@@ -27,7 +27,7 @@ function getDeviceMismatchError(
 export function createDeviceTransportHandler(
   getDeps: () => Pick<HandlerDeps, "uiDeviceTransport" | "device" | "tracking" | "manifest">,
 ): WalletHandlers["device.transport"] {
-  return ({ appName, appVersionRange, devices }) =>
+  return ({ appName, appVersionRange, devices, allowManager }) =>
     new Promise((resolve, reject) => {
       const { uiDeviceTransport, device, tracking, manifest } = getDeps();
       if (!uiDeviceTransport) {
@@ -47,6 +47,7 @@ export function createDeviceTransportHandler(
       let done = false;
       return uiDeviceTransport({
         appName,
+        allowManager,
         onSuccess: ({ device: deviceParam, appAndVersion }) => {
           if (done) return;
           done = true;
@@ -82,7 +83,7 @@ export function createDeviceTransportHandler(
 export function createDeviceSelectHandler(
   getDeps: () => Pick<HandlerDeps, "uiDeviceSelect" | "device" | "tracking" | "manifest">,
 ): WalletHandlers["device.select"] {
-  return ({ appName, appVersionRange, devices }) =>
+  return ({ appName, appVersionRange, devices, allowManager }) =>
     new Promise((resolve, reject) => {
       const { uiDeviceSelect, device, tracking, manifest } = getDeps();
       if (!uiDeviceSelect) {
@@ -102,6 +103,7 @@ export function createDeviceSelectHandler(
       let done = false;
       return uiDeviceSelect({
         appName,
+        allowManager,
         onSuccess: ({ device: deviceParam, appAndVersion }) => {
           if (done) return;
           done = true;

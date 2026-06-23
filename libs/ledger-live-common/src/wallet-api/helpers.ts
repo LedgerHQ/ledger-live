@@ -1,8 +1,12 @@
 import { log } from "@ledgerhq/logs";
 import semver from "semver";
+import type { DeviceInfo } from "@ledgerhq/types-live";
 import { type CryptoCurrency, getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { Currency } from "@domain/entity-currency";
 import { isCryptoCurrency, isTokenCurrency } from "../currencies";
+import type { AppResult } from "../hw/actions/app";
+import type { Result as ManagerResult } from "../hw/actions/manager";
+import type { AppAndVersion } from "../hw/connectApp";
 import type {
   WalletAPICurrency,
   WalletAPISupportedCurrency,
@@ -293,3 +297,21 @@ export function isAppVersionInRange(version: string, range: string): boolean {
   const appVersion = semver.coerce(version, { includePrerelease: true });
   return appVersion !== null && semver.satisfies(appVersion, range, { includePrerelease: true });
 }
+
+/**
+ * The dashboard firmware (BOLOS) responds to GET_APP_AND_VERSION with its
+ * own name and the firmware version when no app is open. We synthesize the
+ * same shape here so that wallet-api `device.transport` / `device.select`
+ * with `allowManager: true` resolve with a consistent `AppResult` payload
+ * without needing an extra APDU round-trip.
+ */
+export const bolosAppAndVersionFromDeviceInfo = (deviceInfo: DeviceInfo): AppAndVersion => ({
+  name: "BOLOS",
+  version: deviceInfo.version,
+  flags: deviceInfo.seFlags,
+});
+
+export const managerResultToAppResult = (result: ManagerResult): AppResult => ({
+  device: result.device,
+  appAndVersion: bolosAppAndVersionFromDeviceInfo(result.deviceInfo),
+});
