@@ -917,17 +917,19 @@ export function useUiHook({
         );
         onTransactionBroadcast?.();
       },
-      "device.transport": ({ appName, onSuccess, onCancel }) => {
+      "device.transport": ({ appName, allowManager, onSuccess, onCancel }) => {
         navigation.navigate(ScreenName.DeviceConnect, {
           appName,
+          allowManager,
           allowNonOnboardedDevice: true,
           onSuccess,
           onClose: onCancel,
         });
       },
-      "device.select": ({ appName, onSuccess, onCancel }) => {
+      "device.select": ({ appName, allowManager, onSuccess, onCancel }) => {
         navigation.navigate(ScreenName.DeviceConnect, {
           appName,
+          allowManager,
           allowNonOnboardedDevice: true,
           onSuccess,
           onClose: onCancel,

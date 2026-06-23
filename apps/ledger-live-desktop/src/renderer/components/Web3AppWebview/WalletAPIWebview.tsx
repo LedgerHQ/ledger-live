@@ -217,22 +217,24 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
           },
         });
       },
-      "device.transport": ({ appName, onSuccess, onCancel }) => {
+      "device.transport": ({ appName, allowManager, onSuccess, onCancel }) => {
         app.show();
         dispatch(
           openModal("MODAL_CONNECT_DEVICE", {
             appName,
+            allowManager,
             allowNonOnboardedDevice: true,
             onResult: onSuccess,
             onCancel,
           }),
         );
       },
-      "device.select": ({ appName, onSuccess, onCancel }) => {
+      "device.select": ({ appName, allowManager, onSuccess, onCancel }) => {
         app.show();
         dispatch(
           openModal("MODAL_CONNECT_DEVICE", {
             appName,
+            allowManager,
             allowNonOnboardedDevice: true,
             onResult: onSuccess,
             onCancel,

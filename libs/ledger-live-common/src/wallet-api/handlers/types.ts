@@ -86,13 +86,27 @@ export interface UiHook {
     mainAccount: Account,
     optimisticOperation: Operation,
   ) => void;
+  /**
+   * Opens a device transport for the wallet app.
+   * When `allowManager` is true, the platform leaves the device on the
+   * Manager screen and the subscribed transport can be used to issue
+   * Manager APDUs. In that mode `appName` is ignored and `onSuccess` is
+   * called with the BOLOS dashboard's app-and-version (name: "BOLOS",
+   * version: firmware version, flags: SE flags), matching what
+   * `getAppAndVersion` would return on a device sitting at Manager.
+   */
   "device.transport": (params: {
     appName: string | undefined;
+    allowManager?: boolean;
     onSuccess: (result: AppResult) => void;
     onCancel: () => void;
   }) => void;
+  /**
+   * See `device.transport` for the `allowManager` semantics.
+   */
   "device.select": (params: {
     appName: string | undefined;
+    allowManager?: boolean;
     onSuccess: (result: AppResult) => void;
     onCancel: () => void;
   }) => void;
