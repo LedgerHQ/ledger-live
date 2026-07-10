@@ -5,27 +5,28 @@ import React from "react";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { Provider, createStore, useSetAtom } from "jotai";
 import BigNumber from "bignumber.js";
-import { currentAccountAtomFamily, useDappLogic } from "./useDappLogic";
-import { AppBranch, AppPlatform, Visibility } from "./types";
+import { useDappLogic } from "../useDappLogic";
+import { currentAccountAtomFamily } from "../useDappCurrentAccount";
+import { AppBranch, AppPlatform, Visibility } from "../../types";
 import { Account } from "@ledgerhq/types-live";
 import { CryptoCurrency, CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
 import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
-import { BridgeSession } from "./bridgeSession";
+import { BridgeSession } from "../../bridgeSession";
 
-jest.mock("./converters", () => ({
+jest.mock("../../converters", () => ({
   getWalletAPITransactionSignFlowInfos: jest.fn(),
 }));
 
-jest.mock("../hw/signMessage/index", () => ({
+jest.mock("../../../hw/signMessage/index", () => ({
   prepareMessageToSign: jest.fn(),
 }));
 
-jest.mock("../account", () => ({
+jest.mock("../../../account", () => ({
   getParentAccount: jest.fn().mockReturnValue(undefined),
   getMainAccount: jest.fn().mockImplementation((account: unknown) => account),
 }));
 
-jest.mock("../bridge", () => ({
+jest.mock("../../../bridge", () => ({
   getAccountBridge: jest.fn().mockResolvedValue({
     broadcast: jest.fn(),
   }),
@@ -45,7 +46,7 @@ jest.mock("@ledgerhq/coin-evm/logic-public", () => ({
   safeEncodeEIP55: (addr: string) => addr,
 }));
 
-jest.mock("./SmartWebsocket", () => ({
+jest.mock("../../SmartWebsocket", () => ({
   SmartWebsocket: jest.fn().mockImplementation(() => ({
     on: jest.fn(),
     connect: jest.fn(),
@@ -53,11 +54,11 @@ jest.mock("./SmartWebsocket", () => ({
   })),
 }));
 
-jest.mock("./utils/txTrackingHelper", () => ({
+jest.mock("../../utils/txTrackingHelper", () => ({
   getTxType: jest.fn().mockReturnValue("transfer"),
 }));
 
-jest.mock("./utils/ledgerButtonTracking", () => ({
+jest.mock("../../utils/ledgerButtonTracking", () => ({
   isLedgerButtonReferrer: jest.fn().mockReturnValue(false),
   reportLedgerButtonBroadcast: jest.fn(),
 }));
@@ -221,7 +222,7 @@ describe("useDappLogic — onDappMessage async paths", () => {
 
   it("personal_sign: awaits prepareMessageToSign and returns signed message", async () => {
     const mockFormattedMessage = { type: "message", message: "deadbeef" };
-    const { prepareMessageToSign } = jest.requireMock("../hw/signMessage/index");
+    const { prepareMessageToSign } = jest.requireMock("../../../hw/signMessage/index");
     prepareMessageToSign.mockResolvedValue(mockFormattedMessage);
 
     const messageSignUiHook = jest
@@ -253,7 +254,7 @@ describe("useDappLogic — onDappMessage async paths", () => {
 
   it("eth_signTypedData: awaits prepareMessageToSign and returns signed typed data", async () => {
     const mockFormattedMessage = { type: "eip712", message: {} };
-    const { prepareMessageToSign } = jest.requireMock("../hw/signMessage/index");
+    const { prepareMessageToSign } = jest.requireMock("../../../hw/signMessage/index");
     prepareMessageToSign.mockResolvedValue(mockFormattedMessage);
 
     const messageSignUiHook = jest
@@ -286,7 +287,7 @@ describe("useDappLogic — onDappMessage async paths", () => {
   });
 
   it("eth_sendTransaction: awaits getWalletAPITransactionSignFlowInfos", async () => {
-    const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("./converters");
+    const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("../../converters");
     getWalletAPITransactionSignFlowInfos.mockResolvedValue({
       canEditFees: true,
       hasFeesProvided: false,
@@ -363,7 +364,7 @@ describe("useDappLogic — liveBlindSigningReporter live-app context", () => {
   });
 
   it("eth_sendTransaction: tags the active sign call with manifest.id and clears it after", async () => {
-    const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("./converters");
+    const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("../../converters");
     getWalletAPITransactionSignFlowInfos.mockResolvedValue({
       canEditFees: true,
       hasFeesProvided: false,
@@ -412,7 +413,7 @@ describe("useDappLogic — liveBlindSigningReporter live-app context", () => {
   });
 
   it("personal_sign: tags the active sign call with manifest.id and clears it after", async () => {
-    const { prepareMessageToSign } = jest.requireMock("../hw/signMessage/index");
+    const { prepareMessageToSign } = jest.requireMock("../../../hw/signMessage/index");
     prepareMessageToSign.mockResolvedValue({ type: "message", message: "deadbeef" });
 
     let contextDuringSign: string | null | undefined = "not-called";
@@ -437,7 +438,7 @@ describe("useDappLogic — liveBlindSigningReporter live-app context", () => {
   });
 
   it("eth_signTypedData: tags the active sign call with manifest.id and clears it after", async () => {
-    const { prepareMessageToSign } = jest.requireMock("../hw/signMessage/index");
+    const { prepareMessageToSign } = jest.requireMock("../../../hw/signMessage/index");
     prepareMessageToSign.mockResolvedValue({ type: "eip712", message: {} });
 
     let contextDuringSign: string | null | undefined = "not-called";
@@ -462,7 +463,7 @@ describe("useDappLogic — liveBlindSigningReporter live-app context", () => {
   });
 
   it("clears the live-app context even when the user rejects an eth_sendTransaction", async () => {
-    const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("./converters");
+    const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("../../converters");
     getWalletAPITransactionSignFlowInfos.mockResolvedValue({
       canEditFees: true,
       hasFeesProvided: false,
@@ -527,13 +528,13 @@ describe("useDappLogic — requests of a closed bridge session", () => {
       findTokenByAddressInCurrency: jest.fn().mockResolvedValue(null),
       findTokenById: jest.fn().mockResolvedValue(null),
     });
-    const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("./converters");
+    const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("../../converters");
     getWalletAPITransactionSignFlowInfos.mockResolvedValue({
       canEditFees: true,
       hasFeesProvided: false,
       liveTx: { family: "evm", recipient: "0xRECIPIENT", amount: new BigNumber(0) },
     });
-    const { prepareMessageToSign } = jest.requireMock("../hw/signMessage/index");
+    const { prepareMessageToSign } = jest.requireMock("../../../hw/signMessage/index");
     prepareMessageToSign.mockResolvedValue({ type: "message", message: "deadbeef" });
     liveBlindSigningReporter.setContext({ liveAppContext: null });
   });
@@ -593,7 +594,7 @@ describe("useDappLogic — requests of a closed bridge session", () => {
     const { getEnv } = jest.requireMock("@shared/env");
     getEnv.mockReturnValue(false);
     const broadcast = jest.fn().mockResolvedValue(signedOperation.operation);
-    const { getAccountBridge } = jest.requireMock("../bridge");
+    const { getAccountBridge } = jest.requireMock("../../../bridge");
     const session = new BridgeSession("https://a.com", jest.fn());
     // The origin changes while the account bridge is prepared.
     getAccountBridge.mockImplementation(async () => {
@@ -623,7 +624,7 @@ describe("useDappLogic — requests of a closed bridge session", () => {
     const { getEnv } = jest.requireMock("@shared/env");
     getEnv.mockReturnValue(false);
     const broadcast = jest.fn().mockResolvedValue(signedOperation.operation);
-    const { getAccountBridge } = jest.requireMock("../bridge");
+    const { getAccountBridge } = jest.requireMock("../../../bridge");
     getAccountBridge.mockResolvedValue({ broadcast });
     const { result } = await renderWithAccount(
       {
