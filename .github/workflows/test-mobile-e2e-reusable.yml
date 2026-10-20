@@ -285,16 +285,8 @@ env:
   E2E_BROADCAST_BOTH_MOBILE_PLATFORMS: ${{ inputs.enable_broadcast == true && inputs.tests_type != 'iOS Only' && inputs.tests_type != 'Android Only' }}
   # iOS Simulator configuration
   IOS_SIMULATOR_DEVICE: iPhone 15
-  # Android AVD configuration
-  AVD_API: 36
-  AVD_ARCH: x86_64
-  AVD_PROFILE: pixel_9_pro
-  AVD_TARGET: google_apis
-  AVD_NAME: "Android_Emulator"
-  AVD_CORES: 2
-  AVD_RAM_SIZE: 3072
-  AVD_HEAP_SIZE: 1024
-  AVD_OPTIONS: -no-window -gpu swiftshader_indirect -accel on -no-audio -no-boot-anim -camera-back none -camera-front none -no-metrics
+  # Android AVD configuration: tools/actions/composites/setup-android-avd/avd.env, loaded
+  # into each job that needs it by avd-config.sh.
   MOBILE_ARTIFACTS_ROOT: e2e/mobile/artifacts
   E2E_TEST_RESULTS_PREFIX_IOS: e2e-test-results-ios
   E2E_TEST_RESULTS_PREFIX_ANDROID: e2e-test-results-android
@@ -484,6 +476,9 @@ jobs:
             }
           ' "$raw"
 
+      - name: Load AVD configuration
+        run: tools/actions/composites/setup-android-avd/avd-config.sh >> "$GITHUB_ENV"
+
       - name: Determine cache keys
         id: cache-keys
         env:
@@ -500,12 +495,7 @@ jobs:
           echo "android_js_key=${PREFIX}${HEAD_SHA}-detox-js-android" >> $GITHUB_OUTPUT
           echo "android_timing_cache_key=${PREFIX}android-e2e-timing-${{ hashFiles('e2e/mobile/specs') }}-2" >> $GITHUB_OUTPUT
           echo "ios_timing_cache_key=${PREFIX}ios-e2e-timing-${{ hashFiles('e2e/mobile/specs') }}-2" >> $GITHUB_OUTPUT
-          # QAA-1509: this cache carries /usr/local/lib/android/sdk/emulator/, so the
-          # emulator binary every shard runs is whichever one sdkmanager installed the
-          # last time this key changed -- the setup job is skipped while the object
-          # exists. Bump the trailing version to force a rebuild onto a current
-          # emulator; the one pinned since AVD_API went to 36 segfaults mid-run.
-          echo "avd_cache_key=${{ runner.os }}-detox-avd-${{ env.AVD_NAME }}_5-${{ env.AVD_PROFILE }}-${{ env.AVD_TARGET }}-${{ env.AVD_API }}-${{ env.AVD_ARCH }}-${{ env.AVD_CORES }}-${{ env.AVD_RAM_SIZE }}-${{ env.AVD_HEAP_SIZE }}-r2-v9" >> $GITHUB_OUTPUT
+          echo "avd_cache_key=${AVD_CACHE_KEY}" >> $GITHUB_OUTPUT
           echo "pod_check_key=${{ hashFiles('apps/ledger-live-mobile/ios/Podfile.lock', 'apps/ledger-live-mobile/ios/Podfile', 'pnpm-lock.yaml') }}-pod-lockfile-validated" >> "$GITHUB_OUTPUT"
 
       - name: Prepare test filter
@@ -670,20 +660,20 @@ jobs:
     if: ${{ inputs.tests_type != 'iOS Only' && needs.determine-builds.outputs.test_files_for_sharding != '' && needs.determine-builds.outputs.avd_exists != 'true' }}
     runs-on: [ledger-live-linux-e2e-8CPU-32RAM]
     steps:
-      - name: Setup Android AVDs
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+      # The action reads its AVD configuration from this checkout, so the AVD matches the
+      # cache key determine-builds computed from the same ref.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ inputs.ref || github.sha }}
-          avd_api: ${{ env.AVD_API }}
-          avd_arch: ${{ env.AVD_ARCH }}
-          avd_profile: ${{ env.AVD_PROFILE }}
-          avd_target: ${{ env.AVD_TARGET }}
-          avd_name: ${{ env.AVD_NAME }}
-          avd_cores: ${{ env.AVD_CORES }}
-          avd_ram_size: ${{ env.AVD_RAM_SIZE }}
-          avd_heap_size: ${{ env.AVD_HEAP_SIZE }}
-          avd_options: ${{ env.AVD_OPTIONS }}
-          cache_key: ${{ needs.determine-builds.outputs.avd_cache_key }}
+          repository: LedgerHQ/ledger-live
+          persist-credentials: false
+          sparse-checkout: |
+            tools/scripts
+            tools/actions
+
+      - name: Setup Android AVDs
+        uses: ./tools/actions/composites/setup-android-avd
+        with:
           r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
           r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           r2_endpoint: ${{ secrets.R2_ENDPOINT }}
@@ -1020,6 +1010,9 @@ jobs:
           repository: LedgerHQ/ledger-live
           persist-credentials: false
 
+      - name: Load AVD configuration
+        run: tools/actions/composites/setup-android-avd/avd-config.sh >> "$GITHUB_ENV"
+
       - name: Setup the caches
         uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
         id: setup-caches
@@ -1101,7 +1094,21 @@ jobs:
         run: node node_modules/detox/scripts/postinstall.js
         working-directory: apps/ledger-live-mobile
 
+      # A runner image with this AVD baked in (setup-android-avd's stamp) skips the download.
+      - name: Check for a preinstalled AVD
+        id: preinstalled-avd
+        env:
+          AVD_CACHE_KEY_WANTED: ${{ needs.determine-builds.outputs.avd_cache_key }}
+        run: |
+          if [ "$(cat "${HOME}/.android/avd-cache-key" 2>/dev/null)" = "${AVD_CACHE_KEY_WANTED}" ]; then
+            echo "Preinstalled AVD matches ${AVD_CACHE_KEY_WANTED}"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Download android emulator
+        if: steps.preinstalled-avd.outputs.found != 'true'
         timeout-minutes: 10
         uses: LedgerHQ/ledger-live/tools/actions/composites/cache/download@develop
         id: detox-avd
@@ -1128,8 +1135,7 @@ jobs:
         run: |
           LOG_FILE="${{ env.MOBILE_ARTIFACTS_ROOT }}/emulator-boot.log"
           mkdir -p ${{ env.MOBILE_ARTIFACTS_ROOT }}
-          export AVD_NAME="${{ env.AVD_NAME }}"
-          export AVD_OPTIONS="${{ env.AVD_OPTIONS }}"
+          # AVD_NAME and AVD_OPTIONS come from the "Load AVD configuration" step.
           nohup bash tools/scripts/boot-android-emulators-ci.sh > "$LOG_FILE" 2>&1 &
           echo "ℹ️ Android emulators boot started in background."
         shell: bash
@@ -1165,8 +1171,8 @@ jobs:
 
       - name: Get Android device info
         run: |
-          DEVICE_NAME=$(echo '${{ env.AVD_PROFILE }}' | sed 's/_/ /g; s/\b\w/\U&/g')
-          echo "DEVICE_INFO=${DEVICE_NAME} (Android ${{ env.AVD_API }})" >> $GITHUB_ENV
+          DEVICE_NAME=$(echo "${AVD_PROFILE}" | sed 's/_/ /g; s/\b\w/\U&/g')
+          echo "DEVICE_INFO=${DEVICE_NAME} (Android ${AVD_API})" >> $GITHUB_ENV
 
       - name: Compute userdata cache key date
         if: ${{ env.USERDATA_CACHE_ENABLED == 'true' }}
