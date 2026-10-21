@@ -50,6 +50,15 @@ runs:
         packages: ${{ inputs.android_packages }}
         cmdline-tools-version: 15859902
 
+    # setup-android puts these on PATH, but jobs that skip it still call adb by name.
+    # The path comes from the runner's own SDK variables, not from workflow input.
+    - name: Put platform-tools on PATH
+      if: inputs.install_sdk != 'true'
+      shell: bash
+      run: | # zizmor: ignore[github-env]
+        SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/.android/sdk}}"
+        echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+
     - name: Enable Hardware Acceleration
       shell: bash
       run: |
