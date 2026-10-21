@@ -13,6 +13,10 @@ inputs:
     description: "Android SDK packages to install"
     required: false
     default: "platform-tools"
+  install_sdk:
+    description: "Install the pinned cmdline-tools and android_packages. Only needed to run sdkmanager or avdmanager (creating an AVD); the runner image's SDK already has adb and build-tools"
+    required: false
+    default: "true"
 
 runs:
   using: "composite"
@@ -26,6 +30,7 @@ runs:
     # Keeps only the pinned version, which setup-android installs to (and reuses from)
     # cmdline-tools/<version>; runner images that bake it in skip the download.
     - name: Remove preinstalled cmdline-tools (force pinned install)
+      if: inputs.install_sdk == 'true'
       shell: bash
       run: |
         SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/.android/sdk}}"
@@ -39,6 +44,7 @@ runs:
         fi
 
     - name: Setup Android SDK
+      if: inputs.install_sdk == 'true'
       uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4.0.1
       with:
         packages: ${{ inputs.android_packages }}
