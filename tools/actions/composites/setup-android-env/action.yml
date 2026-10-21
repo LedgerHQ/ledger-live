@@ -23,13 +23,19 @@ runs:
         distribution: ${{ inputs.jdk_distribution }}
         java-version: ${{ inputs.jdk_version }}
 
+    # Keeps only the pinned version, which setup-android installs to (and reuses from)
+    # cmdline-tools/<version>; runner images that bake it in skip the download.
     - name: Remove preinstalled cmdline-tools (force pinned install)
       shell: bash
       run: |
         SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/.android/sdk}}"
+        PINNED="15859902"
         if [ -d "$SDK/cmdline-tools" ]; then
-          echo "Removing $SDK/cmdline-tools so pinned cmdline-tools are not skipped."
-          rm -rf "$SDK/cmdline-tools" 2>/dev/null || sudo rm -rf "$SDK/cmdline-tools"
+          for dir in "$SDK/cmdline-tools"/*; do
+            [ "$(basename "$dir")" = "$PINNED" ] && [ -x "$dir/bin/sdkmanager" ] && continue
+            echo "Removing $dir so pinned cmdline-tools are not skipped."
+            rm -rf "$dir" 2>/dev/null || sudo rm -rf "$dir"
+          done
         fi
 
     - name: Setup Android SDK
