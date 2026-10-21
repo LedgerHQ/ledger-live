@@ -178,7 +178,7 @@ on:
         description: "Runner label for the Android tests"
         required: false
         type: string
-        default: ledger-live-linux-e2e-8CPU-32RAM
+        default: ledger-wallet-8cpu-github-public-cached
       max_shards:
         description: "Max number of shards per platform (0 = no cap)"
         required: false
@@ -980,7 +980,7 @@ jobs:
       contents: read
     needs: [build-android, determine-builds, setup-android-avd]
     if: ${{ always() && !cancelled() && inputs.tests_type != 'iOS Only' && needs.determine-builds.outputs.test_files_for_sharding != '' && needs.determine-builds.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.build-android.result) && (needs.setup-android-avd.result == 'success' || needs.setup-android-avd.result == 'skipped') }}
-    runs-on: ${{ inputs.android_runner_label || 'ledger-live-linux-e2e-8CPU-32RAM' }}
+    runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
     env:
       NODE_OPTIONS: "--max-old-space-size=7168"
       LANG: en_US.UTF-8
