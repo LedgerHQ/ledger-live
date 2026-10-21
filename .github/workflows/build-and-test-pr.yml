@@ -118,8 +118,10 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(needs.determine-affected.outputs.paths, 'ledger-live-mobile') && !github.event.pull_request.head.repo.fork}}
-    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-e2e-reusable.yml@develop
+    # TEMPORARY (ci/self-contained-android-avd): always run, from this branch, to test the
+    # Android E2E runner image. Revert before merging.
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-e2e-reusable.yml@ci/self-contained-android-avd
     secrets:
       ALLURE_LEDGER_LIVE_PASSWORD: ${{ secrets.ALLURE_LEDGER_LIVE_PASSWORD }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}

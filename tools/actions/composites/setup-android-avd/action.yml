@@ -41,7 +41,7 @@ runs:
 
     - name: Setup Android Environment
       if: inputs.config_only != 'true'
-      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-env@develop
+      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-env@ci/self-contained-android-avd
 
     # Start from nothing, so a runner that already holds an AVD (the Android E2E image)
     # doesn't upload pieces of it with this one.

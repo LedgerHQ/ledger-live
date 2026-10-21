@@ -494,7 +494,7 @@ jobs:
           ' "$raw"
 
       - name: Load AVD configuration
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@ci/self-contained-android-avd
         with:
           config_only: "true"
 
@@ -682,7 +682,7 @@ jobs:
     steps:
       # Same version determine-builds loaded the configuration from, so the AVD matches its key.
       - name: Setup Android AVDs
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@ci/self-contained-android-avd
         with:
           r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
           r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -1036,12 +1036,12 @@ jobs:
           persist-credentials: false
 
       - name: Load AVD configuration
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@ci/self-contained-android-avd
         with:
           config_only: "true"
 
       - name: Setup the caches
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@ci/self-contained-android-avd
         id: setup-caches
         with:
           use-mise: true
@@ -1057,7 +1057,7 @@ jobs:
       - name: Install scrcpy
         timeout-minutes: 10
         continue-on-error: true
-        uses: LedgerHQ/ledger-live/tools/actions/composites/install-scrcpy@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/install-scrcpy@ci/self-contained-android-avd
 
       - name: Set shard test files from pre-computed matrix
         run: |
@@ -1067,7 +1067,7 @@ jobs:
           echo "Using pre-computed shard ${{ matrix.shard }}/${{ matrix.total }} with $(echo '${{ matrix.files }}' | wc -w) test files"
 
       - name: Setup Android Environment
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-env@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-env@ci/self-contained-android-avd
         with:
           # The shard runs no sdkmanager: adb, build-tools and the emulator are already here.
           install_sdk: "false"
