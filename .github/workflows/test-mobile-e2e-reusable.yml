@@ -309,8 +309,10 @@ jobs:
       android_timeout: ${{ steps.generate-shards.outputs.android_timeout }}
       ios_native_exists: ${{ steps.check-ios-native.outputs.cache-hit }}
       ios_js_exists: ${{ steps.check-js.outputs.ios }}
+      ios_js_prefix: ${{ steps.check-js.outputs.ios_prefix }}
       android_native_exists: ${{ steps.check-android-native.outputs.cache-hit }}
       android_js_exists: ${{ steps.check-js.outputs.android }}
+      android_js_prefix: ${{ steps.check-js.outputs.android_prefix }}
       ios_native_key: ${{ steps.cache-keys.outputs.ios_native_key }}
       ios_js_key: ${{ steps.cache-keys.outputs.ios_js_key }}
       android_native_key: ${{ steps.cache-keys.outputs.android_native_key }}
@@ -371,14 +373,29 @@ jobs:
           IOS_HASH: ${{ inputs.js_bundle_hash_ios }}
           ANDROID_HASH: ${{ inputs.js_bundle_hash_android }}
         run: |
-          # @nx/s3-cache stores each task result at <cacheKeyPrefix>/<hash>
-          exists() {
-            [ -n "$1" ] &&
-              aws s3api head-object --bucket "$CACHE_BUCKET" --key "${NX_CACHE_KEY_PREFIX}/$1" > /dev/null 2>&1 &&
-              echo true || echo false
+          # @nx/s3-cache stores each task result at <cacheKeyPrefix>/<hash>. Branches also look in
+          # develop/, read only: the hash covers every input, so the same hash is the same bundle,
+          # and a freshly rebased branch finds the one develop already built.
+          cached_prefix() {
+            local prefix
+            [ -n "$1" ] || return 1
+            for prefix in "$NX_CACHE_KEY_PREFIX" develop; do
+              if aws s3api head-object --bucket "$CACHE_BUCKET" --key "${prefix}/$1" > /dev/null 2>&1; then
+                echo "$prefix"
+                return 0
+              fi
+            done
+            return 1
           }
-          echo "ios=$(exists "$IOS_HASH")" | tee -a "$GITHUB_OUTPUT"
-          echo "android=$(exists "$ANDROID_HASH")" | tee -a "$GITHUB_OUTPUT"
+          report() {
+            local prefix
+            if prefix="$(cached_prefix "$2")"; then
+              printf '%s=true\n%s_prefix=%s\n' "$1" "$1" "$prefix"
+            else
+              echo "$1=false"
+            fi
+          }
+          { report ios "$IOS_HASH"; report android "$ANDROID_HASH"; } | tee -a "$GITHUB_OUTPUT"
 
       - name: Resolve per-platform Speculos device
         id: devices
@@ -851,6 +868,7 @@ jobs:
       - name: Fetch JS Build from the Nx cache
         if: ${{ needs.determine-builds.outputs.ios_js_exists == 'true' }}
         env:
+          NX_CACHE_KEY_PREFIX: ${{ needs.determine-builds.outputs.ios_js_prefix }}
           ENDPOINT: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
           REGION: ${{ secrets.AWS_CACHE_REGION }}
           CACHE_BUCKET: ${{ env.cache-bucket }}
@@ -1069,6 +1087,7 @@ jobs:
       - name: Fetch JS Bundle from the Nx cache
         if: ${{ needs.determine-builds.outputs.android_js_exists == 'true' }}
         env:
+          NX_CACHE_KEY_PREFIX: ${{ needs.determine-builds.outputs.android_js_prefix }}
           REGION: ${{ secrets.AWS_CACHE_REGION }}
           CACHE_BUCKET: ${{ env.cache-bucket }}
           HASH: ${{ inputs.js_bundle_hash_android }}
