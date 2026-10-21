@@ -286,7 +286,7 @@ env:
   # iOS Simulator configuration
   IOS_SIMULATOR_DEVICE: iPhone 15
   # Android AVD configuration: tools/actions/composites/setup-android-avd/avd.env, loaded
-  # into each job that needs it by avd-config.sh.
+  # into each job that needs it by that action at @develop, never from the checkout under test.
   MOBILE_ARTIFACTS_ROOT: e2e/mobile/artifacts
   E2E_TEST_RESULTS_PREFIX_IOS: e2e-test-results-ios
   E2E_TEST_RESULTS_PREFIX_ANDROID: e2e-test-results-android
@@ -494,7 +494,9 @@ jobs:
           ' "$raw"
 
       - name: Load AVD configuration
-        run: tools/actions/composites/setup-android-avd/avd-config.sh >> "$GITHUB_ENV"
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        with:
+          config_only: "true"
 
       - name: Determine cache keys
         id: cache-keys
@@ -677,19 +679,9 @@ jobs:
     if: ${{ inputs.tests_type != 'iOS Only' && needs.determine-builds.outputs.test_files_for_sharding != '' && needs.determine-builds.outputs.avd_exists != 'true' }}
     runs-on: [ledger-live-linux-e2e-8CPU-32RAM]
     steps:
-      # The action reads its AVD configuration from this checkout, so the AVD matches the
-      # cache key determine-builds computed from the same ref.
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ inputs.ref || github.sha }}
-          repository: LedgerHQ/ledger-live
-          persist-credentials: false
-          sparse-checkout: |
-            tools/scripts
-            tools/actions
-
+      # Same version determine-builds loaded the configuration from, so the AVD matches its key.
       - name: Setup Android AVDs
-        uses: ./tools/actions/composites/setup-android-avd
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
         with:
           r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
           r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -1043,7 +1035,9 @@ jobs:
           persist-credentials: false
 
       - name: Load AVD configuration
-        run: tools/actions/composites/setup-android-avd/avd-config.sh >> "$GITHUB_ENV"
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        with:
+          config_only: "true"
 
       - name: Setup the caches
         uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop

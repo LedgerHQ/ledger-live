@@ -1,9 +1,9 @@
 name: "Setup Android AVD"
 description: "Create the E2E Android AVD and its quick-boot snapshot, configured by avd.env, and optionally upload it to R2"
-# Self-contained: the AVD configuration (avd.env) and the scripts are read from this
-# action's own checkout, so call it by a local path (./tools/actions/composites/...)
-# after checking out ledger-live at the ref whose AVD you want. Also used outside this
-# repo, to bake the AVD into the Android E2E runner image.
+# Self-contained: the AVD configuration (avd.env) and the scripts are read relative to
+# this action, never from the job's checkout, so jobs testing an older ref still get the
+# configuration of the version they call. Also used outside this repo, to bake the AVD
+# into the Android E2E runner image.
 #
 # Leaves the AVD_* variables, AVD_CACHE_KEY included, in the job environment, and the
 # key in ~/.android/avd-cache-key so a machine holding the AVD can tell which one it is.
@@ -20,6 +20,10 @@ inputs:
     description: "R2 endpoint for cache upload"
     required: false
     default: ""
+  config_only:
+    description: "Only load the AVD configuration into the job environment; create nothing"
+    required: false
+    default: "false"
 outputs:
   cache_key:
     description: "R2 key of this AVD configuration"
@@ -36,13 +40,16 @@ runs:
         "${GITHUB_ACTION_PATH}/avd-config.sh" | tee -a "$GITHUB_ENV" >> "$GITHUB_OUTPUT"
 
     - name: Setup Android Environment
+      if: inputs.config_only != 'true'
       uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-env@develop
 
     - name: Create .android directory
+      if: inputs.config_only != 'true'
       shell: bash
       run: mkdir -p /home/runner/.android/
 
     - name: Create AVD and generate snapshot
+      if: inputs.config_only != 'true'
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
       id: create-avd
       with:
@@ -61,11 +68,12 @@ runs:
         script: bash "${{ github.action_path }}/../../../scripts/wait_emulator_idle.sh"
 
     - name: Stamp the AVD with its cache key
+      if: inputs.config_only != 'true'
       shell: bash
       run: echo "${AVD_CACHE_KEY}" > /home/runner/.android/avd-cache-key
 
     - name: Cache android emulator
-      if: inputs.r2_access_key != ''
+      if: inputs.config_only != 'true' && inputs.r2_access_key != ''
       uses: LedgerHQ/ledger-live/tools/actions/composites/cache/upload@develop
       with:
         path: |
