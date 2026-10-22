@@ -43,6 +43,15 @@ runs:
       if: inputs.config_only != 'true'
       uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-env@develop
 
+    # Don't upload leftovers of an AVD already on the runner.
+    - name: Remove any existing AVD and emulator
+      if: inputs.config_only != 'true'
+      shell: bash
+      run: |
+        rm -rf /home/runner/.android/avd /home/runner/.android/avd-cache-key \
+          /usr/local/lib/android/sdk/emulator \
+          "/usr/local/lib/android/sdk/system-images/android-${AVD_API}/${AVD_TARGET}/${AVD_ARCH}"
+
     - name: Create .android directory
       if: inputs.config_only != 'true'
       shell: bash
@@ -64,6 +73,7 @@ runs:
         disable-linux-hw-accel: false
         emulator-options: ${{ env.AVD_OPTIONS }}
         heap-size: ${{ env.AVD_HEAP_SIZE }}
+        emulator-build: ${{ env.AVD_EMULATOR_BUILD }}
         pre-emulator-launch-script: bash "${{ github.action_path }}/../../../scripts/patch-avd-config.sh" "${{ env.AVD_NAME }}"
         script: bash "${{ github.action_path }}/../../../scripts/wait_emulator_idle.sh"
 
@@ -71,6 +81,18 @@ runs:
       if: inputs.config_only != 'true'
       shell: bash
       run: echo "${AVD_CACHE_KEY}" > /home/runner/.android/avd-cache-key
+
+    - name: Report the AVD versions
+      if: inputs.config_only != 'true'
+      shell: bash
+      run: |
+        sdk=/usr/local/lib/android/sdk
+        {
+          echo "### Android AVD"
+          echo "- Key: \`${AVD_CACHE_KEY}\`"
+          echo "- Emulator: \`$("${sdk}/emulator/emulator" -version 2>/dev/null | head -1)\`"
+          echo "- System image revision: \`$(sed -n 's/^Pkg.Revision=//p' "${sdk}/system-images/android-${AVD_API}/${AVD_TARGET}/${AVD_ARCH}/source.properties")\`"
+        } | tee -a "$GITHUB_STEP_SUMMARY"
 
     - name: Cache android emulator
       if: inputs.config_only != 'true' && inputs.r2_access_key != ''
