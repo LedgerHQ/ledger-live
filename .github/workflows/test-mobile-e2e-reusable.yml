@@ -677,7 +677,8 @@ jobs:
     name: "Setup Android AVD"
     needs: [determine-builds]
     if: ${{ inputs.tests_type != 'iOS Only' && needs.determine-builds.outputs.test_files_for_sharding != '' && needs.determine-builds.outputs.avd_exists != 'true' }}
-    runs-on: [ledger-live-linux-e2e-8CPU-32RAM]
+    # The shards' runner, so the R2 copy's quick-boot snapshot is taken on the machine type that loads it.
+    runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
     steps:
       # Same version determine-builds loaded the configuration from, so the AVD matches its key.
       - name: Setup Android AVDs
@@ -1125,17 +1126,26 @@ jobs:
         working-directory: apps/ledger-live-mobile
 
       # A runner image with this AVD baked in (setup-android-avd's stamp) skips the download.
+      # An image holding a different AVD has it removed first: the R2 archive is extracted
+      # over /, and leftovers from the image's AVD or emulator would mix with it.
       - name: Check for a preinstalled AVD
         id: preinstalled-avd
         env:
           AVD_CACHE_KEY_WANTED: ${{ needs.determine-builds.outputs.avd_cache_key }}
         run: |
-          if [ "$(cat "${HOME}/.android/avd-cache-key" 2>/dev/null)" = "${AVD_CACHE_KEY_WANTED}" ]; then
+          stamp="${HOME}/.android/avd-cache-key"
+          if [ "$(cat "$stamp" 2>/dev/null)" = "${AVD_CACHE_KEY_WANTED}" ]; then
             echo "Preinstalled AVD matches ${AVD_CACHE_KEY_WANTED}"
             echo "found=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          if [ -f "$stamp" ]; then
+            echo "::warning title=Runner image AVD is out of date::The image holds $(cat "$stamp"), this run needs ${AVD_CACHE_KEY_WANTED}; downloading it from R2. Rebuild the image (LedgerHQ/ledger-wallet-runners, snapshot.yml)."
+            rm -rf "${HOME}/.android/avd" "$stamp" \
+              /usr/local/lib/android/sdk/emulator \
+              "/usr/local/lib/android/sdk/system-images/android-${AVD_API}/${AVD_TARGET}/${AVD_ARCH}"
+          fi
+          echo "found=false" >> "$GITHUB_OUTPUT"
 
       - name: Download android emulator
         if: steps.preinstalled-avd.outputs.found != 'true'
@@ -1150,6 +1160,20 @@ jobs:
           endpoint: ${{ secrets.R2_ENDPOINT }}
           region: auto
           destination: /
+
+      - name: Report the AVD in use
+        continue-on-error: true
+        env:
+          AVD_SOURCE: ${{ steps.preinstalled-avd.outputs.found == 'true' && 'runner image' || 'R2' }}
+          AVD_CACHE_KEY_WANTED: ${{ needs.determine-builds.outputs.avd_cache_key }}
+        run: |
+          sdk=/usr/local/lib/android/sdk
+          {
+            echo "### Android AVD (${AVD_SOURCE})"
+            echo "- Key: \`${AVD_CACHE_KEY_WANTED}\`"
+            echo "- Emulator: \`$("${sdk}/emulator/emulator" -version 2>/dev/null | head -1)\`"
+            echo "- System image revision: \`$(sed -n 's/^Pkg.Revision=//p' "${sdk}/system-images/android-${AVD_API}/${AVD_TARGET}/${AVD_ARCH}/source.properties")\`"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Duplicate AVDs for parallel testing
         uses: LedgerHQ/ledger-live/tools/actions/composites/duplicate-avd@develop
