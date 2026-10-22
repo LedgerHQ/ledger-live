@@ -677,7 +677,7 @@ jobs:
     name: "Setup Android AVD"
     needs: [determine-builds]
     if: ${{ inputs.tests_type != 'iOS Only' && needs.determine-builds.outputs.test_files_for_sharding != '' && needs.determine-builds.outputs.avd_exists != 'true' }}
-    # The shards' runner, so the R2 copy's quick-boot snapshot is taken on the machine type that loads it.
+    # Same runner as the shards that load its snapshot.
     runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
     steps:
       # Same version determine-builds loaded the configuration from, so the AVD matches its key.
@@ -1126,8 +1126,7 @@ jobs:
         working-directory: apps/ledger-live-mobile
 
       # A runner image with this AVD baked in (setup-android-avd's stamp) skips the download.
-      # An image holding a different AVD has it removed first: the R2 archive is extracted
-      # over /, and leftovers from the image's AVD or emulator would mix with it.
+      # Otherwise remove the image's AVD, so the R2 copy isn't extracted on top of it.
       - name: Check for a preinstalled AVD
         id: preinstalled-avd
         env:
@@ -1140,7 +1139,7 @@ jobs:
             exit 0
           fi
           if [ -f "$stamp" ]; then
-            echo "::warning title=Runner image AVD is out of date::The image holds $(cat "$stamp"), this run needs ${AVD_CACHE_KEY_WANTED}; downloading it from R2. Rebuild the image (LedgerHQ/ledger-wallet-runners, snapshot.yml)."
+            echo "::warning title=Runner image AVD is out of date::Image has $(cat "$stamp"), need ${AVD_CACHE_KEY_WANTED}; using R2."
             rm -rf "${HOME}/.android/avd" "$stamp" \
               /usr/local/lib/android/sdk/emulator \
               "/usr/local/lib/android/sdk/system-images/android-${AVD_API}/${AVD_TARGET}/${AVD_ARCH}"

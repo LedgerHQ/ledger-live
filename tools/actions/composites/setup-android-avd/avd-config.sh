@@ -14,10 +14,6 @@ while IFS='=' read -r key value; do
   declare "$key=$value"
 done < <(grep -E '^AVD_[A-Z_]+=' "$env_file")
 
-# QAA-1509: this cache carries /usr/local/lib/android/sdk/emulator/, so the
-# emulator binary every shard runs is the one built into the AVD under this key
-# -- the setup job is skipped while the object exists. The emulator is pinned by
-# AVD_EMULATOR_BUILD, which is part of the key, so changing it rebuilds the AVD.
-# The system image cannot be pinned: bump the trailing version to rebuild onto
-# the current one.
+# QAA-1509: the key includes the emulator build, so changing it rebuilds the AVD.
+# Bump the trailing version to rebuild onto a newer system image (not pinnable).
 echo "AVD_CACHE_KEY=${RUNNER_OS:-Linux}-detox-avd-${AVD_NAME}_5-${AVD_PROFILE}-${AVD_TARGET}-${AVD_API}-${AVD_ARCH}-${AVD_CORES}-${AVD_RAM_SIZE}-${AVD_HEAP_SIZE}-emu${AVD_EMULATOR_BUILD}-r2-v9"
