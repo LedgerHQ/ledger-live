@@ -6,6 +6,7 @@ import { AccountSettings } from "@features/flow-account-detail-settings/web";
 import { useAccountSettingsAdapter } from "LLD/hooks/useAccountSettingsAdapter";
 import { useManageAssetsAction } from "LLD/hooks/useManageAssetsAction";
 import { EditName } from "../EditName";
+import { AccountBalanceQueries } from "../AccountBalanceQueries";
 import { CryptoTableCellDataProvider } from "./CryptoTableCells";
 import type { AccountSettingsDialogData } from "./hooks/useAccountSettingsDialog";
 
@@ -33,6 +34,7 @@ function CryptoTableAccountSettings({ account, isOpen, onClose }: AccountSetting
 
 export function CryptoTable({ rows, lookupParentAccount, onRowClick }: CryptoTableProps) {
   const {
+    balanceTargets,
     table,
     handleRowClick,
     getRowTestId,
@@ -44,6 +46,7 @@ export function CryptoTable({ rows, lookupParentAccount, onRowClick }: CryptoTab
 
   return (
     <CryptoTableCellDataProvider value={cellData}>
+      <AccountBalanceQueries targets={balanceTargets} />
       <PlainCryptoTable table={table} onRowClick={handleRowClick} getRowTestId={getRowTestId} />
       {editNameDialog && (
         <EditName
