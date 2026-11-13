@@ -87,13 +87,13 @@ const Sort = ({ onSortChange, sort }: Props) => {
             </Text>
             <Box
               alignItems="center"
-              color="wallet"
+              className="text-interactive"
               ff="Inter|SemiBold"
               flow={1}
               fontSize={4}
               horizontal
             >
-              <Text color="wallet">
+              <Text className="text-interactive">
                 <Trans i18nKey={`manager.applist.sort.${value.key}`} />
               </Text>
               {isOpen ? <IconAngleUp size={16} /> : <IconAngleDown size={16} />}
