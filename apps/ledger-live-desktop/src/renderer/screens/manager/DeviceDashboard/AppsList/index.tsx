@@ -16,6 +16,7 @@ import TabBar from "~/renderer/components/TabBar";
 import Item from "./Item";
 import Filter from "./Filter";
 import DeveloperFilter from "./DeveloperFilter";
+import AppsDisclaimer from "./AppsDisclaimer";
 import Sort from "./Sort";
 import UninstallAllButton from "./UninstallAllButton";
 import debounce from "lodash/debounce";
@@ -45,6 +46,13 @@ export const StickyTabBar = styled.div`
   width: 100%;
   box-sizing: content-box;
   z-index: 1;
+`;
+const StickyDisclaimer = styled.div`
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background-color: ${p => p.theme.colors.background.default};
+  padding-bottom: ${p => p.theme.space[3]}px;
 `;
 const FilterHeader = styled.div<{ isIncomplete?: boolean }>`
   display: flex;
@@ -256,6 +264,11 @@ const AppsList = ({
           </>
         )}
       </Card>
+      {isDeveloperInfoEnabled ? (
+        <StickyDisclaimer>
+          <AppsDisclaimer />
+        </StickyDisclaimer>
+      ) : null}
     </>
   );
 };
