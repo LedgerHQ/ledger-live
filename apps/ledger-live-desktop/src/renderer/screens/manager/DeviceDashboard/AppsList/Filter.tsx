@@ -8,88 +8,76 @@ import BoldToggle from "~/renderer/components/BoldToggle";
 import Text from "~/renderer/components/Text";
 import { AppType } from "@ledgerhq/live-common/apps/filtering";
 
-type Props = {
-  onFilterChange: (key: AppType) => void;
-  filter: AppType;
+type FilterItem<K extends string> = {
+  key: K;
+  label: React.JSX.Element;
 };
 
-const Filter = ({ onFilterChange, filter }: Props) => {
-  const filterItems: Array<{
-    key: AppType;
-    label: React.JSX.Element;
-  }> = [
-    {
-      key: "all" as const,
-      label: <Trans i18nKey="manager.applist.filter.all" />,
-    },
-    // {
-    //   key: "installed",
-    //   label: <Trans i18nKey="manager.applist.filter.installed" />,
-    // },
-    {
-      key: "not_installed" as const,
-      label: <Trans i18nKey="manager.applist.filter.not_installed" />,
-    },
-    {
-      key: "supported" as const,
-      label: <Trans i18nKey="manager.applist.filter.supported" />,
-    },
-  ];
+type FilterDropdownProps<K extends string> = {
+  title: React.JSX.Element;
+  items: Array<FilterItem<K>>;
+  value: K;
+  onChange: (key: K) => void;
+  testIdPrefix: string;
+};
 
-  const onFilterChangeWrapper = useCallback(
-    (item: (typeof filterItems)[number]) => {
+/** "Title: Value ▾" dropdown shared by the filters of the app list header. */
+export const FilterDropdown = <K extends string>({
+  title,
+  items,
+  value,
+  onChange,
+  testIdPrefix,
+}: FilterDropdownProps<K>) => {
+  const onChangeWrapper = useCallback(
+    (item: FilterItem<K> | null | undefined) => {
       if (!item) return;
-      onFilterChange(item.key);
+      onChange(item.key);
     },
-    [onFilterChange],
+    [onChange],
   );
 
   const renderItem = useCallback(
-    ({ item, isActive }: { item: (typeof filterItems)[number]; isActive: boolean }) => (
+    ({ item, isActive }: { item: FilterItem<K>; isActive: boolean }) => (
       <DropDownItem
         alignItems="center"
         justifyContent="flex-start"
         horizontal
         isActive={isActive}
         flow={2}
-        data-testid={`manager-filter-option-${item.key}`}
+        data-testid={`${testIdPrefix}-option-${item.key}`}
       >
         <Box grow alignItems="flex-start">
           <BoldToggle isBold={isActive}>{item.label}</BoldToggle>
         </Box>
       </DropDownItem>
     ),
-    [],
+    [testIdPrefix],
   );
+
   return (
     <DropDownSelector
-      items={filterItems}
+      items={items}
       renderItem={renderItem}
-      onChange={onFilterChangeWrapper}
-      value={filterItems.find(item => item.key === filter)}
+      onChange={onChangeWrapper}
+      value={items.find(item => item.key === value)}
       controlled
     >
-      {({ isOpen, value }) =>
-        value ? (
-          <Box horizontal flow={1} data-testid="manager-filter-button">
+      {({ isOpen, value: selected }) =>
+        selected ? (
+          <Box horizontal flow={1} data-testid={`${testIdPrefix}-button`}>
             <Text color="neutral.c70" ff="Inter|SemiBold" fontSize={4}>
-              <Trans i18nKey="manager.applist.filter.title" />
+              {title}
             </Text>
             <Box
               alignItems="center"
-              color="wallet"
+              className="text-interactive"
               ff="Inter|SemiBold"
               flow={1}
               fontSize={4}
               horizontal
             >
-              <Text color="wallet">
-                {filter ? (
-                  <Trans i18nKey={`manager.applist.filter.${value.key}`} />
-                ) : (
-                  <Trans i18nKey="manager.applist.filter.all" />
-                )}
-              </Text>
+              <Text className="text-interactive">{selected.label}</Text>
               {isOpen ? <IconAngleUp size={16} /> : <IconAngleDown size={16} />}
             </Box>
           </Box>
@@ -98,4 +86,35 @@ const Filter = ({ onFilterChange, filter }: Props) => {
     </DropDownSelector>
   );
 };
+
+type Props = {
+  onFilterChange: (key: AppType) => void;
+  filter: AppType;
+};
+
+const filterItems: Array<FilterItem<AppType>> = [
+  {
+    key: "all",
+    label: <Trans i18nKey="manager.applist.filter.all" />,
+  },
+  {
+    key: "not_installed",
+    label: <Trans i18nKey="manager.applist.filter.not_installed" />,
+  },
+  {
+    key: "supported",
+    label: <Trans i18nKey="manager.applist.filter.supported" />,
+  },
+];
+
+const Filter = ({ onFilterChange, filter }: Props) => (
+  <FilterDropdown
+    title={<Trans i18nKey="manager.applist.filter.title" />}
+    items={filterItems}
+    value={filter}
+    onChange={onFilterChange}
+    testIdPrefix="manager-filter"
+  />
+);
+
 export default memo<Props>(Filter);
