@@ -74,7 +74,7 @@ async function runCliAtTerminal(
     const result = await pending;
     return {
       ...result,
-      transcript: `stdout: ${result.stdout}\nterminal: ${terminalOutput.join("")}`,
+      transcript: `stdout: ${result.stdout}\nstderr: ${result.stderr}\nterminal: ${terminalOutput.join("")}`,
     };
   } finally {
     if (!terminalStdin.writableEnded) terminalStdin.end();
