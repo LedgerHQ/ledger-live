@@ -74,6 +74,7 @@ function toBlockTransaction(extrinsic: SignedExtrinsic): BlockTransaction {
           .flatMap(toTransferOperations)
       : [],
     fees,
+    feesAsset: NATIVE_ASSET,
     feesPayer,
     details: {
       palletMethod: `${extrinsic.method.pallet}.${extrinsic.method.method}`,

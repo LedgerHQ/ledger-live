@@ -151,6 +151,7 @@ describe("getBlock", () => {
           { type: "transfer", address: BOB, peer: ALICE, asset: NATIVE, amount: 10000000n },
         ],
         fees: 8808355n,
+        feesAsset: NATIVE,
         feesPayer: ALICE,
         details: { palletMethod: "balances.transferKeepAlive" },
       },
@@ -341,6 +342,7 @@ describe("getBlock", () => {
 
     expect(transaction).toMatchObject({
       fees: 0n,
+      feesAsset: NATIVE,
       feesPayer: CAROL,
       details: { assetFees: { asset: usdt, amount: 3071n } },
     });

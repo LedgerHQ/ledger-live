@@ -127,6 +127,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash1",
             fees: BigInt(1),
+            feesAsset: { type: "native" },
             feesPayer: "sender1",
             block: {
               height: 10,
@@ -147,6 +148,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash2",
             fees: BigInt(5),
+            feesAsset: { type: "native" },
             feesPayer: "sender2",
             block: {
               height: 11,
@@ -326,6 +328,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash1",
             fees: BigInt(1),
+            feesAsset: { type: "native" },
             feesPayer: "sender1",
             block: {
               height: 0,
@@ -380,6 +383,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash1",
             fees: BigInt(1),
+            feesAsset: { type: "native" },
             feesPayer: "sender1",
             block: {
               height: 10,
@@ -419,6 +423,7 @@ describe("listOperations", () => {
       expect(mockGetExtrinsic).toHaveBeenCalledWith(23922051, 2);
       expect(operation.value).toBe(0n);
       expect(operation.tx.fees).toBe(0n);
+      expect(operation.tx.feesAsset).toEqual({ type: "native" });
       expect(operation.tx.feesPayer).toBe("signer");
       expect(operation.details).toEqual({ assetFees: { asset: USDC, amount: 614n } });
     });
