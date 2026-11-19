@@ -1,13 +1,35 @@
 import fs from "fs";
 import path from "path";
 import pkg from "../../../package.json" with { type: "json" };
-import { getPub, parsePrivateKey, sha512, signLowS } from "./crypto.mts";
+import {
+  publicKeyFingerprint,
+  generatePrivateKey,
+  getPub,
+  parsePrivateKey,
+  sha512,
+  signLowS,
+} from "./crypto.mts";
 
 const feedDir = path.resolve(import.meta.dirname, "..", "..", "..", "dist", "feed");
 const binaryName = new RegExp(`^${pkg.name}-(.+)-(?:mac|linux|win)[.-]`);
 
+export function signFeedWithNextKey(trustedKeyPem: string) {
+  const trustedKey = parsePrivateKey(trustedKeyPem);
+  const nextKeyPem = generatePrivateKey();
+  signFeed(nextKeyPem);
+
+  const nextPub = getPub(nextKeyPem);
+  const nextPubFile = `pubkeys/${publicKeyFingerprint(getPub(trustedKeyPem))}.pem`;
+  const nextPubPath = path.join(feedDir, nextPubFile);
+  fs.mkdirSync(path.dirname(nextPubPath), { recursive: true });
+  fs.writeFileSync(nextPubPath, nextPub);
+  fs.writeFileSync(`${nextPubPath}.sig`, signLowS(nextPub, trustedKey));
+  console.log(`Published the next key, signed by the trusted key: ${nextPubPath}`);
+}
+
 export function signFeed(privateKeyPem: string) {
   const privateKey = parsePrivateKey(privateKeyPem);
+  fs.rmSync(path.join(feedDir, "pubkeys"), { recursive: true, force: true });
 
   for (const [version, binaries] of groupBinariesByVersion(feedDir)) {
     const hashFile = binaries
