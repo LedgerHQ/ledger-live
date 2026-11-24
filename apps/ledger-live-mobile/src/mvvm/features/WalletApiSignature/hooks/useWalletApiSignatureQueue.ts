@@ -2,9 +2,11 @@ import { useCallback, useRef, useState } from "react";
 import { SignatureRequestCancelled } from "@features/platform-wallet-api-signature-cancel";
 import type { WalletApiDeviceIntentSignRequest } from "../components/TransactionSignatureDrawer/types";
 import type { WalletApiDeviceIntentSignMessageRequest } from "../components/MessageSignatureDrawer/types";
+import type { WalletApiDeviceIntentSignRawRequest } from "../components/RawTransactionSignatureDrawer/types";
 
 export type WalletApiSignatureQueueItem =
   | Readonly<{ id: number; type: "transaction"; request: WalletApiDeviceIntentSignRequest }>
+  | Readonly<{ id: number; type: "rawTransaction"; request: WalletApiDeviceIntentSignRawRequest }>
   | Readonly<{ id: number; type: "message"; request: WalletApiDeviceIntentSignMessageRequest }>;
 
 /**
@@ -53,6 +55,14 @@ export function useWalletApiSignatureQueue() {
     [rejectIfCancelled, setQueue],
   );
 
+  const enqueueRawTransactionSignature = useCallback(
+    (request: WalletApiDeviceIntentSignRawRequest) => {
+      const id = nextIdRef.current++;
+      setQueue(items => [...items, { id, type: "rawTransaction", request }]);
+    },
+    [],
+  );
+
   const enqueueMessageSignature = useCallback(
     (request: WalletApiDeviceIntentSignMessageRequest) => {
       if (rejectIfCancelled(request)) return;
@@ -99,6 +109,7 @@ export function useWalletApiSignatureQueue() {
   return {
     currentSignature,
     enqueueTransactionSignature,
+    enqueueRawTransactionSignature,
     enqueueMessageSignature,
     closeCurrentSignature,
     clearSignatures,
