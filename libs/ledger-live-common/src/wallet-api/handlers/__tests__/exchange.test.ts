@@ -68,7 +68,7 @@ describe("createExchangeStartHandler", () => {
     const handler = createExchangeStartHandler(getDepsFrom(deps));
 
     await expect(handler({ exchangeType: "SWAP" })).rejects.toBe(error);
-    expect(deps.tracking.completeExchangeFail).toHaveBeenCalledTimes(1);
+    expect(deps.tracking.startExchangeFail).toHaveBeenCalledTimes(1);
     expect(deps.tracking.startExchangeSuccess).not.toHaveBeenCalled();
   });
 });
