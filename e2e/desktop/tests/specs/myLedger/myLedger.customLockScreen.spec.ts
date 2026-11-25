@@ -13,18 +13,24 @@ test.describe("My Ledger — custom lock screen", () => {
   });
 
   test(
-    "User can configure a custom lock screen from My Ledger",
+    "User can configure then remove a custom lock screen from My Ledger",
     {
       tag: ["@myLedger", ...deviceWithScreenTags()],
-      annotation: { type: "TMS", description: "B2CQA-2589" },
+      annotation: { type: "TMS", description: "B2CQA-2589, B2CQA-1926" },
     },
-    async ({ app }) => {
+    async ({ app, mockServer }) => {
+      await mockServer.mockCustomLockScreenRemoval();
       await app.mainNavigation.openMyLedger();
       await app.myLedger.waitForDashboard();
 
       await app.myLedger.expectCustomLockScreenAction("Add");
       await app.myLedger.setCustomLockScreen(LOCK_SCREEN_IMAGE);
       await app.myLedger.expectCustomLockScreenAction("Change");
+
+      await app.myLedger.removeCustomLockScreen();
+      await app.myLedger.expectCustomLockScreenRemoved();
+      await app.myLedger.closeCustomLockScreenRemoval();
+      await app.myLedger.expectCustomLockScreenAction("Add");
     },
   );
 });
