@@ -78,6 +78,38 @@ describe("wallet-cli analytics privacy", () => {
   });
 });
 
+describe("DO_NOT_TRACK", () => {
+  const previous = process.env.DO_NOT_TRACK;
+
+  beforeEach(() => {
+    identifyCalls.length = 0;
+    trackCalls.length = 0;
+  });
+
+  afterEach(async () => {
+    if (previous === undefined) delete process.env.DO_NOT_TRACK;
+    else process.env.DO_NOT_TRACK = previous;
+    await disposeAnalytics();
+  });
+
+  it("sends nothing to Segment when set", async () => {
+    process.env.DO_NOT_TRACK = "1";
+    startAnalytics(() => new FakeSegmentClient());
+    await track("some-event");
+
+    expect(identifyCalls).toHaveLength(0);
+    expect(trackCalls).toHaveLength(0);
+  });
+
+  it("keeps analytics on when set to 0", async () => {
+    process.env.DO_NOT_TRACK = "0";
+    startAnalytics(() => new FakeSegmentClient());
+    await track("some-event");
+
+    expect(trackCalls).toHaveLength(1);
+  });
+});
+
 const fakeClient = (closeAndFlush: (options?: { timeout?: number }) => Promise<void>) => () => ({
   identify: () => {},
   track: () => {},
