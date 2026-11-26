@@ -103,6 +103,21 @@ describe("export-agent-plugin", () => {
       expect(existsSync(path.join(target, entry))).toBe(true);
   });
 
+  it("copies the icon byte for byte", () => {
+    const rel = "assets/icon.png";
+    expect(readFileSync(path.join(target, rel))).toEqual(
+      readFileSync(path.join(root, "agent-plugin", rel)),
+    );
+  });
+
+  it("points the OpenAI listing icons at shipped files", () => {
+    const { extensions } = readJson("plugin.json") as {
+      extensions: { "com.openai": { interface: { logo: string; composerIcon: string } } };
+    };
+    const { logo, composerIcon } = extensions["com.openai"].interface;
+    for (const icon of [logo, composerIcon]) expect(existsSync(path.join(target, icon))).toBe(true);
+  });
+
   it("copies the changelog", () => {
     expect(existsSync(path.join(target, "CHANGELOG.md"))).toBe(true);
   });

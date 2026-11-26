@@ -3,10 +3,15 @@
   "displayName": "Ledger",
   "description": "Ledger wallet-cli skill for AI agents: run Ledger hardware-wallet flows from the terminal, and enroll as an Agent Intent agent that imports Ledger Sync accounts and proposes payments that a human approves on their Ledger device.",
   "author": {
-    "name": "Ledger"
+    "name": "Ledger",
+    "url": "https://www.ledger.com"
   },
   "homepage": "https://github.com/LedgerHQ/agent-skills",
   "repository": "https://github.com/LedgerHQ/agent-skills",
   "license": "MIT",
+  "documentationUrl": "https://developers.ledger.com/docs/ai-tools/ledger-cli",
+  "supportUrl": "https://support.ledger.com",
+  "privacyPolicyUrl": "https://shop.ledger.com/pages/privacy-policy",
+  "termsOfServiceUrl": "https://shop.ledger.com/pages/ledger-live-terms-of-use",
   "keywords": ["ledger", "wallet-cli", "hardware-wallet", "agent-intent", "ledger-sync", "ethereum"]
 }
