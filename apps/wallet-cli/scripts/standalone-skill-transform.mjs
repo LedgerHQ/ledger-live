@@ -35,7 +35,8 @@ export const MONOREPO_RUN_INSTRUCTION =
 
 function installLine(packageSpec) {
   return (
-    `Install globally with a user-preferred package manager — \`npm i -g ${packageSpec}\`, ` +
+    `If \`wallet-cli\` is missing, ask the human before you install it globally with their ` +
+    `preferred package manager — \`npm i -g ${packageSpec}\`, ` +
     `\`pnpm add -g ${packageSpec}\`, \`yarn global add ${packageSpec}\`, or ` +
     `\`bun add -g ${packageSpec}\`. Run: \`wallet-cli [flags]\`.`
   );
@@ -222,9 +223,10 @@ export function assertSkillVersion(version) {
 
 /**
  * Pin a published SKILL.md to the wallet-cli release it documents: the install commands name
- * that version, an agent on a newer binary follows the skill embedded in it, and one on an
- * older binary has the human update it instead of trying flags it rejects. The embedded copy
- * needs no stamp: it always ships with its own binary.
+ * that version, an agent on an older binary has the human update it instead of trying flags it
+ * rejects, and one on a newer binary checks commands against `--help`. It never hands over to
+ * the skill embedded in the binary: directory policies forbid pulling instructions at runtime.
+ * The embedded copy needs no stamp: it always ships with its own binary.
  *
  * @param {string} standaloneSkillMd Output of rewriteSkillMd.
  * @param {string} version
@@ -237,11 +239,9 @@ export function stampSkillVersion(standaloneSkillMd, version) {
   }
   const versionLine =
     `This copy documents wallet-cli ${version}. Before your first command, run ` +
-    "`wallet-cli --version`: if it prints a newer version, follow the skill embedded in " +
-    "that wallet-cli instead of this copy for the rest of the conversation " +
-    "(`wallet-cli skill retrieve wallet-cli-usage`); if it prints an older version, tell " +
-    "the human to update wallet-cli with the install command above, and until they do, " +
-    "check each command against its `--help`.";
+    "`wallet-cli --version`. If it prints an older version, tell the human to update " +
+    "wallet-cli with the install command above. If it prints any other version, check each " +
+    "command against its `--help`, which wins over this copy.";
   return standaloneSkillMd.replace(
     STANDALONE_INSTALL_LINE,
     () => `${installLine(`@ledgerhq/wallet-cli@${version}`)}\n\n${versionLine}`,
