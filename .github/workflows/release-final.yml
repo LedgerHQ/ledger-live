@@ -16,8 +16,9 @@ on:
         required: true
       GH_BOT_PRIVATE_KEY:
         required: true
+      # Unused: kept until callers on release, hotfix and main stop passing it.
       NPMJS_TOKEN:
-        required: true
+        required: false
       SLACK_BOT_USER_OAUTH_ACCESS_TOKEN:
         required: true
   workflow_dispatch:
@@ -100,29 +101,13 @@ jobs:
         if: hashFiles('tools/scripts/check-packed-packages.mjs') != ''
         run: node tools/scripts/check-packed-packages.mjs
 
-      #JFrog publishing - if statements to be removed when all is migrated
       - name: JFrog npm auth (publish registry)
-        if: ${{ vars.ARTIFACTORY_PUBLISH_URL != '' }}
         uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
         with:
           registry: ${{ vars.ARTIFACTORY_PUBLISH_URL }}
 
       - name: publish release (JFrog)
-        if: ${{ vars.ARTIFACTORY_PUBLISH_URL != '' }}
         run: npm_config_registry="https://${{ vars.ARTIFACTORY_PUBLISH_URL }}/" pnpm_config_registry="https://${{ vars.ARTIFACTORY_PUBLISH_URL }}/" pnpm changeset publish
-
-      #NPM publishing - to be removed when all is migrated
-      - name: authenticate with npm
-        if: ${{ vars.ARTIFACTORY_PUBLISH_URL == '' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          registry-url: "https://registry.npmjs.org"
-
-      - name: publish release
-        if: ${{ vars.ARTIFACTORY_PUBLISH_URL == '' }}
-        run: pnpm changeset publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPMJS_TOKEN }}
 
       - name: check if desktop versions are different
         if: ${{ inputs.caller == 'release-prepare' || inputs.caller == 'release-prepare-hotfix' }}
