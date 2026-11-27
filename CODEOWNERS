@@ -457,6 +457,7 @@ domain/api/agent-intent/                                                      @l
 domain/entity/agent-intent/                                                   @ledgerhq/agentic-core
 domain/entity/agent-intent-identity/                                          @ledgerhq/agentic-core
 features/platform/agent-intent/                                               @ledgerhq/agentic-core
+/shared/api-services/src/services/agent-intent/                               @ledgerhq/agentic-core
 
 # Wallet API team > coin-integration
 **/PlatformAppProviderWrapper.tsx                        @ledgerhq/coin-integration
