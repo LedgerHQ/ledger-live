@@ -1,36 +1,14 @@
 import React from "react";
 import { Keyboard, Pressable } from "react-native";
-import { Box, Button, Text, TextInput } from "@ledgerhq/lumen-ui-rnative";
+import { Box, Button } from "@ledgerhq/lumen-ui-rnative";
 import type {
   CustomFeeInputState,
   FeeAssetUiOption,
 } from "@ledgerhq/live-common/flows/send/customFees/hooks/useCustomFeesViewModelCore";
 import { SendFlowLayout } from "../../../components/SendFlowLayout";
+import { CustomFeeInput } from "./CustomFeeInput";
+import { DescriptionRow } from "./DescriptionRow";
 import { FeeAssetSelector } from "./FeeAssetSelector";
-
-type DescriptionRowProps = Readonly<{
-  label: string;
-  value: string;
-}>;
-
-function DescriptionRow({ label, value }: DescriptionRowProps) {
-  return (
-    <Box
-      lx={{
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-      }}
-    >
-      <Text typography="body3" lx={{ color: "muted" }}>
-        {label}
-      </Text>
-      <Text typography="body3SemiBold" lx={{ color: "base" }}>
-        {value}
-      </Text>
-    </Box>
-  );
-}
 
 type CustomFeesScreenViewProps = Readonly<{
   inputs: readonly CustomFeeInputState[];
@@ -79,27 +57,13 @@ export function CustomFeesScreenView({
           )}
 
           {inputs.map(input => (
-            <Box key={input.key} lx={{ gap: "s8" }}>
-              <TextInput
-                label={input.label}
-                value={input.value}
-                onChangeText={value => onInputChange(input.key, value)}
-                onClear={() => onInputClear(input.key)}
-                helperText={input.error ?? undefined}
-                status={input.error ? "error" : undefined}
-                keyboardType="decimal-pad"
-                autoComplete="off"
-              />
-              {input.suggestedRange && (
-                <DescriptionRow
-                  label={suggestedLabel}
-                  value={`${input.suggestedRange.min}-${input.suggestedRange.max}`}
-                />
-              )}
-              {input.helperLabel && input.helperValue !== null && (
-                <DescriptionRow label={input.helperLabel} value={input.helperValue} />
-              )}
-            </Box>
+            <CustomFeeInput
+              key={input.key}
+              input={input}
+              suggestedLabel={suggestedLabel}
+              onInputChange={onInputChange}
+              onInputClear={onInputClear}
+            />
           ))}
 
           {fiatLabel && <DescriptionRow label={fiatLabel} value={fiatValue ?? "—"} />}

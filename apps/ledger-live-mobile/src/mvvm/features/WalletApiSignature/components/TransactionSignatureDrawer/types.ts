@@ -10,6 +10,8 @@ export type WalletApiDeviceIntentSignRequest = {
   account: AccountLike;
   parentAccount: Account | undefined;
   transaction: Transaction;
+  canEditFees: boolean;
+  hasFeesProvided: boolean;
   appName?: string;
   dependencies?: string[];
   /** Calling live-app manifest id, forwarded to deviceUxV2 analytics. */
