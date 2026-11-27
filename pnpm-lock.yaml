@@ -1354,6 +1354,9 @@ importers:
       '@features/flow-settings-about':
         specifier: workspace:^
         version: link:../../features/flow/settings-about
+      '@features/flow-settings-asset-management':
+        specifier: workspace:^
+        version: link:../../features/flow/settings-asset-management
       '@features/flow-settings-debug':
         specifier: workspace:^
         version: link:../../features/flow/settings-debug
