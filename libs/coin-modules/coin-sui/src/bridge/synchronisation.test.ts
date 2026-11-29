@@ -626,6 +626,71 @@ describe("getAccountShape", () => {
     expect(opsOf(third)).toEqual(expected);
   });
 
+  it("keeps the pending operations of each of two tokens that share a ticker", async () => {
+    const USDC = "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC";
+    const WORMHOLE_USDC =
+      "0x5d4b302506645c37ff133b98c4b50a5ae14841659738d6d733d59d0d217a93bf::coin::COIN";
+    const tokens: Record<string, { id: string; name: string }> = {
+      [USDC]: { id: "sui/coin/usdc", name: "USDC" },
+      [WORMHOLE_USDC]: { id: "sui/coin/usd_coin_wormhole", name: "USD Coin (Wormhole)" },
+    };
+    mockedFindTokenByAddressInCurrency.mockImplementation((address: string) =>
+      tokens[address]
+        ? ({
+            contractAddress: address,
+            ...tokens[address],
+            ticker: "USDC",
+            parentCurrencyId: "sui",
+            tokenType: "coin",
+          } as unknown as TokenCurrency)
+        : undefined,
+    );
+    mockGetAccountBalances.mockResolvedValue([
+      createAccountBalance(),
+      createAccountBalance({ coinType: USDC, balance: new BigNumber(100) }),
+      createAccountBalance({ coinType: WORMHOLE_USDC, balance: new BigNumber(100) }),
+    ]);
+    mockGetStakesRaw.mockResolvedValue([]);
+    mockGetOperations.mockResolvedValue([]);
+    const info = {
+      index: 0,
+      derivationPath: "44'/784'/0'/0'/0'",
+      currency: getCryptoCurrencyById("sui"),
+      address: "0x6e143fe0a8ca010a86580dafac44298e5b1b7d73efc345356a59a15f0d7824f0",
+      derivationMode: "sui" as const,
+    };
+    const config = { blacklistedTokenIds: [], paginationConfig: {} };
+    const first = await getAccountShape({ ...info, initialAccount: undefined }, config);
+
+    // Each token has sent something that the node has not confirmed yet (its optimistic operation)
+    const stored = createFixtureAccount({
+      operations: first.operations,
+      syncHash: first.syncHash,
+      subAccounts: (first.subAccounts ?? []).map(sub =>
+        sub.type === "TokenAccount"
+          ? {
+              ...sub,
+              pendingOperations: [createFixtureOperation({ id: `sui:pending:${sub.token.id}` })],
+            }
+          : sub,
+      ),
+    });
+    const refreshed = await getAccountShape({ ...info, initialAccount: stored }, config);
+
+    expect(
+      Object.fromEntries(
+        (refreshed.subAccounts ?? []).flatMap(sub =>
+          sub.type === "TokenAccount"
+            ? [[sub.token.id, sub.pendingOperations.map(op => op.id)]]
+            : [],
+        ),
+      ),
+    ).toEqual({
+      "sui/coin/usdc": ["sui:pending:sui/coin/usdc"],
+      "sui/coin/usd_coin_wormhole": ["sui:pending:sui/coin/usd_coin_wormhole"],
+    });
+  });
+
   it("does not look up native SUI as a token", async () => {
     mockGetAccountBalances.mockResolvedValue([createAccountBalance()]);
     mockGetOperations.mockResolvedValue([]);
