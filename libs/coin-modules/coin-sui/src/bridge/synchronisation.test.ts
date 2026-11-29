@@ -561,6 +561,71 @@ describe("getAccountShape", () => {
     expect(cetus.operations.map(op => op.id)).toEqual(["sui:cetus-op"]);
   });
 
+  it("keeps the operations of each of two tokens that share a ticker, from one sync to the next", async () => {
+    // USDC and Wormhole's USDC are both `USDC` in CAL
+    const USDC = "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC";
+    const WORMHOLE_USDC =
+      "0x5d4b302506645c37ff133b98c4b50a5ae14841659738d6d733d59d0d217a93bf::coin::COIN";
+    const tokens: Record<string, { id: string; name: string }> = {
+      [USDC]: { id: "sui/coin/usdc", name: "USDC" },
+      [WORMHOLE_USDC]: { id: "sui/coin/usd_coin_wormhole", name: "USD Coin (Wormhole)" },
+    };
+    mockedFindTokenByAddressInCurrency.mockImplementation((address: string) =>
+      tokens[address]
+        ? ({
+            contractAddress: address,
+            ...tokens[address],
+            ticker: "USDC",
+            parentCurrencyId: "sui",
+            tokenType: "coin",
+          } as unknown as TokenCurrency)
+        : undefined,
+    );
+    mockGetAccountBalances.mockResolvedValue([
+      createAccountBalance(),
+      createAccountBalance({ coinType: USDC, balance: new BigNumber(100) }),
+      createAccountBalance({ coinType: WORMHOLE_USDC, balance: new BigNumber(100) }),
+    ]);
+    mockGetStakesRaw.mockResolvedValue([]);
+    const info = {
+      index: 0,
+      derivationPath: "44'/784'/0'/0'/0'",
+      currency: getCryptoCurrencyById("sui"),
+      address: "0x6e143fe0a8ca010a86580dafac44298e5b1b7d73efc345356a59a15f0d7824f0",
+      derivationMode: "sui" as const,
+    };
+    const config = { blacklistedTokenIds: [], paginationConfig: {} };
+    // The first sync has no stored account: each token gets its own operation
+    mockGetOperations.mockResolvedValue([
+      createFixtureOperation({ id: "sui:usdc-op", extra: { coinType: USDC } }),
+      createFixtureOperation({ id: "sui:wormhole-op", extra: { coinType: WORMHOLE_USDC } }),
+    ]);
+    const first = await getAccountShape({ ...info, initialAccount: undefined }, config);
+    const expected = {
+      "sui/coin/usdc": ["sui:usdc-op"],
+      "sui/coin/usd_coin_wormhole": ["sui:wormhole-op"],
+    };
+    expect(opsOf(first)).toEqual(expected);
+
+    // Refreshed with what the first one stored, and nothing new: each token keeps its own
+    mockGetOperations.mockResolvedValue([]);
+    const stored = createFixtureAccount({
+      operations: first.operations,
+      subAccounts: first.subAccounts,
+      syncHash: first.syncHash,
+    });
+    const second = await getAccountShape({ ...info, initialAccount: stored }, config);
+    expect(opsOf(second)).toEqual(expected);
+    // ...and on the next refresh too, whatever order the sub-accounts are stored in
+    const reordered = createFixtureAccount({
+      operations: second.operations,
+      subAccounts: [...(second.subAccounts ?? [])].reverse(),
+      syncHash: second.syncHash,
+    });
+    const third = await getAccountShape({ ...info, initialAccount: reordered }, config);
+    expect(opsOf(third)).toEqual(expected);
+  });
+
   it("does not look up native SUI as a token", async () => {
     mockGetAccountBalances.mockResolvedValue([createAccountBalance()]);
     mockGetOperations.mockResolvedValue([]);
@@ -1230,6 +1295,15 @@ describe("revalueStoredStakingOperations", () => {
     expect(revalued[2]).toBe(out);
   });
 });
+
+/** The ids of the operations of each token sub-account, by token id. */
+function opsOf(shape: Awaited<ReturnType<typeof getAccountShape>>) {
+  return Object.fromEntries(
+    (shape.subAccounts ?? []).flatMap(sub =>
+      sub.type === "TokenAccount" ? [[sub.token.id, sub.operations.map(op => op.id)]] : [],
+    ),
+  );
+}
 
 function createAccountBalance(overrides = {}) {
   return {
