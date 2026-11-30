@@ -929,16 +929,29 @@ describe("agent-intent send", () => {
       ]);
     });
 
-    it("leaves Keycloak to the environment default when the profile has no override", async () => {
+    it("points review links at Ledger Wallet for a profile enrolled with it", async () => {
+      profiles = { bot: { ...enrolledProfile, appUrl: "ledgerwallet://agent-intent/" } };
+
+      await runSend();
+
+      expect(clientOptions).toEqual([
+        expect.objectContaining({ appUrl: "ledgerwallet://agent-intent/" }),
+      ]);
+    });
+
+    it("leaves Keycloak and the review app to the environment defaults when the profile has no override", async () => {
       await runSend();
 
       expect(clientOptions[0]).not.toHaveProperty("keycloak");
+      expect(clientOptions[0]).not.toHaveProperty("appUrl");
     });
 
     it.each([
       ["bffBaseUrl", "BFF URL", "https://user:secret@bff.example.com/"],
       ["bffBaseUrl", "BFF URL", "file:///etc/agent-intent"],
       ["keycloakBaseUrl", "Keycloak URL", "not a url"],
+      ["appUrl", "app URL", "ledgerwallet://wc/"],
+      ["appUrl", "app URL", "https://app.agents.ledger-test.com/"],
     ])(
       "refuses an invalid stored %s before reading the key or sending",
       async (field, label, url) => {

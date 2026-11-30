@@ -243,6 +243,18 @@ describe("agent-intent recover", () => {
       },
     );
 
+    it.each(["ledgerwallet://wc/", "https://app.agents.ledger-test.com/", "not a url"])(
+      "rejects a stored app URL %p before building the recovery link",
+      async url => {
+        storedProfile = makeProfile({ appUrl: url });
+
+        await expect(runRecover()).rejects.toThrow(
+          'Agent Intent profile "test-agent" has an invalid stored app URL',
+        );
+        expect(recoveryUrlInputs).toEqual([]);
+      },
+    );
+
     it("fails closed when the OS keychain cannot be read", async () => {
       keychainError = new Error("keychain locked");
 
@@ -296,6 +308,30 @@ describe("agent-intent recover", () => {
         previousTrustchainId: "app18-root",
         channel: { environment: "production", hostPublicKey: HOST_PUBLIC_KEY },
       });
+      expect(recoveryUrlInputs).toEqual(["https://app.agents.ledger.com/"]);
+    });
+
+    it("hands off to Ledger Wallet for a profile enrolled with it", async () => {
+      storedProfile = makeProfile({ appUrl: "ledgerwallet://agent-intent/" });
+
+      await runRecover();
+
+      expect(recoveryUrlInputs).toEqual(["ledgerwallet://agent-intent/"]);
+    });
+
+    it("lets --app-url take precedence over the app the profile enrolled with", async () => {
+      storedProfile = makeProfile({ appUrl: "ledgerwallet://agent-intent/" });
+
+      await runRecover({ "app-url": "https://app.agents.ledger-test.com/" });
+
+      expect(recoveryUrlInputs).toEqual(["https://app.agents.ledger-test.com/"]);
+    });
+
+    it("ignores an invalid stored app URL that --app-url replaces", async () => {
+      storedProfile = makeProfile({ appUrl: "ledgerwallet://wc/" });
+
+      await runRecover({ "app-url": "https://app.agents.ledger.com/" });
+
       expect(recoveryUrlInputs).toEqual(["https://app.agents.ledger.com/"]);
     });
 

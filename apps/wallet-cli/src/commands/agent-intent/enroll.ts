@@ -9,6 +9,7 @@ import {
   AGENT_ENROLLMENT_CHANNEL_VERSION,
   AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION,
   AGENT_INTENT_FRONTEND_URLS,
+  AGENT_INTENT_LEDGER_WALLET_URL,
   AGENT_NAME_MAX_LENGTH,
   AGENT_DESCRIPTION_MAX_LENGTH,
 } from "@ledgerhq/agent-intent-sdk";
@@ -38,8 +39,10 @@ import { temporaryStateDirWarning } from "../../agent-intent/temp-state-dir";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
 import {
+  assertAppUrl,
   assertServiceUrl,
   createRelayHost,
+  isLedgerWalletAppUrl,
   keycloakOverride,
   parseDurationMs,
   waitForRelayCompletion,
@@ -383,8 +386,9 @@ const enrollCommand = defineCommand({
     }),
     "app-url": option(z.string().url().optional(), {
       description:
-        "Agent Intent frontend origin used for the enrollment handoff (default: the " +
-        "environment's own frontend).",
+        "Agent Intent frontend origin used for the enrollment handoff (default: the environment's " +
+        "own frontend). With ledgerwallet://agent-intent/, the enrollment and the profile's later " +
+        "review and recovery links open Ledger Wallet.",
     }),
     "expires-in": option(z.string().default("30m"), {
       description: "Enrollment link validity: 45s, 30m, 2h, or 1d (default: 30m).",
@@ -436,7 +440,7 @@ const enrollCommand = defineCommand({
         const bffBaseUrl = flags["bff-url"] ?? DEFAULT_BFF_BASE_URLS[environment];
         const appUrl = flags["app-url"] ?? AGENT_INTENT_FRONTEND_URLS[environment];
         const keycloakBaseUrl = flags["keycloak-url"];
-        assertServiceUrl(appUrl, "app-url");
+        assertAppUrl(appUrl, "app-url");
         assertServiceUrl(bffBaseUrl, "bff-url");
         if (keycloakBaseUrl !== undefined) assertServiceUrl(keycloakBaseUrl, "keycloak-url");
         const enrollmentExpiresAt = new Date(Date.now() + expiresInMs).toISOString();
@@ -494,6 +498,7 @@ const enrollCommand = defineCommand({
                 environment,
                 bffBaseUrl,
                 ...(keycloakBaseUrl === undefined ? {} : { keycloakBaseUrl }),
+                ...(isLedgerWalletAppUrl(appUrl) && { appUrl: AGENT_INTENT_LEDGER_WALLET_URL }),
                 publicKey: identity.publicKey,
                 keyStore,
                 enrollmentExpiresAt,
