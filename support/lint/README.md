@@ -387,8 +387,9 @@ deletes its file.
 `pnpm lint:arch` and CI, reads each app's modules from its `oxlint.config.mts` and fails on each problem
 its [`PROBLEMS`](src/check-legacy-ui-waivers.mts) table lists. A stale entry fails so the list keeps shrinking.
 An entry added to the JSON since the branch's base fails too: CI passes the PR's base commit in
-`LEGACY_UI_WAIVERS_BASE`, a local run compares with the merge-base of `origin/develop`, and the check says
-when it cannot read a base and skips that comparison only. A `legacy-ui/*` rule in an
+`LEGACY_UI_WAIVERS_BASE`, a local run compares with the merge-base of `origin/develop`. A CI base the check cannot fetch fails
+([`PROBLEMS.baseUnreadable`](src/check-legacy-ui-waivers.mts)); any other unreadable base skips that comparison only.
+A `legacy-ui/*` rule in an
 app's `oxlint-suppressions.json` fails because the waivers replace oxlint's baseline for this plugin:
 `oxlint --suppress-all` must not hide a new import. An inline `oxlint-disable` or `eslint-disable` that names a
 `legacy-ui/*` rule in its rule list (not in its `-- explanation`) fails for the same reason, and so does

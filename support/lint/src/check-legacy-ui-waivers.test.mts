@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { addedWaivers, findProblems } from "./check-legacy-ui-waivers.mts";
+import { PROBLEMS, addedWaivers, findProblems } from "./check-legacy-ui-waivers.mts";
 
 /** A temporary repo holding `files`, keyed by path relative to it. */
 function fixture(files: Record<string, string>): string {
@@ -236,7 +236,7 @@ const BASE = {
 test("a file added to the waivers since the base is reported", () => {
   const current = { ...BASE, files: [...BASE.files, "apps/mobile/src/New.tsx"] };
   assert.deepEqual(addedWaivers(BASE, current, "abc123"), [
-    "apps/mobile/src/New.tsx: not waived at abc123, new code never gets a waiver: use Lumen",
+    `apps/mobile/src/New.tsx: ${PROBLEMS.added("abc123")}`,
   ]);
 });
 
@@ -246,7 +246,7 @@ test("a folder added to the waivers since the base is reported", () => {
     folders: { ...BASE.folders, "apps/mobile/src/screens/New/**": "dev-only" },
   };
   assert.deepEqual(addedWaivers(BASE, current, "abc123"), [
-    "apps/mobile/src/screens/New/**: not waived at abc123, new code never gets a waiver: use Lumen",
+    `apps/mobile/src/screens/New/**: ${PROBLEMS.added("abc123")}`,
   ]);
 });
 

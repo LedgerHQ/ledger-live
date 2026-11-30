@@ -1,5 +1,4 @@
 // Files and folders allowed to keep their legacy UI imports, keyed by posix path from the repo root.
-// The list only shrinks: never add an entry for new code; delete an entry in the PR that migrates or deletes its file.
 // Entries: legacy-ui-waivers.json. See `PROBLEMS` in check-legacy-ui-waivers.mts. Rationale: support/lint/README.md#legacy-ui.
 
 import fs from "node:fs";
