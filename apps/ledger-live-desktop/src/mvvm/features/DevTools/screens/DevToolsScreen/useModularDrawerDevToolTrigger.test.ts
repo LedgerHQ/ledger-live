@@ -29,10 +29,19 @@ const expectedConfiguration = {
   networks: { leftElement: "numberOfAccounts", rightElement: "balance" },
 };
 
-const findControl = (
-  controls: ReturnType<typeof useModularDrawerDevToolTrigger>["controls"],
-  id: string,
-) => controls.find(control => control.id === id);
+type Controls = ReturnType<typeof useModularDrawerDevToolTrigger>["controls"];
+
+const findToggle = (controls: Controls, id: string) => {
+  const control = controls.find(candidate => candidate.id === id);
+  if (control?.kind !== "toggle") throw new Error(`No toggle control ${id}`);
+  return control;
+};
+
+const findChoice = (controls: Controls, id: string) => {
+  const control = controls.find(candidate => candidate.id === id);
+  if (control?.kind !== "choice") throw new Error(`No choice control ${id}`);
+  return control;
+};
 
 describe("useModularDrawerDevToolTrigger", () => {
   beforeEach(() => jest.clearAllMocks());
@@ -52,9 +61,9 @@ describe("useModularDrawerDevToolTrigger", () => {
 
   it("reopens the receive modal when the toggle is on", () => {
     const { result } = renderHook(() => useModularDrawerDevToolTrigger());
-    const toggle = findControl(result.current.controls, "reopen-receive");
+    const toggle = findToggle(result.current.controls, "reopen-receive");
 
-    act(() => toggle?.onChange(true));
+    act(() => toggle.onChange(true));
 
     expect(mockUseOpenAssetFlow).toHaveBeenLastCalledWith(
       { location: ModularDrawerLocation.ADD_ACCOUNT },
@@ -66,7 +75,7 @@ describe("useModularDrawerDevToolTrigger", () => {
   it("opens the asset and account flow for a live app and records the dev tool source", () => {
     const { result, store } = renderHook(() => useModularDrawerDevToolTrigger());
     act(() =>
-      findControl(result.current.controls, "location")?.onChange(ModularDrawerLocation.LIVE_APP),
+      findChoice(result.current.controls, "location").onChange(ModularDrawerLocation.LIVE_APP),
     );
 
     act(() => result.current.actions[0].run(elements));

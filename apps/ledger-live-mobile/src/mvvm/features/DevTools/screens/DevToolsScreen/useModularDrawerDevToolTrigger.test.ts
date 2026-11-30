@@ -15,10 +15,13 @@ const elements = {
   networksRight: "undefined",
 } as const;
 
-const toggle = (
-  controls: ReturnType<typeof useModularDrawerDevToolTrigger>["controls"],
-  id: string,
-) => controls.find(control => control.id === id);
+type Controls = ReturnType<typeof useModularDrawerDevToolTrigger>["controls"];
+
+const findToggle = (controls: Controls, id: string) => {
+  const control = controls.find(candidate => candidate.id === id);
+  if (control?.kind !== "toggle") throw new Error(`No toggle control ${id}`);
+  return control;
+};
 
 describe("useModularDrawerDevToolTrigger", () => {
   beforeEach(() => jest.clearAllMocks());
@@ -50,8 +53,8 @@ describe("useModularDrawerDevToolTrigger", () => {
 
   it("drops the selection callback and account selection when their toggles are off", () => {
     const { result } = renderHook(() => useModularDrawerDevToolTrigger());
-    act(() => toggle(result.current.controls, "account-selection")?.onChange(false));
-    act(() => toggle(result.current.controls, "selection-callback")?.onChange(false));
+    act(() => findToggle(result.current.controls, "account-selection").onChange(false));
+    act(() => findToggle(result.current.controls, "selection-callback").onChange(false));
 
     act(() => result.current.actions[0].run(elements));
 
