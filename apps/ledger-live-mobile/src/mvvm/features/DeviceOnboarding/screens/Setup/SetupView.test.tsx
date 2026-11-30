@@ -335,7 +335,7 @@ describe("SetupView", () => {
 
     expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
 
-    await user.press(screen.getByRole("button", { name: "Check my device" }));
+    await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
 
     expect(onStart).toHaveBeenCalledTimes(1);
   });

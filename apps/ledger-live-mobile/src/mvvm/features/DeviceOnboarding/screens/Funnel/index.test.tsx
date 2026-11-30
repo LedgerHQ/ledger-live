@@ -114,7 +114,9 @@ describe("DeviceOnboardingFunnel", () => {
 
     expect(screen.queryByText("Unlock your Ledger Stax")).toBeNull();
     expect(
-      screen.getByText("Let's confirm that your Ledger device is genuine and up-to-date."),
+      screen.getByText(
+        "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+      ),
     ).toBeVisible();
 
     useSession.mockReturnValue(session("deviceLocked"));
@@ -122,7 +124,9 @@ describe("DeviceOnboardingFunnel", () => {
 
     expect(screen.getByText("Unlock your Ledger Stax")).toBeVisible();
     expect(
-      screen.getByText("Let's confirm that your Ledger device is genuine and up-to-date."),
+      screen.getByText(
+        "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+      ),
     ).toBeVisible();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-header-close`)).toBeNull();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-dismiss`)).toBeNull();
