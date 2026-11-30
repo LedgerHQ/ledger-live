@@ -309,6 +309,7 @@
     "title" : "账户设置",
     "menu" : {
       "changeName" : "更改名称",
+      "manageAssets" : "管理资产",
       "viewAdvancedLogs" : "查看高级日志",
       "viewExplorer" : "在浏览器中查看",
       "removeAccount" : "从资产组合中删除账户"
@@ -350,9 +351,6 @@
       "title" : "管理您的智能体",
       "description" : "让 AI 代理管理您的资产。"
     }
-  },
-  "stars" : {
-    "tooltip" : "星标账户"
   },
   "bridge" : {
     "modalTitle" : "设备桥接",
@@ -1246,43 +1244,6 @@
           "description" : "使用您的 Ledger 签署设备批准每笔转账。"
         }
       }
-    },
-    "request" : {
-      "title" : "请求 {{asset}}",
-      "networkLabel" : "{{network}} 网络",
-      "saveDialogTitle" : "保存请求卡",
-      "actions" : {
-        "share" : "分享",
-        "copy" : "复制",
-        "copied" : "已复制",
-        "save" : "保存",
-        "verify" : "验证"
-      },
-      "verifyHint" : {
-        "message" : "在分享前\n请在您的 Ledger 设备上\n验证您的地址",
-        "gotIt" : "知道了"
-      },
-      "verifyAddress" : {
-        "introTitle" : "核实您的地址",
-        "introDescription" : "为防范地址替换攻击，请在您的 Ledger 设备的安全屏幕上验证您的地址。",
-        "verifyCta" : "核实地址",
-        "successTitle" : "设备安全屏幕上显示的地址",
-        "nextStepsLabel" : "后续步骤",
-        "nextStepKeepDisplayed" : "请保持您的地址显示在 Ledger 设备上。先不要确认。",
-        "nextStepPaste" : "点击“我知道了”，然后将您的地址粘贴到要与其共享的应用程序中。",
-        "nextStepCheckMatch" : "发送前，请检查并确认其与您 Ledger 设备上的地址一致。",
-        "gotItCta" : "知道了",
-        "device" : {
-          "cancelledTitle" : "地址验证已取消",
-          "cancelledDescription" : "您拒绝了设备上的地址。您可以在显示屏上再次显示该地址以进行验证。",
-          "mismatchTitle" : "地址不一致",
-          "mismatchDescription" : "您设备上显示的地址与请求的地址不一致。请勿共享此地址。",
-          "unsupportedTitle" : "验证功能不可用",
-          "unsupportedDescription" : "此设备应用程序无法显示用于设备上验证的地址。",
-          "retryCta" : "再次显示地址",
-          "closeCta" : "关闭"
-        }
-      }
     }
   },
   "lend" : {
@@ -1544,7 +1505,6 @@
       "ledgerSync" : "同步账户"
     },
     "contextMenu" : {
-      "star" : "星标",
       "receive" : "接收",
       "send" : "发送",
       "swap" : "互换",
@@ -2140,7 +2100,7 @@
     },
     "xrp" : {
       "title" : "代币",
-      "cta" : "添加代币",
+      "cta" : "添加",
       "placeholder" : "您可以向您的 {{currencyName}} 账户添加代币。",
       "link" : "详细了解 XRP Ledger 代币",
       "seeTokens" : "显示代币 ({{tokenCount}})",
@@ -2775,15 +2735,18 @@
   },
   "receiveAddress" : {
     "title" : "接收 {{asset}}",
+    "networkHelp" : {
+      "description" : "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
+      "title" : "How to select the network?",
+      "choose" : "When sending crypto from another wallet or exchange, you'll be asked to choose a network. In most cases, the main factor to consider is the coverage and the network fee. It's critical to select the same network as the one used to send. Choosing the wrong network may result in a permanent loss of funds.",
+      "testAmount" : "If you're unsure, consider sending a small test amount first to confirm everything works correctly.",
+      "faq" : "For more details, please <0>visit our FAQ page</0>."
+    },
     "networkLabel" : "{{network}} 网络",
     "addressDisplayed" : {
       "title" : "地址已安全显示",
-      "description" : "请验证粘贴或共享后的地址与您的 Ledger 设备上的地址一致。"
-    },
-    "addressVerified" : {
-      "title" : "地址已核实",
-      "description" : "Ledger Wallet 中的地址与您的 Ledger 设备上的地址一致。",
-      "doneCta" : "完成"
+      "description" : "请验证粘贴或共享后的地址与您的 Ledger 设备上的地址一致。",
+      "gotItCta" : "知道了"
     },
     "addressMismatch" : {
       "title" : "此地址与您的 Ledger 不符。",
@@ -2804,6 +2767,56 @@
       "title" : "无法加载此地址",
       "description" : "请检查您的互联网连接，然后重试。",
       "retry" : "重试"
+    },
+    "actions" : {
+      "copy" : "复制",
+      "copied" : "已复制",
+      "share" : "分享",
+      "verify" : "验证"
+    },
+    "verifyHint" : {
+      "message" : "在分享前\n请在您的 Ledger 设备上\n验证您的地址",
+      "gotIt" : "知道了"
+    },
+    "notices" : {
+      "utxo" : "出于隐私原因，每笔交易都会生成一个新地址。以前的地址仍然有效。",
+      "taproot" : "在发送前，请确保发送方支持 Taproot 地址。",
+      "dashStaking" : "请勿使用此地址接收质押奖励。",
+      "tronInactiveAccount" : "请先向该地址发送至少 0.1 TRX 以将其激活。",
+      "tezosDelegation" : "已委托账户中接收的资金将被添加到质押数额中。如果您想避免这种情况，请选择其他账户。",
+      "zcashPrivateNotEnabled" : "此账户尚未启用隐私（屏蔽）接收。请在账户页面启用该功能，以获取私有地址。",
+      "unverifiableAddress" : "您的 Ledger 设备无法显示此地址。在分享前，请先在区块浏览器上核对该信息。",
+      "learnMore" : "了解更多"
+    },
+    "serviceStatus" : {
+      "continue" : "继续"
+    },
+    "gates" : {
+      "onboarding" : {
+        "title" : "Set up your account first",
+        "description" : "Your account must be onboarded on the {{network}} network before it can receive funds.",
+        "action" : "Onboard account"
+      },
+      "activation" : {
+        "title" : "Add {{asset}} to your account first",
+        "description" : "Your account must enable {{asset}} on the {{network}} network before it can receive it. This may cost a small network fee.",
+        "action" : "Add {{asset}}"
+      }
+    },
+    "help" : {
+      "cardTitle" : "需要支持吗？获得帮助",
+      "title" : "获得帮助",
+      "receiveFromExchange" : "如何从交易所接收？",
+      "receiveSecurely" : "如何安全接收？"
+    },
+    "memoTag" : {
+      "title" : "需要标签/备忘标签？",
+      "description" : "您可能需要有标签/备忘标签才能从交易所接收该笔资产。您可以使用任意数字组合，例如 1234。",
+      "gotIt" : "知道了"
+    },
+    "sanctioned" : {
+      "title" : "Keeping you safe",
+      "description" : "This transaction involves a sanctioned wallet address and cannot be processed.\n{{address}}"
     }
   },
   "send" : {
@@ -4330,11 +4343,32 @@
   "xrp" : {
     "addToken" : {
       "title" : "添加代币",
+      "selectAsset" : "选择资产",
+      "noAssets" : "无可用资产",
+      "review" : {
+        "title" : "核对资产详情",
+        "account" : "账户",
+        "asset" : "资产",
+        "viewIssuer" : "在浏览器中查看发行方",
+        "issuerFeeValue" : "每笔交易 {{fee}}",
+        "networkFee" : "网络费用",
+        "lockedAmountTooltip" : "为持有该资产而添加到您账户准备金中的瑞波币 (XRP) 数额。",
+        "notEnoughBalance" : {
+          "title" : "余额不足",
+          "description" : "您至少需要 {{amount}} 才能添加此资产。",
+          "swap" : "获取瑞波币 (XRP)"
+        }
+      },
+      "result" : {
+        "successTitle" : "资产已添加",
+        "successDescription" : "您现在可以接收和使用该资产。",
+        "errorTitle" : "添加资产失败"
+      },
       "steps" : {
         "token" : {
           "title" : "代币",
           "selectLabel" : "选择代币",
-          "empty" : "没有可添加至此账户的代币。",
+          "empty" : "您已将 XRPL 上所有可用的资产添加至此账户。",
           "loadError" : "无法加载代币列表。",
           "info" : "添加代币将发送一笔交易以支付网络费用，并在您持有该代币期间保留瑞波币 (XRP)。此交易将出现在您的交易记录中。"
         },
@@ -4350,7 +4384,7 @@
           "token" : "代币",
           "issuer" : "发行方",
           "issuerFee" : "发行方费用",
-          "issuerFeeTooltip" : "发行方从持有人之间每笔转账中收取的比例。",
+          "issuerFeeTooltip" : "由该资产发行方设置的按比例收取的费用，每次转账时均以该资产收取。",
           "issuerFeeError" : "无法提取发行方费用详情。",
           "notEnoughReserve" : "您需要至少有 {{minimumAmount}} 可用才能添加此代币。",
           "receive" : "接收"
@@ -4385,17 +4419,47 @@
       "cta" : "管理",
       "title" : "管理资产",
       "tokenType" : "代币类型",
-      "tokenTypeTooltip" : "信任线 (IOU) 设有余额上限和余额流转设置。多用途代币 (MPT) 没有任何设置。",
-      "iou" : "信任线 (IOU)",
-      "mpt" : "多用途代币",
-      "transferFee" : "转账费用",
+      "tokenTypeTooltip" : "在 XRPL 上发行该资产所使用的标准。",
+      "iou" : "信任线",
+      "mpt" : "多用途代币 (MPT)",
+      "issuerFee" : "发行方费用",
+      "transferFeeUnavailable" : "无法加载",
       "lockedAmount" : "锁定数额",
+      "lockedAmountUnavailable" : "无法加载",
       "balanceLimit" : "余额限制",
-      "ripplingTooltip" : "余额流转功能允许其他用户的付款在货币代码相同的代币之间转移您的余额。",
+      "balanceLimitTooltip" : "您的账户可持有的该资产的最大数额。",
+      "ripplingTooltip" : "启用后，您的余额可用于为其他用户的付款提供路由支持，这可能导致您的资产被兑换为由其他发行方发行的同种资产。",
       "activated" : "已激活",
       "deactivated" : "停用",
       "edit" : "编辑",
-      "delete" : "删除"
+      "delete" : "删除",
+      "editAsset" : {
+        "title" : "编辑详情",
+        "limitDescription" : "选择您账户可持有的该资产的最大数额。",
+        "setMax" : "设为最大值",
+        "success" : "代币设置已更新",
+        "gotIt" : "知道了"
+      },
+      "deleteBlocked" : {
+        "title" : "清空您的 {{ticker}} 余额以将其移除",
+        "description" : "发送您剩余的 {{ticker}} 余额以移除该资产。"
+      },
+      "deleteConfirm" : {
+        "title" : "您确定要删除 {{ticker}} 吗？",
+        "description" : "该资产将从您的资产组合中移除，您将无法再接收。锁定的数额将释放至您的 {{accountName}} 账户。"
+      },
+      "deleteSuccess" : {
+        "title" : "{{ticker}} 已成功从您的账户中移除",
+        "description" : "您可以随时重新添加该资产。"
+      },
+      "deleteError" : {
+        "title" : "移除资产失败"
+      },
+      "deleteFeeError" : {
+        "title" : "余额不足",
+        "description" : "您至少需要 {{minimumAmount}} 以支付网络费用。",
+        "swap" : "前往互换"
+      }
     },
     "manageToken" : {
       "title" : "管理代币",
@@ -5613,6 +5677,114 @@
   },
   "settings" : {
     "title" : "设置",
+    "sections" : {
+      "general" : "常规",
+      "assetManagement" : "资产管理",
+      "security" : "安全性",
+      "notifications" : "通知",
+      "privacy" : "隐私",
+      "about" : "关于"
+    },
+    "security" : {
+      "hideBalance" : {
+        "title" : "隐藏余额",
+        "description" : "隐藏所有余额的数额。您也可以从顶部主导航栏进行访问。"
+      },
+      "appLock" : {
+        "title" : "应用程序锁",
+        "description" : "设置密码以打开该应用程序。"
+      },
+      "changePassword" : {
+        "title" : "更改密码",
+        "description" : "更换打开该应用程序的密码。",
+        "action" : "更改"
+      },
+      "autoLock" : {
+        "title" : "自动锁定",
+        "description" : "不活跃状态下，自动锁定 Ledger Wallet。",
+        "options" : {
+          "oneMinute" : "1 分钟",
+          "tenMinutes" : "10 分钟",
+          "thirtyMinutes" : "30 分钟",
+          "oneHour" : "1 小时",
+          "never" : "从不"
+        }
+      },
+      "biometrics" : {
+        "description" : "使用 {{biometric}} 打开该应用程序。",
+        "disabledDescription" : "To enable {{biometric}}, turn on \"App lock\".",
+        "kind" : {
+          "faceId" : "FaceID",
+          "touchId" : "TouchID",
+          "biometrics" : "生物识别"
+        }
+      },
+      "mevProtection" : {
+        "title" : "MEV 保护",
+        "description" : "启用以确保以太坊上的交易更加可靠。",
+        "learnMore" : "了解更多"
+      }
+    },
+    "privacy" : {
+      "bugReports" : {
+        "title" : "Bug reports",
+        "description" : "Automatically send reports to help Ledger improve its products."
+      },
+      "appPerformance" : {
+        "title" : "App performance",
+        "description" : "Enable Ledger to collect app usage to enhance the experience"
+      },
+      "personalizedExperience" : {
+        "title" : "Personalized experience",
+        "description" : "Enable Ledger to collect app usage to provide personalized recommendations"
+      },
+      "analytics" : {
+        "title" : "Analytics",
+        "description" : "Enable analytics to help Ledger improve user experience. This includes clicks, page visits, redirections, actions (send, receive, lock, etc), end of page scrolls, (un)installing and app version, number of accounts, crypto assets and operations, session durations, the Ledger device type and firmware."
+      },
+      "privacyPolicy" : {
+        "title" : "Privacy policy",
+        "description" : "See what personal data are collected, why and how they are used"
+      }
+    },
+    "general" : {
+      "ledgerSync" : {
+        "title" : "Ledger Sync",
+        "description" : "Keep your wallet up to date on all your devices",
+        "manage" : "Manage",
+        "activate" : "Sync"
+      },
+      "theme" : {
+        "title" : "Theme",
+        "description" : "Select your app theme",
+        "sheetTitle" : "Select theme",
+        "options" : {
+          "system" : "System",
+          "light" : "Light",
+          "dark" : "Dark"
+        }
+      },
+      "language" : {
+        "title" : "Language",
+        "description" : "Select the app language",
+        "sheetTitle" : "Select language"
+      },
+      "region" : {
+        "title" : "Region",
+        "description" : "Select the format of dates, times and numbers",
+        "dialogTitle" : "Select your region",
+        "dialogDescription" : "Choose region to update formats of dates, time and currencies"
+      },
+      "currency" : {
+        "title" : "Currency",
+        "description" : "Select the currency displayed in the app",
+        "sheetTitle" : "Select currency"
+      },
+      "search" : {
+        "placeholder" : "Search",
+        "emptyLabel" : "No results"
+      }
+    },
     "discreet" : "切换隐藏模式",
     "tabs" : {
       "display" : "常规",
@@ -6082,6 +6254,32 @@
       "launchOnboarding" : "设备设置",
       "launchOnboardingDesc" : "设置新设备或还原现有设备。保留账户和设置信息。"
     },
+    "helpPage" : {
+      "title" : "Help",
+      "groups" : {
+        "supportAndLearning" : "Support and learning",
+        "more" : "More"
+      },
+      "support" : {
+        "title" : "Ledger support",
+        "description" : "Get help with our FAQs or chat"
+      },
+      "saveLogs" : {
+        "description" : "Saving logs may be needed for troubleshooting purposes."
+      },
+      "status" : {
+        "title" : "Ledger status"
+      },
+      "clearCache" : {
+        "description" : "Your network transactions will be scanned and your accounts will be recalculated."
+      },
+      "viewUserData" : {
+        "description" : "View the local data stored on this computer, including account settings and cached info."
+      },
+      "resetApp" : {
+        "description" : "Erase all local data from this computer. Your funds remain safe on the blockchain, but you will need to re-import your accounts."
+      }
+    },
     "help" : {
       "version" : "版本",
       "releaseNotesBtn" : "详情",
@@ -6093,6 +6291,27 @@
       "termsDesc" : "使用 Ledger Wallet 即表示您已接受我们的使用条款。",
       "privacy" : "隐私政策",
       "privacyDesc" : "请参阅我们的隐私政策来了解我们收集哪些个人数据、收集原因以及使用方式。"
+    },
+    "about" : {
+      "version" : {
+        "title" : "Version"
+      },
+      "terms" : {
+        "title" : "Terms and conditions",
+        "description" : "By using Ledger Wallet you are deemed to have accepted our terms and conditions"
+      },
+      "feedback" : {
+        "title" : "Give us feedback on the app"
+      },
+      "rate" : {
+        "title" : "Rate us on {{storeName}}"
+      },
+      "connect" : {
+        "title" : "Connect with us",
+        "x" : "Follow us on X",
+        "instagram" : "Follow us on Instagram",
+        "github" : "Review our Github"
+      }
     },
     "experimental" : {
       "disclaimer" : "这些是我们以“按现状”为基准提供的实验性功能，以供我们的专业爱好者社区测试。这些功能随时可能会更改、中断或删除。启用这些功能，意味着您同意自行承担使用过程中的风险。",
@@ -8421,6 +8640,12 @@
     "SolanaRecipientMemoIsRequired" : {
       "title" : "接收方地址需附加备忘标签"
     },
+    "SolanaNotEnoughSolForRecipientTokenAccount" : {
+      "title" : "Add {{missingAmount}} {{ticker}} to send: {{accountDeposit}} {{ticker}} to open the recipient's token account + {{networkFee}} {{ticker}} fee, with {{lockedReserve}} {{ticker}} kept in reserve."
+    },
+    "SolanaNotEnoughSolForTokenTransfer" : {
+      "title" : "Add {{missingAmount}} {{ticker}} to pay the {{networkFee}} {{ticker}} fee, with {{lockedReserve}} {{ticker}} kept in reserve."
+    },
     "SolanaTokenNonTransferable" : {
       "title" : "代币不可转让",
       "description" : "此类代币为“灵魂绑定”代币，不可转让"
@@ -9957,6 +10182,72 @@
         "timeout" : "设置用时过长。",
         "unavailable" : "无法连接至 MoonPay。",
         "unknown" : "进行设置时出现错误。"
+      }
+    },
+    "order" : {
+      "preparing" : "Preparing the signature",
+      "title" : "Continue on your {{productName}}",
+      "description" : "Follow the instructions displayed on your Secure Screen",
+      "mismatch" : {
+        "title" : "This signature doesn't match the account",
+        "description" : "Connect the Ledger that holds this account, with the same passphrase if you use one, then try again."
+      },
+      "placing" : "Placing your order",
+      "filled" : {
+        "title" : "Order complete",
+        "fill_one" : "You bought {{shares}} share for {{amount}}",
+        "fill_other" : "You bought {{shares}} shares for {{amount}}",
+        "paid" : "You paid {{amount}}"
+      },
+      "notFilled" : {
+        "title" : "Order not filled",
+        "description" : "The price moved. No funds left your balance."
+      },
+      "rejected" : {
+        "title" : "Order not placed",
+        "expired-signature" : "The order's authorization expired before it was sent.",
+        "insufficient-balance" : "Your trading balance is too low for this order.",
+        "invalid-tick-size" : "The market's price increments changed.",
+        "market-closed" : "This market is closed.",
+        "not-accepted" : "MoonPay couldn't place the order."
+      },
+      "unconfirmed" : {
+        "title" : "We couldn't confirm your order",
+        "description" : "Check your positions before trying again."
+      },
+      "tryAgain" : "Try again"
+    },
+    "sale" : {
+      "preparing" : "Preparing the signature",
+      "title" : "Continue on your {{productName}}",
+      "description" : "Follow the instructions displayed on your Secure Screen",
+      "mismatch" : {
+        "title" : "This signature doesn't match the account",
+        "description" : "Connect the Ledger that holds this account, with the same passphrase if you use one, then try again."
+      },
+      "placing" : "Selling your shares",
+      "filled" : {
+        "title" : "Sale complete",
+        "fill_one" : "You sold {{shares}} share for {{amount}}",
+        "fill_other" : "You sold {{shares}} shares for {{amount}}",
+        "sold_one" : "You sold {{shares}} share",
+        "sold_other" : "You sold {{shares}} shares"
+      },
+      "notFilled" : {
+        "title" : "Sale not filled",
+        "description" : "Nothing was sold. Try again with a fresh quote."
+      },
+      "rejected" : {
+        "title" : "Sale not placed",
+        "expired-signature" : "The sale's authorization expired before it was sent.",
+        "insufficient-balance" : "You don't hold enough shares for this sale.",
+        "invalid-tick-size" : "The market's price increments changed.",
+        "market-closed" : "This market is closed.",
+        "not-accepted" : "MoonPay couldn't place the sale."
+      },
+      "unconfirmed" : {
+        "title" : "We couldn't confirm your sale",
+        "description" : "Check your positions before trying again."
       }
     },
     "onboarding" : {
