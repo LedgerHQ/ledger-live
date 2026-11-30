@@ -1,6 +1,6 @@
 import React from "react";
 import { Switch, Tag } from "@ledgerhq/lumen-ui-react";
-import { MainFeatureToggleProps } from "../types";
+import type { MainFeatureToggleProps } from "../types";
 
 export const MainFeatureToggle = ({
   flagName,

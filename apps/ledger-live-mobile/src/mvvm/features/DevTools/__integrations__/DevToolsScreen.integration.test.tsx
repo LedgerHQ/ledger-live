@@ -27,6 +27,7 @@ jest.mock(
     useReceiveToolProps: () => ({ marker: "receive-props" }),
     useModularDrawerToolProps: () => ({ marker: "modular-drawer-props" }),
     useCryptoAssetsListToolProps: () => ({ marker: "crypto-assets-list-props" }),
+    useWalletFeaturesToolProps: () => ({ marker: "wallet-features-props" }),
     usePredictionsToolProps: () => ({ marker: "predictions-props" }),
     useDeviceOnboardingToolState: () => ({
       log: [],
@@ -128,6 +129,7 @@ describe("DevToolsScreen", () => {
       { id: "receive", config: { marker: "receive-props" } },
       { id: "modular-drawer", config: { marker: "modular-drawer-props" } },
       { id: "crypto-assets-list", config: { marker: "crypto-assets-list-props" } },
+      { id: "wallet-features", config: { marker: "wallet-features-props" } },
       { id: "predictions", config: { marker: "predictions-props" } },
       { id: "intent-wallet-sync", config: { marker: "intent-wallet-sync-props" } },
       {

@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@ledgerhq/lumen-ui-react";
-import { FeatureFlagPreviewProps } from "../types";
+import type { FeatureFlagPreviewProps } from "../types";
 
 export const FeatureFlagPreview = ({ featureFlag }: FeatureFlagPreviewProps) => {
   const { t } = useTranslation();
@@ -15,8 +15,8 @@ export const FeatureFlagPreview = ({ featureFlag }: FeatureFlagPreviewProps) => 
     <div className="flex flex-col gap-2">
       <Button appearance="transparent" size="sm" onClick={toggleExpanded}>
         {isExpanded
-          ? t("settings.developer.walletFeaturesDevTool.hideJson")
-          : t("settings.developer.walletFeaturesDevTool.showJson")}
+          ? t("settings.developer.contactsDevTool.hideJson")
+          : t("settings.developer.contactsDevTool.showJson")}
       </Button>
       {isExpanded && (
         <div className="overflow-x-auto rounded-md bg-canvas-muted p-4">

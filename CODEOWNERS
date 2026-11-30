@@ -208,13 +208,13 @@ devtools/intent-wallet-sync/                             @ledgerhq/wallet-xp
 devtools/app-toggles/                                    @ledgerhq/wallet-xp
 devtools/modular-drawer/                                 @ledgerhq/wallet-xp
 devtools/crypto-assets-list/                             @ledgerhq/wallet-xp
+devtools/wallet-features/                                @ledgerhq/wallet-xp
 
 # Platform — desktop mvvm overrides (override WXP mvvm catch-all)
 apps/ledger-live-desktop/src/mvvm/features/AppBlockers/  @ledgerhq/platform
 apps/ledger-live-desktop/src/mvvm/features/WalletSync/   @ledgerhq/platform
 apps/ledger-live-desktop/src/mvvm/features/LedgerSyncEntryPoints/ @ledgerhq/platform
 apps/ledger-live-desktop/src/renderer/screens/settings/sections/Developer/FeatureFlagsSettings/ @ledgerhq/platform
-apps/ledger-live-desktop/src/renderer/screens/settings/sections/Developer/WalletFeaturesDevTool/ @ledgerhq/wallet-xp
 
 # Platform — app availability (override WXP mvvm catch-all)
 features/flow/app-availability/                          @ledgerhq/platform

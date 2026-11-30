@@ -2,11 +2,9 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Divider, Switch, TextInput } from "@ledgerhq/lumen-ui-react";
 import { cn } from "LLD/utils/cn";
-import {
-  FeatureFlagPreview,
-  FeatureParamRow,
-  MainFeatureToggle,
-} from "../WalletFeaturesDevTool/components";
+import { FeatureFlagPreview } from "./components/FeatureFlagPreview";
+import { FeatureParamRow } from "./components/FeatureParamRow";
+import { MainFeatureToggle } from "./components/MainFeatureToggle";
 import { ContactsDevToolContentProps } from "./types";
 import { useContactsDevToolViewModel } from "./hooks/useContactsDevToolViewModel";
 import { CONTACTS_FLAG } from "./constants";

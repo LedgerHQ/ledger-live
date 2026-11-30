@@ -6077,6 +6077,7 @@
       "featuresAndFlowsDevTool": {
         "title": "Features & Flows",
         "description": "Developer tools for feature-related flows.",
+        "openDrawer": "Open Drawer",
         "productTour": {
           "title": "Product Tour",
           "label": "Product Tour",
@@ -6091,19 +6092,6 @@
           "inProgress": "In progress",
           "backupDone": "Backup done"
         }
-      },
-      "walletFeaturesDevTool": {
-        "title": "Wallet Features Dev Tool",
-        "description": "Toggle Wallet 4.0 features for desktop (lwdWallet40 feature flag).",
-        "mainFeatureToggle": "Main Feature Toggle",
-        "enableAll": "Enable All",
-        "disableAll": "Disable All",
-        "featureParameters": "Feature Parameters",
-        "tourState": "Tour State",
-        "drawerPreview": "Drawer Preview",
-        "openDrawer": "Open Drawer",
-        "showJson": "Show JSON",
-        "hideJson": "Hide JSON"
       },
       "contactsDevTool": {
         "title": "Contacts Dev Tool",
@@ -6122,6 +6110,8 @@
         "loadFromSendHistory": "Load contacts from send history",
         "resetContacts": "Reset contacts",
         "resetOverride": "Reset override",
+        "showJson": "Show JSON",
+        "hideJson": "Hide JSON",
         "featureIntroduction": {
           "title": "Feature introduction",
           "label": "Show Contacts feature introduction",

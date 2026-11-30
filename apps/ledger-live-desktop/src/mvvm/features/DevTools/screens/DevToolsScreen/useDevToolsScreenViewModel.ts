@@ -37,6 +37,7 @@ import {
   usePredictionsToolProps,
   useModularDrawerToolProps,
   useCryptoAssetsListToolProps,
+  useWalletFeaturesToolProps,
   type LiveAppStore,
   type PredictionsSetup,
 } from "@devtools/bindings";
@@ -159,6 +160,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
     () => ({ hooks: predictionsSetupHooks, failureReasons: PREDICTIONS_SETUP_FAILURE_REASONS }),
     [predictionsSetupHooks],
   );
+  const walletFeaturesToolProps = useWalletFeaturesToolProps("lwdWallet40");
   const predictionsToolProps = usePredictionsToolProps(LIVE_APP_STORE, predictionsSetup);
   const intentWalletSync = useIntentWalletSyncTool();
   const appTogglesToolProps = useAppTogglesTool();
@@ -190,6 +192,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       { id: "receive", config: receiveToolProps },
       { id: "modular-drawer", config: modularDrawerToolProps },
       { id: "crypto-assets-list", config: cryptoAssetsListToolProps },
+      { id: "wallet-features", config: walletFeaturesToolProps },
       { id: "predictions", config: predictionsToolProps },
       { id: "intent-wallet-sync", config: intentWalletSync.toolProps },
       { id: "app-toggles", config: appTogglesToolProps },
@@ -218,6 +221,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       receiveToolProps,
       modularDrawerToolProps,
       cryptoAssetsListToolProps,
+      walletFeaturesToolProps,
       predictionsToolProps,
       intentWalletSync.toolProps,
       appTogglesToolProps,
