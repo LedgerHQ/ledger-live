@@ -380,13 +380,13 @@ adds the `TEMPORARY` reasons and exit conditions and builds the two maps the rul
 The JSON has no code owner, so a migration PR deletes its lines without a Platform review. The code,
 the reasons and this policy stay owned.
 
-The list only shrinks: new code never gets an entry. Delete an entry in the PR that migrates or
-deletes its file.
+An added entry fails ([`PROBLEMS.added`](src/check-legacy-ui-waivers.mts)). Delete an entry in the PR that
+migrates or deletes its file.
 
 [`src/check-legacy-ui-waivers.mts`](src/check-legacy-ui-waivers.mts), run by `pnpm lint:legacy-ui-waivers`,
 `pnpm lint:arch` and CI, reads each app's modules from its `oxlint.config.mts` and fails on each problem
-its [`PROBLEMS`](src/check-legacy-ui-waivers.mts) table lists. A stale entry fails so the list keeps shrinking.
-An entry added to the JSON since the branch's base fails too: CI passes the PR's base commit in
+its [`PROBLEMS`](src/check-legacy-ui-waivers.mts) table lists.
+For `PROBLEMS.added`, CI passes the PR's base commit in
 `LEGACY_UI_WAIVERS_BASE`, a local run compares with the merge-base of `origin/develop`. A CI base the check cannot fetch fails
 ([`PROBLEMS.baseUnreadable`](src/check-legacy-ui-waivers.mts)); any other unreadable base skips that comparison only.
 A `legacy-ui/*` rule in an

@@ -1,4 +1,4 @@
-// Fails on a stale or added entry of the legacy-ui waivers, so the list only shrinks.
+// Fails on each `PROBLEMS` kind found in the legacy-ui waivers.
 // Rationale: support/lint/README.md#legacy-ui.
 
 import { execFileSync } from "node:child_process";

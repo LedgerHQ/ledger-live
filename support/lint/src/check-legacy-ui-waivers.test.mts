@@ -75,13 +75,13 @@ test("a file that loads a legacy module through require, import(), a template sp
 
 test("a file that no longer imports a legacy module is stale", () => {
   assert.deepEqual(check({ fileWaivers: { "apps/mobile/src/Migrated.tsx": REASON } }), [
-    "apps/mobile/src/Migrated.tsx: no longer imports a legacy UI module, delete its entry",
+    `apps/mobile/src/Migrated.tsx: ${PROBLEMS.noLegacyImport()}`,
   ]);
 });
 
 test("a deleted file is stale", () => {
   assert.deepEqual(check({ fileWaivers: { "apps/mobile/src/Gone.tsx": REASON } }), [
-    "apps/mobile/src/Gone.tsx: the file does not exist, delete its entry",
+    `apps/mobile/src/Gone.tsx: ${PROBLEMS.missingFile()}`,
   ]);
 });
 
@@ -94,8 +94,8 @@ test("a folder glob that matches no file is stale", () => {
       },
     }),
     [
-      "apps/mobile/src/screens/Discover/**: the folder waiver matches no file, delete its entry",
-      "apps/mobile/src/Gone.tsx: the folder waiver matches no file, delete its entry",
+      `apps/mobile/src/screens/Discover/**: ${PROBLEMS.emptyFolderGlob()}`,
+      `apps/mobile/src/Gone.tsx: ${PROBLEMS.emptyFolderGlob()}`,
     ],
   );
 });
@@ -110,9 +110,9 @@ test("a file under a folder waiver, outside the checked apps or out of order is 
       folderWaivers: { "apps/mobile/src/screens/Settings/**": REASON },
     }),
     [
-      "apps/desktop/src/Other.tsx: out of order, keep the file waivers sorted",
-      "apps/mobile/src/screens/Settings/General.tsx: a folder waiver already covers it, delete its entry",
-      "apps/desktop/src/Other.tsx: not in a checked app",
+      `apps/desktop/src/Other.tsx: ${PROBLEMS.unsorted()}`,
+      `apps/mobile/src/screens/Settings/General.tsx: ${PROBLEMS.coveredByFolder()}`,
+      `apps/desktop/src/Other.tsx: ${PROBLEMS.outsideApps()}`,
     ],
   );
 });
@@ -135,10 +135,10 @@ test("an inline disable of a legacy-ui rule is reported, multiline or after a st
     "apps/mobile/node_modules/pkg/index.js": "// oxlint-disable legacy-ui/no-legacy-import\n",
   });
   assert.deepEqual(findProblems({ repoRoot, fileWaivers: {}, folderWaivers: {}, apps: APPS }), [
-    "apps/mobile/src/New.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
-    "apps/mobile/src/New.tsx:3: an inline disable silences a legacy-ui rule, remove it and use Lumen",
-    "apps/mobile/src/New.tsx:5: an inline disable silences a legacy-ui rule, remove it and use Lumen",
-    "apps/mobile/src/New.tsx:8: an inline disable silences a legacy-ui rule, remove it and use Lumen",
+    `apps/mobile/src/New.tsx:1: ${PROBLEMS.inlineDisable()}`,
+    `apps/mobile/src/New.tsx:3: ${PROBLEMS.inlineDisable()}`,
+    `apps/mobile/src/New.tsx:5: ${PROBLEMS.inlineDisable()}`,
+    `apps/mobile/src/New.tsx:8: ${PROBLEMS.inlineDisable()}`,
   ]);
 });
 
@@ -207,12 +207,12 @@ test("a rule-less disable is reported when it silences a legacy import or a name
     apps: APPS,
   }).sort();
   assert.deepEqual(problems, [
-    "apps/mobile/src/Block.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
-    "apps/mobile/src/Namespace.tsx:3: an inline disable silences a legacy-ui rule, remove it and use Lumen",
-    "apps/mobile/src/NextLine.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
-    "apps/mobile/src/SameLine.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
-    "apps/mobile/src/Template.ts:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
-    "apps/mobile/src/Waived.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
+    `apps/mobile/src/Block.tsx:1: ${PROBLEMS.inlineDisable()}`,
+    `apps/mobile/src/Namespace.tsx:3: ${PROBLEMS.inlineDisable()}`,
+    `apps/mobile/src/NextLine.tsx:1: ${PROBLEMS.inlineDisable()}`,
+    `apps/mobile/src/SameLine.tsx:1: ${PROBLEMS.inlineDisable()}`,
+    `apps/mobile/src/Template.ts:1: ${PROBLEMS.inlineDisable()}`,
+    `apps/mobile/src/Waived.tsx:1: ${PROBLEMS.inlineDisable()}`,
   ]);
 });
 
@@ -224,7 +224,7 @@ test("a legacy-ui rule in the app's suppressions file is reported", () => {
     }),
   });
   assert.deepEqual(findProblems({ repoRoot, fileWaivers: {}, folderWaivers: {}, apps: APPS }), [
-    "apps/mobile/src/New.tsx: apps/mobile/oxlint-suppressions.json suppresses a legacy-ui rule, remove it and use Lumen",
+    `apps/mobile/src/New.tsx: ${PROBLEMS.suppressed("apps/mobile/oxlint-suppressions.json")}`,
   ]);
 });
 
