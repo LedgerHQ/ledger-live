@@ -120,6 +120,23 @@ function getUnknownExchangeStatusWord(error: UnknownDeviceExchangeError): string
   return typeof originalError.errorCode === "string" ? originalError.errorCode : undefined;
 }
 
+function getSecureChannelCause(error: object): string {
+  const innerError = "originalError" in error ? error.originalError : undefined;
+  return hasDmkTag(innerError) ? innerError._tag : SECURE_CHANNEL_SERVER_OR_NETWORK_CAUSE;
+}
+
+function getNativeHidReason(error: object): string | undefined {
+  const nativeReason = "err" in error ? error.err : undefined;
+  const isKnownReason =
+    typeof nativeReason === "string" && NATIVE_HID_FAILURE_REASONS.has(nativeReason);
+  return isKnownReason ? nativeReason : undefined;
+}
+
+function getTransportStatusWord(error: object): string | undefined {
+  const statusCode = "statusCode" in error ? error.statusCode : undefined;
+  return typeof statusCode === "number" ? statusCode.toString(16).padStart(4, "0") : undefined;
+}
+
 /**
  * Identifies the cause that an error keeps in a typed field: the wrapped DMK error, the APDU
  * status word or the native USB reason. Never uses a message, a URL or server text.
@@ -132,20 +149,12 @@ function getErrorCause(error: unknown): string | undefined {
   if (error instanceof UnknownDeviceExchangeError) return getUnknownExchangeStatusWord(error);
 
   switch (getErrorName(error)) {
-    case "SecureChannelError": {
-      const innerError = "originalError" in error ? error.originalError : undefined;
-      return hasDmkTag(innerError) ? innerError._tag : SECURE_CHANNEL_SERVER_OR_NETWORK_CAUSE;
-    }
-    case "HidTransportSendApduUnknownError": {
-      const nativeReason = "err" in error ? error.err : undefined;
-      const isKnownReason =
-        typeof nativeReason === "string" && NATIVE_HID_FAILURE_REASONS.has(nativeReason);
-      return isKnownReason ? nativeReason : undefined;
-    }
-    case "TransportStatusError": {
-      const statusCode = "statusCode" in error ? error.statusCode : undefined;
-      return typeof statusCode === "number" ? statusCode.toString(16).padStart(4, "0") : undefined;
-    }
+    case "SecureChannelError":
+      return getSecureChannelCause(error);
+    case "HidTransportSendApduUnknownError":
+      return getNativeHidReason(error);
+    case "TransportStatusError":
+      return getTransportStatusWord(error);
     default:
       return undefined;
   }
