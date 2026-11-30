@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from "react";
 import { Karaoke } from "@shared/ui-karaoke/native";
-import { successKaraokeTestIds } from "@features/flow-device-onboarding/testing";
-import type { SuccessKaraokeViewProps } from "./useSuccessKaraokeViewModel";
+import { successKaraokeTestIds } from "../../testIds";
+import type { SuccessViewProps } from "./types";
 
-export function SuccessKaraokeView({ phrases, tapLabel, onFinish }: SuccessKaraokeViewProps) {
+export function SuccessView({ phrases, tapLabel, onFinish }: SuccessViewProps) {
   return (
     <Karaoke.Root phrases={phrases} tapLabel={tapLabel} testID={successKaraokeTestIds.screen}>
       <Karaoke.Sequence />

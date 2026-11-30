@@ -15,6 +15,7 @@ import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
 import {
   type ChecksTracking,
   type ReconnectSheetProps,
+  type SuccessScreenProps,
   checksScreenForPhase,
   deviceLockedState,
   isDeviceOffDuringChecks,
@@ -70,7 +71,6 @@ import type { UnseededIntroKaraokeScreenProps } from "LLM/features/DeviceOnboard
 import type { UnseededSuccessKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/UnseededSuccessKaraoke";
 import type { RecoverNewSeedScreenProps } from "LLM/features/DeviceOnboarding/screens/Recover/NewSeed";
 import type { RecoverRestoreScreenProps } from "LLM/features/DeviceOnboarding/screens/Recover/Restore";
-import type { SuccessKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/SuccessKaraoke";
 import { completeSeededOnboarding } from "LLM/features/DeviceOnboarding/hooks/useCompleteSeededOnboarding";
 import { resetToPortfolio } from "LLM/features/DeviceOnboarding/utils/exitActions";
 import {
@@ -135,7 +135,7 @@ export type DeviceOnboardingFunnelModel = (
     }
   | {
       status: "success";
-      success: SuccessKaraokeScreenProps;
+      success: SuccessScreenProps;
       unlockSheet: DeviceUnlockSheetProps | null;
     }
   | { status: "connecting"; title: string; closeLabel: string; onQuit: () => void }

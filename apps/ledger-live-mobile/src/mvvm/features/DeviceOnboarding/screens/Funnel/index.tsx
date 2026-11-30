@@ -1,6 +1,6 @@
 import React from "react";
 import { getDeviceModel } from "@ledgerhq/devices";
-import { ReconnectSheet } from "@features/flow-device-onboarding/native";
+import { ReconnectSheet, SuccessScreen } from "@features/flow-device-onboarding/native";
 import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "~/context/Locale";
 import { DeviceActionContent } from "LLM/components/DeviceActionContent";
@@ -14,12 +14,12 @@ import { UnseededIntroKaraokeScreen } from "LLM/features/DeviceOnboarding/screen
 import { UnseededSuccessKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededSuccessKaraoke";
 import { RecoverNewSeedScreen } from "LLM/features/DeviceOnboarding/screens/Recover/NewSeed";
 import { RecoverRestoreScreen } from "LLM/features/DeviceOnboarding/screens/Recover/Restore";
-import { SuccessKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/SuccessKaraoke";
 import {
   useDeviceOnboardingFunnelViewModel,
   type DeviceOnboardingFunnelModel,
   type PowerOnSheetModel,
 } from "./useDeviceOnboardingFunnelViewModel";
+import { WithDeviceOnboardingFlowPorts } from "../../ports/WithDeviceOnboardingFlowPorts";
 
 function FunnelBody({ screen }: Readonly<{ screen: DeviceOnboardingFunnelModel }>) {
   return <>{openingScreen(screen) ?? setupScreen(screen)}</>;
@@ -73,7 +73,7 @@ function setupScreen(screen: DeviceOnboardingFunnelModel) {
     return <RecoverNewSeedScreen {...screen.recoverNewSeed} />;
   }
   if (screen.status === "success") {
-    return <SuccessKaraokeScreen {...screen.success} />;
+    return <SuccessScreen {...screen.success} />;
   }
   if (screen.status !== "connecting" && screen.status !== "failed") return null;
 
@@ -98,10 +98,10 @@ export function DeviceOnboardingFunnel() {
   const screen = useDeviceOnboardingFunnelViewModel();
 
   return (
-    <>
+    <WithDeviceOnboardingFlowPorts>
       <FunnelBody screen={screen} />
       {screen.quitConfirmation ? <QuitConfirmation {...screen.quitConfirmation} /> : null}
-    </>
+    </WithDeviceOnboardingFlowPorts>
   );
 }
 

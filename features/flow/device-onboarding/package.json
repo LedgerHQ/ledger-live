@@ -29,9 +29,11 @@
     "@features/platform-device-onboarding": "workspace:*",
     "@features/platform-device-onboarding-analytics": "workspace:*",
     "@shared/analytics": "workspace:*",
+    "@shared/analytics-react": "workspace:*",
     "@shared/i18n": "workspace:*",
     "@shared/linking": "workspace:*",
     "@shared/ui-info-state": "workspace:*",
+    "@shared/ui-karaoke": "workspace:*",
     "@shared/ui-queued-bottom-sheet": "workspace:*"
   },
   "peerDependencies": {
