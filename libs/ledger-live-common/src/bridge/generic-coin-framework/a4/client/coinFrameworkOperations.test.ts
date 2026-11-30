@@ -294,4 +294,50 @@ describe("findCoinFrameworkOperations", () => {
     ).toBeUndefined();
     expect(logA4).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["fees that are a decimal", { fees: "1.5" }, "operations_event_invalid_fees"],
+    ["fees that are empty", { fees: "" }, "operations_event_invalid_fees"],
+    ["fees that are a word", { fees: "free" }, "operations_event_invalid_fees"],
+    [
+      "a fee paid in a token that an item inherits",
+      { feeAsset: "erc20.0x1c7d4b196cb0c7b01d743fbc6116a902379c7238" },
+      "operations_event_inherited_non_native_fee",
+    ],
+  ])("returns undefined and logs for %s on the A4 operation", (_name, overrides, decision) => {
+    const a4Op = {
+      ...a4Operation([operationsEvent([nativeIn()], "0xbe999727a7dea74ceead95cd52801f974b844c54")]),
+      ...overrides,
+    };
+
+    expect(
+      findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54"),
+    ).toBeUndefined();
+    expect(logA4).toHaveBeenCalledWith(expect.objectContaining({ level: "warn", decision }));
+  });
+
+  it.each([
+    ["negative fees", { fees: "-1000" }, nativeIn()],
+    ["fees that every item replaces", { fees: "" }, nativeIn({ fees: "7" })],
+    [
+      "a token fee and an item with its own fees asset",
+      { feeAsset: "erc20.0x1c7d4b196cb0c7b01d743fbc6116a902379c7238" },
+      nativeIn({ feesAsset: { type: "erc20", assetReference: "0x1c7D", assetOwner: "0xBE99" } }),
+    ],
+    [
+      "a token fee and an item with its own fees",
+      { feeAsset: "erc20.0x1c7d4b196cb0c7b01d743fbc6116a902379c7238" },
+      nativeIn({ fees: "50" }),
+    ],
+  ])("keeps the event with %s on the A4 operation", (_name, overrides, item) => {
+    const a4Op = {
+      ...a4Operation([operationsEvent([item], "0xbe999727a7dea74ceead95cd52801f974b844c54")]),
+      ...overrides,
+    };
+
+    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
+      [item],
+    );
+    expect(logA4).not.toHaveBeenCalled();
+  });
 });
