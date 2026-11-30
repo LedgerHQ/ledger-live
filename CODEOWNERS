@@ -77,6 +77,8 @@ tools/nx-plugins/generators/                             @ledgerhq/platform
 /support/                                                @ledgerhq/platform
 support/lint/libs-coin.mts                               @ledgerhq/coin-integration @ledgerhq/platform
 support/jest/libs-coin/                                  @ledgerhq/coin-integration @ledgerhq/platform
+# Temporary, no owner: every legacy UI migration PR deletes lines here.
+support/lint/src/legacy-ui-waivers.json
 
 # Wallet — libs
 libs/live-send/                                          @ledgerhq/wallet-xp
