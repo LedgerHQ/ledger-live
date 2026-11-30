@@ -113,6 +113,7 @@ apps/ledger-live-mobile/src/mvvm/features/Receive/       @ledgerhq/wallet-xp
 apps/ledger-live-mobile/src/screens/ReceiveFunds/        @ledgerhq/wallet-xp
 
 # Wallet — Contacts
+domain/entity/account-staking/                           @ledgerhq/wallet-xp
 domain/entity/contact/                                   @ledgerhq/wallet-xp
 domain/entity/card-asset-mapping/                            @ledgerhq/wallet-xp
 features/platform/contacts/                               @ledgerhq/wallet-xp
