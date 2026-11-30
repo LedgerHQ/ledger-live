@@ -18,109 +18,76 @@ const getAddressKey = ({ currencyId, address }: TransactionsAlertsAddress) =>
 export const deduplicateTransactionsAlertsAddresses = (addresses: TransactionsAlertsAddress[]) =>
   Array.from(new Map(addresses.map(address => [getAddressKey(address), address])).values());
 
-/**
- * @deprecated Only returns the fresh address of each account, which misses most addresses of UTXO
- * accounts. Use `resolveTransactionsAlertsAddressesByAccount`.
- */
-export const getTransactionsAlertsAddresses = (accounts: Account[]) =>
-  deduplicateTransactionsAlertsAddresses(
-    accounts
-      .filter(account => account.freshAddress)
-      .map(account => ({
-        currencyId: account.currency.id,
-        address: account.freshAddress,
-      })),
-  );
-
 export type TransactionsAlertsAddressesByAccount = Record<string, TransactionsAlertsAddress[]>;
 
-const resolveAccountAddresses = async (account: Account) => {
+const maxRememberedAddressesPerAccount = 100;
+
+const resolveAccountAddresses = async (account: Account): Promise<TransactionsAlertsAddress[]> => {
   const bridge = await getAccountBridge(account);
   const addresses = await bridge.getAddressesToWatch(account);
   return addresses.map(address => ({ currencyId: account.currency.id, address }));
 };
 
-/**
- * Accounts whose addresses cannot be resolved are left out of the result, so one failing account
- * does not block the others.
- */
-export const resolveTransactionsAlertsAddressesByAccount = async (
-  accounts: Account[],
-): Promise<TransactionsAlertsAddressesByAccount> => {
-  const results = await Promise.allSettled(accounts.map(resolveAccountAddresses));
-  const resolved: TransactionsAlertsAddressesByAccount = {};
-  results.forEach((result, index) => {
-    if (result.status === "fulfilled") {
-      resolved[accounts[index].id] = result.value;
-    } else {
-      console.warn("Transactions alerts: cannot resolve the addresses to watch", result.reason);
-    }
-  });
-  return resolved;
+const rememberAddresses = (
+  watched: TransactionsAlertsAddress[],
+  resolved: TransactionsAlertsAddress[],
+) => {
+  const resolvedKeys = new Set(resolved.map(getAddressKey));
+  const remembered = watched.filter(address => !resolvedKeys.has(getAddressKey(address)));
+  return [
+    ...remembered.slice(-maxRememberedAddressesPerAccount),
+    ...deduplicateTransactionsAlertsAddresses(resolved),
+  ];
 };
 
 /**
- * Same result as `resolveTransactionsAlertsAddressesByAccount`, but an account object resolved by a
- * previous call is answered from cache, so only the accounts that changed are resolved again.
+ * Returns a function giving the addresses to watch for each account. It only resolves account
+ * objects it has not seen. An address an account stops returning stays watched (the 100 most
+ * recently returned per account), so an address emptied by a pending send still classifies it.
+ * An account that cannot be resolved keeps its watched addresses.
+ * Removed accounts are dropped. Calls run one after the other.
  */
-export const createTransactionsAlertsAddressesResolver = () => {
-  const cache = new WeakMap<Account, TransactionsAlertsAddress[]>();
-  return async (accounts: Account[]): Promise<TransactionsAlertsAddressesByAccount> => {
-    const changedAccounts = accounts.filter(account => !cache.has(account));
-    const resolvedChanges = await resolveTransactionsAlertsAddressesByAccount(changedAccounts);
-    changedAccounts.forEach(account => {
-      const addresses = resolvedChanges[account.id];
-      if (addresses) cache.set(account, addresses);
+export const createTransactionsAlertsAddressesTracker = () => {
+  const resolvedByAccount = new WeakMap<Account, TransactionsAlertsAddress[]>();
+  let watched: TransactionsAlertsAddressesByAccount = {};
+  let queue: Promise<unknown> = Promise.resolve();
+
+  const track = async (accounts: Account[]) => {
+    const changedAccounts = accounts.filter(account => !resolvedByAccount.has(account));
+    const results = await Promise.allSettled(changedAccounts.map(resolveAccountAddresses));
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled") {
+        resolvedByAccount.set(changedAccounts[index], result.value);
+      } else {
+        console.warn("Transactions alerts: cannot resolve the addresses to watch", result.reason);
+      }
     });
-    const resolved: TransactionsAlertsAddressesByAccount = {};
-    accounts.forEach(account => {
-      const addresses = cache.get(account);
-      if (addresses) resolved[account.id] = addresses;
-    });
-    return resolved;
+    watched = Object.fromEntries(
+      accounts.map(account => {
+        const previous = watched[account.id];
+        const resolved = resolvedByAccount.get(account);
+        if (!resolved) return [account.id, previous ?? []];
+        return [account.id, rememberAddresses(previous ?? [], resolved)];
+      }),
+    );
+    return watched;
+  };
+
+  return (accounts: Account[]): Promise<TransactionsAlertsAddressesByAccount> => {
+    const result = queue.then(() => track(accounts));
+    queue = result.catch(() => undefined);
+    return result;
   };
 };
 
-const maxRememberedAddressesPerAccount = 100;
-
-/**
- * Adds the resolved addresses of each account to the ones already watched for it, so an address
- * stays watched after the account stops returning it (e.g. once emptied by a pending send).
- * Only the 100 addresses most recently returned are remembered per account; resolved addresses
- * are always kept. Accounts of `accountIds` missing from `resolved` could not be resolved: they keep
- * their watched addresses. Accounts missing from `accountIds` were removed from the wallet: their
- * addresses are dropped.
- */
-export const mergeTransactionsAlertsAddresses = (
-  watched: TransactionsAlertsAddressesByAccount,
-  resolved: TransactionsAlertsAddressesByAccount,
-  accountIds: readonly string[],
-): TransactionsAlertsAddressesByAccount =>
-  Object.fromEntries(
-    accountIds.flatMap((accountId): [string, TransactionsAlertsAddress[]][] => {
-      const addresses = resolved[accountId];
-      if (!addresses) {
-        return watched[accountId] ? [[accountId, watched[accountId]]] : [];
-      }
-      const resolvedKeys = new Set(addresses.map(getAddressKey));
-      const remembered = (watched[accountId] ?? []).filter(
-        address => !resolvedKeys.has(getAddressKey(address)),
-      );
-      return [
-        [
-          accountId,
-          deduplicateTransactionsAlertsAddresses([
-            ...remembered.slice(-maxRememberedAddressesPerAccount),
-            ...addresses,
-          ]),
-        ],
-      ];
-    }),
-  );
-
+/** The addresses of `accounts` only, so a removed account is never sent again. */
 export const flattenTransactionsAlertsAddresses = (
   addressesByAccount: TransactionsAlertsAddressesByAccount,
-) => deduplicateTransactionsAlertsAddresses(Object.values(addressesByAccount).flat());
+  accounts: Account[],
+) =>
+  deduplicateTransactionsAlertsAddresses(
+    accounts.flatMap(({ id }) => addressesByAccount[id] ?? []),
+  );
 
 const formatAddressesByCurrencies = (
   newAddresses: TransactionsAlertsAddress[],

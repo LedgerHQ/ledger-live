@@ -4,13 +4,10 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getAccountBridge } from "../bridge/index";
 import ChainwatchAccountManager from "./ChainwatchAccountManager";
 import {
-  createTransactionsAlertsAddressesResolver,
-  getTransactionsAlertsAddresses,
+  createTransactionsAlertsAddressesTracker,
   getTransactionsAlertsAddressKey,
   flattenTransactionsAlertsAddresses,
-  mergeTransactionsAlertsAddresses,
   reconcileTransactionsAlertsAddresses,
-  resolveTransactionsAlertsAddressesByAccount,
 } from ".";
 
 jest.mock("./ChainwatchAccountManager");
@@ -30,6 +27,7 @@ const makeAccount = (id: string, freshAddress: string): Account => ({
   freshAddress,
 });
 const makeAddress = (address: string) => ({ currencyId: avalanche.id, address });
+const changed = (account: Account): Account => ({ ...account });
 
 describe("getTransactionsAlertsAddressKey", () => {
   it("should lowercase hexadecimal addresses", () => {
@@ -41,177 +39,99 @@ describe("getTransactionsAlertsAddressKey", () => {
   });
 });
 
-describe("getTransactionsAlertsAddresses", () => {
-  it("should ignore accounts without an address", () => {
-    expect(getTransactionsAlertsAddresses([makeAccount("account", "")])).toEqual([]);
+describe("createTransactionsAlertsAddressesTracker", () => {
+  let addressesToWatch: Record<string, string[] | Error> = {};
+  const getAddressesToWatch = jest.fn((account: Account) => {
+    const addresses = addressesToWatch[account.id];
+    return addresses instanceof Error ? Promise.reject(addresses) : Promise.resolve(addresses);
   });
-});
-
-describe("resolveTransactionsAlertsAddressesByAccount", () => {
-  const mockAddressesToWatch = (addressesToWatch: Record<string, string[]>) => {
-    mockedGetAccountBridge.mockResolvedValue({
-      getAddressesToWatch: (account: Account) =>
-        Promise.resolve(addressesToWatch[account.freshAddress]),
-    } as unknown as Awaited<ReturnType<typeof getAccountBridge>>);
-  };
-
-  it("should return the addresses to watch of each account", async () => {
-    mockAddressesToWatch({
-      "0x01": ["0x01", "0x0a"],
-      "0x02": ["0x02"],
-    });
-    const firstAccount = makeAccount("account-1", "0x01");
-    const secondAccount = makeAccount("account-2", "0x02");
-
-    const addresses = await resolveTransactionsAlertsAddressesByAccount([
-      firstAccount,
-      secondAccount,
-    ]);
-
-    expect(addresses).toEqual({
-      [firstAccount.id]: [makeAddress("0x01"), makeAddress("0x0a")],
-      [secondAccount.id]: [makeAddress("0x02")],
-    });
-  });
-
-  it("should leave out an account whose addresses cannot be resolved", async () => {
-    jest.spyOn(console, "warn").mockImplementation(() => {});
-    mockedGetAccountBridge.mockResolvedValue({
-      getAddressesToWatch: (account: Account) =>
-        account.freshAddress === "0x01"
-          ? Promise.reject(new Error("corrupt wallet state"))
-          : Promise.resolve([account.freshAddress]),
-    } as unknown as Awaited<ReturnType<typeof getAccountBridge>>);
-    const failingAccount = makeAccount("account-1", "0x01");
-    const workingAccount = makeAccount("account-2", "0x02");
-
-    const addresses = await resolveTransactionsAlertsAddressesByAccount([
-      failingAccount,
-      workingAccount,
-    ]);
-
-    expect(addresses).toEqual({ [workingAccount.id]: [makeAddress("0x02")] });
-  });
-});
-
-describe("createTransactionsAlertsAddressesResolver", () => {
-  const getAddressesToWatch = jest.fn((account: Account) =>
-    Promise.resolve([account.freshAddress]),
-  );
+  const firstAccount = makeAccount("account-1", "0x01");
+  const secondAccount = makeAccount("account-2", "0x02");
 
   beforeEach(() => {
+    addressesToWatch = {};
     getAddressesToWatch.mockClear();
+    jest.spyOn(console, "warn").mockImplementation(() => {});
     mockedGetAccountBridge.mockResolvedValue({
       getAddressesToWatch,
     } as unknown as Awaited<ReturnType<typeof getAccountBridge>>);
   });
 
-  it("should only resolve the accounts that changed since the previous call", async () => {
-    const resolve = createTransactionsAlertsAddressesResolver();
-    const unchangedAccount = makeAccount("account-1", "0x01");
-    const changedAccount = makeAccount("account-2", "0x02");
-    await resolve([unchangedAccount, changedAccount]);
-    getAddressesToWatch.mockClear();
-    const updatedAccount = { ...changedAccount, freshAddress: "0x03" };
+  it("should return the addresses to watch of each account", async () => {
+    addressesToWatch = { [firstAccount.id]: ["0x01", "0x0a"], [secondAccount.id]: ["0x02"] };
 
-    const addresses = await resolve([unchangedAccount, updatedAccount]);
-
-    expect(getAddressesToWatch.mock.calls).toEqual([[updatedAccount]]);
-    expect(addresses).toEqual({
-      [unchangedAccount.id]: [makeAddress("0x01")],
-      [updatedAccount.id]: [makeAddress("0x03")],
+    await expect(
+      createTransactionsAlertsAddressesTracker()([firstAccount, secondAccount]),
+    ).resolves.toEqual({
+      [firstAccount.id]: [makeAddress("0x01"), makeAddress("0x0a")],
+      [secondAccount.id]: [makeAddress("0x02")],
     });
   });
 
-  it("should resolve again an account that failed", async () => {
-    jest.spyOn(console, "warn").mockImplementation(() => {});
-    const resolve = createTransactionsAlertsAddressesResolver();
-    const account = makeAccount("account-1", "0x01");
-    getAddressesToWatch.mockRejectedValueOnce(new Error("corrupt wallet state"));
-    await resolve([account]);
+  it("should only resolve the accounts that changed since the previous call", async () => {
+    addressesToWatch = { [firstAccount.id]: ["0x01"], [secondAccount.id]: ["0x02"] };
+    const track = createTransactionsAlertsAddressesTracker();
+    await track([firstAccount, secondAccount]);
+    getAddressesToWatch.mockClear();
+    const updatedAccount = changed(secondAccount);
 
-    const addresses = await resolve([account]);
+    await track([firstAccount, updatedAccount]);
 
-    expect(getAddressesToWatch).toHaveBeenCalledTimes(2);
-    expect(addresses).toEqual({ [account.id]: [makeAddress("0x01")] });
-  });
-});
-
-describe("mergeTransactionsAlertsAddresses", () => {
-  it("should keep the addresses an account no longer returns", () => {
-    expect(
-      mergeTransactionsAlertsAddresses(
-        { account: [makeAddress("0x01"), makeAddress("0x02")] },
-        { account: [makeAddress("0x02"), makeAddress("0x03")] },
-        ["account"],
-      ),
-    ).toEqual({ account: [makeAddress("0x01"), makeAddress("0x02"), makeAddress("0x03")] });
+    expect(getAddressesToWatch.mock.calls).toEqual([[updatedAccount]]);
   });
 
-  it("should only remember the 100 addresses most recently returned", () => {
-    const remembered = Array.from({ length: 101 }, (_, index) => makeAddress(`0x${index + 1}`));
+  it("should keep the watched addresses of an account that cannot be resolved anymore", async () => {
+    addressesToWatch = { [firstAccount.id]: ["0x0a"] };
+    const track = createTransactionsAlertsAddressesTracker();
+    await track([firstAccount]);
+    addressesToWatch = { [firstAccount.id]: new Error("corrupt wallet state") };
 
-    const merged = mergeTransactionsAlertsAddresses(
-      { account: [makeAddress("0xa"), ...remembered] },
-      { account: [makeAddress("0xa"), makeAddress("0xb")] },
-      ["account"],
-    );
-
-    expect(merged.account).toEqual([
-      ...remembered.slice(1),
-      makeAddress("0xa"),
-      makeAddress("0xb"),
-    ]);
+    await expect(track([changed(firstAccount)])).resolves.toEqual({
+      [firstAccount.id]: [makeAddress("0x0a")],
+    });
   });
 
-  it("should treat an address returned again as the most recent", () => {
-    const remembered = Array.from({ length: 100 }, (_, index) => makeAddress(`0x${index + 1}`));
-    const watched = mergeTransactionsAlertsAddresses(
-      { account: remembered },
-      { account: [makeAddress("0x1"), makeAddress("0xb")] },
-      ["account"],
-    );
+  it("should keep the 100 addresses an account most recently stopped returning", async () => {
+    const track = createTransactionsAlertsAddressesTracker();
+    for (let index = 1; index <= 102; index += 1) {
+      addressesToWatch = { [firstAccount.id]: ["0xa", `0x${index}`] };
+      await track([changed(firstAccount)]);
+    }
+    addressesToWatch = { [firstAccount.id]: ["0xa", "0x1"] };
 
-    const merged = mergeTransactionsAlertsAddresses(watched, { account: [makeAddress("0xc")] }, [
-      "account",
-    ]);
+    const watched = await track([changed(firstAccount)]);
 
-    expect(merged.account).toHaveLength(101);
-    expect(merged.account).toContainEqual(makeAddress("0x1"));
-    expect(merged.account).not.toContainEqual(makeAddress("0x2"));
+    expect(watched[firstAccount.id]).toHaveLength(102);
+    expect(watched[firstAccount.id].slice(-2)).toEqual([makeAddress("0xa"), makeAddress("0x1")]);
+    expect(watched[firstAccount.id]).not.toContainEqual(makeAddress("0x2"));
+    expect(watched[firstAccount.id]).toContainEqual(makeAddress("0x3"));
   });
 
-  it("should drop the addresses of removed accounts", () => {
-    expect(
-      mergeTransactionsAlertsAddresses(
-        { removed: [makeAddress("0x01")], kept: [makeAddress("0x02")] },
-        { kept: [makeAddress("0x02")] },
-        ["kept"],
-      ),
-    ).toEqual({ kept: [makeAddress("0x02")] });
-  });
+  it("should drop the addresses of removed accounts", async () => {
+    addressesToWatch = { [firstAccount.id]: ["0x01"], [secondAccount.id]: ["0x02"] };
+    const track = createTransactionsAlertsAddressesTracker();
+    await track([firstAccount, secondAccount]);
 
-  it("should keep the watched addresses of an account that could not be resolved", () => {
-    expect(
-      mergeTransactionsAlertsAddresses(
-        { failed: [makeAddress("0x01")], resolved: [makeAddress("0x02")] },
-        { resolved: [makeAddress("0x03")] },
-        ["failed", "resolved"],
-      ),
-    ).toEqual({
-      failed: [makeAddress("0x01")],
-      resolved: [makeAddress("0x02"), makeAddress("0x03")],
+    await expect(track([secondAccount])).resolves.toEqual({
+      [secondAccount.id]: [makeAddress("0x02")],
     });
   });
 });
 
 describe("flattenTransactionsAlertsAddresses", () => {
-  it("should return an address shared by several accounts once", () => {
+  it("should return the addresses of the given accounts once", () => {
+    const first = makeAccount("first", "0x01");
+    const second = makeAccount("second", "0x02");
+
     expect(
-      flattenTransactionsAlertsAddresses({
-        first: [makeAddress("0x01"), makeAddress("0xAB")],
-        second: [makeAddress("0x02"), makeAddress("0xab")],
-      }).map(({ address }) => address.toLowerCase()),
+      flattenTransactionsAlertsAddresses(
+        {
+          [first.id]: [makeAddress("0x01"), makeAddress("0xAB")],
+          [second.id]: [makeAddress("0x02"), makeAddress("0xab")],
+          removed: [makeAddress("0x03")],
+        },
+        [first, second],
+      ).map(({ address }) => address.toLowerCase()),
     ).toEqual(["0x01", "0xab", "0x02"]);
   });
 });
@@ -228,8 +148,8 @@ describe("reconcileTransactionsAlertsAddresses", () => {
       "user-id",
       "https://chainwatch",
       [network],
-      getTransactionsAlertsAddresses(accounts),
-      getTransactionsAlertsAddresses(accounts),
+      accounts.map(({ freshAddress }) => makeAddress(freshAddress)),
+      accounts.map(({ freshAddress }) => makeAddress(freshAddress)),
     );
 
     const accountManager = jest.mocked(MockedChainwatchAccountManager.mock.instances[0]);
@@ -246,8 +166,8 @@ describe("reconcileTransactionsAlertsAddresses", () => {
       "user-id",
       "https://chainwatch",
       [network],
-      getTransactionsAlertsAddresses([currentAccount]),
-      getTransactionsAlertsAddresses([previousAccount]),
+      [makeAddress(currentAccount.freshAddress)],
+      [makeAddress(previousAccount.freshAddress)],
     );
 
     const accountManager = jest.mocked(MockedChainwatchAccountManager.mock.instances[0]);
@@ -266,8 +186,8 @@ describe("reconcileTransactionsAlertsAddresses", () => {
       "user-id",
       "https://chainwatch",
       [network],
-      getTransactionsAlertsAddresses([currentAccount]),
-      getTransactionsAlertsAddresses([previousAccount]),
+      [makeAddress(currentAccount.freshAddress)],
+      [makeAddress(previousAccount.freshAddress)],
     );
 
     const accountManager = jest.mocked(MockedChainwatchAccountManager.mock.instances[0]);
@@ -283,7 +203,7 @@ describe("reconcileTransactionsAlertsAddresses", () => {
       "user-id",
       "https://chainwatch",
       [network],
-      getTransactionsAlertsAddresses([firstAccount, secondAccount]),
+      [makeAddress(firstAccount.freshAddress), makeAddress(secondAccount.freshAddress)],
       [],
     );
 
@@ -307,7 +227,7 @@ describe("reconcileTransactionsAlertsAddresses", () => {
       "https://chainwatch",
       [network],
       [],
-      getTransactionsAlertsAddresses([firstAccount, secondAccount]),
+      [makeAddress(firstAccount.freshAddress), makeAddress(secondAccount.freshAddress)],
     );
 
     const accountManager = jest.mocked(MockedChainwatchAccountManager.mock.instances[0]);
