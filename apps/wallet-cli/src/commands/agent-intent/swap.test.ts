@@ -384,6 +384,17 @@ describe("agent-intent swap", () => {
           identity: expect.objectContaining({ publicKey: agent.publicKey }),
         }),
       ]);
+      expect(clientOptions[0]?.appUrl).toBeUndefined();
+    });
+
+    it("gives the SDK Ledger Wallet as the app for a profile enrolled with it", async () => {
+      profiles = { bot: { ...enrolledProfile, appUrl: "ledgerwallet://agent-intent/" } };
+
+      await runSwap();
+
+      expect(clientOptions).toEqual([
+        expect.objectContaining({ appUrl: "ledgerwallet://agent-intent/" }),
+      ]);
     });
 
     it("quotes only the requested provider, accepting the 1inch spelling", async () => {
@@ -779,6 +790,15 @@ describe("agent-intent swap", () => {
       profiles = { bot: { ...enrolledProfile, trustchainId: undefined } };
 
       await expect(runSwap()).rejects.toThrow(/is not enrolled yet/);
+    });
+
+    it("refuses an invalid stored app URL before quoting, even on --dry-run", async () => {
+      profiles = { bot: { ...enrolledProfile, appUrl: "ledgerwallet://wc/" } };
+
+      await expect(runSwap({ "dry-run": true })).rejects.toThrow(
+        'Agent Intent profile "bot" has an invalid stored app URL',
+      );
+      expect(quoteRequests).toEqual([]);
     });
   });
 
