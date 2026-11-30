@@ -74,7 +74,6 @@
       "allowExperimentalApps": false,
       "enablePlatformDevTools": false,
       "catalogProvider": "production",
-      "enableLearnPageStagingUrl": false,
       "swap": {
         "hasAcceptedIPSharing": false,
         "acceptedProviders": [],

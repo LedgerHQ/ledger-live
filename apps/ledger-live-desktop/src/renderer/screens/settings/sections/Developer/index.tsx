@@ -14,7 +14,6 @@ import CustomLockScreenAssets from "./CustomLockScreenAssets";
 import RunLocalAppButton from "./RunLocalAppButton";
 import FeatureFlagsSettings from "./FeatureFlagsSettings";
 import CoinConfigSettings from "./CoinConfigSettings";
-import EnableLearnPageStagingUrlToggle from "./EnableLearnPageStagingUrlToggle";
 import EnableCountervaluesStagingToggle from "./EnableCountervaluesStagingToggle";
 import EnableMockServerTransportToggle from "./EnableMockServerTransportToggle";
 import OnboardingAppInstallDebugButton from "./OnboardingAppInstallDebug";
@@ -112,12 +111,6 @@ const Default = () => {
       <FeatureFlagsSettings />
       <CoinConfigSettings />
       {__DEV__ && <EnvVariableOverride />}
-      <Row
-        title={t("settings.developer.enableLearnStagingUrl")}
-        desc={t("settings.developer.enableLearnStagingUrlDesc")}
-      >
-        <EnableLearnPageStagingUrlToggle />
-      </Row>
       <Row
         title={t("settings.developer.enableCountervaluesStaging")}
         desc={t("settings.developer.enableCountervaluesStagingDesc")}

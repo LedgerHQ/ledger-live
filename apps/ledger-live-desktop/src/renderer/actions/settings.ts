@@ -107,10 +107,6 @@ export const setEnablePlatformDevTools = (enablePlatformDevTools: boolean) =>
   saveSettings({
     enablePlatformDevTools,
   });
-export const setEnableLearnPageStagingUrl = (enableLearnPageStagingUrl: boolean) =>
-  saveSettings({
-    enableLearnPageStagingUrl,
-  });
 export const setCounterValue = (counterValue: string) =>
   saveSettings({
     counterValue,
