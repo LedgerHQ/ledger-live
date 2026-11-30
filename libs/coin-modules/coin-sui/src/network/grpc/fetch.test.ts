@@ -22,6 +22,28 @@ const reactNativeResponse = (payload: string, contentType: string): Response =>
 describe("grpcWebFetch", () => {
   afterEach(() => fetcher.mockReset());
 
+  it("drops the gRPC-web marker headers the proxy's CORS preflight rejects, keeping the rest", async () => {
+    fetcher.mockResolvedValue({ body: new ReadableStream(), headers: new Headers() });
+
+    await grpcWebFetch("https://node.example/x", {
+      method: "POST",
+      headers: new Headers({
+        "Content-Type": "application/grpc-web-text",
+        Accept: "application/grpc-web-text",
+        "X-Grpc-Web": "1",
+        "X-User-Agent": "grpc-web-javascript/0.1",
+      }),
+    });
+
+    const sent: RequestInit = fetcher.mock.calls[0][1];
+    const sentHeaders = new Headers(sent.headers);
+    expect(sent.method).toBe("POST");
+    expect(sentHeaders.get("content-type")).toBe("application/grpc-web-text");
+    expect(sentHeaders.get("accept")).toBe("application/grpc-web-text");
+    expect(sentHeaders.has("x-grpc-web")).toBe(false);
+    expect(sentHeaders.has("x-user-agent")).toBe(false);
+  });
+
   it("passes the response through untouched when a real stream exists", async () => {
     const streamed = { body: new ReadableStream(), headers: new Headers() } as unknown as Response;
     fetcher.mockResolvedValue(streamed);

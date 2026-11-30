@@ -11,7 +11,8 @@ import { grpcWebFetch } from "./fetch";
  * `timeout`. Injecting the transport is the only construction path that keeps the
  * retry-aware `fetcher` the GraphQL transport uses too; `baseUrl` would lose it with no error.
  *
- * The injected fetch is {@link grpcWebFetch}: the shared `fetcher` plus a buffered-body fallback.
+ * The injected fetch is {@link grpcWebFetch}: the shared `fetcher` without the gRPC-web marker
+ * headers, plus a buffered-body fallback.
  *
  * Known gap: `fetcher` replaces the incoming `signal` with its own per-attempt timeout
  * controller, so a caller's `RpcOptions.abort` does not reach the wire. No coin-sui caller

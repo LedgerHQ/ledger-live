@@ -1,7 +1,13 @@
 import { fetcher } from "../fetcher";
 
+// Sui backends answer without them, and the sui.coin.ledger.com CORS preflight rejects them.
+const HEADERS_NOT_ALLOWED_BY_PROXY_CORS = ["x-grpc-web", "x-user-agent"];
+
 /**
  * gRPC-web fetch that tolerates runtimes with no streaming response body.
+ *
+ * It also drops the gRPC-web marker headers protobuf-ts adds, which the Ledger proxy's CORS
+ * preflight rejects. Other headers pass through unchanged.
  *
  * React Native's `whatwg-fetch` never populates `Response.body`, and
  * `@protobuf-ts/grpcweb-transport` rejects with `missing response body` without it — on the unary
@@ -15,7 +21,9 @@ import { fetcher } from "../fetcher";
  * which the module does not use.
  */
 export const grpcWebFetch: typeof fetch = async (url, options) => {
-  const response = await fetcher(url, options);
+  const headers = new Headers(options?.headers);
+  for (const name of HEADERS_NOT_ALLOWED_BY_PROXY_CORS) headers.delete(name);
+  const response = await fetcher(url, { ...options, headers });
   if (response.body) return response;
 
   // The transport requests text format by default, in which case the frame reader expects the
