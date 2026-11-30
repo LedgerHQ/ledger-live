@@ -6076,8 +6076,6 @@
         "title": "Approve network fees sponsoring",
         "terms": "By signing this transaction, you agree to <0>{{provider}}'s Terms and Conditions</0>.",
         "crafting": "Preparing energy rental…",
-        "strategy": "Energy rental - {{provider}}",
-        "fee": "Rental fee: {{amount}}",
         "cancelled": {
           "title": "Energy rental canceled",
           "description": "You rejected the rental fee payment. Your funds won't be affected."

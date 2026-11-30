@@ -5,8 +5,6 @@ import {
   useSponsoredRentSignatureViewModel,
   type SponsoredRentSignatureResult,
 } from "../useSponsoredRentSignatureViewModel";
-import type { RentPayment } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
-import { TRON_USDT_FEE_ASSET } from "../../../Recipient/__integrations__/__fixtures__/accounts";
 
 const mockAccount = { id: "acc_tron", type: "Account", currency: { id: "tron" } };
 
@@ -38,7 +36,6 @@ let mockSponsoredState: {
   order: { orderId: string; transaction: unknown; payCoinCode: string; payCoinAmt: string } | null;
   toSign: string | null;
   paymentTxId: string | null;
-  rentPayment: RentPayment | null;
   failureKind: string | null;
   failureError: Error | null;
 };
@@ -85,7 +82,6 @@ describe("useSponsoredRentSignatureViewModel", () => {
       order: null,
       toSign: null,
       paymentTxId: null,
-      rentPayment: null,
       failureKind: null,
       failureError: null,
     };
@@ -273,26 +269,5 @@ describe("useSponsoredRentSignatureViewModel", () => {
       result.current.onResult(signed);
     });
     expect(mockStartRentPayment).toHaveBeenCalledTimes(2);
-  });
-
-  it("names the seam's provider in the strategy label", () => {
-    const { result } = renderHook(() => useSponsoredRentSignatureViewModel());
-
-    expect(result.current.strategyLabel).toBe("Energy rental - Provider");
-  });
-
-  it("shows the rent it will lock, in the payment asset's unit", () => {
-    mockSponsoredState.order = makeOrder();
-    mockSponsoredState.rentPayment = { asset: TRON_USDT_FEE_ASSET, amount: 1_500_000n };
-
-    const { result } = renderHook(() => useSponsoredRentSignatureViewModel());
-
-    expect(result.current.feeAmountLabel).toBe("1.5\u00a0USDT");
-  });
-
-  it("shows no rent before the order is crafted", () => {
-    const { result } = renderHook(() => useSponsoredRentSignatureViewModel());
-
-    expect(result.current.feeAmountLabel).toBeNull();
   });
 });

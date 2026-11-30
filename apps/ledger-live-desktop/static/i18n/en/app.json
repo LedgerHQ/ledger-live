@@ -3088,10 +3088,8 @@
     },
     "sponsoredRentSignature": {
       "title": "Approve network fees sponsoring",
-      "strategy": "Energy rental - {{provider}}",
       "crafting": "Preparing energy rental…",
       "submitting": "Submitting energy rental payment…",
-      "feeLabel": "Rental fee",
       "terms": "By signing this transaction, you agree to <0>{{provider}}'s Terms and Conditions</0>."
     },
     "sponsoredTransferSignature": {
