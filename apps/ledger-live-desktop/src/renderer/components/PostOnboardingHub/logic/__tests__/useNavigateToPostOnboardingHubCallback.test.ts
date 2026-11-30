@@ -165,6 +165,73 @@ describe("useNavigateToPostOnboardingHubCallback", () => {
     expect(mockNavigate).not.toHaveBeenCalledWith(RECOVER_LANDING_PATH, expect.anything());
   });
 
+  describe("automatic redirect after device setup", () => {
+    it("should only navigate to portfolio, without opening the finish dialog, when Wallet40 is enabled", () => {
+      const { result, store } = renderNavigateHook({
+        ...featureFlagsWithWallet40WithoutRecover(),
+        postOnboarding: postOnboardingState(),
+        settings: { hasBeenRedirectedToPostOnboarding: false },
+      });
+
+      act(() => {
+        result.current(false, { isAutomaticRedirect: true });
+      });
+
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
+      expect(store.getState().dialogs.FINISH_POST_ONBOARDING).not.toBe(true);
+    });
+
+    it("should skip the recover landing even when recover applies", () => {
+      const { result, store } = renderNavigateHook({
+        ...featureFlagsWithRecover(),
+        postOnboarding: postOnboardingState(),
+        settings: { hasBeenRedirectedToPostOnboarding: false, hasBeenUpsoldRecover: false },
+      });
+
+      act(() => {
+        result.current(undefined, { isAutomaticRedirect: true });
+      });
+
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
+      expect(mockNavigate).not.toHaveBeenCalledWith(RECOVER_LANDING_PATH, expect.anything());
+      expect(store.getState().dialogs.FINISH_POST_ONBOARDING).not.toBe(true);
+    });
+
+    it("should mark the post onboarding as redirected so it is not started again", () => {
+      const { result, store } = renderNavigateHook({
+        ...featureFlagsWithWallet40WithoutRecover(),
+        postOnboarding: postOnboardingState(),
+        settings: { hasBeenRedirectedToPostOnboarding: false },
+      });
+
+      act(() => {
+        result.current(false, { isAutomaticRedirect: true });
+      });
+
+      expect(store.getState().settings.hasBeenRedirectedToPostOnboarding).toBe(true);
+    });
+
+    it("should keep navigating to the post-onboarding hub when finish widget is disabled", () => {
+      const { result, store } = renderNavigateHook({
+        ...withFlagOverrides({
+          onboardingWidget: { enabled: false },
+          protectServicesDesktop: { enabled: true },
+        }),
+        postOnboarding: postOnboardingState(),
+        settings: { hasBeenRedirectedToPostOnboarding: false },
+      });
+
+      act(() => {
+        result.current(false, { isAutomaticRedirect: true });
+      });
+
+      expect(mockNavigate).toHaveBeenCalledWith("/post-onboarding", { replace: false });
+      expect(store.getState().settings.hasBeenRedirectedToPostOnboarding).toBe(false);
+    });
+  });
+
   it("should navigate to post-onboarding hub when finish widget is disabled", () => {
     const { result, store } = renderNavigateHook({
       ...withFlagOverrides({
