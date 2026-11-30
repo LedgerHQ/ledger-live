@@ -36,8 +36,9 @@ function requireEnrolledProfile(session: Session, profileId: string): EnrolledPr
   if (!accountAccess && profile.trustchainId) {
     throw new Error(
       `Agent Intent profile "${profileId}" was enrolled without Ledger Sync account access, so ` +
-        "it has no accounts to import — enroll a new profile and share account access during " +
-        "its approval.",
+        "it has no accounts to import — propose from an address the human names " +
+        "(`agent-intent send --from <address>`, `agent-intent swap --sender <address>`), or " +
+        "enroll a new profile that shares account access.",
     );
   }
   if (!accountAccess) {
