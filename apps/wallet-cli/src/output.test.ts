@@ -756,6 +756,35 @@ describe("HumanCommandOutput", () => {
       expect(writes.join("")).toContain("staging m/0'/16'/0'");
     });
 
+    it("agentIntentProfiles says account access was not shared only for an enrolled profile", () => {
+      createCommandOutput("human", ctx).agentIntentProfiles([
+        { ...baseProfile, profileId: "enrolled-agent", trustchainId: "tc-1" },
+        { ...baseProfile, profileId: "pending-agent" },
+      ]);
+      const [enrolledRow, pendingRow] = ["enrolled-agent", "pending-agent"].map(
+        id =>
+          writes
+            .join("")
+            .split("\n")
+            .find(row => row.includes(id)) ?? "",
+      );
+      expect(enrolledRow).toContain("not shared");
+      expect(pendingRow).not.toContain("not shared");
+    });
+
+    it("agentIntentProfileShow says account access was not shared for an enrolled profile", () => {
+      createCommandOutput("human", ctx).agentIntentProfileShow({
+        ...baseProfile,
+        trustchainId: "tc-1",
+      });
+      expect(writes.join("")).toMatch(/Account access:\s+not shared/);
+    });
+
+    it("agentIntentProfileShow omits the account access line before completion", () => {
+      createCommandOutput("human", ctx).agentIntentProfileShow(baseProfile);
+      expect(writes.join("")).not.toContain("Account access:");
+    });
+
     it("agentIntentProfileShow shows the account access and redacts the Keycloak URL", () => {
       createCommandOutput("human", ctx).agentIntentProfileShow({
         ...baseProfile,
@@ -818,6 +847,8 @@ describe("HumanCommandOutput", () => {
       expect(out).toContain("https://example.com/agents/new?recovery=true");
       expect(out).toContain("Ez4f ubY2 TD8k Ve");
       expect(out).toContain("keep this process running");
+      expect(out).toContain("account access is unchanged");
+      expect(out).not.toContain("Ledger Sync access");
     });
 
     it("agentIntentRecovered confirms the profile and trustchain id", () => {
@@ -828,6 +859,8 @@ describe("HumanCommandOutput", () => {
       const out = writes.join("");
       expect(out).toContain('"test-agent" recovered');
       expect(out).toContain("tc-1");
+      expect(out).toContain("(account access unchanged)");
+      expect(out).not.toContain("Ledger Sync access");
     });
 
     it("agentIntentSync reports imported, unchanged, skipped, and invalid entries", () => {
