@@ -10,6 +10,10 @@ import { normalizeAccountKey } from "./utils";
 
 const SIGNED_INTEGER = /^-?\d+$/;
 
+export function isSignedInteger(value: string): boolean {
+  return SIGNED_INTEGER.test(value);
+}
+
 const AssetSchema = z.looseObject({
   type: z.string(),
   assetReference: z.string().optional(),
@@ -53,6 +57,27 @@ export function findCoinFrameworkOperations(
       level: "warn",
       message: `Invalid ${COIN_FRAMEWORK_OPERATIONS_EVENT} event for ${a4Op.tx.hash}: ${parsed.error.issues[0].path.join(".")}: ${parsed.error.issues[0].message}`,
       decision: "operations_event_invalid",
+    });
+    return undefined;
+  }
+  const needsTransactionFees = parsed.data.operations.some(op => op.fees === undefined);
+  if (needsTransactionFees && !isSignedInteger(a4Op.fees)) {
+    logA4({
+      level: "warn",
+      message: `Invalid fees "${String(a4Op.fees).slice(0, 40)}" for ${a4Op.tx.hash}, ignoring its ${COIN_FRAMEWORK_OPERATIONS_EVENT} event`,
+      decision: "operations_event_invalid_fees",
+    });
+    return undefined;
+  }
+  const inheritsNonNativeFee =
+    !!a4Op.feeAsset &&
+    a4Op.feeAsset !== "native" &&
+    parsed.data.operations.some(op => op.fees === undefined && op.feesAsset === undefined);
+  if (inheritsNonNativeFee) {
+    logA4({
+      level: "warn",
+      message: `${a4Op.tx.hash} pays its fee in ${a4Op.feeAsset} but an item of its ${COIN_FRAMEWORK_OPERATIONS_EVENT} event gives neither fees nor fees asset, ignoring the event`,
+      decision: "operations_event_inherited_non_native_fee",
     });
     return undefined;
   }
