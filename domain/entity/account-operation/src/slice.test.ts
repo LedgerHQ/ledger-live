@@ -13,7 +13,11 @@ import {
   type AccountOperationsQuery,
   type AccountOperationsState,
 } from "./schema";
-import { selectAccountOperation, selectAccountOperations } from "./selectors";
+import {
+  selectAccountOperation,
+  selectAccountOperations,
+  selectAccountOperationsTotal,
+} from "./selectors";
 import { accountOperationsSlice } from "./slice";
 
 declare module "@domain/entity-account-data" {
@@ -47,12 +51,14 @@ const receive = (
     nextCursor,
     query,
     revision = 0,
+    total,
   }: {
     append?: boolean;
     uuid?: typeof accountUUID;
     nextCursor?: string;
     query?: AccountOperationsQuery;
     revision?: number;
+    total?: number;
   } = {},
 ) =>
   accountDataReceived({
@@ -60,7 +66,7 @@ const receive = (
     accountUUID: uuid,
     queryKey: accountDataQueryKey(query),
     requestId: "r",
-    data: { operations, nextCursor },
+    data: { operations, nextCursor, total },
     sourceId,
     append,
     readAt: 0,
@@ -124,6 +130,47 @@ describe("accountOperationsSlice", () => {
     const state = reduce(receive([op1, op2]), receive([op2], { query: otherQuery }), receive([]));
     expect(windowOf(state)).toEqual([]);
     expect(windowOf(state, otherQuery)).toEqual([op2]);
+  });
+
+  it("should store the total the source gives, whatever part of the list is loaded", () => {
+    const state = reduce(receive([op1], { nextCursor: "c1", total: 12 }));
+    expect(selectAccountOperationsTotal({ accountOperations: state }, accountUUID)).toBe(12);
+    expect(windowOf(state)).toEqual([op1]);
+  });
+
+  it("should keep a total per query", () => {
+    const state = reduce(
+      receive([op1, op2], { total: 2 }),
+      receive([op2], { query: otherQuery, total: 1 }),
+    );
+    const select = (query?: AccountOperationsQuery) =>
+      selectAccountOperationsTotal({ accountOperations: state }, accountUUID, query);
+    expect(select()).toBe(2);
+    expect(select(otherQuery)).toBe(1);
+  });
+
+  it("should replace the total when a head read arrives and forget it when the source gives none", () => {
+    const select = (state: AccountOperationsState) =>
+      selectAccountOperationsTotal({ accountOperations: state }, accountUUID);
+    expect(select(reduce(receive([op1], { total: 1 }), receive([op1, op2], { total: 2 })))).toBe(2);
+    expect(select(reduce(receive([op1], { total: 1 }), receive([op1])))).toBeUndefined();
+  });
+
+  it("should keep the total when a next page arrives", () => {
+    const state = reduce(
+      receive([op1], { nextCursor: "c1", total: 3 }),
+      receive([op2], { append: true, total: 3 }),
+    );
+    expect(selectAccountOperationsTotal({ accountOperations: state }, accountUUID)).toBe(3);
+  });
+
+  it("should have no total for an account no read answered", () => {
+    expect(
+      selectAccountOperationsTotal(
+        { accountOperations: initialAccountOperationsState },
+        accountUUID,
+      ),
+    ).toBeUndefined();
   });
 
   it("should keep the countervalues of a query in its own window only", () => {

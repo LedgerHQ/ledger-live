@@ -48,7 +48,9 @@ const ids = (legacy: Account) => toAccountOperations(legacy).operations.map(row 
 describe("toAccountOperations", () => {
   it("maps an operation without its legacy account id, and without a cursor", () => {
     const sent = op(base.id, "0xa", "OUT", "2026-01-02T00:00:00.000Z", { hasFailed: true });
-    expect(toAccountOperations(account([sent]))).toEqual({
+    const synced = account([sent]);
+    expect(toAccountOperations(synced)).toEqual({
+      total: synced.operationsCount,
       operations: [
         {
           id: "ethereum-0xa-OUT",
@@ -316,5 +318,43 @@ describe("toAccountOperations", () => {
     expect(toAccountOperations(legacy, { filterAsset }).operations.map(row => row.id)).toEqual([
       `${tokenId}-0xb-IN`,
     ]);
+  });
+});
+
+describe("toAccountOperations total", () => {
+  const synced = {
+    ...account([]),
+    operationsCount: 42,
+    subAccounts: [{ ...tokenAccount, operationsCount: 7 }],
+  };
+
+  it("gives the operations count of the account when the read has no asset filter", () => {
+    expect(toAccountOperations(synced).total).toBe(42);
+  });
+
+  it("gives the operations count of the account for a query on its native coin", () => {
+    expect(
+      toAccountOperations(synced, { filterAsset: CryptoOrTokenCurrencyIdSchema.parse("ethereum") })
+        .total,
+    ).toBe(42);
+  });
+
+  it("gives the operations count of the token account for a query on its token", () => {
+    expect(
+      toAccountOperations(synced, { filterAsset: CryptoOrTokenCurrencyIdSchema.parse(tokenId) })
+        .total,
+    ).toBe(7);
+  });
+
+  it("gives no total for an asset the account does not hold", () => {
+    expect(
+      toAccountOperations(synced, {
+        filterAsset: CryptoOrTokenCurrencyIdSchema.parse("ethereum/erc20/unknown"),
+      }).total,
+    ).toBeUndefined();
+  });
+
+  it("gives no total when the count is not a whole number", () => {
+    expect(toAccountOperations({ ...synced, operationsCount: Number.NaN }).total).toBeUndefined();
   });
 });

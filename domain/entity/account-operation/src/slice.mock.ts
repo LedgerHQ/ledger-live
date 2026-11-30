@@ -14,6 +14,7 @@ import { mockAccountOperation } from "./schema.mock";
 export function mockAccountOperationsEntry(
   operations: AccountOperation[],
   query?: AccountOperationsQuery,
+  total?: number,
 ): AccountOperationsEntry {
   const queryKey = accountDataQueryKey(query);
   const byId: AccountOperationsEntry["byId"] = {};
@@ -27,6 +28,7 @@ export function mockAccountOperationsEntry(
     windows: { [queryKey]: operations.map(operation => operation.id) },
     countervalues: Object.keys(countervalues).length > 0 ? { [queryKey]: countervalues } : {},
     revisionById: Object.fromEntries(operations.map(operation => [operation.id, 0])),
+    totals: total === undefined ? {} : { [queryKey]: total },
   };
 }
 
