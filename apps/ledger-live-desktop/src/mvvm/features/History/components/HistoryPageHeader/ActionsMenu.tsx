@@ -36,7 +36,7 @@ export function ActionsMenu({
           />
         }
       />
-      <MenuContent className="" side="bottom" align="end">
+      <MenuContent side="bottom" align="end">
         <MenuItem
           className="cursor-pointer"
           onClick={() => {

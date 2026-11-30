@@ -38,7 +38,7 @@ export function RecentTransactionsView({
         </SubheaderRow>
       </Subheader>
 
-      <div className="">
+      <div>
         <TableRoot appearance="plain" className="w-full overflow-hidden">
           <Table>
             <HistoryTableHeader />

@@ -12,7 +12,7 @@ export function AssetDetailSection({
   return (
     <div className="flex flex-col gap-12">
       <SectionHeader {...headerProps} />
-      <div className="">{children}</div>
+      <div>{children}</div>
     </div>
   );
 }
