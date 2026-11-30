@@ -28,6 +28,7 @@ jest.mock("../useFeePresetValuesCore", () => ({
 jest.mock("@ledgerhq/ledger-wallet-framework/account/helpers", () => ({
   getMainAccount: jest.fn((acc: AccountLike) => acc),
   getAccountCurrency: jest.fn((acc: Account) => acc.currency),
+  getFeesCurrency: jest.fn((acc: Account) => acc.feesCurrency ?? acc.currency),
 }));
 
 const mockedSendFeatures = jest.mocked(sendFeatures);
