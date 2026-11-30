@@ -103,7 +103,6 @@ import { LargeMoverLandingPage } from "LLM/features/LandingPages/screens/LargeMo
 import SwiperScreenDebug from "~/screens/Settings/Debug/Features/SwiperScreenDebug";
 import { DebugStorageMigration } from "~/screens/Settings/Debug/Debugging/StorageMigration";
 import CustomCALRefInput from "~/screens/Settings/Developer/CustomCALRefInput";
-import ModularDrawerScreenDebug from "LLM/features/ModularDrawer/Debug";
 import ProductTourScreenDebug from "LLM/features/ProductTour/Debug";
 import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
 import Q3WalletV4TourScreenDebug from "LLM/features/Q3WalletV4Tour/Debug";
@@ -749,13 +748,6 @@ export default function SettingsNavigator() {
         }}
       />
 
-      <Stack.Screen
-        name={ScreenName.DebugModularAssetDrawer}
-        component={ModularDrawerScreenDebug}
-        options={{
-          title: "ModularAssetDrawer Screen Debug",
-        }}
-      />
       <Stack.Screen
         name={ScreenName.DebugProductTour}
         component={ProductTourScreenDebug}

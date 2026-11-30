@@ -41,7 +41,9 @@
     "@devtools/receive": "workspace:*",
     "@devtools/predictions": "workspace:*",
     "@devtools/intent-wallet-sync": "workspace:*",
-    "@devtools/app-toggles": "workspace:*"
+    "@devtools/app-toggles": "workspace:*",
+    "@devtools/modular-drawer": "workspace:*",
+    "@devtools/crypto-assets-list": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19"

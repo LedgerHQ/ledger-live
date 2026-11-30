@@ -35,6 +35,8 @@ import {
   useReceiveToolProps,
   useCoinConfigToolProps,
   usePredictionsToolProps,
+  useModularDrawerToolProps,
+  useCryptoAssetsListToolProps,
   type LiveAppStore,
   type PredictionsSetup,
 } from "@devtools/bindings";
@@ -44,6 +46,7 @@ import type { DevToolsConfig } from "@devtools/shell";
 import { useAccountDiscoveryTool } from "../../AccountDiscovery/useAccountDiscoveryTool";
 import { useDevToolsRelay } from "./useDevToolsRelay";
 import { useReceiveDevToolTrigger } from "./useReceiveDevToolTrigger";
+import { useModularDrawerDevToolTrigger } from "./useModularDrawerDevToolTrigger";
 import { useDeviceOnboardingTool } from "../../DeviceOnboarding/useDeviceOnboardingTool";
 import { useIntentWalletSyncTool } from "../../IntentWalletSync/useIntentWalletSyncTool";
 import { useAppTogglesTool } from "../../AppToggles/useAppTogglesTool";
@@ -146,6 +149,11 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
   const mockAccountsToolProps = useMockAccountsToolProps(accountDataRecorder);
   const accountDetailToolProps = useAccountDetailToolProps();
   const receiveToolProps = useReceiveToolProps(useReceiveDevToolTrigger());
+  const modularDrawerToolProps = useModularDrawerToolProps(
+    "lldModularDrawer",
+    useModularDrawerDevToolTrigger(),
+  );
+  const cryptoAssetsListToolProps = useCryptoAssetsListToolProps();
   const predictionsSetupHooks = usePredictionsSetupHooks();
   const predictionsSetup = useMemo<PredictionsSetup>(
     () => ({ hooks: predictionsSetupHooks, failureReasons: PREDICTIONS_SETUP_FAILURE_REASONS }),
@@ -180,6 +188,8 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       { id: "mock-accounts", config: mockAccountsToolProps },
       { id: "account-detail", config: accountDetailToolProps },
       { id: "receive", config: receiveToolProps },
+      { id: "modular-drawer", config: modularDrawerToolProps },
+      { id: "crypto-assets-list", config: cryptoAssetsListToolProps },
       { id: "predictions", config: predictionsToolProps },
       { id: "intent-wallet-sync", config: intentWalletSync.toolProps },
       { id: "app-toggles", config: appTogglesToolProps },
@@ -206,6 +216,8 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       mockAccountsToolProps,
       accountDetailToolProps,
       receiveToolProps,
+      modularDrawerToolProps,
+      cryptoAssetsListToolProps,
       predictionsToolProps,
       intentWalletSync.toolProps,
       appTogglesToolProps,
