@@ -98,7 +98,7 @@ export function useModularDialogFlowViewModel({ onClose }: UseModularDialogFlowV
         })
       : undefined;
 
-  const networkHelp = useNetworkHelp(flow, displayStep);
+  const networkHelp = useNetworkHelp(flow, displayStep, selectedAsset?.name ?? "");
 
   const { titleKey, descriptionKey } = getModularDialogStepHeading(
     displayStep,
