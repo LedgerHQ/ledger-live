@@ -2,13 +2,19 @@ import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { closePerpsMarkets, openPerpsPosition } from "@ledgerhq/live-e2e-shared/perps/perpsFlow";
 import { PerpsApi } from "@ledgerhq/live-e2e-shared/perps/perpsApi";
 import type { SpeculosDevice } from "@ledgerhq/live-e2e-shared/speculos";
+import { accountLockKey } from "@ledgerhq/live-e2e-shared/exclusiveLock";
 import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import type { Application } from "tests/page";
 import { getSavedAccountAddress } from "tests/utils/userdata";
+import { exclusiveLockFor } from "tests/utils/exclusiveLock";
 import type { PerpsMarketGroup, PerpsOrderSide, ProviderPosition } from "tests/utils/perpsMarkets";
 
 // Real broadcast, overriding any host value.
 export const PERPS_REAL_BROADCAST_ENV = { DISABLE_TRANSACTION_BROADCAST: "0" };
+
+// No settle wait: Hyperliquid nonces are not sequential.
+export const perpsAccountLock = (account: Account) =>
+  exclusiveLockFor({ sharedResources: [{ lockKey: accountLockKey(account) }] });
 
 // Notional of 15 USD passes the live app's order minimum.
 export const ORDER_MARGIN_USD = 5;

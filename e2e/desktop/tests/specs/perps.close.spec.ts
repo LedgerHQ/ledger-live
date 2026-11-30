@@ -6,10 +6,10 @@ import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { FF_PERPS_DESKTOP, IS_PERPS_LIVE_APP_STAGING } from "tests/utils/featureFlagUtils";
 import { buildTags } from "tests/utils/tagsUtils";
 import { getPerpsLiveAppStorage } from "tests/utils/perpsLiveAppStorage";
-import { exclusiveLockFor } from "tests/utils/exclusiveLock";
 import { HIP3_MARKETS, type ProviderPosition } from "tests/utils/perpsMarkets";
 import {
   closePerpsLeftovers,
+  perpsAccountLock,
   closePerpsPositionsOpenedByTest,
   openPerpsFromPortfolio,
   openPerpsPositionThroughDriver,
@@ -20,7 +20,7 @@ import { skipSharedAccountOnSecondaryLeg } from "tests/utils/sharedAccountUtils"
 
 const account = Account.HYPERCORE_1;
 const market = HIP3_MARKETS;
-const lock = exclusiveLockFor({ broadcastAccounts: [account] }, PERPS_REAL_BROADCAST_ENV);
+const lock = perpsAccountLock(account);
 
 const xrayTicket = "B2CQA-4707";
 
