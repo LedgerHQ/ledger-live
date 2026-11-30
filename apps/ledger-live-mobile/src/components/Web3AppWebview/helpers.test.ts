@@ -471,6 +471,7 @@ describe("useUiHook - transaction.signRaw device-intent branching", () => {
       transaction: "{}",
       broadcast: true,
       options: { hwAppId: "Cosmos", dependencies: ["Ethereum"] },
+      requestGroupId: "wc-topic",
       onSuccess,
       onError,
     });
@@ -508,6 +509,7 @@ describe("useUiHook - transaction.signRaw device-intent branching", () => {
       dependencies: ["Ethereum"],
       manifestId: mockManifest.id,
       manifestName: mockManifest.name,
+      requestGroupId: "wc-topic",
       onSuccess,
       onError,
     });

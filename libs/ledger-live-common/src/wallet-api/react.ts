@@ -142,6 +142,8 @@ export interface UiHook {
     transaction: string;
     broadcast?: boolean;
     options: Parameters<WalletHandlers["transaction.sign"]>[0]["options"];
+    /** Lets the Live App cancel the request through `custom.signature.cancel`. */
+    requestGroupId?: string;
     onSuccess: (signedOperation: SignedOperation) => void;
     onError: (error: Error) => void;
   }) => void;
@@ -986,7 +988,7 @@ export function useWalletAPIServer({
 
     server.setHandler(
       "transaction.signRaw",
-      async ({ accountId, transaction, broadcast, options }) => {
+      async ({ accountId, transaction, broadcast, options, meta }) => {
         let family: string | undefined;
         const signedOperation = await signRawTransactionLogic(
           { manifest, accounts, tracking },
@@ -1002,6 +1004,7 @@ export function useWalletAPIServer({
                 transaction: tx,
                 broadcast,
                 options,
+                requestGroupId: getSignatureRequestGroupId(meta),
                 onSuccess: signedOperation => {
                   if (done) return;
                   done = true;

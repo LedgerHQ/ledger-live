@@ -872,6 +872,7 @@ export function useUiHook({
         transaction,
         broadcast,
         options,
+        requestGroupId,
         onSuccess,
         onError,
       }) => {
@@ -887,6 +888,7 @@ export function useUiHook({
             dependencies: options?.dependencies,
             manifestId: manifest.id,
             manifestName: manifest.name,
+            requestGroupId,
             onSuccess,
             onError,
           });

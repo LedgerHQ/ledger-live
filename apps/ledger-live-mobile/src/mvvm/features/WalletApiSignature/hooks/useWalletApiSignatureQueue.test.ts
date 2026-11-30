@@ -17,6 +17,14 @@ function buildTransaction(requestGroupId?: string) {
   } as unknown as WalletApiDeviceIntentSignRequest;
 }
 
+function buildRawTransaction(requestGroupId?: string) {
+  return {
+    manifestId: "wallet-connect",
+    requestGroupId,
+    onError: jest.fn(),
+  } as unknown as WalletApiDeviceIntentSignRawRequest;
+}
+
 function buildMessage(requestGroupId?: string) {
   return {
     manifestId: "wallet-connect",
@@ -204,6 +212,25 @@ describe("useWalletApiSignatureQueue", () => {
       expect(cancelled).toBe(0);
       expect(request.onError).not.toHaveBeenCalled();
       expect(result.current.currentSignature?.request).toBe(request);
+    });
+
+    it("cancels raw transaction requests of the group, queued or arriving once cancelled", () => {
+      const queued = buildRawTransaction("topic-a");
+      const late = buildRawTransaction("topic-a");
+      const { result } = renderHook(() => useWalletApiSignatureQueue());
+      act(() => result.current.enqueueRawTransactionSignature(queued));
+
+      let cancelled = 0;
+      act(() => {
+        cancelled = result.current.cancelSignatures("topic-a");
+      });
+      act(() => result.current.enqueueRawTransactionSignature(late));
+
+      expect(cancelled).toBe(1);
+      const cancelledError = expect.objectContaining({ name: "SignatureRequestCancelled" });
+      expect(queued.onError).toHaveBeenCalledWith(cancelledError);
+      expect(late.onError).toHaveBeenCalledWith(cancelledError);
+      expect(result.current.currentSignature).toBeNull();
     });
   });
 });
