@@ -64,11 +64,9 @@ function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId |
       );
     case "assetManagement":
       return (
-        <Box lx={{ paddingHorizontal: "s8" }}>
-          <MobileSettingsPortProvider>
-            <AssetManagement testID="settings-asset-management" />
-          </MobileSettingsPortProvider>
-        </Box>
+        <MobileSettingsPortProvider>
+          <AssetManagement testID="settings-asset-management" />
+        </MobileSettingsPortProvider>
       );
     case "security":
       return (
