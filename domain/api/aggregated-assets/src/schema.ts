@@ -3,41 +3,53 @@ import { AggregatedAssetIdSchema, CryptoAssetMetaSchema } from "@domain/entity-a
 import { InterestRateSchema } from "@domain/entity-interest-rate";
 import type { PartialMarketItemResponse } from "./market";
 
-// Raw DADA API wire-format shapes for currency assets
-export interface ApiTokenCurrency {
-  type: "token_currency";
-  id: string;
-  contractAddress: string;
-  name: string;
-  ticker: string;
-  units: Array<{ code: string; name: string; magnitude: number }>;
-  standard: string;
-  parentCurrency?: string | null;
-  tokenIdentifier?: string;
-  symbol?: string;
-  delisted?: boolean;
-  disableCountervalue?: boolean;
-  descriptor?: unknown;
-}
+const ApiUnitSchema = z.object({ code: z.string(), name: z.string(), magnitude: z.number() });
 
-export interface ApiCryptoCurrency {
-  type: "crypto_currency";
-  id: string;
-  name: string;
-  ticker: string;
-  units: Array<{ code: string; name: string; magnitude: number }>;
-  chainId?: string | null;
-  confirmationsNeeded?: number;
-  symbol?: string;
-  coinType?: number;
-  family?: string;
-  hasSegwit?: boolean;
-  hasTokens?: boolean;
-  hrp?: string | null;
-  disableCountervalue?: boolean;
-}
+/** An optional extra: an invalid value becomes `undefined` rather than dropping the asset. */
+const extra = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefined);
 
-export type ApiAsset = ApiTokenCurrency | ApiCryptoCurrency;
+export const ApiTokenCurrencySchema = z.object({
+  type: z.literal("token_currency"),
+  id: z.string(),
+  contractAddress: z.string(),
+  name: z.string(),
+  ticker: z.string(),
+  units: z.array(ApiUnitSchema),
+  standard: z.string(),
+  parentCurrency: extra(z.string().nullable()),
+  tokenIdentifier: extra(z.string()),
+  symbol: extra(z.string()),
+  delisted: extra(z.boolean()),
+  disableCountervalue: extra(z.boolean()),
+  descriptor: z.unknown().optional(),
+});
+
+export const ApiCryptoCurrencySchema = z.object({
+  type: z.literal("crypto_currency"),
+  id: z.string(),
+  name: z.string(),
+  ticker: z.string(),
+  units: z.array(ApiUnitSchema),
+  chainId: extra(z.string().nullable()),
+  confirmationsNeeded: extra(z.number()),
+  symbol: extra(z.string()),
+  coinType: extra(z.number()),
+  family: extra(z.string()),
+  hasSegwit: extra(z.boolean()),
+  hasTokens: extra(z.boolean()),
+  hrp: extra(z.string().nullable()),
+  disableCountervalue: extra(z.boolean()),
+});
+
+/** One entry of `cryptoOrTokenCurrencies` as DADA sends it. */
+export const ApiAssetSchema = z.discriminatedUnion("type", [
+  ApiTokenCurrencySchema,
+  ApiCryptoCurrencySchema,
+]);
+
+export type ApiTokenCurrency = z.infer<typeof ApiTokenCurrencySchema>;
+export type ApiCryptoCurrency = z.infer<typeof ApiCryptoCurrencySchema>;
+export type ApiAsset = z.infer<typeof ApiAssetSchema>;
 
 /**
  * A network's id and display name.
@@ -72,7 +84,7 @@ export type CurrenciesOrder = z.infer<typeof CurrenciesOrderSchema>;
 export interface RawApiResponse {
   cryptoAssets: Record<string, z.input<typeof CryptoAssetMetaSchema>>;
   networks: Record<string, z.input<typeof NetworkInfoSchema>>;
-  cryptoOrTokenCurrencies: Record<string, ApiAsset>;
+  cryptoOrTokenCurrencies: Record<string, z.input<typeof ApiAssetSchema>>;
   interestRates: Record<string, z.input<typeof InterestRateSchema>>;
   markets: Record<string, PartialMarketItemResponse>;
   currenciesOrder: z.input<typeof CurrenciesOrderSchema>;

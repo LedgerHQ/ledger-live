@@ -6,7 +6,6 @@ import type {
   QueryReturnValue,
 } from "@reduxjs/toolkit/query";
 import type { AssetsData, GetAssetsDataParams } from "../types";
-import { convertApiAssets } from "../transforms";
 import { buildAssetsQueryParams } from "../requests";
 import { assertDadaApiHost } from "./utils";
 import { parseAssetsResponse } from "./parseResponse";
@@ -45,9 +44,5 @@ export async function fetchAssetsPage(
 
   if (result.error) throw result.error;
 
-  const validated = parseAssetsResponse(result.data);
-  return {
-    ...validated,
-    cryptoOrTokenCurrencies: convertApiAssets(validated.cryptoOrTokenCurrencies),
-  };
+  return parseAssetsResponse(result.data);
 }

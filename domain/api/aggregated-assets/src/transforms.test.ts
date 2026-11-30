@@ -306,14 +306,70 @@ describe("convertApiAssets, via getAssetData", () => {
     expect(result.data?.cryptoOrTokenCurrencies).toEqual({});
   });
 
-  it("surfaces an error rather than dropping the asset when the id is empty", async () => {
+  it("drops an asset whose id is empty, keeping its siblings and the query", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
     const result = await getAssetData(
-      raw({ cryptoOrTokenCurrencies: { bad: { ...unknownCrypto, id: "" } } }),
+      raw({ cryptoOrTokenCurrencies: { bad: { ...unknownCrypto, id: "" }, btc: knownCrypto } }),
     );
 
-    // CryptoCurrencyIdSchema rejects "" and the throw propagates as a query error
-    expect(result.data).toBeUndefined();
-    expect(result.error).toBeDefined();
+    expect(result.error).toBeUndefined();
+    expect(Object.keys(result.data!.cryptoOrTokenCurrencies)).toEqual(["btc"]);
+    expect(warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ cryptoOrTokenCurrencies: 1 }),
+    );
+  });
+
+  it("drops and counts an unknown crypto with no units, which cannot be synthesised", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+    const result = await getAssetData(
+      raw({ cryptoOrTokenCurrencies: { empty: { ...unknownCrypto, units: [] } } }),
+    );
+
+    expect(result.data?.cryptoOrTokenCurrencies).toEqual({});
+    expect(warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ cryptoOrTokenCurrencies: 1 }),
+    );
+  });
+
+  it("drops a malformed asset without affecting its siblings", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { ticker: _missing, ...noTicker } = knownToken;
+    const body = raw({ cryptoOrTokenCurrencies: { btc: knownCrypto, token: knownToken } });
+    const withMalformed = {
+      ...body,
+      cryptoOrTokenCurrencies: {
+        ...body.cryptoOrTokenCurrencies,
+        noTicker,
+        unknownType: { ...knownCrypto, type: "nft" },
+      },
+    };
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify(withMalformed), { status: 200 }));
+
+    const result = await makeStore().dispatch(
+      assetsDataApi.endpoints.getAssetData.initiate(queryArgs),
+    );
+
+    expect(result.error).toBeUndefined();
+    expect(Object.keys(result.data!.cryptoOrTokenCurrencies)).toEqual(["btc", "token"]);
+  });
+
+  it("keeps an asset whose optional extra is invalid, ignoring that extra", async () => {
+    const odd = { ...unknownCrypto, hasSegwit: "yes", coinType: null };
+    const body = { ...raw(), cryptoOrTokenCurrencies: { odd } };
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify(body), { status: 200 }));
+
+    const result = await makeStore().dispatch(
+      assetsDataApi.endpoints.getAssetData.initiate(queryArgs),
+    );
+
+    expect(result.data?.cryptoOrTokenCurrencies.odd).toMatchObject({
+      id: "totallyunknownchain",
+      coinType: 0,
+    });
   });
 });
 
