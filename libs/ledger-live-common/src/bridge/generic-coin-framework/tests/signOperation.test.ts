@@ -243,7 +243,7 @@ describe("genericSignOperation", () => {
     await lastValueFrom(signOperation({ account, transaction, deviceId: "" }).pipe(toArray()));
 
     expect(buildIntentData).toHaveBeenCalledTimes(1);
-    expect(buildIntentData).toHaveBeenCalledWith(transaction);
+    expect(buildIntentData).toHaveBeenCalledWith(transaction, account);
     expect(craftTransaction).toHaveBeenCalledTimes(1);
     expect(craftTransaction).toHaveBeenCalledWith(
       expect.anything(), // context

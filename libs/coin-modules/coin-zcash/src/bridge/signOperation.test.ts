@@ -9,8 +9,8 @@ import { lastValueFrom, toArray } from "rxjs";
 import type { SignOperationEvent } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { buildSignOperation } from "./signOperation";
-import { craftIronwoodTransaction, craftTransaction } from "../logic/transaction/craftTransaction";
-import { combine } from "../logic/transaction/combine";
+import { buildIronwoodPczt, buildPczt } from "../logic/buildPczt";
+import { finalizePczt } from "../logic/combine";
 import { assertCanSend } from "../logic/engineClient";
 import { getWalletAccount } from "./getWalletAccount";
 import {
@@ -24,16 +24,16 @@ import type { Transaction, ZcashAccount, ZcashOperationExtra } from "../types/br
 import { ZcashNotesNotYetSpendable, ZcashShieldedKeyMissing } from "../types/errors";
 import { testContext } from "../test/coinConfig";
 
-jest.mock("../logic/transaction/craftTransaction");
-jest.mock("../logic/transaction/combine");
+jest.mock("../logic/buildPczt");
+jest.mock("../logic/combine");
 jest.mock("../logic/engineClient");
 jest.mock("./getWalletAccount");
 
-const mockCraftTransaction = craftTransaction as jest.MockedFunction<typeof craftTransaction>;
-const mockCraftIronwoodTransaction = craftIronwoodTransaction as jest.MockedFunction<
-  typeof craftIronwoodTransaction
+const mockCraftTransaction = buildPczt as jest.MockedFunction<typeof buildPczt>;
+const mockCraftIronwoodTransaction = buildIronwoodPczt as jest.MockedFunction<
+  typeof buildIronwoodPczt
 >;
-const mockCombine = combine as jest.MockedFunction<typeof combine>;
+const mockCombine = finalizePczt as jest.MockedFunction<typeof finalizePczt>;
 const mockGetWalletAccount = getWalletAccount as jest.MockedFunction<typeof getWalletAccount>;
 const mockAssertCanSend = assertCanSend as jest.MockedFunction<typeof assertCanSend>;
 
@@ -76,7 +76,7 @@ const defaultBuildResult = {
   nActionsOrchard: 2,
   nTransparentInputs: 0,
   nTransparentOutputs: 0,
-} as Awaited<ReturnType<typeof craftTransaction>>;
+} as Awaited<ReturnType<typeof buildPczt>>;
 
 const defaultIronwoodBuildResult = {
   ...defaultBuildResult,
@@ -86,7 +86,7 @@ const defaultIronwoodBuildResult = {
     global: { ...defaultBuildResult.pcztTransaction.global, txVersion: 6 },
   },
   nActionsIronwood: 2,
-} as Awaited<ReturnType<typeof craftIronwoodTransaction>>;
+} as Awaited<ReturnType<typeof buildIronwoodPczt>>;
 
 const defaultFinalizeResult = { txHex: MOCK_TX_HEX, txid: MOCK_TXID };
 

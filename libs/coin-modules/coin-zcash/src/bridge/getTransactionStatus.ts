@@ -3,13 +3,9 @@ import { NotEnoughBalance } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { AccountBridge } from "@ledgerhq/types-live";
 import type { ZcashConfig, ZcashContext } from "../config";
 import type { Transaction, TransactionStatus, ZcashAccount } from "../types/bridge";
-import { marginalFeeFor, zip317MinimumFee } from "../logic/coin-selection";
-import {
-  ZcashAmountBelowDustThreshold,
-  ZcashMemoTooLong,
-  ZcashSendTooLarge,
-} from "../types/errors";
-import { ZCASH_MEMO_MAX_BYTES } from "../constants";
+import { marginalFeeFor, zip317MinimumFee } from "../logic/coinSelection";
+import { computeMemoError } from "../logic/sendChecks";
+import { ZcashAmountBelowDustThreshold, ZcashSendTooLarge } from "../types/errors";
 import {
   computeAmountError,
   computeRecipientError,
@@ -20,18 +16,7 @@ import {
   resolveTransparentUtxos,
 } from "./statusHelpers";
 import { getReservedNullifiers } from "./note-reservation";
-import {
-  getSpendableIronwoodBalance,
-  hasBoundedIronwoodShortfall,
-} from "../logic/account/spendability";
-
-const encoder = new TextEncoder();
-
-function computeMemoError(memo: string | undefined): Error | null {
-  return memo !== undefined && encoder.encode(memo).length > ZCASH_MEMO_MAX_BYTES
-    ? new ZcashMemoTooLong(ZCASH_MEMO_MAX_BYTES)
-    : null;
-}
+import { getSpendableIronwoodBalance, hasBoundedIronwoodShortfall } from "../logic/spendability";
 
 /**
  * Transaction status for a transparent-input (Public→*) send: the recipient

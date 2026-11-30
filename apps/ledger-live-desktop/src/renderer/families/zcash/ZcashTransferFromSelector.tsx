@@ -6,11 +6,11 @@ import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge"
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import type { Account } from "@ledgerhq/types-live";
 import type { Transaction, ZcashAccount } from "@ledgerhq/coin-zcash/types";
-import { getTransparentBalance } from "@ledgerhq/coin-zcash/logic/account/balance";
+import { getTransparentBalance } from "@ledgerhq/coin-zcash/logic/balance";
 import {
   getSpendableIronwoodBalance,
   hasMaturingIronwoodNotes,
-} from "@ledgerhq/coin-zcash/logic/account/spendability";
+} from "@ledgerhq/coin-zcash/logic/spendability";
 import { getReservedNullifiers } from "@ledgerhq/coin-zcash/bridge/note-reservation";
 import { useSelector } from "LLD/hooks/redux";
 import { localeSelector } from "~/renderer/reducers/settings";

@@ -70,8 +70,10 @@ export type BridgeApi = {
    * Maps the family's own transaction fields onto the intent's `data` (the coin module's `TxData`);
    * the generic layer never inspects the result. Absent leaves `data` to the coin module's own
    * `craftTransactionData`; present, it replaces that call for every mode — plain sends included.
+   * `account` is the sending account: a family whose payload depends on account state (the UTXOs or
+   * notes a send may spend) reads it from there.
    */
-  buildIntentData?: (transaction: Record<string, unknown>) => TxData;
+  buildIntentData?: (transaction: Record<string, unknown>, account: Account) => TxData;
   /**
    * Reinterprets a *generic* mode for one family, so the framework doesn't branch on it. `mode` is a
    * `GENERIC_TRANSACTION_MODE` value — family-specific modes stay out of that union by design.

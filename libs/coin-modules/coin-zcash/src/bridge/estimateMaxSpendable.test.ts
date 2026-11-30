@@ -5,7 +5,7 @@ import {
   ZIP2009_MARGINAL_FEE,
   computeShieldedSpendFee,
   estimateMaxSpendableTransparent,
-} from "../logic/coin-selection";
+} from "../logic/coinSelection";
 import type { BitcoinOutput, Transaction, ZcashAccount, ZcashTransferType } from "../types/bridge";
 import { UnsupportedMaxSpendableFilter } from "@ledgerhq/ledger-wallet-framework/errors";
 import {

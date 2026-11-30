@@ -5,7 +5,7 @@ import type { BitcoinCreateTransactionLike } from "@ledgerhq/live-signer-zcash";
 import type { Transaction, ZcashAccount } from "../types/bridge";
 import type { BitcoinSigner, SignerContext } from "../types/signer";
 import { testContext } from "../test/coinConfig";
-import { LEGACY_MARGINAL_FEE } from "../logic/coin-selection";
+import { LEGACY_MARGINAL_FEE } from "../logic/coinSelection";
 import { buildLegacySignOperation, buildPreparedLegacySignOperation } from "./signOperation";
 import {
   buildLegacyTransaction,

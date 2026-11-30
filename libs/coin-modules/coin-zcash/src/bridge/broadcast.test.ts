@@ -9,7 +9,7 @@ import { buildBroadcast } from "./broadcast";
 import { TEST_CONFIG, testContext } from "../test/coinConfig";
 import { bindExplorer } from "./explorer";
 import { getWalletAccount } from "./getWalletAccount";
-import { broadcast as broadcastLogic } from "../logic/transaction/broadcast";
+import { submitTransaction as broadcastLogic } from "../logic/broadcast";
 import {
   reserveNotes,
   getSessionReservedNullifiers,
@@ -17,7 +17,7 @@ import {
 } from "./note-reservation";
 import type { ZcashAccount, ZcashOperationExtra } from "../types/bridge";
 
-const broadcast = buildBroadcast(testContext);
+const submitTransaction = buildBroadcast(testContext);
 
 // bindExplorer itself is covered by explorer.test.ts; here it hands the account back unchanged so
 // these tests drive the account's own (fake) explorer, and they assert what the broadcast passes it.
@@ -26,7 +26,7 @@ jest.mock("./explorer", () => ({
 }));
 
 jest.mock("./getWalletAccount");
-jest.mock("../logic/transaction/broadcast");
+jest.mock("../logic/broadcast");
 jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
 
 const mockGetWalletAccount = getWalletAccount as jest.MockedFunction<typeof getWalletAccount>;
@@ -41,7 +41,7 @@ const fetchUtxoTx = jest.fn();
 const account = { id: "js:2:zcash:xpub:", currency: { id: "zcash" } } as unknown as ZcashAccount;
 
 const submit = (extra: ZcashOperationExtra, hash = "") =>
-  broadcast({
+  submitTransaction({
     account,
     signedOperation: {
       signature: TX_HEX,

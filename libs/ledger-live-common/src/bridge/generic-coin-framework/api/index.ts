@@ -15,6 +15,13 @@ import { withMetrics } from "./metrics";
 // All preserve the BridgeApi half of the value and leave implemented methods untouched.
 // `withMetrics` sits directly on `withDefaults`: it recognises the "not supported" stubs by their
 // tag, which an outer wrapper would hide.
+/**
+ * Families whose intents carry private material the wallet never sends to a backend (Zcash: the
+ * UFVK and the decrypted notes a shielded send spends). Without a local module they fail rather
+ * than fall back to the coin service, which would receive that material in the request body.
+ */
+const LOCAL_ONLY_FAMILIES: ReadonlySet<string> = new Set(["zcash"]);
+
 export async function getCoinModuleApi(
   network: string,
   kind: string,
@@ -26,6 +33,11 @@ export async function getCoinModuleApi(
     if (createLocalApi) {
       return withLogging(withMetrics(withDefaults(createLocalApi(currency.id)), labels));
     }
+  }
+  if (currency && LOCAL_ONLY_FAMILIES.has(currency.family)) {
+    throw new Error(
+      `${currency.family} is served by its local coin module only, and none is registered`,
+    );
   }
   return withLogging(withMetrics(withDefaults(getNetworkCoinModuleApi(network)), labels));
 }

@@ -13,7 +13,7 @@ import {
   LEGACY_MARGINAL_FEE,
   selectNotes,
   estimateMaxSpendableAmount,
-} from "../logic/coin-selection";
+} from "../logic/coinSelection";
 import type { SpendableNote } from "../network/types";
 
 const ACCOUNT_A = "account-a";

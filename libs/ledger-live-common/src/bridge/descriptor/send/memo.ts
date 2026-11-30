@@ -57,6 +57,12 @@ const memoApplicationRegistry: Record<string, MemoApplicationFn> = {
   stellar: (memo, type) => ({ memoValue: memo, memoType: type }),
   cosmos: memo => cosmosMemoPatch(memo),
   stacks: memo => stacksMemoPatch(memo),
+  // As Stacks: `memo` for the legacy Zcash bridge, `memoType`/`memoValue` for the generic one,
+  // which hands the coin module a `text` StringMemo (ZIP-302).
+  zcash: memo => {
+    const text = memo === undefined || memo === null || memo === "" ? undefined : String(memo);
+    return { memo: text, memoType: text ? "text" : null, memoValue: text };
+  },
   ton: (memo, _type, transaction) => {
     const currentComment = isRecord(transaction.comment) ? transaction.comment : {};
     return {

@@ -6,7 +6,7 @@ import { ZCASH_LOG_TYPE } from "../constants";
 import type { BtcOperationExtra, Transaction, ZcashAccount } from "../types/bridge";
 import { getWalletAccount } from "./getWalletAccount";
 import { bindExplorer } from "./explorer";
-import { broadcast as broadcastLogic } from "../logic/transaction/broadcast";
+import { submitTransaction as broadcastLogic } from "../logic/broadcast";
 import { releaseReservation } from "./note-reservation";
 
 /**

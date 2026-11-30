@@ -8,7 +8,7 @@ import {
   ZIP2009_MAINNET_HEIGHT,
   ZIP2009_SWITCH_MARGIN,
   zip317MinimumFee,
-} from "../logic/coin-selection";
+} from "../logic/coinSelection";
 
 const ZIP317_MINIMUM_FEE = zip317MinimumFee(LEGACY_MARGINAL_FEE);
 import { ZCASH_SHIELDED_SPENDABILITY_DELAY_BLOCKS } from "../constants";

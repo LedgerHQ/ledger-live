@@ -9,10 +9,10 @@ import {
   marginalFeeFor,
   selectNotes,
   selectTransparentInputs,
-} from "../logic/coin-selection";
+} from "../logic/coinSelection";
 import { isTransparentInputTransfer, resolveTransparentUtxos } from "./statusHelpers";
 import { getReservedNullifiers } from "./note-reservation";
-import { collectSelectableIronwoodNotes } from "../logic/account/spendability";
+import { collectSelectableIronwoodNotes } from "../logic/spendability";
 
 // Strip any stale fee/change from a prior prepare and reset the amount so the UI
 // never shows a spendable amount without a matching fee.

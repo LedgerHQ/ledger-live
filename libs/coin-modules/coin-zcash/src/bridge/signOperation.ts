@@ -17,10 +17,10 @@ import {
   ZcashSignerNotSupported,
   ZcashSigningCancelled,
 } from "../types/errors";
-import { accountPubkeyFromXpub } from "../signer/xpub";
+import { accountPubkeyFromXpub } from "../logic/transparentKeys";
 import { assertCanSend } from "../logic/engineClient";
-import { craftIronwoodTransaction, craftTransaction } from "../logic/transaction/craftTransaction";
-import { combine } from "../logic/transaction/combine";
+import { buildIronwoodPczt, buildPczt } from "../logic/buildPczt";
+import { finalizePczt } from "../logic/combine";
 import { mapOutputs, mapSpends, mapTransparentInputs } from "./mapping";
 import { getWalletAccount } from "./getWalletAccount";
 import { resolveTransparentUtxos } from "./statusHelpers";
@@ -157,14 +157,14 @@ export const buildSignOperation =
         };
 
         const buildResult = useIronwood
-          ? await craftIronwoodTransaction(context, currencyId, {
+          ? await buildIronwoodPczt(context, currencyId, {
               ...plan,
               ufvk: requireUfvk(ufvk),
             }).catch(err => {
               if (isNotePositionPastAnchor(err)) throw new ZcashNotesNotYetSpendable();
               throw err;
             })
-          : await craftTransaction(context, currencyId, {
+          : await buildPczt(context, currencyId, {
               ...plan,
               ...resolveAccountKey(account, ufvk),
             });
@@ -196,7 +196,7 @@ export const buildSignOperation =
           Buffer.from(a.spendAuthSig).toString("hex"),
         );
 
-        const finalizeResult = await combine(context, currencyId, {
+        const finalizeResult = await finalizePczt(context, currencyId, {
           pczt: buildResult.pcztHex,
           orchardSignatures,
           transparentSignatures,

@@ -152,7 +152,10 @@ describe("genericGetTransactionStatus", () => {
       familySpecificData,
     } as any);
 
-    expect(buildIntentData).toHaveBeenCalledWith(expect.objectContaining({ familySpecificData }));
+    expect(buildIntentData).toHaveBeenCalledWith(
+      expect.objectContaining({ familySpecificData }),
+      account,
+    );
   });
 
   it("builds the intent data from the real transaction, not the draft", async () => {
@@ -171,7 +174,7 @@ describe("genericGetTransactionStatus", () => {
     } as any;
     await getStatus(account, transaction);
 
-    expect(buildIntentData).toHaveBeenCalledWith(transaction);
+    expect(buildIntentData).toHaveBeenCalledWith(transaction, account);
   });
 
   it("leaves the intent's data to the coin module when the family declares no buildIntentData", async () => {

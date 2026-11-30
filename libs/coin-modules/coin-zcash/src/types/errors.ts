@@ -2,7 +2,7 @@
 // docs/new-library.md's `src/errors.ts` guidance. Errors that already exist for
 // every coin come from @ledgerhq/ledger-wallet-framework/errors instead.
 
-import { TRANSPARENT_OUTPUT_DUST_THRESHOLD } from "../logic/coin-selection";
+import { TRANSPARENT_OUTPUT_DUST_THRESHOLD } from "../logic/coinSelection";
 
 export class ZcashSaplingRecipientNotSupported extends Error {
   constructor(message = "Sapling recipients are not supported") {

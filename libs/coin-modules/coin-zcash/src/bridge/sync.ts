@@ -40,8 +40,8 @@ import type { SignerContext } from "../types/signer";
 import type { ShieldedSyncResult, ShieldedTransaction, ZcashPrivateInfo } from "../network/types";
 import { ZCASH_SHIELDED_TX_TYPES } from "../network/types";
 import { toWalletBtcCurrency } from "../walletBtcCurrency";
-import { computeZcashBalance, getTransparentBalance } from "../logic/account/balance";
-import { explorerFee, spentOutpoints, txDate } from "../logic/history/transparentTx";
+import { computeZcashBalance, getTransparentBalance } from "../logic/balance";
+import { explorerFee, spentOutpoints, txDate } from "../logic/transparentTx";
 import {
   computeBalanceFromNotes,
   computeIronwoodBalanceFromNotes,
@@ -390,7 +390,7 @@ function buildOperation(
  * `logic.ts` `mapTxToOperations`, dropping the multi-currency `perCoinLogic`
  * dispatch (Zcash never overrides `syncReplaceAddress`).
  */
-function mapTxToOperations(
+export function mapTxToOperations(
   tx: TX,
   accountId: string,
   accountAddresses: Set<string>,

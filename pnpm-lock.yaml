@@ -20319,6 +20319,9 @@ importers:
       '@ledgerhq/live-env':
         specifier: 'catalog:'
         version: 4.2.0
+      '@ledgerhq/live-network':
+        specifier: 'catalog:'
+        version: 3.4.1(axios@1.21.1(debug@4.4.3))
       '@ledgerhq/live-signer-zcash':
         specifier: workspace:^
         version: link:../../live-signer-zcash
@@ -20334,6 +20337,9 @@ importers:
       '@ledgerhq/zcash-utils':
         specifier: 'catalog:'
         version: 2.10.0
+      '@noble/curves':
+        specifier: 'catalog:'
+        version: 2.4.0
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -20359,9 +20365,6 @@ importers:
       '@ledgerhq/wallet-framework-test-setup':
         specifier: workspace:^
         version: link:../../wallet-framework-test-setup
-      '@noble/curves':
-        specifier: 'catalog:'
-        version: 2.4.0
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest
@@ -20383,6 +20386,9 @@ importers:
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
+      bip39:
+        specifier: 'catalog:'
+        version: 3.1.2
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)

@@ -25,7 +25,7 @@ jest.mock("@ledgerhq/live-common/bridge/index", () => ({
 jest.mock("../ZCashExportKeyFlowModal/sync", () => ({
   syncStateUpdater: jest.fn(() => ({ type: "test/syncStateUpdater" })),
 }));
-jest.mock("@ledgerhq/coin-zcash/logic/account/spendability", () => ({
+jest.mock("@ledgerhq/coin-zcash/logic/spendability", () => ({
   hasMaturingIronwoodNotes: jest.fn(() => false),
   getSpendableIronwoodBalance: jest.fn(() => new BigNumber(0)),
   getMaturingIronwoodBalance: jest.fn(() => new BigNumber(0)),

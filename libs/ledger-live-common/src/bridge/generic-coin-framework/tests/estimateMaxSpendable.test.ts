@@ -166,6 +166,7 @@ describe("genericEstimateMaxSpendable", () => {
         useAllAmount: true,
         familySpecificData: { resource: "ENERGY" },
       }),
+      dummyAccount,
     );
     expect(estimateFeesMock).toHaveBeenCalledWith(
       expect.anything(), // context

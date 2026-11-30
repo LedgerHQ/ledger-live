@@ -64,7 +64,7 @@ export function genericGetTransactionStatus(
       // an intent whose `data` differs from the one `signOperation` hands the device. Everything the
       // framework itself derives keeps using the draft, so families that declare no hook are
       // untouched.
-      buildIntentData && (() => buildIntentData(transaction)),
+      buildIntentData && (() => buildIntentData(transaction, account)),
     );
 
     const customFees = bigNumberToBigIntDeep({

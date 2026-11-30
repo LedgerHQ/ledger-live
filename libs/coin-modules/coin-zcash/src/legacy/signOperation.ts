@@ -9,7 +9,7 @@ import type { BitcoinCreateTransactionLike } from "@ledgerhq/live-signer-zcash";
 import type { ZcashContext } from "../config";
 import type { BtcInputRef, Transaction, ZcashAccount } from "../types/bridge";
 import type { SignerContext } from "../types/signer";
-import { marginalFeeFor } from "../logic/coin-selection";
+import { marginalFeeFor } from "../logic/coinSelection";
 import {
   buildLegacyTransaction,
   buildPreparedLegacyTransaction,

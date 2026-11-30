@@ -1153,7 +1153,7 @@ export function transactionToIntent(
     res.memo = { type: "none" };
   }
 
-  res.data = resolveIntentData(transaction, res, craftTransactionData, buildIntentData);
+  res.data = resolveIntentData(account, transaction, res, craftTransactionData, buildIntentData);
 
   return res;
 }
@@ -1163,6 +1163,7 @@ export function transactionToIntent(
  * the crafted form. Otherwise the family's hook takes precedence over the coin module's crafting.
  */
 function resolveIntentData(
+  account: Account,
   transaction: GenericTransaction,
   intent: GenericCoinFrameworkTransactionIntent,
   craftTransactionData?: (intent: TransactionIntent) => TxData,
@@ -1172,7 +1173,7 @@ function resolveIntentData(
     return { type: "buffer", value: transaction.data };
   }
   if (buildIntentData) {
-    return buildIntentData(transaction);
+    return buildIntentData(transaction, account);
   }
   return (craftTransactionData ?? defaultCraftTransactionData)(intent);
 }

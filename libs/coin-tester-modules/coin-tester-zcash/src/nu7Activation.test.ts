@@ -8,7 +8,7 @@ import type {
   Transaction as ZcashTransaction,
   ZcashAccount,
 } from "@ledgerhq/coin-zcash/types/bridge";
-import { LEGACY_MARGINAL_FEE, computeZip317Fee } from "@ledgerhq/coin-zcash/logic/coin-selection";
+import { LEGACY_MARGINAL_FEE, computeZip317Fee } from "@ledgerhq/coin-zcash/logic/coinSelection";
 import { getChainTip, parsePczt } from "@ledgerhq/zcash-utils";
 import type { SignOperationEvent } from "@ledgerhq/types-live";
 import { assertTransparentBalanceDelta } from "./assert";
