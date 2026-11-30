@@ -7,7 +7,7 @@ export interface TokenDetail {
 }
 
 export const toLabel = (field: string): string =>
-  field.replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
+  field.replaceAll("_", " ").replace(/\b\w/g, char => char.toUpperCase());
 
 /** The details a token has, in reading order: a missing field has no row. */
 export function toDetails(token: CryptoAssetToken): readonly TokenDetail[] {

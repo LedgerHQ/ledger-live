@@ -28,7 +28,15 @@ const toLimit = (draft: string): number | undefined => {
   return draft.trim() !== "" && Number.isFinite(limit) ? limit : undefined;
 };
 
-const toError = (error: unknown): string | undefined => (error ? String(error) : undefined);
+const toError = (error: unknown): string | undefined => {
+  if (!error) return undefined;
+  if (typeof error === "string") return error;
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && "message" in error && typeof error.message === "string") {
+    return error.message;
+  }
+  return JSON.stringify(error);
+};
 
 const toParentCurrency = (parentCurrencyId: string): string | undefined => {
   const parent = findCryptoCurrencyById(parentCurrencyId);
@@ -36,14 +44,14 @@ const toParentCurrency = (parentCurrencyId: string): string | undefined => {
 };
 
 export function useCryptoAssetsListToolProps(): CryptoAssetsListToolProps {
-  const [query, setQueryState] = useState<Query>(DEFAULT_QUERY);
+  const [query, setQuery] = useState<Query>(DEFAULT_QUERY);
   const [hasRead, setHasRead] = useState(false);
 
-  const setQuery = useCallback(
-    (patch: Partial<Query>) => setQueryState(current => ({ ...current, ...patch })),
+  const patchQuery = useCallback(
+    (patch: Partial<Query>) => setQuery(current => ({ ...current, ...patch })),
     [],
   );
-  const resetQuery = useCallback(() => setQueryState(DEFAULT_QUERY), []);
+  const resetQuery = useCallback(() => setQuery(DEFAULT_QUERY), []);
 
   const { data, isLoading, error, loadNext, refetch } = useTokensData(
     {
@@ -82,7 +90,7 @@ export function useCryptoAssetsListToolProps(): CryptoAssetsListToolProps {
   return useMemo(
     () => ({
       query,
-      setQuery,
+      setQuery: patchQuery,
       resetQuery,
       outputFields: OUTPUT_FIELDS,
       tokens,
@@ -93,6 +101,6 @@ export function useCryptoAssetsListToolProps(): CryptoAssetsListToolProps {
       read,
       copyToClipboard: copy,
     }),
-    [query, setQuery, resetQuery, tokens, isLoading, error, loadNext, hasRead, read, copy],
+    [query, patchQuery, resetQuery, tokens, isLoading, error, loadNext, hasRead, read, copy],
   );
 }

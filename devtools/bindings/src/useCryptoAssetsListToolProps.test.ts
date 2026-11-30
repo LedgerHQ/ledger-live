@@ -140,7 +140,7 @@ describe("useCryptoAssetsListToolProps", () => {
     const { result } = renderHook(() => useCryptoAssetsListToolProps());
 
     expect(result.current.tokens).toEqual([]);
-    expect(result.current.error).toBe("Error: boom");
+    expect(result.current.error).toBe("boom");
   });
 
   it("passes the next page through and copies to the clipboard", () => {
