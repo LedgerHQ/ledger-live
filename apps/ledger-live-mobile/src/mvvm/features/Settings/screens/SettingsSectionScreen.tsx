@@ -37,11 +37,9 @@ function NotificationsSection() {
 function PrivacySection() {
   const port = usePrivacySettingsAdapter();
   return (
-    <Box lx={{ paddingHorizontal: "s8" }}>
-      <SettingsPortProvider value={port}>
-        <Privacy testID="settings-privacy" />
-      </SettingsPortProvider>
-    </Box>
+    <SettingsPortProvider value={port}>
+      <Privacy testID="settings-privacy" />
+    </SettingsPortProvider>
   );
 }
 
@@ -49,20 +47,16 @@ function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId }
   switch (section) {
     case "general":
       return (
-        <Box lx={{ paddingHorizontal: "s8" }}>
-          <MobileSettingsPortProvider>
-            <General testID="settings-general" />
-            <LedgerSyncActivationDrawer />
-          </MobileSettingsPortProvider>
-        </Box>
+        <MobileSettingsPortProvider>
+          <General testID="settings-general" />
+          <LedgerSyncActivationDrawer />
+        </MobileSettingsPortProvider>
       );
     case "security":
       return (
-        <Box lx={{ paddingHorizontal: "s8" }}>
-          <MobileSettingsPortProvider>
-            <Security testID="settings-security" />
-          </MobileSettingsPortProvider>
-        </Box>
+        <MobileSettingsPortProvider>
+          <Security testID="settings-security" />
+        </MobileSettingsPortProvider>
       );
     case "notifications":
       return <NotificationsSection />;
@@ -83,7 +77,9 @@ export function SettingsSectionScreen({ route }: SettingsSectionScreenProps) {
   return (
     <HiddenSettingsProvider rowsToHide={rowsToHide}>
       <SettingsScrollView testID={`settings-section-${section}`}>
-        <SectionContent section={section} />
+        <Box lx={{ paddingHorizontal: "s8" }}>
+          <SectionContent section={section} />
+        </Box>
       </SettingsScrollView>
     </HiddenSettingsProvider>
   );
