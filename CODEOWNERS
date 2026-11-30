@@ -209,6 +209,7 @@ devtools/app-toggles/                                    @ledgerhq/wallet-xp
 devtools/modular-drawer/                                 @ledgerhq/wallet-xp
 devtools/crypto-assets-list/                             @ledgerhq/wallet-xp
 devtools/wallet-features/                                @ledgerhq/wallet-xp
+devtools/contacts/                                       @ledgerhq/wallet-xp
 
 # Platform — desktop mvvm overrides (override WXP mvvm catch-all)
 apps/ledger-live-desktop/src/mvvm/features/AppBlockers/  @ledgerhq/platform

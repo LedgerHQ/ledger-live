@@ -71,3 +71,5 @@ export type {
 } from "./useAccountDiscoveryToolState";
 export { AccountRedactionProvider, useAccountRedaction } from "./accountRedaction";
 export type { AccountRedaction } from "./accountRedaction";
+export { useContactsToolProps } from "./useContactsToolProps";
+export type { ContactsToolHost, ContactsToolSendHistoryAccounts } from "./useContactsToolProps";

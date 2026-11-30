@@ -1,0 +1,11 @@
+{
+  "extends": "@support/tsconfig/dual",
+  "references": [
+    {
+      "path": "./tsconfig.web.json"
+    },
+    {
+      "path": "./tsconfig.native.json"
+    }
+  ]
+}
