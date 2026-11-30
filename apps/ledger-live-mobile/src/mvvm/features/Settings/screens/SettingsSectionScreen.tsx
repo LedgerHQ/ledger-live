@@ -8,6 +8,7 @@ import {
 import { SettingsScrollView } from "@features/flow-settings/native";
 import { General } from "@features/flow-settings-general/native";
 import { NotificationsSettings } from "@features/flow-settings-notifications";
+import { Privacy } from "@features/flow-settings-privacy";
 import { Security } from "@features/flow-settings-security";
 import type { ScreenName } from "~/const";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
@@ -17,6 +18,7 @@ import { useSectionRowsToHide } from "../hooks/useSectionRowsToHide";
 import { MobileSettingsPortProvider } from "../MobileSettingsPortProvider";
 import { useNotificationsSettingsAdapter } from "../sections/notifications";
 import { AboutSection } from "../sections/about/AboutSection";
+import { usePrivacySettingsAdapter } from "../sections/privacy";
 
 type SettingsSectionScreenProps = StackNavigatorProps<
   SettingsNavigatorStackParamList,
@@ -32,29 +34,36 @@ function NotificationsSection() {
   );
 }
 
+function PrivacySection() {
+  const port = usePrivacySettingsAdapter();
+  return (
+    <SettingsPortProvider value={port}>
+      <Privacy testID="settings-privacy" />
+    </SettingsPortProvider>
+  );
+}
+
 function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId }>) {
   switch (section) {
     case "general":
       return (
-        <Box lx={{ paddingHorizontal: "s8" }}>
-          <MobileSettingsPortProvider>
-            <General testID="settings-general" />
-            <LedgerSyncActivationDrawer />
-          </MobileSettingsPortProvider>
-        </Box>
+        <MobileSettingsPortProvider>
+          <General testID="settings-general" />
+          <LedgerSyncActivationDrawer />
+        </MobileSettingsPortProvider>
       );
     case "security":
       return (
-        <Box lx={{ paddingHorizontal: "s8" }}>
-          <MobileSettingsPortProvider>
-            <Security testID="settings-security" />
-          </MobileSettingsPortProvider>
-        </Box>
+        <MobileSettingsPortProvider>
+          <Security testID="settings-security" />
+        </MobileSettingsPortProvider>
       );
     case "notifications":
       return <NotificationsSection />;
     case "about":
       return <AboutSection />;
+    case "privacy":
+      return <PrivacySection />;
     default:
       return null;
   }
@@ -68,7 +77,9 @@ export function SettingsSectionScreen({ route }: SettingsSectionScreenProps) {
   return (
     <HiddenSettingsProvider rowsToHide={rowsToHide}>
       <SettingsScrollView testID={`settings-section-${section}`}>
-        <SectionContent section={section} />
+        <Box lx={{ paddingHorizontal: "s8" }}>
+          <SectionContent section={section} />
+        </Box>
       </SettingsScrollView>
     </HiddenSettingsProvider>
   );
