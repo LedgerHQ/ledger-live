@@ -42,6 +42,10 @@ function installLine(packageSpec) {
   );
 }
 
+const EMBEDDED_ONLY_REFERENCE_ROUTE =
+  " If you read this skill through `skill retrieve` rather than from disk, load a reference " +
+  "with `wallet-cli skill retrieve wallet-cli-usage --file references/<name>.md`.";
+
 /** What MONOREPO_RUN_INSTRUCTION becomes for a globally-installed binary. */
 export const STANDALONE_INSTALL_LINE = installLine("@ledgerhq/wallet-cli");
 
@@ -225,7 +229,8 @@ export function assertSkillVersion(version) {
  * Pin a published SKILL.md to the wallet-cli release it documents: the install commands name
  * that version, an agent on an older binary has the human update it instead of trying flags it
  * rejects, and one on a newer binary checks commands against `--help`. It never hands over to
- * the skill embedded in the binary: directory policies forbid pulling instructions at runtime.
+ * the skill embedded in the binary, nor loads references through it: directory policies forbid
+ * pulling instructions at runtime.
  * The embedded copy needs no stamp: it always ships with its own binary.
  *
  * @param {string} standaloneSkillMd Output of rewriteSkillMd.
@@ -242,10 +247,12 @@ export function stampSkillVersion(standaloneSkillMd, version) {
     "`wallet-cli --version`. If it prints an older version, tell the human to update " +
     "wallet-cli with the install command above. If it prints any other version, check each " +
     "command against its `--help`, which wins over this copy.";
-  return standaloneSkillMd.replace(
-    STANDALONE_INSTALL_LINE,
-    () => `${installLine(`@ledgerhq/wallet-cli@${version}`)}\n\n${versionLine}`,
-  );
+  return standaloneSkillMd
+    .replace(EMBEDDED_ONLY_REFERENCE_ROUTE, "")
+    .replace(
+      STANDALONE_INSTALL_LINE,
+      () => `${installLine(`@ledgerhq/wallet-cli@${version}`)}\n\n${versionLine}`,
+    );
 }
 
 /**

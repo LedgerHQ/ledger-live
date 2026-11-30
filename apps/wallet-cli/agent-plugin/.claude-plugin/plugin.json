@@ -9,6 +9,7 @@
   "homepage": "https://github.com/LedgerHQ/agent-skills",
   "repository": "https://github.com/LedgerHQ/agent-skills",
   "license": "MIT",
+  "icon": "./assets/icon.png",
   "documentationUrl": "https://developers.ledger.com/docs/ai-tools/ledger-cli",
   "supportUrl": "https://support.ledger.com",
   "privacyPolicyUrl": "https://shop.ledger.com/pages/privacy-policy",

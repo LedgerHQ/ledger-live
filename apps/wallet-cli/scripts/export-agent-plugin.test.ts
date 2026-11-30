@@ -93,6 +93,10 @@ describe("export-agent-plugin", () => {
     expect(skillMd).toContain(`\`npm i -g @ledgerhq/wallet-cli@${version}\``);
   });
 
+  it("reads references from disk, never through the binary", () => {
+    expect(exportedSkillMd(target)).not.toContain("skill retrieve");
+  });
+
   it("lists only wallet-cli-usage as the OpenClaw skill root", () => {
     expect(readJson("openclaw.plugin.json").skills).toEqual(["./skills/wallet-cli-usage"]);
   });
@@ -116,6 +120,11 @@ describe("export-agent-plugin", () => {
     };
     const { logo, composerIcon } = extensions["com.openai"].interface;
     for (const icon of [logo, composerIcon]) expect(existsSync(path.join(target, icon))).toBe(true);
+  });
+
+  it("points the Anthropic listing icon at a shipped file", () => {
+    const { icon } = readJson(".claude-plugin/plugin.json") as { icon: string };
+    expect(existsSync(path.join(target, icon))).toBe(true);
   });
 
   it("copies the changelog", () => {
