@@ -15,7 +15,7 @@ import {
   fetchAllAssetCurrencyIdsByCategory,
   fetchAllAssetsByCategory,
 } from "./internals/accessors";
-import { getApiErrorStatus, isApiError, isNetworkError } from "./errors";
+import { getApiErrorStatus, isApiError, isNetworkError } from "@shared/api-services";
 import { AssetCategory } from "./types";
 import type { RawApiResponse } from "./schema";
 

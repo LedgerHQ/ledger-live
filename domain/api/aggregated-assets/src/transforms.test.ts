@@ -115,7 +115,12 @@ describe("transformAssetsResponse, via getAssetData", () => {
       cryptoAssets: { [btc]: { id: btc, ticker: "BTC", name: "Bitcoin", assetsIds: {} } },
       networks: { bitcoin: { id: "bitcoin", name: "Bitcoin" } },
       interestRates: {
-        bitcoin: { currencyId: "bitcoin", rate: 4.2, type: "APY", fetchAt: "2026-07-31" },
+        bitcoin: {
+          currencyId: "bitcoin",
+          rate: 4.2,
+          type: "APY",
+          fetchAt: "2026-07-31T00:00:00.000Z",
+        },
       },
       markets: { bitcoin: { price: 65000 } },
     });
@@ -153,6 +158,41 @@ describe("transformAssetsResponse, via getAssetData", () => {
     await getAssetData(raw());
 
     expect(requestedUrl(fetchSpy.mock.calls[0])).toContain("https://dada.api.ledger.com/v1/assets");
+  });
+});
+
+describe("response validation, via getAssetData", () => {
+  it("drops an invalid item, keeps its siblings and reports the count", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const valid = {
+      currencyId: "bitcoin",
+      rate: 4.2,
+      type: "APY",
+      fetchAt: "2026-07-31T00:00:00Z",
+    };
+    const body = raw({
+      interestRates: { bitcoin: valid, ethereum: { ...valid, fetchAt: "2026-07-31" } },
+    });
+
+    const result = await getAssetData(body);
+
+    expect(Object.keys(result.data?.interestRates ?? {})).toEqual(["bitcoin"]);
+    expect(warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ interestRates: 1 }),
+    );
+  });
+
+  it("returns an empty aggregate rather than an error for a body that is not an object", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify([1, 2]), { status: 200 }));
+
+    const result = await makeStore().dispatch(
+      assetsDataApi.endpoints.getAssetData.initiate(queryArgs),
+    );
+
+    expect(result.error).toBeUndefined();
+    expect(result.data?.cryptoAssets).toEqual({});
   });
 });
 
@@ -451,6 +491,20 @@ describe("getChunkedAssetsData", () => {
       // Was a FETCH_ERROR with 500 buried in a message string; now a structured status.
       expect(result.error).toMatchObject({ status: 500 });
     });
+  });
+
+  it("reports items dropped from a chunk, while keeping the other chunk", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const good = raw({ networks: { bitcoin: { id: "bitcoin", name: "Bitcoin" } } });
+    const invalidOnly = { ...emptyRaw, networks: { ethereum: { id: 1 } } };
+
+    const result = await getChunked(ids(26), [
+      okResponse(good),
+      new Response(JSON.stringify(invalidOnly), { status: 200 }),
+    ]);
+
+    expect(result.data?.networks).toEqual({ bitcoin: { id: "bitcoin", name: "Bitcoin" } });
+    expect(warn).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ networks: 1 }));
   });
 
   it("blocks a request to an untrusted host", async () => {

@@ -4,8 +4,8 @@ import {
   AssetCategory,
   GetAssetsDataParams,
   mergeAssetsDataPages,
-  parseError,
 } from "@domain/api-aggregated-assets";
+import { parseError } from "@shared/api-services";
 
 const STOCKS_CATEGORIES = [AssetCategory.Stocks];
 

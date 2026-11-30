@@ -10,7 +10,7 @@ import { useSelector } from "LLD/hooks/redux";
 import { modularDialogSearchedSelector } from "~/renderer/reducers/modularDialog";
 import { AssetData } from "@ledgerhq/live-common/modularDrawer/utils/type";
 import { AssetSelectorContent } from "./components/AssetSelectorContent";
-import type { ErrorInfo } from "@domain/api-aggregated-assets";
+import type { ErrorInfo } from "@shared/api-services";
 
 export type AssetSelectorProps = {
   assetsToDisplay: CryptoOrTokenCurrency[];

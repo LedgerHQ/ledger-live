@@ -8433,6 +8433,9 @@ importers:
 
   domain/entity/aggregated-asset:
     dependencies:
+      '@domain/entity-currency':
+        specifier: workspace:*
+        version: link:../currency
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -8915,6 +8918,12 @@ importers:
 
   domain/entity/interest-rate:
     dependencies:
+      '@domain/entity-currency':
+        specifier: workspace:*
+        version: link:../currency
+      '@shared/schema-primitives':
+        specifier: workspace:*
+        version: link:../../../shared/schema-primitives
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -15843,6 +15852,9 @@ importers:
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
+      '@shared/api-services':
+        specifier: workspace:*
+        version: link:../../../shared/api-services
       lodash:
         specifier: 4.18.1
         version: 4.18.1

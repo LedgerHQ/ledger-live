@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import {
   useGetAssetsDataInfiniteQuery,
   GetAssetsDataParams,
-  parseError,
   mergeAssetsDataPages,
 } from "@domain/api-aggregated-assets";
+import { parseError } from "@shared/api-services";
 
 export function useAssetsData({
   search,

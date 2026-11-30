@@ -1,9 +1,6 @@
 import { useMemo } from "react";
-import {
-  useGetChunkedAssetsDataQuery,
-  GetAssetsDataParams,
-  parseError,
-} from "@domain/api-aggregated-assets";
+import { useGetChunkedAssetsDataQuery, GetAssetsDataParams } from "@domain/api-aggregated-assets";
+import { parseError } from "@shared/api-services";
 
 /**
  * Drop-in replacement for `useAssetsData` when all pages are needed
