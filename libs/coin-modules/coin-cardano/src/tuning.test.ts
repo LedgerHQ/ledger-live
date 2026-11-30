@@ -64,10 +64,16 @@ describe("getValidatorsBatchSize", () => {
 });
 
 describe("getLedgerValidators", () => {
+  const POOL_ID = "0f292fcaa02b8b2f9b3c8f9fd8e0bb21abedb692a6d5058df3ef2735";
+
   it("reads the configured pool ids", () => {
-    expect(getLedgerValidators(withConfig({ staking: { ledgerValidators: ["pool"] } }))).toEqual([
-      "pool",
-    ]);
+    const ids = [POOL_ID];
+    expect(getLedgerValidators(withConfig({ staking: { ledgerValidators: ids } }))).toEqual(ids);
+  });
+
+  it("accepts the Ledger pools as a configured list", () => {
+    const ids = [...LEDGER_VALIDATORS];
+    expect(getLedgerValidators(withConfig({ staking: { ledgerValidators: ids } }))).toEqual(ids);
   });
 
   it("answers the Ledger pools when none are configured", () => {
@@ -75,7 +81,18 @@ describe("getLedgerValidators", () => {
     expect(getLedgerValidators(withConfig({ staking: {} }))).toBe(LEDGER_VALIDATORS);
   });
 
-  it.each([null, "pool", [1], [""], []])("rejects %p", ledgerValidators => {
+  it.each([
+    null,
+    "pool",
+    [1],
+    [""],
+    [],
+    ["pool"],
+    [POOL_ID.slice(1)],
+    [`${POOL_ID}0`],
+    [POOL_ID.toUpperCase()],
+    [`pool1${POOL_ID.slice(5)}`],
+  ])("rejects %p", ledgerValidators => {
     const config = withConfig({ staking: { ledgerValidators: ledgerValidators as string[] } });
     expect(() => getLedgerValidators(config)).toThrow(CardanoInvalidConfigError);
   });

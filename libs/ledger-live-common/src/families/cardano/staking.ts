@@ -45,6 +45,19 @@ function readForRender<T>(
 export const getLedgerPoolIds = (currency: CryptoCurrency): readonly string[] =>
   readForRender(currency, getLedgerValidators, LEDGER_VALIDATORS);
 
+/** A smaller page cannot fill the pool list enough to scroll it, so the next page never loads. */
+export const MIN_POOL_LIST_PAGE_SIZE = 20;
+
+function getPoolListPageSize(config: CardanoCoinConfig): number {
+  const size = getValidatorsBatchSize(config);
+  if (size < MIN_POOL_LIST_PAGE_SIZE) {
+    throw new CardanoInvalidConfigError(
+      `cardano: coin config validators.batchSize must be >= ${MIN_POOL_LIST_PAGE_SIZE} for the pool list, got ${size}`,
+    );
+  }
+  return size;
+}
+
 /** Pools per pool-list request, from the currency's coin config. */
 export const getPoolPageSize = (currency: CryptoCurrency): number =>
-  readForRender(currency, getValidatorsBatchSize, cardanoDefaults.cardano.validators.batchSize);
+  readForRender(currency, getPoolListPageSize, cardanoDefaults.cardano.validators.batchSize);

@@ -26,6 +26,6 @@ export const createMockContext = (
   resolve: (currencyId?: string) => CardanoCoinConfig = currencyId =>
     currencyId === "cardano_testnet" ? cardanoTestnetCoinConfig : cardanoCoinConfig,
 ): CardanoContext => ({
-  config: async currencyId => resolve(currencyId),
+  config: currencyId => Promise.resolve(resolve(currencyId)),
   logger: () => {},
 });

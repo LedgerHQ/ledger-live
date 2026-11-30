@@ -20,11 +20,14 @@ export function useCardanoFamilyPools(currency: CryptoCurrency): {
   const [isPaginating, setIsPaginating] = useState(false);
   const pageNo = useRef(1);
   const isPaginationDisabled = useRef(false);
+  // Bumped on every reset, so a page requested before it is not appended after it.
+  const generation = useRef(0);
   const config = getCurrencyConfiguration<CardanoCoinConfig>(currency.id);
   const limit = getPoolPageSize(currency);
 
   useEffect(() => {
     let cancelled = false;
+    generation.current++;
     isPaginationDisabled.current = false;
     setPools([]);
     setIsSearching(true);
@@ -57,9 +60,11 @@ export function useCardanoFamilyPools(currency: CryptoCurrency): {
     if (isPaginationDisabled.current) return;
     setIsPaginating(true);
     pageNo.current++;
+    const requestedIn = generation.current;
 
     fetchPoolList(config, searchQuery, pageNo.current, limit)
       .then((apiRes: APIGetPoolList) => {
+        if (requestedIn !== generation.current) return;
         setPools(currentPools => {
           return [...currentPools, ...apiRes.pools];
         });

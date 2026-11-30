@@ -19,13 +19,14 @@ import { StakePool } from "@ledgerhq/live-common/families/cardano/staking";
 
 type Props = {
   currency: CryptoCurrency;
+  ledgerPoolIds: readonly string[];
   pool: StakePool;
   active?: boolean;
   onClick: (v: StakePool) => void;
   unit: Unit;
 };
 
-function CardanoPoolRow({ pool, active, onClick, unit, currency }: Props) {
+function CardanoPoolRow({ pool, active, onClick, unit, currency, ledgerPoolIds }: Readonly<Props>) {
   const explorerView = getDefaultExplorerView(currency);
   const onExternalLink = useCallback(
     (poolId: string) => {
@@ -43,7 +44,7 @@ function CardanoPoolRow({ pool, active, onClick, unit, currency }: Props) {
         ...pool,
         address: pool.poolId,
       }}
-      icon={<LedgerPoolIcon validator={pool} currency={currency} />}
+      icon={<LedgerPoolIcon validator={pool} ledgerPoolIds={ledgerPoolIds} />}
       title={pool.name || pool.poolId}
       onExternalLink={onExternalLink}
       unit={unit}

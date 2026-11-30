@@ -42,6 +42,9 @@ export const getFeeTooHighRatio = (config: CardanoCoinConfig): bigint =>
 export const getValidatorsBatchSize = (config: CardanoCoinConfig): number =>
   positiveInt("validators.batchSize", config.validators?.batchSize);
 
+/** A pool id in hex: the 28-byte hash of the pool's cold key. */
+const POOL_ID = /^[0-9a-f]{56}$/;
+
 /** The configured pool ids, or {@link LEDGER_VALIDATORS} when none are configured. */
 export const getLedgerValidators = (config: CardanoCoinConfig): readonly string[] => {
   const validators: unknown = config.staking?.ledgerValidators;
@@ -49,7 +52,7 @@ export const getLedgerValidators = (config: CardanoCoinConfig): readonly string[
   if (
     Array.isArray(validators) &&
     validators.length > 0 &&
-    validators.every(id => typeof id === "string" && id !== "")
+    validators.every(id => typeof id === "string" && POOL_ID.test(id))
   ) {
     return validators;
   }
