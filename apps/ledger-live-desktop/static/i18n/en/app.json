@@ -187,7 +187,7 @@
       "FEES": "Fees",
       "OPT_IN": "Opt in",
       "OPT_OUT": "Opt out",
-      "OPT_EDIT": "Token updated",
+      "OPT_EDIT": "Asset updated",
       "CLOSE_ACCOUNT": "Close account",
       "BOND": "Bond",
       "UNBOND": "Unbond",
@@ -4379,7 +4379,7 @@
       },
       "result": {
         "successTitle": "Asset added",
-        "successDescription": "You can now receive and use this asset.",
+        "successDescription": "You can now receive, hold, and use this asset.",
         "errorTitle": "Failed to add asset"
       },
       "steps": {
@@ -4424,7 +4424,7 @@
     "tokenSettings": {
       "title": "Token settings",
       "currentLimitZero": "Your limit is 0: you can't receive this token.",
-      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive this token until your balance is below this limit.",
+      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset.",
       "steps": {
         "confirmation": {
           "success": {
@@ -4446,37 +4446,40 @@
       "lockedAmountUnavailable": "Couldn't load",
       "balanceLimit": "Balance limit",
       "balanceLimitTooltip": "The maximum amount of this asset your account can hold.",
-      "ripplingTooltip": "If activated, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
-      "activated": "Activated",
-      "deactivated": "Deactivated",
+      "ripplingTooltip": "If enabled, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
+      "activated": "Enabled",
+      "deactivated": "Disabled",
       "frozen": "Frozen",
       "edit": "Edit",
-      "delete": "Delete",
+      "delete": "Remove",
       "editAsset": {
         "title": "Edit details",
         "limitDescription": "Select the maximum amount of this asset your account can hold.",
         "setMax": "Set to maximum",
-        "success": "Token settings updated",
+        "success": "Asset updated",
+        "successDescription": "Your new settings apply to this asset.",
+        "errorTitle": "Failed to update asset",
         "gotIt": "Got it"
       },
       "deleteBlocked": {
-        "title": "Empty your {{ticker}} balance to remove it",
-        "description": "Send your remaining {{ticker}} balance to remove this asset."
+        "title": "Unable to remove {{ticker}}",
+        "description": "Your balance must be 0 to remove this asset. Send or swap your remaining {{ticker}} first."
       },
       "deleteConfirm": {
-        "title": "Are you sure you want to delete {{ticker}}?",
-        "description": "This asset will be removed from your portfolio, and you won't be able to receive anymore. The locked amount will be released to your {{accountName}} account."
+        "title": "Remove {{ticker}}?",
+        "description": "You will no longer be able to receive this asset. {{amount}} will be unlocked to your available balance.",
+        "descriptionWithoutAmount": "You will no longer be able to receive this asset. The locked amount will be added back to your available balance."
       },
       "deleteSuccess": {
-        "title": "{{ticker}} was successfully removed from your account",
-        "description": "You can add this asset again anytime."
+        "title": "{{ticker}} was removed from your account.",
+        "description": "You can add it back anytime."
       },
       "deleteError": {
         "title": "Failed to remove asset"
       },
       "deleteFeeError": {
-        "title": "Not enough balance",
-        "description": "You need at least {{minimumAmount}} to cover for the network fee.",
+        "title": "Insufficient balance",
+        "description": "You need at least {{minimumAmount}} to remove this asset.",
         "swap": "Go to swap"
       }
     },
@@ -4494,6 +4497,7 @@
       "title": "Remove token",
       "pending": "Removal pending",
       "frozen": "This token is frozen",
+      "notAuthorized": "Your account isn't approved to send this token",
       "steps": {
         "review": {
           "unlocked": "{{amount}} will be unlocked and available again.",
@@ -4516,10 +4520,10 @@
       "trustLimitTooltip": "The most of this token your account accepts to hold."
     },
     "frozenBanner": {
-      "title_one": "Your {{tickers}} has been frozen",
-      "title_other": "Your {{tickers}} have been frozen",
-      "description_one": "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
-      "description_other": "The issuers have frozen these assets. You can't use them until the freeze is lifted."
+      "title_one": "{{tickers}} has been frozen",
+      "title_other": "{{tickers}} have been frozen",
+      "description_one": "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted.",
+      "description_other": "The issuers have frozen these assets. You can't use or transfer them until the freeze is lifted."
     },
     "rippling": {
       "label": "Rippling",
@@ -4532,7 +4536,7 @@
     },
     "receive": {
       "addToken": "Add token",
-      "addTokenFirst": "To receive an XRP Ledger token, add it to your account first.",
+      "addTokenFirst": "To receive a new XRP Ledger token, add it to your account first.",
       "tokenNotHeld": "Your account no longer holds {{token}}. Add it again before receiving it."
     }
   },
@@ -8491,7 +8495,7 @@
     },
     "XrpAmountPrecisionExceeded": {
       "title": "The amount has too many digits",
-      "description": "XRP Ledger tokens accept at most 16 significant digits."
+      "description": "This token type holds at most 16 significant digits on XRPL."
     },
     "XrpTrustLimitZero": {
       "title": "The limit must be above 0",
@@ -8592,7 +8596,8 @@
       "title": "Quantity needs to be at least 1"
     },
     "NotEnoughSpendableBalance": {
-      "title": "Balance cannot be below {{minimumAmount}}"
+      "title": "Balance cannot be below {{minimumAmount}}",
+      "description": "Please make sure the account has enough funds."
     },
     "WrongAppForCurrency": {
       "title": "Please open the {{expected}} app"
@@ -9086,7 +9091,7 @@
       "title": "PIN not set"
     },
     "TransactionBroadcastError": {
-      "title": "Transaction Broadcast Unsuccesful",
+      "title": "Transaction Broadcast Unsuccessful",
       "description": "Your transaction failed to broadcast on the {{networkName}} network. Your {{currencyName}} have not been transferred and remain in your account.",
       "helpCenterTitle": "Help center : ",
       "helpCenterDesc": "Visit our Help center or contact us via the widget for assistance.",

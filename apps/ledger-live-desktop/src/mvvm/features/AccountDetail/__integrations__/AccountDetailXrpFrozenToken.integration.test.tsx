@@ -84,7 +84,7 @@ describe("XRP frozen token on Account Detail", () => {
   it("shows the frozen banner on the XRP account page", async () => {
     renderAccountPage(account);
 
-    expect(await screen.findByText("Your RLUSD has been frozen")).toBeVisible();
+    expect(await screen.findByText("RLUSD has been frozen")).toBeVisible();
   });
 
   it("leaves the frozen token out of the Send picker", async () => {
