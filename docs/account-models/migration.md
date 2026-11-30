@@ -20,10 +20,10 @@ The Wallet API exposes accounts to live apps, so it moves to the entities as wel
 
 | `Account` field | Goes to | State |
 | --- | --- | --- |
-| `id`, `type`, `parentId`, `xpub`, `derivationMode`, `index` | `AccountDescriptor`, `AccountUUID` | merged |
+| `id`, `type`, `parentId`, `xpub`, `derivationMode`, `index` | `AccountDescriptor`, `AccountUUID`; `index` and `derivationMode` derived from the descriptor path | merged |
 | `balance`, `spendableBalance`, `subAccounts` | `balance`, tokens as rows | merged |
 | `operations` | `operations` | merged |
-| `operationsCount` | nothing yet: a loaded window of `operations` is partial, its length is not the total | to decide |
+| `operationsCount` | `total` of an `operations` page: the count in the scope of the query, loaded or not | PoC |
 | `Operation.extra` (memo, validator, votes…) | dropped for now; to revisit as part of `AccountOperation` | dropped |
 | `balanceHistoryCache` | `balanceHistory` | merged |
 | name, order | `account-name`, the `accounts` slice | merged |
