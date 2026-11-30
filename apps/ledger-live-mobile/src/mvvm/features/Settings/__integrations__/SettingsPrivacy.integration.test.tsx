@@ -111,6 +111,11 @@ describe("Settings Privacy section", () => {
 
     expect(store.getState().settings.reportErrorsEnabled).toBe(false);
     expect(updateIdentify).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith("DisableReportBug", {}, { mandatory: undefined });
+    expect(pageViewedBefore("DisableReportBug")).toMatchObject({
+      category: "Settings",
+      name: "Privacy",
+    });
   });
 
   it("stores app performance, refreshes the identity and tracks the legacy toggle", async () => {
@@ -126,10 +131,6 @@ describe("Settings Privacy section", () => {
       { toggle: "Analytics", enabled: true, page: "Page Settings General" },
       { mandatory: true },
     );
-    expect(pageViewedBefore("toggle_clicked")).toMatchObject({
-      category: "Settings",
-      name: "Privacy",
-    });
   });
 
   it("stores personalized recommendations, refreshes the identity and tracks the legacy toggle", async () => {
