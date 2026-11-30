@@ -1,30 +1,48 @@
 import { track } from "@shared/analytics";
+import {
+  SETTINGS_TRACKING_PAGES,
+  trackSettingsButton,
+  trackSettingsToggle,
+} from "@features/flow-settings";
 import type { PrivacyToggleRowId } from "./logic/privacyRows";
 import type { PrivacyStateEvent } from "./Privacy.types";
 import type { PrivacyPlatform, PrivacySettingsValues } from "./types";
 
 type ToggleEvent = Readonly<{ toggle: string; page: string }>;
 
-const TOGGLE_EVENTS: Readonly<
-  Record<PrivacyPlatform, Partial<Record<PrivacyToggleRowId, ToggleEvent>>>
-> = {
-  desktop: {
-    appPerformance: { toggle: "Analytics", page: "settings general" },
-    personalizedExperience: { toggle: "personalised recommendations", page: "settings general" },
-  },
-  mobile: {
-    appPerformance: { toggle: "Analytics", page: "Page Settings General" },
-    personalizedExperience: { toggle: "Recommendations", page: "Page Settings General" },
-  },
+const DESKTOP_TOGGLE_EVENTS: Readonly<Partial<Record<PrivacyToggleRowId, ToggleEvent>>> = {
+  appPerformance: { toggle: "Analytics", page: "settings general" },
+  personalizedExperience: { toggle: "personalised recommendations", page: "settings general" },
 };
 
-/** Same `toggle_clicked` events as the legacy analytics toggles. The other toggles send none. */
+/** The `toggle` values of the tracking plan. Mobile always has separate consents. */
+const MOBILE_TOGGLES: Readonly<Partial<Record<PrivacyToggleRowId, string>>> = {
+  bugReports: "bug reports",
+  appPerformance: "app performance",
+  personalizedExperience: "personalised recommendations",
+};
+
+/**
+ * Mobile: the tracking plan toggles. Desktop: the events of the legacy analytics toggles, and
+ * none for the others. Both are mandatory, as they follow a consent change.
+ */
 export function trackPrivacyToggle(
   id: PrivacyToggleRowId,
   value: boolean,
   platform: PrivacyPlatform,
 ): void {
-  const toggleEvent = TOGGLE_EVENTS[platform][id];
+  if (platform === "mobile") {
+    const toggle = MOBILE_TOGGLES[id];
+    if (toggle) {
+      trackSettingsToggle(
+        { toggle, enabled: value, page: SETTINGS_TRACKING_PAGES.privacy },
+        { mandatory: true },
+      );
+    }
+    return;
+  }
+
+  const toggleEvent = DESKTOP_TOGGLE_EVENTS[id];
   if (!toggleEvent) return;
   track(
     "toggle_clicked",
@@ -33,30 +51,22 @@ export function trackPrivacyToggle(
   );
 }
 
-/** Same event as the legacy mobile privacy policy row. Desktop sends `OpenURL` through its linking. */
+/** Mobile: the tracking plan event. Desktop sends `OpenURL` through its linking. */
 export function trackPrivacyPolicyOpen(platform: PrivacyPlatform): void {
-  if (platform === "mobile") track("PrivacyPolicyRow");
+  if (platform === "mobile") {
+    trackSettingsButton({ button: "privacy policy", page: SETTINGS_TRACKING_PAGES.privacy });
+  }
 }
 
-/** The events the legacy General screens send each time a Privacy state changes. */
+/**
+ * The events the legacy desktop General screen sends each time a Privacy state changes. On mobile
+ * the tracking plan toggles replace them.
+ */
 export function getPrivacyStateEvents(
   values: PrivacySettingsValues,
   platform: PrivacyPlatform,
 ): readonly PrivacyStateEvent[] {
-  if (platform === "mobile") {
-    return [
-      {
-        id: "bugReports",
-        event: values.bugReports ? "EnableReportBug" : "DisableReportBug",
-      },
-      {
-        id: "personalizedExperience",
-        event: values.personalizedRecommendations
-          ? "EnablePersonalizedRecommendations"
-          : "DisablePersonalizedRecommendations",
-      },
-    ];
-  }
+  if (platform === "mobile") return [];
 
   const bugReportsEvent: PrivacyStateEvent = {
     id: "bugReports",

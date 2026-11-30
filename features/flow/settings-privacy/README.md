@@ -50,16 +50,20 @@ Desktop: `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/privacy.t
 
 ## Tracking
 
-The events of the legacy screens are kept, per platform:
+Mobile follows the Settings tracking plan, with `page: "Page Settings Privacy"`:
+`toggle_clicked`, mandatory, with `toggle` set to `bug reports`, `app performance` or
+`personalised recommendations`, and `button_clicked` with `button: "privacy policy"`. It sends no
+state event. The app tracks the `Settings` / `Privacy` page.
 
-| Event                                                        | Desktop                                      | Mobile                                  |
-| ------------------------------------------------------------ | -------------------------------------------- | --------------------------------------- |
-| `toggle_clicked`, mandatory, on App performance              | `toggle: "Analytics"`, `page: "settings general"` | `toggle: "Analytics"`, `page: "Page Settings General"` |
-| `toggle_clicked`, mandatory, on Personalized experience      | `toggle: "personalised recommendations"`     | `toggle: "Recommendations"`             |
-| Bug reports state                                            | `ReportBugsEnabled` / `ReportBugsDisabled`   | `EnableReportBug` / `DisableReportBug`  |
-| Personalized recommendations state                           | —                                            | `EnablePersonalizedRecommendations` / `DisablePersonalizedRecommendations` |
-| Analytics state, mandatory, shared toggle only               | `AnalyticsEnabled` / `AnalyticsDisabled`     | —                                       |
-| Privacy policy opened                                        | `OpenURL`, from the linking provider          | `PrivacyPolicyRow`, and `OpenURL` from the linking provider |
+Desktop keeps the events of its legacy screen:
+
+| Event                                                   | Desktop                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------- |
+| `toggle_clicked`, mandatory, on App performance         | `toggle: "Analytics"`, `page: "settings general"`       |
+| `toggle_clicked`, mandatory, on Personalized experience | `toggle: "personalised recommendations"`                |
+| Bug reports state                                       | `ReportBugsEnabled` / `ReportBugsDisabled`              |
+| Analytics state, mandatory, shared toggle only          | `AnalyticsEnabled` / `AnalyticsDisabled`                |
+| Privacy policy opened                                   | `OpenURL`, from the linking provider                    |
 
 State events are sent each time the state changes, not on mount.
 
