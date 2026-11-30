@@ -41,6 +41,9 @@ export interface CryptoAssetsListToolProps {
   readonly error?: string;
   /** Absent when there is no next page. */
   readonly loadNext?: () => void;
-  readonly refetch: () => void;
+  /** Whether a read was asked for: the host does not read the list before. */
+  readonly hasRead: boolean;
+  /** Starts the first read, then asks the same read again. */
+  readonly read: () => void;
   readonly copyToClipboard: (text: string) => void;
 }

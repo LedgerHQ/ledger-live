@@ -13,6 +13,7 @@ export function TokensSection({ list }: Readonly<{ list: ListModel }>) {
         </Button>
       )}
       {list.error && <Banner appearance="error" title={copy.error} description={list.error} />}
+      {list.isNotRead && <p className="body-3 text-muted">{copy.notRead}</p>}
       {list.isEmpty && <p className="body-3 text-muted">{copy.noTokens}</p>}
       <div className="flex flex-col">
         {list.rows.map(row => (

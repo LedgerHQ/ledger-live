@@ -3,6 +3,7 @@
 "@devtools/crypto-assets-list": minor
 "@devtools/bindings": minor
 "@devtools/registry": minor
+"@features/platform-currencies": minor
 "ledger-live-desktop": minor
 "live-mobile": minor
 ---

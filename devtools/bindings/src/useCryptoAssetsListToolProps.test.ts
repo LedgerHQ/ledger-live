@@ -35,11 +35,33 @@ const mockRead = (overrides: Partial<ReturnType<typeof useTokensData>> = {}) =>
   } as unknown as ReturnType<typeof useTokensData>);
 
 const lastParams = () => useTokensDataMock.mock.calls.at(-1)?.[0];
+const lastOptions = () => useTokensDataMock.mock.calls.at(-1)?.[1];
 
 describe("useCryptoAssetsListToolProps", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockRead();
+  });
+
+  it("does not read the list until a read is asked for", () => {
+    const { result } = renderHook(() => useCryptoAssetsListToolProps());
+    expect(result.current.hasRead).toBe(false);
+    expect(lastOptions()).toEqual({ skip: true });
+
+    act(() => result.current.read());
+
+    expect(result.current.hasRead).toBe(true);
+    expect(lastOptions()).toEqual({ skip: false });
+    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it("asks the same read again once it started", () => {
+    const { result } = renderHook(() => useCryptoAssetsListToolProps());
+    act(() => result.current.read());
+
+    act(() => result.current.read());
+
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it("reads ethereum, 1000 per page, with every output field, by default", () => {
@@ -121,13 +143,12 @@ describe("useCryptoAssetsListToolProps", () => {
     expect(result.current.error).toBe("Error: boom");
   });
 
-  it("passes the read actions through and copies to the clipboard", () => {
+  it("passes the next page through and copies to the clipboard", () => {
     const { result } = renderHook(() => useCryptoAssetsListToolProps());
 
     result.current.copyToClipboard("ethereum/erc20/usd__coin");
 
     expect(copyToClipboard).toHaveBeenCalledWith("ethereum/erc20/usd__coin");
-    expect(result.current.refetch).toBe(refetch);
     expect(result.current.loadNext).toBe(loadNext);
   });
 });

@@ -37,6 +37,7 @@ const toParentCurrency = (parentCurrencyId: string): string | undefined => {
 
 export function useCryptoAssetsListToolProps(): CryptoAssetsListToolProps {
   const [query, setQueryState] = useState<Query>(DEFAULT_QUERY);
+  const [hasRead, setHasRead] = useState(false);
 
   const setQuery = useCallback(
     (patch: Partial<Query>) => setQueryState(current => ({ ...current, ...patch })),
@@ -44,13 +45,16 @@ export function useCryptoAssetsListToolProps(): CryptoAssetsListToolProps {
   );
   const resetQuery = useCallback(() => setQueryState(DEFAULT_QUERY), []);
 
-  const { data, isLoading, error, loadNext, refetch } = useTokensData({
-    networkFamily: query.networkFamily,
-    pageSize: Number(query.pageSize),
-    output: query.output.length > 0 ? [...query.output] : undefined,
-    limit: toLimit(query.limit),
-    ref: query.ref === "" ? undefined : query.ref,
-  });
+  const { data, isLoading, error, loadNext, refetch } = useTokensData(
+    {
+      networkFamily: query.networkFamily,
+      pageSize: Number(query.pageSize),
+      output: query.output.length > 0 ? [...query.output] : undefined,
+      limit: toLimit(query.limit),
+      ref: query.ref === "" ? undefined : query.ref,
+    },
+    { skip: !hasRead },
+  );
 
   const tokens = useMemo<readonly Token[]>(
     () =>
@@ -68,6 +72,11 @@ export function useCryptoAssetsListToolProps(): CryptoAssetsListToolProps {
     [data],
   );
 
+  const read = useCallback(() => {
+    if (hasRead) refetch();
+    else setHasRead(true);
+  }, [hasRead, refetch]);
+
   const copy = useCallback((text: string) => void copyToClipboard(text), []);
 
   return useMemo(
@@ -80,9 +89,10 @@ export function useCryptoAssetsListToolProps(): CryptoAssetsListToolProps {
       isLoading,
       error: toError(error),
       loadNext,
-      refetch,
+      hasRead,
+      read,
       copyToClipboard: copy,
     }),
-    [query, setQuery, resetQuery, tokens, isLoading, error, loadNext, refetch, copy],
+    [query, setQuery, resetQuery, tokens, isLoading, error, loadNext, hasRead, read, copy],
   );
 }

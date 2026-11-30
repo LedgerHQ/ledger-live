@@ -10,8 +10,9 @@ export default function CryptoAssetsList(props: CryptoAssetsListToolProps) {
     <div className="flex flex-col">
       <OptionsSection
         options={options}
-        isRefreshDisabled={list.isLoading}
-        onRefresh={list.refresh}
+        isReadDisabled={list.isLoading}
+        onRead={list.read}
+        readLabel={list.readLabel}
       />
       <TokensSection list={list} />
     </div>

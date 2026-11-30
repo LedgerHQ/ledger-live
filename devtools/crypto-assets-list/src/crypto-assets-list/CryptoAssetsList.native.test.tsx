@@ -24,7 +24,8 @@ const renderTool = (overrides: Partial<CryptoAssetsListToolProps> = {}) => {
     outputFields: ["id", "name"],
     tokens: [USDC],
     isLoading: false,
-    refetch: jest.fn(),
+    hasRead: true,
+    read: jest.fn(),
     copyToClipboard: jest.fn(),
     ...overrides,
   } satisfies CryptoAssetsListToolProps;
@@ -33,6 +34,15 @@ const renderTool = (overrides: Partial<CryptoAssetsListToolProps> = {}) => {
 };
 
 describe("CryptoAssetsList", () => {
+  it("waits for a read before saying there is no token", () => {
+    renderTool({ hasRead: false, tokens: [] });
+
+    expect(
+      screen.getByText("Nothing read yet. Read the tokens to ask the Crypto Assets List."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("No token found.")).not.toBeOnTheScreen();
+  });
+
   it("reads another family", async () => {
     const user = userEvent.setup();
     const { setQuery } = renderTool();
@@ -64,5 +74,14 @@ describe("CryptoAssetsList", () => {
     renderTool({ tokens: [], error: "boom" });
 
     expect(screen.getByText("boom")).toBeOnTheScreen();
+  });
+
+  it("asks for the first read", async () => {
+    const user = userEvent.setup();
+    const { read } = renderTool({ hasRead: false, tokens: [] });
+
+    await user.press(screen.getByText("Read tokens"));
+
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });

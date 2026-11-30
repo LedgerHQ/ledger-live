@@ -34,7 +34,8 @@ const renderTool = (overrides: Partial<CryptoAssetsListToolProps> = {}) => {
     outputFields: ["id", "name"],
     tokens: [USDC, OLD],
     isLoading: false,
-    refetch: jest.fn(),
+    hasRead: true,
+    read: jest.fn(),
     copyToClipboard: jest.fn(),
     ...overrides,
   } satisfies CryptoAssetsListToolProps;
@@ -43,6 +44,15 @@ const renderTool = (overrides: Partial<CryptoAssetsListToolProps> = {}) => {
 };
 
 describe("CryptoAssetsList", () => {
+  it("waits for a read before saying there is no token", () => {
+    renderTool({ hasRead: false, tokens: [] });
+
+    expect(
+      screen.getByText("Nothing read yet. Read the tokens to ask the Crypto Assets List."),
+    ).toBeVisible();
+    expect(screen.queryByText("No token found.")).not.toBeInTheDocument();
+  });
+
   it("picks another family and page size", async () => {
     const { setQuery } = renderTool();
 
@@ -133,11 +143,19 @@ describe("CryptoAssetsList", () => {
     expect(screen.getByText("No token found.")).toBeVisible();
   });
 
+  it("asks for the first read", async () => {
+    const { read } = renderTool({ hasRead: false, tokens: [] });
+
+    await userEvent.click(screen.getByRole("button", { name: "Read tokens" }));
+
+    expect(read).toHaveBeenCalled();
+  });
+
   it("refreshes the read", async () => {
-    const { refetch } = renderTool();
+    const { read } = renderTool();
 
     await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
 
-    expect(refetch).toHaveBeenCalled();
+    expect(read).toHaveBeenCalled();
   });
 });

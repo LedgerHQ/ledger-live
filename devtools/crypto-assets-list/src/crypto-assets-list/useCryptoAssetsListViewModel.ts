@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { CryptoAssetsListToolProps } from "../types";
+import { copy } from "./copy";
 import { FAMILY_OPTIONS, PAGE_SIZE_OPTIONS } from "./constants";
 import { type TokenDetail, toDetails, toLabel } from "./details";
 
@@ -31,7 +32,8 @@ export function useCryptoAssetsListViewModel({
   isLoading,
   error,
   loadNext,
-  refetch,
+  hasRead,
+  read,
   copyToClipboard,
 }: CryptoAssetsListToolProps) {
   const [isOptionsOpen, setIsOptionsOpen] = useState(true);
@@ -103,11 +105,13 @@ export function useCryptoAssetsListViewModel({
       rows,
       isLoading,
       error,
-      isEmpty: !isLoading && !error && rows.length === 0,
+      isNotRead: !hasRead,
+      isEmpty: hasRead && !isLoading && !error && rows.length === 0,
       count: rows.length,
       expandedCount: expandedIds.size,
       collapseAll: () => setExpandedIds(new Set()),
-      refresh: refetch,
+      read,
+      readLabel: hasRead ? copy.refresh : copy.read,
       loadMore: loadNext,
     },
   };

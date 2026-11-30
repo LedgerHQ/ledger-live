@@ -16,9 +16,15 @@ const WRAP_LX = { flexDirection: "row", flexWrap: "wrap", gap: "s8" } as const;
 
 export function OptionsSection({
   options,
-  isRefreshDisabled,
-  onRefresh,
-}: Readonly<{ options: OptionsModel; isRefreshDisabled: boolean; onRefresh: () => void }>) {
+  isReadDisabled,
+  onRead,
+  readLabel,
+}: Readonly<{
+  options: OptionsModel;
+  isReadDisabled: boolean;
+  onRead: () => void;
+  readLabel: string;
+}>) {
   return (
     <Section title={copy.optionsTitle} description={copy.optionsDescription}>
       <Box lx={WRAP_LX}>
@@ -28,8 +34,8 @@ export function OptionsSection({
         <Button appearance="gray" size="sm" onPress={options.reset}>
           {copy.reset}
         </Button>
-        <Button appearance="accent" size="sm" disabled={isRefreshDisabled} onPress={onRefresh}>
-          {copy.refresh}
+        <Button appearance="accent" size="sm" disabled={isReadDisabled} onPress={onRead}>
+          {readLabel}
         </Button>
       </Box>
       {options.isOpen && (
