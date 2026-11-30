@@ -1,3 +1,4 @@
+import { DeviceExchangeError, UnknownDeviceExchangeError } from "@ledgerhq/device-management-kit";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import {
   ConnectDeviceUIStateTypes,
@@ -68,6 +69,7 @@ export type DeviceFlowFailure = Readonly<{
   failureType: DeviceFlowFailureType;
   countsAsFailure: boolean;
   subError?: string;
+  subErrorCause?: string;
   modelId?: DeviceModelId;
   transport?: DeviceFlowTransport;
 }>;
@@ -75,11 +77,26 @@ export type DeviceFlowFailure = Readonly<{
 export type DeviceFlowFailureProperties = Readonly<{
   failureType?: DeviceFlowFailureType;
   subError?: string;
+  subErrorCause?: string;
   modelId?: DeviceModelId;
   transport?: DeviceFlowTransport;
 }>;
 
 const UNKNOWN_ERROR_NAME = "Unknown";
+
+const SECURE_CHANNEL_SERVER_OR_NETWORK_CAUSE = "ServerOrNetwork";
+
+const STATUS_WORD_PATTERN = /^[0-9a-f]{4}$/i;
+const MAX_STATUS_WORD = 0xffff;
+
+/** The reasons the RN HID native module sends when an APDU fails without a specific error. */
+const NATIVE_HID_FAILURE_REASONS = new Set([
+  "ApduNotWellFormatted",
+  "DeviceBusy",
+  "DeviceLocked",
+  "NoResponse",
+  "Unknown",
+]);
 
 function assertNever(value: never): never {
   throw new Error(`Unhandled value: ${String(value)}`);
@@ -91,6 +108,70 @@ export function getErrorName(error: unknown): string {
   if ("_tag" in error && typeof error._tag === "string") return error._tag;
   if ("name" in error && typeof error.name === "string") return error.name;
   return UNKNOWN_ERROR_NAME;
+}
+
+function hasDmkTag(value: unknown): value is { _tag: string } {
+  return (
+    typeof value === "object" && value !== null && "_tag" in value && typeof value._tag === "string"
+  );
+}
+
+/** A DMK `errorCode`, when it is a status word. */
+function getStatusWordCause(errorCode: unknown): string {
+  const isStatusWord = typeof errorCode === "string" && STATUS_WORD_PATTERN.test(errorCode);
+  return isStatusWord ? errorCode.toLowerCase() : UNKNOWN_ERROR_NAME;
+}
+
+function getUnknownExchangeCause(error: UnknownDeviceExchangeError): string {
+  const { originalError } = error;
+  const hasErrorCode =
+    typeof originalError === "object" && originalError !== null && "errorCode" in originalError;
+  return getStatusWordCause(hasErrorCode ? originalError.errorCode : undefined);
+}
+
+function getSecureChannelCause(error: object): string {
+  const innerError = "originalError" in error ? error.originalError : undefined;
+  return hasDmkTag(innerError) ? innerError._tag : SECURE_CHANNEL_SERVER_OR_NETWORK_CAUSE;
+}
+
+function getNativeHidCause(error: object): string {
+  const nativeReason = "err" in error ? error.err : undefined;
+  const isKnownReason =
+    typeof nativeReason === "string" && NATIVE_HID_FAILURE_REASONS.has(nativeReason);
+  return isKnownReason ? nativeReason : UNKNOWN_ERROR_NAME;
+}
+
+function getTransportStatusCause(error: object): string {
+  const statusCode = "statusCode" in error ? error.statusCode : undefined;
+  const isStatusWord =
+    typeof statusCode === "number" &&
+    Number.isInteger(statusCode) &&
+    statusCode >= 0 &&
+    statusCode <= MAX_STATUS_WORD;
+  return isStatusWord ? statusCode.toString(16).padStart(4, "0") : UNKNOWN_ERROR_NAME;
+}
+
+/**
+ * Identifies the cause that an error keeps in a typed field: the wrapped DMK error, the APDU
+ * status word or the native USB reason. Never uses a message, a URL or server text.
+ * A known wrapping error without a usable field gives `Unknown`, so a change of shape upstream
+ * shows in Mixpanel instead of removing the property.
+ */
+function getErrorCause(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  if (error instanceof DeviceExchangeError) return getStatusWordCause(error.errorCode);
+  if (error instanceof UnknownDeviceExchangeError) return getUnknownExchangeCause(error);
+
+  switch (getErrorName(error)) {
+    case "SecureChannelError":
+      return getSecureChannelCause(error);
+    case "HidTransportSendApduUnknownError":
+      return getNativeHidCause(error);
+    case "TransportStatusError":
+      return getTransportStatusCause(error);
+    default:
+      return undefined;
+  }
 }
 
 /**
@@ -240,6 +321,7 @@ export function getEnsureAppReadyFailure(
     failureType,
     countsAsFailure: !isRetryableState(state),
     subError: state.type === FinalStateType.Error ? getErrorName(state.error) : undefined,
+    subErrorCause: state.type === FinalStateType.Error ? getErrorCause(state.error) : undefined,
     ...device,
   };
 }
@@ -274,6 +356,7 @@ export function getDeviceFlowFailureProperties(
   return {
     failureType: failure.failureType,
     ...(failure.subError === undefined ? {} : { subError: failure.subError }),
+    ...(failure.subErrorCause === undefined ? {} : { subErrorCause: failure.subErrorCause }),
     ...(failure.modelId === undefined ? {} : { modelId: failure.modelId }),
     ...(failure.transport === undefined ? {} : { transport: failure.transport }),
   };
