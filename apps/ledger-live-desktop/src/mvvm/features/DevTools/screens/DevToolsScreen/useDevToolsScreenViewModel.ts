@@ -20,6 +20,7 @@ import {
   useTrustchainDevToolProps,
   useCloudSyncDevToolProps,
   useAccountBalanceToolProps,
+  useAccountStakingToolProps,
   useAccountOperationToolProps,
   useAccountBalanceHistoryToolProps,
   useAccountPortfolioToolProps,
@@ -125,6 +126,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
   const deviceOnboardingProps = useDeviceOnboardingTool();
   const accountDescriptorToolProps = useAccountDescriptorToolProps();
   const accountBalanceToolProps = useAccountBalanceToolProps();
+  const accountStakingToolProps = useAccountStakingToolProps();
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
   const accountOperationToolProps = useAccountOperationToolProps(counterValueCurrency.ticker);
   const accountBalanceHistoryToolProps = useAccountBalanceHistoryToolProps(
@@ -171,6 +173,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       { id: "account-descriptor", config: accountDescriptorToolProps },
       { id: "account-discovery", config: accountDiscovery.toolProps },
       { id: "account-balance", config: accountBalanceToolProps },
+      { id: "account-staking", config: accountStakingToolProps },
       { id: "account-operation", config: accountOperationToolProps },
       { id: "account-balance-history", config: accountBalanceHistoryToolProps },
       { id: "account-name", config: accountNameToolProps },
@@ -195,6 +198,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       deviceOnboardingProps,
       accountDescriptorToolProps,
       accountBalanceToolProps,
+      accountStakingToolProps,
       accountOperationToolProps,
       accountBalanceHistoryToolProps,
       accountPortfolioToolProps,
