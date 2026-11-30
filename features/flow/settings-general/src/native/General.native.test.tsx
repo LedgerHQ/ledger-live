@@ -5,6 +5,14 @@ import { makeSettingsWrapper } from "../__tests__/settingsWrapper";
 import { createFakeGeneralPort } from "../__tests__/fakeGeneralPort";
 import { General } from "./General";
 
+const mockTrackScreen = jest.fn();
+jest.mock("@shared/analytics-react", () => ({
+  TrackScreen: (props: Record<string, unknown>) => {
+    mockTrackScreen(props);
+    return null;
+  },
+}));
+
 function renderSection(...args: Parameters<typeof createFakeGeneralPort>) {
   const fake = createFakeGeneralPort(...args);
   render(<General testID="settings-general" />, { wrapper: makeSettingsWrapper(fake.port) });
@@ -12,6 +20,12 @@ function renderSection(...args: Parameters<typeof createFakeGeneralPort>) {
 }
 
 describe("General (native)", () => {
+  it("tracks the General page", () => {
+    renderSection();
+
+    expect(mockTrackScreen).toHaveBeenCalledWith({ category: "Settings", name: "General" });
+  });
+
   it("shows each row with its current value", () => {
     renderSection({ theme: "dark", language: "fr", currency: "EUR", dateFormat: "MM/DD/YYYY" });
 
