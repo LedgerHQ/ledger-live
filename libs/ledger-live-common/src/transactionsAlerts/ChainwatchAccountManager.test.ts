@@ -153,18 +153,22 @@ describe("ChainwatchAccountManager", () => {
     });
   });
 
-  it("should ignore case when matching hexadecimal addresses", () => {
+  it("should ignore case when matching hexadecimal addresses", async () => {
     accountManager.suffixes = ["abcd"];
+    mockedNetwork.mockResolvedValueOnce(networkOk(undefined));
 
-    expect(accountManager.accountAlreadySubscribed("0x12ABCD")).toBe(true);
-    expect(accountManager.accountAlreadySubscribed("0x12ABCE")).toBe(false);
+    await accountManager.registerNewAddresses(["0x12ABCD", "0x12ABCE"]);
+
+    expect(mockedNetwork.mock.calls.map(([request]) => request.data)).toEqual([["0x12ABCE"]]);
   });
 
-  it("should preserve case when matching non-hexadecimal addresses", () => {
+  it("should preserve case when matching non-hexadecimal addresses", async () => {
     accountManager.suffixes = ["AbCd"];
+    mockedNetwork.mockResolvedValueOnce(networkOk(undefined));
 
-    expect(accountManager.accountAlreadySubscribed("prefixAbCd")).toBe(true);
-    expect(accountManager.accountAlreadySubscribed("prefixabcd")).toBe(false);
+    await accountManager.registerNewAddresses(["prefixAbCd", "prefixabcd"]);
+
+    expect(mockedNetwork.mock.calls.map(([request]) => request.data)).toEqual([["prefixabcd"]]);
   });
 
   it("should register a new address after removing one with the same suffix", async () => {
