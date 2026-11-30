@@ -7,7 +7,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type * as TypeScript from "typescript";
 
-import { globToRegExp, isLegacyModule, repoPath } from "./legacy-ui.mts";
+import { globToRegExp, isInFolderWaiver, isLegacyModule, repoPath } from "./legacy-ui.mts";
 import { FILE_WAIVERS, FOLDER_WAIVERS } from "./legacy-ui-waivers.mts";
 import { isSpecifierCall } from "./specifier-calls.js";
 
@@ -31,7 +31,8 @@ export const PROBLEMS = {
 };
 
 const SOURCE = /\.[cm]?[jt]sx?$/;
-const DISABLE_DIRECTIVE = /^(?:\/\/|\/\*)\s*(?:eslint|oxlint)-disable(?:-next-line|-line)?\b/;
+const DISABLE_DIRECTIVE = /^\s*(?:eslint|oxlint)-disable(-next-line|-line)?(?=\s|$)([\s\S]*)$/;
+const EXPLANATION = /\s--(?:\s|$)/;
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript") as typeof TypeScript;
@@ -51,14 +52,22 @@ export interface CheckInput {
  */
 function importSpecifiers(file: string): string[] {
   const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
-  const specifiers: string[] = [];
+  return importsOf(source).map(({ specifier }) => specifier);
+}
+
+/** Each specifier `no-legacy-import` checks in `source`, with the line its node starts on, from 1. */
+function importsOf(source: TypeScript.SourceFile): { specifier: string; line: number }[] {
+  const imports: { specifier: string; line: number }[] = [];
   function visit(node: TypeScript.Node) {
     const specifier = specifierOf(node);
-    if (specifier && ts.isStringLiteral(specifier)) specifiers.push(specifier.text);
+    if (specifier && ts.isStringLiteral(specifier)) {
+      const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+      imports.push({ specifier: specifier.text, line });
+    }
     ts.forEachChild(node, visit);
   }
   visit(source);
-  return specifiers;
+  return imports;
 }
 
 /** The specifier node, when `node` takes one. */
@@ -139,7 +148,7 @@ export function findProblems({ repoRoot, fileWaivers, folderWaivers, apps }: Che
       problems.push(`${file}: ${PROBLEMS.outsideApps()}`);
     } else if (!fs.existsSync(full)) {
       problems.push(`${file}: ${PROBLEMS.missingFile()}`);
-    } else if (Object.keys(folderWaivers).some(glob => globToRegExp(glob).test(file))) {
+    } else if (isInFolderWaiver(file, folderWaivers)) {
       problems.push(`${file}: ${PROBLEMS.coveredByFolder()}`);
     } else if (!importSpecifiers(full).some(s => isLegacyModule(s, full, apps[app]))) {
       problems.push(`${file}: ${PROBLEMS.noLegacyImport()}`);
@@ -148,7 +157,7 @@ export function findProblems({ repoRoot, fileWaivers, folderWaivers, apps }: Che
   return [
     ...problems,
     ...suppressedFiles(repoRoot, Object.keys(apps)),
-    ...inlineDisables(repoRoot, Object.keys(apps)),
+    ...inlineDisables({ repoRoot, fileWaivers, folderWaivers, apps }),
   ];
 }
 
@@ -189,24 +198,63 @@ function commentRanges(sourceFile: TypeScript.SourceFile): TypeScript.CommentRan
   return [...ranges.values()];
 }
 
+interface DisableDirective {
+  /** The lines it silences: from its own line on, its own line, or the line after it. */
+  scope: "file" | "line" | "next-line";
+  /** The rules it names, before any `-- explanation`; empty when it silences every rule. */
+  rules: string[];
+}
+
+/** The disable directive a whole comment holds, `//` or `/* *\/` markers included. */
+function disableDirective(comment: string): DisableDirective | null {
+  const value = comment.startsWith("//") ? comment.slice(2) : comment.slice(2, -2);
+  const directive = DISABLE_DIRECTIVE.exec(value);
+  if (!directive) return null;
+  const scope = directive[1] === "-line" ? "line" : directive[1] ? "next-line" : "file";
+  const rules = directive[2]
+    .split(EXPLANATION)[0]
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  return { scope, rules };
+}
+
+/** Whether a rule-less directive spanning `start` to `end` silences `line`. */
+function silences({ scope }: DisableDirective, start: number, end: number, line: number): boolean {
+  if (scope === "file") return line >= start;
+  if (scope === "line") return line === start;
+  return line === end + 1;
+}
+
 /**
- * One line per inline disable of a legacy-ui rule, `path:line: what`. An inline disable would let a file
- * outside the waivers import a legacy module.
+ * One line per inline disable that silences a legacy-ui rule, `path:line: what`: one naming a legacy-ui rule
+ * anywhere, or one naming no rule over a legacy import of a file outside the waivers. Either would let that
+ * file import a legacy module.
  */
-function inlineDisables(repoRoot: string, appDirs: string[]): string[] {
+function inlineDisables({ repoRoot, fileWaivers, folderWaivers, apps }: CheckInput): string[] {
   const problems: string[] = [];
-  for (const appDir of appDirs) {
+  for (const [appDir, modules] of Object.entries(apps)) {
     const root = path.join(repoRoot, appDir);
     if (!fs.existsSync(root)) continue;
     for (const file of sourceFiles(root)) {
       const text = fs.readFileSync(file, "utf8");
-      if (!text.includes("legacy-ui/") || !text.includes("-disable")) continue;
+      if (!text.includes("-disable")) continue;
+      const key = repoPath(repoRoot, file);
+      const waived = Object.hasOwn(fileWaivers, key) || isInFolderWaiver(key, folderWaivers);
       const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+      let legacyLines: number[] | undefined;
       for (const { pos, end } of commentRanges(sourceFile)) {
-        const comment = text.slice(pos, end);
-        if (!DISABLE_DIRECTIVE.test(comment) || !comment.includes("legacy-ui/")) continue;
-        const line = sourceFile.getLineAndCharacterOfPosition(pos).line + 1;
-        problems.push(`${repoPath(repoRoot, file)}:${line}: ${PROBLEMS.inlineDisable()}`);
+        const directive = disableDirective(text.slice(pos, end));
+        if (!directive) continue;
+        const start = sourceFile.getLineAndCharacterOfPosition(pos).line + 1;
+        const last = sourceFile.getLineAndCharacterOfPosition(end).line + 1;
+        if (directive.rules.length === 0) {
+          if (waived) continue;
+          legacyLines ??= importsOf(sourceFile)
+            .filter(({ specifier }) => isLegacyModule(specifier, file, modules))
+            .map(({ line }) => line);
+          if (!legacyLines.some(line => silences(directive, start, last, line))) continue;
+        } else if (!directive.rules.some(rule => rule.startsWith(RULE_PREFIX))) continue;
+        problems.push(`${key}:${start}: ${PROBLEMS.inlineDisable()}`);
       }
     }
   }

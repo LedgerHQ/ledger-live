@@ -140,6 +140,57 @@ test("an inline disable of a legacy-ui rule is reported, multiline or after a st
   ]);
 });
 
+test("a disable whose explanation names a legacy-ui rule is not reported", () => {
+  const repoRoot = fixture({
+    "apps/mobile/src/Log.ts": [
+      "// eslint-disable-next-line no-console -- report legacy-ui/no-legacy-import violations",
+      'console.log("x");',
+      "/* oxlint-disable no-console -- legacy-ui/no-legacy-import */",
+      "",
+    ].join("\n"),
+  });
+  assert.deepEqual(findProblems({ repoRoot, fileWaivers: {}, folderWaivers: {}, apps: APPS }), []);
+});
+
+test("a rule-less disable is reported when it silences a legacy import of a file outside the waivers", () => {
+  const legacyImport = 'import { Flex } from "@ledgerhq/native-ui";';
+  const repoRoot = fixture({
+    "apps/mobile/src/Block.tsx": ["/* oxlint-disable */", legacyImport, ""].join("\n"),
+    "apps/mobile/src/NextLine.tsx": [
+      "// eslint-disable-next-line -- legacy layout",
+      legacyImport,
+      "",
+    ].join("\n"),
+    "apps/mobile/src/SameLine.tsx": `${legacyImport} // oxlint-disable-line\n`,
+    "apps/mobile/src/Elsewhere.tsx": [
+      legacyImport,
+      "// eslint-disable-next-line",
+      "const x = 1;",
+      "export { Flex, x };",
+      "",
+    ].join("\n"),
+    "apps/mobile/src/After.tsx": [legacyImport, "/* eslint-disable */", ""].join("\n"),
+    "apps/mobile/src/Lumen.tsx": [
+      "/* oxlint-disable */",
+      'import { Box } from "@ledgerhq/lumen-ui-rnative";',
+      "",
+    ].join("\n"),
+    "apps/mobile/src/Waived.tsx": ["/* oxlint-disable */", legacyImport, ""].join("\n"),
+    "apps/mobile/src/screens/Settings/A.tsx": ["/* oxlint-disable */", legacyImport, ""].join("\n"),
+  });
+  const problems = findProblems({
+    repoRoot,
+    fileWaivers: { "apps/mobile/src/Waived.tsx": REASON },
+    folderWaivers: { "apps/mobile/src/screens/Settings/**": REASON },
+    apps: APPS,
+  }).sort();
+  assert.deepEqual(problems, [
+    "apps/mobile/src/Block.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
+    "apps/mobile/src/NextLine.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
+    "apps/mobile/src/SameLine.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
+  ]);
+});
+
 test("a legacy-ui rule in the app's suppressions file is reported", () => {
   const repoRoot = fixture({
     "apps/mobile/oxlint-suppressions.json": JSON.stringify({

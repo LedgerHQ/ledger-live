@@ -416,7 +416,7 @@ function createLegacyUiPlugin(waivers: Waivers) {
   };
 }
 
-export { createLegacyUiPlugin, globToRegExp, isLegacyModule, repoPath };
+export { createLegacyUiPlugin, globToRegExp, isInFolderWaiver, isLegacyModule, repoPath };
 
 export default createLegacyUiPlugin({
   repoRoot: REPO_ROOT,

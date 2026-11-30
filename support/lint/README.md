@@ -384,7 +384,8 @@ deletes its file.
 `pnpm lint:arch` and CI, reads each app's modules from its `oxlint.config.mts` and fails on each problem
 its [`PROBLEMS`](src/check-legacy-ui-waivers.mts) table lists. A stale entry fails so the list keeps shrinking. A `legacy-ui/*` rule in an
 app's `oxlint-suppressions.json` fails because the waivers replace oxlint's baseline for this plugin:
-`oxlint --suppress-all` must not hide a new import. An inline `oxlint-disable` or `eslint-disable` of a
-`legacy-ui/*` rule fails for the same reason.
+`oxlint --suppress-all` must not hide a new import. An inline `oxlint-disable` or `eslint-disable` that names a
+`legacy-ui/*` rule in its rule list (not in its `-- explanation`) fails for the same reason, and so does
+one that names no rule when it covers a legacy import of a file outside the waivers.
 
 Run the rules' tests with `nx run @support/lint:test`.
