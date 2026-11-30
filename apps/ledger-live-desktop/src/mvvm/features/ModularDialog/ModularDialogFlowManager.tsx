@@ -78,7 +78,9 @@ const ModularDialogFlowManager = ({ onClose }: ModularDialogFlowManagerProps) =>
             >
               {content}
             </div>
-            {isNetworkHelpOpen ? <NetworkHelpOverlay /> : null}
+            {isNetworkHelpOpen ? (
+              <NetworkHelpOverlay currencyName={networkHelp.currencyName} />
+            ) : null}
           </div>
         );
         return (

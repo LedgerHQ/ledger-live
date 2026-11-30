@@ -275,7 +275,9 @@ describe("ModularDialogFlowManager - Select Network Flow", () => {
       expect(screen.getByTestId("receive-network-help")).toBeVisible();
       expect(screen.getAllByText("How to select the network?")[0]).toBeVisible();
 
-      expect(screen.getByRole("link", { name: "visit our FAQ page" })).toBeVisible();
+      expect(screen.getByTestId("receive-network-help")).toHaveTextContent(
+        "Ethereum exists on several networks, and they aren't interchangeable. Select the same network Ethereum will be sent on.",
+      );
 
       await user.click(screen.getByRole("button", { name: /close/i }));
       expect(screen.queryByTestId("receive-network-help")).not.toBeInTheDocument();
