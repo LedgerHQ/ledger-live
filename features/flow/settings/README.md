@@ -15,7 +15,7 @@ The sections come with the next tickets of the
 | Export                     | Entry     | Purpose                                                                                        |
 | -------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
 | `SettingsPage`             | `/web`    | Desktop page: title and one tab per section, plus Debug when `developerMode`; the app renders the content |
-| `SettingsGate`             | `/web`    | New page behind `newSettings`, legacy Settings otherwise and for Experimental, Developer; outside `developerMode`, no Debug tab and General instead of its address (`onUnavailableSection` lets the app replace it) |
+| `SettingsGate`             | `/web`    | New page behind `newSettings`, legacy Settings otherwise and for Experimental, Developer; outside `developerMode`, no Debug tab and General instead of its address; `onReplaceSection` lets the app replace a legacy or unavailable address |
 | `SettingsSection`          | `.`       | Block of rows with an optional title                                                           |
 | `SettingsRow`              | `.`       | Icon, title, description with an optional link, and a trailing element                         |
 | `SETTINGS_SECTIONS`        | `.`       | General, Asset management, Security, Privacy, About, and Debug (developer, desktop tab only)    |
@@ -35,6 +35,23 @@ Help is a standalone page, not a section: with `newSettings` on, `getSettingsRou
 `standalonePage: "help"` for `/settings/help`, and `SettingsGate` renders what the app's
 `renderStandalonePage` gives, without the section tabs. It is the page of
 `@features/flow-settings-help`, which mobile also renders as its My Wallet Help screen.
+
+## Entry points and legacy addresses
+
+Deeplinks and in-app links still use the addresses of the legacy Settings. With `newSettings` on,
+`toNewSettingsSection` gives the new section each one leads to:
+
+| Legacy address         | New section      |
+| ---------------------- | ---------------- |
+| `general`, `display`   | General          |
+| `accounts`             | Asset management |
+| `about`                | About            |
+| `notifications`        | Notifications    |
+
+On desktop, `getSettingsRoute` selects that section and `SettingsGate` calls `onReplaceSection`, so
+`/settings/accounts` becomes `/settings/assetManagement`. On mobile, the app renders the new
+section behind each legacy screen, and the Help screen of My Wallet behind the legacy Help one.
+Experimental and Developer keep their legacy pages.
 
 A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button or
 a picker (a value that opens the section's own picker, e.g. the desktop region dialog). A select can

@@ -1,3 +1,4 @@
+import { toNewSettingsSection } from "./legacySettingsDestinations";
 import { resolveSettingsSection, type SettingsSectionId } from "./settingsSections";
 
 /** Addresses the new Settings do not cover yet: they keep the legacy page until their own tickets. */
@@ -15,6 +16,8 @@ export type SettingsRoute = Readonly<{
   selectedSection: SettingsSectionId;
   /** The standalone page to show instead of the section tabs, `null` for the tabs. */
   standalonePage: SettingsStandalonePage | null;
+  /** The section whose address replaces a legacy one, e.g. `assetManagement` for `accounts`. */
+  replaceWith: SettingsSectionId | null;
 }>;
 
 function toStandalonePage(requestedSection: string): SettingsStandalonePage | null {
@@ -25,15 +28,24 @@ function isLegacyQaPage(requestedSection: string, pageSegments: readonly string[
   return requestedSection === DEVELOPER_SECTION && pageSegments.some(segment => segment !== "");
 }
 
+function toRenamedSection(requestedSection: string): SettingsSectionId | null {
+  const newSection = toNewSettingsSection(requestedSection);
+  const isRenamed = newSection !== null && newSection !== requestedSection;
+  return isRenamed ? resolveSettingsSection(newSection) : null;
+}
+
 /** Reads the address after `/settings/`: which page to show and which section to select. */
 export function getSettingsRoute(subPath: string, isNewSettingsEnabled: boolean): SettingsRoute {
   const [requestedSection = "", ...pageSegments] = subPath.split("/");
+  const showLegacySettings =
+    !isNewSettingsEnabled ||
+    SECTIONS_STILL_ON_LEGACY_SETTINGS.has(requestedSection) ||
+    isLegacyQaPage(requestedSection, pageSegments);
+  const replaceWith = showLegacySettings ? null : toRenamedSection(requestedSection);
   return {
-    showLegacySettings:
-      !isNewSettingsEnabled ||
-      SECTIONS_STILL_ON_LEGACY_SETTINGS.has(requestedSection) ||
-      isLegacyQaPage(requestedSection, pageSegments),
-    selectedSection: resolveSettingsSection(requestedSection),
+    showLegacySettings,
+    selectedSection: replaceWith ?? resolveSettingsSection(requestedSection),
     standalonePage: isNewSettingsEnabled ? toStandalonePage(requestedSection) : null,
+    replaceWith,
   };
 }

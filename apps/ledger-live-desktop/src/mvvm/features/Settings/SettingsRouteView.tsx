@@ -43,7 +43,7 @@ export function SettingsRouteView({
   rowsToHide,
   developerMode,
   onSelectSection,
-  onUnavailableSection,
+  onReplaceSection,
   legacySettings,
 }: SettingsRouteViewProps) {
   return (
@@ -54,7 +54,7 @@ export function SettingsRouteView({
         legacySettings={legacySettings}
         rowsToHide={rowsToHide}
         developerMode={developerMode}
-        onUnavailableSection={onUnavailableSection}
+        onReplaceSection={onReplaceSection}
         renderSection={section => renderSection(section, subPath)}
         renderStandalonePage={renderStandalonePage}
         testID="settings-page"

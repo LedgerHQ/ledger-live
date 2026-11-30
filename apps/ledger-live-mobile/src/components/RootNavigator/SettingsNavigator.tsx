@@ -107,6 +107,12 @@ import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
 import Q3WalletV4TourScreenDebug from "LLM/features/Q3WalletV4Tour/Debug";
 import { SettingsHomeScreen } from "LLM/features/Settings/screens/SettingsHomeScreen";
 import { SettingsSectionScreen } from "LLM/features/Settings/screens/SettingsSectionScreen";
+import {
+  LegacySettingsRouteScreen,
+  getNewSettingsSectionOfScreen,
+  type LegacySettingsScreenName,
+} from "LLM/features/Settings/screens/LegacySettingsRouteScreen";
+import { MyWalletHelpScreen } from "LLM/features/MyWallet/screens/Help";
 import { UnmountOnBlur } from "./utils/UnmountOnBlur";
 
 const Stack = createNativeStackNavigator<SettingsNavigatorStackParamList>();
@@ -128,6 +134,10 @@ export default function SettingsNavigator() {
     () => ({ ...getStackNavigationConfigV4(lumenTheme), headerLeft: undefined }),
     [lumenTheme],
   );
+  const newSectionOptions = (screenName: LegacySettingsScreenName) => ({
+    ...settingsNavConfig,
+    title: t(`settings.sections.${getNewSettingsSectionOfScreen(screenName)}`),
+  });
 
   return (
     <Stack.Navigator screenOptions={stackNavConfig}>
@@ -163,11 +173,13 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.GeneralSettings}
-        component={GeneralSettings}
+        component={isSettingsHomeEnabled ? LegacySettingsRouteScreen : GeneralSettings}
         layout={unmountOnBlur}
-        options={{
-          title: t("settings.display.title"),
-        }}
+        options={
+          isSettingsHomeEnabled
+            ? newSectionOptions(ScreenName.GeneralSettings)
+            : { title: t("settings.display.title") }
+        }
       />
       <Stack.Screen
         name={ScreenName.AnalyticsPreferencesSettings}
@@ -181,31 +193,39 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.AccountsSettings}
-        component={AccountsSettings}
-        options={{
-          title: t("settings.accounts.title"),
-        }}
+        component={isSettingsHomeEnabled ? LegacySettingsRouteScreen : AccountsSettings}
+        options={
+          isSettingsHomeEnabled
+            ? newSectionOptions(ScreenName.AccountsSettings)
+            : { title: t("settings.accounts.title") }
+        }
       />
       <Stack.Screen
         name={ScreenName.AboutSettings}
-        component={AboutSettings}
-        options={{
-          title: t("settings.about.title"),
-        }}
+        component={isSettingsHomeEnabled ? LegacySettingsRouteScreen : AboutSettings}
+        options={
+          isSettingsHomeEnabled
+            ? newSectionOptions(ScreenName.AboutSettings)
+            : { title: t("settings.about.title") }
+        }
       />
       <Stack.Screen
         name={ScreenName.NotificationsSettings}
-        component={NotificationsSettings}
-        options={{
-          title: t("settings.notifications.title"),
-        }}
+        component={isSettingsHomeEnabled ? LegacySettingsRouteScreen : NotificationsSettings}
+        options={
+          isSettingsHomeEnabled
+            ? newSectionOptions(ScreenName.NotificationsSettings)
+            : { title: t("settings.notifications.title") }
+        }
       />
       <Stack.Screen
         name={ScreenName.HelpSettings}
-        component={HelpSettings}
-        options={{
-          title: t("settings.help.header"),
-        }}
+        component={isSettingsHomeEnabled ? MyWalletHelpScreen : HelpSettings}
+        options={
+          isSettingsHomeEnabled
+            ? { ...settingsNavConfig, title: t("myWallet.help.title") }
+            : { title: t("settings.help.header") }
+        }
       />
       <Stack.Screen
         name={ScreenName.Resources}
