@@ -58,7 +58,7 @@ export function useModularDialogFlowViewModel({ onClose }: UseModularDialogFlowV
   }, [dispatch, isOpen, setCurrentStep]);
 
   const {
-    errorInfo,
+    queryError,
     refetch,
     loadingStatus,
     assetsToDisplay,
@@ -86,7 +86,7 @@ export function useModularDialogFlowViewModel({ onClose }: UseModularDialogFlowV
     areCurrenciesFiltered,
     currencyIds,
     currentStep,
-    hasError: errorInfo?.hasError,
+    hasError: queryError !== undefined,
     assetsSorted,
   });
   const displayStep = isAwaitingAutoSkip ? MODULAR_DIALOG_STEP.ACCOUNT_SELECTION : currentStep;
@@ -114,7 +114,7 @@ export function useModularDialogFlowViewModel({ onClose }: UseModularDialogFlowV
     description: descriptionKey ? t(descriptionKey) : accountSelectionDescription,
     disabledAssetIds,
     displayStep,
-    errorInfo,
+    queryError,
     handleAssetSelected,
     handleBack,
     handleClose,
