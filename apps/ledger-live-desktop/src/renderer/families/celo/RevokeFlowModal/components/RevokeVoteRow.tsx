@@ -12,7 +12,10 @@ import FirstLetterIcon from "~/renderer/components/FirstLetterIcon";
 import Text from "~/renderer/components/Text";
 import { openURL } from "~/renderer/linking";
 import Logo from "~/renderer/icons/Logo";
-import { isDefaultValidatorGroup } from "@ledgerhq/live-common/families/celo/logic";
+import {
+  getCeloLedgerValidator,
+  isDefaultValidatorGroup,
+} from "@ledgerhq/live-common/families/celo/logic";
 import { Trans } from "react-i18next";
 import * as S from "./RevokeVoteRow.styles";
 import { CeloValidatorGroup } from "@ledgerhq/live-common/families/celo/types";
@@ -52,7 +55,7 @@ function CeloRevokeVoteRow({
       }}
       icon={
         <IconContainer isSR>
-          {isDefaultValidatorGroup(validatorGroup) ? (
+          {isDefaultValidatorGroup(validatorGroup, getCeloLedgerValidator(currency)) ? (
             <Logo size={16} />
           ) : (
             <FirstLetterIcon label={validatorGroup.name} />

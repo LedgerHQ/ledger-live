@@ -13,7 +13,10 @@ import Text from "~/renderer/components/Text";
 import { openURL } from "~/renderer/linking";
 import Logo from "~/renderer/icons/Logo";
 import * as S from "./ActivateValidatorGroupRow.styles";
-import { isDefaultValidatorGroup } from "@ledgerhq/live-common/families/celo/logic";
+import {
+  getCeloLedgerValidator,
+  isDefaultValidatorGroup,
+} from "@ledgerhq/live-common/families/celo/logic";
 import { CeloValidatorGroup } from "@ledgerhq/live-common/families/celo/types";
 import { Unit } from "@domain/entity-currency-unit";
 
@@ -49,7 +52,7 @@ const CeloActivateValidatorGroupRow = ({
       }}
       icon={
         <IconContainer isSR>
-          {isDefaultValidatorGroup(validatorGroup) ? (
+          {isDefaultValidatorGroup(validatorGroup, getCeloLedgerValidator(currency)) ? (
             <Logo size={16} />
           ) : (
             <FirstLetterIcon label={validatorGroup.name} />

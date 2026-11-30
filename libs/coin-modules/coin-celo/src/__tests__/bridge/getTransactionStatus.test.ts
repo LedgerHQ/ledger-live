@@ -9,7 +9,8 @@ import {
   tokenTransactionWithUsdcFeeFixture,
   usdcTokenAccount,
 } from "../../bridge/fixtures";
-import getTransactionStatus from "../../bridge/getTransactionStatus";
+import { makeGetTransactionStatus } from "../../bridge/getTransactionStatus";
+import { celoCoinConfig, createMockContext } from "../../fixtures/config";
 
 const mockGetCurrentCeloPreloadData = jest.fn(() => ({
   validatorGroups: [] as CeloValidatorGroup[],
@@ -35,10 +36,14 @@ jest.mock("../../network/client", () => ({
 }));
 
 jest.mock("../../network/registry", () => ({
-  getRegistryAddressFor: jest.fn(async () => "0x0000000000000000000000000000000000001d00"),
+  getRegistryAddressFor: jest.fn(
+    async (_config: unknown, _name: string) => "0x0000000000000000000000000000000000001d00",
+  ),
 }));
 
 describe("getTransactionStatus", () => {
+  const getTransactionStatus = makeGetTransactionStatus(createMockContext());
+
   it("should return an InvalidAddressBecauseDestinationIsAlsoSource error in case the recipient is also the sender", async () => {
     const transactionStatus = await getTransactionStatus(
       { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
@@ -166,6 +171,36 @@ describe("getTransactionStatus", () => {
     expect(transactionStatus.errors).not.toHaveProperty("amount");
     expect(transactionStatus.errors).not.toHaveProperty("fees");
     expect(transactionStatus.errors).not.toHaveProperty("recipient");
+  });
+
+  it("uses the configured fees safety buffer for the all funds warning", async () => {
+    const getStatusWithSmallBuffer = makeGetTransactionStatus(
+      createMockContext(() => ({
+        ...celoCoinConfig,
+        fees: { safetyBuffer: "1000" },
+      })),
+    );
+    const account = {
+      ...accountFixture,
+      balance: BigNumber(10000000000000000),
+      spendableBalance: BigNumber(10000000000000000),
+      celoResources: {
+        ...accountFixture.celoResources,
+        lockedBalance: BigNumber(44444),
+      },
+    };
+    const transaction = {
+      ...transactionFixture,
+      recipient: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
+      amount: BigNumber(9000000000000000),
+      fees: BigNumber(2),
+    };
+
+    const defaultStatus = await getTransactionStatus(account, transaction);
+    const configuredStatus = await getStatusWithSmallBuffer(account, transaction);
+
+    expect(defaultStatus.warnings).toHaveProperty("amount");
+    expect(configuredStatus.warnings).not.toHaveProperty("amount");
   });
 
   it("should not return any error or warning", async () => {

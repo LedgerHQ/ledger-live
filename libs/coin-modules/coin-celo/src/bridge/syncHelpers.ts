@@ -4,7 +4,7 @@ import { isNFTActive } from "@ledgerhq/ledger-wallet-framework/nft/support";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { Account, TokenAccount } from "@ledgerhq/types-live";
 import murmurhash from "imurmurhash";
-import { getCoinConfig } from "../config";
+import type { CeloCoinConfig } from "../config";
 
 /**
  * List of properties of a sub account that can be updated when 2 "identical" accounts are found
@@ -98,14 +98,18 @@ const SYNC_VERSION = "1";
  * and adding it again, now syncing from block 0.
  */
 export const getSyncHash = async (
+  config: CeloCoinConfig,
   currency: CryptoCurrency,
   blacklistedTokenIds: string[] = [],
 ): Promise<string> => {
   const syncHash = await baseGetSyncHash(currency.id, blacklistedTokenIds);
   const isNftSupported = isNFTActive(currency.id);
 
-  const config = getCoinConfig(currency.id).info;
-  const { node = {}, explorer = {} } = config;
+  // The cache lifetimes change no synced data, so they stay out of the hash.
+  const {
+    node: { registryCacheTtlMs: _registryTtl, voteSignerCacheTtlMs: _voteSignerTtl, ...node },
+    explorer,
+  } = config;
 
   const stringToHash =
     syncHash + isNftSupported + JSON.stringify(node) + JSON.stringify(explorer) + SYNC_VERSION;

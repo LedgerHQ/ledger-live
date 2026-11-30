@@ -5,36 +5,40 @@ import { encodeFunctionData } from "viem";
 import {
   CELO_STABLE_TOKENS,
   getStableTokenRegistryName,
-  MAX_FEES_THRESHOLD_MULTIPLIER,
   MIN_GAS_FOR_NATIVE_TRANSFER,
   ZERO_ADDRESS,
 } from "../constants";
+import type { CeloCoinConfig } from "../config";
 import { getPendingStakingOperationAmounts } from "../logic";
 import { celoEstimateGas, celoGasPrice, getCeloClient } from "../network/client";
 import { getRegistryAddressFor } from "../network/registry";
+import { getGasLimitMultiplier } from "../tuning";
 import type { CeloAccount, Transaction } from "../types";
 import buildTransaction from "./buildTransaction";
 import { valueToHex } from "./utils";
 
 const getFeesForTransaction = async ({
+  config,
   account,
   transaction,
 }: {
+  config: CeloCoinConfig;
   account: CeloAccount;
   transaction: Transaction;
 }): Promise<BigNumber> => {
   const { amount, index } = transaction;
-  const client = getCeloClient();
+  const client = getCeloClient(config);
+  const gasLimitMultiplier = getGasLimitMultiplier(config);
 
   // A workaround - estimating gas throws an error if value > funds
   let value: BigNumber = new BigNumber(0);
 
   // Gas to assume when on-chain estimation reverts/fails, so the fee is never 0
   // (a 0 fee trips FeeNotLoaded and disables Continue).
-  const fallbackGas = MIN_GAS_FOR_NATIVE_TRANSFER * MAX_FEES_THRESHOLD_MULTIPLIER;
+  const fallbackGas = MIN_GAS_FOR_NATIVE_TRANSFER * gasLimitMultiplier;
 
   const pendingOperationAmounts = getPendingStakingOperationAmounts(account);
-  const lockedGoldAddress = await getRegistryAddressFor("LockedGold");
+  const lockedGoldAddress = await getRegistryAddressFor(config, "LockedGold");
 
   const nonvotingLockedGoldBalance = new BigNumber(
     (
@@ -59,7 +63,7 @@ const getFeesForTransaction = async ({
 
   const maxPriorityFeePerGas = BigInt(await client.estimateMaxPriorityFeePerGas());
   // Align with @celo/connect setFeeMarketGas: used for final fee for all modes.
-  const gasPrice = await celoGasPrice(transaction.feeCurrency ?? undefined);
+  const gasPrice = await celoGasPrice(config, transaction.feeCurrency ?? undefined);
   const baseFeePerGas =
     gasPrice > maxPriorityFeePerGas ? gasPrice - maxPriorityFeePerGas : BigInt(0);
   const maxFeePerGas = (baseFeePerGas * BigInt(120)) / BigInt(100) + maxPriorityFeePerGas;
@@ -118,7 +122,7 @@ const getFeesForTransaction = async ({
       }),
     );
   } else if (transaction.mode === "vote") {
-    const electionAddress = await getRegistryAddressFor("Election");
+    const electionAddress = await getRegistryAddressFor(config, "Election");
     const data = encodeFunctionData({
       abi: electionABI,
       functionName: "vote",
@@ -148,7 +152,7 @@ const getFeesForTransaction = async ({
     // placeholder zero-address neighbors or a 0 value reverts on-chain, which
     // previously returned a 0 fee and left the Continue button disabled.
     try {
-      const tx = await buildTransaction(account, transaction);
+      const tx = await buildTransaction(config, account, transaction);
       // buildTransaction returns gas as a string; "0" is truthy, so compare
       // numerically to ensure a 0 estimate still falls back instead of yielding a 0 fee.
       const estimatedGas = Number(tx.gas);
@@ -157,7 +161,7 @@ const getFeesForTransaction = async ({
       gas = fallbackGas;
     }
   } else if (transaction.mode === "activate") {
-    const electionAddress = await getRegistryAddressFor("Election");
+    const electionAddress = await getRegistryAddressFor(config, "Election");
     const data = encodeFunctionData({
       abi: electionABI,
       functionName: "activate",
@@ -177,7 +181,7 @@ const getFeesForTransaction = async ({
       gas = fallbackGas;
     }
   } else if (transaction.mode === "register") {
-    const accountsAddress = await getRegistryAddressFor("Accounts");
+    const accountsAddress = await getRegistryAddressFor(config, "Accounts");
     const data = encodeFunctionData({ abi: accountsABI, functionName: "createAccount" });
     gas = Number(
       await client.estimateGas({
@@ -195,7 +199,10 @@ const getFeesForTransaction = async ({
 
     let tokenAddress: `0x${string}`;
     if (CELO_STABLE_TOKENS.includes(tokenAccount.token.id)) {
-      tokenAddress = await getRegistryAddressFor(getStableTokenRegistryName(tokenAccount.token.id));
+      tokenAddress = await getRegistryAddressFor(
+        config,
+        getStableTokenRegistryName(tokenAccount.token.id),
+      );
     } else {
       tokenAddress = tokenAccount.token.contractAddress as `0x${string}`;
     }
@@ -206,7 +213,7 @@ const getFeesForTransaction = async ({
       args: [transaction.recipient as `0x${string}`, BigInt(value.toFixed())],
     });
 
-    const estimatedGas = await celoEstimateGas({
+    const estimatedGas = await celoEstimateGas(config, {
       from: account.freshAddress as `0x${string}`,
       to: tokenAddress,
       data,
@@ -215,11 +222,11 @@ const getFeesForTransaction = async ({
       ...(transaction.feeCurrency && { feeCurrency: transaction.feeCurrency }),
     });
 
-    gas = Number(Math.ceil(Number(estimatedGas) * MAX_FEES_THRESHOLD_MULTIPLIER).toString());
+    gas = Number(Math.ceil(Number(estimatedGas) * gasLimitMultiplier).toString());
   } else {
     // Send: use estimated gas, or fallback so prepareTransaction succeeds and user can edit amount.
     try {
-      const tx = await buildTransaction(account, transaction);
+      const tx = await buildTransaction(config, account, transaction);
       gas = tx.gas ? Number(tx.gas) : 0;
     } catch {
       gas = fallbackGas;

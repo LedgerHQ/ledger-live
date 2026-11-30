@@ -4,7 +4,10 @@ import { useTranslation } from "~/context/Locale";
 import { Currency } from "@domain/entity-currency";
 import { useTheme } from "@react-navigation/native";
 import { Text } from "@ledgerhq/native-ui";
-import { isDefaultValidatorGroupAddress } from "@ledgerhq/live-common/families/celo/logic";
+import {
+  getCeloLedgerValidator,
+  isDefaultValidatorGroupAddress,
+} from "@ledgerhq/live-common/families/celo/logic";
 import { CeloAccount, CeloVote } from "@ledgerhq/live-common/families/celo/types";
 import CounterValue from "~/components/CounterValue";
 import ArrowRight from "~/icons/ArrowRight";
@@ -47,7 +50,10 @@ export default function DelegationRow({
       <View style={[styles.icon]}>
         <ValidatorImage
           size={42}
-          isLedger={isDefaultValidatorGroupAddress(validatorGroup)}
+          isLedger={isDefaultValidatorGroupAddress(
+            validatorGroup,
+            getCeloLedgerValidator(account.currency),
+          )}
           name={validatorName}
         />
       </View>

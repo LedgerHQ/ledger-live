@@ -10,6 +10,7 @@ import Loader from "~/renderer/icons/Loader";
 import { CeloVote } from "@ledgerhq/live-common/families/celo/types";
 import { useCeloPreloadData } from "@ledgerhq/live-common/families/celo/react";
 import {
+  getCeloLedgerValidator,
   isDefaultValidatorGroup,
   voteStatus,
   fallbackValidatorGroup,
@@ -77,7 +78,7 @@ export const Row = ({ account, vote, onManageAction, onExternalLink }: Props) =>
       <S.Column strong clickable onClick={onExternalLinkClick}>
         <Box mr={1}>
           <IconContainer isSR>
-            {isDefaultValidatorGroup(validatorGroup) ? (
+            {isDefaultValidatorGroup(validatorGroup, getCeloLedgerValidator(account.currency)) ? (
               <Logo size={16} />
             ) : (
               <FirstLetterIcon label={validatorGroup.name} />

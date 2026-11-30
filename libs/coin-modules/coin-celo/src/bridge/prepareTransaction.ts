@@ -3,14 +3,16 @@ import { findSubAccountById } from "@ledgerhq/ledger-wallet-framework/account/in
 import { AccountBridge } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { encodeFunctionData, isAddress } from "viem";
+import type { CeloCoinConfig, CeloContext } from "../config";
 import { CeloAccount, Transaction } from "../types";
 import getFeesForTransaction from "./getFeesForTransaction";
 import { isSameTokenAsFee } from "./utils";
 
-export const prepareTransaction: AccountBridge<
-  Transaction,
-  CeloAccount
->["prepareTransaction"] = async (account, transaction) => {
+const prepareTransactionWith = async (
+  config: CeloCoinConfig,
+  account: CeloAccount,
+  transaction: Transaction,
+): Promise<Transaction> => {
   if (transaction.recipient && !isAddress(transaction.recipient)) return transaction;
 
   if (["send", "vote"].includes(transaction.mode) && !transaction.recipient) return transaction;
@@ -27,7 +29,7 @@ export const prepareTransaction: AccountBridge<
     BigNumber.isBigNumber(transaction.fees) &&
     transaction.fees.gt(0)
       ? transaction.fees
-      : await getFeesForTransaction({ account, transaction });
+      : await getFeesForTransaction({ config, account, transaction });
 
   const tokenAccount = findSubAccountById(account, transaction.subAccountId || "");
   const isTokenTransaction = tokenAccount?.type === "TokenAccount";
@@ -65,4 +67,7 @@ export const prepareTransaction: AccountBridge<
   };
 };
 
-export default prepareTransaction;
+export const makePrepareTransaction =
+  (context: CeloContext): AccountBridge<Transaction, CeloAccount>["prepareTransaction"] =>
+  async (account, transaction) =>
+    prepareTransactionWith(await context.config(account.currency.id), account, transaction);

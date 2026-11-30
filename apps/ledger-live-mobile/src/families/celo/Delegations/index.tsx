@@ -11,6 +11,7 @@ import {
   activatableVotes,
   availablePendingWithdrawals,
   fallbackValidatorGroup,
+  getCeloLedgerValidator,
   isDefaultValidatorGroupAddress,
   voteStatus,
 } from "@ledgerhq/live-common/families/celo/logic";
@@ -331,7 +332,13 @@ function Delegations({ account }: Props) {
         account={account}
         ValidatorImage={({ size }) => (
           <ValidatorImage
-            isLedger={vote && isDefaultValidatorGroupAddress(vote.validatorGroup)}
+            isLedger={
+              vote &&
+              isDefaultValidatorGroupAddress(
+                vote.validatorGroup,
+                getCeloLedgerValidator(mainAccount.currency),
+              )
+            }
             name={vote ? getValidatorName(vote) : ""}
             size={size}
           />

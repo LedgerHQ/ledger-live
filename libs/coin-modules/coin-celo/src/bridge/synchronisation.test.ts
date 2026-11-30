@@ -8,7 +8,12 @@ import { mockCreateApi, erc20Operation, nativeOperation } from "./__mocks__/oper
 import { CeloAccount } from "../types";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
 import { accountFixture, transactionFixture, usdcTokenAccount } from "./fixtures";
-import { getAccountShape, postSync, sync } from "./synchronisation";
+import { createMockContext, celoCoinConfig } from "../fixtures/config";
+import { makeAccountSync, makeGetAccountShape, postSync } from "./synchronisation";
+
+const context = createMockContext();
+const getAccountShape = makeGetAccountShape(context);
+const sync = makeAccountSync(context);
 
 const defaultInfo = {
   address: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
@@ -487,5 +492,31 @@ describe("fee asset", () => {
 
     expect(result.subAccounts?.[0]?.balanceHistoryCache).toBe(balanceHistoryCache);
     expect(result.subAccounts?.[0]?.pendingOperations).toBe(pendingOperations);
+  });
+});
+
+const syncWithConfig = (enableTokens: boolean) => {
+  mockCreateApi.mockReturnValue({
+    listOperations: jest.fn().mockResolvedValueOnce({ items: [erc20Operation] }),
+    lastBlock: jest.fn().mockResolvedValueOnce({ height: 4444 }),
+  });
+  mockTokenEvmLogic.mockResolvedValue({ ticker: "USDC", id: "0xcc" });
+  mockGetCoinBalance.mockResolvedValueOnce(new BigNumber(0));
+  mockGetTokenBalance.mockResolvedValue(new BigNumber(5000));
+  const shape = makeGetAccountShape(createMockContext(() => ({ ...celoCoinConfig, enableTokens })));
+  return shape(defaultInfo, defaultConfig);
+};
+
+describe("token sub-accounts", () => {
+  it("builds token sub-accounts when tokens are enabled", async () => {
+    const result = await syncWithConfig(true);
+
+    expect(result.subAccounts).toHaveLength(1);
+  });
+
+  it("skips token sub-accounts when tokens are disabled in the config", async () => {
+    const result = await syncWithConfig(false);
+
+    expect(result.subAccounts).toEqual([]);
   });
 });
