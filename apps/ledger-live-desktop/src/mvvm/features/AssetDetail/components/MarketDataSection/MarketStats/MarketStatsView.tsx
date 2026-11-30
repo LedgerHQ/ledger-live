@@ -43,7 +43,7 @@ export function MarketStatsView({
           </SubheaderRow>
         </Subheader>
       )}
-      <div className="text-body">
+      <div className="">
         {showSkeleton ? (
           <MarketDataStatRowSkeletons count={rows.length} />
         ) : (
