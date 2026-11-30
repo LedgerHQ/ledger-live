@@ -14,5 +14,5 @@ export const settings = {
   afterBumpCommand: "bash .koda/lumen/pod-lockfile.sh",
   /** Runs after the commit; what it changes is committed too. Empty to skip. */
   afterCommitCommand:
-    'node tools/scripts/renovate-changeset.mjs origin/develop lumen-upgrade "Upgrade Lumen to latest"',
+    'node .koda/lumen/changeset.mjs origin/develop lumen-upgrade "Upgrade Lumen to latest"',
 };
