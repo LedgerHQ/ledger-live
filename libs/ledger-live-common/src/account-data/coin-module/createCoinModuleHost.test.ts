@@ -351,3 +351,46 @@ describe("getAccountStatusApi", () => {
     await expect(createCoinModuleHost().getAccountStatusApi?.("ethereum")).resolves.toBeUndefined();
   });
 });
+
+describe("getStakingApi", () => {
+  it("returns undefined without calling createLocalApi when the bridge defines enrichStakingResources", async () => {
+    const getStakes = jest.fn(async () => ({ items: [] }));
+    createLocalApi.mockReturnValue({ getBalance, getStakes });
+    createBridgeApi.mockReturnValueOnce({
+      getTokenFromAsset,
+      partitionsNativeBalance: true,
+      balanceOptions,
+      enrichStakingResources: jest.fn(),
+    } as never);
+
+    await expect(createCoinModuleHost().getStakingApi?.("ethereum")).resolves.toBeUndefined();
+    expect(createLocalApi).not.toHaveBeenCalled();
+  });
+
+  it("returns undefined without calling createLocalApi when the bridge defines getKnownValidatorIds", async () => {
+    const getStakes = jest.fn(async () => ({ items: [] }));
+    createLocalApi.mockReturnValue({ getBalance, getStakes });
+    createBridgeApi.mockReturnValueOnce({
+      getTokenFromAsset,
+      partitionsNativeBalance: true,
+      balanceOptions,
+      getKnownValidatorIds: jest.fn(),
+    } as never);
+
+    await expect(createCoinModuleHost().getStakingApi?.("ethereum")).resolves.toBeUndefined();
+    expect(createLocalApi).not.toHaveBeenCalled();
+  });
+
+  it("wraps getStakes with the currency context when supported", async () => {
+    const getStakes = jest.fn(async () => ({ items: [] }));
+    createLocalApi.mockReturnValueOnce({ getBalance, getStakes });
+
+    const api = await createCoinModuleHost().getStakingApi?.("ethereum");
+    await expect(api?.getStakes("0xabc")).resolves.toEqual({ items: [] });
+    expect(getStakes).toHaveBeenCalledWith(
+      expect.objectContaining({ config: expect.any(Function) }),
+      "0xabc",
+      undefined,
+    );
+  });
+});

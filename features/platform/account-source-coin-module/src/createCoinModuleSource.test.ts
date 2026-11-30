@@ -707,3 +707,138 @@ describe("accountStatus", () => {
     },
   );
 });
+
+describe("staking", () => {
+  it("reads paginated staking positions from getStakes and normalizes finalizable positions", async () => {
+    const getStakes = jest
+      .fn()
+      .mockResolvedValueOnce({
+        items: [
+          {
+            uid: "stake-1",
+            address: "0xabc",
+            delegate: "0xval1",
+            state: "active",
+            actions: ["undelegate"],
+            asset: { type: "native" },
+            amount: 1000n,
+            amountRewarded: 25n,
+          },
+        ],
+        next: "page-2",
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            uid: "finalizable-1",
+            address: "0xabc",
+            delegate: "0xval2",
+            state: "inactive",
+            actions: ["withdraw"],
+            asset: { type: "native" },
+            amount: 400n,
+            stateUpdatedAt: new Date("2026-12-31T00:00:00.000Z"),
+          },
+        ],
+      });
+    const source = createCoinModuleSource({
+      ...hostOf({}).host,
+      getStakingApi: async () => ({ getStakes }),
+    });
+
+    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
+    expect(getStakes).toHaveBeenCalledTimes(2);
+    expect(data).toEqual({
+      positions: [
+        {
+          id: "stake-1",
+          assetId: "ethereum",
+          validatorAddress: "0xval1",
+          state: "active",
+          actions: ["undelegate"],
+          amount: "1000",
+          pendingRewards: "25",
+        },
+        {
+          id: "finalizable-1",
+          assetId: "ethereum",
+          validatorAddress: "0xval2",
+          state: "withdrawable",
+          actions: ["withdraw"],
+          amount: "400",
+          completionDate: "2026-12-31T00:00:00.000Z",
+        },
+      ],
+      redelegations: [],
+    });
+  });
+
+  it("parses numeric Unix-second availableAt timestamps (Celo withdrawals)", async () => {
+    const unlockSeconds = 1_798_761_600; // 2027-01-01T00:00:00.000Z
+    const source = createCoinModuleSource({
+      ...hostOf({}).host,
+      getStakingApi: async () => ({
+        getStakes: async () => ({
+          items: [
+            {
+              uid: "celo-withdraw-1",
+              address: "0xabc",
+              state: "deactivating",
+              actions: [],
+              asset: { type: "native" },
+              amount: 500n,
+              details: { availableAt: unlockSeconds },
+            },
+          ],
+        }),
+      }),
+    });
+
+    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
+    expect(data.positions[0]?.completionDate).toBe("2027-01-01T00:00:00.000Z");
+  });
+
+  it("suppresses actions when details explicitly report no stake or withdraw authority", async () => {
+    const source = createCoinModuleSource({
+      ...hostOf({}).host,
+      getStakingApi: async () => ({
+        getStakes: async () => ({
+          items: [
+            {
+              uid: "sol-locked-1",
+              address: "0xabc",
+              state: "active",
+              actions: ["delegate", "undelegate", "withdraw"],
+              asset: { type: "native" },
+              amount: 1000n,
+              details: { canStake: false, canWithdraw: false },
+            },
+          ],
+        }),
+      }),
+    });
+
+    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
+    expect(data.positions[0]?.actions).toEqual([]);
+  });
+
+  it("falls through to the next source when staking pagination does not advance", async () => {
+    const stakingFallback: AccountDataSource = {
+      id: AccountDataSourceIdSchema.parse("full-sync"),
+      supports: () => true,
+      read: { staking: async () => ({ positions: [], redelegations: [] }) },
+    };
+    const source = createCoinModuleSource({
+      ...hostOf({}).host,
+      getStakingApi: async () => ({
+        getStakes: async () => ({ items: [], next: "stuck" }),
+      }),
+    });
+
+    const answer = await createAccountDataRouter([source, stakingFallback]).read(
+      "staking",
+      ethereum,
+    );
+    expect(answer.sourceId).toBe("full-sync");
+  });
+});
