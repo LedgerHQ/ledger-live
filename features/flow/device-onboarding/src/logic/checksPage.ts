@@ -2,7 +2,7 @@ import {
   onboardingPages,
   type OnboardingPage,
 } from "@features/platform-device-onboarding-analytics";
-import { toChecksError, toChecksScreenState } from "../utils/checksPhase";
+import { toChecksError, toChecksScreenState } from "./checksPhase";
 
 export function checksPage(
   machineState: string | null,

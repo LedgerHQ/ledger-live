@@ -15,7 +15,14 @@ import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
 import {
   type ChecksTracking,
   type ReconnectSheetProps,
+  checksScreenForPhase,
+  deviceLockedState,
+  isDeviceOffDuringChecks,
   lastSavedStepName,
+  phaseOf,
+  toChecksError,
+  toDeviceUnlockSheetProps,
+  toFirmwareUpdate,
   unseededChecksTracking,
 } from "@features/flow-device-onboarding";
 import {
@@ -66,18 +73,11 @@ import type { RecoverRestoreScreenProps } from "LLM/features/DeviceOnboarding/sc
 import type { SuccessKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/SuccessKaraoke";
 import { completeSeededOnboarding } from "LLM/features/DeviceOnboarding/hooks/useCompleteSeededOnboarding";
 import { resetToPortfolio } from "LLM/features/DeviceOnboarding/utils/exitActions";
-import { toChecksError, toFirmwareUpdate } from "LLM/features/DeviceOnboarding/utils/checksPhase";
 import {
   canRetryWithoutUser,
   giveUpAfterPowerOnMs,
-  isDeviceOffDuringChecks,
   powerOnAfterUpdateDelayMs,
 } from "LLM/features/DeviceOnboarding/utils/deviceOff";
-import { checksScreenForPhase, phaseOf } from "LLM/features/DeviceOnboarding/utils/funnelPhase";
-import {
-  deviceLockedState,
-  toDeviceUnlockSheetProps,
-} from "LLM/features/DeviceOnboarding/utils/deviceLocked";
 import { selectPairedKnownDevices } from "LLM/features/DeviceOnboarding/utils/pairedDevice";
 import {
   useRestoreDismissal,
