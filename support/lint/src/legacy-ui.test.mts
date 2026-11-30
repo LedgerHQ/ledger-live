@@ -196,8 +196,10 @@ test("no-legacy-import reports require, import(), import types and jest mocks of
         'export type Theme = import("styled-components").DefaultTheme;',
         'import native = require("@ledgerhq/native-ui");',
         'jest.mock("styled-components");',
+        "const tpl = require(`@ledgerhq/native-ui`);",
+        "export const loadTpl = () => import(`styled-components`);",
         'const lumen = require("@ledgerhq/lumen-ui-rnative");',
-        "export { ui, native, lumen };",
+        "export { ui, native, tpl, lumen };",
         "",
       ].join("\n"),
     },
@@ -210,6 +212,8 @@ test("no-legacy-import reports require, import(), import types and jest mocks of
     "no-legacy-import app/src/A.ts:3",
     "no-legacy-import app/src/A.ts:4",
     "no-legacy-import app/src/A.ts:5",
+    "no-legacy-import app/src/A.ts:6",
+    "no-legacy-import app/src/A.ts:7",
   ]);
 });
 

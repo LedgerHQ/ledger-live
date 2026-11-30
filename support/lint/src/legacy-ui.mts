@@ -47,7 +47,21 @@ interface Waivers {
 }
 
 interface Literal {
+  type?: string;
   value?: unknown;
+  expressions?: unknown[];
+  quasis?: { value?: { cooked?: string | null } }[];
+}
+
+/**
+ * The module specifier a node holds. A template literal without a substitution is as fixed as a string, so
+ * its cooked text is the specifier; one with a substitution is built at run time and has none.
+ */
+function specifierOf(node: Literal | null | undefined): unknown {
+  if (node?.type === "TemplateLiteral") {
+    return node.expressions?.length === 0 ? node.quasis?.[0]?.value?.cooked : undefined;
+  }
+  return node?.value;
 }
 
 interface ImportSpecifierNode {
@@ -339,7 +353,7 @@ function createLegacyUiPlugin(waivers: Waivers) {
   const realWaivers = { ...waivers, repoRoot: realpath(waivers.repoRoot) };
   const noLegacyImport = legacyUiRule(realWaivers, true, (context, state) => {
     function check(literal: Literal | null | undefined, node: object) {
-      const specifier = literal?.value;
+      const specifier = specifierOf(literal);
       if (isLegacyModule(specifier, context.filename, state.options.modules)) {
         context.report({
           message: MESSAGES.legacyImport(specifier),

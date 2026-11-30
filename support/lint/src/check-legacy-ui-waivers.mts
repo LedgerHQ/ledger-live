@@ -36,6 +36,7 @@ export const PROBLEMS = {
     `${suppressionsFile} suppresses a legacy-ui rule, remove it and use Lumen`,
   inlineDisable: () => "an inline disable silences a legacy-ui rule, remove it and use Lumen",
   added: (base: string) => `not waived at ${base}, new code never gets a waiver: use Lumen`,
+  baseUnreadable: () => "cannot fetch this base commit, so added waivers cannot be checked",
 };
 
 const SOURCE = /\.[cm]?[jt]sx?$/;
@@ -68,7 +69,10 @@ function importsOf(source: TypeScript.SourceFile): { specifier: string; line: nu
   const imports: { specifier: string; line: number }[] = [];
   function visit(node: TypeScript.Node) {
     const specifier = specifierOf(node);
-    if (specifier && ts.isStringLiteral(specifier)) {
+    if (
+      specifier &&
+      (ts.isStringLiteral(specifier) || ts.isNoSubstitutionTemplateLiteral(specifier))
+    ) {
       const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
       imports.push({ specifier: specifier.text, line });
     }
@@ -325,15 +329,21 @@ function git(repoRoot: string, args: string[]): string {
  * when the shallow checkout lacks it), else the merge-base with `origin/develop`. A string says why none
  * could be read.
  */
-function baseWaivers(repoRoot: string): { base: string; data: WaiverData } | string {
+function baseWaivers(
+  repoRoot: string,
+): { base: string; data: WaiverData } | { problem: string } | string {
   let base = process.env.LEGACY_UI_WAIVERS_BASE;
+  if (base) {
+    try {
+      fetchIfMissing(repoRoot, base);
+    } catch {
+      return { problem: `${base}: ${PROBLEMS.baseUnreadable()}` };
+    }
+  }
   try {
-    if (base) fetchIfMissing(repoRoot, base);
     base ||= git(repoRoot, ["merge-base", "HEAD", "origin/develop"]).trim();
   } catch {
-    return base
-      ? `cannot fetch ${base}`
-      : "no LEGACY_UI_WAIVERS_BASE and no merge-base with origin/develop";
+    return "no LEGACY_UI_WAIVERS_BASE and no merge-base with origin/develop";
   }
   try {
     return { base, data: parseWaiverData(git(repoRoot, ["show", `${base}:${WAIVERS_FILE}`])) };
@@ -366,6 +376,8 @@ async function main(appDirs: string[]): Promise<number> {
   const base = baseWaivers(repoRoot);
   if (typeof base === "string") {
     console.warn(`Skipped the comparison with the base waivers: ${base}.`);
+  } else if ("problem" in base) {
+    problems.push(base.problem);
   } else {
     problems.push(...addedWaivers(base.data, WAIVER_DATA, base.base));
   }
