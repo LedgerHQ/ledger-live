@@ -23,7 +23,7 @@ export function useSecurityViewModel({ testID }: SecurityProps): SecurityViewPro
   const rows = useMemo(
     () =>
       getSecurityRows(values, SECURITY_PLATFORM).map(row =>
-        toSecurityRowViewProps(row, port, labels, openMevProtectionInfo),
+        toSecurityRowViewProps(row, port, labels, openMevProtectionInfo, SECURITY_PLATFORM),
       ),
     [values, port, labels, openMevProtectionInfo],
   );
