@@ -66,7 +66,7 @@ const checkoutOpenPrTask = task("checkout-open-pr")
     `set -eo pipefail
 branch=$(gh pr list --state open --limit 1000 --json headRefName,author --jq '[.[] | select(.author.login == "app/koda-apps" and (.headRefName | startswith("${settings.branchPrefix}"))) | .headRefName][0] // ""')
 if [ -n "$branch" ]; then
-  GIT_TERMINAL_PROMPT=0 timeout 300 git fetch --quiet origin "$branch:refs/remotes/origin/$branch"
+  GIT_TERMINAL_PROMPT=0 timeout 300 git fetch --quiet origin "+$branch:refs/remotes/origin/$branch"
   git checkout --quiet -B "$branch" "origin/$branch"
 fi
 printf %s "$branch"`,
@@ -153,7 +153,10 @@ const createPrTask = task("create-pr")
   .writes({ url: prUrl });
 
 const labelFlags = settings.labels.map(label => `--add-label "${label}"`).join(" ");
-const labelsTask = task("labels").runs(labelFlags ? `gh pr edit ${labelFlags}` : "true");
+/** A repo's Koda config can open PRs as drafts, and GitHub requests no code owner review on a draft. */
+const readyTask = task("ready").runs(
+  labelFlags ? `set -e\ngh pr ready\ngh pr edit ${labelFlags}` : "gh pr ready",
+);
 
 /** `createPr` leaves an existing PR's body as it was. */
 const updatePrBodyTask = task("update-pr-body")
@@ -185,7 +188,7 @@ const migrateAndPublish = b =>
     .do(afterCommitTask)
     .do(pushTask)
     .do(createPrTask)
-    .do(labelsTask)
+    .do(readyTask)
     .do(updatePrBodyTask, { when: openBranch.ne("") })
     .do(recordPrTask);
 
