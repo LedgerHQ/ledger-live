@@ -10,6 +10,7 @@ type AccountOperationInput = {
   senders: string[];
   recipients: string[];
   blockHeight: number | null;
+  confirmed?: boolean;
   date: string;
   hasFailed?: boolean;
   parentId?: string;

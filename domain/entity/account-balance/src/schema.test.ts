@@ -78,6 +78,34 @@ describe("AccountAssetBalanceSchema", () => {
       AccountAssetBalanceSchema.safeParse({ assetId: row.assetId, balance: row.balance }).success,
     ).toBe(false);
   });
+
+  it("should accept a per-pool breakdown", () => {
+    const pooled = mockAccountAssetBalance({
+      assetId: "zcash",
+      balance: "60",
+      spendableBalance: "50",
+      pools: [
+        { value: "10", pool: "transparent" },
+        { value: "50", locked: "10", pool: "ironwood", private: true },
+      ],
+    });
+    expect(AccountAssetBalanceSchema.parse(pooled)).toEqual(pooled);
+  });
+
+  it("should reject a pool row with an empty pool name or negative locked amount", () => {
+    expect(
+      AccountAssetBalanceSchema.safeParse({
+        ...row,
+        pools: [{ value: "10", pool: "" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      AccountAssetBalanceSchema.safeParse({
+        ...row,
+        pools: [{ value: "10", locked: "-1" }],
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("AccountBalancesStateSchema", () => {

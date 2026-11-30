@@ -66,6 +66,7 @@ const toRow = ({ op, assetId }: ListedOperation, parentId?: OperationId) =>
     senders: op.senders.filter(Boolean),
     recipients: op.recipients.filter(Boolean),
     blockHeight: op.tx.block.height,
+    confirmed: op.tx.block.height > 0,
     date: dateOf(op.tx),
     hasFailed: op.tx.failed,
     parentId,
@@ -87,6 +88,7 @@ function feesRowOf(currencyId: string, subject: string, { tx, details }: CoinMod
     senders: stringsOf(details?.parentSenders) ?? [subject],
     recipients: stringsOf(details?.parentRecipients) ?? [],
     blockHeight: tx.block.height,
+    confirmed: tx.block.height > 0,
     date: dateOf(tx),
     hasFailed: tx.failed,
   });

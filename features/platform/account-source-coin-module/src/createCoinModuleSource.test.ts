@@ -707,3 +707,117 @@ describe("accountStatus", () => {
     },
   );
 });
+
+describe("pools, staking, and tronResources", () => {
+  it("preserves per-pool balance breakdown from coin module balances", async () => {
+    const { host } = hostOf(
+      {
+        "0xabc": [
+          { value: 10n, asset: { type: "native" }, pool: "transparent" },
+          { value: 50n, locked: 10n, asset: { type: "native" }, pool: "ironwood", private: true },
+        ],
+      },
+      { partitionsNativeBalance: true },
+    );
+
+    const { data } = await readBalance(host, ethereum);
+    expect(data).toEqual([
+      {
+        assetId: "ethereum",
+        balance: "60",
+        spendableBalance: "50",
+        pools: [
+          { value: "10", pool: "transparent" },
+          { value: "50", locked: "10", pool: "ironwood", private: true },
+        ],
+      },
+    ]);
+  });
+
+  it("reads paginated staking positions from getStakes", async () => {
+    const getStakes = jest
+      .fn()
+      .mockResolvedValueOnce({
+        items: [
+          {
+            uid: "stake-1",
+            address: "0xabc",
+            delegate: "0xval1",
+            state: "active",
+            actions: ["undelegate"],
+            asset: { type: "native" },
+            amount: 1000n,
+            amountRewarded: 25n,
+          },
+        ],
+        next: "page-2",
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            uid: "stake-2",
+            address: "0xabc",
+            delegate: "0xval2",
+            state: "withdrawable",
+            actions: ["withdraw"],
+            asset: { type: "native" },
+            amount: 400n,
+          },
+        ],
+      });
+    const source = createCoinModuleSource({
+      ...hostOf({}).host,
+      getStakingApi: async () => ({ getStakes }),
+    });
+
+    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
+    expect(getStakes).toHaveBeenCalledTimes(2);
+    expect(data).toEqual({
+      positions: [
+        {
+          id: "stake-1",
+          assetId: "ethereum",
+          validatorAddress: "0xval1",
+          state: "active",
+          actions: ["undelegate"],
+          amount: "1000",
+          pendingRewards: "25",
+        },
+        {
+          id: "stake-2",
+          assetId: "ethereum",
+          validatorAddress: "0xval2",
+          state: "withdrawable",
+          actions: ["withdraw"],
+          amount: "400",
+        },
+      ],
+      redelegations: [],
+    });
+  });
+
+  it("reads Tron bandwidth and energy from getAccountInfo", async () => {
+    const tron = address("tron", "TAddr123");
+    const source = createCoinModuleSource({
+      isCurrencySupported: id => id === "tron",
+      getApi: async () => undefined,
+      getAccountInfoApi: async () => ({
+        getAccountInfo: async () => ({
+          type: "tron",
+          energy: 2500,
+          energyLimit: 10000,
+          bandwidth: 850,
+          frozenBalance: 3700,
+        }),
+      }),
+    });
+
+    const { data } = await createAccountDataRouter([source]).read("tronResources", tron);
+    expect(data).toEqual({
+      energy: "2500",
+      energyLimit: "10000",
+      bandwidth: "850",
+      frozenBalance: "3700",
+    });
+  });
+});

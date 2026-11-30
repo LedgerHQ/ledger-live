@@ -188,5 +188,33 @@ export function createCoinModuleHost({
         getTokenId: tokenIdOf(bridgeApi),
       };
     },
+    async getStakingApi(currencyId) {
+      const currency = getCryptoCurrencyById(currencyId);
+      const { createLocalApi, bridgeApi } = await loadApis(currency);
+      // Families whose bridge enriches staking (e.g. Cosmos redelegations) stay on FullSync until getStakes exposes them.
+      if (bridgeApi.enrichStakingResources) return undefined;
+      const localApi = createLocalApi(currency.id);
+      if (!localApi?.getStakes || isNotSupportedStub(localApi.getStakes)) {
+        return undefined;
+      }
+      const api = withLogging(withDefaults(localApi));
+      const context = contextOf(currency.id);
+      return {
+        getStakes: (subject, options) => api.getStakes(context, subject, options),
+      };
+    },
+    async getAccountInfoApi(currencyId) {
+      const currency = getCryptoCurrencyById(currencyId);
+      const createLocalApi = await loadLocalApiForFamily(currency.family);
+      const localApi = createLocalApi?.(currency.id);
+      if (!localApi?.getAccountInfo || isNotSupportedStub(localApi.getAccountInfo)) {
+        return undefined;
+      }
+      const api = withLogging(withDefaults(localApi));
+      const context = contextOf(currency.id);
+      return {
+        getAccountInfo: subject => api.getAccountInfo!(context, subject),
+      };
+    },
   };
 }

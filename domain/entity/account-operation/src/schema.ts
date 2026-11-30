@@ -94,6 +94,8 @@ export const AccountOperationSchema = z.object({
   recipients: z.array(AddressSchema),
   /** `null` while the operation is pending. */
   blockHeight: z.number().int().nonnegative().nullable(),
+  /** Whether the operation has reached its confirmation threshold at read time. */
+  confirmed: z.boolean().optional(),
   date: DateTimeIsoSchema,
   hasFailed: z.boolean().optional(),
   parentId: OperationIdSchema.optional(),

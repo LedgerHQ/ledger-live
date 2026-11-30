@@ -33,4 +33,25 @@ describe("toAccountBalances", () => {
     const [native] = toAccountBalances({ ...account, spendableBalance: new BigNumber(-5) });
     expect(native.spendableBalance).toBe("0");
   });
+
+  it("carries per-pool rows when the legacy account partitions its balance across pools", () => {
+    const [native] = toAccountBalances({
+      ...account,
+      balance: new BigNumber("60"),
+      spendableBalance: new BigNumber("50"),
+      balances: [
+        { value: new BigNumber("10"), pool: "transparent" },
+        {
+          value: new BigNumber("50"),
+          locked: new BigNumber("10"),
+          pool: "ironwood",
+          private: true,
+        },
+      ],
+    });
+    expect(native.pools).toEqual([
+      { value: "10", pool: "transparent" },
+      { value: "50", locked: "10", pool: "ironwood", private: true },
+    ]);
+  });
 });

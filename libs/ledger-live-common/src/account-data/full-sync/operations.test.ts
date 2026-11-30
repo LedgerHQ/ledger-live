@@ -60,11 +60,35 @@ describe("toAccountOperations", () => {
           senders: ["0xsender"],
           recipients: ["0xrecipient"],
           blockHeight: 100,
+          confirmed: true,
           date: "2026-01-02T00:00:00.000Z",
           hasFailed: true,
         },
       ],
     });
+  });
+
+  it("inlines confirmed from the account blockHeight and confirmationsNb threshold", () => {
+    const confirmedOp = op(base.id, "0xconf", "IN", "2026-01-01T00:00:00.000Z", {
+      blockHeight: 100,
+    });
+    const unconfirmedOp = op(base.id, "0xunconf", "IN", "2026-01-02T00:00:00.000Z", {
+      blockHeight: 108,
+    });
+    const pendingOp = op(base.id, "0xpend", "OUT", "2026-01-03T00:00:00.000Z", {
+      blockHeight: null,
+    });
+    const legacy = {
+      ...account([confirmedOp, unconfirmedOp], {}, [pendingOp]),
+      blockHeight: 110,
+    };
+
+    const rows = toAccountOperations(legacy, undefined, 5).operations;
+    expect(rows.map(({ hash, confirmed }) => ({ hash, confirmed }))).toEqual([
+      { hash: "0xpend", confirmed: false },
+      { hash: "0xunconf", confirmed: false },
+      { hash: "0xconf", confirmed: true },
+    ]);
   });
 
   it("flattens the sub and internal operations after their parent, once", () => {
