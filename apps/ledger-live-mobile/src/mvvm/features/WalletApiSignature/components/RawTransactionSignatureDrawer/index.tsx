@@ -18,7 +18,7 @@ const deviceConnectionParams = { acceptedDeviceModelIds: [] };
  * Hosts the wallet-api raw signature step (the Device Intent Executor and the bottom sheet
  * it owns) inside the webview subtree, so the drawer floats over the live app.
  */
-function RawTransactionSignatureDrawer({ request, onClose }: Props) {
+function RawTransactionSignatureDrawer({ request, onClose }: Readonly<Props>) {
   const {
     sourceFlow,
     deviceInitializationInput,

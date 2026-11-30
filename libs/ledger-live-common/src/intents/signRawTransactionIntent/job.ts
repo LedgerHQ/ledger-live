@@ -21,9 +21,9 @@ const signRawOperationJob = createSignOperationJob<SignRawTransactionIntentInput
     // Scoping each call, retries included, keeps them on this request's live app while other
     // requests wait in a queue.
     return manifestId
-      ? defer(() => withLiveAppContext({ id: manifestId }, async () => signRawOperation())).pipe(
-          mergeMap(events => events),
-        )
+      ? defer(() =>
+          withLiveAppContext({ id: manifestId }, () => Promise.resolve(signRawOperation())),
+        ).pipe(mergeMap(events => events))
       : signRawOperation();
   },
 });
