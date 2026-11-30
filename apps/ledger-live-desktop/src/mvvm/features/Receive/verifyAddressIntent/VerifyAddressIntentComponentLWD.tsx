@@ -17,6 +17,7 @@ function assertNever(value: never): never {
  */
 export function VerifyAddressIntentComponentLWD({
   jobState,
+  extraProps,
   onClose,
 }: VerifyAddressIntentComponentProps): React.ReactElement | null {
   if (!jobState) return null;
@@ -36,9 +37,9 @@ export function VerifyAddressIntentComponentLWD({
     case "addressDisplayed":
     case "verified":
     case "cancelled":
-      return <AddressDisplayed onGotIt={onClose} />;
+      return <AddressDisplayed onGotIt={onClose} tracking={extraProps} />;
     case "mismatch":
-      return <VerifyAddressMismatchScreen onClose={onClose} />;
+      return <VerifyAddressMismatchScreen onClose={onClose} tracking={extraProps} />;
     case "unsupported":
       return (
         <VerifyAddressErrorScreen

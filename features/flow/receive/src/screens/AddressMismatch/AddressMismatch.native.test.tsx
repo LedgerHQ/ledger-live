@@ -5,13 +5,18 @@ import { AddressMismatch } from "./AddressMismatch";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 
+const TRACKING = { asset: "ethereum", network: "ethereum", source: "Portfolio" };
+
 describe("AddressMismatch (Native)", () => {
   it("should warn the user off the address and offer Contact Ledger Support and Close", async () => {
     const onContactSupport = jest.fn();
     const onClose = jest.fn();
-    render(<AddressMismatch onContactSupport={onContactSupport} onClose={onClose} />, {
-      wrapper: I18nTestProvider,
-    });
+    render(
+      <AddressMismatch onContactSupport={onContactSupport} onClose={onClose} tracking={TRACKING} />,
+      {
+        wrapper: I18nTestProvider,
+      },
+    );
     const user = userEvent.setup();
 
     expect(screen.getByText("receiveAddress.addressMismatch.title")).toBeVisible();

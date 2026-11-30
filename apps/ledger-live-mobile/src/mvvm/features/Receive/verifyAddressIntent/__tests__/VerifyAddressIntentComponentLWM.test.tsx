@@ -7,6 +7,8 @@ import { DeviceAppVerifyNotSupported } from "@ledgerhq/live-common/errors";
 import { DeviceIntentTrackingProvider } from "LLM/components/DeviceIntentExecutor/utils/DeviceIntentTrackingContext";
 import { VerifyAddressIntentComponentLWM } from "../VerifyAddressIntentComponentLWM";
 
+const TRACKING = { asset: "ethereum", network: "ethereum", source: "Portfolio" };
+
 const ADDRESS = "0x71C7656EC7ab88b098defB751B7401B5f6d8976F";
 const VERIFYING: VerifyAddressIntentJobState = {
   type: "verifying",
@@ -22,7 +24,7 @@ function VerifyAddressScreen({
     <DeviceIntentTrackingProvider value={{ sourceFlow: "receive" }}>
       <VerifyAddressIntentComponentLWM
         jobState={jobState}
-        extraProps={undefined}
+        extraProps={TRACKING}
         onClose={onClose}
       />
     </DeviceIntentTrackingProvider>

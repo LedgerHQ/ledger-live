@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Dialog, DialogBody, DialogContent, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { DialogBackgroundToneProvider } from "@shared/ui-info-state/web";
 import { AddressActions } from "./components/AddressActions";
@@ -38,8 +38,15 @@ export function ReceiveAddressView({
   const isUnavailable = !!error || !!gate || !!sanctioned;
   const sanctionedContent = sanctioned && <SanctionedAddress sanctioned={sanctioned} />;
   // The close button, Escape and a click outside all leave through here, once the hint is answered.
+  // Lumen's header close calls its `onClose`, then reports the same close as an open change.
+  const isClosingRef = useRef(false);
   const handleOpenChange = (open: boolean) => {
-    if (!open && !isHintOpen) onClose();
+    if (open || isHintOpen || isClosingRef.current) return;
+    isClosingRef.current = true;
+    queueMicrotask(() => {
+      isClosingRef.current = false;
+    });
+    onClose();
   };
   const keepOpenWhileHint = (event: Event) => {
     if (isHintOpen) event.preventDefault();
