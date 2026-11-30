@@ -277,18 +277,6 @@ describe("craftAgentIntent", () => {
     expect(result.data).toEqual(mockEvmAgentIntentCraft());
   });
 
-  it("should refetch the intent lists after crafting", async () => {
-    routes.listIntents.mockImplementation(() => HttpResponse.json([]));
-    routes.craft.mockImplementation(() => HttpResponse.json(mockEvmAgentIntentCraft()));
-    const store = makeStore();
-    await store.dispatch(endpoints.getAgentIntents.initiate({ status: ["crafted"] }));
-
-    await store.dispatch(endpoints.craftAgentIntent.initiate(intentId));
-    await settleRunningQueries(store);
-
-    expect(routes.listIntents).toHaveBeenCalledTimes(2);
-  });
-
   it("should tell a stale revision apart", async () => {
     routes.craft.mockImplementation(() =>
       agentIntentErrorResponse(409, "Stale revision.", "stale_revision"),
@@ -339,22 +327,7 @@ describe("submitAgentIntentSignature", () => {
     expect(routes.signature).not.toHaveBeenCalled();
   });
 
-  it("should refetch the intent list and the counts it changed", async () => {
-    routes.listIntents.mockImplementation(() => HttpResponse.json([intent]));
-    routes.stats.mockImplementation(() => HttpResponse.json(mockAgentIntentStats()));
-    routes.signature.mockImplementation(() => HttpResponse.json(mockAgentIntentSignatureReceipt()));
-    const store = makeStore();
-    await store.dispatch(endpoints.getAgentIntents.initiate({}));
-    await store.dispatch(endpoints.getAgentIntentStats.initiate());
-
-    await store.dispatch(endpoints.submitAgentIntentSignature.initiate(submission));
-    await settleRunningQueries(store);
-
-    expect(routes.listIntents).toHaveBeenCalledTimes(2);
-    expect(routes.stats).toHaveBeenCalledTimes(2);
-  });
-
-  it("should still refetch them after a failure the BFF may have acted on", async () => {
+  it("should still refetch the intent list and the counts after a failure the BFF may have acted on", async () => {
     routes.listIntents.mockImplementation(() => HttpResponse.json([intent]));
     routes.stats.mockImplementation(() => HttpResponse.json(mockAgentIntentStats()));
     routes.signature.mockImplementation(() => agentIntentErrorResponse(502, "Bad gateway."));
@@ -371,18 +344,13 @@ describe("submitAgentIntentSignature", () => {
 });
 
 describe("rejectAgentIntent", () => {
-  it("should post the rejection and refetch the counts", async () => {
-    routes.stats.mockImplementation(() => HttpResponse.json(mockAgentIntentStats()));
+  it("should post the rejection", async () => {
     routes.reject.mockImplementation(() => new HttpResponse(null, { status: 204 }));
-    const store = makeStore();
-    await store.dispatch(endpoints.getAgentIntentStats.initiate());
 
-    const result = await store.dispatch(endpoints.rejectAgentIntent.initiate(intentId));
-    await settleRunningQueries(store);
+    const result = await makeStore().dispatch(endpoints.rejectAgentIntent.initiate(intentId));
 
     expect(result.error).toBeUndefined();
     expect(routes.reject).toHaveBeenCalledTimes(1);
-    expect(routes.stats).toHaveBeenCalledTimes(2);
   });
 
   it("should refuse an id that isn't one without a request", async () => {
@@ -515,18 +483,132 @@ describe("agent profile writes", () => {
     expect(await sent(routes.updateProfile).json()).toEqual({ description: "New text." });
   });
 
-  it("should delete a profile and refetch the profile list", async () => {
-    routes.listProfiles.mockImplementation(() => HttpResponse.json([profile]));
+  it("should delete the profile", async () => {
     routes.deleteProfile.mockImplementation(() => new HttpResponse(null, { status: 204 }));
-    const store = makeStore();
-    await store.dispatch(endpoints.getAgentProfiles.initiate());
 
-    await store.dispatch(endpoints.deleteAgentProfile.initiate(agentPubkey));
-    await settleRunningQueries(store);
+    const result = await makeStore().dispatch(endpoints.deleteAgentProfile.initiate(agentPubkey));
 
+    expect(result.error).toBeUndefined();
     expect(routes.deleteProfile).toHaveBeenCalledTimes(1);
-    expect(routes.listProfiles).toHaveBeenCalledTimes(2);
   });
+});
+
+describe("a write", () => {
+  const reads = {
+    intents: routes.listIntents,
+    intent: routes.getIntent,
+    stats: routes.stats,
+    profiles: routes.listProfiles,
+    profile: routes.getProfile,
+  };
+  type Read = keyof typeof reads;
+
+  // The lists answer empty, so only their own tag can refetch them.
+  async function subscribeToEveryRead(store: Store): Promise<void> {
+    routes.listIntents.mockImplementation(() => HttpResponse.json([]));
+    routes.getIntent.mockImplementation(() => HttpResponse.json(intent));
+    routes.stats.mockImplementation(() => HttpResponse.json(mockAgentIntentStats()));
+    routes.listProfiles.mockImplementation(() => HttpResponse.json([]));
+    routes.getProfile.mockImplementation(() => HttpResponse.json(profile));
+    await Promise.all([
+      store.dispatch(endpoints.getAgentIntents.initiate({})),
+      store.dispatch(endpoints.getAgentIntent.initiate(intentId)),
+      store.dispatch(endpoints.getAgentIntentStats.initiate()),
+      store.dispatch(endpoints.getAgentProfiles.initiate()),
+      store.dispatch(endpoints.getAgentProfile.initiate(agentPubkey)),
+    ]);
+  }
+
+  const writes: {
+    name: string;
+    answer: () => void;
+    write: (store: Store) => Promise<{ error?: FetchBaseQueryError | SerializedError }>;
+    refetched: Read[];
+  }[] = [
+    {
+      name: "craftAgentIntent",
+      answer: () =>
+        routes.craft.mockImplementation(() => HttpResponse.json(mockEvmAgentIntentCraft())),
+      write: store => store.dispatch(endpoints.craftAgentIntent.initiate(intentId)),
+      refetched: ["intents", "intent"],
+    },
+    {
+      name: "submitAgentIntentSignature",
+      answer: () =>
+        routes.signature.mockImplementation(() =>
+          HttpResponse.json(mockAgentIntentSignatureReceipt()),
+        ),
+      write: store =>
+        store.dispatch(
+          endpoints.submitAgentIntentSignature.initiate({ intentId, signature, revision: 1 }),
+        ),
+      refetched: ["intents", "intent", "stats"],
+    },
+    {
+      name: "rejectAgentIntent",
+      answer: () => routes.reject.mockImplementation(() => new HttpResponse(null, { status: 204 })),
+      write: store => store.dispatch(endpoints.rejectAgentIntent.initiate(intentId)),
+      refetched: ["intents", "intent", "stats"],
+    },
+    {
+      name: "createAgentProfile",
+      answer: () =>
+        routes.createProfile.mockImplementation(() => new HttpResponse(null, { status: 201 })),
+      write: store =>
+        store.dispatch(
+          endpoints.createAgentProfile.initiate({
+            agentPubkey,
+            profile: {
+              name: "Research agent",
+              description: "Pays for API calls.",
+              source: "openclaw",
+            },
+          }),
+        ),
+      refetched: ["profiles", "profile"],
+    },
+    {
+      name: "updateAgentProfile",
+      answer: () =>
+        routes.updateProfile.mockImplementation(() => new HttpResponse(null, { status: 200 })),
+      write: store =>
+        store.dispatch(
+          endpoints.updateAgentProfile.initiate({
+            agentPubkey,
+            update: { description: "New text." },
+          }),
+        ),
+      refetched: ["profiles", "profile"],
+    },
+    {
+      name: "deleteAgentProfile",
+      answer: () =>
+        routes.deleteProfile.mockImplementation(() => new HttpResponse(null, { status: 204 })),
+      write: store => store.dispatch(endpoints.deleteAgentProfile.initiate(agentPubkey)),
+      refetched: ["profiles", "profile"],
+    },
+  ];
+
+  it.each(writes)(
+    "should refetch only $refetched after $name",
+    async ({ answer, write, refetched }) => {
+      answer();
+      const store = makeStore();
+      await subscribeToEveryRead(store);
+
+      const result = await write(store);
+      await settleRunningQueries(store);
+
+      expect(result.error).toBeUndefined();
+      const calls = Object.fromEntries(
+        Object.entries(reads).map(([read, readRoute]) => [read, readRoute.mock.calls.length]),
+      );
+      const expected = Object.fromEntries(
+        Object.keys(reads).map(read => [read, refetched.includes(read as Read) ? 2 : 1]),
+      );
+      expect(calls).toEqual(expected);
+    },
+  );
 });
 
 describe("a refused argument", () => {
