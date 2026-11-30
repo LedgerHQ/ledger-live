@@ -60,7 +60,7 @@ export function useWalletApiSignatureQueue() {
       const id = nextIdRef.current++;
       setQueue(items => [...items, { id, type: "rawTransaction", request }]);
     },
-    [],
+    [setQueue],
   );
 
   const enqueueMessageSignature = useCallback(
@@ -94,7 +94,7 @@ export function useWalletApiSignatureQueue() {
     (requestGroupId: string): number => {
       cancelledGroupIdsRef.current.add(requestGroupId);
       const cancelled = queueRef.current.filter(
-        item => item.request.requestGroupId === requestGroupId,
+        item => item.type !== "rawTransaction" && item.request.requestGroupId === requestGroupId,
       );
       if (cancelled.length === 0) return 0;
       setQueue(items => items.filter(item => !cancelled.includes(item)));
