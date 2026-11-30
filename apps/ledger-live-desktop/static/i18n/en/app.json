@@ -5945,8 +5945,8 @@
         "rowDesc": "Open the DevTools shell (feature flags and dev tools panel).",
         "appToggles": {
           "hideNightlyLayer": {
-            "label": "Hide pre-release overlay",
-            "description": "Hide the PRERELEASE watermark shown on nightly builds, for example to take clean screenshots.",
+            "label": "Hide pre release overlays and developer shortcuts",
+            "description": "Hide the PRERELEASE watermark shown on nightly builds and the purple developer shortcuts in the top bar, for example to take clean screenshots.",
             "lockedReason": "The overlay only shows on nightly builds."
           }
         }
