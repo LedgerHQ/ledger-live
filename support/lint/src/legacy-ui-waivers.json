@@ -1578,7 +1578,6 @@
     "apps/ledger-live-mobile/src/families/tron/Votes/Row.tsx",
     "apps/ledger-live-mobile/src/families/tron/Votes/index.tsx",
     "apps/ledger-live-mobile/src/families/tron/accountActions.tsx",
-    "apps/ledger-live-mobile/src/families/xrp/AddTokenFlow/Settings.tsx",
     "apps/ledger-live-mobile/src/families/xrp/accountActions.tsx",
     "apps/ledger-live-mobile/src/hooks/useQuickActions.ts",
     "apps/ledger-live-mobile/src/icons/AppTree.tsx",
