@@ -10,7 +10,8 @@ back, agent profiles and intent counts.
 - `schema.ts`: the schemas, with branded ids (`AgentIntentId`, `AgentPubkey`) and branded
   signing values (`AgentIntentRawTransaction`, `AgentIntentSignature`).
 - `types.ts`: the inferred types.
-- `constants.ts`: pending and history status groups, agent profile limits.
+- `constants.ts`: pending and history status groups, `isPendingAgentIntentStatus` for a parsed
+  record's status (an unknown status is not pending), agent profile limits.
 - `schema.mock.ts` (`@domain/entity-agent-intent/schema.mock`): one valid value per schema, with
   overrides. The craft mocks are decodable EVM and Solana transactions that must never be
   broadcast.
@@ -32,6 +33,7 @@ breaks no reader.
 
 The record, send, swap, asset, craft, receipt, stats and profile schemas are each checked against
 the matching types of `@ledgerhq/agent-intent-sdk` (`satisfies z.ZodType<…>`), so a field the SDK
-requires and the schema lacks fails the typecheck. The status, error type and page size values and
-the profile name and description limits come from the SDK too. Until the SDK release that holds
-them, all of these are a copy in `src/internals/agentIntentSdk.ts`.
+requires and the schema lacks fails the typecheck. The status, error type and page size values, the
+actionable status predicate and the profile name and description limits come from the SDK too.
+Until the SDK release that holds them, all of these are a copy in
+`src/internals/agentIntentSdk.ts`.
