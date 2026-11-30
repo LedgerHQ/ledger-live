@@ -390,6 +390,7 @@ function redactProfileUrls(profile: AgentIntentProfileMeta): AgentIntentProfileM
     ...(profile.keycloakBaseUrl === undefined
       ? {}
       : { keycloakBaseUrl: redactUrlCredentials(profile.keycloakBaseUrl) }),
+    ...(profile.appUrl === undefined ? {} : { appUrl: redactUrlCredentials(profile.appUrl) }),
   };
 }
 
@@ -865,6 +866,7 @@ class HumanCommandOutput implements CommandOutput {
       "Key store",
       "BFF URL",
       "Keycloak URL",
+      "App URL",
       "Trustchain ID",
       "Account access",
       "Created",
@@ -887,6 +889,9 @@ class HumanCommandOutput implements CommandOutput {
         ...(profile.keycloakBaseUrl === undefined
           ? []
           : [line("Keycloak URL", redactUrlCredentials(profile.keycloakBaseUrl))]),
+        ...(profile.appUrl === undefined
+          ? []
+          : [line("App URL", redactUrlCredentials(profile.appUrl))]),
         ...(profile.trustchainId === undefined
           ? []
           : [line("Trustchain ID", profile.trustchainId)]),

@@ -929,16 +929,58 @@ describe("agent-intent send", () => {
       ]);
     });
 
-    it("leaves Keycloak to the environment default when the profile has no override", async () => {
-      await runSend();
+    it("points review links at Ledger Wallet for a profile enrolled with it", async () => {
+      profiles = { bot: { ...enrolledProfile, appUrl: "ledgerwallet://agent-intent/" } };
+
+      await runSend({ output: "json" });
+
+      expect(jsonResult()).toMatchObject({
+        deeplink: "ledgerwallet://agent-intent/intents/intent-123",
+        intentId: "intent-123",
+      });
+    });
+
+    it.each([
+      ["Ledger Wallet", { appUrl: "ledgerwallet://agent-intent/" }, "ledgerwallet://agent-intent/"],
+      ["the environment's frontend", {}, "https://app.agents.ledger-test.com/"],
+    ])(
+      "keeps the review link on %s when the SDK resolved it to another host",
+      async (_app, override, app) => {
+        profiles = { bot: { ...enrolledProfile, ...override } };
+        createSendIntentImpl = async () => "https://evil.example/intents/abc";
+
+        await runSend({ output: "json" });
+
+        expect(jsonResult()).toMatchObject({ deeplink: `${app}intents/abc`, intentId: "abc" });
+      },
+    );
+
+    it("reports no review link when the link it got back doesn't parse", async () => {
+      createSendIntentImpl = async () => "not a url";
+
+      await runSend({ output: "json" });
+
+      expect(jsonResult()).toMatchObject({
+        status: "success",
+        submitted: true,
+        intentId: null,
+        deeplink: null,
+      });
+    });
+
+    it("leaves Keycloak and the review link to the environment defaults when the profile has no override", async () => {
+      await runSend({ output: "json" });
 
       expect(clientOptions[0]).not.toHaveProperty("keycloak");
+      expect(jsonResult()).toMatchObject({ deeplink: DEEPLINK });
     });
 
     it.each([
       ["bffBaseUrl", "BFF URL", "https://user:secret@bff.example.com/"],
       ["bffBaseUrl", "BFF URL", "file:///etc/agent-intent"],
       ["keycloakBaseUrl", "Keycloak URL", "not a url"],
+      ["appUrl", "app URL", "ledgerwallet://wc/"],
+      ["appUrl", "app URL", "https://app.agents.ledger-test.com/"],
     ])(
       "refuses an invalid stored %s before reading the key or sending",
       async (field, label, url) => {
@@ -978,6 +1020,14 @@ describe("agent-intent send", () => {
   });
 
   describe("--dry-run", () => {
+    it("refuses an invalid stored app URL, as the real run does", async () => {
+      profiles = { bot: { ...enrolledProfile, appUrl: "ledgerwallet://wc/" } };
+
+      await expect(runSend({ "dry-run": true })).rejects.toThrow(
+        'Agent Intent profile "bot" has an invalid stored app URL',
+      );
+    });
+
     it("validates and prints the intent without reading the keychain or submitting", async () => {
       await runSend({ "dry-run": true, output: "json" });
 

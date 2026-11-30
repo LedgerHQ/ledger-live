@@ -766,6 +766,13 @@ describe("agent-intent enroll", () => {
       expect(sessionReadCalls).toBe(0);
     });
 
+    it("rejects a Ledger Wallet --app-url other than its agent-intent link", async () => {
+      await expect(runEnroll({ "app-url": "ledgerwallet://wc/" })).rejects.toThrow(
+        "--app-url must be an http(s) URL or ledgerwallet://agent-intent/.",
+      );
+      expect(sessionReadCalls).toBe(0);
+    });
+
     it("rejects a --bff-url carrying URL credentials", async () => {
       await expect(runEnroll({ "bff-url": "https://user:secret@bff.example.com" })).rejects.toThrow(
         /--bff-url must not contain URL credentials/,
@@ -914,6 +921,25 @@ describe("agent-intent enroll", () => {
       });
       expect(storedProfile).toMatchObject({ keycloakBaseUrl: "https://keycloak.example.com/" });
     });
+
+    it.each(["ledgerwallet://agent-intent/", "ledgerwallet://agent-intent"])(
+      "hands off to Ledger Wallet with --app-url %p and keeps its link on the profile",
+      async appUrl => {
+        await runEnroll({ "app-url": appUrl });
+
+        expect(stdout.join("")).toContain(`${appUrl}#request=opaque`);
+        expect(storedProfile).toMatchObject({ appUrl: "ledgerwallet://agent-intent/" });
+      },
+    );
+
+    it.each([undefined, "https://app.agents.ledger-test.com/"])(
+      "keeps no app URL on a profile enrolled with --app-url %p",
+      async appUrl => {
+        await runEnroll(appUrl === undefined ? {} : { "app-url": appUrl });
+
+        expect(storedProfile).not.toHaveProperty("appUrl");
+      },
+    );
 
     it("leaves the profile pending and persists nothing when authentication fails", async () => {
       authenticateOverride = () => Promise.reject(new Error("not a trustchain member"));

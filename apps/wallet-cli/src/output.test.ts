@@ -795,6 +795,17 @@ describe("HumanCommandOutput", () => {
       expect(out).not.toContain("secret");
     });
 
+    it("agentIntentProfileShow shows the app URL, redacted", () => {
+      createCommandOutput("human", ctx).agentIntentProfileShow({
+        ...baseProfile,
+        appUrl: "https://user:secret@app.example.com/",
+      });
+      const out = writes.join("");
+      expect(out).toContain("App URL:");
+      expect(out).toContain("https://app.example.com/");
+      expect(out).not.toContain("secret");
+    });
+
     it("agentIntentEnrollmentPending prints the URL, fingerprint and the keep-running hint", () => {
       createCommandOutput("human", ctx).agentIntentEnrollmentPending({
         profileId: "test-agent",

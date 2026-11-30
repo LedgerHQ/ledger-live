@@ -780,6 +780,15 @@ describe("agent-intent swap", () => {
 
       await expect(runSwap()).rejects.toThrow(/is not enrolled yet/);
     });
+
+    it("refuses an invalid stored app URL before quoting, even on --dry-run", async () => {
+      profiles = { bot: { ...enrolledProfile, appUrl: "ledgerwallet://wc/" } };
+
+      await expect(runSwap({ "dry-run": true })).rejects.toThrow(
+        'Agent Intent profile "bot" has an invalid stored app URL',
+      );
+      expect(quoteRequests).toEqual([]);
+    });
   });
 
   describe("tickers", () => {
