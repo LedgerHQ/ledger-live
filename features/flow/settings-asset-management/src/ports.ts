@@ -22,5 +22,5 @@ export type AssetManagementSettingsPort = SettingsPort<
   Readonly<{
     hiddenTokens: readonly HiddenTokenGroup[];
     showToken(tokenId: string): void;
-    onHiddenTokensClosed(): void;
+    onHiddenTokensClosed?(): void;
   }>;

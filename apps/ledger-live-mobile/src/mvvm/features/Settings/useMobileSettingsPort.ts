@@ -41,7 +41,7 @@ export type MobileSettingsPort = SettingsPort<
   MobileSettingsUpdate
 > &
   Pick<GeneralSettingsPort, "languages" | "currencies" | "ledgerSync"> &
-  Pick<AssetManagementSettingsPort, "hiddenTokens" | "showToken" | "onHiddenTokensClosed"> &
+  Pick<AssetManagementSettingsPort, "hiddenTokens" | "showToken"> &
   Pick<SecuritySettingsPort, "requestAppLock">;
 
 /**
@@ -82,7 +82,7 @@ export function useMobileSettingsPort(appLock: AppLockAdapter): MobileSettingsPo
   );
 
   const { languages, currencies, ledgerSync } = general;
-  const { hiddenTokens, showToken, onHiddenTokensClosed } = assetManagement;
+  const { hiddenTokens, showToken } = assetManagement;
   const { requestAppLock } = security;
 
   return useMemo(
@@ -94,19 +94,8 @@ export function useMobileSettingsPort(appLock: AppLockAdapter): MobileSettingsPo
       ledgerSync,
       hiddenTokens,
       showToken,
-      onHiddenTokensClosed,
       requestAppLock,
     }),
-    [
-      values,
-      setValue,
-      languages,
-      currencies,
-      ledgerSync,
-      hiddenTokens,
-      showToken,
-      onHiddenTokensClosed,
-      requestAppLock,
-    ],
+    [values, setValue, languages, currencies, ledgerSync, hiddenTokens, showToken, requestAppLock],
   );
 }

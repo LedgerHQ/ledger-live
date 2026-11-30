@@ -18,11 +18,9 @@ import {
 } from "~/reducers/settings";
 import { useHiddenTokenGroups } from "./useHiddenTokenGroups";
 
-const keepAccountsAsTheyAre = () => undefined;
-
 /**
  * The Asset management section's part of the settings port: the legacy toggles, whose env
- * `SetEnvsFromSettings` keeps in sync, and the hidden tokens. Closing their list runs no sync,
+ * `SetEnvsFromSettings` keeps in sync, and the hidden tokens. Closing their list runs nothing,
  * as on the legacy mobile screen.
  */
 export function useAssetManagementSettingsAdapter(): AssetManagementSettingsPort {
@@ -58,13 +56,7 @@ export function useAssetManagementSettingsAdapter(): AssetManagementSettingsPort
   );
 
   return useMemo(
-    () => ({
-      values,
-      setValue,
-      hiddenTokens,
-      showToken,
-      onHiddenTokensClosed: keepAccountsAsTheyAre,
-    }),
+    () => ({ values, setValue, hiddenTokens, showToken }),
     [values, setValue, hiddenTokens, showToken],
   );
 }
