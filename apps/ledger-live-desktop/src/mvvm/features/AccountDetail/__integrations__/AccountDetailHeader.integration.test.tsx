@@ -5,11 +5,13 @@ import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import type { Account } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { parseAnyAccountId } from "@domain/entity-account";
+import { getDefaultAccountName } from "@domain/entity-account-name";
 import { copyToClipboard } from "@shared/clipboard";
 import { render, screen, within, withFlagOverrides } from "tests/testSetup";
 import { importLLDCoinFamily } from "~/renderer/families";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
+import { accountDetailState } from "./accountDetailState";
 
 // wallet-btc's compiled secp256k1 import does not resolve under Jest.
 jest.mock("LLD/features/Send/hooks/useOpenSendFlow", () => ({
@@ -34,6 +36,8 @@ const ethAccount = {
   freshAddress: "0x71C7656EC7ab88b098defB751B7401B5f6d8976F",
 };
 
+const customNames = () => new Map([[parseAnyAccountId(ethAccount.id), "Ethereum 1"]]);
+
 const otherEthAccount = genAccount("account-detail-header-eth-other", {
   currency: getCryptoCurrencyById("ethereum"),
   subAccountsCount: 0,
@@ -53,7 +57,12 @@ function OpenAccountAgain() {
   );
 }
 
-function renderFromPreviousPage(accounts: Account[] = [ethAccount], initialRoute = "/") {
+async function renderFromPreviousPage(
+  accounts: Account[] = [ethAccount],
+  initialRoute = "/",
+  accountNames = customNames(),
+) {
+  const model = await accountDetailState(accounts);
   return render(
     <>
       <LocationProbe />
@@ -73,9 +82,10 @@ function renderFromPreviousPage(accounts: Account[] = [ethAccount], initialRoute
       initialState: {
         ...withFlagOverrides({ accountDetail: { enabled: true } }),
         accounts,
+        ...model,
         syncRefresh: { hasCompletedInitialSync: true, lastUserSyncClickTimestamp: 0 },
         wallet: {
-          accountNames: new Map([[parseAnyAccountId(ethAccount.id), "Ethereum 1"]]),
+          accountNames,
           walletSync: { walletSyncState: { data: null, version: 0 } },
         },
       },
@@ -83,8 +93,9 @@ function renderFromPreviousPage(accounts: Account[] = [ethAccount], initialRoute
   );
 }
 
-function renderFromHashHistory(accounts: Account[] = [ethAccount]) {
+async function renderFromHashHistory(accounts: Account[] = [ethAccount]) {
   window.history.replaceState(null, "", "#/before");
+  const model = await accountDetailState(accounts);
 
   return render(
     <HashRouter>
@@ -104,6 +115,7 @@ function renderFromHashHistory(accounts: Account[] = [ethAccount]) {
       initialState: {
         ...withFlagOverrides({ accountDetail: { enabled: true } }),
         accounts,
+        ...model,
         syncRefresh: { hasCompletedInitialSync: true, lastUserSyncClickTimestamp: 0 },
         wallet: {
           accountNames: new Map([[parseAnyAccountId(ethAccount.id), "Ethereum 1"]]),
@@ -123,7 +135,7 @@ describe("AccountDetail header", () => {
   });
 
   it("shows the account name, the shortened address and the settings button", async () => {
-    const { user } = renderFromPreviousPage();
+    const { user } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
 
     expect(await screen.findByTestId("page-header-title")).toHaveTextContent("Ethereum 1");
@@ -131,8 +143,17 @@ describe("AccountDetail header", () => {
     expect(screen.getByRole("button", { name: "Account settings" })).toBeVisible();
   });
 
+  it("falls back to the default name of the account index when it has no custom name", async () => {
+    const { user } = await renderFromPreviousPage([ethAccount], "/", new Map());
+    await user.click(screen.getByText("Open account"));
+
+    expect(await screen.findByTestId("page-header-title")).toHaveTextContent(
+      getDefaultAccountName({ ...ethAccount, type: "Account" }),
+    );
+  });
+
   it("goes back to the previous page", async () => {
-    const { user } = renderFromPreviousPage();
+    const { user } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     expect(await screen.findByTestId("account-detail-layout")).toBeVisible();
 
@@ -143,7 +164,7 @@ describe("AccountDetail header", () => {
   });
 
   it("opens the account settings from the settings button", async () => {
-    const { user } = renderFromPreviousPage();
+    const { user } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     expect(await screen.findByTestId("account-detail-layout")).toBeVisible();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -156,7 +177,7 @@ describe("AccountDetail header", () => {
   });
 
   it("keeps the dialog name on the remove confirmation", async () => {
-    const { user } = renderFromPreviousPage();
+    const { user } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
 
@@ -167,7 +188,7 @@ describe("AccountDetail header", () => {
   });
 
   it("renames the account from the settings dialog", async () => {
-    const { user } = renderFromPreviousPage();
+    const { user } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
     await user.click(await screen.findByTestId("account-settings-change-name"));
@@ -191,7 +212,7 @@ describe("AccountDetail header", () => {
   });
 
   it("renames the account with Enter from the name field", async () => {
-    const { user } = renderFromPreviousPage();
+    const { user } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
     await user.click(await screen.findByTestId("account-settings-change-name"));
@@ -206,7 +227,7 @@ describe("AccountDetail header", () => {
   });
 
   it("shows and copies the advanced logs from the settings dialog", async () => {
-    const { user } = renderFromPreviousPage();
+    const { user } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
     await user.click(await screen.findByText("View advanced logs"));
@@ -229,7 +250,7 @@ describe("AccountDetail header", () => {
   });
 
   it("keeps the account and closes the dialog", async () => {
-    const { user, store } = renderFromPreviousPage();
+    const { user, store } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
     await user.click(await screen.findByText("Remove account from portfolio"));
@@ -242,7 +263,7 @@ describe("AccountDetail header", () => {
   });
 
   it("removes the account and returns to the previous page", async () => {
-    const { user, store } = renderFromPreviousPage();
+    const { user, store } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
     await user.click(await screen.findByText("Remove account from portfolio"));
@@ -255,7 +276,7 @@ describe("AccountDetail header", () => {
   });
 
   it("removes the account when the previous history entry is the same account", async () => {
-    const { user, store } = renderFromPreviousPage([ethAccount], "/before");
+    const { user, store } = await renderFromPreviousPage([ethAccount], "/before");
     await user.click(screen.getByText("Open account"));
     await user.click(screen.getByRole("button", { name: "Open account again" }));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
@@ -269,7 +290,7 @@ describe("AccountDetail header", () => {
   });
 
   it("removes the account from duplicate HashRouter entries", async () => {
-    const { user, store } = renderFromHashHistory();
+    const { user, store } = await renderFromHashHistory();
     await user.click(screen.getByText("Open account"));
     await user.click(screen.getByRole("button", { name: "Open account again" }));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
@@ -283,7 +304,7 @@ describe("AccountDetail header", () => {
   });
 
   it("returns to the previous page when another account of that crypto remains", async () => {
-    const { user, store } = renderFromPreviousPage([ethAccount, otherEthAccount]);
+    const { user, store } = await renderFromPreviousPage([ethAccount, otherEthAccount]);
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
     await user.click(await screen.findByText("Remove account from portfolio"));
@@ -296,7 +317,7 @@ describe("AccountDetail header", () => {
   });
 
   it("shows View in explorer in the settings dialog", async () => {
-    const { user } = renderFromPreviousPage();
+    const { user } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
 
@@ -308,7 +329,7 @@ describe("AccountDetail header", () => {
       ...ethAccount,
       currency: { ...ethAccount.currency, explorerViews: [] },
     };
-    const { user } = renderFromPreviousPage([account]);
+    const { user } = await renderFromPreviousPage([account]);
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
 
@@ -317,7 +338,7 @@ describe("AccountDetail header", () => {
   });
 
   it("goes back to the settings menu from the change name step", async () => {
-    const { user } = renderFromPreviousPage();
+    const { user } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
     await user.click(await screen.findByTestId("account-settings-change-name"));

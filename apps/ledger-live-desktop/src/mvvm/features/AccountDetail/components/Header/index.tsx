@@ -2,18 +2,25 @@ import React, { Suspense } from "react";
 import type { Account } from "@ledgerhq/types-live";
 import { AccountSettings } from "@features/flow-account-detail-settings/web";
 import { useManageAssetsAction } from "LLD/hooks/useManageAssetsAction";
+import { useLegacyAccount } from "../../hooks/legacy/useLegacyAccount";
+import type { AccountDetailTarget } from "../../types";
 import { HeaderView } from "./HeaderView";
 import { useAccountDetailSettingsAdapter } from "./useAccountDetailSettingsAdapter";
 import { useAccountSettingsTracking } from "./useAccountSettingsTracking";
 import { useHeaderViewModel } from "./useHeaderViewModel";
 
-type Props = Readonly<{ account: Account }>;
+type Props = Readonly<{ target: AccountDetailTarget }>;
 
-type SettingsProps = Props & Readonly<{ isOpen: boolean; onClose: () => void }>;
+type SettingsProps = Readonly<{
+  account: Account;
+  target: AccountDetailTarget;
+  isOpen: boolean;
+  onClose: () => void;
+}>;
 
-function HeaderAccountSettings({ account, isOpen, onClose }: SettingsProps) {
+function HeaderAccountSettings({ account, target, isOpen, onClose }: SettingsProps) {
   const accountSettingsAdapter = useAccountDetailSettingsAdapter();
-  const onSettingsEvent = useAccountSettingsTracking(account);
+  const onSettingsEvent = useAccountSettingsTracking(target);
   const onManageAssets = useManageAssetsAction(account);
 
   return (
@@ -29,19 +36,23 @@ function HeaderAccountSettings({ account, isOpen, onClose }: SettingsProps) {
   );
 }
 
-export function Header({ account }: Props) {
-  const viewModel = useHeaderViewModel(account);
+export function Header({ target }: Props) {
+  const viewModel = useHeaderViewModel(target);
+  const legacyAccount = useLegacyAccount(target.accountUUID);
 
   return (
     <>
       <HeaderView viewModel={viewModel} />
-      <Suspense fallback={null}>
-        <HeaderAccountSettings
-          account={account}
-          isOpen={viewModel.isSettingsOpen}
-          onClose={viewModel.onCloseSettings}
-        />
-      </Suspense>
+      {legacyAccount ? (
+        <Suspense fallback={null}>
+          <HeaderAccountSettings
+            account={legacyAccount}
+            target={target}
+            isOpen={viewModel.isSettingsOpen}
+            onClose={viewModel.onCloseSettings}
+          />
+        </Suspense>
+      ) : null}
     </>
   );
 }

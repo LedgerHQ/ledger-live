@@ -1,5 +1,4 @@
 import { useCallback } from "react";
-import type { Account } from "@ledgerhq/types-live";
 import type { AccountHeroActionId } from "@features/flow-account-detail-hero";
 import {
   ACCOUNT_DETAIL_EVENTS,
@@ -10,6 +9,8 @@ import { track } from "@shared/analytics";
 import { useDispatch } from "LLD/hooks/redux";
 import { useOpenSendFlow } from "LLD/features/Send/hooks/useOpenSendFlow";
 import { importLLDCoinFamily } from "~/renderer/families";
+import { useLegacyAccount, useLegacyAssetAccount } from "../../hooks/legacy/useLegacyAccount";
+import type { AccountDetailTarget } from "../../types";
 import { getAccountTrackingFacts } from "../../utils/accountTracking";
 import type { AccountAsset, AccountAssetsByAction } from "./types";
 import { useInvestActions } from "./useInvestActions";
@@ -17,39 +18,52 @@ import type { PickAccountAsset } from "./usePickAccountAsset";
 
 import { openReceiveFlow } from "LLD/features/Receive";
 export function useAccountHeroActions(
-  account: Account,
+  target: AccountDetailTarget,
   assets: readonly AccountAsset[],
   byAction: AccountAssetsByAction,
   pickAsset: PickAccountAsset,
 ): (id: AccountHeroActionId) => void {
+  const { accountUUID, currency } = target;
   const dispatch = useDispatch();
   const openSendFlow = useOpenSendFlow();
-  const onInvest = useInvestActions({ account, byAction, pickAsset });
+  const legacyAccount = useLegacyAccount(accountUUID);
+  const legacyAssetAccount = useLegacyAssetAccount(accountUUID);
+  const onInvest = useInvestActions({ target, byAction, pickAsset });
 
   const openSend = useCallback(
-    ({ account: assetAccount, parentAccount }: AccountAsset) =>
+    (asset: AccountAsset) => {
+      const legacy = legacyAssetAccount(asset.account.assetId);
+      if (!legacy) return;
       openSendFlow({
-        account: assetAccount,
-        parentAccount,
+        account: legacy.account,
+        parentAccount: legacy.parentAccount,
         source: ACCOUNT_DETAIL_PAGES.account,
-      }),
-    [openSendFlow],
+      });
+    },
+    [legacyAssetAccount, openSendFlow],
   );
 
   return useCallback(
     (id: AccountHeroActionId) => {
       track(
         ACCOUNT_DETAIL_EVENTS.buttonClicked,
-        quickActionClickedProps(getAccountTrackingFacts(account), id),
+        quickActionClickedProps(getAccountTrackingFacts(target), id),
       );
       switch (id) {
         case "receive":
-          dispatch(openReceiveFlow({ account, sourcePage: ACCOUNT_DETAIL_PAGES.account }));
+          if (legacyAccount) {
+            dispatch(
+              openReceiveFlow({ account: legacyAccount, sourcePage: ACCOUNT_DETAIL_PAGES.account }),
+            );
+          }
           return;
         case "send":
-          void importLLDCoinFamily(account.currency.family).then(({ isTransferDisabled }) =>
+          void importLLDCoinFamily(currency.family).then(({ isTransferDisabled }) =>
             pickAsset(
-              assets.filter(asset => !isTransferDisabled?.(asset.account, asset.parentAccount)),
+              assets.filter(asset => {
+                const legacy = legacyAssetAccount(asset.account.assetId);
+                return !legacy || !isTransferDisabled?.(legacy.account, legacy.parentAccount);
+              }),
               openSend,
               id,
             ),
@@ -64,6 +78,16 @@ export function useAccountHeroActions(
           return;
       }
     },
-    [account, assets, dispatch, onInvest, openSend, pickAsset],
+    [
+      target,
+      currency.family,
+      assets,
+      dispatch,
+      legacyAccount,
+      legacyAssetAccount,
+      onInvest,
+      openSend,
+      pickAsset,
+    ],
   );
 }

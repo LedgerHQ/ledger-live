@@ -4,9 +4,12 @@ import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/m
 import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account } from "@ledgerhq/types-live";
-import { render, screen, within, withFlagOverrides } from "tests/testSetup";
+import { calTokensHandler } from "tests/handlers/calTokens";
+import { server } from "tests/server";
+import { render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
+import { accountDetailState } from "./accountDetailState";
 
 jest.mock("@ledgerhq/live-common/bridge/react/index", () => ({
   ...jest.requireActual("@ledgerhq/live-common/bridge/react/index"),
@@ -35,7 +38,10 @@ function HistoryPage() {
   return <div data-testid="history-page">{`${pathname}${search}`}</div>;
 }
 
-function renderAccount(account: Account) {
+const heldAccounts = [ethAccount, otherEthAccount, emptyBtcAccount];
+
+async function renderAccount(account: Account) {
+  const model = await accountDetailState(heldAccounts);
   return render(
     <Routes>
       <Route path="/account/:id/*" element={<AccountDetailRoute />} />
@@ -45,27 +51,39 @@ function renderAccount(account: Account) {
       initialRoute: getAccountUrl(account.id),
       initialState: {
         ...withFlagOverrides({ accountDetail: { enabled: true } }),
-        accounts: [ethAccount, otherEthAccount, emptyBtcAccount],
+        accounts: heldAccounts,
+        ...model,
       },
     },
   );
 }
 
 describe("AccountDetail transactions", () => {
+  beforeEach(() => {
+    server.use(calTokensHandler([usdcToken]));
+  });
+
   it("lists the 3 latest operations of the account and its tokens", async () => {
-    renderAccount(ethAccount);
+    await renderAccount(ethAccount);
+    const latestHashes = [...ethRoot.operations, ...usdcAccount.operations]
+      .sort((a, b) => b.date.getTime() - a.date.getTime())
+      .slice(0, 3)
+      .map(({ hash }) => hash);
 
     const section = await screen.findByTestId("account-detail-transactions-section");
-    const rows = within(section).getAllByTestId(/^history-operation-row-/);
+    await waitFor(() =>
+      expect(within(section).getAllByTestId(/^history-operation-row-/)).toHaveLength(3),
+    );
 
-    expect(rows).toHaveLength(3);
-    for (const row of rows) {
-      expect(row.dataset.testid).toContain(ethAccount.id);
-    }
+    expect(
+      within(section)
+        .getAllByTestId(/^history-operation-row-/)
+        .map(row => row.dataset.testid),
+    ).toEqual(latestHashes.map(hash => expect.stringContaining(hash)));
   });
 
   it("opens the history scoped to the account from the section header", async () => {
-    const { user } = renderAccount(ethAccount);
+    const { user } = await renderAccount(ethAccount);
 
     await user.click(await screen.findByTestId("account-detail-transactions-header"));
 
@@ -76,7 +94,7 @@ describe("AccountDetail transactions", () => {
   });
 
   it("hides the section when the account has no operations", async () => {
-    renderAccount(emptyBtcAccount);
+    await renderAccount(emptyBtcAccount);
 
     expect(await screen.findByTestId("account-detail-layout")).toBeVisible();
     expect(screen.queryByTestId("account-detail-transactions-section")).not.toBeInTheDocument();

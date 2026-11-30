@@ -1,8 +1,6 @@
 import { useAccountDetailFeature } from "@features/flow-account-detail";
-import { matchAccountRoute } from "../utils/matchAccountRoute";
-import { useAccountFromRouteParams } from "./useRouteAccount";
+import { useAccountTargetFromPathname } from "./useAccountDetailTarget";
 
 export function useIsAccountDetailPage(pathname: string): boolean {
-  const { mainAccount } = useAccountFromRouteParams(matchAccountRoute(pathname));
-  return useAccountDetailFeature(mainAccount?.currency.id);
+  return useAccountDetailFeature(useAccountTargetFromPathname(pathname)?.currency.id);
 }

@@ -1,3 +1,4 @@
+import { accountEntriesState } from "tests/accountModelState";
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import { useLocation } from "react-router";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -144,6 +145,7 @@ describe("usePageViewModel", () => {
         initialState: {
           ...withFlagOverrides({ ...wallet40WithRightPanelFlags, accountDetail }),
           accounts: [btcAccount],
+          ...accountEntriesState([btcAccount]),
         },
       });
     };

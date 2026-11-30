@@ -11,6 +11,7 @@ import {
 
 const { reducer } = accountsSlice;
 const {
+  selectAccountCurrency,
   selectAccountDerivationMode,
   selectAccountEntries,
   selectAccountEntry,
@@ -74,6 +75,16 @@ describe("accountsSlice", () => {
     const state = reducer(withRemote, legacyAccountsSynced([eth]));
     expect(selectAccountLegacyId(state, eth.accountUUID)).toBe(ethId);
     expect(selectAccountLegacyId(state, remote.accountUUID)).toBeUndefined();
+  });
+
+  it("selects the native currency of the network of an account, none for an unknown one", () => {
+    const state = reducer(withRemote, legacyAccountsSynced([eth, btc]));
+    expect(selectAccountCurrency(state, eth.accountUUID)?.id).toBe("ethereum");
+    expect(selectAccountCurrency(state, btc.accountUUID)?.id).toBe("bitcoin");
+    const unknown = mockAccountEntry({
+      descriptor: mockUtxoAccountDescriptor({ path: "m/84h/0h/2h" }),
+    });
+    expect(selectAccountCurrency(state, unknown.accountUUID)).toBeUndefined();
   });
 
   it("adds remote-only accounts after the others, once each", () => {

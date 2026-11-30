@@ -6,6 +6,7 @@ import type { Account } from "@ledgerhq/types-live";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
+import { accountDetailState } from "./accountDetailState";
 
 jest.mock("@ledgerhq/live-common/bridge/react/index", () => ({
   ...jest.requireActual("@ledgerhq/live-common/bridge/react/index"),
@@ -35,7 +36,11 @@ const accountOf = (currencyId: string): Account => {
   });
 };
 
-const renderAccount = (account: Account, flags: Record<string, { enabled: boolean }> = {}) => {
+const renderAccount = async (
+  account: Account,
+  flags: Record<string, { enabled: boolean }> = {},
+) => {
+  const model = await accountDetailState([account]);
   return render(
     <Routes>
       <Route path="/account/:id/*" element={<AccountDetailRoute />} />
@@ -49,6 +54,7 @@ const renderAccount = (account: Account, flags: Record<string, { enabled: boolea
           ...flags,
         }),
         accounts: [account],
+        ...model,
         accountAnalyticsIntroduction: { hasDismissed: false, isEligible: true },
       },
     },
@@ -57,7 +63,7 @@ const renderAccount = (account: Account, flags: Record<string, { enabled: boolea
 
 describe("AccountDetail notices", () => {
   it("should place the Analytics introduction before the custom place and assets", async () => {
-    renderAccount(accountOf("robinhood"), { llRobinhoodDisclaimer: { enabled: true } });
+    await renderAccount(accountOf("robinhood"), { llRobinhoodDisclaimer: { enabled: true } });
 
     const existingNotice = await screen.findByTestId(notice("robinhoodDisclaimer"));
     const introduction = screen.getByTestId("account-analytics-introduction");
@@ -75,7 +81,7 @@ describe("AccountDetail notices", () => {
   });
 
   it("shows the Robinhood disclaimer on a Robinhood chain account", async () => {
-    renderAccount(accountOf("robinhood"), { llRobinhoodDisclaimer: { enabled: true } });
+    await renderAccount(accountOf("robinhood"), { llRobinhoodDisclaimer: { enabled: true } });
 
     expect(await screen.findByTestId(notice("robinhoodDisclaimer"))).toBeVisible();
     expect(
@@ -84,14 +90,16 @@ describe("AccountDetail notices", () => {
   });
 
   it("does not show the Robinhood disclaimer on other accounts", async () => {
-    renderAccount(accountOf("ethereum"), { llRobinhoodDisclaimer: { enabled: true } });
+    await renderAccount(accountOf("ethereum"), { llRobinhoodDisclaimer: { enabled: true } });
 
     expect(await screen.findByTestId(HERO)).toBeVisible();
     expect(screen.queryByTestId(notice("robinhoodDisclaimer"))).toBeNull();
   });
 
   it("opens Perps from a Hyperliquid account", async () => {
-    const { user } = renderAccount(accountOf("hypercore"), { ptxPerpsLiveApp: { enabled: true } });
+    const { user } = await renderAccount(accountOf("hypercore"), {
+      ptxPerpsLiveApp: { enabled: true },
+    });
 
     await user.click(await screen.findByTestId(`${notice("perps")}-action`));
 
@@ -99,7 +107,7 @@ describe("AccountDetail notices", () => {
   });
 
   it("does not offer Perps when the Perps flag is off", async () => {
-    renderAccount(accountOf("hypercore"), { ptxPerpsLiveApp: { enabled: false } });
+    await renderAccount(accountOf("hypercore"), { ptxPerpsLiveApp: { enabled: false } });
 
     expect(await screen.findByTestId(HERO)).toBeVisible();
     expect(screen.queryByTestId(notice("perps"))).toBeNull();

@@ -1,5 +1,6 @@
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { accountEntriesState } from "tests/accountModelState";
 import { renderHook } from "tests/testSetup";
 import { getAccountUrl } from "~/renderer/utils";
 import { useAccountSwapViewModel } from "../useAccountSwapViewModel";
@@ -11,7 +12,7 @@ const ethAccount = genAccount("account-swap-eth", {
 
 const renderOn = (pathname: string) =>
   renderHook(() => useAccountSwapViewModel(pathname), {
-    initialState: { accounts: [ethAccount] },
+    initialState: { accounts: [ethAccount], ...accountEntriesState([ethAccount]) },
   });
 
 describe("useAccountSwapViewModel", () => {

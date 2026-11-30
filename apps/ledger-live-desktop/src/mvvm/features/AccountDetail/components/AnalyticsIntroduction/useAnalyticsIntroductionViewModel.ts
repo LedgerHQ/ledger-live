@@ -8,19 +8,22 @@ import {
   accountButtonClickedProps,
 } from "@features/flow-account-detail";
 import { track } from "@shared/analytics";
-import type { Account } from "@ledgerhq/types-live";
 import { useDispatch } from "LLD/hooks/redux";
 import type { AccountAnalyticsEntryState } from "LLD/features/Analytics/accountAnalyticsEntry";
 import { getAccountUrl } from "~/renderer/utils";
+import { useLegacyAccountId } from "../../hooks/legacy/useLegacyAccount";
+import type { AccountDetailTarget } from "../../types";
 import { getAccountTrackingFacts } from "../../utils/accountTracking";
 import { useAnalyticsIntroductionStatus } from "./useAnalyticsIntroductionStatus";
 
 export function useAnalyticsIntroductionViewModel(
-  account: Account,
+  target: AccountDetailTarget,
 ): AccountAnalyticsIntroductionProps {
+  const { accountUUID, currency } = target;
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const status = useAnalyticsIntroductionStatus(account);
+  const status = useAnalyticsIntroductionStatus(accountUUID);
+  const legacyAccountId = useLegacyAccountId(accountUUID);
   const onDismiss = useCallback(() => {
     dispatch(dismissAccountAnalyticsIntroduction());
   }, [dispatch]);
@@ -28,20 +31,21 @@ export function useAnalyticsIntroductionViewModel(
     track(
       ACCOUNT_DETAIL_EVENTS.buttonClicked,
       accountButtonClickedProps(
-        getAccountTrackingFacts(account),
+        getAccountTrackingFacts(target),
         ACCOUNT_DETAIL_BUTTONS.analyticsBanner,
       ),
     );
+    if (!legacyAccountId) return;
     const state: AccountAnalyticsEntryState = {
       accountAnalytics: {
-        accountId: account.id,
-        currencyId: account.currency.id,
+        accountId: legacyAccountId,
+        currencyId: currency.id,
         metric: "balance",
-        backPath: getAccountUrl(account.id),
+        backPath: getAccountUrl(legacyAccountId),
       },
     };
     navigate("/analytics", { state });
-  }, [navigate, account]);
+  }, [navigate, target, currency.id, legacyAccountId]);
 
   return { ...status, onDismiss, onOpenAnalytics };
 }

@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import type { Account } from "@ledgerhq/types-live";
 import {
   ACCOUNT_DETAIL_BUTTONS,
   ACCOUNT_DETAIL_EVENTS,
@@ -9,7 +8,9 @@ import {
 } from "@features/flow-account-detail";
 import { track, trackPage } from "@shared/analytics";
 import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
-import { useMaybeAccountName } from "~/renderer/reducers/wallet";
+import { useAccountDisplayName } from "../../hooks/useAccountDisplayName";
+import { useAccountReceiveAddress } from "../../hooks/useAccountReads";
+import type { AccountDetailTarget } from "../../types";
 import { getAccountTrackingFacts } from "../../utils/accountTracking";
 
 export type HeaderViewModel = Readonly<{
@@ -23,12 +24,15 @@ export type HeaderViewModel = Readonly<{
   onCloseSettings: () => void;
 }>;
 
-export function useHeaderViewModel(account: Account): HeaderViewModel {
+export function useHeaderViewModel(target: AccountDetailTarget): HeaderViewModel {
+  const { accountUUID, currency } = target;
   const navigate = useNavigate();
-  const accountName = useMaybeAccountName(account);
+  const accountName = useAccountDisplayName(accountUUID);
+  const receiveAddress = useAccountReceiveAddress(accountUUID);
   const address = useMemo(
-    () => formatAddress(account.freshAddress, { prefixLength: 4, suffixLength: 4 }),
-    [account.freshAddress],
+    () =>
+      receiveAddress ? formatAddress(receiveAddress, { prefixLength: 4, suffixLength: 4 }) : "",
+    [receiveAddress],
   );
 
   const onBack = useCallback(() => {
@@ -37,21 +41,21 @@ export function useHeaderViewModel(account: Account): HeaderViewModel {
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const onOpenSettings = useCallback(() => {
-    const facts = getAccountTrackingFacts(account);
+    const facts = getAccountTrackingFacts(target);
     track(
       ACCOUNT_DETAIL_EVENTS.buttonClicked,
       accountButtonClickedProps(facts, ACCOUNT_DETAIL_BUTTONS.accountSettings),
     );
     trackPage({ category: "Account Settings", props: accountSettingsPageViewProps(facts) });
     setIsSettingsOpen(true);
-  }, [account]);
+  }, [target]);
   const onCloseSettings = useCallback(() => setIsSettingsOpen(false), []);
 
   return {
     title: accountName ?? "",
     address,
-    ledgerId: account.currency.id,
-    ticker: account.currency.ticker,
+    ledgerId: currency.id,
+    ticker: currency.ticker,
     onBack,
     onOpenSettings,
     isSettingsOpen,

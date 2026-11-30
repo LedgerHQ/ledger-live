@@ -5,9 +5,11 @@ import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/m
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import type { Account } from "@ledgerhq/types-live";
+import { accountTarget } from "tests/accountModelState";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { getAccountUrl } from "~/renderer/utils";
 import { AnalyticsIntroduction } from "../components/AnalyticsIntroduction";
+import { accountDetailState } from "./accountDetailState";
 
 const generated = genAccount("analytics-introduction-eth", {
   currency: getCryptoCurrencyById("ethereum"),
@@ -44,20 +46,21 @@ type IntroductionSetup = Readonly<{
   analyticsBanner?: boolean;
 }>;
 
-function renderIntroduction(
+async function renderIntroduction(
   account = historical,
   { hasDismissed = false, isEligible = true, analyticsBanner = true }: IntroductionSetup = {},
 ) {
+  const model = await accountDetailState([account, otherAccount]);
   return render(
     <>
       <Routes>
         <Route
           path={getAccountUrl(account.id)}
-          element={<AnalyticsIntroduction account={account} />}
+          element={<AnalyticsIntroduction target={accountTarget(account)} />}
         />
         <Route
           path={getAccountUrl(otherAccount.id)}
-          element={<AnalyticsIntroduction account={otherAccount} />}
+          element={<AnalyticsIntroduction target={accountTarget(otherAccount)} />}
         />
         <Route path="/analytics" element={<DestinationProbe />} />
       </Routes>
@@ -68,6 +71,7 @@ function renderIntroduction(
       initialState: {
         ...withFlagOverrides({ accountDetail: { enabled: true, params: { analyticsBanner } } }),
         accounts: [account, otherAccount],
+        ...model,
         accountAnalyticsIntroduction: { hasDismissed, isEligible },
       },
     },
@@ -75,8 +79,8 @@ function renderIntroduction(
 }
 
 describe("Account Analytics introduction desktop integration", () => {
-  it("should show the approved copy for a zero-balance account with confirmed history", () => {
-    const { store } = renderIntroduction();
+  it("should show the approved copy for a zero-balance account with confirmed history", async () => {
+    const { store } = await renderIntroduction();
 
     expect(screen.getByText("Looking for your account performance?")).toBeVisible();
     expect(
@@ -87,7 +91,7 @@ describe("Account Analytics introduction desktop integration", () => {
   });
 
   it("should hide the introduction on every account after closing it with the keyboard", async () => {
-    const { user, store } = renderIntroduction();
+    const { user, store } = await renderIntroduction();
     const dismiss = screen.getByRole("button", { name: "Dismiss Analytics introduction" });
     await user.tab();
     await user.tab();
@@ -100,7 +104,7 @@ describe("Account Analytics introduction desktop integration", () => {
   });
 
   it("should send native asset and account context and keep the introduction until it is closed", async () => {
-    const { user, store } = renderIntroduction();
+    const { user, store } = await renderIntroduction();
 
     await user.click(screen.getByRole("button", { name: "Go to Analytics" }));
 
@@ -119,42 +123,42 @@ describe("Account Analytics introduction desktop integration", () => {
     expect(screen.getByRole("button", { name: "Go to Analytics" })).toBeVisible();
   });
 
-  it("should stay hidden when the analyticsBanner param is off", () => {
-    renderIntroduction(historical, { analyticsBanner: false });
+  it("should stay hidden when the analyticsBanner param is off", async () => {
+    await renderIntroduction(historical, { analyticsBanner: false });
 
     expect(screen.queryByRole("button", { name: "Go to Analytics" })).toBeNull();
   });
 
   it.each([false, null])(
     "should stay hidden when the installation eligibility is %s",
-    isEligible => {
-      renderIntroduction(historical, { isEligible });
+    async isEligible => {
+      await renderIntroduction(historical, { isEligible });
 
       expect(screen.queryByRole("button", { name: "Go to Analytics" })).toBeNull();
     },
   );
 
-  it("should remain hidden when a prior installation dismissal is restored", () => {
-    renderIntroduction(historical, { hasDismissed: true });
+  it("should remain hidden when a prior installation dismissal is restored", async () => {
+    await renderIntroduction(historical, { hasDismissed: true });
 
     expect(screen.queryByRole("button", { name: "Go to Analytics" })).toBeNull();
   });
 
-  it("should keep a pending-only account unconsumed even when the explorer reports an operation", () => {
+  it("should keep a pending-only account unconsumed even when the explorer reports an operation", async () => {
     const pendingOnly: Account = {
       ...historical,
       operations: historical.operations.map(operation => ({ ...operation, blockHeight: null })),
       pendingOperations: historical.operations,
       operationsCount: 1,
     };
-    const { store } = renderIntroduction(pendingOnly);
+    const { store } = await renderIntroduction(pendingOnly);
 
     expect(screen.queryByRole("button", { name: "Go to Analytics" })).toBeNull();
     expect(store.getState().accountAnalyticsIntroduction.hasDismissed).toBe(false);
   });
 
-  it("should exclude an account without any history", () => {
-    renderIntroduction({
+  it("should exclude an account without any history", async () => {
+    await renderIntroduction({
       ...historical,
       operations: [],
       pendingOperations: [],
@@ -164,8 +168,8 @@ describe("Account Analytics introduction desktop integration", () => {
     expect(screen.queryByRole("button", { name: "Go to Analytics" })).toBeNull();
   });
 
-  it("should wait for the existing currency confirmation threshold", () => {
-    renderIntroduction({
+  it("should wait for the existing currency confirmation threshold", async () => {
+    await renderIntroduction({
       ...historical,
       operations: historical.operations.map(operation => ({ ...operation, blockHeight: 10000 })),
     });
@@ -173,7 +177,7 @@ describe("Account Analytics introduction desktop integration", () => {
     expect(screen.queryByRole("button", { name: "Go to Analytics" })).toBeNull();
   });
 
-  it("should include a parent whose only confirmed history is on a token account", () => {
+  it("should include a parent whose only confirmed history is on a token account", async () => {
     const token = genTokenAccount(0, historical, usdcToken);
     const account: Account = {
       ...historical,
@@ -181,7 +185,7 @@ describe("Account Analytics introduction desktop integration", () => {
       operationsCount: 0,
       subAccounts: [{ ...token, operations: historical.operations }],
     };
-    renderIntroduction(account);
+    await renderIntroduction(account);
 
     expect(screen.getByRole("button", { name: "Go to Analytics" })).toBeVisible();
   });

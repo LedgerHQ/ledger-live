@@ -10,6 +10,7 @@ import { HttpResponse, http, server } from "tests/server";
 import { importLLDCoinFamily } from "~/renderer/families";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
+import { accountDetailState } from "./accountDetailState";
 
 jest.mock("@ledgerhq/live-common/bridge/react/index", () => ({
   ...jest.requireActual("@ledgerhq/live-common/bridge/react/index"),
@@ -38,7 +39,8 @@ const solanaAccount = (seed: string, amount: number, operationsSize: number): Ac
 const usedSolanaAccount = solanaAccount("account-detail-family-solana", 1_000_000_000, 2);
 const emptySolanaAccount = solanaAccount("account-detail-family-solana-empty", 0, 0);
 
-function renderAccount(account: Account) {
+async function renderAccount(account: Account) {
+  const model = await accountDetailState([account]);
   return render(
     <Routes>
       <Route path="/account/:id/*" element={<AccountDetailRoute />} />
@@ -48,6 +50,7 @@ function renderAccount(account: Account) {
       initialState: {
         ...withFlagOverrides({ accountDetail: { enabled: true } }),
         accounts: [account],
+        ...model,
       },
     },
   );
@@ -75,7 +78,7 @@ describe("AccountDetail family section", () => {
   });
 
   it("shows the family's custom section for a used account", async () => {
-    renderAccount(usedSolanaAccount);
+    await renderAccount(usedSolanaAccount);
 
     const family = await screen.findByTestId(FAMILY);
     expect(within(family).getByTestId(DELEGATIONS)).toBeVisible();
@@ -83,7 +86,7 @@ describe("AccountDetail family section", () => {
   });
 
   it("hides the family's custom section when the account is empty", async () => {
-    renderAccount(emptySolanaAccount);
+    await renderAccount(emptySolanaAccount);
 
     await screen.findByTestId(FAMILY);
     expect(screen.queryByTestId(DELEGATIONS)).toBeNull();

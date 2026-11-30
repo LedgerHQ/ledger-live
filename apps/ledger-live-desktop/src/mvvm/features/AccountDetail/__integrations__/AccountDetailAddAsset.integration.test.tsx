@@ -2,6 +2,7 @@ import React from "react";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import type { Account } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { accountEntriesState, accountTarget } from "tests/accountModelState";
 import { render, screen } from "tests/testSetup";
 import { importLLDCoinFamily } from "~/renderer/families";
 import { getModalData, isModalOpened } from "~/renderer/reducers/modals";
@@ -9,6 +10,11 @@ import { AssetsSectionHeader } from "../components/AssetsSection/AssetsSectionHe
 
 const accountOf = (currencyId: string): Account =>
   genAccount(`add-asset-${currencyId}`, { currency: getCryptoCurrencyById(currencyId) });
+
+const renderHeader = (account: Account) =>
+  render(<AssetsSectionHeader target={accountTarget(account)} />, {
+    initialState: { accounts: [account], ...accountEntriesState([account]) },
+  });
 
 const FAMILIES_WITH_OWN_FLOW = [
   { currencyId: "algorand", modalName: "MODAL_ALGORAND_OPT_IN" },
@@ -30,7 +36,7 @@ describe("Account Detail assets header", () => {
     "offers to add an asset on $currencyId and opens its own flow",
     async ({ currencyId, modalName }) => {
       const account = accountOf(currencyId);
-      const { store, user } = render(<AssetsSectionHeader account={account} />);
+      const { store, user } = renderHeader(account);
 
       expect(await screen.findByText("Assets")).toBeInTheDocument();
       await user.click(await screen.findByText("Add"));
@@ -44,7 +50,7 @@ describe("Account Detail assets header", () => {
   it.each(FAMILIES_WITHOUT)(
     "only shows the title on %s, even when it has tokens",
     async currencyId => {
-      render(<AssetsSectionHeader account={accountOf(currencyId)} />);
+      renderHeader(accountOf(currencyId));
 
       expect(await screen.findByText("Assets")).toBeInTheDocument();
       expect(screen.queryByText("Add")).toBeNull();

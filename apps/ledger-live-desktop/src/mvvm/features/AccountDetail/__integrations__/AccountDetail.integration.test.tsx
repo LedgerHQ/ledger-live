@@ -9,6 +9,7 @@ import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { getAccountUrl } from "~/renderer/utils";
 import { ASSET_ACCOUNT_CHAIN_DEPTH_STATE_KEY } from "LLD/utils/assetAccountChain";
 import AccountDetailRoute from "../AccountDetailRoute";
+import { accountDetailState } from "./accountDetailState";
 
 jest.mock("@ledgerhq/live-common/bridge/react/index", () => ({
   ...jest.requireActual("@ledgerhq/live-common/bridge/react/index"),
@@ -36,10 +37,13 @@ const ethAccountWithToken: Account = { ...ethAccount, subAccounts: [usdcAccount]
 
 const CurrentPath = () => <div data-testid="current-path">{useLocation().pathname}</div>;
 
-function renderAccountRoute(
+const heldAccounts = [btcAccount, ethAccountWithToken];
+
+async function renderAccountRoute(
   route: string,
   accountDetail: { enabled: boolean; params?: { excludedCurrencyIds: string[] } },
 ) {
+  const model = await accountDetailState(heldAccounts);
   return render(
     <>
       <Routes>
@@ -52,7 +56,8 @@ function renderAccountRoute(
       initialRoute: route,
       initialState: {
         ...withFlagOverrides({ accountDetail }),
-        accounts: [btcAccount, ethAccountWithToken],
+        accounts: heldAccounts,
+        ...model,
       },
     },
   );
@@ -64,7 +69,7 @@ describe("AccountDetail routing", () => {
   });
 
   it("renders the new page and syncs the account when the flag is on", async () => {
-    renderAccountRoute(getAccountUrl(btcAccount.id), { enabled: true });
+    await renderAccountRoute(getAccountUrl(btcAccount.id), { enabled: true });
 
     expect(await screen.findByTestId("account-detail-layout")).toBeVisible();
     expect(screen.getByTestId("account-detail-hero")).toBeInTheDocument();
@@ -76,7 +81,7 @@ describe("AccountDetail routing", () => {
   });
 
   it("renders the legacy page when the flag is off", async () => {
-    renderAccountRoute(getAccountUrl(btcAccount.id), { enabled: false });
+    await renderAccountRoute(getAccountUrl(btcAccount.id), { enabled: false });
 
     expect(await screen.findByTestId("legacy-account-page")).toBeInTheDocument();
     expect(screen.queryByTestId("account-detail-layout")).not.toBeInTheDocument();
@@ -85,19 +90,21 @@ describe("AccountDetail routing", () => {
   it("renders the legacy page for an excluded currency only", async () => {
     const accountDetail = { enabled: true, params: { excludedCurrencyIds: ["bitcoin"] } };
 
-    renderAccountRoute(getAccountUrl(btcAccount.id), accountDetail);
+    await renderAccountRoute(getAccountUrl(btcAccount.id), accountDetail);
     expect(await screen.findByTestId("legacy-account-page")).toBeInTheDocument();
   });
 
   it("renders the new page for a currency that is not excluded", async () => {
     const accountDetail = { enabled: true, params: { excludedCurrencyIds: ["bitcoin"] } };
 
-    renderAccountRoute(getAccountUrl(ethAccountWithToken.id), accountDetail);
+    await renderAccountRoute(getAccountUrl(ethAccountWithToken.id), accountDetail);
     expect(await screen.findByTestId("account-detail-layout")).toBeVisible();
   });
 
   it("redirects a token sub-account to its parent account when the flag is on", async () => {
-    renderAccountRoute(getAccountUrl(usdcAccount.id, ethAccountWithToken.id), { enabled: true });
+    await renderAccountRoute(getAccountUrl(usdcAccount.id, ethAccountWithToken.id), {
+      enabled: true,
+    });
 
     expect(await screen.findByTestId("account-detail-layout")).toBeVisible();
     expect(screen.getByTestId("current-path")).toHaveTextContent(
@@ -117,6 +124,7 @@ describe("AccountDetail routing", () => {
       );
     };
 
+    const model = await accountDetailState(heldAccounts);
     render(
       <MemoryRouter
         initialEntries={[
@@ -133,7 +141,8 @@ describe("AccountDetail routing", () => {
         skipRouter: true,
         initialState: {
           ...withFlagOverrides({ accountDetail: { enabled: true } }),
-          accounts: [btcAccount, ethAccountWithToken],
+          accounts: heldAccounts,
+          ...model,
         },
       },
     );
@@ -147,10 +156,21 @@ describe("AccountDetail routing", () => {
     );
   });
 
+  it("renders the legacy page for an account the model does not hold", async () => {
+    const unknownAccount = genAccount("account-detail-unknown", {
+      currency: getCryptoCurrencyById("ethereum"),
+    });
+
+    await renderAccountRoute(getAccountUrl(unknownAccount.id), { enabled: true });
+
+    expect(await screen.findByTestId("legacy-account-page")).toBeInTheDocument();
+    expect(screen.queryByTestId("account-detail-layout")).not.toBeInTheDocument();
+  });
+
   it("keeps the token sub-account on the legacy page when the flag is off", async () => {
     const tokenUrl = getAccountUrl(usdcAccount.id, ethAccountWithToken.id);
 
-    renderAccountRoute(tokenUrl, { enabled: false });
+    await renderAccountRoute(tokenUrl, { enabled: false });
 
     expect(await screen.findByTestId("legacy-account-page")).toBeInTheDocument();
     expect(screen.getByTestId("current-path")).toHaveTextContent(tokenUrl);

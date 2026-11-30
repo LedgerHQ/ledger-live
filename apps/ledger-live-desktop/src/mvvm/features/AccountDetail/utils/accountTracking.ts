@@ -1,6 +1,8 @@
-import type { Account } from "@ledgerhq/types-live";
 import type { AccountTrackingFacts } from "@features/flow-account-detail";
+import type { AccountDetailTarget } from "../types";
 
-export const getAccountTrackingFacts = (account: Account): AccountTrackingFacts => ({
-  networkId: account.currency.id,
+export const getAccountTrackingFacts = ({
+  currency,
+}: Pick<AccountDetailTarget, "currency">): AccountTrackingFacts => ({
+  networkId: currency.id,
 });
