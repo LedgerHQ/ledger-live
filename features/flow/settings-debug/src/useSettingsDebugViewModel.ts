@@ -9,7 +9,7 @@ export function useSettingsDebugViewModel({
   port,
   testID,
 }: SettingsDebugProps): SettingsDebugViewProps {
-  const { userId } = port.values;
+  const { userId, analyticsConsole, themeToggle } = port.values;
   const labels = useSettingsDebugLabels();
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -27,6 +27,16 @@ export function useSettingsDebugViewModel({
     void copyUserId();
   }, [copyUserId]);
 
+  const { setValue } = port;
+  const onToggleAnalyticsConsole = useCallback(
+    (value: boolean) => setValue({ key: "analyticsConsole", value }),
+    [setValue],
+  );
+  const onToggleThemeToggle = useCallback(
+    (value: boolean) => setValue({ key: "themeToggle", value }),
+    [setValue],
+  );
+
   return {
     testID,
     rows: [
@@ -36,6 +46,20 @@ export function useSettingsDebugViewModel({
         description: isCopied ? labels.userId.copied : userId.exportUserIdForAnalytics(),
         onSelect: onSelectUserId,
         testID: "settings-debug-user-id",
+      },
+      {
+        id: "analyticsConsole",
+        title: labels.analyticsConsole.title,
+        description: labels.analyticsConsole.description,
+        trailing: { type: "toggle", value: analyticsConsole, onToggle: onToggleAnalyticsConsole },
+        testID: "settings-debug-analytics-console",
+      },
+      {
+        id: "themeToggle",
+        title: labels.themeToggle.title,
+        description: labels.themeToggle.description,
+        trailing: { type: "toggle", value: themeToggle, onToggle: onToggleThemeToggle },
+        testID: "settings-debug-theme-toggle",
       },
     ],
   };
