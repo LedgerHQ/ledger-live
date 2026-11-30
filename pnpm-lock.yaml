@@ -8140,6 +8140,12 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../account-descriptor
+      '@domain/entity-currency-crypto':
+        specifier: workspace:*
+        version: link:../currency-crypto
+      '@domain/entity-derivation':
+        specifier: workspace:*
+        version: link:../derivation
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -8471,6 +8477,12 @@ importers:
       '@domain/entity-account':
         specifier: workspace:^
         version: link:../account
+      '@domain/entity-currency-crypto':
+        specifier: workspace:^
+        version: link:../currency-crypto
+      '@domain/entity-derivation':
+        specifier: workspace:^
+        version: link:../derivation
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
