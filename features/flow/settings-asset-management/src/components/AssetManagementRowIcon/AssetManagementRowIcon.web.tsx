@@ -1,6 +1,8 @@
 import React from "react";
 import { CoinsCrypto, CoinsEye, EyeCross } from "@ledgerhq/lumen-ui-react/symbols";
-import type { AssetManagementRowIconProps } from "./AssetManagementRowIcon.types";
+import type { AssetManagementRowId } from "../../logic/assetManagementRows";
+
+type AssetManagementRowIconProps = Readonly<{ id: AssetManagementRowId }>;
 
 const ICON_SIZE = 24;
 
