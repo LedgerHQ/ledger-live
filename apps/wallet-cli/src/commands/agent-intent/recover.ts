@@ -12,13 +12,12 @@ import { loadProfileIdentity } from "../../agent-intent/profile-identity";
 import { authenticateRecoveryCompletion } from "../../agent-intent/completion-auth";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
+import { assertAppUrl, storedAppUrl } from "../../agent-intent/app-url";
 import {
-  assertAppUrl,
   assertStoredServiceUrl,
   createRelayHost,
   keycloakOverride,
   parseDurationMs,
-  storedAppUrl,
   waitForRelayCompletion,
 } from "../../agent-intent/relay";
 import { createCommandOutput } from "../../output";

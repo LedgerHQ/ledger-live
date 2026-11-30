@@ -4,6 +4,7 @@ import { createNonce, encodeSendIntentTlv, type FeeStrategy } from "@ledgerhq/ag
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { AddressSchema, type Address } from "@domain/entity-network";
 import { Session } from "../../session/session-store";
+import { storedAppUrl } from "../../agent-intent/app-url";
 import { requireEnrolledProfile } from "../../agent-intent/enrolled-profile";
 import { resolveOutputFormat } from "../inputs";
 import { parseAmountWithTicker, parseDecimalAmount, parseEvmAddress } from "../../agent-intent/evm";
@@ -285,6 +286,7 @@ export default defineCommand({
       ctx.network = network;
       assertNetworkFlags(network, flags);
       const profile = requireEnrolledProfile(await Session.read(), flags.profile);
+      const appUrl = storedAppUrl(profile);
       const { sender, recipient, senderField } = await resolveParties(
         network,
         senderInput,
@@ -322,7 +324,9 @@ export default defineCommand({
         return;
       }
 
-      const submitted = await submitAgentIntent(profile, client => client.createSendIntent(intent));
+      const submitted = await submitAgentIntent(profile, appUrl, client =>
+        client.createSendIntent(intent),
+      );
       out.agentIntentSend({ ...summary, ...submitted });
     });
   },

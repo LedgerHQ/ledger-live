@@ -1,11 +1,16 @@
 import { option } from "@bunli/core";
 import { z } from "zod";
-import { createAgentIntentClient, type AgentIntentClient } from "@ledgerhq/agent-intent-sdk";
+import {
+  AGENT_INTENT_FRONTEND_URLS,
+  createAgentIntentClient,
+  type AgentIntentClient,
+} from "@ledgerhq/agent-intent-sdk";
 import { outputOption } from "../commands/inputs";
 import type { EnrolledAgentIntentProfile } from "./enrolled-profile";
 import { PROFILE_ID_MESSAGE, PROFILE_ID_RE } from "./profile-format";
 import { loadProfileIdentity } from "./profile-identity";
-import { keycloakOverride, storedAppUrl } from "./relay";
+import { moveLinkToApp } from "./app-url";
+import { keycloakOverride } from "./relay";
 import { describeAgentIntentError, isAcceptedWithoutReviewLink } from "./service-errors";
 
 /** Options every `agent-intent` proposal command (`send`, `swap`) takes. */
@@ -49,15 +54,14 @@ export type SubmittedIntent = { deeplink: string | null; intentId: string | null
  */
 export async function submitAgentIntent(
   profile: EnrolledAgentIntentProfile,
+  appUrl: string | undefined,
   submit: (client: AgentIntentClient) => Promise<string>,
 ): Promise<SubmittedIntent> {
-  const appUrl = storedAppUrl(profile);
   const client = createAgentIntentClient({
     bffBaseUrl: profile.bffBaseUrl,
     identity: await loadProfileIdentity(profile),
     trustchainId: profile.trustchainId,
     environment: profile.environment,
-    ...(appUrl === undefined ? {} : { appUrl }),
     ...keycloakOverride(profile.environment, profile.keycloakBaseUrl),
   });
 
@@ -67,6 +71,9 @@ export async function submitAgentIntent(
   } catch (e) {
     if (!isAcceptedWithoutReviewLink(e)) throw describeAgentIntentError(e, profile.profileId);
     deeplink = null;
+  }
+  if (deeplink !== null) {
+    deeplink = moveLinkToApp(deeplink, appUrl ?? AGENT_INTENT_FRONTEND_URLS[profile.environment]);
   }
   return { deeplink, intentId: deeplink ? intentIdFromDeeplink(deeplink) : null };
 }

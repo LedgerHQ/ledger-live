@@ -252,6 +252,8 @@ describe("agent-intent recover", () => {
           'Agent Intent profile "test-agent" has an invalid stored app URL',
         );
         expect(recoveryUrlInputs).toEqual([]);
+        expect(identityInputs).toEqual([]);
+        expect(hostOptions).toBeUndefined();
       },
     );
 

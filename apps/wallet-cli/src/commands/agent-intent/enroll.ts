@@ -9,7 +9,6 @@ import {
   AGENT_ENROLLMENT_CHANNEL_VERSION,
   AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION,
   AGENT_INTENT_FRONTEND_URLS,
-  AGENT_INTENT_LEDGER_WALLET_URL,
   AGENT_NAME_MAX_LENGTH,
   AGENT_DESCRIPTION_MAX_LENGTH,
 } from "@ledgerhq/agent-intent-sdk";
@@ -39,10 +38,13 @@ import { temporaryStateDirWarning } from "../../agent-intent/temp-state-dir";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
 import {
+  AGENT_INTENT_LEDGER_WALLET_URL,
   assertAppUrl,
+  isLedgerWalletAppUrl,
+} from "../../agent-intent/app-url";
+import {
   assertServiceUrl,
   createRelayHost,
-  isLedgerWalletAppUrl,
   keycloakOverride,
   parseDurationMs,
   waitForRelayCompletion,
