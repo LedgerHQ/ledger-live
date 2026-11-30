@@ -153,7 +153,6 @@ const createPrTask = task("create-pr")
   .writes({ url: prUrl });
 
 const labelFlags = settings.labels.map(label => `--add-label "${label}"`).join(" ");
-/** A repo's Koda config can open PRs as drafts, and GitHub requests no code owner review on a draft. */
 const readyTask = task("ready").runs(
   labelFlags ? `set -e\ngh pr ready\ngh pr edit ${labelFlags}` : "gh pr ready",
 );
