@@ -6093,32 +6093,6 @@
           "backupDone": "Backup done"
         }
       },
-      "contactsDevTool": {
-        "title": "Contacts Dev Tool",
-        "description": "Toggle Contacts rollout settings for desktop (lwdContacts feature flag).",
-        "mainFeatureToggle": "Main Feature Toggle",
-        "featureParameters": "Feature Parameters",
-        "eligibleAddressFamilies": "Eligible address families",
-        "customFamiliesHint": "Comma-separated families for custom multi-family testing.",
-        "customFamiliesPlaceholder": "evm, stellar, aptos",
-        "apply": "Apply",
-        "newBadge": "New badge",
-        "excludedCurrencyIds": "Excluded currency IDs",
-        "excludedCurrencyIdsPlaceholder": "e.g. ethereum, bitcoin",
-        "contactsData": "Contacts data",
-        "loadPopulatedContacts": "Load populated contacts",
-        "loadFromSendHistory": "Load contacts from send history",
-        "resetContacts": "Reset contacts",
-        "resetOverride": "Reset override",
-        "showJson": "Show JSON",
-        "hideJson": "Hide JSON",
-        "featureIntroduction": {
-          "title": "Feature introduction",
-          "label": "Show Contacts feature introduction",
-          "dismissed": "Dismissed — turn on to show the intro again on Contacts.",
-          "willShow": "Will show on Contacts until dismissed."
-        }
-      },
       "deviceSimulationDevTool": {
         "title": "Device simulation (QA)",
         "description": "Simulate device history to test Nano-user upsell surfaces without physical devices.",

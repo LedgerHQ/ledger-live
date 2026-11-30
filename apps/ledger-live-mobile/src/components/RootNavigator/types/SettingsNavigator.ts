@@ -82,7 +82,6 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugHttpTransport]: undefined;
   [ScreenName.DebugLogs]: undefined;
   [ScreenName.DebugLottie]: undefined;
-  [ScreenName.DebugContacts]: undefined;
   [ScreenName.DebugDevTools]: undefined;
   [ScreenName.DebugDeviceOnboarding]: undefined;
   [ScreenName.DebugPayContactSuccess]: { recipient?: "me" } | undefined;

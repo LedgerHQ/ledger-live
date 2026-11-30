@@ -53,6 +53,7 @@ jest.mock("@devtools/bindings", () => ({
   useModularDrawerToolProps: () => ({ marker: "modular-drawer-props" }),
   useCryptoAssetsListToolProps: () => ({ marker: "crypto-assets-list-props" }),
   useWalletFeaturesToolProps: () => ({ marker: "wallet-features-props" }),
+  useContactsToolProps: () => ({ marker: "contacts-props" }),
   usePredictionsToolProps: () => ({ marker: "predictions-props" }),
   createAccountDataRecorder: () => ({
     instrument: (sources: unknown) => sources,
@@ -144,6 +145,7 @@ describe("DevToolsScreen", () => {
           { id: "modular-drawer", config: { marker: "modular-drawer-props" } },
           { id: "crypto-assets-list", config: { marker: "crypto-assets-list-props" } },
           { id: "wallet-features", config: { marker: "wallet-features-props" } },
+          { id: "contacts", config: { marker: "contacts-props" } },
           { id: "predictions", config: { marker: "predictions-props" } },
           { id: "intent-wallet-sync", config: { marker: "intent-wallet-sync-props" } },
           { id: "app-toggles", config: { marker: "app-toggles-props" } },

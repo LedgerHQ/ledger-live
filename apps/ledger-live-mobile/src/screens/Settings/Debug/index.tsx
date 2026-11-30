@@ -74,12 +74,6 @@ export default function DebugSettings({
         onPress={() => navigate(ScreenName.DebugPlayground)}
       />
       <SettingsRow
-        title="Contacts"
-        desc="Toggle Contacts rollout flag (lwmContacts) and its parameters"
-        iconLeft={<IconsLegacy.UserMedium size={24} color="black" />}
-        onPress={() => navigate(ScreenName.DebugContacts)}
-      />
-      <SettingsRow
         title="DevTools"
         desc="Feature flags and dev tools panel"
         iconLeft={<IconsLegacy.ToolsMedium size={24} color="black" />}

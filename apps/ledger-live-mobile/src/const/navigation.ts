@@ -85,7 +85,6 @@ export enum ScreenName {
   DebugPerformance = "DebugPerformance",
   DebugLogs = "DebugLogs",
   DebugLottie = "DebugLottie",
-  DebugContacts = "DebugContacts",
   DebugDevTools = "DebugDevTools",
   DebugDeviceOnboarding = "DebugDeviceOnboarding",
   DebugProductTour = "DebugProductTour",
