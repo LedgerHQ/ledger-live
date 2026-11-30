@@ -230,6 +230,51 @@ function disableDirective(comment: string): DisableDirective | null {
   return { scope, rules };
 }
 
+/**
+ * The lines a legacy-ui rule can report in `source`: each import of a legacy module, and each JSX element
+ * reached through a namespace import of one (`<UI.Flex />`), which `no-banned-component` reports on the
+ * element rather than on the import.
+ */
+function legacyUseLines(
+  source: TypeScript.SourceFile,
+  isLegacy: (specifier: string) => boolean,
+): number[] {
+  const lines = importsOf(source)
+    .filter(({ specifier }) => isLegacy(specifier))
+    .map(({ line }) => line);
+  const namespaces = new Set<string>();
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (
+      bindings &&
+      ts.isNamespaceImport(bindings) &&
+      ts.isStringLiteral(statement.moduleSpecifier) &&
+      isLegacy(statement.moduleSpecifier.text)
+    ) {
+      namespaces.add(bindings.name.text);
+    }
+  }
+  if (namespaces.size === 0) return lines;
+  function rootName(tag: TypeScript.JsxTagNameExpression): string | undefined {
+    if (!ts.isPropertyAccessExpression(tag)) return undefined;
+    let expression: TypeScript.Expression = tag;
+    while (ts.isPropertyAccessExpression(expression)) expression = expression.expression;
+    return ts.isIdentifier(expression) ? expression.text : undefined;
+  }
+  function visit(node: TypeScript.Node) {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const root = rootName(node.tagName);
+      if (root !== undefined && namespaces.has(root)) {
+        lines.push(source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  return lines;
+}
+
 /** Whether a rule-less directive spanning `start` to `end` silences `line`. */
 function silences({ scope }: DisableDirective, start: number, end: number, line: number): boolean {
   if (scope === "file") return line >= start;
@@ -261,9 +306,9 @@ function inlineDisables({ repoRoot, folderWaivers, apps }: CheckInput): string[]
         const last = sourceFile.getLineAndCharacterOfPosition(end).line + 1;
         if (directive.rules.length === 0) {
           if (folderWaived) continue;
-          legacyLines ??= importsOf(sourceFile)
-            .filter(({ specifier }) => isLegacyModule(specifier, file, modules))
-            .map(({ line }) => line);
+          legacyLines ??= legacyUseLines(sourceFile, specifier =>
+            isLegacyModule(specifier, file, modules),
+          );
           if (!legacyLines.some(line => silences(directive, start, last, line))) continue;
         } else if (!directive.rules.some(rule => rule.startsWith(RULE_PREFIX))) continue;
         problems.push(`${key}:${start}: ${PROBLEMS.inlineDisable()}`);

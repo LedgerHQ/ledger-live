@@ -154,7 +154,7 @@ test("a disable whose explanation names a legacy-ui rule is not reported", () =>
   assert.deepEqual(findProblems({ repoRoot, fileWaivers: {}, folderWaivers: {}, apps: APPS }), []);
 });
 
-test("a rule-less disable is reported when it silences a legacy import of a file outside the folder waivers, file waivers included", () => {
+test("a rule-less disable is reported when it silences a legacy import or a namespace JSX element of one, outside the folder waivers, file waivers included", () => {
   const legacyImport = 'import { Flex } from "@ledgerhq/native-ui";';
   const repoRoot = fixture({
     "apps/mobile/src/Block.tsx": ["/* oxlint-disable */", legacyImport, ""].join("\n"),
@@ -183,16 +183,32 @@ test("a rule-less disable is reported when it silences a legacy import of a file
       "",
     ].join("\n"),
     "apps/mobile/src/Waived.tsx": ["/* oxlint-disable */", legacyImport, ""].join("\n"),
+    "apps/mobile/src/Namespace.tsx": [
+      'import * as UI from "@ledgerhq/native-ui";',
+      "export const A = () => (",
+      "  // eslint-disable-next-line",
+      "  <UI.Flex />",
+      ");",
+      "export const B = () => (",
+      "  // eslint-disable-next-line",
+      "  <Other.Flex />",
+      ");",
+      "",
+    ].join("\n"),
     "apps/mobile/src/screens/Settings/A.tsx": ["/* oxlint-disable */", legacyImport, ""].join("\n"),
   });
   const problems = findProblems({
     repoRoot,
-    fileWaivers: { "apps/mobile/src/Waived.tsx": REASON },
+    fileWaivers: {
+      "apps/mobile/src/Namespace.tsx": REASON,
+      "apps/mobile/src/Waived.tsx": REASON,
+    },
     folderWaivers: { "apps/mobile/src/screens/Settings/**": REASON },
     apps: APPS,
   }).sort();
   assert.deepEqual(problems, [
     "apps/mobile/src/Block.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
+    "apps/mobile/src/Namespace.tsx:3: an inline disable silences a legacy-ui rule, remove it and use Lumen",
     "apps/mobile/src/NextLine.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
     "apps/mobile/src/SameLine.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
     "apps/mobile/src/Template.ts:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",

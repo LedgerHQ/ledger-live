@@ -392,6 +392,6 @@ when it cannot read a base and skips that comparison only. A `legacy-ui/*` rule 
 app's `oxlint-suppressions.json` fails because the waivers replace oxlint's baseline for this plugin:
 `oxlint --suppress-all` must not hide a new import. An inline `oxlint-disable` or `eslint-disable` that names a
 `legacy-ui/*` rule in its rule list (not in its `-- explanation`) fails for the same reason, and so does
-one that names no rule when it covers a legacy import of a file outside the folder waivers (a file waiver would otherwise let it hide a banned component).
+one that names no rule when it covers a legacy import, or a `<UI.Flex />` element of a namespace import of one, in a file outside the folder waivers (a file waiver would otherwise let it hide a banned component).
 
 Run the rules' tests with `nx run @support/lint:test`.
