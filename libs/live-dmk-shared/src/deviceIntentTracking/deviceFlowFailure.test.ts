@@ -3,6 +3,7 @@ import {
   DeviceDisconnectedWhileSendingError,
   GlobalCommandErrorHandler,
   SecureChannelError,
+  UnknownDeviceExchangeError,
 } from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import {
@@ -460,11 +461,22 @@ describe("getEnsureAppReadyFailure subErrorCause", () => {
   });
 
   it.each<[string, unknown]>([
-    ["an error with no nested cause", dmkError],
+    [
+      "an UnknownDeviceExchangeError without a status word",
+      new UnknownDeviceExchangeError(new Error("boom")),
+    ],
     [
       "a USB HID error with an unknown reason",
       { _tag: "HidTransportSendApduUnknownError", err: "Device busy: id 42" },
     ],
+    ["a TransportStatusError without a numeric status code", { name: "TransportStatusError" }],
+  ])("GIVEN %s, WHEN getting its failure, THEN it should report the cause Unknown", (_, error) => {
+    // GIVEN / WHEN / THEN
+    expect(getCause(error)).toBe("Unknown");
+  });
+
+  it.each<[string, unknown]>([
+    ["an error with no nested cause", dmkError],
     ["an error code outside a DMK device exchange error", { name: "AppError", errorCode: "text" }],
   ])("GIVEN %s, WHEN getting its failure, THEN it should report no cause", (_, error) => {
     // GIVEN / WHEN / THEN
