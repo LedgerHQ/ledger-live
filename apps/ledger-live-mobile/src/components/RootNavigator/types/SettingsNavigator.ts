@@ -7,7 +7,7 @@ import { LargeMoverLandingPageParams } from "./LandingPagesNavigator";
 
 export type SettingsNavigatorStackParamList = {
   [ScreenName.SettingsScreen]: undefined;
-  [ScreenName.SettingsSection]: { section: SettingsHomeSectionId };
+  [ScreenName.SettingsSection]: { section: SettingsHomeSectionId | "debug" };
   [ScreenName.CountervalueSettings]: undefined;
   [ScreenName.GeneralSettings]: undefined;
   [ScreenName.AnalyticsPreferencesSettings]: { initialTogglesOff?: boolean } | undefined;
