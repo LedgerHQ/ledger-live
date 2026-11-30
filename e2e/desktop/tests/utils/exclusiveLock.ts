@@ -57,13 +57,12 @@ const targetsToLock = (declaration: LockDeclaration, env: TestEnv): LockTarget[]
  * detail of their `test.describe` or `test`, so Playwright never runs two of them on the same
  * target at once in this run, and `fixtures` to `test.use`, so the exclusive lock fixture keeps
  * other CI machines off them. The fixture takes the whole declaration: Playwright reads an array
- * whose second item is an object, e.g. two accounts, as a `[value, options]` fixture.
- *
- * @param env The test's `env` fixture, when it overrides broadcasting.
+ * whose second item is an object, e.g. two accounts, as a `[value, options]` fixture. `names` only
+ * see the runner's environment, while the fixture locks on the broadcast setting the app gets.
  */
-export function exclusiveLockFor(declaration: LockDeclaration, env?: TestEnv) {
+export function exclusiveLockFor(declaration: LockDeclaration) {
   return {
-    names: lockKeys(targetsToLock(declaration, env)),
+    names: lockKeys(targetsToLock(declaration, undefined)),
     fixtures: { lockDeclaration: declaration },
   };
 }
