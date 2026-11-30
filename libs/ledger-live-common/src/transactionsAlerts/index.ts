@@ -28,6 +28,9 @@ const resolveAccountAddresses = async (account: Account): Promise<TransactionsAl
   return addresses.map(address => ({ currencyId: account.currency.id, address }));
 };
 
+const freshAddressOf = (account: Account): TransactionsAlertsAddress[] =>
+  account.freshAddress ? [{ currencyId: account.currency.id, address: account.freshAddress }] : [];
+
 const rememberAddresses = (
   watched: TransactionsAlertsAddress[],
   resolved: TransactionsAlertsAddress[],
@@ -44,7 +47,7 @@ const rememberAddresses = (
  * Returns a function giving the addresses to watch for each account. It only resolves account
  * objects it has not seen. An address an account stops returning stays watched (the 100 most
  * recently returned per account), so an address emptied by a pending send still classifies it.
- * An account that cannot be resolved keeps its watched addresses.
+ * An account that cannot be resolved keeps its watched addresses, or else its fresh address.
  * Removed accounts are dropped. Calls run one after the other.
  */
 export const createTransactionsAlertsAddressesTracker = () => {
@@ -66,7 +69,7 @@ export const createTransactionsAlertsAddressesTracker = () => {
       accounts.map(account => {
         const previous = watched[account.id];
         const resolved = resolvedByAccount.get(account);
-        if (!resolved) return [account.id, previous ?? []];
+        if (!resolved) return [account.id, previous ?? freshAddressOf(account)];
         return [account.id, rememberAddresses(previous ?? [], resolved)];
       }),
     );

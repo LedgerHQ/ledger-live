@@ -80,6 +80,19 @@ describe("createTransactionsAlertsAddressesTracker", () => {
     expect(getAddressesToWatch.mock.calls).toEqual([[updatedAccount]]);
   });
 
+  it("should watch the fresh address of an account that cannot be resolved, then retry it", async () => {
+    addressesToWatch = { [firstAccount.id]: new Error("corrupt wallet state") };
+    const track = createTransactionsAlertsAddressesTracker();
+
+    await expect(track([firstAccount])).resolves.toEqual({
+      [firstAccount.id]: [makeAddress("0x01")],
+    });
+    addressesToWatch = { [firstAccount.id]: ["0x0a"] };
+    await expect(track([firstAccount])).resolves.toEqual({
+      [firstAccount.id]: [makeAddress("0x01"), makeAddress("0x0a")],
+    });
+  });
+
   it("should keep the watched addresses of an account that cannot be resolved anymore", async () => {
     addressesToWatch = { [firstAccount.id]: ["0x0a"] };
     const track = createTransactionsAlertsAddressesTracker();
