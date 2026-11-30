@@ -120,10 +120,7 @@ jobs:
         if: hashFiles('support/lint/src/check-legacy-ui-waivers.mts') != ''
         env:
           LEGACY_UI_WAIVERS_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: |
-          # The check compares the waivers with the base commit, absent from the shallow checkout.
-          if [ -n "$LEGACY_UI_WAIVERS_BASE" ]; then git fetch --no-tags --depth=1 origin "$LEGACY_UI_WAIVERS_BASE" || true; fi
-          pnpm lint:legacy-ui-waivers
+        run: pnpm lint:legacy-ui-waivers
 
       # The knip steps skip older branches (e.g. release), which call this workflow from develop without the monorepo knip configs.
       - name: Knip (packages without platform configs)

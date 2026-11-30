@@ -304,6 +304,14 @@ export function addedWaivers(base: WaiverData, current: WaiverData, baseName: st
   ].map(entry => `${entry}: ${PROBLEMS.added(baseName)}`);
 }
 
+function fetchIfMissing(repoRoot: string, commit: string): void {
+  try {
+    git(repoRoot, ["cat-file", "-e", `${commit}^{commit}`]);
+  } catch {
+    git(repoRoot, ["fetch", "--no-tags", "--depth=1", "origin", commit]);
+  }
+}
+
 function git(repoRoot: string, args: string[]): string {
   return execFileSync("git", args, {
     cwd: repoRoot,
@@ -313,15 +321,19 @@ function git(repoRoot: string, args: string[]): string {
 }
 
 /**
- * The waivers at the branch's base: `LEGACY_UI_WAIVERS_BASE` (CI passes the PR's base commit), else the
- * merge-base with `origin/develop`. A string says why none could be read.
+ * The waivers at the branch's base: `LEGACY_UI_WAIVERS_BASE` (CI passes the PR's base commit, fetched here
+ * when the shallow checkout lacks it), else the merge-base with `origin/develop`. A string says why none
+ * could be read.
  */
 function baseWaivers(repoRoot: string): { base: string; data: WaiverData } | string {
   let base = process.env.LEGACY_UI_WAIVERS_BASE;
   try {
+    if (base) fetchIfMissing(repoRoot, base);
     base ||= git(repoRoot, ["merge-base", "HEAD", "origin/develop"]).trim();
   } catch {
-    return "no LEGACY_UI_WAIVERS_BASE and no merge-base with origin/develop";
+    return base
+      ? `cannot fetch ${base}`
+      : "no LEGACY_UI_WAIVERS_BASE and no merge-base with origin/develop";
   }
   try {
     return { base, data: parseWaiverData(git(repoRoot, ["show", `${base}:${WAIVERS_FILE}`])) };
