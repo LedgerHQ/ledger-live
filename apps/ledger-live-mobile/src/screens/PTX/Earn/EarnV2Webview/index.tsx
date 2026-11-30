@@ -93,12 +93,13 @@ export const EarnV2Webview = ({
   const inIntentFlow = !!hideMainNavigator && intentFlowState !== false;
   const showsBackground = isPtxUiMinV2 && !inIntentFlow;
 
+  const drivesTabBarDensity = !hideMainNavigator && updateTabBarDensity !== undefined;
   const handleScroll = useCallback<WebViewScrollHandler>(
     event => {
       if (showsBackground) updateBackgroundScroll(event);
-      if (!hideMainNavigator) updateTabBarDensity(event);
+      if (drivesTabBarDensity) updateTabBarDensity?.(event);
     },
-    [showsBackground, hideMainNavigator, updateBackgroundScroll, updateTabBarDensity],
+    [showsBackground, drivesTabBarDensity, updateBackgroundScroll, updateTabBarDensity],
   );
 
   const displayBackgroundCanvas =
@@ -133,7 +134,7 @@ export const EarnV2Webview = ({
               manifest={manifest}
               inputs={webviewInputs}
               isLwm40Enabled={isLwm40Enabled}
-              onScroll={handleScroll}
+              onScroll={showsBackground || drivesTabBarDensity ? handleScroll : undefined}
               onWebviewStateChange={handleWebviewStateChange}
             />
           </Fragment>

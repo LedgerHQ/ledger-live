@@ -32,7 +32,7 @@ function DriverProbe({ name }: { readonly name: string }) {
   const onScroll = useTabBarDensityScrollHandler();
   const scrollDown = () =>
     [MID_OFFSET, MID_OFFSET + SCROLL_COMPACTION_DIRECTION_THRESHOLD].forEach(y =>
-      onScroll(scrollEventAt(y)),
+      onScroll?.(scrollEventAt(y)),
     );
 
   return (
