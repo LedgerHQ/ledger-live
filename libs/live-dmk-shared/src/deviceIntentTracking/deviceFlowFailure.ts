@@ -1,8 +1,4 @@
-import {
-  DeviceExchangeError,
-  SecureChannelError,
-  UnknownDeviceExchangeError,
-} from "@ledgerhq/device-management-kit";
+import { SecureChannelErrorType } from "@ledgerhq/device-management-kit";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import {
   ConnectDeviceUIStateTypes,
@@ -91,6 +87,8 @@ const UNKNOWN_ERROR_NAME = "Unknown";
 const STATUS_WORD_PATTERN = /^[0-9a-f]{4}$/i;
 const MAX_STATUS_WORD = 0xffff;
 
+const SECURE_CHANNEL_ERROR_TYPES = new Set<unknown>(Object.values(SecureChannelErrorType));
+
 /** The reasons the RN HID native module sends when an APDU fails without a specific error. */
 const NATIVE_HID_FAILURE_REASONS = new Set([
   "ApduNotWellFormatted",
@@ -124,15 +122,27 @@ function getStatusWordCause(errorCode: unknown): string {
   return isStatusWord ? errorCode.toLowerCase() : UNKNOWN_ERROR_NAME;
 }
 
-function getUnknownExchangeCause(error: UnknownDeviceExchangeError): string {
-  const { originalError } = error;
+/** DMK exchange errors have no common `_tag`, so the `errorCode` field identifies them. */
+function isDeviceExchangeError(error: object): error is { _tag: string; errorCode: unknown } {
+  return hasDmkTag(error) && "errorCode" in error;
+}
+
+function getUnknownExchangeCause(error: object): string {
+  const originalError = "originalError" in error ? error.originalError : undefined;
   const hasErrorCode =
     typeof originalError === "object" && originalError !== null && "errorCode" in originalError;
   return getStatusWordCause(hasErrorCode ? originalError.errorCode : undefined);
 }
 
-function getSecureChannelCause(error: SecureChannelError): string {
-  return hasDmkTag(error.originalError) ? error.originalError._tag : error.errorType;
+function isSecureChannelErrorType(value: unknown): value is SecureChannelErrorType {
+  return SECURE_CHANNEL_ERROR_TYPES.has(value);
+}
+
+function getSecureChannelCause(error: object): string {
+  const innerError = "originalError" in error ? error.originalError : undefined;
+  if (hasDmkTag(innerError)) return innerError._tag;
+  const errorType = "errorType" in error ? error.errorType : undefined;
+  return isSecureChannelErrorType(errorType) ? errorType : UNKNOWN_ERROR_NAME;
 }
 
 function getNativeHidCause(error: object): string {
@@ -158,20 +168,22 @@ function getTransportStatusCause(error: object): string {
  * or server text.
  * A known wrapping error without a usable field gives `Unknown`, so a change of shape upstream
  * shows in Mixpanel instead of removing the property.
+ * DMK errors are matched by `_tag` and fields, not `instanceof`, which fails on a second DMK copy.
  */
 function getErrorCause(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
-  if (error instanceof DeviceExchangeError) return getStatusWordCause(error.errorCode);
-  if (error instanceof UnknownDeviceExchangeError) return getUnknownExchangeCause(error);
-  if (error instanceof SecureChannelError) return getSecureChannelCause(error);
 
   switch (getErrorName(error)) {
+    case "UnknownDeviceExchangeError":
+      return getUnknownExchangeCause(error);
+    case "SecureChannelError":
+      return getSecureChannelCause(error);
     case "HidTransportSendApduUnknownError":
       return getNativeHidCause(error);
     case "TransportStatusError":
       return getTransportStatusCause(error);
     default:
-      return undefined;
+      return isDeviceExchangeError(error) ? getStatusWordCause(error.errorCode) : undefined;
   }
 }
 

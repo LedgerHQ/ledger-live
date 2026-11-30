@@ -472,6 +472,26 @@ describe("getEnsureAppReadyFailure subErrorCause", () => {
     },
   );
 
+  it.each<[string, unknown, string]>([
+    ["a DeviceExchangeError", { _tag: "GlobalCommandError", errorCode: "6e00" }, "6e00"],
+    [
+      "an UnknownDeviceExchangeError",
+      { _tag: "UnknownDeviceExchangeError", originalError: { errorCode: "6982" } },
+      "6982",
+    ],
+    [
+      "a SecureChannelError",
+      { _tag: "SecureChannelError", errorType: "ServerError" },
+      "ServerError",
+    ],
+  ])(
+    "GIVEN %s from another DMK copy, WHEN getting its failure, THEN it should report the cause %p",
+    (_, error, cause) => {
+      // GIVEN / WHEN / THEN
+      expect(getCause(error)).toBe(cause);
+    },
+  );
+
   it("GIVEN a USB HID error with a native reason, WHEN getting its failure, THEN it should report the reason", () => {
     // GIVEN
     const error = { _tag: "HidTransportSendApduUnknownError", err: "DeviceBusy" };
@@ -493,6 +513,10 @@ describe("getEnsureAppReadyFailure subErrorCause", () => {
       { _tag: "HidTransportSendApduUnknownError", err: "Device busy: id 42" },
     ],
     ["a TransportStatusError without a numeric status code", { name: "TransportStatusError" }],
+    [
+      "a SecureChannelError with an errorType DMK does not define",
+      { _tag: "SecureChannelError", errorType: "NotAnErrorType" },
+    ],
   ])("GIVEN %s, WHEN getting its failure, THEN it should report the cause Unknown", (_, error) => {
     // GIVEN / WHEN / THEN
     expect(getCause(error)).toBe("Unknown");
