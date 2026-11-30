@@ -62,7 +62,7 @@ export function useAssetManagementViewModel({
   const openHiddenTokens = useCallback(() => setIsHiddenTokensOpen(true), []);
   const closeHiddenTokens = useCallback(() => {
     setIsHiddenTokensOpen(false);
-    onHiddenTokensClosed();
+    onHiddenTokensClosed?.();
   }, [onHiddenTokensClosed]);
 
   const rows = useMemo(

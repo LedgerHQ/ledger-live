@@ -23,8 +23,9 @@ const HIDDEN_TOKENS: readonly HiddenTokenGroup[] = [
 function renderViewModel(
   initial?: Partial<AssetManagementSettingsValues>,
   hiddenTokens?: readonly HiddenTokenGroup[],
+  options?: Parameters<typeof createFakeAssetManagementPort>[2],
 ) {
-  const fake = createFakeAssetManagementPort(initial, hiddenTokens);
+  const fake = createFakeAssetManagementPort(initial, hiddenTokens, options);
   const hook = renderHook(() => useAssetManagementViewModel({ testID: "section" }), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <I18nWrapper>
@@ -127,6 +128,22 @@ describe("useAssetManagementViewModel", () => {
 
     expect(result.current.hiddenTokens.isOpen).toBe(false);
     expect(onHiddenTokensClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the hidden tokens list when the app has nothing to run on close", () => {
+    const { result, row } = renderViewModel(undefined, HIDDEN_TOKENS, {
+      withClosedHandler: false,
+    });
+
+    act(() => {
+      const manage = row("hiddenTokens")?.trailing;
+      if (manage?.type === "button") manage.onSelect();
+    });
+    expect(result.current.hiddenTokens.isOpen).toBe(true);
+
+    act(() => result.current.hiddenTokens.onClose());
+
+    expect(result.current.hiddenTokens.isOpen).toBe(false);
   });
 
   it("follows the toggles and the hidden tokens list in the desktop state events", () => {
