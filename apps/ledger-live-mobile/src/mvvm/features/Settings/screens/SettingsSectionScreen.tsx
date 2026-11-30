@@ -10,6 +10,7 @@ import { General } from "@features/flow-settings-general/native";
 import { NotificationsSettings } from "@features/flow-settings-notifications";
 import { Privacy } from "@features/flow-settings-privacy";
 import { Security } from "@features/flow-settings-security";
+import { TrackScreen } from "@shared/analytics-react";
 import type { ScreenName } from "~/const";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
@@ -38,6 +39,7 @@ function PrivacySection() {
   const port = usePrivacySettingsAdapter();
   return (
     <SettingsPortProvider value={port}>
+      <TrackScreen category="Settings" name="Privacy" />
       <Privacy testID="settings-privacy" />
     </SettingsPortProvider>
   );

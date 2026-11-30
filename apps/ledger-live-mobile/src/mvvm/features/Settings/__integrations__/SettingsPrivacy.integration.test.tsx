@@ -1,5 +1,5 @@
 import React from "react";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import { LinkingProvider } from "@shared/linking";
 import { act, fireEvent, render, screen, withFlagOverrides } from "@tests/test-renderer";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
@@ -65,11 +65,28 @@ const turn = async (testID: string, value: boolean) => {
   });
 };
 
+const pageViewedBefore = (event: string) => {
+  const eventIndex = jest.mocked(track).mock.calls.findIndex(([name]) => name === event);
+  const eventOrder = jest.mocked(track).mock.invocationCallOrder[eventIndex];
+  const pageOrders = jest.mocked(trackPage).mock.invocationCallOrder;
+  const lastPageIndex = pageOrders.filter(order => order < eventOrder).length - 1;
+  return jest.mocked(trackPage).mock.calls[lastPageIndex]?.[0];
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
 });
 
 describe("Settings Privacy section", () => {
+  it("tracks the Privacy page view", async () => {
+    await openPrivacy();
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings", name: "Privacy" }),
+      expect.anything(),
+    );
+  });
+
   it("keeps the legacy Settings when the flag is off", async () => {
     render(<SettingsNavigator />, { overrideInitialState: withConsents(false) });
 
@@ -94,6 +111,11 @@ describe("Settings Privacy section", () => {
 
     expect(store.getState().settings.reportErrorsEnabled).toBe(false);
     expect(updateIdentify).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith("DisableReportBug", {}, { mandatory: undefined });
+    expect(pageViewedBefore("DisableReportBug")).toMatchObject({
+      category: "Settings",
+      name: "Privacy",
+    });
   });
 
   it("stores app performance, refreshes the identity and tracks the legacy toggle", async () => {
@@ -152,5 +174,9 @@ describe("Settings Privacy section", () => {
     );
     expect(openExternal).toHaveBeenCalledWith(expect.stringContaining("ledger_live_mobile"));
     expect(track).toHaveBeenCalledWith("PrivacyPolicyRow");
+    expect(pageViewedBefore("PrivacyPolicyRow")).toMatchObject({
+      category: "Settings",
+      name: "Privacy",
+    });
   });
 });
