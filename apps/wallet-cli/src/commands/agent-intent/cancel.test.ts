@@ -167,6 +167,14 @@ describe("agent-intent cancel", () => {
     });
   });
 
+  it("cancels even when the profile's stored app URL is invalid, since it builds no link", async () => {
+    profiles = { bot: { ...enrolledProfile, appUrl: "ledgerwallet://wc/" } };
+
+    await runCancel({ output: "json" });
+
+    expect(cancels).toEqual([INTENT_ID]);
+  });
+
   it("shows a swap's pair and provider, and a Solana send's memo", async () => {
     intentOverride = {
       type: "swap",

@@ -72,6 +72,7 @@ const AgentIntentProfileSchema = z.object({
   environment: z.enum(AGENT_INTENT_ENVIRONMENTS),
   bffBaseUrl: z.string(),
   keycloakBaseUrl: z.string().optional(),
+  appUrl: z.string().optional(),
   // SEC1-prefixed: 02/03 + 32-byte x-coordinate (compressed) or 04 + 64-byte x/y (uncompressed) —
   // not just any 66/130-char hex string, matching what secp256k1.getPublicKey() actually produces.
   publicKey: z.string().regex(/^0[23][0-9a-f]{64}$|^04[0-9a-f]{128}$/i),

@@ -654,6 +654,20 @@ describe("JsonCommandOutput", () => {
     expect(JSON.stringify(line)).not.toContain("secret");
   });
 
+  it("agentIntentProfileShow redacts credentials embedded in the app URL", () => {
+    const out = createCommandOutput("json", { command: "agent-intent show", network: "all" });
+    out.agentIntentProfileShow({
+      ...baseAgentIntentProfile,
+      appUrl: "https://user:secret@app.example.com/",
+    });
+
+    const [line] = parseLines();
+    expect(line).toMatchObject({
+      profile: expect.objectContaining({ appUrl: "https://app.example.com/" }),
+    });
+    expect(JSON.stringify(line)).not.toContain("secret");
+  });
+
   it("reconcileDiscoveredLabels() patches buffered account labels before flushDiscovery emits them", () => {
     const descriptor = {
       purpose: "account",
