@@ -3,7 +3,7 @@ import { createIntent, type ExecutorState, type Intent } from "@features/platfor
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
 import type { SignatureRequest } from "@ledgerhq/live-common/flows/send/hooks/useSendFlowSignatureCore";
-import { presentBroadcastError } from "@ledgerhq/live-common/flows/send/presentBroadcastError";
+import { toBroadcastError } from "@ledgerhq/live-common/flows/send/presentBroadcastError";
 import { useBroadcast } from "@ledgerhq/live-common/hooks/useBroadcast";
 import type { SignTransactionIntentWithResultJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/xrp/types";
@@ -100,7 +100,7 @@ export function useSignatureSteps(
         setPhase("success");
       })
       .catch(error => {
-        showError({ error: presentBroadcastError(error, account, null), isSigned: true });
+        showError({ error: toBroadcastError(error), isSigned: true });
       });
   }, [account, broadcast, dispatch, showError]);
 

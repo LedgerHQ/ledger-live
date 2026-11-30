@@ -21,10 +21,10 @@ describe("xrp AccountSubHeader", () => {
       />,
     );
 
-    expect(screen.getByText("Your RLUSD has been frozen")).toBeVisible();
+    expect(screen.getByText("RLUSD has been frozen")).toBeVisible();
     expect(
       screen.getByText(
-        "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
+        "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted.",
       ),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Learn more" })).toBeVisible();

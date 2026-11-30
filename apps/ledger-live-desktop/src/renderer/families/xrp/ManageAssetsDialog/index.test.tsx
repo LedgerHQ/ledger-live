@@ -35,6 +35,9 @@ jest.mock("@ledgerhq/live-common/families/xrp/logicPublic", () => {
   };
 });
 
+const mockOpenURL = jest.fn();
+jest.mock("~/renderer/linking", () => ({ openURL: (url: string) => mockOpenURL(url) }));
+
 const XRPL_TESTNET_NODE = "https://s.altnet.rippletest.net:51234";
 
 const iouAccount = makeXrpTokenAccount({
@@ -96,14 +99,25 @@ describe("xrp ManageAssetsDialog", () => {
     const card = getCard(xrpRlusdToken.id);
 
     expect(card.getByText("RLUSD")).toBeVisible();
-    expect(card.getByText(formatAddress(XRP_ACCOUNT.freshAddress))).toBeVisible();
+    expect(card.getByText(formatAddress(xrpRlusdToken.contractAddress))).toBeVisible();
     expect(card.getByText("Trust Line")).toBeVisible();
     expect(await card.findByText("0%")).toBeVisible();
     expect(await card.findByText("0.3 XRP")).toBeVisible();
     expect(card.getByText("1,000 RLUSD")).toBeVisible();
-    expect(card.getByText("Activated")).toBeVisible();
+    expect(card.getByText("Enabled")).toBeVisible();
     expect(card.getByTestId("xrp-manage-assets-edit")).toBeEnabled();
     expect(card.getByTestId("xrp-manage-assets-delete")).toBeEnabled();
+  });
+
+  it("opens the token's issuer in the explorer from its card", async () => {
+    const { user } = renderDialog();
+
+    await user.click(getCard(xrpRlusdToken.id).getByTestId("xrp-manage-assets-issuer-link"));
+
+    expect(mockOpenURL).toHaveBeenCalledTimes(1);
+    expect(mockOpenURL).toHaveBeenCalledWith(
+      `https://testnet.xrpl.org/accounts/${xrpRlusdToken.contractAddress}`,
+    );
   });
 
   it("keeps Edit enabled on a frozen IOU", () => {
@@ -125,10 +139,10 @@ describe("xrp ManageAssetsDialog", () => {
     renderDialog({ ...XRP_ACCOUNT, subAccounts: [frozenAccount, XRP_MPT_TOKEN_ACCOUNT] });
     const banner = within(screen.getByTestId("xrp-frozen-tokens-banner"));
 
-    expect(banner.getByText("Your RLUSD has been frozen")).toBeVisible();
+    expect(banner.getByText("RLUSD has been frozen")).toBeVisible();
     expect(
       banner.getByText(
-        "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
+        "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted.",
       ),
     ).toBeVisible();
     expect(banner.getByRole("button", { name: "Learn more" })).toBeVisible();
@@ -145,10 +159,10 @@ describe("xrp ManageAssetsDialog", () => {
     renderDialog({ ...XRP_ACCOUNT, subAccounts: [frozenIouAccount, frozenMptAccount] });
     const banner = within(screen.getByTestId("xrp-frozen-tokens-banner"));
 
-    expect(banner.getByText("Your RLUSD, TMPT have been frozen")).toBeVisible();
+    expect(banner.getByText("RLUSD, TMPT have been frozen")).toBeVisible();
     expect(
       banner.getByText(
-        "The issuers have frozen these assets. You can't use them until the freeze is lifted.",
+        "The issuers have frozen these assets. You can't use or transfer them until the freeze is lifted.",
       ),
     ).toBeVisible();
     expect(screen.getAllByTestId("xrp-manage-assets-frozen-tag")).toHaveLength(2);
@@ -161,7 +175,7 @@ describe("xrp ManageAssetsDialog", () => {
 
     expect(screen.getByRole("dialog", { name: "Edit details" })).toBeVisible();
     expect(screen.getByTestId("xrp-trust-limit-row")).toHaveTextContent("1,000 RLUSD");
-    expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Activated");
+    expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Enabled");
 
     await user.click(screen.getByRole("button", { name: /back/i }));
 
@@ -235,13 +249,38 @@ describe("xrp ManageAssetsDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("disables Delete on an unapproved token that still has a balance, and says why on hover", async () => {
+    const unapprovedAccount = {
+      ...XRP_MPT_TOKEN_ACCOUNT,
+      balance: new BigNumber(10),
+      xrpResources: { isLocked: false, isAuthorized: false },
+    };
+    const { user } = renderDialog({ ...XRP_ACCOUNT, subAccounts: [unapprovedAccount] });
+    const deleteButton = getCard(xrpMptToken.id).getByTestId("xrp-manage-assets-delete");
+
+    expect(deleteButton).toBeDisabled();
+
+    await user.hover(deleteButton.parentElement!);
+
+    expect(
+      await screen.findByRole("tooltip", {
+        name: "Your account isn't approved to send this token",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("opens Delete of an empty token, and its close button closes the dialog", async () => {
     const emptyMptAccount = { ...XRP_MPT_TOKEN_ACCOUNT, balance: new BigNumber(0) };
     const { user } = renderDialog({ ...XRP_ACCOUNT, subAccounts: [emptyMptAccount] });
 
     await user.click(getCard(xrpMptToken.id).getByTestId("xrp-manage-assets-delete"));
 
-    expect(screen.getByText("Are you sure you want to delete TMPT?")).toBeVisible();
+    expect(screen.getByText("Remove TMPT?")).toBeVisible();
+    expect(
+      await screen.findByText(
+        "You will no longer be able to receive this asset. 0.3 XRP will be unlocked to your available balance.",
+      ),
+    ).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: /close/i }));
 
@@ -273,7 +312,7 @@ describe("xrp ManageAssetsDialog", () => {
       />,
     );
 
-    expect(screen.getByText("Empty your TMPT balance to remove it")).toBeVisible();
+    expect(screen.getByText("Unable to remove TMPT")).toBeVisible();
   });
 
   it("shows a skeleton until the transfer fee loads", async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import type { Account, Operation } from "@ledgerhq/types-live";
 import type { Transaction, XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
@@ -20,38 +20,20 @@ type Props = Readonly<{
 export function useSignTokenEdit(props: Props) {
   const { navigation, parentAccount, tokenAccount, transaction } = props;
 
-  const exitToDetailsRef = useRef(false);
-
   const onExit = useCallback(
     (operation: Operation | undefined) => {
       if (!operation) return;
 
       navigation.popTo(ScreenName.XrpManageTokenList, { accountId: parentAccount.id });
-      if (exitToDetailsRef.current) {
-        exitToDetailsRef.current = false;
-        navigation.navigate(ScreenName.OperationDetails, {
-          accountId: parentAccount.id,
-          operation,
-        });
-      }
     },
     [navigation, parentAccount.id],
   );
 
-  const signAndBroadcast = useSignAndBroadcast({
+  return useSignAndBroadcast({
     transaction,
     onExit,
     token: tokenAccount.token,
     action: "edit",
     account: parentAccount,
   });
-
-  const { onClose } = signAndBroadcast;
-
-  const onViewDetails = useCallback(() => {
-    exitToDetailsRef.current = true;
-    onClose();
-  }, [onClose]);
-
-  return { ...signAndBroadcast, onViewDetails };
 }
