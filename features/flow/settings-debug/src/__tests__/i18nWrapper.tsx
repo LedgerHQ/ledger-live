@@ -10,6 +10,14 @@ const resources = {
             title: "User ID",
             copied: "Copied",
           },
+          analyticsConsole: {
+            title: "Allow Analytics Console",
+            description: "Display and allow opening analytics console.",
+          },
+          themeToggle: {
+            title: "Theme Toggle",
+            description: "Display a floating overlay to quickly switch themes.",
+          },
         },
       },
     },

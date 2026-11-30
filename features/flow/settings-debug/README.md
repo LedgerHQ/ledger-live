@@ -12,11 +12,13 @@ Built on the shell package `@features/flow-settings`, part of the
 
 ## Rows
 
-| Row     | What it does                                                             |
-| ------- | ------------------------------------------------------------------------ |
-| User ID | Shows the user id; selecting the row copies it, and shows "Copied" for 2 s |
+| Row                     | What it does                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| User ID                 | Shows the user id; selecting the row copies it, and shows "Copied" for 2 s                   |
+| Allow Analytics Console | Toggles the analytics console overlay (env `ANALYTICS_CONSOLE`)                              |
+| Theme Toggle            | Toggles the floating overlay that switches themes quickly (env `DEBUG_THEME`)                |
 
-This is the first step of the section: the other developer tools move here later.
+The other developer tools move here later.
 
 ## Port
 
@@ -26,15 +28,17 @@ The app provides a `SettingsDebugPort`:
   it stays redacted until the section shows or copies it. Only `useSettingsDebugViewModel.ts`
   exports the raw value, through the method allowed for it in
   `domain/entity/client-identity/export-rules.json`.
-
-The section has no change to make, so its port takes no update.
+- `values.analyticsConsole` and `values.themeToggle`, booleans read by the two toggle rows.
+- `setValue({ key, value })` is called when a toggle changes. `key` is `"analyticsConsole"` or
+  `"themeToggle"`. The app stores the change: the section does not touch the env itself.
 
 ## Exports
 
-| Export              | Purpose                                 |
-| ------------------- | --------------------------------------- |
-| `SettingsDebug`     | The section: `port` and `testID`        |
-| `SettingsDebugPort` | What the app provides (type)            |
+| Export                | Purpose                                 |
+| --------------------- | --------------------------------------- |
+| `SettingsDebug`       | The section: `port` and `testID`        |
+| `SettingsDebugPort`   | What the app provides (type)            |
+| `SettingsDebugUpdate` | The changes the section can send (type) |
 
 ## Consumers
 

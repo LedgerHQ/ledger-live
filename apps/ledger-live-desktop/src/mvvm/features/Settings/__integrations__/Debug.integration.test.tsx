@@ -2,6 +2,7 @@ import React from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { copyToClipboard } from "@shared/clipboard";
+import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
@@ -43,7 +44,39 @@ beforeEach(() => {
   mockCopyToClipboard.mockResolvedValue(true);
 });
 
+afterEach(() => {
+  setEnv("ANALYTICS_CONSOLE", false);
+  setEnv("DEBUG_THEME", false);
+});
+
 describe("Debug section with newSettings on", () => {
+  it("shows the analytics console and theme toggle switches, off by default", () => {
+    renderDebug({ developerMode: true });
+
+    expect(screen.getByText("Allow Analytics Console")).toBeInTheDocument();
+    expect(screen.getByText("Theme Toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-debug-analytics-console-toggle")).not.toBeChecked();
+    expect(screen.getByTestId("settings-debug-theme-toggle-toggle")).not.toBeChecked();
+  });
+
+  it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {
+    const { user } = renderDebug({ developerMode: true });
+
+    await user.click(screen.getByTestId("settings-debug-analytics-console-toggle"));
+
+    expect(getEnv("ANALYTICS_CONSOLE")).toBe(true);
+    expect(screen.getByTestId("settings-debug-analytics-console-toggle")).toBeChecked();
+  });
+
+  it("turns the theme toggle on, and stores it in DEBUG_THEME", async () => {
+    const { user } = renderDebug({ developerMode: true });
+
+    await user.click(screen.getByTestId("settings-debug-theme-toggle-toggle"));
+
+    expect(getEnv("DEBUG_THEME")).toBe(true);
+    expect(screen.getByTestId("settings-debug-theme-toggle-toggle")).toBeChecked();
+  });
+
   it("shows the Debug tab and the user id in developer mode", () => {
     const { store } = renderDebug({ developerMode: true });
     const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();
