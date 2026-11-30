@@ -38,6 +38,11 @@ export {
   type ModularDrawerToolTrigger,
 } from "./useModularDrawerToolProps";
 export { useCryptoAssetsListToolProps } from "./useCryptoAssetsListToolProps";
+export {
+  useWalletFeaturesToolProps,
+  type WalletFeaturesFlagId,
+  type WalletFeaturesToolActions,
+} from "./useWalletFeaturesToolProps";
 export { useCoinConfigToolProps } from "./useCoinConfigToolProps";
 export type { UseCoinConfigToolPropsInput } from "./useCoinConfigToolProps";
 export { usePredictionsToolProps } from "./usePredictionsToolProps";
