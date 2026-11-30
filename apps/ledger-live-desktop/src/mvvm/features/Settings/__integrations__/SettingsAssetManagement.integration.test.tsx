@@ -3,7 +3,6 @@ import { Route, Routes } from "react-router";
 import { act, render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
 import { CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
 import { type TokenCurrency, TokenCurrencyIdSchema } from "@domain/entity-currency-token";
-import { getEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
 import { blacklistToken, saveSettings } from "~/renderer/actions/settings";
 import {
@@ -14,8 +13,20 @@ import {
 
 const mockSync = jest.fn();
 const mockFindTokenById = jest.fn();
+const mockSetEnvOnAllThreads = jest.fn();
 
 jest.mock("~/renderer/linking", () => ({ openURL: jest.fn() }));
+
+jest.mock("~/helpers/env", () => {
+  const actual = jest.requireActual<typeof import("~/helpers/env")>("~/helpers/env");
+  return {
+    ...actual,
+    setEnvOnAllThreads: (name: string, value: unknown) => {
+      mockSetEnvOnAllThreads(name, value);
+      return actual.setEnvOnAllThreads(name, value);
+    },
+  };
+});
 
 jest.mock("@ledgerhq/live-common/bridge/react/index", () => ({
   ...jest.requireActual("@ledgerhq/live-common/bridge/react/index"),
@@ -38,7 +49,13 @@ const USDT: TokenCurrency = {
   units: [{ name: "USDT", code: "USDT", magnitude: 6 }],
 };
 
-function renderAssetManagement(isFlagEnabled = true) {
+const SYNC_AFTER_SHOWING_TOKENS = {
+  type: "SYNC_ALL_ACCOUNTS",
+  priority: 5,
+  reason: "tokens-ignore-list-change",
+};
+
+function renderAssetManagement(isFlagEnabled = true, initialRoute = "/settings/assetManagement") {
   return render(
     <Routes>
       <Route
@@ -47,10 +64,21 @@ function renderAssetManagement(isFlagEnabled = true) {
       />
     </Routes>,
     {
-      initialRoute: "/settings/assetManagement",
+      initialRoute,
       initialState: withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
     },
   );
+}
+
+async function openHiddenTokensWithUsdt() {
+  const rendered = renderAssetManagement();
+  act(() => {
+    rendered.store.dispatch(blacklistToken(USDT.id));
+  });
+  await rendered.user.click(screen.getByRole("button", { name: "Manage" }));
+  const dialog = await screen.findByTestId("settings-asset-management-hidden-tokens");
+  await within(dialog).findByText("Tether USD");
+  return { ...rendered, dialog };
 }
 
 describe("Settings Asset management section", () => {
@@ -83,7 +111,7 @@ describe("Settings Asset management section", () => {
     await user.click(screen.getByTestId("setting-hideEmptyTokenAccounts-toggle"));
 
     expect(hideEmptyTokenAccountsSelector(store.getState())).toBe(true);
-    expect(getEnv("HIDE_EMPTY_TOKEN_ACCOUNTS")).toBe(true);
+    expect(mockSetEnvOnAllThreads).toHaveBeenCalledWith("HIDE_EMPTY_TOKEN_ACCOUNTS", true);
   });
 
   it("changes the token transactions filter in the app store and on every thread", async () => {
@@ -93,7 +121,10 @@ describe("Settings Asset management section", () => {
     await user.click(screen.getByTestId("setting-filterTokenOperationsZeroAmount-toggle"));
 
     expect(filterTokenOperationsZeroAmountSelector(store.getState())).toBe(!isFiltered);
-    expect(getEnv("FILTER_ZERO_AMOUNT_ERC20_EVENTS")).toBe(!isFiltered);
+    expect(mockSetEnvOnAllThreads).toHaveBeenCalledWith(
+      "FILTER_ZERO_AMOUNT_ERC20_EVENTS",
+      !isFiltered,
+    );
   });
 
   it("shows a change made elsewhere in the app", () => {
@@ -129,19 +160,49 @@ describe("Settings Asset management section", () => {
     });
   });
 
-  it("resyncs the accounts once the hidden tokens dialog closes", async () => {
-    const { user } = renderAssetManagement();
+  it("resyncs the accounts once when the list closes after a token is shown again", async () => {
+    const { user, dialog, unmount } = await openHiddenTokensWithUsdt();
 
-    await user.click(screen.getByRole("button", { name: "Manage" }));
-    const dialog = await screen.findByTestId("settings-asset-management-hidden-tokens");
+    await user.click(within(dialog).getByRole("button", { name: "Show Tether USD" }));
     expect(mockSync).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+
+    expect(mockSync).toHaveBeenCalledTimes(1);
+    expect(mockSync).toHaveBeenCalledWith(SYNC_AFTER_SHOWING_TOKENS);
+
+    unmount();
+    expect(mockSync).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not resync when the list closes with no token shown again", async () => {
+    const { user, dialog } = await openHiddenTokensWithUsdt();
 
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
 
-    expect(mockSync).toHaveBeenCalledWith({
-      type: "SYNC_ALL_ACCOUNTS",
-      priority: 5,
-      reason: "tokens-ignore-list-change",
+    expect(mockSync).not.toHaveBeenCalled();
+  });
+
+  it("resyncs the accounts when Settings close with the list still open", async () => {
+    const { user, dialog, unmount } = await openHiddenTokensWithUsdt();
+
+    await user.click(within(dialog).getByRole("button", { name: "Show Tether USD" }));
+    unmount();
+
+    expect(mockSync).toHaveBeenCalledTimes(1);
+    expect(mockSync).toHaveBeenCalledWith(SYNC_AFTER_SHOWING_TOKENS);
+  });
+
+  it.each([
+    ["the flag is off", false, "/settings/assetManagement"],
+    ["another section is shown", true, "/settings/general"],
+  ])("looks up no hidden token when %s", async (_, isFlagEnabled, route) => {
+    const { store } = renderAssetManagement(isFlagEnabled, route);
+
+    act(() => {
+      store.dispatch(blacklistToken(USDT.id));
     });
+    await act(async () => {});
+
+    expect(mockFindTokenById).not.toHaveBeenCalled();
   });
 });

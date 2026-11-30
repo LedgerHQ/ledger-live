@@ -13,12 +13,18 @@ function toHiddenTokenGroups(sections: BlacklistedTokenSections): HiddenTokenGro
   }));
 }
 
-/** The hidden tokens of the legacy store, grouped by network as the legacy Accounts screen does. */
-export function useHiddenTokenGroups(): readonly HiddenTokenGroup[] {
+const NO_GROUPS: readonly HiddenTokenGroup[] = [];
+
+/**
+ * The hidden tokens of the legacy store, grouped by network as the legacy Accounts screen does.
+ * Loads nothing while `enabled` is false, so other Settings pages make no token lookups.
+ */
+export function useHiddenTokenGroups(enabled: boolean): readonly HiddenTokenGroup[] {
   const hiddenTokenIds = useSelector(blacklistedTokenIdsSelector);
-  const [groups, setGroups] = useState<readonly HiddenTokenGroup[]>([]);
+  const [groups, setGroups] = useState<readonly HiddenTokenGroup[]>(NO_GROUPS);
 
   useEffect(() => {
+    if (!enabled) return;
     let mounted = true;
     loadBlacklistedTokenSections(hiddenTokenIds)
       .then(sections => {
@@ -31,7 +37,7 @@ export function useHiddenTokenGroups(): readonly HiddenTokenGroup[] {
     return () => {
       mounted = false;
     };
-  }, [hiddenTokenIds]);
+  }, [enabled, hiddenTokenIds]);
 
-  return groups;
+  return enabled ? groups : NO_GROUPS;
 }
