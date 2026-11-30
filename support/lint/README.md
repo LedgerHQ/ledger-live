@@ -368,21 +368,27 @@ Both rules read the same options:
 - **`bannedComponents`**: component names, the imported name of a named import or the local name
   of a default import.
 
-**Waivers.** [`src/legacy-ui-waivers.mts`](src/legacy-ui-waivers.mts) lists, by posix path from the repo
-root, the files allowed to keep their legacy imports:
+**Waivers.** [`src/legacy-ui-waivers.json`](src/legacy-ui-waivers.json) lists, by posix path from the
+repo root, the files allowed to keep their legacy imports. [`src/legacy-ui-waivers.mts`](src/legacy-ui-waivers.mts)
+adds the `TEMPORARY` reasons and exit conditions and builds the two maps the rules read:
 
-- **`FILE_WAIVERS`**: one sorted line per file that imported a legacy module when the plugin landed,
-  each with a `TEMPORARY` reason and its exit condition. `no-legacy-import` skips these files;
-  `no-banned-component` still checks them.
-- **`FOLDER_WAIVERS`**: globs of Mobile folders deleted whole by a feature flag cleanup, the reason
-  naming the flag, and of dev-only screens. Neither rule checks them.
+- **`FILE_WAIVERS`**, from `files`: one sorted line per file that imported a legacy module when the
+  plugin landed. `no-legacy-import` skips these files; `no-banned-component` still checks them.
+- **`FOLDER_WAIVERS`**, from `folders`: globs of Mobile folders deleted whole by a feature flag
+  cleanup, the value naming the flag, and of dev-only screens (`dev-only`). Neither rule checks them.
+
+The JSON has no code owner, so a migration PR deletes its lines without a Platform review. The code,
+the reasons and this policy stay owned.
 
 The list only shrinks: new code never gets an entry. Delete an entry in the PR that migrates or
 deletes its file.
 
 [`src/check-legacy-ui-waivers.mts`](src/check-legacy-ui-waivers.mts), run by `pnpm lint:legacy-ui-waivers`,
 `pnpm lint:arch` and CI, reads each app's modules from its `oxlint.config.mts` and fails on each problem
-its [`PROBLEMS`](src/check-legacy-ui-waivers.mts) table lists. A stale entry fails so the list keeps shrinking. A `legacy-ui/*` rule in an
+its [`PROBLEMS`](src/check-legacy-ui-waivers.mts) table lists. A stale entry fails so the list keeps shrinking.
+An entry added to the JSON since the branch's base fails too: CI passes the PR's base commit in
+`LEGACY_UI_WAIVERS_BASE`, a local run compares with the merge-base of `origin/develop`, and the check says
+when it cannot read a base and skips that comparison only. A `legacy-ui/*` rule in an
 app's `oxlint-suppressions.json` fails because the waivers replace oxlint's baseline for this plugin:
 `oxlint --suppress-all` must not hide a new import. An inline `oxlint-disable` or `eslint-disable` that names a
 `legacy-ui/*` rule in its rule list (not in its `-- explanation`) fails for the same reason, and so does

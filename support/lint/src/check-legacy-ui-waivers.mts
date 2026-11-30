@@ -1,6 +1,7 @@
-// Fails on a stale entry of the legacy-ui waivers, so the list only shrinks.
+// Fails on a stale or added entry of the legacy-ui waivers, so the list only shrinks.
 // Rationale: support/lint/README.md#legacy-ui.
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -8,10 +9,16 @@ import { pathToFileURL } from "node:url";
 import type * as TypeScript from "typescript";
 
 import { globToRegExp, isInFolderWaiver, isLegacyModule, repoPath } from "./legacy-ui.mts";
-import { FILE_WAIVERS, FOLDER_WAIVERS } from "./legacy-ui-waivers.mts";
+import {
+  FILE_WAIVERS,
+  FOLDER_WAIVERS,
+  WAIVER_DATA,
+  WAIVERS_FILE,
+  parseWaiverData,
+  type WaiverData,
+} from "./legacy-ui-waivers.mts";
 import { isSpecifierCall } from "./specifier-calls.js";
 
-const WAIVERS_FILE = "support/lint/src/legacy-ui-waivers.mts";
 const RULE = "legacy-ui/no-legacy-import";
 const RULE_PREFIX = "legacy-ui/";
 const SUPPRESSIONS_FILE = "oxlint-suppressions.json";
@@ -28,6 +35,7 @@ export const PROBLEMS = {
   suppressed: (suppressionsFile: string) =>
     `${suppressionsFile} suppresses a legacy-ui rule, remove it and use Lumen`,
   inlineDisable: () => "an inline disable silences a legacy-ui rule, remove it and use Lumen",
+  added: (base: string) => `not waived at ${base}, new code never gets a waiver: use Lumen`,
 };
 
 const SOURCE = /\.[cm]?[jt]sx?$/;
@@ -284,6 +292,44 @@ function suppressedFiles(repoRoot: string, appDirs: string[]): string[] {
   return problems;
 }
 
+/**
+ * One line per file or folder entry of `current` missing from `base`, the waivers of the branch's base:
+ * no team reviews `legacy-ui-waivers.json`, so this keeps the list from growing.
+ */
+export function addedWaivers(base: WaiverData, current: WaiverData, baseName: string): string[] {
+  const baseFiles = new Set(base.files);
+  return [
+    ...current.files.filter(file => !baseFiles.has(file)),
+    ...Object.keys(current.folders).filter(glob => !Object.hasOwn(base.folders, glob)),
+  ].map(entry => `${entry}: ${PROBLEMS.added(baseName)}`);
+}
+
+function git(repoRoot: string, args: string[]): string {
+  return execFileSync("git", args, {
+    cwd: repoRoot,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+}
+
+/**
+ * The waivers at the branch's base: `LEGACY_UI_WAIVERS_BASE` (CI passes the PR's base commit), else the
+ * merge-base with `origin/develop`. A string says why none could be read.
+ */
+function baseWaivers(repoRoot: string): { base: string; data: WaiverData } | string {
+  let base = process.env.LEGACY_UI_WAIVERS_BASE;
+  try {
+    base ||= git(repoRoot, ["merge-base", "HEAD", "origin/develop"]).trim();
+  } catch {
+    return "no LEGACY_UI_WAIVERS_BASE and no merge-base with origin/develop";
+  }
+  try {
+    return { base, data: parseWaiverData(git(repoRoot, ["show", `${base}:${WAIVERS_FILE}`])) };
+  } catch {
+    return `no readable ${WAIVERS_FILE} at ${base}`;
+  }
+}
+
 /** The legacy modules the oxlint config of `appDir`, a posix path from the repo root, passes to the rule. */
 async function appModules(repoRoot: string, appDir: string): Promise<string[]> {
   const configFile = path.join(repoRoot, appDir, "oxlint.config.mts");
@@ -305,10 +351,16 @@ async function main(appDirs: string[]): Promise<number> {
     folderWaivers: FOLDER_WAIVERS,
     apps,
   });
+  const base = baseWaivers(repoRoot);
+  if (typeof base === "string") {
+    console.warn(`Skipped the comparison with the base waivers: ${base}.`);
+  } else {
+    problems.push(...addedWaivers(base.data, WAIVER_DATA, base.base));
+  }
   if (problems.length === 0) return 0;
 
   console.error(
-    `Stale legacy-ui waivers in ${WAIVERS_FILE}. See support/lint/README.md#legacy-ui\n\n` +
+    `Stale or added legacy-ui waivers in ${WAIVERS_FILE}. See support/lint/README.md#legacy-ui\n\n` +
       problems.join("\n"),
   );
   return 1;

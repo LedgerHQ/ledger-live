@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { findProblems } from "./check-legacy-ui-waivers.mts";
+import { addedWaivers, findProblems } from "./check-legacy-ui-waivers.mts";
 
 /** A temporary repo holding `files`, keyed by path relative to it. */
 function fixture(files: Record<string, string>): string {
@@ -201,4 +201,31 @@ test("a legacy-ui rule in the app's suppressions file is reported", () => {
   assert.deepEqual(findProblems({ repoRoot, fileWaivers: {}, folderWaivers: {}, apps: APPS }), [
     "apps/mobile/src/New.tsx: apps/mobile/oxlint-suppressions.json suppresses a legacy-ui rule, remove it and use Lumen",
   ]);
+});
+
+const BASE = {
+  files: ["apps/mobile/src/Legacy.tsx", "apps/mobile/src/Reexport.ts"],
+  folders: { "apps/mobile/src/screens/Settings/**": "newSettings" },
+};
+
+test("a file added to the waivers since the base is reported", () => {
+  const current = { ...BASE, files: [...BASE.files, "apps/mobile/src/New.tsx"] };
+  assert.deepEqual(addedWaivers(BASE, current, "abc123"), [
+    "apps/mobile/src/New.tsx: not waived at abc123, new code never gets a waiver: use Lumen",
+  ]);
+});
+
+test("a folder added to the waivers since the base is reported", () => {
+  const current = {
+    ...BASE,
+    folders: { ...BASE.folders, "apps/mobile/src/screens/New/**": "dev-only" },
+  };
+  assert.deepEqual(addedWaivers(BASE, current, "abc123"), [
+    "apps/mobile/src/screens/New/**: not waived at abc123, new code never gets a waiver: use Lumen",
+  ]);
+});
+
+test("an entry removed since the base is not reported", () => {
+  const current = { files: ["apps/mobile/src/Legacy.tsx"], folders: {} };
+  assert.deepEqual(addedWaivers(BASE, current, "abc123"), []);
 });
