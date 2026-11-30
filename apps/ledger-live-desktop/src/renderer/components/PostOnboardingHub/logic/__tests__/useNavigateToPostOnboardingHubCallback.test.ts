@@ -119,7 +119,7 @@ describe("useNavigateToPostOnboardingHubCallback", () => {
     expect(mockNavigate).not.toHaveBeenCalledWith(RECOVER_LANDING_PATH, expect.anything());
   });
 
-  it("should not reopen finish dialog when already redirected with Wallet40 enabled", () => {
+  it("should open finish dialog on manual entry even when already redirected with Wallet40 enabled", () => {
     const { result, store } = renderNavigateHook({
       ...featureFlagsWithRecover(),
       postOnboarding: postOnboardingState(),
@@ -132,7 +132,29 @@ describe("useNavigateToPostOnboardingHubCallback", () => {
     });
 
     expect(mockNavigate).toHaveBeenCalledWith(RECOVER_LANDING_PATH, { replace: true });
-    expect(store.getState().dialogs.FINISH_POST_ONBOARDING).toBe(false);
+    expect(store.getState().dialogs.FINISH_POST_ONBOARDING).toBe(true);
+  });
+
+  it("should open finish dialog on every manual entry, also after the automatic redirect", () => {
+    const { result, store } = renderNavigateHook({
+      ...featureFlagsWithWallet40WithoutRecover(),
+      postOnboarding: postOnboardingState(),
+      settings: { hasBeenRedirectedToPostOnboarding: false },
+    });
+
+    act(() => {
+      result.current(false, { isAutomaticRedirect: true });
+    });
+
+    expect(store.getState().dialogs.FINISH_POST_ONBOARDING).not.toBe(true);
+    expect(store.getState().settings.hasBeenRedirectedToPostOnboarding).toBe(true);
+
+    act(() => {
+      result.current();
+    });
+
+    expect(mockNavigate).toHaveBeenLastCalledWith("/", { replace: true });
+    expect(store.getState().dialogs.FINISH_POST_ONBOARDING).toBe(true);
   });
 
   it("should use resetNavigationStack for recover landing navigation", () => {

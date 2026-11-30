@@ -7,16 +7,12 @@ import { setHasRedirectedToPostOnboarding } from "~/renderer/actions/settings";
 import { isRecoverDisplayed } from "@ledgerhq/live-common/recover/isRecoverDisplayed";
 import { useUpsellPath } from "@ledgerhq/live-common/hooks/recoverFeatureFlag";
 import { usePostOnboardingHubState } from "@ledgerhq/live-common/postOnboarding/hooks/index";
-import {
-  hasBeenRedirectedToPostOnboardingSelector,
-  hasBeenUpsoldRecoverSelector,
-} from "~/renderer/reducers/settings";
+import { hasBeenUpsoldRecoverSelector } from "~/renderer/reducers/settings";
 import useFinishOnboardingDialog from "LLD/features/FinishOnboarding/FinishOnboardingDialog/hooks/useFinishOnboardingDialog";
 
 export function useNavigateToPostOnboardingHubCallback() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const hasBeenRedirectedToPostOnboarding = useSelector(hasBeenRedirectedToPostOnboardingSelector);
   const hasBeenUpsoldRecover = useSelector(hasBeenUpsoldRecoverSelector);
   const onboardingWidgetFeature = useFeature("onboardingWidget");
   const shouldDisplayFinishOnboardingWidget = onboardingWidgetFeature?.enabled ?? false;
@@ -47,9 +43,7 @@ export function useNavigateToPostOnboardingHubCallback() {
         } else {
           navigate("/", { replace: true });
         }
-        if (!hasBeenRedirectedToPostOnboarding) {
-          openFinishOnboardingDialog();
-        }
+        openFinishOnboardingDialog();
         return;
       }
       navigate("/post-onboarding", { replace: !!resetNavigationStack });
@@ -57,7 +51,6 @@ export function useNavigateToPostOnboardingHubCallback() {
     [
       deviceModelId,
       dispatch,
-      hasBeenRedirectedToPostOnboarding,
       hasBeenUpsoldRecover,
       navigate,
       openFinishOnboardingDialog,
