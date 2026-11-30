@@ -4,6 +4,7 @@ import { userIdSelector } from "@domain/entity-client-identity";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
+import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
@@ -33,7 +34,7 @@ function renderDebug({ isFlagEnabled = true, developerMode = false }: RenderDebu
       initialRoute: "/settings/debug",
       initialState: {
         ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
-        settings: { developerMode },
+        settings: { ...SETTINGS_INITIAL_STATE, developerMode },
       },
     },
   );
