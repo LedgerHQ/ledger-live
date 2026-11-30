@@ -7,6 +7,7 @@ import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { PostOnboardingActionId } from "@ledgerhq/types-live";
+import { LedgerRecoverSubscriptionStateEnum } from "~/types/recoverSubscriptionState";
 import { useNavigateToPostOnboardingHubCallback } from "../useNavigateToPostOnboardingHubCallback";
 
 const mockNavigate = jest.fn();
@@ -169,6 +170,29 @@ describe("useNavigateToPostOnboardingHubCallback", () => {
     });
 
     expect(mockNavigate).toHaveBeenCalledWith(RECOVER_LANDING_PATH, { replace: false });
+  });
+
+  it("should offer the recover landing on manual entry to eligible users without a subscription", () => {
+    const { result, store } = renderNavigateHook({
+      ...featureFlagsWithRecover(),
+      postOnboarding: postOnboardingState(),
+      settings: { hasBeenRedirectedToPostOnboarding: true, hasBeenUpsoldRecover: false },
+      recoverState: {
+        protectIdState: {
+          [PROTECT_ID]: {
+            subscriptionState: LedgerRecoverSubscriptionStateEnum.NO_SUBSCRIPTION,
+            displayBanner: true,
+          },
+        },
+      },
+    });
+
+    act(() => {
+      result.current();
+    });
+
+    expect(mockNavigate).toHaveBeenCalledWith(RECOVER_LANDING_PATH, { replace: true });
+    expect(store.getState().dialogs.FINISH_POST_ONBOARDING).toBe(true);
   });
 
   it("should navigate to portfolio and open finish dialog when recover was already upsold", () => {
