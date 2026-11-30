@@ -18,6 +18,7 @@ type CurrencyOptions = {
 };
 
 const USD_COIN_META_ID = "urn:crypto:meta-currency:usd_coin";
+const TETHER_META_ID = "urn:crypto:meta-currency:tether";
 
 export class Currency {
   public readonly name: string;
@@ -28,7 +29,6 @@ export class Currency {
   public readonly contractAddress?: string;
   public readonly aggregatedName?: string;
   public readonly market?: CurrencyMarket;
-  /** DADA drawer row id, only for tickers shared by rows. */
   public readonly metaCurrencyId?: string;
 
   constructor(options: CurrencyOptions) {
@@ -261,6 +261,7 @@ export class Currency {
     ],
     contractAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7",
     market: { id: "tether", name: "Tether" },
+    metaCurrencyId: TETHER_META_ID,
   });
   static readonly ETH_USDC = new Currency({
     name: "USD Coin",
@@ -317,6 +318,7 @@ export class Currency {
     id: "algorand",
     speculosApp: AppInfos.ALGORAND,
     networks: [Network.ALGORAND],
+    metaCurrencyId: TETHER_META_ID,
   });
   static readonly TRX_USDT = new Currency({
     name: "Tether USD",
@@ -324,6 +326,7 @@ export class Currency {
     id: "tron",
     speculosApp: AppInfos.TRON,
     networks: [Network.TRON],
+    metaCurrencyId: TETHER_META_ID,
   });
   static readonly TRX_BTT = new Currency({
     name: "BitTorrent",
