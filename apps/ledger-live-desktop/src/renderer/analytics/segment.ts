@@ -30,6 +30,7 @@ import { getSwapConsoleAbtestAttributes } from "./getSwapConsoleAbtestAttributes
 import { getServicesEntryPointsAttributes } from "@features/flow-portfolio-services-entry-points";
 import { getAgentIntentAttributes } from "@features/flow-agent-intent-entry-points";
 import { isAccountDetailAnalyticsBannerEnabled } from "@features/flow-account-detail";
+import { deviceOnboardingTraits } from "@features/platform-device-onboarding-analytics";
 import type { AccountLike } from "@ledgerhq/types-live";
 import { idsToLanguage } from "@ledgerhq/types-live";
 import type { Feature, FeatureId, Features } from "@shared/feature-flags";
@@ -421,6 +422,7 @@ const extraProperties = (store: ReduxStore) => {
     accountDetailAnalyticsBanner,
     newSettings,
     ...remoteABTestingAttributes,
+    ...deviceOnboardingTraits(analyticsFeatureFlagMethod?.("deviceOnboarding")),
   };
 };
 
