@@ -379,7 +379,8 @@ export type AgentIntentEnrolled = {
 
 function formatAccountAccess(profile: AgentIntentProfileMeta): string {
   const access = profile.accountAccess;
-  return access ? `${access.environment} ${access.applicationPath}` : "-";
+  if (access) return `${access.environment} ${access.applicationPath}`;
+  return profile.trustchainId === undefined ? "-" : "not shared";
 }
 
 function redactProfileUrls(profile: AgentIntentProfileMeta): AgentIntentProfileMeta {
@@ -889,7 +890,7 @@ class HumanCommandOutput implements CommandOutput {
         ...(profile.trustchainId === undefined
           ? []
           : [line("Trustchain ID", profile.trustchainId)]),
-        ...(profile.accountAccess === undefined
+        ...(profile.accountAccess === undefined && profile.trustchainId === undefined
           ? []
           : [line("Account access", formatAccountAccess(profile))]),
         line("Created", profile.createdAt),
@@ -952,7 +953,7 @@ class HumanCommandOutput implements CommandOutput {
       fingerprint,
       "Compare this fingerprint with the one shown when the recovery link is opened, before " +
         "approving.",
-      `Profile "${profileId}" keeps its existing key and Ledger Sync access while recovering. ` +
+      `Profile "${profileId}" keeps its existing key while recovering; account access is unchanged. ` +
         `Waiting for approval until ${expiresAt} — keep this process running.`,
     );
   }
@@ -973,7 +974,7 @@ class HumanCommandOutput implements CommandOutput {
   agentIntentRecovered({ profileId, trustchainId }: AgentIntentRecovered): void {
     writeStdout(
       `${colors.green("✔")} Agent Intent profile "${profileId}" recovered. Trustchain ID: ` +
-        `${trustchainId} (existing Ledger Sync access preserved)`,
+        `${trustchainId} (account access unchanged)`,
     );
   }
 
