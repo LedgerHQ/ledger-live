@@ -83,10 +83,10 @@ async function closePerpsMarketsMatching(
   let closed = false;
   let lastError: unknown;
   for (let attempt = 1; attempt <= CLEANUP_ATTEMPTS; attempt++) {
-    const marketIds = await targets();
-    if (marketIds.length === 0) break;
-    closed = true;
     try {
+      const marketIds = await targets();
+      if (marketIds.length === 0) return closed;
+      closed = true;
       const device = await relaunchSpeculos(AppInfos.HYPERLIQUID.name);
       await closePerpsMarkets({
         address,
@@ -99,7 +99,12 @@ async function closePerpsMarketsMatching(
       console.warn(`Perps cleanup attempt ${attempt} failed: ${String(error)}`);
     }
   }
-  const left = await targets();
+  let left: string[];
+  try {
+    left = await targets();
+  } catch (error) {
+    throw new Error("Could not verify the Perps cleanup", { cause: error });
+  }
   if (left.length > 0) {
     throw new Error(`Perps positions or orders still open on ${left.join(", ")}`, {
       cause: lastError,

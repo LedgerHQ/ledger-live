@@ -1,3 +1,5 @@
+import { HIP3_REFERENCE_MARKET_ID } from "@ledgerhq/live-e2e-shared/perps/perpsRequests";
+
 export type PerpsOrderSide = "long" | "short";
 
 export type ProviderPosition = { marketId: string; symbol: string };
@@ -17,6 +19,6 @@ export const HIP3_MARKETS = {
   label: "HIP-3",
   marketTestId: /^market-item-xyz:/,
   marketId: /^hyperliquid-xyz-xyz:/,
-  setupMarketId: "hyperliquid-xyz-xyz:xyz100-usdc",
+  setupMarketId: HIP3_REFERENCE_MARKET_ID,
   liveAppFlags: { ptxPerpsHip3: true },
 } satisfies PerpsMarketGroup;

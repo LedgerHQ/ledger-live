@@ -3,6 +3,9 @@ import type { PerpsActionRequest, PerpsActionType, PerpsOrder, PerpsPosition } f
 /** Only actions that reduce exposure may reach the exchange. */
 const SUBMITTABLE_ACTIONS = new Set<PerpsActionType>(["close", "cancelOrder"]);
 
+/** HIP-3 market for the close test setup and `sign-check`. */
+export const HIP3_REFERENCE_MARKET_ID = "hyperliquid-xyz-xyz:xyz100-usdc";
+
 /** Caps the margin of an order a test setup may submit. */
 export const MAX_OPEN_MARGIN_USD = 10;
 

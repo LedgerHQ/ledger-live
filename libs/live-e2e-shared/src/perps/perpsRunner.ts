@@ -3,6 +3,7 @@ import {
   assertSubmittable,
   cancelRequests,
   closeRequests,
+  HIP3_REFERENCE_MARKET_ID,
   openRequest,
   providerOf,
   type PerpsOpenOrder,
@@ -33,7 +34,6 @@ export type PerpsRunnerApi = Pick<
   "getPositions" | "getOrders" | "createAction" | "submitTransaction" | "waitForAction"
 >;
 
-export const SIGN_CHECK_MARKET_ID = "hyperliquid-xyz-xyz:xyz100-usdc";
 const SIGN_CHECK_AMOUNT_USD = "11";
 const POSITION_POLLING: PerpsPolling = { intervalMs: 3_000, attempts: 20 };
 
@@ -124,7 +124,7 @@ export class PerpsRunner {
   }
 
   async signCheck(): Promise<void> {
-    const marketId = this.options.marketId ?? SIGN_CHECK_MARKET_ID;
+    const marketId = this.options.marketId ?? HIP3_REFERENCE_MARKET_ID;
     await this.run({
       providerId: providerOf(marketId),
       address: this.options.address,
