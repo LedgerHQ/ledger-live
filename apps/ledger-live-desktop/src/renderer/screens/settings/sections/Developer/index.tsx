@@ -23,8 +23,6 @@ import ExchangeTestPartnerMode from "./ExchangeTestPartnerMode";
 import LottieTester from "./LottieTester";
 import PostOnboardingHubTester from "./PostOnboardingHubTester";
 import AllowDebugReactQueryToggle from "./AllowDebugReactQueryToggle";
-import { FeatureToggle } from "@features/platform-feature-flags";
-import WalletSyncTester from "./WalletSync/WalletSyncTester";
 import MockAppUpdate from "./MockAppUpdate";
 import EnableAnalyticsConsole from "./EnableAnalyticsConsole";
 import EnableThemeConsole from "./EnableThemeConsole";
@@ -147,9 +145,6 @@ const Default = () => {
       <PostOnboardingHubTester />
       <ExchangeDeveloperMode />
       <ExchangeTestPartnerMode />
-      <FeatureToggle featureId="lldWalletSync">
-        <WalletSyncTester />
-      </FeatureToggle>
 
       <BrazeTools />
 
