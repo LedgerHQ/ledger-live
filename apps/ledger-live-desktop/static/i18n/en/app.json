@@ -6205,8 +6205,6 @@
       },
       "runLocalAppDeleteButton": "Delete",
       "runLocalAppOpenButton": "Open",
-      "enableLearnStagingUrl": "Learn page staging URL",
-      "enableLearnStagingUrlDesc": "Enable the staging URL for the learn page.",
       "enableCountervaluesStaging": "Countervalues API staging",
       "enableCountervaluesStagingDesc": "Use the staging countervalues API instead of production.",
       "enableMockServerTransport": "Mock server transport",

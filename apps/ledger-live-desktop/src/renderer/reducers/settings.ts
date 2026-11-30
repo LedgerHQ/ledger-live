@@ -112,7 +112,6 @@ export type SettingsState = {
   hideNightlyLayer: boolean;
   catalogProvider: string;
   USBTroubleshootingIndex?: number;
-  enableLearnPageStagingUrl?: boolean;
   swap: {
     hasAcceptedIPSharing: boolean;
     selectableCurrencies: string[];
@@ -216,7 +215,6 @@ export const INITIAL_STATE: SettingsState = {
   enablePlatformDevTools: false,
   hideNightlyLayer: false,
   catalogProvider: "production",
-  enableLearnPageStagingUrl: false,
   USBTroubleshootingIndex: undefined,
   swap: {
     hasAcceptedIPSharing: false,
@@ -819,8 +817,6 @@ export const enablePlatformDevToolsSelector = (state: State) =>
   state.settings.enablePlatformDevTools;
 export const hideNightlyLayerSelector = (state: State) => state.settings.hideNightlyLayer;
 export const catalogProviderSelector = (state: State) => state.settings.catalogProvider;
-export const enableLearnPageStagingUrlSelector = (state: State) =>
-  state.settings.enableLearnPageStagingUrl;
 export const blacklistedTokenIdsSelector = (state: State) => state.settings.blacklistedTokenIds;
 export const hasCompletedOnboardingSelector = (state: State) =>
   state.settings.hasCompletedOnboarding || getEnv("SKIP_ONBOARDING");
