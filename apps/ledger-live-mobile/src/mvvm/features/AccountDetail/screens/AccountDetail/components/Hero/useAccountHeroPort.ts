@@ -11,6 +11,7 @@ import {
 } from "@ledgerhq/live-common/account/index";
 import { formatCurrencyUnitFragment } from "@ledgerhq/live-common/currencies/index";
 import {
+  hasAccountActivity,
   useAccountCountervalue,
   useAccountHeroStatus,
   type AccountAssetPickerProps,
@@ -62,7 +63,7 @@ export function useAccountHeroPort(account: Account): AccountHeroPortResult {
     [account],
   );
 
-  const status = useAccountHeroStatus(account, assets, byAction, {
+  const status = useAccountHeroStatus(hasAccountActivity(account), assets, byAction, {
     isCurrencySupported: !deactivatedCurrencyIds.has(account.currency.id),
     isSendSupported: !isSendDisabledForFamily(account.currency.family),
     isReceiveSupported: canReceive(account, undefined),

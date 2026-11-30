@@ -1,10 +1,8 @@
 import { useMemo } from "react";
 import { hasAnyFunds, type AssetsByAction } from "@features/platform-quick-actions";
 import type { AccountHeroPort } from "../hero/types";
-import { hasAccountActivity } from "../logic/hasAccountActivity";
 import { resolveAccountHeroAvailability } from "../logic/resolveAccountHeroAvailability";
 
-type ActivityAccount = Parameters<typeof hasAccountActivity>[0];
 type FundedAssets = Parameters<typeof hasAnyFunds>[0];
 
 export type AccountSupport = Readonly<{
@@ -17,7 +15,7 @@ export type AccountSupport = Readonly<{
 export type AccountHeroStatus = Pick<AccountHeroPort, "availability" | "hasFunds" | "hasActivity">;
 
 export function useAccountHeroStatus(
-  account: ActivityAccount,
+  hasActivity: boolean,
   assets: FundedAssets,
   byAction: AssetsByAction<unknown>,
   { isCurrencySupported, isSendSupported, isReceiveSupported, isSwapSupported }: AccountSupport,
@@ -31,10 +29,10 @@ export function useAccountHeroStatus(
         isSwapSupported,
       }),
       hasFunds: hasAnyFunds(assets),
-      hasActivity: hasAccountActivity(account),
+      hasActivity,
     }),
     [
-      account,
+      hasActivity,
       assets,
       byAction,
       isCurrencySupported,

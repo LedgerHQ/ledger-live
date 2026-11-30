@@ -24,3 +24,24 @@ export function hasAccountActivity(
 ): boolean {
   return [account, ...(account.subAccounts ?? [])].some(hasRecordedActivity);
 }
+
+type BalanceRow = Readonly<{ balance: string }>;
+
+type AccountDataActivity = Readonly<{
+  used: boolean | undefined;
+  balances: readonly BalanceRow[] | undefined;
+  operations: readonly unknown[] | undefined;
+  operationsTotal: number | undefined;
+}>;
+
+export function hasAccountDataActivity({
+  used,
+  balances,
+  operations,
+  operationsTotal,
+}: AccountDataActivity): boolean | undefined {
+  if (used === undefined || balances === undefined) return undefined;
+  const holdsFunds = balances.some(({ balance }) => balance !== "0");
+  const hasOperations = (operations?.length ?? 0) > 0 || (operationsTotal ?? 0) > 0;
+  return used || holdsFunds || hasOperations;
+}
