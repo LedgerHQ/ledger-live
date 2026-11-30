@@ -3,12 +3,9 @@ import {
   useChecksDrawers,
   type ChecksDrawerProps,
 } from "LLM/features/DeviceOnboarding/components/ChecksDrawers/useChecksDrawers";
-import type {
-  ChecksScreenProps,
-  ChecksScreenState,
-  TrackedScreen,
-} from "LLM/features/DeviceOnboarding/types";
-import { checksTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenState, TrackedScreen } from "@features/flow-device-onboarding";
+import { checksTestIds } from "@features/flow-device-onboarding/testing";
 
 export type ChecksIllustration = "loading" | "scan" | "success";
 

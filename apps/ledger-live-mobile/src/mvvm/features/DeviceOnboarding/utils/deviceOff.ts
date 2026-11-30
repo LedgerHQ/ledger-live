@@ -1,5 +1,5 @@
 import { ConnectionErrorTypes, DiscoveryErrorTypes } from "@ledgerhq/live-dmk-mobile";
-import { reconnectTimeoutMs } from "@features/flow-device-onboarding-reconnect";
+import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
 import { asChecksState } from "@features/platform-device-onboarding";
 import { isResumingChecks } from "./funnelPhase";
 
