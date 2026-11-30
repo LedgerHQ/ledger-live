@@ -3,6 +3,7 @@ import {
   DeviceDisconnectedWhileSendingError,
   GlobalCommandErrorHandler,
   SecureChannelError,
+  SecureChannelErrorType,
   UnknownDeviceExchangeError,
 } from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
@@ -397,18 +398,40 @@ describe("getEnsureAppReadyFailure subErrorCause", () => {
   it.each<[string, unknown, string]>([
     [
       "a transport error during the exchange",
-      new SecureChannelError(new DeviceDisconnectedWhileSendingError("disconnected")),
+      new SecureChannelError(
+        new DeviceDisconnectedWhileSendingError("disconnected"),
+        SecureChannelErrorType.Transport,
+      ),
       "DeviceDisconnectedWhileSendingError",
     ],
     [
-      "a WebSocket or HSM failure",
-      new SecureChannelError({ url: secureChannelUrl, errorMessage: "any text" }),
-      "ServerOrNetwork",
+      "a WebSocket error",
+      new SecureChannelError(
+        { url: secureChannelUrl, errorMessage: "any text" },
+        SecureChannelErrorType.WebSocketError,
+      ),
+      "WebSocketError",
+    ],
+    [
+      "an ERROR query from the HSM",
+      new SecureChannelError(
+        { url: secureChannelUrl, errorMessage: "any text" },
+        SecureChannelErrorType.ServerError,
+      ),
+      "ServerError",
     ],
     [
       "invalid data from the server",
-      new SecureChannelError("Received invalid APDU data: zz"),
-      "ServerOrNetwork",
+      new SecureChannelError(
+        "Received invalid APDU data: zz",
+        SecureChannelErrorType.InvalidServerData,
+      ),
+      "InvalidServerData",
+    ],
+    [
+      "a cause DMK does not type",
+      new SecureChannelError({ url: secureChannelUrl, errorMessage: "any text" }),
+      "Unknown",
     ],
   ])(
     "GIVEN a SecureChannelError from %s, WHEN getting its failure, THEN it should report the cause %p",
@@ -543,7 +566,13 @@ describe("getDeviceFlowFailureProperties", () => {
   it("GIVEN a failure with a cause, WHEN getting its properties, THEN it should send subErrorCause", () => {
     // GIVEN
     const failure = getEnsureAppReadyFailure(
-      { type: FinalStateType.Error, error: new SecureChannelError("Invalid bulk data received") },
+      {
+        type: FinalStateType.Error,
+        error: new SecureChannelError(
+          "Invalid bulk data received",
+          SecureChannelErrorType.InvalidServerData,
+        ),
+      },
       device,
     );
 
@@ -554,7 +583,7 @@ describe("getDeviceFlowFailureProperties", () => {
     expect(properties).toEqual({
       failureType: DeviceFlowFailureType.ConnectAppError,
       subError: "SecureChannelError",
-      subErrorCause: "ServerOrNetwork",
+      subErrorCause: "InvalidServerData",
       modelId: DeviceModelId.stax,
       transport: "usb",
     });

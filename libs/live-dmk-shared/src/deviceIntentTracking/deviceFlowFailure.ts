@@ -1,4 +1,8 @@
-import { DeviceExchangeError, UnknownDeviceExchangeError } from "@ledgerhq/device-management-kit";
+import {
+  DeviceExchangeError,
+  SecureChannelError,
+  UnknownDeviceExchangeError,
+} from "@ledgerhq/device-management-kit";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import {
   ConnectDeviceUIStateTypes,
@@ -84,8 +88,6 @@ export type DeviceFlowFailureProperties = Readonly<{
 
 const UNKNOWN_ERROR_NAME = "Unknown";
 
-const SECURE_CHANNEL_SERVER_OR_NETWORK_CAUSE = "ServerOrNetwork";
-
 const STATUS_WORD_PATTERN = /^[0-9a-f]{4}$/i;
 const MAX_STATUS_WORD = 0xffff;
 
@@ -129,9 +131,8 @@ function getUnknownExchangeCause(error: UnknownDeviceExchangeError): string {
   return getStatusWordCause(hasErrorCode ? originalError.errorCode : undefined);
 }
 
-function getSecureChannelCause(error: object): string {
-  const innerError = "originalError" in error ? error.originalError : undefined;
-  return hasDmkTag(innerError) ? innerError._tag : SECURE_CHANNEL_SERVER_OR_NETWORK_CAUSE;
+function getSecureChannelCause(error: SecureChannelError): string {
+  return hasDmkTag(error.originalError) ? error.originalError._tag : error.errorType;
 }
 
 function getNativeHidCause(error: object): string {
@@ -152,8 +153,9 @@ function getTransportStatusCause(error: object): string {
 }
 
 /**
- * Identifies the cause that an error keeps in a typed field: the wrapped DMK error, the APDU
- * status word or the native USB reason. Never uses a message, a URL or server text.
+ * Identifies the cause that an error keeps in a typed field: the wrapped DMK error, the secure
+ * channel error type, the APDU status word or the native USB reason. Never uses a message, a URL
+ * or server text.
  * A known wrapping error without a usable field gives `Unknown`, so a change of shape upstream
  * shows in Mixpanel instead of removing the property.
  */
@@ -161,10 +163,9 @@ function getErrorCause(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
   if (error instanceof DeviceExchangeError) return getStatusWordCause(error.errorCode);
   if (error instanceof UnknownDeviceExchangeError) return getUnknownExchangeCause(error);
+  if (error instanceof SecureChannelError) return getSecureChannelCause(error);
 
   switch (getErrorName(error)) {
-    case "SecureChannelError":
-      return getSecureChannelCause(error);
     case "HidTransportSendApduUnknownError":
       return getNativeHidCause(error);
     case "TransportStatusError":
