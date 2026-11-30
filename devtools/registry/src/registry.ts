@@ -32,6 +32,7 @@ export const tools = {
   "app-toggles": walletXp.appToggles,
   "modular-drawer": walletXp.modularDrawer,
   "crypto-assets-list": walletXp.cryptoAssetsList,
+  "wallet-features": walletXp.walletFeatures,
 } as const;
 
 /**
@@ -76,4 +77,5 @@ export type DevToolConfig =
   | { id: "app-toggles"; config: walletXp.AppTogglesToolProps }
   | { id: "modular-drawer"; config: walletXp.ModularDrawerToolProps }
   | { id: "crypto-assets-list"; config: walletXp.CryptoAssetsListToolProps }
+  | { id: "wallet-features"; config: walletXp.WalletFeaturesToolProps }
   | { id: "account-discovery"; config: platform.AccountDiscoveryToolProps };

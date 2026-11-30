@@ -1,3 +1,4 @@
+import type { Feature } from "@shared/feature-flags";
 import type { ContactsFeatureParams, ContactsFeatureValue } from "@features/platform-contacts";
 
 export interface ContactsDevToolContentProps {
@@ -23,4 +24,24 @@ export interface ContactsDevToolViewModel {
   readonly handleLoadFromSendHistory: () => void;
   readonly handleResetContacts: () => void;
   readonly handleResetOverride: () => void;
+}
+
+export interface FeatureParamRowProps<T extends string> {
+  readonly paramKey: T;
+  readonly switchName?: string;
+  readonly label: string;
+  readonly isEnabled: boolean;
+  readonly isSelected: boolean;
+  readonly onToggle: () => void;
+}
+
+export interface FeatureFlagPreviewProps {
+  readonly featureFlag: Feature | null;
+}
+
+export interface MainFeatureToggleProps {
+  readonly flagName: string;
+  readonly switchName: string;
+  readonly isEnabled: boolean;
+  readonly onToggle: () => void;
 }

@@ -19,7 +19,9 @@ import {
   usePredictionsToolProps,
   useModularDrawerToolProps,
   useCryptoAssetsListToolProps,
+  useWalletFeaturesToolProps,
   type LiveAppStore,
+  type WalletFeaturesToolActions,
   type PredictionsSetup,
 } from "@devtools/bindings";
 import { usePredictionsSetupHooks } from "@features/flow-predictions";
@@ -139,6 +141,21 @@ export function useDevToolsScreenViewModel() {
     () => ({ hooks: predictionsSetupHooks, failureReasons: PREDICTIONS_SETUP_FAILURE_REASONS }),
     [predictionsSetupHooks],
   );
+  const walletFeaturesActions = useMemo<WalletFeaturesToolActions>(
+    () => [
+      {
+        id: "asset-detail",
+        label: "Open Asset Detail (Bitcoin)",
+        run: () =>
+          navigation.navigate(NavigatorName.AssetDetail, {
+            screen: ScreenName.AssetDetail,
+            params: { currencyId: "bitcoin" },
+          }),
+      },
+    ],
+    [navigation],
+  );
+  const walletFeaturesToolProps = useWalletFeaturesToolProps("lwmWallet40", walletFeaturesActions);
   const predictionsToolProps = usePredictionsToolProps(LIVE_APP_STORE, predictionsSetup);
   const dmk = useDeviceManagementKit();
   const knownDevices = useSelector(knownDevicesSelector);
@@ -167,6 +184,7 @@ export function useDevToolsScreenViewModel() {
       { id: "receive", config: receiveToolProps },
       { id: "modular-drawer", config: modularDrawerToolProps },
       { id: "crypto-assets-list", config: cryptoAssetsListToolProps },
+      { id: "wallet-features", config: walletFeaturesToolProps },
       { id: "predictions", config: predictionsToolProps },
       { id: "intent-wallet-sync", config: intentWalletSync.toolProps },
       { id: "app-toggles", config: appTogglesToolProps },
@@ -182,6 +200,7 @@ export function useDevToolsScreenViewModel() {
       receiveToolProps,
       modularDrawerToolProps,
       cryptoAssetsListToolProps,
+      walletFeaturesToolProps,
       predictionsToolProps,
       intentWalletSync.toolProps,
       appTogglesToolProps,

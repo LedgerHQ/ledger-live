@@ -33,7 +33,6 @@ import EnvVariableOverride from "./EnvVariableOverride";
 import { MockAccountGeneratorSection } from "./GenerateMockAccounts";
 import AppJsonImporter from "./AppJsonImporter";
 import CustomLockScreenTester from "./CustomLockScreenTester";
-import WalletFeaturesDevTool from "./WalletFeaturesDevTool";
 import ContactsDevTool from "./ContactsDevTool";
 import FeaturesAndFlowsDevTool from "./FeaturesAndFlowsDevTool";
 import AnalyticsConsentOptInDevTool from "./AnalyticsConsentOptInDevTool";
@@ -155,7 +154,6 @@ const Default = () => {
         </Row>
       )}
       <OpenDevToolsRow />
-      <WalletFeaturesDevTool />
       <ContactsDevTool />
       <FeaturesAndFlowsDevTool />
       <AnalyticsConsentOptInDevTool />

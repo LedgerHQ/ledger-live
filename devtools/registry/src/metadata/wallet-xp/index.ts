@@ -8,3 +8,4 @@ export * from "./intent-wallet-sync";
 export * from "./app-toggles";
 export * from "./modular-drawer";
 export * from "./crypto-assets-list";
+export * from "./wallet-features";
