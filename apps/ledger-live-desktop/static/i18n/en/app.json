@@ -5720,7 +5720,8 @@
       "security": "Security",
       "notifications": "Notifications",
       "privacy": "Privacy",
-      "about": "About"
+      "about": "About",
+      "debug": "Debug"
     },
     "assetManagement": {
       "hideEmptyTokenAccounts": {
@@ -5887,6 +5888,12 @@
       "mevProtection": "MEV Protection",
       "mevProtectionDesc": "Enable MEV Protection for more reliable transactions.",
       "mevProtectionLearnMore": "Privacy notice"
+    },
+    "debug": {
+      "userId": {
+        "title": "User ID",
+        "copied": "Copied"
+      }
     },
     "developer": {
       "search": "Search",

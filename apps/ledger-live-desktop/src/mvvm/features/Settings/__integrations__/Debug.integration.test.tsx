@@ -1,0 +1,83 @@
+import React from "react";
+import { Route, Routes, useLocation } from "react-router";
+import { userIdSelector } from "@domain/entity-client-identity";
+import { copyToClipboard } from "@shared/clipboard";
+import { SettingsRoute } from "LLD/features/Settings";
+import { render, screen, withFlagOverrides } from "tests/testSetup";
+
+jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
+
+const mockCopyToClipboard = jest.mocked(copyToClipboard);
+
+type RenderDebugOptions = Readonly<{ isFlagEnabled?: boolean; developerMode?: boolean }>;
+
+function CurrentPath() {
+  return <span data-testid="current-path">{useLocation().pathname}</span>;
+}
+
+function renderDebug({ isFlagEnabled = true, developerMode = false }: RenderDebugOptions = {}) {
+  return render(
+    <Routes>
+      <Route
+        path="/settings/*"
+        element={
+          <>
+            <SettingsRoute legacySettings={<span>Legacy settings</span>} />
+            <CurrentPath />
+          </>
+        }
+      />
+    </Routes>,
+    {
+      initialRoute: "/settings/debug",
+      initialState: {
+        ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
+        settings: { developerMode },
+      },
+    },
+  );
+}
+
+beforeEach(() => {
+  mockCopyToClipboard.mockReset();
+  mockCopyToClipboard.mockResolvedValue(true);
+});
+
+describe("Debug section with newSettings on", () => {
+  it("shows the Debug tab and the user id in developer mode", () => {
+    const { store } = renderDebug({ developerMode: true });
+    const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();
+
+    expect(screen.getByTestId("settings-tab-debug")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
+    expect(screen.getByText(userId)).toBeInTheDocument();
+    expect(screen.queryByText("Legacy settings")).not.toBeInTheDocument();
+  });
+
+  it("copies the user id when the row is clicked", async () => {
+    const { user, store } = renderDebug({ developerMode: true });
+    const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();
+
+    await user.click(screen.getByTestId("settings-debug-user-id"));
+
+    expect(mockCopyToClipboard).toHaveBeenCalledWith(userId);
+  });
+
+  it("hides the Debug tab outside developer mode, and replaces its address by General", () => {
+    renderDebug({ developerMode: false });
+
+    expect(screen.queryByTestId("settings-tab-debug")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("settings-debug")).not.toBeInTheDocument();
+    expect(screen.getByTestId("settings-tab-general")).toBeInTheDocument();
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/general");
+  });
+});
+
+describe("Debug section with newSettings off", () => {
+  it("keeps the legacy Settings", () => {
+    renderDebug({ isFlagEnabled: false, developerMode: true });
+
+    expect(screen.getByText("Legacy settings")).toBeInTheDocument();
+    expect(screen.queryByTestId("settings-debug")).not.toBeInTheDocument();
+  });
+});

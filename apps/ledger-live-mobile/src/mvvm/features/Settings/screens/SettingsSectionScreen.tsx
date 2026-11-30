@@ -15,11 +15,13 @@ import type { ScreenName } from "~/const";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import { LedgerSyncActivationDrawer } from "../components/LedgerSyncActivationDrawer";
+import { useIsDebugVisible } from "../hooks/useIsDebugVisible";
 import { useSectionRowsToHide } from "../hooks/useSectionRowsToHide";
 import { MobileSettingsPortProvider } from "../MobileSettingsPortProvider";
 import { useNotificationsSettingsAdapter } from "../sections/notifications";
 import { AboutSection } from "../sections/about/AboutSection";
 import { usePrivacySettingsAdapter } from "../sections/privacy";
+import { DebugSection } from "../sections/debug/DebugSection";
 
 type SettingsSectionScreenProps = StackNavigatorProps<
   SettingsNavigatorStackParamList,
@@ -45,7 +47,12 @@ function PrivacySection() {
   );
 }
 
-function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId }>) {
+function GatedDebugSection() {
+  const isDebugVisible = useIsDebugVisible();
+  return isDebugVisible ? <DebugSection /> : null;
+}
+
+function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId | "debug" }>) {
   switch (section) {
     case "general":
       return (
@@ -66,6 +73,8 @@ function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId }
       return <AboutSection />;
     case "privacy":
       return <PrivacySection />;
+    case "debug":
+      return <GatedDebugSection />;
     default:
       return null;
   }
