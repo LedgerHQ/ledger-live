@@ -1,8 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { Platform } from "react-native";
-import type { SettingsAboutPort, SettingsAboutRowId } from "@features/flow-settings-about";
+import { trackAboutRowSelect, type SettingsAboutPort } from "@features/flow-settings-about";
 import { useFeature } from "@features/platform-feature-flags";
-import { track } from "@shared/analytics";
 import { openDebugMenu } from "~/actions/appstate";
 import { useDispatch } from "~/context/hooks";
 import { useLocalizedTermsUrl } from "~/logic/terms";
@@ -15,14 +14,6 @@ const STORE_REVIEW =
   Platform.OS === "ios"
     ? { url: urls.applestoreRate, storeName: "App Store" }
     : { url: urls.playstore, storeName: "Play Store" };
-
-/**
- * The events the legacy About rows send when they are selected. The version row sent none, as it
- * had no press handler, so it is not listed.
- */
-const LEGACY_ROW_EVENTS: Partial<Record<SettingsAboutRowId, string>> = {
-  terms: "TermsConditionsRow",
-};
 
 /**
  * The About section's port on mobile: the app version, the localized terms page, the Debug menu
@@ -41,19 +32,14 @@ export function useAboutSettingsAdapter(): SettingsAboutPort {
     dispatch(openDebugMenu());
   }, [dispatch]);
 
-  const onRowSelect = useCallback((rowId: SettingsAboutRowId) => {
-    const event = LEGACY_ROW_EVENTS[rowId];
-    if (event) track(event);
-  }, []);
-
   return useMemo(
     () => ({
       version,
       termsUrl,
       unlockDeveloperTools,
       ...(showFeedback && { feedback: handleSettingsRateApp, storeReview: STORE_REVIEW }),
-      onRowSelect,
+      onRowSelect: trackAboutRowSelect,
     }),
-    [version, termsUrl, unlockDeveloperTools, showFeedback, handleSettingsRateApp, onRowSelect],
+    [version, termsUrl, unlockDeveloperTools, showFeedback, handleSettingsRateApp],
   );
 }

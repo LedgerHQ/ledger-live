@@ -87,12 +87,17 @@ describe("Settings About section", () => {
     ]);
   });
 
-  it("tracks the terms row with the legacy event", async () => {
+  it.each([
+    ["terms", "terms and conditions"],
+    ["x", "follow us on x"],
+    ["github", "review our github"],
+  ])("tracks the %s row with its tracking plan button", async (row, button) => {
     const { user } = await openAbout();
 
-    await user.press(screen.getByTestId("settings-about-terms"));
+    await user.press(screen.getByTestId(`settings-about-${row}`));
 
-    expect(jest.mocked(track).mock.calls.map(([name]) => name)).toContain("TermsConditionsRow");
+    expect(tracked("button_clicked", { button, page: "Page Settings About" })).toBe(true);
+    expect(jest.mocked(track).mock.calls.map(([name]) => name)).not.toContain("TermsConditionsRow");
   });
 
   it("opens the ratings modal from the feedback row when the ratings prompt is on", async () => {
@@ -102,6 +107,9 @@ describe("Settings About section", () => {
 
     expect(store.getState().ratings.isRatingsModalOpen).toBe(true);
     expect(tracked("button_clicked", { button: "manual_review", source: "Settings" })).toBe(true);
+    expect(
+      tracked("button_clicked", { button: "give us feedback", page: "Page Settings About" }),
+    ).toBe(true);
   });
 
   it("unlocks the Debug menu on the fifth tap of the version, and not before", async () => {
