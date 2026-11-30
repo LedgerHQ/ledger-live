@@ -96,7 +96,6 @@ export enum ScreenName {
   DebugVideos = "DebugVideos",
   DebugMockGenerateAccounts = "DebugMockGenerateAccounts",
   DebugMockGenerateAccountsByType = "DebugMockGenerateAccountsByType",
-  DebugModularAssetDrawer = "DebugModularAssetDrawer",
   DebugNetwork = "DebugNetwork",
   DebugPayContactSuccess = "DebugPayContactSuccess",
   DebugSendSuccess = "DebugSendSuccess",

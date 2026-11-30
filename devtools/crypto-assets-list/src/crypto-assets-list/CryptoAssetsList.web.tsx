@@ -1,0 +1,19 @@
+import type { CryptoAssetsListToolProps } from "../types";
+import { OptionsSection } from "../components/OptionsSection/OptionsSection";
+import { TokensSection } from "../components/TokensSection/TokensSection";
+import { useCryptoAssetsListViewModel } from "./useCryptoAssetsListViewModel";
+
+export default function CryptoAssetsList(props: CryptoAssetsListToolProps) {
+  const { options, list } = useCryptoAssetsListViewModel(props);
+
+  return (
+    <div className="flex flex-col">
+      <OptionsSection
+        options={options}
+        isRefreshDisabled={list.isLoading}
+        onRefresh={list.refresh}
+      />
+      <TokensSection list={list} />
+    </div>
+  );
+}
