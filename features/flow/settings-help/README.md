@@ -70,9 +70,16 @@ The screens
 `Settings Help`, and `Modal CleanCache` or `Modal HardReset` while a confirmation is open, are
 tracked too. `ExportLogs` is sent by the app, which renders that row.
 
-Mobile keeps the events of My Wallet Help: the screen `My Wallet Help`, and `button_clicked` with
-`page: "Help"` and `button` set to `LedgerSupport`, `LedgerAcademy`, `SaveLogs`, `LedgerStatus` or
-`ClearCache` when a row is pressed.
+On mobile, `usesTrackingPlan` in the port picks the events:
+
+- Off (`newSettings` off): the events of My Wallet Help. The screen `My Wallet Help`, and
+  `button_clicked` with `page: "Help"` and `button` set to `LedgerSupport`, `LedgerAcademy`,
+  `SaveLogs`, `LedgerStatus` or `ClearCache` when a row is pressed.
+- On: the Settings tracking plan. The screen `Settings Help`, `button_clicked` with
+  `page: "Page Settings Help"` and `button` set to `ledger support`, `ledger academy`, `save logs`,
+  `ledger status` or `clear cache`, the screen `Modal Clear Cache` while the confirmation is open,
+  and `button_clicked` with `page: "Modal Clear Cache"` and `confirm clear cache` or
+  `cancel clear cache`. The confirm event is sent before the cache is cleared, as the app restarts.
 
 ## Consumers
 

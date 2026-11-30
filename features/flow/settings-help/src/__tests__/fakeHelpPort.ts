@@ -24,7 +24,8 @@ export function createFakeHelpPort(): DesktopHelpPort & {
 
 export function createFakeMobileHelpPort({
   supportOpensChatbot = false,
-}: Readonly<{ supportOpensChatbot?: boolean }> = {}): MobileHelpPort & {
+  usesTrackingPlan = false,
+}: Readonly<{ supportOpensChatbot?: boolean; usesTrackingPlan?: boolean }> = {}): MobileHelpPort & {
   clearCache: jest.Mock;
   saveLogs: jest.Mock;
 } {
@@ -32,6 +33,7 @@ export function createFakeMobileHelpPort({
     platform: "mobile",
     links: FAKE_HELP_LINKS,
     supportOpensChatbot,
+    usesTrackingPlan,
     clearCache: jest.fn().mockResolvedValue(undefined),
     saveLogs: jest.fn(),
   };

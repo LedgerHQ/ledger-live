@@ -16,11 +16,15 @@ export type DesktopHelpPort = HelpCommonPort &
     launchOnboarding(): void;
   }>;
 
-/** `supportOpensChatbot` renames the support row after the chatbot it then opens. */
+/**
+ * `supportOpensChatbot` renames the support row after the chatbot it then opens.
+ * `usesTrackingPlan` sends the events of the Settings tracking plan instead of My Wallet Help's.
+ */
 export type MobileHelpPort = HelpCommonPort &
   Readonly<{
     platform: "mobile";
     supportOpensChatbot: boolean;
+    usesTrackingPlan: boolean;
     saveLogs(): void;
   }>;
 
