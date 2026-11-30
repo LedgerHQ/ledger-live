@@ -27,6 +27,7 @@
     "@ledgerhq/lumen-ui-react": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
+    "@shared/analytics": "workspace:*",
     "@support/jest": "workspace:*",
     "@support/lint": "workspace:*",
     "@swc/core": "catalog:",

@@ -1,4 +1,5 @@
 import React from "react";
+import { track } from "@shared/analytics";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { SettingsPortProvider } from "@features/flow-settings";
 import { createFakeAssetManagementPort } from "./__tests__/fakeAssetManagementPort";
@@ -6,7 +7,15 @@ import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { AssetManagement } from "./AssetManagement";
 import type { AssetManagementSettingsValues, HiddenTokenGroup } from "./types";
 
-jest.mock("@shared/analytics-react", () => ({ Track: () => null, TrackScreen: () => null }));
+const mockTrackScreen = jest.fn();
+jest.mock("@shared/analytics-react", () => ({
+  Track: () => null,
+  TrackScreen: (props: Record<string, unknown>) => {
+    mockTrackScreen(props);
+    return null;
+  },
+}));
+jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 jest.mock("@ledgerhq/crypto-icons/native", () => () => null);
 
 const HIDDEN_TOKENS: readonly HiddenTokenGroup[] = [
@@ -39,7 +48,51 @@ function renderSection(
   return { ...fake, user: userEvent.setup() };
 }
 
+beforeEach(() => jest.mocked(track).mockClear());
+
 describe("AssetManagement on mobile", () => {
+  it("tracks the Asset Management page", () => {
+    renderSection();
+
+    expect(mockTrackScreen).toHaveBeenCalledWith({
+      category: "Settings",
+      name: "Asset Management",
+    });
+  });
+
+  it("sends the tracking plan events of the toggles and the Manage button", async () => {
+    const { user } = renderSection();
+
+    toggle("setting-hideEmptyTokenAccounts-toggle", true);
+    toggle("setting-filterTokenOperationsZeroAmount-toggle", false);
+    await user.press(screen.getByText("Manage"));
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        "toggle_clicked",
+        {
+          toggle: "hide empty token accounts",
+          enabled: true,
+          page: "Page Settings Asset Management",
+        },
+        { mandatory: false },
+      ],
+      [
+        "toggle_clicked",
+        {
+          toggle: "hide zero value token transactions",
+          enabled: false,
+          page: "Page Settings Asset Management",
+        },
+        { mandatory: false },
+      ],
+      [
+        "button_clicked",
+        { button: "manage hidden tokens", page: "Page Settings Asset Management" },
+      ],
+    ]);
+  });
+
   it("shows the three rows with their descriptions", () => {
     renderSection();
 
