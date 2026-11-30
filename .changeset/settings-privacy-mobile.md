@@ -1,4 +1,5 @@
 ---
+"@features/flow-settings-about": minor
 "@features/flow-settings-general": minor
 "@features/flow-settings-notifications": minor
 "@features/flow-settings-privacy": minor
