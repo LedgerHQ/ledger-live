@@ -1,4 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
+import { http, HttpResponse, type JsonBodyType } from "msw";
+import { setupServer } from "msw/node";
 import { AggregatedAssetIdSchema } from "@domain/entity-aggregated-asset";
 import { assetsDataApi } from "./api";
 import type { RawApiResponse } from "./schema";
@@ -162,6 +164,16 @@ describe("transformAssetsResponse, via getAssetData", () => {
 });
 
 describe("response validation, via getAssetData", () => {
+  const server = setupServer();
+  beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+  afterEach(() => server.resetHandlers());
+  afterAll(() => server.close());
+
+  function respondWith(body: JsonBodyType) {
+    server.use(http.get("https://dada.api.ledger.com/v1/assets", () => HttpResponse.json(body)));
+    return makeStore().dispatch(assetsDataApi.endpoints.getAssetData.initiate(queryArgs));
+  }
+
   it("drops an invalid item, keeps its siblings and reports the count", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     const valid = {
@@ -170,11 +182,10 @@ describe("response validation, via getAssetData", () => {
       type: "APY",
       fetchAt: "2026-07-31T00:00:00Z",
     };
-    const body = raw({
-      interestRates: { bitcoin: valid, ethereum: { ...valid, fetchAt: "2026-07-31" } },
-    });
 
-    const result = await getAssetData(body);
+    const result = await respondWith(
+      raw({ interestRates: { bitcoin: valid, ethereum: { ...valid, fetchAt: "2026-07-31" } } }),
+    );
 
     expect(Object.keys(result.data?.interestRates ?? {})).toEqual(["bitcoin"]);
     expect(warn).toHaveBeenCalledWith(
@@ -184,15 +195,13 @@ describe("response validation, via getAssetData", () => {
   });
 
   it("returns an empty aggregate rather than an error for a body that is not an object", async () => {
-    jest.spyOn(console, "warn").mockImplementation(() => {});
-    fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify([1, 2]), { status: 200 }));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
 
-    const result = await makeStore().dispatch(
-      assetsDataApi.endpoints.getAssetData.initiate(queryArgs),
-    );
+    const result = await respondWith([1, 2]);
 
     expect(result.error).toBeUndefined();
     expect(result.data?.cryptoAssets).toEqual({});
+    expect(warn).toHaveBeenCalledWith(expect.any(String), ["body"]);
   });
 });
 

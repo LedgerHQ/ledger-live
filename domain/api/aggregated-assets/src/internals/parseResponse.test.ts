@@ -93,9 +93,34 @@ describe("parseAssetsResponse", () => {
     },
   );
 
-  it("treats a collection that is not an object as empty", () => {
+  it.each([null, "oops", 42, [validResponse]])("reports a %p body as malformed", body => {
+    parseAssetsResponse(body);
+
+    expect(warn).toHaveBeenCalledWith(expect.any(String), ["body"]);
+  });
+
+  it("treats a collection that is not an object as empty and reports it", () => {
     const parsed = parseAssetsResponse({ ...validResponse, networks: ["bitcoin"] });
 
     expect(parsed.networks).toEqual({});
+    expect(warn).toHaveBeenCalledWith(expect.any(String), ["networks"]);
+  });
+
+  it("empties an order whose ids are not an array and reports it", () => {
+    const parsed = parseAssetsResponse({
+      ...validResponse,
+      currenciesOrder: { key: "marketCap", order: "desc", metaCurrencyIds: "btc" },
+    });
+
+    expect(parsed.currenciesOrder.metaCurrencyIds).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), ["currenciesOrder.metaCurrencyIds"]);
+  });
+
+  it("does not report a missing container", () => {
+    const { networks: _networks, currenciesOrder: _order, ...partial } = validResponse;
+
+    parseAssetsResponse(partial);
+
+    expect(warn).not.toHaveBeenCalled();
   });
 });
