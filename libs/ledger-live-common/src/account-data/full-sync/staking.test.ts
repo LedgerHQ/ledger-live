@@ -1,6 +1,7 @@
 import BigNumber from "bignumber.js";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import type { StakingAccount } from "@ledgerhq/types-live";
+import { AccountDataNotServedError } from "@domain/api-account-data";
 import { genAccount } from "../../mock/account";
 import { toAccountStaking } from "./staking";
 
@@ -202,16 +203,24 @@ describe("toAccountStaking", () => {
     expect(result.positions[1]?.completionDate).toBeUndefined();
   });
 
-  it("returns empty staking data when stakingResources is explicitly undefined", () => {
+  it("is not served when stakingResources is explicitly undefined", () => {
     const account = {
       ...genAccount("sol-undef", { currency: getCryptoCurrencyById("solana") }),
       stakingResources: undefined,
     };
-    expect(toAccountStaking(account)).toEqual({ positions: [], redelegations: [] });
+    expect(() => toAccountStaking(account)).toThrow(AccountDataNotServedError);
   });
 
-  it("returns empty staking data for an account without staking resources", () => {
+  it("is not served for an account without staking data, so another source can answer", () => {
     const account = genAccount("eth-plain", { currency: getCryptoCurrencyById("ethereum") });
+    expect(() => toAccountStaking(account)).toThrow(AccountDataNotServedError);
+  });
+
+  it("is an empty answer for an account that has staking positions but none open", () => {
+    const account = {
+      ...genAccount("tezos-none", { currency: getCryptoCurrencyById("tezos") }),
+      stakingPositions: [],
+    };
     expect(toAccountStaking(account)).toEqual({ positions: [], redelegations: [] });
   });
 });
