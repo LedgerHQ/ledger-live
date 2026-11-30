@@ -106,13 +106,17 @@ class ChainwatchAccountManager {
 
   async removeAddresses(addresses: string[]) {
     const isSubscribed = makeSubscriptionMatcher(this.suffixes);
-    await this.sendAddresses("DELETE", addresses.filter(isSubscribed), batch => {
-      const lengths = suffixLengths(this.suffixes);
-      const removedKeys = new Set(batch.flatMap(address => tailKeys(address, lengths)));
+    const lengths = suffixLengths(this.suffixes);
+    const removedKeys = new Set<string>();
+    try {
+      await this.sendAddresses("DELETE", addresses.filter(isSubscribed), batch =>
+        batch.forEach(address => tailKeys(address, lengths).forEach(key => removedKeys.add(key))),
+      );
+    } finally {
       this.suffixes = this.suffixes.filter(
         suffix => !suffixKeys(suffix).some(key => removedKeys.has(key)),
       );
-    });
+    }
   }
 
   async registerNewMonitor(monitor: ChainwatchMonitorType) {
