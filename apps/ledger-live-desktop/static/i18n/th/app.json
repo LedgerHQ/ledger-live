@@ -309,6 +309,7 @@
     "title" : "การตั้งค่าบัญชี",
     "menu" : {
       "changeName" : "เปลี่ยนชื่อ",
+      "manageAssets" : "จัดการสินทรัพย์",
       "viewAdvancedLogs" : "ดู Log ขั้นสูง",
       "viewExplorer" : "ดูใน Explorer",
       "removeAccount" : "นำบัญชีออกจากพอร์ตโฟลิโอ"
@@ -350,9 +351,6 @@
       "title" : "จัดการ Agent ของคุณ",
       "description" : "ให้ AI Agent จัดการสินทรัพย์ของคุณ"
     }
-  },
-  "stars" : {
-    "tooltip" : "ติดดาวบัญชี"
   },
   "bridge" : {
     "modalTitle" : "Device Bridge",
@@ -1246,43 +1244,6 @@
           "description" : "อนุมัติทุกการโอนด้วยอุปกรณ์ลงนาม Ledger ของคุณ"
         }
       }
-    },
-    "request" : {
-      "title" : "ส่งคำขอ {{asset}}",
-      "networkLabel" : "เครือข่าย {{network}}",
-      "saveDialogTitle" : "บันทึกบัตรที่ขอ",
-      "actions" : {
-        "share" : "แชร์",
-        "copy" : "คัดลอก",
-        "copied" : "คัดลอกแล้ว",
-        "save" : "บันทึก",
-        "verify" : "ตรวจสอบ"
-      },
-      "verifyHint" : {
-        "message" : "ตรวจสอบที่อยู่คริปโตบน\nอุปกรณ์ Ledger ของคุณ\nก่อนแชร์",
-        "gotIt" : "เข้าใจแล้ว"
-      },
-      "verifyAddress" : {
-        "introTitle" : "ตรวจสอบที่อยู่คริปโตของคุณ",
-        "introDescription" : "เพื่อป้องกัน Address Replacement Attack โปรดตรวจสอบที่อยู่คริปโตของคุณบนหน้าจอที่ปลอดภัยของอุปกรณ์ Ledger",
-        "verifyCta" : "ตรวจสอบทื่อยู่คริปโต",
-        "successTitle" : "ที่อยู่คริปโตที่แสดงบนหน้าจอที่ปลอดภัยของอุปกรณ์",
-        "nextStepsLabel" : "ขั้นตอนถัดไป",
-        "nextStepKeepDisplayed" : "เปิดแสดงที่อยู่คริปโตของคุณค้างไว้บนอุปกรณ์ Ledger ก่อน อย่าเพิ่งยืนยัน",
-        "nextStepPaste" : "คลิก \"เข้าใจแล้ว\" จากนั้นวางที่อยู่คริปโตของคุณลงในแอปที่คุณแชร์ด้วย",
-        "nextStepCheckMatch" : "ก่อนส่งธุรกรรม โปรดตรวจสอบว่าที่อยู่คริปโตตรงกับบนอุปกรณ์ Ledger ของคุณ",
-        "gotItCta" : "เข้าใจแล้ว",
-        "device" : {
-          "cancelledTitle" : "การตรวจสอบที่อยู่คริปโตถูกยกเลิก",
-          "cancelledDescription" : "คุณปฏิเสธที่อยู่คริปโตบนอุปกรณ์ของคุณ คุณสามารถเลือกแสดงเพื่อตรวจสอบอีกครั้งได้",
-          "mismatchTitle" : "ที่อยู่คริปโตไม่ตรงกัน",
-          "mismatchDescription" : "ที่อยู่คริปโตที่แสดงบนอุปกรณ์ของคุณต่างจากที่ร้องขอ ห้ามแชร์ที่อยู่คริปโตนี้",
-          "unsupportedTitle" : "การตรวจสอบไม่พร้อมใช้งาน",
-          "unsupportedDescription" : "แอปของอุปกรณ์นี้ไม่สามารถแสดงที่อยู่คริปโตสำหรับการตรวจสอบบนอุปกรณ์ได้",
-          "retryCta" : "แสดงที่อยู่คริปโตอีกครั้ง",
-          "closeCta" : "ปิด"
-        }
-      }
     }
   },
   "lend" : {
@@ -1544,7 +1505,6 @@
       "ledgerSync" : "ซิงค์บัญชี"
     },
     "contextMenu" : {
-      "star" : "ติดดาว",
       "receive" : "รับ",
       "send" : "ส่ง",
       "swap" : "สวอป",
@@ -2140,7 +2100,7 @@
     },
     "xrp" : {
       "title" : "โทเคน",
-      "cta" : "เพิ่มโทเคน",
+      "cta" : "เพิ่ม",
       "placeholder" : "คุณสามารถเพิ่มโทเคนไปยังบัญชี {{currencyName}} ของคุณได้",
       "link" : "เรียนรู้เพิ่มเติมเกี่ยวกับโทเคน XRP ของ Ledger",
       "seeTokens" : "แสดงโทเคน ({{tokenCount}})",
@@ -2775,15 +2735,18 @@
   },
   "receiveAddress" : {
     "title" : "รับ {{asset}}",
+    "networkHelp" : {
+      "description" : "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
+      "title" : "How to select the network?",
+      "choose" : "When sending crypto from another wallet or exchange, you'll be asked to choose a network. In most cases, the main factor to consider is the coverage and the network fee. It's critical to select the same network as the one used to send. Choosing the wrong network may result in a permanent loss of funds.",
+      "testAmount" : "If you're unsure, consider sending a small test amount first to confirm everything works correctly.",
+      "faq" : "For more details, please <0>visit our FAQ page</0>."
+    },
     "networkLabel" : "เครือข่าย {{network}}",
     "addressDisplayed" : {
       "title" : "แสดงที่อยู่คริปโตอย่างปลอดภัย",
-      "description" : "ตรวจสอบว่าที่อยู่คริปโตที่วางหรือแชร์ตรงกับที่อยู่คริปโตบนอุปกรณ์ Ledger ของคุณ"
-    },
-    "addressVerified" : {
-      "title" : "ที่อยู่ตรงกัน",
-      "description" : "ที่อยู่ในแอป Ledger Wallet ตรงกับที่อยู่บนอุปกรณ์ Ledger ของคุณ",
-      "doneCta" : "เสร็จสิ้น"
+      "description" : "ตรวจสอบว่าที่อยู่คริปโตที่วางหรือแชร์ตรงกับที่อยู่คริปโตบนอุปกรณ์ Ledger ของคุณ",
+      "gotItCta" : "รับทราบ"
     },
     "addressMismatch" : {
       "title" : "ที่อยู่นี้ไม่ตรงกับบนอุปกรณ์ Ledger ของคุณ",
@@ -2804,6 +2767,56 @@
       "title" : "ไม่สามารถโหลดที่อยู่นี้ได้",
       "description" : "ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต จากนั้นลองอีกครั้ง",
       "retry" : "ลองใหม่"
+    },
+    "actions" : {
+      "copy" : "คัดลอก",
+      "copied" : "คัดลอกแล้ว",
+      "share" : "แชร์",
+      "verify" : "ตรวจสอบ"
+    },
+    "verifyHint" : {
+      "message" : "ตรวจสอบที่อยู่คริปโตบน\nอุปกรณ์ Ledger ของคุณ\nก่อนแชร์",
+      "gotIt" : "เข้าใจแล้ว"
+    },
+    "notices" : {
+      "utxo" : "ระบบจะสร้างที่อยู่ใหม่ทุกครั้งหลังทำธุรกรรม เพื่อความเป็นส่วนตัวของคุณ ส่วนที่อยู่เดิมยังคงใช้งานได้ตามปกติ",
+      "taproot" : "ตรวจสอบให้แน่ใจว่าผู้ส่งรองรับที่อยู่ Taproot ก่อนโอน",
+      "dashStaking" : "อย่าใช้ที่อยู่นี้ในการรับรางวัลจากการสเตคกิ้ง",
+      "tronInactiveAccount" : "ส่งอย่างน้อย 0.1 TRX ไปยังที่อยู่นี้ก่อนเพื่อเปิดใช้งาน",
+      "tezosDelegation" : "ระบบจะสมทบยอดที่ได้รับในบัญชีที่ Delegate ไว้เข้ายอดที่ทำการสเตคทันที หากต้องการหลีกเลี่ยง ให้เลือกใช้บัญชีอื่น",
+      "zcashPrivateNotEnabled" : "ยังไม่ได้เปิดใช้งานการรับแบบส่วนตัว (Shielded) ในบัญชีนี้ เปิดใช้ฟีเจอร์นี้ในหน้าบัญชี เพื่อรับที่อยู่ส่วนตัวของคุณ",
+      "unverifiableAddress" : "อุปกรณ์ Ledger ของคุณไม่สามารถแสดงที่อยู่นี้ได้ ตรวจสอบบน Explorer ก่อนแชร์",
+      "learnMore" : "เรียนรู้เพิ่มเติม"
+    },
+    "serviceStatus" : {
+      "continue" : "ดำเนินการต่อ"
+    },
+    "gates" : {
+      "onboarding" : {
+        "title" : "ต้องตั้งค่าบัญชีของคุณก่อน",
+        "description" : "คุณต้องเปิดใช้งานบัญชีบนเครือข่าย {{network}} ก่อนจึงจะรับสินทรัพย์ได้",
+        "action" : "เปิดใช้งานบัญชี"
+      },
+      "activation" : {
+        "title" : "เพิ่ม {{asset}} ไปยังบัญชีของคุณก่อน",
+        "description" : "บัญชีของคุณต้องเปิดใช้งาน {{asset}} บนเครือข่าย {{network}} ก่อนจึงจะสามารถรับสินทรัพย์ได้ การดำเนินการนี้อาจมีค่าธรรมเนียมเครือข่ายจำนวนเล็กน้อย",
+        "action" : "เพิ่ม {{asset}}"
+      }
+    },
+    "help" : {
+      "cardTitle" : "ต้องการความช่วยเหลือ? ขอความช่วยเหลือ",
+      "title" : "ขอความช่วยเหลือ",
+      "receiveFromExchange" : "วิธีรับสินทรัพย์จาก Exchange?",
+      "receiveSecurely" : "วิธีการรับสินทรัพย์อย่างปลอดภัย?"
+    },
+    "memoTag" : {
+      "title" : "ต้องการใส่ Tag/Memo หรือไม่?",
+      "description" : "คุณอาจต้องใส่ Tag/Memo เพื่อรับสินทรัพย์นี้จาก Exchange โดยสามารถใส่ตัวเลขอะไรก็ได้ เช่น 1234",
+      "gotIt" : "รับทราบ"
+    },
+    "sanctioned" : {
+      "title" : "Keeping you safe",
+      "description" : "This transaction involves a sanctioned wallet address and cannot be processed.\n{{address}}"
     }
   },
   "send" : {
@@ -4330,11 +4343,32 @@
   "xrp" : {
     "addToken" : {
       "title" : "เพิ่มโทเคน",
+      "selectAsset" : "เลือกสินทรัพย์",
+      "noAssets" : "ไม่มีสินทรัพย์พร้อมใช้งาน",
+      "review" : {
+        "title" : "ตรวจสอบรายละเอียดสินทรัพย์",
+        "account" : "บัญชี",
+        "asset" : "สินทรัพย์",
+        "viewIssuer" : "ดูผู้ออกเหรียญใน Explorer",
+        "issuerFeeValue" : "{{fee}} ต่อธุรกรรม",
+        "networkFee" : "ค่าธรรมเนียมเครือข่าย",
+        "lockedAmountTooltip" : "ยอด XRP ที่ต้องกันไว้ในยอดสำรองของบัญชีสำหรับการถือสินทรัพย์นี้",
+        "notEnoughBalance" : {
+          "title" : "ยอดคงเหลือในบัญชีไม่เพียงพอ",
+          "description" : "คุณต้องมีอย่างน้อย {{amount}} เพื่อเพิ่มสินทรัพย์นี้",
+          "swap" : "รับ XRP"
+        }
+      },
+      "result" : {
+        "successTitle" : "เพิ่มสินทรัพย์แล้ว",
+        "successDescription" : "ตอนนี้คุณสามารถรับและใช้สินทรัพย์นี้ได้แล้ว",
+        "errorTitle" : "ไม่สามารถเพิ่มสินทรัพย์ได้"
+      },
       "steps" : {
         "token" : {
           "title" : "โทเคน",
           "selectLabel" : "เลือกโทเคน",
-          "empty" : "ไม่มีโทเคนให้เพิ่มลงในบัญชีนี้",
+          "empty" : "คุณได้เพิ่มสินทรัพย์ทั้งหมดที่มีอยู่บน XRPL ลงในบัญชีนี้แล้ว",
           "loadError" : "ไม่สามารถโหลดรายการโทเคนได้",
           "info" : "การเพิ่มโทเคนมีค่าธรรมเนียมเครือข่าย และโปรดสำรอง XRP ไว้ตลอดระยะเวลาที่คุณถือครองโทเคนดังกล่าว รายการนี้จะปรากฏในประวัติธุรกรรมของคุณ"
         },
@@ -4350,7 +4384,7 @@
           "token" : "โทเคน",
           "issuer" : "ผู้ออกโทเคน",
           "issuerFee" : "ค่าธรรมเนียมผู้ออกโทเคน",
-          "issuerFeeTooltip" : "สัดส่วนที่ผู้ออกโทเคนจะได้รับจากการโอนแต่ละครั้งระหว่างผู้ถือครอง",
+          "issuerFeeTooltip" : "ค่าธรรมเนียมเป็นเปอร์เซ็นต์ที่ตั้งค่าโดยผู้ออกสินทรัพย์ ซึ่งจะเรียกเก็บเป็นสินทรัพย์นี้ในแต่ละครั้งที่มีการโอน",
           "issuerFeeError" : "ไม่สามารถ Fetch รายละเอียดค่าธรรมเนียมของผู้ออกโทเคนได้",
           "notEnoughReserve" : "คุณต้องมี {{minimumAmount}} พร้อมใช้งานอย่างน้อยเพื่อเพิ่มโทเคนนี้",
           "receive" : "รับ"
@@ -4385,17 +4419,47 @@
       "cta" : "จัดการ",
       "title" : "จัดการสินทรัพย์",
       "tokenType" : "ประเภทของโทเคน",
-      "tokenTypeTooltip" : "ระบบ Trust Line (IOU) จะมีการกำหนดวงเงินคงเหลือสูงสุด และการตั้งค่า Rippling (การส่งต่อยอดเงินเป็นทอด ๆ) สำหรับโทเคนอเนกประสงค์ (MPT) จะไม่มีการตั้งค่าในส่วนนี้",
-      "iou" : "Trust Line (IOU)",
+      "tokenTypeTooltip" : "มาตรฐานที่ใช้ในการออกสินทรัพย์นี้บน XRPL",
+      "iou" : "Trust Line",
       "mpt" : "โทเคนอเนกประสงค์ (MPT)",
-      "transferFee" : "ค่าธรรมเนียมการโอน",
+      "issuerFee" : "ค่าธรรมเนียมของผู้ออกเหรียญ",
+      "transferFeeUnavailable" : "ไม่สามารถโหลดได้",
       "lockedAmount" : "จำนวนที่ล็อกไว้",
+      "lockedAmountUnavailable" : "ไม่สามารถโหลดได้",
       "balanceLimit" : "วงเงินคงเหลือสูงสุด",
-      "ripplingTooltip" : "Rippling (การส่งต่อยอดเงินเป็นทอด ๆ) ช่วยให้การชำระเงินของผู้ใช้รายอื่นสามารถโอนย้ายยอดคงเหลือในบัญชีของคุณระหว่างโทเคนที่ใช้รหัสสกุลเงินเดียวกันได้",
+      "balanceLimitTooltip" : "จำนวนสูงสุดของสินทรัพย์นี้ที่บัญชีของคุณสามารถถือครองได้",
+      "ripplingTooltip" : "หากเปิดใช้งาน ยอดเงินของคุณอาจถูกใช้ในการส่งผ่านรายการชำระเงินของผู้อื่น ซึ่งอาจทำให้สินทรัพย์ถูกเปลี่ยนเป็นเหรียญเดียวกันจากผู้ออกรายอื่น",
       "activated" : "เปิดใช้งานแล้ว",
       "deactivated" : "ปิดใช้งาน",
       "edit" : "แก้ไข",
-      "delete" : "ลบ"
+      "delete" : "ลบ",
+      "editAsset" : {
+        "title" : "แก้ไขรายละเอียด",
+        "limitDescription" : "เลือกจำนวนสูงสุดที่บัญชีของคุณจะรับสินทรัพย์นี้ได้",
+        "setMax" : "ตั้งเป็นค่าสูงสุด",
+        "success" : "อัปเดตการตั้งค่าโทเคนแล้ว",
+        "gotIt" : "รับทราบ"
+      },
+      "deleteBlocked" : {
+        "title" : "โอนยอดคงเหลือใน {{ticker}} ออกให้หมดเพื่อลบสินทรัพย์",
+        "description" : "โอนยอด {{ticker}} ที่เหลืออยู่ออกทั้งหมดเพื่อลบสินทรัพย์นี้"
+      },
+      "deleteConfirm" : {
+        "title" : "แน่ใจไหมว่าต้องการลบ {{ticker}}?",
+        "description" : "ระบบจะนำสินทรัพย์นี้ออกจากพอร์ตโฟลิโอของคุณ และคุณจะไม่สามารถรับสินทรัพย์นี้เพิ่มได้อีก โดยระบบจะคืนยอดที่ล็อกไว้ไปยังบัญชี {{accountName}} ของคุณ"
+      },
+      "deleteSuccess" : {
+        "title" : "นำ {{ticker}} ออกจากบัญชีของคุณเรียบร้อยแล้ว",
+        "description" : "คุณสามารถเพิ่มสินทรัพย์นี้กลับเข้ามาใหม่ได้ทุกเมื่อ"
+      },
+      "deleteError" : {
+        "title" : "ไม่สามารถนำสินทรัพย์นี้ออกได้"
+      },
+      "deleteFeeError" : {
+        "title" : "ยอดคงเหลือในบัญชีไม่เพียงพอ",
+        "description" : "คุณต้องมีอย่างน้อย {{minimumAmount}} เพื่อจ่ายค่าธรรมเนียมเครือข่าย",
+        "swap" : "ไปที่สวอป"
+      }
     },
     "manageToken" : {
       "title" : "จัดการโทเคน",
@@ -5613,6 +5677,114 @@
   },
   "settings" : {
     "title" : "การตั้งค่า",
+    "sections" : {
+      "general" : "ทั่วไป",
+      "assetManagement" : "การจัดการสินทรัพย์",
+      "security" : "ความปลอดภัย",
+      "notifications" : "การแจ้งเตือน",
+      "privacy" : "ความเป็นส่วนตัว",
+      "about" : "เกี่ยวกับ"
+    },
+    "security" : {
+      "hideBalance" : {
+        "title" : "ซ่อนยอดคงเหลือ",
+        "description" : "ซ่อนยอดคงเหลือทั้งหมด โดยคุณยังสามารถเข้าถึงยอดคงเหลือนี้ได้จากแถบเมนูหลักด้านบน"
+      },
+      "appLock" : {
+        "title" : "ล็อกแอป",
+        "description" : "ตั้งรหัสผ่านเพื่อเปิดแอป"
+      },
+      "changePassword" : {
+        "title" : "เปลี่ยนรหัสผ่าน",
+        "description" : "เปลี่ยนรหัสผ่านที่ใช้เปิดแอป",
+        "action" : "เปลี่ยน"
+      },
+      "autoLock" : {
+        "title" : "ล็อกแอปอัตโนมัติ",
+        "description" : "ล็อกแอป Ledger Wallet โดยอัตโนมัติเมื่อไม่มีการใช้งาน",
+        "options" : {
+          "oneMinute" : "1 นาที",
+          "tenMinutes" : "10 นาที",
+          "thirtyMinutes" : "30 นาที",
+          "oneHour" : "1 ชั่วโมง",
+          "never" : "ไม่ต้องล็อก"
+        }
+      },
+      "biometrics" : {
+        "description" : "ใช้ {{biometric}} เพื่อเปิดแอป",
+        "disabledDescription" : "หากต้องการเปิดใช้งาน {{biometric}} ให้ทำการเปิด \"ล็อกแอป\"",
+        "kind" : {
+          "faceId" : "FaceID",
+          "touchId" : "TouchID",
+          "biometrics" : "ไบโอเมตริกซ์"
+        }
+      },
+      "mevProtection" : {
+        "title" : "การป้องกัน MEV",
+        "description" : "เปิดเพื่อให้ได้ราคาบนอีเธอเรียมที่ดียิ่งขึ้น",
+        "learnMore" : "เรียนรู้เพิ่มเติม"
+      }
+    },
+    "privacy" : {
+      "bugReports" : {
+        "title" : "Bug reports",
+        "description" : "Automatically send reports to help Ledger improve its products."
+      },
+      "appPerformance" : {
+        "title" : "App performance",
+        "description" : "Enable Ledger to collect app usage to enhance the experience"
+      },
+      "personalizedExperience" : {
+        "title" : "Personalized experience",
+        "description" : "Enable Ledger to collect app usage to provide personalized recommendations"
+      },
+      "analytics" : {
+        "title" : "Analytics",
+        "description" : "Enable analytics to help Ledger improve user experience. This includes clicks, page visits, redirections, actions (send, receive, lock, etc), end of page scrolls, (un)installing and app version, number of accounts, crypto assets and operations, session durations, the Ledger device type and firmware."
+      },
+      "privacyPolicy" : {
+        "title" : "Privacy policy",
+        "description" : "See what personal data are collected, why and how they are used"
+      }
+    },
+    "general" : {
+      "ledgerSync" : {
+        "title" : "ฟีเจอร์ Ledger Sync",
+        "description" : "อัปเดตข้อมูลวอลเล็ตของคุณให้เป็นปัจจุบันอยู่เสมอในทุกอุปกรณ์ที่ใช้งาน",
+        "manage" : "จัดการ",
+        "activate" : "ซิงค์"
+      },
+      "theme" : {
+        "title" : "ธีม",
+        "description" : "เลือกธีมสำหรับแอปของคุณ",
+        "sheetTitle" : "Select theme",
+        "options" : {
+          "system" : "ตามธีมของระบบ",
+          "light" : "ธีมสว่าง",
+          "dark" : "ธีมมืด"
+        }
+      },
+      "language" : {
+        "title" : "ภาษา",
+        "description" : "เลือกภาษาของแอป",
+        "sheetTitle" : "Select language"
+      },
+      "region" : {
+        "title" : "ประเทศ",
+        "description" : "เลือกรูปแบบวันที่ เวลา และการแสดงผลตัวเลข",
+        "dialogTitle" : "เลือกประเทศของคุณ",
+        "dialogDescription" : "เลือกประเทศของคุณเพื่ออัปเดตรูปแบบของวันที่ เวลา และตัวเลข"
+      },
+      "currency" : {
+        "title" : "สกุลเงิน",
+        "description" : "เลือกสกุลเงินที่แสดงในแอป",
+        "sheetTitle" : "Select currency"
+      },
+      "search" : {
+        "placeholder" : "ค้นหา",
+        "emptyLabel" : "ไม่พบผลลัพธ์"
+      }
+    },
     "discreet" : "โหมดซ่อนมูลค่าสินทรัพย์",
     "tabs" : {
       "display" : "ทั่วไป",
@@ -6082,6 +6254,32 @@
       "launchOnboarding" : "การติดตั้งอุปกรณ์",
       "launchOnboardingDesc" : "ติดตั้งอุปกรณ์เครื่องใหม่หรือกู้คืนอุปกรณ์เครื่องที่มีอยู่ โดยจะเก็บรักษาบัญชีและการตั้งค่าไว้"
     },
+    "helpPage" : {
+      "title" : "ศูนย์ช่วยเหลือ",
+      "groups" : {
+        "supportAndLearning" : "ศูนย์การช่วยเหลือและเรียนรู้",
+        "more" : "เพิ่มเติม"
+      },
+      "support" : {
+        "title" : "Ledger Support",
+        "description" : "ดูคำถามที่พบบ่อย หรือเริ่มแชตเพื่อขอความช่วยเหลือ"
+      },
+      "saveLogs" : {
+        "description" : "อาจจำเป็นต้องบันทึกข้อมูล Log เพื่อใช้ในการแก้ไขปัญหา"
+      },
+      "status" : {
+        "title" : "สถานะของระบบ Ledger"
+      },
+      "clearCache" : {
+        "description" : "ระบบจะดำเนินการสแกนธุรกรรมบนเครือข่ายและคำนวณยอดคงเหลือในบัญชีของคุณใหม่อีกครั้ง"
+      },
+      "viewUserData" : {
+        "description" : "ดูข้อมูลที่จัดเก็บบนคอมพิวเตอร์เครื่องนี้ รวมถึงการตั้งค่าบัญชีและข้อมูลแคช"
+      },
+      "resetApp" : {
+        "description" : "ลบข้อมูลทั้งหมดในคอมพิวเตอร์เครื่องนี้ สินทรัพย์ของคุณยังคงปลอดภัยบนบล็อกเชน แต่คุณจะต้องนำเข้าบัญชีใหม่อีกครั้ง"
+      }
+    },
     "help" : {
       "version" : "เวอร์ชัน",
       "releaseNotesBtn" : "รายละเอียด",
@@ -6093,6 +6291,27 @@
       "termsDesc" : "เมื่อคุณใช้แอป Ledger Wallet จะถือว่าคุณยอมรับเงื่อนไขการใช้งานของเรา",
       "privacy" : "นโยบายความเป็นส่วนตัว",
       "privacyDesc" : "โปรดอ่านนโยบายความเป็นส่วนตัวของเราเพื่อเรียนรู้เกี่ยวกับลักษณะข้อมูลส่วนบุคคลที่เราจัดเก็บ เหตุผล และวิธีที่เราใช้ข้อมูลดังกล่าว"
+    },
+    "about" : {
+      "version" : {
+        "title" : "Version"
+      },
+      "terms" : {
+        "title" : "Terms and conditions",
+        "description" : "By using Ledger Wallet you are deemed to have accepted our terms and conditions"
+      },
+      "feedback" : {
+        "title" : "Give us feedback on the app"
+      },
+      "rate" : {
+        "title" : "Rate us on {{storeName}}"
+      },
+      "connect" : {
+        "title" : "Connect with us",
+        "x" : "Follow us on X",
+        "instagram" : "Follow us on Instagram",
+        "github" : "Review our Github"
+      }
     },
     "experimental" : {
       "disclaimer" : "สิ่งเหล่านี้เป็น Experimental Features ที่เราให้บริการ \"ตามที่เป็น\" เพื่อให้ชุมชนผู้เชี่ยวชาญด้านเทคโนโลยีของเราทำการทดสอบ โดยอาจมีการเปลี่ยนแปลง ทำงานไม่ได้ หรือนำออกได้ทุกเมื่อทั้งนี้การเปิดใช้งานจะถือว่าคุณยินยอมใช้งานด้วยความเสี่ยงของคุณเอง",
@@ -8421,6 +8640,12 @@
     "SolanaRecipientMemoIsRequired" : {
       "title" : "จำเป็นต้องมี Memo สำหรับ Address ของผู้รับ"
     },
+    "SolanaNotEnoughSolForRecipientTokenAccount" : {
+      "title" : "Add {{missingAmount}} {{ticker}} to send: {{accountDeposit}} {{ticker}} to open the recipient's token account + {{networkFee}} {{ticker}} fee, with {{lockedReserve}} {{ticker}} kept in reserve."
+    },
+    "SolanaNotEnoughSolForTokenTransfer" : {
+      "title" : "Add {{missingAmount}} {{ticker}} to pay the {{networkFee}} {{ticker}} fee, with {{lockedReserve}} {{ticker}} kept in reserve."
+    },
     "SolanaTokenNonTransferable" : {
       "title" : "โทเคนนี้ไม่สามารถโอนได้",
       "description" : "โทเคนเหล่านี้เป็นแบบ Soul-bound คือไม่สามารถโอนย้ายได้"
@@ -9957,6 +10182,72 @@
         "timeout" : "การติดตั้งใช้เวลานานเกินไป",
         "unavailable" : "ไม่สามารถเชื่อมต่อกับ MoonPay ได้",
         "unknown" : "เกิดข้อผิดพลาดระหว่างการตั้งค่า"
+      }
+    },
+    "order" : {
+      "preparing" : "Preparing the signature",
+      "title" : "Continue on your {{productName}}",
+      "description" : "Follow the instructions displayed on your Secure Screen",
+      "mismatch" : {
+        "title" : "This signature doesn't match the account",
+        "description" : "Connect the Ledger that holds this account, with the same passphrase if you use one, then try again."
+      },
+      "placing" : "Placing your order",
+      "filled" : {
+        "title" : "Order complete",
+        "fill_one" : "You bought {{shares}} share for {{amount}}",
+        "fill_other" : "You bought {{shares}} shares for {{amount}}",
+        "paid" : "You paid {{amount}}"
+      },
+      "notFilled" : {
+        "title" : "Order not filled",
+        "description" : "The price moved. No funds left your balance."
+      },
+      "rejected" : {
+        "title" : "Order not placed",
+        "expired-signature" : "The order's authorization expired before it was sent.",
+        "insufficient-balance" : "Your trading balance is too low for this order.",
+        "invalid-tick-size" : "The market's price increments changed.",
+        "market-closed" : "This market is closed.",
+        "not-accepted" : "MoonPay couldn't place the order."
+      },
+      "unconfirmed" : {
+        "title" : "We couldn't confirm your order",
+        "description" : "Check your positions before trying again."
+      },
+      "tryAgain" : "Try again"
+    },
+    "sale" : {
+      "preparing" : "กำลังเตรียมการลงนาม",
+      "title" : "ดำเนินการต่อบน {{productName}} ของคุณ",
+      "description" : "ปฏิบัติตามคำแนะนำที่ปรากฏบนหน้าจอที่ปลอดภัยของคุณ",
+      "mismatch" : {
+        "title" : "การลงนามนี้ไม่ตรงกับบัญชีของคุณ",
+        "description" : "เชื่อมต่อ Ledger ของบัญชีนี้ด้วย Passphrase เดิมหากมีการติดตั้งไว้ แล้วลองใหม่อีกครั้ง"
+      },
+      "placing" : "การขายหุ้นของคุณ",
+      "filled" : {
+        "title" : "การขายเสร็จสิ้น",
+        "fill_one" : "คุณได้ขาย {{shares}} หุ้นในราคา {{amount}}",
+        "fill_other" : "คุณได้ขาย {{shares}} หุ้นในราคา {{amount}}",
+        "sold_one" : "คุณได้ขาย {{shares}} หุ้นแล้ว",
+        "sold_other" : "คุณได้ขาย {{shares}} หุ้นแล้ว"
+      },
+      "notFilled" : {
+        "title" : "คำสั่งขายยังไม่ได้รับการจับคู่",
+        "description" : "การขายไม่สำเร็จ ลองอีกครั้งโดยใช้ราคาเสนอซื้อขายใหม่"
+      },
+      "rejected" : {
+        "title" : "ส่งคำสั่งขายไม่สำเร็จ",
+        "expired-signature" : "การอนุญาตทำรายการหมดอายุก่อนที่จะส่งคำสั่ง",
+        "insufficient-balance" : "คุณมีหุ้นไม่เพียงพอสำหรับการขายนี้",
+        "invalid-tick-size" : "ช่วงราคาซื้อขายของตลาดมีการเปลี่ยนแปลง",
+        "market-closed" : "ตลาดนี้ปิดทำการในขณะนี้",
+        "not-accepted" : "MoonPay ส่งคำสั่งขายไม่สำเร็จ"
+      },
+      "unconfirmed" : {
+        "title" : "เราไม่สามารถยืนยันการขายของคุณได้",
+        "description" : "ตรวจสอบสถานะการถือครองของคุณก่อนลองอีกครั้ง"
       }
     },
     "onboarding" : {
