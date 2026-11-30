@@ -154,7 +154,7 @@ test("a disable whose explanation names a legacy-ui rule is not reported", () =>
   assert.deepEqual(findProblems({ repoRoot, fileWaivers: {}, folderWaivers: {}, apps: APPS }), []);
 });
 
-test("a rule-less disable is reported when it silences a legacy import of a file outside the waivers", () => {
+test("a rule-less disable is reported when it silences a legacy import of a file outside the folder waivers, file waivers included", () => {
   const legacyImport = 'import { Flex } from "@ledgerhq/native-ui";';
   const repoRoot = fixture({
     "apps/mobile/src/Block.tsx": ["/* oxlint-disable */", legacyImport, ""].join("\n"),
@@ -196,6 +196,7 @@ test("a rule-less disable is reported when it silences a legacy import of a file
     "apps/mobile/src/NextLine.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
     "apps/mobile/src/SameLine.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
     "apps/mobile/src/Template.ts:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
+    "apps/mobile/src/Waived.tsx:1: an inline disable silences a legacy-ui rule, remove it and use Lumen",
   ]);
 });
 

@@ -239,10 +239,10 @@ function silences({ scope }: DisableDirective, start: number, end: number, line:
 
 /**
  * One line per inline disable that silences a legacy-ui rule, `path:line: what`: one naming a legacy-ui rule
- * anywhere, or one naming no rule over a legacy import of a file outside the waivers. Either would let that
- * file import a legacy module.
+ * anywhere, or one naming no rule over a legacy import of a file outside the folder waivers. Either would let
+ * that file import a legacy module, or a file waiver's file hide a banned component from `no-banned-component`.
  */
-function inlineDisables({ repoRoot, fileWaivers, folderWaivers, apps }: CheckInput): string[] {
+function inlineDisables({ repoRoot, folderWaivers, apps }: CheckInput): string[] {
   const problems: string[] = [];
   for (const [appDir, modules] of Object.entries(apps)) {
     const root = path.join(repoRoot, appDir);
@@ -251,7 +251,7 @@ function inlineDisables({ repoRoot, fileWaivers, folderWaivers, apps }: CheckInp
       const text = fs.readFileSync(file, "utf8");
       if (!text.includes("-disable")) continue;
       const key = repoPath(repoRoot, file);
-      const waived = Object.hasOwn(fileWaivers, key) || isInFolderWaiver(key, folderWaivers);
+      const folderWaived = isInFolderWaiver(key, folderWaivers);
       const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
       let legacyLines: number[] | undefined;
       for (const { pos, end } of commentRanges(sourceFile)) {
@@ -260,7 +260,7 @@ function inlineDisables({ repoRoot, fileWaivers, folderWaivers, apps }: CheckInp
         const start = sourceFile.getLineAndCharacterOfPosition(pos).line + 1;
         const last = sourceFile.getLineAndCharacterOfPosition(end).line + 1;
         if (directive.rules.length === 0) {
-          if (waived) continue;
+          if (folderWaived) continue;
           legacyLines ??= importsOf(sourceFile)
             .filter(({ specifier }) => isLegacyModule(specifier, file, modules))
             .map(({ line }) => line);
