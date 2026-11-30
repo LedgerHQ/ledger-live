@@ -5,7 +5,7 @@ import { outputOption } from "../commands/inputs";
 import type { EnrolledAgentIntentProfile } from "./enrolled-profile";
 import { PROFILE_ID_MESSAGE, PROFILE_ID_RE } from "./profile-format";
 import { loadProfileIdentity } from "./profile-identity";
-import { keycloakOverride, storedAppUrl } from "./relay";
+import { keycloakOverride } from "./relay";
 import { describeAgentIntentError, isAcceptedWithoutReviewLink } from "./service-errors";
 
 /** Options every `agent-intent` proposal command (`send`, `swap`) takes. */
@@ -49,15 +49,15 @@ export type SubmittedIntent = { deeplink: string | null; intentId: string | null
  */
 export async function submitAgentIntent(
   profile: EnrolledAgentIntentProfile,
+  appUrl: string | undefined,
   submit: (client: AgentIntentClient) => Promise<string>,
 ): Promise<SubmittedIntent> {
-  const appUrl = storedAppUrl(profile);
   const client = createAgentIntentClient({
     bffBaseUrl: profile.bffBaseUrl,
     identity: await loadProfileIdentity(profile),
     trustchainId: profile.trustchainId,
     environment: profile.environment,
-    ...(appUrl === undefined ? {} : { appUrl }),
+    appUrl,
     ...keycloakOverride(profile.environment, profile.keycloakBaseUrl),
   });
 

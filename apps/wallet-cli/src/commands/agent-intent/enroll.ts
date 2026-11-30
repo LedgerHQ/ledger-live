@@ -38,11 +38,10 @@ import { authenticateEnrollmentCompletion } from "../../agent-intent/completion-
 import { temporaryStateDirWarning } from "../../agent-intent/temp-state-dir";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
+import { assertAppUrl, isLedgerWalletAppUrl } from "../../agent-intent/app-url";
 import {
-  assertAppUrl,
   assertServiceUrl,
   createRelayHost,
-  isLedgerWalletAppUrl,
   keycloakOverride,
   parseDurationMs,
   waitForRelayCompletion,

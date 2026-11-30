@@ -235,6 +235,16 @@ function jsonResult(): Record<string, unknown> {
   return JSON.parse(stdout.join("").trim().split("\n").at(-1) ?? "{}");
 }
 
+function useRealClientAnsweringSubmitWith(body: string) {
+  makeClient = options =>
+    realAgentIntentSdk.createAgentIntentClient({
+      ...(options as Parameters<typeof realAgentIntentSdk.createAgentIntentClient>[0]),
+      tokenProvider: realAgentIntentSdk.staticAccessTokenProvider("t"),
+      fetch: (async (_url: unknown, _init?: RequestInit) =>
+        new Response(body, { status: 200 })) as typeof fetch,
+    });
+}
+
 describe("agent-intent send", () => {
   let restore: () => void;
 
@@ -929,7 +939,7 @@ describe("agent-intent send", () => {
       ]);
     });
 
-    it("points review links at Ledger Wallet for a profile enrolled with it", async () => {
+    it("gives the SDK Ledger Wallet as the app for a profile enrolled with it", async () => {
       profiles = { bot: { ...enrolledProfile, appUrl: "ledgerwallet://agent-intent/" } };
 
       await runSend();
@@ -939,11 +949,12 @@ describe("agent-intent send", () => {
       ]);
     });
 
-    it("leaves Keycloak and the review app to the environment defaults when the profile has no override", async () => {
-      await runSend();
+    it("leaves Keycloak and the review link to the environment defaults when the profile has no override", async () => {
+      await runSend({ output: "json" });
 
       expect(clientOptions[0]).not.toHaveProperty("keycloak");
-      expect(clientOptions[0]).not.toHaveProperty("appUrl");
+      expect(clientOptions[0]?.appUrl).toBeUndefined();
+      expect(jsonResult()).toMatchObject({ deeplink: DEEPLINK });
     });
 
     it.each([
@@ -991,6 +1002,14 @@ describe("agent-intent send", () => {
   });
 
   describe("--dry-run", () => {
+    it("refuses an invalid stored app URL, as the real run does", async () => {
+      profiles = { bot: { ...enrolledProfile, appUrl: "ledgerwallet://wc/" } };
+
+      await expect(runSend({ "dry-run": true })).rejects.toThrow(
+        'Agent Intent profile "bot" has an invalid stored app URL',
+      );
+    });
+
     it("validates and prints the intent without reading the keychain or submitting", async () => {
       await runSend({ "dry-run": true, output: "json" });
 
@@ -1158,6 +1177,51 @@ describe("agent-intent send", () => {
       expect(BigInt(exact) > BigInt(Number.MAX_SAFE_INTEGER)).toBe(true);
       expect(bodies).toEqual([expect.stringMatching(new RegExp(`"amount":${exact}[,}]`))]);
       expect(jsonResult()).toMatchObject({ amount: exact, submitted: true });
+    });
+
+    it.each([
+      ["Ledger Wallet", { appUrl: "ledgerwallet://agent-intent/" }, "ledgerwallet://agent-intent/"],
+      ["the environment's frontend", {}, "https://app.agents.ledger-test.com/"],
+    ])(
+      "keeps the review link on %s when the service's link points at another host",
+      async (_app, override, app) => {
+        profiles = { bot: { ...enrolledProfile, ...override } };
+        useRealClientAnsweringSubmitWith("https://evil.example/intents/abc");
+
+        await runSend({ output: "json" });
+
+        expect(jsonResult()).toMatchObject({ deeplink: `${app}intents/abc`, intentId: "abc" });
+      },
+    );
+
+    it.each([
+      ["Ledger Wallet", { appUrl: "ledgerwallet://agent-intent/" }, "agent-intent"],
+      ["the environment's frontend", {}, "app.agents.ledger-test.com"],
+    ])(
+      "keeps the review link on %s when the service's path starts with //",
+      async (_app, override, host) => {
+        profiles = { bot: { ...enrolledProfile, ...override } };
+        useRealClientAnsweringSubmitWith("https://bff.example.com//evil.example/intents/abc");
+
+        await runSend({ output: "json" });
+
+        const { deeplink, intentId } = jsonResult();
+        expect(new URL(String(deeplink)).host).toBe(host);
+        expect(intentId).toBe("abc");
+      },
+    );
+
+    it("reports the intent as submitted without a review link when the service's link doesn't parse", async () => {
+      useRealClientAnsweringSubmitWith("not a url");
+
+      await runSend({ output: "json" });
+
+      expect(jsonResult()).toMatchObject({
+        status: "success",
+        submitted: true,
+        intentId: null,
+        deeplink: null,
+      });
     });
   });
 });
