@@ -24,7 +24,6 @@ export enum ScreenName {
   Asset = "Asset",
   AssetDetail = "AssetDetail",
   Assets = "Assets",
-  AccountsList = "AccountsList",
   AssetsList = "AssetsList",
   CryptoAddresses = "CryptoAddresses",
   BenchmarkQRStream = "BenchmarkQRStream",
