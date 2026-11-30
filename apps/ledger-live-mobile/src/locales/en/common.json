@@ -2843,13 +2843,13 @@
         "title": "Synchronizing..."
       },
       "idle": {
-        "title": "Check your device",
-        "description": "Let's confirm that your Ledger device is genuine and up-to-date.",
-        "cta": "Check my device"
+        "title": "Ledger Genuine Check",
+        "description": "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+        "cta": "Start Genuine Check"
       },
       "checking": {
-        "title": "Check your device",
-        "description": "Confirming your Ledger signer is safe to use and up-to-date.",
+        "title": "Ledger Genuine Check",
+        "description": "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
         "cta": "Checking..."
       },
       "updating": {
@@ -2859,8 +2859,8 @@
         "skipCta": "Skip Ledger OS update"
       },
       "succeeded": {
-        "title": "Device genuine and up-to-date",
-        "genuineTitle": "Device genuine",
+        "title": "Ledger OS is authentic and up to date",
+        "genuineTitle": "Ledger OS is authentic but not up to date",
         "cta": "Continue"
       },
       "network": {
