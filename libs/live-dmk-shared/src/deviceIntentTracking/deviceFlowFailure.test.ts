@@ -400,51 +400,14 @@ describe("getEnsureAppReadyFailure subErrorCause", () => {
       "DeviceDisconnectedWhileSendingError",
     ],
     [
-      "an unexpected WebSocket close",
-      new SecureChannelError({
-        url: secureChannelUrl,
-        errorMessage: "Connection closed unexpectedly",
-      }),
-      "WebSocketClosed",
+      "a WebSocket or HSM failure",
+      new SecureChannelError({ url: secureChannelUrl, errorMessage: "any text" }),
+      "ServerOrNetwork",
     ],
     [
-      "an unknown device status word",
-      new SecureChannelError({
-        url: secureChannelUrl,
-        errorMessage: "Invalid status code: 0x6A84",
-      }),
-      "6a84",
-    ],
-    [
-      "an invalid server message",
-      new SecureChannelError({
-        url: secureChannelUrl,
-        errorMessage: 'Invalid message received: {"query":"?"}',
-      }),
-      "InvalidServerMessage",
-    ],
-    [
-      "a fixed device message",
-      new SecureChannelError({ url: secureChannelUrl, errorMessage: "Out of memory" }),
-      "OutOfMemory",
-    ],
-    [
-      "a WebSocket error or a server error",
-      new SecureChannelError({
-        url: secureChannelUrl,
-        errorMessage: "The Internet connection appears to be offline.",
-      }),
-      "WebSocketOrServerError",
-    ],
-    [
-      "an invalid WebSocket connection",
-      new SecureChannelError("Invalid WebSocket connection: [object Object]"),
-      "WebSocketConnectionFailed",
-    ],
-    [
-      "invalid APDU data from the server",
+      "invalid data from the server",
       new SecureChannelError("Received invalid APDU data: zz"),
-      "InvalidServerData",
+      "ServerOrNetwork",
     ],
   ])(
     "GIVEN a SecureChannelError from %s, WHEN getting its failure, THEN it should report the cause %p",
@@ -499,13 +462,10 @@ describe("getEnsureAppReadyFailure subErrorCause", () => {
   it.each<[string, unknown]>([
     ["an error with no nested cause", dmkError],
     [
-      "a USB HID error with an unbounded reason",
+      "a USB HID error with an unknown reason",
       { _tag: "HidTransportSendApduUnknownError", err: "Device busy: id 42" },
     ],
-    [
-      "an error code that is not a status word",
-      { _tag: "SomeCommandError", errorCode: "not-a-status" },
-    ],
+    ["an error code outside a DMK device exchange error", { name: "AppError", errorCode: "text" }],
   ])("GIVEN %s, WHEN getting its failure, THEN it should report no cause", (_, error) => {
     // GIVEN / WHEN / THEN
     expect(getCause(error)).toBeUndefined();
@@ -582,7 +542,7 @@ describe("getDeviceFlowFailureProperties", () => {
     expect(properties).toEqual({
       failureType: DeviceFlowFailureType.ConnectAppError,
       subError: "SecureChannelError",
-      subErrorCause: "InvalidServerData",
+      subErrorCause: "ServerOrNetwork",
       modelId: DeviceModelId.stax,
       transport: "usb",
     });

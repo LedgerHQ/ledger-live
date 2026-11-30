@@ -1,3 +1,4 @@
+import { DeviceExchangeError, UnknownDeviceExchangeError } from "@ledgerhq/device-management-kit";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import {
   ConnectDeviceUIStateTypes,
@@ -83,16 +84,15 @@ export type DeviceFlowFailureProperties = Readonly<{
 
 const UNKNOWN_ERROR_NAME = "Unknown";
 
-const STATUS_WORD_PATTERN = /^[0-9a-f]{4}$/i;
-const SECURE_CHANNEL_STATUS_WORD_PATTERN = /^Invalid status code: 0x([0-9a-f]{4})$/i;
-const NATIVE_HID_REASON_PATTERN = /^[A-Za-z]{1,32}$/;
+const SECURE_CHANNEL_SERVER_OR_NETWORK_CAUSE = "ServerOrNetwork";
 
-const SECURE_CHANNEL_CAUSE_BY_FIXED_MESSAGE = new Map([
-  ["Connection closed unexpectedly", "WebSocketClosed"],
-  ["Device is locked", "DeviceLocked"],
-  ["User refused on the device", "RefusedByUser"],
-  ["App already installed", "AppAlreadyInstalled"],
-  ["Out of memory", "OutOfMemory"],
+/** The reasons the RN HID native module sends when an APDU fails without a specific error. */
+const NATIVE_HID_FAILURE_REASONS = new Set([
+  "ApduNotWellFormatted",
+  "DeviceBusy",
+  "DeviceLocked",
+  "NoResponse",
+  "Unknown",
 ]);
 
 function assertNever(value: never): never {
@@ -107,63 +107,47 @@ export function getErrorName(error: unknown): string {
   return UNKNOWN_ERROR_NAME;
 }
 
-function getStatusWord(code: unknown): string | undefined {
-  if (typeof code === "string" && STATUS_WORD_PATTERN.test(code)) return code.toLowerCase();
-  const isTwoBytesCode = typeof code === "number" && Number.isInteger(code) && code >= 0;
-  if (isTwoBytesCode && code <= 0xffff) return code.toString(16).padStart(4, "0");
-  return undefined;
+function hasDmkTag(value: unknown): value is { _tag: string } {
+  return (
+    typeof value === "object" && value !== null && "_tag" in value && typeof value._tag === "string"
+  );
 }
 
-function getErrorCodeStatusWord(error: object): string | undefined {
-  const ownStatusWord = "errorCode" in error ? getStatusWord(error.errorCode) : undefined;
-  if (ownStatusWord) return ownStatusWord;
-
-  const originalError = "originalError" in error ? error.originalError : undefined;
+function getUnknownExchangeStatusWord(error: UnknownDeviceExchangeError): string | undefined {
+  const { originalError } = error;
   if (typeof originalError !== "object" || originalError === null) return undefined;
-  return "errorCode" in originalError ? getStatusWord(originalError.errorCode) : undefined;
-}
-
-/** Maps every `originalError` shape that DMK `ConnectToSecureChannelTask` creates. */
-function getSecureChannelErrorCause(originalError: unknown): string {
-  if (typeof originalError === "string") {
-    const isConnectionFailure = originalError.startsWith("Invalid WebSocket connection");
-    return isConnectionFailure ? "WebSocketConnectionFailed" : "InvalidServerData";
-  }
-  if (typeof originalError !== "object" || originalError === null) return UNKNOWN_ERROR_NAME;
-  if ("_tag" in originalError && typeof originalError._tag === "string") {
-    return originalError._tag;
-  }
-  if (!("errorMessage" in originalError) || typeof originalError.errorMessage !== "string") {
-    return UNKNOWN_ERROR_NAME;
-  }
-
-  const { errorMessage } = originalError;
-  const statusWord = SECURE_CHANNEL_STATUS_WORD_PATTERN.exec(errorMessage)?.[1];
-  if (statusWord) return statusWord.toLowerCase();
-  if (errorMessage.startsWith("Invalid message received")) return "InvalidServerMessage";
-  return SECURE_CHANNEL_CAUSE_BY_FIXED_MESSAGE.get(errorMessage) ?? "WebSocketOrServerError";
+  if (!("errorCode" in originalError)) return undefined;
+  return typeof originalError.errorCode === "string" ? originalError.errorCode : undefined;
 }
 
 /**
- * Identifies the cause that an error keeps in a nested field: the wrapped error, an APDU
- * status word or a native reason. Never uses a message, a URL or server text.
+ * Identifies the cause that an error keeps in a typed field: the wrapped DMK error, the APDU
+ * status word or the native USB reason. Never uses a message, a URL or server text.
  */
 function getErrorCause(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
+  if (error instanceof DeviceExchangeError) {
+    return typeof error.errorCode === "string" ? error.errorCode : undefined;
+  }
+  if (error instanceof UnknownDeviceExchangeError) return getUnknownExchangeStatusWord(error);
 
   switch (getErrorName(error)) {
-    case "SecureChannelError":
-      return getSecureChannelErrorCause("originalError" in error ? error.originalError : undefined);
+    case "SecureChannelError": {
+      const innerError = "originalError" in error ? error.originalError : undefined;
+      return hasDmkTag(innerError) ? innerError._tag : SECURE_CHANNEL_SERVER_OR_NETWORK_CAUSE;
+    }
     case "HidTransportSendApduUnknownError": {
       const nativeReason = "err" in error ? error.err : undefined;
-      const isBoundedReason =
-        typeof nativeReason === "string" && NATIVE_HID_REASON_PATTERN.test(nativeReason);
-      return isBoundedReason ? nativeReason : undefined;
+      const isKnownReason =
+        typeof nativeReason === "string" && NATIVE_HID_FAILURE_REASONS.has(nativeReason);
+      return isKnownReason ? nativeReason : undefined;
     }
-    case "TransportStatusError":
-      return "statusCode" in error ? getStatusWord(error.statusCode) : undefined;
+    case "TransportStatusError": {
+      const statusCode = "statusCode" in error ? error.statusCode : undefined;
+      return typeof statusCode === "number" ? statusCode.toString(16).padStart(4, "0") : undefined;
+    }
     default:
-      return getErrorCodeStatusWord(error);
+      return undefined;
   }
 }
 
