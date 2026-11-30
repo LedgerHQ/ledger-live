@@ -9,7 +9,7 @@ type AccountOperationInput = {
   fee: string;
   senders: string[];
   recipients: string[];
-  blockHeight: number | null;
+  confirmed: boolean;
   date: string;
   hasFailed?: boolean;
   parentId?: string;
@@ -26,7 +26,7 @@ export function mockAccountOperation(overrides?: Partial<AccountOperationInput>)
     fee: "1",
     senders: ["0xsender"],
     recipients: ["0xrecipient"],
-    blockHeight: 100,
+    confirmed: true,
     date: "2026-01-01T00:00:00.000Z",
     ...overrides,
   });

@@ -25,6 +25,7 @@ export type FullSyncHost = Pick<
   /** The legacy account behind an account, if the legacy store holds one. */
   findAccount(accountUUID: AccountUUID): Account | undefined;
   blacklistedTokenIds?(): string[];
+  confirmationsNb?(currency: Account["currency"]): number;
 };
 
 export type FullSyncSource = AccountDataSource & {
@@ -75,7 +76,9 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
     read: {
       balance: target => sync(target).then(toAccountBalances),
       operations: (target, query) =>
-        sync(target).then(account => toAccountOperations(account, query)),
+        sync(target).then(account =>
+          toAccountOperations(account, query, host.confirmationsNb?.(account.currency)),
+        ),
       balanceHistory: (target, query) =>
         sync(target).then(account => toAccountBalanceHistory(account, query)),
       receive: target => sync(target).then(toAccountReceive),
