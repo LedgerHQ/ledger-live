@@ -8,6 +8,9 @@ module.exports = createFlowJestConfig({
     moduleNameMapper: {
       ...nativeModuleNameMapper,
       "^react-native$": testMock("reactNative.native.cjs"),
+      // The device animation: no native Lottie module in a node env.
+      "^@shared/lottie/native$": testMock("lottie.native.tsx"),
+      "^react-native-config$": testMock("reactNativeConfig.ts"),
     },
   },
 });

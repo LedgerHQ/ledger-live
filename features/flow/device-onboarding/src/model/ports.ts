@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
+import type { DeviceActionModelId } from "@features/platform-device-action-content";
+import type { OnboardingDevice } from "../types";
 
 export type CounterfeitWarningSlotProps = Readonly<{
   isOpen: boolean;
@@ -10,8 +12,40 @@ export type CounterfeitWarningSlotProps = Readonly<{
   onDismiss: () => void;
 }>;
 
+export type FirmwareUpdateAvailableSlotProps = Readonly<{
+  isOpen: boolean;
+  onUpdate: () => void;
+  onClose: () => void;
+  productName: string;
+  firmwareVersion: string;
+}>;
+
+export type UnsupportedUpdateSlotProps = Readonly<{
+  isOpen: boolean;
+  isUsbRequired: boolean;
+  productName: string;
+  onClose: () => void;
+  /** The user closed it (header, backdrop or Close button), not code. */
+  onClosePressed?: () => void;
+}>;
+
+export type OnboardingDeviceModel = Readonly<{
+  productName: string;
+  /** Selects the device animation; null when the model has none. */
+  actionModelId: DeviceActionModelId | null;
+}>;
+
 /** What only the app knows. The app builds it once and mounts it with the provider. */
 export type DeviceOnboardingFlowPorts = Readonly<{
-  /** Slot for the app's counterfeit warning drawer, shared with the legacy onboarding. */
+  getDeviceModel: (modelId: DeviceModelId) => OnboardingDeviceModel;
+  /** The localized "contact support" article the support webview opens. */
+  getContactSupportUrl: (locale: string) => string;
+  isBleUpdateSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
+  isNewFirmwareUpdateUxSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
+  /** Android cannot update every device over Bluetooth: it then asks for a USB cable. */
+  isAndroid: boolean;
+  /** Slots for app drawers that the legacy onboarding and the firmware update also use. */
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
+  renderFirmwareUpdateAvailable: (props: FirmwareUpdateAvailableSlotProps) => ReactNode;
+  renderUnsupportedUpdate: (props: UnsupportedUpdateSlotProps) => ReactNode;
 }>;

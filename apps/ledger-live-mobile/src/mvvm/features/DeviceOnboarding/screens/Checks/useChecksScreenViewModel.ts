@@ -1,10 +1,13 @@
 import { useTranslation } from "~/context/Locale";
 import {
-  useChecksDrawers,
   type ChecksDrawerProps,
-} from "LLM/features/DeviceOnboarding/components/ChecksDrawers/useChecksDrawers";
+  type ChecksScreenState,
+  type TrackedScreen,
+  useChecksDrawers,
+} from "@features/flow-device-onboarding";
+import { useOpenExperimentalSettings } from "LLM/features/DeviceOnboarding/hooks/useOpenExperimentalSettings";
+import { toOnboardingDevice } from "LLM/features/DeviceOnboarding/ports/onboardingDevice";
 import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
-import type { ChecksScreenState, TrackedScreen } from "@features/flow-device-onboarding";
 import { checksTestIds } from "@features/flow-device-onboarding/testing";
 
 export type ChecksIllustration = "loading" | "scan" | "success";
@@ -129,8 +132,9 @@ export function useChecksScreenViewModel({
     onClosePressed?.();
     quit();
   };
+  const openExperimentalSettings = useOpenExperimentalSettings();
   const { headerQuitHidden, reopenFirmwareOffer, updateStep, ...drawers } = useChecksDrawers({
-    device,
+    device: toOnboardingDevice(device),
     state,
     error,
     update,
@@ -141,6 +145,7 @@ export function useChecksScreenViewModel({
     onAcceptUpdate,
     onAllowDismiss: closeAndQuit,
     onNotGenuineClose: quit,
+    onOpenExperimentalSettings: openExperimentalSettings,
     onUpdatePressed,
     onUpdateSheetClosed,
     funnelProps,

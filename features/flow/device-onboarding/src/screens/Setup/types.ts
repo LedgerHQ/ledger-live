@@ -1,12 +1,16 @@
-import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type {
   ChecksScreenState,
   GenuineErrorKind,
-  SessionReconnect,
+  OnboardingDevice,
   SetupInfoCard,
-  SetupStage,
-} from "@features/flow-device-onboarding";
+} from "../../types";
+import type { SessionReconnect } from "../../hooks/useSessionReconnect";
+import type { SetupStage } from "../../logic/toSetupStage";
 import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
+import type { DeviceActionModelId } from "@features/platform-device-action-content";
+import type { ChecksDrawerProps } from "../../components/ChecksDrawers/useChecksDrawers";
+import type { SetupStepperProps } from "./components/SetupStepper/types";
+import type { UpdateOfferSheetsProps } from "./components/UpdateOfferSheets/types";
 
 /** A stepper stage, with the info card the screen shows above it. */
 export type SetupScreenStage = SetupStage & { infoCard?: SetupInfoCard };
@@ -29,7 +33,7 @@ export type SetupChecksProps = {
 };
 
 export type SetupScreenProps = {
-  device: Device;
+  device: OnboardingDevice;
   stage: SetupScreenStage;
   checks: SetupChecksProps | null;
   onQuit: () => void;
@@ -39,4 +43,29 @@ export type SetupScreenProps = {
   firmwareDeclined?: boolean;
   /** Set for a tracked funnel: the checks and update sheets send their events with these. */
   funnelProps?: FunnelProps | null;
+  /** The app's experimental header already takes the top inset. */
+  hasExperimentalHeader?: boolean;
+  onOpenExperimentalSettings: () => void;
 };
+
+export type SetupViewProps = Omit<ChecksDrawerProps, "allowSheet" | "firmwareUpdate"> &
+  Readonly<{
+    infoCard: SetupInfoCard | undefined;
+    suspendInfoSheet: boolean;
+    reportsRecoveryKey: boolean;
+    connection: SessionReconnect | null;
+    updateOffer: UpdateOfferSheetsProps;
+    productName: string;
+    suspendSheets: boolean;
+    actionModelId: DeviceActionModelId | null;
+    hasExperimentalHeader: boolean;
+    deviceName?: string;
+    title: string;
+    stepper: SetupStepperProps;
+    closeLabel: string;
+    onAskLeave?: () => void;
+    startLabel?: string;
+    onStart?: () => void;
+    supportLabel?: string;
+    onContactSupport?: () => void;
+  }>;

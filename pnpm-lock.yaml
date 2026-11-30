@@ -11739,6 +11739,9 @@ importers:
 
   features/flow/device-onboarding:
     dependencies:
+      '@features/platform-device-action-content':
+        specifier: workspace:*
+        version: link:../../platform/device-action-content
       '@features/platform-device-onboarding':
         specifier: workspace:*
         version: link:../../platform/device-onboarding
@@ -11757,6 +11760,9 @@ importers:
       '@shared/linking':
         specifier: workspace:*
         version: link:../../../shared/linking
+      '@shared/ui-glow':
+        specifier: workspace:*
+        version: link:../../../shared/ui-glow
       '@shared/ui-info-state':
         specifier: workspace:*
         version: link:../../../shared/ui-info-state

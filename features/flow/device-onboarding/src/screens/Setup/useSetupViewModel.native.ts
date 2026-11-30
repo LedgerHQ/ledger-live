@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { getDeviceModel } from "@ledgerhq/devices";
 import {
   onboardingButtons,
   onboardingPages,
@@ -7,44 +6,16 @@ import {
   trackOnboardingPage,
   type FunnelProps,
 } from "@features/platform-device-onboarding-analytics";
-import {
-  type SessionReconnect,
-  type SetupInfoCard,
-  type SetupStepperProps,
-  type UpdateOfferSheetsProps,
-  trackUpdateOfferEvent,
-} from "@features/flow-device-onboarding";
-import { useTranslation } from "~/context/Locale";
+import { trackUpdateOfferEvent } from "../../logic/updateOfferTracking";
 import {
   useChecksErrorDrawers,
   useFirmwareUpdateRequest,
-  type ChecksDrawerProps,
-} from "LLM/features/DeviceOnboarding/components/ChecksDrawers/useChecksDrawers";
-import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { SetupScreenProps } from "./types";
+} from "../../components/ChecksDrawers/useChecksDrawers";
+import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
+import { useSetupCopy } from "../../copy/useSetupCopy";
+import type { SetupScreenProps, SetupViewProps } from "./types";
 
-export type SetupViewProps = Omit<ChecksDrawerProps, "allowSheet" | "firmwareUpdate"> &
-  Readonly<{
-    infoCard: SetupInfoCard | undefined;
-    suspendInfoSheet: boolean;
-    reportsRecoveryKey: boolean;
-    connection: SessionReconnect | null;
-    updateOffer: UpdateOfferSheetsProps;
-    productName: string;
-    suspendSheets: boolean;
-    deviceModelId: Device["modelId"];
-    deviceName?: string;
-    title: string;
-    stepper: SetupStepperProps;
-    closeLabel: string;
-    onAskLeave?: () => void;
-    startLabel?: string;
-    onStart?: () => void;
-    supportLabel?: string;
-    onContactSupport?: () => void;
-  }>;
-
-export function useSetupScreenViewModel({
+export function useSetupViewModel({
   device,
   stage,
   checks,
@@ -54,12 +25,15 @@ export function useSetupScreenViewModel({
   connection = null,
   firmwareDeclined = false,
   funnelProps = null,
+  hasExperimentalHeader = false,
+  onOpenExperimentalSettings,
 }: SetupScreenProps): SetupViewProps {
-  const { t } = useTranslation();
+  const copy = useSetupCopy();
+  const deviceModel = useDeviceOnboardingFlowPorts().getDeviceModel(device.modelId);
 
   const checksIdle = checks?.state === "idle";
   const pausedNotGenuine = checksIdle && checks.deviceNotGenuine;
-  const productName = getDeviceModel(device.modelId).productName || device.modelId;
+  const productName = deviceModel.productName || device.modelId;
   const closeSheet = () => checks?.onCloseSheet();
   const quitAfterClosingError = () => {
     closeSheet();
@@ -75,6 +49,7 @@ export function useSetupScreenViewModel({
     onSkipFirmwareCheck: checks?.onSkipFirmwareCheck,
     onAllowDismiss: onQuit,
     onNotGenuineClose: closeSheet,
+    onOpenExperimentalSettings,
     funnelProps,
     suspendSheets,
   });
@@ -106,9 +81,10 @@ export function useSetupScreenViewModel({
     },
     productName,
     suspendSheets,
-    deviceModelId: device.modelId,
-    ...(device.deviceName ? { deviceName: device.deviceName } : {}),
-    title: t("deviceOnboarding.setup.title"),
+    actionModelId: deviceModel.actionModelId,
+    hasExperimentalHeader,
+    ...(device.name ? { deviceName: device.name } : {}),
+    title: copy.title,
     stepper: {
       stage,
       checksIdle,
@@ -116,11 +92,11 @@ export function useSetupScreenViewModel({
       firmwareDeclined,
       productName,
     },
-    closeLabel: t("deviceOnboarding.checks.close"),
+    closeLabel: copy.closeLabel,
     onAskLeave: onQuit,
     ...(checksIdle && !pausedNotGenuine
       ? {
-          startLabel: t("deviceOnboarding.checks.idle.cta"),
+          startLabel: copy.startLabel,
           onStart: () => {
             if (funnelProps) {
               trackOnboardingClick(onboardingButtons.initiateGenuineCheck, funnelProps);
@@ -131,7 +107,7 @@ export function useSetupScreenViewModel({
       : {}),
     ...(pausedNotGenuine
       ? {
-          supportLabel: t("earlySecurityCheck.genuineCheckNonGenuineDrawer.supportCta"),
+          supportLabel: copy.supportLabel,
           onContactSupport: errorDrawers.notGenuineDrawer.onContactSupport,
         }
       : {}),

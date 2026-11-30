@@ -59,7 +59,7 @@ import { useAfterDelay } from "LLM/features/DeviceOnboarding/hooks/useAfterDelay
 import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
 import { useReconnectWhileDeviceOff } from "LLM/features/DeviceOnboarding/hooks/useReconnectWhileDeviceOff";
-import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup/types";
+import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
 import { useSeededFunnelTracking } from "LLM/features/DeviceOnboarding/analytics/useSeededFunnelTracking";
 import {

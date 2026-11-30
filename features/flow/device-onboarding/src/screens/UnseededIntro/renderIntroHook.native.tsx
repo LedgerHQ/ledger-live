@@ -2,11 +2,11 @@ import React, { type ReactNode } from "react";
 import { renderHook } from "@testing-library/react-native";
 import { TestProviders } from "../../__tests__/TestProviders";
 import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
-import type { DeviceOnboardingFlowPorts } from "../../model/ports";
+import { createFakePorts } from "../../__tests__/fakePorts";
 import type { UnseededIntroScreenProps } from "./types";
 import { useUnseededIntroViewModel } from "./useUnseededIntroViewModel";
 
-const ports: DeviceOnboardingFlowPorts = { renderCounterfeitWarning: () => null };
+const ports = createFakePorts();
 
 function Providers({ children }: Readonly<{ children: ReactNode }>) {
   return (
