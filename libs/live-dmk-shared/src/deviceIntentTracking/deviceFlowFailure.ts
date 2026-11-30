@@ -68,6 +68,7 @@ export type DeviceFlowFailure = Readonly<{
   failureType: DeviceFlowFailureType;
   countsAsFailure: boolean;
   subError?: string;
+  subErrorCause?: string;
   modelId?: DeviceModelId;
   transport?: DeviceFlowTransport;
 }>;
@@ -75,11 +76,24 @@ export type DeviceFlowFailure = Readonly<{
 export type DeviceFlowFailureProperties = Readonly<{
   failureType?: DeviceFlowFailureType;
   subError?: string;
+  subErrorCause?: string;
   modelId?: DeviceModelId;
   transport?: DeviceFlowTransport;
 }>;
 
 const UNKNOWN_ERROR_NAME = "Unknown";
+
+const STATUS_WORD_PATTERN = /^[0-9a-f]{4}$/i;
+const SECURE_CHANNEL_STATUS_WORD_PATTERN = /^Invalid status code: 0x([0-9a-f]{4})$/i;
+const NATIVE_HID_REASON_PATTERN = /^[A-Za-z]{1,32}$/;
+
+const SECURE_CHANNEL_CAUSE_BY_FIXED_MESSAGE = new Map([
+  ["Connection closed unexpectedly", "WebSocketClosed"],
+  ["Device is locked", "DeviceLocked"],
+  ["User refused on the device", "RefusedByUser"],
+  ["App already installed", "AppAlreadyInstalled"],
+  ["Out of memory", "OutOfMemory"],
+]);
 
 function assertNever(value: never): never {
   throw new Error(`Unhandled value: ${String(value)}`);
@@ -91,6 +105,66 @@ export function getErrorName(error: unknown): string {
   if ("_tag" in error && typeof error._tag === "string") return error._tag;
   if ("name" in error && typeof error.name === "string") return error.name;
   return UNKNOWN_ERROR_NAME;
+}
+
+function getStatusWord(code: unknown): string | undefined {
+  if (typeof code === "string" && STATUS_WORD_PATTERN.test(code)) return code.toLowerCase();
+  const isTwoBytesCode = typeof code === "number" && Number.isInteger(code) && code >= 0;
+  if (isTwoBytesCode && code <= 0xffff) return code.toString(16).padStart(4, "0");
+  return undefined;
+}
+
+function getErrorCodeStatusWord(error: object): string | undefined {
+  const ownStatusWord = "errorCode" in error ? getStatusWord(error.errorCode) : undefined;
+  if (ownStatusWord) return ownStatusWord;
+
+  const originalError = "originalError" in error ? error.originalError : undefined;
+  if (typeof originalError !== "object" || originalError === null) return undefined;
+  return "errorCode" in originalError ? getStatusWord(originalError.errorCode) : undefined;
+}
+
+/** Maps every `originalError` shape that DMK `ConnectToSecureChannelTask` creates. */
+function getSecureChannelErrorCause(originalError: unknown): string {
+  if (typeof originalError === "string") {
+    const isConnectionFailure = originalError.startsWith("Invalid WebSocket connection");
+    return isConnectionFailure ? "WebSocketConnectionFailed" : "InvalidServerData";
+  }
+  if (typeof originalError !== "object" || originalError === null) return UNKNOWN_ERROR_NAME;
+  if ("_tag" in originalError && typeof originalError._tag === "string") {
+    return originalError._tag;
+  }
+  if (!("errorMessage" in originalError) || typeof originalError.errorMessage !== "string") {
+    return UNKNOWN_ERROR_NAME;
+  }
+
+  const { errorMessage } = originalError;
+  const statusWord = SECURE_CHANNEL_STATUS_WORD_PATTERN.exec(errorMessage)?.[1];
+  if (statusWord) return statusWord.toLowerCase();
+  if (errorMessage.startsWith("Invalid message received")) return "InvalidServerMessage";
+  return SECURE_CHANNEL_CAUSE_BY_FIXED_MESSAGE.get(errorMessage) ?? "WebSocketOrServerError";
+}
+
+/**
+ * Identifies the cause that an error keeps in a nested field: the wrapped error, an APDU
+ * status word or a native reason. Never uses a message, a URL or server text.
+ */
+function getErrorCause(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+
+  switch (getErrorName(error)) {
+    case "SecureChannelError":
+      return getSecureChannelErrorCause("originalError" in error ? error.originalError : undefined);
+    case "HidTransportSendApduUnknownError": {
+      const nativeReason = "err" in error ? error.err : undefined;
+      const isBoundedReason =
+        typeof nativeReason === "string" && NATIVE_HID_REASON_PATTERN.test(nativeReason);
+      return isBoundedReason ? nativeReason : undefined;
+    }
+    case "TransportStatusError":
+      return "statusCode" in error ? getStatusWord(error.statusCode) : undefined;
+    default:
+      return getErrorCodeStatusWord(error);
+  }
 }
 
 /**
@@ -240,6 +314,7 @@ export function getEnsureAppReadyFailure(
     failureType,
     countsAsFailure: !isRetryableState(state),
     subError: state.type === FinalStateType.Error ? getErrorName(state.error) : undefined,
+    subErrorCause: state.type === FinalStateType.Error ? getErrorCause(state.error) : undefined,
     ...device,
   };
 }
@@ -274,6 +349,7 @@ export function getDeviceFlowFailureProperties(
   return {
     failureType: failure.failureType,
     ...(failure.subError === undefined ? {} : { subError: failure.subError }),
+    ...(failure.subErrorCause === undefined ? {} : { subErrorCause: failure.subErrorCause }),
     ...(failure.modelId === undefined ? {} : { modelId: failure.modelId }),
     ...(failure.transport === undefined ? {} : { transport: failure.transport }),
   };
