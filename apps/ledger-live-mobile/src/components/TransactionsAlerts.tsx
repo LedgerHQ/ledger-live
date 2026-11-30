@@ -5,11 +5,10 @@ import { userIdSelector, type UserId } from "@domain/entity-client-identity";
 import { useFeature } from "@features/platform-feature-flags";
 import {
   reconcileTransactionsAlertsAddresses,
-  createTransactionsAlertsAddressesResolver,
+  createTransactionsAlertsAddressesTracker,
   deleteUserChainwatchAccounts,
   deduplicateTransactionsAlertsAddresses,
   flattenTransactionsAlertsAddresses,
-  mergeTransactionsAlertsAddresses,
   getTransactionsAlertsAddressKey,
   type TransactionsAlertsAddress,
   type TransactionsAlertsAddressesByAccount,
@@ -49,11 +48,8 @@ const TransactionsAlerts = () => {
   const transactionsAlertsAddresses = useMemo(
     () =>
       flattenTransactionsAlertsAddresses(
-        Object.fromEntries(
-          accountsFilteredBySupportedChains
-            .filter(account => watchedAddressesByAccount[account.id])
-            .map(account => [account.id, watchedAddressesByAccount[account.id]]),
-        ),
+        watchedAddressesByAccount,
+        accountsFilteredBySupportedChains,
       ),
     [accountsFilteredBySupportedChains, watchedAddressesByAccount],
   );
@@ -61,30 +57,19 @@ const TransactionsAlerts = () => {
   const refAddresses = useRef<TransactionsAlertsAddress[]>([]);
   const refScheduledOperation = useRef<ScheduledOperation | undefined>(undefined);
   const refOperationQueue = useRef<Promise<void>>(Promise.resolve());
-  const [resolveAddresses] = useState(createTransactionsAlertsAddressesResolver);
+  const [trackAddresses] = useState(createTransactionsAlertsAddressesTracker);
 
   useEffect(() => {
     if (!chainwatchBaseUrl || !isActive) return;
 
     let cancelled = false;
-    resolveAddresses(accountsFilteredBySupportedChains).then(
-      resolved => {
-        if (!cancelled) {
-          setWatchedAddressesByAccount(watched =>
-            mergeTransactionsAlertsAddresses(
-              watched,
-              resolved,
-              accountsFilteredBySupportedChains.map(({ id }) => id),
-            ),
-          );
-        }
-      },
-      () => undefined,
-    );
+    trackAddresses(accountsFilteredBySupportedChains).then(watched => {
+      if (!cancelled) setWatchedAddressesByAccount(watched);
+    });
     return () => {
       cancelled = true;
     };
-  }, [accountsFilteredBySupportedChains, chainwatchBaseUrl, isActive, resolveAddresses]);
+  }, [accountsFilteredBySupportedChains, chainwatchBaseUrl, isActive, trackAddresses]);
 
   useEffect(() => {
     if (!chainwatchBaseUrl) return;

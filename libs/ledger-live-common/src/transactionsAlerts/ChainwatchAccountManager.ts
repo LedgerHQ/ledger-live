@@ -8,48 +8,30 @@ import type {
 
 const hexAddressPattern = /^0x[0-9a-f]+$/i;
 
-const addressRequestBatchSize = 100;
-
-const addressRequestBatches = (addresses: readonly string[]) => {
-  const batches: string[][] = [];
-  for (let start = 0; start < addresses.length; start += addressRequestBatchSize) {
-    batches.push(addresses.slice(start, start + addressRequestBatchSize));
-  }
-  return batches;
-};
-
-const sendInSequence = (batches: string[][], send: (batch: string[]) => Promise<void>) =>
-  batches.reduce<Promise<void>>(
-    (previous, batch) => previous.then(() => send(batch)),
-    Promise.resolve(),
-  );
+const addressBatchSize = 100;
 
 const isNotFoundError = (error: unknown) =>
   typeof error === "object" && error !== null && "status" in error && error.status === 404;
 
 // Hex addresses match case-insensitively, other addresses exactly.
-const tailKey = (address: string, length: number) => {
-  const tail = address.slice(address.length - length);
-  return hexAddressPattern.test(address) ? `hex:${tail.toLowerCase()}` : `exact:${tail}`;
+const tailKeys = (address: string, lengths: number[]) => {
+  const isHex = hexAddressPattern.test(address);
+  const kind = isHex ? "hex" : "exact";
+  const normalized = isHex ? address.toLowerCase() : address;
+  return lengths
+    .filter(length => length <= address.length)
+    .map(length => `${kind}:${normalized.slice(normalized.length - length)}`);
 };
 
 const suffixKeys = (suffix: string) => [`hex:${suffix.toLowerCase()}`, `exact:${suffix}`];
 
-const tailKeys = (addresses: string[], lengths: Set<number>) =>
-  new Set(
-    addresses.flatMap(address =>
-      [...lengths]
-        .filter(length => length <= address.length)
-        .map(length => tailKey(address, length)),
-    ),
-  );
+const suffixLengths = (suffixes: string[]) => [...new Set(suffixes.map(({ length }) => length))];
 
 const makeSubscriptionMatcher = (suffixes: string[]) => {
-  const lengths = new Set(suffixes.map(suffix => suffix.length));
+  const lengths = suffixLengths(suffixes);
   const keys = new Set(suffixes.flatMap(suffixKeys));
   return (address: string) =>
-    Boolean(address) &&
-    [...lengths].some(length => length <= address.length && keys.has(tailKey(address, length)));
+    Boolean(address) && tailKeys(address, lengths).some(key => keys.has(key));
 };
 
 class ChainwatchAccountManager {
@@ -98,36 +80,43 @@ class ChainwatchAccountManager {
     return data;
   }
 
-  accountAlreadySubscribed(address: string) {
-    return makeSubscriptionMatcher(this.suffixes)(address);
-  }
-
-  async registerNewAddresses(addressesToRegister: string[]) {
-    const isSubscribed = makeSubscriptionMatcher(this.suffixes);
-    const addresses = addressesToRegister.filter(address => address && !isSubscribed(address));
-    await sendInSequence(addressRequestBatches(addresses), async batch => {
+  async sendAddresses(
+    method: "PUT" | "DELETE",
+    addresses: string[],
+    onSent?: (batch: string[]) => void,
+  ) {
+    for (let start = 0; start < addresses.length; start += addressBatchSize) {
+      const batch = addresses.slice(start, start + addressBatchSize);
       await network({
-        method: "PUT",
+        method,
         url: `${this.chainwatchBaseUrl}/${this.network.chainwatchId}/account/${this.userId}/addresses/`,
         data: batch,
       });
-    });
+      onSent?.(batch);
+    }
   }
 
-  async removeAddresses(addressesToRemove: string[]) {
+  async registerNewAddresses(addresses: string[]) {
     const isSubscribed = makeSubscriptionMatcher(this.suffixes);
-    const addresses = addressesToRemove.filter(address => isSubscribed(address));
-    await sendInSequence(addressRequestBatches(addresses), async batch => {
-      await network({
-        method: "DELETE",
-        url: `${this.chainwatchBaseUrl}/${this.network.chainwatchId}/account/${this.userId}/addresses/`,
-        data: batch,
-      });
-      const removedKeys = tailKeys(batch, new Set(this.suffixes.map(suffix => suffix.length)));
+    await this.sendAddresses(
+      "PUT",
+      addresses.filter(address => address && !isSubscribed(address)),
+    );
+  }
+
+  async removeAddresses(addresses: string[]) {
+    const isSubscribed = makeSubscriptionMatcher(this.suffixes);
+    const lengths = suffixLengths(this.suffixes);
+    const removedKeys = new Set<string>();
+    try {
+      await this.sendAddresses("DELETE", addresses.filter(isSubscribed), batch =>
+        batch.forEach(address => tailKeys(address, lengths).forEach(key => removedKeys.add(key))),
+      );
+    } finally {
       this.suffixes = this.suffixes.filter(
         suffix => !suffixKeys(suffix).some(key => removedKeys.has(key)),
       );
-    });
+    }
   }
 
   async registerNewMonitor(monitor: ChainwatchMonitorType) {
