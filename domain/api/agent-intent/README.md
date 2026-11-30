@@ -31,8 +31,8 @@ Each intent and each profile is parsed on its own. One that fails its schema is 
 list and reported in `unreadable` with its id and issues, so a single malformed record doesn't
 hide the others.
 
-The counts are all-time: `approved` counts every intent the user signed, and pending, cancelled
-and expired intents count in `total` only.
+The counts are all-time: `approved` counts the intents whose last status is signed, broadcast,
+success or failed, and pending, cancelled and expired intents count in `total` only.
 
 Pass `AGENT_INTENT_REFRESH_INTERVAL_MS` as `pollingInterval` to the counts and to the pending list,
 which is one page in practice. Don't poll a long history: an infinite query refetches every page

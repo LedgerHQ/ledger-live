@@ -326,21 +326,6 @@ describe("submitAgentIntentSignature", () => {
     expect(readAgentIntentFailure(result.error)).toMatchObject({ kind: "invalid-request" });
     expect(routes.signature).not.toHaveBeenCalled();
   });
-
-  it("should still refetch the intent list and the counts after a failure the BFF may have acted on", async () => {
-    routes.listIntents.mockImplementation(() => HttpResponse.json([intent]));
-    routes.stats.mockImplementation(() => HttpResponse.json(mockAgentIntentStats()));
-    routes.signature.mockImplementation(() => agentIntentErrorResponse(502, "Bad gateway."));
-    const store = makeStore();
-    await store.dispatch(endpoints.getAgentIntents.initiate({}));
-    await store.dispatch(endpoints.getAgentIntentStats.initiate());
-
-    await store.dispatch(endpoints.submitAgentIntentSignature.initiate(submission));
-    await settleRunningQueries(store);
-
-    expect(routes.listIntents).toHaveBeenCalledTimes(2);
-    expect(routes.stats).toHaveBeenCalledTimes(2);
-  });
 });
 
 describe("rejectAgentIntent", () => {
@@ -494,50 +479,65 @@ describe("agent profile writes", () => {
 });
 
 describe("a write", () => {
+  const otherIntent = mockAgentIntentRecord({ id: SECOND_ID });
+  const otherProfile = mockAgentProfileRecord({ agentPubkey: "03ff" });
+
+  function callsFor(read: Route, param: string, value: string): number {
+    return read.mock.calls.filter(([{ params }]) => params[param] === value).length;
+  }
+
   const reads = {
-    intents: routes.listIntents,
-    intent: routes.getIntent,
-    stats: routes.stats,
-    profiles: routes.listProfiles,
-    profile: routes.getProfile,
+    intents: () => routes.listIntents.mock.calls.length,
+    intent: () => callsFor(routes.getIntent, "intentId", intentId),
+    otherIntent: () => callsFor(routes.getIntent, "intentId", otherIntent.id),
+    stats: () => routes.stats.mock.calls.length,
+    profiles: () => routes.listProfiles.mock.calls.length,
+    profile: () => callsFor(routes.getProfile, "agentPubkey", agentPubkey),
+    otherProfile: () => callsFor(routes.getProfile, "agentPubkey", otherProfile.agentPubkey),
   };
   type Read = keyof typeof reads;
 
-  // The lists answer empty, so only their own tag can refetch them.
-  async function subscribeToEveryRead(store: Store): Promise<void> {
+  async function subscribeToEveryReadWithEmptyLists(store: Store): Promise<void> {
     routes.listIntents.mockImplementation(() => HttpResponse.json([]));
-    routes.getIntent.mockImplementation(() => HttpResponse.json(intent));
+    routes.getIntent.mockImplementation(({ params }) =>
+      HttpResponse.json(params.intentId === intentId ? intent : otherIntent),
+    );
     routes.stats.mockImplementation(() => HttpResponse.json(mockAgentIntentStats()));
     routes.listProfiles.mockImplementation(() => HttpResponse.json([]));
-    routes.getProfile.mockImplementation(() => HttpResponse.json(profile));
+    routes.getProfile.mockImplementation(({ params }) =>
+      HttpResponse.json(params.agentPubkey === agentPubkey ? profile : otherProfile),
+    );
     await Promise.all([
-      store.dispatch(endpoints.getAgentIntents.initiate({})),
+      subscribeToIntents(store),
       store.dispatch(endpoints.getAgentIntent.initiate(intentId)),
+      store.dispatch(endpoints.getAgentIntent.initiate(otherIntent.id)),
       store.dispatch(endpoints.getAgentIntentStats.initiate()),
-      store.dispatch(endpoints.getAgentProfiles.initiate()),
+      subscribeToProfiles(store),
       store.dispatch(endpoints.getAgentProfile.initiate(agentPubkey)),
+      store.dispatch(endpoints.getAgentProfile.initiate(otherProfile.agentPubkey)),
     ]);
   }
 
-  const writes: {
+  type Write = {
     name: string;
-    answer: () => void;
+    route: Route;
+    ok: () => Response;
     write: (store: Store) => Promise<{ error?: FetchBaseQueryError | SerializedError }>;
     refetched: Read[];
-  }[] = [
+  };
+
+  const writes: Write[] = [
     {
       name: "craftAgentIntent",
-      answer: () =>
-        routes.craft.mockImplementation(() => HttpResponse.json(mockEvmAgentIntentCraft())),
+      route: routes.craft,
+      ok: () => HttpResponse.json(mockEvmAgentIntentCraft()),
       write: store => store.dispatch(endpoints.craftAgentIntent.initiate(intentId)),
       refetched: ["intents", "intent"],
     },
     {
       name: "submitAgentIntentSignature",
-      answer: () =>
-        routes.signature.mockImplementation(() =>
-          HttpResponse.json(mockAgentIntentSignatureReceipt()),
-        ),
+      route: routes.signature,
+      ok: () => HttpResponse.json(mockAgentIntentSignatureReceipt()),
       write: store =>
         store.dispatch(
           endpoints.submitAgentIntentSignature.initiate({ intentId, signature, revision: 1 }),
@@ -546,14 +546,15 @@ describe("a write", () => {
     },
     {
       name: "rejectAgentIntent",
-      answer: () => routes.reject.mockImplementation(() => new HttpResponse(null, { status: 204 })),
+      route: routes.reject,
+      ok: () => new HttpResponse(null, { status: 204 }),
       write: store => store.dispatch(endpoints.rejectAgentIntent.initiate(intentId)),
       refetched: ["intents", "intent", "stats"],
     },
     {
       name: "createAgentProfile",
-      answer: () =>
-        routes.createProfile.mockImplementation(() => new HttpResponse(null, { status: 201 })),
+      route: routes.createProfile,
+      ok: () => new HttpResponse(null, { status: 201 }),
       write: store =>
         store.dispatch(
           endpoints.createAgentProfile.initiate({
@@ -569,8 +570,8 @@ describe("a write", () => {
     },
     {
       name: "updateAgentProfile",
-      answer: () =>
-        routes.updateProfile.mockImplementation(() => new HttpResponse(null, { status: 200 })),
+      route: routes.updateProfile,
+      ok: () => new HttpResponse(null, { status: 200 }),
       write: store =>
         store.dispatch(
           endpoints.updateAgentProfile.initiate({
@@ -582,33 +583,39 @@ describe("a write", () => {
     },
     {
       name: "deleteAgentProfile",
-      answer: () =>
-        routes.deleteProfile.mockImplementation(() => new HttpResponse(null, { status: 204 })),
+      route: routes.deleteProfile,
+      ok: () => new HttpResponse(null, { status: 204 }),
       write: store => store.dispatch(endpoints.deleteAgentProfile.initiate(agentPubkey)),
       refetched: ["profiles", "profile"],
     },
   ];
 
-  it.each(writes)(
-    "should refetch only $refetched after $name",
-    async ({ answer, write, refetched }) => {
-      answer();
+  describe.each([
+    { answer: "a success", respond: (write: Write) => write.ok(), failure: undefined },
+    {
+      answer: "a 502 the BFF may have acted on",
+      respond: () => agentIntentErrorResponse(502, "Bad gateway."),
+      failure: "http",
+    },
+  ])("answered with $answer", ({ respond, failure }) => {
+    it.each(writes)("should refetch only $refetched after $name", async write => {
+      write.route.mockImplementation(() => respond(write));
       const store = makeStore();
-      await subscribeToEveryRead(store);
+      await subscribeToEveryReadWithEmptyLists(store);
 
-      const result = await write(store);
+      const result = await write.write(store);
       await settleRunningQueries(store);
 
-      expect(result.error).toBeUndefined();
+      expect(readAgentIntentFailure(result.error)?.kind).toBe(failure);
       const calls = Object.fromEntries(
-        Object.entries(reads).map(([read, readRoute]) => [read, readRoute.mock.calls.length]),
+        Object.entries(reads).map(([read, count]) => [read, count()]),
       );
       const expected = Object.fromEntries(
-        Object.keys(reads).map(read => [read, refetched.includes(read as Read) ? 2 : 1]),
+        Object.keys(reads).map(read => [read, write.refetched.includes(read as Read) ? 2 : 1]),
       );
       expect(calls).toEqual(expected);
-    },
-  );
+    });
+  });
 });
 
 describe("a refused argument", () => {
