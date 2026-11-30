@@ -39,6 +39,7 @@ const bc1Addresses = (length: number) =>
 
 describe("ChainwatchAccountManager", () => {
   beforeAll(() => {
+    // live-network retries failed GETs: turn it off so 404 and 500 answers fail at once.
     setNetworkState({ getCallsRetry: 0 });
     server.listen({ onUnhandledRequest: "error" });
   });
