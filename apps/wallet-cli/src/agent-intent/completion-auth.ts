@@ -1,4 +1,5 @@
 import {
+  AGENT_ENROLLMENT_COMPLETION_VERSION,
   AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION,
   AGENT_KEYCLOAK_ENVIRONMENTS,
   createAgentTokenProvider,
@@ -41,8 +42,12 @@ export async function authenticateEnrollmentCompletion(
   dependencies: CompletionAuthDependencies = {},
 ): Promise<void> {
   const { completion } = input;
-  if (completion.version !== AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION) {
+  const receivedVersion: unknown = completion.version;
+  if (completion.version === AGENT_ENROLLMENT_COMPLETION_VERSION) {
     return authenticateApp18Membership(input, dependencies.createTokenProvider);
+  }
+  if (completion.version !== AGENT_ENROLLMENT_WITH_ACCOUNT_ACCESS_VERSION) {
+    throw new Error(`Unsupported enrollment completion version ${String(receivedVersion)}.`);
   }
   const { accountAccess } = completion;
   if (accountAccess.environment !== input.environment) {

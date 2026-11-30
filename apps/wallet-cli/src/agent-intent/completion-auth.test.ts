@@ -137,6 +137,19 @@ describe("authenticateEnrollmentCompletion", () => {
     ).rejects.toThrow("not a member");
   });
 
+  it("rejects a completion version it does not know, before any check", async () => {
+    const futureCompletion = {
+      ...makeCompletion(),
+      version: 3,
+    } as unknown as AgentEnrollmentCompletion;
+
+    await expect(authenticate(futureCompletion)).rejects.toThrow(
+      "Unsupported enrollment completion version 3.",
+    );
+    expect(tokenProviderInputs).toEqual([]);
+    expect(ledgerSyncEnvironments).toEqual([]);
+  });
+
   it("uses the keycloak override when one is given", async () => {
     const keycloak = { ...AGENT_KEYCLOAK_ENVIRONMENTS.staging, baseUrl: "https://kc.example.com" };
 
