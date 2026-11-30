@@ -116,8 +116,8 @@ jobs:
         run: pnpm lint:coin-families-exceptions
 
       - name: Check legacy-ui waivers
-        # Guard until release and hotfix have support/lint/src/check-legacy-ui-waivers.js.
-        if: hashFiles('support/lint/src/check-legacy-ui-waivers.js') != ''
+        # Guard until release and hotfix have support/lint/src/check-legacy-ui-waivers.mts.
+        if: hashFiles('support/lint/src/check-legacy-ui-waivers.mts') != ''
         run: pnpm lint:legacy-ui-waivers
 
       # The knip steps skip older branches (e.g. release), which call this workflow from develop without the monorepo knip configs.

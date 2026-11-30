@@ -19,4 +19,4 @@ export const DERIVATION_MIRROR_PLUGIN = fileURLToPath(
 );
 
 /** Absolute path of the `legacy-ui` oxlint JS plugin, for a config's `jsPlugins`. */
-export const LEGACY_UI_PLUGIN = fileURLToPath(new URL("./src/legacy-ui.js", import.meta.url));
+export const LEGACY_UI_PLUGIN = fileURLToPath(new URL("./src/legacy-ui.mts", import.meta.url));

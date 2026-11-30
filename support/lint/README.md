@@ -337,16 +337,16 @@ by its tickets.
 
 ### `legacy-ui`
 
-[`src/legacy-ui.js`](src/legacy-ui.js) stops the growth of the legacy UI stack in the apps: the
+[`src/legacy-ui.mts`](src/legacy-ui.mts) stops the growth of the legacy UI stack in the apps: the
 pre-Lumen design systems (`@ledgerhq/native-ui`, `@ledgerhq/react-ui`), `styled-components` and the
 Desktop `Box` and `Text` components. It has two rules:
 
-- **`legacy-ui/no-legacy-import`**: reports [`MESSAGES.legacyImport`](src/legacy-ui.js) once per
+- **`legacy-ui/no-legacy-import`**: reports [`MESSAGES.legacyImport`](src/legacy-ui.mts) once per
   `import` or `export ... from` declaration of a legacy module, `import type` included, and once per
   `require()`, `import()`, `import("...")` type, `import x = require()` and jest mocking call
   ([`specifier-calls.js`](src/specifier-calls.js)) that names one. It skips the waived files. Outside them it catches every use: a component or a `styled` definition needs its
   import first.
-- **`legacy-ui/no-banned-component`**: reports [`MESSAGES.bannedComponent`](src/legacy-ui.js) on
+- **`legacy-ui/no-banned-component`**: reports [`MESSAGES.bannedComponent`](src/legacy-ui.mts) on
   each import and JSX element of a component listed in `bannedComponents`, imported from a legacy
   module. It checks the files of `FILE_WAIVERS` too. `bannedComponents` ships empty.
 
@@ -368,7 +368,7 @@ Both rules read the same options:
 - **`bannedComponents`**: component names, the imported name of a named import or the local name
   of a default import.
 
-**Waivers.** [`src/legacy-ui-waivers.js`](src/legacy-ui-waivers.js) lists, by posix path from the repo
+**Waivers.** [`src/legacy-ui-waivers.mts`](src/legacy-ui-waivers.mts) lists, by posix path from the repo
 root, the files allowed to keep their legacy imports:
 
 - **`FILE_WAIVERS`**: one sorted line per file that imported a legacy module when the plugin landed,
@@ -380,9 +380,9 @@ root, the files allowed to keep their legacy imports:
 The list only shrinks: new code never gets an entry. Delete an entry in the PR that migrates or
 deletes its file.
 
-[`src/check-legacy-ui-waivers.js`](src/check-legacy-ui-waivers.js), run by `pnpm lint:legacy-ui-waivers`,
+[`src/check-legacy-ui-waivers.mts`](src/check-legacy-ui-waivers.mts), run by `pnpm lint:legacy-ui-waivers`,
 `pnpm lint:arch` and CI, reads each app's modules from its `oxlint.config.mts` and fails on each problem
-its [`PROBLEMS`](src/check-legacy-ui-waivers.js) table lists. A stale entry fails so the list keeps shrinking. A `legacy-ui/*` rule in an
+its [`PROBLEMS`](src/check-legacy-ui-waivers.mts) table lists. A stale entry fails so the list keeps shrinking. A `legacy-ui/*` rule in an
 app's `oxlint-suppressions.json` fails because the waivers replace oxlint's baseline for this plugin:
 `oxlint --suppress-all` must not hide a new import. An inline `oxlint-disable` or `eslint-disable` of a
 `legacy-ui/*` rule fails for the same reason.

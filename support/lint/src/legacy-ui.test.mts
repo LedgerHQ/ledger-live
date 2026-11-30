@@ -6,13 +6,10 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import plugin, { globToRegExp, isLegacyModule } from "./legacy-ui.js";
+import plugin, { globToRegExp, isLegacyModule, type LegacyUiOptions } from "./legacy-ui.mts";
 
-/**
- * @param {Record<string, string>} files paths relative to the returned root
- * @returns {string} a temporary directory holding `files`
- */
-function fixture(files) {
+/** A temporary directory holding `files`, keyed by path relative to it. */
+function fixture(files: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "legacy-ui-test-"));
   for (const [file, content] of Object.entries(files)) {
     const full = path.join(root, file);
@@ -57,10 +54,8 @@ const APPS = fixture({
   "apps/ledger-live-desktop/src/renderer/screens/Home.tsx": "export default 1;\n",
   "apps/ledger-live-mobile/package.json": "{}",
 });
-/** @param {string} file @returns {string} */
-const desktop = file => path.join(APPS, "apps/ledger-live-desktop/src", file);
-/** @param {string} file @returns {string} */
-const mobile = file => path.join(APPS, "apps/ledger-live-mobile/src", file);
+const desktop = (file: string) => path.join(APPS, "apps/ledger-live-desktop/src", file);
+const mobile = (file: string) => path.join(APPS, "apps/ledger-live-mobile/src", file);
 
 test("a module matches itself and its subpaths, not a package that shares its prefix", () => {
   const file = mobile("screens/Home.tsx");
@@ -119,16 +114,17 @@ test("the default plugin has the two rules", () => {
 // The end-to-end tests spawn the oxlint binary on a temporary repo, whose plugin file builds the rules
 // with the test's waivers.
 const OXLINT = fileURLToPath(new URL("../node_modules/.bin/oxlint", import.meta.url));
-const PLUGIN_URL = new URL("./legacy-ui.js", import.meta.url).href;
+const PLUGIN_URL = new URL("./legacy-ui.mts", import.meta.url).href;
 
 /**
- * @param {Record<string, string>} files paths below `app/`
- * @param {object} options
- * @param {{ fileWaivers?: Record<string, string>, folderWaivers?: Record<string, string> }} [waivers] keyed by
- *   path from the temporary repo root, `app/src/...`
- * @returns {string[]} `rule file:line` of each legacy-ui report, sorted
+ * `rule file:line` of each legacy-ui report on `files`, keyed by path below `app/`, sorted. The waivers are
+ * keyed by path from the temporary repo root, `app/src/...`.
  */
-function lint(files, options, waivers = {}) {
+function lint(
+  files: Record<string, string>,
+  options: LegacyUiOptions,
+  waivers: { fileWaivers?: Record<string, string>; folderWaivers?: Record<string, string> } = {},
+): string[] {
   const rules = Object.fromEntries(
     Object.keys(plugin.rules).map(rule => [`legacy-ui/${rule}`, ["error", options]]),
   );
@@ -162,7 +158,7 @@ function lint(files, options, waivers = {}) {
     .filter(line => line.includes("legacy-ui("))
     .map(line => {
       const [file, row] = line.split(":");
-      return `${/legacy-ui\(([a-z-]+)\)/.exec(line)[1]} ${file}:${row}`;
+      return `${/legacy-ui\(([a-z-]+)\)/.exec(line)?.[1]} ${file}:${row}`;
     })
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }

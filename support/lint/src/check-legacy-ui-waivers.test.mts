@@ -4,13 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { findProblems } from "./check-legacy-ui-waivers.js";
+import { findProblems } from "./check-legacy-ui-waivers.mts";
 
-/**
- * @param {Record<string, string>} files paths relative to the returned root
- * @returns {string} a temporary repo holding `files`
- */
-function fixture(files) {
+/** A temporary repo holding `files`, keyed by path relative to it. */
+function fixture(files: Record<string, string>): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "legacy-ui-waivers-test-"));
   for (const [file, content] of Object.entries(files)) {
     const full = path.join(root, file);
@@ -37,11 +34,10 @@ const REPO = fixture({
 
 const REASON = "TEMPORARY.";
 
-/**
- * @param {{ fileWaivers?: Record<string, string>, folderWaivers?: Record<string, string> }} waivers
- * @returns {string[]}
- */
-function check(waivers) {
+function check(waivers: {
+  fileWaivers?: Record<string, string>;
+  folderWaivers?: Record<string, string>;
+}): string[] {
   return findProblems({
     repoRoot: REPO,
     fileWaivers: {},

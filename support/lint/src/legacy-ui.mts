@@ -4,19 +4,19 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type * as TypeScript from "typescript";
 
 import { appRoot } from "./families-folder.js";
-import { FILE_WAIVERS, FOLDER_WAIVERS } from "./legacy-ui-waivers.js";
+import { FILE_WAIVERS, FOLDER_WAIVERS } from "./legacy-ui-waivers.mts";
 import { isSpecifierCall } from "./specifier-calls.js";
 
 const LUMEN =
   "Use Lumen instead: .agents/skills/ldls-native/SKILL.md (Mobile), .agents/skills/ldls-web/SKILL.md (Desktop).";
 
 const MESSAGES = {
-  /** @param {unknown} specifier */
-  legacyImport: specifier => `Legacy UI module "${String(specifier)}": do not import it. ${LUMEN}`,
-  /** @param {string} component */
-  bannedComponent: component =>
+  legacyImport: (specifier: unknown) =>
+    `Legacy UI module "${String(specifier)}": do not import it. ${LUMEN}`,
+  bannedComponent: (component: string) =>
     `Legacy UI component ${component} reached zero uses and is banned. ${LUMEN}`,
 };
 
@@ -25,22 +25,72 @@ const ALIAS_PREFIX = "~/";
 
 // Loaded on the first `~/` entry only, so an app without one never parses a tsconfig.
 const require = createRequire(import.meta.url);
-/** @type {typeof import("typescript")} */
-let ts;
+let ts: typeof TypeScript | undefined;
 
-/**
- * @typedef {object} LegacyUiOptions
- * @property {string[]} modules the legacy modules: a specifier matches an entry or a subpath of it. An entry
- *   starting with `~/` also matches any specifier the app's tsconfig resolves to the same file or folder.
- * @property {string[]} [bannedComponents] components that reached zero
- */
+export interface LegacyUiOptions {
+  /**
+   * The legacy modules: a specifier matches an entry or a subpath of it. An entry starting with `~/` also
+   * matches any specifier the app's tsconfig resolves to the same file or folder.
+   */
+  modules: string[];
+  /** Components that reached zero: `no-banned-component` reports any import or JSX element of them. */
+  bannedComponents?: string[];
+}
 
-/**
- * @typedef {object} Waivers
- * @property {string} repoRoot the folder the waiver keys are relative to
- * @property {Record<string, string>} fileWaivers files `no-legacy-import` skips
- * @property {Record<string, string>} folderWaivers globs of files no rule checks
- */
+interface Waivers {
+  /** The folder the waiver keys are relative to. */
+  repoRoot: string;
+  /** Files `no-legacy-import` skips. */
+  fileWaivers: Record<string, string>;
+  /** Globs of files no rule checks. */
+  folderWaivers: Record<string, string>;
+}
+
+interface Literal {
+  value?: unknown;
+}
+
+interface ImportSpecifierNode {
+  type: string;
+  local?: { name?: string };
+  imported?: { name?: string; value?: string };
+}
+
+interface ImportDeclarationNode {
+  type: string;
+  source?: Literal | null;
+  specifiers?: ImportSpecifierNode[];
+}
+
+interface ProgramNode {
+  body?: ImportDeclarationNode[];
+}
+
+interface JsxName {
+  type: string;
+  name?: string;
+  object?: JsxName;
+  property?: { name?: string };
+}
+
+interface ScopeVariable {
+  defs: { type: string }[];
+}
+
+interface Scope {
+  set: Map<string, ScopeVariable>;
+  upper: Scope | null;
+}
+
+/** The parts of oxlint's rule context the rules read. */
+interface RuleContext {
+  filename?: string;
+  options?: unknown[];
+  sourceCode: { getScope(node: object): Scope | null };
+  report(descriptor: { message: string; node: object }): void;
+}
+
+type Visitors = Record<string, (node: never) => void> & { before?: () => boolean | void };
 
 const SCHEMA = [
   {
@@ -54,14 +104,12 @@ const SCHEMA = [
   },
 ];
 
-const globCache = new Map();
+const globCache = new Map<string, RegExp>();
 
-/**
- * @param {string} glob `**` spans folders, `*` and `?` stay within one
- * @returns {RegExp}
- */
-function globToRegExp(glob) {
-  if (globCache.has(glob)) return globCache.get(glob);
+/** `**` spans folders, `*` and `?` stay within one. */
+function globToRegExp(glob: string): RegExp {
+  const cached = globCache.get(glob);
+  if (cached) return cached;
   let pattern = "";
   for (let i = 0; i < glob.length; i++) {
     const char = glob[i];
@@ -78,73 +126,57 @@ function globToRegExp(glob) {
   return regExp;
 }
 
-/**
- * @param {string} repoRoot
- * @param {string} filename an absolute path
- * @returns {string} the posix path of the file from the repo root, the key of a waiver
- */
-function repoPath(repoRoot, filename) {
+/** The posix path of an absolute `filename` from the repo root, the key of a waiver. */
+function repoPath(repoRoot: string, filename: string): string {
   return path.relative(repoRoot, filename).split(path.sep).join("/");
 }
 
-/**
- * @param {string} file a posix path from the repo root
- * @param {Record<string, string>} folderWaivers
- * @returns {boolean} whether one of the folder waiver globs matches the file
- */
-function isInFolderWaiver(file, folderWaivers) {
+/** Whether one of the folder waiver globs matches `file`, a posix path from the repo root. */
+function isInFolderWaiver(file: string, folderWaivers: Record<string, string>): boolean {
   return Object.keys(folderWaivers).some(glob => globToRegExp(glob).test(file));
 }
 
-/**
- * @typedef {object} AppResolver
- * @property {(specifier: string, containingFile: string) => string | null} resolve the file a specifier loads,
- *   through the app's tsconfig `paths` and module resolution
- * @property {Map<string, string | null>} targets each alias entry's resolved file, or its folder when it
- *   resolves to an index file
- */
+interface AppResolver {
+  /** The file a specifier loads, through the app's tsconfig `paths` and module resolution. */
+  resolve(specifier: string, containingFile: string): string | null;
+  /** Each alias entry's resolved file, or its folder when it resolves to an index file. */
+  targets: Map<string, string | null>;
+}
 
-/** @type {Map<string, AppResolver | null>} */
-const resolverCache = new Map();
+const resolverCache = new Map<string, AppResolver | null>();
 
-/**
- * @param {string} root an app root
- * @returns {AppResolver | null} the app's resolver, built once from its tsconfig.json
- */
-function appResolver(root) {
-  if (resolverCache.has(root)) return /** @type {AppResolver | null} */ (resolverCache.get(root));
-  /** @type {AppResolver | null} */
-  let resolver = null;
+/** The resolver of the app at `root`, built once from its tsconfig.json. */
+function appResolver(root: string): AppResolver | null {
+  if (resolverCache.has(root)) return resolverCache.get(root) ?? null;
+  let resolver: AppResolver | null = null;
   const configFile = path.join(root, "tsconfig.json");
   if (fs.existsSync(configFile)) {
-    ts ??= require("typescript");
-    const { config } = ts.readConfigFile(configFile, ts.sys.readFile);
-    const { options } = ts.parseJsonConfigFileContent(
+    const typescript = (ts ??= require("typescript") as typeof TypeScript);
+    const { config } = typescript.readConfigFile(configFile, typescript.sys.readFile);
+    const { options } = typescript.parseJsonConfigFileContent(
       config ?? {},
-      ts.sys,
+      typescript.sys,
       root,
       undefined,
       configFile,
     );
-    const cache = ts.createModuleResolutionCache(root, name => name, options);
-    /** @type {Map<string, string | null>} */
-    const resolutions = new Map();
+    const cache = typescript.createModuleResolutionCache(root, name => name, options);
+    const resolutions = new Map<string, string | null>();
     resolver = {
-      /** @param {string} specifier @param {string} containingFile */
       resolve(specifier, containingFile) {
         const key = `${path.dirname(containingFile)}\0${specifier}`;
         if (!resolutions.has(key)) {
-          const { resolvedModule } = ts.resolveModuleName(
+          const { resolvedModule } = typescript.resolveModuleName(
             specifier,
             containingFile,
             options,
-            ts.sys,
+            typescript.sys,
             cache,
           );
           const file = resolvedModule?.resolvedFileName;
           resolutions.set(key, file === undefined ? null : realpath(file));
         }
-        return /** @type {string | null} */ (resolutions.get(key));
+        return resolutions.get(key) ?? null;
       },
       targets: new Map(),
     };
@@ -153,35 +185,23 @@ function appResolver(root) {
   return resolver;
 }
 
-/**
- * @param {AppResolver} resolver
- * @param {string} root
- * @param {string} entry
- * @returns {string | null} the file the entry resolves to, or its folder when that file is an index
- */
-function aliasTarget(resolver, root, entry) {
+/** The file the entry resolves to, or its folder when that file is an index. */
+function aliasTarget(resolver: AppResolver, root: string, entry: string): string | null {
   if (!resolver.targets.has(entry)) {
     const file = resolver.resolve(entry, path.join(root, "package.json"));
     const isIndex = file !== null && path.basename(file).startsWith("index.");
     resolver.targets.set(entry, file !== null && isIndex ? path.dirname(file) : file);
   }
-  return /** @type {string | null} */ (resolver.targets.get(entry));
+  return resolver.targets.get(entry) ?? null;
 }
 
-/**
- * @param {string} resolved an absolute path
- * @param {string} target an absolute path
- * @returns {boolean} whether `resolved` is `target` or below it
- */
-function isAtOrBelow(resolved, target) {
+/** Whether the absolute path `resolved` is `target` or below it. */
+function isAtOrBelow(resolved: string, target: string): boolean {
   return resolved === target || resolved.startsWith(target + path.sep);
 }
 
-/**
- * @param {string} file
- * @returns {string} the file with its symlinks resolved, so an importer and a resolution compare equal
- */
-function realpath(file) {
+/** The file with its symlinks resolved, so an importer and a resolution compare equal. */
+function realpath(file: string): string {
   try {
     return fs.realpathSync.native(file);
   } catch {
@@ -193,13 +213,8 @@ function realpath(file) {
  * Whether a specifier loads an alias entry, spelled as the entry or as anything the app's TypeScript resolver
  * resolves to it. The files of the entry itself do not count, whatever the spelling: they are the legacy
  * module, not one of its consumers.
- *
- * @param {string} specifier
- * @param {string} filename
- * @param {string} entry
- * @returns {boolean}
  */
-function isAliasEntryImport(specifier, filename, entry) {
+function isAliasEntryImport(specifier: string, filename: string, entry: string): boolean {
   const direct = specifier === entry || specifier.startsWith(`${entry}/`);
   const root = appRoot(path.dirname(filename));
   const resolver = root && appResolver(root);
@@ -212,13 +227,12 @@ function isAliasEntryImport(specifier, filename, entry) {
   return resolved !== null && isAtOrBelow(resolved, target);
 }
 
-/**
- * @param {unknown} specifier
- * @param {string | undefined} filename the importer
- * @param {string[]} modules
- * @returns {boolean} whether the specifier names one of the legacy modules
- */
-function isLegacyModule(specifier, filename, modules = []) {
+/** Whether the specifier, imported by `filename`, names one of the legacy modules. */
+function isLegacyModule(
+  specifier: unknown,
+  filename: string | undefined,
+  modules: string[] = [],
+): boolean {
   if (typeof specifier !== "string") return false;
   return modules.some(entry => {
     if (entry.startsWith(ALIAS_PREFIX) && typeof filename === "string") {
@@ -228,30 +242,28 @@ function isLegacyModule(specifier, filename, modules = []) {
   });
 }
 
-/**
- * @typedef {object} LegacyBinding
- * @property {string} component the imported name, or the local name of a default import
- * @property {boolean} namespace whether it is a namespace import, whose members are the components
- */
+interface LegacyBinding {
+  /** The imported name, or the local name of a default import. */
+  component: string;
+  /** Whether it is a namespace import, whose members are the components. */
+  namespace: boolean;
+}
 
-/**
- * The local bindings a file imports from the legacy modules, keyed by local name.
- *
- * @param {{ body?: any[] }} program
- * @param {string | undefined} filename
- * @param {string[]} modules
- * @returns {Map<string, LegacyBinding>}
- */
-function legacyBindings(program, filename, modules) {
-  /** @type {Map<string, LegacyBinding>} */
-  const bindings = new Map();
+/** The local bindings a file imports from the legacy modules, keyed by local name. */
+function legacyBindings(
+  program: ProgramNode,
+  filename: string | undefined,
+  modules: string[],
+): Map<string, LegacyBinding> {
+  const bindings = new Map<string, LegacyBinding>();
   for (const statement of program.body ?? []) {
     if (statement.type !== "ImportDeclaration") continue;
     if (!isLegacyModule(statement.source?.value, filename, modules)) continue;
     for (const specifier of statement.specifiers ?? []) {
       const local = specifier.local?.name;
       if (!local) continue;
-      const component = specifier.type === "ImportSpecifier" ? importedName(specifier) : local;
+      const component =
+        specifier.type === "ImportSpecifier" ? (importedName(specifier) ?? "") : local;
       bindings.set(local, {
         component,
         namespace: specifier.type === "ImportNamespaceSpecifier",
@@ -262,21 +274,15 @@ function legacyBindings(program, filename, modules) {
 }
 
 /**
- * @param {LegacyBinding} binding the binding of a JSX name's root
- * @param {string[]} rest the member path below the root
- * @returns {string[]} the component path: `<UI.Flex />` of a namespace import is `Flex`
+ * The component path of a JSX name, from the binding of its root and the member path below it:
+ * `<UI.Flex />` of a namespace import is `Flex`.
  */
-function componentPath(binding, rest) {
+function componentPath(binding: LegacyBinding, rest: string[]): string[] {
   return binding.namespace ? rest : [binding.component, ...rest];
 }
 
-/**
- * @param {any} context
- * @param {object} node
- * @param {string} name
- * @returns {boolean} whether `name`, seen from `node`, is an import binding and not a local that shadows it
- */
-function refersToImport(context, node, name) {
+/** Whether `name`, seen from `node`, is an import binding and not a local that shadows it. */
+function refersToImport(context: RuleContext, node: object, name: string): boolean {
   for (let scope = context.sourceCode.getScope(node); scope; scope = scope.upper) {
     const variable = scope.set.get(name);
     if (variable) return variable.defs.some(def => def.type === "ImportBinding");
@@ -284,19 +290,14 @@ function refersToImport(context, node, name) {
   return false;
 }
 
-/** @param {{ imported?: { name?: string, value?: string } }} specifier */
-function importedName(specifier) {
+function importedName(specifier: ImportSpecifierNode): string | undefined {
   return specifier.imported?.name ?? specifier.imported?.value;
 }
 
-/**
- * @param {{ type: string, name?: string | { name?: string }, object?: any, property?: { name?: string } }} name
- *   a JSX element name
- * @returns {{ root: string, rest: string[] } | null} the root identifier and the member path below it
- */
-function splitJsxName(name) {
-  if (name.type === "JSXIdentifier") return { root: /** @type {string} */ (name.name), rest: [] };
-  if (name.type === "JSXMemberExpression") {
+/** The root identifier of a JSX element name and the member path below it. */
+function splitJsxName(name: JsxName): { root: string; rest: string[] } | null {
+  if (name.type === "JSXIdentifier") return { root: name.name ?? "", rest: [] };
+  if (name.type === "JSXMemberExpression" && name.object) {
     const object = splitJsxName(name.object);
     return object && { root: object.root, rest: [...object.rest, name.property?.name ?? ""] };
   }
@@ -304,23 +305,23 @@ function splitJsxName(name) {
 }
 
 /**
- * @param {Waivers} waivers
- * @param {boolean} honoursFileWaivers whether a file waiver silences the rule too, not only a folder waiver
- * @param {(context: any, state: { options: LegacyUiOptions }) => Record<string, Function>} createOnce
- * @returns {{ meta: object, createOnce(context: any): Record<string, Function> }} the rule, reading its
- *   options in `before()` and skipping a waived file
+ * The rule, reading its options in `before()` and skipping a waived file. `honoursFileWaivers` says whether a
+ * file waiver silences the rule too, not only a folder waiver.
  */
-function legacyUiRule(waivers, honoursFileWaivers, createOnce) {
+function legacyUiRule(
+  waivers: Waivers,
+  honoursFileWaivers: boolean,
+  createOnce: (context: RuleContext, state: { options: LegacyUiOptions }) => Visitors,
+) {
   return {
     meta: { schema: SCHEMA },
-    /** @param {any} context */
-    createOnce(context) {
-      const state = { options: /** @type {LegacyUiOptions} */ ({ modules: [] }) };
+    createOnce(context: RuleContext): Visitors {
+      const state: { options: LegacyUiOptions } = { options: { modules: [] } };
       const visitors = createOnce(context, state);
       return {
         ...visitors,
         before() {
-          state.options = context.options?.[0] ?? { modules: [] };
+          state.options = (context.options?.[0] as LegacyUiOptions | undefined) ?? { modules: [] };
           if (typeof context.filename === "string") {
             const file = repoPath(waivers.repoRoot, realpath(context.filename));
             if (isInFolderWaiver(file, waivers.folderWaivers)) return false;
@@ -333,16 +334,11 @@ function legacyUiRule(waivers, honoursFileWaivers, createOnce) {
   };
 }
 
-/**
- * @param {Waivers} waivers
- * @returns {object} the `legacy-ui` plugin, skipping the files and folders the waivers name, compared by real
- *   path
- */
-function createLegacyUiPlugin(waivers) {
+/** The `legacy-ui` plugin, skipping the files and folders the waivers name, compared by real path. */
+function createLegacyUiPlugin(waivers: Waivers) {
   const realWaivers = { ...waivers, repoRoot: realpath(waivers.repoRoot) };
   const noLegacyImport = legacyUiRule(realWaivers, true, (context, state) => {
-    /** @param {{ value?: unknown } | null | undefined} literal @param {object} node */
-    function check(literal, node) {
+    function check(literal: Literal | null | undefined, node: object) {
       const specifier = literal?.value;
       if (isLegacyModule(specifier, context.filename, state.options.modules)) {
         context.report({
@@ -352,8 +348,7 @@ function createLegacyUiPlugin(waivers) {
       }
     }
 
-    /** @param {{ source?: { value?: unknown } | null }} node */
-    function checkSource(node) {
+    function checkSource(node: { source?: Literal | null }) {
       check(node.source, node);
     }
 
@@ -363,25 +358,20 @@ function createLegacyUiPlugin(waivers) {
       ExportAllDeclaration: checkSource,
       ImportExpression: checkSource,
       TSImportType: checkSource,
-      /** @param {{ expression?: { value?: unknown } }} node */
-      TSExternalModuleReference(node) {
+      TSExternalModuleReference(node: { expression?: Literal }) {
         check(node.expression, node);
       },
-      /** @param {Parameters<typeof isSpecifierCall>[0] & { arguments?: { value?: unknown }[] }} node */
-      CallExpression(node) {
+      CallExpression(node: Parameters<typeof isSpecifierCall>[0] & { arguments?: Literal[] }) {
         if (isSpecifierCall(node)) check(node.arguments?.[0], node);
       },
     };
   });
 
   const noBannedComponent = legacyUiRule(realWaivers, false, (context, state) => {
-    /** @type {Map<string, LegacyBinding>} */
-    let bindings = new Map();
-    /** @type {Set<string>} */
-    let banned = new Set();
+    let bindings = new Map<string, LegacyBinding>();
+    let banned = new Set<string>();
 
-    /** @param {string} component @param {object} node */
-    function report(component, node) {
+    function report(component: string, node: object) {
       context.report({
         message: MESSAGES.bannedComponent(component),
         node,
@@ -389,8 +379,7 @@ function createLegacyUiPlugin(waivers) {
     }
 
     return {
-      /** @param {{ body?: any[] }} program */
-      Program(program) {
+      Program(program: ProgramNode) {
         banned = new Set(state.options.bannedComponents ?? []);
         bindings =
           banned.size === 0
@@ -399,15 +388,14 @@ function createLegacyUiPlugin(waivers) {
         for (const statement of program.body ?? []) {
           if (statement.type !== "ImportDeclaration") continue;
           for (const specifier of statement.specifiers ?? []) {
-            const binding = bindings.get(specifier.local?.name);
+            const binding = bindings.get(specifier.local?.name ?? "");
             if (binding && !binding.namespace && banned.has(binding.component)) {
               report(binding.component, specifier);
             }
           }
         }
       },
-      /** @param {{ name: any }} node */
-      JSXOpeningElement(node) {
+      JSXOpeningElement(node: { name: JsxName }) {
         const name = splitJsxName(node.name);
         const binding = name && bindings.get(name.root);
         if (!name || !binding || !refersToImport(context, node, name.root)) return;

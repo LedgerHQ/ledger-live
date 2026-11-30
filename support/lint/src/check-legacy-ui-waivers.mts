@@ -5,12 +5,13 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import type * as TypeScript from "typescript";
 
-import { globToRegExp, isLegacyModule, repoPath } from "./legacy-ui.js";
-import { FILE_WAIVERS, FOLDER_WAIVERS } from "./legacy-ui-waivers.js";
+import { globToRegExp, isLegacyModule, repoPath } from "./legacy-ui.mts";
+import { FILE_WAIVERS, FOLDER_WAIVERS } from "./legacy-ui-waivers.mts";
 import { isSpecifierCall } from "./specifier-calls.js";
 
-const WAIVERS_FILE = "support/lint/src/legacy-ui-waivers.js";
+const WAIVERS_FILE = "support/lint/src/legacy-ui-waivers.mts";
 const RULE = "legacy-ui/no-legacy-import";
 const RULE_PREFIX = "legacy-ui/";
 const SUPPRESSIONS_FILE = "oxlint-suppressions.json";
@@ -24,8 +25,7 @@ export const PROBLEMS = {
   missingFile: () => "the file does not exist, delete its entry",
   coveredByFolder: () => "a folder waiver already covers it, delete its entry",
   noLegacyImport: () => "no longer imports a legacy UI module, delete its entry",
-  /** @param {string} suppressionsFile */
-  suppressed: suppressionsFile =>
+  suppressed: (suppressionsFile: string) =>
     `${suppressionsFile} suppresses a legacy-ui rule, remove it and use Lumen`,
   inlineDisable: () => "an inline disable silences a legacy-ui rule, remove it and use Lumen",
 };
@@ -34,28 +34,25 @@ const SOURCE = /\.[cm]?[jt]sx?$/;
 const DISABLE_DIRECTIVE = /^(?:\/\/|\/\*)\s*(?:eslint|oxlint)-disable(?:-next-line|-line)?\b/;
 
 const require = createRequire(import.meta.url);
-/** @type {typeof import("typescript")} */
-const ts = require("typescript");
+const ts = require("typescript") as typeof TypeScript;
+
+export interface CheckInput {
+  /** The folder the waiver keys are relative to. */
+  repoRoot: string;
+  fileWaivers: Record<string, string>;
+  folderWaivers: Record<string, string>;
+  /** Each checked app's posix path from the repo root, with its legacy modules. */
+  apps: Record<string, string[]>;
+}
 
 /**
- * @typedef {object} CheckInput
- * @property {string} repoRoot the folder the waiver keys are relative to
- * @property {Record<string, string>} fileWaivers
- * @property {Record<string, string>} folderWaivers
- * @property {Record<string, string[]>} apps each checked app's posix path from the repo root, with its legacy
- *   modules
+ * The specifiers of the nodes `no-legacy-import` checks in the absolute `file`: import and `export ... from`
+ * declarations, `import()`, `import("...")` types, `import x = require()` and the specifier calls.
  */
-
-/**
- * @param {string} file an absolute path
- * @returns {string[]} the specifiers of the nodes `no-legacy-import` checks: import and `export ... from`
- *   declarations, `import()`, `import("...")` types, `import x = require()` and the specifier calls
- */
-function importSpecifiers(file) {
+function importSpecifiers(file: string): string[] {
   const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
-  const specifiers = [];
-  /** @param {import("typescript").Node} node */
-  function visit(node) {
+  const specifiers: string[] = [];
+  function visit(node: TypeScript.Node) {
     const specifier = specifierOf(node);
     if (specifier && ts.isStringLiteral(specifier)) specifiers.push(specifier.text);
     ts.forEachChild(node, visit);
@@ -64,11 +61,8 @@ function importSpecifiers(file) {
   return specifiers;
 }
 
-/**
- * @param {import("typescript").Node} node
- * @returns {import("typescript").Node | undefined} the specifier node, when `node` takes one
- */
-function specifierOf(node) {
+/** The specifier node, when `node` takes one. */
+function specifierOf(node: TypeScript.Node): TypeScript.Node | undefined {
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return node.moduleSpecifier;
   if (ts.isExternalModuleReference(node)) return node.expression;
   if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
@@ -79,11 +73,9 @@ function specifierOf(node) {
 }
 
 /**
- * @param {import("typescript").CallExpression} call
- * @returns {Parameters<typeof isSpecifierCall>[0]} the call's callee in the ESTree shape `isSpecifierCall` reads,
- *   with `import()` read as a `require()`
+ * The call's callee in the ESTree shape `isSpecifierCall` reads, with `import()` read as a `require()`.
  */
-function estreeCallee(call) {
+function estreeCallee(call: TypeScript.CallExpression): Parameters<typeof isSpecifierCall>[0] {
   const callee = call.expression;
   if (callee.kind === ts.SyntaxKind.ImportKeyword) {
     return { callee: { type: "Identifier", name: "require" } };
@@ -105,12 +97,8 @@ function estreeCallee(call) {
   return { callee: undefined };
 }
 
-/**
- * @param {string} root an absolute folder
- * @param {string} glob a posix glob from `root`
- * @returns {boolean} whether the glob matches at least one file
- */
-function globMatchesAFile(root, glob) {
+/** Whether `glob`, a posix glob from the absolute folder `root`, matches at least one file. */
+function globMatchesAFile(root: string, glob: string): boolean {
   const segments = glob.split("/");
   const firstWildcard = segments.findIndex(segment => /[*?]/.test(segment));
   if (firstWildcard === -1)
@@ -118,7 +106,7 @@ function globMatchesAFile(root, glob) {
   const regExp = globToRegExp(glob);
   const stack = [path.join(root, ...segments.slice(0, firstWildcard))];
   while (stack.length > 0) {
-    const dir = /** @type {string} */ (stack.pop());
+    const dir = stack.pop() as string;
     if (!fs.existsSync(dir)) continue;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
@@ -129,12 +117,9 @@ function globMatchesAFile(root, glob) {
   return false;
 }
 
-/**
- * @param {CheckInput} input
- * @returns {string[]} one line per problem, `path: what`
- */
-export function findProblems({ repoRoot, fileWaivers, folderWaivers, apps }) {
-  const problems = [];
+/** One line per problem, `path: what`. */
+export function findProblems({ repoRoot, fileWaivers, folderWaivers, apps }: CheckInput): string[] {
+  const problems: string[] = [];
   const files = Object.keys(fileWaivers);
   const firstUnsorted = files.findIndex((file, index) => index > 0 && file < files[index - 1]);
   if (firstUnsorted !== -1) {
@@ -167,11 +152,8 @@ export function findProblems({ repoRoot, fileWaivers, folderWaivers, apps }) {
   ];
 }
 
-/**
- * @param {string} dir an absolute folder
- * @returns {Generator<string>} the source files below `dir`, outside `node_modules` and dot folders
- */
-function* sourceFiles(dir) {
+/** The source files below the absolute folder `dir`, outside `node_modules` and dot folders. */
+function* sourceFiles(dir: string): Generator<string> {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (SKIPPED_FOLDERS.has(entry.name) || entry.name.startsWith(".")) continue;
     const full = path.join(dir, entry.name);
@@ -184,16 +166,11 @@ function* sourceFiles(dir) {
  * Every comment of a parsed file, so a comment marker inside a string, a template or JSX text is none.
  * A comment sits in the trivia before some token: TypeScript splits that trivia into the trailing
  * comments of the line and the leading comments after it, so both halves are read.
- *
- * @param {import("typescript").SourceFile} sourceFile
- * @returns {import("typescript").CommentRange[]}
  */
-function commentRanges(sourceFile) {
+function commentRanges(sourceFile: TypeScript.SourceFile): TypeScript.CommentRange[] {
   const { text } = sourceFile;
-  /** @type {Map<number, import("typescript").CommentRange>} */
-  const ranges = new Map();
-  /** @param {import("typescript").Node} node */
-  function visit(node) {
+  const ranges = new Map<number, TypeScript.CommentRange>();
+  function visit(node: TypeScript.Node) {
     const children = node.getChildren(sourceFile);
     if (children.length > 0) {
       for (const child of children) visit(child);
@@ -213,14 +190,11 @@ function commentRanges(sourceFile) {
 }
 
 /**
- * An inline disable would let a file outside the waivers import a legacy module.
- *
- * @param {string} repoRoot
- * @param {string[]} appDirs
- * @returns {string[]} one line per inline disable of a legacy-ui rule, `path:line: what`
+ * One line per inline disable of a legacy-ui rule, `path:line: what`. An inline disable would let a file
+ * outside the waivers import a legacy module.
  */
-function inlineDisables(repoRoot, appDirs) {
-  const problems = [];
+function inlineDisables(repoRoot: string, appDirs: string[]): string[] {
+  const problems: string[] = [];
   for (const appDir of appDirs) {
     const root = path.join(repoRoot, appDir);
     if (!fs.existsSync(root)) continue;
@@ -240,18 +214,17 @@ function inlineDisables(repoRoot, appDirs) {
 }
 
 /**
- * The waivers replace oxlint's baseline for this plugin: `oxlint --suppress-all` must not hide a new import.
- *
- * @param {string} repoRoot
- * @param {string[]} appDirs
- * @returns {string[]} one line per file whose suppressions hold a legacy-ui rule
+ * One line per file whose suppressions hold a legacy-ui rule. The waivers replace oxlint's baseline for this
+ * plugin: `oxlint --suppress-all` must not hide a new import.
  */
-function suppressedFiles(repoRoot, appDirs) {
-  const problems = [];
+function suppressedFiles(repoRoot: string, appDirs: string[]): string[] {
+  const problems: string[] = [];
   for (const appDir of appDirs) {
     const file = path.join(repoRoot, appDir, SUPPRESSIONS_FILE);
     if (!fs.existsSync(file)) continue;
-    const suppressions = JSON.parse(fs.readFileSync(file, "utf8"));
+    const suppressions: Record<string, Record<string, unknown>> = JSON.parse(
+      fs.readFileSync(file, "utf8"),
+    );
     for (const [suppressed, rules] of Object.entries(suppressions)) {
       if (Object.keys(rules).some(rule => rule.startsWith(RULE_PREFIX))) {
         problems.push(
@@ -263,24 +236,19 @@ function suppressedFiles(repoRoot, appDirs) {
   return problems;
 }
 
-/**
- * @param {string} repoRoot
- * @param {string} appDir a posix path from the repo root
- * @returns {Promise<string[]>} the legacy modules the app's oxlint config passes to the rule
- */
-async function appModules(repoRoot, appDir) {
+/** The legacy modules the oxlint config of `appDir`, a posix path from the repo root, passes to the rule. */
+async function appModules(repoRoot: string, appDir: string): Promise<string[]> {
   const configFile = path.join(repoRoot, appDir, "oxlint.config.mts");
   const { default: config } = await import(pathToFileURL(configFile).href);
-  const modules = config.rules?.[RULE]?.[1]?.modules;
+  const modules: unknown = config.rules?.[RULE]?.[1]?.modules;
   if (!Array.isArray(modules)) throw new Error(`${configFile} does not turn ${RULE} on`);
   return modules;
 }
 
-/** @param {string[]} appDirs posix paths from the current folder, the repo root */
-async function main(appDirs) {
+/** `appDirs` are posix paths from the current folder, the repo root. */
+async function main(appDirs: string[]): Promise<number> {
   const repoRoot = process.cwd();
-  /** @type {Record<string, string[]>} */
-  const apps = {};
+  const apps: Record<string, string[]> = {};
   for (const appDir of appDirs) apps[appDir] = await appModules(repoRoot, appDir);
 
   const problems = findProblems({

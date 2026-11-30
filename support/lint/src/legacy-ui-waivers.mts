@@ -1,16 +1,13 @@
 // Files and folders allowed to keep their legacy UI imports, keyed by posix path from the repo root.
 // The list only shrinks: never add an entry for new code; delete an entry in the PR that migrates or deletes its file.
-// See `PROBLEMS` in check-legacy-ui-waivers.js. Rationale: support/lint/README.md#legacy-ui.
+// See `PROBLEMS` in check-legacy-ui-waivers.mts. Rationale: support/lint/README.md#legacy-ui.
 
 const LEGACY_IMPORT =
   "TEMPORARY. Imports a module listed in its app's `legacyUiLint({ modules })`. Exit condition: " +
   "migrate the file to Lumen, then delete this entry.";
 
-/**
- * @param {string} flag
- * @returns {string} the reason of a folder that the flag's cleanup deletes
- */
-function dyingWithFlag(flag) {
+/** The reason of a folder that the flag's cleanup deletes. */
+function dyingWithFlag(flag: string): string {
   return (
     `TEMPORARY. Legacy screens replaced behind the ${flag} feature flag. Exit condition: the ` +
     "flag's cleanup deletes them, then delete this entry."
@@ -24,10 +21,8 @@ const DEV_ONLY =
 /**
  * Globs of the files that no `legacy-ui` rule checks, not even `no-banned-component`: folders deleted
  * whole by a feature flag cleanup, and dev-only screens.
- *
- * @type {Record<string, string>}
  */
-const FOLDER_WAIVERS = {
+const FOLDER_WAIVERS: Record<string, string> = {
   "apps/ledger-live-mobile/src/screens/Settings/Debug/**": DEV_ONLY,
   "apps/ledger-live-mobile/src/screens/Settings/Developer/**": DEV_ONLY,
   "apps/ledger-live-mobile/src/screens/Settings/**": dyingWithFlag("newSettings"),
@@ -53,11 +48,9 @@ const FOLDER_WAIVERS = {
 /**
  * Files `no-legacy-import` skips, one per file that imported a legacy module. `no-banned-component`
  * still checks them. One sorted line per entry, so that clearing a waiver is a one-line diff.
- *
- * @type {Record<string, string>}
  */
 // oxfmt-ignore
-const FILE_WAIVERS = {
+const FILE_WAIVERS: Record<string, string> = {
   "apps/ledger-live-desktop/src/mvvm/components/LoadingOverlay/index.tsx": LEGACY_IMPORT,
   "apps/ledger-live-desktop/src/mvvm/components/ProviderInterstitial/index.tsx": LEGACY_IMPORT,
   "apps/ledger-live-desktop/src/mvvm/components/Slides/Slides.tsx": LEGACY_IMPORT,
