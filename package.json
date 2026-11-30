@@ -11,7 +11,7 @@
     "url": "https://github.com/LedgerHQ/ledger-live/issues"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "nx:write-cache-config": "node tools/nx/write-nx-cache-config.mjs",
@@ -237,5 +237,5 @@
     "typescript": "catalog:",
     "zx": "catalog:"
   },
-  "packageManager": "pnpm@12.15.0"
+  "packageManager": "pnpm@12.23.0"
 }
