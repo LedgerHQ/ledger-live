@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { VerifyAddressIntentResult } from "@features/platform-intent-verify-address";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
+import { RECEIVE_PAGES, receiveEventProps } from "../tracking";
 import type {
   VerifyAddressDeviceFlowFailure,
   VerifyAddressOutcome,
@@ -16,8 +17,6 @@ type ResultOutcome = Extract<
 type TrackedOutcome = "unsupported" | "dismissed";
 
 type EarlyOutcome = Extract<VerifyAddressOutcome, "unsupported" | "failed">;
-
-const VERIFICATION_PAGE = { page: "Receive Address Verification", flow: "receive" } as const;
 
 const OUTCOME_EVENT: Record<TrackedOutcome, string> = {
   unsupported: "receive_verification_unsupported",
@@ -67,9 +66,22 @@ export function useVerifyAddressSession({
     trackingRef.current = tracking;
   }, [onExit, tracking]);
 
+  const isPrepared = tracking !== undefined;
+  useEffect(() => {
+    if (!isPrepared || !trackingRef.current) return;
+    void trackPage({
+      category: RECEIVE_PAGES.verifyAddress,
+      props: receiveEventProps(RECEIVE_PAGES.verifyAddress, trackingRef.current),
+    });
+  }, [isPrepared]);
+
   const trackOutcome = useCallback(
     (outcome: TrackedOutcome, outcomeTracking = trackingRef.current) => {
-      void track(OUTCOME_EVENT[outcome], { ...VERIFICATION_PAGE, ...outcomeTracking });
+      if (!outcomeTracking) return;
+      void track(
+        OUTCOME_EVENT[outcome],
+        receiveEventProps(RECEIVE_PAGES.verifyAddress, outcomeTracking),
+      );
     },
     [],
   );
@@ -96,6 +108,12 @@ export function useVerifyAddressSession({
       const outcome = RESULT_OUTCOME[result.type];
       resultOutcomeRef.current = outcome;
       if (outcome === "unsupported") trackOutcome(outcome);
+      if (outcome === "verified" && trackingRef.current) {
+        void track(
+          "addressverification_completed",
+          receiveEventProps(RECEIVE_PAGES.verifyAddress, trackingRef.current),
+        );
+      }
     },
     [trackOutcome],
   );
@@ -118,8 +136,7 @@ export function useVerifyAddressSession({
     (failure: VerifyAddressDeviceFlowFailure | null | undefined): VerifyAddressOutcome => {
       const resultOutcome = resultOutcomeRef.current;
       if (resultOutcome === "mismatch" || resultOutcome === "unsupported") return resultOutcome;
-      if (resultOutcome === "verified")
-        return addressDisplayedRef.current ? "displayed" : resultOutcome;
+      if (resultOutcome === "verified") return resultOutcome;
       if (failure?.countsAsFailure || jobFailedRef.current) return "failed";
       if (addressDisplayedRef.current) return "displayed";
       if (resultOutcome) return resultOutcome;

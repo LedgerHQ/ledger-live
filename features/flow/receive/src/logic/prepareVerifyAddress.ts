@@ -22,7 +22,7 @@ import { canVerifyOnDevice } from "./canVerifyOnDevice";
 export type PreparedVerifyAddress<InitInput> = Readonly<{
   deviceConnectionParams: DeviceConnectionParams;
   deviceInitializationInput: InitInput;
-  intent: VerifyAddressIntent<undefined, VerifyAddressIntentResult>;
+  intent: VerifyAddressIntent<VerifyAddressTracking, VerifyAddressIntentResult>;
   tracking: VerifyAddressTracking;
 }>;
 
@@ -59,7 +59,7 @@ export async function prepareVerifyAddress<
   InitInput,
 >(
   account: Account,
-  { assetId, verification }: VerifyAddressSelection,
+  { assetId, verification, source }: VerifyAddressSelection,
   unsupportedDeviceModelIds: readonly DeviceModelId[] | undefined,
   { onResult, onAttemptStart, onAddressDisplayed }: VerifyAddressAttemptListeners,
   ports: VerifyAddressExecutorPorts<Account, Token, Options, InitInput>,
@@ -68,9 +68,10 @@ export async function prepareVerifyAddress<
   const tokenCurrency = isToken ? await ports.findToken(assetId) : undefined;
   if (isToken && !tokenCurrency) return { type: "exit", outcome: "failed" };
 
-  const tracking = {
-    asset: (tokenCurrency ?? account.currency).ticker,
+  const tracking: VerifyAddressTracking = {
+    asset: assetId,
     network: account.currency.id,
+    ...(source !== undefined && { source }),
   };
   const intentInput = buildVerifyAddressIntentInput(account, verification, ports, {
     onAttemptStart,

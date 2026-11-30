@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
 import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
+import { track, trackPage } from "@shared/analytics";
 import {
   makeReceiveTestStore,
   testOpenExternal,
@@ -14,6 +15,8 @@ import {
 import type { UseVerifyAddressExecutorViewModelParams } from "../../hooks/useVerifyAddressExecutorViewModel";
 import { RECEIVE_URLS } from "../../urls";
 import { ReceiveAddress } from "./ReceiveAddress";
+
+jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 
 const renderScreen = (
   onClose = jest.fn(),
@@ -40,11 +43,29 @@ const VerifyAddressExecutor = ({ selection, onExit }: UseVerifyAddressExecutorVi
 describe("ReceiveAddress (Web)", () => {
   it("opens as a dialog that closes from its header", async () => {
     const onClose = jest.fn();
-    renderScreen(onClose);
+    renderScreen(onClose, makeReceiveTestStore(), { source: "Account Page" });
 
     expect(screen.getByTestId("receive-address")).toBeVisible();
     await userEvent.setup().click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "close",
+      page: "Receive - Confirmation",
+      flow: "receive",
+      asset: "ethereum",
+      network: "ethereum",
+      source: "Account Page",
+    });
+  });
+
+  it("sends the confirmation page once the address is shown, with its entry point", async () => {
+    renderScreen(jest.fn(), makeReceiveTestStore(), { source: "Account Page" });
+
+    await screen.findByTestId("receive-address-summary");
+    expect(trackPage).toHaveBeenCalledWith({
+      category: "Receive - Confirmation",
+      props: expect.objectContaining({ asset: "ethereum", source: "Account Page" }),
+    });
   });
 
   it("names the asset and its network in the header", () => {

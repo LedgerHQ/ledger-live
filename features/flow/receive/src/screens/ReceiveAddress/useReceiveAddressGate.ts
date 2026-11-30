@@ -1,17 +1,17 @@
-import { useEffect, useMemo } from "react";
-import { trackPage } from "@shared/analytics";
+import { useEffect, useMemo, useRef } from "react";
 import type { ReceiveAddressCopy } from "../../copy/useReceiveAddressCopy";
 import type { ReceiveGateType } from "../../types";
 import {
-  RECEIVE_ADDRESS_PAGE,
-  trackReceiveAddressButton,
+  RECEIVE_PAGES,
+  type ReceivePage,
   type ReceiveAddressButton,
-} from "./receiveAddressTracking";
+  type ReceiveTracking,
+} from "../../tracking";
 import type { ReceiveGateView } from "./ReceiveAddressView.types";
 
-const GATE_PAGES: Readonly<Record<ReceiveGateType, string>> = {
-  onboarding: "Receive - Onboarding Required",
-  activation: "Receive - Activation Required",
+const GATE_PAGES: Readonly<Record<ReceiveGateType, ReceivePage>> = {
+  onboarding: RECEIVE_PAGES.onboardingRequired,
+  activation: RECEIVE_PAGES.activationRequired,
 };
 
 const GATE_BUTTONS: Readonly<Record<ReceiveGateType, ReceiveAddressButton>> = {
@@ -26,6 +26,7 @@ type Params = Readonly<{
   copy: ReceiveAddressCopy;
   onResolveGate?: (refreshGate: () => void) => void;
   refreshGate: () => void;
+  tracking: ReceiveTracking;
 }>;
 
 export function useReceiveAddressGate({
@@ -34,10 +35,16 @@ export function useReceiveAddressGate({
   copy,
   onResolveGate,
   refreshGate,
+  tracking,
 }: Params): ReceiveGateView | undefined {
+  const trackingRef = useRef(tracking);
+  useEffect(() => {
+    trackingRef.current = tracking;
+  }, [tracking]);
+
   useEffect(() => {
     if (!gateType || !isVisible) return;
-    void trackPage({ category: GATE_PAGES[gateType], props: RECEIVE_ADDRESS_PAGE });
+    trackingRef.current.trackPage(GATE_PAGES[gateType]);
   }, [gateType, isVisible]);
 
   return useMemo(() => {
@@ -46,10 +53,10 @@ export function useReceiveAddressGate({
     const action = onResolveGate && {
       label: actionLabel,
       onPress: () => {
-        trackReceiveAddressButton(GATE_BUTTONS[gateType]);
+        tracking.trackButton(GATE_BUTTONS[gateType]);
         onResolveGate(refreshGate);
       },
     };
     return { type: gateType, title, description, action };
-  }, [gateType, copy.gates, onResolveGate, refreshGate]);
+  }, [gateType, copy.gates, onResolveGate, refreshGate, tracking]);
 }

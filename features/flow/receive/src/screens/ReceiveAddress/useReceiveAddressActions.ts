@@ -8,8 +8,8 @@ import { useVerifyAddressFlow } from "../../hooks/useVerifyAddressFlow";
 import { canVerifyOnDevice } from "../../logic/canVerifyOnDevice";
 import type { ReceiveAddressOption } from "../../logic/toReceiveAddressOptions";
 import { markReceiveVerifyHintSeen, selectHasSeenReceiveVerifyHint } from "../../state";
-import type { ReceiveFamilyConfig } from "../../types";
-import { trackReceiveAddressButton } from "./receiveAddressTracking";
+import type { ReceiveFamilyConfig, VerifyAddressOutcome } from "../../types";
+import type { ReceiveTracking } from "../../tracking";
 import type { ReceiveAddressActionsView } from "./ReceiveAddressView.types";
 
 const COPIED_FEEDBACK_MS = 3000;
@@ -23,12 +23,17 @@ type Params = Readonly<{
   familyConfig: ReceiveFamilyConfig | undefined;
   copy: ReceiveAddressCopy;
   hasVerifyExecutor: boolean;
+  tracking: ReceiveTracking;
   onCopyAddress?: (address: string) => Promise<boolean>;
   onShareAddress?: (address: string, cardImageUrl?: string) => void;
 }>;
 
 export type ReceiveAddressActions = Readonly<{
   actions: ReceiveAddressActionsView;
+  /** The user approved the address shown on the device. */
+  isVerified: boolean;
+  /** How many times the screen came back from the device verification: each is a new page view. */
+  verificationExits: number;
   /** The device verification to mount, while one runs. */
   verification: UseVerifyAddressExecutorViewModelParams | undefined;
 }>;
@@ -44,6 +49,7 @@ export function useReceiveAddressActions({
   familyConfig,
   copy,
   hasVerifyExecutor,
+  tracking,
   onCopyAddress,
   onShareAddress,
 }: Params): ReceiveAddressActions {
@@ -53,6 +59,8 @@ export function useReceiveAddressActions({
   // An object, not the address: copying the same address again must restart the feedback.
   const [copied, setCopied] = useState<Readonly<{ address: string }>>();
   const [copyButtonPresses, setCopyButtonPresses] = useState(0);
+  const [verifiedAddress, setVerifiedAddress] = useState<string>();
+  const [verificationExits, setVerificationExits] = useState(0);
 
   const address = selected?.address;
   const verification = selected?.verification;
@@ -67,9 +75,9 @@ export function useReceiveAddressActions({
 
   const copyAddress = useCallback(async () => {
     if (!address || !onCopyAddress) return;
-    trackReceiveAddressButton("copy address");
+    tracking.trackButton("copy address");
     if (await onCopyAddress(address)) setCopied({ address });
-  }, [address, onCopyAddress]);
+  }, [address, onCopyAddress, tracking]);
 
   const copyFromButton = useCallback(async () => {
     setCopyButtonPresses(presses => presses + 1);
@@ -79,27 +87,42 @@ export function useReceiveAddressActions({
   const shareAddress = useCallback(
     (cardImageUrl?: string) => {
       if (!address || !onShareAddress) return;
-      trackReceiveAddressButton("share address");
+      tracking.trackButton("share address");
       onShareAddress(address, cardImageUrl);
     },
-    [address, onShareAddress],
+    [address, onShareAddress, tracking],
   );
 
   const verifyAddress = useCallback(() => {
     if (!familyConfig || !canVerifyOnDevice(verification)) return;
-    trackReceiveAddressButton("verify address");
+    tracking.trackButton("verify address");
     dispatch(markReceiveVerifyHintSeen());
-    verifyFlow.start({ accountUUID, assetId, verification });
-  }, [familyConfig, verification, dispatch, verifyFlow, accountUUID, assetId]);
+    verifyFlow.start({ accountUUID, assetId, verification, source: tracking.context.source });
+  }, [familyConfig, verification, dispatch, verifyFlow, accountUUID, assetId, tracking]);
 
   const dismissVerifyHint = useCallback(() => {
-    trackReceiveAddressButton("dismiss verify popover");
+    tracking.trackButton("dismiss verify popover");
     dispatch(markReceiveVerifyHintSeen());
-  }, [dispatch]);
+  }, [dispatch, tracking]);
 
   const isShown = address !== undefined;
+  const onVerifyExit = verifyFlow.onExit;
+  const verifiedSelection = verifyFlow.selection;
+  const exitVerification = useCallback(
+    (outcome: VerifyAddressOutcome) => {
+      const verified = verifiedSelection?.verification;
+      // Shown on the device is not verified: only the user's approval there is.
+      if (outcome === "verified" && canVerifyOnDevice(verified))
+        setVerifiedAddress(verified.address);
+      setVerificationExits(exits => exits + 1);
+      onVerifyExit(outcome);
+    },
+    [onVerifyExit, verifiedSelection],
+  );
 
   return {
+    isVerified: canVerify && verification.address === verifiedAddress,
+    verificationExits,
     actions: {
       disabled: !isShown,
       copy: onCopyAddress
@@ -129,7 +152,7 @@ export function useReceiveAddressActions({
         ? undefined
         : {
             selection: verifyFlow.selection,
-            onExit: verifyFlow.onExit,
+            onExit: exitVerification,
             unsupportedDeviceModelIds: familyConfig?.unsupportedDeviceModelIds,
           },
   };
