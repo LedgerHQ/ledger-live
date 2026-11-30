@@ -21,7 +21,7 @@ All new UI uses Lumen, in `src/mvvm/` and everywhere else. These take no new usa
 - `@ledgerhq/native-ui`
 - `styled-components`, also banned in `shared/`, `domain/`, `features/` and `support/` (`@features/platform-style` excepted)
 
-The `legacy-ui` oxlint rules `legacy-ui/no-legacy-import` and `legacy-ui/no-banned-component` report new usages; their wording is the `MESSAGES` table in [`legacy-ui.js`](../../../support/lint/src/legacy-ui.js), and the plugin is described in [`legacy-ui` in the lint README](../../../support/lint/README.md#legacy-ui). New code never gets an entry in `support/lint/src/legacy-ui-waivers.js`, and a PR that migrates or deletes a waived file deletes its entry.
+The `legacy-ui` oxlint rules `legacy-ui/no-legacy-import` and `legacy-ui/no-banned-component` report new usages; their wording is the `MESSAGES` table in [`legacy-ui.mts`](../../../support/lint/src/legacy-ui.mts), and the plugin is described in [`legacy-ui` in the lint README](../../../support/lint/README.md#legacy-ui). New code never gets an entry in [`legacy-ui-waivers.json`](../../../support/lint/src/legacy-ui-waivers.json), and a PR that migrates or deletes a waived file deletes its entry.
 
 ## Map the contract onto Lumen
 
