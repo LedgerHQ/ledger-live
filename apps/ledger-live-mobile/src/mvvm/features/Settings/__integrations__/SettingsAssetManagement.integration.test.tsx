@@ -1,6 +1,7 @@
 import React from "react";
-import { CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
-import { type TokenCurrency, TokenCurrencyIdSchema } from "@domain/entity-currency-token";
+import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import { buildCryptoAssetsStore } from "@features/platform-currencies";
+import { http, HttpResponse, server } from "@tests/server";
 import { act, fireEvent, render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { blacklistToken, setHideEmptyTokenAccounts } from "~/actions/settings";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
@@ -14,22 +15,36 @@ jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
 }));
 
-const mockFindTokenById = jest.fn();
+const USDT_ID = "ethereum/erc20/usd_tether__erc20_";
 
-jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore", () => ({
-  ...jest.requireActual("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore"),
-  getCryptoAssetsStore: () => ({ findTokenById: mockFindTokenById }),
-}));
+/** CAL's answer for USDT: the hidden token resolves through the app's real asset store. */
+const serveUsdtFromCal = () =>
+  server.use(
+    http.get("*/v1/tokens", ({ request }) =>
+      HttpResponse.json(
+        new URL(request.url).searchParams.get("id") === USDT_ID
+          ? [
+              {
+                id: USDT_ID,
+                contract_address: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+                standard: "erc20",
+                decimals: 6,
+                delisted: false,
+                name: "Tether USD",
+                ticker: "USDT",
+                units: [{ name: "Tether USD", code: "USDT", magnitude: 6 }],
+              },
+            ]
+          : [],
+      ),
+    ),
+  );
 
-const USDT: TokenCurrency = {
-  id: TokenCurrencyIdSchema.parse("ethereum/erc20/usd_tether__erc20_"),
-  type: "TokenCurrency",
-  name: "Tether USD",
-  ticker: "USDT",
-  contractAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7",
-  parentCurrencyId: CryptoCurrencyIdSchema.parse("ethereum"),
-  tokenType: "erc20",
-  units: [{ name: "USDT", code: "USDT", magnitude: 6 }],
+/** The stub `__tests__/jest-setup.js` installs, put back after each test. */
+const STUB_CRYPTO_ASSETS_STORE = {
+  findTokenById: () => Promise.resolve(undefined),
+  findTokenByAddressInCurrency: () => Promise.resolve(undefined),
+  getTokensSyncHash: () => Promise.resolve(""),
 };
 
 const HIDE_EMPTY_TOGGLE = "setting-hideEmptyTokenAccounts-toggle";
@@ -42,6 +57,7 @@ async function openAssetManagement() {
       appLock: { ...state.appLock, isHydrated: true },
     })),
   });
+  setCryptoAssetsStore(buildCryptoAssetsStore({ dispatch: view.store.dispatch }));
   await view.user.press(await screen.findByTestId("settings-home-assetManagement"));
   expect(await screen.findByTestId("settings-asset-management")).toBeVisible();
   return view;
@@ -57,8 +73,11 @@ const turn = async (testID: string, value: boolean) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  mockFindTokenById.mockImplementation(async (id: string) => (id === USDT.id ? USDT : undefined));
+  serveUsdtFromCal();
+});
+
+afterEach(() => {
+  setCryptoAssetsStore(STUB_CRYPTO_ASSETS_STORE);
 });
 
 describe("Settings Asset management section (mobile)", () => {
@@ -95,7 +114,7 @@ describe("Settings Asset management section (mobile)", () => {
   it("lists the hidden tokens under their network and shows one again", async () => {
     const { user, store } = await openAssetManagement();
     act(() => {
-      store.dispatch(blacklistToken(USDT.id));
+      store.dispatch(blacklistToken(USDT_ID));
     });
 
     await user.press(screen.getByText("Manage"));
@@ -105,7 +124,7 @@ describe("Settings Asset management section (mobile)", () => {
 
     await user.press(screen.getByLabelText("Show Tether USD"));
 
-    expect(blacklistedTokenIdsSelector(store.getState())).not.toContain(USDT.id);
+    expect(blacklistedTokenIdsSelector(store.getState())).not.toContain(USDT_ID);
     expect(await screen.findByText("You have no hidden tokens.")).toBeVisible();
   });
 });
