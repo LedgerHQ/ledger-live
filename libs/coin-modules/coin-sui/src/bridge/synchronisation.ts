@@ -261,8 +261,11 @@ function buildSubAccount({
   token: TokenCurrency;
 }) {
   const subAccountId = encodeTokenAccountId(accountId, token);
-  const oldOperations = initialTokenAccount?.operations || [];
   const shortCoinType = toShortStructTag(token.contractAddress);
+  const oldOperations = (initialTokenAccount?.operations ?? []).filter(({ extra }) => {
+    const storedCoinType = coinTypeOf(extra);
+    return storedCoinType === undefined || storedCoinType === shortCoinType;
+  });
   const newOperations = operations
     .filter(({ extra }) => (extra as SuiOperationExtra).coinType === shortCoinType)
     .map(op => ({
@@ -287,6 +290,13 @@ function buildSubAccount({
     balanceHistoryCache: initialTokenAccount?.balanceHistoryCache || emptyHistoryCache,
     swapHistory: [],
   };
+}
+
+function coinTypeOf(extra: unknown): string | undefined {
+  if (typeof extra === "object" && extra !== null && "coinType" in extra) {
+    return typeof extra.coinType === "string" ? toShortStructTag(extra.coinType) : undefined;
+  }
+  return undefined;
 }
 
 function latestHash(operations: Operation[]) {
