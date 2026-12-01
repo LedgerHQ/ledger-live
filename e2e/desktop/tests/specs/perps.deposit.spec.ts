@@ -5,11 +5,7 @@ import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { PerpsProvider } from "@ledgerhq/live-e2e-shared/enum/Provider";
 import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { setExchangeDependencies } from "@ledgerhq/live-e2e-shared/speculos";
-import {
-  FF_PERPS_DESKTOP,
-  IS_PERPS_E2E_DISABLED,
-  IS_PERPS_LIVE_APP_STAGING,
-} from "tests/utils/featureFlagUtils";
+import { FF_PERPS_DESKTOP, IS_PERPS_LIVE_APP_STAGING } from "tests/utils/featureFlagUtils";
 import { buildTags } from "tests/utils/tagsUtils";
 import { getPerpsLiveAppStorage } from "tests/utils/perpsLiveAppStorage";
 import { setupEnv } from "tests/utils/swapUtils";
@@ -24,7 +20,6 @@ const xrayTicket = "B2CQA-6895";
 test.describe("Perps deposit", () => {
   // Remove once the Perps feature flags are on PRD.
   test.skip(!IS_PERPS_LIVE_APP_STAGING, "Perps feature flags are not on PRD yet");
-  test.skip(IS_PERPS_E2E_DISABLED, "Perps E2E tests are disabled on CI");
 
   // Forces broadcast off, overriding any host DISABLE_TRANSACTION_BROADCAST value.
   setupEnv(true);
