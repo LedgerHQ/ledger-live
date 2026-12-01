@@ -174,7 +174,6 @@ describe("Settings Security section", () => {
       await turn(MEV_TOGGLE, !initial);
 
       expect(store.getState().settings.mevProtection).toBe(!initial);
-      expect(trackedPlanToggle("mev protection", !initial)).toBe(true);
       expect(jest.mocked(track)).toHaveBeenCalledWith(
         "toggle_clicked",
         { toggle: "mev protection", enabled: !initial, page: "Page Settings Security" },

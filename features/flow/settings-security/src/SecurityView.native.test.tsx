@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { SettingsPortProvider } from "@features/flow-settings";
 import { track } from "@shared/analytics";
+import { TrackScreen } from "@shared/analytics-react";
 import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { createFakeLinking } from "./__tests__/fakeLinking";
 import { createFakeSecurityPort } from "./__tests__/fakeSecurityPort";
@@ -9,13 +10,9 @@ import { Security } from "./Security";
 import { SECURITY_URLS } from "./urls";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
-const mockTrackScreen = jest.fn();
 jest.mock("@shared/analytics-react", () => ({
   Track: () => null,
-  TrackScreen: (props: Record<string, unknown>) => {
-    mockTrackScreen(props);
-    return null;
-  },
+  TrackScreen: jest.fn(() => null),
 }));
 
 // The Lumen switch is stubbed in package tests: its change event is fired, a press does nothing.
@@ -103,7 +100,10 @@ describe("Security on mobile", () => {
   it("tracks the Security page", () => {
     renderSecurity();
 
-    expect(mockTrackScreen).toHaveBeenCalledWith({ category: "Settings", name: "Security" });
+    expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
+      { category: "Settings", name: "Security" },
+      undefined,
+    );
   });
 
   it("changes hide balance and sends its tracking plan toggle", () => {
