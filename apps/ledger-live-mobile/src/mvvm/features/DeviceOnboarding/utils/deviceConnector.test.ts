@@ -96,7 +96,7 @@ describe("createDeviceOnboardingConnector", () => {
         connection: {
           dmk,
           sessionId: "session-1",
-          displayName: "Ledger Stax",
+          reportedName: "Ledger Stax",
           device: {
             deviceId: "device-id",
             deviceName: "Ledger Stax",
@@ -216,7 +216,7 @@ describe("toOnboardingConnection", () => {
       connectedDevice: { modelId: DeviceModelId.NANO_X },
     } as unknown as DeviceConnectionResult);
 
-    expect(connection.displayName).toBeNull();
+    expect(connection.reportedName).toBeNull();
     expect(connection.device.modelId).toBe("nanoX");
   });
 });

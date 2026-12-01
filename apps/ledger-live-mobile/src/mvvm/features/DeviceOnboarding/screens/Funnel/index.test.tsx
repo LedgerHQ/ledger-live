@@ -24,8 +24,8 @@ jest.mock("../../hooks/DeviceOnboardingProvider", () => ({
   useDeviceOnboardingHost: (_host: DeviceOnboardingHost) => undefined,
 }));
 
-jest.mock("../../hooks/useFirmwareUpdateHandover", () => ({
-  useFirmwareUpdateHandover: () => ({ close: jest.fn() }),
+jest.mock("../../hooks/useFirmwareUpdateHandoverAdapter", () => ({
+  useFirmwareUpdateHandoverAdapter: () => ({ close: jest.fn() }),
 }));
 
 jest.mock("~/components/QueuedDrawer", () => {

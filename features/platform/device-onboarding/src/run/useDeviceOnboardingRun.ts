@@ -9,7 +9,7 @@ import {
   useDeviceOnboardingActor,
   type OnboardingInspectionEvent,
 } from "../useDeviceOnboardingActor";
-import { defersExitStatus } from "./exitStatus";
+import { isExitDeferredToHost } from "./exitStatus";
 import { isRebootedDevice } from "./rebootedDevice";
 import type {
   DeviceOnboardingConnection,
@@ -18,20 +18,21 @@ import type {
   DeviceOnboardingLeave,
   DeviceOnboardingStatus,
   OnboardingDevice,
-  OnboardingSession,
+  OnboardingRun,
 } from "./types";
 
 const reconnectFailed = "Unable to reconnect to the device";
 
-export type UseDeviceOnboardingSessionInput<TDevice extends OnboardingDevice = OnboardingDevice> =
-  Pick<DeviceOnboardingInput, "offerSync" | "connectUnseededDevice" | "connectSeededDevice"> & {
-    dmk: DeviceManagementKit | null;
-    connector: DeviceOnboardingConnector<TDevice>;
-    createPorts: (connection: DeviceOnboardingConnection<TDevice>) => DeviceOnboardingPorts;
-    onLeave: DeviceOnboardingLeave;
-    /** Watches every machine update from the actor's creation. The funnel passes none. */
-    inspect?: (event: OnboardingInspectionEvent) => void;
-  };
+export type UseDeviceOnboardingRunInput<TDevice extends OnboardingDevice = OnboardingDevice> = {
+  dmk: DeviceManagementKit | null;
+  connector: DeviceOnboardingConnector<TDevice>;
+  createPorts: (connection: DeviceOnboardingConnection<TDevice>) => DeviceOnboardingPorts;
+  leaveOnboarding: DeviceOnboardingLeave;
+  /** What the host reads from its `deviceOnboarding` feature flag. */
+  flags: Pick<DeviceOnboardingInput, "offerSync" | "connectUnseededDevice" | "connectSeededDevice">;
+  /** Watches every machine update from the actor's creation. The funnel passes none. */
+  inspect?: (event: OnboardingInspectionEvent) => void;
+};
 
 type StoppableActor = { stop(): void };
 
@@ -49,24 +50,23 @@ function statusWithActor(actor: { getSnapshot(): unknown } | null): DeviceOnboar
   return actor ? "running" : "idle";
 }
 
-export function useDeviceOnboardingSession<TDevice extends OnboardingDevice>({
+export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
   dmk,
   connector,
   createPorts,
-  onLeave,
-  offerSync,
-  connectUnseededDevice,
-  connectSeededDevice,
+  leaveOnboarding,
+  flags,
   inspect,
-}: UseDeviceOnboardingSessionInput<TDevice>): OnboardingSession<TDevice> {
+}: UseDeviceOnboardingRunInput<TDevice>): OnboardingRun<TDevice> {
   const [status, setStatus] = useState<DeviceOnboardingStatus>("idle");
-  const [device, setDevice] = useState<OnboardingSession<TDevice>["device"]>(null);
+  const [device, setDevice] = useState<OnboardingRun<TDevice>["device"]>(null);
   const [error, setError] = useState<string | null>(null);
   const [liveDevice, setLiveDevice] = useState<TDevice | null>(null);
 
+  const { offerSync, connectUnseededDevice, connectSeededDevice } = flags;
   const connectorRef = useRef(connector);
   const createPortsRef = useRef(createPorts);
-  const onLeaveRef = useRef(onLeave);
+  const leaveOnboardingRef = useRef(leaveOnboarding);
   const sessionActorRef = useRef<StoppableActor | null>(null);
   const connectionRef = useRef<Subscription | null>(null);
   const retryRef = useRef<(() => void) | null>(null);
@@ -109,8 +109,8 @@ export function useDeviceOnboardingSession<TDevice extends OnboardingDevice>({
     onEvent: event => onEventRef.current(event),
     onDone: handleDone,
     leaveOnboarding: (reason, leavingContext) => {
-      deferExitStatus.current = defersExitStatus(reason, leavingContext);
-      onLeaveRef.current(reason, leavingContext);
+      deferExitStatus.current = isExitDeferredToHost(reason, leavingContext);
+      leaveOnboardingRef.current(reason, leavingContext);
     },
   });
 
@@ -191,7 +191,7 @@ export function useDeviceOnboardingSession<TDevice extends OnboardingDevice>({
         }
 
         setDevice({
-          name: connection.displayName ?? String(session.deviceModelId),
+          name: connection.reportedName ?? String(session.deviceModelId),
           modelId: String(session.deviceModelId),
           sessionId: nextPorts.currentSessionId(),
           wired: incomingDevice.wired,
@@ -401,10 +401,10 @@ export function useDeviceOnboardingSession<TDevice extends OnboardingDevice>({
   useEffect(() => {
     connectorRef.current = connector;
     createPortsRef.current = createPorts;
-    onLeaveRef.current = onLeave;
+    leaveOnboardingRef.current = leaveOnboarding;
     liveDeviceRef.current = liveDevice;
     connectRef.current = connect;
-  }, [connect, connector, createPorts, liveDevice, onLeave]);
+  }, [connect, connector, createPorts, leaveOnboarding, liveDevice]);
 
   useEffect(
     () => () => {

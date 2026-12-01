@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import {
-  defersExitStatus,
-  useDeviceOnboardingSession as usePlatformSession,
+  isExitDeferredToHost,
+  useDeviceOnboardingRun,
   type DeviceOnboardingContext,
   type DeviceOnboardingConnection,
   type DeviceOnboardingExitReason,
   type OnboardingInspectionEvent,
-  type OnboardingSession,
+  type OnboardingRun,
 } from "@features/platform-device-onboarding";
 import { useFeature } from "@features/platform-feature-flags";
 import { flagRegistry } from "@shared/feature-flags";
@@ -43,7 +43,7 @@ type UseDeviceOnboardingInput = {
 
 const defaultFlagParams = flagRegistry.deviceOnboarding.parse(undefined).params;
 
-export type DeviceOnboardingSession = Omit<OnboardingSession<Device>, "adopt"> & {
+export type DeviceOnboardingSession = Omit<OnboardingRun<Device>, "adopt"> & {
   adopt: (result: DeviceConnectionResult) => void;
 };
 
@@ -78,37 +78,37 @@ export function useDeviceOnboarding({
   );
   const leaveRef = useRef<ReturnType<typeof useLeaveOnboarding> | null>(null);
 
-  const session = usePlatformSession<Device>({
+  const run = useDeviceOnboardingRun<Device>({
     dmk,
     connector,
     createPorts,
-    offerSync,
-    connectUnseededDevice,
-    connectSeededDevice,
+    flags: { offerSync, connectUnseededDevice, connectSeededDevice },
     inspect,
-    onLeave: (reason, context) => {
-      const seededResult = defersExitStatus(reason, context) ? null : onLeave?.(reason, context);
+    leaveOnboarding: (reason, context) => {
+      const seededResult = isExitDeferredToHost(reason, context)
+        ? null
+        : onLeave?.(reason, context);
       leaveRef.current?.(reason, context, seededResult ?? null);
     },
   });
 
-  const leaveOnboarding = useLeaveOnboarding({
-    device: session.liveDevice,
+  const leave = useLeaveOnboarding({
+    device: run.liveDevice,
     navigateOnExit,
     wasReadOnlyAtEntry,
     getNavigation,
   });
   useEffect(() => {
-    leaveRef.current = leaveOnboarding;
+    leaveRef.current = leave;
   });
 
-  useKeepScreenAwake(session.status === "connecting" || session.status === "running");
+  useKeepScreenAwake(run.status === "connecting" || run.status === "running");
 
-  const { adopt: adoptConnection } = session;
+  const { adopt: adoptConnection } = run;
   const adopt = useCallback(
     (result: DeviceConnectionResult) => adoptConnection(toOnboardingConnection(result)),
     [adoptConnection],
   );
 
-  return { ...session, adopt };
+  return { ...run, adopt };
 }

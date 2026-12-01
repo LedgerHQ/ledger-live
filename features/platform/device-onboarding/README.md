@@ -100,9 +100,9 @@ A new session starts the checks over (firmware answer, genuine failure, paused c
 belong to the old session. A genuine result is kept only for the session it was made on. A firmware
 update reboots onto a new session and drops that result, so the genuine check runs again.
 
-### Hosting the session
+### Hosting a run
 
-`useDeviceOnboardingSession` keeps the run for a host: it adopts a connection, listens to the
+`useDeviceOnboardingRun` keeps the run for a host: it adopts a connection, listens to the
 session, reconnects after a firmware update, releases the session and drops it when the transport
 goes away. It imports no transport, no navigation and no `live-dmk-*`. The host provides:
 
@@ -110,8 +110,8 @@ goes away. It imports no transport, no navigation and no `live-dmk-*`. The host 
 |---|---|
 | `connector` | `connect({ pairedDeviceId, expectedDevice })` returns a stream of `connected` (with a `DeviceOnboardingConnection`) or `failed` (a reason and an optional `retry`). The connector decides what to connect: the paired device, a known device, a discovery pick, a mock server. `expectedDevice` is set while the device reboots after an OS update. |
 | `createPorts(connection)` | The `DeviceOnboardingPorts` for that connection |
-| `onLeave(reason, context)` | The host's exit action. `defersExitStatus` says when the exit is left to the host, as after an unseeded setup |
-| `offerSync`, `connectSeededDevice`, `connectUnseededDevice` | The machine input flags, read by the host from its feature flag |
+| `leaveOnboarding(reason, context)` | The host's exit action. `isExitDeferredToHost` says when the exit is left to the host, as after an unseeded setup |
+| `flags` | `offerSync`, `connectSeededDevice` and `connectUnseededDevice`: the machine input flags, read by the host from its feature flag |
 
 The hook is generic over the host's device type, which only needs the fields of `OnboardingDevice`.
 `isRebootedDevice` says whether a connection is the same device after an OS update. Its BLE name
@@ -119,10 +119,10 @@ rule (an old "Ledger … 1A2B" matches the new "1A2B") mirrors `matchDeviceByNam
 which this package cannot import: change both together.
 
 `useFirmwareUpdateHandover` hands the update over to the host's own update flow. The host gives it
-`latestFirmware` (`pending`, `available` with the update, `unavailable` or `incomplete`),
-`ready` once it knows the device, and `openFirmwareUpdate(update, handlers)`. It calls
-`handlers.returned({ updated })` when the user leaves the flow, and `handlers.refocused()` when the
-screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` or asks for
+`latestFirmware` (`pending`, `available` with the update, or `unavailable`), `hasDevice` once it
+knows the device, and `openFirmwareUpdate(update, handlers)`. It calls
+`handlers.onLeaveUpdateFlow({ updated })` when the user leaves the flow, and `handlers.onRefocus()`
+when the screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` or asks for
 a reconnection.
 
 ### The exit
@@ -161,11 +161,11 @@ The session stays open after the exit, so the app can keep using it.
 - `internals/` — what only the package uses: the machine's actions, `isTouchscreen` and
   `firmwareSettled`. The barrel never re-exports it
 - `useDeviceOnboardingActor` — runs the machine in React: the snapshot, `send`, the exit, and the
-  start, discard and reset of a run. The session hook below builds on it
-- `session/` — the host's session around that actor: `useDeviceOnboardingSession` (connection,
-  session listener, reconnection after an OS update), `useFirmwareUpdateHandover`, the connector
+  start, discard and reset of a run. The run hook below builds on it
+- `run/` — the host's run around that actor: `useDeviceOnboardingRun` (connection, session
+  listener, reconnection after an OS update), `useFirmwareUpdateHandover`, the connector
   and connection types (`DeviceOnboardingConnector`, `DeviceOnboardingConnection`,
-  `OnboardingDevice`), `isRebootedDevice` and `defersExitStatus`
+  `OnboardingDevice`), `isRebootedDevice` and `isExitDeferredToHost`
 - `host/` — what the apps and the devtool use around the machine: the session events
   (`stampSession`), the deprecated flat context, the devtool payloads, the event log and the next
   states
@@ -191,14 +191,14 @@ imports neither app, nor `live-dmk-desktop`, `live-dmk-mobile`, or any legacy on
 How each host wires it:
 
 - **Mobile** (`LLM/features/DeviceOnboarding`): `hooks/useDeviceOnboarding.ts` calls
-  `useDeviceOnboardingSession` with a connector (`utils/deviceConnector.ts`, on `connectDevice` of
+  `useDeviceOnboardingRun` with a connector (`utils/deviceConnector.ts`, on `connectDevice` of
   `live-dmk-mobile`), a ports factory (`utils/ports.ts`, BLE and HID transports), `useLeaveOnboarding`
-  as the exit action and the `deviceOnboarding` flag. `hooks/useFirmwareUpdateHandover.ts` adapts
+  as the exit action and the `deviceOnboarding` flag. `hooks/useFirmwareUpdateHandoverAdapter.ts` adapts
   `useFirmwareUpdateHandover` to `useGetLatestAvailableFirmware`, the `FirmwareUpdate` screen and
   `useFocusEffect`. `DeviceOnboardingProvider` shares the session with the screens, and the funnel
   reads the machine through the helpers of this package (`asChecksState`, `isFirmwareUpdateDelegated`).
 - **Desktop**: only the devtool host (`DevTools/DeviceOnboarding`) drives the machine. It keeps its
-  own `useDeviceOnboarding` and `useFirmwareUpdateHandover`, which do not use the session hooks yet.
+  own `useDeviceOnboarding` and `useFirmwareUpdateHandover`, which do not use the run hooks yet.
 
 ## Validation
 

@@ -14,7 +14,7 @@ export type DeviceOnboardingConnection<TDevice extends OnboardingDevice = Onboar
   readonly dmk: DeviceManagementKit;
   readonly sessionId: DeviceSessionId;
   readonly device: TDevice;
-  readonly displayName: string | null;
+  readonly reportedName: string | null;
 };
 
 export type DeviceOnboardingConnectionEvent<TDevice extends OnboardingDevice = OnboardingDevice> =
@@ -47,7 +47,7 @@ export type DeviceOnboardingLeave = (
   context: DeviceOnboardingContext,
 ) => void;
 
-export type OnboardingSession<TDevice extends OnboardingDevice = OnboardingDevice> = Pick<
+export type OnboardingRun<TDevice extends OnboardingDevice = OnboardingDevice> = Pick<
   DeviceOnboardingActorSession,
   "state" | "context" | "snapshot" | "exit" | "sendableEvents" | "send" | "actorRef" | "portsRef"
 > & {

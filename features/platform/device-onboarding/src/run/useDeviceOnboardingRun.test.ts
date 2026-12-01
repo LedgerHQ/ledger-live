@@ -15,7 +15,7 @@ import type {
   DeviceOnboardingConnectRequest,
   OnboardingDevice,
 } from "./types";
-import { useDeviceOnboardingSession } from "./useDeviceOnboardingSession";
+import { useDeviceOnboardingRun } from "./useDeviceOnboardingRun";
 
 const stax: OnboardingDevice = {
   deviceId: "stax-id",
@@ -67,23 +67,21 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
     currentSessionId: () => connection.sessionId,
     closeSession,
   });
-  const onLeave = jest.fn();
+  const leaveOnboarding = jest.fn();
   const connection: DeviceOnboardingConnection = {
     dmk: fake.dmk,
     sessionId: "session-1",
     device: stax,
-    displayName: "Ledger Stax",
+    reportedName: "Ledger Stax",
   };
 
   const rendered = renderHook(() =>
-    useDeviceOnboardingSession({
+    useDeviceOnboardingRun({
       dmk: fake.dmk,
       connector,
       createPorts,
-      onLeave,
-      offerSync: false,
-      connectUnseededDevice: true,
-      connectSeededDevice: false,
+      leaveOnboarding,
+      flags: { offerSync: false, connectUnseededDevice: true, connectSeededDevice: false },
     }),
   );
   const emit = async (event: DeviceOnboardingConnectionEvent) => {
@@ -106,7 +104,7 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
     emit,
     closeSession,
     disconnect,
-    onLeave,
+    leaveOnboarding,
     fake,
   };
 }
@@ -128,7 +126,7 @@ async function handedOver() {
   return harness;
 }
 
-describe("useDeviceOnboardingSession", () => {
+describe("useDeviceOnboardingRun", () => {
   it("starts the machine on the connection the connector reports", async () => {
     const { result, connection, emit } = createHarness();
 
@@ -183,7 +181,7 @@ describe("useDeviceOnboardingSession", () => {
     const fake = createFakeOnboardingDmk();
     const connect = jest.fn();
     const { result } = renderHook(() =>
-      useDeviceOnboardingSession({
+      useDeviceOnboardingRun({
         dmk: null,
         connector: { connect },
         createPorts: () => ({
@@ -191,10 +189,8 @@ describe("useDeviceOnboardingSession", () => {
           currentSessionId: () => "session-1",
           closeSession: jest.fn(),
         }),
-        onLeave: jest.fn(),
-        offerSync: false,
-        connectUnseededDevice: true,
-        connectSeededDevice: false,
+        leaveOnboarding: jest.fn(),
+        flags: { offerSync: false, connectUnseededDevice: true, connectSeededDevice: false },
       }),
     );
 
@@ -279,7 +275,7 @@ describe("useDeviceOnboardingSession", () => {
   });
 
   it("leaves through the host when the user quits, and reports the exit", async () => {
-    const { result, connection, onLeave } = createHarness();
+    const { result, connection, leaveOnboarding } = createHarness();
     act(() => result.current.adopt(connection));
     await act(() => settle());
 
@@ -288,7 +284,7 @@ describe("useDeviceOnboardingSession", () => {
     });
     await act(() => settle());
 
-    expect(onLeave).toHaveBeenCalledWith("userQuit", expect.objectContaining({}));
+    expect(leaveOnboarding).toHaveBeenCalledWith("userQuit", expect.objectContaining({}));
     expect(result.current.status).toBe("exited");
     expect(result.current.exit?.reason).toBe("userQuit");
   });

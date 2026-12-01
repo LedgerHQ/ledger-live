@@ -19,9 +19,9 @@ jest.mock("../hooks/useLeaveOnboarding", () => ({
   useLeaveOnboarding: jest.fn(() => leaveOnboarding),
 }));
 
-jest.mock("../hooks/useFirmwareUpdateHandover", () => ({
-  ...jest.requireActual("../hooks/useFirmwareUpdateHandover"),
-  useFirmwareUpdateHandover: jest.fn(() => ({ close: jest.fn() })),
+jest.mock("../hooks/useFirmwareUpdateHandoverAdapter", () => ({
+  ...jest.requireActual("../hooks/useFirmwareUpdateHandoverAdapter"),
+  useFirmwareUpdateHandoverAdapter: jest.fn(() => ({ close: jest.fn() })),
 }));
 
 const leaveHook = jest.mocked(useLeaveOnboarding);

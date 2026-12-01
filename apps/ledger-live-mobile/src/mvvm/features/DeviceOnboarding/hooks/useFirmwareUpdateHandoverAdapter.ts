@@ -3,8 +3,8 @@ import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   isFirmwareUpdateDelegated,
-  useFirmwareUpdateHandover as usePlatformHandover,
-  type FirmwareUpdateReturn,
+  useFirmwareUpdateHandover,
+  type FirmwareUpdateFlowHandlers,
   type HostOnboardingEvent,
   type LatestFirmware,
 } from "@features/platform-device-onboarding";
@@ -44,10 +44,10 @@ function toLatestFirmware(
     return { status: "available", update: { deviceInfo, firmwareUpdateContext } };
   }
   if (status === "error" || status === "no-available-firmware") return { status: "unavailable" };
-  return { status: "incomplete" };
+  return { status: "pending" };
 }
 
-export function useFirmwareUpdateHandover({
+export function useFirmwareUpdateHandoverAdapter({
   device,
   isDeviceOnboarded,
   machineState,
@@ -58,7 +58,7 @@ export function useFirmwareUpdateHandover({
   const navigation = useNavigation<BaseNavigation>();
   const baseNavigation = navigation.getParent<BaseNavigation>(BASE_NAVIGATOR_ID) ?? navigation;
   const delegated = isFirmwareUpdateDelegated(machineState);
-  const returnRef = useRef<FirmwareUpdateReturn | null>(null);
+  const returnRef = useRef<FirmwareUpdateFlowHandlers | null>(null);
 
   const { state } = useGetLatestAvailableFirmware({
     deviceId: device?.deviceId ?? "",
@@ -72,7 +72,7 @@ export function useFirmwareUpdateHandover({
   );
 
   const openFirmwareUpdate = useCallback(
-    (update: MobileFirmwareUpdate, handlers: FirmwareUpdateReturn) => {
+    (update: MobileFirmwareUpdate, handlers: FirmwareUpdateFlowHandlers) => {
       if (!device) return;
       returnRef.current = handlers;
       baseNavigation.push(ScreenName.FirmwareUpdate, {
@@ -80,7 +80,9 @@ export function useFirmwareUpdateHandover({
         deviceInfo: update.deviceInfo,
         firmwareUpdateContext: update.firmwareUpdateContext,
         onBackFromUpdate: (updateStep?: string) =>
-          handlers.returned({ updated: updateStep === "completed" }, () => baseNavigation.goBack()),
+          handlers.onLeaveUpdateFlow({ updated: updateStep === "completed" }, () =>
+            baseNavigation.goBack(),
+          ),
         isBeforeOnboarding: true,
         isDeviceOnboarded,
       });
@@ -90,14 +92,14 @@ export function useFirmwareUpdateHandover({
 
   useFocusEffect(
     useCallback(() => {
-      returnRef.current?.refocused();
+      returnRef.current?.onRefocus();
     }, []),
   );
 
-  return usePlatformHandover({
+  return useFirmwareUpdateHandover({
     machineState,
     currentSessionId,
-    ready: device !== null,
+    hasDevice: device !== null,
     latestFirmware,
     openFirmwareUpdate,
     send,

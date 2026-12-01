@@ -24,7 +24,7 @@ export function toOnboardingConnection(
   return {
     dmk: result.dmk,
     sessionId: result.sessionId,
-    displayName: result.connectedDevice.name ?? null,
+    reportedName: result.connectedDevice.name ?? null,
     device: {
       deviceId: result.compatDeviceId,
       deviceName: result.compatDeviceName,

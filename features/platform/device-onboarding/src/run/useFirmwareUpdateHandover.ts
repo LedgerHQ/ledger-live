@@ -5,24 +5,23 @@ import type { HostOnboardingEvent } from "../host";
 /** What the host knows about the latest firmware, whatever hook it reads it from. */
 export type LatestFirmware<TUpdate> =
   | { readonly status: "pending" }
-  | { readonly status: "incomplete" }
   | { readonly status: "unavailable" }
   | { readonly status: "available"; readonly update: TUpdate };
 
-export type FirmwareUpdateReturn = {
+export type FirmwareUpdateFlowHandlers = {
   /** The user left the update flow. `leave` runs first, only when this return counts. */
-  returned: (result: { updated: boolean }, leave?: () => void) => void;
+  onLeaveUpdateFlow: (result: { updated: boolean }, leave?: () => void) => void;
   /** The screen that opened the update flow got the focus back, with no result. */
-  refocused: () => void;
+  onRefocus: () => void;
 };
 
 export type UseFirmwareUpdateHandoverInput<TUpdate> = {
   machineState: string | null;
   currentSessionId: string | null;
   /** The host has the device the update is for. */
-  ready: boolean;
+  hasDevice: boolean;
   latestFirmware: LatestFirmware<TUpdate>;
-  openFirmwareUpdate: (update: TUpdate, handlers: FirmwareUpdateReturn) => void;
+  openFirmwareUpdate: (update: TUpdate, handlers: FirmwareUpdateFlowHandlers) => void;
   send: (event: HostOnboardingEvent) => void;
   onReconnectRequired: () => void;
 };
@@ -30,7 +29,7 @@ export type UseFirmwareUpdateHandoverInput<TUpdate> = {
 export function useFirmwareUpdateHandover<TUpdate>({
   machineState,
   currentSessionId,
-  ready,
+  hasDevice,
   latestFirmware,
   openFirmwareUpdate,
   send,
@@ -75,7 +74,7 @@ export function useFirmwareUpdateHandover<TUpdate>({
     [closeHandoverOnce],
   );
 
-  const returned = useCallback<FirmwareUpdateReturn["returned"]>(
+  const onLeaveUpdateFlow = useCallback<FirmwareUpdateFlowHandlers["onLeaveUpdateFlow"]>(
     ({ updated }, leave) => {
       if (closedRef.current) return;
       awaitingReturnRef.current = false;
@@ -85,7 +84,7 @@ export function useFirmwareUpdateHandover<TUpdate>({
     [returnFromUpdate],
   );
 
-  const refocused = useCallback(() => {
+  const onRefocus = useCallback(() => {
     if (!awaitingReturnRef.current) return;
     returnFromUpdate(currentSessionIdRef.current === null, false);
   }, [returnFromUpdate]);
@@ -113,12 +112,12 @@ export function useFirmwareUpdateHandover<TUpdate>({
       return;
     }
 
-    if (!freshResultRef.current || !ready || openedRef.current) return;
+    if (!freshResultRef.current || !hasDevice || openedRef.current) return;
 
     if (latestFirmware.status === "available") {
       openedRef.current = true;
       awaitingReturnRef.current = true;
-      openFirmwareUpdate(latestFirmware.update, { returned, refocused });
+      openFirmwareUpdate(latestFirmware.update, { onLeaveUpdateFlow, onRefocus });
       return;
     }
 
@@ -128,9 +127,9 @@ export function useFirmwareUpdateHandover<TUpdate>({
     delegated,
     latestFirmware,
     openFirmwareUpdate,
-    ready,
-    refocused,
-    returned,
+    hasDevice,
+    onLeaveUpdateFlow,
+    onRefocus,
   ]);
 
   return { close: closeHandoverOnce, returnsWithoutUpdate };

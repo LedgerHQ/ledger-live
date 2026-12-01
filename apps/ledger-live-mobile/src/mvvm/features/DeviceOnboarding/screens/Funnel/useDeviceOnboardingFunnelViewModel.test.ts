@@ -90,11 +90,11 @@ jest.mock("../../hooks/DeviceOnboardingProvider", () => {
 const { recorded } = jest.requireMock("../../hooks/DeviceOnboardingProvider") as {
   recorded: { host: DeviceOnboardingHost | null };
 };
-jest.mock("../../hooks/useFirmwareUpdateHandover", () => {
-  const actual = jest.requireActual("../../hooks/useFirmwareUpdateHandover");
+jest.mock("../../hooks/useFirmwareUpdateHandoverAdapter", () => {
+  const actual = jest.requireActual("../../hooks/useFirmwareUpdateHandoverAdapter");
   return {
     ...actual,
-    useFirmwareUpdateHandover: (input: unknown) => {
+    useFirmwareUpdateHandoverAdapter: (input: unknown) => {
       firmwareUpdateHandover(input);
       return { close: closeFirmwareHandover, returnsWithoutUpdate: mockReturnsWithoutUpdate };
     },

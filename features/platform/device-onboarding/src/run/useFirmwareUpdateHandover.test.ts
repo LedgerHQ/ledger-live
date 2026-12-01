@@ -4,7 +4,7 @@
 import { act, renderHook } from "@testing-library/react";
 import {
   useFirmwareUpdateHandover,
-  type FirmwareUpdateReturn,
+  type FirmwareUpdateFlowHandlers,
   type LatestFirmware,
 } from "./useFirmwareUpdateHandover";
 
@@ -18,15 +18,15 @@ const pending: LatestFirmware<Update> = { status: "pending" };
 type Props = {
   machineState: string | null;
   currentSessionId: string | null;
-  ready: boolean;
+  hasDevice: boolean;
   latestFirmware: LatestFirmware<Update>;
 };
 
 function renderHandover(initial: Partial<Props> = {}) {
   const send = jest.fn();
   const onReconnectRequired = jest.fn();
-  const opened: FirmwareUpdateReturn[] = [];
-  const openFirmwareUpdate = jest.fn((_update: Update, handlers: FirmwareUpdateReturn) => {
+  const opened: FirmwareUpdateFlowHandlers[] = [];
+  const openFirmwareUpdate = jest.fn((_update: Update, handlers: FirmwareUpdateFlowHandlers) => {
     opened.push(handlers);
   });
   const rendered = renderHook(
@@ -41,7 +41,7 @@ function renderHandover(initial: Partial<Props> = {}) {
       initialProps: {
         machineState: delegated,
         currentSessionId: "session-1",
-        ready: true,
+        hasDevice: true,
         latestFirmware: pending,
         ...initial,
       },
@@ -54,7 +54,7 @@ function renderWithProps(initial: Partial<Props> = {}) {
   let current: Props = {
     machineState: delegated,
     currentSessionId: "session-1",
-    ready: true,
+    hasDevice: true,
     latestFirmware: pending,
     ...initial,
   };
@@ -99,12 +99,12 @@ describe("useFirmwareUpdateHandover", () => {
   });
 
   it("waits for the device before opening the update flow", () => {
-    const { rerenderWith: change, openFirmwareUpdate } = renderWithProps({ ready: false });
+    const { rerenderWith: change, openFirmwareUpdate } = renderWithProps({ hasDevice: false });
 
     change({ latestFirmware: available });
     expect(openFirmwareUpdate).not.toHaveBeenCalled();
 
-    change({ ready: true });
+    change({ hasDevice: true });
     expect(openFirmwareUpdate).toHaveBeenCalledTimes(1);
   });
 
@@ -148,7 +148,7 @@ describe("useFirmwareUpdateHandover", () => {
     it("asks for a reconnection when the update ran and the session is gone", () => {
       const { flow, onReconnectRequired, send, result } = openedFlow({ currentSessionId: null });
 
-      act(() => flow.returned({ updated: true }));
+      act(() => flow.onLeaveUpdateFlow({ updated: true }));
 
       expect(onReconnectRequired).toHaveBeenCalledTimes(1);
       expect(send).not.toHaveBeenCalled();
@@ -158,7 +158,7 @@ describe("useFirmwareUpdateHandover", () => {
     it("asks for a reconnection when the update completed, whatever the session", () => {
       const { flow, onReconnectRequired } = openedFlow();
 
-      act(() => flow.returned({ updated: true }));
+      act(() => flow.onLeaveUpdateFlow({ updated: true }));
 
       expect(onReconnectRequired).toHaveBeenCalledTimes(1);
     });
@@ -166,7 +166,7 @@ describe("useFirmwareUpdateHandover", () => {
     it("closes the handover and counts the return when the user left without updating", () => {
       const { flow, send, onReconnectRequired, result } = openedFlow();
 
-      act(() => flow.returned({ updated: false }));
+      act(() => flow.onLeaveUpdateFlow({ updated: false }));
 
       expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
       expect(onReconnectRequired).not.toHaveBeenCalled();
@@ -177,8 +177,8 @@ describe("useFirmwareUpdateHandover", () => {
       const { flow, send } = openedFlow();
       const leave = jest.fn(() => expect(send).not.toHaveBeenCalled());
 
-      act(() => flow.returned({ updated: false }, leave));
-      act(() => flow.returned({ updated: false }, leave));
+      act(() => flow.onLeaveUpdateFlow({ updated: false }, leave));
+      act(() => flow.onLeaveUpdateFlow({ updated: false }, leave));
 
       expect(leave).toHaveBeenCalledTimes(1);
     });
@@ -186,7 +186,7 @@ describe("useFirmwareUpdateHandover", () => {
     it("closes the handover when the screen gets the focus back with the session alive", () => {
       const { flow, send, result } = openedFlow();
 
-      act(() => flow.refocused());
+      act(() => flow.onRefocus());
 
       expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
       expect(result.current.returnsWithoutUpdate).toBe(1);
@@ -195,17 +195,17 @@ describe("useFirmwareUpdateHandover", () => {
     it("asks for a reconnection when the screen gets the focus back and the session is gone", () => {
       const { flow, onReconnectRequired } = openedFlow({ currentSessionId: null });
 
-      act(() => flow.refocused());
+      act(() => flow.onRefocus());
 
       expect(onReconnectRequired).toHaveBeenCalledTimes(1);
     });
 
     it("ignores the focus once the update flow has already returned", () => {
       const { flow, send } = openedFlow();
-      act(() => flow.returned({ updated: false }));
+      act(() => flow.onLeaveUpdateFlow({ updated: false }));
       send.mockClear();
 
-      act(() => flow.refocused());
+      act(() => flow.onRefocus());
 
       expect(send).not.toHaveBeenCalled();
     });
@@ -214,7 +214,7 @@ describe("useFirmwareUpdateHandover", () => {
       const { flow, send, rerenderWith: change } = openedFlow();
       change({ machineState: "checks.firmwareCheck" });
 
-      act(() => flow.refocused());
+      act(() => flow.onRefocus());
 
       expect(send).not.toHaveBeenCalled();
     });

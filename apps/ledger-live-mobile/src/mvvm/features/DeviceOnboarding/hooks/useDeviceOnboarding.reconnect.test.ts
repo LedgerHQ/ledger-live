@@ -24,11 +24,11 @@ function mockUseFirmwareUpdateHandover(props: HandoverProps) {
 }
 mockUseFirmwareUpdateHandover.latest = null as HandoverProps | null;
 
-jest.mock("./useFirmwareUpdateHandover", () => ({
-  ...jest.requireActual<typeof import("./useFirmwareUpdateHandover")>(
-    "./useFirmwareUpdateHandover",
+jest.mock("./useFirmwareUpdateHandoverAdapter", () => ({
+  ...jest.requireActual<typeof import("./useFirmwareUpdateHandoverAdapter")>(
+    "./useFirmwareUpdateHandoverAdapter",
   ),
-  useFirmwareUpdateHandover: (props: HandoverProps) => mockUseFirmwareUpdateHandover(props),
+  useFirmwareUpdateHandoverAdapter: (props: HandoverProps) => mockUseFirmwareUpdateHandover(props),
 }));
 
 jest.mock("@ledgerhq/live-dmk-mobile", () => {
