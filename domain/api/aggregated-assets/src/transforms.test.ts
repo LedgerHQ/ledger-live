@@ -321,6 +321,35 @@ describe("convertApiAssets, via getAssetData", () => {
     );
   });
 
+  it("drops and counts a token whose id is empty, rather than skipping it silently", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+    const result = await getAssetData(
+      raw({ cryptoOrTokenCurrencies: { bad: { ...knownToken, id: "" }, btc: knownCrypto } }),
+    );
+
+    expect(Object.keys(result.data!.cryptoOrTokenCurrencies)).toEqual(["btc"]);
+    expect(warn).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ cryptoOrTokenCurrencies: 1 }),
+    );
+  });
+
+  it("preserves a token's ledgerSignature and categories", async () => {
+    const result = await getAssetData(
+      raw({
+        cryptoOrTokenCurrencies: {
+          some: { ...knownToken, ledgerSignature: "sig", categories: ["stablecoin"] },
+        },
+      }),
+    );
+
+    expect(result.data?.cryptoOrTokenCurrencies.some).toMatchObject({
+      ledgerSignature: "sig",
+      categories: ["stablecoin"],
+    });
+  });
+
   it("drops and counts an unknown crypto with no units, which cannot be synthesised", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -358,7 +387,7 @@ describe("convertApiAssets, via getAssetData", () => {
   });
 
   it("keeps an asset whose optional extra is invalid, ignoring that extra", async () => {
-    const odd = { ...unknownCrypto, hasSegwit: "yes", coinType: null };
+    const odd = { ...unknownCrypto, hasSegwit: "yes", coinType: 1.5 };
     const body = { ...raw(), cryptoOrTokenCurrencies: { odd } };
     fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify(body), { status: 200 }));
 

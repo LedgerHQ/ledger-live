@@ -10,7 +10,7 @@ const extra = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefi
 
 export const ApiTokenCurrencySchema = z.object({
   type: z.literal("token_currency"),
-  id: z.string(),
+  id: z.string().min(1),
   contractAddress: z.string(),
   name: z.string(),
   ticker: z.string(),
@@ -21,6 +21,8 @@ export const ApiTokenCurrencySchema = z.object({
   symbol: extra(z.string()),
   delisted: extra(z.boolean()),
   disableCountervalue: extra(z.boolean()),
+  ledgerSignature: extra(z.string()),
+  categories: extra(z.array(z.string())),
   descriptor: z.unknown().optional(),
 });
 
@@ -33,7 +35,7 @@ export const ApiCryptoCurrencySchema = z.object({
   chainId: extra(z.string().nullable()),
   confirmationsNeeded: extra(z.number()),
   symbol: extra(z.string()),
-  coinType: extra(z.number()),
+  coinType: extra(z.number().int()),
   family: extra(z.string()),
   hasSegwit: extra(z.boolean()),
   hasTokens: extra(z.boolean()),
