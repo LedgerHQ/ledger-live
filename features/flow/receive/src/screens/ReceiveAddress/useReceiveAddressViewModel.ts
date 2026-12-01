@@ -104,6 +104,9 @@ export function useReceiveAddressViewModel({
     selected,
     copy,
     onOpenUrl: openSupportUrl,
+    onResolveGate,
+    refreshGate,
+    tracking,
   });
   const { helpCard, helpPanel } = useReceiveAddressHelp({
     copy,
