@@ -4,16 +4,7 @@ import { BlockNotFoundError, NoBlockAtHeightError } from "@ledgerhq/coin-module-
 import type { FilecoinContext } from "../../config";
 import { fetchBlockscoutBlock, fetchBlockscoutHeadHeight } from "../../network/blockscout";
 
-/**
- * Depth below the head at which a null round cannot change: the Expected Consensus finality, 900
- * epochs (about 7.5 h). It holds when F3 does not certify tipsets.
- *
- * A null round has no transaction, so the delay does not reach the end user. Until a null round is
- * this deep, A4 retries it about once a minute and logs each retry as a failure: about 10,000 retries
- * a day for 24 null rounds. If that is too noisy, 60 epochs (about 30 min) divides the retries by 15.
- * It is 2 to 3 times the depth that Lotus reports as finalized without F3 (20 to 30 epochs), but a
- * deeper reorganization, while very unlikely, would put a tipset at a height that A4 skipped.
- */
+// Expected Consensus finality: a null round this deep below the head cannot change (ADR-083).
 const NULL_ROUND_FINALITY_DEPTH = 900;
 
 const MAX_CONSECUTIVE_NULL_ROUNDS = 10;
