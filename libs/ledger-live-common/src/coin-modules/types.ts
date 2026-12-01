@@ -202,6 +202,10 @@ export type CoinModuleLoader<
   supportedCoins: string[]; // TO BE REPLACED soon by branded id
   /** How an account of this family is identified as an AccountDescriptor. */
   accountDescriptorType: AccountDescriptor["type"];
+  receive?: {
+    accountStatus?: "onboarding" | "usage";
+    normalizeDescriptorDeviceAddress?: (address: string) => string;
+  };
   /** Synchronous: for a family whose legacy id keeps its account context as custom data. */
   legacyAccountContext?: LegacyAccountContext;
   /** Synchronous: for a family whose descriptor key holds more than the address. */

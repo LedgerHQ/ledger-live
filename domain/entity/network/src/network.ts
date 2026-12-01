@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   CRYPTO_CURRENCIES_IDS,
-  CRYPTO_CURRENCIES_REGISTRY,
   CryptoCurrencyIdSchema,
   type CryptoCurrencyId,
 } from "@domain/entity-currency-crypto";
@@ -45,14 +44,4 @@ export function currencyIdFromNetwork(network: NetworkId): CryptoCurrencyId {
 export function networkFromCurrencyId(currencyId: CryptoCurrencyId): NetworkId {
   assertKnownNetwork(currencyId);
   return NetworkIdSchema.parse(currencyId);
-}
-
-const evmNetworks = new Set(
-  Object.values(CRYPTO_CURRENCIES_REGISTRY)
-    .filter(currency => currency.family === "evm")
-    .map(currency => networkFromCurrencyId(currency.id)),
-);
-
-export function isEvmNetwork(network: NetworkId): boolean {
-  return evmNetworks.has(network);
 }

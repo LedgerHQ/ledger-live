@@ -120,6 +120,7 @@ describe("useReceiveAddressScreenViewModel", () => {
 
     expect(result.current).toEqual(
       expect.objectContaining({
+        needsAccountStatus: true,
         VerifyAddressExecutor: VerifyAddressExecutorLWM,
         onCopyAddress: expect.any(Function),
         onShareAddress: expect.any(Function),

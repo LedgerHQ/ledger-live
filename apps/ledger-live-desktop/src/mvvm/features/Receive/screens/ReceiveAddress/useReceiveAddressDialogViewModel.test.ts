@@ -68,6 +68,7 @@ describe("useReceiveAddressDialogViewModel", () => {
     expect(result.current).toEqual(
       expect.objectContaining({
         ...target,
+        needsAccountStatus: false,
         VerifyAddressExecutor: VerifyAddressExecutorLWD,
         onCopyAddress: expect.any(Function),
         getFamilyConfig: undefined,

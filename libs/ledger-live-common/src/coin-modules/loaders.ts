@@ -1,4 +1,5 @@
 import { isGenericCoinFrameworkFamily } from "../bridge/generic-coin-framework/genericCoinFrameworkFamilies";
+import { evmDeviceAddress } from "../families/evm/deviceAddress";
 import type { CoinModuleLoader, FamilySetup } from "./types";
 import { aleoLegacyAccountContext } from "../families/aleo/legacyAccountContext";
 import { hederaAccountKey } from "../families/hedera/accountKey";
@@ -73,6 +74,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     family: "canton",
     supportedCoins: ["canton_network", "canton_network_devnet", "canton_network_testnet"],
     accountDescriptorType: "address",
+    receive: { accountStatus: "onboarding" },
     loadSetup: () => import("../families/canton/setup"),
     loadAccountReceive: () => import("../families/canton/accountReceive").then(m => m.default),
     loadAccountStatus: () => import("../families/canton/accountStatus").then(m => m.default),
@@ -127,6 +129,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     family: "concordium",
     supportedCoins: ["concordium", "concordium_testnet"],
     accountDescriptorType: "address",
+    receive: { accountStatus: "onboarding" },
     loadSetup: () => import("../families/concordium/setup"),
     loadAccountReceive: () => import("../families/concordium/accountReceive").then(m => m.default),
     loadAccountStatus: () => import("../families/concordium/accountStatus").then(m => m.default),
@@ -236,6 +239,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       "alpen_testnet",
     ],
     accountDescriptorType: "address",
+    receive: { normalizeDescriptorDeviceAddress: evmDeviceAddress },
     loadSetup: () => import("../families/evm/setup"),
     loadLocalApi: () => import("../families/evm/coinModuleApi").then(m => m.createLocalEvmApi),
     loadTransaction: () => import("../families/evm/transaction").then(m => m.default),
@@ -472,6 +476,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     family: "tron",
     supportedCoins: ["tron"],
     accountDescriptorType: "address",
+    receive: { accountStatus: "usage" },
     loadSetup: () => import("../families/tron/setup"),
     loadLocalApi: () => import("../families/tron/coinModuleApi").then(m => m.createLocalTronApi),
     loadSponsoredApi: () =>

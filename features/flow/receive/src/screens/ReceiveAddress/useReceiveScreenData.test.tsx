@@ -57,7 +57,7 @@ describe("useReceiveScreenData", () => {
     const { store, wrapper } = setup({ accountStatus });
     store.dispatch(remoteAccountsAdded([{ descriptor, accountUUID: uuid }]));
     const link = CryptoOrTokenCurrencyIdSchema.parse("optimism/erc20/chainlink");
-    const { result } = renderHook(() => useReceiveScreenData(uuid, link), { wrapper });
+    const { result } = renderHook(() => useReceiveScreenData(uuid, link, false), { wrapper });
     await waitFor(() => expect(result.current.data.type).toBe("ready"));
     expect(accountStatus).not.toHaveBeenCalled();
     expect(result.current.accountStatus).toBeUndefined();

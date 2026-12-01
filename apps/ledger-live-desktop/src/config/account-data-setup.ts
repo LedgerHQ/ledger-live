@@ -134,7 +134,6 @@ export async function addDiscoveredAccounts(
   accounts: readonly { descriptor: AccountDescriptor; context?: AccountContext }[],
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
-  tokenParentId: (assetId: string) => Promise<string | undefined>,
 ): Promise<void> {
   const options = { prepareCurrency, blacklistedTokenIds: blacklistedTokenIdsSelector(getState()) };
   const results = await Promise.allSettled(

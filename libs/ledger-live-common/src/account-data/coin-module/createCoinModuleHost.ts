@@ -21,10 +21,12 @@ import {
 } from "../../bridge/generic-coin-framework/operationHistoryBound";
 import { getCurrencyConfiguration } from "../../config";
 import {
+  getReceiveCapabilities,
   loadBridgeApiForFamily,
   loadLocalApiForFamily,
   localApiServesAccountData,
 } from "../../coin-modules/registry";
+import { getReceiveMemo } from "../../account/receiveMemo";
 import { addressFromKey } from "../../account/accountDescriptor";
 
 // A currency with no configuration (MultiversX is configured as `multiversx`, not `elrond`) is left to the next source.
@@ -126,6 +128,8 @@ export function createCoinModuleHost({
         return false;
       }
     },
+    receiveCapabilities: id => getReceiveCapabilities(getCryptoCurrencyById(id).family),
+    receiveMemo: (id, address) => getReceiveMemo(getCryptoCurrencyById(id), address),
     addressOf: addressFromKey,
     async getApi(currencyId) {
       const currency = getCryptoCurrencyById(currencyId);

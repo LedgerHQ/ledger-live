@@ -6,6 +6,7 @@ import type { ReceiveFamilyConfigPort, ReceiveServiceIncident } from "../../type
 
 export type ReceiveAddressProps = Readonly<{
   accountUUID: AccountUUID;
+  needsAccountStatus?: boolean;
   assetId: CryptoOrTokenCurrencyId;
   onClose: () => void;
   /** The entry point the user came from, sent with every event of the screen. */

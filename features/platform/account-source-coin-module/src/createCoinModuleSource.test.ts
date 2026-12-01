@@ -62,6 +62,10 @@ const hostOf = (
   }));
   const host: CoinModuleHost = {
     isCurrencySupported: id => ["bitcoin", "ethereum"].includes(id),
+    receiveCapabilities: id => ({
+      descriptorAddress: id === "optimism",
+      hasAssetGate: id === "hedera",
+    }),
     readsXpub: id => (options.readsXpub ?? true) && id === "bitcoin",
     getApi,
     blacklistedTokenIds: () => options.blacklist ?? [],
@@ -133,10 +137,6 @@ describe("createCoinModuleSource", () => {
         verification: { type: "address", address: descriptor.key, path: descriptor.path },
       },
     });
-    await expect(router.read("receive", address("optimism", "0xabc"))).rejects.toHaveProperty(
-      "name",
-      "ReceiveAddressUnknownError",
-    );
     expect(getApi).not.toHaveBeenCalled();
     expect(source.supports(utxo, "receive")).toBe(false);
     expect(source.supports(address("hedera", "0.0.123"), "receive")).toBe(false);

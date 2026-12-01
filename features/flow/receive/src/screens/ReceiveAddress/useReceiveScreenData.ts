@@ -4,7 +4,6 @@ import { accountsSlice, type AccountsState, type AccountUUID } from "@domain/ent
 import { selectAccountReceive, type WithAccountReceives } from "@domain/entity-account-receive";
 import {
   accountStatusSlice,
-  needsAccountStatusForReceive,
   type AccountStatus,
   type AccountStatusState,
 } from "@domain/entity-account-status";
@@ -69,14 +68,13 @@ function useKindRead<T>(
 export function useReceiveScreenData(
   accountUUID: AccountUUID,
   assetId: CryptoOrTokenCurrencyId,
+  requiresAccountStatus = true,
 ): UseReceiveScreenDataResult {
   const entry = useSelector((state: ReceiveScreenRootState) =>
     selectAccountEntry(state, accountUUID),
   );
   const hasAccount = entry !== undefined;
-  const needsAccountStatus =
-    entry &&
-    (entry.descriptor.purpose === "mock" || needsAccountStatusForReceive(entry.descriptor.network));
+  const needsAccountStatus = requiresAccountStatus || entry?.descriptor.purpose === "mock";
   const assetQuery = useMemo(() => ({ assetId }), [assetId]);
 
   const receiveRead = useAccountData("receive", accountUUID);

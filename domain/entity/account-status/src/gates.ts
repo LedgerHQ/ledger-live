@@ -1,9 +1,4 @@
-import { isEvmNetwork, type NetworkId } from "@domain/entity-network";
 import type { AccountGate, AccountStatus, AssetGate, AssetStatus } from "./schema";
-
-export function needsAccountStatusForReceive(network: NetworkId): boolean {
-  return !isEvmNetwork(network);
-}
 
 /** What stops the account receiving: its onboarding first, then the asset gate. */
 export function receiveGate(

@@ -1,6 +1,5 @@
 ---
 "@ledgerhq/live-common": minor
-"@domain/entity-network": minor
 "@domain/entity-account-status": minor
 "@features/platform-account-source-coin-module": minor
 "@features/platform-currencies": minor
@@ -9,4 +8,4 @@
 "live-mobile": minor
 ---
 
-Read EVM receive addresses and device paths from the account descriptor without synchronizing the account or fetching usage history.
+Read stable receive addresses directly from account descriptors and fetch account status only for networks whose receive flow uses it.

@@ -1,3 +1,4 @@
+import { getReceiveCapabilities } from "@ledgerhq/live-common/coin-modules/registry";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { accountsSlice } from "@domain/entity-account";
@@ -132,6 +133,8 @@ export function useReceiveAddressScreenViewModel({
   );
 
   return {
+    needsAccountStatus:
+      accountCurrency && getReceiveCapabilities(accountCurrency.family)?.requiresAccountStatus,
     accountUUID,
     assetId,
     source,

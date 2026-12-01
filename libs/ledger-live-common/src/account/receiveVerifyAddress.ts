@@ -1,17 +1,17 @@
 import type { AccountEntry, AccountId } from "@domain/entity-account";
 import { findCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import { isEvmNetwork } from "@domain/entity-network";
-import eip55 from "eip55";
 import { FlowName } from "../device-action/utils";
 import type { BuildEnsureAppReadyInputParams } from "../device/use-cases/ensureAppReady/buildEnsureAppReadyInput";
 import type { Account } from "@ledgerhq/types-live";
 import type { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import type { ReceiveVerification } from "@domain/entity-account-receive";
 import { fromDescriptorPath } from "@domain/entity-derivation";
-import { loadAccountModuleForFamily } from "../coin-modules/registry";
+import { getReceiveCapabilities, loadAccountModuleForFamily } from "../coin-modules/registry";
 
-type ReceiveDeviceAccount = Account | { currency: CryptoCurrency; type: "descriptor" };
+type ReceiveDeviceAccount =
+  | Account
+  | { currency: CryptoCurrency; type: "descriptor"; deviceAddress: (address: string) => string };
 
 export function resolveReceiveDeviceAccount(
   entry: AccountEntry | undefined,
@@ -19,13 +19,10 @@ export function resolveReceiveDeviceAccount(
 ): ReceiveDeviceAccount | undefined {
   if (!entry) return undefined;
   const { descriptor, legacyId } = entry;
-  if (
-    descriptor.purpose === "account" &&
-    descriptor.type === "address" &&
-    isEvmNetwork(descriptor.network)
-  ) {
+  if (descriptor.purpose === "account" && descriptor.type === "address") {
     const currency = findCryptoCurrencyById(descriptor.network);
-    return currency && { type: "descriptor", currency };
+    const deviceAddress = currency && getReceiveCapabilities(currency.family)?.deviceAddress;
+    if (currency && deviceAddress) return { type: "descriptor", currency, deviceAddress };
   }
   return legacyId && findAccount(legacyId);
 }
@@ -90,7 +87,7 @@ export function toReceiveVerifyInitializationParams(
       appRequest: { currency: account.currency, tokenCurrency },
       addressToVerify: {
         path: fromDescriptorPath(verification.path),
-        address: eip55.encode(verification.address),
+        address: account.deviceAddress(verification.address),
         accountName: account.currency.name,
       },
       flow: FlowName.receive,
