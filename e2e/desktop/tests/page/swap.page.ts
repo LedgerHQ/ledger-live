@@ -143,6 +143,24 @@ export class SwapPage extends WebViewAppPage {
     });
   }
 
+  @step("Wait for quotes to stabilize")
+  async waitForQuotesToStabilize() {
+    const webview = await this.getWebView();
+    const quoteCountdown = webview.getByTestId(this.quotesCountdown);
+
+    await expect(quoteCountdown).toBeVisible();
+    await expect
+      .poll(
+        async () => {
+          const countdownText = await quoteCountdown.textContent();
+          const seconds = Number.parseInt(countdownText?.replaceAll(/\D/g, "") ?? "", 10);
+          return seconds >= 2 && seconds <= 19;
+        },
+        { intervals: [INTERVAL.medium] },
+      )
+      .toBe(true);
+  }
+
   @step("Get provider list")
   async getProviderList() {
     const webview = await this.getWebView();
