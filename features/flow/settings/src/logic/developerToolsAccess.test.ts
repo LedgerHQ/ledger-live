@@ -1,12 +1,15 @@
 import { act, renderHook } from "@testing-library/react";
-import { lockDeveloperTools, unlockDeveloperTools } from "../state/developerToolsAccess";
-import { useIsDeveloperToolsUnlocked } from "./useIsDeveloperToolsUnlocked";
+import {
+  lockDeveloperTools,
+  unlockDeveloperTools,
+  useIsDeveloperToolsUnlocked,
+} from "./developerToolsAccess";
 
 afterEach(() => {
   act(() => lockDeveloperTools());
 });
 
-describe("useIsDeveloperToolsUnlocked", () => {
+describe("developer tools access", () => {
   it("starts locked", () => {
     const { result } = renderHook(() => useIsDeveloperToolsUnlocked());
 
