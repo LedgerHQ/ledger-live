@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { I18nWrapper } from "../__tests__/i18nWrapper";
+import { I18nWrapper } from "../testing/i18nWrapper";
 import { AppJsonImporter } from "./AppJsonImporter";
 
 const renderImporter = (importAppJson: jest.Mock) =>

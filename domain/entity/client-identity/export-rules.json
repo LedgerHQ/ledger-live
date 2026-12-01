@@ -17,8 +17,7 @@
       "apps/ledger-live-desktop/src/renderer/screens/settings/sections/Developer/index.tsx",
       "apps/ledger-live-mobile/src/analytics/segment.ts",
       "apps/ledger-live-mobile/src/analytics/UserIdPlugin.tsx",
-      "features/flow/settings-debug/src/hooks/useSettingsDebugRows.ts",
-      "features/flow/settings-debug/src/useSettingsDebugViewModel.ts"
+      "features/flow/settings-debug/src/hooks/useSettingsDebugRows.ts"
     ],
     "exportUserIdForBraze": [
       "apps/ledger-live-desktop/src/mvvm/features/DynamicContent/utils/brazeIdentity.ts",
