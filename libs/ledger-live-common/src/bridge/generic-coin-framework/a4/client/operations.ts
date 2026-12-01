@@ -6,12 +6,15 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { Operation, OperationType } from "@ledgerhq/types-live";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
-import { isOperationType, isStringArray, readFamilyExtra } from "../../utils";
+import { type FeesPayerRule, isOperationType, isStringArray, readFamilyExtra } from "../../utils";
+import type { AccountRawAssignHooks } from "../../types";
 import { paginateOperations } from "../../paginateOperations";
 import { A4NonNativeFeeError, toA4HttpError } from "./errors";
 import { logA4 } from "../log";
 import { clearA4RegistrationCache, ensureA4Registered } from "./registration";
 import type { A4OperationView } from "./types";
+import { findCoinFrameworkOperations } from "./coinFrameworkOperations";
+import { fromCoinFrameworkOperations } from "./fromCoinFrameworkOperations";
 import { normalizeAccountKey } from "./utils";
 import type { A4Client } from "./index";
 
@@ -231,11 +234,29 @@ function buildOpsFromAssets(
   return results;
 }
 
+export type A4EventContext = {
+  reviveFamilyExtra?: AccountRawAssignHooks["fromOperationExtraRaw"];
+  feesPayerRule?: FeesPayerRule;
+};
+
 export function adaptA4OperationToLiveOperation(
   accountId: string,
   address: string,
   a4Op: A4OperationView,
+  eventContext?: A4EventContext,
 ): Operation[] {
+  if (eventContext) {
+    const coinFrameworkOperations = findCoinFrameworkOperations(a4Op, address);
+    if (coinFrameworkOperations) {
+      return fromCoinFrameworkOperations(
+        accountId,
+        a4Op,
+        coinFrameworkOperations,
+        eventContext.reviveFamilyExtra,
+        eventContext.feesPayerRule,
+      );
+    }
+  }
   // Checked first: an NFT transaction still pays its fee
   if (a4Op.feeAsset && a4Op.feeAsset !== "native") {
     throw new A4NonNativeFeeError(
