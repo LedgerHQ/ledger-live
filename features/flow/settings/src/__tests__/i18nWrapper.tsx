@@ -13,6 +13,7 @@ const resources = {
           notifications: "Notifications",
           privacy: "Privacy",
           about: "About",
+          developer: "Developer",
           debug: "Debug",
         },
         developer: { title: "Developer" },

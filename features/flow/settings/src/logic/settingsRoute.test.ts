@@ -41,10 +41,18 @@ describe("getSettingsRoute", () => {
     expect(getSettingsRoute("help", false).showLegacySettings).toBe(true);
   });
 
-  it.each(["experimental", "developer", "developer/info-state-qa"])(
+  it.each(["experimental", "developer/info-state-qa"])(
     "keeps the legacy Settings for %s, not in the new Settings yet",
     subPath => {
       expect(getSettingsRoute(subPath, true).showLegacySettings).toBe(true);
     },
   );
+
+  it.each(["developer", "developer/"])("shows the Developer section for %s", subPath => {
+    expect(getSettingsRoute(subPath, true)).toEqual({
+      showLegacySettings: false,
+      selectedSection: "developer",
+      standalonePage: null,
+    });
+  });
 });

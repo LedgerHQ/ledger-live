@@ -4610,6 +4610,7 @@
       "notifications": "Notifications",
       "privacy": "Privacy",
       "about": "About",
+      "developer": "Developer",
       "debug": "Debug"
     },
     "switchToLegacy": "Back to previous Settings",
@@ -5031,6 +5032,24 @@
         "description": "Specify a custom branch, commit or tag to use for all CAL requests",
         "enable": "Enable custom CAL reference",
         "disable": "Disable custom CAL reference"
+      }
+    },
+    "developerSection": {
+      "developerMode": {
+        "title": "Developer mode",
+        "description": "Show developer and testnet apps in My Ledger."
+      },
+      "allowDebugApps": {
+        "title": "Allow debug apps",
+        "description": "Display and allow opening debug tagged platform apps."
+      },
+      "allowExperimentalApps": {
+        "title": "Allow experimental apps",
+        "description": "Display and allow opening experimental tagged platform apps."
+      },
+      "mockAppUpdate": {
+        "title": "Mock app update",
+        "description": "Display available app update in My Ledger, it will reinstall the same app version"
       }
     },
     "debug": {

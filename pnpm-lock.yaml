@@ -1361,6 +1361,9 @@ importers:
       '@features/flow-settings-debug':
         specifier: workspace:^
         version: link:../../features/flow/settings-debug
+      '@features/flow-settings-developer':
+        specifier: workspace:^
+        version: link:../../features/flow/settings-developer
       '@features/flow-settings-general':
         specifier: workspace:^
         version: link:../../features/flow/settings-general
@@ -14928,6 +14931,9 @@ importers:
       '@features/flow-settings':
         specifier: workspace:*
         version: link:../settings
+      '@shared/i18n':
+        specifier: workspace:*
+        version: link:../../../shared/i18n
     devDependencies:
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'

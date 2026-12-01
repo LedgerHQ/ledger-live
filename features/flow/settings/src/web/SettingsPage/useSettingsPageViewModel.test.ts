@@ -20,7 +20,7 @@ describe("useSettingsPageViewModel", () => {
     ]);
   });
 
-  it("adds the Debug tab in developer mode", () => {
+  it("adds the Developer and Debug tabs in developer mode", () => {
     const { result } = renderHook(
       () =>
         useSettingsPageViewModel({
@@ -37,6 +37,7 @@ describe("useSettingsPageViewModel", () => {
       "security",
       "privacy",
       "about",
+      "developer",
       "debug",
     ]);
   });
@@ -49,7 +50,7 @@ describe("useSettingsPageViewModel", () => {
     );
 
     result.current.onSelectTab("security");
-    result.current.onSelectTab("developer");
+    result.current.onSelectTab("unknown");
 
     expect(onSelectSection.mock.calls).toEqual([["security"], ["general"]]);
   });
