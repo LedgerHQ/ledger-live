@@ -4,34 +4,48 @@ export const SMOKE_APPROVED_LABEL = "smoke-approved";
 const E2E_FILE = /^e2e\/.+\.(?:ts|tsx)$/;
 const SMOKE_TAG = /@smoke\b/;
 
-export type AddedLine = { line: number; content: string };
-export type FileDiff = { path: string; addedLines: AddedLine[] };
+export type DiffChange = { type: string; content: string; ln?: number };
+export type StructuredDiff = { chunks: { changes: DiffChange[] }[] } | null;
+export type FileDiff = { path: string; diff: StructuredDiff };
 export type SmokeTagHit = { path: string; line: number };
-
-type StructuredDiff = {
-  chunks: { changes: { type: string; content: string; ln?: number }[] }[];
-} | null;
 
 export function isE2eFile(path: string): boolean {
   return E2E_FILE.test(path);
 }
 
-export function addedLinesOf(diff: StructuredDiff): AddedLine[] {
-  if (!diff) return [];
-  return diff.chunks.flatMap(chunk =>
-    chunk.changes
-      .filter(change => change.type === "add" && change.ln !== undefined)
-      .map(change => ({ line: change.ln as number, content: change.content.replace(/^\+/, "") })),
-  );
+function changedRegions(changes: DiffChange[]): DiffChange[][] {
+  const regions: DiffChange[][] = [];
+  let current: DiffChange[] = [];
+  for (const change of changes) {
+    if (change.type === "normal") {
+      if (current.length) regions.push(current);
+      current = [];
+    } else {
+      current.push(change);
+    }
+  }
+  if (current.length) regions.push(current);
+  return regions;
+}
+
+// A line edited in place shows up as one removed and one added line in the same region,
+// so a tag is only new when a region adds more `@smoke` lines than it removes
+function smokeTagsAddedIn(region: DiffChange[]): number[] {
+  const removed = region.filter(c => c.type === "del" && SMOKE_TAG.test(c.content)).length;
+  const added = region
+    .filter(c => c.type === "add" && c.ln !== undefined && SMOKE_TAG.test(c.content))
+    .map(c => c.ln as number);
+  return added.slice(removed);
 }
 
 export function findAddedSmokeTags(diffs: FileDiff[]): SmokeTagHit[] {
-  return diffs.flatMap(({ path, addedLines }) =>
-    isE2eFile(path)
-      ? addedLines
-          .filter(({ content }) => SMOKE_TAG.test(content))
-          .map(({ line }) => ({ path, line }))
-      : [],
+  return diffs.flatMap(({ path, diff }) =>
+    !isE2eFile(path) || !diff
+      ? []
+      : diff.chunks
+          .flatMap(chunk => changedRegions(chunk.changes))
+          .flatMap(smokeTagsAddedIn)
+          .map(line => ({ path, line })),
   );
 }
 

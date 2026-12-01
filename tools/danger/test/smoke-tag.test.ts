@@ -1,67 +1,98 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addedLinesOf, findAddedSmokeTags, isE2eFile, smokeTagMessage } from "../smoke-tag.ts";
+import { findAddedSmokeTags, isE2eFile, smokeTagMessage, type DiffChange } from "../smoke-tag.ts";
 
-const smokeLine = { line: 37, content: `      tag: buildTags({ extraTags: ["@smoke"] }),` };
-const plainLine = { line: 38, content: `      tag: buildTags({ skipLNS: true }),` };
+const SPEC = "e2e/desktop/tests/specs/perps.spec.ts";
+const smoke = `      tag: buildTags({ skipLNS: true, extraTags: ["@smoke"] }),`;
+const plain = `      tag: buildTags({ skipLNS: true }),`;
+
+const add = (ln: number, content: string): DiffChange => ({
+  type: "add",
+  ln,
+  content: `+${content}`,
+});
+const del = (content: string): DiffChange => ({ type: "del", content: `-${content}` });
+const same = (ln: number, content: string): DiffChange => ({
+  type: "normal",
+  ln,
+  content: ` ${content}`,
+});
+const diffOf = (path: string, ...changes: DiffChange[]) => ({
+  path,
+  diff: { chunks: [{ changes }] },
+});
 
 describe("findAddedSmokeTags", () => {
-  it("reports an added @smoke tag in an e2e spec with its line", () => {
+  it("reports an added @smoke tag with its line", () => {
+    const hits = findAddedSmokeTags([diffOf(SPEC, same(36, "{"), add(37, smoke), add(38, plain))]);
+
+    assert.deepEqual(hits, [{ path: SPEC, line: 37 }]);
+  });
+
+  it("reports a tag added to a line that did not have it", () => {
+    const hits = findAddedSmokeTags([diffOf(SPEC, del(plain), add(37, smoke))]);
+
+    assert.deepEqual(hits, [{ path: SPEC, line: 37 }]);
+  });
+
+  it("ignores editing a line that already contains @smoke", () => {
+    const edited = `      tag: buildTags({ skipLNS: false, extraTags: ["@smoke"] }),`;
+    const hits = findAddedSmokeTags([diffOf(SPEC, del(smoke), add(37, edited))]);
+
+    assert.deepEqual(hits, []);
+  });
+
+  it("ignores a tag line that is only reformatted over several lines", () => {
     const hits = findAddedSmokeTags([
-      { path: "e2e/desktop/tests/specs/perps.spec.ts", addedLines: [plainLine, smokeLine] },
+      diffOf(
+        SPEC,
+        del(smoke),
+        add(37, "      tag: buildTags({"),
+        add(38, `        extraTags: ["@smoke"],`),
+      ),
     ]);
 
-    assert.deepEqual(hits, [{ path: "e2e/desktop/tests/specs/perps.spec.ts", line: 37 }]);
+    assert.deepEqual(hits, []);
+  });
+
+  it("reports only the extra tag when a region removes one and adds two", () => {
+    const hits = findAddedSmokeTags([diffOf(SPEC, del(smoke), add(37, smoke), add(40, smoke))]);
+
+    assert.deepEqual(hits, [{ path: SPEC, line: 40 }]);
+  });
+
+  it("treats separate regions of one chunk on their own", () => {
+    const hits = findAddedSmokeTags([diffOf(SPEC, del(smoke), same(10, "x"), add(37, smoke))]);
+
+    assert.deepEqual(hits, [{ path: SPEC, line: 37 }]);
+  });
+
+  it("ignores removed tags and untagged additions", () => {
+    const hits = findAddedSmokeTags([diffOf(SPEC, del(smoke), add(37, plain))]);
+
+    assert.deepEqual(hits, []);
+  });
+
+  it("ignores near matches such as @smokeish", () => {
+    const hits = findAddedSmokeTags([diffOf(SPEC, add(1, `"@smokeish"`))]);
+
+    assert.deepEqual(hits, []);
   });
 
   it("reports mobile specs too", () => {
-    const hits = findAddedSmokeTags([
-      { path: "e2e/mobile/tests/specs/send.spec.ts", addedLines: [smokeLine] },
-    ]);
+    const hits = findAddedSmokeTags([diffOf("e2e/mobile/tests/specs/send.spec.ts", add(5, smoke))]);
 
     assert.equal(hits.length, 1);
   });
 
-  it("ignores lines without the tag and tags like @smoke-test", () => {
+  it("ignores files outside e2e and files without a diff", () => {
     const hits = findAddedSmokeTags([
-      {
-        path: "e2e/desktop/tests/specs/a.spec.ts",
-        addedLines: [plainLine, { line: 1, content: `"@smokeish"` }],
-      },
+      diffOf("docs/e2e.md", add(1, smoke)),
+      diffOf("apps/ledger-live-desktop/src/a.ts", add(1, smoke)),
+      { path: SPEC, diff: null },
     ]);
 
     assert.deepEqual(hits, []);
-  });
-
-  it("ignores files outside e2e", () => {
-    const hits = findAddedSmokeTags([
-      { path: "docs/e2e.md", addedLines: [smokeLine] },
-      { path: "apps/ledger-live-desktop/src/a.ts", addedLines: [smokeLine] },
-    ]);
-
-    assert.deepEqual(hits, []);
-  });
-});
-
-describe("addedLinesOf", () => {
-  it("keeps only added lines, strips the diff marker and keeps line numbers", () => {
-    const lines = addedLinesOf({
-      chunks: [
-        {
-          changes: [
-            { type: "normal", content: " unchanged", ln: 10 },
-            { type: "del", content: `-extraTags: ["@smoke"]` },
-            { type: "add", content: `+extraTags: ["@smoke"]`, ln: 11 },
-          ],
-        },
-      ],
-    });
-
-    assert.deepEqual(lines, [{ line: 11, content: `extraTags: ["@smoke"]` }]);
-  });
-
-  it("handles a file without a diff", () => {
-    assert.deepEqual(addedLinesOf(null), []);
   });
 });
 
@@ -74,7 +105,7 @@ describe("isE2eFile", () => {
 });
 
 describe("smokeTagMessage", () => {
-  const hits = [{ path: "e2e/desktop/tests/specs/perps.spec.ts", line: 37 }];
+  const hits = [{ path: SPEC, line: 37 }];
 
   it("asks for QAA validation until approved", () => {
     const message = smokeTagMessage(hits, false);

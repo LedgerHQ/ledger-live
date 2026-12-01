@@ -1,7 +1,6 @@
 import {
   SMOKE_APPROVED_LABEL,
   SMOKE_LABEL,
-  addedLinesOf,
   findAddedSmokeTags,
   isE2eFile,
   smokeTagMessage,
@@ -16,10 +15,7 @@ async function validateSmokeTag() {
   );
 
   const diffs = await Promise.all(
-    paths.map(async path => ({
-      path,
-      addedLines: addedLinesOf(await danger.git.structuredDiffForFile(path)),
-    })),
+    paths.map(async path => ({ path, diff: await danger.git.structuredDiffForFile(path) })),
   );
   const hits = findAddedSmokeTags(diffs);
   const approved = labels.has(SMOKE_APPROVED_LABEL);
