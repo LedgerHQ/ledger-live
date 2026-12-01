@@ -1,5 +1,6 @@
 import React from "react";
 import { track } from "@shared/analytics";
+import { TrackScreen } from "@shared/analytics-react";
 import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
 import { SettingsPortProvider } from "@features/flow-settings";
 import { createFakeAssetManagementPort } from "./__tests__/fakeAssetManagementPort";
@@ -7,13 +8,9 @@ import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { AssetManagement } from "./AssetManagement";
 import type { AssetManagementSettingsValues, HiddenTokenGroup } from "./types";
 
-const mockTrackScreen = jest.fn();
 jest.mock("@shared/analytics-react", () => ({
   Track: () => null,
-  TrackScreen: (props: Record<string, unknown>) => {
-    mockTrackScreen(props);
-    return null;
-  },
+  TrackScreen: jest.fn(() => null),
 }));
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 jest.mock("@ledgerhq/crypto-icons/native", () => () => null);
@@ -54,10 +51,10 @@ describe("AssetManagement on mobile", () => {
   it("tracks the Asset Management page", () => {
     renderSection();
 
-    expect(mockTrackScreen).toHaveBeenCalledWith({
-      category: "Settings",
-      name: "Asset Management",
-    });
+    expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
+      { category: "Settings", name: "Asset Management" },
+      undefined,
+    );
   });
 
   it("sends the tracking plan events of the toggles and the Manage button", async () => {
