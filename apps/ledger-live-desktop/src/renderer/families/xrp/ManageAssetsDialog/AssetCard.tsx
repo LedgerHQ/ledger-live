@@ -32,7 +32,11 @@ import {
   useGetIssuerFeeQuery,
   useGetNetworkReservesQuery,
 } from "@ledgerhq/live-common/families/xrp/state-manager/api";
-import { formatIssuerFee, formatTrustLimit } from "@ledgerhq/live-common/families/xrp/tokens";
+import {
+  formatIssuerFee,
+  formatTrustLimit,
+  isFrozenToken,
+} from "@ledgerhq/live-common/families/xrp/tokens";
 import type { XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
 import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import type { Account } from "@ledgerhq/types-live";
@@ -42,7 +46,7 @@ import { localeSelector } from "~/renderer/reducers/settings";
 import { IssuerLink } from "../components/IssuerLink";
 import { LabelWithInfo } from "../components/LabelWithInfo";
 import { XrpAmount } from "../components/XrpAmount";
-import { getRemoveAvailability, isFrozenToken } from "../utils";
+import { getRemoveAvailability } from "../utils";
 
 type Props = Readonly<{
   account: Account;

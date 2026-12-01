@@ -10,7 +10,7 @@ import {
   getNetworkReservesForCurrency,
 } from "@ledgerhq/live-common/families/xrp/logicPublic";
 import { HttpResponse, delay, http, server } from "@tests/server";
-import { act, render, screen } from "@tests/test-renderer";
+import { act, render, screen, within } from "@tests/test-renderer";
 import { ScreenName } from "~/const";
 import ManageToken from "../ManageToken";
 import type { XrpManageTokenFlowParamList } from "../types";
@@ -20,6 +20,7 @@ import {
   XRP_IOU_TOKEN_ACCOUNT,
   XRP_MPT_TOKEN_ACCOUNT,
   XRP_REMOVED_TOKEN_ACCOUNT,
+  makeFrozenTokenAccount,
   overrideWithAccounts,
 } from "../../__mocks__/account.mock";
 import { xrpIouToken, xrpMptToken } from "../../__mocks__/currency.mock";
@@ -235,6 +236,30 @@ describe("XRP Manage assets", () => {
     expect(screen.queryByText("Rippling")).toBeNull();
     expect(screen.queryByTestId(`xrp-manage-asset-edit-${xrpMptToken.id}`)).toBeNull();
     expect(screen.getByTestId(`xrp-manage-asset-delete-${xrpMptToken.id}`)).toBeEnabled();
+  });
+
+  it("shows no frozen banner or tag when no token is frozen", async () => {
+    renderManageToken(XRP_ACCOUNT_WITH_TOKEN);
+
+    await screen.findByText("RLUSD");
+
+    expect(screen.queryByTestId("xrp-frozen-tokens-banner")).toBeNull();
+    expect(screen.queryByTestId("xrp-manage-assets-frozen-tag")).toBeNull();
+  });
+
+  it("names the frozen token in the banner, and tags its card only", async () => {
+    const frozenIou = makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT);
+    renderManageToken({ ...XRP_ACCOUNT, subAccounts: [frozenIou, XRP_MPT_TOKEN_ACCOUNT] });
+
+    const bannerTitle = await screen.findByText("Your RLUSD has been frozen");
+
+    expect(bannerTitle).toBeVisible();
+    expect(
+      within(screen.getByTestId(`xrp-manage-asset-${xrpIouToken.id}`)).getByText("Frozen"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByTestId(`xrp-manage-asset-${xrpMptToken.id}`)).queryByText("Frozen"),
+    ).toBeNull();
   });
 
   it("leaves out a removed token and shows the empty state", async () => {

@@ -3,7 +3,13 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Unit } from "@domain/entity-currency-unit";
 import type { XrpTokenStandard } from "@ledgerhq/coin-xrp/config";
 import { getSeparators } from "@ledgerhq/live-currency-format";
-import type { Account, AccountBridge, OperationType } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountBridge,
+  AccountLike,
+  TokenAccount,
+  OperationType,
+} from "@ledgerhq/types-live";
 import { formatCurrencyUnit } from "../../currencies";
 import { getXrpEnabledTokenStandards } from "./config";
 import { IOU_DIGITS, MAX_TRUST_LIMIT, isMaxTrustLimit } from "./logicPublic";
@@ -76,6 +82,27 @@ export function getRemoveBlocker(
   }
 
   return undefined;
+}
+
+export function isFrozenToken(
+  account: AccountLike,
+  parentAccount: Account | null | undefined,
+): boolean {
+  if (account.type !== "TokenAccount" || !parentAccount) return false;
+  if (enabledXrpTokenStandards(parentAccount.currency.id).size === 0) return false;
+
+  const tokenAccount: XrpTokenAccount = account;
+
+  return !!tokenAccount.xrpResources?.isLocked;
+}
+
+export function getFrozenTokens(
+  tokenAccounts: readonly TokenAccount[],
+  parentAccount: Account | null | undefined,
+): TokenCurrency[] {
+  return tokenAccounts
+    .filter(tokenAccount => isFrozenToken(tokenAccount, parentAccount))
+    .map(tokenAccount => tokenAccount.token);
 }
 
 /** The tokens the account can add: held tokens are managed elsewhere. */
