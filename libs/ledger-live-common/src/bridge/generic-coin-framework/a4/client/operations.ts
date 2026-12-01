@@ -407,6 +407,8 @@ export interface FetchA4OperationsOptions {
   maxDcRoamRetries: number;
   maxOperations?: number;
   pageSize?: number;
+  /** Without it, the events are not read. */
+  loadEventContext?: () => Promise<A4EventContext>;
 }
 
 export async function fetchA4Operations(
@@ -414,8 +416,17 @@ export async function fetchA4Operations(
   a4AccountId: string,
   options: FetchA4OperationsOptions,
 ): Promise<FetchA4OperationsResult> {
-  const { liveAccountId, address, chain, minHeight, maxDcRoamRetries, maxOperations, pageSize } =
-    options;
+  const {
+    liveAccountId,
+    address,
+    chain,
+    minHeight,
+    maxDcRoamRetries,
+    maxOperations,
+    pageSize,
+    loadEventContext,
+  } = options;
+  const eventContext = await loadEventContext?.();
   // `size` is what bounds one response, `maxOperations` what bounds the walk -- the same two
   // gates the delegate path has, and only the first protects against a single huge response
   // materialising before the walk gets a say. Omitted when unset, which is A4's own default.
@@ -429,7 +440,7 @@ export async function fetchA4Operations(
       })
       .then(r => ({
         items: (r.data?.items ?? []).flatMap(a4Op =>
-          adaptA4OperationToLiveOperation(liveAccountId, address, a4Op),
+          adaptA4OperationToLiveOperation(liveAccountId, address, a4Op, eventContext),
         ),
         next: r.data?.nextToken,
       }));
