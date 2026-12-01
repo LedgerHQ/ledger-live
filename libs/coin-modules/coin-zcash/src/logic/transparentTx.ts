@@ -1,5 +1,16 @@
 import BigNumber from "bignumber.js";
-import type { Input, TX } from "@ledgerhq/wallet-btc/index";
+
+export type ExplorerTxInput = {
+  output_hash?: string | null;
+  output_index?: number;
+};
+
+export type ExplorerTx = {
+  inputs: ExplorerTxInput[];
+  fees?: string | number;
+  block?: { time?: string } | null;
+  received_at: string;
+};
 
 /**
  * Primitives over an explorer transaction, consumed by the bridge sync (see
@@ -11,9 +22,11 @@ import type { Input, TX } from "@ledgerhq/wallet-btc/index";
 export type OutpointRef = `${string}-${number}`;
 
 /** The outpoints a transaction spends. Coinbase inputs, which reference none, are skipped. */
-export function spentOutpoints(tx: TX): OutpointRef[] {
+export function spentOutpoints(tx: ExplorerTx): OutpointRef[] {
   return tx.inputs
-    .filter((input): input is Input & { output_hash: string } => Boolean(input.output_hash))
+    .filter((input): input is ExplorerTxInput & { output_hash: string } =>
+      Boolean(input.output_hash),
+    )
     .map(input => `${input.output_hash}-${input.output_index}` as OutpointRef);
 }
 
@@ -27,11 +40,11 @@ export function spentOutpoints(tx: TX): OutpointRef[] {
  * transaction through the engine, which is what bridge/transaction-details.ts
  * does for the account path.
  */
-export function explorerFee(tx: TX): BigNumber {
+export function explorerFee(tx: ExplorerTx): BigNumber {
   return new BigNumber(tx.fees ?? 0);
 }
 
 /** Block time when confirmed, else the time the explorer first saw the transaction. */
-export function txDate(tx: TX): Date {
+export function txDate(tx: ExplorerTx): Date {
   return new Date(tx.block?.time || tx.received_at);
 }

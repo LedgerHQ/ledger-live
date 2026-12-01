@@ -13,9 +13,21 @@ import { lastBlock } from "../logic/lastBlock";
 import { listAddressTransactions } from "../logic/listAddressTransactions";
 import { listOperations } from "../logic/listOperations";
 import { deriveAddress } from "../logic/deriveAddress";
+import {
+  deriveShieldedAddress,
+  getShieldedChainTip,
+  scanShielded,
+  type ScanShieldedRequest,
+} from "../logic/scanShielded";
 import { selectInputs, type UtxoCandidate } from "../logic/selectInputs";
+import { isMatureAtHeight } from "../logic/spendability";
 import { isValidZcashAddress } from "../logic/validateAddress";
 import { validateIntent } from "../logic/validateIntent";
+import {
+  buildZcashAccountIntentData,
+  extractCraftedInputs,
+  type ZcashIntentDataRequest,
+} from "../logic/zcashPrimitives";
 
 export type { ZcashMemo, ZcashTxData, ZcashUtxo } from "../logic/intent";
 
@@ -62,5 +74,17 @@ export function createApi(currencyId: string) {
       getTransaction(context, currencyId, txid),
     selectInputs: async (_context: ZcashContext, request: { candidates: UtxoCandidate[] }) =>
       selectInputs(request.candidates),
+    // Shielded & account-layer primitives (`ZcashPrimitives` port for account-module-zcash).
+    scanShielded: (context: ZcashContext, request: ScanShieldedRequest) =>
+      scanShielded(context, currencyId, request),
+    deriveShieldedAddress: (context: ZcashContext, viewingKey: string) =>
+      deriveShieldedAddress(context, currencyId, viewingKey),
+    getShieldedChainTip: (context: ZcashContext) => getShieldedChainTip(context, currencyId),
+    isNoteMature: (noteBlockHeight: number, referenceHeight: number | null) =>
+      isMatureAtHeight(noteBlockHeight, referenceHeight),
+    buildIntentData: (request: ZcashIntentDataRequest) =>
+      buildZcashAccountIntentData(currencyId, request),
+    extractCraftedInputs: (craftedTransaction: string, candidateNullifiers?: ReadonlySet<string>) =>
+      extractCraftedInputs(craftedTransaction, candidateNullifiers),
   };
 }
