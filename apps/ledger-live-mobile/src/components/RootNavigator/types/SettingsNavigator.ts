@@ -7,7 +7,7 @@ import { LargeMoverLandingPageParams } from "./LandingPagesNavigator";
 
 export type SettingsNavigatorStackParamList = {
   [ScreenName.SettingsScreen]: undefined;
-  [ScreenName.SettingsSection]: { section: SettingsHomeSectionId };
+  [ScreenName.SettingsSection]: { section: SettingsHomeSectionId | "debug" };
   [ScreenName.CountervalueSettings]: undefined;
   [ScreenName.GeneralSettings]: undefined;
   [ScreenName.AnalyticsPreferencesSettings]: { initialTogglesOff?: boolean } | undefined;
@@ -82,8 +82,6 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugHttpTransport]: undefined;
   [ScreenName.DebugLogs]: undefined;
   [ScreenName.DebugLottie]: undefined;
-  [ScreenName.DebugWallet40]: undefined;
-  [ScreenName.DebugContacts]: undefined;
   [ScreenName.DebugDevTools]: undefined;
   [ScreenName.DebugDeviceOnboarding]: undefined;
   [ScreenName.DebugPayContactSuccess]: { recipient?: "me" } | undefined;
@@ -109,7 +107,6 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugQueuedDrawerScreen2]: undefined;
   [ScreenName.LargeMoverLandingPage]: LargeMoverLandingPageParams;
   [ScreenName.DebugSwipe]: undefined;
-  [ScreenName.DebugModularAssetDrawer]: undefined;
   [ScreenName.DebugTooltip]: undefined;
   [ScreenName.DebugProductTour]: undefined;
   [ScreenName.DebugQ2WalletV4Tour]: undefined;

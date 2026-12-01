@@ -4,7 +4,7 @@ import { TrackScreen } from "@shared/analytics-react";
 import CounterfeitWarningDrawer from "LLM/features/Onboarding/components/CounterfeitWarningDrawer";
 import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
 import { Karaoke } from "@shared/ui-karaoke/native";
-import { unseededIntroKaraokeTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { unseededIntroKaraokeTestIds } from "@features/flow-device-onboarding/testing";
 import type { UnseededIntroKaraokeViewProps } from "./useUnseededIntroKaraokeViewModel";
 
 export function UnseededIntroKaraokeView({

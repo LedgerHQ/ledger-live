@@ -12,7 +12,12 @@ import {
 } from "@react-navigation/native";
 import { getDeviceModel } from "@ledgerhq/devices";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
-import type { ReconnectSheetProps } from "@features/flow-device-onboarding-reconnect";
+import {
+  type ChecksTracking,
+  type ReconnectSheetProps,
+  lastSavedStepName,
+  unseededChecksTracking,
+} from "@features/flow-device-onboarding";
 import {
   deviceReportsRecoveryKey,
   finishesSetupOnQuit,
@@ -37,7 +42,6 @@ import type {
   ChecksScreenProps,
   DeviceUnlockSheetProps,
 } from "LLM/features/DeviceOnboarding/types";
-import { lastSavedStepName } from "LLM/features/DeviceOnboarding/components/QuitConfirmation/lastSavedStep";
 import {
   useDeviceOnboardingHost,
   useDeviceOnboardingSession,
@@ -50,10 +54,6 @@ import { useReconnectWhileDeviceOff } from "LLM/features/DeviceOnboarding/hooks/
 import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup/types";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
 import { useSeededFunnelTracking } from "LLM/features/DeviceOnboarding/analytics/useSeededFunnelTracking";
-import {
-  unseededChecksTracking,
-  type ChecksTracking,
-} from "LLM/features/DeviceOnboarding/analytics/checksTracking";
 import {
   useUnseededFunnelTracking,
   type UnseededFunnel,

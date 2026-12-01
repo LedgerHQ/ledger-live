@@ -19,7 +19,7 @@ import type {
   ChecksScreenState,
   GenuineErrorKind,
   UpdateStep,
-} from "LLM/features/DeviceOnboarding/types";
+} from "@features/flow-device-onboarding";
 import {
   isBleUpdateSupported,
   isNewFirmwareUpdateUxSupported,

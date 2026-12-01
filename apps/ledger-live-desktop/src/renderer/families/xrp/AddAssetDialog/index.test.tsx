@@ -134,7 +134,7 @@ function getTrackedScreens() {
 
 async function activateRippling(user: UserEvent) {
   await user.click(screen.getByTestId("xrp-trust-rippling-row"));
-  const activatedOption = await screen.findByRole("menuitemradio", { name: "Activated" });
+  const activatedOption = await screen.findByRole("menuitemradio", { name: "Enabled" });
   await user.click(activatedOption);
 }
 
@@ -266,7 +266,7 @@ describe("xrp AddAssetDialog", () => {
       const lockedAmount = await screen.findByText("0.2 XRP");
       expect(lockedAmount).toBeVisible();
       expect(screen.getByTestId("xrp-trust-limit-row")).toHaveTextContent("Maximum");
-      expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Deactivated");
+      expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Disabled");
       expect(getContinue()).toBeEnabled();
     });
 
@@ -375,6 +375,17 @@ describe("xrp AddAssetDialog", () => {
       expect(getContinue()).toBeDisabled();
     });
 
+    it("shows the reason of a status error under its title", async () => {
+      mockStatus.errors = { transaction: makeNamedError("XrpTokenOptInRefused") };
+      const { user } = renderAddAsset();
+
+      await openReview(user, rlusd);
+
+      const banner = screen.getByTestId("xrp-add-asset-error");
+      expect(banner).toHaveTextContent("The issuer refused this request");
+      expect(banner).toHaveTextContent("The issuer doesn't accept new holders for this token");
+    });
+
     it("shows the bridge error, and keeps Continue off", async () => {
       mockBridge.error = makeNamedError("NetworkDown");
       const { user } = renderAddAsset();
@@ -410,7 +421,7 @@ describe("xrp AddAssetDialog", () => {
       await activateRippling(user);
 
       expect(screen.getByTestId("xrp-trust-limit-row")).toHaveTextContent("1,000 RLUSD");
-      expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Activated");
+      expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Enabled");
 
       await continueToDevice(user);
       await screen.findByRole("button", { name: "Sign on device" });
@@ -436,7 +447,7 @@ describe("xrp AddAssetDialog", () => {
       const cancelButton = await screen.findByRole("button", { name: "Cancel on device" });
       await user.click(cancelButton);
 
-      expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Activated");
+      expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Enabled");
     });
 
     it("shows success without an operation link, and closes on Got it", async () => {
@@ -450,7 +461,7 @@ describe("xrp AddAssetDialog", () => {
 
       const successTitle = await screen.findByText("Asset added");
       expect(successTitle).toBeVisible();
-      expect(screen.getByText("You can now receive and use this asset.")).toBeVisible();
+      expect(screen.getByText("You can now receive, hold, and use this asset.")).toBeVisible();
       expect(screen.queryByTestId("xrp-signature-view-details")).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Got it" }));

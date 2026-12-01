@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DeviceConnectionParams } from "@features/platform-device-intent";
 import type {
   VerifyAddressIntent,
@@ -15,6 +15,7 @@ import type {
   VerifyAddressTracking,
 } from "../types";
 import { useVerifyAddressSession } from "./useVerifyAddressSession";
+import { RECEIVE_FLOW } from "../tracking";
 
 export type UseVerifyAddressExecutorViewModelParams = Readonly<{
   selection: VerifyAddressSelection;
@@ -27,9 +28,9 @@ export type UseVerifyAddressExecutorViewModelParams = Readonly<{
 export type VerifyAddressExecutorViewModel<InitInput> = Readonly<{
   deviceConnectionParams: DeviceConnectionParams;
   deviceInitializationInput: InitInput;
-  intent: VerifyAddressIntent<undefined, VerifyAddressIntentResult>;
-  intentComponentExtraProps: undefined;
-  analyticsProperties: VerifyAddressTracking;
+  intent: VerifyAddressIntent<VerifyAddressTracking, VerifyAddressIntentResult>;
+  intentComponentExtraProps: VerifyAddressTracking;
+  analyticsProperties: VerifyAddressTracking & Readonly<{ flow: typeof RECEIVE_FLOW }>;
   onIntentJobError: () => void;
   onUserCancel: (failure: VerifyAddressDeviceFlowFailure | null) => void;
 }>;
@@ -97,14 +98,22 @@ export function useVerifyAddressExecutorViewModel<
     onResult,
   ]);
 
-  if (!prepared) return null;
+  const preparedTracking = prepared?.tracking;
+  // The executor reconnects to the device when these change: kept as long as the tracking is.
+  const analyticsProperties = useMemo(
+    (): VerifyAddressExecutorViewModel<InitInput>["analyticsProperties"] | undefined =>
+      preparedTracking && { ...preparedTracking, flow: RECEIVE_FLOW },
+    [preparedTracking],
+  );
+
+  if (!prepared || !analyticsProperties) return null;
 
   return {
     deviceConnectionParams: prepared.deviceConnectionParams,
     deviceInitializationInput: prepared.deviceInitializationInput,
     intent: prepared.intent,
-    intentComponentExtraProps: undefined,
-    analyticsProperties: prepared.tracking,
+    intentComponentExtraProps: prepared.tracking,
+    analyticsProperties,
     onIntentJobError: onJobError,
     onUserCancel,
   };

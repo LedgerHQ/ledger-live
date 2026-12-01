@@ -1,13 +1,13 @@
 import React from "react";
 import { getDeviceModel } from "@ledgerhq/devices";
-import { ReconnectSheet } from "@features/flow-device-onboarding-reconnect";
+import { ReconnectSheet } from "@features/flow-device-onboarding/native";
 import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "~/context/Locale";
 import { DeviceActionContent } from "LLM/components/DeviceActionContent";
 import { DeviceUnlockSheet } from "LLM/features/DeviceOnboarding/components/DeviceUnlockSheet";
 import { FunnelSheet } from "LLM/features/DeviceOnboarding/components/FunnelSheet";
 import { QuitConfirmation } from "LLM/features/DeviceOnboarding/components/QuitConfirmation";
-import { funnelTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { funnelTestIds } from "@features/flow-device-onboarding/testing";
 import { ChecksScreen } from "LLM/features/DeviceOnboarding/screens/Checks";
 import { SetupScreen } from "LLM/features/DeviceOnboarding/screens/Setup";
 import { UnseededIntroKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";

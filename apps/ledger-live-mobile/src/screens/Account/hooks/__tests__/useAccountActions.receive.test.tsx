@@ -78,7 +78,7 @@ describe("useAccountActions receive action", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.Receive, {
       screen: ScreenName.ReceiveAddress,
-      params: { accountUUID: entry.accountUUID, assetId: "stacks" },
+      params: { accountUUID: entry.accountUUID, assetId: "stacks", source: "Account Page" },
     });
   });
 

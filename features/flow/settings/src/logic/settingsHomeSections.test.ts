@@ -13,9 +13,9 @@ describe("SETTINGS_HOME_SECTIONS", () => {
     ]);
   });
 
-  it("holds every desktop section plus Notifications", () => {
+  it("holds every desktop section plus Notifications, but not the developer Debug section", () => {
     expect(SETTINGS_HOME_SECTIONS.filter(section => section !== "notifications")).toEqual(
-      SETTINGS_SECTIONS,
+      SETTINGS_SECTIONS.filter(section => section !== "debug"),
     );
   });
 });

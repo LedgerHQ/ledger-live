@@ -86,7 +86,6 @@ import { SETTINGS_ROUTE_PATH } from "LLD/features/Settings/routes";
 const PlatformCatalog = lazy(() => import("~/renderer/screens/platform"));
 const PortfolioPage = lazy(() => import("LLD/features/Portfolio/screens/PortfolioPage"));
 const Settings = lazy(() => import("~/renderer/screens/settings"));
-const Accounts = lazy(() => import("~/renderer/screens/accounts"));
 const DevToolsScreen = lazy(() => import("LLD/features/DevTools/screens/DevToolsScreen"));
 const Card = lazy(() => import("~/renderer/screens/card"));
 const Manager = lazy(() => import("~/renderer/screens/manager"));
@@ -221,7 +220,7 @@ function MainAppContent() {
                 element={<SettingsRoute legacySettings={withSuspense(Settings)({})} />}
               />
               <Route path="/devtools" element={withSuspense(DevToolsScreen)({})} />
-              <Route path="/accounts" element={withSuspense(Accounts)({})} />
+              <Route path="/accounts" element={<Navigate to="/cryptos" replace />} />
               <Route path="/cryptos" element={withSuspense(CryptoAddresses)({})} />
               <Route path="/assets" element={withSuspense(CryptoAssets)({})} />
               <Route path="/card-new-wallet" element={withSuspense(CardW40)({})} />

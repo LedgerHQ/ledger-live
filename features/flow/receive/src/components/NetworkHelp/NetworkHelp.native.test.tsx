@@ -1,7 +1,6 @@
 import React from "react";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { receiveTestWrapper, testOpenExternal } from "../../__tests__/receiveTestStore";
-import { RECEIVE_URLS } from "../../urls";
+import { receiveTestWrapper } from "../../__tests__/receiveTestStore";
 import { NetworkHelpDescription, NetworkHelpPanel } from ".";
 
 describe("NetworkHelp (Native)", () => {
@@ -18,11 +17,17 @@ describe("NetworkHelp (Native)", () => {
     expect(onLearnMore).toHaveBeenCalledTimes(1);
   });
 
-  it("should explain the network choice, and open its FAQ article", async () => {
-    render(<NetworkHelpPanel />, { wrapper: receiveTestWrapper() });
+  it("should explain why the network must match the sender's, for the asset", () => {
+    render(<NetworkHelpPanel currencyName="USD Coin" />, { wrapper: receiveTestWrapper() });
 
-    expect(screen.getByText(/you'll be asked to choose a network/)).toBeTruthy();
-    await userEvent.setup().press(screen.getByRole("link", { name: "visit our FAQ page" }));
-    expect(testOpenExternal).toHaveBeenCalledWith(RECEIVE_URLS.receiveFromExchange);
+    expect(
+      screen.getByText(
+        "USD Coin exists on several networks, and they aren't interchangeable. Select the same network USD Coin will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("If you're unsure, consider sending a small test amount first."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /FAQ/ })).toBeNull();
   });
 });

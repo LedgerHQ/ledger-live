@@ -12,7 +12,6 @@ import CustomImage from "./CustomImage";
 import SettingsNavigationScrollView from "../../SettingsNavigationScrollView";
 import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
 import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
-import { FeatureToggle } from "@features/platform-feature-flags";
 import InfoModal from "~/modals/Info";
 
 const OS_UPDATE_BANNER_OPTIONS: { value: DebugOsUpdateBannerMode; label: string }[] = [
@@ -188,15 +187,6 @@ export default function Features() {
         iconLeft={<Icons.CreditCard />}
         onPress={() => navigation.navigate(ScreenName.DebugSwipe)}
       />
-
-      <FeatureToggle featureId="llmModularDrawer">
-        <SettingsRow
-          title="MAD"
-          desc="Open & Debug Modular Asset Drawer"
-          iconLeft={<Icons.CoinsCrypto />}
-          onPress={() => navigation.navigate(ScreenName.DebugModularAssetDrawer)}
-        />
-      </FeatureToggle>
       <InfoModal
         isOpened={showBaseModalDemo}
         onClose={() => setShowBaseModalDemo(false)}

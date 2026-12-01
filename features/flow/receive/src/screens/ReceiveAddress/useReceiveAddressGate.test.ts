@@ -3,11 +3,13 @@ import { track, trackPage } from "@shared/analytics";
 import { receiveTestWrapper } from "../../__tests__/receiveTestStore";
 import { useReceiveAddressCopy } from "../../copy/useReceiveAddressCopy";
 import type { ReceiveGateType } from "../../types";
+import { createReceiveTracking } from "../../tracking";
 import { useReceiveAddressGate } from "./useReceiveAddressGate";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 
 const refreshGate = jest.fn();
+const tracking = createReceiveTracking({ asset: "ethereum", network: "ethereum" });
 
 function setup(
   gateType: ReceiveGateType | undefined,
@@ -22,6 +24,7 @@ function setup(
         copy: useReceiveAddressCopy({ assetTicker: "USDC", networkName: "Stellar" }),
         onResolveGate,
         refreshGate,
+        tracking,
       }),
     { wrapper: receiveTestWrapper(), initialProps: { visible: isVisible } },
   );
@@ -48,7 +51,12 @@ describe("useReceiveAddressGate", () => {
     });
     expect(trackPage).toHaveBeenCalledWith({
       category: "Receive - Activation Required",
-      props: { page: "Receive - Confirmation", flow: "receive" },
+      props: {
+        page: "Receive - Activation Required",
+        flow: "receive",
+        asset: "ethereum",
+        network: "ethereum",
+      },
     });
 
     result.current?.action?.onPress();
@@ -56,6 +64,8 @@ describe("useReceiveAddressGate", () => {
       button: "activate asset",
       page: "Receive - Confirmation",
       flow: "receive",
+      asset: "ethereum",
+      network: "ethereum",
     });
     expect(onResolveGate).toHaveBeenCalledWith(refreshGate);
   });

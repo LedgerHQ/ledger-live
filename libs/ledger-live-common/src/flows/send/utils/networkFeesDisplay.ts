@@ -6,7 +6,7 @@ import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { FeePresetOption } from "../../../bridge/descriptor/types";
 import { sendFeatures } from "../../../bridge/descriptor/send/features";
 import type { Transaction } from "../../../coin-modules/transaction-types";
-import { isTokenAccount } from "../../../account/helpers";
+import { getFeesCurrency, isTokenAccount } from "../../../account/helpers";
 
 export type FeeDisplayContext = Readonly<{
   displayUnit: Unit;
@@ -25,9 +25,24 @@ export function resolveFeeDisplayContext(params: {
       ) ?? null)
     : null;
 
+  if (feeCurrencySubAccount) {
+    return {
+      displayUnit: feeCurrencySubAccount.token.units[0],
+      displayCurrency: feeCurrencySubAccount.token,
+    };
+  }
+
+  const accountFeesCurrency = getFeesCurrency(params.mainAccount);
+  if (accountFeesCurrency.id !== params.accountCurrency.id) {
+    return {
+      displayUnit: accountFeesCurrency.units[0],
+      displayCurrency: accountFeesCurrency,
+    };
+  }
+
   return {
-    displayUnit: feeCurrencySubAccount?.token.units[0] ?? params.accountUnit,
-    displayCurrency: feeCurrencySubAccount?.token ?? params.accountCurrency,
+    displayUnit: params.accountUnit,
+    displayCurrency: params.accountCurrency,
   };
 }
 

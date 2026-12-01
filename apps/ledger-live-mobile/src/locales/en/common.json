@@ -1107,7 +1107,8 @@
       "title": "Quantity needs to be at least 1"
     },
     "NotEnoughSpendableBalance": {
-      "title": "Balance cannot be below {{minimumAmount}}"
+      "title": "Balance cannot be below {{minimumAmount}}",
+      "description": "Please make sure the account has enough funds."
     },
     "NotEnoughBalanceBecauseDestinationNotCreated": {
       "title": "Minimum of {{minimalAmount}} needed to activate recipient address"
@@ -1641,7 +1642,7 @@
     },
     "XrpAmountPrecisionExceeded": {
       "title": "The amount has too many digits",
-      "description": "XRP Ledger tokens accept at most 16 significant digits."
+      "description": "This token type holds at most 16 significant digits on XRPL."
     },
     "XrpTrustLimitZero": {
       "title": "The limit must be above 0",
@@ -2427,9 +2428,8 @@
     "networkHelp": {
       "description": "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
       "title": "How to select the network?",
-      "choose": "When sending crypto from another wallet or exchange, you'll be asked to choose a network. In most cases, the main factor to consider is the coverage and the network fee. It's critical to select the same network as the one used to send. Choosing the wrong network may result in a permanent loss of funds.",
-      "testAmount": "If you're unsure, consider sending a small test amount first to confirm everything works correctly.",
-      "faq": "For more details, please <0>visit our FAQ page</0>."
+      "choose": "{{currencyName}} exists on several networks, and they aren't interchangeable. Select the same network {{currencyName}} will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
+      "testAmount": "If you're unsure, consider sending a small test amount first."
     },
     "networkLabel": "{{network}} network",
     "close": "Close",
@@ -2844,13 +2844,13 @@
         "title": "Synchronizing..."
       },
       "idle": {
-        "title": "Check your device",
-        "description": "Let's confirm that your Ledger device is genuine and up-to-date.",
-        "cta": "Check my device"
+        "title": "Ledger Genuine Check",
+        "description": "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+        "cta": "Start Genuine Check"
       },
       "checking": {
-        "title": "Check your device",
-        "description": "Confirming your Ledger signer is safe to use and up-to-date.",
+        "title": "Ledger Genuine Check",
+        "description": "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
         "cta": "Checking..."
       },
       "updating": {
@@ -2860,8 +2860,8 @@
         "skipCta": "Skip Ledger OS update"
       },
       "succeeded": {
-        "title": "Device genuine and up-to-date",
-        "genuineTitle": "Device genuine",
+        "title": "Ledger OS is authentic and up to date",
+        "genuineTitle": "Ledger OS is authentic but not up to date",
         "cta": "Continue"
       },
       "network": {
@@ -4156,7 +4156,7 @@
       "TRANSFER_WITHDRAWN": "Transfer withdrawn",
       "OPT_IN": "Opt in",
       "OPT_OUT": "Opt out",
-      "OPT_EDIT": "Token updated",
+      "OPT_EDIT": "Asset updated",
       "CLOSE_ACCOUNT": "Close account",
       "APPROVE": "Enabled",
       "BOND": "Bond",
@@ -4609,9 +4609,29 @@
       "security": "Security",
       "notifications": "Notifications",
       "privacy": "Privacy",
-      "about": "About"
+      "about": "About",
+      "debug": "Debug"
     },
     "switchToLegacy": "Back to previous Settings",
+    "assetManagement": {
+      "hideEmptyTokenAccounts": {
+        "title": "Hide empty token accounts",
+        "description": "Hide token accounts with zero balance."
+      },
+      "filterTokenOperationsZeroAmount": {
+        "title": "Hide token transactions when value is 0",
+        "description": "Hiding token transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
+      },
+      "hiddenTokens": {
+        "title": "Hidden tokens",
+        "description": "You can hide tokens by going to the accounts list then long-pressing on the token and selecting 'Hide token'.",
+        "manage": "Manage",
+        "sheetTitle": "Hidden tokens",
+        "sheetDescription": "Select a token to display it in Ledger Wallet",
+        "empty": "You have no hidden tokens.",
+        "showToken": "Show {{token}}"
+      }
+    },
     "security": {
       "hideBalance": {
         "title": "Hide balance",
@@ -4984,10 +5004,6 @@
           "title": "Allow debug apps",
           "description": "Display and allow opening debug tagged platform apps."
         },
-        "staggingUrl": {
-          "title": "Learn staging URL",
-          "description": "Use the staging URL for the Learn page."
-        },
         "platformManifest": {
           "title": "Load Platform Manifest"
         },
@@ -5020,6 +5036,18 @@
     "debug": {
       "title": "Debug",
       "desc": "Use at your own risk – Developer tools",
+      "userId": {
+        "title": "User ID",
+        "copied": "Copied"
+      },
+      "analyticsConsole": {
+        "title": "Allow Analytics Console",
+        "description": "Display and allow opening analytics console."
+      },
+      "themeToggle": {
+        "title": "Theme Toggle",
+        "description": "Display a floating overlay to quickly switch themes."
+      },
       "featureFlagsTitle": "Defined feature flags used in Ledger Wallet",
       "featureFlagsDesc": "Overridden values will be reset if the app is relaunched. Only valid JSON strings will be accepted.",
       "featureFlagsEdit": "Edit",
@@ -8846,9 +8874,8 @@
     "token": "Tokens",
     "addToken": {
       "cta": "Add token",
-      "title": "Add token",
+      "addAsset": "Add",
       "receiveAlert": "Add this token to your account before you receive it.",
-      "receive": "Receive",
       "steps": {
         "token": {
           "title": "Select asset",
@@ -8858,35 +8885,30 @@
           "gotIt": "Got it",
           "loadError": "The token list couldn't load."
         },
-        "settings": {
-          "title": "Settings",
-          "limitInfo": "The trust limit is the most {{token}} your account accepts to hold."
-        },
         "review": {
-          "title": "Review",
+          "title": "Review asset details",
           "tokenType": "Token type",
-          "tokenTypeIou": "Trust Line (IOU)",
-          "tokenTypeMpt": "Multi purpose token",
-          "account": "Account address",
-          "tokenName": "Token name",
-          "issuer": "Issuer",
-          "networkFees": "Network fees"
-        },
-        "selectDevice": {
-          "title": "Select device"
-        },
-        "connectDevice": {
-          "title": "Connect device"
+          "tokenTypeIou": "Trust Line",
+          "tokenTypeMpt": "Multi-Purpose Token (MPT)",
+          "account": "Account",
+          "asset": "Asset",
+          "networkFee": "Network fee",
+          "transferFeeValue": "{{fee}} per transaction",
+          "lockedAmountInfo": "XRP amount added to your account's reserve to hold this asset."
         }
       },
       "errors": {
-        "notEnoughXrp": "You need at least {{minimumAmount}} available to add this token.",
-        "notEnoughXrpLocked": "{{amount}} will be locked on your account.",
-        "limitZero": "The trust limit must be above 0."
+        "notEnoughBalance": "Not enough balance",
+        "notEnoughBalanceText": "You need at least {{amount}} to add this asset.",
+        "getXrp": "Get XRP"
       },
       "success": {
-        "title": "Request to add {{token}} sent",
-        "text": "It applies once the network confirms the transaction."
+        "title": "Asset added",
+        "text": "You can now receive, hold, and use this asset.",
+        "cta": "Got it"
+      },
+      "error": {
+        "title": "Failed to add asset"
       }
     },
     "manageAssets": {
@@ -8903,23 +8925,26 @@
       "transferFeeUnavailable": "Couldn't load",
       "lockedAmount": "Locked amount",
       "lockedAmountUnavailable": "Couldn't load",
-      "ripplingInfo": "If activated, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
+      "lockedAmountInfo": "XRP amount added to your account's reserve to hold this asset.",
+      "balanceLimitInfo": "The maximum amount of this asset your account can hold.",
+      "ripplingInfo": "If enabled, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
       "edit": "Edit",
-      "delete": "Delete",
+      "delete": "Remove",
       "removalPending": "Removal pending",
       "frozen": "This token is frozen",
+      "notAuthorized": "Your account isn't approved to send this token",
       "deleteBlocked": {
-        "title": "Empty your {{ticker}} balance to remove it",
-        "description": "Send your remaining {{ticker}} balance to remove this asset."
+        "title": "Unable to remove {{ticker}}",
+        "description": "Your balance must be 0 to remove this asset. Send or swap your remaining {{ticker}} first."
       },
       "deleteConfirm": {
-        "title": "Are you sure you want to delete {{ticker}}?",
-        "description": "This asset will be removed from your portfolio, and you won't be able to receive anymore. The locked amount will be released to your {{accountName}} account.",
-        "descriptionIou": "This asset will be removed from your portfolio, and you won't be able to receive anymore. The locked amount will be released to your {{accountName}} account. Your device will show a trust limit of 0. That's how the XRP Ledger removes a token."
+        "title": "Remove {{ticker}}?",
+        "description": "You will no longer be able to receive this asset. {{amount}} will be unlocked to your available balance.",
+        "descriptionWithoutAmount": "You will no longer be able to receive this asset. The locked amount will be added back to your available balance."
       },
       "deleteSuccess": {
-        "title": "{{ticker}} was successfully removed from your account",
-        "description": "You can add this asset again anytime."
+        "title": "{{ticker}} was removed from your account.",
+        "description": "You can add it back anytime."
       },
       "deleteError": {
         "title": "Failed to remove asset",
@@ -8927,23 +8952,20 @@
       }
     },
     "tokenSettings": {
-      "limit": "Trust limit",
       "balanceLimit": "Balance limit",
-      "maxLimit": "Max trust limit",
-      "maxLimitInfo": "The trust limit is the most {{token}} your account accepts to hold. The maximum permitted trust limit is <amount/>.",
       "maximum": "Maximum",
       "editTitle": "Edit details",
       "balanceLimitDescription": "Select the maximum amount of this asset your account can hold.",
       "balanceLimitInfo": "The maximum amount of this asset your account can hold.",
       "setToMaximum": "Set to maximum",
       "currentLimitZero": "Your limit is 0: you can't receive this token.",
-      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive this token.",
+      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset.",
       "success": {
-        "title": "Token settings updated",
-        "description": "Your new settings apply once the transaction is confirmed."
+        "title": "Asset updated",
+        "description": "Your new settings apply to this asset."
       },
       "error": {
-        "title": "Failed to update token settings",
+        "title": "Failed to update asset",
         "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
       }
     },
@@ -8952,10 +8974,8 @@
     },
     "rippling": {
       "label": "Rippling",
-      "activated": "Activated",
-      "deactivated": "Deactivated",
-      "on": "On",
-      "off": "Off",
+      "activated": "Enabled",
+      "deactivated": "Disabled",
       "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
     }
   },

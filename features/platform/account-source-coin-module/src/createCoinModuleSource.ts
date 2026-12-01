@@ -8,9 +8,13 @@ import { AccountDataSourceIdSchema, type AccountDataKind } from "@domain/entity-
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountStatus } from "@domain/entity-account-status";
 import { currencyIdFromNetwork } from "@domain/entity-network";
+import type { Stake } from "@ledgerhq/coin-module-framework/api/types";
 import type { CoinModuleHost } from "./host";
 import { toAccountBalances } from "./internals/toAccountBalances";
 import { readOperationsPage } from "./internals/readOperationsPage";
+import { toAccountStaking } from "./internals/toAccountStaking";
+
+const MAX_STAKES_PAGES = 20;
 
 /** Serves an account whose currency has a coin module, reading the coin module itself, with no bridge in between. */
 export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource {
@@ -79,9 +83,48 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
     return { used, gate: activated === false ? { type: "onboarding" } : null };
   };
 
+  const readStaking: AccountDataReader<"staking"> = async ({ descriptor, signal }) => {
+    const currencyId = currencyIdFromNetwork(descriptor.network);
+    const api = await host.getStakingApi?.(currencyId);
+    if (signal?.aborted) throw abortReason(signal);
+    if (!api) {
+      throw new AccountDataNotServedError(`No staking read in the ${currencyId} coin module`);
+    }
+    const subject = await subjectOf(descriptor);
+    const stakes: Stake[] = [];
+    let cursor: string | undefined;
+    let exhausted = false;
+    for (let pageIndex = 0; pageIndex < MAX_STAKES_PAGES; pageIndex += 1) {
+      if (signal?.aborted) throw abortReason(signal);
+      const page = await api.getStakes(subject, cursor ? { cursor } : undefined);
+      stakes.push(...page.items);
+      if (!page.next) {
+        exhausted = true;
+        break;
+      }
+      if (page.next === cursor) {
+        throw new AccountDataNotServedError(
+          `Staking pagination cursor did not advance for ${currencyId}`,
+        );
+      }
+      cursor = page.next;
+    }
+    if (!exhausted) {
+      throw new AccountDataNotServedError(
+        `Staking pagination exceeded ${MAX_STAKES_PAGES} pages for ${currencyId}`,
+      );
+    }
+    return toAccountStaking(currencyId, stakes);
+  };
+
   return {
     id: AccountDataSourceIdSchema.parse("coin-module"),
     supports,
-    read: { balance: readBalance, operations: readOperations, accountStatus: readAccountStatus },
+    read: {
+      balance: readBalance,
+      operations: readOperations,
+      accountStatus: readAccountStatus,
+      staking: readStaking,
+    },
   };
 }

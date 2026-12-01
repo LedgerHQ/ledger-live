@@ -1,4 +1,4 @@
-import type { ChecksScreenState } from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenState } from "@features/flow-device-onboarding";
 import { toChecksScreenState } from "./checksPhase";
 
 export type FunnelPhase = "connecting" | "failed" | "checks" | "resumingChecks" | "synchronizing";

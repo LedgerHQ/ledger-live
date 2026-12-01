@@ -5,11 +5,11 @@ import type {
   FetchBaseQueryMeta,
   QueryReturnValue,
 } from "@reduxjs/toolkit/query";
-import type { RawApiResponse } from "../schema";
 import type { AssetsData, GetAssetsDataParams } from "../types";
 import { convertApiAssets } from "../transforms";
 import { buildAssetsQueryParams } from "../requests";
-import { assertDadaApiHost, brandAggregatedAssetIds } from "./utils";
+import { assertDadaApiHost } from "./utils";
+import { parseAssetsResponse } from "./parseResponse";
 
 type DadaQueryResult = QueryReturnValue<unknown, FetchBaseQueryError, FetchBaseQueryMeta>;
 
@@ -45,10 +45,9 @@ export async function fetchAssetsPage(
 
   if (result.error) throw result.error;
 
-  const raw = result.data as RawApiResponse;
+  const validated = parseAssetsResponse(result.data);
   return {
-    ...raw,
-    ...brandAggregatedAssetIds(raw),
-    cryptoOrTokenCurrencies: convertApiAssets(raw.cryptoOrTokenCurrencies),
+    ...validated,
+    cryptoOrTokenCurrencies: convertApiAssets(validated.cryptoOrTokenCurrencies),
   };
 }

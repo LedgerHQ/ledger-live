@@ -30,7 +30,7 @@ import {
   unseededSuccessKaraokeTestIds,
   quitConfirmationTestIds,
   syncOfferTestIds,
-} from "../testIds";
+} from "@features/flow-device-onboarding/testing";
 import type { State } from "~/reducers/types";
 
 // The Bluetooth scan is the hardware edge: the test plays its states.
