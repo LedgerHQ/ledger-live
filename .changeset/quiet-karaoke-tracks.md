@@ -2,7 +2,7 @@
 "live-mobile": minor
 "@features/platform-device-onboarding-analytics": minor
 "@features/platform-device-onboarding": minor
-"@features/flow-device-onboarding-update-offer": minor
+"@features/flow-device-onboarding": minor
 "@shared/ui-karaoke": minor
 ---
 

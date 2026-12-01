@@ -14,6 +14,7 @@
     "./libs": "./libs.mts",
     "./libs-coin": "./libs-coin.mts",
     "./libs-coin-tester": "./libs-coin-tester.mts",
+    "./lumen": "./lumen.mts",
     "./shared": "./shared.mts",
     "./support": "./support.mts",
     "./tools": "./tools.mts",

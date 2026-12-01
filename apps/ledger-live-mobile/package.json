@@ -99,6 +99,7 @@
     "@domain/entity-account-data": "workspace:*",
     "@domain/entity-account-name": "workspace:^",
     "@domain/entity-account-operation": "workspace:*",
+    "@domain/entity-account-staking": "workspace:*",
     "@domain/entity-account-status": "workspace:*",
     "@domain/entity-account-balance-history": "workspace:*",
     "@domain/entity-account-receive": "workspace:*",
@@ -145,10 +146,7 @@
     "@features/flow-contacts-introduction": "workspace:^",
     "@features/flow-contacts-list": "workspace:^",
     "@features/flow-device-mock-server": "workspace:^",
-    "@features/flow-device-onboarding-reconnect": "workspace:^",
-    "@features/flow-device-onboarding-update-offer": "workspace:^",
-    "@features/flow-device-onboarding-setup-info": "workspace:^",
-    "@features/flow-device-onboarding-setup-stage": "workspace:^",
+    "@features/flow-device-onboarding": "workspace:^",
     "@features/flow-device-os-update": "workspace:^",
     "@features/flow-fear-and-greed": "workspace:^",
     "@features/flow-history-export": "workspace:^",
@@ -479,5 +477,12 @@
     "ws": "catalog:",
     "rimraf": "catalog:",
     "zx": "catalog:"
+  },
+  "expo": {
+    "autolinking": {
+      "exclude": [
+        "@expo/dom-webview"
+      ]
+    }
   }
 }

@@ -36,11 +36,11 @@ export function OptionsMenuView({ viewModel }: OptionsMenuViewProps) {
             icon={MoreVertical}
             aria-label={optionsAriaLabel}
             data-testid="asset-detail-header-options-trigger"
-            className="mr-4"
+            className="me-4"
           />
         }
       />
-      <MenuContent className="w-full min-w-200" side="bottom" align="end">
+      <MenuContent className="w-full" side="bottom" align="end">
         <MenuItem
           disabled={!isStarEnabled}
           data-testid={isStarred ? "asset-detail-remove-favorite" : "asset-detail-add-favorite"}

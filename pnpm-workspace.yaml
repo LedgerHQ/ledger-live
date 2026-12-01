@@ -260,10 +260,10 @@ catalog:
   rimraf: 4.4.1
   zx: 8.8.5
   # Modules published by coin-modules
-  "@ledgerhq/coin-evm": 19.0.5
+  "@ledgerhq/coin-evm": 19.0.7
   "@ledgerhq/coin-hypercore": 4.2.2
   "@ledgerhq/coin-module-framework": 13.4.0
-  "@ledgerhq/coin-stellar": 12.3.3
+  "@ledgerhq/coin-stellar": 12.3.5
   "@ledgerhq/coin-tezos": 14.3.2
   "@ledgerhq/coin-xrp": 13.11.0
 
@@ -364,6 +364,7 @@ patchedDependencies:
   "@callstack/repack@5.4.2": "patches/@callstack__repack@5.4.2.patch"
   "bigint-buffer@1.1.5": "patches/bigint-buffer@1.1.5.patch"
   "expo@57.0.31": "patches/expo@57.0.31.patch"
+  "expo-modules-core@57.0.24": "patches/expo-modules-core@57.0.24.patch"
   "@gorhom/bottom-sheet@5.2.7": "patches/@gorhom__bottom-sheet@5.2.7.patch"
   "react-native-reanimated@4.5.1": "patches/react-native-reanimated@4.5.1.patch"
 

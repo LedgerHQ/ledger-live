@@ -8,6 +8,8 @@ export const AmountStrSchema = BigNumberStrSchema.refine(value => /^\d+$/.test(v
   message: "Expected a non-negative integer amount in the asset's smallest unit",
 });
 
+export type AmountStr = z.infer<typeof AmountStrSchema>;
+
 /** What one asset of an account amounts to, in crypto only. */
 export const AccountAssetBalanceSchema = z.object({
   /** The account's native coin, or one of its tokens. */

@@ -167,8 +167,6 @@ PODS:
     - ExpoModulesCore
   - ExpoDocumentPicker (57.0.3):
     - ExpoModulesCore
-  - ExpoDomWebView (57.0.1):
-    - ExpoModulesCore
   - ExpoFileSystem (57.0.7):
     - ExpoModulesCore
   - ExpoFont (57.0.4):
@@ -3977,7 +3975,6 @@ DEPENDENCIES:
   - "ExpoCrypto (from `../../../node_modules/.pnpm/expo-crypto@57.0.4_expo@57.0.31_patch_hash=62f9_6a0212bab50dc8db1d1e1c6c4ae42645/node_modules/expo-crypto/ios`)"
   - "ExpoDevice (from `../../../node_modules/.pnpm/expo-device@57.0.2_expo@57.0.31_patch_hash=62f9_5d4b14555c92ff3262b5529775bab977/node_modules/expo-device/ios`)"
   - "ExpoDocumentPicker (from `../../../node_modules/.pnpm/expo-document-picker@57.0.3_expo@57.0.31_patch__9c051376e6725231ca9bd85919dcccbb/node_modules/expo-document-picker/ios`)"
-  - "ExpoDomWebView (from `../../../node_modules/.pnpm/@expo+dom-webview@57.0.1_expo@57.0.31_patch_has_f9c73004e346f5f8cd80bb803b6da522/node_modules/@expo/dom-webview/ios`)"
   - "ExpoFileSystem (from `../../../node_modules/.pnpm/expo-file-system@57.0.7_expo@57.0.31_patch_hash_f719d0e1f452ed1b0be30b70049d3fb8/node_modules/expo-file-system/ios`)"
   - "ExpoFont (from `../../../node_modules/.pnpm/expo-font@57.0.4_expo@57.0.31_patch_hash=62f975_3c03d807730f11a74080328c13c59b49/node_modules/expo-font/ios`)"
   - "ExpoHaptics (from `../../../node_modules/.pnpm/expo-haptics@57.0.3_expo@57.0.31_patch_hash=62f_9c5286d8aa4c78123f2d43e0b450e1ca/node_modules/expo-haptics/ios`)"
@@ -3986,10 +3983,10 @@ DEPENDENCIES:
   - "ExpoKeepAwake (from `../../../node_modules/.pnpm/expo-keep-awake@57.0.2_expo@57.0.31_patch_hash=_e38a6cd9500dd1509aef9ed5ba6a2bec/node_modules/expo-keep-awake/ios`)"
   - "ExpoLocalization (from `../../../node_modules/.pnpm/expo-localization@57.0.2_expo@57.0.31_patch_has_26aed837f6c35ea2b173cd0e76d7a7ba/node_modules/expo-localization/ios`)"
   - "ExpoLogBox (from `../../../node_modules/.pnpm/@expo+log-box@57.0.5_expo@57.0.31_patch_hash=62_e90b331624d4b9edc5db21bb2d23fd06/node_modules/@expo/log-box`)"
-  - "ExpoModulesCore (from `../../../node_modules/.pnpm/expo-modules-core@57.0.24_react-native-worklets_43b126d5aaf5a193e1350d45ba770f9f/node_modules/expo-modules-core`)"
+  - "ExpoModulesCore (from `../../../node_modules/.pnpm/expo-modules-core@57.0.24_patch_hash=0b04129889_3da9aa80db64191f3d5393f333d6ef0f/node_modules/expo-modules-core`)"
   - "ExpoModulesJSI (from `../../../node_modules/.pnpm/expo-modules-jsi@57.1.3_react-native@0.86.3_pat_1f06159a64136bac74b381724952b7b2/node_modules/expo-modules-jsi/apple`)"
-  - "ExpoModulesWorklets (from `../../../node_modules/.pnpm/expo-modules-core@57.0.24_react-native-worklets_43b126d5aaf5a193e1350d45ba770f9f/node_modules/expo-modules-core`)"
-  - "ExpoModulesWorkletsAdapter (from `../../../node_modules/.pnpm/expo-modules-core@57.0.24_react-native-worklets_43b126d5aaf5a193e1350d45ba770f9f/node_modules/expo-modules-core`)"
+  - "ExpoModulesWorklets (from `../../../node_modules/.pnpm/expo-modules-core@57.0.24_patch_hash=0b04129889_3da9aa80db64191f3d5393f333d6ef0f/node_modules/expo-modules-core`)"
+  - "ExpoModulesWorkletsAdapter (from `../../../node_modules/.pnpm/expo-modules-core@57.0.24_patch_hash=0b04129889_3da9aa80db64191f3d5393f333d6ef0f/node_modules/expo-modules-core`)"
   - "ExpoNetwork (from `../../../node_modules/.pnpm/expo-network@57.0.3_expo@57.0.31_patch_hash=62f_5ca877e69f16c39d02f202ac7534578b/node_modules/expo-network/ios`)"
   - "ExpoSplashScreen (from `../../../node_modules/.pnpm/expo-splash-screen@57.0.10_@typescript+typescri_0326c3cd0b71efd2810c527675f6900d/node_modules/expo-splash-screen/ios`)"
   - "ExpoWebBrowser (from `../../../node_modules/.pnpm/expo-web-browser@57.0.3_expo@57.0.31_patch_hash_54dddc2f6c18ff05168b28375dd954ec/node_modules/expo-web-browser/ios`)"
@@ -4179,8 +4176,6 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/.pnpm/expo-device@57.0.2_expo@57.0.31_patch_hash=62f9_5d4b14555c92ff3262b5529775bab977/node_modules/expo-device/ios"
   ExpoDocumentPicker:
     :path: "../../../node_modules/.pnpm/expo-document-picker@57.0.3_expo@57.0.31_patch__9c051376e6725231ca9bd85919dcccbb/node_modules/expo-document-picker/ios"
-  ExpoDomWebView:
-    :path: "../../../node_modules/.pnpm/@expo+dom-webview@57.0.1_expo@57.0.31_patch_has_f9c73004e346f5f8cd80bb803b6da522/node_modules/@expo/dom-webview/ios"
   ExpoFileSystem:
     :path: "../../../node_modules/.pnpm/expo-file-system@57.0.7_expo@57.0.31_patch_hash_f719d0e1f452ed1b0be30b70049d3fb8/node_modules/expo-file-system/ios"
   ExpoFont:
@@ -4198,13 +4193,13 @@ EXTERNAL SOURCES:
   ExpoLogBox:
     :path: "../../../node_modules/.pnpm/@expo+log-box@57.0.5_expo@57.0.31_patch_hash=62_e90b331624d4b9edc5db21bb2d23fd06/node_modules/@expo/log-box"
   ExpoModulesCore:
-    :path: "../../../node_modules/.pnpm/expo-modules-core@57.0.24_react-native-worklets_43b126d5aaf5a193e1350d45ba770f9f/node_modules/expo-modules-core"
+    :path: "../../../node_modules/.pnpm/expo-modules-core@57.0.24_patch_hash=0b04129889_3da9aa80db64191f3d5393f333d6ef0f/node_modules/expo-modules-core"
   ExpoModulesJSI:
     :path: "../../../node_modules/.pnpm/expo-modules-jsi@57.1.3_react-native@0.86.3_pat_1f06159a64136bac74b381724952b7b2/node_modules/expo-modules-jsi/apple"
   ExpoModulesWorklets:
-    :path: "../../../node_modules/.pnpm/expo-modules-core@57.0.24_react-native-worklets_43b126d5aaf5a193e1350d45ba770f9f/node_modules/expo-modules-core"
+    :path: "../../../node_modules/.pnpm/expo-modules-core@57.0.24_patch_hash=0b04129889_3da9aa80db64191f3d5393f333d6ef0f/node_modules/expo-modules-core"
   ExpoModulesWorkletsAdapter:
-    :path: "../../../node_modules/.pnpm/expo-modules-core@57.0.24_react-native-worklets_43b126d5aaf5a193e1350d45ba770f9f/node_modules/expo-modules-core"
+    :path: "../../../node_modules/.pnpm/expo-modules-core@57.0.24_patch_hash=0b04129889_3da9aa80db64191f3d5393f333d6ef0f/node_modules/expo-modules-core"
   ExpoNetwork:
     :path: "../../../node_modules/.pnpm/expo-network@57.0.3_expo@57.0.31_patch_hash=62f_5ca877e69f16c39d02f202ac7534578b/node_modules/expo-network/ios"
   ExpoSplashScreen:
@@ -4469,7 +4464,6 @@ SPEC CHECKSUMS:
   ExpoCrypto: 20c5dfad9f2c0b7831591fb75397d0c248cf7f8b
   ExpoDevice: 5c638e530304a51992263ab5c1cab726f992b9dc
   ExpoDocumentPicker: 3cb0c283969538c03ced2b405e519c91abf39f8e
-  ExpoDomWebView: beaec034e51bd028428b98bb1f2633ab79c6d095
   ExpoFileSystem: 28778f942725170102f7c6cf4dee05a526ddacd0
   ExpoFont: f8198a952ba2ff53c9b393b5269ea435f232cfc3
   ExpoHaptics: 32efd02d88953d30a5c2ff796c0fce692e7bcd2e
