@@ -98,6 +98,10 @@ Desktop and mobile reports share one tree: Team › Folder › test, and Team �
 
 See [Desktop](../desktop/docs/e2e-desktop-conventions.md#every-describe-must-declare-its-team) and [Mobile](../mobile/docs/e2e-mobile-conventions.md#the-test-function-must-call-tmslink) for how each client declares them.
 
+### Tests MUST NOT be tagged `@smoke` unless the user explicitly asks
+
+Agents MUST NOT add the `@smoke` tag to a new or existing test, and MUST NOT move a test into the smoke suite, unless the user explicitly asks for it in the current request. A test without the tag stays without it.
+
 ### Tests MUST NOT hide an interaction failure
 
 Tests MUST NOT add retry loops, manual polling, or a second tap to hide an interaction failure. An incorrect wait MUST be fixed. Otherwise the underlying product, environment, build, or test-flow issue MUST be diagnosed.
