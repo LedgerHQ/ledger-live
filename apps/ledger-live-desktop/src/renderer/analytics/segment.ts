@@ -76,6 +76,7 @@ import { getRecoverV2Attribute } from "@ledgerhq/live-common/analytics/featureFl
 import { getRemoteABTestingAttributes } from "@ledgerhq/live-common/analytics/remoteABTesting/remoteABTestingAnalytics";
 import { scrubAccountId } from "../helpers/scrubAccountId";
 import { getContentAbTestTracking } from "@features/platform-content-ab-tests";
+import { deviceOnboardingTraits } from "@features/platform-device-onboarding-analytics";
 
 type ReduxStore = Redux.MiddlewareAPI<Redux.Dispatch<Redux.UnknownAction>, State>;
 
@@ -146,17 +147,6 @@ const getMADAttributes = () => {
     send_flow: madFeatureFlag?.params?.send_flow ?? false,
     isModularizationEnabled: madFeatureFlag?.params?.enableModularization ?? false,
     enableDialogDesktop: madFeatureFlag?.params?.enableDialogDesktop ?? false,
-  };
-};
-
-const getAddAccountAttributes = () => {
-  if (!analyticsFeatureFlagMethod) return {};
-  const addAccount = analyticsFeatureFlagMethod("lldNetworkBasedAddAccount");
-
-  const isEnabled = addAccount?.enabled ?? false;
-
-  return {
-    feature_add_account_desktop: isEnabled,
   };
 };
 
@@ -315,7 +305,6 @@ const extraProperties = (store: ReduxStore) => {
   const ledgerSyncAttributes = getLedgerSyncAttributes(state);
   const mevProtectionAttributes = getMEVAttributes(state);
   const madAttributes = getMADAttributes();
-  const addAccountAttributes = getAddAccountAttributes();
   const backupHubAttributes = getBackupHubAttributes();
   const productTourAttributes = getProductTourAttributes();
   const largeScreenUpsellAttributes = getLargeScreenUpsellAttributes();
@@ -368,6 +357,7 @@ const extraProperties = (store: ReduxStore) => {
   const accountDetailFeature = analyticsFeatureFlagMethod?.("accountDetail");
   const accountDetail = accountDetailFeature?.enabled ?? false;
   const accountDetailAnalyticsBanner = isAccountDetailAnalyticsBannerEnabled(accountDetailFeature);
+  const newSettings = analyticsFeatureFlagMethod?.("newSettings")?.enabled ?? false;
   const remoteABTestingAttributes = getRemoteABTestingAttributes(analyticsFeatureFlagMethod);
   const payAttributes = getPayAttributes(
     state,
@@ -400,7 +390,6 @@ const extraProperties = (store: ReduxStore) => {
     ...deviceInfo,
     ...ledgerSyncAttributes,
     ...mevProtectionAttributes,
-    ...addAccountAttributes,
     ...backupHubAttributes,
     ...productTourAttributes,
     largeScreenUpsellAttributes,
@@ -431,7 +420,9 @@ const extraProperties = (store: ReduxStore) => {
     agentIntent,
     accountDetail,
     accountDetailAnalyticsBanner,
+    newSettings,
     ...remoteABTestingAttributes,
+    ...deviceOnboardingTraits(analyticsFeatureFlagMethod?.("deviceOnboarding")),
   };
 };
 

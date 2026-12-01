@@ -1135,6 +1135,22 @@
       "title" : "Aktualisiere deine Sui-App",
       "description" : "Deine Ledger-Sui-App kann keinen Transfer vom Kontostand deiner SUI-Adresse signieren. Aktualisiere die Sui-App auf deinem Ledger-Gerät und versuche es erneut."
     },
+    "SuiRawTransactionInvalid" : {
+      "title" : "Unlesbare Sui-Transaktion",
+      "description" : "Die App hat eine Sui-Transaktion gesendet, die Ledger Wallet™ nicht lesen kann. Versuche es erneut über die App oder kontaktiere deren Support."
+    },
+    "SuiRawTransactionSenderMismatch" : {
+      "title" : "Falsches Sui-Konto",
+      "description" : "Diese Transaktion wurde für ein anderes Sui-Konto vorbereitet. Wähle das mit der App verbundene Konto aus und versuche es erneut."
+    },
+    "SuiRawTransactionResolutionFailed" : {
+      "title" : "Sui-Transaktion konnte nicht vorbereitet werden",
+      "description" : "Prüfe, ob die verwendeten Assets noch existieren und das Konto die Netzwerkgebühren bezahlen kann, und versuche es dann erneut über die App."
+    },
+    "SuiSponsoredTransactionBroadcastUnsupported" : {
+      "title" : "Gesponserte Sui-Transaktion",
+      "description" : "Die Netzwerkgebühr dieser Transaktion wird von einem Sponsor bezahlt, sodass Ledger Wallet™ sie nicht an das Netzwerk senden kann. Die App muss sie selbst senden. Kontaktiere den Support der App, wenn das weiterhin passiert."
+    },
     "PasswordIncorrect" : {
       "title" : "Falsches Passwort",
       "description" : "Bitte versuche es noch einmal."
@@ -1441,8 +1457,20 @@
     "SolanaTxConfirmationTimeout" : {
       "title" : "Deine Transaktion ist möglicherweise fehlgeschlagen. Bitte warte einen Moment und prüfe vor einem erneuten Versuch zunächst den Transaktionsverlauf."
     },
+    "SolanaTxBlockhashExpired" : {
+      "title" : "Die Transaktion ist abgelaufen",
+      "description" : "Das Netzwerk akzeptiert diese Transaktion nicht mehr. Bitte versuche es erneut, eine neue zu erstellen."
+    },
     "SolanaRecipientMemoIsRequired" : {
       "title" : "Für die Empfängeradresse ist ein Memo erforderlich."
+    },
+    "SolanaNotEnoughSolForRecipientTokenAccount" : {
+      "title" : "Füge {{missingAmount}} {{ticker}} hinzu, um zu senden: {{accountDeposit}} {{ticker}} zur Eröffnung des Token-Kontos des Empfängers + {{networkFee}} {{ticker}} Gebühren, wobei {{lockedReserve}} {{ticker}} in Reserve gehalten werden.",
+      "description" : "Bitte sende einige Coins an dein Konto, um Token-Transaktionen bezahlen zu können."
+    },
+    "SolanaNotEnoughSolForTokenTransfer" : {
+      "title" : "Füge {{missingAmount}} {{ticker}} hinzu, um die Gebühr von {{networkFee}} {{ticker}} zu bezahlen, wobei {{lockedReserve}} {{ticker}} in Reserve gehalten werden.",
+      "description" : "Bitte sende einige Coins an dein Konto, um Token-Transaktionen bezahlen zu können."
     },
     "SolanaTokenNonTransferable" : {
       "title" : "Das Token ist nicht übertragbar",
@@ -1620,11 +1648,11 @@
       "description" : "Um dieses Token nicht mehr zu halten, entferne es stattdessen."
     },
     "XrpTokenFrozen" : {
-      "title" : "Du kannst dieses Token nicht senden",
+      "title" : "Token ist eingefroren",
       "description" : "Der Herausgeber hat es eingefroren."
     },
     "XrpTokenNotAuthorized" : {
-      "title" : "Du kannst dieses Token nicht senden",
+      "title" : "Dein Konto ist nicht genehmigt",
       "description" : "Der Herausgeber hat dein Konto nicht für das Halten freigegeben."
     },
     "XrpTokenCannotReceive" : {
@@ -1649,6 +1677,54 @@
     "XrpReserveIncrease" : {
       "title" : "{{amount}} wird auf deinem Konto gesperrt, während dieses Token hinzugefügt wird.",
       "description" : "Du erhältst es zurück, wenn du das Token entfernst."
+    },
+    "XrpAccountNotActivated" : {
+      "title" : "Dein Konto ist noch nicht aktiviert",
+      "description" : "Empfange mindestens {{amount}}, um es zu aktivieren und dieses Token hinzuzufügen. Dies deckt die Kontoaktivierung und die für das Token gesperrten XRP ab."
+    },
+    "XrpTrustLimitTooHigh" : {
+      "title" : "Das Limit liegt über dem Maximum",
+      "description" : "Verwende Max, um das höchste Limit einzurichten."
+    },
+    "XrpTrustSetUnchanged" : {
+      "title" : "Diese Einstellungen sind bereits eingerichtet",
+      "description" : "Ändere das Limit oder das Rippling, um dieses Token zu aktualisieren."
+    },
+    "XrpRecipientNotActivated" : {
+      "title" : "Dieses Konto ist nicht aktiviert",
+      "description" : "Es kann keine Token empfangen."
+    },
+    "XrpRecipientTokenNotAdded" : {
+      "title" : "Dieser Empfänger kann dieses Token nicht empfangen",
+      "description" : "Bitte sie, es zuerst hinzuzufügen."
+    },
+    "XrpRecipientLimitTooLow" : {
+      "title" : "Empfängerlimit ist zu niedrig",
+      "description" : "Es können nur bis zu {{maxAmount}} dieses Tokens empfangen werden."
+    },
+    "XrpSendToIssuer" : {
+      "title" : "Senden an den Token-Herausgeber",
+      "description" : "Diese Token werden vernichtet und niemandem gutgeschrieben."
+    },
+    "XrpOptOutBalanceNotZero" : {
+      "title" : "Dein Kontostand dieses Tokens muss 0 sein",
+      "description" : "Sende alles davon, bevor du das Token entfernst."
+    },
+    "XrpOptOutTokenInEscrow" : {
+      "title" : "Ein Teil dieses Tokens befindet sich in Treuhand",
+      "description" : "Entferne das Token, sobald das Escrow abgeschlossen oder abgebrochen ist."
+    },
+    "XrpOptOutTokenFrozen" : {
+      "title" : "Du kannst {{assetCode}} nicht entfernen",
+      "description" : "Der Herausgeber hat es auf deinem Konto eingefroren."
+    },
+    "XrpOptOutIncomplete" : {
+      "title" : "Dieses Token kann nicht entfernt werden",
+      "description" : "Der XRP Ledger würde es auf deinem Konto behalten, zusammen mit den dafür gesperrten XRP."
+    },
+    "XrpReserveRelease" : {
+      "title" : "Die für dieses Token gesperrten {{amount}} werden freigegeben.",
+      "description" : "Du kannst es ausgeben, sobald der Token entfernt wurde."
     },
     "HederaMemoExceededSizeError" : {
       "title" : "Ungültige Memolänge; zulässig sind maximal 100 Zeichen."
@@ -1930,6 +2006,7 @@
     "title" : "Konto-Einstellungen",
     "menu" : {
       "changeName" : "Name ändern",
+      "manageAssets" : "Assets verwalten",
       "viewAdvancedLogs" : "Erweiterte Logs anzeigen",
       "viewExplorer" : "Im Explorer ansehen",
       "removeAccount" : "Konto aus Portfolio entfernen"
@@ -2346,10 +2423,89 @@
     }
   },
   "receiveAddress" : {
+    "title" : "Erhalte {{asset}}",
+    "networkHelp" : {
+      "description" : "Wähle dasselbe Netzwerk, das du verwendest, um deine {{asset}} zu senden. <0>Weitere Informationen</0>",
+      "title" : "Wie wählst du das Netzwerk aus?",
+      "choose" : "Wenn du Krypto von einer anderen Wallet oder Börse sendest, wirst du aufgefordert, ein Netzwerk auszuwählen. In den meisten Fällen sind die Abdeckung und die Netzwerkgebühr die wichtigsten Faktoren, die es zu berücksichtigen gilt. Es ist entscheidend, dasselbe Netzwerk auszuwählen, das auch für den Versand verwendet wird. Die Wahl des falschen Netzwerks kann zum dauerhaften Verlust deines Guthabens führen.",
+      "testAmount" : "Wenn du dir unsicher bist, sende am besten zuerst einen kleinen Testbetrag, um zu bestätigen, dass alles ordnungsgemäß funktioniert.",
+      "faq" : "Für weitere Details besuche bitte unsere <0>FAQ-Seite</0>."
+    },
+    "networkLabel" : "{{network}}-Netzwerk",
+    "close" : "Schließen",
+    "back" : "Zurück",
     "addressDisplayed" : {
       "title" : "Adresse wird sicher angezeigt",
       "description" : "Bestätigen, ob die Adresse nach dem Einfügen oder Teilen mit der auf deinem Ledger-Gerät übereinstimmt.",
       "gotItCta" : "Verstanden"
+    },
+    "addressMismatch" : {
+      "title" : "Diese Adresse passt nicht zu deinem Ledger",
+      "description" : "Verwende diese Adresse nicht. Möglicherweise verwendest du einen Ledger, der nicht mit diesem Konto eingerichtet ist: Schließe den richtigen an und bestätige erneut. Wenn sie immer noch nicht passt, kontaktiere den Ledger-Kundenservice.",
+      "contactSupportCta" : "Ledger-Kundenservice kontaktieren",
+      "closeCta" : "Schließen"
+    },
+    "selectAddress" : {
+      "title" : "Adresse auswählen"
+    },
+    "addressOptions" : {
+      "transparent" : "Öffentliche Adressen",
+      "shielded" : "Private Adresse"
+    },
+    "error" : {
+      "title" : "Diese Adresse konnte nicht geladen werden",
+      "description" : "Prüfe deine Internetverbindung und versuche es dann noch einmal.",
+      "retry" : "Wiederholen"
+    },
+    "actions" : {
+      "copy" : "Kopieren",
+      "copied" : "Kopiert",
+      "share" : "Freigeben",
+      "verify" : "Verifizieren"
+    },
+    "verifyHint" : {
+      "message" : "Bestätige deine Adresse auf\ndeinem Ledger-Gerät\nvor dem Teilen",
+      "gotIt" : "Verstanden"
+    },
+    "notices" : {
+      "utxo" : "Aus Datenschutzgründen wird für jede Transaktion eine neue Adresse generiert. Die vorherigen bleiben weiterhin gültig.",
+      "taproot" : "Stelle vor dem Senden sicher, dass der Absender Taproot-Adressen unterstützt.",
+      "dashStaking" : "Verwende diese Adresse nicht, um Staking-Rewards zu empfangen.",
+      "tronInactiveAccount" : "Sende zuerst mindestens 0,1 TRX an diese Adresse, um sie zu aktivieren.",
+      "tezosDelegation" : "Auf einem delegierten Konto empfangenes Guthaben wird dem Staking-Betrag hinzugefügt. Wähle ein anderes Konto, wenn du dies vermeiden möchtest.",
+      "zcashPrivateNotEnabled" : "Das private (geschützte) Empfangen ist für dieses Konto noch nicht aktiviert. Aktiviere es auf der Kontoseite, um eine private Adresse zu erhalten.",
+      "unverifiableAddress" : "Dein Ledger-Gerät kann diese Adresse nicht anzeigen. Überprüfe es im Explorer, bevor du es teilst.",
+      "learnMore" : "Weitere Informationen"
+    },
+    "serviceStatus" : {
+      "continue" : "Weiter"
+    },
+    "gates" : {
+      "onboarding" : {
+        "title" : "Richte zuerst dein Konto ein",
+        "description" : "Dein Konto muss im {{network}}-Netzwerk eingerichtet sein, bevor es Guthaben empfangen kann.",
+        "action" : "Konto einrichten"
+      },
+      "activation" : {
+        "title" : "Füge {{asset}} zuerst deinem Konto hinzu",
+        "description" : "Dein Konto muss {{asset}} im {{network}}-Netzwerk aktivieren, bevor es dieses empfangen kann. Hierfür kann eine kleine Netzwerkgebühr anfallen.",
+        "action" : "{{asset}} hinzufügen"
+      }
+    },
+    "help" : {
+      "cardTitle" : "Brauchst du Support? Hilfe erhalten",
+      "title" : "Hilfe erhalten",
+      "receiveFromExchange" : "Wie du von Kryptobörsen empfängst?",
+      "receiveSecurely" : "Wie empfängt man sicher?"
+    },
+    "memoTag" : {
+      "title" : "Brauchst du ein Tag/Memo?",
+      "description" : "Möglicherweise brauchst du ein Tag/Memo, um diesen Vermögenswert von einer Börse zu erhalten. Du kannst eine beliebige Zahlenkombination verwenden, z. B. 1234.",
+      "gotIt" : "Verstanden"
+    },
+    "sanctioned" : {
+      "title" : "Wir sorgen für deine Sicherheit",
+      "description" : "Diese Transaktion bezieht sich auf eine gesperrte Wallet-Adresse und kann nicht verarbeitet werden.\n{{address}}"
     }
   },
   "ratings" : {
@@ -2637,6 +2793,49 @@
         "nothingMoves" : "Nichts bewegt sich ohne deine Zustimmung.",
         "setUp" : "Richten wir es ein.",
         "cta" : "Überprüfe dein Gerät"
+      },
+      "recover" : {
+        "tooManyBackups" : "Man kann nie genug Backups haben.",
+        "encryptedBackup" : "Besonders ein verschlüsseltes Backup.",
+        "thereWhenYouNeedIt" : "Ein Backup, das da ist, wenn du es brauchst.",
+        "title" : "Stelle den Zugriff auf deine Wallet mit Ledger Recover wieder her",
+        "description" : "Physische Wiederherstellungszettel gehen verloren oder werden beschädigt. Ledger Recover bewahrt ein verschlüsseltes Backup auf, das mit deiner Identität verknüpft ist.",
+        "price" : "Service wird bereitgestellt von Coincover. Erster Monat gratis, danach 9,99 $/Monat. Jederzeit kündbar! Es gelten die AGBs",
+        "protect" : "Starte deine kostenlose Testphase",
+        "skip" : "Vorerst überspringen",
+        "sheet" : {
+          "title" : "Wie funktioniert Ledger Recover?",
+          "identity" : {
+            "title" : "Geschützt durch deine Identität",
+            "description" : "Dein Gesicht und deine ID sind der Schlüssel, um eine Wiederherstellung freizuschalten."
+          },
+          "security" : {
+            "title" : "Erhöhte digitale Sicherheit",
+            "description" : "Schlüssel verschlüsselt, in drei Teile aufgeteilt und sicher verwahrt."
+          },
+          "legacy" : {
+            "title" : "Jederzeit und überall Recover",
+            "description" : "Stelle deine gesamte Wallet mit deiner ID und einem Ledger-Gerät wieder her."
+          },
+          "start" : "Leg jetzt los (~10 Min.)",
+          "remindLater" : "Später erinnern"
+        }
+      },
+      "success" : {
+        "allSet" : "Du hast die volle Kontrolle.",
+        "timeToExplore" : "Zeit, dein Portfolio zu erkunden.",
+        "cta" : "Jetzt entdecken",
+        "ready" : "Alles eingerichtet!",
+        "walletReady" : "Deine Wallet ist bereit."
+      }
+    },
+    "recover" : {
+      "restore" : {
+        "title" : "Fortfahren mit Ledger Recover",
+        "description" : "Du meldest dich mit deinen Zugangsdaten für Ledger Recover™ an, um deine Wiederherstellung abzuschließen.",
+        "identity" : "Ledger Recover verifiziert deine Identität, um deine Wiederherstellung freizuschalten",
+        "phrase" : "Sobald sie bestätigt wurde, wird deine geheime Wiederherstellungsphrase sicher auf deinem Gerät wiederhergestellt",
+        "cta" : "Weiter zu Ledger Recover"
       }
     },
     "checks" : {
@@ -2645,13 +2844,13 @@
         "title" : "Synchronisiere..."
       },
       "idle" : {
-        "title" : "Überprüfe dein Gerät",
-        "description" : "Lass uns bestätigen, dass dein Ledger-Gerät echt und auf dem neuesten Stand ist.",
-        "cta" : "Überprüfe mein Gerät"
+        "title" : "Ledger-Echtheitsprüfung",
+        "description" : "Diese kryptographische Prüfung bestätigt die Echtheit des auf diesem Gerät installierten Ledger OS™.",
+        "cta" : "Echtheitsprüfung starten"
       },
       "checking" : {
-        "title" : "Überprüfe mein Gerät",
-        "description" : "Bestätigung, dass dein Ledger-Signer sicher verwendet werden kann und auf dem neuesten Stand ist.",
+        "title" : "Ledger-Echtheitsprüfung",
+        "description" : "Dies ist ein kryptographischer Test, der bestätigt, dass das auf diesem Gerät installierte Ledger OS echt ist.",
         "cta" : "Überprüfung läuft..."
       },
       "updating" : {
@@ -2661,8 +2860,8 @@
         "skipCta" : "Ledger OS-Aktualisierung überspringen"
       },
       "succeeded" : {
-        "title" : "Gerät ist echt und auf dem neuesten Stand",
-        "genuineTitle" : "Gerät ist echt",
+        "title" : "Ledger OS ist echt und auf dem neusten Stand",
+        "genuineTitle" : "Ledger OS ist echt, aber nicht auf dem neusten Stand",
         "cta" : "Weiter"
       },
       "network" : {
@@ -2695,6 +2894,120 @@
       "success" : {
         "title" : "Synchronisierung abgeschlossen",
         "cta" : "Weiter"
+      }
+    },
+    "setup" : {
+      "title" : "Fahre auf deinem Ledger-Gerät fort",
+      "checks" : {
+        "title" : "Echt & Betriebssystemprüfung",
+        "description" : "Verifizierung deines Geräts",
+        "successDescription" : "Dein Gerät ist echt und sicher zu verwenden",
+        "notUpToDateDescription" : "Dein Gerät ist nicht auf dem neuesten Stand"
+      },
+      "genuine" : {
+        "title" : "Ledger-Echtheitsprüfung",
+        "description" : "Bestätigung, dass Ledger OS sicher verwendet werden kann.",
+        "successDescription" : "Ledger OS ist echt und sicher zu verwenden."
+      },
+      "osCheck" : {
+        "title" : "Versionsprüfung für Ledger OS",
+        "description" : "Überprüfung läuft..."
+      },
+      "naming" : {
+        "title" : "Gerätename",
+        "description" : "Deinem {{productName}} einen eindeutigen Namen geben"
+      },
+      "pin" : {
+        "title" : "PIN-Erstellung",
+        "description" : "Es verhindert unerwünschten Zugriff"
+      },
+      "setupChoice" : {
+        "title" : "Einrichtungsauswahl"
+      },
+      "security" : {
+        "title" : "Sicherheitseinrichtung",
+        "description" : "Geheime Wiederherstellungsphrase",
+        "recoveryKeyDescription" : "Recovery Key"
+      },
+      "restore" : {
+        "title" : "Zugriff wiederherstellen",
+        "recoveryPhraseDescription" : "Geheime Wiederherstellungsphrase"
+      },
+      "info" : {
+        "cards" : {
+          "setupChoice" : "Einrichten oder wiederherstellen?",
+          "pin" : "Der PIN-Code deines Ledger-Signers erklärt",
+          "recoveryPhrase" : "Was ist eine geheime Wiederherstellungsphrase?",
+          "restoreChoice" : "Wähle ein Backup zur Wiederherstellung aus",
+          "recoveryKey" : "Was ist ein Recovery Key?",
+          "restoreRecoveryKey" : "Was ist ein Ledger Recovery Key?"
+        },
+        "faq" : "Vollständige FAQ anzeigen",
+        "pin" : {
+          "title" : "Der PIN-Code deines Ledger-Signers erklärt",
+          "description" : "Dein PIN-Code ist die erste Sicherheitsebene auf deinem Ledger-Signer. Ohne ihn kannst du keine Transaktion auf einem Ledger-Signer signieren. Du kannst nicht einmal die Firmware des Signers aktualisieren.",
+          "lostSigner" : "Falls du deinen Ledger-Signer verlierst, er gestohlen wird oder auf andere Weise in falsche Hände gerät, musst du dir keine Sorgen machen. Ohne deinen PIN-Code kann niemand auf deinen Signer zugreifen. Zudem wird dein Signer nach drei Fehlversuchen auf die Werkseinstellungen zurückgesetzt, wenn jemand versucht, deinen PIN-Code zu erraten."
+        },
+        "setupChoice" : {
+          "title" : "Einrichten oder wiederherstellen?",
+          "newDevice" : {
+            "title" : "Als neues Ledger-Gerät einrichten",
+            "description" : "Es generiert deine geheime Wiederherstellungsphrase. Wähle diese Option, wenn du noch keine hast."
+          },
+          "restore" : {
+            "title" : "Aus Backup wiederherstellen",
+            "description" : "Mit einem vorhandenen Backup wiederherstellen: geheime Wiederherstellungsphrase, Recovery Key oder Ledger Recover.",
+            "descriptionWithoutRecoveryKey" : "Mit einem vorhandenen Backup wiederherstellen: geheime Wiederherstellungsphrase oder Ledger Recover."
+          }
+        },
+        "recoveryPhrase" : {
+          "title" : "Geheime Wiederherstellungsphrase",
+          "description" : "Deine geheime Wiederherstellungsphrase ist eine einzigartige Liste aus 24 Wörtern, die von deinem Ledger-Gerät sicher generiert wird. Es ist das Master-Backup deiner Wallet und kann den Zugriff auf deine Konten wiederherstellen, wenn dein Gerät verloren geht, beschädigt oder ersetzt wird."
+        },
+        "restoreChoice" : {
+          "recoveryPhrase" : {
+            "title" : "Geheime Wiederherstellungsphrase",
+            "description" : "Verwende die 12, 18 oder 24 Wörter, die du bei der Einrichtung deiner Wallet gespeichert hast."
+          },
+          "recoveryKey" : {
+            "title" : "Ledger Recovery Key",
+            "description" : "Verwende deine Offline-, PIN-geschützte Karte, um mit einem Tippen wiederherzustellen."
+          },
+          "recover" : {
+            "title" : "Ledger Recover-Abonnement",
+            "description" : "Bestätige deine Identität über dein aktives Abonnement, um den Zugriff wiederherzustellen."
+          }
+        },
+        "recoveryKey" : {
+          "title" : "Ledger Recovery Key",
+          "description" : "Bewahre einen privaten Ersatzschlüssel für deine Wallet auf. Deine geheime Wiederherstellungsphrase ist verschlüsselt und auf einer PIN-geschützten Karte vollständig offline gesichert, sodass du den Zugriff mit einem Tippen wiederherstellen kannst, wenn dein Ledger-Gerät verloren geht oder ersetzt wird.",
+          "inTheBox" : "Ein Recovery Key ist in der Verpackung deines Geräts enthalten.",
+          "learnHowToUse" : "Nutzung erlernen"
+        }
+      },
+      "connection" : {
+        "reconnecting" : {
+          "title" : "Verbindung mit deinem {{productName}} wird wiederhergestellt",
+          "description" : "Halte dein {{productName}} eingeschaltet, entsperrt und in der Nähe deines Telefons."
+        },
+        "failed" : {
+          "title" : "Konnte sich nicht mit {{productName}} verbinden",
+          "description" : "Stelle sicher, dass dein {{productName}} eingeschaltet, entsperrt und in der Nähe deines Telefons ist, und versuche es dann erneut.",
+          "retryCta" : "Wiederholen",
+          "helpCta" : "Hilfe erhalten"
+        }
+      },
+      "updateOffer" : {
+        "title" : "Ledger OS-Update ist bereit",
+        "versions" : "Betriebssystem {{current}} → Betriebssystem {{available}}",
+        "description" : "Ein schnelles Update bietet dir die neuesten Sicherheitsverbesserungen, neue Funktionen und ein reibungsloseres Nutzererlebnis.",
+        "updateCta" : "Ledger OS aktualisieren",
+        "skip" : {
+          "title" : "Dieses Ledger OS-Update überspringen?",
+          "description" : "Ohne dieses Update profitierst du nicht von den neuesten Sicherheitskorrekturen und -verbesserungen.",
+          "updateCta" : "Jetzt aktualisieren",
+          "skipCta" : "Trotzdem überspringen"
+        }
       }
     },
     "connection" : {
@@ -3877,6 +4190,20 @@
       "crypto" : "Krypto",
       "card" : "Karte",
       "accessibilityLabel" : "Typ des Transaktionsverlaufs"
+    },
+    "exportDialog" : {
+      "title" : "Transaktionsverlauf exportieren",
+      "disclaimer" : "Nur geschätzte Werte. Gegenwerte werden von Kaiko nur zu Informationszwecken bereitgestellt. Verwende diese Daten nicht für steuerliche, rechtliche oder buchhalterische Zwecke.",
+      "accountsToInclude" : "Einzuschließende Konten",
+      "selectAll" : "Alle auswählen ({{count}})",
+      "deselectAll" : "Alle abwählen ({{count}})",
+      "export" : "Exportverlauf",
+      "successTitle" : "Transaktionsverlauf erfolgreich gespeichert",
+      "successDescription" : "Die CSV-Datei mit deinem Verlauf wurde im ausgewählten Ordner gespeichert",
+      "done" : "Fertig",
+      "errorTitle" : "Etwas ist schief gelaufen",
+      "errorDescription" : "Beim Exportieren deines Transaktionsverlaufs ist ein Fehler aufgetreten. Bitte versuche es noch einmal.",
+      "tryAgain" : "Wiederholen"
     }
   },
   "operationsList" : {
@@ -3888,7 +4215,11 @@
       "hideDustTransactions" : "Blende Staub (Dust)-Transaktionen aus",
       "showDustTransactions" : "Zeige Staub (Dust)-Transaktionen an",
       "dustTransactionsHiddenDescription" : "Transaktionen unter {{threshold}} werden ausgeblendet.",
-      "dustTransactionsDisplayedDescription" : "Transaktionen unter {{threshold}} werden angezeigt."
+      "dustTransactionsDisplayedDescription" : "Transaktionen unter {{threshold}} werden angezeigt.",
+      "exportCsv" : {
+        "title" : "Transaktionsverlauf exportieren",
+        "description" : "Speichere die Transaktionen deiner Konten als CSV-Datei."
+      }
     }
   },
   "operationDetails" : {
@@ -3911,6 +4242,7 @@
     "sending" : "Senden ...",
     "receiving" : "Empfangen ...",
     "tokenOperations" : "Token-Aktionen",
+    "tokenOperationsInfo" : "Über Token-Aktionen",
     "subAccountOperations" : "Unterkonto-Aktionen",
     "internalOperations" : "Interne Aktionen",
     "tokenModal" : {
@@ -4270,6 +4602,120 @@
     }
   },
   "settings" : {
+    "title" : "Einstellungen",
+    "sections" : {
+      "general" : "Allgemeines",
+      "assetManagement" : "Assets-Verwaltung",
+      "security" : "Sicherheit",
+      "notifications" : "Benachrichtigungen",
+      "privacy" : "Privatsphäre",
+      "about" : "Über diese App"
+    },
+    "switchToLegacy" : "Zurück zu den vorherigen Einstellungen",
+    "security" : {
+      "hideBalance" : {
+        "title" : "Kontostand ausblenden",
+        "description" : "Blende Beträge für alle Kontostände aus. Auch durch langes Drücken auf den Betrag deines Startbildschirm-Kontostands erreichbar."
+      },
+      "appLock" : {
+        "title" : "App-Sperre",
+        "description" : "Lege ein Passwort fest, um die App zu öffnen."
+      },
+      "changePassword" : {
+        "title" : "Passwort ändern",
+        "description" : "Ersetze das Passwort, das die App öffnet.",
+        "action" : "Ändern"
+      },
+      "autoLock" : {
+        "title" : "Auto-Sperre",
+        "description" : "Sperrt Ledger Wallet automatisch bei Inaktivität.",
+        "options" : {
+          "oneMinute" : "1 Minute",
+          "tenMinutes" : "10 Minuten",
+          "thirtyMinutes" : "30 Minuten",
+          "oneHour" : "1 Stunde",
+          "never" : "Nie"
+        }
+      },
+      "biometrics" : {
+        "description" : "Verwende {{biometric}}, um die App zu öffnen.",
+        "disabledDescription" : "Um {{biometric}} zu aktivieren, schalte die \"App-Sperre\" ein.",
+        "kind" : {
+          "faceId" : "FaceID",
+          "touchId" : "TouchID",
+          "biometrics" : "Biometrie"
+        }
+      },
+      "mevProtection" : {
+        "title" : "MEV-Schutz",
+        "description" : "Aktiviere für zuverlässigere Transaktionen auf Ethereum.",
+        "learnMore" : "Weitere Informationen"
+      }
+    },
+    "privacy" : {
+      "bugReports" : {
+        "title" : "Fehlerberichte",
+        "description" : "Berichte automatisch versenden, um Ledger bei der Verbesserung seiner Produkte zu unterstützen."
+      },
+      "appPerformance" : {
+        "title" : "App-Leistung",
+        "description" : "Ermöglicht Ledger, die App-Nutzung zu erfassen, um das Nutzungserlebnis zu optimieren."
+      },
+      "personalizedExperience" : {
+        "title" : "Personalisierte Nutzung",
+        "description" : "Ermöglicht Ledger, die App-Nutzung zu erfassen, um personalisierte Empfehlungen bereitzustellen"
+      },
+      "analytics" : {
+        "title" : "Analysen",
+        "description" : "Aktiviert Analysen, um Ledger bei der Nutzungsoptimierung zu unterstützen. Dies umfasst Klicks, Seitenbesuche, Weiterleitungen, Aktionen (Senden, Empfangen, Sperren usw.), Scrollen zum Seitenende, (De-)Installieren und App-Version, Anzahl der Konten, Krypto-Assets und Aktionen, Sitzungsdauern, Art des Ledger-Geräts und die Firmware."
+      },
+      "privacyPolicy" : {
+        "title" : "Datenschutzrichtlinie",
+        "description" : "Informiere dich darüber, welche personenbezogenen Daten erfasst und warum und wie sie verwendet werden."
+      }
+    },
+    "general" : {
+      "ledgerSync" : {
+        "title" : "Ledger Sync",
+        "description" : "Halte deine Wallet auf all deinen Geräten auf dem neuesten Stand",
+        "manage" : "Verwalten",
+        "activate" : "Sync"
+      },
+      "theme" : {
+        "title" : "Design",
+        "description" : "Wähle dein App-Design aus",
+        "sheetTitle" : "Design auswählen",
+        "options" : {
+          "system" : "System",
+          "light" : "Hell",
+          "dark" : "Dunkel"
+        }
+      },
+      "language" : {
+        "title" : "Sprache",
+        "description" : "Wähle die App-Sprache aus",
+        "sheetTitle" : "Sprache auswählen"
+      },
+      "dateFormat" : {
+        "title" : "Datumsformat",
+        "description" : "Legt das Datumsformat für Ledger Wallet fest.",
+        "sheetTitle" : "Datumsformat auswählen",
+        "options" : {
+          "default" : "Standard",
+          "dayFirst" : "TT/MM/JJJJ",
+          "monthFirst" : "TT/MM/JJJJ"
+        }
+      },
+      "currency" : {
+        "title" : "Währung",
+        "description" : "Wähle die in der App angezeigte Währung aus",
+        "sheetTitle" : "Währung auswählen"
+      },
+      "search" : {
+        "placeholder" : "Suchen",
+        "emptyLabel" : "Keine Ergebnisse"
+      }
+    },
     "header" : "Einstellungen",
     "resources" : "Ledger-Ressourcen",
     "display" : {
@@ -4386,6 +4832,25 @@
         "desc" : "Teile und dein Feedback über die App mit",
         "ios" : "Im App Store bewerten",
         "android" : "Im Google Play Store bewerten"
+      },
+      "version" : {
+        "title" : "Version"
+      },
+      "terms" : {
+        "title" : "Allgemeine Geschäftsbedingungen",
+        "description" : "Die Nutzung von Ledger Wallet gilt als Annahme unserer Nutzungsbedingungen."
+      },
+      "feedback" : {
+        "title" : "Gib uns Feedback zur App"
+      },
+      "rate" : {
+        "title" : "Bewerte uns auf {{storeName}}"
+      },
+      "connect" : {
+        "title" : "Verbinde dich mit uns",
+        "x" : "Folge uns auf X",
+        "instagram" : "Folge uns auf Instagram",
+        "github" : "Sieh dir unser GitHub an"
       }
     },
     "notifications" : {
@@ -4396,6 +4861,11 @@
         "desc" : "{{platform}} blockiert Benachrichtigungen von Ledger Wallet. Wenn du Benachrichtigungen auf deinem Smartphone erhalten möchtest, gehe zu den Einstellungen deines Geräts, um Benachrichtigungen von Ledger Wallet zu aktivieren.",
         "turnOnNotif" : "Benachrichtigungen aktivieren",
         "goToSettings" : "Gehe zu den Systemeinstellungen"
+      },
+      "osPermissionBanner" : {
+        "title" : "Benachrichtigungen sind deaktiviert",
+        "description" : "Um Benachrichtigungen zu aktivieren, gehe bitte in deine Telefoneinstellungen und schalte die Benachrichtigungen für Ledger Wallet ein.",
+        "action" : "Benachrichtigungen aktivieren"
       },
       "allowed" : {
         "title" : "Benachrichtigungen zulassen",
@@ -4645,6 +5115,14 @@
           "stax" : "Ledger Stax",
           "europa" : "Ledger Flex",
           "apex" : "Ledger Flex Plus"
+        }
+      },
+      "devTools" : {
+        "appToggles" : {
+          "simulateApolloDevice" : {
+            "label" : "Simuliere ein Ledger Apollo-Gerät",
+            "description" : "Tue so, als ob die App auf Ledger Apollo läuft: Die neuen Einstellungen blenden den My Ledger-Anbieter und das Mock-App-Update aus."
+          }
         }
       }
     }
@@ -5578,7 +6056,7 @@
       },
       "sponsoredPolling" : {
         "title" : "Deine Energie wird geliefert",
-        "waiting" : "Das dauert normalerweise bis zu 30 Sekunden.",
+        "waiting" : "Dieser Vorgang kann bis zu 1 Minute dauern …",
         "elapsed" : "Verstrichen: {{time}}"
       },
       "sponsoredFailure" : {
@@ -6025,6 +6503,26 @@
       }
     }
   },
+  "connectKnownOrNewDevice" : {
+    "title" : "Geräte",
+    "add" : "Neu hinzufügen",
+    "addDevice" : "Füge ein Ledger-Gerät hinzu",
+    "showAll" : "Alle {{count}} Geräte anzeigen",
+    "showLess" : "Weniger anzeigen",
+    "status" : {
+      "unavailable" : "Nicht verbunden",
+      "available" : "Verfügbar",
+      "connected" : "Verbunden"
+    },
+    "menu" : {
+      "accessibilityLabel" : "{{deviceName}} Optionen",
+      "disconnect" : "Trennen",
+      "remove" : "Entfernen"
+    },
+    "waitingHint" : {
+      "title" : "Du siehst dein Ledger-Gerät nicht?"
+    }
+  },
   "osUpdates" : {
     "backupBanner" : {
       "title" : "Gespeicherte Einstellungen gefunden",
@@ -6036,6 +6534,11 @@
       "title" : "Gerät im Bootloader-Modus.",
       "description" : "Klicke auf „Weiter“, um das Update zu starten.",
       "continue" : "Weiter"
+    },
+    "updateOnDesktop" : {
+      "title" : "Update auf deinem Computer",
+      "description" : "Dein {{productName}} benötigt ein einmaliges Update, das nur über Ledger Wallet™ auf dem Desktop installiert werden kann.",
+      "gotIt" : "Verstanden"
     },
     "banner" : {
       "wallet40" : {
@@ -8350,11 +8853,11 @@
       "receive" : "Empfangen",
       "steps" : {
         "token" : {
-          "title" : "Wähle ein Token aus",
-          "alreadyAddedTag" : "Bereits hinzugefügt",
-          "alreadyAdded" : "Du hast dieses Token bereits hinzugefügt. Öffne die entsprechende Seite, um die Einstellungen anzuzeigen oder zu bearbeiten.",
-          "openTokenPage" : "Token-Seite öffnen",
-          "empty" : "Für dieses Konto sind keine Token verfügbar.",
+          "title" : "Asset auswählen",
+          "noResults" : "Kein Wert gefunden",
+          "noAssetsTitle" : "Keine Assets verfügbar",
+          "noAssetsText" : "Derzeit sind keine Assets verfügbar, die diesem Konto hinzugefügt werden können.",
+          "gotIt" : "Verstanden",
           "loadError" : "Die Token-Liste konnte nicht geladen werden."
         },
         "settings" : {
@@ -8384,18 +8887,75 @@
         "limitZero" : "Das Vertrauenslimit muss über 0 liegen."
       },
       "success" : {
-        "title" : "{{token}} hinzugefügt",
-        "text" : "Es erscheint nach der nächsten Synchronisierung mit einem Kontostand von 0 in deinem Konto."
+        "title" : "Anfrage zum Hinzufügen von {{token}} gesendet",
+        "text" : "Es wird wirksam, sobald das Netzwerk die Transaktion bestätigt."
+      }
+    },
+    "manageAssets" : {
+      "cta" : "Verwalten",
+      "title" : "Assets verwalten",
+      "empty" : "Dieses Konto hat noch keine Token.",
+      "tokenType" : "Tokenart",
+      "tokenTypeInfo" : "Der Standard, der zur Ausgabe dieses Assets auf XRPL verwendet wird.",
+      "iou" : "Trustline",
+      "mpt" : "Multi-Purpose-Token (MPT)",
+      "issuer" : "Herausgeber",
+      "transferFee" : "Herausgebergebühr",
+      "transferFeeInfo" : "Eine vom Emittenten des Assets festgelegte prozentuale Gebühr, die bei jeder Übertragung in diesem Asset erhoben wird.",
+      "transferFeeUnavailable" : "Konnte nicht geladen werden",
+      "lockedAmount" : "Gesperrter Betrag",
+      "lockedAmountUnavailable" : "Konnte nicht geladen werden",
+      "ripplingInfo" : "Wenn aktiviert, kann dein Kontostand verwendet werden, um Zahlungen anderer Nutzer weiterzuleiten, wodurch er möglicherweise gegen dasselbe Asset eines anderen Emittenten getauscht wird.",
+      "edit" : "Bearbeiten",
+      "delete" : "Löschen",
+      "removalPending" : "Entfernung ausstehend",
+      "frozen" : "Dieses Token ist eingefroren",
+      "deleteBlocked" : {
+        "title" : "Leere deinen {{ticker}}-Kontostand, um ihn zu entfernen",
+        "description" : "Sende deinen verbleibenden {{ticker}}-Kontostand, um dieses Asset zu entfernen."
+      },
+      "deleteConfirm" : {
+        "title" : "Möchtest du {{ticker}} wirklich löschen?",
+        "description" : "Dieses Asset wird aus deinem Portfolio entfernt, und du wirst nichts mehr empfangen können. Der gesperrte Betrag wird auf dein {{accountName}}-Konto freigegeben.",
+        "descriptionIou" : "Dieses Asset wird aus deinem Portfolio entfernt, und du wirst nichts mehr empfangen können. Der gesperrte Betrag wird auf dein {{accountName}}-Konto freigegeben. Dein Gerät zeigt ein Trust-Limit von 0 an. So entfernt das XRP Ledger einen Token."
+      },
+      "deleteSuccess" : {
+        "title" : "{{ticker}} wurde erfolgreich aus deinem Konto entfernt",
+        "description" : "Du kannst dieses Asset jederzeit wieder hinzufügen."
+      },
+      "deleteError" : {
+        "title" : "Asset konnte nicht entfernt werden",
+        "broadcastError" : "Deine Transaktion ist möglicherweise fehlgeschlagen. Bitte warte einen Moment und prüfe vor einem erneuten Versuch zunächst den Transaktionsverlauf."
       }
     },
     "tokenSettings" : {
       "limit" : "Vertrauenslimit",
+      "balanceLimit" : "Kontostand-Limit",
       "maxLimit" : "Maximales Vertrauenslimit",
       "maxLimitInfo" : "Das Vertrauenslimit ist der Höchstbetrag an {{token}}, den dein Konto zu halten akzeptiert. Das maximal zulässige Trust-Limit beträgt <amount/>.",
-      "maximum" : "Maximum"
+      "maximum" : "Maximum",
+      "editTitle" : "Details bearbeiten",
+      "balanceLimitDescription" : "Wähle den maximalen Betrag dieses Assets, den dein Konto halten kann.",
+      "balanceLimitInfo" : "Der maximale Betrag dieses Assets, den dein Konto halten kann.",
+      "setToMaximum" : "Auf Maximum setzen",
+      "currentLimitZero" : "Dein Limit ist 0: Du kannst dieses Token nicht empfangen.",
+      "limitBelowBalance" : "Dein Kontostand ({{balance}}) liegt über diesem Limit. Du wirst dieses Token nicht empfangen können.",
+      "success" : {
+        "title" : "Token-Einstellungen aktualisiert",
+        "description" : "Deine neuen Einstellungen werden angewendet, sobald die Transaktion bestätigt ist."
+      },
+      "error" : {
+        "title" : "Token-Einstellungen konnten nicht aktualisiert werden",
+        "broadcastError" : "Deine Transaktion ist möglicherweise fehlgeschlagen. Bitte warte einen Moment und prüfe vor einem erneuten Versuch zunächst den Transaktionsverlauf."
+      }
+    },
+    "send" : {
+      "issuerFee" : "Herausgebergebühr"
     },
     "rippling" : {
       "label" : "Rippling",
+      "activated" : "Aktiviert",
+      "deactivated" : "Deaktivieren",
       "on" : "Ein",
       "off" : "Aus",
       "warning" : "Das Aktivieren dieser Option ermöglicht es Zahlungen anderer Benutzer, deinen Kontostand zwischen Token mit demselben Währungscode zu verschieben. Schalte es nur ein, wenn du weißt, was du tust."
@@ -10826,7 +11386,7 @@
       "error" : "Die Preisentwicklung kann nicht geladen werden."
     },
     "transactions" : {
-      "title" : "Transaktionen"
+      "title" : "Transaktionsverlauf"
     },
     "fallbackBanner" : {
       "title" : "Swappen und Kaufen werden für dieses Asset nicht unterstützt."
@@ -11337,6 +11897,9 @@
         "outgoingTitle" : "Details zu ausgehendem Transfer"
       },
       "amount" : "Betrag",
+      "unknownToken" : "Unbekannter Token",
+      "instrumentId" : "Instrument-ID",
+      "instrumentAdmin" : "Instrument-Admin",
       "from" : "Von",
       "to" : "An",
       "memo" : "Memo",
@@ -11650,42 +12213,6 @@
     "actions" : {
       "deposit" : "Stablecoin hinzufügen",
       "request" : "Anfordern"
-    },
-    "request" : {
-      "title" : "{{asset}} anfragen",
-      "networkLabel" : "{{network}}-Netzwerk",
-      "actions" : {
-        "share" : "Teilen",
-        "copy" : "Kopieren",
-        "copied" : "Kopiert",
-        "save" : "Speichern",
-        "verify" : "Verifizieren"
-      },
-      "verifyHint" : {
-        "message" : "Bestätige deine Adresse auf\ndeinem Ledger-Gerät\nvor dem Teilen",
-        "gotIt" : "Verstanden"
-      },
-      "verifyAddress" : {
-        "introTitle" : "Verifiziere deine Adresse",
-        "introDescription" : "Zum Schutz vor Adressersetzungsangriffen bestätigst du deine Adresse auf dem Secure Screen Ihres Ledger-Geräts.",
-        "verifyCta" : "Adresse verifizieren",
-        "successTitle" : "Auf dem Secure Screen des Geräts angezeigte Adresse",
-        "nextStepsLabel" : "Nächste Schritte",
-        "nextStepKeepDisplayed" : "Lass deine Adresse auf deinem Ledger-Gerät angezeigt. Bestätige sie noch nicht.",
-        "nextStepPaste" : "Tippe auf „Verstanden“ und füge deine Adresse dann in die App ein, mit der du sie teilst.",
-        "nextStepCheckMatch" : "Prüfe vor dem Senden, ob sie zu der auf deinem Ledger-Gerät passt.",
-        "gotItCta" : "Verstanden",
-        "device" : {
-          "cancelledTitle" : "Adressverifizierung abgebrochen",
-          "cancelledDescription" : "Du hast die Adresse auf deinem Gerät abgelehnt. Du kannst sie erneut anzeigen, um sie zu bestätigen.",
-          "mismatchTitle" : "Adressen stimmen nicht überein",
-          "mismatchDescription" : "Die auf deinem Gerät angezeigte Adresse unterscheidet sich von der angeforderten. Gebe diese Adresse nicht weiter.",
-          "unsupportedTitle" : "Überprüfung nicht verfügbar",
-          "unsupportedDescription" : "Diese Geräte-App kann die Adresse nicht zur Überprüfung auf dem Gerät anzeigen.",
-          "retryCta" : "Adresse erneut anzeigen",
-          "closeCta" : "Schließen"
-        }
-      }
     },
     "deposit" : {
       "title" : "Stablecoins hinzufügen",
@@ -12444,6 +12971,72 @@
         "timeout" : "Die Einrichtung dauert zu lange.",
         "unavailable" : "MoonPay konnte nicht erreicht werden.",
         "unknown" : "Beim Einrichten ist ein Problem aufgetreten."
+      }
+    },
+    "order" : {
+      "preparing" : "Signatur wird vorbereitet",
+      "title" : "Vorgang fortsetzen auf deinem {{productName}}",
+      "description" : "Befolge die Anweisungen, die auf deinem Secure Screen angezeigt werden.",
+      "mismatch" : {
+        "title" : "Diese Signatur passt nicht zum Konto",
+        "description" : "Verbinde den Ledger, auf dem sich dieses Konto befindet, mit derselben Passphrase, falls du eine verwendest, und versuche es dann erneut."
+      },
+      "placing" : "Deine Bestellung aufgeben",
+      "filled" : {
+        "title" : "Bestellung abgeschlossen",
+        "fill_one" : "Du hast {{shares}} Aktie für {{amount}} gekauft",
+        "fill_other" : "Du hast {{shares}} Aktien für {{amount}} gekauft",
+        "paid" : "Du hast {{amount}} bezahlt"
+      },
+      "notFilled" : {
+        "title" : "Order nicht ausgeführt",
+        "description" : "Der Preis hat sich verändert. Es wurde kein Guthaben von deinem Kontostand abgezogen."
+      },
+      "rejected" : {
+        "title" : "Order nicht platziert",
+        "expired-signature" : "Die Autorisierung des Auftrags ist abgelaufen, bevor er gesendet wurde.",
+        "insufficient-balance" : "Dein Handelskontostand ist für diese Order zu niedrig.",
+        "invalid-tick-size" : "Die Preisschritte des Marktes haben sich geändert.",
+        "market-closed" : "Dieser Markt ist geschlossen.",
+        "not-accepted" : "MoonPay konnte die Order nicht platzieren."
+      },
+      "unconfirmed" : {
+        "title" : "Wir konnten deine Order nicht bestätigen",
+        "description" : "Prüfe deine Positionen, bevor du es erneut versuchst."
+      },
+      "tryAgain" : "Wiederholen"
+    },
+    "sale" : {
+      "preparing" : "Signatur wird vorbereitet",
+      "title" : "Vorgang fortsetzen auf deinem {{productName}}",
+      "description" : "Befolge die Anweisungen, die auf deinem Secure Screen angezeigt werden.",
+      "mismatch" : {
+        "title" : "Diese Signatur passt nicht zum Konto",
+        "description" : "Verbinde den Ledger, der dieses Konto enthält, mit derselben Passphrase, falls du eine verwendest, und versuche es dann erneut."
+      },
+      "placing" : "Verkauf deiner Aktien",
+      "filled" : {
+        "title" : "Verkauf abgeschlossen",
+        "fill_one" : "Du hast {{shares}} Aktie für {{amount}} verkauft",
+        "fill_other" : "Du hast {{shares}} Aktien für {{amount}} verkauft",
+        "sold_one" : "Du hast {{shares}} Aktie verkauft",
+        "sold_other" : "Du hast {{shares}} Aktien verkauft"
+      },
+      "notFilled" : {
+        "title" : "Verkauf nicht ausgeführt",
+        "description" : "Es wurde nichts verkauft. Versuche es mit einem neuen Angebot erneut."
+      },
+      "rejected" : {
+        "title" : "Verkauf nicht platziert",
+        "expired-signature" : "Die Autorisierung des Auftrags ist abgelaufen, bevor er gesendet wurde.",
+        "insufficient-balance" : "Du besitzt nicht genügend Aktien für diesen Verkauf.",
+        "invalid-tick-size" : "Die Preisschritte des Marktes haben sich geändert.",
+        "market-closed" : "Dieser Markt ist geschlossen.",
+        "not-accepted" : "MoonPay konnte den Verkauf nicht platzieren."
+      },
+      "unconfirmed" : {
+        "title" : "Wir konnten deinen Verkauf nicht bestätigen",
+        "description" : "Prüfe deine Positionen, bevor du es erneut versuchst."
       }
     },
     "onboarding" : {

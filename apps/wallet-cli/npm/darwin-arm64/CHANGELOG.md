@@ -1,5 +1,9 @@
 # @ledgerhq/wallet-cli-darwin-arm64
 
+## 3.8.0
+
+## 3.8.0-next.0
+
 ## 3.7.0
 
 ## 3.7.0-next.0
@@ -39,9 +43,5 @@
 ## 2.11.0
 
 ## 2.10.0
-
-## 2.10.0-next.0
-
-## 2.9.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->
