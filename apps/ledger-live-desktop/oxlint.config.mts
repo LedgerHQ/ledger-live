@@ -16,6 +16,7 @@ import {
 import { SUFFIX_IMPORTS_PLUGIN } from "@support/lint/plugins";
 import { coinFamiliesLint } from "@support/lint/coin-families";
 import { legacyUiLint } from "@support/lint/legacy-ui";
+import { lumenWebLint } from "@support/lint/lumen";
 
 const coinFamilies = coinFamiliesLint({
   familiesDir: "src/renderer/families",
@@ -30,6 +31,44 @@ const legacyUi = legacyUiLint({
     "~/renderer/components/Box",
     "~/renderer/components/Text",
   ],
+});
+
+const RESTRICTED_IMPORTS = {
+  paths: [
+    LODASH,
+    BIGNUMBER_NAMED_IMPORT,
+    EXPO_CLIPBOARD,
+    ELECTRON_CLIPBOARD,
+    {
+      name: "react-redux",
+      importNames: ["useSelector", "useDispatch", "useStore"],
+      message:
+        "Import typed hooks from 'LLD/hooks/redux' instead of 'react-redux' to ensure proper TypeScript typing.",
+    },
+    {
+      name: "i18next",
+      importNames: ["default", "t", "i18n"],
+      message:
+        "The app no longer initialises the i18next global singleton. Import the app instance (or its 't') from '~/renderer/i18n/init'.",
+    },
+    ...WALLET_FRAMEWORK_CURRENCY_TYPES,
+    ...ACCOUNT_DESCRIPTOR,
+  ],
+  patterns: [
+    LIVE_COMMON_LIB,
+    {
+      group: ["~/mvvm/**"],
+      message: "Use 'LLD' alias instead of '~/mvvm'. Replace '~/mvvm' with 'LLD' in your imports.",
+    },
+    LIVE_COMMON_FEATURE_FLAGS,
+    LIVE_COMMON_CURRENCY_ACCESSORS,
+    ACCOUNT_DATA_SOURCES,
+  ],
+};
+
+const lumenWeb = lumenWebLint({
+  entryPoint: new URL("./src/renderer/global.css", import.meta.url),
+  restrictedImports: RESTRICTED_IMPORTS,
 });
 
 export default defineConfig({
@@ -50,6 +89,7 @@ export default defineConfig({
   categories: { correctness: "error", suspicious: "warn", pedantic: "off" },
   plugins: ["eslint", "import", "oxc", "unicorn", "typescript", "react", "jest"],
   jsPlugins: [SUFFIX_IMPORTS_PLUGIN, ...coinFamilies.jsPlugins, ...legacyUi.jsPlugins],
+  settings: lumenWeb.settings,
   ignorePatterns: ["*.min.js", "src/mvvm/hooks/redux.ts", "tests/artifacts/**"],
   rules: {
     "eslint/no-unused-vars": "warn",
@@ -86,44 +126,14 @@ export default defineConfig({
     ...coinFamilies.rules,
     ...legacyUi.rules,
     "import/no-named-as-default": "off",
-    "eslint/no-restricted-imports": [
-      "error",
-      {
-        paths: [
-          LODASH,
-          BIGNUMBER_NAMED_IMPORT,
-          EXPO_CLIPBOARD,
-          ELECTRON_CLIPBOARD,
-          {
-            name: "react-redux",
-            importNames: ["useSelector", "useDispatch", "useStore"],
-            message:
-              "Import typed hooks from 'LLD/hooks/redux' instead of 'react-redux' to ensure proper TypeScript typing.",
-          },
-          {
-            name: "i18next",
-            importNames: ["default", "t", "i18n"],
-            message:
-              "The app no longer initialises the i18next global singleton. Import the app instance (or its 't') from '~/renderer/i18n/init'.",
-          },
-          ...WALLET_FRAMEWORK_CURRENCY_TYPES,
-          ...ACCOUNT_DESCRIPTOR,
-        ],
-        patterns: [
-          LIVE_COMMON_LIB,
-          {
-            group: ["~/mvvm/**"],
-            message:
-              "Use 'LLD' alias instead of '~/mvvm'. Replace '~/mvvm' with 'LLD' in your imports.",
-          },
-          LIVE_COMMON_FEATURE_FLAGS,
-          LIVE_COMMON_CURRENCY_ACCESSORS,
-          ACCOUNT_DATA_SOURCES,
-        ],
-      },
-    ],
+    "eslint/no-restricted-imports": ["error", RESTRICTED_IMPORTS],
   },
   overrides: [
+    {
+      files: ["src/mvvm/**/*.{ts,tsx}"],
+      jsPlugins: lumenWeb.jsPlugins,
+      rules: lumenWeb.rules,
+    },
     {
       files: ["src/main/systemHandlers.ts", "src/main/systemHandlers.test.ts"],
       rules: {

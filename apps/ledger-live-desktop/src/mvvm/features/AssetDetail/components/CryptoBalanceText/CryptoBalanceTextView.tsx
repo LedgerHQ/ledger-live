@@ -22,7 +22,7 @@ export function CryptoBalanceTextView({
       className="body-3 text-muted inline-flex flex-wrap items-baseline gap-0 tabular-nums"
       data-testid="asset-detail-crypto-balance"
     >
-      {prefixSymbol ? <span className="mr-1">{prefixSymbol}</span> : null}
+      {prefixSymbol ? <span className="me-1">{prefixSymbol}</span> : null}
       <span>{integerPart}</span>
       {hasDecimals ? (
         <>
@@ -30,7 +30,7 @@ export function CryptoBalanceTextView({
           <span>{decimalPart}</span>
         </>
       ) : null}
-      {suffixSymbol ? <span className="ml-1">{suffixSymbol}</span> : null}
+      {suffixSymbol ? <span className="ms-1">{suffixSymbol}</span> : null}
     </span>
   );
 }

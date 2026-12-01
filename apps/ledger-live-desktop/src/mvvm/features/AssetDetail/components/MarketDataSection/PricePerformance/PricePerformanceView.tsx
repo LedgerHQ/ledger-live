@@ -17,7 +17,7 @@ export function PricePerformanceView({
   return (
     <div className="flex min-w-0 flex-col gap-16">
       {showSkeleton ? <MarketDataSectionTitleSkeleton /> : <SectionHeader title={sectionTitle} />}
-      <div className="text-body">
+      <div>
         {showSkeleton ? (
           <PricePerformanceSectionSkeleton />
         ) : (

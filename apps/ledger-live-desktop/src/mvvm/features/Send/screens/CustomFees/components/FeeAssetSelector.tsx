@@ -75,10 +75,7 @@ function FeeAssetSelectorComponent({
                 <span className="body-2-semi-bold text-base">{option.ticker}</span>
               </span>
               {option.formattedBalance !== undefined && (
-                <span
-                  className="body-2-regular text-muted"
-                  data-testid={`send-fee-asset-balance-${option.id}`}
-                >
+                <span className="text-muted" data-testid={`send-fee-asset-balance-${option.id}`}>
                   {option.formattedBalance}
                 </span>
               )}

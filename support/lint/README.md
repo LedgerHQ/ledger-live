@@ -57,6 +57,24 @@ such as an app config, imports it by package name, as it imports `@support/lint/
 It also exports `COIN_FAMILIES_PLUGIN` and `LEGACY_UI_PLUGIN`, which the apps reach through
 `coinFamiliesLint` and `legacyUiLint`.
 
+`lumen.mts` (`@support/lint/lumen`) exports `lumenWebLint`, the one place that builds Lumen's web lint:
+the `recommended` preset of `@ledgerhq/lumen-lint-plugin` with `dark` allowed as a class. It takes the
+Tailwind entry point the classes are checked against and returns `jsPlugins` and `rules` for an
+override on the Lumen files, and `settings` for the top of the config, since overrides take no
+settings. Lumen's preset sets `no-restricted-imports`, which replaces the config's own entry in
+that override; pass the config's entry as `restrictedImports` and Lumen's paths are appended to it.
+`features-flow` uses it on `*.web.{ts,tsx}` and Desktop on `src/mvvm/**`, against its own
+`global.css`:
+
+```ts
+const lumenWeb = lumenWebLint({
+  entryPoint: new URL("./src/renderer/global.css", import.meta.url),
+  restrictedImports: RESTRICTED_IMPORTS,
+});
+// settings: lumenWeb.settings,
+// overrides: [{ files: ["src/mvvm/**/*.{ts,tsx}"], jsPlugins: lumenWeb.jsPlugins, rules: lumenWeb.rules }],
+```
+
 ## Conformance
 
 `lint:tool-config` rejects an oxlint config anywhere but the layer roots (the workspace root

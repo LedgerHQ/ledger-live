@@ -165,7 +165,7 @@ export function LargeScreenUpsellQaView({
 }: Props) {
   return (
     <Box grow shrink className="p-8 pb-16">
-      <header className="mb-14 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 py-6">
+      <header className="mb-14 grid grid-cols-[1fr_auto_1fr] items-center py-6">
         <div className="flex min-w-0 justify-start">
           <Button size="sm" appearance="no-background" onClick={handleBack} icon={ArrowLeft}>
             {COPY.back}

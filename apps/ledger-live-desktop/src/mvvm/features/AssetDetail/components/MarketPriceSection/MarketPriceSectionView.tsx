@@ -12,7 +12,7 @@ export function MarketPriceSectionView(viewModel: MarketPriceSectionViewProps) {
       {viewModel.showSkeleton ? (
         <>
           <MarketDataSectionTitleSkeleton />
-          <Skeleton className="h-48 w-1/2 rounded-8" aria-hidden />
+          <Skeleton className="h-48 w-1/2" aria-hidden />
         </>
       ) : (
         <>
