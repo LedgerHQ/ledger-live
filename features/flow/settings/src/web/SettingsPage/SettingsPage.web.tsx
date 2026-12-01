@@ -6,7 +6,6 @@ import { useSettingsPageViewModel } from "./useSettingsPageViewModel";
 export type SettingsPageProps = Readonly<{
   selectedSection: SettingsSectionId;
   onSelectSection: (section: SettingsSectionId) => void;
-  /** Shows the developer sections, e.g. Debug, once the developer tools are unlocked. Off by default. */
   developerToolsUnlocked?: boolean;
   children: ReactNode;
   testID?: string;
