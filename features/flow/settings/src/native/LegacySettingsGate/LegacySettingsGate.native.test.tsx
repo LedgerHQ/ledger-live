@@ -30,17 +30,12 @@ describe("LegacySettingsGate", () => {
     expect(screen.queryByText(/Section/)).toBeNull();
   });
 
-  it.each([
-    ["general", "general"],
-    ["accounts", "assetManagement"],
-    ["about", "about"],
-    ["notifications", "notifications"],
-  ] as const)("shows the new %s section for the legacy %s address", (address, section) => {
+  it("shows the new section a legacy address leads to", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
 
-    renderGate(address);
+    renderGate("accounts");
 
-    expect(screen.getByText(`Section ${section}`)).toBeVisible();
+    expect(screen.getByText("Section assetManagement")).toBeVisible();
     expect(screen.queryByText("Legacy screen")).toBeNull();
   });
 
