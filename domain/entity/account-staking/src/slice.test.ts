@@ -41,6 +41,75 @@ describe("accountStakingSlice", () => {
     );
   });
 
+  it.each(["__proto__", "constructor", "toString"])(
+    "skips data keyed by the inherited key %s",
+    key => {
+      const state = accountStakingReducer(initialAccountStakingState, {
+        type: "accountData/received",
+        payload: {
+          kind: "staking",
+          accountUUID: key,
+          queryKey: "",
+          data: mockAccountStaking(),
+          sourceId,
+          readAt: 1,
+          requestId: "req-1",
+          append: false,
+          revision: 1,
+        },
+      });
+
+      expect(state).toEqual({});
+      expect(Object.prototype).not.toHaveProperty("positions");
+    },
+  );
+
+  it("returns undefined for an account without staking data", () => {
+    const rootState = { accountStaking: initialAccountStakingState };
+
+    expect(selectAccountStaking(rootState, accountUUID)).toBeUndefined();
+    expect(selectAccountStakingPositions(rootState, accountUUID)).toBeUndefined();
+    expect(selectAccountStakingSummary(rootState, accountUUID)).toBeUndefined();
+  });
+
+  it("keeps the summary reference when another account receives staking data", () => {
+    const otherAccountUUID = computeAccountUUID(
+      mockAddressAccountDescriptor({ key: "other-address" }),
+    );
+    const before = accountStakingReducer(
+      initialAccountStakingState,
+      accountDataReceived({
+        kind: "staking",
+        accountUUID,
+        queryKey: "",
+        data: mockAccountStaking(),
+        sourceId,
+        readAt: 1,
+        requestId: "req-1",
+        append: false,
+        revision: 1,
+      }),
+    );
+    const after = accountStakingReducer(
+      before,
+      accountDataReceived({
+        kind: "staking",
+        accountUUID: otherAccountUUID,
+        queryKey: "",
+        data: mockAccountStaking(),
+        sourceId,
+        readAt: 2,
+        requestId: "req-2",
+        append: false,
+        revision: 1,
+      }),
+    );
+
+    expect(selectAccountStakingSummary({ accountStaking: after }, accountUUID)).toBe(
+      selectAccountStakingSummary({ accountStaking: before }, accountUUID),
+    );
+  });
+
   it("summarizes standard positions by state", () => {
     const state = mockAccountStakingState({
       [accountUUID]: mockAccountStaking({
@@ -112,6 +181,42 @@ describe("accountStakingSlice", () => {
       unbonding: "0",
       withdrawable: "15",
       inactive: "30",
+      pendingRewards: "0",
+    });
+  });
+
+  it("summarizes deactivating and inactive stake accounts from their sub-amounts", () => {
+    const state = mockAccountStakingState({
+      [accountUUID]: mockAccountStaking({
+        positions: [
+          mockAccountStakingPosition({
+            id: "stake-acc-deactivating",
+            state: "deactivating",
+            amount: "50",
+            activeAmount: "20",
+            inactiveAmount: "30",
+            withdrawableAmount: "0",
+            pendingRewards: undefined,
+          }),
+          mockAccountStakingPosition({
+            id: "stake-acc-inactive",
+            state: "withdrawable",
+            amount: "25",
+            activeAmount: "0",
+            inactiveAmount: "25",
+            withdrawableAmount: "25",
+            pendingRewards: undefined,
+          }),
+        ],
+      }),
+    });
+
+    expect(selectAccountStakingSummary({ accountStaking: state }, accountUUID)).toEqual({
+      delegated: "0",
+      activating: "0",
+      unbonding: "50",
+      withdrawable: "25",
+      inactive: "55",
       pendingRewards: "0",
     });
   });
