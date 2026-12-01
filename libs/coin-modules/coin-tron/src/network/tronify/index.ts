@@ -7,6 +7,8 @@ import type {
   MyPayOrderData,
   MyPayOrderRequest,
   QueryPreorderInfoData,
+  TronifyEligibility,
+  TronifyEligibilityData,
   TronifyEnergyOrderParams,
   TronifyResponse,
   UploadHashData,
@@ -43,12 +45,14 @@ async function post<Body extends object, Data>(
   config: TronCoinConfig,
   endpoint: string,
   body: Body,
+  timeout?: number,
 ): Promise<Data> {
   const { url } = getTronifyConfig(config);
   const { data } = await network<TronifyResponse<Data>, Body>({
     method: "POST",
     url: `${url}/api/tronRent/${endpoint}`,
     data: body,
+    ...(timeout === undefined ? {} : { timeout }),
   });
 
   if (data.resCode !== TRONIFY_SUCCESS) {
@@ -57,6 +61,36 @@ async function post<Body extends object, Data>(
   }
 
   return data.data;
+}
+
+const ELIGIBILITY_CONTRACT = {
+  endpoint: "checkEligibility",
+  timeoutMs: 5_000,
+  requestBody: (sourceFlag: string) => ({ sourceFlag }),
+  toEligibility(data: Partial<TronifyEligibilityData> | null | undefined): TronifyEligibility {
+    const blocked = data?.blocked;
+    if (blocked === true) return "blocked";
+    if (blocked === false) return "allowed";
+    throw new TronifyApiError("Tronify returned an unreadable eligibility answer", {
+      rule: "eligibility",
+    });
+  },
+} as const;
+
+/** Asks Tronify whether it serves the calling user. Any failure rejects, never reads as `allowed`. */
+export async function checkEligibility(
+  logger: Logger,
+  config: TronCoinConfig,
+): Promise<TronifyEligibility> {
+  const { sourceFlag } = getTronifyConfig(config);
+  const data = await post<object, Partial<TronifyEligibilityData> | null | undefined>(
+    logger,
+    config,
+    ELIGIBILITY_CONTRACT.endpoint,
+    ELIGIBILITY_CONTRACT.requestBody(sourceFlag),
+    ELIGIBILITY_CONTRACT.timeoutMs,
+  );
+  return ELIGIBILITY_CONTRACT.toEligibility(data);
 }
 
 /** Query a price quote for an energy rental. No order is created. */

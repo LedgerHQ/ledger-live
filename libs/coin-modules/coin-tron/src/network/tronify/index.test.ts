@@ -2,7 +2,13 @@ import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import network from "@ledgerhq/live-network";
 import type { TronCoinConfig } from "../../config";
 import { EnergyRentProviderNotConfigured } from "../../types/errors";
-import { addTronRentRecord, myPayOrder, queryPreorderInfo, uploadHash } from "./index";
+import {
+  addTronRentRecord,
+  checkEligibility,
+  myPayOrder,
+  queryPreorderInfo,
+  uploadHash,
+} from "./index";
 import type { TronifyEnergyOrderParams } from "./types";
 
 jest.mock("@ledgerhq/live-network", () => ({ __esModule: true, default: jest.fn() }));
@@ -153,6 +159,102 @@ describe("tronify network client", () => {
       const body = mockedNetwork.mock.calls[0][0].data as Record<string, unknown>;
       expect(body).toEqual({ orderId: "order-1", fromHash: "abc", signedData });
       expect(body).not.toHaveProperty("sourceFlag");
+    });
+  });
+
+  describe("checkEligibility", () => {
+    const ELIGIBILITY_TIMEOUT_MS = 5_000;
+
+    it("resolves to allowed when Tronify does not block the user", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }) as never);
+
+      await expect(checkEligibility(mockLogger, config)).resolves.toBe("allowed");
+    });
+
+    it("resolves to blocked when Tronify blocks the user", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: true }) as never);
+
+      await expect(checkEligibility(mockLogger, config)).resolves.toBe("blocked");
+    });
+
+    it("POSTs under the Tronify API with an explicit timeout and no TRON address", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }) as never);
+
+      await checkEligibility(mockLogger, config);
+
+      const request = mockedNetwork.mock.calls[0][0];
+      expect(request).toMatchObject({
+        method: "POST",
+        url: expect.stringMatching(new RegExp(`^${TRONIFY_URL}/api/tronRent/`)),
+        timeout: ELIGIBILITY_TIMEOUT_MS,
+      });
+      expect(Object.keys(request.data as object)).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/address/i)]),
+      );
+    });
+
+    it("throws TronifyApiError carrying resCode on a non-100 response", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }, 500, "internal") as never);
+
+      await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
+        name: "TronifyApiError",
+        resCode: 500,
+      });
+    });
+
+    it("never resolves to allowed on a non-100 response, even when the data says allowed", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }, 132, "error") as never);
+
+      await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
+        name: "TronifyApiError",
+        resCode: 132,
+      });
+    });
+
+    it("rejects on a transport error", async () => {
+      mockedNetwork.mockRejectedValueOnce(new Error("Network Error"));
+
+      await expect(checkEligibility(mockLogger, config)).rejects.toThrow("Network Error");
+    });
+
+    it("rejects when the request times out", async () => {
+      mockedNetwork.mockRejectedValueOnce(
+        Object.assign(new Error(`timeout of ${ELIGIBILITY_TIMEOUT_MS}ms exceeded`), {
+          code: "ECONNABORTED",
+        }),
+      );
+
+      await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
+        code: "ECONNABORTED",
+      });
+    });
+
+    it.each([[undefined], [null], [{}], [{ blocked: "no" }], [{ blocked: 0 }]])(
+      "rejects an answer it cannot read as allowed or blocked (%o)",
+      async data => {
+        mockedNetwork.mockResolvedValueOnce(envelope(data) as never);
+
+        await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
+          name: "TronifyApiError",
+        });
+      },
+    );
+
+    it("rejects with EnergyRentProviderNotConfigured without calling the network", async () => {
+      config = buildConfig(undefined);
+
+      await expect(checkEligibility(mockLogger, config)).rejects.toBeInstanceOf(
+        EnergyRentProviderNotConfigured,
+      );
+      expect(mockedNetwork).not.toHaveBeenCalled();
+    });
+
+    it("leaves the timeout off the other Tronify calls", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ payCoinCode: "USDT" }) as never);
+
+      await queryPreorderInfo(mockLogger, config, orderParams);
+
+      expect(mockedNetwork.mock.calls[0][0]).not.toHaveProperty("timeout");
     });
   });
 
