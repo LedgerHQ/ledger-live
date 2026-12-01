@@ -10,9 +10,9 @@ import { Observable } from "rxjs";
 import type { KnownDevice } from "@ledgerhq/live-dmk-shared";
 import { DeviceModelId as LedgerDeviceModelId } from "@ledgerhq/types-devices";
 import { act, renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
-import { useDeviceOnboardingToolSession } from "../../DevTools/DeviceOnboarding/useDeviceOnboardingTool";
-import { createScriptedTestDevice } from "../testing/scriptedTestDevice";
-import { knownStax } from "../testing/testDevice";
+import { useDeviceOnboardingToolSession } from "LLM/features/DevTools/DeviceOnboarding/useDeviceOnboardingTool";
+import { createScriptedTestDevice } from "LLM/features/DeviceOnboarding/testing/scriptedTestDevice";
+import { knownStax } from "LLM/features/DeviceOnboarding/testing/testDevice";
 
 type HandoverProps = {
   onReconnectRequired: () => void;

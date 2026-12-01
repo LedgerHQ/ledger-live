@@ -1,8 +1,8 @@
 import { act, renderHook, waitFor } from "@tests/test-renderer";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
 import type { State } from "~/reducers/types";
-import { useDeviceOnboarding } from "../hooks/useDeviceOnboarding";
-import { createTestDevice, knownStax } from "../testing/testDevice";
+import { useDeviceOnboarding } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
+import { createTestDevice, knownStax } from "LLM/features/DeviceOnboarding/testing/testDevice";
 
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual<typeof import("@react-navigation/native")>("@react-navigation/native"),
@@ -15,8 +15,8 @@ jest.mock("@react-navigation/native", () => ({
   }),
 }));
 
-jest.mock("../hooks/useFirmwareUpdateHandoverAdapter", () => ({
-  ...jest.requireActual("../hooks/useFirmwareUpdateHandoverAdapter"),
+jest.mock("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter", () => ({
+  ...jest.requireActual("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter"),
   useFirmwareUpdateHandoverAdapter: jest.fn(() => ({ close: jest.fn() })),
 }));
 

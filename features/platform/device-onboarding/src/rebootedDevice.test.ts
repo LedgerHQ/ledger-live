@@ -1,5 +1,5 @@
 import { isRebootedDevice } from "./rebootedDevice";
-import type { OnboardingDevice } from "./types";
+import type { OnboardingDevice } from "./runTypes";
 
 const stax: OnboardingDevice = {
   deviceId: "device-id",

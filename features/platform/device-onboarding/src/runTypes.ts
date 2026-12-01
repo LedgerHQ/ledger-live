@@ -1,7 +1,7 @@
 import type { DeviceManagementKit, DeviceSessionId } from "@ledgerhq/device-management-kit";
 import type { Observable } from "rxjs";
-import type { DeviceOnboardingContext, DeviceOnboardingExitReason } from "../types";
-import type { DeviceOnboardingActorSession } from "../useDeviceOnboardingActor";
+import type { DeviceOnboardingContext, DeviceOnboardingExitReason } from "./types";
+import type { DeviceOnboardingActorSession } from "./useDeviceOnboardingActor";
 
 export type OnboardingDevice = {
   readonly deviceId: string;

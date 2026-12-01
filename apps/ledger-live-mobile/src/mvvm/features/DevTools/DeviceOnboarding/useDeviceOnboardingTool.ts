@@ -2,8 +2,8 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import type { DevToolsConfig } from "@devtools/shell";
 import { useDeviceOnboardingToolProps, useDeviceOnboardingToolState } from "@devtools/bindings";
 import type { OnboardingInspectionEvent } from "@features/platform-device-onboarding";
-import { useDeviceOnboarding } from "../../DeviceOnboarding/hooks/useDeviceOnboarding";
-import { useFirmwareUpdateHandoverAdapter } from "../../DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
+import { useDeviceOnboarding } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
+import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useDeviceOnboardingFeatureFlag } from "./useDeviceOnboardingFeatureFlag";
 
 type DeviceOnboardingToolProps = Extract<

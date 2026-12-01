@@ -18,8 +18,11 @@ import { useSelector } from "~/context/hooks";
 import { useKeepScreenAwake } from "~/hooks/useKeepScreenAwake";
 import { isMockServerEnabledSelector } from "~/reducers/settings";
 import { useLeaveOnboarding } from "./useLeaveOnboarding";
-import { createDeviceOnboardingConnector, toOnboardingConnection } from "../utils/deviceConnector";
-import { createDeviceOnboardingPorts } from "../utils/ports";
+import {
+  createDeviceOnboardingConnector,
+  toOnboardingConnection,
+} from "LLM/features/DeviceOnboarding/utils/deviceConnector";
+import { createDeviceOnboardingPorts } from "LLM/features/DeviceOnboarding/utils/ports";
 import type { SeededResult } from "@features/platform-device-onboarding-analytics";
 
 type UseDeviceOnboardingInput = {

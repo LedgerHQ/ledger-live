@@ -162,10 +162,11 @@ The session stays open after the exit, so the app can keep using it.
   `firmwareSettled`. The barrel never re-exports it
 - `useDeviceOnboardingActor` — runs the machine in React: the snapshot, `send`, the exit, and the
   start, discard and reset of a run. The run hook below builds on it
-- `run/` — the host's run around that actor: `useDeviceOnboardingRun` (connection, session
-  listener, reconnection after an OS update), `useFirmwareUpdateHandover`, the connector
-  and connection types (`DeviceOnboardingConnector`, `DeviceOnboardingConnection`,
-  `OnboardingDevice`), `isRebootedDevice` and `isExitDeferredToHost`
+- `useDeviceOnboardingRun` — the host's run around that actor (connection, session listener,
+  reconnection after an OS update), `useFirmwareUpdateHandover`, `runTypes.ts` (the connector and
+  connection types: `DeviceOnboardingConnector`, `DeviceOnboardingConnection`, `OnboardingDevice`,
+  `OnboardingRun`), `rebootedDevice.ts` (`isRebootedDevice`) and `exitStatus.ts`
+  (`isExitDeferredToHost`)
 - `host/` — what the apps and the devtool use around the machine: the session events
   (`stampSession`), the deprecated flat context, the devtool payloads, the event log and the next
   states

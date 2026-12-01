@@ -4,17 +4,17 @@
 import { CommandResultFactory, DeviceModelId } from "@ledgerhq/device-management-kit";
 import { act, renderHook } from "@testing-library/react";
 import { NEVER, Subject } from "rxjs";
-import { settle } from "../__tests__/actorHarness";
-import { handoverScript, os, unseeded } from "../__tests__/machineHarness";
-import type { DeviceOnboardingPorts } from "../ports";
-import { createFakeOnboardingDmk, type OnboardingDmkScript } from "../tests/fakeDmk";
-import { createOsVersionResponse } from "../tests/osVersionResponse";
+import { settle } from "./__tests__/actorHarness";
+import { handoverScript, os, unseeded } from "./__tests__/machineHarness";
+import type { DeviceOnboardingPorts } from "./ports";
+import { createFakeOnboardingDmk, type OnboardingDmkScript } from "./tests/fakeDmk";
+import { createOsVersionResponse } from "./tests/osVersionResponse";
 import type {
   DeviceOnboardingConnection,
   DeviceOnboardingConnectionEvent,
   DeviceOnboardingConnectRequest,
   OnboardingDevice,
-} from "./types";
+} from "./runTypes";
 import { useDeviceOnboardingRun } from "./useDeviceOnboardingRun";
 
 const stax: OnboardingDevice = {

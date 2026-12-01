@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isFirmwareUpdateDelegated } from "../postSetupFirmware";
-import type { HostOnboardingEvent } from "../host";
+import { isFirmwareUpdateDelegated } from "./postSetupFirmware";
+import type { HostOnboardingEvent } from "./host";
 
 /** What the host knows about the latest firmware, whatever hook it reads it from. */
 export type LatestFirmware<TUpdate> =

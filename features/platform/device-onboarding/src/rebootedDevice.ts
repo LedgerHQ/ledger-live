@@ -1,4 +1,4 @@
-import type { OnboardingDevice } from "./types";
+import type { OnboardingDevice } from "./runTypes";
 
 const oldDefaultBleName = /^(Ledger|Nano) .* [0-9A-Fa-f]{4}$/;
 const newDefaultBleName = /^[0-9A-Fa-f]{4}$/;

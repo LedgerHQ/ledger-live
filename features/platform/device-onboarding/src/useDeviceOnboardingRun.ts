@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import type { Subscription } from "rxjs";
-import { createSessionEventsActor, type SessionEvent } from "../actors/session";
-import { stateValueToString } from "../host";
-import type { DeviceOnboardingPorts } from "../ports";
-import type { DeviceOnboardingInput, OnboardingEvent } from "../types";
+import { createSessionEventsActor, type SessionEvent } from "./actors/session";
+import { stateValueToString } from "./host";
+import type { DeviceOnboardingPorts } from "./ports";
+import type { DeviceOnboardingInput, OnboardingEvent } from "./types";
 import {
   useDeviceOnboardingActor,
   type OnboardingInspectionEvent,
-} from "../useDeviceOnboardingActor";
+} from "./useDeviceOnboardingActor";
 import { isExitDeferredToHost } from "./exitStatus";
 import { isRebootedDevice } from "./rebootedDevice";
 import type {
@@ -19,7 +19,7 @@ import type {
   DeviceOnboardingStatus,
   OnboardingDevice,
   OnboardingRun,
-} from "./types";
+} from "./runTypes";
 
 const reconnectFailed = "Unable to reconnect to the device";
 

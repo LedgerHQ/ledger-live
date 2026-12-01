@@ -19,12 +19,12 @@ jest.mock("@react-navigation/native", () => ({
   useRoute: () => ({ params: { wasReadOnlyAtEntry: true } }),
 }));
 
-jest.mock("../../hooks/DeviceOnboardingProvider", () => ({
+jest.mock("LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider", () => ({
   useDeviceOnboardingSession: jest.fn(),
   useDeviceOnboardingHost: (_host: DeviceOnboardingHost) => undefined,
 }));
 
-jest.mock("../../hooks/useFirmwareUpdateHandoverAdapter", () => ({
+jest.mock("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter", () => ({
   useFirmwareUpdateHandoverAdapter: () => ({ close: jest.fn() }),
 }));
 

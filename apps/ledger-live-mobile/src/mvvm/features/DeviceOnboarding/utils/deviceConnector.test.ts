@@ -5,7 +5,7 @@ import { connectDevice, ConnectDeviceUIStateTypes } from "@ledgerhq/live-dmk-mob
 import type { DeviceConnectionResult, KnownDevice } from "@ledgerhq/live-dmk-shared";
 import { Subject } from "rxjs";
 import { createDeviceOnboardingConnector, toOnboardingConnection } from "./deviceConnector";
-import { knownStax } from "../testing/testDevice";
+import { knownStax } from "LLM/features/DeviceOnboarding/testing/testDevice";
 
 jest.mock("@ledgerhq/live-dmk-mobile", () => ({
   ...jest.requireActual<typeof import("@ledgerhq/live-dmk-mobile")>("@ledgerhq/live-dmk-mobile"),
