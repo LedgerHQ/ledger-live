@@ -7,6 +7,7 @@ import type {
   StakingUnbonding,
 } from "@ledgerhq/types-live";
 import { isStakingAccount } from "@ledgerhq/types-live";
+import { AccountDataNotServedError } from "@domain/api-account-data";
 import {
   AccountStakingSchema,
   type AccountStaking,
@@ -178,5 +179,5 @@ export function toAccountStaking(account: Account): AccountStaking {
     return fromStakingResources(currencyId, account.stakingResources);
   }
 
-  return AccountStakingSchema.parse({ positions: [], redelegations: [] });
+  throw new AccountDataNotServedError(`No staking data on the ${currencyId} account`);
 }
