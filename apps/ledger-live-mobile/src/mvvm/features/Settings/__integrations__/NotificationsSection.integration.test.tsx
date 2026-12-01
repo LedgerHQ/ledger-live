@@ -12,11 +12,6 @@ jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
 }));
 
-jest.mock("~/analytics/segment", () => ({
-  setAnalyticsFeatureFlagMethod: jest.fn(),
-  usePageNameFromRoute: jest.fn(() => "portfolio_navigator"),
-}));
-
 const BANNER = "settings-notifications-os-permission-banner";
 const toggle = (key: string) => `settings-notifications-${key}-toggle`;
 
