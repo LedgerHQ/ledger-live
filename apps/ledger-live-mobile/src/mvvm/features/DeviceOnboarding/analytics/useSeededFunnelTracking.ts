@@ -20,11 +20,11 @@ import {
 import {
   type TrackedScreen,
   type UpdateStep,
+  checksPage,
   exitOutcome,
   trackedScreen as tracked,
   updateStepScreen,
 } from "@features/flow-device-onboarding";
-import { checksPage } from "./checksPage";
 
 type Input = Readonly<{
   /** The state the screen shows, so a held screen (device locked or off) sends no page again. */

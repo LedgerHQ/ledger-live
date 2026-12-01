@@ -1,5 +1,5 @@
 import { asChecksState, isFirmwareCheckFailed } from "@features/platform-device-onboarding";
-import type { ChecksScreenState, GenuineErrorKind } from "@features/flow-device-onboarding";
+import type { ChecksScreenState, GenuineErrorKind } from "../types";
 
 const genuineErrorKinds = {
   GENUINE_CHECK_REFUSED: "declined",

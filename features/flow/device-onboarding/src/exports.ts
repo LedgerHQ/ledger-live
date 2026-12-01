@@ -1,8 +1,13 @@
 export type * from "./types";
 export * from "./hooks/useSessionReconnect";
 export * from "./hooks/useConfirmSkipAfterUpdateScreen";
+export * from "./logic/checksPage";
+export * from "./logic/checksPhase";
 export * from "./logic/checksTracking";
+export * from "./logic/deviceLocked";
+export * from "./logic/deviceOff";
 export * from "./logic/exitOutcome";
+export * from "./logic/funnelPhase";
 export * from "./logic/genuineSession";
 export * from "./logic/lastSavedStep";
 export * from "./logic/pairingHold";
