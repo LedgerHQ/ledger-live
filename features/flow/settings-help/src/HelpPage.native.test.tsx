@@ -158,7 +158,7 @@ describe("HelpPage on mobile with the Settings tracking plan", () => {
     await user.press(screen.getByTestId("settings-help-clearCache"));
 
     expect(mockTrackScreen).toHaveBeenCalledWith(
-      { category: "Modal", name: "Clear Cache" },
+      { category: "Modal", name: "Clear Cache", refreshSource: false },
       undefined,
     );
 
@@ -185,5 +185,22 @@ describe("HelpPage on mobile with the Settings tracking plan", () => {
       ["button_clicked", { button: "clear cache", page: "Page Settings Help" }],
       ["button_clicked", { button: "cancel clear cache", page: "Modal Clear Cache" }],
     ]);
+  });
+
+  it("keeps Settings Help as the source when the modal is opened again", async () => {
+    const { user } = renderTrackingPlan();
+
+    await user.press(screen.getByTestId("settings-help-clearCache"));
+    await user.press(screen.getByTestId("settings-help-cancel-button"));
+    mockTrackScreen.mockClear();
+    await user.press(screen.getByTestId("settings-help-clearCache"));
+
+    const modalScreens = mockTrackScreen.mock.calls
+      .map(([props]) => props)
+      .filter(props => props.category === "Modal");
+    expect(modalScreens).not.toHaveLength(0);
+    expect(modalScreens).toEqual(
+      modalScreens.map(() => ({ category: "Modal", name: "Clear Cache", refreshSource: false })),
+    );
   });
 });
