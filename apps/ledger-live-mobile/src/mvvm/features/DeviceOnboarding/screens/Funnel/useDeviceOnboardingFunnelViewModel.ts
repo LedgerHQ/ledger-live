@@ -55,7 +55,7 @@ import {
 } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import { useAfterDelay } from "LLM/features/DeviceOnboarding/hooks/useAfterDelay";
-import { useFirmwareUpdateHandover } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandover";
+import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
 import { useReconnectWhileDeviceOff } from "LLM/features/DeviceOnboarding/hooks/useReconnectWhileDeviceOff";
 import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup/types";
@@ -769,7 +769,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     send({ type: "QUIT" });
   }, [send]);
 
-  const { close: closeFirmwareHandover, returnsWithoutUpdate } = useFirmwareUpdateHandover({
+  const { close: closeFirmwareHandover, returnsWithoutUpdate } = useFirmwareUpdateHandoverAdapter({
     device: onboarding.liveDevice,
     isDeviceOnboarded: onboarding.context?.isOnboarded ?? false,
     machineState: onboarding.state,

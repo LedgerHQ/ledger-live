@@ -4,7 +4,7 @@ import { DeviceModelId } from "@ledgerhq/types-devices";
 import { useLayoutEffect } from "react";
 import { act, renderHook, waitFor } from "@tests/test-renderer";
 import { ScreenName, BASE_NAVIGATOR_ID } from "~/const";
-import { useFirmwareUpdateHandover } from "./useFirmwareUpdateHandover";
+import { useFirmwareUpdateHandoverAdapter } from "./useFirmwareUpdateHandoverAdapter";
 import { useGetLatestAvailableFirmware } from "@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware";
 
 const mockPush = jest.fn();
@@ -49,7 +49,7 @@ const device: Device = {
 const deviceInfo = { version: "1.0.0" };
 const firmwareUpdateContext = { final: { name: "2.0.0" } };
 
-describe("useFirmwareUpdateHandover", () => {
+describe("useFirmwareUpdateHandoverAdapter", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockFocusCallback = null;
@@ -353,7 +353,7 @@ describe("useFirmwareUpdateHandover", () => {
     reportFirmware("ongoing");
 
     const { rerender } = renderHook(() => {
-      const handover = useFirmwareUpdateHandover({
+      const handover = useFirmwareUpdateHandoverAdapter({
         device,
         isDeviceOnboarded: false,
         machineState: delegated,
@@ -381,7 +381,7 @@ describe("useFirmwareUpdateHandover", () => {
 
   it("does not fetch firmware metadata outside the delegated state", () => {
     renderHook(() =>
-      useFirmwareUpdateHandover({
+      useFirmwareUpdateHandoverAdapter({
         device,
         isDeviceOnboarded: false,
         machineState: "checks.firmwareUpdateOffered",
@@ -415,7 +415,7 @@ function renderDelegated(
 ) {
   const props = { machineState: delegated, currentSessionId, connectedDevice };
   const rendered = renderHook(() =>
-    useFirmwareUpdateHandover({
+    useFirmwareUpdateHandoverAdapter({
       device: props.connectedDevice,
       isDeviceOnboarded,
       machineState: props.machineState,
