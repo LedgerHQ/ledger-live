@@ -133,6 +133,24 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
   });
 
+  it("finds a tool from the search and keeps it usable", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "theme toggle");
+    await user.click(screen.getByTestId("settings-debug-theme-toggle-toggle"));
+
+    expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("finds a category from the search and opens it", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "generators");
+    await user.click(screen.getByTestId("settings-debug-section-generators"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
+  });
+
   it("opens the Developer page from an entry that has no screen of its own", async () => {
     const { user } = renderDebug({ route: "/settings/debug/configuration" });
 

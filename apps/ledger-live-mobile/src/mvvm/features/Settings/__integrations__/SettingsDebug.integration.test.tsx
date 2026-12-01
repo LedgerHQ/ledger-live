@@ -68,6 +68,25 @@ describe("Settings Debug section", () => {
     ].forEach(title => expect(screen.getByText(title)).toBeVisible());
   });
 
+  it("finds a tool from the search and keeps it usable", async () => {
+    const { user } = await openDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "theme toggle");
+    await turn("settings-debug-theme-toggle-toggle", true);
+
+    expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("finds a category from the search and opens it", async () => {
+    const { user } = await openDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "connectivity");
+    await user.press(screen.getByTestId("settings-debug-section-connectivity"));
+
+    expect(await screen.findByTestId("settings-debug-connectivity")).toBeVisible();
+    expect(screen.getByText("HTTP transport")).toBeVisible();
+  });
+
   it("lists the entries of a section when it is pressed", async () => {
     await openDebugSection("connectivity");
 
