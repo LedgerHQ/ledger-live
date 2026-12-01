@@ -139,6 +139,18 @@ describe("ReceiveAddress (Web)", () => {
     expect(onCopyAddress).toHaveBeenCalledWith(testReceive.address);
   });
 
+  it("should copy the address from a click on the address text, with a pointer cursor", async () => {
+    const onCopyAddress = jest.fn(async () => true);
+    renderScreen(jest.fn(), makeReceiveTestStore(), { onCopyAddress });
+
+    const text = await screen.findByTestId("receive-address-text");
+    expect(text).toHaveClass("cursor-pointer");
+    await userEvent.setup().click(text);
+
+    expect(onCopyAddress).toHaveBeenCalledWith(testReceive.address);
+    expect(screen.getByTestId("receive-address-copy")).toHaveTextContent("Copied");
+  });
+
   it("should point at Verify until the hint is dismissed, then verify on the device", async () => {
     renderScreen(jest.fn(), makeReceiveTestStore(), { VerifyAddressExecutor });
     const user = userEvent.setup();
