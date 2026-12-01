@@ -35,9 +35,9 @@ const ethAccount: Account = {
 const unknownAccount: Account = genAccount("unknown", { currency: ethereum });
 const tronAccount: Account = genAccount("tron", { currency: getCryptoCurrencyById("tron") });
 
-function makeState({ enabled = true, excludedFamilies = [] as string[] } = {}) {
+function makeState({ enabled = true, excludedCurrencyIds = [] as string[] } = {}) {
   return {
-    featureFlags: { resolved: { newReceiveFlow: { enabled, params: { excludedFamilies } } } },
+    featureFlags: { resolved: { newReceiveFlow: { enabled, params: { excludedCurrencyIds } } } },
     accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([entry])),
     accounts: { active: [ethAccount, unknownAccount, tronAccount] },
   } as unknown as State;
@@ -111,10 +111,10 @@ describe("getReceiveRoute", () => {
       expect(getReceiveRoute(params, makeState())).toEqual(legacy(params));
     });
 
-    it("when the flag excludes the family", () => {
+    it("when the flag excludes the currency", () => {
       const params = { accountId: ethAccount.id };
 
-      expect(getReceiveRoute(params, makeState({ excludedFamilies: ["evm"] }))).toEqual(
+      expect(getReceiveRoute(params, makeState({ excludedCurrencyIds: ["ethereum"] }))).toEqual(
         legacy(params),
       );
     });

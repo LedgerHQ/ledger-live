@@ -59,8 +59,8 @@ export function Receive(props: ReceiveToolProps) {
           />
         </div>
         <TextInput
-          label={copy.excludedFamilies}
-          placeholder={copy.excludedFamiliesPlaceholder}
+          label={copy.excludedCurrencyIds}
+          placeholder={copy.excludedCurrencyIdsPlaceholder}
           value={excluded.draft}
           onChange={event => excluded.setDraft(event.target.value)}
         />

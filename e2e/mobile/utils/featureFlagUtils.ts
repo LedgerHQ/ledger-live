@@ -3,7 +3,7 @@ import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJs
 import type { PartialFeatures } from "@shared/feature-flags";
 
 const FF_NEW_RECEIVE_FLOW = {
-  newReceiveFlow: { enabled: true, params: { excludedFamilies: [] } },
+  newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
 
 const FF_ACCOUNT_DETAIL = {
