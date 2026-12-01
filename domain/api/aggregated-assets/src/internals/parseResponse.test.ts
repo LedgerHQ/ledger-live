@@ -40,6 +40,7 @@ describe("parseAssetsResponse", () => {
       networks: 0,
       interestRates: 0,
       metaCurrencyIds: 0,
+      cryptoOrTokenCurrencies: 0,
     });
   });
 

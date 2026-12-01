@@ -3,8 +3,8 @@ import type {
   FetchBaseQueryMeta,
   QueryReturnValue,
 } from "@reduxjs/toolkit/query/react";
-import { parseAssetsResponse, type ValidatedAssetsResponse } from "./parseResponse";
-import type { GetAssetsByCategoryParams } from "../types";
+import { parseAssetsResponse } from "./parseResponse";
+import type { AssetsData, GetAssetsByCategoryParams } from "../types";
 import { resolveBaseUrl, type DadaBaseQuery } from "./requests";
 
 /**
@@ -17,7 +17,7 @@ import { resolveBaseUrl, type DadaBaseQuery } from "./requests";
 export async function collectAllByCategory(
   queryArg: GetAssetsByCategoryParams,
   baseQuery: DadaBaseQuery,
-  extract: (data: ValidatedAssetsResponse) => string[],
+  extract: (data: AssetsData) => string[],
 ): Promise<QueryReturnValue<string[], FetchBaseQueryError, FetchBaseQueryMeta>> {
   /* The host guard throws, and a rejected queryFn surfaces in RTK as an unhandled error. */
   let baseUrl: string;

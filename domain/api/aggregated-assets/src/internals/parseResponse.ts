@@ -6,17 +6,13 @@ import {
   type CryptoAssetMeta,
 } from "@domain/entity-aggregated-asset";
 import { InterestRateSchema } from "@domain/entity-interest-rate";
-import { NetworkInfoSchema, type ApiAsset, type CurrenciesOrder } from "../schema";
+import { NetworkInfoSchema, type CurrenciesOrder } from "../schema";
 import type { PartialMarketItemResponse } from "../market";
 import type { AssetsData } from "../types";
-
-/** A validated response whose currencies are still wire-shaped, awaiting `convertApiAssets`. */
-export type ValidatedAssetsResponse = Omit<AssetsData, "cryptoOrTokenCurrencies"> & {
-  cryptoOrTokenCurrencies: Record<string, ApiAsset>;
-};
+import { convertApiAssets } from "./convertApiAssets";
 
 export type DroppedItemCounts = Record<
-  "cryptoAssets" | "networks" | "interestRates" | "metaCurrencyIds",
+  "cryptoAssets" | "networks" | "interestRates" | "metaCurrencyIds" | "cryptoOrTokenCurrencies",
   number
 >;
 
@@ -87,9 +83,9 @@ function reportInvalidData(dropped: DroppedItemCounts, malformed: string[]): voi
 /**
  * Validates a DADA response item by item: an invalid item is dropped and counted, a malformed
  * container is replaced with an empty one and reported, neither is fatal, and unknown fields are
- * ignored. `cryptoOrTokenCurrencies` and `markets` are not validated.
+ * ignored. `cryptoOrTokenCurrencies` are converted to app currencies; `markets` is not validated.
  */
-export function parseAssetsResponse(raw: unknown): ValidatedAssetsResponse {
+export function parseAssetsResponse(raw: unknown): AssetsData {
   const malformed: string[] = [];
   const response = recordOrEmpty(raw, "body", malformed);
   const container = (key: string) => recordOrEmpty(response[key], key, malformed);
@@ -98,7 +94,7 @@ export function parseAssetsResponse(raw: unknown): ValidatedAssetsResponse {
   const interestRates = parseEach(container("interestRates"), InterestRateSchema);
   const currenciesOrder = parseCurrenciesOrder(response.currenciesOrder, malformed);
   const markets = container("markets") as Record<string, PartialMarketItemResponse>;
-  const cryptoOrTokenCurrencies = container("cryptoOrTokenCurrencies") as Record<string, ApiAsset>;
+  const currencies = convertApiAssets(container("cryptoOrTokenCurrencies"));
 
   reportInvalidData(
     {
@@ -106,6 +102,7 @@ export function parseAssetsResponse(raw: unknown): ValidatedAssetsResponse {
       networks: networks.dropped,
       interestRates: interestRates.dropped,
       metaCurrencyIds: currenciesOrder.dropped,
+      cryptoOrTokenCurrencies: currencies.dropped,
     },
     malformed,
   );
@@ -121,6 +118,6 @@ export function parseAssetsResponse(raw: unknown): ValidatedAssetsResponse {
     interestRates: Object.fromEntries(interestRates.items),
     currenciesOrder: currenciesOrder.order,
     markets,
-    cryptoOrTokenCurrencies,
+    cryptoOrTokenCurrencies: currencies.currencies,
   };
 }
