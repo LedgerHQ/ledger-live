@@ -13,8 +13,8 @@ import {
 const feedDir = path.resolve(import.meta.dirname, "..", "..", "..", "dist", "feed");
 const binaryName = new RegExp(`^${pkg.name}-(.+)-(?:mac|linux|win)[.-]`);
 
-export function signFeedWithNextKey(trustedKeyPem: string) {
-  const trustedKey = parsePrivateKey(trustedKeyPem);
+export function signFeedWithNextKey(trustedKeyPem: string, nextKeySignerPem = trustedKeyPem) {
+  const nextKeySigner = parsePrivateKey(nextKeySignerPem);
   const nextKeyPem = generatePrivateKey();
   signFeed(nextKeyPem);
 
@@ -23,8 +23,8 @@ export function signFeedWithNextKey(trustedKeyPem: string) {
   const nextPubPath = path.join(feedDir, nextPubFile);
   fs.mkdirSync(path.dirname(nextPubPath), { recursive: true });
   fs.writeFileSync(nextPubPath, nextPub);
-  fs.writeFileSync(`${nextPubPath}.sig`, signLowS(nextPub, trustedKey));
-  console.log(`Published the next key, signed by the trusted key: ${nextPubPath}`);
+  fs.writeFileSync(`${nextPubPath}.sig`, signLowS(nextPub, nextKeySigner));
+  console.log(`Published the next key: ${nextPubPath}`);
 }
 
 export function signFeed(privateKeyPem: string) {
