@@ -16,7 +16,6 @@ import {
 
 const DEVELOPER_MODE_ENV = "MANAGER_DEV_MODE";
 
-/** The Developer section's port on desktop: the legacy stores and env, with the legacy events. */
 export function useDesktopDeveloperPort(): SettingsDeveloperPort {
   const dispatch = useDispatch();
   const developerMode = useEnv(DEVELOPER_MODE_ENV);
