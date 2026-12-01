@@ -54,8 +54,8 @@ describe("Debug section with newSettings on", () => {
   it("shows the analytics console and theme toggle switches, off by default", () => {
     renderDebug({ developerMode: true });
 
-    expect(screen.getByText("Allow Analytics Console")).toBeInTheDocument();
-    expect(screen.getByText("Theme Toggle")).toBeInTheDocument();
+    expect(screen.getByText("Allow analytics console")).toBeInTheDocument();
+    expect(screen.getByText("Theme toggle")).toBeInTheDocument();
     expect(screen.getByTestId("settings-debug-analytics-console-toggle")).not.toBeChecked();
     expect(screen.getByTestId("settings-debug-theme-toggle-toggle")).not.toBeChecked();
   });

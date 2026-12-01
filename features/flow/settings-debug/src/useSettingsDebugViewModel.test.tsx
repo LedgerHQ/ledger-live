@@ -37,13 +37,13 @@ describe("useSettingsDebugViewModel", () => {
       }),
       expect.objectContaining({
         id: "analyticsConsole",
-        title: "Allow Analytics Console",
+        title: "Allow analytics console",
         description: "Display and allow opening analytics console.",
         testID: "settings-debug-analytics-console",
       }),
       expect.objectContaining({
         id: "themeToggle",
-        title: "Theme Toggle",
+        title: "Theme toggle",
         description: "Display a floating overlay to quickly switch themes.",
         testID: "settings-debug-theme-toggle",
       }),
