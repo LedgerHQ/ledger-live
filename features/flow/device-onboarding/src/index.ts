@@ -29,3 +29,4 @@ export type * from "./components/CloseBar/types";
 export * from "./components/ChecksDrawers/useChecksDrawers";
 export type * from "./components/ChecksDrawers/types";
 export type * from "./screens/Setup/types";
+export type * from "./screens/Checks/types";

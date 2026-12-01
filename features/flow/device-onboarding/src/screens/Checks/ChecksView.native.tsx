@@ -3,11 +3,12 @@ import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrackScreen } from "@shared/analytics-react";
-import { Lottie, resolveLottieSource, type LottieSource } from "LLM/components/Lottie";
-import { ChecksDrawers } from "@features/flow-device-onboarding/native";
-import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { checksTestIds } from "@features/flow-device-onboarding/testing";
-import type { ChecksIllustration, ChecksViewProps } from "./useChecksScreenViewModel";
+import { ChecksDrawers } from "../../components/ChecksDrawers/ChecksDrawers";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
+import { Lottie, resolveLottieSource } from "../../components/Lottie/Lottie";
+import type { LottieSource } from "../../components/Lottie/types";
+import { checksTestIds } from "../../testIds";
+import type { ChecksIllustration, ChecksViewProps } from "./types";
 import darkLoadingAnimation from "./animations/dark/loading.lottie";
 import darkScanAnimation from "./animations/dark/security-check.lottie";
 import darkSuccessAnimation from "./animations/dark/success.lottie";
@@ -65,6 +66,7 @@ export function ChecksView({
   secondary,
   onQuit,
   closeLabel,
+  hasExperimentalHeader,
   screenTracking,
   allowSheet,
   firmwareUpdate,
@@ -80,7 +82,12 @@ export function ChecksView({
         <TrackScreen key={key} {...tracking} />
       ))}
       <Box lx={{ flex: 1, gap: "s24" }}>
-        <DeviceOnboardingCloseBar label={closeLabel} testID={checksTestIds.quit} onPress={onQuit} />
+        <DeviceOnboardingCloseBar
+          label={closeLabel}
+          testID={checksTestIds.quit}
+          onPress={onQuit}
+          hasExperimentalHeader={hasExperimentalHeader}
+        />
         {illustration ? <Illustration kind={illustration} /> : null}
         <Box lx={{ flexGrow: 1, gap: "s8", paddingHorizontal: "s16", paddingBottom: "s16" }}>
           <Text typography="heading3SemiBold" lx={{ color: "base", textAlign: "center" }}>
