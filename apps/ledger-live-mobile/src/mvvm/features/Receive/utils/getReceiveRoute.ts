@@ -60,7 +60,7 @@ export function getReceiveRoute(
     accounts: state.accountEntries,
     legacyAccountId: mainAccount.id,
     asset,
-    family,
+    currencyId: mainAccount.currency.id,
     familyConfig: familyConfigs[family],
     featureFlags: state.featureFlags.resolved,
     legacyAccount: mainAccount,

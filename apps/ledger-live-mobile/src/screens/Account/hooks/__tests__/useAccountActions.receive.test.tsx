@@ -54,7 +54,7 @@ function renderReceiveAction(
 ) {
   const { result } = renderHook(() => useAccountActions(actionsFor), {
     overrideInitialState: withFlagOverrides(
-      { newReceiveFlow: { enabled: isNewReceiveFlowOn, params: { excludedFamilies: [] } } },
+      { newReceiveFlow: { enabled: isNewReceiveFlowOn, params: { excludedCurrencyIds: [] } } },
       (state: State): State => ({
         ...withReadOnlyDisabled(state),
         accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([entry])),
