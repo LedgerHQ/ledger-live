@@ -19163,9 +19163,6 @@ importers:
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
-      cbor:
-        specifier: 10.0.11
-        version: 10.0.11
       invariant:
         specifier: ^2.2.2
         version: 2.2.4
@@ -38541,10 +38538,6 @@ packages:
   catharsis@0.9.0:
     resolution: {integrity: sha512-prMTQVpcns/tzFgFVkVp6ak6RykZyWb3gu8ckUpd6YkTlacOd3DXGJjIpD4Q6zJirizvaiAjSSHlOsA+6sNh2A==}
     engines: {node: '>= 10'}
-
-  cbor@10.0.11:
-    resolution: {integrity: sha512-vIwORDd/WyB8Nc23o2zNN5RrtFGlR6Fca61TtjkUXueI3Jf2DOZDl1zsshvBntZ3wZHBM9ztjnkXSmzQDaq3WA==}
-    engines: {node: '>=20'}
 
   cborg@5.1.1:
     resolution: {integrity: sha512-BDbSRIp6XrQXkTc7g+DN0RB9RrDPTUfals2ecWUlt3juPLjbAvy/V72mJcXY0Ehu0Dq/3WpNCOCT68HUTbW+lw==}
@@ -58596,10 +58589,6 @@ snapshots:
   catharsis@0.9.0:
     dependencies:
       lodash: 4.18.1
-
-  cbor@10.0.11:
-    dependencies:
-      nofilter: 3.1.0
 
   cborg@5.1.1: {}
 
