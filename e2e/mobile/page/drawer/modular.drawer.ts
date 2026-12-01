@@ -3,6 +3,7 @@ import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { byId, byTextWithAncestorId } from "@e2e/helpers/elements/native";
 
+type DrawerCurrency = Pick<Currency, "ticker" | "metaCurrencyId">;
 type MaskedAmountOptions = { currency: Currency; mask: RegExp };
 
 export default class ModularDrawer {
@@ -18,16 +19,11 @@ export default class ModularDrawer {
   private readonly drawerCloseButton = byId("bottom-sheet-header-close-button");
   private readonly drawerBackButton = byId("bottom-sheet-header-back-button");
   private readonly accountItemName = (name: string) => byId(`account-item-name-${name}`);
-  private readonly assetItemId = (ticker: string) => new RegExp(`^asset-item-${ticker}$`, "i");
-  private readonly assetItem = (ticker: string) => byId(this.assetItemId(ticker));
-  /** The meta id row is unique; the ticker row is not for shared tickers. */
-  private readonly currencyRowId = (currency: Currency) =>
-    currency.metaCurrencyId
-      ? `asset-item-meta-${currency.metaCurrencyId}`
-      : this.assetItemId(currency.ticker);
-  private readonly currencyRow = (currency: Currency) => byId(this.currencyRowId(currency));
+  private readonly assetItemId = ({ metaCurrencyId }: DrawerCurrency) =>
+    `asset-item-meta-${metaCurrencyId}`;
+  private readonly assetItem = (currency: DrawerCurrency) => byId(this.assetItemId(currency));
   private readonly maskedAmount = ({ currency, mask }: MaskedAmountOptions) =>
-    byTextWithAncestorId({ id: this.currencyRowId(currency), text: mask });
+    byTextWithAncestorId({ id: this.assetItemId(currency), text: mask });
   private readonly networkItem = (networkId: string) =>
     byId(new RegExp(`network-item-${networkId}`, "i"));
 
@@ -74,32 +70,20 @@ export default class ModularDrawer {
     await this.searchBar.replaceTextKeepKeyboard(ticker);
   }
 
-  @Step("Select currency in receive list by ticker {{{0}}}")
-  async selectCurrencyByTicker(ticker: string): Promise<void> {
-    const assetItem = this.assetItem(ticker);
+  @Step("Select currency in modular drawer {{{0.ticker}}} {{{0.metaCurrencyId}}}")
+  async selectCurrency(currency: DrawerCurrency): Promise<void> {
+    const assetItem = this.assetItem(currency);
     if (!(await assetItem.isVisible())) {
-      await this.performSearchByTicker(ticker);
+      await this.performSearchByTicker(currency.ticker);
       await assetItem.scrollTo(this.selectCryptoScrollView);
     }
-    await assetItem.tap();
-  }
-
-  @Step("Select currency in modular drawer {{{0.ticker}}} {{{0.metaCurrencyId}}}")
-  async selectCurrency(currency: Currency): Promise<void> {
-    if (!currency.metaCurrencyId) {
-      await this.selectCurrencyByTicker(currency.ticker);
-      return;
-    }
-    const assetItem = this.currencyRow(currency);
-    await this.performSearchByTicker(currency.ticker);
-    await assetItem.scrollTo(this.selectCryptoScrollView);
     await assetItem.tap();
   }
 
   @Step("Check asset {{{0.ticker}}} {{{0.metaCurrencyId}}} amount is masked in discreet mode")
   private async checkAssetAmountIsDiscreet(currency: Currency): Promise<void> {
     const { ticker } = currency;
-    const assetItem = this.currencyRow(currency);
+    const assetItem = this.assetItem(currency);
     await this.performSearchByTicker(ticker);
     await assetItem.waitVisible();
     await assetItem.expectVisible();
@@ -186,8 +170,8 @@ export default class ModularDrawer {
     }
   }
 
-  @Step("Validate assets present on account list {{{0}}}")
-  async validateAssetsScreen(assets: string[]): Promise<void> {
+  @Step("Validate assets present on asset list")
+  async validateAssetsScreen(assets: DrawerCurrency[]): Promise<void> {
     await this.assetScreen.waitVisible();
     await this.sheetTitle.expectLabelMatching(/Select asset.*/i);
     await this.sheetTitle.swipe("up");

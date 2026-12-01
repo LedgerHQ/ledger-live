@@ -1,4 +1,5 @@
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { swapSetup } from "@e2e/bridge/server";
 import { escapeHtml, setTeamOwner } from "@e2e/helpers/allure/allure-helper";
@@ -128,16 +129,16 @@ describe("Deeplinks", () => {
   });
 
   (isSmokeTestRun ? describe.skip : describe)("Deeplinks", () => {
-    const TOP_CRYPTO_TICKERS = ["BTC", "ETH"];
+    const TOP_CRYPTOS = [Currency.BTC, Currency.ETH];
 
     it("Open add account from a deeplink", async () => {
       await app.addAccount.openViaDeeplink();
-      await app.modularDrawer.validateAssetsScreen(TOP_CRYPTO_TICKERS);
+      await app.modularDrawer.validateAssetsScreen(TOP_CRYPTOS);
     });
 
     it("Open receive from a deeplink", async () => {
       await app.receive.openViaDeeplink();
-      await app.modularDrawer.validateAssetsScreen(TOP_CRYPTO_TICKERS);
+      await app.modularDrawer.validateAssetsScreen(TOP_CRYPTOS);
     });
 
     it("Open receive on a selected account from a deeplink", async () => {

@@ -14,10 +14,11 @@ type CurrencyOptions = {
   contractAddress?: string;
   aggregatedName?: string;
   market?: CurrencyMarket;
-  metaCurrencyId?: string;
+  metaCurrencyId: string;
 };
 
 const USD_COIN_META_ID = "urn:crypto:meta-currency:usd_coin";
+const ETHEREUM_META_ID = "urn:crypto:meta-currency:ethereum";
 const TETHER_META_ID = "urn:crypto:meta-currency:tether";
 
 export class Currency {
@@ -29,7 +30,7 @@ export class Currency {
   public readonly contractAddress?: string;
   public readonly aggregatedName?: string;
   public readonly market?: CurrencyMarket;
-  public readonly metaCurrencyId?: string;
+  public readonly metaCurrencyId: string;
 
   constructor(options: CurrencyOptions) {
     this.name = options.name;
@@ -67,6 +68,7 @@ export class Currency {
     id: "celo",
     speculosApp: AppInfos.CELO,
     networks: [Network.CELO],
+    metaCurrencyId: "urn:crypto:meta-currency:celo",
   });
 
   static readonly INJ = new Currency({
@@ -75,6 +77,7 @@ export class Currency {
     id: "injective",
     speculosApp: AppInfos.INJECTIVE,
     networks: [Network.INJECTIVE],
+    metaCurrencyId: "urn:crypto:meta-currency:injective_protocol",
   });
 
   static readonly BTC = new Currency({
@@ -83,6 +86,7 @@ export class Currency {
     id: "bitcoin",
     speculosApp: AppInfos.BITCOIN,
     networks: [Network.BITCOIN],
+    metaCurrencyId: "bitcoin",
   });
 
   static readonly APT = new Currency({
@@ -91,6 +95,7 @@ export class Currency {
     id: "aptos",
     speculosApp: AppInfos.APTOS,
     networks: [Network.APTOS],
+    metaCurrencyId: "aptos",
   });
 
   static readonly ZEC = new Currency({
@@ -99,6 +104,7 @@ export class Currency {
     id: "zcash",
     speculosApp: AppInfos.ZCASH,
     networks: [Network.ZCASH],
+    metaCurrencyId: "zcash",
   });
 
   static readonly KAS = new Currency({
@@ -107,6 +113,7 @@ export class Currency {
     id: "kaspa",
     speculosApp: AppInfos.KASPA,
     networks: [Network.KASPA],
+    metaCurrencyId: "kaspa",
   });
 
   // Addresses derive through the Ethereum app.
@@ -116,6 +123,7 @@ export class Currency {
     id: "hypercore",
     speculosApp: AppInfos.ETHEREUM,
     networks: [],
+    metaCurrencyId: "urn:crypto:meta-currency:hyperliquid",
   });
   static readonly HBAR = new Currency({
     name: "Hedera",
@@ -123,6 +131,7 @@ export class Currency {
     id: "hedera",
     speculosApp: AppInfos.HEDERA,
     networks: [Network.HEDERA],
+    metaCurrencyId: "hedera",
   });
 
   static readonly tBTC = new Currency({
@@ -131,6 +140,7 @@ export class Currency {
     id: "bitcoin_testnet",
     speculosApp: AppInfos.BITCOIN_TESTNET,
     networks: [Network.BITCOIN_TESTNET],
+    metaCurrencyId: "bitcoin_testnet",
   });
   static readonly DOGE = new Currency({
     name: "Dogecoin",
@@ -138,6 +148,7 @@ export class Currency {
     id: "dogecoin",
     speculosApp: AppInfos.DOGECOIN,
     networks: [Network.DOGECOIN],
+    metaCurrencyId: "urn:crypto:meta-currency:dogecoin",
   });
   static readonly ETH = new Currency({
     name: "Ethereum",
@@ -146,6 +157,7 @@ export class Currency {
     speculosApp: AppInfos.ETHEREUM,
     networks: [Network.ETHEREUM],
     contractAddress: "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    metaCurrencyId: ETHEREUM_META_ID,
   });
   static readonly ETC = new Currency({
     name: "Ethereum Classic",
@@ -153,6 +165,7 @@ export class Currency {
     id: "ethereum_classic",
     speculosApp: AppInfos.ETHEREUM_CLASSIC,
     networks: [Network.ETHEREUM_CLASSIC],
+    metaCurrencyId: "ethereum_classic",
   });
   static readonly SOL = new Currency({
     name: "Solana",
@@ -160,6 +173,7 @@ export class Currency {
     id: "solana",
     speculosApp: AppInfos.SOLANA,
     networks: [Network.SOLANA],
+    metaCurrencyId: "solana",
   });
 
   static readonly DOT = new Currency({
@@ -168,6 +182,7 @@ export class Currency {
     id: "assethub_polkadot",
     speculosApp: AppInfos.POLKADOT,
     networks: [Network.POLKADOT],
+    metaCurrencyId: "urn:crypto:meta-currency:polkadot",
   });
   static readonly TRX = new Currency({
     name: "Tron",
@@ -175,6 +190,7 @@ export class Currency {
     id: "tron",
     speculosApp: AppInfos.TRON,
     networks: [Network.TRON],
+    metaCurrencyId: "tron",
   });
   static readonly XRP = new Currency({
     name: "XRPL",
@@ -182,6 +198,7 @@ export class Currency {
     id: "ripple",
     speculosApp: AppInfos.RIPPLE,
     networks: [Network.XRP],
+    metaCurrencyId: "ripple",
   });
   static readonly ADA = new Currency({
     name: "Cardano",
@@ -189,6 +206,7 @@ export class Currency {
     id: "cardano",
     speculosApp: AppInfos.CARDANO,
     networks: [Network.CARDANO],
+    metaCurrencyId: "cardano",
   });
   static readonly XLM = new Currency({
     name: "Stellar",
@@ -196,6 +214,7 @@ export class Currency {
     id: "stellar",
     speculosApp: AppInfos.STELLAR,
     networks: [Network.STELLAR],
+    metaCurrencyId: "stellar",
   });
   static readonly BCH = new Currency({
     name: "Bitcoin Cash",
@@ -203,6 +222,7 @@ export class Currency {
     id: "bitcoin_cash",
     speculosApp: AppInfos.BITCOIN_CASH,
     networks: [Network.BITCOIN_CASH],
+    metaCurrencyId: "urn:crypto:meta-currency:bitcoin_cash",
   });
   static readonly ALGO = new Currency({
     name: "Algorand",
@@ -210,6 +230,7 @@ export class Currency {
     id: "algorand",
     speculosApp: AppInfos.ALGORAND,
     networks: [Network.ALGORAND],
+    metaCurrencyId: "algorand",
   });
   static readonly ATOM = new Currency({
     name: "Cosmos",
@@ -217,6 +238,7 @@ export class Currency {
     id: "cosmos",
     speculosApp: AppInfos.COSMOS,
     networks: [Network.COSMOS],
+    metaCurrencyId: "urn:crypto:meta-currency:cosmos",
   });
   static readonly XTZ = new Currency({
     name: "Tezos",
@@ -224,6 +246,7 @@ export class Currency {
     id: "tezos",
     speculosApp: AppInfos.TEZOS,
     networks: [Network.TEZOS],
+    metaCurrencyId: "urn:crypto:meta-currency:tezos",
   });
   static readonly POL = new Currency({
     name: "Polygon",
@@ -231,6 +254,7 @@ export class Currency {
     id: "polygon",
     speculosApp: AppInfos.POLYGON,
     networks: [Network.POLYGON],
+    metaCurrencyId: "urn:crypto:meta-currency:polygon_ecosystem_token",
   });
   static readonly BSC = new Currency({
     name: "BNB Smart Chain",
@@ -238,6 +262,7 @@ export class Currency {
     id: "bsc",
     speculosApp: AppInfos.BNB_SMART_CHAIN,
     networks: [Network.BNB_SMART_CHAIN],
+    metaCurrencyId: "urn:crypto:meta-currency:binancecoin",
   });
   static readonly GRAM = new Currency({
     name: "Gram",
@@ -245,6 +270,7 @@ export class Currency {
     id: "ton",
     speculosApp: AppInfos.TON,
     networks: [Network.TON],
+    metaCurrencyId: "urn:crypto:meta-currency:the_open_network",
   });
   static readonly ETH_USDT = new Currency({
     name: "Tether USD",
@@ -287,6 +313,7 @@ export class Currency {
     speculosApp: AppInfos.ETHEREUM,
     networks: [Network.ETHEREUM],
     contractAddress: "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+    metaCurrencyId: "urn:crypto:meta-currency:wrapped_bitcoin",
   });
   static readonly ETH_LIDO = new Currency({
     name: "LIDO Staked ETH",
@@ -294,6 +321,7 @@ export class Currency {
     id: "ethereum/erc20/steth",
     speculosApp: AppInfos.ETHEREUM,
     networks: [Network.ETHEREUM],
+    metaCurrencyId: "ethereum/erc20/steth",
   });
   static readonly ETH_WGNK = new Currency({
     name: "Wrapped Gonka",
@@ -302,6 +330,7 @@ export class Currency {
     speculosApp: AppInfos.ETHEREUM,
     networks: [Network.ETHEREUM],
     contractAddress: "0x972a7A92D92796a98801A8818bcF91f1648f2F68",
+    metaCurrencyId: "ethereum/erc20/wrapped_gonka_0x972a7a92d92796a98801a8818bcf91f1648f2f68",
   });
   static readonly XLM_USDC = new Currency({
     name: "USDC",
@@ -334,6 +363,7 @@ export class Currency {
     id: "tron",
     speculosApp: AppInfos.TRON,
     networks: [Network.TRON],
+    metaCurrencyId: "urn:crypto:meta-currency:bittorrent",
   });
   static readonly BSC_BUSD = new Currency({
     name: "Binance-Peg BUSD Token",
@@ -341,6 +371,7 @@ export class Currency {
     id: "bsc",
     speculosApp: AppInfos.BNB_SMART_CHAIN,
     networks: [Network.BNB_SMART_CHAIN, Network.POLYGON],
+    metaCurrencyId: "urn:crypto:meta-currency:binance_peg_busd",
   });
   static readonly POL_DAI = new Currency({
     name: "(PoS) Dai Stablecoin",
@@ -357,6 +388,7 @@ export class Currency {
     id: "polygon",
     speculosApp: AppInfos.POLYGON,
     networks: [Network.POLYGON],
+    metaCurrencyId: "urn:crypto:meta-currency:uniswap",
   });
   static readonly NEAR = new Currency({
     name: "NEAR",
@@ -364,6 +396,7 @@ export class Currency {
     id: "near",
     speculosApp: AppInfos.NEAR,
     networks: [Network.NEAR],
+    metaCurrencyId: "urn:crypto:meta-currency:near",
   });
   static readonly OSMO = new Currency({
     name: "Osmosis",
@@ -371,6 +404,7 @@ export class Currency {
     id: "osmo",
     speculosApp: AppInfos.OSMOSIS,
     networks: [Network.OSMOSIS],
+    metaCurrencyId: "osmo",
   });
   static readonly BABY = new Currency({
     name: "Babylon",
@@ -378,6 +412,7 @@ export class Currency {
     id: "babylon",
     speculosApp: AppInfos.BABYLON,
     networks: [Network.BABYLON],
+    metaCurrencyId: "babylon",
   });
   static readonly MULTIVERS_X = new Currency({
     name: "MultiversX",
@@ -385,6 +420,7 @@ export class Currency {
     id: "elrond",
     speculosApp: AppInfos.MULTIVERS_X,
     networks: [Network.MULTIVERS_X],
+    metaCurrencyId: "elrond",
   });
   static readonly LTC = new Currency({
     name: "Litecoin",
@@ -392,6 +428,7 @@ export class Currency {
     id: "litecoin",
     speculosApp: AppInfos.LTC,
     networks: [Network.LITECOIN],
+    metaCurrencyId: "litecoin",
   });
   static readonly SOL_GIGA = new Currency({
     name: "GIGACHAD",
@@ -400,6 +437,7 @@ export class Currency {
     speculosApp: AppInfos.SOLANA,
     networks: [Network.SOLANA],
     contractAddress: "63LfDmNb3MQ8mw9MtZ2To9bEA2M71kZUUGq5tiJxcqj9",
+    metaCurrencyId: "solana/spl/gigachad_63lfdmnb3mq8mw9mtz2to9bea2m71kzuugq5tijxcqj9",
   });
   static readonly SOL_WIF = new Currency({
     name: "DOGWIFHAT",
@@ -408,6 +446,7 @@ export class Currency {
     speculosApp: AppInfos.SOLANA,
     networks: [Network.SOLANA],
     contractAddress: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    metaCurrencyId: "urn:crypto:meta-currency:dogwifcoin",
   });
 
   static readonly OP = new Currency({
@@ -416,6 +455,7 @@ export class Currency {
     id: "optimism",
     speculosApp: AppInfos.ETHEREUM,
     networks: [Network.OPTIMISM],
+    metaCurrencyId: ETHEREUM_META_ID,
   });
 
   static readonly SUI = new Currency({
@@ -424,6 +464,7 @@ export class Currency {
     id: "sui",
     speculosApp: AppInfos.SUI,
     networks: [Network.SUI],
+    metaCurrencyId: "sui",
   });
 
   static readonly BASE = new Currency({
@@ -432,6 +473,7 @@ export class Currency {
     id: "base",
     speculosApp: AppInfos.BASE,
     networks: [Network.BASE],
+    metaCurrencyId: ETHEREUM_META_ID,
   });
 
   static readonly BASE_AERODROME = new Currency({
@@ -441,6 +483,7 @@ export class Currency {
     speculosApp: AppInfos.BASE,
     networks: [Network.BASE],
     contractAddress: "0x66c4371aE8FFeD2ec1c2EBbbcCfb7E494181E1E3",
+    metaCurrencyId: "base/erc20/aerodrome",
   });
 
   static readonly VET = new Currency({
@@ -449,6 +492,7 @@ export class Currency {
     id: "vechain",
     speculosApp: AppInfos.VECHAIN,
     networks: [Network.VECHAIN],
+    metaCurrencyId: "urn:crypto:meta-currency:vechain",
   });
 
   static readonly MINA = new Currency({
@@ -457,6 +501,7 @@ export class Currency {
     id: "mina",
     speculosApp: AppInfos.MINA,
     networks: [Network.MINA],
+    metaCurrencyId: "mina",
   });
 
   static readonly SUI_USDC = new Currency({
@@ -476,6 +521,7 @@ export class Currency {
     id: "aleo",
     speculosApp: AppInfos.ALEO,
     networks: [Network.ALEO],
+    metaCurrencyId: "urn:crypto:meta-currency:aleo",
   });
 
   static readonly ICP = new Currency({
@@ -484,6 +530,7 @@ export class Currency {
     id: "internet_computer",
     speculosApp: AppInfos.INTERNET_COMPUTER,
     networks: [Network.INTERNET_COMPUTER],
+    metaCurrencyId: "urn:crypto:meta-currency:internet_computer",
   });
 
   static readonly CCD_TESTNET = new Currency({
@@ -492,6 +539,7 @@ export class Currency {
     id: "concordium_testnet",
     speculosApp: AppInfos.CONCORDIUM_TESTNET,
     networks: [Network.CONCORDIUM],
+    metaCurrencyId: "concordium_testnet",
   });
 
   static readonly SEI_EVM = new Currency({
@@ -500,6 +548,7 @@ export class Currency {
     id: "sei_evm",
     speculosApp: AppInfos.SEI,
     networks: [Network.SEI],
+    metaCurrencyId: "urn:crypto:meta-currency:sei_evm",
   });
 }
 

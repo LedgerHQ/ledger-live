@@ -8,7 +8,6 @@ const testConfig = {
 
 const ACCOUNT = Account.INJ_1;
 const CURRENCY = ACCOUNT.currency;
-const TICKER = CURRENCY.ticker;
 
 setTeamOwner(Team.WALLET_XP);
 describe("Portfolio with account", () => {
@@ -21,7 +20,7 @@ describe("Portfolio with account", () => {
     await app.mainNavigation.waitForWallet40Ready();
     await app.portfolio.addAccount();
     await app.addAccount.importWithYourLedger();
-    await app.modularDrawer.selectCurrencyByTicker(TICKER);
+    await app.modularDrawer.selectCurrency(CURRENCY);
     await app.modularDrawer.selectNetwork(CURRENCY.name);
     await app.addAccount.addAccountAtIndex({
       currencyName: ACCOUNT.accountName,
