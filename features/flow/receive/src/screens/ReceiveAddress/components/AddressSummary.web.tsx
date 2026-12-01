@@ -48,7 +48,7 @@ export function AddressSummary({
         type="button"
         className={
           onPressAddress
-            ? "w-256 cursor-pointer break-all text-center body-2 text-muted"
+            ? "w-256 cursor-pointer break-all text-center body-2 text-muted transition-opacity active:opacity-70"
             : "w-256 break-all text-center body-2 text-muted"
         }
         data-testid="receive-address-text"

@@ -144,7 +144,7 @@ describe("ReceiveAddress (Web)", () => {
     renderScreen(jest.fn(), makeReceiveTestStore(), { onCopyAddress });
 
     const text = await screen.findByTestId("receive-address-text");
-    expect(text).toHaveClass("cursor-pointer");
+    expect(text).toHaveClass("cursor-pointer", "active:opacity-70");
     await userEvent.setup().click(text);
 
     expect(onCopyAddress).toHaveBeenCalledWith(testReceive.address);
