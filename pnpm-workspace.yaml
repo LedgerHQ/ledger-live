@@ -264,7 +264,7 @@ catalog:
   "@ledgerhq/coin-hypercore": 4.2.2
   "@ledgerhq/coin-module-framework": 13.4.0
   "@ledgerhq/coin-stellar": 12.3.5
-  "@ledgerhq/coin-tezos": 14.3.2
+  "@ledgerhq/coin-tezos": 14.3.3
   "@ledgerhq/coin-xrp": 13.11.0
 
 minimumReleaseAge: 3000
