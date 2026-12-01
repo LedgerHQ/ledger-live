@@ -5,8 +5,9 @@ import { CommandResultFactory, DeviceModelId } from "@ledgerhq/device-management
 import { act, renderHook } from "@testing-library/react";
 import { NEVER, Subject } from "rxjs";
 import { settle } from "../__tests__/actorHarness";
+import { handoverScript, os, unseeded } from "../__tests__/machineHarness";
 import type { DeviceOnboardingPorts } from "../ports";
-import { createFakeOnboardingDmk } from "../tests/fakeDmk";
+import { createFakeOnboardingDmk, type OnboardingDmkScript } from "../tests/fakeDmk";
 import { createOsVersionResponse } from "../tests/osVersionResponse";
 import type {
   DeviceOnboardingConnection,
@@ -23,19 +24,27 @@ const stax: OnboardingDevice = {
   wired: false,
 };
 
-function createHarness() {
-  const fake = createFakeOnboardingDmk({
-    osVersion: [
-      CommandResultFactory({
-        data: createOsVersionResponse({
-          onboardingState: "welcome-screen-1",
-          numberOfWords: 24,
-          currentWordIndex: 0,
-        }),
+const welcomeScript: OnboardingDmkScript = {
+  osVersion: [
+    CommandResultFactory({
+      data: createOsVersionResponse({
+        onboardingState: "welcome-screen-1",
+        numberOfWords: 24,
+        currentWordIndex: 0,
       }),
-    ],
-  });
-  Object.assign(fake.dmk, { getDeviceSessionState: () => NEVER });
+    }),
+  ],
+};
+
+type HarnessOptions = {
+  script?: OnboardingDmkScript;
+  openSession?: () => Promise<void>;
+};
+
+function createHarness({ script = welcomeScript, openSession }: HarnessOptions = {}) {
+  const fake = createFakeOnboardingDmk(script);
+  const disconnect = jest.fn(async () => undefined);
+  Object.assign(fake.dmk, { getDeviceSessionState: () => NEVER, disconnect });
 
   const connectionEvents = new Subject<DeviceOnboardingConnectionEvent>();
   const requests: DeviceOnboardingConnectRequest[] = [];
@@ -47,11 +56,14 @@ function createHarness() {
   };
   const closeSession = jest.fn(async () => undefined);
   const createPorts = (connection: DeviceOnboardingConnection): DeviceOnboardingPorts => ({
-    openSession: async () => ({
-      dmk: connection.dmk,
-      sessionId: connection.sessionId,
-      deviceModelId: DeviceModelId.STAX,
-    }),
+    openSession: async () => {
+      await openSession?.();
+      return {
+        dmk: connection.dmk,
+        sessionId: connection.sessionId,
+        deviceModelId: DeviceModelId.STAX,
+      };
+    },
     currentSessionId: () => connection.sessionId,
     closeSession,
   });
@@ -79,7 +91,41 @@ function createHarness() {
     await act(() => settle());
   };
 
-  return { ...rendered, connection, requests, emit, closeSession, fake };
+  const connectionTo = (sessionId: string, device: OnboardingDevice = stax) => ({
+    ...connection,
+    sessionId,
+    device,
+  });
+
+  return {
+    ...rendered,
+    connection,
+    connectionTo,
+    connectionEvents,
+    requests,
+    emit,
+    closeSession,
+    disconnect,
+    onLeave,
+    fake,
+  };
+}
+
+async function handedOver() {
+  const harness = createHarness({ script: handoverScript([os(unseeded)]) });
+  const { result, connection } = harness;
+  act(() => result.current.adopt(connection));
+  await act(() => settle());
+  act(() => {
+    result.current.send({ type: "CONTINUE" });
+  });
+  await act(() => settle());
+  act(() => {
+    result.current.send({ type: "USER_ACCEPT" });
+  });
+  await act(() => settle());
+  expect(result.current.state).toBe("checks.firmwareUpdateDelegated");
+  return harness;
 }
 
 describe("useDeviceOnboardingSession", () => {
@@ -192,5 +238,145 @@ describe("useDeviceOnboardingSession", () => {
 
     expect(requests).toEqual([]);
     expect(result.current.status).toBe("running");
+  });
+
+  it("shows an error when the connector's stream breaks", () => {
+    const { result, connectionEvents } = createHarness();
+    act(() => result.current.connect());
+
+    act(() => connectionEvents.error(new Error("stream broke")));
+
+    expect(result.current.error).toBe("Unable to connect to the device");
+    expect(result.current.status).toBe("idle");
+  });
+
+  it("shows an error when the session cannot be opened", async () => {
+    const { result, connection, closeSession } = createHarness({
+      openSession: async () => {
+        throw new Error("no session");
+      },
+    });
+
+    act(() => result.current.adopt(connection));
+    await act(() => settle());
+
+    expect(result.current.error).toBe("Unable to start device onboarding");
+    expect(result.current.status).toBe("idle");
+    expect(closeSession).toHaveBeenCalled();
+  });
+
+  it("keeps the run and moves to the new session when the host adopts another connection", async () => {
+    const { result, connection, connectionTo } = createHarness();
+    act(() => result.current.adopt(connection));
+    await act(() => settle());
+
+    act(() => result.current.adopt(connectionTo("session-2")));
+    await act(() => settle());
+
+    expect(result.current.device?.sessionId).toBe("session-2");
+    expect(result.current.status).toBe("running");
+    expect(result.current.actorRef.current).not.toBeNull();
+  });
+
+  it("leaves through the host when the user quits, and reports the exit", async () => {
+    const { result, connection, onLeave } = createHarness();
+    act(() => result.current.adopt(connection));
+    await act(() => settle());
+
+    act(() => {
+      result.current.send({ type: "QUIT" });
+    });
+    await act(() => settle());
+
+    expect(onLeave).toHaveBeenCalledWith("userQuit", expect.objectContaining({}));
+    expect(result.current.status).toBe("exited");
+    expect(result.current.exit?.reason).toBe("userQuit");
+  });
+
+  it("closes the session and goes back to idle when it is reset", async () => {
+    const { result, connection, closeSession } = createHarness();
+    act(() => result.current.adopt(connection));
+    await act(() => settle());
+
+    act(() => result.current.reset());
+    await act(() => settle());
+
+    expect(result.current.status).toBe("idle");
+    expect(result.current.state).toBeNull();
+    expect(closeSession).toHaveBeenCalled();
+  });
+
+  describe("when the OS update is handed over", () => {
+    it("releases the old session, then asks the connector for the updated device only", async () => {
+      const { result, requests, disconnect } = await handedOver();
+
+      act(() => result.current.reconnectAfterUpdate());
+      await act(() => settle());
+
+      expect(result.current.state).toBe("awaitingSessionAfterFirmwareUpdate");
+      expect(result.current.device).toBeNull();
+      expect(disconnect).toHaveBeenCalledWith({ sessionId: "session-1" });
+      expect(requests).toEqual([{ pairedDeviceId: undefined, expectedDevice: stax }]);
+    });
+
+    it("picks the run up again when the updated device returns on a new session", async () => {
+      const { result, emit, connectionTo } = await handedOver();
+      act(() => result.current.reconnectAfterUpdate());
+      await act(() => settle());
+
+      await emit({
+        type: "connected",
+        connection: connectionTo("session-2", { ...stax, deviceId: "new-ble", deviceName: "1A2B" }),
+      });
+
+      expect(result.current.error).toBeNull();
+      expect(result.current.device?.sessionId).toBe("session-2");
+      expect(result.current.state).not.toBe("awaitingSessionAfterFirmwareUpdate");
+      expect(result.current.status).toBe("running");
+    });
+
+    it("refuses the old session when it comes back", async () => {
+      const { result, emit, connection } = await handedOver();
+      act(() => result.current.reconnectAfterUpdate());
+      await act(() => settle());
+
+      await emit({ type: "connected", connection });
+
+      expect(result.current.error).toBe("Unable to reconnect to the device");
+      expect(result.current.device).toBeNull();
+      expect(result.current.state).toBe("awaitingSessionAfterFirmwareUpdate");
+    });
+
+    it("refuses another device", async () => {
+      const { result, emit, connectionTo, disconnect } = await handedOver();
+      act(() => result.current.reconnectAfterUpdate());
+      await act(() => settle());
+
+      await emit({
+        type: "connected",
+        connection: connectionTo("session-2", {
+          deviceId: "other",
+          deviceName: "Ledger Nano X 9F9F",
+          modelId: "nanoX",
+          wired: false,
+        }),
+      });
+
+      expect(result.current.error).toBe("Unable to reconnect to the device");
+      expect(disconnect).toHaveBeenCalledWith({ sessionId: "session-2" });
+    });
+
+    it("drops the run when the user leaves while the update reconnection is pending", async () => {
+      const { result } = await handedOver();
+      act(() => result.current.reconnectAfterUpdate());
+      await act(() => settle());
+
+      act(() => result.current.abortFirmwareReconnect());
+      await act(() => settle());
+
+      expect(result.current.status).toBe("idle");
+      expect(result.current.state).toBeNull();
+      expect(result.current.liveDevice).toBeNull();
+    });
   });
 });
