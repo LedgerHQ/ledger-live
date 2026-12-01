@@ -26,7 +26,8 @@ type SettingsSectionScreenProps = StackNavigatorProps<
   ScreenName.SettingsSection
 >;
 
-type SettingsSectionId = SettingsNavigatorStackParamList[ScreenName.SettingsSection]["section"];
+type MobileSettingsSectionId =
+  SettingsNavigatorStackParamList[ScreenName.SettingsSection]["section"];
 
 function NotificationsSection() {
   const port = useNotificationsSettingsAdapter();
@@ -55,7 +56,7 @@ function GatedDebugSection({ debugSection }: Readonly<{ debugSection?: DebugSect
 function SectionContent({
   section,
   debugSection,
-}: Readonly<{ section: SettingsSectionId; debugSection?: DebugSectionId }>) {
+}: Readonly<{ section: MobileSettingsSectionId; debugSection?: DebugSectionId }>) {
   switch (section) {
     case "general":
       return (
@@ -93,7 +94,7 @@ function SectionContent({
 export function SettingsSectionContent({
   section,
   debugSection,
-}: Readonly<{ section: SettingsSectionId; debugSection?: DebugSectionId }>) {
+}: Readonly<{ section: MobileSettingsSectionId; debugSection?: DebugSectionId }>) {
   const rowsToHide = useSectionRowsToHide();
 
   return (

@@ -1,15 +1,11 @@
-import { toNewSettingsSection } from "./legacySettingsDestinations";
+import { toNewSettingsDestination } from "./legacySettingsDestinations";
 import { resolveSettingsSection, type SettingsSectionId } from "./settingsSections";
+import { SETTINGS_STANDALONE_PAGES, type SettingsStandalonePage } from "./settingsStandalonePages";
 
 /** Addresses the new Settings do not cover yet: they keep the legacy page until their own tickets. */
 const SECTIONS_STILL_ON_LEGACY_SETTINGS: ReadonlySet<string> = new Set(["experimental"]);
 
 const DEVELOPER_SECTION = "developer";
-
-/** Pages that live outside the section tabs. Each one is a flow package of its own. */
-export const SETTINGS_STANDALONE_PAGES = ["help"] as const;
-
-export type SettingsStandalonePage = (typeof SETTINGS_STANDALONE_PAGES)[number];
 
 export type SettingsRoute = Readonly<{
   showLegacySettings: boolean;
@@ -29,9 +25,9 @@ function isLegacyQaPage(requestedSection: string, pageSegments: readonly string[
 }
 
 function toRenamedSection(requestedSection: string): SettingsSectionId | null {
-  const newSection = toNewSettingsSection(requestedSection);
-  const isRenamed = newSection !== null && newSection !== requestedSection;
-  return isRenamed ? resolveSettingsSection(newSection) : null;
+  const destination = toNewSettingsDestination(requestedSection);
+  const isRenamed = destination?.type === "section" && destination.section !== requestedSection;
+  return isRenamed ? resolveSettingsSection(destination.section) : null;
 }
 
 /** Reads the address after `/settings/`: which page to show and which section to select. */

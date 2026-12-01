@@ -1,6 +1,7 @@
 export * from "./logic/hiddenSettings";
 export * from "./logic/settingsSections";
 export * from "./logic/settingsRoute";
+export * from "./logic/settingsStandalonePages";
 export * from "./logic/legacySettingsDestinations";
 export * from "./logic/settingsOptionSearch";
 export * from "./logic/settingsHomeSections";

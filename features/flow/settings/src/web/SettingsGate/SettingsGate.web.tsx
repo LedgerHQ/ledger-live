@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 import { HiddenSettingsProvider } from "../../components/HiddenSettingsProvider/HiddenSettingsProvider";
 import type { SettingsSectionId } from "../../logic/settingsSections";
-import type { SettingsStandalonePage } from "../../logic/settingsRoute";
+import type { SettingsStandalonePage } from "../../logic/settingsStandalonePages";
 import { SettingsPage } from "../SettingsPage/SettingsPage";
 import { useSettingsGateViewModel } from "./useSettingsGateViewModel";
 

@@ -107,12 +107,11 @@ import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
 import Q3WalletV4TourScreenDebug from "LLM/features/Q3WalletV4Tour/Debug";
 import { SettingsHomeScreen } from "LLM/features/Settings/screens/SettingsHomeScreen";
 import { SettingsSectionScreen } from "LLM/features/Settings/screens/SettingsSectionScreen";
+import { useSettingsLabels, type LegacySettingsAddress } from "@features/flow-settings";
 import {
-  LegacySettingsRouteScreen,
-  getNewSettingsSectionOfScreen,
-  type LegacySettingsScreenName,
-} from "LLM/features/Settings/screens/LegacySettingsRouteScreen";
-import { MyWalletHelpScreen } from "LLM/features/MyWallet/screens/Help";
+  useNewSettingsTitle,
+  withNewSettings,
+} from "LLM/features/Settings/screens/legacySettingsScreen";
 import { UnmountOnBlur } from "./utils/UnmountOnBlur";
 
 const Stack = createNativeStackNavigator<SettingsNavigatorStackParamList>();
@@ -122,6 +121,53 @@ const unmountOnBlur = ({ children }: { children: React.ReactNode }) => (
 );
 
 const renderHelpButton = () => <HelpButton />;
+
+type LegacySettingsScreen = Readonly<{
+  name:
+    | ScreenName.GeneralSettings
+    | ScreenName.AccountsSettings
+    | ScreenName.AboutSettings
+    | ScreenName.NotificationsSettings
+    | ScreenName.HelpSettings;
+  address: LegacySettingsAddress;
+  component: React.ComponentType;
+  legacyTitleKey: string;
+  layout?: typeof unmountOnBlur;
+}>;
+
+const LEGACY_SETTINGS_SCREENS: readonly LegacySettingsScreen[] = [
+  {
+    name: ScreenName.GeneralSettings,
+    address: "general",
+    component: withNewSettings(GeneralSettings, "general"),
+    legacyTitleKey: "settings.display.title",
+    layout: unmountOnBlur,
+  },
+  {
+    name: ScreenName.AccountsSettings,
+    address: "accounts",
+    component: withNewSettings(AccountsSettings, "accounts"),
+    legacyTitleKey: "settings.accounts.title",
+  },
+  {
+    name: ScreenName.AboutSettings,
+    address: "about",
+    component: withNewSettings(AboutSettings, "about"),
+    legacyTitleKey: "settings.about.title",
+  },
+  {
+    name: ScreenName.NotificationsSettings,
+    address: "notifications",
+    component: withNewSettings(NotificationsSettings, "notifications"),
+    legacyTitleKey: "settings.notifications.title",
+  },
+  {
+    name: ScreenName.HelpSettings,
+    address: "help",
+    component: withNewSettings(HelpSettings, "help"),
+    legacyTitleKey: "settings.help.header",
+  },
+];
 
 export default function SettingsNavigator() {
   const { t } = useTranslation();
@@ -134,10 +180,8 @@ export default function SettingsNavigator() {
     () => ({ ...getStackNavigationConfigV4(lumenTheme), headerLeft: undefined }),
     [lumenTheme],
   );
-  const newSectionOptions = (screenName: LegacySettingsScreenName) => ({
-    ...settingsNavConfig,
-    title: t(`settings.sections.${getNewSettingsSectionOfScreen(screenName)}`),
-  });
+  const settingsLabels = useSettingsLabels();
+  const newSettingsTitle = useNewSettingsTitle();
 
   return (
     <Stack.Navigator screenOptions={stackNavConfig}>
@@ -160,26 +204,29 @@ export default function SettingsNavigator() {
             title:
               section === "debug" && isOpenableMenu(debugSection, "mobile")
                 ? t(`settings.debug.sections.${debugSection}`)
-                : t(`settings.sections.${section}`),
+                : settingsLabels.sections[section],
           };
         }}
       />
+      {LEGACY_SETTINGS_SCREENS.map(({ name, address, component, legacyTitleKey, layout }) => (
+        <Stack.Screen
+          key={name}
+          name={name}
+          component={component}
+          layout={layout}
+          options={
+            isSettingsHomeEnabled
+              ? { ...settingsNavConfig, title: newSettingsTitle(address) }
+              : { title: t(legacyTitleKey) }
+          }
+        />
+      ))}
       <Stack.Screen
         name={ScreenName.CountervalueSettings}
         component={CountervalueSettings}
         options={{
           title: t("settings.display.counterValue"),
         }}
-      />
-      <Stack.Screen
-        name={ScreenName.GeneralSettings}
-        component={isSettingsHomeEnabled ? LegacySettingsRouteScreen : GeneralSettings}
-        layout={unmountOnBlur}
-        options={
-          isSettingsHomeEnabled
-            ? newSectionOptions(ScreenName.GeneralSettings)
-            : { title: t("settings.display.title") }
-        }
       />
       <Stack.Screen
         name={ScreenName.AnalyticsPreferencesSettings}
@@ -190,42 +237,6 @@ export default function SettingsNavigator() {
             backgroundColor: colors.neutral.c00,
           },
         }}
-      />
-      <Stack.Screen
-        name={ScreenName.AccountsSettings}
-        component={isSettingsHomeEnabled ? LegacySettingsRouteScreen : AccountsSettings}
-        options={
-          isSettingsHomeEnabled
-            ? newSectionOptions(ScreenName.AccountsSettings)
-            : { title: t("settings.accounts.title") }
-        }
-      />
-      <Stack.Screen
-        name={ScreenName.AboutSettings}
-        component={isSettingsHomeEnabled ? LegacySettingsRouteScreen : AboutSettings}
-        options={
-          isSettingsHomeEnabled
-            ? newSectionOptions(ScreenName.AboutSettings)
-            : { title: t("settings.about.title") }
-        }
-      />
-      <Stack.Screen
-        name={ScreenName.NotificationsSettings}
-        component={isSettingsHomeEnabled ? LegacySettingsRouteScreen : NotificationsSettings}
-        options={
-          isSettingsHomeEnabled
-            ? newSectionOptions(ScreenName.NotificationsSettings)
-            : { title: t("settings.notifications.title") }
-        }
-      />
-      <Stack.Screen
-        name={ScreenName.HelpSettings}
-        component={isSettingsHomeEnabled ? MyWalletHelpScreen : HelpSettings}
-        options={
-          isSettingsHomeEnabled
-            ? { ...settingsNavConfig, title: t("myWallet.help.title") }
-            : { title: t("settings.help.header") }
-        }
       />
       <Stack.Screen
         name={ScreenName.Resources}

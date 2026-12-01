@@ -1,20 +1,24 @@
-import { toNewSettingsSection } from "./legacySettingsDestinations";
+import { toNewSettingsDestination } from "./legacySettingsDestinations";
 
-describe("toNewSettingsSection", () => {
+describe("toNewSettingsDestination", () => {
   it.each([
     ["general", "general"],
     ["display", "general"],
     ["accounts", "assetManagement"],
     ["about", "about"],
     ["notifications", "notifications"],
-  ])("leads the legacy %s address to %s", (address, section) => {
-    expect(toNewSettingsSection(address)).toBe(section);
+  ])("leads the legacy %s address to the %s section", (address, section) => {
+    expect(toNewSettingsDestination(address)).toEqual({ type: "section", section });
   });
 
-  it.each(["", "security", "assetManagement", "help", "experimental", "developer", undefined])(
+  it("leads the legacy help address to the Help page", () => {
+    expect(toNewSettingsDestination("help")).toEqual({ type: "page", page: "help" });
+  });
+
+  it.each(["", "security", "assetManagement", "experimental", "developer", undefined])(
     "has no destination for %s, which is not a legacy address",
     address => {
-      expect(toNewSettingsSection(address)).toBeNull();
+      expect(toNewSettingsDestination(address)).toBeNull();
     },
   );
 });

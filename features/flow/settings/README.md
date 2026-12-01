@@ -26,6 +26,8 @@ The sections come with the next tickets of the
 | `SettingsHomeGate`         | `/native` | New home behind `newSettings` (tracks `Page Settings`), legacy home otherwise                  |
 | `useIsSettingsHomeEnabled` | `/native` | Whether the new home is on, for the header the app's navigator sets                            |
 | `SettingsScrollView`       | `/native` | Scroll view of a Settings screen, its content padded off the bottom safe area                  |
+| `LegacySettingsGate`       | `/native` | Screen of a legacy address: what it leads to behind `newSettings`, the legacy screen otherwise |
+| `toNewSettingsDestination` | `.`       | Section or standalone page a legacy address leads to, `null` for any other address             |
 
 On mobile, `onSwitchToLegacySettings` adds a last row to the home, "Back to previous Settings",
 for users without the Debug menu. The app turns `newSettings` off on that device with a local
@@ -39,19 +41,21 @@ Help is a standalone page, not a section: with `newSettings` on, `getSettingsRou
 ## Entry points and legacy addresses
 
 Deeplinks and in-app links still use the addresses of the legacy Settings. With `newSettings` on,
-`toNewSettingsSection` gives the new section each one leads to:
+`toNewSettingsDestination` gives where each one leads:
 
-| Legacy address         | New section      |
-| ---------------------- | ---------------- |
-| `general`, `display`   | General          |
-| `accounts`             | Asset management |
-| `about`                | About            |
-| `notifications`        | Notifications    |
+| Legacy address         | New destination        |
+| ---------------------- | ---------------------- |
+| `general`, `display`   | General section        |
+| `accounts`             | Asset management section |
+| `about`                | About section          |
+| `notifications`        | Notifications section  |
+| `help`                 | Help page              |
 
 On desktop, `getSettingsRoute` selects that section and `SettingsGate` calls `onReplaceSection`, so
-`/settings/accounts` becomes `/settings/assetManagement`. On mobile, the app renders the new
-section behind each legacy screen, and the Help screen of My Wallet behind the legacy Help one.
-Experimental and Developer keep their legacy pages.
+`/settings/accounts` becomes `/settings/assetManagement`. On mobile, each legacy screen renders
+`LegacySettingsGate` with its address: the legacy screen with the flag off, otherwise the section
+or page the app's `renderSection` and `renderStandalonePage` give. Experimental and Developer keep
+their legacy pages.
 
 A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button or
 a picker (a value that opens the section's own picker, e.g. the desktop region dialog). A select can
