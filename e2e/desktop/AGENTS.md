@@ -25,7 +25,3 @@ The following conventions MUST be adhered to when adding, changing or reviewing 
 
 - [Shared E2E conventions](../docs/e2e-conventions.md)
 - [Desktop E2E conventions](docs/e2e-desktop-conventions.md)
-
-## Copilot review
-
-Whenever a diff adds the `@smoke` tag to an e2e test, ALWAYS comment as described in [A review MUST challenge every added `@smoke` tag](../docs/e2e-conventions.md#a-review-must-challenge-every-added-smoke-tag)
