@@ -6,7 +6,6 @@ import {
   type DeviceOnboardingContext,
   type DeviceOnboardingConnection,
   type DeviceOnboardingExitReason,
-  type DeviceOnboardingStatus,
   type OnboardingInspectionEvent,
   type OnboardingSession,
 } from "@features/platform-device-onboarding";
@@ -43,10 +42,6 @@ type UseDeviceOnboardingInput = {
 };
 
 const defaultFlagParams = flagRegistry.deviceOnboarding.parse(undefined).params;
-
-export type { DeviceOnboardingStatus };
-
-export type DeviceOnboardingDevice = NonNullable<OnboardingSession<Device>["device"]>;
 
 export type DeviceOnboardingSession = Omit<OnboardingSession<Device>, "adopt"> & {
   adopt: (result: DeviceConnectionResult) => void;
