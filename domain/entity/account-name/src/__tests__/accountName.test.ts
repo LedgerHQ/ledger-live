@@ -12,9 +12,29 @@ describe(getDefaultAccountNameForCurrencyIndex.name, () => {
       "Bitcoin 1",
     );
   });
+
+  it("uses the account name prefix instead of the currency name", () => {
+    expect(
+      getDefaultAccountNameForCurrencyIndex({
+        currency: { name: "XRP", accountNamePrefix: "XRPL" },
+        index: 0,
+      }),
+    ).toBe("XRPL 1");
+  });
 });
 
 describe(getDefaultAccountName.name, () => {
+  it("uses the account name prefix of the currency", () => {
+    expect(
+      getDefaultAccountName({
+        id: "a1",
+        type: "Account",
+        currency: { name: "XRP", accountNamePrefix: "XRPL" },
+        index: 1,
+      }),
+    ).toEqual("XRPL 2");
+  });
+
   describe("given an Account", () => {
     it("should return the account name", () => {
       expect(

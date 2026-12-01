@@ -62,8 +62,10 @@ describe("CryptoCurrencySchema", () => {
       supportsNativeSegwit: true,
       keywords: ["btc", "bitcoin"],
       tokenTypes: ["omni"],
+      accountNamePrefix: "BTC",
     });
     const result = CryptoCurrencySchema.parse(currency);
+    expect(result.accountNamePrefix).toBe("BTC");
     expect(result.forkedFrom).toBe("bitcoin");
     expect(result.blockAvgTime).toBe(600);
     expect(result.supportsSegwit).toBe(true);

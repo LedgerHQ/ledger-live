@@ -3,7 +3,7 @@ export const MAX_ACCOUNT_NAME_LENGTH = 50;
 export type AccountForName = {
   id: string;
   type: string;
-  currency?: { name: string };
+  currency?: { name: string; accountNamePrefix?: string };
   index?: number;
   token?: { name: string };
 };
@@ -15,9 +15,9 @@ export const getDefaultAccountNameForCurrencyIndex = ({
   currency,
   index,
 }: {
-  currency: { name: string };
+  currency: { name: string; accountNamePrefix?: string };
   index: number;
-}): string => `${currency.name} ${index + 1}`;
+}): string => `${currency.accountNamePrefix ?? currency.name} ${index + 1}`;
 
 export const getDefaultAccountName = (account: AccountForName): string => {
   if (account.type === "Account" && account.currency && account.index !== undefined) {

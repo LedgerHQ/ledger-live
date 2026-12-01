@@ -177,7 +177,7 @@ export class Currency {
     networks: [Network.TRON],
   });
   static readonly XRP = new Currency({
-    name: "XRPL",
+    name: "XRP",
     ticker: "XRP",
     id: "ripple",
     speculosApp: AppInfos.RIPPLE,
