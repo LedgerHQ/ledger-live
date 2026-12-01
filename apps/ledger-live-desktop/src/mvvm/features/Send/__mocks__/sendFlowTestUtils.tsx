@@ -205,6 +205,7 @@ function fakeSponsoredSeam(overrides: Partial<SponsoredCoinApi> = {}): Sponsored
     estimateSponsoredFeeQuote: jest
       .fn()
       .mockResolvedValue({ feeAsset: TRON_USDT_FEE_ASSET, value: 0n, originalValue: 0n }),
+    checkEligibility: jest.fn().mockResolvedValue("allowed"),
     buildEnergyRentRequest: jest.fn().mockResolvedValue({
       payerAddress: "TPayerAddress",
       receiverAddress: "TReceiverAddress",
