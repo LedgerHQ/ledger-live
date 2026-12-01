@@ -30,10 +30,17 @@ export type SettingsRowTrailing =
 
 export type SettingsRowLink = Readonly<{ label: string; onSelect: () => void }>;
 
+/** A small label under the description, for what the user should be careful with. */
+export type SettingsRowTag = Readonly<{
+  label: string;
+  appearance: "warning" | "error" | "success" | "accent" | "gray";
+}>;
+
 export type SettingsRowProps = Readonly<{
   title: string;
   description?: string;
   descriptionLink?: SettingsRowLink;
+  tag?: SettingsRowTag;
   icon?: ReactNode;
   trailing?: SettingsRowTrailing;
   /** Selects the whole row when its trailing does not handle the selection itself. */

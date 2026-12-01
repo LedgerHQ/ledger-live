@@ -1,0 +1,103 @@
+import { DEBUG_SECTIONS } from "../model/debugCatalog";
+import {
+  findDebugNode,
+  getEntriesOfSection,
+  getVisibleSections,
+  hasTag,
+  isAvailableOn,
+  isOpenableMenu,
+  isSettingsRowOfSection,
+} from "./debugCatalogQueries";
+
+describe("the sections", () => {
+  it("are listed in the order of the hub", () => {
+    expect(DEBUG_SECTIONS.map(({ id }) => id)).toEqual([
+      "devtools",
+      "featuresAndFlows",
+      "configuration",
+      "connectivity",
+      "debugging",
+      "information",
+      "performance",
+      "generators",
+    ]);
+  });
+});
+
+describe("getEntriesOfSection", () => {
+  it("returns only the entries of the section that exist on the platform", () => {
+    expect(getEntriesOfSection("connectivity", "mobile").map(({ id }) => id)).toEqual([
+      "httpTransport",
+      "commandSender",
+    ]);
+    expect(getEntriesOfSection("connectivity", "desktop")).toEqual([]);
+  });
+
+  it("keeps the display order of the catalog", () => {
+    const ids = getEntriesOfSection("featuresAndFlows", "mobile").map(({ id }) => id);
+
+    expect(ids.slice(0, 3)).toEqual(["swap", "snackbars", "tooltip"]);
+    expect(ids.at(-1)).toBe("moreFeatures");
+  });
+});
+
+describe("getVisibleSections", () => {
+  it("shows the eight sections on mobile", () => {
+    expect(getVisibleSections("mobile")).toHaveLength(8);
+  });
+
+  it("hides the sections that have nothing to show on desktop, except those with a settings row", () => {
+    expect(getVisibleSections("desktop").map(({ id }) => id)).toEqual([
+      "devtools",
+      "featuresAndFlows",
+      "configuration",
+      "information",
+      "generators",
+    ]);
+  });
+});
+
+describe("isOpenableMenu", () => {
+  it("accepts a section that shows a menu on the platform", () => {
+    expect(isOpenableMenu("debugging", "mobile")).toBe(true);
+  });
+
+  it("rejects a section the platform hides, a redirect section and anything else", () => {
+    expect(isOpenableMenu("debugging", "desktop")).toBe(false);
+    expect(isOpenableMenu("devtools", "mobile")).toBe(false);
+    expect(isOpenableMenu("unknown", "mobile")).toBe(false);
+  });
+});
+
+describe("isSettingsRowOfSection", () => {
+  it("places the user id in Information and the toggles in Configuration", () => {
+    expect(isSettingsRowOfSection("userId", "information")).toBe(true);
+    expect(isSettingsRowOfSection("analyticsConsole", "configuration")).toBe(true);
+    expect(isSettingsRowOfSection("themeToggle", "configuration")).toBe(true);
+    expect(isSettingsRowOfSection("userId", "configuration")).toBe(false);
+  });
+});
+
+describe("isAvailableOn", () => {
+  it("tells where an entry exists", () => {
+    const logs = findDebugNode("logs");
+    const devTools = findDebugNode("devTools");
+
+    if (logs?.kind !== "entry" || devTools?.kind !== "entry") throw new Error("missing entries");
+
+    expect(isAvailableOn(logs, "mobile")).toBe(true);
+    expect(isAvailableOn(logs, "desktop")).toBe(false);
+    expect(isAvailableOn(devTools, "desktop")).toBe(true);
+  });
+});
+
+describe("hasTag", () => {
+  it("reads the tags of an entry", () => {
+    const mockAccounts = findDebugNode("mockAccounts");
+
+    if (mockAccounts?.kind !== "entry") throw new Error("missing entry");
+
+    expect(hasTag(mockAccounts, "destructive")).toBe(true);
+    expect(hasTag(mockAccounts, "ui")).toBe(false);
+  });
+});

@@ -1,0 +1,63 @@
+import { menuSection, mobileTool, redirectSection, sharedTool } from "./debugNodeBuilders";
+
+export const DEBUG_NODES = [
+  ...redirectSection("devtools", "Tools", "devTools", [sharedTool("devTools", "Tools")]),
+
+  ...menuSection("featuresAndFlows", "Grid", [
+    mobileTool("swap", "Refresh", ["qa"]),
+    mobileTool("snackbars", "MessageChat", ["ui"]),
+    mobileTool("tooltip", "Information", ["ui"]),
+    mobileTool("termsOfUse", "File", ["ui"]),
+    mobileTool("transactionsAlerts", "Bell", ["ui"]),
+    mobileTool("startTour", "Compass", ["qa"]),
+    mobileTool("lottie", "Play", ["ui"]),
+    mobileTool("videos", "Play", ["ui"]),
+    mobileTool("swiper", "Grid2", ["ui"]),
+    mobileTool("queuedDrawers", "Grid2", ["ui"]),
+    mobileTool("payContactSuccess", "LockCheckSuccess", ["ui"]),
+    mobileTool("sendSuccess", "LockCheckSuccess", ["ui"]),
+    sharedTool("deviceIntentExecutor", "Nano", ["device", "qa"]),
+    mobileTool("deviceOnboarding", "Nano", ["device", "qa"]),
+    mobileTool("osUpdates", "Download", ["device"]),
+    mobileTool("firmwareUpdate", "Download", ["device"]),
+    mobileTool("installSetOfApps", "Download", ["device"]),
+    sharedTool("largeScreenUpsell", "Mobile", ["qa"]),
+    mobileTool("productTour", "Compass", ["qa"]),
+    mobileTool("contentCards", "Grid2", ["qa"]),
+    sharedTool("analyticsConsentQa", "ShieldCheck", ["qa"]),
+    mobileTool("notificationsPromptQa", "Bell", ["qa"]),
+    mobileTool("playground", "Code"),
+    mobileTool("moreFeatures", "Grid"),
+  ]),
+
+  ...menuSection("configuration", "Settings", [
+    mobileTool("deviceSimulation", "Devices", ["device"]),
+    mobileTool("mockServer", "NetworkWarning", ["device", "network"]),
+    sharedTool("moreConfiguration", "Settings"),
+  ]),
+
+  ...menuSection("connectivity", "Wifi", [
+    mobileTool("httpTransport", "Link", ["network"]),
+    mobileTool("commandSender", "Usb", ["device", "network"]),
+  ]),
+
+  ...menuSection("debugging", "Bug", [
+    mobileTool("logs", "ListEye"),
+    mobileTool("applicationState", "DatabaseLock", ["storage"]),
+    mobileTool("network", "NetworkWarning", ["network"]),
+    mobileTool("crashes", "Warning"),
+    mobileTool("storageMigration", "DatabaseLock", ["storage", "destructive"]),
+    mobileTool("bluetoothAndLocation", "Bluetooth", ["device"]),
+    mobileTool("cameraPermission", "Eye"),
+  ]),
+
+  ...menuSection("information", "Information", [mobileTool("moreInformation", "Information")]),
+
+  ...menuSection("performance", "SpeedFast", [mobileTool("startupPerformance", "SpeedFast")]),
+
+  ...menuSection("generators", "Refresh", [
+    mobileTool("mockAccounts", "Download", ["destructive"]),
+    mobileTool("mockAccountsByType", "Grid", ["destructive"]),
+    sharedTool("moreGenerators", "P2p", ["destructive"]),
+  ]),
+] as const;
