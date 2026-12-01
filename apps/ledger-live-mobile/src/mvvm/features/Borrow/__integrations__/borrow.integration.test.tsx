@@ -38,11 +38,11 @@ jest.mock("~/helpers/getStakeLabelLocaleBased", () => ({
 
 jest.mock("LLM/features/Borrow/components/BorrowWebView", () => ({
   BorrowWebView: React.forwardRef(function MockBorrowWebView(
-    _props: Record<string, unknown>,
+    { inputs }: { inputs?: Record<string, string> },
     _ref: React.Ref<unknown>,
   ) {
     const { View } = require("react-native");
-    return <View testID="borrow-webview" />;
+    return <View testID="borrow-webview" accessibilityHint={JSON.stringify(inputs ?? {})} />;
   }),
 }));
 
@@ -63,6 +63,28 @@ describe("Borrow integration (mobile)", () => {
 
     expect(screen.getByTestId("borrow-screen")).toBeOnTheScreen();
     expect(screen.getByTestId("borrow-webview")).toBeOnTheScreen();
+  });
+
+  it("should forward the deposit entry params to the webview", () => {
+    render(
+      <BorrowLiveAppWrapper
+        entryParams={{
+          source: "deeplink",
+          intent: "deposit",
+          loanCurrencyId: "ethereum/erc20/usd_tether__erc20_",
+        }}
+      />,
+    );
+
+    const inputs = JSON.parse(screen.getByTestId("borrow-webview").props.accessibilityHint);
+    expect(inputs).toEqual(
+      expect.objectContaining({
+        source: "deeplink",
+        intent: "deposit",
+        loanCurrencyId: "ethereum/erc20/usd_tether__erc20_",
+        platform: "LLM",
+      }),
+    );
   });
 
   it("should prefer local manifest over remote", () => {

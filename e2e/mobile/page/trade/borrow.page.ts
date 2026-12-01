@@ -1,5 +1,6 @@
 import { Step } from "jest-allure2-reporter/api";
 import { readAccountNonces } from "@ledgerhq/live-e2e-shared/borrow/borrowSetup";
+import { openDeeplink } from "@e2e/helpers/commonHelpers";
 import { byId } from "@e2e/helpers/elements/native";
 import {
   waitForWebviewContent,
@@ -120,6 +121,18 @@ export default class BorrowPage {
     await this.borrowScreen.expectVisible();
     await app.common.waitForWalletApiWebview();
     await waitForWebviewContent();
+  }
+
+  @Step("Open the borrow app via deeplink {{{0}}}")
+  async openViaDeeplink(query: string) {
+    await openDeeplink(`borrow?${query}`);
+    await this.expectBorrowScreenVisible();
+  }
+
+  @Step("Expect the borrow webview URL to carry the entry params")
+  async expectWebviewEntryParams(params: Readonly<Record<string, string>>) {
+    const url = new URL(await waitForWebviewUrl("intent=deposit", SCREEN_READY_TIMEOUT_MS));
+    jestExpect(Object.fromEntries(url.searchParams)).toEqual(jestExpect.objectContaining(params));
   }
 
   @Step("Open the borrow app from the portfolio entry point")

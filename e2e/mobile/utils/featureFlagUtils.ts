@@ -31,6 +31,14 @@ export const FF_BORROW_ENABLED = {
   largeScreenUpsell: { enabled: false },
 } satisfies PartialFeatures;
 
+export const borrowMarketsFlag = (
+  markets: Record<string, string[]>,
+  { enabled = true }: { enabled?: boolean } = {},
+) =>
+  ({
+    borrowMarkets: { enabled, params: { markets } },
+  }) satisfies PartialFeatures;
+
 export const FF_NEW_SEND_FLOW_FIRST_INTERACTION_BANNER_ENABLED = {
   newSendFlowFirstInteractionBanner: { enabled: true },
 } satisfies PartialFeatures;

@@ -25,6 +25,8 @@ export class AssetDetailPage extends AppPage {
   // The staking section renders either the "earn banner" (not yet staked) or the "earn deposit"
   // card (already staked); both open the same stake flow.
   private readonly earnEntry: Locator;
+  private readonly borrowCta: Locator;
+  private readonly borrowCtaButton: Locator;
 
   // Rendered in a portal (Lumen Dialog / Menu), so kept page-wide rather than scoped to the root.
   private readonly pnlDetailDialog = this.page.getByTestId("pnl-detail-dialog");
@@ -55,6 +57,8 @@ export class AssetDetailPage extends AppPage {
     this.earnEntry = root
       .getByTestId("asset-detail-earn-banner")
       .or(root.getByTestId("asset-detail-earn-deposit"));
+    this.borrowCta = root.getByTestId("asset-detail-borrow-cta");
+    this.borrowCtaButton = root.getByTestId("asset-detail-borrow-cta-button");
   }
 
   @step("Wait for asset detail page to load")
@@ -205,5 +209,22 @@ export class AssetDetailPage extends AppPage {
   @step("Start the staking flow from the asset detail page")
   async startEarnFlow() {
     await this.earnEntry.first().click();
+  }
+
+  @step("Expect the Borrow CTA titled $0 to be visible")
+  async expectBorrowCtaVisible(title: string) {
+    await expect(this.borrowCta).toBeVisible();
+    await expect(this.borrowCta.getByText(title)).toBeVisible();
+  }
+
+  @step("Expect the Borrow CTA to be hidden")
+  async expectBorrowCtaHidden() {
+    await expect(this.totalBalance).toBeVisible();
+    await expect(this.borrowCta).toBeHidden();
+  }
+
+  @step("Click Explore on the Borrow CTA")
+  async clickBorrowCta() {
+    await this.borrowCtaButton.click();
   }
 }
