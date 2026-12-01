@@ -1,0 +1,25 @@
+import { UserId } from "@domain/entity-client-identity";
+import type { DebugPort, SettingsDebugPort, SettingsDebugValues } from "../ports";
+
+export const FAKE_USER_ID = "user-id-123";
+
+export function createFakeSettingsDebugPort(
+  overrides: Partial<Omit<SettingsDebugValues, "userId">> = {},
+): SettingsDebugPort {
+  return {
+    values: {
+      userId: UserId.fromString(FAKE_USER_ID),
+      analyticsConsole: false,
+      themeToggle: false,
+      ...overrides,
+    },
+    setValue: jest.fn(),
+  };
+}
+
+export function createFakeDebugPort() {
+  const open = jest.fn();
+  const settings = createFakeSettingsDebugPort();
+  const port: DebugPort = { navigation: { open }, settings };
+  return { port, open, settings };
+}

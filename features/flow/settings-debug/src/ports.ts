@@ -1,5 +1,6 @@
 import type { UserId } from "@domain/entity-client-identity";
 import type { SettingsPort, UpdateOf } from "@features/flow-settings";
+import type { DebugResolvedDestination } from "./logic/resolveDestination";
 
 /** What the Debug section reads from the app: the user id, and the two debug toggles. */
 export type SettingsDebugValues = Readonly<{
@@ -15,3 +16,13 @@ export type SettingsDebugUpdate = UpdateOf<Omit<SettingsDebugValues, "userId">>;
 
 /** The port the app provides to the Debug section. */
 export type SettingsDebugPort = SettingsPort<SettingsDebugValues, SettingsDebugUpdate>;
+
+/** The app opens a destination its own way: a route on mobile, an address on desktop. */
+export type DebugNavigationPort = Readonly<{
+  open: (destination: DebugResolvedDestination) => void;
+}>;
+
+export type DebugPort = Readonly<{
+  navigation: DebugNavigationPort;
+  settings: SettingsDebugPort;
+}>;

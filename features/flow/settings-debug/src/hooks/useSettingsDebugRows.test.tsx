@@ -1,0 +1,105 @@
+import { act, renderHook } from "@testing-library/react";
+import { copyToClipboard } from "@shared/clipboard";
+import { createFakeSettingsDebugPort, FAKE_USER_ID } from "../testing/fakeSettingsDebugPort";
+import { I18nWrapper } from "../testing/i18nWrapper";
+import { useSettingsDebugRows } from "./useSettingsDebugRows";
+import type { SettingsDebugPort } from "../ports";
+
+jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
+
+const mockCopyToClipboard = jest.mocked(copyToClipboard);
+
+function renderViewModel(port: SettingsDebugPort = createFakeSettingsDebugPort()) {
+  return renderHook(() => useSettingsDebugRows(port), { wrapper: I18nWrapper });
+}
+
+beforeEach(() => {
+  mockCopyToClipboard.mockReset();
+});
+
+describe("useSettingsDebugRows", () => {
+  it("shows the User ID row, then the two toggle rows", () => {
+    const { result } = renderViewModel();
+
+    expect(result.current).toEqual([
+      expect.objectContaining({
+        id: "userId",
+        title: "User ID",
+        description: FAKE_USER_ID,
+      }),
+      expect.objectContaining({
+        id: "analyticsConsole",
+        title: "Allow analytics console",
+        description: "Display and allow opening analytics console.",
+        testID: "settings-debug-analytics-console",
+      }),
+      expect.objectContaining({
+        id: "themeToggle",
+        title: "Theme toggle",
+        description: "Display a floating overlay to quickly switch themes.",
+        testID: "settings-debug-theme-toggle",
+      }),
+    ]);
+  });
+
+  it.each([
+    ["analyticsConsole", 1],
+    ["themeToggle", 2],
+  ] as const)(
+    "reflects the %s value in its switch, and writes it through the port",
+    (key, index) => {
+      const port = createFakeSettingsDebugPort({ [key]: true });
+      const { result } = renderViewModel(port);
+      const trailing = result.current[index].trailing;
+
+      expect(trailing).toEqual(expect.objectContaining({ type: "toggle", value: true }));
+      if (trailing?.type !== "toggle") throw new Error("expected a toggle trailing");
+      act(() => {
+        trailing.onToggle(false);
+      });
+      expect(port.setValue).toHaveBeenCalledWith({ key, value: false });
+    },
+  );
+
+  it("copies the user id when the row is selected", async () => {
+    mockCopyToClipboard.mockResolvedValue(true);
+    const { result } = renderViewModel();
+
+    await act(async () => {
+      result.current[0].onSelect?.();
+    });
+
+    expect(mockCopyToClipboard).toHaveBeenCalledWith(FAKE_USER_ID);
+  });
+
+  it("shows Copied for two seconds, then the user id again", async () => {
+    jest.useFakeTimers();
+    try {
+      mockCopyToClipboard.mockResolvedValue(true);
+      const { result } = renderViewModel();
+
+      await act(async () => {
+        result.current[0].onSelect?.();
+      });
+      expect(result.current[0].description).toBe("Copied");
+
+      act(() => {
+        jest.advanceTimersByTime(2000);
+      });
+      expect(result.current[0].description).toBe(FAKE_USER_ID);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("keeps the user id when the clipboard refuses the copy", async () => {
+    mockCopyToClipboard.mockResolvedValue(false);
+    const { result } = renderViewModel();
+
+    await act(async () => {
+      result.current[0].onSelect?.();
+    });
+
+    expect(result.current[0].description).toBe(FAKE_USER_ID);
+  });
+});
