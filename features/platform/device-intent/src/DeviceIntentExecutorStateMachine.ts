@@ -7,6 +7,7 @@ import type {
   DeviceExtractedContext,
   Intent,
 } from "./core";
+import { ReinitializeDuringExecutionError, SetIntentDuringExecutionError } from "./errors";
 import type { ExecutorState } from "./executor";
 import { isDeviceDisconnectedError } from "./isDeviceDisconnectedError";
 
@@ -248,14 +249,14 @@ function createExecutorMachine<JobState, Input, ExtraProps, Result>() {
           SET_INTENT: {
             target: "invalidOperation",
             actions: assign({
-              error: () => new Error("SET_INTENT received during intent execution"),
+              error: () => new SetIntentDuringExecutionError(),
             }),
           },
           STOP_INTENT: "idle",
           REINITIALIZE: {
             target: "invalidOperation",
             actions: assign({
-              error: () => new Error("REINITIALIZE received during intent execution"),
+              error: () => new ReinitializeDuringExecutionError(),
             }),
           },
         },
