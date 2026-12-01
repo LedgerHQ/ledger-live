@@ -10,7 +10,7 @@ export function NetworkHelpOverlay({ currencyName }: Readonly<{ currencyName: st
   }, []);
 
   return (
-    <div ref={ref} tabIndex={-1} className="absolute inset-0 overflow-y-auto outline-none">
+    <div ref={ref} tabIndex={-1} className="outline-none">
       <NetworkHelpPanel currencyName={currencyName} />
     </div>
   );
