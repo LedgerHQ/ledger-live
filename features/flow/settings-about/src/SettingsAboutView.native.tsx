@@ -24,7 +24,7 @@ const ROW_ICONS = {
 
 export function SettingsAboutView({ sections, testID }: SettingsAboutViewProps) {
   return (
-    <Box lx={{ paddingHorizontal: "s8", gap: "s24" }} testID={testID}>
+    <Box lx={{ gap: "s24" }} testID={testID}>
       {sections.map(section => (
         <Box key={section.id} lx={{ gap: "s8" }}>
           {section.title ? (

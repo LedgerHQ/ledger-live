@@ -208,5 +208,95 @@
     "reason": "Desktop add account drawer until the add account flow moves to the new architecture",
     "target": "@features/flow-add-account",
     "ticket": "LIVE-42372"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/components/Web3AppWebview/",
+    "reason": "Mobile live-app webview host until the wallet API server host moves to the feature platform",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/WebPlatformPlayer/",
+    "reason": "Desktop live-app webview host until the wallet API server host moves to the feature platform",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/WalletApiSignature/",
+    "reason": "Mobile wallet API sign handlers until the wallet API server host moves to the feature platform",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/screens/SignRawTransaction/",
+    "reason": "Mobile raw transaction sign screens until the wallet API server host moves to the feature platform",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/modals/SignRawTransaction/",
+    "reason": "Desktop raw transaction sign modal until the wallet API server host moves to the feature platform",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/DeviceOnboarding/",
+    "reason": "Mobile device onboarding screens until the onboarding refactor to the new architecture",
+    "target": "@features/flow-device-onboarding",
+    "ticket": "LIVE-42447"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Perps/",
+    "reason": "Desktop perps views until the perps deposit flow and handlers are defined once for both apps",
+    "target": "@features/flow-perps-deposit",
+    "ticket": "LIVE-40925"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Perps/",
+    "reason": "Mobile perps views until the perps deposit flow and handlers are defined once for both apps",
+    "target": "@features/flow-perps-deposit",
+    "ticket": "LIVE-40925"
+  },
+  {
+    "path": "libs/exchange-module/",
+    "reason": "Exchange module live-app methods until they are defined once in the feature platform",
+    "target": "@features/platform-exchange-handlers",
+    "ticket": "LIVE-40925"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/",
+    "reason": "Desktop swap status dialog until the swap APIs move to the new layers",
+    "target": "@features/flow-swap-status",
+    "ticket": "LIVE-40922"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/",
+    "reason": "Mobile swap status views until the swap APIs move to the new layers",
+    "target": "@features/flow-swap-status",
+    "ticket": "LIVE-40922"
+  },
+  {
+    "path": "libs/ledger-live-common/src/exchange/swapTransactionStatus/",
+    "reason": "Swap status logic until the swap APIs move to the new layers",
+    "target": "@features/flow-swap-status",
+    "ticket": "LIVE-40922"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debug.tsx",
+    "reason": "Desktop adapters of the Debug hub ports (navigation, user id, env toggles) until the Settings flow provides them",
+    "target": "features/flow/settings-debug",
+    "ticket": "LIVE-42774"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugScreenRoutes.ts",
+    "reason": "Maps each Debug tool to a desktop route until the tools move into the package",
+    "target": "features/flow/settings-debug",
+    "ticket": "LIVE-42774"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/",
+    "reason": "Mobile adapters of the Debug hub ports and the map of each tool to a route, until the Settings flow provides them",
+    "target": "features/flow/settings-debug",
+    "ticket": "LIVE-42774"
   }
 ]

@@ -122,9 +122,7 @@ describe("mockSource", () => {
         const net = netOf(operations);
         for (const row of balances) expect(net.get(row.assetId) ?? 0n).toBe(BigInt(row.balance));
         const ordered = [...operations].sort(
-          (a, b) =>
-            Number(b.blockHeight === null) - Number(a.blockHeight === null) ||
-            b.date.localeCompare(a.date),
+          (a, b) => Number(!b.confirmed) - Number(!a.confirmed) || b.date.localeCompare(a.date),
         );
         expect(operations).toEqual(ordered);
       }
@@ -216,7 +214,7 @@ describe("mockSource", () => {
       }
       operations.push(...own);
     }
-    expect(operations.some(op => op.blockHeight === null)).toBe(true);
+    expect(operations.some(op => !op.confirmed)).toBe(true);
     const tokens = operations.filter(op => op.assetId !== "ethereum");
     expect(tokens.length).toBeGreaterThan(0);
     for (const op of tokens) expect(op.fee).toBe("0");

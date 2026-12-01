@@ -1,10 +1,6 @@
 import { Expiry, type Nonce, SubmitRequestType } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
-import {
-  DEFAULT_INGRESS_EXPIRY_DELTA_IN_MSECS,
-  MAINNET_LEDGER_CANISTER_ID,
-  TRANSFER_FEE,
-} from "../consts";
+import { DEFAULT_INGRESS_EXPIRY_DELTA_IN_MSECS, MAINNET_LEDGER_CANISTER_ID } from "../consts";
 import { encodeCanisterIdlFunc, getCanisterIdlFunc, ledgerIdlFactory } from "../network/candid";
 import { Transaction } from "../types";
 import { AccountIdentifier } from "./accountIdentifier";
@@ -47,6 +43,7 @@ export interface Transfer {
 export const createUnsignedSendTransaction = (
   transaction: Transaction,
   pubKey: string,
+  fee: bigint,
 ): { unsignedTransaction: UnsignedTransaction; transferRawRequest: TransferRawRequest } =>
   createUnsignedTransfer(
     {
@@ -55,11 +52,13 @@ export const createUnsignedSendTransaction = (
       memo: BigInt(transaction.memo ?? 0),
     },
     pubKey,
+    fee,
   );
 
 export const createUnsignedTransfer = (
   { recipient, amount, memo }: Transfer,
   pubKey: string,
+  fee: bigint,
 ): { unsignedTransaction: UnsignedTransaction; transferRawRequest: TransferRawRequest } => {
   const toAccount = AccountIdentifier.fromHex(recipient);
 
@@ -67,7 +66,7 @@ export const createUnsignedTransfer = (
     to: toAccount.toUint8Array(),
     amount: { e8s: amount },
     memo,
-    fee: { e8s: TRANSFER_FEE },
+    fee: { e8s: fee },
     created_at_time: [{ timestamp_nanos: BigInt(Date.now() * 1000000) }],
     from_subaccount: [],
   };

@@ -88,6 +88,10 @@ open "$PR_URL"
 
 **If there are UI changes** (`$HAS_UI_CHANGES` is "yes"):
 
+> [!TIP]
+> If the screenshots are files on disk, upload them from the command line with `gh pr edit --attach`
+> instead of dragging them: see the [attach-pr-images](../attach-pr-images/SKILL.md) skill.
+
 1. The PR opens in your browser
 2. Click the **"..."** menu (top-right of the PR description) → **"Edit"**
 3. Scroll to the Before/After table
@@ -125,9 +129,9 @@ Use the `slack-pr-message` skill (`.agents/skills/slack-pr-message/SKILL.md`) to
      - Tell the user: "Click '...' → 'Edit' on the PR description, then drag & drop your screenshots into the table."
    - If "no", omit the section entirely
 
-4. **CONTEXT**: Link to issues and references:
-   - `**JIRA / GitHub issue**: [LIVE-XXXX](https://ledgerhq.atlassian.net/browse/LIVE-XXXX)`
-   - `**ADR** (if any): https://ledgerhq.atlassian.net/wiki/spaces/WXP/pages/1234`
+4. **CONTEXT**: Keep it minimal, do not fill a field just because it exists:
+   - `**JIRA / GitHub issue**: [LIVE-XXXX](https://ledgerhq.atlassian.net/browse/LIVE-XXXX)` is the single ticket this PR delivers. Never add another `LIVE-*` key (related, parent, follow-up, past): automation pings every mentioned ticket. Link past work with a PR (`#1234`) instead.
+   - `**ADR** (if any): https://ledgerhq.atlassian.net/wiki/spaces/WXP/pages/1234` only if the PR implements or changes an ADR; otherwise delete the line.
 
 ## Example Output
 

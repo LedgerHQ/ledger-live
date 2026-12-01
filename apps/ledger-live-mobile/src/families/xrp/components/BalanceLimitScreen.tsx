@@ -36,23 +36,35 @@ export default function BalanceLimitScreen({ trackCategory, ...input }: Props) {
             {t("xrp.tokenSettings.balanceLimitDescription")}
           </Text>
         </Box>
-        <TextInput
-          label={balanceLimitLabel}
-          value={viewModel.inputText}
-          onChangeText={viewModel.onChangeLimitText}
-          hideClearButton
-          suffix={
-            viewModel.isMaximum ? undefined : (
-              <Text typography="body1" lx={{ color: "muted" }}>
-                {viewModel.token.ticker}
-              </Text>
-            )
-          }
-          keyboardType="decimal-pad"
-          status={viewModel.errorText ? "error" : undefined}
-          helperText={viewModel.errorText}
-          testID="xrp-limit-input"
-        />
+        <Box lx={{ gap: "s8" }}>
+          <TextInput
+            label={balanceLimitLabel}
+            value={viewModel.inputText}
+            onChangeText={viewModel.onChangeLimitText}
+            hideClearButton
+            suffix={
+              viewModel.isMaximum ? undefined : (
+                <Text typography="body1" lx={{ color: "muted" }}>
+                  {viewModel.token.ticker}
+                </Text>
+              )
+            }
+            keyboardType="decimal-pad"
+            status={viewModel.errorText ? "error" : undefined}
+            helperText={viewModel.errorText}
+            testID="xrp-limit-input"
+          />
+          {viewModel.errorDescription ? (
+            <Text typography="body3" lx={{ color: "muted" }}>
+              {viewModel.errorDescription}
+            </Text>
+          ) : null}
+          {viewModel.warningText ? (
+            <Text typography="body3" lx={{ color: "warning" }}>
+              {viewModel.warningText}
+            </Text>
+          ) : null}
+        </Box>
         <Box lx={{ alignItems: "flex-start" }}>
           <Button
             appearance="gray"

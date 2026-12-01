@@ -23,4 +23,8 @@ The app owns the screens and decides when to track. This package owns what is se
 
 All events are sent with `@shared/analytics`.
 
-Consumer: Ledger Wallet Mobile (`apps/ledger-live-mobile/src/mvvm/features/DeviceOnboarding`).
+Consumers:
+
+- Ledger Wallet Mobile (`apps/ledger-live-mobile/src/mvvm/features/DeviceOnboarding`) tracks both funnels.
+- Ledger Wallet Desktop sends `deviceOnboardingTraits` as user properties
+  (`apps/ledger-live-desktop/src/renderer/analytics/segment.ts`).

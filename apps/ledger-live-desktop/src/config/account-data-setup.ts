@@ -26,7 +26,10 @@ import logger from "~/renderer/logger";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { prepareCurrency } from "~/renderer/bridge/cache";
 import { accountsSelector, type AccountsState } from "~/renderer/reducers/accounts";
-import { blacklistedTokenIdsSelector } from "~/renderer/reducers/settings";
+import {
+  blacklistedTokenIdsSelector,
+  confirmationsNbForCurrencySelector,
+} from "~/renderer/reducers/settings";
 import type { State } from "~/renderer/reducers";
 
 const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
@@ -97,6 +100,7 @@ export function accountDataSources(
     updateAccountWithUpdater: (accountId, updater) =>
       dispatch(updateAccountWithUpdater(accountId, updater)),
     blacklistedTokenIds,
+    confirmationsNb: currency => confirmationsNbForCurrencySelector(getState(), { currency }),
   };
   return tapped([
     withCountervalues(

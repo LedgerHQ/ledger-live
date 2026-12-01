@@ -1,16 +1,24 @@
 import { renderHook } from "@testing-library/react";
 import { useFeature } from "@features/platform-feature-flags";
-import { useSettingsGateViewModel } from "./useSettingsGateViewModel";
+import {
+  useSettingsGateViewModel,
+  type SettingsGateViewModelParams,
+} from "./useSettingsGateViewModel";
 
 jest.mock("@features/platform-feature-flags", () => ({ useFeature: jest.fn() }));
 
 const mockUseFeature = jest.mocked(useFeature);
 
+const renderViewModel = (
+  subPath: string,
+  params: Partial<Omit<SettingsGateViewModelParams, "subPath">> = {},
+) => renderHook(() => useSettingsGateViewModel({ subPath, developerMode: false, ...params }));
+
 describe("useSettingsGateViewModel", () => {
   it("reads the newSettings flag", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
 
-    renderHook(() => useSettingsGateViewModel("security"));
+    renderViewModel("security");
 
     expect(mockUseFeature).toHaveBeenCalledWith("newSettings");
   });
@@ -18,7 +26,7 @@ describe("useSettingsGateViewModel", () => {
   it("opens the section of the address when the flag is on", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
 
-    const { result } = renderHook(() => useSettingsGateViewModel("security"));
+    const { result } = renderViewModel("security");
 
     expect(result.current).toEqual({
       showLegacySettings: false,
@@ -30,7 +38,7 @@ describe("useSettingsGateViewModel", () => {
   it("opens Help as a standalone page when the flag is on", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
 
-    const { result } = renderHook(() => useSettingsGateViewModel("help"));
+    const { result } = renderViewModel("help");
 
     expect(result.current.showLegacySettings).toBe(false);
     expect(result.current.standalonePage).toBe("help");
@@ -38,13 +46,47 @@ describe("useSettingsGateViewModel", () => {
 
   it("keeps the legacy Settings when the flag is off or missing", () => {
     mockUseFeature.mockReturnValue({ enabled: false });
-    expect(renderHook(() => useSettingsGateViewModel("")).result.current.showLegacySettings).toBe(
-      true,
-    );
+    expect(renderViewModel("").result.current.showLegacySettings).toBe(true);
 
     mockUseFeature.mockReturnValue(null);
-    expect(renderHook(() => useSettingsGateViewModel("")).result.current.showLegacySettings).toBe(
-      true,
-    );
+    expect(renderViewModel("").result.current.showLegacySettings).toBe(true);
+  });
+
+  it("selects General instead of Debug outside developer mode", () => {
+    mockUseFeature.mockReturnValue({ enabled: true });
+
+    const { result } = renderViewModel("debug");
+
+    expect(result.current.selectedSection).toBe("general");
+  });
+
+  it("asks the app to leave Debug outside developer mode", () => {
+    mockUseFeature.mockReturnValue({ enabled: true });
+    const onUnavailableSection = jest.fn();
+
+    renderViewModel("debug", { onUnavailableSection });
+
+    expect(onUnavailableSection).toHaveBeenCalledTimes(1);
+    expect(onUnavailableSection).toHaveBeenCalledWith("general");
+  });
+
+  it("selects Debug in developer mode, without asking the app to leave it", () => {
+    mockUseFeature.mockReturnValue({ enabled: true });
+    const onUnavailableSection = jest.fn();
+
+    const { result } = renderViewModel("debug", { developerMode: true, onUnavailableSection });
+
+    expect(result.current.selectedSection).toBe("debug");
+    expect(onUnavailableSection).not.toHaveBeenCalled();
+  });
+
+  it("does not ask the app to leave an address of the legacy Settings or a standalone page", () => {
+    mockUseFeature.mockReturnValue({ enabled: true });
+    const onUnavailableSection = jest.fn();
+
+    renderViewModel("developer/info-state-qa", { onUnavailableSection });
+    renderViewModel("help", { onUnavailableSection });
+
+    expect(onUnavailableSection).not.toHaveBeenCalled();
   });
 });

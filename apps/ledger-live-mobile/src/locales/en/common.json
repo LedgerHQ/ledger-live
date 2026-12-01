@@ -177,7 +177,7 @@
         "advanced": {
           "title": "Advanced",
           "split": "Split this neuron into two",
-          "splitTooltip": "Both the original and the new neuron must keep at least the minimum stake of 1 ICP.",
+          "splitTooltip": "Both the original and the new neuron must keep at least the minimum stake.",
           "splitAction": "Split neuron"
         }
       },
@@ -1107,7 +1107,8 @@
       "title": "Quantity needs to be at least 1"
     },
     "NotEnoughSpendableBalance": {
-      "title": "Balance cannot be below {{minimumAmount}}"
+      "title": "Balance cannot be below {{minimumAmount}}",
+      "description": "Please make sure the account has enough funds."
     },
     "NotEnoughBalanceBecauseDestinationNotCreated": {
       "title": "Minimum of {{minimalAmount}} needed to activate recipient address"
@@ -1641,7 +1642,7 @@
     },
     "XrpAmountPrecisionExceeded": {
       "title": "The amount has too many digits",
-      "description": "XRP Ledger tokens accept at most 16 significant digits."
+      "description": "This token type holds at most 16 significant digits on XRPL."
     },
     "XrpTrustLimitZero": {
       "title": "The limit must be above 0",
@@ -1869,7 +1870,7 @@
     },
     "NotEnoughTransferAmount": {
       "title": "Amount too small",
-      "description": "A neuron must hold at least 1 ICP, so the amount has to cover that plus the network fee."
+      "description": "A neuron must hold at least the minimum stake, so the amount has to cover that plus the network fee."
     },
     "ICPDissolveDelayLTMin": {
       "title": "Dissolve delay too short",
@@ -1907,11 +1908,11 @@
     },
     "ICPSplitNotAllowed": {
       "title": "Amount outside the range this neuron can split",
-      "description": "Both the original neuron and the new one must keep at least 1 ICP staked, plus the network fee on the amount moved."
+      "description": "Both the original neuron and the new one must keep at least the minimum stake, plus the network fee on the amount moved."
     },
     "ICPSpawnNotAllowed": {
       "title": "Cannot spawn from this neuron",
-      "description": "A neuron that is already spawning cannot spawn again, and the maturity spawned has to leave at least 1 ICP after the network's maturity adjustment. Sync your neurons to see their current state."
+      "description": "A neuron that is already spawning cannot spawn again, and the maturity spawned has to leave at least the minimum stake after the network's maturity adjustment. Sync your neurons to see their current state."
     },
     "ICPStakeMaturityNotAllowed": {
       "title": "Cannot stake this neuron's maturity",
@@ -1949,17 +1950,25 @@
       "title": "Cannot disburse this neuron",
       "description": "A neuron can be disbursed once it has fully dissolved and its stake is more than the network fee. Sync your neurons to see their current state."
     },
+    "ICPFeeChanged": {
+      "title": "The network fee has changed",
+      "description": "The transfer fee changed after this transaction was prepared. Go back and review it again."
+    },
+    "IcpInvalidConfigError": {
+      "title": "Internet Computer is unavailable right now",
+      "description": "The app received an invalid Internet Computer configuration. Please retry later or contact Ledger Support."
+    },
     "ICPTooManyHotKeys": {
       "title": "Hot key limit reached",
       "description": "A neuron can hold at most {{max}} hot keys. Remove one to add another."
     },
     "ICPTopUpBelowMinimumStake": {
       "title": "Top-up too small",
-      "description": "A neuron's balance has to reach 1 ICP after a top-up. As of the last sync this neuron needs at least {{missing}} ICP more. A smaller transfer settles in the neuron's account but is not counted until a later top-up reaches the minimum."
+      "description": "A neuron's balance has to reach the minimum stake after a top-up. As of the last sync this neuron needs at least {{missing}} ICP more. A smaller transfer settles in the neuron's account but is not counted until a later top-up reaches the minimum."
     },
     "ICPStakeNotRefreshed": {
       "title": "Stake transferred, neuron not updated",
-      "description": "The ICP was transferred to the neuron's account, but Internet Computer governance refused to update the neuron from it. {{reason}} Nothing is lost: the amount stays in the neuron's account and counts toward the next top-up that brings the balance to at least 1 ICP. Ledger Live cannot see it there yet, so the amount field still asks for the full shortfall the last sync shows."
+      "description": "The ICP was transferred to the neuron's account, but Internet Computer governance refused to update the neuron from it. {{reason}} Nothing is lost: the amount stays in the neuron's account and counts toward the next top-up that brings the balance to at least the minimum stake. Ledger Live cannot see it there yet, so the amount field still asks for the full shortfall the last sync shows."
     },
     "ICPStakeMemoNotRecoverable": {
       "title": "Cannot top up this neuron",
@@ -2427,9 +2436,8 @@
     "networkHelp": {
       "description": "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
       "title": "How to select the network?",
-      "choose": "When sending crypto from another wallet or exchange, you'll be asked to choose a network. In most cases, the main factor to consider is the coverage and the network fee. It's critical to select the same network as the one used to send. Choosing the wrong network may result in a permanent loss of funds.",
-      "testAmount": "If you're unsure, consider sending a small test amount first to confirm everything works correctly.",
-      "faq": "For more details, please <0>visit our FAQ page</0>."
+      "choose": "{{currencyName}} exists on several networks, and they aren't interchangeable. Select the same network {{currencyName}} will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
+      "testAmount": "If you're unsure, consider sending a small test amount first."
     },
     "networkLabel": "{{network}} network",
     "close": "Close",
@@ -4156,7 +4164,7 @@
       "TRANSFER_WITHDRAWN": "Transfer withdrawn",
       "OPT_IN": "Opt in",
       "OPT_OUT": "Opt out",
-      "OPT_EDIT": "Token updated",
+      "OPT_EDIT": "Asset updated",
       "CLOSE_ACCOUNT": "Close account",
       "APPROVE": "Enabled",
       "BOND": "Bond",
@@ -4609,9 +4617,30 @@
       "security": "Security",
       "notifications": "Notifications",
       "privacy": "Privacy",
-      "about": "About"
+      "about": "About",
+      "developer": "Developer",
+      "debug": "Debug"
     },
     "switchToLegacy": "Back to previous Settings",
+    "assetManagement": {
+      "hideEmptyTokenAccounts": {
+        "title": "Hide empty token accounts",
+        "description": "Hide token accounts with zero balance."
+      },
+      "filterTokenOperationsZeroAmount": {
+        "title": "Hide token transactions when value is 0",
+        "description": "Hiding token transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
+      },
+      "hiddenTokens": {
+        "title": "Hidden tokens",
+        "description": "You can hide tokens by going to the accounts list then long-pressing on the token and selecting 'Hide token'.",
+        "manage": "Manage",
+        "sheetTitle": "Hidden tokens",
+        "sheetDescription": "Select a token to display it in Ledger Wallet",
+        "empty": "You have no hidden tokens.",
+        "showToken": "Show {{token}}"
+      }
+    },
     "security": {
       "hideBalance": {
         "title": "Hide balance",
@@ -4984,10 +5013,6 @@
           "title": "Allow debug apps",
           "description": "Display and allow opening debug tagged platform apps."
         },
-        "staggingUrl": {
-          "title": "Learn staging URL",
-          "description": "Use the staging URL for the Learn page."
-        },
         "platformManifest": {
           "title": "Load Platform Manifest"
         },
@@ -5017,9 +5042,97 @@
         "disable": "Disable custom CAL reference"
       }
     },
+    "developerSection": {
+      "developerMode": {
+        "title": "Developer mode",
+        "description": "Show developer and testnet apps in My Ledger."
+      },
+      "allowDebugApps": {
+        "title": "Allow debug apps",
+        "description": "Display and allow opening debug tagged platform apps."
+      },
+      "allowExperimentalApps": {
+        "title": "Allow experimental apps",
+        "description": "Display and allow opening experimental tagged platform apps."
+      },
+      "mockAppUpdate": {
+        "title": "Mock app update",
+        "description": "Display available app update in My Ledger, it will reinstall the same app version"
+      }
+    },
     "debug": {
       "title": "Debug",
       "desc": "Use at your own risk – Developer tools",
+      "userId": {
+        "title": "User ID",
+        "copied": "Copied"
+      },
+      "analyticsConsole": {
+        "title": "Allow analytics console",
+        "description": "Display and allow opening analytics console."
+      },
+      "themeToggle": {
+        "title": "Theme toggle",
+        "description": "Display a floating overlay to quickly switch themes."
+      },
+      "back": "Back",
+      "tags": {
+        "destructive": "Destructive"
+      },
+      "sections": {
+        "devtools": "Devtools",
+        "featuresAndFlows": "Features and flows",
+        "configuration": "Configuration",
+        "connectivity": "Connectivity",
+        "debugging": "Debugging",
+        "information": "Information",
+        "performance": "Performance",
+        "generators": "Generators and destructors"
+      },
+      "entries": {
+        "devTools": "DevTools",
+        "swap": "Swap",
+        "snackbars": "Snackbars",
+        "tooltip": "Tooltip",
+        "termsOfUse": "Terms of use",
+        "transactionsAlerts": "Transactions alerts",
+        "startTour": "Start tour",
+        "lottie": "Lotties",
+        "videos": "Videos",
+        "swiper": "Swiper",
+        "queuedDrawers": "Successive drawers",
+        "payContactSuccess": "Pay contact success",
+        "sendSuccess": "Send success",
+        "deviceIntentExecutor": "Device Intent Executor",
+        "deviceOnboarding": "Device onboarding",
+        "osUpdates": "OS updates",
+        "firmwareUpdate": "Firmware update",
+        "installSetOfApps": "Install set of apps",
+        "largeScreenUpsell": "Large-screen upsell",
+        "productTour": "Product tour",
+        "contentCards": "Content cards",
+        "analyticsConsentQa": "Analytics consent QA",
+        "notificationsPromptQa": "Notifications prompt QA",
+        "playground": "Playground",
+        "moreFeatures": "More features",
+        "deviceSimulation": "Device simulation",
+        "mockServer": "Mock server",
+        "moreConfiguration": "More configuration",
+        "httpTransport": "HTTP transport",
+        "commandSender": "Command sender",
+        "logs": "Logs",
+        "applicationState": "Application state",
+        "network": "Network connectivity",
+        "crashes": "Crashes",
+        "storageMigration": "Storage migration",
+        "bluetoothAndLocation": "Bluetooth and location",
+        "cameraPermission": "Camera permission",
+        "moreInformation": "More information",
+        "startupPerformance": "Startup performance",
+        "mockAccounts": "Mock accounts",
+        "mockAccountsByType": "Mock accounts by type",
+        "moreGenerators": "More generators and destructors"
+      },
       "featureFlagsTitle": "Defined feature flags used in Ledger Wallet",
       "featureFlagsDesc": "Overridden values will be reset if the app is relaunched. Only valid JSON strings will be accepted.",
       "featureFlagsEdit": "Edit",
@@ -5827,6 +5940,16 @@
         "close": "Close",
         "retry": "Retry"
       }
+    },
+    "fees": {
+      "amount": "Amount",
+      "total": "Total",
+      "continue": "Continue",
+      "providedByApp": "Fees from {{appName}}",
+      "highFee": {
+        "message": "Be careful, network fees are greater than 10% of the amount. Do you want to continue?",
+        "confirm": "Continue anyway"
+      }
     }
   },
   "sync": {
@@ -6044,8 +6167,6 @@
         "title": "Approve network fees sponsoring",
         "terms": "By signing this transaction, you agree to <0>{{provider}}'s Terms and Conditions</0>.",
         "crafting": "Preparing energy rental…",
-        "strategy": "Energy rental - {{provider}}",
-        "fee": "Rental fee: {{amount}}",
         "cancelled": {
           "title": "Energy rental canceled",
           "description": "You rejected the rental fee payment. Your funds won't be affected."
@@ -8846,9 +8967,8 @@
     "token": "Tokens",
     "addToken": {
       "cta": "Add token",
-      "title": "Add token",
+      "addAsset": "Add",
       "receiveAlert": "Add this token to your account before you receive it.",
-      "receive": "Receive",
       "steps": {
         "token": {
           "title": "Select asset",
@@ -8858,35 +8978,30 @@
           "gotIt": "Got it",
           "loadError": "The token list couldn't load."
         },
-        "settings": {
-          "title": "Settings",
-          "limitInfo": "The trust limit is the most {{token}} your account accepts to hold."
-        },
         "review": {
-          "title": "Review",
+          "title": "Review asset details",
           "tokenType": "Token type",
-          "tokenTypeIou": "Trust Line (IOU)",
-          "tokenTypeMpt": "Multi purpose token",
-          "account": "Account address",
-          "tokenName": "Token name",
-          "issuer": "Issuer",
-          "networkFees": "Network fees"
-        },
-        "selectDevice": {
-          "title": "Select device"
-        },
-        "connectDevice": {
-          "title": "Connect device"
+          "tokenTypeIou": "Trust Line",
+          "tokenTypeMpt": "Multi-Purpose Token (MPT)",
+          "account": "Account",
+          "asset": "Asset",
+          "networkFee": "Network fee",
+          "transferFeeValue": "{{fee}} per transaction",
+          "lockedAmountInfo": "XRP amount added to your account's reserve to hold this asset."
         }
       },
       "errors": {
-        "notEnoughXrp": "You need at least {{minimumAmount}} available to add this token.",
-        "notEnoughXrpLocked": "{{amount}} will be locked on your account.",
-        "limitZero": "The trust limit must be above 0."
+        "notEnoughBalance": "Not enough balance",
+        "notEnoughBalanceText": "You need at least {{amount}} to add this asset.",
+        "getXrp": "Get XRP"
       },
       "success": {
-        "title": "Request to add {{token}} sent",
-        "text": "It applies once the network confirms the transaction."
+        "title": "Asset added",
+        "text": "You can now receive, hold, and use this asset.",
+        "cta": "Got it"
+      },
+      "error": {
+        "title": "Failed to add asset"
       }
     },
     "manageAssets": {
@@ -8903,23 +9018,27 @@
       "transferFeeUnavailable": "Couldn't load",
       "lockedAmount": "Locked amount",
       "lockedAmountUnavailable": "Couldn't load",
-      "ripplingInfo": "If activated, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
+      "lockedAmountInfo": "XRP amount added to your account's reserve to hold this asset.",
+      "balanceLimitInfo": "The maximum amount of this asset your account can hold.",
+      "ripplingInfo": "If enabled, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
       "edit": "Edit",
-      "delete": "Delete",
+      "delete": "Remove",
       "removalPending": "Removal pending",
       "frozen": "This token is frozen",
+      "notAuthorized": "Your account isn't approved to send this token",
+      "frozenTag": "Frozen",
       "deleteBlocked": {
-        "title": "Empty your {{ticker}} balance to remove it",
-        "description": "Send your remaining {{ticker}} balance to remove this asset."
+        "title": "Unable to remove {{ticker}}",
+        "description": "Your balance must be 0 to remove this asset. Send or swap your remaining {{ticker}} first."
       },
       "deleteConfirm": {
-        "title": "Are you sure you want to delete {{ticker}}?",
-        "description": "This asset will be removed from your portfolio, and you won't be able to receive anymore. The locked amount will be released to your {{accountName}} account.",
-        "descriptionIou": "This asset will be removed from your portfolio, and you won't be able to receive anymore. The locked amount will be released to your {{accountName}} account. Your device will show a trust limit of 0. That's how the XRP Ledger removes a token."
+        "title": "Remove {{ticker}}?",
+        "description": "You will no longer be able to receive this asset. {{amount}} will be unlocked to your available balance.",
+        "descriptionWithoutAmount": "You will no longer be able to receive this asset. The locked amount will be added back to your available balance."
       },
       "deleteSuccess": {
-        "title": "{{ticker}} was successfully removed from your account",
-        "description": "You can add this asset again anytime."
+        "title": "{{ticker}} was removed from your account.",
+        "description": "You can add it back anytime."
       },
       "deleteError": {
         "title": "Failed to remove asset",
@@ -8927,23 +9046,20 @@
       }
     },
     "tokenSettings": {
-      "limit": "Trust limit",
       "balanceLimit": "Balance limit",
-      "maxLimit": "Max trust limit",
-      "maxLimitInfo": "The trust limit is the most {{token}} your account accepts to hold. The maximum permitted trust limit is <amount/>.",
       "maximum": "Maximum",
       "editTitle": "Edit details",
       "balanceLimitDescription": "Select the maximum amount of this asset your account can hold.",
       "balanceLimitInfo": "The maximum amount of this asset your account can hold.",
       "setToMaximum": "Set to maximum",
       "currentLimitZero": "Your limit is 0: you can't receive this token.",
-      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive this token.",
+      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset.",
       "success": {
-        "title": "Token settings updated",
-        "description": "Your new settings apply once the transaction is confirmed."
+        "title": "Asset updated",
+        "description": "Your new settings apply to this asset."
       },
       "error": {
-        "title": "Failed to update token settings",
+        "title": "Failed to update asset",
         "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
       }
     },
@@ -8952,11 +9068,15 @@
     },
     "rippling": {
       "label": "Rippling",
-      "activated": "Activated",
-      "deactivated": "Deactivated",
-      "on": "On",
-      "off": "Off",
+      "activated": "Enabled",
+      "deactivated": "Disabled",
       "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
+    },
+    "frozenBanner": {
+      "title_one": "Your {{tickers}} has been frozen",
+      "title_other": "Your {{tickers}} have been frozen",
+      "description_one": "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
+      "description_other": "The issuers have frozen these assets. You can't use them until the freeze is lifted."
     }
   },
   "stellar": {

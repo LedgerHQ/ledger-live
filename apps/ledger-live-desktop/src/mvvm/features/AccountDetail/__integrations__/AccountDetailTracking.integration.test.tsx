@@ -147,6 +147,8 @@ describe("AccountDetail tracking", () => {
         button: "receive",
         page: "Account",
         buttonLocation: "quick_action",
+        flow: "receive",
+        source: "Account",
       });
     });
   });

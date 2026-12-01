@@ -198,15 +198,16 @@ async function buildSubAccounts({
   if (subAccountsBalances.length === 0) return undefined;
   const { blacklistedTokenIds = [] } = syncConfig;
   const tokenAccounts: TokenAccount[] = [];
-  const existingAccountByTicker: { [ticker: string]: TokenAccount } = {};
-  const existingAccountTickers: string[] = [];
+  // By token id: two tokens can share a ticker (USDC and Wormhole's USDC), and one would take the other's history
+  const existingAccountByTokenId: { [tokenId: string]: TokenAccount } = {};
+  const existingTokenIds: string[] = [];
 
   for (const existingSubAccount of subAccounts) {
     if (existingSubAccount.type === "TokenAccount") {
-      const { ticker, id } = existingSubAccount.token;
+      const { id } = existingSubAccount.token;
       if (!blacklistedTokenIds.includes(id)) {
-        existingAccountTickers.push(ticker);
-        existingAccountByTicker[ticker] = existingSubAccount;
+        existingTokenIds.push(id);
+        existingAccountByTokenId[id] = existingSubAccount;
       }
     }
   }
@@ -220,7 +221,7 @@ async function buildSubAccounts({
     );
 
     if (token && !blacklistedTokenIds.includes(token.id)) {
-      const initialTokenAccount = existingAccountByTicker[token.ticker];
+      const initialTokenAccount = existingAccountByTokenId[token.id];
       const tokenAccount = await buildSubAccount({
         accountBalance: accountBalance.balance,
         accountId,
@@ -234,8 +235,8 @@ async function buildSubAccounts({
   });
 
   tokenAccounts.sort((a, b) => {
-    const i = existingAccountTickers.indexOf(a.token.ticker);
-    const j = existingAccountTickers.indexOf(b.token.ticker);
+    const i = existingTokenIds.indexOf(a.token.id);
+    const j = existingTokenIds.indexOf(b.token.id);
     if (i === j) return 0;
     if (i < 0) return 1;
     if (j < 0) return -1;
@@ -260,8 +261,11 @@ function buildSubAccount({
   token: TokenCurrency;
 }) {
   const subAccountId = encodeTokenAccountId(accountId, token);
-  const oldOperations = initialTokenAccount?.operations || [];
   const shortCoinType = toShortStructTag(token.contractAddress);
+  const oldOperations = (initialTokenAccount?.operations ?? []).filter(({ extra }) => {
+    const storedCoinType = coinTypeOf(extra);
+    return storedCoinType === undefined || storedCoinType === shortCoinType;
+  });
   const newOperations = operations
     .filter(({ extra }) => (extra as SuiOperationExtra).coinType === shortCoinType)
     .map(op => ({
@@ -286,6 +290,13 @@ function buildSubAccount({
     balanceHistoryCache: initialTokenAccount?.balanceHistoryCache || emptyHistoryCache,
     swapHistory: [],
   };
+}
+
+function coinTypeOf(extra: unknown): string | undefined {
+  if (typeof extra === "object" && extra !== null && "coinType" in extra) {
+    return typeof extra.coinType === "string" ? toShortStructTag(extra.coinType) : undefined;
+  }
+  return undefined;
 }
 
 function latestHash(operations: Operation[]) {

@@ -17,7 +17,12 @@ import {
   useAccountDetailToolProps,
   useReceiveToolProps,
   usePredictionsToolProps,
+  useModularDrawerToolProps,
+  useCryptoAssetsListToolProps,
+  useWalletFeaturesToolProps,
+  useContactsToolProps,
   type LiveAppStore,
+  type WalletFeaturesToolActions,
   type PredictionsSetup,
 } from "@devtools/bindings";
 import { usePredictionsSetupHooks } from "@features/flow-predictions";
@@ -29,8 +34,11 @@ import { BAANX_LEDGER_CURRENCY_IDS } from "@domain/entity-card-asset-mapping";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { BASE_NAVIGATOR_ID, NavigatorName, ScreenName } from "~/const";
-import { useSelector } from "~/context/hooks";
+import { useDispatch, useSelector } from "~/context/hooks";
+import { setHasDismissedContactsFeatureIntroduction } from "~/actions/settings";
+import { flattenAccountsSelector } from "~/reducers/accounts";
 import { knownDevicesSelector } from "~/reducers/knownDevices";
+import { hasDismissedContactsFeatureIntroductionSelector } from "~/reducers/settings";
 import { navigateToPayTab } from "LLM/features/PayTab/utils/navigateToPayTab";
 import { PAY_TAB_DEEP_LINK } from "~/navigation/deeplinks/payTabDeepLink";
 import { useDeviceOnboardingTool } from "../../DeviceOnboarding/useDeviceOnboardingTool";
@@ -39,6 +47,7 @@ import { useAppTogglesTool } from "../../AppToggles/useAppTogglesTool";
 import { useOfferSync } from "../../../DeviceOnboarding/hooks/useOfferSync";
 import { useDevToolsRelay } from "./useDevToolsRelay";
 import { useReceiveDevToolTrigger } from "./useReceiveDevToolTrigger";
+import { useModularDrawerDevToolTrigger } from "./useModularDrawerDevToolTrigger";
 import { getStoreValue, setStoreValue } from "~/store";
 
 const LIVE_APP_STORE: LiveAppStore = { get: getStoreValue, set: setStoreValue };
@@ -126,11 +135,45 @@ export function useDevToolsScreenViewModel() {
   });
   const accountDetailToolProps = useAccountDetailToolProps();
   const receiveToolProps = useReceiveToolProps(useReceiveDevToolTrigger());
+  const modularDrawerToolProps = useModularDrawerToolProps(
+    "llmModularDrawer",
+    useModularDrawerDevToolTrigger(),
+  );
+  const cryptoAssetsListToolProps = useCryptoAssetsListToolProps();
   const predictionsSetupHooks = usePredictionsSetupHooks();
   const predictionsSetup = useMemo<PredictionsSetup>(
     () => ({ hooks: predictionsSetupHooks, failureReasons: PREDICTIONS_SETUP_FAILURE_REASONS }),
     [predictionsSetupHooks],
   );
+  const walletFeaturesActions = useMemo<WalletFeaturesToolActions>(
+    () => [
+      {
+        id: "asset-detail",
+        label: "Open Asset Detail (Bitcoin)",
+        run: () =>
+          navigation.navigate(NavigatorName.AssetDetail, {
+            screen: ScreenName.AssetDetail,
+            params: { currencyId: "bitcoin" },
+          }),
+      },
+    ],
+    [navigation],
+  );
+  const walletFeaturesToolProps = useWalletFeaturesToolProps("lwmWallet40", walletFeaturesActions);
+  const dispatch = useDispatch();
+  const flatAccounts = useSelector(flattenAccountsSelector);
+  const contactsIntroductionDismissed = useSelector(
+    hasDismissedContactsFeatureIntroductionSelector,
+  );
+  const setContactsIntroductionDismissed = useCallback(
+    (dismissed: boolean) => dispatch(setHasDismissedContactsFeatureIntroduction(dismissed)),
+    [dispatch],
+  );
+  const contactsToolProps = useContactsToolProps("mobile", {
+    accounts: flatAccounts,
+    introductionDismissed: contactsIntroductionDismissed,
+    setIntroductionDismissed: setContactsIntroductionDismissed,
+  });
   const predictionsToolProps = usePredictionsToolProps(LIVE_APP_STORE, predictionsSetup);
   const dmk = useDeviceManagementKit();
   const knownDevices = useSelector(knownDevicesSelector);
@@ -157,6 +200,10 @@ export function useDevToolsScreenViewModel() {
       { id: "device-onboarding", config: deviceOnboardingProps },
       { id: "account-detail", config: accountDetailToolProps },
       { id: "receive", config: receiveToolProps },
+      { id: "modular-drawer", config: modularDrawerToolProps },
+      { id: "crypto-assets-list", config: cryptoAssetsListToolProps },
+      { id: "wallet-features", config: walletFeaturesToolProps },
+      { id: "contacts", config: contactsToolProps },
       { id: "predictions", config: predictionsToolProps },
       { id: "intent-wallet-sync", config: intentWalletSync.toolProps },
       { id: "app-toggles", config: appTogglesToolProps },
@@ -170,6 +217,10 @@ export function useDevToolsScreenViewModel() {
       deviceOnboardingProps,
       accountDetailToolProps,
       receiveToolProps,
+      modularDrawerToolProps,
+      cryptoAssetsListToolProps,
+      walletFeaturesToolProps,
+      contactsToolProps,
       predictionsToolProps,
       intentWalletSync.toolProps,
       appTogglesToolProps,

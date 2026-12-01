@@ -144,7 +144,7 @@ export function ModularDrawerFlow({
     isCurrentCatalogReady: isCurrentResultReady,
   });
 
-  const networkHelp = useNetworkHelp();
+  const networkHelp = useNetworkHelp(selectedAssetName ?? "");
 
   const [hasPresentedSheet, setHasPresentedSheet] = useState(false);
   if (!isOpen && hasPresentedSheet) setHasPresentedSheet(false);

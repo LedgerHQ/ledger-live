@@ -557,20 +557,6 @@ export const DeeplinksProvider = ({
                       [NavigatorName.Accounts]: {
                         screens: {
                           /**
-                           * "ledgerlive://accounts" opens the main portfolio screen of accounts.
-                           */
-                          /**
-                           * @params ?showHeader: boolean
-                           * @params ?canAddAccount: boolean
-                           * @params ?isSyncEnabled: boolean
-                           * @params ?sourceScreenName: string
-                           * ie: "ledgerlive://accounts?showHeader=true will open accounts screen with header
-                           * ie "ledgerlive://accounts?canAddAccount=true will open accounts screen with add account button
-                           * ie "ledgerlive://accounts?isSyncEnabled=true will open accounts screen with sync enabled
-                           * ie "ledgerlive://accounts?sourceScreenName=Portfolio will open accounts screen with source screen name Portfolio for tracking inside the screen
-                           */
-                          [ScreenName.AccountsList]: "accounts",
-                          /**
                            * @params ?currency: string
                            * @params ?address: string
                            * ie: "ledgerlive://account?currency=ethereum&address={{eth_account_address}} will open that account's assets screen.
@@ -584,9 +570,12 @@ export const DeeplinksProvider = ({
                           [ScreenName.Asset]: "asset/:currencyId",
                           /**
                            * @params ?sourceScreenName: string
-                           * ie: "ledgerlive://crypto-addresses" will open the crypto addresses screen.
+                           * ie: "ledgerlive://crypto-addresses" or "ledgerlive://accounts" will open the crypto addresses screen.
                            */
-                          [ScreenName.CryptoAddresses]: "crypto-addresses",
+                          [ScreenName.CryptoAddresses]: {
+                            path: "crypto-addresses",
+                            alias: ["accounts"],
+                          },
                         },
                       },
                     },

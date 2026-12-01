@@ -26,6 +26,7 @@
     "@domain/entity-interest-rate": "workspace:*",
     "@features/platform-env": "workspace:*",
     "@reduxjs/toolkit": "catalog:",
+    "@shared/api-services": "workspace:*",
     "lodash": "catalog:"
   },
   "peerDependencies": {

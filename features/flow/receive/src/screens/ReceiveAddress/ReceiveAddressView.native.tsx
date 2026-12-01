@@ -6,8 +6,7 @@ import { ArrowLeft, Close } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { captureView } from "@shared/share-sheet";
 import { AddressActions } from "./components/AddressActions";
 import { AddressOptionList } from "./components/AddressOptionList";
-import { AddressSummary } from "./components/AddressSummary";
-import { AddressSummarySkeleton } from "./components/AddressSummarySkeleton";
+import { ReceiveAddressSummary } from "./components/ReceiveAddressSummary";
 import { HelpPanel } from "./components/HelpPanel";
 import { MemoPanel } from "./components/MemoPanel";
 import { ReceiveAddressTitle } from "./components/ReceiveAddressTitle";
@@ -18,6 +17,35 @@ import { ReceiveAddressUnavailable } from "./components/ReceiveAddressUnavailabl
 import { SanctionedAddress } from "./components/SanctionedAddress";
 import { ServiceStatusPanel } from "./components/ServiceStatusPanel";
 import type { ReceiveAddressViewProps } from "./ReceiveAddressView.types";
+
+function ReceiveAddressFooter({
+  actions,
+  notices,
+  helpCard,
+  memoCard,
+  isUnavailable,
+}: Pick<ReceiveAddressViewProps, "actions" | "notices" | "helpCard" | "memoCard"> & {
+  isUnavailable: boolean;
+}) {
+  const isHintOpen = !!actions.verifyHint;
+  return (
+    <Box lx={{ gap: "s16" }} style={isUnavailable ? { marginTop: "auto" } : undefined}>
+      {isUnavailable ? null : (
+        <>
+          <AddressActions actions={actions} />
+          {notices.length > 0 ? (
+            <Dimmed isDimmed={isHintOpen}>
+              <ReceiveAddressNotices notices={notices} />
+            </Dimmed>
+          ) : null}
+        </>
+      )}
+      <Dimmed isDimmed={isHintOpen}>
+        <ReceiveAddressExtras memoCard={memoCard} helpCard={helpCard} />
+      </Dimmed>
+    </Box>
+  );
+}
 
 export function ReceiveAddressView({
   title,
@@ -110,33 +138,22 @@ export function ReceiveAddressView({
               </Dimmed>
               {isUnavailable ? null : (
                 <Dimmed isDimmed={isHintOpen}>
-                  {isLoading || !address ? (
-                    <AddressSummarySkeleton />
-                  ) : (
-                    <AddressSummary
-                      address={address}
-                      onCopy={actions.copy?.onPressCode}
-                      copyLabel={actions.copy?.label}
-                      copyKey={actions.copy?.buttonPresses}
-                    />
-                  )}
+                  <ReceiveAddressSummary
+                    isLoading={isLoading}
+                    address={address}
+                    copy={actions.copy}
+                  />
                 </Dimmed>
               )}
             </Box>
             {sanctionedContent ?? <ReceiveAddressUnavailable error={error} gate={gate} />}
-            {isUnavailable ? null : (
-              <>
-                <AddressActions actions={actionsWithCard} />
-                <Dimmed isDimmed={isHintOpen}>
-                  <ReceiveAddressNotices notices={notices} />
-                </Dimmed>
-              </>
-            )}
-            <Box style={{ marginTop: "auto" }}>
-              <Dimmed isDimmed={isHintOpen}>
-                <ReceiveAddressExtras memoCard={memoCard} helpCard={helpCard} />
-              </Dimmed>
-            </Box>
+            <ReceiveAddressFooter
+              actions={actionsWithCard}
+              notices={notices}
+              helpCard={helpCard}
+              memoCard={memoCard}
+              isUnavailable={isUnavailable}
+            />
           </Box>
         </ScrollView>
       )}

@@ -46,6 +46,7 @@ export function useEditAssetViewModel(account: Account, tokenAccount: XrpTokenAc
     signature,
     trustSettings,
     error,
+    bridgePending,
     isCurrentLimitZero: currentLimit.isZero(),
     isContinueDisabled: !isChanged || Boolean(error) || bridgePending,
   };

@@ -16,6 +16,7 @@ export type {
 export { useDeviceOnboardingToolProps } from "./useDeviceOnboardingToolProps";
 export type { UseDeviceOnboardingToolPropsInput } from "./useDeviceOnboardingToolProps";
 export { useAccountBalanceToolProps } from "./useAccountBalanceToolProps";
+export { useAccountStakingToolProps } from "./useAccountStakingToolProps";
 export { useAccountReceiveToolProps } from "./useAccountReceiveToolProps";
 export { useAccountStatusToolProps } from "./useAccountStatusToolProps";
 export { useAccountOperationToolProps } from "./useAccountOperationToolProps";
@@ -32,6 +33,17 @@ export { useMockAccountsToolProps } from "./useMockAccountsToolProps";
 export { useAccountDetailToolProps } from "./useAccountDetailToolProps";
 export { useReceiveToolProps, type ReceiveToolTrigger } from "./useReceiveToolProps";
 export { findReceiveAccount } from "./findReceiveAccount";
+export {
+  useModularDrawerToolProps,
+  type ModularDrawerFlagId,
+  type ModularDrawerToolTrigger,
+} from "./useModularDrawerToolProps";
+export { useCryptoAssetsListToolProps } from "./useCryptoAssetsListToolProps";
+export {
+  useWalletFeaturesToolProps,
+  type WalletFeaturesFlagId,
+  type WalletFeaturesToolActions,
+} from "./useWalletFeaturesToolProps";
 export { useCoinConfigToolProps } from "./useCoinConfigToolProps";
 export type { UseCoinConfigToolPropsInput } from "./useCoinConfigToolProps";
 export { usePredictionsToolProps } from "./usePredictionsToolProps";
@@ -60,3 +72,5 @@ export type {
 } from "./useAccountDiscoveryToolState";
 export { AccountRedactionProvider, useAccountRedaction } from "./accountRedaction";
 export type { AccountRedaction } from "./accountRedaction";
+export { useContactsToolProps } from "./useContactsToolProps";
+export type { ContactsToolHost, ContactsToolSendHistoryAccounts } from "./useContactsToolProps";

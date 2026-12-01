@@ -21,11 +21,23 @@ export type XrpOperationExtra = {
 export type XrpOperation = Operation<XrpOperationExtra>;
 
 /**
- * `isLocked`: the token can only go back to its issuer. IOU only: `limit`, the holder's trust limit
- * in token base units, and `isRippling`, the holder's side of the line lacks No Ripple.
+ * `isLocked`: the token can only go back to its issuer. `isAuthorized`: only stored as false, when
+ * its issuer requires approval and hasn't given it, so the token can't move.
+ * IOU only: `limit`, the holder's trust limit in token base units, and `isRippling`, the holder's
+ * side of the line lacks No Ripple.
  */
-export type XrpTokenResources = { isLocked: boolean; limit?: BigNumber; isRippling?: boolean };
-type XrpTokenResourcesRaw = { isLocked: boolean; limit?: string; isRippling?: boolean };
+export type XrpTokenResources = {
+  isLocked: boolean;
+  isAuthorized?: boolean;
+  limit?: BigNumber;
+  isRippling?: boolean;
+};
+type XrpTokenResourcesRaw = {
+  isLocked: boolean;
+  isAuthorized?: boolean;
+  limit?: string;
+  isRippling?: boolean;
+};
 
 export type XrpTokenAccount = TokenAccount & { xrpResources?: XrpTokenResources };
 export type XrpTokenAccountRaw = TokenAccountRaw & { xrpResources?: XrpTokenResourcesRaw };

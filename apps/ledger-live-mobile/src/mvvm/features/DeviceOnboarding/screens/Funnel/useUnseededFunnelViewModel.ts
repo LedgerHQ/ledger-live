@@ -9,15 +9,15 @@ import {
   type HostOnboardingEvent,
 } from "@features/platform-device-onboarding";
 import {
+  deviceLockedState,
   toChecksError,
   toChecksScreenState,
   toFirmwareUpdate,
-} from "LLM/features/DeviceOnboarding/utils/checksPhase";
-import { useSessionReconnect } from "@features/flow-device-onboarding-reconnect";
-import { useConfirmSkipAfterUpdateScreen } from "@features/flow-device-onboarding-update-offer";
-import { deviceLockedState } from "LLM/features/DeviceOnboarding/utils/deviceLocked";
-import { toSetupStage } from "@features/flow-device-onboarding-setup-stage";
-import { toSetupInfoCard } from "@features/flow-device-onboarding-setup-info";
+  toSetupInfoCard,
+  toSetupStage,
+  useConfirmSkipAfterUpdateScreen,
+  useSessionReconnect,
+} from "@features/flow-device-onboarding";
 import type { SetupChecksProps, SetupScreenProps, SetupScreenStage } from "../Setup/types";
 
 const checksSucceededState = "checks.checksSucceeded";

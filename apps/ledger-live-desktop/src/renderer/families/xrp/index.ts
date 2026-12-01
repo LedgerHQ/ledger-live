@@ -1,8 +1,11 @@
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
+import { isFrozenToken } from "@ledgerhq/live-common/families/xrp/tokens";
 import AccountBalanceSummaryFooter from "./AccountBalanceSummaryFooter";
 import AccountDialogs from "./AccountDialogs";
+import AccountSubHeader from "./AccountSubHeader";
 import accountHeaderManageActions from "./AccountHeaderManageActions";
 import StepReceiveAccountCustomAlert from "./StepReceiveAccountCustomAlert";
+import accountActions from "./accountActions";
 import addAssetAction from "./addAssetAction";
 import receiveGateAction from "./receiveGateAction";
 import manageAssetsAction from "./manageAssetsAction";
@@ -27,6 +30,9 @@ const family: XrpFamily = {
   manageAssetsAction,
   getTokenTypes: currency => getXrpEnabledTokenStandards(currency.id),
   AccountBalanceSummaryFooter,
+  AccountSubHeader,
+  accountActions,
+  isTransferDisabled: isFrozenToken,
   accountHeaderManageActions,
   AccountDialog: AccountDialogs,
   StepReceiveAccountCustomAlert,

@@ -1,0 +1,20 @@
+import type { SettingsPort, UpdateOf } from "@features/flow-settings";
+
+/** What the Developer section reads from the app. */
+export type SettingsDeveloperValues = Readonly<{
+  /** Whether developer and testnet apps show in My Ledger. */
+  developerMode: boolean;
+  /** Whether the app forces `developerMode`, so the user cannot change it. */
+  developerModeReadOnly: boolean;
+  allowDebugApps: boolean;
+  allowExperimentalApps: boolean;
+  mockAppUpdate: boolean;
+}>;
+
+/** The settings the section can change. */
+export type SettingsDeveloperUpdate = UpdateOf<
+  Omit<SettingsDeveloperValues, "developerModeReadOnly">
+>;
+
+/** The port the app provides to the Developer section. */
+export type SettingsDeveloperPort = SettingsPort<SettingsDeveloperValues, SettingsDeveloperUpdate>;

@@ -6,12 +6,15 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { Operation, OperationType } from "@ledgerhq/types-live";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
-import { isOperationType, isStringArray, readFamilyExtra } from "../../utils";
+import { type FeesPayerRule, isOperationType, isStringArray, readFamilyExtra } from "../../utils";
+import type { AccountRawAssignHooks } from "../../types";
 import { paginateOperations } from "../../paginateOperations";
 import { A4NonNativeFeeError, toA4HttpError } from "./errors";
 import { logA4 } from "../log";
 import { clearA4RegistrationCache, ensureA4Registered } from "./registration";
 import type { A4OperationView } from "./types";
+import { findCoinFrameworkOperations } from "./coinFrameworkOperations";
+import { fromCoinFrameworkOperations } from "./fromCoinFrameworkOperations";
 import { normalizeAccountKey } from "./utils";
 import type { A4Client } from "./index";
 
@@ -148,6 +151,25 @@ function buildExtra(
 
 type MakeOp = (type: OperationType, value: BigNumber, assetPath?: string) => Operation;
 
+/** A transaction that moves no funds of the account, but still charged it a fee (or refunded one). */
+function feeOnlyOperations(
+  parts: NonNullable<A4OperationView["parts"]>,
+  address: string,
+  makeOp: MakeOp,
+): Operation[] {
+  const accountKey = normalizeAccountKey(address);
+  const net = parts.reduce(
+    (sum, part) =>
+      part.type === "fee" &&
+      part.asset === "native" &&
+      normalizeAccountKey(part.address) === accountKey
+        ? sum.plus(part.amount)
+        : sum,
+    new BigNumber(0),
+  );
+  return net.isNaN() || net.isZero() ? [] : [makeOp("FEES", net.negated())];
+}
+
 function buildOpsFromParts(
   parts: NonNullable<A4OperationView["parts"]>,
   address: string,
@@ -186,7 +208,7 @@ function buildOpsFromParts(
     }
     results.push(makeOp(type, value, part.type === "transfer" ? part.asset : undefined));
   }
-  return results;
+  return results.length > 0 ? results : feeOnlyOperations(parts, address, makeOp);
 }
 
 function buildOpsFromAssets(
@@ -212,11 +234,29 @@ function buildOpsFromAssets(
   return results;
 }
 
+export type A4EventContext = {
+  reviveFamilyExtra?: AccountRawAssignHooks["fromOperationExtraRaw"];
+  feesPayerRule?: FeesPayerRule;
+};
+
 export function adaptA4OperationToLiveOperation(
   accountId: string,
   address: string,
   a4Op: A4OperationView,
+  eventContext?: A4EventContext,
 ): Operation[] {
+  if (eventContext) {
+    const coinFrameworkOperations = findCoinFrameworkOperations(a4Op, address);
+    if (coinFrameworkOperations) {
+      return fromCoinFrameworkOperations(
+        accountId,
+        a4Op,
+        coinFrameworkOperations,
+        eventContext.reviveFamilyExtra,
+        eventContext.feesPayerRule,
+      );
+    }
+  }
   // Checked first: an NFT transaction still pays its fee
   if (a4Op.feeAsset && a4Op.feeAsset !== "native") {
     throw new A4NonNativeFeeError(
@@ -226,10 +266,6 @@ export function adaptA4OperationToLiveOperation(
 
   const details = a4Op.tx.details;
   const ledgerOpType = typeof details?.ledgerOpType === "string" ? details.ledgerOpType : undefined;
-
-  if (ledgerOpType === "NFT_IN" || ledgerOpType === "NFT_OUT") {
-    return [];
-  }
 
   const bnFees = new BigNumber(a4Op.fees);
   const blockHash = a4Op.block?.hash ?? null;
@@ -275,6 +311,9 @@ export function adaptA4OperationToLiveOperation(
   });
 
   const parts = a4Op.parts;
+  if (ledgerOpType === "NFT_IN" || ledgerOpType === "NFT_OUT") {
+    return parts?.length ? feeOnlyOperations(parts, address, makeOp) : [];
+  }
   if (parts?.length) {
     return buildOpsFromParts(parts, address, ledgerOpType, bnFees, a4Op.failed, makeOp);
   }

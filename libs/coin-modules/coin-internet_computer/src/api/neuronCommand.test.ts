@@ -8,8 +8,9 @@ import {
 import { IDL } from "@icp-sdk/core/candid";
 import { Secp256k1KeyIdentity } from "@icp-sdk/core/identity/secp256k1";
 import { Principal } from "@icp-sdk/core/principal";
-import type { IcpContext } from "../config";
-import { MIN_NEURON_STAKE, NNS_MINIMUM_DISSOLVE_DELAY, TRANSFER_FEE } from "../consts";
+import { createMockContext } from "../fixtures/config";
+import { NNS_MINIMUM_DISSOLVE_DELAY } from "../consts";
+import { DEFAULT_MIN_NEURON_STAKE, DEFAULT_TRANSFER_FEE } from "../tuning";
 import { ICPCallRejected, ICPCallUnconfirmed, ICPGovernanceRejected } from "../errors";
 import { deriveAddressFromPubkey } from "../logic/crypto";
 import type { IcpNeuronCommandData, IcpStakingIntent } from "../logic/intent";
@@ -29,7 +30,7 @@ jest.mock("../network/agent", () => ({
 const mockCertificate = jest.mocked(Certificate.create);
 const mockFetch = jest.fn();
 
-const context = { config: async () => ({}) } as unknown as IcpContext;
+const context = createMockContext();
 const manageNeuron = getCanisterIdlFunc(governanceIdlFactory, "manage_neuron");
 const identity = Secp256k1KeyIdentity.generate(new Uint8Array(32).fill(7));
 const PUBKEY = Buffer.from(identity.getPublicKey().toRaw()).toString("hex");
@@ -88,7 +89,7 @@ const intent = (type: string, fields: Partial<IcpStakingIntent> = {}): IcpStakin
 
 const NOW_SECONDS = 1_750_760_220;
 const HOT_KEY = Principal.fromUint8Array(new Uint8Array([1, 2, 3]));
-const SPLIT = BigInt(MIN_NEURON_STAKE) + TRANSFER_FEE;
+const SPLIT = BigInt(DEFAULT_MIN_NEURON_STAKE) + BigInt(DEFAULT_TRANSFER_FEE);
 const NEW_NEURON = { created_neuron_id: [{ id: 456n }] };
 
 const data = (fields: Omit<IcpNeuronCommandData, "type">) => ({

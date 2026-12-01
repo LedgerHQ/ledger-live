@@ -24,6 +24,7 @@
     "@devtools/cloud-sync": "workspace:*",
     "@devtools/device-onboarding": "workspace:*",
     "@devtools/account-balance": "workspace:*",
+    "@devtools/account-staking": "workspace:*",
     "@devtools/account-operation": "workspace:*",
     "@devtools/account-balance-history": "workspace:*",
     "@devtools/account-portfolio": "workspace:*",
@@ -41,7 +42,11 @@
     "@devtools/receive": "workspace:*",
     "@devtools/predictions": "workspace:*",
     "@devtools/intent-wallet-sync": "workspace:*",
-    "@devtools/app-toggles": "workspace:*"
+    "@devtools/app-toggles": "workspace:*",
+    "@devtools/modular-drawer": "workspace:*",
+    "@devtools/crypto-assets-list": "workspace:*",
+    "@devtools/wallet-features": "workspace:*",
+    "@devtools/contacts": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19"

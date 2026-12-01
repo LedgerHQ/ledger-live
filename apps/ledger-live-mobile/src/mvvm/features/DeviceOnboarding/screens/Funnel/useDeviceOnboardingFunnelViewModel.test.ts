@@ -14,9 +14,12 @@ import type { KnownDevice } from "@ledgerhq/live-dmk-shared";
 import type { State } from "~/reducers/types";
 import { NavigatorName, ScreenName } from "~/const";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
-import type { ChecksScreenProps, UpdateStep } from "LLM/features/DeviceOnboarding/types";
-import type { DeviceOnboardingHost } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import { useDeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
+import type { UpdateStep } from "@features/flow-device-onboarding";
+import {
+  type DeviceOnboardingHost,
+  useDeviceOnboardingSession,
+} from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
 import {
   giveUpAfterPowerOnMs,
   powerOnAfterUpdateDelayMs,
@@ -71,7 +74,7 @@ jest.mock("@react-navigation/native", () => ({
   useIsFocused: jest.fn(() => true),
 }));
 
-jest.mock("../../hooks/DeviceOnboardingProvider", () => {
+jest.mock("LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider", () => {
   const recorded = {
     host: null as DeviceOnboardingHost | null,
   };
@@ -84,14 +87,18 @@ jest.mock("../../hooks/DeviceOnboardingProvider", () => {
   };
 });
 
-const { recorded } = jest.requireMock("../../hooks/DeviceOnboardingProvider") as {
+const { recorded } = jest.requireMock(
+  "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider",
+) as {
   recorded: { host: DeviceOnboardingHost | null };
 };
-jest.mock("../../hooks/useFirmwareUpdateHandover", () => {
-  const actual = jest.requireActual("../../hooks/useFirmwareUpdateHandover");
+jest.mock("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter", () => {
+  const actual = jest.requireActual(
+    "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter",
+  );
   return {
     ...actual,
-    useFirmwareUpdateHandover: (input: unknown) => {
+    useFirmwareUpdateHandoverAdapter: (input: unknown) => {
       firmwareUpdateHandover(input);
       return { close: closeFirmwareHandover, returnsWithoutUpdate: mockReturnsWithoutUpdate };
     },

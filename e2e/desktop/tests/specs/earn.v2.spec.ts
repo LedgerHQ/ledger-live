@@ -547,7 +547,7 @@ test.describe("Select a validator - deposit v2", () => {
   test(
     `[${account.currency.testLabel}] - Select validator in deposit v2`,
     {
-      tag: buildTags({ currencyId: account.currency.id, extraTags: ["@smoke"] }),
+      tag: buildTags({ currencyId: account.currency.id }),
       annotation: { type: "TMS", description: "B2CQA-3024" },
     },
     async ({ app }) => {

@@ -1,10 +1,22 @@
 import type { SettingsRowProps } from "@features/flow-settings";
+import type { SettingsDeveloperPort } from "./ports";
 
-export type SettingsDeveloperRowViewProps = Readonly<SettingsRowProps & { id: string }>;
+export type SettingsDeveloperRowId =
+  | "developerMode"
+  | "allowDebugApps"
+  | "allowExperimentalApps"
+  | "mockAppUpdate";
+
+export type SettingsDeveloperRowViewProps = Readonly<
+  SettingsRowProps & { id: SettingsDeveloperRowId }
+>;
 
 export type SettingsDeveloperViewProps = Readonly<{
   rows: readonly SettingsDeveloperRowViewProps[];
   testID?: string;
 }>;
 
-export type SettingsDeveloperProps = Readonly<{ testID?: string }>;
+export type SettingsDeveloperProps = Readonly<{
+  port: SettingsDeveloperPort;
+  testID?: string;
+}>;

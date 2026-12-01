@@ -8,20 +8,20 @@ import { activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
 import { DeviceModelId as LedgerDeviceModelId } from "@ledgerhq/types-devices";
 import { act, renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { useDeviceOnboardingToolSession } from "../../DevTools/DeviceOnboarding/useDeviceOnboardingTool";
-import { createScriptedTestDevice } from "../testing/scriptedTestDevice";
-import { createTestDevice, knownStax } from "../testing/testDevice";
-import { useLeaveOnboarding } from "../hooks/useLeaveOnboarding";
+import { useDeviceOnboardingToolSession } from "LLM/features/DevTools/DeviceOnboarding/useDeviceOnboardingTool";
+import { createScriptedTestDevice } from "LLM/features/DeviceOnboarding/testing/scriptedTestDevice";
+import { createTestDevice, knownStax } from "LLM/features/DeviceOnboarding/testing/testDevice";
+import { useLeaveOnboarding } from "LLM/features/DeviceOnboarding/hooks/useLeaveOnboarding";
 
 const leaveOnboarding = jest.fn();
 
-jest.mock("../hooks/useLeaveOnboarding", () => ({
+jest.mock("LLM/features/DeviceOnboarding/hooks/useLeaveOnboarding", () => ({
   useLeaveOnboarding: jest.fn(() => leaveOnboarding),
 }));
 
-jest.mock("../hooks/useFirmwareUpdateHandover", () => ({
-  ...jest.requireActual("../hooks/useFirmwareUpdateHandover"),
-  useFirmwareUpdateHandover: jest.fn(() => ({ close: jest.fn() })),
+jest.mock("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter", () => ({
+  ...jest.requireActual("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter"),
+  useFirmwareUpdateHandoverAdapter: jest.fn(() => ({ close: jest.fn() })),
 }));
 
 const leaveHook = jest.mocked(useLeaveOnboarding);

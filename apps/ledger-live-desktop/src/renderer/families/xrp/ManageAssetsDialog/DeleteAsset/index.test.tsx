@@ -86,9 +86,11 @@ describe("xrp DeleteAsset", () => {
     const heldMptAccount = { ...emptyMptAccount, balance: new BigNumber(5) };
     const { user, onBack } = renderDeleteAsset(heldMptAccount);
 
-    expect(screen.getByText("Empty your TMPT balance to remove it")).toBeVisible();
+    expect(screen.getByText("Unable to remove TMPT")).toBeVisible();
     expect(
-      screen.getByText("Send your remaining TMPT balance to remove this asset."),
+      screen.getByText(
+        "Your balance must be 0 to remove this asset. Send or swap your remaining TMPT first.",
+      ),
     ).toBeVisible();
     expect(screen.queryByTestId("xrp-delete-asset-continue")).not.toBeInTheDocument();
     expect(mockUseBridgeTransaction).not.toHaveBeenCalled();
@@ -111,9 +113,12 @@ describe("xrp DeleteAsset", () => {
   it("asks to confirm the removal", () => {
     renderDeleteAsset(emptyMptAccount);
 
-    expect(screen.getByText("Are you sure you want to delete TMPT?")).toBeVisible();
-    expect(screen.getByText(/The locked amount will be released to your/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: /back/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Remove TMPT?")).toBeVisible();
+    expect(
+      screen.getByText(
+        "You will no longer be able to receive this asset. The locked amount will be added back to your available balance.",
+      ),
+    ).toBeVisible();
     expect(getContinue()).toHaveTextContent("Continue");
     expect(getContinue()).toBeEnabled();
   });
@@ -125,6 +130,15 @@ describe("xrp DeleteAsset", () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the list from the confirmation's back button", async () => {
+    const { user, onBack, onClose } = renderDeleteAsset(emptyMptAccount);
+
+    await user.click(screen.getByRole("button", { name: /back/i }));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("shows the fee shortfall on Continue instead of the device, and Go to swap opens Swap", async () => {
@@ -139,10 +153,8 @@ describe("xrp DeleteAsset", () => {
 
     await user.click(getContinue());
 
-    expect(screen.getByText("Not enough balance")).toBeVisible();
-    expect(
-      screen.getByText("You need at least 0.000012 XRP to cover for the network fee."),
-    ).toBeVisible();
+    expect(screen.getByText("Insufficient balance")).toBeVisible();
+    expect(screen.getByText("You need at least 0.000012 XRP to remove this asset.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Sign on device" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Go to swap" }));
@@ -158,6 +170,21 @@ describe("xrp DeleteAsset", () => {
       }),
     );
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes back to the list from the fee shortfall's back button", async () => {
+    const feeError = Object.assign(new Error(), {
+      name: "NotEnoughSpendableBalance",
+      minimumAmount: "0.000012 XRP",
+    });
+    mockStatus.errors = { amount: feeError };
+    const { user, onBack, onClose } = renderDeleteAsset(emptyMptAccount);
+    await user.click(getContinue());
+
+    await user.click(screen.getByRole("button", { name: /back/i }));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("shows coin-xrp's refusal and disables Continue", () => {
@@ -184,10 +211,8 @@ describe("xrp DeleteAsset", () => {
     await user.click(getContinue());
     await user.click(await screen.findByRole("button", { name: "Sign on device" }));
 
-    expect(
-      await screen.findByText("RLUSD was successfully removed from your account"),
-    ).toBeVisible();
-    expect(screen.getByText("You can add this asset again anytime.")).toBeVisible();
+    expect(await screen.findByText("RLUSD was removed from your account.")).toBeVisible();
+    expect(screen.getByText("You can add it back anytime.")).toBeVisible();
     expect(screen.queryByTestId("xrp-signature-view-details")).not.toBeInTheDocument();
     expect(mockSignedInput).toHaveBeenCalledTimes(1);
     expect(mockSignedInput).toHaveBeenCalledWith(

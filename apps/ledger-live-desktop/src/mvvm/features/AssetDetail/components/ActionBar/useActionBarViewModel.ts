@@ -210,6 +210,8 @@ export function useActionBarViewModel({
       button: "receive",
       currency: trackingCurrencyId,
       page: ASSET_DETAIL_TRACKING_PAGE_NAME,
+      flow: "receive",
+      source: ASSET_DETAIL_TRACKING_PAGE_NAME,
     });
     dispatch(
       openReceiveFlow({

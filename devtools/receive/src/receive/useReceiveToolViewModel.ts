@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { ReceiveToolAsset, ReceiveToolProps, ReceiveTriggerSectionProps } from "../types";
-import { copy, DEFAULT_RECEIVE_DEEPLINK, parseFamilies } from "./copy";
+import { copy, DEFAULT_RECEIVE_DEEPLINK, parseCurrencyIds } from "./copy";
 
 /** One row of the receive list, ready for either platform's list item. */
 export interface ReceiveRow {
@@ -36,15 +36,15 @@ function toRow(
   };
 }
 
-/** Local UI state of the tool: the excluded families and deeplink drafts, applied on demand. */
+/** Local UI state of the tool: the excluded currency ids and deeplink drafts, applied on demand. */
 export function useReceiveToolViewModel({ flag, trigger, verifyHint }: ReceiveToolProps) {
-  const [excludedDraft, setExcludedDraft] = useState(flag.excludedFamilies.join(", "));
+  const [excludedDraft, setExcludedDraft] = useState(flag.excludedCurrencyIds.join(", "));
   const [deeplinkDraft, setDeeplinkDraft] = useState(DEFAULT_RECEIVE_DEEPLINK);
   const deeplinkUrl = deeplinkDraft.trim();
   const canOpenDeeplink = isUrl(deeplinkUrl);
 
-  const applyExcludedFamilies = useCallback(
-    () => flag.setExcludedFamilies(parseFamilies(excludedDraft)),
+  const applyExcludedCurrencyIds = useCallback(
+    () => flag.setExcludedCurrencyIds(parseCurrencyIds(excludedDraft)),
     [flag, excludedDraft],
   );
 
@@ -59,7 +59,7 @@ export function useReceiveToolViewModel({ flag, trigger, verifyHint }: ReceiveTo
 
   return {
     flag,
-    excluded: { draft: excludedDraft, setDraft: setExcludedDraft, apply: applyExcludedFamilies },
+    excluded: { draft: excludedDraft, setDraft: setExcludedDraft, apply: applyExcludedCurrencyIds },
     deeplink: {
       draft: deeplinkDraft,
       setDraft: setDeeplinkDraft,

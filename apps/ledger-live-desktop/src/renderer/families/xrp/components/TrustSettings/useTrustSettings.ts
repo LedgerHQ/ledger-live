@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import BigNumber from "bignumber.js";
 import { useTranslation } from "react-i18next";
 import { formatCurrencyUnit, sanitizeValueString } from "@ledgerhq/live-common/currencies/index";
-import { MAX_TRUST_LIMIT } from "@ledgerhq/live-common/families/xrp/logicPublic";
+import { MAX_TRUST_LIMIT, isMaxTrustLimit } from "@ledgerhq/live-common/families/xrp/logicPublic";
 import {
   formatTrustLimit,
   getLimitError,
@@ -44,6 +44,7 @@ export function useTrustSettings({
   const [limitBeforeEdit, setLimitBeforeEdit] = useState(ZERO);
 
   const limit = transaction?.amount ?? ZERO;
+  const isMaxLimit = isMaxTrustLimit(limit);
   const isRippling = transaction?.noRipple === false;
 
   const toLimitText = useCallback(
@@ -62,9 +63,9 @@ export function useTrustSettings({
 
   const onOpenLimit = useCallback(() => {
     setLimitBeforeEdit(limit);
-    setLimitText(toLimitText(limit));
+    setLimitText(isMaxLimit ? "" : toLimitText(limit));
     setIsLimitStep(true);
-  }, [limit, toLimitText]);
+  }, [isMaxLimit, limit, toLimitText]);
 
   const onChangeLimitText = useCallback(
     (text: string) => {
@@ -77,8 +78,8 @@ export function useTrustSettings({
 
   const onSetMaxLimit = useCallback(() => {
     setLimit(MAX_TRUST_LIMIT);
-    setLimitText(toLimitText(MAX_TRUST_LIMIT));
-  }, [setLimit, toLimitText]);
+    setLimitText("");
+  }, [setLimit]);
 
   const onLimitBack = useCallback(() => {
     setLimit(limitBeforeEdit);
@@ -94,19 +95,22 @@ export function useTrustSettings({
     [bridge, updateTransaction],
   );
 
-  const isLimitEmpty = limitText === "";
+  const isLimitEmpty = limitText === "" && !isMaxLimit;
   const isStatusShown = !isLimitEmpty && !bridgePending;
   const limitError = isStatusShown ? getLimitError(status) : undefined;
   const isBelowBalance = isLimitBelowBalance(limit, balance);
+  const maximumLabel = t("xrp.addToken.steps.settings.maximum");
 
-  const getLimitErrorText = () => {
-    if (limitError) return t(`errors.${limitError.name}.title`);
-    if (!isBelowBalance) return undefined;
+  const limitErrorText = limitError ? t(`errors.${limitError.name}.title`) : undefined;
+
+  const getLimitWarningText = () => {
+    if (limitError || !isBelowBalance) return undefined;
 
     const formattedBalance = formatCurrencyUnit(unit, balance, {
       discreet,
       locale,
       showCode: true,
+      disableRounding: true,
     });
 
     return t("xrp.tokenSettings.limitBelowBalance", { balance: formattedBalance });
@@ -114,6 +118,7 @@ export function useTrustSettings({
 
   return {
     limit,
+    isMaxLimit,
     isRippling,
     isLimitStep,
     limitText,
@@ -124,15 +129,18 @@ export function useTrustSettings({
     onLimitConfirm,
     onChangeRippling,
     bridgePending,
+    limitError,
+    limitErrorText,
     unitCode: unit.code,
-    limitErrorText: getLimitErrorText(),
-    isLimitConfirmDisabled: isLimitEmpty || Boolean(limitError) || isBelowBalance || bridgePending,
+    limitPlaceholder: isMaxLimit ? maximumLabel : undefined,
+    limitWarningText: getLimitWarningText(),
+    isLimitConfirmDisabled: isLimitEmpty || Boolean(limitError) || bridgePending,
     limitLabel: formatTrustLimit({
       limit,
       unit,
       locale,
+      maximumLabel,
       discreet: false,
-      maximumLabel: t("xrp.addToken.steps.settings.maximum"),
     }),
   };
 }

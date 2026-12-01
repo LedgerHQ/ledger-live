@@ -17,7 +17,7 @@ import releaseNoteImage from "./assets/release-note.webp";
 const markdownStyles = cn(
   "body-2 text-base",
   "[&_a]:cursor-pointer [&_a]:text-interactive [&_a]:underline",
-  "[&_ol]:list-decimal [&_ol]:pl-20 [&_ul]:list-disc [&_ul]:pl-20",
+  "[&_ol]:list-decimal [&_ol]:ps-20 [&_ul]:list-disc [&_ul]:ps-20",
   "[&_li]:my-4",
   "[&_p]:my-8",
   "[&_h1]:heading-5-semi-bold [&_h2]:heading-5-semi-bold [&_h3]:heading-5-semi-bold",
