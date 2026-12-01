@@ -88,7 +88,7 @@ test.describe("Perps close position", { lock: lock.names }, () => {
     `Close position - ${market.label}`,
     {
       // The Hyperliquid app has no Nano S build.
-      tag: buildTags({ currencyId: account.currency.id, skipLNS: true, extraTags: ["@smoke"] }),
+      tag: buildTags({ currencyId: account.currency.id, skipLNS: true }),
       annotation: { type: "TMS", description: xrayTicket },
     },
     async ({ app, speculos }) => {
