@@ -27,10 +27,11 @@ into `earnApi`, the Earn service of `@shared/api-services`, and returns the enti
   empty result. A payload whose envelope breaks the contract (no `meta`, a `data` that is null or not
   a list) is a query error `CUSTOM_ERROR`. Each row is then read on its own: a row of the requested
   address that breaks the contract (a SOL row without its stake account, an unknown row type, a
-  stake without details, a SOL row in another currency) becomes a failure, so the position it may
-  hold reads as an error, never as no position, and the valid rows next to it are kept. A displayed
-  value that cannot be read is left undefined. Cached for 5 minutes. `fresh: true` has its own cache
-  entry and 20 s instead of 10 s; `fresh: false` shares the entry of the plain read.
+  stake without details or with a blank details type, a SOL row in another currency) becomes a
+  failure, so the position it may hold reads as an error, never as no position, and the valid rows
+  next to it are kept. A displayed value that cannot be read is left undefined. Cached for 5
+  minutes. `fresh: true` has its own cache entry and 20 s instead of 10 s; `fresh: false` shares the
+  entry of the plain read.
 - **Transport**, from the Earn service: a network failure or a 5xx is retried twice, a 4xx never, and a
   request that times out ends with `TIMEOUT_ERROR`, not retried, so the caller decides when to read
   again. An empty or malformed base URL fails softly with `CUSTOM_ERROR`.

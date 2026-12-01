@@ -59,9 +59,12 @@ const SolanaStakeWireSchema = z.object({
 
 const StakeFailureWireSchema = z.object({ error: FailureWireSchema });
 
-/** A stake of another provider or currency, named by the type of its details: not read here. */
+/**
+ * A stake of another provider or currency, named by the type of its details: not read here. A blank
+ * type names no variant, so such a row stays unreadable.
+ */
 const OtherStakeWireSchema = z
-  .looseObject({ details: z.looseObject({ type: z.string() }) })
+  .looseObject({ details: z.looseObject({ type: z.string().trim().min(1) }) })
   .refine(stake => !("error" in stake) && stake.details.type !== SOLANA_DETAILS);
 
 const StakeWireSchema = z.union([

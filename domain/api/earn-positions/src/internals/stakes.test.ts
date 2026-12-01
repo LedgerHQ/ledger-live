@@ -289,6 +289,8 @@ describe("toEarnPositions", () => {
       ["whose status is not a string", solanaStake({ status: 1 })],
       ["without its currency", solanaStake({ currency: undefined })],
       ["without its details", solanaStake({ details: undefined })],
+      ["with its currency and status only", { currency: "solana", status: "activated" }],
+      ["whose details name a blank type", solanaStake({ details: { type: "  " } })],
       ["that is empty", {}],
       ["that is a failure without a code", { error: { reason: "Provider unavailable" } }],
     ])("should read a SOL row %s as a failure, and keep the valid rows", (_case, stake) => {
