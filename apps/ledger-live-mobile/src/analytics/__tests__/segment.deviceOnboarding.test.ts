@@ -37,6 +37,7 @@ const params = {
   connectUnseededDevice: false,
   offerLedgerSync: false,
   unifiedEntryPoints: false,
+  recover: true,
 };
 
 const stubDeviceOnboardingFlag = (deviceOnboarding: Features["deviceOnboarding"]) =>
