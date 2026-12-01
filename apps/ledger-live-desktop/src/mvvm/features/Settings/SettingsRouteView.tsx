@@ -38,7 +38,7 @@ type SettingsRouteViewProps = Readonly<SettingsRouteViewModel & { legacySettings
 export function SettingsRouteView({
   subPath,
   rowsToHide,
-  developerMode,
+  developerToolsUnlocked,
   onSelectSection,
   onUnavailableSection,
   legacySettings,
@@ -50,7 +50,7 @@ export function SettingsRouteView({
         onSelectSection={onSelectSection}
         legacySettings={legacySettings}
         rowsToHide={rowsToHide}
-        developerMode={developerMode}
+        developerToolsUnlocked={developerToolsUnlocked}
         onUnavailableSection={onUnavailableSection}
         renderSection={renderSection}
         renderStandalonePage={renderStandalonePage}

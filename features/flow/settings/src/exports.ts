@@ -1,3 +1,4 @@
+export * from "./logic/developerToolsAccess";
 export * from "./logic/hiddenSettings";
 export * from "./logic/settingsSections";
 export * from "./logic/settingsRoute";

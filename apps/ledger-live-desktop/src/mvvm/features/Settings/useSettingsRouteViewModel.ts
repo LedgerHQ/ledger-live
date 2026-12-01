@@ -5,8 +5,7 @@ import {
   type SettingId,
   type SettingsSectionId,
 } from "@features/flow-settings";
-import { useSelector } from "LLD/hooks/redux";
-import { developerModeSelector } from "~/renderer/reducers/settings";
+import { useDeveloperToolsUnlocked } from "./hooks/useDeveloperToolsUnlocked";
 
 /** Apollo is an Android device: desktop only hides the rows the flag params turn on. */
 const IS_APOLLO_DEVICE = false;
@@ -14,7 +13,7 @@ const IS_APOLLO_DEVICE = false;
 export type SettingsRouteViewModel = Readonly<{
   subPath: string;
   rowsToHide: readonly SettingId[];
-  developerMode: boolean;
+  developerToolsUnlocked: boolean;
   onSelectSection: (section: SettingsSectionId) => void;
   onUnavailableSection: (fallback: SettingsSectionId) => void;
 }>;
@@ -23,7 +22,7 @@ export function useSettingsRouteViewModel(): SettingsRouteViewModel {
   const navigate = useNavigate();
   const { "*": subPath = "" } = useParams();
   const rowsToHide = useApolloHiddenSettings(IS_APOLLO_DEVICE);
-  const developerMode = useSelector(developerModeSelector);
+  const developerToolsUnlocked = useDeveloperToolsUnlocked();
   const onSelectSection = useCallback(
     (section: SettingsSectionId) => navigate(`/settings/${section}`),
     [navigate],
@@ -33,5 +32,5 @@ export function useSettingsRouteViewModel(): SettingsRouteViewModel {
     [navigate],
   );
 
-  return { subPath, rowsToHide, developerMode, onSelectSection, onUnavailableSection };
+  return { subPath, rowsToHide, developerToolsUnlocked, onSelectSection, onUnavailableSection };
 }

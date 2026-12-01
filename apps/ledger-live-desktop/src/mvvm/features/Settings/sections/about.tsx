@@ -1,26 +1,24 @@
 import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { v4 as uuidv4 } from "uuid";
+import { unlockDeveloperTools as unlockDeveloperToolsForSession } from "@features/flow-settings";
 import { SettingsAbout, type SettingsAboutPort } from "@features/flow-settings-about";
 import { useToasts } from "@ledgerhq/live-common/notifications/ToastProvider/index";
 import { TrackScreen } from "@shared/analytics-react";
 import { getEnv } from "@shared/env";
-import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { urls } from "~/config/urls";
-import { setDeveloperMode } from "~/renderer/actions/settings";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
-import { developerModeSelector } from "~/renderer/reducers/settings";
+import { useDeveloperToolsUnlocked } from "../hooks/useDeveloperToolsUnlocked";
 
 function useDesktopAboutPort(): SettingsAboutPort {
   const { t } = useTranslation();
-  const dispatch = useDispatch();
   const { pushToast } = useToasts();
-  const developerMode = useSelector(developerModeSelector);
+  const developerToolsUnlocked = useDeveloperToolsUnlocked();
   const termsUrl = useLocalizedUrl(urls.terms);
 
   const unlockDeveloperTools = useCallback(() => {
-    if (developerMode) return;
-    dispatch(setDeveloperMode(true));
+    if (developerToolsUnlocked) return;
+    unlockDeveloperToolsForSession();
     pushToast({
       id: uuidv4(),
       type: "achievement",
@@ -28,7 +26,7 @@ function useDesktopAboutPort(): SettingsAboutPort {
       text: t("settings.developer.toast.text"),
       icon: "info",
     });
-  }, [developerMode, dispatch, pushToast, t]);
+  }, [developerToolsUnlocked, pushToast, t]);
 
   return useMemo(
     () => ({

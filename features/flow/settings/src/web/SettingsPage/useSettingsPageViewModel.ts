@@ -10,8 +10,8 @@ import {
 type SettingsPageViewModelInput = Readonly<{
   selectedSection: SettingsSectionId;
   onSelectSection: (section: SettingsSectionId) => void;
-  /** Shows the developer sections, e.g. Debug. Off by default. */
-  developerMode?: boolean;
+  /** Shows the developer sections, e.g. Debug, once the developer tools are unlocked. Off by default. */
+  developerToolsUnlocked?: boolean;
 }>;
 
 export type SettingsPageTab = Readonly<{ id: SettingsSectionId; label: string }>;
@@ -26,16 +26,18 @@ export type SettingsPageViewModel = Readonly<{
 export function useSettingsPageViewModel({
   selectedSection,
   onSelectSection,
-  developerMode = false,
+  developerToolsUnlocked = false,
 }: SettingsPageViewModelInput): SettingsPageViewModel {
   const labels = useSettingsLabels();
   const tabs = useMemo(
     () =>
-      SETTINGS_SECTIONS.filter(id => isSettingsSectionAvailable(id, developerMode)).map(id => ({
-        id,
-        label: labels.sections[id],
-      })),
-    [labels, developerMode],
+      SETTINGS_SECTIONS.filter(id => isSettingsSectionAvailable(id, developerToolsUnlocked)).map(
+        id => ({
+          id,
+          label: labels.sections[id],
+        }),
+      ),
+    [labels, developerToolsUnlocked],
   );
   const onSelectTab = useCallback(
     (tabId: string) => onSelectSection(resolveSettingsSection(tabId)),

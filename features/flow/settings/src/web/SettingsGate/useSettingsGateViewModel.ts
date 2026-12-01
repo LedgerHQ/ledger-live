@@ -9,14 +9,14 @@ import {
 
 export type SettingsGateViewModelParams = Readonly<{
   subPath: string;
-  developerMode: boolean;
+  developerToolsUnlocked: boolean;
   onUnavailableSection?: (fallback: SettingsSectionId) => void;
 }>;
 
 /** The route to show: the section of the address, or General when that section is unavailable. */
 export function useSettingsGateViewModel({
   subPath,
-  developerMode,
+  developerToolsUnlocked,
   onUnavailableSection,
 }: SettingsGateViewModelParams): SettingsRoute {
   const newSettings = useFeature("newSettings");
@@ -24,7 +24,7 @@ export function useSettingsGateViewModel({
   const isRequestedSectionUnavailable =
     !route.showLegacySettings &&
     !route.standalonePage &&
-    !isSettingsSectionAvailable(route.selectedSection, developerMode);
+    !isSettingsSectionAvailable(route.selectedSection, developerToolsUnlocked);
 
   useEffect(() => {
     if (isRequestedSectionUnavailable) onUnavailableSection?.(DEFAULT_SETTINGS_SECTION);

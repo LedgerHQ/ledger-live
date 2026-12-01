@@ -12,7 +12,8 @@ const mockUseFeature = jest.mocked(useFeature);
 const renderViewModel = (
   subPath: string,
   params: Partial<Omit<SettingsGateViewModelParams, "subPath">> = {},
-) => renderHook(() => useSettingsGateViewModel({ subPath, developerMode: false, ...params }));
+) =>
+  renderHook(() => useSettingsGateViewModel({ subPath, developerToolsUnlocked: false, ...params }));
 
 describe("useSettingsGateViewModel", () => {
   it("reads the newSettings flag", () => {
@@ -52,7 +53,7 @@ describe("useSettingsGateViewModel", () => {
     expect(renderViewModel("").result.current.showLegacySettings).toBe(true);
   });
 
-  it("selects General instead of Debug outside developer mode", () => {
+  it("selects General instead of Debug while the developer tools are locked", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
 
     const { result } = renderViewModel("debug");
@@ -60,7 +61,7 @@ describe("useSettingsGateViewModel", () => {
     expect(result.current.selectedSection).toBe("general");
   });
 
-  it("asks the app to leave Debug outside developer mode", () => {
+  it("asks the app to leave Debug while the developer tools are locked", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
     const onUnavailableSection = jest.fn();
 
@@ -70,11 +71,14 @@ describe("useSettingsGateViewModel", () => {
     expect(onUnavailableSection).toHaveBeenCalledWith("general");
   });
 
-  it("selects Debug in developer mode, without asking the app to leave it", () => {
+  it("selects Debug once the developer tools are unlocked, without asking the app to leave it", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
     const onUnavailableSection = jest.fn();
 
-    const { result } = renderViewModel("debug", { developerMode: true, onUnavailableSection });
+    const { result } = renderViewModel("debug", {
+      developerToolsUnlocked: true,
+      onUnavailableSection,
+    });
 
     expect(result.current.selectedSection).toBe("debug");
     expect(onUnavailableSection).not.toHaveBeenCalled();

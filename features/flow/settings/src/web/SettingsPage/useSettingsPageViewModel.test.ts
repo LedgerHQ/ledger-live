@@ -20,13 +20,13 @@ describe("useSettingsPageViewModel", () => {
     ]);
   });
 
-  it("adds the Debug tab in developer mode", () => {
+  it("adds the Debug tab once the developer tools are unlocked", () => {
     const { result } = renderHook(
       () =>
         useSettingsPageViewModel({
           selectedSection: "general",
           onSelectSection: jest.fn(),
-          developerMode: true,
+          developerToolsUnlocked: true,
         }),
       { wrapper: I18nWrapper },
     );

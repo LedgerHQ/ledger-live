@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 /**
- * The desktop tabs, in order. `debug` is a developer section: it is only available in developer
- * mode, and mobile reaches it from its home dev tools rather than from the home list.
+ * The desktop tabs, in order. `debug` is a developer section: it is only available once the
+ * developer tools are unlocked, and mobile reaches it from its home dev tools.
  */
 export const SETTINGS_SECTIONS = [
   "general",
@@ -23,9 +23,9 @@ const DEVELOPER_SETTINGS_SECTIONS: ReadonlySet<SettingsSectionId> = new Set(["de
 
 export function isSettingsSectionAvailable(
   section: SettingsSectionId,
-  developerMode: boolean,
+  developerToolsUnlocked: boolean,
 ): boolean {
-  return developerMode || !DEVELOPER_SETTINGS_SECTIONS.has(section);
+  return developerToolsUnlocked || !DEVELOPER_SETTINGS_SECTIONS.has(section);
 }
 
 export function resolveSettingsSection(section: unknown): SettingsSectionId {

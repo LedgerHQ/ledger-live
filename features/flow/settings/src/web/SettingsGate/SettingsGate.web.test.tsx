@@ -82,11 +82,11 @@ describe("SettingsGate", () => {
     expect(onUnavailableSection).toHaveBeenCalledWith("general");
   });
 
-  it("shows Debug with its tab in developer mode", () => {
+  it("shows Debug with its tab once the developer tools are unlocked", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
     const onUnavailableSection = jest.fn();
 
-    renderGate("debug", renderSectionName, { developerMode: true, onUnavailableSection });
+    renderGate("debug", renderSectionName, { developerToolsUnlocked: true, onUnavailableSection });
 
     expect(screen.getByText("Content of debug")).toBeVisible();
     expect(screen.getByTestId("settings-tab-debug")).toBeVisible();

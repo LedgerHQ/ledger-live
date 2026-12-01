@@ -1,6 +1,7 @@
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { userIdSelector } from "@domain/entity-client-identity";
+import { lockDeveloperTools, unlockDeveloperTools } from "@features/flow-settings";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
@@ -11,13 +12,17 @@ jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
-type RenderDebugOptions = Readonly<{ isFlagEnabled?: boolean; developerMode?: boolean }>;
+type RenderDebugOptions = Readonly<{ isFlagEnabled?: boolean; developerToolsUnlocked?: boolean }>;
 
 function CurrentPath() {
   return <span data-testid="current-path">{useLocation().pathname}</span>;
 }
 
-function renderDebug({ isFlagEnabled = true, developerMode = false }: RenderDebugOptions = {}) {
+function renderDebug({
+  isFlagEnabled = true,
+  developerToolsUnlocked = false,
+}: RenderDebugOptions = {}) {
+  if (developerToolsUnlocked) unlockDeveloperTools();
   return render(
     <Routes>
       <Route
@@ -34,7 +39,7 @@ function renderDebug({ isFlagEnabled = true, developerMode = false }: RenderDebu
       initialRoute: "/settings/debug",
       initialState: {
         ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
-        settings: { ...SETTINGS_INITIAL_STATE, developerMode },
+        settings: SETTINGS_INITIAL_STATE,
       },
     },
   );
@@ -46,13 +51,14 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  lockDeveloperTools();
   setEnv("ANALYTICS_CONSOLE", false);
   setEnv("DEBUG_THEME", false);
 });
 
 describe("Debug section with newSettings on", () => {
   it("shows the analytics console and theme toggle switches, off by default", () => {
-    renderDebug({ developerMode: true });
+    renderDebug({ developerToolsUnlocked: true });
 
     expect(screen.getByText("Allow Analytics Console")).toBeInTheDocument();
     expect(screen.getByText("Theme Toggle")).toBeInTheDocument();
@@ -61,7 +67,7 @@ describe("Debug section with newSettings on", () => {
   });
 
   it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {
-    const { user } = renderDebug({ developerMode: true });
+    const { user } = renderDebug({ developerToolsUnlocked: true });
 
     await user.click(screen.getByTestId("settings-debug-analytics-console-toggle"));
 
@@ -70,7 +76,7 @@ describe("Debug section with newSettings on", () => {
   });
 
   it("turns the theme toggle on, and stores it in DEBUG_THEME", async () => {
-    const { user } = renderDebug({ developerMode: true });
+    const { user } = renderDebug({ developerToolsUnlocked: true });
 
     await user.click(screen.getByTestId("settings-debug-theme-toggle-toggle"));
 
@@ -78,8 +84,8 @@ describe("Debug section with newSettings on", () => {
     expect(screen.getByTestId("settings-debug-theme-toggle-toggle")).toBeChecked();
   });
 
-  it("shows the Debug tab and the user id in developer mode", () => {
-    const { store } = renderDebug({ developerMode: true });
+  it("shows the Debug tab and the user id once the developer tools are unlocked", () => {
+    const { store } = renderDebug({ developerToolsUnlocked: true });
     const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();
 
     expect(screen.getByTestId("settings-tab-debug")).toBeInTheDocument();
@@ -89,7 +95,7 @@ describe("Debug section with newSettings on", () => {
   });
 
   it("copies the user id when the row is clicked", async () => {
-    const { user, store } = renderDebug({ developerMode: true });
+    const { user, store } = renderDebug({ developerToolsUnlocked: true });
     const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();
 
     await user.click(screen.getByTestId("settings-debug-user-id"));
@@ -97,8 +103,8 @@ describe("Debug section with newSettings on", () => {
     expect(mockCopyToClipboard).toHaveBeenCalledWith(userId);
   });
 
-  it("hides the Debug tab outside developer mode, and replaces its address by General", () => {
-    renderDebug({ developerMode: false });
+  it("hides the Debug tab while the developer tools are locked, and replaces its address by General", () => {
+    renderDebug({ developerToolsUnlocked: false });
 
     expect(screen.queryByTestId("settings-tab-debug")).not.toBeInTheDocument();
     expect(screen.queryByTestId("settings-debug")).not.toBeInTheDocument();
@@ -109,7 +115,7 @@ describe("Debug section with newSettings on", () => {
 
 describe("Debug section with newSettings off", () => {
   it("keeps the legacy Settings", () => {
-    renderDebug({ isFlagEnabled: false, developerMode: true });
+    renderDebug({ isFlagEnabled: false, developerToolsUnlocked: true });
 
     expect(screen.getByText("Legacy settings")).toBeInTheDocument();
     expect(screen.queryByTestId("settings-debug")).not.toBeInTheDocument();

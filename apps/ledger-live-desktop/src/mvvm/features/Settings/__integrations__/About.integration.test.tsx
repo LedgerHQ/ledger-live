@@ -1,5 +1,6 @@
 import React from "react";
 import { Route, Routes } from "react-router";
+import { lockDeveloperTools, unlockDeveloperTools } from "@features/flow-settings";
 import { LinkingProvider } from "@shared/linking";
 import { SettingsRoute } from "LLD/features/Settings";
 import { urls } from "~/config/urls";
@@ -12,9 +13,9 @@ jest.mock("@ledgerhq/live-common/notifications/ToastProvider/index", () => ({
   useToasts: () => ({ pushToast: mockPushToast }),
 }));
 
-type RenderAboutOptions = Readonly<{ isFlagEnabled?: boolean; developerMode?: boolean }>;
+type RenderAboutOptions = Readonly<{ isFlagEnabled?: boolean }>;
 
-function renderAbout({ isFlagEnabled = true, developerMode = false }: RenderAboutOptions = {}) {
+function renderAbout({ isFlagEnabled = true }: RenderAboutOptions = {}) {
   const openExternal = jest.fn();
   const rendered = render(
     <LinkingProvider config={{ openExternal }}>
@@ -29,7 +30,7 @@ function renderAbout({ isFlagEnabled = true, developerMode = false }: RenderAbou
       initialRoute: "/settings/about",
       initialState: {
         ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
-        settings: { ...SETTINGS_INITIAL_STATE, developerMode },
+        settings: SETTINGS_INITIAL_STATE,
       },
     },
   );
@@ -43,6 +44,10 @@ async function tapVersion(user: ReturnType<typeof renderAbout>["user"], times: n
 
 beforeEach(() => {
   mockPushToast.mockClear();
+});
+
+afterEach(() => {
+  lockDeveloperTools();
 });
 
 describe("About section with newSettings on", () => {
@@ -71,21 +76,21 @@ describe("About section with newSettings on", () => {
     ]);
   });
 
-  it("keeps the developer mode off until the fifth tap of the version", async () => {
-    const { user, store } = renderAbout();
+  it("keeps the developer tools locked until the fifth tap of the version", async () => {
+    const { user } = renderAbout();
 
     await tapVersion(user, 4);
 
-    expect(store.getState().settings.developerMode).toBe(false);
+    expect(screen.queryByTestId("settings-tab-debug")).not.toBeInTheDocument();
     expect(mockPushToast).not.toHaveBeenCalled();
   });
 
-  it("turns the developer mode on and shows the toast on the fifth tap of the version", async () => {
-    const { user, store } = renderAbout();
+  it("unlocks the Debug tab and shows the toast on the fifth tap of the version", async () => {
+    const { user } = renderAbout();
 
     await tapVersion(user, 5);
 
-    expect(store.getState().settings.developerMode).toBe(true);
+    expect(screen.getByTestId("settings-tab-debug")).toBeInTheDocument();
     expect(mockPushToast).toHaveBeenCalledTimes(1);
     expect(mockPushToast).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -96,21 +101,38 @@ describe("About section with newSettings on", () => {
     );
   });
 
-  it("does nothing more on the taps after the fifth", async () => {
+  it("leaves the persisted developer mode untouched", async () => {
     const { user, store } = renderAbout();
-
-    await tapVersion(user, 6);
-
-    expect(store.getState().settings.developerMode).toBe(true);
-    expect(mockPushToast).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows no toast when the developer mode is already on", async () => {
-    const { user, store } = renderAbout({ developerMode: true });
 
     await tapVersion(user, 5);
 
-    expect(store.getState().settings.developerMode).toBe(true);
+    expect(store.getState().settings.developerMode).toBe(false);
+  });
+
+  it("does nothing more on the taps after the fifth", async () => {
+    const { user } = renderAbout();
+
+    await tapVersion(user, 6);
+
+    expect(mockPushToast).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the developer tools unlocked when Settings is opened again", async () => {
+    const first = renderAbout();
+    await tapVersion(first.user, 5);
+    first.unmount();
+
+    renderAbout();
+
+    expect(screen.getByTestId("settings-tab-debug")).toBeInTheDocument();
+  });
+
+  it("shows no toast when the developer tools are already unlocked", async () => {
+    unlockDeveloperTools();
+    const { user } = renderAbout();
+
+    await tapVersion(user, 5);
+
     expect(mockPushToast).not.toHaveBeenCalled();
   });
 });

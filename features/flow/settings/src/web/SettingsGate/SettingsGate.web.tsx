@@ -17,7 +17,7 @@ export type SettingsGateProps = Readonly<{
    * Shows the developer sections, e.g. Debug. Off by default: without it there is no tab for
    * them and an address to one of them shows General instead.
    */
-  developerMode?: boolean;
+  developerToolsUnlocked?: boolean;
   /**
    * Called with General when the address names a section that is not available, so the app can
    * replace that address in its history.
@@ -39,7 +39,7 @@ export function SettingsGate({
   onSelectSection,
   legacySettings,
   rowsToHide,
-  developerMode = false,
+  developerToolsUnlocked = false,
   onUnavailableSection,
   renderSection,
   renderStandalonePage,
@@ -47,7 +47,7 @@ export function SettingsGate({
 }: SettingsGateProps) {
   const { showLegacySettings, selectedSection, standalonePage } = useSettingsGateViewModel({
     subPath,
-    developerMode,
+    developerToolsUnlocked,
     onUnavailableSection,
   });
 
@@ -66,7 +66,7 @@ export function SettingsGate({
       <SettingsPage
         selectedSection={selectedSection}
         onSelectSection={onSelectSection}
-        developerMode={developerMode}
+        developerToolsUnlocked={developerToolsUnlocked}
         testID={testID}
       >
         {renderSection?.(selectedSection) ?? null}

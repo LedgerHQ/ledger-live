@@ -9,11 +9,11 @@ describe("resolveSettingsSection", () => {
     expect(resolveSettingsSection(section)).toBe(section);
   });
 
-  it("keeps the debug section, which is only available in developer mode", () => {
+  it("keeps the debug section, which is only available once the developer tools are unlocked", () => {
     expect(resolveSettingsSection("debug")).toBe("debug");
   });
 
-  it("keeps debug for developer mode only, and every other section for everyone", () => {
+  it("keeps debug for unlocked developer tools only, and every other section for everyone", () => {
     expect(isSettingsSectionAvailable("debug", false)).toBe(false);
     expect(isSettingsSectionAvailable("debug", true)).toBe(true);
     expect(isSettingsSectionAvailable("general", false)).toBe(true);

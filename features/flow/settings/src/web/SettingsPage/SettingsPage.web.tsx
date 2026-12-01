@@ -6,8 +6,8 @@ import { useSettingsPageViewModel } from "./useSettingsPageViewModel";
 export type SettingsPageProps = Readonly<{
   selectedSection: SettingsSectionId;
   onSelectSection: (section: SettingsSectionId) => void;
-  /** Shows the developer sections, e.g. Debug. Off by default. */
-  developerMode?: boolean;
+  /** Shows the developer sections, e.g. Debug, once the developer tools are unlocked. Off by default. */
+  developerToolsUnlocked?: boolean;
   children: ReactNode;
   testID?: string;
 }>;
@@ -15,11 +15,15 @@ export type SettingsPageProps = Readonly<{
 export function SettingsPage({
   selectedSection,
   onSelectSection,
-  developerMode,
+  developerToolsUnlocked,
   children,
   testID,
 }: SettingsPageProps) {
-  const viewModel = useSettingsPageViewModel({ selectedSection, onSelectSection, developerMode });
+  const viewModel = useSettingsPageViewModel({
+    selectedSection,
+    onSelectSection,
+    developerToolsUnlocked,
+  });
   return (
     <SettingsPageView {...viewModel} testID={testID}>
       {children}
