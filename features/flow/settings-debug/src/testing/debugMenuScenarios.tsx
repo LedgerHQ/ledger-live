@@ -1,0 +1,124 @@
+import React, { type ReactElement } from "react";
+import { DEBUG_TEST_IDS } from "../components/DebugMenu/debugTestIds";
+import { DebugHub } from "../screens/DebugHub/DebugHub";
+import { DebugSectionMenu } from "../screens/DebugSectionMenu/DebugSectionMenu";
+import type { DebugSectionId } from "../model/debugCatalog";
+import type { DebugPlatform } from "../model/debugVocabulary";
+import { createFakeDebugPort, FAKE_USER_ID } from "./fakeSettingsDebugPort";
+import { I18nWrapper } from "./i18nWrapper";
+
+/** What differs between the web and the native test libraries. */
+export type DebugMenuTestDriver = Readonly<{
+  platform: DebugPlatform;
+  render: (ui: ReactElement) => void;
+  select: (testID: string) => Promise<void>;
+  queries: Readonly<{
+    getByText: (text: string) => unknown;
+    queryByText: (text: string) => unknown;
+  }>;
+}>;
+
+const SECTIONS_SHOWN = {
+  mobile: [
+    "devtools",
+    "featuresAndFlows",
+    "configuration",
+    "connectivity",
+    "debugging",
+    "information",
+    "performance",
+    "generators",
+  ],
+  desktop: ["devtools", "featuresAndFlows", "configuration", "information", "generators"],
+} as const satisfies Record<DebugPlatform, readonly DebugSectionId[]>;
+
+const SECTIONS_HIDDEN = {
+  mobile: [],
+  desktop: ["connectivity", "debugging", "performance"],
+} as const satisfies Record<DebugPlatform, readonly DebugSectionId[]>;
+
+export function describeDebugHub(driver: DebugMenuTestDriver) {
+  const { platform, queries, select } = driver;
+
+  const renderHub = () => {
+    const { port, open } = createFakeDebugPort();
+    driver.render(
+      <I18nWrapper>
+        <DebugHub platform={platform} port={port} />
+      </I18nWrapper>,
+    );
+    return { open };
+  };
+
+  describe(`DebugHub on ${platform}`, () => {
+    it("shows the sections the platform has, and hides the others", () => {
+      renderHub();
+
+      SECTIONS_SHOWN[platform].forEach(section => expect(queries.getByText(section)).toBeTruthy());
+      SECTIONS_HIDDEN[platform].forEach(section => expect(queries.queryByText(section)).toBeNull());
+    });
+
+    it("opens the menu of the selected section", async () => {
+      const { open } = renderHub();
+
+      await select(DEBUG_TEST_IDS.node("section", "configuration"));
+
+      expect(open).toHaveBeenCalledWith({ kind: "menu", section: "configuration" });
+    });
+
+    it("opens DevTools directly from the Devtools section", async () => {
+      const { open } = renderHub();
+
+      await select(DEBUG_TEST_IDS.node("section", "devtools"));
+
+      expect(open).toHaveBeenCalledWith({ kind: "screen", screen: "devTools" });
+    });
+  });
+}
+
+export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
+  const { platform, queries, select } = driver;
+
+  const renderSection = (section: DebugSectionId) => {
+    const { port, open } = createFakeDebugPort();
+    driver.render(
+      <I18nWrapper>
+        <DebugSectionMenu section={section} platform={platform} port={port} />
+      </I18nWrapper>,
+    );
+    return { open };
+  };
+
+  describe(`DebugSectionMenu on ${platform}`, () => {
+    it("lists the tools of the section that exist on the platform", () => {
+      renderSection("featuresAndFlows");
+
+      expect(queries.getByText("deviceIntentExecutor")).toBeTruthy();
+      expect(queries.queryByText("logs")).toBeNull();
+      expect(Boolean(queries.queryByText("swap"))).toBe(platform === "mobile");
+    });
+
+    it("opens the screen of the selected tool", async () => {
+      const { open } = renderSection("featuresAndFlows");
+
+      await select(DEBUG_TEST_IDS.node("entry", "deviceIntentExecutor"));
+
+      expect(open).toHaveBeenCalledWith({ kind: "screen", screen: "deviceIntentExecutor" });
+    });
+
+    it("shows the user id in the Information section", () => {
+      renderSection("information");
+
+      expect(queries.getByText("User ID")).toBeTruthy();
+      expect(queries.getByText(FAKE_USER_ID)).toBeTruthy();
+    });
+
+    it("shows the two toggles in the Configuration section", () => {
+      renderSection("configuration");
+
+      expect(queries.getByText("Allow analytics console")).toBeTruthy();
+      expect(queries.getByText("Theme toggle")).toBeTruthy();
+      expect(queries.queryByText("User ID")).toBeNull();
+    });
+  });
+}

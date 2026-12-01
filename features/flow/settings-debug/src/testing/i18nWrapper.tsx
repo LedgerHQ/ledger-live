@@ -20,7 +20,13 @@ const resources = {
             description: "Display a floating overlay to quickly switch themes.",
           },
           back: "Back",
+          layout: { grid: "Grid", list: "List" },
           tags: { destructive: "Destructive" },
+          search: {
+            placeholder: "Search debug tools",
+            empty: "No debug tool matches your search",
+            category: "Category",
+          },
           sections: titlesOf(DEBUG_SECTIONS),
           entries: titlesOf(DEBUG_ENTRIES),
         },
