@@ -36,7 +36,11 @@ export type AccountDescriptorV1 = AccountDescriptor & { purpose: "account" };
 
 /** Parses an ADR descriptor, upgrading a version 1 string first; only purpose `account` is a wallet-cli account (`mock` is rejected). */
 export function parseV1(input: string): AccountDescriptorV1 {
-  const descriptor = parseAccountDescriptor(upgradeLegacyDescriptor(input));
+  return toAccountDescriptorV1(parseAccountDescriptor(upgradeLegacyDescriptor(input)));
+}
+
+/** Narrows a descriptor to purpose `account`, the only one wallet-cli reads. */
+export function toAccountDescriptorV1(descriptor: AccountDescriptor): AccountDescriptorV1 {
   if (descriptor.purpose !== "account") {
     throw new InvalidAccountDescriptorError(
       `Invalid AccountDescriptor: wallet-cli only reads purpose "account"`,

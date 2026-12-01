@@ -202,8 +202,7 @@ function unsupportedFamily(currencyId: string): string | undefined {
 /**
  * Ledger Sync carries live-common's raw `seedIdentifier`: the public key of the seed derivation,
  * shared by every account of that currency (e.g. `04…` for Ethereum), not the account's address.
- * toV1() expects the xpub/address encoded in the account id instead — same normalization as
- * BridgeAdapter.toDescriptor for accounts discovered on the device.
+ * toV1() expects the xpub/address encoded in the account id instead.
  */
 function withSeedIdentifierFromId(descriptor: AccountDescriptorV0): AccountDescriptorV0 {
   let decoded;

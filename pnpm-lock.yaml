@@ -3296,12 +3296,21 @@ importers:
       '@bunli/utils':
         specifier: 0.6.0
         version: 0.6.0
+      '@domain/api-account-data':
+        specifier: workspace:^
+        version: link:../../domain/api/account-data
       '@domain/api-swap-quotes':
         specifier: workspace:^
         version: link:../../domain/api/swap-quotes
+      '@domain/entity-account':
+        specifier: workspace:^
+        version: link:../../domain/entity/account
       '@domain/entity-account-descriptor':
         specifier: workspace:^
         version: link:../../domain/entity/account-descriptor
+      '@domain/entity-account-receive':
+        specifier: workspace:^
+        version: link:../../domain/entity/account-receive
       '@domain/entity-currency':
         specifier: workspace:^
         version: link:../../domain/entity/currency
@@ -3323,6 +3332,9 @@ importers:
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../domain/entity/network
+      '@features/platform-account-discovery':
+        specifier: workspace:^
+        version: link:../../features/platform/account-discovery
       '@features/platform-currencies':
         specifier: workspace:^
         version: link:../../features/platform/currencies

@@ -8,7 +8,8 @@ Clean, serializable wallet interface for the CLI. Sits between the legacy live-c
 
 - **balances** — Alpaca for supported families (fast direct API); bridge sync otherwise.
 - **operations** — always bridge sync. Alpaca is currently bypassed due to known correctness issues (missing internal ops, unreliable pagination); the routing code is preserved as a comment for when it is re-enabled.
-- **everything else** (`discoverAccounts`, `getFreshAddress`, `verifyAddress`, `prepareSend`, `send`) — always bridge sync.
+- **discoverAccounts** — the account-discovery stream (`@features/platform-account-discovery`), reading `accountStatus` and `receive` through an `AccountDataRouter` backed by `createFullSyncSource`.
+- **everything else** (`getFreshAddress`, `verifyAddress`, `prepareSend`, `send`) — always bridge sync.
 
 ## Internal structure
 
