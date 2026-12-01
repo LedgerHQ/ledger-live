@@ -37,6 +37,14 @@ function nativeIn(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function findOperations(a4Op: A4OperationView) {
+  return findCoinFrameworkOperations(
+    a4Op,
+    "0xBE999727A7DEA74ceeAd95cd52801f974b844C54",
+    "ethereum_sepolia",
+  );
+}
+
 describe("findCoinFrameworkOperations", () => {
   beforeEach(() => {
     jest.mocked(logA4).mockClear();
@@ -47,9 +55,7 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([nativeIn()], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [nativeIn()],
-    );
+    expect(findOperations(a4Op)).toEqual([nativeIn()]);
   });
 
   it("picks the coin-framework event when another event comes first", () => {
@@ -78,9 +84,7 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([erc20Out], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [erc20Out],
-    );
+    expect(findOperations(a4Op)).toEqual([erc20Out]);
   });
 
   it("matches the address without case sensitivity", () => {
@@ -88,9 +92,7 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([nativeIn()], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [nativeIn()],
-    );
+    expect(findOperations(a4Op)).toEqual([nativeIn()]);
   });
 
   it("returns undefined when the event belongs to another address", () => {
@@ -98,18 +100,11 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([nativeIn()], "0xffcc5e352d7dfa5f2de4e6f2d099b202f00b7c1f"),
     ]);
 
-    expect(
-      findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54"),
-    ).toBeUndefined();
+    expect(findOperations(a4Op)).toBeUndefined();
   });
 
   it("returns undefined for a pending operation without parts", () => {
-    expect(
-      findCoinFrameworkOperations(
-        a4Operation(undefined),
-        "0xBE999727A7DEA74ceeAd95cd52801f974b844C54",
-      ),
-    ).toBeUndefined();
+    expect(findOperations(a4Operation(undefined))).toBeUndefined();
   });
 
   it("returns undefined without logging when there is no coin-framework event", () => {
@@ -128,18 +123,14 @@ describe("findCoinFrameworkOperations", () => {
       },
     ]);
 
-    expect(
-      findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54"),
-    ).toBeUndefined();
+    expect(findOperations(a4Op)).toBeUndefined();
     expect(logA4).not.toHaveBeenCalled();
   });
 
   it("returns an empty array for an event without operations", () => {
     const a4Op = a4Operation([operationsEvent([], "0xbe999727a7dea74ceead95cd52801f974b844c54")]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [],
-    );
+    expect(findOperations(a4Op)).toEqual([]);
   });
 
   it("returns both operations of a self-send", () => {
@@ -152,9 +143,7 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([selfIn, selfOut], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [selfIn, selfOut],
-    );
+    expect(findOperations(a4Op)).toEqual([selfIn, selfOut]);
   });
 
   it("returns the fees operation of a failed transaction without a failed flag", () => {
@@ -170,9 +159,7 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([fees], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [fees],
-    );
+    expect(findOperations(a4Op)).toEqual([fees]);
   });
 
   it("accepts a negative value", () => {
@@ -181,9 +168,7 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([negative], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [negative],
-    );
+    expect(findOperations(a4Op)).toEqual([negative]);
   });
 
   it("tolerates unknown fields in the event and in its operations", () => {
@@ -197,9 +182,7 @@ describe("findCoinFrameworkOperations", () => {
       },
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [withUnknownField],
-    );
+    expect(findOperations(a4Op)).toEqual([withUnknownField]);
     expect(logA4).not.toHaveBeenCalled();
   });
 
@@ -209,9 +192,7 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([nativeIn({ value: "2" })], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [nativeIn({ value: "1" })],
-    );
+    expect(findOperations(a4Op)).toEqual([nativeIn({ value: "1" })]);
   });
 
   it("accepts a negative fee", () => {
@@ -220,9 +201,7 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([withRebate], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [withRebate],
-    );
+    expect(findOperations(a4Op)).toEqual([withRebate]);
   });
 
   it("keeps the per-operation overrides", () => {
@@ -240,9 +219,7 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([overridden], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [overridden],
-    );
+    expect(findOperations(a4Op)).toEqual([overridden]);
   });
 
   it.each([
@@ -266,12 +243,14 @@ describe("findCoinFrameworkOperations", () => {
       operationsEvent([nativeIn(), invalid], "0xbe999727a7dea74ceead95cd52801f974b844c54"),
     ]);
 
-    expect(
-      findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54"),
-    ).toBeUndefined();
+    expect(findOperations(a4Op)).toBeUndefined();
     expect(logA4).toHaveBeenCalledTimes(1);
     expect(logA4).toHaveBeenCalledWith(
-      expect.objectContaining({ level: "warn", decision: "operations_event_invalid" }),
+      expect.objectContaining({
+        level: "warn",
+        decision: "operations_event_invalid",
+        chain: "ethereum_sepolia",
+      }),
     );
   });
 
@@ -289,9 +268,7 @@ describe("findCoinFrameworkOperations", () => {
       },
     ]);
 
-    expect(
-      findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54"),
-    ).toBeUndefined();
+    expect(findOperations(a4Op)).toBeUndefined();
     expect(logA4).toHaveBeenCalledTimes(1);
   });
 
@@ -310,10 +287,10 @@ describe("findCoinFrameworkOperations", () => {
       ...overrides,
     };
 
-    expect(
-      findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54"),
-    ).toBeUndefined();
-    expect(logA4).toHaveBeenCalledWith(expect.objectContaining({ level: "warn", decision }));
+    expect(findOperations(a4Op)).toBeUndefined();
+    expect(logA4).toHaveBeenCalledWith(
+      expect.objectContaining({ level: "warn", decision, chain: "ethereum_sepolia" }),
+    );
   });
 
   it.each([
@@ -335,9 +312,7 @@ describe("findCoinFrameworkOperations", () => {
       ...overrides,
     };
 
-    expect(findCoinFrameworkOperations(a4Op, "0xBE999727A7DEA74ceeAd95cd52801f974b844C54")).toEqual(
-      [item],
-    );
+    expect(findOperations(a4Op)).toEqual([item]);
     expect(logA4).not.toHaveBeenCalled();
   });
 });

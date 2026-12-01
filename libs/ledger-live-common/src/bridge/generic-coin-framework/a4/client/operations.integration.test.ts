@@ -4,6 +4,8 @@ import { A4Client } from "./index";
 import { adaptA4OperationToLiveOperation, fetchA4Operations } from "./operations";
 import { resolveA4BaseUrl } from "./utils";
 
+const noEventContext = async () => ({ chain: "ethereum" });
+
 describe("A4 operations against the production server", () => {
   const address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
   const client = new A4Client(resolveA4BaseUrl("prd"), "ethereum");
@@ -71,6 +73,7 @@ describe("A4 operations against the production server", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 0,
+      loadEventContext: noEventContext,
       maxOperations: 5,
       pageSize: 5,
     });
