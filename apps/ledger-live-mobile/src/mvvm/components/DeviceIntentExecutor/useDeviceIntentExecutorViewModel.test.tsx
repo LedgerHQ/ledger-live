@@ -1,10 +1,11 @@
 import { track, resetTrackingPages, setTrackingSource } from "@shared/analytics";
 import { act, renderHook } from "@tests/test-renderer";
-import type {
-  DeviceConnectionResult,
-  DeviceExtractedContext,
-  DeviceIntentExecutorProps,
-  ExecutorState,
+import {
+  SetIntentDuringExecutionError,
+  type DeviceConnectionResult,
+  type DeviceExtractedContext,
+  type DeviceIntentExecutorProps,
+  type ExecutorState,
 } from "@features/platform-device-intent";
 import { DeviceModelId as DMKDeviceModelId } from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
@@ -599,6 +600,211 @@ describe("useDeviceIntentExecutorViewModel", () => {
       // THEN
       expect(mockedTrack).not.toHaveBeenCalledWith("deviceflow_aborted", expect.anything());
       expect(onUserCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("WHEN the intent failed and the user cancels THEN it fires deviceflow_intent_failed with the error and the device", () => {
+      // GIVEN
+      const onUserCancel = jest.fn();
+      const { result } = renderViewModel({ onUserCancel });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged(executingIntentState());
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged({
+          type: "executingIntentError",
+          error: { _tag: "DeviceDisconnectedWhileSendingError" },
+          connectionResult: makeConnectionResult({ modelId: DMKDeviceModelId.NANO_X, type: "USB" }),
+          extractedContext: TEST_EXTRACTED_CONTEXT,
+        });
+      });
+      mockedTrack.mockClear();
+
+      // WHEN
+      act(() => {
+        result.current.wrappedProps.onUserCancel();
+      });
+
+      // THEN
+      expect(mockedTrack).toHaveBeenCalledTimes(1);
+      expect(mockedTrack).toHaveBeenCalledWith("deviceflow_intent_failed", {
+        ...layerABaseProperties,
+        sourceFlow: "swap",
+        failureType: "IntentError",
+        subError: "DeviceDisconnectedWhileSendingError",
+        modelId: DeviceModelId.nanoX,
+        transport: "usb",
+      });
+      expect(onUserCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("WHEN the device disconnected during the intent and the user cancels THEN it fires deviceflow_intent_failed with the disconnection", () => {
+      // GIVEN
+      const { result } = renderViewModel();
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged(executingIntentState());
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged({
+          type: "deviceDisconnected",
+          device: makeConnectionResult({ type: "USB" }).connectedDevice,
+        });
+      });
+      mockedTrack.mockClear();
+
+      // WHEN
+      act(() => {
+        result.current.wrappedProps.onUserCancel();
+      });
+
+      // THEN
+      expect(mockedTrack).toHaveBeenCalledWith(
+        "deviceflow_intent_failed",
+        expect.objectContaining({ failureType: "DeviceDisconnected", transport: "usb" }),
+      );
+    });
+
+    it("WHEN the executor is in an invalid state and the user cancels THEN it fires deviceflow_intent_failed with the invalid operation", () => {
+      // GIVEN
+      const { result } = renderViewModel();
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged(executingIntentState());
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged({
+          type: "invalidOperation",
+          error: new SetIntentDuringExecutionError(),
+        });
+      });
+      mockedTrack.mockClear();
+
+      // WHEN
+      act(() => {
+        result.current.wrappedProps.onUserCancel();
+      });
+
+      // THEN
+      expect(mockedTrack).toHaveBeenCalledWith("deviceflow_intent_failed", {
+        ...layerABaseProperties,
+        sourceFlow: "swap",
+        failureType: "InvalidOperation",
+        subError: "SetIntentDuringExecutionError",
+      });
+    });
+
+    it("WHEN the intent failed, a retry runs it again and the user cancels THEN it fires no event", () => {
+      // GIVEN
+      const { result } = renderViewModel();
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged(executingIntentState());
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged({
+          type: "executingIntentError",
+          error: new Error("boom"),
+          connectionResult: makeConnectionResult(),
+          extractedContext: TEST_EXTRACTED_CONTEXT,
+        });
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged(executingIntentState());
+      });
+      mockedTrack.mockClear();
+
+      // WHEN
+      act(() => {
+        result.current.wrappedProps.onUserCancel();
+      });
+
+      // THEN
+      expect(mockedTrack).not.toHaveBeenCalled();
+    });
+
+    it("WHEN the intent failed and the user cancels twice THEN it fires deviceflow_intent_failed once", () => {
+      // GIVEN
+      const { result } = renderViewModel();
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged(executingIntentState());
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged({
+          type: "executingIntentError",
+          error: new Error("boom"),
+          connectionResult: makeConnectionResult(),
+          extractedContext: TEST_EXTRACTED_CONTEXT,
+        });
+      });
+      mockedTrack.mockClear();
+
+      // WHEN
+      act(() => {
+        result.current.wrappedProps.onUserCancel();
+        result.current.wrappedProps.onUserCancel();
+      });
+
+      // THEN
+      expect(mockedTrack).toHaveBeenCalledTimes(1);
+    });
+
+    it("GIVEN a reconnection after a disconnection, WHEN a retryable screen reports a failure and the user cancels, THEN it should fire deviceflow_intent_aborted with that failure", () => {
+      // GIVEN
+      const { result } = renderViewModel();
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged(executingIntentState());
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged({
+          type: "deviceDisconnected",
+          device: makeConnectionResult().connectedDevice,
+        });
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged({ type: "connectingDevice" });
+      });
+      act(() => {
+        result.current.trackingContextValue.reportFailure({
+          failureType: "DeviceLocked",
+          countsAsFailure: false,
+        });
+      });
+      mockedTrack.mockClear();
+
+      // WHEN
+      act(() => {
+        result.current.wrappedProps.onUserCancel();
+      });
+
+      // THEN
+      expect(mockedTrack).toHaveBeenCalledTimes(1);
+      expect(mockedTrack).toHaveBeenCalledWith(
+        "deviceflow_intent_aborted",
+        expect.objectContaining({ failureType: "DeviceLocked" }),
+      );
+    });
+
+    it("GIVEN the intent ended, WHEN the device disconnects and the user cancels, THEN it should fire no event", () => {
+      // GIVEN
+      const { result } = renderViewModel();
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged(executingIntentState());
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged({ type: "idle" });
+      });
+      act(() => {
+        result.current.wrappedProps.onExecutorStateChanged({
+          type: "deviceDisconnected",
+          device: makeConnectionResult().connectedDevice,
+        });
+      });
+      mockedTrack.mockClear();
+
+      // WHEN
+      act(() => {
+        result.current.wrappedProps.onUserCancel();
+      });
+
+      // THEN
+      expect(mockedTrack).not.toHaveBeenCalled();
     });
   });
 
