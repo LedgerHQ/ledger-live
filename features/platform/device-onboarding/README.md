@@ -5,7 +5,8 @@
 
 Headless device onboarding shared by Ledger Wallet Desktop and Ledger Wallet Mobile. It drives a
 device from the moment the app has a DMK session on it to the moment the app knows what to open
-next, and contains no React, screens, navigation or transport of its own.
+next, and contains no screens, navigation or transport of its own. Its React hooks only call what
+the host provides.
 
 Design and rationale live in the [technical plan](https://ledgerhq.atlassian.net/wiki/spaces/Engagement/pages/7354843176/1+Device+onboarding+shared+logic).
 
@@ -98,6 +99,29 @@ Two rules for the app:
 A new session starts the checks over (firmware answer, genuine failure, paused checks), because they
 belong to the old session. A genuine result is kept only for the session it was made on. A firmware
 update reboots onto a new session and drops that result, so the genuine check runs again.
+
+### Hosting the session
+
+`useDeviceOnboardingSession` keeps the run for a host: it adopts a connection, listens to the
+session, reconnects after a firmware update, releases the session and drops it when the transport
+goes away. It imports no transport, no navigation and no `live-dmk-*`. The host provides:
+
+| Input | What the host gives |
+|---|---|
+| `connector` | `connect({ pairedDeviceId, expectedDevice })` returns a stream of `connected` (with a `DeviceOnboardingConnection`) or `failed` (a reason and an optional `retry`). The connector decides what to connect: the paired device, a known device, a discovery pick, a mock server. `expectedDevice` is set while the device reboots after an OS update. |
+| `createPorts(connection)` | The `DeviceOnboardingPorts` for that connection |
+| `onLeave(reason, context)` | The host's exit action. `defersExitStatus` says when the exit is left to the host, as after an unseeded setup |
+| `offerSync`, `connectSeededDevice`, `connectUnseededDevice` | The machine input flags, read by the host from its feature flag |
+
+The hook is generic over the host's device type, which only needs the fields of `OnboardingDevice`.
+`isRebootedDevice` says whether a connection is the same device after an OS update.
+
+`useFirmwareUpdateHandover` hands the update over to the host's own update flow. The host gives it
+`latestFirmware` (`pending`, `available` with the update, `unavailable` or `incomplete`),
+`ready` once it knows the device, and `openFirmwareUpdate(update, handlers)`. It calls
+`handlers.returned({ updated })` when the user leaves the flow, and `handlers.refocused()` when the
+screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` or asks for
+a reconnection.
 
 ### The exit
 

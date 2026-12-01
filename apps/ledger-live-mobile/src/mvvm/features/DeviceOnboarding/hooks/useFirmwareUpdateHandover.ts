@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   isFirmwareUpdateDelegated,
+  useFirmwareUpdateHandover as usePlatformHandover,
+  type FirmwareUpdateReturn,
   type HostOnboardingEvent,
+  type LatestFirmware,
 } from "@features/platform-device-onboarding";
 import { useGetLatestAvailableFirmware } from "@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
@@ -25,6 +28,25 @@ type BaseNavigation = NativeStackNavigationProp<
   typeof BASE_NAVIGATOR_ID
 >;
 
+type FirmwareAvailable = ReturnType<typeof useGetLatestAvailableFirmware>["state"];
+
+type MobileFirmwareUpdate = Required<
+  Pick<FirmwareAvailable, "deviceInfo" | "firmwareUpdateContext">
+>;
+
+function toLatestFirmware(
+  status: FirmwareAvailable["status"],
+  deviceInfo: FirmwareAvailable["deviceInfo"],
+  firmwareUpdateContext: FirmwareAvailable["firmwareUpdateContext"],
+): LatestFirmware<MobileFirmwareUpdate> {
+  if (status === "idle" || status === "ongoing") return { status: "pending" };
+  if (status === "available-firmware" && deviceInfo && firmwareUpdateContext) {
+    return { status: "available", update: { deviceInfo, firmwareUpdateContext } };
+  }
+  if (status === "error" || status === "no-available-firmware") return { status: "unavailable" };
+  return { status: "incomplete" };
+}
+
 export function useFirmwareUpdateHandover({
   device,
   isDeviceOnboarded,
@@ -36,123 +58,49 @@ export function useFirmwareUpdateHandover({
   const navigation = useNavigation<BaseNavigation>();
   const baseNavigation = navigation.getParent<BaseNavigation>(BASE_NAVIGATOR_ID) ?? navigation;
   const delegated = isFirmwareUpdateDelegated(machineState);
-  const pushedRef = useRef(false);
-  const awaitingReturnRef = useRef(false);
-  const closedRef = useRef(false);
-  const freshResultRef = useRef(false);
-  const delegatedRef = useRef(false);
-  const wasDelegatedRef = useRef(false);
-  const onReconnectRequiredRef = useRef(onReconnectRequired);
-  const currentSessionIdRef = useRef(currentSessionId);
-  const [returnsWithoutUpdate, setReturnsWithoutUpdate] = useState(0);
+  const returnRef = useRef<FirmwareUpdateReturn | null>(null);
 
-  useEffect(() => {
-    if (delegated && !wasDelegatedRef.current) closedRef.current = false;
-    wasDelegatedRef.current = delegated;
-    delegatedRef.current = delegated;
-  }, [delegated]);
-
-  const {
-    state: { deviceInfo, firmwareUpdateContext, status },
-  } = useGetLatestAvailableFirmware({
+  const { state } = useGetLatestAvailableFirmware({
     deviceId: device?.deviceId ?? "",
     deviceName: device?.deviceName ?? null,
     isHookEnabled: delegated && device !== null,
   });
-
-  const closeHandoverOnce = useCallback(() => {
-    if (closedRef.current) return;
-    closedRef.current = true;
-    awaitingReturnRef.current = false;
-    send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
-  }, [send]);
-
-  const returnFromUpdate = useCallback(
-    (rebooted: boolean, updated: boolean) => {
-      if (closedRef.current) return;
-      if (!updated) setReturnsWithoutUpdate(count => count + 1);
-      if (!rebooted) {
-        closeHandoverOnce();
-        return;
-      }
-      closedRef.current = true;
-      awaitingReturnRef.current = false;
-      onReconnectRequiredRef.current();
-    },
-    [closeHandoverOnce],
+  const { deviceInfo, firmwareUpdateContext, status } = state;
+  const latestFirmware = useMemo(
+    () => toLatestFirmware(status, deviceInfo, firmwareUpdateContext),
+    [deviceInfo, firmwareUpdateContext, status],
   );
 
-  const onBackFromUpdate = useCallback(
-    (updateStep?: string) => {
-      if (closedRef.current) return;
-      awaitingReturnRef.current = false;
-      baseNavigation.goBack();
-      const updated = updateStep === "completed";
-      returnFromUpdate(updated || currentSessionIdRef.current === null, updated);
-    },
-    [baseNavigation, returnFromUpdate],
-  );
-
-  useEffect(() => {
-    onReconnectRequiredRef.current = onReconnectRequired;
-  }, [onReconnectRequired]);
-
-  useEffect(() => {
-    currentSessionIdRef.current = currentSessionId;
-  }, [currentSessionId]);
-
-  useEffect(() => {
-    if (!delegated) {
-      freshResultRef.current = false;
-      pushedRef.current = false;
-      awaitingReturnRef.current = false;
-      return;
-    }
-
-    if (!delegatedRef.current || closedRef.current) return;
-
-    if (status === "idle" || status === "ongoing") {
-      freshResultRef.current = true;
-      return;
-    }
-
-    if (!freshResultRef.current || !device || pushedRef.current) return;
-
-    if (status === "available-firmware" && deviceInfo && firmwareUpdateContext) {
-      pushedRef.current = true;
-      awaitingReturnRef.current = true;
+  const openFirmwareUpdate = useCallback(
+    (update: MobileFirmwareUpdate, handlers: FirmwareUpdateReturn) => {
+      if (!device) return;
+      returnRef.current = handlers;
       baseNavigation.push(ScreenName.FirmwareUpdate, {
         device,
-        deviceInfo,
-        firmwareUpdateContext,
-        onBackFromUpdate,
+        deviceInfo: update.deviceInfo,
+        firmwareUpdateContext: update.firmwareUpdateContext,
+        onBackFromUpdate: (updateStep?: string) =>
+          handlers.returned({ updated: updateStep === "completed" }, () => baseNavigation.goBack()),
         isBeforeOnboarding: true,
         isDeviceOnboarded,
       });
-      return;
-    }
-
-    if (status === "error" || status === "no-available-firmware") {
-      closeHandoverOnce();
-    }
-  }, [
-    closeHandoverOnce,
-    delegated,
-    device,
-    deviceInfo,
-    firmwareUpdateContext,
-    isDeviceOnboarded,
-    baseNavigation,
-    onBackFromUpdate,
-    status,
-  ]);
+    },
+    [baseNavigation, device, isDeviceOnboarded],
+  );
 
   useFocusEffect(
     useCallback(() => {
-      if (!awaitingReturnRef.current) return;
-      returnFromUpdate(currentSessionIdRef.current === null, false);
-    }, [returnFromUpdate]),
+      returnRef.current?.refocused();
+    }, []),
   );
 
-  return { close: closeHandoverOnce, returnsWithoutUpdate };
+  return usePlatformHandover({
+    machineState,
+    currentSessionId,
+    ready: device !== null,
+    latestFirmware,
+    openFirmwareUpdate,
+    send,
+    onReconnectRequired,
+  });
 }
