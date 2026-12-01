@@ -15,9 +15,9 @@ describe("SettingsDebug on mobile", () => {
     expect(screen.getByTestId("settings-debug")).toBeTruthy();
     expect(screen.getByText("User ID")).toBeTruthy();
     expect(screen.getByText(FAKE_USER_ID)).toBeTruthy();
-    expect(screen.getByText("Allow Analytics Console")).toBeTruthy();
+    expect(screen.getByText("Allow analytics console")).toBeTruthy();
     expect(screen.getByText("Display and allow opening analytics console.")).toBeTruthy();
-    expect(screen.getByText("Theme Toggle")).toBeTruthy();
+    expect(screen.getByText("Theme toggle")).toBeTruthy();
     expect(screen.getByText("Display a floating overlay to quickly switch themes.")).toBeTruthy();
   });
 });

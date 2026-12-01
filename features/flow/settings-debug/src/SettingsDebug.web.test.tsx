@@ -15,9 +15,9 @@ describe("SettingsDebug on desktop", () => {
     expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
     expect(screen.getByText("User ID")).toBeInTheDocument();
     expect(screen.getByText(FAKE_USER_ID)).toBeInTheDocument();
-    expect(screen.getByText("Allow Analytics Console")).toBeInTheDocument();
+    expect(screen.getByText("Allow analytics console")).toBeInTheDocument();
     expect(screen.getByText("Display and allow opening analytics console.")).toBeInTheDocument();
-    expect(screen.getByText("Theme Toggle")).toBeInTheDocument();
+    expect(screen.getByText("Theme toggle")).toBeInTheDocument();
     expect(
       screen.getByText("Display a floating overlay to quickly switch themes."),
     ).toBeInTheDocument();

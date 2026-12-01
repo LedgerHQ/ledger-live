@@ -11,11 +11,11 @@ const resources = {
             copied: "Copied",
           },
           analyticsConsole: {
-            title: "Allow Analytics Console",
+            title: "Allow analytics console",
             description: "Display and allow opening analytics console.",
           },
           themeToggle: {
-            title: "Theme Toggle",
+            title: "Theme toggle",
             description: "Display a floating overlay to quickly switch themes.",
           },
         },

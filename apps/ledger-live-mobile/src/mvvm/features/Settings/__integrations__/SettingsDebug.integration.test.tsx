@@ -63,9 +63,9 @@ describe("Settings Debug section", () => {
   it("shows the analytics console and theme toggle rows, off by default", async () => {
     await openDebug();
 
-    expect(screen.getByText("Allow Analytics Console")).toBeVisible();
+    expect(screen.getByText("Allow analytics console")).toBeVisible();
     expect(screen.getByText("Display and allow opening analytics console.")).toBeVisible();
-    expect(screen.getByText("Theme Toggle")).toBeVisible();
+    expect(screen.getByText("Theme toggle")).toBeVisible();
     expect(screen.getByText("Display a floating overlay to quickly switch themes.")).toBeVisible();
     expect(getEnv("ANALYTICS_CONSOLE")).toBe(false);
     expect(getEnv("DEBUG_THEME")).toBe(false);
