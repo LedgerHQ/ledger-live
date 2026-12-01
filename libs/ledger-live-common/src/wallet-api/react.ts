@@ -830,7 +830,7 @@ export function useWalletAPIServer({
   useEffect(() => {
     if (!uiTxSignRaw) return;
 
-    server.setHandler("bitcoin.signPsbt", async ({ accountId, psbt, broadcast, options }) => {
+    server.setHandler("bitcoin.signPsbt", async ({ accountId, psbt, broadcast, options, meta }) => {
       const signedOperation = await signRawTransactionLogic(
         { manifest, accounts, tracking },
         accountId,
@@ -854,6 +854,7 @@ export function useWalletAPIServer({
               transaction: tx,
               broadcast,
               options,
+              requestGroupId: getSignatureRequestGroupId(meta),
               onSuccess: signedOperation => {
                 if (done) return;
                 done = true;
