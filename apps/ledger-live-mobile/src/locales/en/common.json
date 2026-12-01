@@ -8933,6 +8933,7 @@
       "removalPending": "Removal pending",
       "frozen": "This token is frozen",
       "notAuthorized": "Your account isn't approved to send this token",
+      "frozenTag": "Frozen",
       "deleteBlocked": {
         "title": "Unable to remove {{ticker}}",
         "description": "Your balance must be 0 to remove this asset. Send or swap your remaining {{ticker}} first."
@@ -8977,6 +8978,12 @@
       "activated": "Enabled",
       "deactivated": "Disabled",
       "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
+    },
+    "frozenBanner": {
+      "title_one": "Your {{tickers}} has been frozen",
+      "title_other": "Your {{tickers}} have been frozen",
+      "description_one": "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
+      "description_other": "The issuers have frozen these assets. You can't use them until the freeze is lifted."
     }
   },
   "stellar": {

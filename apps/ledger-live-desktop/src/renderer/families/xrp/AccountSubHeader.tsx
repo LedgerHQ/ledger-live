@@ -1,7 +1,7 @@
 import React from "react";
+import { getFrozenTokens } from "@ledgerhq/live-common/families/xrp/tokens";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import { FrozenTokensBanner } from "./components/FrozenTokensBanner";
-import { getFrozenTokens } from "./utils";
 
 type Props = Readonly<{
   account: Account | TokenAccount;

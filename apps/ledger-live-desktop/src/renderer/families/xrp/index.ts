@@ -1,4 +1,5 @@
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
+import { isFrozenToken } from "@ledgerhq/live-common/families/xrp/tokens";
 import AccountBalanceSummaryFooter from "./AccountBalanceSummaryFooter";
 import AccountDialogs from "./AccountDialogs";
 import AccountSubHeader from "./AccountSubHeader";
@@ -15,7 +16,6 @@ import SendRecipientNotice from "./SendRecipientNotice";
 import operationDetails from "./operationDetails";
 import tokenList from "./TokenList";
 import type { XrpFamily } from "./types";
-import { isFrozenToken } from "./utils";
 
 const family: XrpFamily = {
   operationDetails,

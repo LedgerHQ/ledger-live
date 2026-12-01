@@ -17,6 +17,7 @@ import {
   DescriptionItemTrailing,
   DescriptionItemValue,
   Skeleton,
+  Tag,
   Text,
 } from "@ledgerhq/lumen-ui-rnative";
 import CryptoIcon from "@ledgerhq/crypto-icons/native";
@@ -26,7 +27,12 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Account } from "@ledgerhq/types-live";
 import { shortAddressPreview } from "@ledgerhq/live-common/account/helpers";
 import { isMaxTrustLimit } from "@ledgerhq/live-common/families/xrp/logicPublic";
-import { type RemoveBlocker, getRemoveBlocker } from "@ledgerhq/live-common/families/xrp/tokens";
+import {
+  type RemoveBlocker,
+  getFrozenTokens,
+  getRemoveBlocker,
+  isFrozenToken,
+} from "@ledgerhq/live-common/families/xrp/tokens";
 import type { XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
 import { TrackScreen } from "@shared/analytics-react";
 import CounterValue from "~/components/CounterValue";
@@ -34,6 +40,7 @@ import CurrencyUnitValue from "~/components/CurrencyUnitValue";
 import SafeAreaView from "~/components/SafeAreaView";
 import { useTranslation } from "~/context/Locale";
 import { InfoSheet } from "../components/InfoSheet";
+import { FrozenTokensBanner } from "../components/FrozenTokensBanner";
 import { InfoTooltip } from "../components/InfoTooltip";
 import DeleteTokenSheets from "./DeleteTokenSheets";
 import {
@@ -195,7 +202,17 @@ function TokenCard(
         <CardLeading>
           <CryptoIcon ledgerId={token.id} ticker={token.ticker} network={networkId} size={40} />
           <CardContent>
-            <CardContentTitle>{token.name}</CardContentTitle>
+            <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s8" }}>
+              <CardContentTitle>{token.name}</CardContentTitle>
+              {isFrozenToken(props.tokenAccount, props.account) ? (
+                <Tag
+                  appearance="gray"
+                  size="sm"
+                  label={t("xrp.manageAssets.frozenTag")}
+                  testID="xrp-manage-assets-frozen-tag"
+                />
+              ) : null}
+            </Box>
             <CardContentDescription>
               {shortAddressPreview(props.account.freshAddress)}
             </CardContentDescription>
@@ -284,6 +301,7 @@ export default function ManageToken(props: Props) {
         <Text typography="heading3SemiBold" lx={{ color: "base" }}>
           {t("xrp.manageAssets.title")}
         </Text>
+        <FrozenTokensBanner tokens={getFrozenTokens(tokenAccounts, account)} />
         {tokenAccounts.length === 0 ? (
           <Text typography="body2" lx={{ color: "muted" }}>
             {t("xrp.manageAssets.empty")}
