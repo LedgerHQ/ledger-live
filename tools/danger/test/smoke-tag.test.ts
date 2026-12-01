@@ -61,6 +61,33 @@ describe("findAddedSmokeTags", () => {
     assert.deepEqual(hits, [{ path: SPEC, line: 40 }]);
   });
 
+  it("reports a tag moved to another test when the region spans several tests", () => {
+    const body = (n: number) => del(`      await app.step${n}();`);
+    const hits = findAddedSmokeTags([
+      diffOf(
+        SPEC,
+        del(smoke),
+        body(1),
+        body(2),
+        body(3),
+        body(4),
+        add(30, "test("),
+        add(31, smoke),
+      ),
+    ]);
+
+    assert.deepEqual(hits, [{ path: SPEC, line: 31 }]);
+  });
+
+  it("still ignores an in-place edit at the size limit", () => {
+    const edited = `      tag: buildTags({ skipLNS: false, extraTags: ["@smoke"] }),`;
+    const hits = findAddedSmokeTags([
+      diffOf(SPEC, del("a"), del("b"), del("c"), del(smoke), add(1, "a"), add(2, edited)),
+    ]);
+
+    assert.deepEqual(hits, []);
+  });
+
   it("treats separate regions of one chunk on their own", () => {
     const hits = findAddedSmokeTags([diffOf(SPEC, del(smoke), same(10, "x"), add(37, smoke))]);
 

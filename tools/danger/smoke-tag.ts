@@ -28,13 +28,17 @@ function changedRegions(changes: DiffChange[]): DiffChange[][] {
   return regions;
 }
 
-// A line edited in place shows up as one removed and one added line in the same region,
-// so a tag is only new when a region adds more `@smoke` lines than it removes
+// A line edited in place shows up as one removed and one added line in the same small region.
+// A larger region can span several tests, where a removed tag and an added one are not the
+// same tag, so there every added tag is reported
+const MAX_EDIT_REGION = 6;
+
 function smokeTagsAddedIn(region: DiffChange[]): number[] {
-  const removed = region.filter(c => c.type === "del" && SMOKE_TAG.test(c.content)).length;
   const added = region
     .filter(c => c.type === "add" && c.ln !== undefined && SMOKE_TAG.test(c.content))
     .map(c => c.ln as number);
+  if (region.length > MAX_EDIT_REGION) return added;
+  const removed = region.filter(c => c.type === "del" && SMOKE_TAG.test(c.content)).length;
   return added.slice(removed);
 }
 
