@@ -413,8 +413,14 @@ export class MyLedgerPage extends AppPage {
   @step("Change the device language to $0")
   async changeDeviceLanguage(language: string) {
     await this.changeLanguageButton.click();
-    await expect(this.languageInstallation).toBeVisible();
     await this.languageOption(language).click();
+    await this.installDeviceLanguage();
+  }
+
+  /** Installs the language the open drawer names, whether picked in it or offered by a prompt. */
+  @step("Install the device language from the drawer")
+  async installDeviceLanguage() {
+    await expect(this.languageInstallation).toBeVisible();
     await this.installLanguageButton.click();
     await expect(this.languageInstalled).toBeVisible();
     await this.closeLanguageInstallationButton.click();

@@ -41,6 +41,7 @@ export class SettingsPage extends AppPage {
   private readonly rootElement = this.page.locator("html");
   readonly generalTab = this.page.getByTestId("settings-display-tab");
   readonly languageRow = this.page.getByTestId("setting-language-dropDown");
+  private readonly deviceLanguagesLoaded = this.languageRow.getByLabel("Select language");
   readonly counterValueRow = this.page.getByTestId("setting-countervalue-dropDown");
   readonly themeRow = this.page.getByTestId("setting-theme-dropDown");
   readonly hideEmptyTokenAccountsToggle = this.page.getByTestId("hideEmptyTokenAccounts");
@@ -88,6 +89,12 @@ export class SettingsPage extends AppPage {
   @step("Expect language to be selected: $0")
   async expectLanguageSelected(languageLabel: string) {
     await expect(this.languageSelector).toHaveText(languageLabel);
+  }
+
+  /** The select only gets this label once the device languages are available. */
+  @step("Expect the device languages to be loaded")
+  async expectDeviceLanguagesLoaded() {
+    await expect(this.deviceLanguagesLoaded).toBeAttached();
   }
 
   @step("Change theme to $0")
