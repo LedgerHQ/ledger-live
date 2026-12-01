@@ -9,6 +9,7 @@ export type SettingsDeveloperValues = Readonly<{
   allowDebugApps: boolean;
   allowExperimentalApps: boolean;
   mockAppUpdate: boolean;
+  exchangeDevMode: boolean;
 }>;
 
 /** The settings the section can change. */
@@ -17,4 +18,8 @@ export type SettingsDeveloperUpdate = UpdateOf<
 >;
 
 /** The port the app provides to the Developer section. */
-export type SettingsDeveloperPort = SettingsPort<SettingsDeveloperValues, SettingsDeveloperUpdate>;
+export type SettingsDeveloperPort = SettingsPort<SettingsDeveloperValues, SettingsDeveloperUpdate> &
+  Readonly<{
+    /** Registers the exchange provider info typed by the developer, in CAL format. */
+    applyExchangeProviderInfo(info: string): void;
+  }>;

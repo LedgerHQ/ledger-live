@@ -6,4 +6,6 @@ export type SettingsRowTrailingProps = Readonly<{
   rowTitle: string;
   disabled?: boolean;
   toggleTestID?: string;
+  /** The row test id, which the text input and its button extend. */
+  testID?: string;
 }>;

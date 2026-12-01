@@ -21,9 +21,15 @@ Each row has one id, one title and one description, written once in `copy/` for 
 | `allowDebugApps`        | Allow debug apps        | toggle |
 | `allowExperimentalApps` | Allow experimental apps | toggle |
 | `mockAppUpdate`         | Mock app update         | toggle |
+| `exchangeDevMode`       | Exchange dev mode       | toggle |
+| `exchangeProviderInfo`  | Exchange provider info  | text input with an Apply button, shown while Exchange dev mode is on |
 
 `mockAppUpdate` carries `settingId: "mockAppUpdate"`, so the app can hide it (for example on Apollo)
 through `HiddenSettingsProvider`.
+
+The provider info row uses the `textInput` trailing of the shell: Apply is disabled while the field is
+empty or already applied, and switching Exchange dev mode clears the field. The app registers the
+info through `port.applyExchangeProviderInfo`.
 
 ## The port
 

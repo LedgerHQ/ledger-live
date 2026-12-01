@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Button, Pressable, Switch, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Box, Button, Pressable, Switch, Text, TextInput } from "@ledgerhq/lumen-ui-rnative";
 import { ChevronRight, ExternalLink } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { SettingsRowSelect } from "../SettingsRowSelect/SettingsRowSelect";
 import type { SettingsRowTrailingProps } from "./SettingsRowTrailing.types";
@@ -9,6 +9,7 @@ export function SettingsRowTrailing({
   rowTitle,
   disabled,
   toggleTestID,
+  testID,
 }: SettingsRowTrailingProps) {
   switch (trailing.type) {
     case "chevron":
@@ -55,6 +56,28 @@ export function SettingsRowTrailing({
             <ChevronRight size={24} color="muted" />
           </Box>
         </Pressable>
+      );
+    case "textInput":
+      return (
+        <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s8" }}>
+          <TextInput
+            value={trailing.value}
+            placeholder={trailing.placeholder}
+            onChangeText={trailing.onValueChange}
+            editable={!disabled}
+            accessibilityLabel={rowTitle}
+            testID={testID && `${testID}-input`}
+          />
+          <Button
+            appearance="accent"
+            size="sm"
+            onPress={trailing.submit.onSelect}
+            disabled={disabled || trailing.submit.disabled}
+            testID={testID && `${testID}-submit`}
+          >
+            {trailing.submit.label}
+          </Button>
+        </Box>
       );
   }
 }

@@ -1,5 +1,9 @@
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
+import {
+  getTestProviderInfo,
+  removeTestProviderInfo,
+} from "@ledgerhq/live-common/exchange/providers/index";
 import { track } from "@shared/analytics";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
@@ -10,6 +14,13 @@ jest.mock("@shared/analytics", () => ({
   ...jest.requireActual<object>("@shared/analytics"),
   track: jest.fn(),
 }));
+
+const PROVIDER_INFO = JSON.stringify({
+  name: "Test provider",
+  publicKey: { curve: "secp256k1", data: "00ff" },
+  service: { appVersion: 1, name: "swap" },
+  signature: "00ff",
+});
 
 type FlagOverrides = Parameters<typeof withFlagOverrides>[0];
 
@@ -67,10 +78,12 @@ beforeEach(() => {
 afterEach(() => {
   setEnv("MANAGER_DEV_MODE", false);
   setEnv("MOCK_APP_UPDATE", false);
+  setEnv("MOCK_EXCHANGE_TEST_CONFIG", false);
+  removeTestProviderInfo();
 });
 
 describe("Developer section with newSettings on", () => {
-  it("shows the four rows, off by default", () => {
+  it("shows the five rows, off by default", () => {
     renderDeveloper();
 
     expect(screen.getByTestId("settings-developer")).toBeInTheDocument();
@@ -84,6 +97,8 @@ describe("Developer section with newSettings on", () => {
       screen.getByTestId("settings-developer-allow-experimental-apps-toggle"),
     ).not.toBeChecked();
     expect(screen.getByTestId("settings-developer-mock-app-update-toggle")).not.toBeChecked();
+    expect(screen.getByText("Exchange dev mode")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-developer-exchange-dev-mode-toggle")).not.toBeChecked();
   });
 
   it("turns Developer mode on in MANAGER_DEV_MODE, and tracks it", async () => {
@@ -123,6 +138,36 @@ describe("Developer section with newSettings on", () => {
     expect(getEnv("MOCK_APP_UPDATE")).toBe(true);
     expect(screen.getByTestId("settings-developer-mock-app-update-toggle")).toBeChecked();
     expect(track).toHaveBeenCalledWith("MockAppUpdate");
+  });
+
+  it("shows no provider info field while Exchange dev mode is off", () => {
+    renderDeveloper();
+
+    expect(
+      screen.queryByTestId("settings-developer-exchange-provider-info-input"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("turns Exchange dev mode on in MOCK_EXCHANGE_TEST_CONFIG, and shows the provider info field", async () => {
+    const { user } = renderDeveloper();
+
+    await user.click(screen.getByTestId("settings-developer-exchange-dev-mode-toggle"));
+
+    expect(getEnv("MOCK_EXCHANGE_TEST_CONFIG")).toBe(true);
+    expect(screen.getByTestId("settings-developer-exchange-provider-info-input")).toBeVisible();
+    expect(screen.getByTestId("settings-developer-exchange-provider-info-submit")).toBeDisabled();
+  });
+
+  it("registers the provider info typed in the field once Apply is clicked", async () => {
+    setEnv("MOCK_EXCHANGE_TEST_CONFIG", true);
+    const { user } = renderDeveloper();
+
+    await user.click(screen.getByTestId("settings-developer-exchange-provider-info-input"));
+    await user.paste(PROVIDER_INFO);
+    await user.click(screen.getByTestId("settings-developer-exchange-provider-info-submit"));
+
+    expect(getTestProviderInfo()?.name).toBe("Test provider");
+    expect(screen.getByTestId("settings-developer-exchange-provider-info-submit")).toBeDisabled();
   });
 
   it("shows a value changed elsewhere in the app", () => {

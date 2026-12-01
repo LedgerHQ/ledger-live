@@ -26,7 +26,14 @@ export type SettingsRowTrailing =
       search?: SettingsRowSearch;
     }>
   | Readonly<{ type: "picker"; label: string; onSelect: () => void }>
-  | Readonly<{ type: "button"; label: string; onSelect: () => void }>;
+  | Readonly<{ type: "button"; label: string; onSelect: () => void }>
+  | Readonly<{
+      type: "textInput";
+      value: string;
+      placeholder: string;
+      onValueChange: (value: string) => void;
+      submit: Readonly<{ label: string; onSelect: () => void; disabled?: boolean }>;
+    }>;
 
 export type SettingsRowLink = Readonly<{ label: string; onSelect: () => void }>;
 
