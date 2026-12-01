@@ -689,6 +689,24 @@ describe("getTransactionStatus", () => {
 
       expect(status.errors).not.toHaveProperty("amount");
     });
+
+    it("logs the failure of the isBlocked() probe", async () => {
+      const error = new Error("network error");
+      mockReadContract.mockImplementation(async ({ functionName }: { functionName?: string }) => {
+        if (functionName === "isBlocked") throw error;
+        return BigInt(100);
+      });
+      const logger = jest.fn();
+
+      await makeGetTransactionStatus(createMockContext(undefined, logger))(
+        voteAccount,
+        voteTransaction,
+      );
+
+      expect(logger).toHaveBeenCalledWith("celo/getTransactionStatus", "isBlocked probe failed", {
+        error,
+      });
+    });
   });
 
   describe("staking modes", () => {

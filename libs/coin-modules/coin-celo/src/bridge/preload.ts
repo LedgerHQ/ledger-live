@@ -1,5 +1,4 @@
 import type { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import { log } from "@ledgerhq/logs";
 import BigNumber from "bignumber.js";
 import { Observable, Subject } from "rxjs";
 import { PRELOAD_MAX_AGE } from "../logic";
@@ -58,18 +57,21 @@ export const makePreload =
     let validatorGroups = previousValidatorGroups;
 
     // Always refetch (gated by preloadMaxAge); guarding on the hydrated list would pin it forever.
-    log("celo/preload", "refreshing celo validatorGroups...");
+    context.logger("celo/preload", "refreshing celo validatorGroups...");
     try {
       validatorGroups = await getValidatorGroups(await context.config(currency.id));
     } catch (error) {
-      log("celo/preload", "failed to fetch validatorGroups", { error });
+      context.logger("celo/preload", "failed to fetch validatorGroups", { error });
     }
 
     return { validatorGroups };
   };
 
-export const hydrate = (data: unknown) => {
+export const makeHydrate = (context: CeloContext) => (data: unknown) => {
   const hydrated = fromHydratePreloadData(data);
-  log("celo/preload", "hydrate " + hydrated.validatorGroups.length + " celo validatorGroups");
+  context.logger(
+    "celo/preload",
+    "hydrate " + hydrated.validatorGroups.length + " celo validatorGroups",
+  );
   setCeloPreloadData(hydrated);
 };

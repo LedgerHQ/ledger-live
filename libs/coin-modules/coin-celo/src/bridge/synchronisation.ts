@@ -12,15 +12,14 @@ import {
   emptyHistoryCache,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { makeSync, mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
+import { shouldRetainPendingOperation } from "@ledgerhq/ledger-wallet-framework/account/pending";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import { log } from "@ledgerhq/logs";
 
 import type {
   GetAccountShape,
   AccountShapeInfo,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
-import { getEnv } from "@ledgerhq/live-env";
 import type {
   AccountLike,
   Operation as OperationLive,
@@ -158,6 +157,7 @@ const buildTokenFeeOperations = async (
     currency,
     accountId,
   }: { address: string; currency: CryptoCurrency; accountId: string },
+  logger: EvmContext["logger"],
 ): Promise<SyncedOperation[]> => {
   const sources = new Map<string, { item: Operation; feeAsset: string }>();
   for (const item of rawOperations) {
@@ -170,7 +170,7 @@ const buildTokenFeeOperations = async (
     [...sources].map(async ([hash, { item, feeAsset }]): Promise<SyncedOperation | undefined> => {
       const token = await getTokenFromAsset(currency, { type: "erc20", assetReference: feeAsset });
       if (!token) {
-        log("celo", "fee token not found, its fee is not recorded", { hash });
+        logger("celo", "fee token not found, its fee is not recorded", { hash });
         return undefined;
       }
       const tokenAccountId = encodeTokenAccountId(accountId, token);
@@ -275,11 +275,12 @@ const getOperationsList = async ({
     }),
   );
 
-  const tokenFeeOperations = await buildTokenFeeOperations(rawOperationsList, operationsList, {
-    address,
-    currency,
-    accountId,
-  });
+  const tokenFeeOperations = await buildTokenFeeOperations(
+    rawOperationsList,
+    operationsList,
+    { address, currency, accountId },
+    evmContext.logger,
+  );
   return [...operationsList, ...tokenFeeOperations];
 };
 
@@ -527,7 +528,7 @@ export const postSync = (current: CeloAccount, synced: CeloAccount): CeloAccount
   const isPending = (owner: AccountLike, op: OperationLive) =>
     !owner.operations.some(o => o.hash === op.hash) &&
     !(latestNonce && op.transactionSequenceNumber?.lte(latestNonce)) &&
-    Date.now() - op.date.valueOf() < getEnv("OPERATION_OPTIMISTIC_RETENTION");
+    shouldRetainPendingOperation(synced, op);
 
   const latestPending = (sub: TokenAccount): OperationLive[] =>
     current.subAccounts?.find(s => s.id === sub.id)?.pendingOperations ?? sub.pendingOperations;
