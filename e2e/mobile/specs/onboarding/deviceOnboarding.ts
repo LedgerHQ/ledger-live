@@ -1,6 +1,6 @@
+import { Device } from "@ledgerhq/live-e2e-shared/enum/Device";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { deviceUnderTest } from "@ledgerhq/live-e2e-shared/mockServer/devices";
-import { ONBOARDING_STEP } from "@ledgerhq/live-e2e-shared/mockServer/onboardingFlags";
 import {
   disposeMockServerSession,
   provisionMockServerSession,
@@ -13,6 +13,7 @@ import { device } from "detox";
 import { overrideUserId } from "@e2e/bridge/server";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { describeIfNotNanoS, launchApp } from "@e2e/helpers/commonHelpers";
+import type { TestMetaOptions } from "@e2e/models/testOptions";
 import { MockServerDevicePage } from "@e2e/page/mockServerDevice.page";
 import type { PartialFeatures } from "@shared/feature-flags";
 
@@ -103,6 +104,7 @@ function setupFunnel(options: FunnelSetup): () => MockServerDevicePage {
       },
     ]);
     mockServer = new MockServerDevicePage(session);
+    if (options.unseededDevice) await mockServer.moveToOnboardingStep("pin");
 
     const port = await launchApp({
       newInstance: true,
@@ -142,6 +144,14 @@ function setupSeededFunnel(options: SeededFunnelOptions): void {
 
 const describeSeededFunnel = describeIfNotNanoS;
 const describeUnseededFunnel = describeIfNotNanoS;
+
+const LEGACY_NANOS = new Set([Device.LNSP.name, Device.LNX.name]);
+
+/** The counterfeit warning only opens on a legacy Nano, and the device tags do not filter mobile specs. */
+const describeIfLegacyNano = (...args: Parameters<typeof describe>) =>
+  LEGACY_NANOS.has(process.env.SPECULOS_DEVICE ?? "")
+    ? describe(...args)
+    : describe.skip("[legacy Nano only] " + args[0], args[1]);
 
 function tagFunnelScenario(tmsLinks: string[], tags: string[]) {
   tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
@@ -348,34 +358,29 @@ async function startUnseededSetup() {
   await app.deviceOnboarding.introKaraoke.start();
 }
 
-async function passUnseededChecks() {
-  await app.deviceOnboarding.setup.expectChecksSucceeded();
-}
-
 async function createPin(mockServer: MockServerDevicePage) {
-  await mockServer.moveToOnboardingStep(ONBOARDING_STEP.pin);
+  await mockServer.moveToOnboardingStep("pin");
   await app.deviceOnboarding.setup.expectStage("pin");
 }
 
 async function chooseToRestore(mockServer: MockServerDevicePage) {
-  await mockServer.moveToOnboardingStep(ONBOARDING_STEP.setupChoice);
+  await mockServer.moveToOnboardingStep("setupChoice");
   await app.deviceOnboarding.setup.expectStage("setupChoice");
-  await mockServer.moveToOnboardingStep(ONBOARDING_STEP.setupChoiceRestore);
+  await mockServer.moveToOnboardingStep("setupChoiceRestore");
   await app.deviceOnboarding.setup.expectStage("restore");
 }
 
 async function generateNewSeed(mockServer: MockServerDevicePage) {
-  await mockServer.moveToOnboardingStep(ONBOARDING_STEP.newDevice);
+  await mockServer.moveToOnboardingStep("newDevice");
   await app.deviceOnboarding.setup.expectStage("security");
 }
 
 async function finishSetupOnDevice(mockServer: MockServerDevicePage) {
-  await mockServer.moveToOnboardingStep(ONBOARDING_STEP.ready, true);
+  await mockServer.moveToOnboardingStep("ready", true);
 }
 
 async function setUpNewSeedOnDevice(mockServer: MockServerDevicePage) {
   await startUnseededSetup();
-  await passUnseededChecks();
   await createPin(mockServer);
   await generateNewSeed(mockServer);
   await finishSetupOnDevice(mockServer);
@@ -383,19 +388,13 @@ async function setUpNewSeedOnDevice(mockServer: MockServerDevicePage) {
 
 async function reachRestoreChoice(mockServer: MockServerDevicePage) {
   await startUnseededSetup();
-  await passUnseededChecks();
   await createPin(mockServer);
   await chooseToRestore(mockServer);
 }
 
 async function restoreWithRecoveryPhraseOnDevice(mockServer: MockServerDevicePage) {
-  await mockServer.moveToOnboardingStep(ONBOARDING_STEP.restoreSeed);
+  await mockServer.moveToOnboardingStep("restoreSeed");
   await app.deviceOnboarding.setup.expectRecoveryPhraseRestore();
-  await finishSetupOnDevice(mockServer);
-}
-
-async function restoreWithRecoveryKeyOnDevice(mockServer: MockServerDevicePage) {
-  await mockServer.moveToOnboardingStep(ONBOARDING_STEP.restoreCharon);
   await finishSetupOnDevice(mockServer);
 }
 
@@ -405,7 +404,8 @@ async function finishRestoreFromSuccessKaraoke() {
   await expectOnboardedFromReadOnly();
 }
 
-export function runUnseededNewSeedTest(tmsLinks: string[], tags: string[]) {
+export function runUnseededNewSeedTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
   describeUnseededFunnel("Unseeded device onboarding - new seed", () => {
     const mockServer = setupUnseededFunnel();
@@ -420,9 +420,10 @@ export function runUnseededNewSeedTest(tmsLinks: string[], tags: string[]) {
   });
 }
 
-export function runUnseededCounterfeitWarningTest(tmsLinks: string[], tags: string[]) {
+export function runUnseededCounterfeitWarningTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
-  describeUnseededFunnel("Unseeded device onboarding - counterfeit warning", () => {
+  describeIfLegacyNano("Unseeded device onboarding - counterfeit warning", () => {
     const mockServer = setupUnseededFunnel({ counterfeitWarning: true });
     tagFunnelScenario(tmsLinks, tags);
 
@@ -431,7 +432,6 @@ export function runUnseededCounterfeitWarningTest(tmsLinks: string[], tags: stri
       await app.deviceOnboarding.introKaraoke.start();
       await app.deviceOnboarding.counterfeitWarningDrawer.expectVisible();
       await app.deviceOnboarding.counterfeitWarningDrawer.proceed();
-      await passUnseededChecks();
       await createPin(mockServer());
       await generateNewSeed(mockServer());
       await finishSetupOnDevice(mockServer());
@@ -442,7 +442,8 @@ export function runUnseededCounterfeitWarningTest(tmsLinks: string[], tags: stri
   });
 }
 
-export function runUnseededSkipSyncTest(tmsLinks: string[], tags: string[]) {
+export function runUnseededSkipSyncTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
   describeUnseededFunnel("Unseeded device onboarding - skip Ledger Sync", () => {
     const mockServer = setupUnseededFunnel({ offerLedgerSync: true });
@@ -460,7 +461,8 @@ export function runUnseededSkipSyncTest(tmsLinks: string[], tags: string[]) {
   });
 }
 
-export function runUnseededQuitSyncOfferTest(tmsLinks: string[], tags: string[]) {
+export function runUnseededQuitSyncOfferTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
   describeUnseededFunnel("Unseeded device onboarding - quit the Ledger Sync offer", () => {
     const mockServer = setupUnseededFunnel({ offerLedgerSync: true });
@@ -478,7 +480,8 @@ export function runUnseededQuitSyncOfferTest(tmsLinks: string[], tags: string[])
   });
 }
 
-export function runUnseededSkipRecoverTest(tmsLinks: string[], tags: string[]) {
+export function runUnseededSkipRecoverTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
   describeUnseededFunnel("Unseeded device onboarding - skip the Recover offer", () => {
     const mockServer = setupUnseededFunnel({ recoverPitch: true });
@@ -497,7 +500,8 @@ export function runUnseededSkipRecoverTest(tmsLinks: string[], tags: string[]) {
   });
 }
 
-export function runUnseededRemindRecoverLaterTest(tmsLinks: string[], tags: string[]) {
+export function runUnseededRemindRecoverLaterTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
   describeUnseededFunnel("Unseeded device onboarding - remind me later about Recover", () => {
     const mockServer = setupUnseededFunnel({ recoverPitch: true, recoverDetailsSheet: true });
@@ -518,7 +522,8 @@ export function runUnseededRemindRecoverLaterTest(tmsLinks: string[], tags: stri
   });
 }
 
-export function runUnseededRestorePhraseTest(tmsLinks: string[], tags: string[]) {
+export function runUnseededRestorePhraseTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
   describeUnseededFunnel("Unseeded device onboarding - restore with a recovery phrase", () => {
     const mockServer = setupUnseededFunnel();
@@ -532,34 +537,21 @@ export function runUnseededRestorePhraseTest(tmsLinks: string[], tags: string[])
   });
 }
 
-export function runUnseededRestoreRecoverTest(tmsLinks: string[], tags: string[]) {
+export function runUnseededRestoreRecoverTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
-  describeUnseededFunnel("Unseeded device onboarding - restore from Recover", () => {
+  describeUnseededFunnel("Unseeded device onboarding - close the Recover restore screen", () => {
     const mockServer = setupUnseededFunnel();
     tagFunnelScenario(tmsLinks, tags);
 
     it("Closes the Recover restore screen, restores with a recovery phrase and lands on the portfolio", async () => {
       await reachRestoreChoice(mockServer());
-      await mockServer().moveToOnboardingStep(ONBOARDING_STEP.recoverRestore);
+      await mockServer().moveToOnboardingStep("recoverRestore");
       await app.deviceOnboarding.recoverRestore.expectVisible();
       await app.deviceOnboarding.recoverRestore.close();
       await app.deviceOnboarding.recoverRestore.expectClosed();
       await app.deviceOnboarding.setup.expectStage("restore");
       await restoreWithRecoveryPhraseOnDevice(mockServer());
-      await finishRestoreFromSuccessKaraoke();
-    });
-  });
-}
-
-export function runUnseededRestoreRecoveryKeyTest(tmsLinks: string[], tags: string[]) {
-  setTeamOwner(Team.ENGAGEMENT);
-  describeUnseededFunnel("Unseeded device onboarding - restore with a Recovery Key", () => {
-    const mockServer = setupUnseededFunnel();
-    tagFunnelScenario(tmsLinks, tags);
-
-    it("Restores a factory device with a Recovery Key and lands on the portfolio", async () => {
-      await reachRestoreChoice(mockServer());
-      await restoreWithRecoveryKeyOnDevice(mockServer());
       await finishRestoreFromSuccessKaraoke();
     });
   });

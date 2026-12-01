@@ -5,4 +5,4 @@ const testConfig = {
   tags: ["@NanoSP", "@NanoX"],
 };
 
-runUnseededCounterfeitWarningTest(testConfig.tmsLinks, testConfig.tags);
+runUnseededCounterfeitWarningTest(testConfig);

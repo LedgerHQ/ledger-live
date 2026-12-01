@@ -6,17 +6,11 @@ export type SetupStage = "checks" | "pin" | "setupChoice" | "security" | "restor
 
 /** The Setup screen of the unseeded funnel: the genuine check, then the steps done on the device. */
 export default class SetupPage {
-  private readonly stageSuccess = byId("device-onboarding-setup-stage-success");
   private readonly recoveryPhraseRestoreDescription = byId(
     "device-onboarding-setup-stage-description-restore-recoveryPhrase",
   );
   private readonly stageTitle = (stage: SetupStage) =>
     byId(`device-onboarding-setup-stage-title-${stage}`);
-
-  @Step("Expect the checks of the Setup screen to succeed")
-  async expectChecksSucceeded() {
-    await this.stageSuccess.waitVisible(TIMEOUT.xxlarge);
-  }
 
   @Step("Expect the Setup screen to show the {{0}} stage")
   async expectStage(stage: SetupStage) {

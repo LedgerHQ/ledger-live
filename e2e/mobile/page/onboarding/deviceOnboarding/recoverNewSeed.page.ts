@@ -26,7 +26,7 @@ export default class RecoverNewSeedPage {
   @Step("Read the Recover pitch up to its offer")
   async readUntilOffer() {
     for (let phrase = 0; phrase < RECOVER_PHRASE_COUNT; phrase++) {
-      await this.karaoke.advance();
+      await this.karaoke.advancePast(phrase);
     }
     await this.skipButton.waitVisible();
   }

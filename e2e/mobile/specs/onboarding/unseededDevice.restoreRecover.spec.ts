@@ -5,4 +5,4 @@ const testConfig = {
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5"],
 };
 
-runUnseededRestoreRecoverTest(testConfig.tmsLinks, testConfig.tags);
+runUnseededRestoreRecoverTest(testConfig);

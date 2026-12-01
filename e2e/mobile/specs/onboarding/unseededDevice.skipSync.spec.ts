@@ -5,4 +5,4 @@ const testConfig = {
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5"],
 };
 
-runUnseededSkipSyncTest(testConfig.tmsLinks, testConfig.tags);
+runUnseededSkipSyncTest(testConfig);

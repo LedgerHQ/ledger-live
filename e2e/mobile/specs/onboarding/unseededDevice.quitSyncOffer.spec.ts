@@ -5,4 +5,4 @@ const testConfig = {
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5"],
 };
 
-runUnseededQuitSyncOfferTest(testConfig.tmsLinks, testConfig.tags);
+runUnseededQuitSyncOfferTest(testConfig);

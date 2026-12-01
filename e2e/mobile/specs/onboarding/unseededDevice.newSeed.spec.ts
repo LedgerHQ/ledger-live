@@ -5,4 +5,4 @@ const testConfig = {
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5"],
 };
 
-runUnseededNewSeedTest(testConfig.tmsLinks, testConfig.tags);
+runUnseededNewSeedTest(testConfig);

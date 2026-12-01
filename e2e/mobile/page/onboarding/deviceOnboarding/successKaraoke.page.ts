@@ -20,14 +20,14 @@ export default class SuccessKaraokePage {
   @Step("Read the success karaoke of a new seed to its end")
   async readToEnd() {
     for (let phrase = 0; phrase < SUCCESS_PHRASE_COUNT; phrase++) {
-      await this.karaoke.advance();
+      await this.karaoke.advancePast(phrase);
     }
   }
 
   @Step("Read the success karaoke of a restore and tap its action")
   async finishFromAction() {
-    for (let phrase = 1; phrase < SUCCESS_PHRASE_COUNT; phrase++) {
-      await this.karaoke.advance();
+    for (let phrase = 0; phrase < SUCCESS_PHRASE_COUNT - 1; phrase++) {
+      await this.karaoke.advancePast(phrase);
     }
     await this.actionButton.waitVisible();
     await waitForIosTransitionEnd();

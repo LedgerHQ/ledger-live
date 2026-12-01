@@ -18,8 +18,8 @@ export default class IntroKaraokePage {
 
   @Step("Read the intro karaoke up to its action")
   async readUntilAction() {
-    for (let phrase = 1; phrase < INTRO_PHRASE_COUNT; phrase++) {
-      await this.karaoke.advance();
+    for (let phrase = 0; phrase < INTRO_PHRASE_COUNT - 1; phrase++) {
+      await this.karaoke.advancePast(phrase);
     }
     await this.startButton.waitVisible();
   }
