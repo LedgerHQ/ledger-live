@@ -15799,6 +15799,9 @@ importers:
       '@domain/entity-account-operation':
         specifier: workspace:*
         version: link:../../../domain/entity/account-operation
+      '@domain/entity-account-staking':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-staking
       '@domain/entity-account-status':
         specifier: workspace:*
         version: link:../../../domain/entity/account-status
