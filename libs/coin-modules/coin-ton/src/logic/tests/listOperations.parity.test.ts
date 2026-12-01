@@ -12,18 +12,39 @@ import {
   mockAddress,
   tonTransactionResponse,
 } from "../../__tests__/fixtures/common.fixtures";
-import type { TonAddressBook, TonTransaction } from "../../bridge/bridgeHelpers/api.types";
-import { mapJettonTxToOps, mapTxToOps } from "../../bridge/bridgeHelpers/txn";
-import { TON_API_MOCKED, createMockTonContext } from "../../test/context";
+import type {
+  TonAddressBook,
+  TonJettonTransfer,
+  TonTransaction,
+} from "../../bridge/bridgeHelpers/api.types";
+import { jettonOutcomeReader } from "../../bridge/bridgeHelpers/jettonOutcomes";
 import {
+  mapJettonTxToOps,
+  mapRejectedJettonSendToOps,
+  mapTxToOps,
+} from "../../bridge/bridgeHelpers/txn";
+import { setCoinConfig } from "../../config";
+import { TON_API_MOCKED, createMockTonContext, mockTonConfig } from "../../test/context";
+import {
+  NOT_MASTER_RAW,
   OWNER,
+  OWNER_JETTON_WALLET_RAW,
+  OWNER_RAW,
+  abortedSendRetryTx,
+  abortedSendTx,
+  bouncedDeliveryTrace,
   jettonIn,
   jettonInTrace,
+  jettonNotifyTx,
   jettonOut,
   jettonOutTrace,
   jettonSendTx,
+  rejectedReceiptTrace,
+  rejectedSendTrace,
+  skippedSendTx,
 } from "../../test/history.fixtures";
 import type { TonOperation } from "../../types";
+import { mergeFailedAttempts } from "../failedSend";
 import { listOperations } from "../listOperations";
 
 const legacyView = (op: TonOperation) => ({
@@ -39,10 +60,13 @@ const legacyView = (op: TonOperation) => ({
   extra: op.extra,
 });
 
+const valueOnceAdapted = (op: Operation) =>
+  op.tx.failed && op.asset.type === "native" ? op.tx.fees : op.value;
+
 const apiView = (op: Operation) => ({
   type: op.type,
   hash: op.tx.hash,
-  value: op.value,
+  value: valueOnceAdapted(op),
   fees: op.tx.fees,
   senders: op.senders,
   recipients: op.recipients,
@@ -61,6 +85,38 @@ const NOT_TOKEN = {
   name: "Notcoin",
   ticker: "NOT",
   units: [{ name: "NOT", code: "NOT", magnitude: 9 }],
+};
+
+const asTx = (tx: unknown) => tx as TonTransaction;
+const asRow = (row: unknown) => row as TonJettonTransfer;
+
+const OWNER_NOT_WALLET = {
+  address: OWNER_JETTON_WALLET_RAW,
+  balance: "35000000000",
+  owner: OWNER_RAW,
+  jetton: NOT_MASTER_RAW,
+};
+
+const legacyJettonOps = async (transactions: unknown[], transfers: unknown[]) => {
+  const { deliveryFailed, rejectedSends } = await jettonOutcomeReader()(
+    OWNER,
+    transactions.map(asTx),
+    transfers.map(asRow),
+  );
+  const adjacentTransactionHashes = new Map([
+    [jettonOut.transaction_hash, jettonSendTx.in_msg.hash],
+  ]);
+  const listed = transfers.map(row =>
+    mapJettonTxToOps(
+      mockAccountId,
+      OWNER,
+      {},
+      adjacentTransactionHashes,
+      deliveryFailed,
+    )(asRow(row)),
+  );
+  const rejected = rejectedSends.map(mapRejectedJettonSendToOps(mockAccountId, OWNER, {}));
+  return (await Promise.all([...listed, ...rejected])).flat();
 };
 
 const base = tonTransactionResponse.transactions[0];
@@ -85,11 +141,13 @@ describe("listOperations parity with the legacy bridge", () => {
     transactions = [],
     transfers = [],
     traces = [],
+    wallets = [],
     addressBook = {},
   }: {
     transactions?: unknown[];
     transfers?: unknown[];
     traces?: unknown[];
+    wallets?: unknown[];
     addressBook?: TonAddressBook;
   }) =>
     server.use(
@@ -100,9 +158,13 @@ describe("listOperations parity with the legacy bridge", () => {
         HttpResponse.json({ jetton_transfers: transfers, address_book: {} }),
       ),
       http.get(`${TON_API_MOCKED}/traces`, () => HttpResponse.json({ traces })),
+      http.get(`${TON_API_MOCKED}/jetton/wallets`, () =>
+        HttpResponse.json({ jetton_wallets: wallets }),
+      ),
     );
 
   beforeAll(() => {
+    setCoinConfig(() => mockTonConfig);
     setCryptoAssetsStore({
       findTokenById: async () => undefined,
       findTokenByAddressInCurrency: async () => NOT_TOKEN,
@@ -115,8 +177,8 @@ describe("listOperations parity with the legacy bridge", () => {
 
   describe("native transactions", () => {
     const cases: [string, TonTransaction, TonAddressBook][] = [
-      ["an incoming transfer that failed, without fees", base, {}],
-      ["an outgoing transfer that failed", sentBy([{}]), {}],
+      ["an incoming transfer whose compute phase failed, credited, without fees", base, {}],
+      ["an outgoing transfer", sentBy([{}]), {}],
       [
         "a multi-output outgoing transfer, aggregated",
         sentBy([
@@ -168,6 +230,34 @@ describe("listOperations parity with the legacy bridge", () => {
       expect(items.map(apiView)).toEqual(legacy.map(legacyView));
       expect(legacy[0].subOperations?.map(op => op.type)).toEqual(["NONE"]);
     });
+
+    it.each([
+      ["a jetton notification credited by an aborted transaction", jettonNotifyTx],
+      ["a signed send whose message was skipped", skippedSendTx],
+      ["a signed send whose message aborted", abortedSendTx],
+    ])("maps %s as the legacy bridge does", async (_, tx) => {
+      serve({ transactions: [tx] });
+
+      const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+
+      expect(items).toHaveLength(1);
+      expect(items.map(apiView)).toEqual(
+        mapTxToOps(mockAccountId, OWNER, {})(asTx(tx)).map(legacyView),
+      );
+    });
+
+    it("merges the failed attempts of a signed message as the legacy bridge does", async () => {
+      const attempts = [abortedSendRetryTx, abortedSendTx];
+      serve({ transactions: attempts });
+
+      const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+      const legacy = mergeFailedAttempts(attempts.map(asTx)).flatMap(
+        mapTxToOps(mockAccountId, OWNER, {}),
+      );
+
+      expect(items.map(apiView)).toEqual(legacy.map(legacyView));
+      expect(legacy).toHaveLength(1);
+    });
   });
 
   describe("jetton transfers", () => {
@@ -202,15 +292,45 @@ describe("listOperations parity with the legacy bridge", () => {
       expect(items.map(apiTokenView)).toEqual(legacy.map(tokenView));
     });
 
-    it("marks an aborted transfer failed, where the legacy bridge never does", async () => {
-      const aborted = { ...jettonIn, transaction_aborted: true };
-      serve({ transfers: [aborted], traces: [jettonInTrace] });
+    it.each([
+      ["gave the jettons back", "restored"],
+      ["never gave the jettons back", "lost"],
+    ] as const)(
+      "maps a send whose rejected delivery %s as the legacy bridge does",
+      async (_, restoration) => {
+        serve({ transfers: [jettonOut], traces: [bouncedDeliveryTrace(restoration)] });
+
+        const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+        const legacy = await legacyJettonOps([], [jettonOut]);
+
+        expect(items.map(apiTokenView)).toEqual(legacy.map(tokenView));
+      },
+    );
+
+    it("reports a receipt the owner's jetton wallet rejected as failed, for the generic adapter to drop as the legacy bridge does", async () => {
+      serve({ transfers: [jettonIn], traces: [rejectedReceiptTrace] });
 
       const { items } = await listOperations(context, OWNER, { minHeight: 0 });
-      const legacy = await mapJettonTxToOps(mockAccountId, OWNER, {})(aborted);
+      const legacy = await legacyJettonOps([], [jettonIn]);
 
-      expect(legacy[0].hasFailed).toBe(false);
-      expect(items[0].tx.failed).toBe(true);
+      expect(items.map(op => [op.type, op.tx.failed])).toEqual([["IN", true]]);
+      expect(legacy).toEqual([]);
+    });
+
+    it("maps a send its own jetton wallet rejected as the legacy bridge does", async () => {
+      serve({
+        transactions: [jettonSendTx],
+        traces: [rejectedSendTrace],
+        wallets: [OWNER_NOT_WALLET],
+      });
+
+      const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+      const legacy = await legacyJettonOps([jettonSendTx], []);
+
+      expect(items.filter(op => op.asset.type === "jetton").map(apiTokenView)).toEqual(
+        legacy.map(tokenView),
+      );
+      expect(legacy).toHaveLength(1);
     });
   });
 });
