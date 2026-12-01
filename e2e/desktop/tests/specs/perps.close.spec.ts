@@ -3,11 +3,7 @@ import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
-import {
-  FF_PERPS_DESKTOP,
-  IS_PERPS_E2E_DISABLED,
-  IS_PERPS_LIVE_APP_STAGING,
-} from "tests/utils/featureFlagUtils";
+import { FF_PERPS_DESKTOP, IS_PERPS_LIVE_APP_STAGING } from "tests/utils/featureFlagUtils";
 import { buildTags } from "tests/utils/tagsUtils";
 import { getPerpsLiveAppStorage } from "tests/utils/perpsLiveAppStorage";
 import { HIP3_MARKETS, type ProviderPosition } from "tests/utils/perpsMarkets";
@@ -31,7 +27,6 @@ const xrayTicket = "B2CQA-4707";
 test.describe("Perps close position", { lock: lock.names }, () => {
   // Remove once the Perps feature flags are on PRD.
   test.skip(!IS_PERPS_LIVE_APP_STAGING, "Perps feature flags are not on PRD yet");
-  test.skip(IS_PERPS_E2E_DISABLED, "Perps E2E tests are disabled on CI");
   skipSharedAccountOnSecondaryLeg("Perps close", PERPS_REAL_BROADCAST_ENV);
 
   test.use(lock.fixtures);
