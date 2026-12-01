@@ -215,4 +215,33 @@ describe("withMetrics", () => {
 
     expect(observer).not.toHaveBeenCalled();
   });
+
+  it("omits durationMs when the clock jumps while a call is in flight", async () => {
+    let clock = 1_000;
+    const nowSpy = jest.spyOn(performance, "now").mockImplementation(() => clock);
+    try {
+      let resolveCall!: (value: { height: number }) => void;
+      const pending = new Promise<{ height: number }>(resolve => {
+        resolveCall = resolve;
+      });
+      const api = withMetrics(makeApi({ lastBlock: jest.fn().mockReturnValue(pending) }), labels);
+
+      const call = api.lastBlock({});
+      clock += 600_000;
+      resolveCall({ height: 42 });
+      await expect(call).resolves.toEqual({ height: 42 });
+
+      expect(events).toEqual([
+        {
+          method: "lastBlock",
+          network: "ripple",
+          family: "xrp",
+          status: "success",
+        },
+      ]);
+      expect("durationMs" in events[0]).toBe(false);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });
