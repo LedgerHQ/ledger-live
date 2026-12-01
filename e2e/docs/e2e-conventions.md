@@ -128,6 +128,13 @@ Declare an `XxxOptions` type, take `options: XxxOptions` and destructure it on t
 
 ## Reviews
 
+### A review MUST challenge every added `@smoke` tag
+
+When a diff adds `@smoke` to a test, whether through `extraTags` or any other tag list, the review MUST ALWAYS leave a comment on that line, even when the PR description says the tag was requested. The comment MUST start with ⚠️ and MUST:
+
+- ask whether the tag is really needed and whether it was discussed with QA
+- explain that a `@smoke` test runs on every PR, so adding the tag adds that test to the CI time and flakiness risk of every PR
+
 ### A review MUST check the test's product claims against product code
 
 A test encodes claims about the product: the field a testID is built from, the screens a branch expects, the ids an enum or fixture passes. A review MUST check each claim the diff adds against the source that decides it: the product code that renders it (search `apps/` and `features/` for the testID or its constant), the fixture or enum definition, and the call sites. The test's own comments are not evidence. The review MUST check every value reachable callers pass, not only the one in the diff. A mismatch MUST cite the changed test line, the decisive product, fixture or caller line, and the reachable input or path that shows it. When no such path can be shown, the review MUST raise it as a question that names the source to check, not drop it.
