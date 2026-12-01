@@ -431,12 +431,13 @@ diff --git a/ios/Core/Protocols/AnyDefinition.swift b/ios/Core/Protocols/AnyDefi
 index e37bbd3..5d6ebfc 100644
 --- a/ios/Core/Protocols/AnyDefinition.swift
 +++ b/ios/Core/Protocols/AnyDefinition.swift
-@@ -1,4 +1,47 @@
+@@ -1,4 +1,48 @@
  /**
   A protocol that must be implemented to be a part of module's definition and the module definition itself.
   */
 -public protocol AnyDefinition: ~Copyable {}
 +public protocol AnyDefinition: ~Copyable {
++  // Ledger patch (LIVE-42612): backport of expo/expo#51456 and #51455. Remove with expo-modules-core >= 58.0.19 (LIVE-42613).
 +  /**
 +   The definition's role, resolved through dynamic dispatch. Definition containers switch on it
 +   because a protocol cast that misses the runtime cache scans every conformance record in the process.
