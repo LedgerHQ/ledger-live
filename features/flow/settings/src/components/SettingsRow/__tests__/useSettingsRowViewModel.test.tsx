@@ -32,6 +32,12 @@ describe("useSettingsRowViewModel", () => {
     expect(viewModel).not.toHaveProperty("settingId");
   });
 
+  it("passes the tag of the row to the view", () => {
+    const tag = { label: "Destructive", appearance: "warning" } as const;
+
+    expect(renderViewModel({ title: "Mock accounts", tag })?.tag).toEqual(tag);
+  });
+
   it("opens the row target on press for a chevron", () => {
     const onSelect = jest.fn();
     const viewModel = renderViewModel({

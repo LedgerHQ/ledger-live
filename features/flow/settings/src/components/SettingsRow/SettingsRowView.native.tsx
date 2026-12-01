@@ -1,10 +1,12 @@
 import React from "react";
 import {
+  Box,
   ListItem,
   ListItemContent,
   ListItemLeading,
   ListItemTitle,
   ListItemTrailing,
+  Tag,
 } from "@ledgerhq/lumen-ui-rnative";
 import { SettingsRowDescription } from "./components/SettingsRowDescription/SettingsRowDescription";
 import { SettingsRowTrailing } from "./components/SettingsRowTrailing/SettingsRowTrailing";
@@ -14,6 +16,7 @@ export function SettingsRowView({
   title,
   description,
   descriptionLink,
+  tag,
   icon,
   trailing,
   disabled,
@@ -32,6 +35,11 @@ export function SettingsRowView({
             link={descriptionLink}
             disabled={disabled}
           />
+          {tag ? (
+            <Box lx={{ marginTop: "s4", alignSelf: "flex-start" }}>
+              <Tag label={tag.label} appearance={tag.appearance} size="sm" />
+            </Box>
+          ) : null}
         </ListItemContent>
       </ListItemLeading>
       {trailing ? (
