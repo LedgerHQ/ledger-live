@@ -14,9 +14,13 @@ jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
-async function openDebug() {
+const currentEnv = (env: string) => screen.getByText(new RegExp(`current env is "${env}"`));
+
+const RECOVER_SIMU_FLAG = { enabled: true, params: { protectId: "protect-simu" } };
+
+async function openDebug(flagOverrides: Parameters<typeof withFlagOverrides>[0] = {}) {
   const rendered = render(<SettingsNavigator />, {
-    overrideInitialState: withFlagOverrides({ newSettings: { enabled: true } }),
+    overrideInitialState: withFlagOverrides({ newSettings: { enabled: true }, ...flagOverrides }),
   });
 
   await rendered.user.press(await screen.findByTestId("settings-home-debug"));
@@ -25,8 +29,11 @@ async function openDebug() {
   return rendered;
 }
 
-async function openDebugSection(section: DebugSectionId) {
-  const rendered = await openDebug();
+async function openDebugSection(
+  section: DebugSectionId,
+  flagOverrides: Parameters<typeof withFlagOverrides>[0] = {},
+) {
+  const rendered = await openDebug(flagOverrides);
 
   await rendered.user.press(screen.getByTestId(`settings-debug-section-${section}`));
   expect(await screen.findByTestId(`settings-debug-${section}`)).toBeVisible();
@@ -176,5 +183,35 @@ describe("Settings Debug section", () => {
       expect.objectContaining({ category: "Settings", name: "Debug" }),
       expect.anything(),
     );
+  });
+
+  describe("Ledger Recover deeplinks environment", () => {
+    const recoverToggle = "settings-debug-recover-deeplinks-toggle";
+    it("shows the row in Configuration with the environment of the Recover flag", async () => {
+      await openDebugSection("configuration", { protectServicesMobile: RECOVER_SIMU_FLAG });
+
+      expect(screen.getByText("Ledger Recover deeplinks environment")).toBeVisible();
+      expect(currentEnv("protect-simu")).toBeVisible();
+      expect(screen.getByTestId(recoverToggle)).not.toBeChecked();
+    });
+
+    it("moves the Recover flag to the production deeplinks, and back to the flag of the build", async () => {
+      await openDebugSection("configuration", { protectServicesMobile: RECOVER_SIMU_FLAG });
+
+      await turn(recoverToggle, true);
+      expect(currentEnv("protect-prod")).toBeVisible();
+
+      await turn(recoverToggle, false);
+      expect(currentEnv("protect-simu")).toBeVisible();
+    });
+
+    it("finds the row from the search and keeps it usable", async () => {
+      const { user } = await openDebug({ protectServicesMobile: RECOVER_SIMU_FLAG });
+
+      await user.type(screen.getByTestId("settings-debug-search"), "recover deeplinks");
+      await turn(recoverToggle, true);
+
+      expect(currentEnv("protect-prod")).toBeVisible();
+    });
   });
 });

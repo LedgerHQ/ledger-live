@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 describe("useSettingsDebugRows", () => {
-  it("shows the User ID row, then the two toggle rows", () => {
+  it("shows the User ID row, then the toggle rows", () => {
     const { result } = renderViewModel();
 
     expect(result.current).toEqual([
@@ -39,8 +39,53 @@ describe("useSettingsDebugRows", () => {
         description: "Display a floating overlay to quickly switch themes.",
         testID: "settings-debug-theme-toggle",
       }),
+      expect.objectContaining({
+        id: "recoverDeeplinks",
+        title: "Ledger Recover deeplinks environment",
+        description:
+          'Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is "protect-simu")',
+        testID: "settings-debug-recover-deeplinks",
+      }),
     ]);
   });
+
+  it("hides the Recover deeplinks row when the app has no Recover feature flag", () => {
+    const { result } = renderViewModel(
+      createFakeSettingsDebugPort({ recoverDeeplinks: undefined }),
+    );
+
+    expect(result.current.map(({ id }) => id)).toEqual([
+      "userId",
+      "analyticsConsole",
+      "themeToggle",
+    ]);
+  });
+
+  it("says the environment is not set when the Recover flag has no protectId", () => {
+    const { result } = renderViewModel(
+      createFakeSettingsDebugPort({ recoverDeeplinks: { id: undefined, isProd: false } }),
+    );
+
+    expect(result.current[3].description).toContain('(current env is "not set")');
+  });
+
+  it.each([true, false])(
+    "reflects the production deeplinks being %s in the Recover switch, and writes the opposite through the port",
+    isProd => {
+      const port = createFakeSettingsDebugPort({
+        recoverDeeplinks: { id: "protect-prod", isProd },
+      });
+      const { result } = renderViewModel(port);
+      const trailing = result.current[3].trailing;
+
+      expect(trailing).toEqual(expect.objectContaining({ type: "toggle", value: isProd }));
+      if (trailing?.type !== "toggle") throw new Error("expected a toggle trailing");
+      act(() => {
+        trailing.onToggle(!isProd);
+      });
+      expect(port.setValue).toHaveBeenCalledWith({ key: "recoverDeeplinks", value: !isProd });
+    },
+  );
 
   it.each([
     ["analyticsConsole", 1],

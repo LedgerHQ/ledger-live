@@ -1,5 +1,9 @@
 import { renderHook } from "@testing-library/react";
-import { createFakeDebugPort } from "../../testing/fakeSettingsDebugPort";
+import type { SettingsDebugValues } from "../../ports";
+import {
+  createFakeDebugPort,
+  createFakeSettingsDebugPort,
+} from "../../testing/fakeSettingsDebugPort";
 import { I18nWrapper } from "../../testing/i18nWrapper";
 import type { DebugSectionId } from "../../model/debugCatalog";
 import { useDebugSectionMenuViewModel } from "./useDebugSectionMenuViewModel";
@@ -12,6 +16,21 @@ function renderSectionMenu(section: DebugSectionId) {
   );
   return { viewModel: result.current, open };
 }
+
+const rowIdsWith = (recoverDeeplinks: SettingsDebugValues["recoverDeeplinks"]) => {
+  const { port } = createFakeDebugPort();
+  const settings = createFakeSettingsDebugPort({ recoverDeeplinks });
+  const { result } = renderHook(
+    () =>
+      useDebugSectionMenuViewModel({
+        section: "configuration",
+        platform: "desktop",
+        port: { ...port, settings },
+      }),
+    { wrapper: I18nWrapper },
+  );
+  return result.current.rows.map(({ id }) => id);
+};
 
 const tagOf = (section: DebugSectionId, entryId: string) =>
   renderSectionMenu(section).viewModel.rows.find(({ id }) => id === entryId)?.tag;
@@ -26,6 +45,11 @@ describe("useDebugSectionMenuViewModel", () => {
 
   it("leaves the other tools untagged", () => {
     expect(tagOf("debugging", "logs")).toBeUndefined();
+  });
+
+  it("lists the Recover deeplinks row in Configuration only when the app has a Recover flag", () => {
+    expect(rowIdsWith({ id: "protect-prod", isProd: true })).toContain("recoverDeeplinks");
+    expect(rowIdsWith(undefined)).not.toContain("recoverDeeplinks");
   });
 
   it("goes back to the hub from the header", () => {

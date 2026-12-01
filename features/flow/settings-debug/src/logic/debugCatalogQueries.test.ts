@@ -70,10 +70,11 @@ describe("isOpenableMenu", () => {
 });
 
 describe("isSettingsRowOfSection", () => {
-  it("places the user id in Information and the toggles in Configuration", () => {
+  it("places the user id in Information and the toggles and Recover deeplinks in Configuration", () => {
     expect(isSettingsRowOfSection("userId", "information")).toBe(true);
     expect(isSettingsRowOfSection("analyticsConsole", "configuration")).toBe(true);
     expect(isSettingsRowOfSection("themeToggle", "configuration")).toBe(true);
+    expect(isSettingsRowOfSection("recoverDeeplinks", "configuration")).toBe(true);
     expect(isSettingsRowOfSection("userId", "configuration")).toBe(false);
   });
 });
