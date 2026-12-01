@@ -20,9 +20,9 @@ const USDT_MARKET_NAME = Currency.ETH_USDT.market!.name;
 const POLYGON_DAI_TOKEN_ID = "polygon/erc20/(pos)_dai_stablecoin";
 
 const ethereumAccountId = () => getLoadedAccountId(Currency.ETH.id);
-const polygonAccountId = () => getLoadedAccountId(Currency.POL.id);
+const polygonAccountId = () => getLoadedAccountId(Currency.MATIC.id);
 const polygonDaiAccountId = () =>
-  getLoadedTokenAccountId({ parentCurrencyId: Currency.POL.id, tokenId: POLYGON_DAI_TOKEN_ID });
+  getLoadedTokenAccountId({ parentCurrencyId: Currency.MATIC.id, tokenId: POLYGON_DAI_TOKEN_ID });
 
 // lazyOnboarding is forced off: leaving it on opened onboarding modals at startup that
 // broke this flow.

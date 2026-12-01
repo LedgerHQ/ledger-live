@@ -3,7 +3,7 @@ import { TransactionType } from "@ledgerhq/live-e2e-shared/models/Transaction";
 export async function verifyAppValidationSendInfo(transaction: TransactionType, amount: string) {
   const currenciesForValidationAmount = [
     Currency.DOT,
-    Currency.POL,
+    Currency.MATIC,
     Currency.ALGO,
     Currency.ADA,
     Currency.DOGE,
@@ -15,7 +15,7 @@ export async function verifyAppValidationSendInfo(transaction: TransactionType, 
     Currency.BCH,
   ];
 
-  const currenciesForValidationRecipient = [Currency.POL];
+  const currenciesForValidationRecipient = [Currency.MATIC];
   const currenciesForValidationSender = [Currency.ATOM];
 
   const currency = transaction.accountToCredit.currency;
