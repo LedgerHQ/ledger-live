@@ -29,6 +29,7 @@ export const SETTINGS_DEBUG_ROWS = {
   userId: { section: "information", icon: "IdCard" },
   analyticsConsole: { section: "configuration", icon: "Chart1" },
   themeToggle: { section: "configuration", icon: "Theme" },
+  recoverDeeplinks: { section: "configuration", icon: "ShieldCheck" },
 } as const satisfies Record<SettingsDebugRowId, { section: DebugSectionId; icon: string }>;
 
 export type DebugIconKey =

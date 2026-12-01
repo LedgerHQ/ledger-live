@@ -5085,6 +5085,11 @@
         "title": "Theme toggle",
         "description": "Display a floating overlay to quickly switch themes."
       },
+      "recoverDeeplinks": {
+        "title": "Ledger Recover deeplinks environment",
+        "description": "Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is \"{{environment}}\")",
+        "noEnvironment": "not set"
+      },
       "back": "Back",
       "layout": {
         "grid": "Grid",
