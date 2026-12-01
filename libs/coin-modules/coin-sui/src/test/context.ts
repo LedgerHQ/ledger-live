@@ -23,4 +23,4 @@ export const makeResolvedContext = (
 export const makeSuiContext = (
   config: SuiCoinConfig = makeSuiConfig(),
   logger: Logger = noopLogger,
-): SuiContext => ({ config: async () => config, logger });
+): SuiContext => ({ config: () => Promise.resolve(config), logger });

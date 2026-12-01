@@ -28,11 +28,14 @@ describe("createFetcher", () => {
     expect(headersOf(0).get("X-Ledger-Client-Version")).toBe("lld/1.2.3");
   });
 
-  it.each([undefined, ""])("leaves the client version header out for %p", async clientVersion => {
-    fetchMock.mockResolvedValue(response());
-    await createFetcher({ ...OPTIONS, clientVersion })("https://node.example");
-    expect(headersOf(0).has("X-Ledger-Client-Version")).toBe(false);
-  });
+  it.each([{}, { clientVersion: "" }])(
+    "leaves the client version header out for %j",
+    async extra => {
+      fetchMock.mockResolvedValue(response());
+      await createFetcher({ ...OPTIONS, ...extra })("https://node.example");
+      expect(headersOf(0).has("X-Ledger-Client-Version")).toBe(false);
+    },
+  );
 
   it("keeps the headers the caller passed as a Headers instance", async () => {
     fetchMock.mockResolvedValue(response());

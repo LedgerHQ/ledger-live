@@ -182,17 +182,26 @@ const balancesCacheFor = (config: SuiCoinConfig): BalancesCache => {
   return cache;
 };
 
+/** Turns a synchronous throw, such as an invalid TTL, into a rejection. */
+const rejecting = <T>(run: () => Promise<T>): Promise<T> => {
+  try {
+    return run();
+  } catch (error) {
+    return Promise.reject(error);
+  }
+};
+
 /**
  * Cached `ListBalances` / `Address.balances`. Post-SIP-58 surfaces `fundsInAddressBalance`; the
  * GraphQL path paginates `BalanceConnection` into the same {@link SuiCoinBalance} shape. Entries
  * live for `node.cacheTtlMs`.
  */
 export const getAllBalancesCached = Object.assign(
-  async (ctx: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
-    balancesCacheFor(ctx.config)(ctx, owner),
+  (ctx: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
+    rejecting(() => balancesCacheFor(ctx.config)(ctx, owner)),
   {
-    force: async (ctx: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
-      balancesCacheFor(ctx.config).force(ctx, owner),
+    force: (ctx: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
+      rejecting(() => balancesCacheFor(ctx.config).force(ctx, owner)),
     reset: (): void => balancesCaches.forEach(cache => cache.reset()),
   },
 );

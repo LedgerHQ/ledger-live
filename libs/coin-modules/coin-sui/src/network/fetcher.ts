@@ -11,8 +11,11 @@ export function inferNetworkFromUrl(url: string): SuiClientTypes.Network {
 
 export type FetcherOptions = FetchTuning & {
   /** Sent as `X-Ledger-Client-Version`; the header is left out when unset. */
-  clientVersion?: string | undefined;
+  clientVersion?: string;
 };
+
+const optionalVersion = (clientVersion: string | undefined): { clientVersion?: string } =>
+  clientVersion === undefined ? {} : { clientVersion };
 
 /**
  * Retry-aware fetch shared by the gRPC-web and GraphQL transports. Each attempt
@@ -54,4 +57,7 @@ export const createFetcher = (options: FetcherOptions): typeof fetch => {
 
 /** A {@link createFetcher} tuned by the coin config. */
 export const createConfigFetcher = (config: SuiCoinConfig): typeof fetch =>
-  createFetcher({ ...getFetchTuning(config), clientVersion: getLedgerClientVersion(config) });
+  createFetcher({
+    ...getFetchTuning(config),
+    ...optionalVersion(getLedgerClientVersion(config)),
+  });
