@@ -57,6 +57,12 @@ describe("xrp StepReceiveAccountCustomAlert", () => {
     expect(mockDispatch).toHaveBeenCalledWith(openXrpDialog(mainAccountId, { screen: "addAsset" }));
   });
 
+  it("limits the request to add a token to new tokens, so held ones read as receivable", () => {
+    renderAlert(mainAccount);
+
+    expect(screen.getByText(/To receive a new XRP Ledger token/)).toBeVisible();
+  });
+
   it("asks to add a removed token again, preselected", () => {
     renderAlert(removedTokenAccount, mainAccount);
 

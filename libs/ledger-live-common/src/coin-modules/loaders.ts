@@ -1,16 +1,19 @@
 import { isGenericCoinFrameworkFamily } from "../bridge/generic-coin-framework/genericCoinFrameworkFamilies";
 import type { CoinModuleLoader, FamilySetup } from "./types";
+import { aleoLegacyAccountContext } from "../families/aleo/legacyAccountContext";
 
 export const coinModuleLoaders: CoinModuleLoader[] = [
   {
     family: "aleo",
     supportedCoins: ["aleo", "aleo_testnet"],
+    accountCompletion: { kind: "viewKey" },
     accountDescriptorType: "address",
+    legacyAccountContext: aleoLegacyAccountContext,
     loadSetup: () => import("../families/aleo/setup"),
+    loadLocalApi: () => import("../families/aleo/coinModuleApi").then(m => m.createLocalAleoApi),
     loadTransaction: () => import("@ledgerhq/coin-aleo/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-aleo/deviceTransactionConfig").then(m => m.default),
-    loadBridgeExtensions: () => import("../families/aleo/bridgeExtensions").then(m => m.default),
   },
   {
     family: "algorand",
@@ -528,7 +531,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadTransaction: () => import("@ledgerhq/coin-zcash/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-zcash/deviceTransactionConfig").then(m => m.default),
-    loadBridgeExtensions: () => import("../families/zcash/bridgeExtensions").then(m => m.default),
     loadMockBridge: () => import("../families/zcash/bridge/mock").then(m => m.default),
   },
 ];

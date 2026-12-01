@@ -1,5 +1,4 @@
 import React from "react";
-import { SyncOneAccountOnMount } from "@ledgerhq/live-common/bridge/react/index";
 import type { InfoStateProps } from "@shared/ui-info-state";
 import TranslatedError from "~/components/TranslatedError";
 import { useTranslation } from "~/context/Locale";
@@ -35,13 +34,8 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
         preset: "success",
         title: t("xrp.tokenSettings.success.title"),
         description: t("xrp.tokenSettings.success.description"),
-        secondaryCta: closeCta,
+        primaryCta: { label: t("common.gotit"), onPress: viewModel.onClose },
         testID: "xrp-edit-token-success",
-        primaryCta: {
-          label: t("send.validation.button.details"),
-          onPress: viewModel.onViewDetails,
-          testID: "xrp-edit-token-view-details",
-        },
       };
     case "error":
       return {
@@ -61,7 +55,7 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
             }
           : {
               primaryCta: {
-                label: t("common.retry"),
+                label: t("common.tryAgain"),
                 onPress: viewModel.onSign,
                 testID: "xrp-edit-token-retry",
               },
@@ -78,16 +72,10 @@ export default function SignTokenEditSheets(props: Props) {
     <SignAndBroadcastSheet
       flow={props.viewModel}
       infoState={infoState}
+      trackCategory="XrpManageTokenFlow"
       trackName={TRACK_NAMES[props.viewModel.infoStep]}
       testID="xrp-edit-token-sheet"
-    >
-      {props.viewModel.infoStep === "success" ? (
-        <SyncOneAccountOnMount
-          reason="transaction-flow-confirmation"
-          priority={10}
-          accountId={props.accountId}
-        />
-      ) : null}
-    </SignAndBroadcastSheet>
+      accountId={props.accountId}
+    />
   );
 }

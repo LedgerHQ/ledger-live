@@ -15,6 +15,7 @@ const resources = {
           notifications: "Notifications",
           privacy: "Privacy",
           about: "About",
+          debug: "Debug",
         },
       },
     },
@@ -38,6 +39,7 @@ describe("useSettingsLabels", () => {
         notifications: "Notifications",
         privacy: "Privacy",
         about: "About",
+        debug: "Debug",
       },
     });
   });

@@ -57,9 +57,13 @@ Both are load-bearing and neither can produce a type error, so do not "clean the
 2. **`getChunkedAssetsData` succeeds if _any_ chunk resolves.** Requests are chunked by currency id;
    partial results are returned rather than failing the whole query.
 
-When response validation is added, it must use per-item `safeParse`-and-drop, never a top-level
-`parse()`. DADA is a live aggregator whose shape evolves, and one unmodelled field failing the whole
-response would blank out Market, Portfolio and the asset selector.
+3. **Responses are validated item by item, never as a whole.** `parseAssetsResponse` checks
+   `cryptoAssets`, `networks`, `interestRates` and `currenciesOrder` against their schemas: an
+   invalid item is dropped, unknown fields are ignored, and every drop is counted in a
+   `console.warn`, on every endpoint including the chunked one. DADA is a live aggregator whose
+   shape evolves, and a top-level `parse()` would blank out Market, Portfolio and the asset
+   selector over one unmodelled field. `cryptoOrTokenCurrencies` is not validated yet (LIVE-35233),
+   and `markets` has nothing to validate.
 
 ## Status
 

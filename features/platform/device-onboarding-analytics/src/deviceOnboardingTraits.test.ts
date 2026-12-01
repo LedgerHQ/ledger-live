@@ -6,6 +6,7 @@ const allOn = {
   connectSeededDevice: true,
   connectUnseededDevice: true,
   unifiedEntryPoints: true,
+  recover: true,
 };
 
 const allOff = {
@@ -13,6 +14,7 @@ const allOff = {
   connectUnseededDevice: false,
   offerLedgerSync: false,
   unifiedEntryPoints: false,
+  recover: false,
 };
 
 describe("deviceOnboardingTraits", () => {
@@ -35,7 +37,23 @@ describe("deviceOnboardingTraits", () => {
       connectUnseededDevice: false,
       offerLedgerSync: true,
       unifiedEntryPoints: false,
+      recover: true,
     });
+  });
+
+  it("should send recover as false when the flag hides Recover", () => {
+    const flag = { enabled: true, params: { ...allOn, recover: false } };
+
+    expect(deviceOnboardingTraits(flag).recover).toBe(false);
+  });
+
+  it("should send recover as true when a saved value predates the param", () => {
+    const flag = {
+      enabled: true,
+      params: { offerLedgerSync: true },
+    } as Features["deviceOnboarding"];
+
+    expect(deviceOnboardingTraits(flag).recover).toBe(true);
   });
 
   it.each([
@@ -45,10 +63,13 @@ describe("deviceOnboardingTraits", () => {
     expect(deviceOnboardingTraits(flag)).toEqual({ deviceOnboarding: false, ...allOff });
   });
 
-  it("should send the flag as on when a saved value has no params", () => {
-    expect(deviceOnboardingTraits({ enabled: true } as Features["deviceOnboarding"])).toEqual({
+  it("should send only the flag and recover as on when a saved value has no params", () => {
+    const flag = { enabled: true } as Features["deviceOnboarding"];
+
+    expect(deviceOnboardingTraits(flag)).toEqual({
       deviceOnboarding: true,
       ...allOff,
+      recover: true,
     });
   });
 });

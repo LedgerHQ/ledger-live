@@ -9,5 +9,6 @@ export function deviceOnboardingTraits(flag: Features["deviceOnboarding"] | null
     connectUnseededDevice: Boolean(params?.connectUnseededDevice),
     offerLedgerSync: Boolean(params?.offerLedgerSync),
     unifiedEntryPoints: Boolean(params?.unifiedEntryPoints),
+    recover: enabled && (params?.recover ?? true),
   };
 }

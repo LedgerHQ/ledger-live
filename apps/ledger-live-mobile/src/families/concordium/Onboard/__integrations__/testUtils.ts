@@ -2,27 +2,22 @@ import { http, HttpResponse } from "msw";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { DeviceModelId } from "@ledgerhq/types-devices";
+import { concordiumDefaults } from "@ledgerhq/coin-concordium/config";
 import type { State } from "~/reducers/types";
 
 // ── Constants ──
 
 export const SESSION_TOPIC = "ABCDsession-topic-rest";
-export const PROXY_URL = "https://ccd-wallet-proxy-mainnet.coin.ledger.com";
+export const PROXY_URL = concordiumDefaults.concordium.proxyUrl;
 export const TEST_PUBLIC_KEY = "aa".repeat(32);
 export const TEST_SIGNATURE = "bb".repeat(64);
 export const WC_RAW_URI = "wc:test-pairing-uri";
 export const WC_FORMATTED_URI = `concordiumidapp://wallet-connect?encodedUri=${WC_RAW_URI}`;
 
-export const COIN_CONFIG = () => ({
-  status: { type: "active" } as const,
-  name: "Concordium",
-  unit: { name: "ccd", code: "CCD", magnitude: 6 },
-  networkType: "mainnet" as const,
-  grpcUrl: "https://ccd-node-mainnet.coin.ledger.com",
-  grpcPort: 443,
-  proxyUrl: PROXY_URL,
-  minReserve: 0,
-});
+export const COIN_CONTEXT = {
+  config: async () => concordiumDefaults.concordium,
+  logger: () => {},
+};
 
 export const TEST_SERIALIZED_CDT = {
   expiry: Math.floor(Date.now() / 1000) + 60 * 60,

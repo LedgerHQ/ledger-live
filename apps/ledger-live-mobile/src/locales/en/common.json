@@ -1107,7 +1107,8 @@
       "title": "Quantity needs to be at least 1"
     },
     "NotEnoughSpendableBalance": {
-      "title": "Balance cannot be below {{minimumAmount}}"
+      "title": "Balance cannot be below {{minimumAmount}}",
+      "description": "Please make sure the account has enough funds."
     },
     "NotEnoughBalanceBecauseDestinationNotCreated": {
       "title": "Minimum of {{minimalAmount}} needed to activate recipient address"
@@ -1464,6 +1465,14 @@
     "SolanaRecipientMemoIsRequired": {
       "title": "Memo is required for recipient address"
     },
+    "SolanaNotEnoughSolForRecipientTokenAccount": {
+      "title": "Add {{missingAmount}} {{ticker}} to send: {{accountDeposit}} {{ticker}} to open the recipient's token account + {{networkFee}} {{ticker}} fee, with {{lockedReserve}} {{ticker}} kept in reserve.",
+      "description": "Please send some SOL to your account to pay for token transactions."
+    },
+    "SolanaNotEnoughSolForTokenTransfer": {
+      "title": "Add {{missingAmount}} {{ticker}} to pay the {{networkFee}} {{ticker}} fee, with {{lockedReserve}} {{ticker}} kept in reserve.",
+      "description": "Please send some SOL to your account to pay for token transactions."
+    },
     "SolanaTokenNonTransferable": {
       "title": "Token is non-transferable",
       "description": "Such tokens are \"soul-bound\" and cannot be transferred"
@@ -1633,7 +1642,7 @@
     },
     "XrpAmountPrecisionExceeded": {
       "title": "The amount has too many digits",
-      "description": "XRP Ledger tokens accept at most 16 significant digits."
+      "description": "This token type holds at most 16 significant digits on XRPL."
     },
     "XrpTrustLimitZero": {
       "title": "The limit must be above 0",
@@ -2416,6 +2425,12 @@
   },
   "receiveAddress": {
     "title": "Receive {{asset}}",
+    "networkHelp": {
+      "description": "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
+      "title": "How to select the network?",
+      "choose": "{{currencyName}} exists on several networks, and they aren't interchangeable. Select the same network {{currencyName}} will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
+      "testAmount": "If you're unsure, consider sending a small test amount first."
+    },
     "networkLabel": "{{network}} network",
     "close": "Close",
     "back": "Back",
@@ -2487,6 +2502,10 @@
       "title": "Need a Tag/Memo?",
       "description": "You might need a Tag/Memo for receiving this asset from an exchange. You can use any combination of numbers like 1234.",
       "gotIt": "Got it"
+    },
+    "sanctioned": {
+      "title": "Keeping you safe",
+      "description": "This transaction involves a sanctioned wallet address and cannot be processed.\n{{address}}"
     }
   },
   "ratings": {
@@ -2777,12 +2796,12 @@
       },
       "recover": {
         "tooManyBackups": "There’s no such thing as too many backups.",
-        "encryptedBackup": "Especially an encrypted digital backup.",
-        "thereWhenYouNeedIt": "A digital backup that’s there when you need it.",
-        "title": "Protect access to your wallet with Ledger Recover.",
+        "encryptedBackup": "Especially an encrypted backup.",
+        "thereWhenYouNeedIt": "A backup that’s there when you need it.",
+        "title": "Restore access to your wallet with Ledger Recover",
         "description": "Physical recovery sheets get lost or damaged. Ledger Recover keeps an encrypted backup linked to your identity.",
-        "price": "First month free then start at $9.99/month. Cancel anytime. T&Cs apply",
-        "protect": "Protect my wallet",
+        "price": "Service provided by Coincover. First month free then $9.99/month. Cancel anytime. T&Cs apply.",
+        "protect": "Start your free trial",
         "skip": "Skip for now",
         "sheet": {
           "title": "How does Ledger Recover work?",
@@ -2792,20 +2811,20 @@
           },
           "security": {
             "title": "Enhanced digital security",
-            "description": "Encrypted, fragmented and never stored in one place."
+            "description": "Keys encrypted and split into three pieces securely stored."
           },
           "legacy": {
-            "title": "Futureproof your digital legacy",
-            "description": "Add someone you trust to help secure your backup."
+            "title": "Recover anytime, anywhere",
+            "description": "Restore your entire wallet with your ID and a Ledger device."
           },
           "start": "Get started now (~10min)",
           "remindLater": "Remind me later"
         }
       },
       "success": {
-        "allSet": "You’re all set",
-        "timeToExplore": "Time to explore",
-        "cta": "Explore now",
+        "allSet": "You’re in control.",
+        "timeToExplore": "Time to explore your portfolio.",
+        "cta": "Start exploring",
         "ready": "You’re all set.",
         "walletReady": "Your wallet is ready."
       }
@@ -2814,7 +2833,7 @@
       "restore": {
         "title": "Continuing with Ledger Recover",
         "description": "You’ll sign in with your Ledger Recover credentials to complete your restore.",
-        "identity": "Ledger Recover will verify your identity to unlock your recovery",
+        "identity": "Ledger Recover will verify your identity to unlock your restore",
         "phrase": "Once verified, your Secret Recovery Phrase will be securely restored to your device",
         "cta": "Continue to Ledger Recover"
       }
@@ -2825,13 +2844,13 @@
         "title": "Synchronizing..."
       },
       "idle": {
-        "title": "Check your device",
-        "description": "Let's confirm that your Ledger device is genuine and up-to-date.",
-        "cta": "Check my device"
+        "title": "Ledger Genuine Check",
+        "description": "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+        "cta": "Start Genuine Check"
       },
       "checking": {
-        "title": "Check your device",
-        "description": "Confirming your Ledger signer is safe to use and up-to-date.",
+        "title": "Ledger Genuine Check",
+        "description": "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
         "cta": "Checking..."
       },
       "updating": {
@@ -2841,8 +2860,8 @@
         "skipCta": "Skip Ledger OS update"
       },
       "succeeded": {
-        "title": "Device genuine and up-to-date",
-        "genuineTitle": "Device genuine",
+        "title": "Ledger OS is authentic and up to date",
+        "genuineTitle": "Ledger OS is authentic but not up to date",
         "cta": "Continue"
       },
       "network": {
@@ -2921,7 +2940,7 @@
           "recoveryPhrase": "What’s a Secret Recovery Phrase?",
           "restoreChoice": "Choose a backup to restore from",
           "recoveryKey": "What’s a Recovery Key?",
-          "restoreRecoveryKey": "What’s a Secret Recovery Key?"
+          "restoreRecoveryKey": "What’s a Ledger Recovery Key?"
         },
         "faq": "View complete FAQ",
         "pin": {
@@ -2943,7 +2962,7 @@
         },
         "recoveryPhrase": {
           "title": "Secret Recovery Phrase",
-          "description": "Your Secret Recovery Phrase is a unique list of 12, 18 or 24 words. It is the master backup of your wallet and can restore access to your accounts if your device is lost, damaged, or replaced."
+          "description": "Your Secret Recovery Phrase is a unique list of 24 words generated securely by your Ledger device. It is a backup of your wallet and can restore access to your accounts if your device is lost, damaged, or replaced."
         },
         "restoreChoice": {
           "recoveryPhrase": {
@@ -2960,8 +2979,8 @@
           }
         },
         "recoveryKey": {
-          "title": "Recovery Key",
-          "description": "Keep a private spare key to your wallet. Your Secret Recovery Phrase is encrypted and backed up completely offline on a PIN-protected card, so you can restore access with a tap if your Ledger device is lost or replaced.",
+          "title": "Ledger Recovery Key",
+          "description": "Keep a private spare key to your wallet. Your Secret Recovery Phrase is encrypted and backed up completely offline on a PIN-protected card, so you can restore access with a tap if your Ledger device is lost, damaged or replaced.",
           "inTheBox": "A Recovery Key is included in the box of your device.",
           "learnHowToUse": "Learn how to use"
         }
@@ -4137,7 +4156,7 @@
       "TRANSFER_WITHDRAWN": "Transfer withdrawn",
       "OPT_IN": "Opt in",
       "OPT_OUT": "Opt out",
-      "OPT_EDIT": "Token updated",
+      "OPT_EDIT": "Asset updated",
       "CLOSE_ACCOUNT": "Close account",
       "APPROVE": "Enabled",
       "BOND": "Bond",
@@ -4590,7 +4609,28 @@
       "security": "Security",
       "notifications": "Notifications",
       "privacy": "Privacy",
-      "about": "About"
+      "about": "About",
+      "debug": "Debug"
+    },
+    "switchToLegacy": "Back to previous Settings",
+    "assetManagement": {
+      "hideEmptyTokenAccounts": {
+        "title": "Hide empty token accounts",
+        "description": "Hide token accounts with zero balance."
+      },
+      "filterTokenOperationsZeroAmount": {
+        "title": "Hide token transactions when value is 0",
+        "description": "Hiding token transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
+      },
+      "hiddenTokens": {
+        "title": "Hidden tokens",
+        "description": "You can hide tokens by going to the accounts list then long-pressing on the token and selecting 'Hide token'.",
+        "manage": "Manage",
+        "sheetTitle": "Hidden tokens",
+        "sheetDescription": "Select a token to display it in Ledger Wallet",
+        "empty": "You have no hidden tokens.",
+        "showToken": "Show {{token}}"
+      }
     },
     "security": {
       "hideBalance": {
@@ -4630,6 +4670,70 @@
         "title": "MEV protection",
         "description": "Enable for more reliable transactions on Ethereum.",
         "learnMore": "Learn more"
+      }
+    },
+    "privacy": {
+      "bugReports": {
+        "title": "Bug reports",
+        "description": "Automatically send reports to help Ledger improve its products."
+      },
+      "appPerformance": {
+        "title": "App performance",
+        "description": "Enable Ledger to collect app usage to enhance the experience"
+      },
+      "personalizedExperience": {
+        "title": "Personalized experience",
+        "description": "Enable Ledger to collect app usage to provide personalized recommendations"
+      },
+      "analytics": {
+        "title": "Analytics",
+        "description": "Enable analytics to help Ledger improve user experience. This includes clicks, page visits, redirections, actions (send, receive, lock, etc), end of page scrolls, (un)installing and app version, number of accounts, crypto assets and operations, session durations, the Ledger device type and firmware."
+      },
+      "privacyPolicy": {
+        "title": "Privacy policy",
+        "description": "See what personal data are collected, why and how they are used"
+      }
+    },
+    "general": {
+      "ledgerSync": {
+        "title": "Ledger Sync",
+        "description": "Keep your wallet up to date on all your devices",
+        "manage": "Manage",
+        "activate": "Sync"
+      },
+      "theme": {
+        "title": "Theme",
+        "description": "Select your app theme",
+        "sheetTitle": "Select theme",
+        "options": {
+          "system": "System",
+          "light": "Light",
+          "dark": "Dark"
+        }
+      },
+      "language": {
+        "title": "Language",
+        "description": "Select the app language",
+        "sheetTitle": "Select language"
+      },
+      "dateFormat": {
+        "title": "Date format",
+        "description": "Set the date format for Ledger Wallet",
+        "sheetTitle": "Select date format",
+        "options": {
+          "default": "Default",
+          "dayFirst": "DD/MM/YYYY",
+          "monthFirst": "MM/DD/YYYY"
+        }
+      },
+      "currency": {
+        "title": "Currency",
+        "description": "Select the currency displayed in the app",
+        "sheetTitle": "Select currency"
+      },
+      "search": {
+        "placeholder": "Search",
+        "emptyLabel": "No results"
       }
     },
     "header": "Settings",
@@ -4748,6 +4852,25 @@
         "desc": "Give us your feedback on the app",
         "ios": "Review in the App Store",
         "android": "Review in the Google Play store"
+      },
+      "version": {
+        "title": "Version"
+      },
+      "terms": {
+        "title": "Terms and conditions",
+        "description": "By using Ledger Wallet you are deemed to have accepted our terms and conditions"
+      },
+      "feedback": {
+        "title": "Give us feedback on the app"
+      },
+      "rate": {
+        "title": "Rate us on {{storeName}}"
+      },
+      "connect": {
+        "title": "Connect with us",
+        "x": "Follow us on X",
+        "instagram": "Follow us on Instagram",
+        "github": "Review our Github"
       }
     },
     "notifications": {
@@ -4881,10 +5004,6 @@
           "title": "Allow debug apps",
           "description": "Display and allow opening debug tagged platform apps."
         },
-        "staggingUrl": {
-          "title": "Learn staging URL",
-          "description": "Use the staging URL for the Learn page."
-        },
         "platformManifest": {
           "title": "Load Platform Manifest"
         },
@@ -4917,6 +5036,18 @@
     "debug": {
       "title": "Debug",
       "desc": "Use at your own risk – Developer tools",
+      "userId": {
+        "title": "User ID",
+        "copied": "Copied"
+      },
+      "analyticsConsole": {
+        "title": "Allow Analytics Console",
+        "description": "Display and allow opening analytics console."
+      },
+      "themeToggle": {
+        "title": "Theme Toggle",
+        "description": "Display a floating overlay to quickly switch themes."
+      },
       "featureFlagsTitle": "Defined feature flags used in Ledger Wallet",
       "featureFlagsDesc": "Overridden values will be reset if the app is relaunched. Only valid JSON strings will be accepted.",
       "featureFlagsEdit": "Edit",
@@ -8743,44 +8874,41 @@
     "token": "Tokens",
     "addToken": {
       "cta": "Add token",
-      "title": "Add token",
+      "addAsset": "Add",
       "receiveAlert": "Add this token to your account before you receive it.",
-      "receive": "Receive",
       "steps": {
         "token": {
-          "title": "Choose a token",
-          "empty": "No token is available for this account.",
+          "title": "Select asset",
+          "noResults": "No asset found",
+          "noAssetsTitle": "No assets available",
+          "noAssetsText": "There are no assets currently available to add to this account.",
+          "gotIt": "Got it",
           "loadError": "The token list couldn't load."
         },
-        "settings": {
-          "title": "Settings",
-          "limitInfo": "The trust limit is the most {{token}} your account accepts to hold."
-        },
         "review": {
-          "title": "Review",
+          "title": "Review asset details",
           "tokenType": "Token type",
-          "tokenTypeIou": "Trust Line (IOU)",
-          "tokenTypeMpt": "Multi purpose token",
-          "account": "Account address",
-          "tokenName": "Token name",
-          "issuer": "Issuer",
-          "networkFees": "Network fees"
-        },
-        "selectDevice": {
-          "title": "Select device"
-        },
-        "connectDevice": {
-          "title": "Connect device"
+          "tokenTypeIou": "Trust Line",
+          "tokenTypeMpt": "Multi-Purpose Token (MPT)",
+          "account": "Account",
+          "asset": "Asset",
+          "networkFee": "Network fee",
+          "transferFeeValue": "{{fee}} per transaction",
+          "lockedAmountInfo": "XRP amount added to your account's reserve to hold this asset."
         }
       },
       "errors": {
-        "notEnoughXrp": "You need at least {{minimumAmount}} available to add this token.",
-        "notEnoughXrpLocked": "{{amount}} will be locked on your account.",
-        "limitZero": "The trust limit must be above 0."
+        "notEnoughBalance": "Not enough balance",
+        "notEnoughBalanceText": "You need at least {{amount}} to add this asset.",
+        "getXrp": "Get XRP"
       },
       "success": {
-        "title": "Request to add {{token}} sent",
-        "text": "It applies once the network confirms the transaction."
+        "title": "Asset added",
+        "text": "You can now receive, hold, and use this asset.",
+        "cta": "Got it"
+      },
+      "error": {
+        "title": "Failed to add asset"
       }
     },
     "manageAssets": {
@@ -8788,32 +8916,35 @@
       "title": "Manage assets",
       "empty": "This account has no tokens yet.",
       "tokenType": "Token type",
-      "tokenTypeInfo": "A trust line (IOU) has a balance limit and a rippling setting. A Multi Purpose Token (MPT) has no settings.",
+      "tokenTypeInfo": "The standard used to issue this asset on XRPL.",
       "iou": "Trust Line",
-      "mpt": "Multi Purpose Token",
+      "mpt": "Multi-Purpose Token (MPT)",
       "issuer": "Issuer",
-      "transferFee": "Transfer fee",
-      "transferFeeInfo": "The share of each transfer between holders that the issuer takes.",
+      "transferFee": "Issuer fee",
+      "transferFeeInfo": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred.",
       "transferFeeUnavailable": "Couldn't load",
       "lockedAmount": "Locked amount",
       "lockedAmountUnavailable": "Couldn't load",
-      "ripplingInfo": "Rippling lets other users' payments move your balance between tokens with the same currency code.",
+      "lockedAmountInfo": "XRP amount added to your account's reserve to hold this asset.",
+      "balanceLimitInfo": "The maximum amount of this asset your account can hold.",
+      "ripplingInfo": "If enabled, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
       "edit": "Edit",
-      "delete": "Delete",
+      "delete": "Remove",
       "removalPending": "Removal pending",
       "frozen": "This token is frozen",
+      "notAuthorized": "Your account isn't approved to send this token",
       "deleteBlocked": {
-        "title": "Empty your {{ticker}} balance to remove it",
-        "description": "Send your remaining {{ticker}} balance to remove this asset."
+        "title": "Unable to remove {{ticker}}",
+        "description": "Your balance must be 0 to remove this asset. Send or swap your remaining {{ticker}} first."
       },
       "deleteConfirm": {
-        "title": "Are you sure you want to delete {{ticker}}?",
-        "description": "This asset will be removed from your portfolio, and you won't be able to receive anymore. The locked amount will be released to your {{accountName}} account.",
-        "descriptionIou": "This asset will be removed from your portfolio, and you won't be able to receive anymore. The locked amount will be released to your {{accountName}} account. Your device will show a trust limit of 0. That's how the XRP Ledger removes a token."
+        "title": "Remove {{ticker}}?",
+        "description": "You will no longer be able to receive this asset. {{amount}} will be unlocked to your available balance.",
+        "descriptionWithoutAmount": "You will no longer be able to receive this asset. The locked amount will be added back to your available balance."
       },
       "deleteSuccess": {
-        "title": "{{ticker}} was successfully removed from your account",
-        "description": "You can add this asset again anytime."
+        "title": "{{ticker}} was removed from your account.",
+        "description": "You can add it back anytime."
       },
       "deleteError": {
         "title": "Failed to remove asset",
@@ -8821,22 +8952,20 @@
       }
     },
     "tokenSettings": {
-      "limit": "Trust limit",
       "balanceLimit": "Balance limit",
-      "maxLimit": "Max trust limit",
-      "maxLimitInfo": "The trust limit is the most {{token}} your account accepts to hold. The maximum permitted trust limit is <amount/>.",
       "maximum": "Maximum",
       "editTitle": "Edit details",
-      "balanceLimitDescription": "Select the maximum balance you can hold for this asset.",
+      "balanceLimitDescription": "Select the maximum amount of this asset your account can hold.",
+      "balanceLimitInfo": "The maximum amount of this asset your account can hold.",
       "setToMaximum": "Set to maximum",
       "currentLimitZero": "Your limit is 0: you can't receive this token.",
-      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive this token.",
+      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset.",
       "success": {
-        "title": "Token settings updated",
-        "description": "Your new settings apply once the transaction is confirmed."
+        "title": "Asset updated",
+        "description": "Your new settings apply to this asset."
       },
       "error": {
-        "title": "Failed to update token settings",
+        "title": "Failed to update asset",
         "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
       }
     },
@@ -8845,10 +8974,8 @@
     },
     "rippling": {
       "label": "Rippling",
-      "activated": "Activated",
-      "deactivated": "Deactivated",
-      "on": "On",
-      "off": "Off",
+      "activated": "Enabled",
+      "deactivated": "Disabled",
       "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
     }
   },
@@ -12113,42 +12240,6 @@
       "deposit": "Add stablecoin",
       "request": "Request"
     },
-    "request": {
-      "title": "Request {{asset}}",
-      "networkLabel": "{{network}} network",
-      "actions": {
-        "share": "Share",
-        "copy": "Copy",
-        "copied": "Copied",
-        "save": "Save",
-        "verify": "Verify"
-      },
-      "verifyHint": {
-        "message": "Verify your address on\nyour Ledger device\nbefore sharing",
-        "gotIt": "Got it"
-      },
-      "verifyAddress": {
-        "introTitle": "Verify your address",
-        "introDescription": "To protect against address replacement attacks, verify your address on your Ledger device's Secure Screen.",
-        "verifyCta": "Verify address",
-        "successTitle": "Address displayed on the device's Secure Screen",
-        "nextStepsLabel": "Next steps",
-        "nextStepKeepDisplayed": "Keep your address displayed on your Ledger device. Don’t confirm it yet.",
-        "nextStepPaste": "Tap “Got it,” then paste your address into the app you’re sharing it with.",
-        "nextStepCheckMatch": "Before sending, check that it matches the one on your Ledger device.",
-        "gotItCta": "Got it",
-        "device": {
-          "cancelledTitle": "Address verification cancelled",
-          "cancelledDescription": "You declined the address on your device. You can display it again to verify it.",
-          "mismatchTitle": "Addresses don't match",
-          "mismatchDescription": "The address shown on your device is different from the requested one. Do not share this address.",
-          "unsupportedTitle": "Verification not available",
-          "unsupportedDescription": "This device app can't display the address for on-device verification.",
-          "retryCta": "Show address again",
-          "closeCta": "Close"
-        }
-      }
-    },
     "deposit": {
       "title": "Add stablecoins",
       "options": {
@@ -12945,6 +13036,39 @@
         "description": "Check your positions before trying again."
       },
       "tryAgain": "Try again"
+    },
+    "sale": {
+      "preparing": "Preparing the signature",
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure Screen",
+      "mismatch": {
+        "title": "This signature doesn't match the account",
+        "description": "Connect the Ledger that holds this account, with the same passphrase if you use one, then try again."
+      },
+      "placing": "Selling your shares",
+      "filled": {
+        "title": "Sale complete",
+        "fill_one": "You sold {{shares}} share for {{amount}}",
+        "fill_other": "You sold {{shares}} shares for {{amount}}",
+        "sold_one": "You sold {{shares}} share",
+        "sold_other": "You sold {{shares}} shares"
+      },
+      "notFilled": {
+        "title": "Sale not filled",
+        "description": "Nothing was sold. Try again with a fresh quote."
+      },
+      "rejected": {
+        "title": "Sale not placed",
+        "expired-signature": "The sale's authorization expired before it was sent.",
+        "insufficient-balance": "You don't hold enough shares for this sale.",
+        "invalid-tick-size": "The market's price increments changed.",
+        "market-closed": "This market is closed.",
+        "not-accepted": "MoonPay couldn't place the sale."
+      },
+      "unconfirmed": {
+        "title": "We couldn't confirm your sale",
+        "description": "Check your positions before trying again."
+      }
     },
     "onboarding": {
       "intro": {

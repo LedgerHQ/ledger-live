@@ -39,22 +39,15 @@ export function truncateSwapAmount(amount: string): string {
 
 async function selectCurrency(options: SelectCurrencyOptions) {
   const { account, isFromCurrency = true } = options;
-  // Check the appropriate field based on whether we're selecting FROM or TO
-  const currentCurrencyText = isFromCurrency
-    ? await app.swapLiveApp.getFromCurrencyTexts()
-    : await app.swapLiveApp.getToCurrencyTexts();
-
-  if (currentCurrencyText.includes(account.currency.ticker)) {
-    return;
-  }
   if (isFromCurrency) {
     await app.swapLiveApp.tapFromCurrency();
+    await app.modularDrawer.selectAssetAndAccount(account);
+    await app.swapLiveApp.checkAssetFromMatchesAccount(account);
   } else {
     await app.swapLiveApp.tapToCurrency();
+    await app.modularDrawer.selectAssetAndAccount(account);
+    await app.swapLiveApp.checkAssetToMatchesAccount(account);
   }
-
-  await app.modularDrawer.selectAsset(account);
-  await app.swapLiveApp.verifyCurrencyIsSelected(account.currency.ticker, isFromCurrency);
 }
 
 export async function performSwapUntilQuoteSelectionStep(
@@ -79,11 +72,11 @@ export async function ensureTokenApproval(options: TokenApprovalOptions) {
   // A short allowance is revoked first, as USDT rejects a change from one non-zero allowance to another.
   await revokeTokenApproval(fromAccount, provider);
   await withTemporarySpeculos(fromAccount.currency.speculosApp.name, async () => {
-    const result = await approveTokenCommand(
-      fromAccount,
-      provider.contractAddress,
-      new BigNumber(minAmount).times(12).div(10).toFixed(),
-    );
+    const result = await approveTokenCommand({
+      account: fromAccount,
+      spender: provider.contractAddress,
+      approveAmount: new BigNumber(minAmount).times(12).div(10).toFixed(),
+    });
     allure.descriptionHtml(
       `<p>Token approval result for ${escapeHtml(provider.uiName)}:</p><pre>${escapeHtml(result)}</pre>`,
     );
@@ -94,11 +87,11 @@ export async function isTokenApprovalExpected(options: TokenApprovalOptions): Pr
   const { fromAccount, provider, minAmount } = options;
   if (!needsTokenAllowance(fromAccount, provider)) return false;
 
-  const sufficientAllowance = await isTokenAllowanceSufficientCommand(
-    fromAccount,
-    provider.contractAddress,
+  const sufficientAllowance = await isTokenAllowanceSufficientCommand({
+    account: fromAccount,
+    spenderAddress: provider.contractAddress,
     minAmount,
-  );
+  });
   return !sufficientAllowance;
 }
 

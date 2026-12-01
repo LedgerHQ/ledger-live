@@ -14,11 +14,11 @@ The sections come with the next tickets of the
 
 | Export                     | Entry     | Purpose                                                                                        |
 | -------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
-| `SettingsPage`             | `/web`    | Desktop page: title and one tab per section; the app renders the content                       |
-| `SettingsGate`             | `/web`    | New page behind `newSettings`, legacy Settings otherwise and for Experimental, Developer       |
+| `SettingsPage`             | `/web`    | Desktop page: title and one tab per section, plus Debug when `developerMode`; the app renders the content |
+| `SettingsGate`             | `/web`    | New page behind `newSettings`, legacy Settings otherwise and for Experimental, Developer; outside `developerMode`, no Debug tab and General instead of its address (`onUnavailableSection` lets the app replace it) |
 | `SettingsSection`          | `.`       | Block of rows with an optional title                                                           |
 | `SettingsRow`              | `.`       | Icon, title, description with an optional link, and a trailing element                         |
-| `SETTINGS_SECTIONS`        | `.`       | General, Asset management, Security, Privacy, About                                            |
+| `SETTINGS_SECTIONS`        | `.`       | General, Asset management, Security, Privacy, About, and Debug (developer, desktop tab only)    |
 | `resolveSettingsSection`   | `.`       | Turns an address segment into a section, General when unknown                                  |
 | `SETTINGS_HOME_SECTIONS`   | `.`       | Mobile home sections: the desktop ones plus Notifications                                      |
 | `useSettingsLabels`        | `.`       | Page title and section names                                                                   |
@@ -27,12 +27,19 @@ The sections come with the next tickets of the
 | `useIsSettingsHomeEnabled` | `/native` | Whether the new home is on, for the header the app's navigator sets                            |
 | `SettingsScrollView`       | `/native` | Scroll view of a Settings screen, its content padded off the bottom safe area                  |
 
+On mobile, `onSwitchToLegacySettings` adds a last row to the home, "Back to previous Settings",
+for users without the Debug menu. The app turns `newSettings` off on that device with a local
+override, so the legacy home shows right away and stays after a restart.
+
 Help is a standalone page, not a section: with `newSettings` on, `getSettingsRoute` returns
 `standalonePage: "help"` for `/settings/help`, and `SettingsGate` renders what the app's
 `renderStandalonePage` gives, without the section tabs. It is the page of
 `@features/flow-settings-help`, which mobile also renders as its My Wallet Help screen.
 
-A row's trailing element is a chevron, an external link, a toggle, a value, a select or a button.
+A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button or
+a picker (a value that opens the section's own picker, e.g. the desktop region dialog). A select can
+carry a search field (`search`, matching the label, description or value with
+`matchesSettingsOption`), and each option a `description` and a `shortLabel` for the closed select.
 On mobile, the select opens its options in a bottom sheet (Lumen `SelectList`), like the web
 select opens its list: render the Settings under `QueuedBottomSheetsProvider`.
 

@@ -4,18 +4,25 @@ import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { ConcordiumSessionExpiredError } from "../types";
 import { firstValueFrom, toArray } from "rxjs";
 import { AccountOnboardStatus, ConcordiumPairingStatus } from "../types";
+import type { ConcordiumBridgeContext } from "../types";
 import {
   createFixtureAccount,
+  createFixtureConfig,
   createFixtureCurrency,
   VALID_ADDRESS,
   CRED_ID,
 } from "../test/fixtures";
 import { buildOnboardAccount, buildPairWalletConnect } from "./onboard";
+import { ConcordiumInvalidConfigError } from "../tuning";
 import {
   createFixtureSigner,
   createFixtureSignerContext,
   createFixtureIdAppResponse,
 } from "./bridge.fixture";
+
+const mainnetConfig = createFixtureConfig({ networkType: "mainnet" });
+const mockConfig = jest.fn(async (_currencyId?: string) => mainnetConfig);
+const context: ConcordiumBridgeContext = { config: mockConfig, logger: () => {} };
 
 // Mock dependencies
 const mockGetSession = jest.fn();
@@ -35,13 +42,6 @@ jest.mock("../signer", () => ({
   getPublicKey: jest.fn().mockResolvedValue("aa".repeat(32)),
   // 128 hex chars = 64 bytes, Ed25519 signature
   signCredentialDeployment: jest.fn().mockResolvedValue("bb".repeat(64)),
-}));
-
-jest.mock("../config", () => ({
-  __esModule: true,
-  default: {
-    getCoinConfig: jest.fn().mockReturnValue({ networkType: "mainnet" }),
-  },
 }));
 
 jest.mock("../network/utils", () => ({
@@ -78,7 +78,7 @@ describe("onboard", () => {
       setupSuccessfulMocks();
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -100,7 +100,7 @@ describe("onboard", () => {
       setupSuccessfulMocks();
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -127,7 +127,7 @@ describe("onboard", () => {
       getWalletConnect.mockReturnValueOnce(null);
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -145,7 +145,7 @@ describe("onboard", () => {
       mockGetSession.mockResolvedValue(null);
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -167,7 +167,7 @@ describe("onboard", () => {
       });
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -189,7 +189,7 @@ describe("onboard", () => {
       });
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -209,7 +209,7 @@ describe("onboard", () => {
       signCredentialDeployment.mockResolvedValueOnce("");
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -230,7 +230,7 @@ describe("onboard", () => {
       signCredentialDeployment.mockRejectedValueOnce(transportError);
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -249,7 +249,7 @@ describe("onboard", () => {
       signCredentialDeployment.mockRejectedValueOnce(transportError);
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -268,7 +268,7 @@ describe("onboard", () => {
       signCredentialDeployment.mockRejectedValueOnce(transportError);
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -287,7 +287,7 @@ describe("onboard", () => {
       const { getPublicKey } = jest.requireMock("../signer");
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
       account.freshAddressPath = "44'/1'/0'/0'/0'/5'";
@@ -308,7 +308,7 @@ describe("onboard", () => {
       buildSubmitCredentialData.mockReturnValue({ v: 0, value: { test: "data" } });
       const mockSigner = createFixtureSigner();
       const signerContext = createFixtureSignerContext(mockSigner);
-      const onboardAccount = buildOnboardAccount(signerContext);
+      const onboardAccount = buildOnboardAccount(signerContext, context);
       const currency = createFixtureCurrency();
       const account = createFixtureAccount({ freshAddress: "", xpub: "" });
 
@@ -317,10 +317,11 @@ describe("onboard", () => {
       await firstValueFrom(observable.pipe(toArray()));
 
       // THEN
-      expect(submitCredential).toHaveBeenCalledWith({ networkType: "mainnet" }, currency.id, {
-        v: 0,
-        value: { test: "data" },
-      });
+      expect(submitCredential).toHaveBeenCalledWith(
+        expect.objectContaining({ logger: context.logger }),
+        { v: 0, value: { test: "data" } },
+      );
+      await expect(submitCredential.mock.calls[0][0].config()).resolves.toBe(mainnetConfig);
     });
   });
 
@@ -331,7 +332,7 @@ describe("onboard", () => {
         uri: encodeURIComponent("wc:test-uri"),
         approval: jest.fn().mockResolvedValue({ topic: "session-topic-123" }),
       });
-      const pairWalletConnect = buildPairWalletConnect();
+      const pairWalletConnect = buildPairWalletConnect(context);
       const currency = createFixtureCurrency();
 
       // WHEN
@@ -351,11 +352,35 @@ describe("onboard", () => {
       });
     });
 
+    it.each([
+      ["relayUrl", "absent", undefined],
+      ["relayUrl", "empty", { relayUrl: "", projectId: "p" }],
+      ["projectId", "absent", { relayUrl: "wss://r" }],
+      ["projectId", "empty", { relayUrl: "wss://r", projectId: "" }],
+      ["projectId", "not a string", { relayUrl: "wss://r", projectId: 42 }],
+    ])(
+      "should fail before pairing when walletConnect.%s is %s",
+      async (field, _case, walletConnect) => {
+        const config = { ...createFixtureConfig(), walletConnect } as never;
+        const pairWalletConnect = buildPairWalletConnect({
+          config: async () => config,
+          logger: () => {},
+        });
+
+        const result = firstValueFrom(
+          pairWalletConnect("concordium_testnet", "test-device").pipe(toArray()),
+        );
+        await expect(result).rejects.toThrow(ConcordiumInvalidConfigError);
+        await expect(result).rejects.toThrow(`walletConnect.${field}`);
+        expect(mockInitiatePairing).not.toHaveBeenCalled();
+      },
+    );
+
     it("should throw error when WalletConnect is not available", async () => {
       // GIVEN
       const { getWalletConnect } = jest.requireMock("../network/walletConnect");
       getWalletConnect.mockReturnValueOnce(null);
-      const pairWalletConnect = buildPairWalletConnect();
+      const pairWalletConnect = buildPairWalletConnect(context);
       const currency = createFixtureCurrency();
 
       // WHEN
@@ -373,7 +398,7 @@ describe("onboard", () => {
         uri: null,
         approval: jest.fn(),
       });
-      const pairWalletConnect = buildPairWalletConnect();
+      const pairWalletConnect = buildPairWalletConnect(context);
       const currency = createFixtureCurrency();
 
       // WHEN
@@ -389,7 +414,7 @@ describe("onboard", () => {
       // GIVEN
       const { getWalletConnect } = jest.requireMock("../network/walletConnect");
       getWalletConnect.mockReturnValueOnce(null);
-      const pairWalletConnect = buildPairWalletConnect();
+      const pairWalletConnect = buildPairWalletConnect(context);
       const currency = createFixtureCurrency();
 
       // WHEN
@@ -416,7 +441,7 @@ describe("onboard", () => {
         uri: encodedUri,
         approval: jest.fn().mockResolvedValue({ topic: "topic" }),
       });
-      const pairWalletConnect = buildPairWalletConnect();
+      const pairWalletConnect = buildPairWalletConnect(context);
       const currency = createFixtureCurrency();
 
       // WHEN
@@ -433,14 +458,13 @@ describe("onboard", () => {
       expect(prepareEvent.walletConnectUri).toContain(`encodedUri=${encodedUri}`);
     });
 
-    it("should call coinConfig.getCoinConfig with currencyId", async () => {
+    it("should resolve the coin config for the currencyId", async () => {
       // GIVEN
       mockInitiatePairing.mockResolvedValue({
         uri: "wc:test",
         approval: jest.fn().mockResolvedValue({ topic: "topic" }),
       });
-      const coinConfig = jest.requireMock("../config").default;
-      const pairWalletConnect = buildPairWalletConnect();
+      const pairWalletConnect = buildPairWalletConnect(context);
       const currency = createFixtureCurrency();
 
       // WHEN
@@ -448,7 +472,7 @@ describe("onboard", () => {
       await firstValueFrom(observable.pipe(toArray()));
 
       // THEN
-      expect(coinConfig.getCoinConfig).toHaveBeenCalledWith(currency.id);
+      expect(mockConfig).toHaveBeenCalledWith(currency.id);
     });
   });
 });

@@ -28,20 +28,4 @@ export const CONCORDIUM_ENERGY = {
   DEFAULT: BigInt(501),
   /** Maximum energy for TransferWithMemo: 503 (base) + 256 (max memo with CBOR) = 759 */
   TRANSFER_WITH_MEMO_MAX: BigInt(759),
-  /** Default fallback cost in microCCD when estimation fails */
-  DEFAULT_COST: BigInt(1000000),
 } as const;
-
-/**
- * Buffer added to the energy of a PLT fee estimate, as a percentage. The fee is
- * then priced from the buffered energy rather than buffered in its own right —
- * see `estimateTokenFees`.
- *
- * Energy is a ceiling, not a charge: the chain bills actual execution, so the
- * buffer costs the user nothing while absorbing any drift between preparing the
- * transaction and submitting it.
- *
- * A percentage rather than a float multiplier because the energy is a bigint,
- * and a float would need rounding rules of its own.
- */
-export const PLT_ENERGY_BUFFER_PERCENT = BigInt(20);

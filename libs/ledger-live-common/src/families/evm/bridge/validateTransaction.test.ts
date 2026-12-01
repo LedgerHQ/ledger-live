@@ -13,13 +13,18 @@ jest.mock("@ledgerhq/coin-evm/logic", () => ({
   getNextSequence: jest.fn(),
 }));
 
-jest.mock("ethers", () => ({
-  ethers: {
-    Transaction: {
-      from: jest.fn(),
+jest.mock("ethers", () => {
+  const actual = jest.requireActual("ethers");
+  return {
+    ...actual,
+    ethers: {
+      ...actual.ethers,
+      Transaction: {
+        from: jest.fn(),
+      },
     },
-  },
-}));
+  };
+});
 
 const mockGetNodeApi = getNodeApi as jest.Mock;
 const mockGetNextSequence = getNextSequence as jest.Mock;

@@ -7,7 +7,6 @@ import {
 import { createApi } from ".";
 
 const context = createFixtureContext();
-const config = createFixtureConfig();
 
 jest.mock("../logic", () => ({
   craftTransaction: jest.fn(),
@@ -23,7 +22,7 @@ describe("api/estimateFees", () => {
   });
 
   it("should estimate fees for transaction with memo", async () => {
-    const api = createApi("concordium_testnet");
+    const api = createApi();
     craftTransactionMock.mockResolvedValue({
       type: 22, // TransferWithMemo
       header: {
@@ -51,12 +50,19 @@ describe("api/estimateFees", () => {
 
     const result = await api.estimateFees(context, transactionIntent);
 
-    expect(estimateFeesMock).toHaveBeenCalledWith(config, "concordium_testnet", "fee test");
+    // A copy pinned to the resolved config, not `context` itself.
+    expect(estimateFeesMock).toHaveBeenCalledWith(
+      expect.objectContaining({ logger: context.logger }),
+      "fee test",
+    );
+    await expect(estimateFeesMock.mock.lastCall[0].config()).resolves.toEqual(
+      createFixtureConfig(),
+    );
     expect(result).toEqual({ value: BigInt(1500) });
   });
 
   it("should estimate fees for transaction without memo", async () => {
-    const api = createApi("concordium_testnet");
+    const api = createApi();
     craftTransactionMock.mockResolvedValue({
       type: 3, // Transfer
       header: {
@@ -86,7 +92,7 @@ describe("api/estimateFees", () => {
   });
 
   it("should reject a non-native asset rather than return a plausible native fee", async () => {
-    const api = createApi("concordium_testnet");
+    const api = createApi();
     const transactionIntent = {
       intentType: "transaction" as const,
       type: "send",

@@ -4,7 +4,7 @@ import type { SettingsHomeSectionId } from "../logic/settingsHomeSections";
 
 export type SettingsLabels = Readonly<{
   title: string;
-  sections: Readonly<Record<SettingsHomeSectionId, string>>;
+  sections: Readonly<Record<SettingsHomeSectionId | "debug", string>>;
 }>;
 
 export function useSettingsLabels(): SettingsLabels {
@@ -19,6 +19,7 @@ export function useSettingsLabels(): SettingsLabels {
         notifications: t("settings.sections.notifications"),
         privacy: t("settings.sections.privacy"),
         about: t("settings.sections.about"),
+        debug: t("settings.sections.debug"),
       },
     }),
     [t],

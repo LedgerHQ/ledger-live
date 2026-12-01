@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { track, trackPage } from "@shared/analytics";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { RECEIVE_HELP_QUESTIONS, type ReceiveAddressCopy } from "../../copy/useReceiveAddressCopy";
 import { RECEIVE_URLS } from "../../urls";
-import { RECEIVE_ADDRESS_PAGE, trackReceiveAddressButton } from "./receiveAddressTracking";
+import { RECEIVE_PAGES, HELP_QUESTION_NAMES, type ReceiveTracking } from "../../tracking";
 import type { ReceiveHelpCardView, ReceiveHelpPanelView } from "./ReceiveAddressView.types";
 
 type Params = Readonly<{
   copy: ReceiveAddressCopy;
   onOpenUrl: (url: string) => void;
+  tracking: ReceiveTracking;
 }>;
 
 export type ReceiveAddressHelp = Readonly<{
@@ -15,19 +15,22 @@ export type ReceiveAddressHelp = Readonly<{
   helpPanel: ReceiveHelpPanelView | undefined;
 }>;
 
-export function useReceiveAddressHelp({ copy, onOpenUrl }: Params): ReceiveAddressHelp {
+export function useReceiveAddressHelp({ copy, onOpenUrl, tracking }: Params): ReceiveAddressHelp {
   const [isOpen, setIsOpen] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    void trackPage({ category: "Receive - Help", props: RECEIVE_ADDRESS_PAGE });
-  }, [isOpen]);
-
+  // The mobile sheet reports its close again once it unmounts: tracked once per opening.
+  const isOpenRef = useRef(false);
   const open = useCallback(() => {
-    trackReceiveAddressButton("help");
+    tracking.trackButton("help");
+    tracking.trackPage(RECEIVE_PAGES.help);
+    isOpenRef.current = true;
     setIsOpen(true);
-  }, []);
-  const close = useCallback(() => setIsOpen(false), []);
+  }, [tracking]);
+  const close = useCallback(() => {
+    if (isOpenRef.current) tracking.trackButton("close", RECEIVE_PAGES.help);
+    isOpenRef.current = false;
+    setIsOpen(false);
+  }, [tracking]);
 
   const questions = useMemo(
     () =>
@@ -35,11 +38,11 @@ export function useReceiveAddressHelp({ copy, onOpenUrl }: Params): ReceiveAddre
         id,
         label: copy.helpQuestions[id],
         onPress: () => {
-          track("faq_clicked", { faq: id, ...RECEIVE_ADDRESS_PAGE });
+          tracking.trackEvent("faq_clicked", RECEIVE_PAGES.help, { faq: HELP_QUESTION_NAMES[id] });
           onOpenUrl(RECEIVE_URLS[id]);
         },
       })),
-    [copy.helpQuestions, onOpenUrl],
+    [copy.helpQuestions, onOpenUrl, tracking],
   );
 
   return useMemo(

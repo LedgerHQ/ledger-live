@@ -37,8 +37,6 @@ import DebugInstallSetOfApps from "~/screens/Settings/Debug/Features/InstallSetO
 import DebugPerformance from "~/screens/Settings/Debug/Performance";
 import DebugLogs from "~/screens/Settings/Debug/Debugging/Logs";
 import DebugLottie from "~/screens/Settings/Debug/Features/Lottie";
-import DebugWallet40 from "~/screens/Settings/Debug/Debugging/Wallet40";
-import DebugContacts from "~/screens/Settings/Debug/Debugging/Contacts";
 import DebugDevTools from "LLM/features/DevTools/screens/DevToolsScreen";
 import DebugDeviceOnboarding from "LLM/features/DeviceOnboarding/Debug";
 import DebugNetwork from "~/screens/Settings/Debug/Debugging/Network";
@@ -103,7 +101,6 @@ import { LargeMoverLandingPage } from "LLM/features/LandingPages/screens/LargeMo
 import SwiperScreenDebug from "~/screens/Settings/Debug/Features/SwiperScreenDebug";
 import { DebugStorageMigration } from "~/screens/Settings/Debug/Debugging/StorageMigration";
 import CustomCALRefInput from "~/screens/Settings/Developer/CustomCALRefInput";
-import ModularDrawerScreenDebug from "LLM/features/ModularDrawer/Debug";
 import ProductTourScreenDebug from "LLM/features/ProductTour/Debug";
 import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
 import Q3WalletV4TourScreenDebug from "LLM/features/Q3WalletV4Tour/Debug";
@@ -498,20 +495,6 @@ export default function SettingsNavigator() {
         }}
       />
       <Stack.Screen
-        name={ScreenName.DebugWallet40}
-        component={DebugWallet40}
-        options={{
-          title: "Wallet 4.0",
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.DebugContacts}
-        component={DebugContacts}
-        options={{
-          title: "Contacts",
-        }}
-      />
-      <Stack.Screen
         name={ScreenName.DebugDevTools}
         component={DebugDevTools}
         options={{
@@ -749,13 +732,6 @@ export default function SettingsNavigator() {
         }}
       />
 
-      <Stack.Screen
-        name={ScreenName.DebugModularAssetDrawer}
-        component={ModularDrawerScreenDebug}
-        options={{
-          title: "ModularAssetDrawer Screen Debug",
-        }}
-      />
       <Stack.Screen
         name={ScreenName.DebugProductTour}
         component={ProductTourScreenDebug}

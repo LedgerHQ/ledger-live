@@ -31,8 +31,27 @@ describe("InterestRateSchema", () => {
     expect(() => InterestRateSchema.parse({ ...valid, type: "STAKING" })).not.toThrow();
   });
 
-  it("does not validate the fetchAt format", () => {
-    expect(() => InterestRateSchema.parse({ ...valid, fetchAt: "not-a-date" })).not.toThrow();
+  it.each(["not-a-date", "2026-07-31"])(
+    "throws when fetchAt is %p, not an ISO datetime",
+    fetchAt => {
+      expect(() => InterestRateSchema.parse({ ...valid, fetchAt })).toThrow();
+    },
+  );
+
+  it("accepts a fetchAt with microseconds, as DADA sends", () => {
+    expect(() =>
+      InterestRateSchema.parse({ ...valid, fetchAt: "2026-07-31T10:20:30.123456Z" }),
+    ).not.toThrow();
+  });
+
+  it("accepts a token currency id", () => {
+    expect(() =>
+      InterestRateSchema.parse({ ...valid, currencyId: "ethereum/erc20/usd_tether__erc20_" }),
+    ).not.toThrow();
+  });
+
+  it("throws when currencyId is empty", () => {
+    expect(() => InterestRateSchema.parse({ ...valid, currencyId: "" })).toThrow();
   });
 });
 

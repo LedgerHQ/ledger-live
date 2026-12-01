@@ -3,7 +3,7 @@ import type {
   FetchBaseQueryMeta,
   QueryReturnValue,
 } from "@reduxjs/toolkit/query/react";
-import type { RawApiResponse } from "../schema";
+import { parseAssetsResponse, type ValidatedAssetsResponse } from "./parseResponse";
 import type { GetAssetsByCategoryParams } from "../types";
 import { resolveBaseUrl, type DadaBaseQuery } from "./requests";
 
@@ -17,7 +17,7 @@ import { resolveBaseUrl, type DadaBaseQuery } from "./requests";
 export async function collectAllByCategory(
   queryArg: GetAssetsByCategoryParams,
   baseQuery: DadaBaseQuery,
-  extract: (data: RawApiResponse) => string[],
+  extract: (data: ValidatedAssetsResponse) => string[],
 ): Promise<QueryReturnValue<string[], FetchBaseQueryError, FetchBaseQueryMeta>> {
   /* The host guard throws, and a rejected queryFn surfaces in RTK as an unhandled error. */
   let baseUrl: string;
@@ -49,7 +49,7 @@ export async function collectAllByCategory(
 
     if (result.error) return { error: result.error };
 
-    collected.push(...extract(result.data as RawApiResponse));
+    collected.push(...extract(parseAssetsResponse(result.data)));
 
     const nextCursor = result.meta?.response?.headers.get("x-ledger-next") || undefined;
 

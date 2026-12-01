@@ -13,15 +13,47 @@ import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { ServiceStatusProvider } from "@ledgerhq/live-common/notifications/ServiceStatusProvider/index";
 import { http, HttpResponse, server } from "@tests/server";
-import { renderHook, waitFor } from "@tests/test-renderer";
+import { act, renderHook, waitFor } from "@tests/test-renderer";
 import { openShareSheet } from "@shared/share-sheet";
 import { leaveAppFor } from "LLM/features/AppLock/adapters/appVisibility";
 import { VerifyAddressExecutorLWM } from "../../verifyAddressIntent/VerifyAddressExecutorLWM";
 import { useReceiveAddressScreenViewModel } from "./useReceiveAddressScreenViewModel";
+import { track } from "@shared/analytics";
 
 jest.mock("@shared/share-sheet", () => ({ openShareSheet: jest.fn(async () => undefined) }));
 jest.mock("LLM/features/AppLock/adapters/appVisibility", () => ({
   leaveAppFor: jest.fn((task: () => Promise<unknown>) => task()),
+}));
+
+const mockTronGateAction = jest.fn();
+const mockStopListening = jest.fn();
+const mockFocusListeners: (() => void)[] = [];
+const mockRemoveListeners: (() => void)[] = [];
+const mockParentNavigation = {
+  addListener: (_event: string, listener: () => void) => {
+    mockRemoveListeners.push(listener);
+    return jest.fn();
+  },
+};
+const mockNavigation = {
+  navigate: jest.fn(),
+  getParent: () => mockParentNavigation,
+  addListener: (_event: string, listener: () => void) => {
+    mockFocusListeners.push(listener);
+    return mockStopListening;
+  },
+};
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  track: jest.fn(),
+}));
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => mockNavigation,
+}));
+jest.mock("~/generated/ReceiveGateAction", () => ({
+  __esModule: true,
+  default: { tron: (...args: unknown[]) => mockTronGateAction(...args) },
 }));
 
 const tronEntry = LegacyAccountEntrySchema.parse(
@@ -34,15 +66,36 @@ const tronAccount: Account = {
   id: tronEntry.legacyId,
 };
 
+const USDT_ID = "tron/trc20/tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t";
+
+const serveUsdt = () =>
+  server.use(
+    http.get("*/v1/tokens", () =>
+      HttpResponse.json([
+        {
+          id: USDT_ID,
+          contract_address: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+          standard: "trc20",
+          decimals: 6,
+          delisted: false,
+          name: "Tether USD",
+          ticker: "USDT",
+          units: [{ name: "Tether USD", code: "USDT", magnitude: 6 }],
+        },
+      ]),
+    ),
+  );
+
 const renderViewModel = (
   entry = tronEntry,
   innerWrapper?: ComponentType<{ children?: ReactNode }>,
+  assetId = "tron",
 ) =>
   renderHook(
     () =>
       useReceiveAddressScreenViewModel({
         accountUUID: entry.accountUUID,
-        assetId: CryptoOrTokenCurrencyIdSchema.parse("tron"),
+        assetId: CryptoOrTokenCurrencyIdSchema.parse(assetId),
         onClose: jest.fn(),
       }),
     {
@@ -54,6 +107,12 @@ const renderViewModel = (
       }),
     },
   );
+
+beforeEach(() => {
+  mockTronGateAction.mockClear();
+  mockStopListening.mockClear();
+  mockFocusListeners.length = 0;
+});
 
 describe("useReceiveAddressScreenViewModel", () => {
   it("gives the screen the mobile verification, clipboard and share sheet", () => {
@@ -136,6 +195,102 @@ describe("useReceiveAddressScreenViewModel", () => {
         },
         { title: "Ledger Wallet down", description: [{ text: "Investigating." }] },
       ]),
+    );
+  });
+
+  it("opens the family flow the account needs to receive, then reads the gate again on return", async () => {
+    const { result } = renderViewModel();
+    const refreshGate = jest.fn();
+
+    result.current.onResolveGate?.(refreshGate);
+
+    await waitFor(() =>
+      expect(mockTronGateAction).toHaveBeenCalledWith(
+        expect.objectContaining({ account: tronAccount, token: undefined }),
+      ),
+    );
+    expect(refreshGate).not.toHaveBeenCalled();
+
+    mockFocusListeners.forEach(listener => listener());
+    expect(refreshGate).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the family flow the token the screen receives", async () => {
+    serveUsdt();
+    const { result } = renderViewModel(tronEntry, undefined, USDT_ID);
+
+    await waitFor(() => expect(result.current.onResolveGate).toBeDefined());
+    act(() => result.current.onResolveGate?.(jest.fn()));
+
+    expect(mockTronGateAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        account: tronAccount,
+        token: expect.objectContaining({ id: USDT_ID, ticker: "USDT" }),
+      }),
+    );
+  });
+
+  it("opens the family flow once when pressed again before the user is back", () => {
+    const { result } = renderViewModel();
+
+    act(() => {
+      result.current.onResolveGate?.(jest.fn());
+      result.current.onResolveGate?.(jest.fn());
+    });
+
+    expect(mockTronGateAction).toHaveBeenCalledTimes(1);
+    expect(mockFocusListeners).toHaveLength(1);
+  });
+
+  it("lets the user resolve the gate again once back on the screen", () => {
+    const { result } = renderViewModel();
+    const refreshGate = jest.fn();
+
+    act(() => result.current.onResolveGate?.(refreshGate));
+    act(() => mockFocusListeners[0]());
+    act(() => result.current.onResolveGate?.(refreshGate));
+
+    expect(refreshGate).toHaveBeenCalledTimes(1);
+    expect(mockTronGateAction).toHaveBeenCalledTimes(2);
+    expect(mockStopListening).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops waiting for the user's return once the screen is gone", () => {
+    const { result, unmount } = renderViewModel();
+
+    act(() => result.current.onResolveGate?.(jest.fn()));
+    unmount();
+
+    expect(mockStopListening).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("leaving the screen", () => {
+  beforeEach(() => {
+    mockRemoveListeners.length = 0;
+    jest.mocked(track).mockClear();
+  });
+
+  it("tracks the close of a back gesture or the system Back", () => {
+    renderViewModel();
+
+    act(() => mockRemoveListeners.forEach(listener => listener()));
+
+    expect(track).toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "close", page: "Receive - Confirmation", asset: "tron" }),
+    );
+  });
+
+  it("leaves the X's close to the screen, which tracks it", () => {
+    const { result } = renderViewModel();
+
+    act(() => result.current.onClose());
+    act(() => mockRemoveListeners.forEach(listener => listener()));
+
+    expect(track).not.toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "close" }),
     );
   });
 });

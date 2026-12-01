@@ -24,6 +24,8 @@ export type ReceiveFamilyConfig = Readonly<{
   notices: readonly ReceiveNoticeId[];
   /** Device models whose app cannot verify an address of this family. */
   unsupportedDeviceModelIds?: readonly DeviceModelId[];
+  /** How the family activates an asset before receiving it, when the screen shows that gate. */
+  activationMethod?: "association";
 }>;
 
 /**
@@ -75,11 +77,13 @@ export type VerifyAddressSelection = Readonly<{
   accountUUID: AccountUUID;
   assetId: CryptoOrTokenCurrencyId;
   verification: ReceiveVerification;
+  /** The receive flow's entry point, tracked with the verification. */
+  source?: string;
 }>;
 
 /**
  * How the device verification ended. `displayed`: the device showed the address and the user went
- * back to it, to compare it once pasted. `mismatch`: the device returned another address, and the
+ * back to it, to compare it once pasted. `verified`: the user also approved it on the device. `mismatch`: the device returned another address, and the
  * user closed the warning. `failed`: it could not start, or an error ended it.
  */
 export type VerifyAddressOutcome =
@@ -101,9 +105,11 @@ export type VerifyAddressDeviceFlowFailure = Readonly<{
 }>;
 
 /** The asset and network the verification events are sent with. */
+/** The receive properties of the verification events; `asset` is the currency id. */
 export type VerifyAddressTracking = Readonly<{
   asset: string;
   network: string;
+  source?: string;
 }>;
 
 /** The legacy account a verification reads: the network, and the asset it is tracked with. */
@@ -112,7 +118,8 @@ export type VerifyAddressAccount = Readonly<{ currency: { id: string; ticker: st
 /** The props of the intent screens, as the Device Intent Executor passes them. */
 export type VerifyAddressIntentComponentProps = Readonly<{
   jobState: VerifyAddressIntentJobState | undefined;
-  extraProps: undefined;
+  /** For the intent screens' own events. */
+  extraProps: VerifyAddressTracking;
   onClose: () => void;
 }>;
 

@@ -80,6 +80,14 @@ const receiveTestResources = {
       receiveAddress: {
         title: "Receive {{asset}}",
         networkLabel: "{{network}} network",
+        networkHelp: {
+          description:
+            "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
+          title: "How to select the network?",
+          choose:
+            "{{currencyName}} exists on several networks, and they aren't interchangeable. Select the same network {{currencyName}} will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
+          testAmount: "If you're unsure, consider sending a small test amount first.",
+        },
         close: "Close",
         back: "Back",
         selectAddress: { title: "Select address" },
@@ -123,6 +131,11 @@ const receiveTestResources = {
               "Your account must enable {{asset}} on the {{network}} network before it can receive it. This may cost a small network fee.",
             action: "Add {{asset}}",
           },
+        },
+        sanctioned: {
+          title: "Keeping you safe",
+          description:
+            "This transaction involves a sanctioned wallet address and cannot be processed.\n{{address}}",
         },
         help: {
           cardTitle: "Need support? Get help",

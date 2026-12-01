@@ -217,7 +217,7 @@ describe("ChecksView", () => {
     const { user, onQuit, onStart } = renderChecks("synchronizing");
 
     expect(screen.getByText("Synchronizing...")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Check my device" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
 
     await user.press(screen.getByRole("button", { name: "Close" }));
@@ -230,11 +230,13 @@ describe("ChecksView", () => {
     const { user, onStart } = renderChecks("idle");
 
     expect(
-      screen.getByText("Let's confirm that your Ledger device is genuine and up-to-date."),
+      screen.getByText(
+        "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+      ),
     ).toBeVisible();
     expect(screen.queryByText("Continue on your Ledger Stax")).toBeNull();
 
-    await user.press(screen.getByRole("button", { name: "Check my device" }));
+    await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
 
     expect(onStart).toHaveBeenCalledTimes(1);
   });
@@ -242,11 +244,13 @@ describe("ChecksView", () => {
   it("should leave the flow from the header while the check is running", async () => {
     const { user, onQuit, onStart } = renderChecks("checking");
 
-    expect(screen.getByText("Check your device")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
     expect(
-      screen.getByText("Confirming your Ledger signer is safe to use and up-to-date."),
+      screen.getByText(
+        "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
+      ),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Check my device" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
 
     await user.press(screen.getByText("Checking..."));
@@ -262,7 +266,7 @@ describe("ChecksView", () => {
   it("should quit from the allow sheet while approval is pending", async () => {
     const { user, onCloseSheet, onQuit, onStart } = renderChecks("awaitingAllow");
 
-    expect(screen.getByText("Check your device")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
     expect(screen.getByText("Continue on your Ledger Stax")).toBeVisible();
     expect(
       screen.getByText(/Follow the instructions displayed on your Secure.Screen/),
@@ -309,7 +313,7 @@ describe("ChecksView", () => {
     renderChecks("succeeded");
     const continueButton = screen.getByRole("button", { name: "Continue" });
 
-    expect(screen.getByText("Device genuine and up-to-date")).toBeVisible();
+    expect(screen.getByText("Ledger OS is authentic and up to date")).toBeVisible();
     expect(within(continueButton).getByLabelText("Loading")).toBeVisible();
   });
 
@@ -319,7 +323,7 @@ describe("ChecksView", () => {
       renderChecks("succeeded", { onContinue });
     const continueButton = screen.getByRole("button", { name: "Continue" });
 
-    expect(screen.getByText("Device genuine and up-to-date")).toBeVisible();
+    expect(screen.getByText("Ledger OS is authentic and up to date")).toBeVisible();
     expect(within(continueButton).queryByLabelText("Loading")).toBeNull();
 
     await user.press(continueButton);
@@ -336,8 +340,8 @@ describe("ChecksView", () => {
   it("should not claim the device is up to date when the firmware is not", () => {
     renderChecks("succeeded", { firmwareUpToDate: false });
 
-    expect(screen.getByText("Device genuine")).toBeVisible();
-    expect(screen.queryByText("Device genuine and up-to-date")).toBeNull();
+    expect(screen.getByText("Ledger OS is authentic but not up to date")).toBeVisible();
+    expect(screen.queryByText("Ledger OS is authentic and up to date")).toBeNull();
   });
 
   it("should hide the close button while the onboarding cannot be left", () => {
@@ -443,7 +447,7 @@ describe("ChecksView", () => {
   it("should keep the checks screen unchanged when no update is offered", () => {
     renderChecks("updating", { update: null });
 
-    expect(screen.getByText("Check your device")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
     expect(screen.getByText("Checking...")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Install Ledger OS update" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Skip Ledger OS update" })).toBeNull();
@@ -679,7 +683,7 @@ describe("ChecksView", () => {
         rerender({ error: null });
       });
 
-      expect(screen.getByText("Check your device")).toBeVisible();
+      expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
       expect(screen.getByText(title)).toBeVisible();
       expect(screen.queryByText("Go to settings") !== null).toBe(showsSettings);
 
@@ -909,7 +913,7 @@ describe("ChecksView", () => {
       error: { kind: "notGenuine" },
     });
 
-    expect(screen.getByText("Check your device")).toBeVisible();
+    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
     expect(screen.getByText("This Ledger Stax failed the Ledger Genuine Check")).toBeVisible();
     expect(screen.queryByText("Go to settings")).toBeNull();
 

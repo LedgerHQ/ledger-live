@@ -29,21 +29,21 @@ import type { State } from "~/renderer/reducers";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { setAnalyticsFeatureFlagMethod, startAnalytics } from "../segment";
 
-const createTestState = (): State =>
-  ({
-    settings: {
-      ...SETTINGS_INITIAL_STATE,
-      shareAnalytics: true,
-      sharePersonalizedRecommandations: false,
-    },
-  }) as State;
-
 const createStoreWithAnalytics = () =>
-  createStore({ state: createTestState(), fetchRemoteFlags: null });
+  createStore({
+    state: {
+      settings: {
+        ...SETTINGS_INITIAL_STATE,
+        shareAnalytics: true,
+        sharePersonalizedRecommandations: false,
+      },
+    } as State,
+    fetchRemoteFlags: null,
+  });
 
-const stubDeviceOnboardingFlag = (deviceOnboarding: unknown) =>
+const stubDeviceOnboardingFlag = (flag: { enabled: boolean; params?: unknown } | null) =>
   setAnalyticsFeatureFlagMethod(<T extends FeatureId>(key: T) =>
-    key === "deviceOnboarding" ? (deviceOnboarding as never) : null,
+    key === "deviceOnboarding" ? (flag as never) : null,
   );
 
 const lastIdentifyTraits = () => mockIdentify.mock.calls.at(-1)![1];
@@ -57,14 +57,15 @@ describe("segment deviceOnboarding traits", () => {
     setAnalyticsFeatureFlagMethod(null);
   });
 
-  it("should send the flag and each param as traits", async () => {
+  it("sends the flag and each param when the flag is enabled", async () => {
     stubDeviceOnboardingFlag({
       enabled: true,
       params: {
+        offerLedgerSync: true,
         connectSeededDevice: true,
         connectUnseededDevice: false,
-        offerLedgerSync: true,
         unifiedEntryPoints: false,
+        recover: true,
       },
     });
 
@@ -73,10 +74,28 @@ describe("segment deviceOnboarding traits", () => {
     expect(lastIdentifyTraits()).toEqual(
       expect.objectContaining({
         deviceOnboarding: true,
+        offerLedgerSync: true,
         connectSeededDevice: true,
         connectUnseededDevice: false,
-        offerLedgerSync: true,
         unifiedEntryPoints: false,
+        recover: true,
+      }),
+    );
+  });
+
+  it("sends the flag and every param as false when the flag is not loaded", async () => {
+    stubDeviceOnboardingFlag(null);
+
+    await startAnalytics(createStoreWithAnalytics());
+
+    expect(lastIdentifyTraits()).toEqual(
+      expect.objectContaining({
+        deviceOnboarding: false,
+        offerLedgerSync: false,
+        connectSeededDevice: false,
+        connectUnseededDevice: false,
+        unifiedEntryPoints: false,
+        recover: false,
       }),
     );
   });

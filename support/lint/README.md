@@ -54,6 +54,8 @@ which the presets and the `.mts` configs import and which writes the JSON fragme
 `derivation-mirror` JS plugins. `base` puts them in
 `jsPlugins`; a config that does not extend a preset,
 such as an app config, imports it by package name, as it imports `@support/lint/restricted-imports`.
+It also exports `COIN_FAMILIES_PLUGIN` and `LEGACY_UI_PLUGIN`, which the apps reach through
+`coinFamiliesLint` and `legacyUiLint`.
 
 ## Conformance
 
@@ -315,5 +317,82 @@ The `familiesDir` option and the exemption of the families folder are the ones o
 
 The blind spots of `no-family-branch` apply, and one more: a currency compared without `.id`
 (`route.currency !== "tezos"`) is not a currency id expression, so it is not reported.
+
+### `coin-families-exceptions`
+
+A baseline entry is debt, owned by the burn-down. A file that stays on purpose is an exception, and its reason
+lives in the app's `coin-families-exceptions.json` (`apps/ledger-live-desktop`, `apps/ledger-live-mobile`), because
+`oxlint-suppressions.json` cannot hold one and oxlint rewrites it when it prunes. An entry is
+`{ file, kind, owner, reason, ticket?, rules? }`:
+
+- **`accepted`**: stays for good; `owner` and `reason` are required.
+- **`temporary`**: goes away with a flag or a ticket; `reason` or `ticket` is required.
+- **`rules`**: the `coin-families/*` rules that report the file, absent when none does (URL data, a local list).
+
+[`src/check-coin-families-exceptions.js`](src/check-coin-families-exceptions.js), run by
+`pnpm lint:coin-families-exceptions` and part of `pnpm lint:arch`, fails on a file that no longer exists, on a rule
+the baseline no longer holds for the file (remove it from the entry when the leak is fixed), on a missing field and
+on a file listed twice. It does not ask a reason for each baseline entry: the rest of the baseline is debt, tracked
+by its tickets.
+
+### `legacy-ui`
+
+[`src/legacy-ui.mts`](src/legacy-ui.mts) stops the growth of the legacy UI stack in the apps: the
+pre-Lumen design systems (`@ledgerhq/native-ui`, `@ledgerhq/react-ui`), `styled-components` and the
+Desktop `Box` and `Text` components. It has two rules:
+
+- **`legacy-ui/no-legacy-import`**: reports [`MESSAGES.legacyImport`](src/legacy-ui.mts) once per
+  `import` or `export ... from` declaration of a legacy module, `import type` included, and once per
+  `require()`, `import()`, `import("...")` type, `import x = require()` and jest mocking call
+  ([`specifier-calls.js`](src/specifier-calls.js)) that names one. It skips the waived files. Outside them it catches every use: a component or a `styled` definition needs its
+  import first.
+- **`legacy-ui/no-banned-component`**: reports [`MESSAGES.bannedComponent`](src/legacy-ui.mts) on
+  each import and JSX element of a component listed in `bannedComponents`, imported from a legacy
+  module. It checks the files of `FILE_WAIVERS` too. `bannedComponents` ships empty.
+
+An app turns them on with `legacyUiLint` from `@support/lint/legacy-ui` and spreads each key into
+its config, next to `coinFamilies`. The app config is the one place that lists its legacy modules:
+
+```ts
+const legacyUi = legacyUiLint({ modules: ["@ledgerhq/native-ui", "styled-components"] });
+// jsPlugins: [..., ...legacyUi.jsPlugins],
+// rules: { ..., ...legacyUi.rules },
+```
+
+Both rules read the same options:
+
+- **`modules`**: a specifier matches an entry or a subpath of it (`styled-components` covers
+  `styled-components/native`). An entry starting with `~/` also matches any specifier that the app's
+  `tsconfig.json` resolves to the same file or folder (a relative path, `src/...` through `paths`); the
+  files of that entry may import each other.
+- **`bannedComponents`**: component names, the imported name of a named import or the local name
+  of a default import.
+
+**Waivers.** [`src/legacy-ui-waivers.json`](src/legacy-ui-waivers.json) lists, by posix path from the
+repo root, the files allowed to keep their legacy imports. [`src/legacy-ui-waivers.mts`](src/legacy-ui-waivers.mts)
+adds the `TEMPORARY` reasons and exit conditions and builds the two maps the rules read:
+
+- **`FILE_WAIVERS`**, from `files`: one sorted line per file that imported a legacy module when the
+  plugin landed. `no-legacy-import` skips these files; `no-banned-component` still checks them.
+- **`FOLDER_WAIVERS`**, from `folders`: globs of Mobile folders deleted whole by a feature flag
+  cleanup, the value naming the flag, and of dev-only screens (`dev-only`). Neither rule checks them.
+
+The JSON has no code owner, so a migration PR deletes its lines without a Platform review. The code,
+the reasons and this policy stay owned.
+
+An added entry fails ([`PROBLEMS.added`](src/check-legacy-ui-waivers.mts)). Delete an entry in the PR that
+migrates or deletes its file.
+
+[`src/check-legacy-ui-waivers.mts`](src/check-legacy-ui-waivers.mts), run by `pnpm lint:legacy-ui-waivers`,
+`pnpm lint:arch` and CI, reads each app's modules from its `oxlint.config.mts` and fails on each problem
+its [`PROBLEMS`](src/check-legacy-ui-waivers.mts) table lists.
+For `PROBLEMS.added`, CI passes the PR's base commit in
+`LEGACY_UI_WAIVERS_BASE`, a local run compares with the merge-base of `origin/develop`. A CI base the check cannot fetch fails
+([`PROBLEMS.baseUnreadable`](src/check-legacy-ui-waivers.mts)); any other unreadable base skips that comparison only.
+A `legacy-ui/*` rule in an
+app's `oxlint-suppressions.json` fails because the waivers replace oxlint's baseline for this plugin:
+`oxlint --suppress-all` must not hide a new import. An inline `oxlint-disable` or `eslint-disable` that names a
+`legacy-ui/*` rule in its rule list (not in its `-- explanation`) fails for the same reason, and so does
+one that names no rule when it covers a legacy import, or a `<UI.Flex />` element of a namespace import of one, in a file outside the folder waivers (a file waiver would otherwise let it hide a banned component).
 
 Run the rules' tests with `nx run @support/lint:test`.

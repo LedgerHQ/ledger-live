@@ -1,8 +1,8 @@
-import { log } from "@ledgerhq/logs";
 import { memoEncodedSize } from "@ledgerhq/concordium-core";
-import { CONCORDIUM_ENERGY, PLT_ENERGY_BUFFER_PERCENT } from "../../constants";
+import { CONCORDIUM_ENERGY } from "../../constants";
 import { getTransactionCost } from "../../network/proxyClient";
-import type { ConcordiumCoinConfig } from "../../types";
+import { ConcordiumInvalidConfigError, nonNegativeInt, positiveInt } from "../../tuning";
+import type { ConcordiumContext } from "../../types";
 
 export interface FeeEstimation {
   cost: bigint;
@@ -17,24 +17,23 @@ export interface PltFeeParams {
 }
 
 /**
- * Applies {@link PLT_ENERGY_BUFFER_PERCENT} to an energy figure, rounding up.
+ * Applies a percentage buffer to an energy figure, rounding up.
  *
  * Rounding up rather than truncating keeps a small estimate from losing its
  * buffer entirely to integer division. The cost is not buffered with this: it is
  * derived from the buffered energy instead — see {@link estimateTokenFees}.
  */
-export function applyEnergyBuffer(value: bigint): bigint {
+export function applyEnergyBuffer(value: bigint, bufferPercent: number): bigint {
   const scale = BigInt(100);
-  return (value * (scale + PLT_ENERGY_BUFFER_PERCENT) + scale - BigInt(1)) / scale;
+  return (value * (scale + BigInt(bufferPercent)) + scale - BigInt(1)) / scale;
 }
 
 export async function estimateFees(
-  config: ConcordiumCoinConfig,
-  currencyId: string,
-  memo?: string,
+  context: ConcordiumContext,
+  memo: string | undefined,
 ): Promise<FeeEstimation> {
   try {
-    const result = await getTransactionCost(config, currencyId, {
+    const result = await getTransactionCost(context, {
       type: "simpleTransfer",
       numSignatures: 1,
       ...(memo ? { memoSize: memoEncodedSize(memo) } : {}),
@@ -45,10 +44,13 @@ export async function estimateFees(
       energy: BigInt(result.energy),
     };
   } catch (error) {
-    log("concordium", "estimateFees error", { error });
+    // A broken coin config is not a proxy outage: a fallback fee would hide it.
+    if (error instanceof ConcordiumInvalidConfigError) throw error;
+    context.logger("concordium", "estimateFees error", { error });
+    const config = await context.config();
 
     return {
-      cost: CONCORDIUM_ENERGY.DEFAULT_COST,
+      cost: BigInt(positiveInt("fees.defaultCost", config.fees?.defaultCost)),
       energy: memo ? CONCORDIUM_ENERGY.TRANSFER_WITH_MEMO_MAX : CONCORDIUM_ENERGY.DEFAULT,
     };
   }
@@ -69,11 +71,10 @@ export async function estimateFees(
  * so it catches on its own behalf.
  */
 export async function estimateTokenFees(
-  config: ConcordiumCoinConfig,
-  currencyId: string,
+  context: ConcordiumContext,
   { tokenId, listOperationsSize }: PltFeeParams,
 ): Promise<FeeEstimation> {
-  const result = await getTransactionCost(config, currencyId, {
+  const result = await getTransactionCost(context, {
     type: "tokenUpdate",
     numSignatures: 1,
     tokenId,
@@ -81,9 +82,14 @@ export async function estimateTokenFees(
     tokenOperationTypeCount: { transfer: 1 },
   });
 
+  const config = await context.config();
   const energy = BigInt(result.energy);
   const cost = BigInt(result.cost);
-  const bufferedEnergy = applyEnergyBuffer(energy);
+  const bufferPercent = nonNegativeInt(
+    "fees.pltEnergyBufferPercent",
+    config.fees?.pltEnergyBufferPercent,
+  );
+  const bufferedEnergy = applyEnergyBuffer(energy, bufferPercent);
 
   // The fee has to fund the buffered energy, not merely carry the same buffer.
   // The chain deposits `ceil(rate * headerEnergy)` (`Types.hs` `computeCost`) and
@@ -93,7 +99,7 @@ export async function estimateTokenFees(
   // `cost` is already `ceil(rate * energy)` and so `cost / energy >= rate`.
   const bufferedCost =
     energy === BigInt(0)
-      ? applyEnergyBuffer(cost)
+      ? applyEnergyBuffer(cost, bufferPercent)
       : (cost * bufferedEnergy + energy - BigInt(1)) / energy;
 
   return { cost: bufferedCost, energy: bufferedEnergy };

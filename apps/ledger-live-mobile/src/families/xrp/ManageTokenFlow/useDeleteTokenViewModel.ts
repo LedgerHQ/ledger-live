@@ -2,10 +2,12 @@ import { useCallback, useEffect } from "react";
 import type { Account } from "@ledgerhq/types-live";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
+import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { makeOptOutTransaction } from "@ledgerhq/live-common/families/xrp/tokens";
 import type { Transaction, XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
-import { useAccountName } from "~/reducers/wallet";
+import { useLocale } from "~/context/Locale";
 import { useSignAndBroadcast } from "../components/SignAndBroadcast/useSignAndBroadcast";
+import { useOwnerReserve } from "./useManageTokenViewModel";
 
 export type Props = Readonly<{
   account: Account;
@@ -17,7 +19,8 @@ export type Props = Readonly<{
 export function useDeleteTokenViewModel(props: Props) {
   const { account, tokenAccount, onSuccess, onDone } = props;
 
-  const accountName = useAccountName(account);
+  const { locale } = useLocale();
+  const ownerReserve = useOwnerReserve(account.currency.id);
 
   const bridge = useAccountBridge<Transaction>(account);
   const bridgeTransaction = useBridgeTransaction<Transaction>(bridge, () => {
@@ -36,8 +39,8 @@ export function useDeleteTokenViewModel(props: Props) {
 
   const signAndBroadcast = useSignAndBroadcast({
     account,
-    tokenAccount,
     transaction,
+    token: tokenAccount.token,
     action: "delete",
     initialStep: tokenAccount.balance.gt(0) ? "blocked" : "confirm",
     onCancel: onDone,
@@ -54,9 +57,13 @@ export function useDeleteTokenViewModel(props: Props) {
 
   const isTransactionReady = !bridgeTransaction.bridgePending && !!transaction;
 
+  const unlockedAmount =
+    ownerReserve.value &&
+    formatCurrencyUnit(account.currency.units[0], ownerReserve.value, { showCode: true, locale });
+
   return {
     ...signAndBroadcast,
-    accountName,
+    unlockedAmount,
     statusError,
     onSuccess,
     onRetry,
