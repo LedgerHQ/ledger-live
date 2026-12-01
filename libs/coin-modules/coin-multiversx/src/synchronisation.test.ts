@@ -2,6 +2,7 @@ import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAs
 import type { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
+import { firstValueFrom } from "rxjs";
 import {
   getAccount,
   getAccountDelegations,
@@ -12,7 +13,7 @@ import {
 } from "./network";
 import { MultiversXAccount } from "./network/dtos/multiversx-account";
 import { SYNC_HASH } from "./constants";
-import { getAccountShape } from "./synchronisation";
+import { getAccountShape, sync as syncAccount } from "./synchronisation";
 import type { MultiversXOperation } from "./types";
 
 jest.mock("./network");
@@ -39,19 +40,33 @@ const tokenAccount = {
   id: "tokenAccount",
   balance: new BigNumber(100),
   operations: [{ ...failedOperation, hasFailed: undefined }],
+  pendingOperations: [],
 } as unknown as TokenAccount;
+const parentOperation = {
+  ...failedOperation,
+  id: "account-h-failed-FEES",
+  subOperations: tokenAccount.operations,
+} as MultiversXOperation;
 const storedAccount = { subAccounts: [tokenAccount] } as Account;
+const currency = { id: "elrond" } as CryptoCurrency;
+const syncConfig = { paginationConfig: {}, blacklistedTokenIds: [] };
 
 function sync(initialAccount: Account) {
   return getAccountShape(
     {
       address,
       initialAccount,
-      currency: { id: "elrond" } as CryptoCurrency,
+      currency,
       derivationMode: "",
     } as Parameters<typeof getAccountShape>[0],
-    { paginationConfig: {}, blacklistedTokenIds: [] },
+    syncConfig,
   );
+}
+
+async function applySync(initialAccount: Account) {
+  const initial = initialAccount as Parameters<typeof syncAccount>[0];
+  const updater = await firstValueFrom(syncAccount(initial, syncConfig));
+  return updater(initial);
 }
 
 describe("getAccountShape", () => {
@@ -93,5 +108,24 @@ describe("getAccountShape", () => {
       "USDC-c76f1f",
       timestamp,
     );
+  });
+
+  it("keeps the corrected token operations on the stored parent operations", async () => {
+    const synced = await applySync({
+      ...storedAccount,
+      id: `js:2:elrond:${address}:`,
+      currency,
+      freshAddress: address,
+      derivationMode: "",
+      operations: [parentOperation],
+      pendingOperations: [],
+    });
+
+    expect(synced.subAccounts?.[0].operations).toEqual([
+      expect.objectContaining({ hasFailed: true }),
+    ]);
+    expect(synced.operations[0].subOperations).toEqual([
+      expect.objectContaining({ hasFailed: true }),
+    ]);
   });
 });

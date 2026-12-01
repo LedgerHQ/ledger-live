@@ -73,4 +73,6 @@ export const getAccountShape: GetAccountShape<MultiversXAccount> = async (info, 
   };
 };
 
-export const sync = makeSync({ getAccountShape });
+// getAccountShape already merges with the stored operations. A second merge would keep the stored
+// parent operations, and their stale subOperations, whenever the parent itself did not change.
+export const sync = makeSync({ getAccountShape, shouldMergeOps: false });
