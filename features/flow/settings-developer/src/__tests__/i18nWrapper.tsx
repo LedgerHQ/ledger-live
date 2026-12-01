@@ -1,0 +1,34 @@
+import React from "react";
+import { I18nTestProvider } from "@shared/i18n/testing";
+
+const resources = {
+  en: {
+    translation: {
+      settings: {
+        developerSection: {
+          developerMode: {
+            title: "Developer mode",
+            description: "Show developer and testnet apps in My Ledger.",
+          },
+          allowDebugApps: {
+            title: "Allow debug apps",
+            description: "Display and allow opening debug tagged platform apps.",
+          },
+          allowExperimentalApps: {
+            title: "Allow experimental apps",
+            description: "Display and allow opening experimental tagged platform apps.",
+          },
+          mockAppUpdate: {
+            title: "Mock app update",
+            description:
+              "Display available app update in My Ledger, it will reinstall the same app version",
+          },
+        },
+      },
+    },
+  },
+};
+
+export function I18nWrapper({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <I18nTestProvider resources={resources}>{children}</I18nTestProvider>;
+}

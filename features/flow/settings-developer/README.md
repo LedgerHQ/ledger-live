@@ -8,14 +8,47 @@ behind the `newSettings` feature flag. Both apps share the same rows, rules and 
 rendering differs. The legacy Settings stay in the apps, untouched, until the flag reaches 100%.
 
 Part of the [Settings 4.0 epic](https://ledgerhq.atlassian.net/browse/LIVE-41813), built on the
-shell package `@features/flow-settings`. This is a skeleton: the section renders no row yet.
+shell package `@features/flow-settings`. The rows follow option 1 of the
+[Developer settings clean-up FigJam](https://www.figma.com/board/oxL5Dm3G51iLxHMlIuc1bf/Developer-settings-clean-up?node-id=0-1).
+
+## Rows
+
+Each row has one id, one title and one description, written once in `copy/` for both apps.
+
+| Row id                  | Title                   | Action |
+| ----------------------- | ----------------------- | ------ |
+| `developerMode`         | Developer mode          | toggle |
+| `allowDebugApps`        | Allow debug apps        | toggle |
+| `allowExperimentalApps` | Allow experimental apps | toggle |
+| `mockAppUpdate`         | Mock app update         | toggle |
+
+`mockAppUpdate` carries `settingId: "mockAppUpdate"`, so the app can hide it (for example on Apollo)
+through `HiddenSettingsProvider`.
+
+## The port
+
+The app provides a `SettingsDeveloperPort`: the `values` the section reads and a `setValue(update)`
+that changes one of them. Where a value lives (redux, env) stays in the app, so a value can move
+without the section changing. `developerModeReadOnly` tells the section that the app forces
+`developerMode`, which disables its toggle.
 
 ## Exports
 
-| Export              | Purpose                                         |
-| ------------------- | ----------------------------------------------- |
-| `SettingsDeveloper` | The section, to render in the Settings page     |
+| Export                    | Purpose                                      |
+| ------------------------- | -------------------------------------------- |
+| `SettingsDeveloper`       | The section, to render in the Settings page  |
+| `SettingsDeveloperPort`   | The port type the app implements             |
+| `SettingsDeveloperUpdate` | The settings the section can change          |
+
+## Adding a row
+
+1. Add its value to `SettingsDeveloperValues` and its id to `SettingsDeveloperRowId`.
+2. Add its title and description to `copy/useSettingsDeveloperLabels.ts` and to the English catalog
+   of each app.
+3. Add the row in `useSettingsDeveloperViewModel.ts` with a `testID`.
+4. Handle its key in the `setValue` of each app port.
 
 ## Consumers
 
-Ledger Wallet Desktop and Ledger Wallet Mobile, once the section is wired in.
+Ledger Wallet Desktop (`src/mvvm/features/Settings/sections/developer.tsx`). Ledger Wallet Mobile
+wires the same section in its own ticket.

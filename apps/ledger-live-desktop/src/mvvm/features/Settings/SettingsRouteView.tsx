@@ -8,6 +8,7 @@ import { Security } from "@features/flow-settings-security";
 import { DesktopSettingsPortProvider } from "./DesktopSettingsPortProvider";
 import { DesktopAboutSection } from "./sections/about";
 import { DesktopDebugSection } from "./sections/debug";
+import { DesktopDeveloperSection } from "./sections/developer";
 import { DesktopHelpPage } from "./sections/help";
 import type { SettingsRouteViewModel } from "./useSettingsRouteViewModel";
 
@@ -23,6 +24,8 @@ function renderSection(section: SettingsSectionId) {
       return <AssetManagement testID="settings-asset-management" />;
     case "about":
       return <DesktopAboutSection />;
+    case "developer":
+      return <DesktopDeveloperSection />;
     case "debug":
       return <DesktopDebugSection />;
     default:

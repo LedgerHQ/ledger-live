@@ -84,7 +84,7 @@ describe("useSettingsGateViewModel", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
     const onUnavailableSection = jest.fn();
 
-    renderViewModel("developer", { onUnavailableSection });
+    renderViewModel("developer/info-state-qa", { onUnavailableSection });
     renderViewModel("help", { onUnavailableSection });
 
     expect(onUnavailableSection).not.toHaveBeenCalled();
