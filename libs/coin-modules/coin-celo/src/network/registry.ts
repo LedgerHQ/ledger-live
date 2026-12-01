@@ -1,5 +1,7 @@
 import { registryABI } from "@celo/abis";
-import { makeLRUCache } from "@ledgerhq/live-network/cache";
+import { makeLRUCache, type CacheRes } from "@ledgerhq/live-network/cache";
+import type { CeloCoinConfig } from "../config";
+import { getNodeUri, getRegistryCacheTtlMs } from "../tuning";
 import { getCeloClient } from "./client";
 
 /** On-chain Registry contract address (constant on mainnet and all Celo testnets). */
@@ -14,24 +16,33 @@ export type RegistryContractName =
   | "StableTokenEUR"
   | "StableTokenBRL";
 
+type RegistryLookup = CacheRes<[CeloCoinConfig, RegistryContractName], `0x${string}`>;
+
+const createRegistryLookup = (ttl: number): RegistryLookup =>
+  makeLRUCache(
+    (config: CeloCoinConfig, name: RegistryContractName): Promise<`0x${string}`> =>
+      getCeloClient(config).readContract({
+        address: REGISTRY_ADDRESS,
+        abi: registryABI,
+        functionName: "getAddressForString",
+        args: [name],
+      }),
+    (config, name) => `${getNodeUri(config)}|${name}`,
+    { ttl, max: 20 },
+  );
+
+// One cache at a time: a new TTL replaces it rather than adding another.
+let registryLookup: { ttl: number; lookup: RegistryLookup } | undefined;
+
 /**
- * Resolve a Celo system contract address from the on-chain Registry.
- * Results are cached for 1 hour, matching ContractKit's own caching behaviour.
+ * Resolve a Celo system contract address from the on-chain Registry. Results are cached per node
+ * for `node.registryCacheTtlMs`.
  */
-export const getRegistryAddressFor = makeLRUCache(
-  async (name: RegistryContractName): Promise<`0x${string}`> => {
-    const client = getCeloClient();
-    const address = await client.readContract({
-      address: REGISTRY_ADDRESS,
-      abi: registryABI,
-      functionName: "getAddressForString",
-      args: [name],
-    });
-    return address;
-  },
-  name => name,
-  {
-    ttl: 60 * 60 * 1000, // 1 hour
-    max: 20,
-  },
-);
+export const getRegistryAddressFor = (
+  config: CeloCoinConfig,
+  name: RegistryContractName,
+): Promise<`0x${string}`> => {
+  const ttl = getRegistryCacheTtlMs(config);
+  if (registryLookup?.ttl !== ttl) registryLookup = { ttl, lookup: createRegistryLookup(ttl) };
+  return registryLookup.lookup(config, name);
+};

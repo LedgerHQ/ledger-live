@@ -13,6 +13,7 @@ import {
 } from "viem";
 import { serializeTransaction } from "viem/celo";
 import type { TransactionSerializableCIP64 } from "viem/celo";
+import type { CeloContext } from "../config";
 import { getFeeMarketGasParams } from "../network/sdk";
 import { CeloSigner } from "../signer";
 import type { Transaction, CeloAccount } from "../types/types";
@@ -20,6 +21,7 @@ import { buildOptimisticOperation } from "./buildOptimisticOperation";
 import buildTransaction from "./buildTransaction";
 
 type RunSignOperationInput = {
+  context: CeloContext;
   signerContext: SignerContext<CeloSigner>;
   account: Account;
   transaction: Transaction;
@@ -29,6 +31,7 @@ type RunSignOperationInput = {
 };
 
 const runSignOperation = async ({
+  context,
   signerContext,
   account,
   transaction,
@@ -39,7 +42,8 @@ const runSignOperation = async ({
   const { fees } = transaction;
   if (!fees) throw new FeeNotLoaded();
 
-  const unsignedTransaction = await buildTransaction(account as CeloAccount, transaction);
+  const config = await context.config(account.currency.id);
+  const unsignedTransaction = await buildTransaction(config, account as CeloAccount, transaction);
   const { chainId, nonce, feeCurrency } = unsignedTransaction;
 
   const subAccount = findSubAccountById(account, transaction.subAccountId ?? "");
@@ -49,6 +53,7 @@ const runSignOperation = async ({
   const value = isTokenTransaction ? "0x0" : (unsignedTransaction.value ?? "0x0");
 
   const { maxFeePerGas, maxPriorityFeePerGas } = await getFeeMarketGasParams(
+    config,
     feeCurrency ?? undefined,
   );
 
@@ -134,7 +139,10 @@ const runSignOperation = async ({
  * Sign Transaction with Ledger hardware
  */
 export const buildSignOperation =
-  (signerContext: SignerContext<CeloSigner>): AccountBridge<Transaction>["signOperation"] =>
+  (
+    signerContext: SignerContext<CeloSigner>,
+    context: CeloContext,
+  ): AccountBridge<Transaction>["signOperation"] =>
   ({
     account,
     transaction,
@@ -148,6 +156,7 @@ export const buildSignOperation =
       let cancelled = false;
 
       runSignOperation({
+        context,
         signerContext,
         account,
         transaction,
