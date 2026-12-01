@@ -7,6 +7,7 @@ import { fetchBlockscoutBlock, fetchBlockscoutHeadHeight } from "../../network/b
 // Expected Consensus finality: a null round this deep below the head cannot change (ADR-083).
 const NULL_ROUND_FINALITY_DEPTH = 900;
 
+// Longest run of null rounds that starts at the missing height and is still detected.
 const MAX_CONSECUTIVE_NULL_ROUNDS = 10;
 
 // Block data comes from Blockscout, which holds the FEVM history only (from block 2683348).
@@ -58,7 +59,7 @@ async function isFinalNullRound(indexerUrl: string, height: number): Promise<boo
   const headHeight = await fetchBlockscoutHeadHeight(indexerUrl);
   if (height > headHeight - NULL_ROUND_FINALITY_DEPTH) return false;
 
-  const next = await fetchNextBlock(indexerUrl, height, height + MAX_CONSECUTIVE_NULL_ROUNDS + 1);
+  const next = await fetchNextBlock(indexerUrl, height, height + MAX_CONSECUTIVE_NULL_ROUNDS);
   if (!next) return false;
 
   const parent = await fetchIndexedBlock(indexerUrl, next.parent_hash);

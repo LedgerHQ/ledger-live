@@ -119,6 +119,29 @@ describe("getBlockInfo", () => {
       );
     });
 
+    it("throws NoBlockAtHeightError for the longest run of null rounds that is detected", async () => {
+      const height = 6573820;
+      indexerHolds(indexedBlock(height - 1, height - 2), indexedBlock(height + 10, height - 1));
+
+      await expect(getBlockInfo(context, height)).rejects.toBeInstanceOf(NoBlockAtHeightError);
+    });
+
+    it("throws BlockNotFoundError for a run of null rounds longer than the search bound", async () => {
+      const height = 6573820;
+      indexerHolds(indexedBlock(height - 1, height - 2), indexedBlock(height + 11, height - 1));
+
+      await expect(getBlockInfo(context, height)).rejects.toBeInstanceOf(BlockNotFoundError);
+    });
+
+    it("throws BlockNotFoundError without a search for a height above the Blockscout head", async () => {
+      indexerHolds(indexedBlock(HEAD_HEIGHT, HEAD_HEIGHT - 1));
+
+      await expect(getBlockInfo(context, HEAD_HEIGHT + 5)).rejects.toBeInstanceOf(
+        BlockNotFoundError,
+      );
+      expect(mockedFetch).toHaveBeenCalledTimes(1);
+    });
+
     it("throws BlockNotFoundError when the next block has the missing height as parent", async () => {
       indexerHolds(indexedBlock(6573822, 6573821), indexedBlock(6573824, 6573823));
 
