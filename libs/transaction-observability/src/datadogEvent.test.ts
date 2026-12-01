@@ -49,7 +49,7 @@ describe("toDatadogBroadcastLog", () => {
         family: "evm",
         currency_id: "ethereum",
         token_id: "ethereum/erc20/usd__coin",
-        pathway: TransactionPathway.WalletApiSignAndBroadcast,
+        pathway: "wallet-api/transaction.signandbroadcast",
         source_type: "live-app",
         manifest_id: "some-live-app",
         is_testnet: false,
@@ -110,5 +110,20 @@ describe("toDatadogBroadcastLog", () => {
 
     expect(log?.attributes.error_message).toContain("[id]");
     expect(JSON.stringify(log)).not.toContain(account);
+  });
+
+  it("lowercases pathway and source type, as Datadog does for the tags of its log-based metrics", () => {
+    const log = toDatadogBroadcastLog({
+      status: "success",
+      stage: TransactionStage.Broadcast,
+      ...common,
+      pathway: TransactionPathway.Dapp,
+      source: { type: "dApp", name: "some-dapp" },
+    });
+
+    expect(log?.attributes).toMatchObject({
+      pathway: "dapp/eth_sendtransaction",
+      source_type: "dapp",
+    });
   });
 });

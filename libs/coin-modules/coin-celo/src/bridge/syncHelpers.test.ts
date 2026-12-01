@@ -1,21 +1,17 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { getSyncHash as baseGetSyncHash } from "@ledgerhq/ledger-wallet-framework/account/sync";
-import { getEnv, setEnv } from "@ledgerhq/live-env";
-import {
-  CryptoCurrencyIdSchema,
-  type TokenCurrency,
-  type CryptoCurrencyId,
-} from "@ledgerhq/ledger-wallet-framework/types";
+import { isNFTActive } from "@ledgerhq/ledger-wallet-framework/nft/support";
+import type { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import BigNumber from "bignumber.js";
-import { getCoinConfig } from "../config";
+import type { CeloCoinConfig } from "../config";
+import { celoCoinConfig } from "../fixtures/config";
 import { makeAccount, makeOperation, makeTokenAccount } from "./syncHelpers.fixtures";
 import { createSwapHistoryMap, getSyncHash, mergeSubAccounts } from "./syncHelpers";
 
-jest.mock("../config");
-const mockGetConfig = jest.mocked(getCoinConfig);
-
 jest.mock("@ledgerhq/ledger-wallet-framework/account/sync");
 const mockedBaseGetSyncHash = jest.mocked(baseGetSyncHash);
+jest.mock("@ledgerhq/ledger-wallet-framework/nft/support");
+const mockedIsNFTActive = jest.mocked(isNFTActive);
 
 const CUSD_TOKEN = {
   type: "TokenCurrency",
@@ -42,43 +38,6 @@ const CEUR_TOKEN = {
   disableCountervalue: false,
   units: [{ name: "Celo Euro", code: "cEUR", magnitude: 18 }],
 } as TokenCurrency;
-
-mockGetConfig.mockImplementation((currencyId: string): any => {
-  switch (currencyId) {
-    case "celo": {
-      return {
-        info: {
-          node: { type: "external", uri: "celo_uri" },
-          explorer: { type: "blockscout", uri: "celo" },
-        },
-      };
-    }
-    case "matic": {
-      return {
-        info: {
-          node: { type: "ledger", explorerId: "matic" },
-          explorer: { type: "ledger", explorerId: "matic" },
-        },
-      };
-    }
-    case "anything": {
-      return {
-        info: {
-          node: { type: "external", explorerId: "anything" },
-          explorer: { type: "etherscan", uri: "anything" },
-        },
-      };
-    }
-    case "somethingelse": {
-      return {
-        info: {
-          node: { type: "ledger", explorerId: "somethingelse" },
-          explorer: { type: "blockscout", uri: "somethingelse" },
-        },
-      };
-    }
-  }
-});
 
 describe("Celo sync helpers", () => {
   describe("mergeSubAccounts", () => {
@@ -281,89 +240,74 @@ describe("Celo sync helpers", () => {
   describe("getSyncHash", () => {
     const currency = getCryptoCurrencyById("celo");
 
-    let oldEnv: string[];
-    beforeAll(() => {
-      oldEnv = getEnv("NFT_CURRENCIES");
-    });
-
     beforeEach(() => {
       mockedBaseGetSyncHash.mockClear();
       mockedBaseGetSyncHash.mockResolvedValue("some_random_hash");
+      mockedIsNFTActive.mockReturnValue(false);
     });
 
     afterEach(() => {
       jest.restoreAllMocks();
-      setEnv("NFT_CURRENCIES", oldEnv);
     });
 
+    const config = celoCoinConfig;
+
     it("should provide a valid hex hash", async () => {
-      const syncHash = await getSyncHash(currency);
+      const syncHash = await getSyncHash(config, currency);
       expect(syncHash).toStrictEqual(expect.stringMatching(/^0x[A-Fa-f0-9]{8}$/));
     });
 
     it("should provide a new hash when the hash from the common getSyncHash change", async () => {
-      const initialSyncHash = await getSyncHash(currency);
+      const initialSyncHash = await getSyncHash(config, currency);
       mockedBaseGetSyncHash.mockClear();
       mockedBaseGetSyncHash.mockResolvedValueOnce("some_random_hash_2");
-      const secondSyncHash = await getSyncHash(currency);
+      const secondSyncHash = await getSyncHash(config, currency);
       expect(initialSyncHash).not.toEqual(secondSyncHash);
     });
 
     it("should provide a new hash if nft support is activated or not", async () => {
-      setEnv("NFT_CURRENCIES", []);
-      const hash1 = await getSyncHash(currency);
-      setEnv("NFT_CURRENCIES", [currency.id]);
-      const hash2 = await getSyncHash(currency);
+      mockedIsNFTActive.mockReturnValue(false);
+      const hash1 = await getSyncHash(config, currency);
+      mockedIsNFTActive.mockReturnValue(true);
+      const hash2 = await getSyncHash(config, currency);
 
       expect(hash1).not.toEqual(hash2);
     });
 
-    it("should provide a new hash if currency is using a new node config", async () => {
-      const hash1 = await getSyncHash({
-        ...currency,
-        id: CryptoCurrencyIdSchema.parse("celo"),
-      });
-      const hash2 = await getSyncHash({
-        ...currency,
-        id: "matic" as CryptoCurrencyId,
-      });
-      const hash3 = await getSyncHash({
-        ...currency,
-        id: "anything" as CryptoCurrencyId,
-      });
-      const hash4 = await getSyncHash({
-        ...currency,
-        id: "somethingelse" as CryptoCurrencyId,
-      });
+    it("should provide a new hash if the node uri changes", async () => {
+      const hash1 = await getSyncHash(config, currency);
+      const hash2 = await getSyncHash(
+        { ...config, node: { ...config.node, uri: "https://other-celo-rpc.example" } },
+        currency,
+      );
 
-      const hashes = [hash1, hash2, hash3, hash4];
-      const uniqueSet = new Set(hashes);
-
-      expect(hashes).toEqual(Array.from(uniqueSet));
+      expect(hash1).not.toEqual(hash2);
     });
 
-    it("should provide a new hash if currency is using a new explorer config", async () => {
-      const hash1 = await getSyncHash({
-        ...currency,
-        id: CryptoCurrencyIdSchema.parse("celo"),
-      });
-      const hash2 = await getSyncHash({
-        ...currency,
-        id: "matic" as CryptoCurrencyId,
-      });
-      const hash3 = await getSyncHash({
-        ...currency,
-        id: "anything" as CryptoCurrencyId,
-      });
-      const hash4 = await getSyncHash({
-        ...currency,
-        id: "somethingelse" as CryptoCurrencyId,
-      });
+    it("should provide a new hash if the explorer config changes", async () => {
+      const hash1 = await getSyncHash(config, currency);
+      const hash2 = await getSyncHash(
+        { ...config, explorer: { type: "blockscout", uri: "https://other-explorer.example" } },
+        currency,
+      );
 
-      const hashes = [hash1, hash2, hash3, hash4];
-      const uniqueSet = new Set(hashes);
+      expect(hash1).not.toEqual(hash2);
+    });
 
-      expect(hashes).toEqual(Array.from(uniqueSet));
+    it("should keep the hash when only the node cache lifetimes change", async () => {
+      const withTtls: CeloCoinConfig = {
+        ...config,
+        node: { ...config.node, registryCacheTtlMs: 1000, voteSignerCacheTtlMs: 2000 },
+      };
+
+      expect(await getSyncHash(withTtls, currency)).toEqual(await getSyncHash(config, currency));
+    });
+
+    it("should provide a new hash only when tokens are off", async () => {
+      const hash = await getSyncHash(config, currency);
+
+      expect(await getSyncHash({ ...config, enableTokens: true }, currency)).toEqual(hash);
+      expect(await getSyncHash({ ...config, enableTokens: false }, currency)).not.toEqual(hash);
     });
   });
 });

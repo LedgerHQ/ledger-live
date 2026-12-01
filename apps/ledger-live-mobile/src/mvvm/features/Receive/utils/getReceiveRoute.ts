@@ -16,6 +16,7 @@ const familyConfigs = receiveAddressConfigs as Partial<
 >;
 
 export type ReceiveConfirmationParams = ReceiveFundsStackParamList[ScreenName.ReceiveConfirmation];
+export type ReceiveRouteParams = ReceiveConfirmationParams & Readonly<{ source?: string }>;
 /** The navigator to open and its params, for `navigation.navigate(...route)`. */
 export type ReceiveRoute =
   | [NavigatorName.ReceiveFunds, NavigatorScreenParams<ReceiveFundsStackParamList>]
@@ -29,7 +30,10 @@ export type ReceiveRoute =
  * - otherwise, or when the entry asks to create the token account: `ReceiveFunds` >
  *   `ReceiveConfirmation`, unchanged.
  */
-export function getReceiveRoute(params: ReceiveConfirmationParams, state: State): ReceiveRoute {
+export function getReceiveRoute(
+  { source, ...params }: ReceiveRouteParams,
+  state: State,
+): ReceiveRoute {
   const legacy: ReceiveRoute = [
     NavigatorName.ReceiveFunds,
     { screen: ScreenName.ReceiveConfirmation, params },
@@ -67,7 +71,7 @@ export function getReceiveRoute(params: ReceiveConfirmationParams, state: State)
     NavigatorName.Receive,
     {
       screen: ScreenName.ReceiveAddress,
-      params: { accountUUID: target.accountUUID, assetId: target.assetId },
+      params: { accountUUID: target.accountUUID, assetId: target.assetId, source },
     },
   ];
 }

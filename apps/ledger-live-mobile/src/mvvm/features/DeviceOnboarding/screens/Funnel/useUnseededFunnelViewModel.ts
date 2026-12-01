@@ -13,11 +13,13 @@ import {
   toChecksScreenState,
   toFirmwareUpdate,
 } from "LLM/features/DeviceOnboarding/utils/checksPhase";
-import { useSessionReconnect } from "@features/flow-device-onboarding-reconnect";
-import { useConfirmSkipAfterUpdateScreen } from "@features/flow-device-onboarding-update-offer";
+import {
+  toSetupInfoCard,
+  toSetupStage,
+  useConfirmSkipAfterUpdateScreen,
+  useSessionReconnect,
+} from "@features/flow-device-onboarding";
 import { deviceLockedState } from "LLM/features/DeviceOnboarding/utils/deviceLocked";
-import { toSetupStage } from "@features/flow-device-onboarding-setup-stage";
-import { toSetupInfoCard } from "@features/flow-device-onboarding-setup-info";
 import type { SetupChecksProps, SetupScreenProps, SetupScreenStage } from "../Setup/types";
 
 const checksSucceededState = "checks.checksSucceeded";

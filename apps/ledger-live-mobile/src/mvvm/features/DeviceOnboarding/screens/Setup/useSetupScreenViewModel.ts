@@ -7,18 +7,20 @@ import {
   trackOnboardingPage,
   type FunnelProps,
 } from "@features/platform-device-onboarding-analytics";
-import { trackUpdateOfferEvent } from "LLM/features/DeviceOnboarding/analytics/updateOfferTracking";
+import {
+  type SessionReconnect,
+  type SetupInfoCard,
+  type SetupStepperProps,
+  type UpdateOfferSheetsProps,
+  trackUpdateOfferEvent,
+} from "@features/flow-device-onboarding";
 import { useTranslation } from "~/context/Locale";
-import type { SessionReconnect } from "@features/flow-device-onboarding-reconnect";
-import type { UpdateOfferSheetsProps } from "@features/flow-device-onboarding-update-offer";
 import {
   useChecksErrorDrawers,
   useFirmwareUpdateRequest,
   type ChecksDrawerProps,
 } from "LLM/features/DeviceOnboarding/components/ChecksDrawers/useChecksDrawers";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { SetupStepperProps } from "@features/flow-device-onboarding-setup-stage";
-import type { SetupInfoCard } from "@features/flow-device-onboarding-setup-info";
 import type { SetupScreenProps } from "./types";
 
 export type SetupViewProps = Omit<ChecksDrawerProps, "allowSheet" | "firmwareUpdate"> &

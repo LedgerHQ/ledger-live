@@ -8,7 +8,8 @@ import { useNotificationsPrompt } from "LLM/features/NotificationsPrompt";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { hasCompletedOnboardingSelector } from "~/reducers/settings";
 import type { SeededResult } from "@features/platform-device-onboarding-analytics";
-import { exitActions, exitOutcome, resetToPortfolio } from "../utils/exitActions";
+import { exitOutcome } from "@features/flow-device-onboarding";
+import { exitActions, resetToPortfolio } from "../utils/exitActions";
 
 type UseLeaveOnboardingInput = {
   device: Device | null;

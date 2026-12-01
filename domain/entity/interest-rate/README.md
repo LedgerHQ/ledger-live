@@ -8,7 +8,7 @@ apps understand:
 
 | Type | Describes |
 | --- | --- |
-| `InterestRate` | A rate for one currency: `currencyId`, `rate`, `type` and `fetchAt` |
+| `InterestRate` | A rate for one currency: `currencyId` (crypto or token id), `rate`, `type` and `fetchAt` (ISO datetime) |
 | `ApyType` | The recognised rate kinds — `NRR`, `APY`, `APR` |
 
 `ApyType` is an allowlist, and it is enforced at the consumer boundary: a rate arriving with any

@@ -38,6 +38,7 @@ import type { SupportedFiatsState } from "@domain/entity-currency-fiat";
 import type { ContactsState } from "@domain/entity-contact";
 import type { AccountDataState } from "@domain/entity-account-data";
 import type { AccountReceivesState } from "@domain/entity-account-receive";
+import type { AccountStakingState } from "@domain/entity-account-staking";
 import type { AccountStatusState } from "@domain/entity-account-status";
 import type { AccountBalancesState } from "@domain/entity-account-balance";
 import type { AccountOperationsState } from "@domain/entity-account-operation";
@@ -532,6 +533,7 @@ export type State = LLMRTKApiState & {
   contacts: ContactsState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
+  accountStaking: AccountStakingState;
   accountStatus: AccountStatusState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;

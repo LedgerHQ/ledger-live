@@ -67,6 +67,26 @@ describe("withMetrics", () => {
     ]);
   });
 
+  it.each([
+    ["a node out of reach as no_response", new Error("Network Error"), "no_response"],
+    [
+      "a server error as server_error",
+      Object.assign(new Error("API HTTP 502"), { name: "LedgerAPI5xx", status: 502 }),
+      "server_error",
+    ],
+    [
+      "a chain rejection with the transaction categories",
+      Object.assign(new Error("simulation failed"), { name: "InvalidTransactionError" }),
+      "blockchain",
+    ],
+  ])("categorizes %s", async (_, error, category) => {
+    const api = withMetrics(makeApi({ lastBlock: jest.fn().mockRejectedValue(error) }), labels);
+
+    await expect(api.lastBlock({})).rejects.toBe(error);
+
+    expect(events[0].errorCategory).toBe(category);
+  });
+
   it("reports the failure message sanitized, never an address it quotes", async () => {
     const address = "7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV";
     const error = new Error(`account ${address} not found`);

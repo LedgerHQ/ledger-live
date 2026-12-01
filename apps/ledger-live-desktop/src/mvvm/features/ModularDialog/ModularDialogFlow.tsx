@@ -21,7 +21,7 @@ export function ModularDialogFlow({
     description,
     disabledAssetIds,
     displayStep,
-    errorInfo,
+    queryError,
     handleAssetSelected,
     handleBack,
     handleClose,
@@ -54,7 +54,7 @@ export function ModularDialogFlow({
             fillAvailableHeight={fillAvailableHeight}
             onAssetSelected={handleAssetSelected}
             loadNext={loadNext}
-            errorInfo={errorInfo}
+            queryError={queryError}
             refetch={refetch}
             assetsSorted={assetsSorted}
             disabledAssetIds={disabledAssetIds}

@@ -1,28 +1,16 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { FunnelProps, ScreenTracking } from "@features/platform-device-onboarding-analytics";
-
-export type TrackedScreen = Readonly<{ key: string; tracking: ScreenTracking }>;
-
-export type GenuineErrorKind = "declined" | "notGenuine" | "provider" | "network" | "unknown";
-
-export type ChecksScreenState =
-  | "synchronizing"
-  | "idle"
-  | "awaitingAllow"
-  | "checking"
-  | "updating"
-  | "succeeded";
+import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
+import type {
+  ChecksScreenState,
+  GenuineErrorKind,
+  TrackedScreen,
+  UpdateStep,
+} from "@features/flow-device-onboarding";
 
 export type DeviceUnlockSheetProps = Readonly<{
   deviceModelId: Device["modelId"];
   deviceName: string;
 }>;
-
-export type UpdateStep =
-  | "offerSheet"
-  | "decisionScreen"
-  | "unsupportedUsbDrawer"
-  | "unsupportedNotEligibleDrawer";
 
 export type ChecksScreenProps = {
   device: Device;

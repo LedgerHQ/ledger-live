@@ -13,6 +13,7 @@ import { useReceiveAddressCopy } from "../../copy/useReceiveAddressCopy";
 import { DEFAULT_RECEIVE_FAMILY_CONFIG } from "../../logic/resolveReceiveFamilyConfig";
 import { selectHasSeenReceiveVerifyHint } from "../../state";
 import { useReceiveAddressActions } from "./useReceiveAddressActions";
+import { createReceiveTracking } from "../../tracking";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 
@@ -36,6 +37,7 @@ function setup(overrides: Partial<Parameters<typeof useReceiveAddressActions>[0]
         },
         copy: useReceiveAddressCopy({ assetTicker: "ETH", networkName: "Ethereum" }),
         hasVerifyExecutor: true,
+        tracking: createReceiveTracking({ asset: "ethereum", network: "ethereum" }),
         onCopyAddress,
         onShareAddress,
         ...overrides,

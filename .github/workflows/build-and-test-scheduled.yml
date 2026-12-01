@@ -5,6 +5,16 @@ on:
     # Every other hour, 09:00-17:00 Paris on weekdays (08:00-16:00 once CET resumes - cron is UTC only).
     - cron: "0 7-16/2 * * 1-5"
   workflow_dispatch:
+    inputs:
+      feature_flags:
+        description: "Choose a feature flag set for the mobile E2E run"
+        required: false
+        type: choice
+        options:
+          - defaults
+          - account-detail
+          - new-receive
+        default: defaults
 
 concurrency:
   group: ${{ github.workflow }}
@@ -115,6 +125,7 @@ jobs:
       SEED_QAA_B2C: ${{ secrets.SEED_QAA_B2C }}
       SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
     with:
+      feature_flags: ${{ inputs.feature_flags || 'defaults' }}
       speculos_device: nanoX
       smoke_tests: true
       ci_smoke: true

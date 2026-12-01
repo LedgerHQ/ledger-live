@@ -3,7 +3,7 @@ import { track } from "@shared/analytics";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { karaokeTestIds } from "@shared/ui-karaoke/native";
-import { unseededIntroKaraokeTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { unseededIntroKaraokeTestIds } from "@features/flow-device-onboarding/testing";
 import { UnseededIntroKaraokeScreen } from "./index";
 
 const introPhrases = [

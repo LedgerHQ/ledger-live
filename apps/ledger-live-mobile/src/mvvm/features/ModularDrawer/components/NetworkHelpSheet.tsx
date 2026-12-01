@@ -11,14 +11,14 @@ type NetworkHelpSheetProps = Readonly<{
   networkHelp: NetworkHelp;
 }>;
 
-function NetworkHelpSheetContent() {
+function NetworkHelpSheetContent({ currencyName }: Readonly<{ currencyName: string }>) {
   const { t } = useTranslation();
   const bottomInset = useBottomSheetBottomInset();
 
   return (
     <BottomSheetView style={{ paddingBottom: bottomInset + CONTENT_BOTTOM_SPACING }}>
       <BottomSheetHeader density="expanded" title={t("receiveAddress.networkHelp.title")} />
-      <NetworkHelpPanel />
+      <NetworkHelpPanel currencyName={currencyName} />
     </BottomSheetView>
   );
 }
@@ -33,7 +33,7 @@ export function NetworkHelpSheet({ networkHelp }: NetworkHelpSheetProps) {
       contentHasBottomSpace
       testID="modular-drawer-network-help-sheet"
     >
-      <NetworkHelpSheetContent />
+      <NetworkHelpSheetContent currencyName={networkHelp.currencyName} />
     </QueuedBottomSheet>
   );
 }

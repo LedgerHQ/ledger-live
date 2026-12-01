@@ -22,20 +22,13 @@ import {
   currencyToWalletAPICurrency,
   getAccountIdFromWalletAccountId,
   setWalletApiIdForAccountId,
-  resolveWalletApiSpendableBalance,
   resolveWalletApiMaxSpendable,
 } from "./converters";
 import { selectMaxSpendableRows } from "@ledgerhq/ledger-wallet-framework/account/balances";
 import { toMaxSpendableFilters } from "./maxSpendableFilters";
 import { AccountPublicKeyUnavailable, SignPsbtAppNotAllowed } from "../errors";
 import { isBitcoinSignPsbtOptionsAllowed, isWalletAPISupportedCurrency } from "./helpers";
-import {
-  WalletAPICurrency,
-  AppManifest,
-  WalletAPIAccount,
-  WalletAPICustomHandlers,
-  DiscoverDB,
-} from "./types";
+import { WalletAPICurrency, AppManifest, WalletAPICustomHandlers, DiscoverDB } from "./types";
 import { getMainAccount, getParentAccount } from "../account";
 import { listSupportedCurrencies } from "../currencies";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
@@ -603,7 +596,7 @@ export function useWalletAPIServer({
   }, [accountNames, manifest, server, tracking, dispatch, deactivatedCurrencyIds]);
 
   useEffect(() => {
-    server.setHandler("account.list", async ({ currencyIds }) => {
+    server.setHandler("account.list", ({ currencyIds }) => {
       // 1. Parse manifest currency patterns to determine what to include
       const manifestCurrencyIds = manifest.currencies === "*" ? ["**"] : manifest.currencies;
 
@@ -664,19 +657,9 @@ export function useWalletAPIServer({
         );
       });
 
-      const wapiAccounts = await Promise.all(
-        filteredAccounts.map(async (account): Promise<WalletAPIAccount> => {
-          const parentAccount = getParentAccount(account, accounts);
-          const spendableBalance = await resolveWalletApiSpendableBalance(account, parentAccount);
-
-          return {
-            ...accountToWalletAPIAccount(accountNames, account, parentAccount),
-            spendableBalance,
-          };
-        }),
+      return filteredAccounts.map(account =>
+        accountToWalletAPIAccount(accountNames, account, getParentAccount(account, accounts)),
       );
-
-      return wapiAccounts;
     });
   }, [accountNames, manifest, server, accounts]);
 
@@ -696,20 +679,12 @@ export function useWalletAPIServer({
               areCurrenciesFiltered,
               useCase,
               uiUseCase,
-              onSuccess: async (account: AccountLike, parentAccount: Account | undefined) => {
+              onSuccess: (account: AccountLike, parentAccount: Account | undefined) => {
                 if (done) return;
                 done = true;
                 try {
-                  const spendableBalance = await resolveWalletApiSpendableBalance(
-                    account,
-                    parentAccount,
-                  );
-
                   tracking.requestAccountSuccess(manifest);
-                  resolve({
-                    ...accountToWalletAPIAccount(accountNames, account, parentAccount),
-                    spendableBalance,
-                  });
+                  resolve(accountToWalletAPIAccount(accountNames, account, parentAccount));
                 } catch (error) {
                   tracking.requestAccountFail(manifest);
                   reject(error);

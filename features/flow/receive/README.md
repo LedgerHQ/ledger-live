@@ -26,6 +26,7 @@ src/
 ├── hooks/                  # device verification flow, executor view model and tracking
 ├── logic/                  # no React: verify guard, device request wiring, executor preparation
 ├── state/                  # verify hint slice, registered and persisted by the apps
+├── tracking/               # the receive pages, sources and the properties every event carries
 ├── types.ts                # public contract
 ├── index.ts                # web barrel
 └── index.native.ts         # native barrel
@@ -68,16 +69,19 @@ and it returns another address, `AddressMismatch` warns them off it instead.
 | Ending                                                   | Outcome       | Event                              |
 | -------------------------------------------------------- | ------------- | ---------------------------------- |
 | Address shown on the device, then **Got it** or closed   | `displayed`   | `button_clicked` `Got it` on Got it |
+| Same, after the user approved it on the device           | `verified`    | `addressverification_completed`    |
 | Device returned another address, mismatch screen closed  | `mismatch`    | the screen's `button_clicked`      |
 | Unsupported, before or by the device                     | `unsupported` | `receive_verification_unsupported` |
 | Job error, or a failing executor error screen closed     | `failed`      | none                               |
 | Preparation failed (account, token, init input)          | `failed`      | none                               |
 | Left before the address was shown, or on a fixable error | `dismissed`   | `receive_verification_dismiss`     |
 
-Every ending goes back to the address screen. Approved and refused on the device are neither shown
-nor tracked, and no answer event is sent: the user usually goes back before answering on the device.
-A terminal result wins over a later error screen. Each attempt forgets the previous refusal, job
-error and shown address.
+Every ending goes back to the address screen, which sends its `Receive - Confirmation` page again,
+with `isVerified` once the user approved the address on the device. The verification sends the
+`Receive - Verify Address Confirmation` page once the device step is ready. Its events, the intent
+screens' buttons included (they get it as the intent's `extraProps`), carry `page`, `flow: receive`,
+`asset` (the currency id), `network` and the flow's `source`. A terminal result wins over a later
+error screen. Each attempt forgets the previous refusal, job error and shown address.
 
 The executor stays locked while the address is requested (`verifying`), then lets the user leave.
 

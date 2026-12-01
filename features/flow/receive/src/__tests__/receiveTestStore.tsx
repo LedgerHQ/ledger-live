@@ -85,9 +85,8 @@ const receiveTestResources = {
             "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
           title: "How to select the network?",
           choose:
-            "When sending crypto from another wallet or exchange, you'll be asked to choose a network.",
+            "{{currencyName}} exists on several networks, and they aren't interchangeable. Select the same network {{currencyName}} will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
           testAmount: "If you're unsure, consider sending a small test amount first.",
-          faq: "For more details, please <0>visit our FAQ page</0>.",
         },
         close: "Close",
         back: "Back",

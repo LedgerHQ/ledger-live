@@ -14,11 +14,11 @@ The sections come with the next tickets of the
 
 | Export                     | Entry     | Purpose                                                                                        |
 | -------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
-| `SettingsPage`             | `/web`    | Desktop page: title and one tab per section; the app renders the content                       |
-| `SettingsGate`             | `/web`    | New page behind `newSettings`, legacy Settings otherwise and for Experimental, Developer       |
+| `SettingsPage`             | `/web`    | Desktop page: title and one tab per section, plus Debug when `developerMode`; the app renders the content |
+| `SettingsGate`             | `/web`    | New page behind `newSettings`, legacy Settings otherwise and for Experimental, Developer; outside `developerMode`, no Debug tab and General instead of its address (`onUnavailableSection` lets the app replace it) |
 | `SettingsSection`          | `.`       | Block of rows with an optional title                                                           |
 | `SettingsRow`              | `.`       | Icon, title, description with an optional link, and a trailing element                         |
-| `SETTINGS_SECTIONS`        | `.`       | General, Asset management, Security, Privacy, About                                            |
+| `SETTINGS_SECTIONS`        | `.`       | General, Asset management, Security, Privacy, About, and Debug (developer, desktop tab only)    |
 | `resolveSettingsSection`   | `.`       | Turns an address segment into a section, General when unknown                                  |
 | `SETTINGS_HOME_SECTIONS`   | `.`       | Mobile home sections: the desktop ones plus Notifications                                      |
 | `useSettingsLabels`        | `.`       | Page title and section names                                                                   |

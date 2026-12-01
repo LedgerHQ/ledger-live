@@ -1,4 +1,5 @@
 import React from "react";
+import BigNumber from "bignumber.js";
 import { Text } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { Account } from "@ledgerhq/types-live";
@@ -102,7 +103,7 @@ describe("XRP Manage assets", () => {
     expect(tokenName).toBeVisible();
     expect(screen.getByText("Trust Line")).toBeVisible();
     expect(screen.getByText("1,000 RLUSD")).toBeVisible();
-    expect(screen.getByText("Deactivated")).toBeVisible();
+    expect(screen.getByText("Disabled")).toBeVisible();
   });
 
   it("shows the issuer's transfer fee and the locked owner reserve", async () => {
@@ -187,7 +188,7 @@ describe("XRP Manage assets", () => {
     const limit = await screen.findByText("Maximum");
 
     expect(limit).toBeVisible();
-    expect(screen.getByText("Activated")).toBeVisible();
+    expect(screen.getByText("Enabled")).toBeVisible();
   });
 
   it("shows Edit and Delete enabled on an IOU card", async () => {
@@ -197,6 +198,19 @@ describe("XRP Manage assets", () => {
 
     expect(editButton).toBeEnabled();
     expect(screen.getByTestId(DELETE_BUTTON)).toBeEnabled();
+  });
+
+  it("shows the XRP a removal unlocks on the confirmation", async () => {
+    const emptyTokenAccount = { ...XRP_IOU_TOKEN_ACCOUNT, balance: new BigNumber(0) };
+    const { user } = renderManageToken({ ...XRP_ACCOUNT, subAccounts: [emptyTokenAccount] });
+
+    await user.press(await screen.findByTestId(DELETE_BUTTON));
+
+    expect(
+      await screen.findByText(
+        "You will no longer be able to receive this asset. 0.3 XRP will be unlocked to your available balance.",
+      ),
+    ).toBeVisible();
   });
 
   it("opens Edit details for the token account on Edit", async () => {

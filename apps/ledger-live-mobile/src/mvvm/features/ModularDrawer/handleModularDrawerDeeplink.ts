@@ -9,10 +9,12 @@ import type { State } from "~/reducers/types";
 import { getReceiveRoute } from "LLM/features/Receive/utils/getReceiveRoute";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { AccountLike } from "@ledgerhq/types-live";
+import { RECEIVE_SOURCES } from "@features/flow-receive";
 
 // Receive Case
 const onAccountSelected =
-  (getState: () => State) => (account: AccountLike, parentAccount?: AccountLike) => {
+  (getState: () => State, source: string) =>
+  (account: AccountLike, parentAccount?: AccountLike) => {
     const accountCurrency = getAccountCurrency(account);
 
     const confirmationParams = {
@@ -20,6 +22,7 @@ const onAccountSelected =
       currency: accountCurrency,
       accountId: (account.type !== "Account" && account?.parentId) || account.id,
       hideBackButton: true,
+      source,
     };
 
     navigationRef.current?.navigate(...getReceiveRoute(confirmationParams, getState()));
@@ -51,13 +54,13 @@ export function handleModularDrawerDeeplink(
 
   const baseConfig = {
     currencies: currency ? [currency.id] : undefined,
-    source: deeplinkSource || ajsPropSource || "deeplink",
+    source: deeplinkSource || ajsPropSource || RECEIVE_SOURCES.deeplink,
     areCurrenciesFiltered: !!currency,
   };
 
   if (hostname === "receive") {
     const callbackId = generateCallbackId();
-    callbackRegistry.register(callbackId, onAccountSelected(getState));
+    callbackRegistry.register(callbackId, onAccountSelected(getState, baseConfig.source));
 
     dispatch(
       openModularDrawer({

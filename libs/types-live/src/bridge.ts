@@ -344,7 +344,6 @@ export interface AccountBridgeExtensions<T extends TransactionCommon = Transacti
     mainAccount: Account;
   }) => boolean;
   isTransactionConfirmed?: (args: { account: AccountLike; hash: string }) => Promise<boolean>;
-  getWalletApiSpendableBalance?: (account: AccountLike) => BigNumber;
 }
 
 export type AccountBridge<
