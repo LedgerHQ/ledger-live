@@ -1,5 +1,12 @@
 # @features/flow-analytics-consent
 
+## 0.2.16
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags@0.13.2
+
 ## 0.2.16-next.0
 
 ### Patch Changes

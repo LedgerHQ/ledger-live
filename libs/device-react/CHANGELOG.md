@@ -1,5 +1,12 @@
 # @ledgerhq/device-react
 
+## 0.6.29
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ledgerhq/device-core@0.11.26
+
 ## 0.6.29-next.0
 
 ### Patch Changes

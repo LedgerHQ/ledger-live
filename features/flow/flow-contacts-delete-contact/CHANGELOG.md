@@ -1,5 +1,13 @@
 # @features/flow-contacts-delete-contact
 
+## 0.5.4
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-contacts@0.13.2
+  - @domain/entity-contact@0.13.2
+
 ## 0.5.4-next.0
 
 ### Patch Changes
