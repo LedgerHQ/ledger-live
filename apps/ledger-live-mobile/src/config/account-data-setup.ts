@@ -19,7 +19,10 @@ import { DdRum, ErrorSource } from "@datadog/mobile-react-native";
 import { updateAccountWithUpdater } from "~/actions/accounts";
 import { prepareCurrency } from "~/bridge/cache";
 import { accountsSelector } from "~/reducers/accounts";
-import { blacklistedTokenIdsSelector } from "~/reducers/settings";
+import {
+  blacklistedTokenIdsSelector,
+  confirmationsNbForCurrencySelector,
+} from "~/reducers/settings";
 import type { State } from "~/reducers/types";
 
 const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
@@ -47,6 +50,7 @@ export function accountDataSources(
     updateAccountWithUpdater: (accountId, updater) =>
       dispatch(updateAccountWithUpdater({ accountId, updater })),
     blacklistedTokenIds,
+    confirmationsNb: currency => confirmationsNbForCurrencySelector(getState(), { currency }),
   };
   return [
     withCountervalues(
