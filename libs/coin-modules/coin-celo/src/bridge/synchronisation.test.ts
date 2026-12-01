@@ -394,6 +394,54 @@ describe("pending operation retention", () => {
 
     expect(result.operations?.[0].transactionSequenceNumber).toEqual(expected);
   });
+
+  describe("expiry", () => {
+    const RETENTION_MS = 30 * 60 * 1000;
+    const NOW = new Date("2026-01-01T12:00:00Z");
+
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(NOW);
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const agedBy = (ms: number, hash: string) => ({
+      ...pending(112, hash),
+      date: new Date(NOW.getTime() - ms),
+    });
+    const syncedWith = (parentPending: Operation[], tokenPending: Operation[]): CeloAccount => ({
+      ...senderAccount,
+      operations: [],
+      pendingOperations: parentPending,
+      subAccounts: [{ ...usdcTokenAccount, operations: [], pendingOperations: tokenPending }],
+    });
+
+    it.each([
+      ["just inside the retention", RETENTION_MS - 1, true],
+      ["exactly at the retention", RETENTION_MS, false],
+      ["just past the retention", RETENTION_MS + 1, false],
+    ])("handles a pending op aged %s", (_, age, kept) => {
+      const op = agedBy(age, "0xaged");
+      const tokenOp = { ...op, accountId: usdcTokenAccount.id };
+
+      const result = postSync(senderAccount, syncedWith([op], [tokenOp]));
+
+      expect(result.pendingOperations.map(o => o.hash)).toEqual(kept ? ["0xaged"] : []);
+      expect(result.subAccounts?.[0].pendingOperations.map(o => o.hash)).toEqual(
+        kept ? ["0xaged"] : [],
+      );
+    });
+
+    it("keeps a young pending op without a nonce", () => {
+      const op = { ...agedBy(1000, "0xnonceless"), transactionSequenceNumber: undefined };
+
+      const result = postSync(senderAccount, syncedWith([op], []));
+
+      expect(result.pendingOperations).toEqual([op]);
+    });
+  });
 });
 
 const syncWith = (items: unknown[], info: Partial<typeof defaultInfo> = {}) => {
@@ -463,6 +511,23 @@ describe("fee asset", () => {
     const result = await syncWith([paidInUsdt(defaultInfo.address)]);
 
     expect(result.subAccounts).toEqual([]);
+  });
+
+  it("logs the hash of a fee whose token the crypto-assets store does not know", async () => {
+    const logger = jest.fn();
+    mockCreateApi.mockReturnValue({
+      listOperations: jest.fn().mockResolvedValueOnce({
+        items: [paidInUsdt(defaultInfo.address)],
+      }),
+      lastBlock: jest.fn().mockResolvedValueOnce({ height: 4444 }),
+    });
+    mockGetCoinBalance.mockResolvedValueOnce(new BigNumber(0));
+
+    await makeGetAccountShape(createMockContext(undefined, logger))(defaultInfo, defaultConfig);
+
+    expect(logger).toHaveBeenCalledWith("celo", "fee token not found, its fee is not recorded", {
+      hash: "0xs",
+    });
   });
 
   it("keeps a fee paid in CELO as it is", async () => {

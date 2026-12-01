@@ -9,7 +9,6 @@ import {
   NotEnoughBalanceFees,
   RecipientRequired,
 } from "@ledgerhq/ledger-wallet-framework/errors";
-import { log } from "@ledgerhq/logs";
 import { findSubAccountById } from "@ledgerhq/ledger-wallet-framework/account/index";
 import type { AccountBridge, TokenAccount } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
@@ -203,6 +202,7 @@ const isVotableGroup = (recipient: string): boolean => {
 const isEpochProcessingActive = async (
   config: CeloCoinConfig,
   client: CeloClient,
+  logger: CeloContext["logger"],
 ): Promise<boolean> => {
   try {
     const electionAddress = await getRegistryAddressFor(config, "Election");
@@ -214,7 +214,7 @@ const isEpochProcessingActive = async (
   } catch (error) {
     // Do not block on a failed probe, but log it so a wrong registry address
     // or a decoding failure doesn't get swallowed silently.
-    log("celo/getTransactionStatus", "isBlocked probe failed", { error });
+    logger("celo/getTransactionStatus", "isBlocked probe failed", { error });
     return false;
   }
 };
@@ -264,6 +264,7 @@ const checkBalances = (
 const checkVote = async (
   config: CeloCoinConfig,
   client: CeloClient,
+  logger: CeloContext["logger"],
   { recipient }: Transaction,
   errors: Record<string, Error>,
 ): Promise<void> => {
@@ -271,13 +272,14 @@ const checkVote = async (
     errors.recipient = new CeloGroupNotVotable();
   }
   // Set on `amount` so it takes precedence over the balance checks and disables Continue.
-  if (await isEpochProcessingActive(config, client)) {
+  if (await isEpochProcessingActive(config, client, logger)) {
     errors.amount = new CeloEpochProcessingActive();
   }
 };
 
 const getTransactionStatusWith = async (
   config: CeloCoinConfig,
+  logger: CeloContext["logger"],
   account: CeloAccount,
   transaction: Transaction,
 ): Promise<TransactionStatus> => {
@@ -308,7 +310,7 @@ const getTransactionStatusWith = async (
   checkBalances(inputs, amount, spent, errors);
 
   if (transaction.mode === "vote") {
-    await checkVote(config, client, transaction, errors);
+    await checkVote(config, client, logger, transaction, errors);
   }
 
   if (transaction.mode === "send" && !errors.recipient) {
@@ -331,4 +333,9 @@ export const makeGetTransactionStatus =
     context: CeloContext,
   ): AccountBridge<Transaction, CeloAccount, TransactionStatus>["getTransactionStatus"] =>
   async (account, transaction) =>
-    getTransactionStatusWith(await context.config(account.currency.id), account, transaction);
+    getTransactionStatusWith(
+      await context.config(account.currency.id),
+      context.logger,
+      account,
+      transaction,
+    );

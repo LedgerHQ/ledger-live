@@ -16,7 +16,7 @@ import { makeBroadcast } from "./broadcast";
 import { createTransaction } from "./createTransaction";
 import { makeEstimateMaxSpendable } from "./estimateMaxSpendable";
 import { makeGetTransactionStatus } from "./getTransactionStatus";
-import { getPreloadStrategy, makePreload, hydrate } from "./preload";
+import { getPreloadStrategy, makePreload, makeHydrate } from "./preload";
 import { makePrepareTransaction } from "./prepareTransaction";
 import { buildResilientIterateResult } from "./scanResilience";
 import {
@@ -45,7 +45,7 @@ export function buildCurrencyBridge(
   return {
     getPreloadStrategy,
     preload: makePreload(context),
-    hydrate,
+    hydrate: makeHydrate(context),
     scanAccounts,
   };
 }
