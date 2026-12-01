@@ -6,12 +6,24 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { SyncConfig, TokenAccount } from "@ledgerhq/types-live";
-import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
+import {
+  encodeOperationId,
+  encodeSubOperationId,
+} from "@ledgerhq/ledger-wallet-framework/operation";
 import { AssetInfo, Balance } from "@ledgerhq/coin-module-framework/api/types";
 import type { FamilyAccountShape } from "@ledgerhq/ledger-wallet-framework/api/types";
 import { mergeOps } from "../jsHelpers";
 import { cleanedOperation } from "./utils";
 import { OperationCommon } from "./types";
+
+const SUB_OPERATION_INDEX = /-i(\d+)$/;
+
+function tokenOperationId(accountId: string, op: OperationCommon): string {
+  const index = SUB_OPERATION_INDEX.exec(op.id ?? "")?.[1];
+  return index === undefined
+    ? encodeOperationId(accountId, op.hash, op.extra?.ledgerOpType)
+    : encodeSubOperationId(accountId, op.hash, op.extra?.ledgerOpType, index);
+}
 
 function buildTokenAccount({
   id,
@@ -36,7 +48,7 @@ function buildTokenAccount({
   const tokenOperations = operations.map(op =>
     cleanedOperation({
       ...op,
-      id: encodeOperationId(id, op.hash, op.extra?.ledgerOpType),
+      id: tokenOperationId(id, op),
       accountId: id,
       type: op.extra?.ledgerOpType,
       contract: token.contractAddress,

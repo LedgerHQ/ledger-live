@@ -6,12 +6,16 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { Operation, OperationType } from "@ledgerhq/types-live";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
-import { isOperationType, isStringArray, readFamilyExtra } from "../../utils";
+import { type FeesPayerRule, isOperationType, isStringArray, readFamilyExtra } from "../../utils";
+import type { AccountRawAssignHooks } from "../../types";
 import { paginateOperations } from "../../paginateOperations";
 import { A4NonNativeFeeError, toA4HttpError } from "./errors";
 import { logA4 } from "../log";
 import { clearA4RegistrationCache, ensureA4Registered } from "./registration";
+import { COIN_FRAMEWORK_OPERATIONS_EVENT } from "./types";
 import type { A4OperationView } from "./types";
+import { findCoinFrameworkOperations } from "./coinFrameworkOperations";
+import { fromCoinFrameworkOperations } from "./fromCoinFrameworkOperations";
 import { normalizeAccountKey } from "./utils";
 import type { A4Client } from "./index";
 
@@ -231,11 +235,71 @@ function buildOpsFromAssets(
   return results;
 }
 
+export type A4OperationSourceCounts = {
+  event: number;
+  eventEmpty: number;
+  parts: number;
+  pending: number;
+  ignored: number;
+};
+
+const newSourceCounts = (): A4OperationSourceCounts => ({
+  event: 0,
+  eventEmpty: 0,
+  parts: 0,
+  pending: 0,
+  ignored: 0,
+});
+
+export type A4EventContext = {
+  chain: string;
+  reviveFamilyExtra?: AccountRawAssignHooks["fromOperationExtraRaw"];
+  feesPayerRule?: FeesPayerRule;
+  counts: A4OperationSourceCounts;
+};
+
+export function hasCoinFrameworkOperationsEvent(a4Op: A4OperationView, address?: string): boolean {
+  const accountKey = address === undefined ? undefined : normalizeAccountKey(address);
+  return (
+    a4Op.parts?.some(
+      part =>
+        part.type === "event" &&
+        part.eventPath === COIN_FRAMEWORK_OPERATIONS_EVENT &&
+        (accountKey === undefined || normalizeAccountKey(part.address) === accountKey),
+    ) ?? false
+  );
+}
+
 export function adaptA4OperationToLiveOperation(
   accountId: string,
   address: string,
   a4Op: A4OperationView,
+  eventContext?: A4EventContext,
 ): Operation[] {
+  if (eventContext) {
+    const coinFrameworkOperations = findCoinFrameworkOperations(a4Op, address, eventContext.chain);
+    if (coinFrameworkOperations) {
+      if (coinFrameworkOperations.length === 0) {
+        eventContext.counts.eventEmpty++;
+      } else {
+        eventContext.counts.event++;
+      }
+      return fromCoinFrameworkOperations(
+        accountId,
+        a4Op,
+        coinFrameworkOperations,
+        eventContext.reviveFamilyExtra,
+        eventContext.feesPayerRule,
+      );
+    }
+    if (hasCoinFrameworkOperationsEvent(a4Op, address)) {
+      eventContext.counts.ignored++;
+    } else if (a4Op.parts?.length) {
+      eventContext.counts.parts++;
+    } else {
+      eventContext.counts.pending++;
+    }
+  }
   // Checked first: an NFT transaction still pays its fee
   if (a4Op.feeAsset && a4Op.feeAsset !== "native") {
     throw new A4NonNativeFeeError(
@@ -263,17 +327,18 @@ export function adaptA4OperationToLiveOperation(
   const senders = parentSenders ?? a4Op.senders ?? [];
   const recipients = parentRecipients ?? a4Op.recipients ?? [];
 
-  const typeCount = new Map<OperationType, number>();
-  const makeId = (type: OperationType): string => {
-    const n = typeCount.get(type) ?? 0;
-    typeCount.set(type, n + 1);
+  const idCount = new Map<string, number>();
+  const makeId = (type: OperationType, assetPath: string | undefined): string => {
+    const key = assetPath === undefined || assetPath === "native" ? type : `${type}:${assetPath}`;
+    const n = idCount.get(key.toLowerCase()) ?? 0;
+    idCount.set(key.toLowerCase(), n + 1);
     return n === 0
       ? encodeOperationId(accountId, a4Op.tx.hash, type)
       : encodeSubOperationId(accountId, a4Op.tx.hash, type, n);
   };
 
   const makeOp: MakeOp = (type, value, assetPath) => ({
-    id: makeId(type),
+    id: makeId(type, assetPath),
     hash: a4Op.tx.hash,
     accountId,
     type,
@@ -386,6 +451,8 @@ export interface FetchA4OperationsOptions {
   maxDcRoamRetries: number;
   maxOperations?: number;
   pageSize?: number;
+  /** Awaited only when a page holds an event, so a chain without events never loads the family hooks. */
+  loadEventContext: () => Promise<Pick<A4EventContext, "reviveFamilyExtra" | "feesPayerRule">>;
 }
 
 export async function fetchA4Operations(
@@ -393,8 +460,23 @@ export async function fetchA4Operations(
   a4AccountId: string,
   options: FetchA4OperationsOptions,
 ): Promise<FetchA4OperationsResult> {
-  const { liveAccountId, address, chain, minHeight, maxDcRoamRetries, maxOperations, pageSize } =
-    options;
+  const {
+    liveAccountId,
+    address,
+    chain,
+    minHeight,
+    maxDcRoamRetries,
+    maxOperations,
+    pageSize,
+    loadEventContext,
+  } = options;
+  let counts = newSourceCounts();
+  let eventHooks: ReturnType<typeof loadEventContext> | undefined;
+  const getEventContext = async (hasEvent: boolean): Promise<A4EventContext> => {
+    if (!hasEvent) return { chain, counts };
+    eventHooks ??= loadEventContext();
+    return { ...(await eventHooks), chain, counts };
+  };
   // `size` is what bounds one response, `maxOperations` what bounds the walk -- the same two
   // gates the delegate path has, and only the first protects against a single huge response
   // materialising before the walk gets a say. Omitted when unset, which is A4's own default.
@@ -406,27 +488,41 @@ export async function fetchA4Operations(
         token: cursor,
         ...(pageSize !== undefined ? { size: pageSize } : {}),
       })
-      .then(r => ({
-        items: (r.data?.items ?? []).flatMap(a4Op =>
-          adaptA4OperationToLiveOperation(liveAccountId, address, a4Op),
-        ),
-        next: r.data?.nextToken,
-      }));
+      .then(async r => {
+        const a4Ops = r.data?.items ?? [];
+        const context = await getEventContext(
+          a4Ops.some(a4Op => hasCoinFrameworkOperationsEvent(a4Op, address)),
+        );
+        return {
+          items: a4Ops.flatMap(a4Op =>
+            adaptA4OperationToLiveOperation(liveAccountId, address, a4Op, context),
+          ),
+          next: r.data?.nextToken,
+        };
+      });
 
   const { items, bounded } = await withDcRoamRetry(
     client,
     a4AccountId,
     address,
     chain,
-    () =>
-      paginateOperations(
+    () => {
+      counts = newSourceCounts();
+      return paginateOperations(
         fetchAdaptedPage,
         maxOperations,
         op => op.blockHeight ?? undefined,
         // The adapter stores epoch 0 for a row with no block time: not a time to group on.
         op => op.date.getTime() || undefined,
-      ),
+      );
+    },
     maxDcRoamRetries,
   );
+  logA4({
+    level: "info",
+    message: `A4 operations read: event=${counts.event} event_empty=${counts.eventEmpty} parts=${counts.parts} pending=${counts.pending} ignored=${counts.ignored}`,
+    decision: "operations_source_counts",
+    chain,
+  });
   return { operations: items, bounded };
 }

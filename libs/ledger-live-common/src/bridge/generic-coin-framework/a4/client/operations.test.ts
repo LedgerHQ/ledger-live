@@ -12,6 +12,8 @@ import { clearA4RegistrationCache, ensureA4Registered } from "./registration";
 import type { A4OperationView } from "./types";
 import { A4Client } from "./index";
 
+const noEventContext = async () => ({});
+
 jest.mock("./registration", () => ({
   ensureA4Registered: jest.fn().mockResolvedValue(undefined),
   clearA4RegistrationCache: jest.fn(),
@@ -526,7 +528,7 @@ describe("adaptA4OperationToLiveOperation", () => {
       extra: {},
     });
     expect(tokenOp).toEqual({
-      id: "accountId-0xtxhash-OUT-i1",
+      id: "accountId-0xtxhash-OUT",
       hash: "0xtxhash",
       accountId: "accountId",
       type: "OUT",
@@ -1095,6 +1097,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(ops).toEqual([
@@ -1120,6 +1123,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toThrow("A4 transaction 0xtx2 pays its fee in token.erc20.0xusdt");
     expect(jest.mocked(clearA4RegistrationCache)).not.toHaveBeenCalled();
@@ -1159,6 +1163,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
       maxOperations: 3,
     });
 
@@ -1191,6 +1196,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
       maxOperations: 200,
       pageSize: 100,
     });
@@ -1213,6 +1219,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(listOperationsSpy.mock.calls[0][1]).not.toHaveProperty("size");
@@ -1228,6 +1235,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
     expect(jest.mocked(ensureA4Registered)).not.toHaveBeenCalled();
@@ -1243,6 +1251,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
     expect(jest.mocked(ensureA4Registered)).not.toHaveBeenCalled();
@@ -1268,6 +1277,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 5,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toBeInstanceOf(PaginationIntegrityError);
     expect(listOperationsSpy).toHaveBeenCalledTimes(2);
@@ -1289,6 +1299,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(jest.mocked(clearA4RegistrationCache)).toHaveBeenCalledTimes(1);
@@ -1314,6 +1325,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 1,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
     expect(jest.mocked(clearA4RegistrationCache)).toHaveBeenCalledTimes(1);
@@ -1338,6 +1350,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(listOperationsSpy).toHaveBeenCalledTimes(3);
@@ -1368,6 +1381,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(listOperationsSpy).toHaveBeenCalledTimes(2);
@@ -1389,6 +1403,7 @@ describe("fetchA4Operations", () => {
       chain: "ethereum",
       minHeight: 0,
       maxDcRoamRetries: 5,
+      loadEventContext: noEventContext,
     });
 
     expect(jest.mocked(clearA4RegistrationCache)).toHaveBeenCalledTimes(2);
@@ -1406,6 +1421,7 @@ describe("fetchA4Operations", () => {
         chain: "ethereum",
         minHeight: 0,
         maxDcRoamRetries: 2,
+        loadEventContext: noEventContext,
       }),
     ).rejects.toThrow(A4HttpError);
     expect(jest.mocked(clearA4RegistrationCache)).toHaveBeenCalledTimes(2);

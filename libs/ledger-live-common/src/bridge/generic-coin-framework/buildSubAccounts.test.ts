@@ -364,6 +364,56 @@ describe("buildSubAccounts", () => {
   });
 });
 
+describe("buildSubAccounts operations repeated in one transaction", () => {
+  const usdc: AssetInfo = { type: "token", assetReference: "usdc", assetOwner: "owner" };
+  const tokenOperation = (id: string, assetAmount: string) => ({
+    id,
+    hash: "tx-hash",
+    value: new BigNumber(0),
+    date: new Date("2024-01-01"),
+    extra: { assetReference: "usdc", assetOwner: "owner", ledgerOpType: "OUT", assetAmount },
+  });
+
+  const build = (operations: unknown[]) =>
+    buildSubAccounts({
+      accountId: "accountId",
+      allTokenAssetsBalances: [{ value: 5n, asset: usdc }],
+      syncConfig: { blacklistedTokenIds: [] } as unknown as SyncConfig,
+      operations: operations as never,
+      getTokenFromAsset: async () => ({ id: "usdc" }) as TokenCurrency,
+    });
+
+  it("keeps the index of a repeated operation, so that its transfers stay distinct", async () => {
+    const [subAccount] = await build([
+      tokenOperation("accountId-tx-hash-OUT", "10"),
+      tokenOperation("accountId-tx-hash-OUT-i1", "20"),
+    ]);
+
+    expect(subAccount.operations.map(op => [op.id, op.value.toString()])).toEqual([
+      ["accountId+usdc-tx-hash-OUT", "10"],
+      ["accountId+usdc-tx-hash-OUT-i1", "20"],
+    ]);
+  });
+
+  it("keeps both transfers after merging with the stored sub accounts", async () => {
+    const fresh = await build([
+      tokenOperation("accountId-tx-hash-OUT", "10"),
+      tokenOperation("accountId-tx-hash-OUT-i1", "20"),
+    ]);
+    const stored = await build([tokenOperation("accountId-tx-hash-OUT", "10")]);
+
+    const [merged] = mergeSubAccounts(stored, fresh);
+
+    expect(merged.operations.map(op => op.value.toString()).sort()).toEqual(["10", "20"]);
+  });
+
+  it("gives an operation without an index the same id as before", async () => {
+    const [subAccount] = await build([tokenOperation("accountId-tx-hash-OUT", "10")]);
+
+    expect(subAccount.operations.map(op => op.id)).toEqual(["accountId+usdc-tx-hash-OUT"]);
+  });
+});
+
 describe("buildSubAccounts family shapes", () => {
   const balances: Balance[] = [
     { value: 20n, asset: { type: "token", assetReference: "usdc", assetOwner: "owner" } },
