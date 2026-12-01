@@ -2,7 +2,6 @@ import { track } from "@shared/analytics";
 
 /** The `page` values of the Settings tracking plan. */
 export const SETTINGS_TRACKING_PAGES = {
-  home: "Page Settings",
   general: "Page Settings General",
   assetManagement: "Page Settings Asset Management",
   security: "Page Settings Security",
