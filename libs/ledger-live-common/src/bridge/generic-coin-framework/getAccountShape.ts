@@ -33,6 +33,8 @@ import {
   extractBalance,
   type FeesPayerRule,
   isFeePaidByAccount,
+  isIncomingCoreOp,
+  isNftCoreOp,
   isSameAddress,
   optionalNumeric,
   sumBalance,
@@ -71,22 +73,6 @@ import type {
 import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
 import { CurrencyRegionRestrictedError } from "../../errors";
 import { isRegionRestrictedFailure } from "./regionRestriction";
-
-function isNftCoreOp(operation: Operation): boolean {
-  return (
-    typeof operation.details?.ledgerOpType === "string" &&
-    ["NFT_IN", "NFT_OUT"].includes(operation.details?.ledgerOpType)
-  );
-}
-
-function isIncomingCoreOp(operation: Operation): boolean {
-  const type =
-    typeof operation.details?.ledgerOpType === "string"
-      ? operation.details.ledgerOpType
-      : operation.type;
-
-  return type === "IN";
-}
 
 function isInternalLiveOp(operation: OperationCommon): boolean {
   return !!operation.extra?.internal;

@@ -1,18 +1,22 @@
 import { useCallback, useMemo } from "react";
 import { useOpenLink, useUrlLocalizer } from "@shared/linking";
 import type { UseVerifyAddressExecutorViewModelParams } from "../../hooks/useVerifyAddressExecutorViewModel";
+import { canVerifyOnDevice } from "../../logic/canVerifyOnDevice";
 import { splitAddress } from "../../logic/splitAddress";
 import { RECEIVE_URLS } from "../../urls";
 import type { ReceiveAddressProps } from "./ReceiveAddress.types";
 import type { ReceiveAddressViewProps } from "./ReceiveAddressView.types";
 import type { ReceiveGateType } from "../../types";
 import { useAddressSanctionCheck } from "./useAddressSanctionCheck";
+import { RECEIVE_PAGES, useReceiveTracking } from "../../tracking";
 import { useReceiveAddressActions } from "./useReceiveAddressActions";
 import { useReceiveAddressGate } from "./useReceiveAddressGate";
+import { useReceiveNetwork } from "../../hooks/useReceiveNetwork";
 import { useReceiveAddressHeader } from "./useReceiveAddressHeader";
 import { useReceiveAddressHelp } from "./useReceiveAddressHelp";
 import { useReceiveAddressMemo } from "./useReceiveAddressMemo";
 import { useReceiveAddressNotices } from "./useReceiveAddressNotices";
+import { useReceiveAddressPageEvent } from "./useReceiveAddressPageEvent";
 import { useReceiveAddressSelection } from "./useReceiveAddressSelection";
 import { useReceiveAddressServiceStatus } from "./useReceiveAddressServiceStatus";
 import { useReceiveFamilyConfig } from "./useReceiveFamilyConfig";
@@ -29,6 +33,18 @@ const GATE_OF_STATE: Partial<Record<ReceiveScreenData["type"], ReceiveGateType>>
   activationRequired: "activation",
 };
 
+/** What covers the screen, in the view's order: the incident, then the memo, then the help. */
+function toVisiblePage({
+  hasServiceStatus,
+  hasMemoPanel,
+  hasHelpPanel,
+}: Readonly<{ hasServiceStatus: boolean; hasMemoPanel: boolean; hasHelpPanel: boolean }>) {
+  if (hasServiceStatus) return RECEIVE_PAGES.infraWarning;
+  if (hasMemoPanel) return RECEIVE_PAGES.needMemo;
+  if (hasHelpPanel) return RECEIVE_PAGES.help;
+  return RECEIVE_PAGES.confirmation;
+}
+
 export function useReceiveAddressViewModel({
   accountUUID,
   assetId,
@@ -40,11 +56,14 @@ export function useReceiveAddressViewModel({
   serviceIncidents,
   onResolveGate,
   checkAddressSanctioned,
+  source,
 }: ReceiveAddressProps): ReceiveAddressViewModel {
   const { data, accountStatus, refreshGate } = useReceiveScreenData(accountUUID, assetId);
   const header = useReceiveAddressHeader(assetId);
+  const { network } = useReceiveNetwork(assetId);
+  const tracking = useReceiveTracking({ asset: assetId, network: network?.id, source });
   const receive = data.type === "ready" ? data.receive : undefined;
-  const selection = useReceiveAddressSelection(receive);
+  const selection = useReceiveAddressSelection(receive, tracking);
   const familyConfig = useReceiveFamilyConfig({
     getFamilyConfig,
     asset: header.asset,
@@ -56,13 +75,14 @@ export function useReceiveAddressViewModel({
   const sanctionStatus = useAddressSanctionCheck(picked?.address, checkAddressSanctioned);
   // A listed address is never shown, copied or verified.
   const selected = sanctionStatus === "clear" ? picked : undefined;
-  const { actions, verification } = useReceiveAddressActions({
+  const { actions, verification, isVerified, verificationExits } = useReceiveAddressActions({
     accountUUID,
     assetId,
     selected,
     familyConfig,
     copy,
     hasVerifyExecutor: !!VerifyAddressExecutor,
+    tracking,
     onCopyAddress,
     onShareAddress,
   });
@@ -77,6 +97,7 @@ export function useReceiveAddressViewModel({
     serviceIncidents,
     continueLabel: copy.continueLabel,
     onOpenUrl: openLink,
+    tracking,
   });
   const notices = useReceiveAddressNotices({
     familyConfig,
@@ -84,24 +105,54 @@ export function useReceiveAddressViewModel({
     copy,
     onOpenUrl: openSupportUrl,
   });
-  const { helpCard, helpPanel } = useReceiveAddressHelp({ copy, onOpenUrl: openSupportUrl });
+  const { helpCard, helpPanel } = useReceiveAddressHelp({
+    copy,
+    onOpenUrl: openSupportUrl,
+    tracking,
+  });
+  const isGateVisible = !serviceStatus && !helpPanel;
   const gate = useReceiveAddressGate({
     gateType: GATE_OF_STATE[data.type],
-    isVisible: !serviceStatus && !helpPanel,
+    isVisible: isGateVisible,
     copy,
     onResolveGate,
     refreshGate,
+    tracking,
   });
   const { memoCard, memoPanel } = useReceiveAddressMemo({
     selected,
     copy,
     onOpenUrl: openSupportUrl,
+    tracking,
   });
+  // The dialog closes from whatever covers the screen: the close is tracked on that page.
+  const visiblePage = toVisiblePage({
+    hasServiceStatus: !!serviceStatus,
+    hasMemoPanel: !!memoPanel,
+    hasHelpPanel: !!helpPanel,
+  });
+  const closeFlow = useCallback(() => {
+    tracking.trackButton("close", visiblePage);
+    onClose();
+  }, [tracking, visiblePage, onClose]);
   // The hint waits for the incident: it would lock a dialog that no longer shows the tiles.
   const shownActions = useMemo(
     () => (serviceStatus && actions.verifyHint ? { ...actions, verifyHint: undefined } : actions),
     [serviceStatus, actions],
   );
+  // An incident, the help or the memo covers the screen: closing it shows the screen again.
+  // The device verification hides the desktop dialog.
+  const isScreenVisible = isGateVisible && !memoPanel && !verification;
+  useReceiveAddressPageEvent({
+    shown: isScreenVisible ? (selected?.address ?? gate?.type) : undefined,
+    verificationExits,
+    isVerified,
+    isVerifyPopoverDisplayed: !!shownActions.verifyHint,
+    canVerifyOnDevice: canVerifyOnDevice(selected?.verification),
+    isTokenAssociationRequired:
+      data.type === "activationRequired" && familyConfig?.activationMethod === "association",
+    tracking,
+  });
 
   const address = useMemo(
     () =>
@@ -139,7 +190,7 @@ export function useReceiveAddressViewModel({
           title: copy.sanctionedTitle,
           description: copy.sanctionedDescription(picked.address),
           closeLabel: copy.closeLabel,
-          onClose,
+          onClose: closeFlow,
           learnMore: {
             label: copy.learnMoreLabel,
             onPress: () => openSupportUrl(RECEIVE_URLS.sanctionedAddress),
@@ -169,6 +220,6 @@ export function useReceiveAddressViewModel({
     closeLabel: header.copy.closeLabel,
     backLabel: header.copy.backLabel,
     onBack: selection.backToSelection,
-    onClose,
+    onClose: closeFlow,
   };
 }

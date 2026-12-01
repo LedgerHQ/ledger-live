@@ -1,5 +1,6 @@
-import type { AggregatedAssetId, CryptoAssetMeta } from "@domain/entity-aggregated-asset";
-import type { InterestRate } from "@domain/entity-interest-rate";
+import { z } from "zod";
+import { AggregatedAssetIdSchema, CryptoAssetMetaSchema } from "@domain/entity-aggregated-asset";
+import { InterestRateSchema } from "@domain/entity-interest-rate";
 import type { PartialMarketItemResponse } from "./market";
 
 // Raw DADA API wire-format shapes for currency assets
@@ -45,47 +46,34 @@ export type ApiAsset = ApiTokenCurrency | ApiCryptoCurrency;
  * This is the wire shape only; resolve to the existing crypto currency rather than duplicating
  * the concept.
  */
-export interface NetworkInfo {
-  /** Network identifier */
-  id: string;
-  /** Network display name */
-  name: string;
-}
+export const NetworkInfoSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+
+export type NetworkInfo = z.infer<typeof NetworkInfoSchema>;
 
 /**
  * The server-provided ordering.
  *
  * Not an entity: this is response metadata, not a business object.
  */
-export interface CurrenciesOrder {
+export const CurrenciesOrderSchema = z.object({
   /** Sorting key (e.g. "marketCap") */
-  key: string;
+  key: z.string(),
   /** Sort order (e.g. "desc") */
-  order: string;
-  /** Ordered list of meta-currency IDs */
-  metaCurrencyIds: AggregatedAssetId[];
-}
+  order: z.string(),
+  metaCurrencyIds: z.array(AggregatedAssetIdSchema),
+});
 
-/** An aggregated asset as the wire sends it: its id is not branded until the response is parsed. */
-type ApiCryptoAssetMeta = Omit<CryptoAssetMeta, "id"> & { id: string };
+export type CurrenciesOrder = z.infer<typeof CurrenciesOrderSchema>;
 
-/** The ordering as the wire sends it: its ids are not branded until the response is parsed. */
-type ApiCurrenciesOrder = Omit<CurrenciesOrder, "metaCurrencyIds"> & {
-  metaCurrencyIds: string[];
-};
-
-// Types for raw API response (before transformation)
+/** What DADA sends, before validation: ids are plain strings until the response is parsed. */
 export interface RawApiResponse {
-  /** Grouped crypto assets by meta-currency */
-  cryptoAssets: Record<string, ApiCryptoAssetMeta>;
-  /** Network information */
-  networks: Record<string, NetworkInfo>;
-  /** Raw crypto currencies and token currencies from API */
+  cryptoAssets: Record<string, z.input<typeof CryptoAssetMetaSchema>>;
+  networks: Record<string, z.input<typeof NetworkInfoSchema>>;
   cryptoOrTokenCurrencies: Record<string, ApiAsset>;
-  /** Interest rates for various currencies */
-  interestRates: Record<string, InterestRate>;
-  /** Market data for currencies */
+  interestRates: Record<string, z.input<typeof InterestRateSchema>>;
   markets: Record<string, PartialMarketItemResponse>;
-  /** Currency ordering information */
-  currenciesOrder: ApiCurrenciesOrder;
+  currenciesOrder: z.input<typeof CurrenciesOrderSchema>;
 }

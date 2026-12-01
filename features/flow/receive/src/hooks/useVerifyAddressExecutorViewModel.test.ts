@@ -20,7 +20,7 @@ import {
   type VerifyAddressExecutorViewModel,
 } from "./useVerifyAddressExecutorViewModel";
 
-jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
+jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 
 const mockTrack = jest.mocked(track);
 
@@ -135,10 +135,14 @@ describe("useVerifyAddressExecutorViewModel", () => {
     });
     expect(executor().intent.input.expectedAddress).toBe(ADDRESS);
     expect(executor().intent.component).toBe(ports.intentComponent);
-    expect(executor().analyticsProperties).toEqual({ asset: "ETH", network: "ethereum" });
+    expect(executor().analyticsProperties).toEqual({
+      asset: "ethereum",
+      network: "ethereum",
+      flow: "receive",
+    });
   });
 
-  it("should verify a token address in its parent app, tracked with the token ticker", async () => {
+  it("should verify a token address in its parent app, tracked with the token's currency id", async () => {
     const { executor, ports } = await renderReadyViewModel({ selection: TOKEN_SELECTION });
 
     expect(ports.findToken).toHaveBeenCalledWith(TOKEN_SELECTION.assetId);
@@ -147,7 +151,11 @@ describe("useVerifyAddressExecutorViewModel", () => {
       tokenCurrency: TOKEN,
       verification: SELECTION.verification,
     });
-    expect(executor().analyticsProperties).toEqual({ asset: "USDT", network: "ethereum" });
+    expect(executor().analyticsProperties).toEqual({
+      asset: "ethereum/erc20/usd_tether__erc20_",
+      network: "ethereum",
+      flow: "receive",
+    });
   });
 
   it("should exit as failed, with no event, when the token is unknown", async () => {
@@ -204,9 +212,9 @@ describe("useVerifyAddressExecutorViewModel", () => {
     await waitFor(() => expect(onExit).toHaveBeenCalledWith("unsupported"));
     expect(result.current).toBeNull();
     expect(mockTrack).toHaveBeenCalledWith("receive_verification_unsupported", {
-      page: "Receive Address Verification",
+      page: "Receive - Verify Address Confirmation",
       flow: "receive",
-      asset: "ETH",
+      asset: "ethereum",
       network: "ethereum",
     });
   });

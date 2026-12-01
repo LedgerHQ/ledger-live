@@ -26,7 +26,6 @@ import MODAL_BLACKLIST_TOKEN from "./BlacklistToken";
 import MODAL_PROTECT_DISCOVER from "./ProtectDiscover";
 import MODAL_CONFIRM from "./ConfirmModal";
 import MODAL_ERROR from "./ErrorModal";
-import MODAL_WALLET_SYNC_DEBUGGER from "./WalletSyncDebugger";
 import MODAL_BRAZE_TOOLS from "../screens/settings/sections/Developer/BrazeTools/Modal";
 
 type GlobalModals = MakeModalsType<GlobalModalData>;
@@ -53,7 +52,6 @@ const globalModals: GlobalModals = {
   MODAL_START_STAKE,
   MODAL_PROTECT_DISCOVER,
   MODAL_CREATE_LOCAL_APP,
-  MODAL_WALLET_SYNC_DEBUGGER,
   MODAL_BRAZE_TOOLS,
 
   // Platform

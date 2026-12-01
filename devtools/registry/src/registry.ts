@@ -30,6 +30,10 @@ export const tools = {
   predictions: ptx.predictions,
   "intent-wallet-sync": walletXp.intentWalletSync,
   "app-toggles": walletXp.appToggles,
+  "modular-drawer": walletXp.modularDrawer,
+  "crypto-assets-list": walletXp.cryptoAssetsList,
+  "wallet-features": walletXp.walletFeatures,
+  contacts: walletXp.contacts,
 } as const;
 
 /**
@@ -72,4 +76,8 @@ export type DevToolConfig =
   | { id: "predictions"; config: ptx.PredictionsToolProps }
   | { id: "intent-wallet-sync"; config: walletXp.IntentWalletSyncToolProps }
   | { id: "app-toggles"; config: walletXp.AppTogglesToolProps }
-  | { id: "account-discovery"; config: platform.AccountDiscoveryToolProps };
+  | { id: "modular-drawer"; config: walletXp.ModularDrawerToolProps }
+  | { id: "crypto-assets-list"; config: walletXp.CryptoAssetsListToolProps }
+  | { id: "wallet-features"; config: walletXp.WalletFeaturesToolProps }
+  | { id: "account-discovery"; config: platform.AccountDiscoveryToolProps }
+  | { id: "contacts"; config: walletXp.ContactsToolProps };

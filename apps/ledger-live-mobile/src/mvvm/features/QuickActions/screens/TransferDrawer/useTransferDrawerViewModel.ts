@@ -111,6 +111,8 @@ export const useTransferDrawerViewModel = (): TransferDrawerViewModel => {
       button: "receive",
       buttonLocation: BUTTON_LOCATION,
       page: sourceScreenName,
+      flow: "receive",
+      source: sourceScreenName,
     });
     closeDrawer();
     if (account) {

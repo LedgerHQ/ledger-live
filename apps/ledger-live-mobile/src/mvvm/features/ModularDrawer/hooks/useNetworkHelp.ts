@@ -7,13 +7,15 @@ import { MODULAR_DRAWER_PAGE_NAME } from "../analytics";
 import { ModularDrawerStep } from "../types";
 
 export type NetworkHelp = Readonly<{
+  /** The asset whose network is picked, as the help names it. */
+  currencyName: string;
   isOpen: boolean;
   open: () => void;
   close: () => void;
 }>;
 
 /** "How to select the network?", on the network step of the receive flow only. */
-export function useNetworkHelp(): NetworkHelp | undefined {
+export function useNetworkHelp(currencyName: string): NetworkHelp | undefined {
   const flow = useSelector(modularDrawerFlowSelector);
   const step = useSelector(modularDrawerStepSelector);
   const [isOpen, setIsOpen] = useState(false);
@@ -33,5 +35,5 @@ export function useNetworkHelp(): NetworkHelp | undefined {
   }, [flow]);
   const close = useCallback(() => setIsOpen(false), []);
 
-  return isShown ? { isOpen, open, close } : undefined;
+  return isShown ? { currencyName, isOpen, open, close } : undefined;
 }

@@ -2,9 +2,9 @@ import type { FetchBaseQueryMeta } from "@reduxjs/toolkit/query/react";
 import { CryptoCurrencySchema, findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { convertApiToken } from "@domain/api-currency-token";
-import type { ApiAsset, RawApiResponse } from "./schema";
+import type { ApiAsset } from "./schema";
 import type { AssetsDataWithPagination } from "./types";
-import { brandAggregatedAssetIds } from "./internals/utils";
+import { parseAssetsResponse } from "./internals/parseResponse";
 
 /**
  * Converts the wire currency map to app currencies.
@@ -54,17 +54,16 @@ export function convertApiAssets(
 }
 
 export function transformAssetsResponse(
-  response: RawApiResponse,
+  response: unknown,
   meta?: FetchBaseQueryMeta,
 ): AssetsDataWithPagination {
-  const enrichedCryptoOrTokenCurrencies = convertApiAssets(response.cryptoOrTokenCurrencies);
+  const validated = parseAssetsResponse(response);
 
   const nextCursor = meta?.response?.headers.get("x-ledger-next") || undefined;
 
   return {
-    ...response,
-    ...brandAggregatedAssetIds(response),
-    cryptoOrTokenCurrencies: enrichedCryptoOrTokenCurrencies,
+    ...validated,
+    cryptoOrTokenCurrencies: convertApiAssets(validated.cryptoOrTokenCurrencies),
     pagination: {
       nextCursor,
     },

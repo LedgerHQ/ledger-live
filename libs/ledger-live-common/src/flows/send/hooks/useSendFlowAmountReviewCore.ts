@@ -35,7 +35,7 @@ export type UseSendFlowAmountReviewCoreResult = Readonly<{
   amountComputationPending: boolean;
   maxAvailable: BigNumber;
   hasInsufficientFundsError: boolean;
-  /** Insufficient funds and Buy is available for the currency: the CTA becomes "Get {ticker}". */
+  /** Insufficient funds that buying the main coin can fix: the CTA becomes "Get {ticker}". */
   showGetFundsCta: boolean;
   hasErrors: boolean;
   hasAmount: boolean;
@@ -82,13 +82,16 @@ export function useSendFlowAmountReviewCore({
   );
 
   const hasInsufficientFundsError = useMemo(() => isInsufficientFundsAmountError(status), [status]);
+  const isTokenMissing =
+    account.type === "TokenAccount" &&
+    BigNumber.max(rawTransactionAmount, status.totalSpent).gt(maxAvailable);
 
   const { isCurrencyAvailable } = useRampCatalog();
   const isBuyAvailable = accountCurrency
     ? isCurrencyAvailable(accountCurrency.id, "onRamp")
     : false;
-  // Without Buy for this currency, the CTA stays a disabled Review rather than leading to Buy.
-  const showGetFundsCta = hasInsufficientFundsError && isBuyAvailable;
+  // Buy gets the parent's coin: it can't fix a missing token, nor a currency Buy doesn't support.
+  const showGetFundsCta = hasInsufficientFundsError && !isTokenMissing && isBuyAvailable;
 
   const hasErrors = Object.keys(status.errors ?? {}).length > 0;
   const hasAmount = hasRawAmount;

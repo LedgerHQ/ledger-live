@@ -46,6 +46,7 @@ import {
 const BLOCKER_KEYS: Record<RemoveBlocker, string> = {
   pending: "xrp.manageAssets.removalPending",
   frozen: "xrp.manageAssets.frozen",
+  notAuthorized: "xrp.manageAssets.notAuthorized",
 };
 
 function Row(
@@ -215,11 +216,17 @@ function TokenCard(
           >
             <TransferFee token={token} />
           </Row>
-          <Row label={t("xrp.manageAssets.lockedAmount")}>
+          <Row
+            label={t("xrp.manageAssets.lockedAmount")}
+            info={t("xrp.manageAssets.lockedAmountInfo")}
+          >
             <LockedAmount currency={currency} />
           </Row>
           {isIou && limit ? (
-            <Row label={t("xrp.tokenSettings.balanceLimit")}>
+            <Row
+              label={t("xrp.tokenSettings.balanceLimit")}
+              info={t("xrp.manageAssets.balanceLimitInfo")}
+            >
               {isMaxTrustLimit(limit) ? (
                 t("xrp.tokenSettings.maximum")
               ) : (

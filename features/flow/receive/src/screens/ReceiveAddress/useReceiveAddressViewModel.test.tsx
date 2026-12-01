@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
-import { trackPage } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import {
   makeReceiveTestStore,
@@ -21,6 +21,51 @@ jest.mock("./useReceiveAddressHeader", () => {
 const ETH = CryptoOrTokenCurrencyIdSchema.parse("ethereum");
 
 describe("useReceiveAddressViewModel", () => {
+  it("should track the dialog's close on the panel it is closed from", async () => {
+    const { result } = renderHook(
+      () =>
+        useReceiveAddressViewModel({
+          accountUUID: testAccountUUID,
+          assetId: ETH,
+          onClose: jest.fn(),
+        }),
+      { wrapper: receiveTestWrapper() },
+    );
+    await waitFor(() => expect(result.current.address).toBeDefined());
+
+    act(() => result.current.helpCard.onPress());
+    act(() => result.current.onClose());
+
+    expect(track).toHaveBeenLastCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "close", page: "Receive - Help" }),
+    );
+  });
+
+  it("should send the confirmation page once shown, and again once the help no longer covers it", async () => {
+    jest.mocked(trackPage).mockClear();
+    const { result } = renderHook(
+      () =>
+        useReceiveAddressViewModel({
+          accountUUID: testAccountUUID,
+          assetId: ETH,
+          onClose: jest.fn(),
+        }),
+      { wrapper: receiveTestWrapper() },
+    );
+    const confirmationPages = () =>
+      jest
+        .mocked(trackPage)
+        .mock.calls.filter(([{ category }]) => category === "Receive - Confirmation");
+    await waitFor(() => expect(confirmationPages()).toHaveLength(1));
+
+    act(() => result.current.helpCard.onPress());
+    expect(confirmationPages()).toHaveLength(1);
+    act(() => result.current.helpPanel?.onClose());
+
+    expect(confirmationPages()).toHaveLength(2);
+  });
+
   it("should show the address read even when the asset metadata is unknown", async () => {
     const { useReceiveAddressHeader: actualHeader } = jest.requireActual(
       "./useReceiveAddressHeader",

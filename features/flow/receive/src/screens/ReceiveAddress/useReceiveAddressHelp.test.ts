@@ -4,8 +4,15 @@ import { receiveTestWrapper } from "../../__tests__/receiveTestStore";
 import { useReceiveAddressCopy } from "../../copy/useReceiveAddressCopy";
 import { RECEIVE_URLS } from "../../urls";
 import { useReceiveAddressHelp } from "./useReceiveAddressHelp";
+import { createReceiveTracking } from "../../tracking";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
+
+const TRACKING = createReceiveTracking({
+  asset: "ethereum",
+  network: "ethereum",
+  source: "Portfolio",
+});
 
 function setup() {
   const onOpenUrl = jest.fn();
@@ -14,6 +21,7 @@ function setup() {
       useReceiveAddressHelp({
         copy: useReceiveAddressCopy({ assetTicker: "ETH", networkName: "Ethereum" }),
         onOpenUrl,
+        tracking: TRACKING,
       }),
     { wrapper: receiveTestWrapper() },
   );
@@ -35,11 +43,20 @@ describe("useReceiveAddressHelp", () => {
       button: "help",
       page: "Receive - Confirmation",
       flow: "receive",
+      asset: "ethereum",
+      network: "ethereum",
+      source: "Portfolio",
     });
     expect(trackPage).toHaveBeenCalledTimes(1);
     expect(trackPage).toHaveBeenCalledWith({
       category: "Receive - Help",
-      props: { page: "Receive - Confirmation", flow: "receive" },
+      props: {
+        asset: "ethereum",
+        network: "ethereum",
+        page: "Receive - Help",
+        flow: "receive",
+        source: "Portfolio",
+      },
     });
   });
 
@@ -55,9 +72,12 @@ describe("useReceiveAddressHelp", () => {
 
     expect(onOpenUrl).toHaveBeenCalledWith(RECEIVE_URLS.receiveSecurely);
     expect(track).toHaveBeenCalledWith("faq_clicked", {
-      faq: "receiveSecurely",
-      page: "Receive - Confirmation",
+      faq: "How to receive securely?",
+      page: "Receive - Help",
       flow: "receive",
+      asset: "ethereum",
+      network: "ethereum",
+      source: "Portfolio",
     });
   });
 
@@ -67,5 +87,9 @@ describe("useReceiveAddressHelp", () => {
     act(() => result.current.helpPanel?.onClose());
 
     expect(result.current.helpPanel).toBeUndefined();
+    expect(track).toHaveBeenLastCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "close", page: "Receive - Help" }),
+    );
   });
 });
