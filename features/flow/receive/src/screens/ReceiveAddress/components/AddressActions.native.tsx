@@ -22,7 +22,6 @@ export function AddressActions({ actions }: AddressActionsProps) {
 
   const tiles: Tile[] = [];
   if (share) tiles.push({ id: "share", icon: Share, ...share, disabled });
-  if (copy) tiles.push({ id: "copy", icon: copy.hasCopied ? Check : Copy, ...copy, disabled });
   if (verify) {
     tiles.push({
       id: "verify",
@@ -31,6 +30,7 @@ export function AddressActions({ actions }: AddressActionsProps) {
       disabled: disabled || verify.disabled,
     });
   }
+  if (copy) tiles.push({ id: "copy", icon: copy.hasCopied ? Check : Copy, ...copy, disabled });
 
   return (
     <Box>
