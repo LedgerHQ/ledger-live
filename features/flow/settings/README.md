@@ -53,9 +53,10 @@ Deeplinks and in-app links still use the addresses of the legacy Settings. With 
 
 On desktop, `getSettingsRoute` selects that section and `SettingsGate` calls `onReplaceSection`, so
 `/settings/accounts` becomes `/settings/assetManagement`. On mobile, each legacy screen renders
-`LegacySettingsGate` with its address: the legacy screen with the flag off, otherwise the section
-or page the app's `renderSection` and `renderStandalonePage` give. Experimental and Developer keep
-their legacy pages.
+`LegacySettingsGate` with its address: the legacy screen with the flag off, otherwise the gate
+calls `onReplaceSection` so the app replaces the legacy screen by the new section in its stack, or
+shows the page `renderStandalonePage` gives. With the flag on, a section then has one route only.
+Experimental and Developer keep their legacy pages.
 
 A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button or
 a picker (a value that opens the section's own picker, e.g. the desktop region dialog). A select can

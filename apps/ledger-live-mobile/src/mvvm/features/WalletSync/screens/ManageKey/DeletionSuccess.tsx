@@ -20,10 +20,7 @@ export function WalletSyncManageKeyDeletionSuccess({ navigation }: Props) {
   const getGeneralSettingsRoute = useGeneralSettingsRoute();
 
   function close(): void {
-    navigation.popTo(
-      NavigatorName.Settings,
-      getGeneralSettingsRoute(navigation.getParent()?.getState()),
-    );
+    navigation.popTo(NavigatorName.Settings, getGeneralSettingsRoute());
   }
 
   return (

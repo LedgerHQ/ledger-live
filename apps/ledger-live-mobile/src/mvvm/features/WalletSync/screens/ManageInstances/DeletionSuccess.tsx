@@ -25,10 +25,7 @@ export function WalletSyncManageInstanceDeletionSuccess({ navigation, route }: P
       button: AnalyticsButton.Close,
       page: AnalyticsPage.RemoveInstanceSuccess,
     });
-    navigation.popTo(
-      NavigatorName.Settings,
-      getGeneralSettingsRoute(navigation.getParent()?.getState()),
-    );
+    navigation.popTo(NavigatorName.Settings, getGeneralSettingsRoute());
   }
 
   return (

@@ -9,42 +9,44 @@ jest.mock("@features/platform-feature-flags", () => ({ useFeature: jest.fn() }))
 
 const mockUseFeature = jest.mocked(useFeature);
 
-function renderGate(address: LegacySettingsAddress) {
+function renderGate(address: LegacySettingsAddress, onReplaceSection = jest.fn()) {
   render(
     <LegacySettingsGate
       address={address}
       legacySettings={<Text>Legacy screen</Text>}
-      renderSection={section => <Text>Section {section}</Text>}
+      onReplaceSection={onReplaceSection}
       renderStandalonePage={page => <Text>Page {page}</Text>}
     />,
   );
+  return onReplaceSection;
 }
 
 describe("LegacySettingsGate", () => {
   it("shows the legacy screen while the new Settings are off", () => {
     mockUseFeature.mockReturnValue({ enabled: false });
 
-    renderGate("accounts");
+    const onReplaceSection = renderGate("accounts");
 
     expect(screen.getByText("Legacy screen")).toBeVisible();
-    expect(screen.queryByText(/Section/)).toBeNull();
+    expect(onReplaceSection).not.toHaveBeenCalled();
   });
 
-  it("shows the new section a legacy address leads to", () => {
+  it("asks the app to replace the legacy screen by the new section and shows nothing meanwhile", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
 
-    renderGate("accounts");
+    const onReplaceSection = renderGate("accounts");
 
-    expect(screen.getByText("Section assetManagement")).toBeVisible();
+    expect(onReplaceSection).toHaveBeenCalledTimes(1);
+    expect(onReplaceSection).toHaveBeenCalledWith("assetManagement");
     expect(screen.queryByText("Legacy screen")).toBeNull();
   });
 
-  it("shows the Help page for the legacy help address", () => {
+  it("shows the Help page in place for the legacy help address", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
 
-    renderGate("help");
+    const onReplaceSection = renderGate("help");
 
     expect(screen.getByText("Page help")).toBeVisible();
-    expect(screen.queryByText("Legacy screen")).toBeNull();
+    expect(onReplaceSection).not.toHaveBeenCalled();
   });
 });

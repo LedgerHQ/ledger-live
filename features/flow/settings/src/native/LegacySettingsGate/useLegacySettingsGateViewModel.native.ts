@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import {
   toNewSettingsDestination,
   type LegacySettingsAddress,
   type SettingsDestination,
 } from "../../logic/legacySettingsDestinations";
+import type { SettingsHomeSectionId } from "../../logic/settingsHomeSections";
 import { useIsSettingsHomeEnabled } from "../SettingsHomeGate/useIsSettingsHomeEnabled";
 
 export type LegacySettingsGateViewModel = Readonly<{
@@ -12,7 +14,15 @@ export type LegacySettingsGateViewModel = Readonly<{
 
 export function useLegacySettingsGateViewModel(
   address: LegacySettingsAddress,
+  onReplaceSection?: (section: SettingsHomeSectionId) => void,
 ): LegacySettingsGateViewModel {
   const isNewSettingsEnabled = useIsSettingsHomeEnabled();
-  return { destination: isNewSettingsEnabled ? toNewSettingsDestination(address) : null };
+  const destination = isNewSettingsEnabled ? toNewSettingsDestination(address) : null;
+  const sectionToReplaceWith = destination?.type === "section" ? destination.section : null;
+
+  useEffect(() => {
+    if (sectionToReplaceWith) onReplaceSection?.(sectionToReplaceWith);
+  }, [sectionToReplaceWith, onReplaceSection]);
+
+  return { destination };
 }

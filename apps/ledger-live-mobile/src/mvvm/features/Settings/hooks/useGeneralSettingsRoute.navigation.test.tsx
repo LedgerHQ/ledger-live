@@ -28,7 +28,7 @@ function SettingsHome() {
   return <Text>Settings home</Text>;
 }
 
-function LegacyGeneral() {
+function General() {
   const navigation = useNavigation();
   useEffect(() => {
     handles.goBackFromGeneral = () => navigation.goBack();
@@ -42,12 +42,7 @@ function DeletionSuccess() {
   useEffect(() => {
     handles.rootNavigation = navigation.getParent();
     handles.closeLedgerSync = () =>
-      navigation.dispatch(
-        StackActions.popTo(
-          NavigatorName.Settings,
-          getGeneralSettingsRoute(navigation.getParent()?.getState()),
-        ),
-      );
+      navigation.dispatch(StackActions.popTo(NavigatorName.Settings, getGeneralSettingsRoute()));
   }, [navigation, getGeneralSettingsRoute]);
   return <Text>Ledger Sync deleted</Text>;
 }
@@ -56,7 +51,8 @@ function SettingsNavigator() {
   return (
     <SettingsStack.Navigator>
       <SettingsStack.Screen name={ScreenName.SettingsScreen} component={SettingsHome} />
-      <SettingsStack.Screen name={ScreenName.GeneralSettings} component={LegacyGeneral} />
+      <SettingsStack.Screen name={ScreenName.SettingsSection} component={General} />
+      <SettingsStack.Screen name={ScreenName.GeneralSettings} component={General} />
     </SettingsStack.Navigator>
   );
 }
@@ -81,22 +77,21 @@ function Navigators() {
   );
 }
 
-const GENERAL_OPENED_BY_ITS_LEGACY_ADDRESS: InitialState = {
-  index: 1,
-  routes: [
-    {
-      name: NavigatorName.Settings,
-      state: {
-        index: 1,
-        routes: [{ name: ScreenName.SettingsScreen }, { name: ScreenName.GeneralSettings }],
+function stateWithGeneralOpen(generalRoute: { name: string; params?: object }): InitialState {
+  return {
+    index: 1,
+    routes: [
+      {
+        name: NavigatorName.Settings,
+        state: { index: 1, routes: [{ name: ScreenName.SettingsScreen }, generalRoute] },
       },
-    },
-    {
-      name: NavigatorName.WalletSync,
-      state: { routes: [{ name: ScreenName.WalletSyncManageInstancesSuccess }] },
-    },
-  ],
-};
+      {
+        name: NavigatorName.WalletSync,
+        state: { routes: [{ name: ScreenName.WalletSyncManageInstancesSuccess }] },
+      },
+    ],
+  };
+}
 
 function getSettingsStack() {
   const rootState = handles.rootNavigation?.getState();
@@ -108,36 +103,47 @@ function getSettingsStack() {
   return { routeNames, focusedScreen: routeNames[focusedIndex] };
 }
 
-describe("Ledger Sync deletion going back to General", () => {
-  beforeEach(() => {
-    handles = {};
-    render(<Navigators />, {
-      overrideInitialState: withFlagOverrides({ newSettings: { enabled: false } }),
-      navigationInitialState: GENERAL_OPENED_BY_ITS_LEGACY_ADDRESS,
+describe.each([
+  [
+    "the new Settings",
+    true,
+    ScreenName.SettingsSection,
+    { name: ScreenName.SettingsSection, params: { section: "general" } },
+  ],
+  ["the legacy Settings", false, ScreenName.GeneralSettings, { name: ScreenName.GeneralSettings }],
+])(
+  "Ledger Sync deletion going back to General with %s",
+  (_label, isNewSettingsEnabled, generalName, generalRoute) => {
+    beforeEach(() => {
+      handles = {};
+      render(<Navigators />, {
+        overrideInitialState: withFlagOverrides({ newSettings: { enabled: isNewSettingsEnabled } }),
+        navigationInitialState: stateWithGeneralOpen(generalRoute),
+      });
     });
-  });
 
-  it("goes back to the General screen already in the stack without stacking another one", () => {
-    act(() => handles.closeLedgerSync?.());
+    it("goes back to the General screen already in the stack without stacking another one", () => {
+      act(() => handles.closeLedgerSync?.());
 
-    expect(getSettingsStack()).toEqual({
-      routeNames: [ScreenName.SettingsScreen, ScreenName.GeneralSettings],
-      focusedScreen: ScreenName.GeneralSettings,
+      expect(getSettingsStack()).toEqual({
+        routeNames: [ScreenName.SettingsScreen, generalName],
+        focusedScreen: generalName,
+      });
     });
-  });
 
-  it("goes back to General again on a later deletion, after leaving it", () => {
-    act(() => handles.closeLedgerSync?.());
-    act(() => handles.goBackFromGeneral?.());
-    expect(getSettingsStack().focusedScreen).toBe(ScreenName.SettingsScreen);
+    it("goes back to General again on a later deletion, after leaving it", () => {
+      act(() => handles.closeLedgerSync?.());
+      act(() => handles.goBackFromGeneral?.());
+      expect(getSettingsStack().focusedScreen).toBe(ScreenName.SettingsScreen);
 
-    act(() =>
-      handles.rootNavigation?.navigate(NavigatorName.WalletSync, {
-        screen: ScreenName.WalletSyncManageInstancesSuccess,
-      }),
-    );
-    act(() => handles.closeLedgerSync?.());
+      act(() =>
+        handles.rootNavigation?.navigate(NavigatorName.WalletSync, {
+          screen: ScreenName.WalletSyncManageInstancesSuccess,
+        }),
+      );
+      act(() => handles.closeLedgerSync?.());
 
-    expect(getSettingsStack().focusedScreen).toBe(ScreenName.GeneralSettings);
-  });
-});
+      expect(getSettingsStack().focusedScreen).toBe(generalName);
+    });
+  },
+);

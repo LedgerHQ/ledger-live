@@ -107,11 +107,8 @@ import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
 import Q3WalletV4TourScreenDebug from "LLM/features/Q3WalletV4Tour/Debug";
 import { SettingsHomeScreen } from "LLM/features/Settings/screens/SettingsHomeScreen";
 import { SettingsSectionScreen } from "LLM/features/Settings/screens/SettingsSectionScreen";
-import { useSettingsLabels, type LegacySettingsAddress } from "@features/flow-settings";
-import {
-  useNewSettingsTitle,
-  withNewSettings,
-} from "LLM/features/Settings/screens/legacySettingsScreen";
+import { useSettingsLabels } from "@features/flow-settings";
+import { withNewSettings } from "LLM/features/Settings/screens/legacySettingsScreen";
 import { UnmountOnBlur } from "./utils/UnmountOnBlur";
 
 const Stack = createNativeStackNavigator<SettingsNavigatorStackParamList>();
@@ -129,43 +126,40 @@ type LegacySettingsScreen = Readonly<{
     | ScreenName.AboutSettings
     | ScreenName.NotificationsSettings
     | ScreenName.HelpSettings;
-  address: LegacySettingsAddress;
   component: React.ComponentType;
   legacyTitleKey: string;
+  /** Title once the new Settings are on, for the screens that stay in place (Help). */
+  newTitleKey?: string;
   layout?: typeof unmountOnBlur;
 }>;
 
 const LEGACY_SETTINGS_SCREENS: readonly LegacySettingsScreen[] = [
   {
     name: ScreenName.GeneralSettings,
-    address: "general",
     component: withNewSettings(GeneralSettings, "general"),
     legacyTitleKey: "settings.display.title",
     layout: unmountOnBlur,
   },
   {
     name: ScreenName.AccountsSettings,
-    address: "accounts",
     component: withNewSettings(AccountsSettings, "accounts"),
     legacyTitleKey: "settings.accounts.title",
   },
   {
     name: ScreenName.AboutSettings,
-    address: "about",
     component: withNewSettings(AboutSettings, "about"),
     legacyTitleKey: "settings.about.title",
   },
   {
     name: ScreenName.NotificationsSettings,
-    address: "notifications",
     component: withNewSettings(NotificationsSettings, "notifications"),
     legacyTitleKey: "settings.notifications.title",
   },
   {
     name: ScreenName.HelpSettings,
-    address: "help",
     component: withNewSettings(HelpSettings, "help"),
     legacyTitleKey: "settings.help.header",
+    newTitleKey: "myWallet.help.title",
   },
 ];
 
@@ -181,7 +175,6 @@ export default function SettingsNavigator() {
     [lumenTheme],
   );
   const settingsLabels = useSettingsLabels();
-  const newSettingsTitle = useNewSettingsTitle();
 
   return (
     <Stack.Navigator screenOptions={stackNavConfig}>
@@ -208,7 +201,7 @@ export default function SettingsNavigator() {
           };
         }}
       />
-      {LEGACY_SETTINGS_SCREENS.map(({ name, address, component, legacyTitleKey, layout }) => (
+      {LEGACY_SETTINGS_SCREENS.map(({ name, component, legacyTitleKey, newTitleKey, layout }) => (
         <Stack.Screen
           key={name}
           name={name}
@@ -216,7 +209,7 @@ export default function SettingsNavigator() {
           layout={layout}
           options={
             isSettingsHomeEnabled
-              ? { ...settingsNavConfig, title: newSettingsTitle(address) }
+              ? { ...settingsNavConfig, title: newTitleKey ? t(newTitleKey) : "" }
               : { title: t(legacyTitleKey) }
           }
         />

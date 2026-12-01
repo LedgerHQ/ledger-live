@@ -8,27 +8,25 @@ export type LegacySettingsGateProps = Readonly<{
   address: LegacySettingsAddress;
   /** The legacy screen, shown while the new Settings are off. */
   legacySettings: ReactNode;
-  /** Content of a section. The app composes it, so the shell never imports a section package. */
-  renderSection: (section: SettingsHomeSectionId) => ReactNode;
+  /**
+   * Called with the new section a legacy address leads to, so the app replaces the legacy screen
+   * by that section in its stack. Nothing is shown meanwhile.
+   */
+  onReplaceSection: (section: SettingsHomeSectionId) => void;
   renderStandalonePage: (page: SettingsStandalonePage) => ReactNode;
 }>;
 
-/** Shows the new section or page a legacy Settings address leads to, or the legacy screen. */
+/** Replaces a legacy Settings address by its new section, or shows the legacy screen. */
 export function LegacySettingsGate({
   address,
   legacySettings,
-  renderSection,
+  onReplaceSection,
   renderStandalonePage,
 }: LegacySettingsGateProps) {
-  const { destination } = useLegacySettingsGateViewModel(address);
+  const { destination } = useLegacySettingsGateViewModel(address, onReplaceSection);
 
   if (!destination) return <>{legacySettings}</>;
+  if (destination.type === "section") return null;
 
-  return (
-    <>
-      {destination.type === "section"
-        ? renderSection(destination.section)
-        : renderStandalonePage(destination.page)}
-    </>
-  );
+  return <>{renderStandalonePage(destination.page)}</>;
 }
