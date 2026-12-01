@@ -13,6 +13,9 @@ export const getFeatureFlags = async (page: Page): Promise<PartialFeatures> => {
 export const isAccountDetailEnabled = async (page: Page) =>
   (await getFeatureFlags(page)).accountDetail?.enabled === true;
 
+export const isNewReceiveFlowEnabled = async (page: Page) =>
+  (await getFeatureFlags(page)).newReceiveFlow?.enabled === true;
+
 export const useLocalEarnManifest = process.env.USE_LOCAL_EARN_MANIFEST === "1";
 
 // Keeps the "Help us improve Ledger" consent prompt from interrupting portfolio-landing flows.
@@ -220,6 +223,10 @@ export const FF_NEW_SEND_FLOW_ENABLED = {
   },
 } satisfies PartialFeatures;
 
+const FF_NEW_RECEIVE_FLOW = {
+  newReceiveFlow: { enabled: true, params: { excludedFamilies: [] } },
+} satisfies PartialFeatures;
+
 export const FF_ACCOUNT_DETAIL_ENABLED = {
   accountDetail: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
@@ -246,11 +253,13 @@ export const getMergedFeatureFlags = ({
      * This will reduce friction and provide CI stability for any callers of the workflow.
      * PLEASE NOTE: non-existing keys will return 'undefined' which spreads to an empty object.
      */
+    "new-receive": FF_NEW_RECEIVE_FLOW,
     "account-detail": FF_ACCOUNT_DETAIL_ENABLED,
   };
 
   const defaultFlags: PartialFeatures = {
     // explicit defaults
+    newReceiveFlow: { enabled: false },
     onboardingWidget: { enabled: true },
     largeScreenUpsell: { enabled: false },
     releaseTour: { enabled: false },
