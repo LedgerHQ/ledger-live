@@ -5,6 +5,7 @@ import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serializat
 import { TokenAccount } from "@ledgerhq/types-live";
 import { getAccount, getAccountDelegations, getEGLDOperations, hasESDTTokens } from "./network";
 import MultiversXBuildESDTTokenAccounts from "./buildSubAccounts";
+import { SYNC_HASH } from "./constants";
 import { computeDelegationBalance } from "./logic";
 import { reconciliateSubAccounts } from "./reconciliation";
 import { MultiversXAccount } from "./types";
@@ -60,6 +61,7 @@ export const getAccountShape: GetAccountShape<MultiversXAccount> = async (info, 
       isGuarded: account.isGuarded,
     },
     subAccounts,
+    syncHash: SYNC_HASH,
     operations: operations.map(op => {
       const subOperations = inferSubOperations(op.hash, subAccounts);
 

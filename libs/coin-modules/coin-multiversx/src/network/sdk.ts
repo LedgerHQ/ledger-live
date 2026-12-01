@@ -108,14 +108,15 @@ function getEGLDOperationType(transaction: MultiversXApiTransaction, addr: strin
     : "IN";
 }
 
+function hasTransactionFailed(transaction: MultiversXApiTransaction): boolean {
+  return !transaction.status || transaction.status === "fail" || transaction.status === "invalid";
+}
+
 function getESDTOperationValue(
   transaction: MultiversXApiTransaction,
   tokenIdentifier?: string,
 ): BigNumber {
-  const hasFailed =
-    !transaction.status || transaction.status === "fail" || transaction.status === "invalid";
-
-  if (!transaction.action || hasFailed) {
+  if (!transaction.action || hasTransactionFailed(transaction)) {
     return new BigNumber(0);
   }
   let token1, token2;
@@ -196,8 +197,7 @@ function transactionToEGLDOperation(
 ): MultiversXOperation {
   const type = getEGLDOperationType(transaction, addr);
   const fee = new BigNumber(transaction.fee ?? 0);
-  const hasFailed =
-    !transaction.status || transaction.status === "fail" || transaction.status === "invalid";
+  const hasFailed = hasTransactionFailed(transaction);
 
   const delegationAmount = getStakingAmount(transaction, addr);
 
@@ -288,6 +288,7 @@ const transactionToESDTOperation = (
     recipients,
     blockHeight,
     blockHash: transaction.miniBlockHash,
+    hasFailed: hasTransactionFailed(transaction),
     extra: {},
   };
 };
