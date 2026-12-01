@@ -57,7 +57,7 @@ describe("segment deviceOnboarding traits", () => {
     setAnalyticsFeatureFlagMethod(null);
   });
 
-  it("sends each deviceOnboarding param when the flag is enabled", async () => {
+  it("sends the flag and each param when the flag is enabled", async () => {
     stubDeviceOnboardingFlag({
       enabled: true,
       params: {
@@ -73,6 +73,7 @@ describe("segment deviceOnboarding traits", () => {
 
     expect(lastIdentifyTraits()).toEqual(
       expect.objectContaining({
+        deviceOnboarding: true,
         offerLedgerSync: true,
         connectSeededDevice: true,
         connectUnseededDevice: false,
@@ -82,13 +83,14 @@ describe("segment deviceOnboarding traits", () => {
     );
   });
 
-  it("sends every deviceOnboarding param as false when the flag is not loaded", async () => {
+  it("sends the flag and every param as false when the flag is not loaded", async () => {
     stubDeviceOnboardingFlag(null);
 
     await startAnalytics(createStoreWithAnalytics());
 
     expect(lastIdentifyTraits()).toEqual(
       expect.objectContaining({
+        deviceOnboarding: false,
         offerLedgerSync: false,
         connectSeededDevice: false,
         connectUnseededDevice: false,
