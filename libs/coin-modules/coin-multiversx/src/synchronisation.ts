@@ -5,6 +5,7 @@ import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serializat
 import { TokenAccount } from "@ledgerhq/types-live";
 import { getAccount, getAccountDelegations, getEGLDOperations, hasESDTTokens } from "./network";
 import MultiversXBuildESDTTokenAccounts from "./buildSubAccounts";
+import { SYNC_HASH } from "./constants";
 import { computeDelegationBalance } from "./logic";
 import { reconciliateSubAccounts } from "./reconciliation";
 import { MultiversXAccount } from "./types";
@@ -60,6 +61,7 @@ export const getAccountShape: GetAccountShape<MultiversXAccount> = async (info, 
       isGuarded: account.isGuarded,
     },
     subAccounts,
+    syncHash: SYNC_HASH,
     operations: operations.map(op => {
       const subOperations = inferSubOperations(op.hash, subAccounts);
 
@@ -71,4 +73,6 @@ export const getAccountShape: GetAccountShape<MultiversXAccount> = async (info, 
   };
 };
 
-export const sync = makeSync({ getAccountShape });
+// getAccountShape already merges with the stored operations. A second merge would keep the stored
+// parent operations, and their stale subOperations, whenever the parent itself did not change.
+export const sync = makeSync({ getAccountShape, shouldMergeOps: false });
