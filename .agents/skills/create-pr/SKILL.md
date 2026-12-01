@@ -88,6 +88,10 @@ open "$PR_URL"
 
 **If there are UI changes** (`$HAS_UI_CHANGES` is "yes"):
 
+> [!TIP]
+> If the screenshots are files on disk, upload them from the command line with `gh pr edit --attach`
+> instead of dragging them: see the [attach-pr-images](../attach-pr-images/SKILL.md) skill.
+
 1. The PR opens in your browser
 2. Click the **"..."** menu (top-right of the PR description) → **"Edit"**
 3. Scroll to the Before/After table
