@@ -4,10 +4,7 @@ import { useTranslation } from "~/context/Locale";
 import { Currency } from "@domain/entity-currency";
 import { useTheme } from "@react-navigation/native";
 import { Text } from "@ledgerhq/native-ui";
-import {
-  getCeloLedgerValidator,
-  isDefaultValidatorGroupAddress,
-} from "@ledgerhq/live-common/families/celo/logic";
+import { isDefaultValidatorGroupAddress } from "@ledgerhq/live-common/families/celo/logic";
 import { CeloAccount, CeloVote } from "@ledgerhq/live-common/families/celo/types";
 import CounterValue from "~/components/CounterValue";
 import ArrowRight from "~/icons/ArrowRight";
@@ -18,6 +15,7 @@ import { useAccountUnit } from "LLM/hooks/useAccountUnit";
 
 type Props = {
   account: CeloAccount;
+  ledgerValidator: string;
   vote: CeloVote;
   currency: Currency;
   onPress: (vote: CeloVote) => void;
@@ -27,6 +25,7 @@ type Props = {
 
 export default function DelegationRow({
   account,
+  ledgerValidator,
   vote,
   currency,
   onPress,
@@ -50,10 +49,7 @@ export default function DelegationRow({
       <View style={[styles.icon]}>
         <ValidatorImage
           size={42}
-          isLedger={isDefaultValidatorGroupAddress(
-            validatorGroup,
-            getCeloLedgerValidator(account.currency),
-          )}
+          isLedger={isDefaultValidatorGroupAddress(validatorGroup, ledgerValidator)}
           name={validatorName}
         />
       </View>

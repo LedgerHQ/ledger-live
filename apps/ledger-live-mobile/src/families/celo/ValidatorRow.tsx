@@ -1,8 +1,4 @@
-import {
-  getCeloLedgerValidator,
-  isDefaultValidatorGroupAddress,
-} from "@ledgerhq/live-common/families/celo/logic";
-import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { isDefaultValidatorGroupAddress } from "@ledgerhq/live-common/families/celo/logic";
 import { AccountLike } from "@ledgerhq/types-live";
 import { Text } from "@ledgerhq/native-ui";
 import React, { useCallback } from "react";
@@ -22,19 +18,17 @@ const ValidatorRow = ({
   account,
   vote,
   amount,
+  ledgerValidator,
 }: {
   onPress: (validator: CeloValidatorGroup, vote?: CeloVote) => void;
   validator: CeloValidatorGroup;
   account: AccountLike;
   vote?: CeloVote;
   amount: BigNumber;
+  ledgerValidator: string;
 }) => {
   const { colors } = useTheme();
   const unit = useAccountUnit(account);
-  const currency =
-    account.type === "TokenAccount"
-      ? getCryptoCurrencyById(account.token.parentCurrencyId)
-      : account.currency;
   const onPressT = useCallback(() => {
     onPress(validator, vote);
   }, [onPress, validator, vote]);
@@ -50,10 +44,7 @@ const ValidatorRow = ({
     >
       <View style={styles.validator}>
         <ValidatorImage
-          isLedger={isDefaultValidatorGroupAddress(
-            validator.address,
-            getCeloLedgerValidator(currency),
-          )}
+          isLedger={isDefaultValidatorGroupAddress(validator.address, ledgerValidator)}
           size={32}
           name={validator.name ?? validator.address}
         />

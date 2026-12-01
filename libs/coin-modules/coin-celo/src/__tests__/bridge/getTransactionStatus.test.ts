@@ -10,6 +10,7 @@ import {
   usdcTokenAccount,
 } from "../../bridge/fixtures";
 import { makeGetTransactionStatus } from "../../bridge/getTransactionStatus";
+import { CeloInvalidConfigError } from "../../errors";
 import { celoCoinConfig, createMockContext } from "../../fixtures/config";
 
 const mockGetCurrentCeloPreloadData = jest.fn(() => ({
@@ -201,6 +202,32 @@ describe("getTransactionStatus", () => {
 
     expect(defaultStatus.warnings).toHaveProperty("amount");
     expect(configuredStatus.warnings).not.toHaveProperty("amount");
+  });
+
+  it("reads the fees safety buffer only for send and lock", async () => {
+    const context = createMockContext(() => ({
+      ...celoCoinConfig,
+      fees: { safetyBuffer: "invalid" },
+    }));
+    const account = {
+      ...accountFixture,
+      balance: BigNumber(10000000000000000),
+      spendableBalance: BigNumber(10000000000000000),
+      celoResources: { ...accountFixture.celoResources, lockedBalance: BigNumber(44444) },
+    };
+    const transaction = {
+      ...transactionFixture,
+      recipient: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
+      fees: BigNumber(2),
+      amount: BigNumber(1),
+    };
+
+    await expect(
+      makeGetTransactionStatus(context)(account, { ...transaction, mode: "vote" }),
+    ).resolves.toBeDefined();
+    await expect(
+      makeGetTransactionStatus(context)(account, { ...transaction, mode: "send" }),
+    ).rejects.toThrow(CeloInvalidConfigError);
   });
 
   it("should not return any error or warning", async () => {

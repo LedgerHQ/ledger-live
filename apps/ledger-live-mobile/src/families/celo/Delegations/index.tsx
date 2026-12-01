@@ -53,6 +53,10 @@ function Delegations({ account }: Props) {
   const { t } = useTranslation();
   const mainAccount = getMainAccount(account, null);
   const currency = getAccountCurrency(mainAccount);
+  const ledgerValidator = useMemo(
+    () => getCeloLedgerValidator(mainAccount.currency),
+    [mainAccount.currency],
+  );
   const navigation = useNavigation();
   const { validatorGroups } = useCeloPreloadData();
   const { celoResources } = mainAccount as CeloAccount;
@@ -332,13 +336,7 @@ function Delegations({ account }: Props) {
         account={account}
         ValidatorImage={({ size }) => (
           <ValidatorImage
-            isLedger={
-              vote &&
-              isDefaultValidatorGroupAddress(
-                vote.validatorGroup,
-                getCeloLedgerValidator(mainAccount.currency),
-              )
-            }
+            isLedger={vote && isDefaultValidatorGroupAddress(vote.validatorGroup, ledgerValidator)}
             name={vote ? getValidatorName(vote) : ""}
             size={size}
           />
@@ -395,6 +393,7 @@ function Delegations({ account }: Props) {
               <View key={v.validatorGroup} style={[styles.delegationsWrapper]}>
                 <DelegationRow
                   account={account as CeloAccount}
+                  ledgerValidator={ledgerValidator}
                   vote={v}
                   currency={currency}
                   onPress={() => setVote(v)}

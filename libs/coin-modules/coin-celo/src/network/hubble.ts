@@ -2,8 +2,8 @@ import { electionABI } from "@celo/abis";
 import network from "@ledgerhq/live-network/network";
 import BigNumber from "bignumber.js";
 import type { CeloCoinConfig } from "../config";
-import { isDefaultValidatorGroupAddress } from "../logic";
-import { DEPRECATED_LEDGER_BY_FIGMENT_GROUP, getIndexerUrl } from "../tuning";
+import { isLedgerByFigmentGroupAddress } from "../logic";
+import { getIndexerUrl } from "../tuning";
 import { CeloValidatorGroup } from "../types/types";
 import { getCeloClient } from "./client";
 import { getRegistryAddressFor } from "./registry";
@@ -84,7 +84,5 @@ export const getValidatorGroups = async (config: CeloCoinConfig): Promise<CeloVa
 
 const customValidatorGroupsOrder = (validatorGroups: CeloValidatorGroup[]): CeloValidatorGroup[] =>
   [...validatorGroups]
-    .filter(
-      group => !isDefaultValidatorGroupAddress(group.address, DEPRECATED_LEDGER_BY_FIGMENT_GROUP),
-    )
+    .filter(group => !isLedgerByFigmentGroupAddress(group.address))
     .sort((a, b) => b.votes.comparedTo(a.votes));

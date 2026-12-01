@@ -305,5 +305,12 @@ describe("Celo sync helpers", () => {
 
       expect(await getSyncHash(withTtls, currency)).toEqual(await getSyncHash(config, currency));
     });
+
+    it("should provide a new hash only when tokens are off", async () => {
+      const hash = await getSyncHash(config, currency);
+
+      expect(await getSyncHash({ ...config, enableTokens: true }, currency)).toEqual(hash);
+      expect(await getSyncHash({ ...config, enableTokens: false }, currency)).not.toEqual(hash);
+    });
   });
 });

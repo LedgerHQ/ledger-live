@@ -122,13 +122,13 @@ const isAllFundsSpent = (
   { account, transaction, totalSpendableBalance }: StatusInputs,
   amount: BigNumber,
 ): boolean =>
+  ["send", "lock"].includes(transaction.mode) &&
   !!(
     account.celoResources?.lockedBalance.gt(0) ||
     !!account.celoResources?.pendingWithdrawals?.length
   ) &&
   (!!transaction.useAllAmount ||
-    totalSpendableBalance.minus(amount).lt(getFeesSafetyBuffer(config))) &&
-  ["send", "lock"].includes(transaction.mode);
+    totalSpendableBalance.minus(amount).lt(getFeesSafetyBuffer(config)));
 
 const isAmountRequired = (
   { transaction, useAllAmount }: StatusInputs,

@@ -1,7 +1,7 @@
 import { Operation } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { accountFixture } from "../../bridge/fixtures";
-import { DEFAULT_LEDGER_VALIDATOR } from "../../tuning";
+import { DEFAULT_LEDGER_VALIDATOR, DEPRECATED_LEDGER_BY_FIGMENT_GROUP } from "../../tuning";
 import {
   activatableVotes,
   availablePendingWithdrawals,
@@ -16,6 +16,7 @@ import {
   isAccountRegistrationPending,
   isDefaultValidatorGroup,
   isDefaultValidatorGroupAddress,
+  isLedgerByFigmentGroupAddress,
   revokableVotes,
   voteStatus,
   withdrawableBalance,
@@ -110,6 +111,13 @@ describe("logic", () => {
         DEFAULT_LEDGER_VALIDATOR.toUpperCase().replace("0X", "0x"),
       ),
     ).toBe(true);
+  });
+
+  it("isLedgerByFigmentGroupAddress matches only the Figment group", () => {
+    expect(isLedgerByFigmentGroupAddress(DEPRECATED_LEDGER_BY_FIGMENT_GROUP.toLowerCase())).toBe(
+      true,
+    );
+    expect(isLedgerByFigmentGroupAddress("0x4444444444444444444444444444444444444444")).toBe(false);
   });
 
   it("activatableVotes", () => {

@@ -13,10 +13,7 @@ import Text from "~/renderer/components/Text";
 import { openURL } from "~/renderer/linking";
 import Logo from "~/renderer/icons/Logo";
 import * as S from "./ActivateValidatorGroupRow.styles";
-import {
-  getCeloLedgerValidator,
-  isDefaultValidatorGroup,
-} from "@ledgerhq/live-common/families/celo/logic";
+import { isDefaultValidatorGroup } from "@ledgerhq/live-common/families/celo/logic";
 import { CeloValidatorGroup } from "@ledgerhq/live-common/families/celo/types";
 import { Unit } from "@domain/entity-currency-unit";
 
@@ -27,6 +24,7 @@ type Props = {
   onClick?: () => void;
   unit: Unit;
   amount: BigNumber;
+  ledgerValidator: string;
 };
 const CeloActivateValidatorGroupRow = ({
   validatorGroup,
@@ -35,6 +33,7 @@ const CeloActivateValidatorGroupRow = ({
   unit,
   currency,
   amount,
+  ledgerValidator,
 }: Props) => {
   const explorerView = getDefaultExplorerView(currency);
   const onExternalLink = useCallback(() => {
@@ -52,7 +51,7 @@ const CeloActivateValidatorGroupRow = ({
       }}
       icon={
         <IconContainer isSR>
-          {isDefaultValidatorGroup(validatorGroup, getCeloLedgerValidator(currency)) ? (
+          {isDefaultValidatorGroup(validatorGroup, ledgerValidator) ? (
             <Logo size={16} />
           ) : (
             <FirstLetterIcon label={validatorGroup.name} />

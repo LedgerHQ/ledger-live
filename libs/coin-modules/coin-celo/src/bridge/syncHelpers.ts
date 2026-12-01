@@ -5,6 +5,7 @@ import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { Account, TokenAccount } from "@ledgerhq/types-live";
 import murmurhash from "imurmurhash";
 import type { CeloCoinConfig } from "../config";
+import { isTokensEnabled } from "../tuning";
 
 /**
  * List of properties of a sub account that can be updated when 2 "identical" accounts are found
@@ -111,8 +112,17 @@ export const getSyncHash = async (
     explorer,
   } = config;
 
+  // A sync with tokens off drops the token accounts, so turning them back on must sync from
+  // scratch to replay their history. Tokens on adds nothing, so existing hashes stay the same.
+  const tokensOff = isTokensEnabled(config) ? "" : "tokensOff";
+
   const stringToHash =
-    syncHash + isNftSupported + JSON.stringify(node) + JSON.stringify(explorer) + SYNC_VERSION;
+    syncHash +
+    isNftSupported +
+    JSON.stringify(node) +
+    JSON.stringify(explorer) +
+    tokensOff +
+    SYNC_VERSION;
   return `0x${murmurhash(stringToHash).result().toString(16).padStart(8, "0")}`;
 };
 

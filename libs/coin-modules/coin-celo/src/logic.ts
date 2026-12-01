@@ -1,5 +1,6 @@
 import { Operation } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
+import { DEPRECATED_LEDGER_BY_FIGMENT_GROUP } from "./tuning";
 import {
   CeloAccount,
   CeloPendingWithdrawal,
@@ -41,6 +42,10 @@ export const isDefaultValidatorGroup = (
   validatorGroup: CeloValidatorGroup,
   ledgerValidator: string,
 ): boolean => isDefaultValidatorGroupAddress(validatorGroup.address, ledgerValidator);
+
+/** The Ledger by Figment group, whatever group the config names as Ledger's. */
+export const isLedgerByFigmentGroupAddress = (address: string): boolean =>
+  isDefaultValidatorGroupAddress(address, DEPRECATED_LEDGER_BY_FIGMENT_GROUP);
 
 export const activatableVotes = (account: CeloAccount): CeloVote[] => {
   const { votes } = account.celoResources || {};
