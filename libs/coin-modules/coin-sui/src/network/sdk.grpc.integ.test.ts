@@ -1,14 +1,16 @@
-import { type SuiCoinConfig, suiDefaults } from "../config";
+import { suiDefaults } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { withGrpcApi } from "./sdk.grpc";
 
 // Live proof that the hand-built gRPC-web transport reaches the chain: the SDK never sees a
 // `baseUrl`, so a broken transport injection surfaces here rather than in mocked unit tests.
 describe("gRPC-web transport (live mainnet)", () => {
-  const config: SuiCoinConfig = {
+  const config = makeResolvedContext({
     ...suiDefaults.sui,
     status: { type: "active" },
     features: { transport: "grpc" },
-  };
+    ledgerClientVersion: "lld/2.124.0-dev",
+  });
 
   // Liveness is asserted through GetEpoch rather than the more obvious GetServiceInfo:
   // sui.coin.ledger.com intermittently answers GetServiceInfo with grpc-status 14

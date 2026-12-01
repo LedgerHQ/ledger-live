@@ -1,9 +1,9 @@
 import { type Operation as Op, type Page } from "@ledgerhq/coin-module-framework/api/types";
 import { getListOperations } from "../network/sdk";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { listOperations } from "./listOperations";
 
-const config = {} as SuiCoinConfig;
+const config = makeResolvedContext();
 
 jest.mock("../network/sdk");
 

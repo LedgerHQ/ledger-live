@@ -1,12 +1,12 @@
 import { type Page, type Validator } from "@ledgerhq/coin-module-framework/api/index";
 import { getValidators as getValidatorsFromNetwork } from "../network";
-import type { SuiCoinConfig } from "../config";
+import type { SuiResolvedContext } from "../config";
 
 export async function getValidators(
-  config: SuiCoinConfig,
+  ctx: SuiResolvedContext,
   _cursor?: string,
 ): Promise<Page<Validator>> {
-  const validators = await getValidatorsFromNetwork(config);
+  const validators = await getValidatorsFromNetwork(ctx);
 
   const items: Validator[] = validators.map(v => ({
     id: v.suiAddress,

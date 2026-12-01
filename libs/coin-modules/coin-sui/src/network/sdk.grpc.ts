@@ -1,8 +1,10 @@
-import { log } from "@ledgerhq/logs";
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type { SuiGrpcClient, GrpcTypes } from "@mysten/sui/grpc";
 import { deriveDynamicFieldID, fromBase64, normalizeSuiAddress } from "@mysten/sui/utils";
-import { type SuiCoinConfig } from "../config";
+import type { SuiResolvedContext } from "../config";
+import { getBatchSize, getConcurrency, getGrpcUrl } from "../tuning";
 import { toShortStructTag } from "../utils";
+import { createConfigFetcher } from "./fetcher";
 import { createSuiGrpcClient } from "./grpc/client";
 import { executionErrorMessage, grpcTxToSuiTransaction } from "./grpc/transactions";
 import { protoValueToJson } from "./grpc/struct";
@@ -38,11 +40,11 @@ const MAX_PAGES = 100;
  * per-call state, and the transport it wraps is cheap to build.
  */
 export async function withGrpcApi<T>(
-  config: SuiCoinConfig,
+  { config }: SuiResolvedContext,
   execute: AsyncGrpcApiFunction<T>,
 ): Promise<T> {
-  const url = config.node.grpcUrl;
-  return execute(createSuiGrpcClient({ url }));
+  const url = getGrpcUrl(config);
+  return execute(createSuiGrpcClient({ url, fetcher: createConfigFetcher(config) }));
 }
 
 /**
@@ -213,13 +215,11 @@ export const getSystemStateGrpc = async (api: SuiGrpcClient): Promise<SuiSystemS
 };
 
 /**
- * Rate lookups per `BatchGetObjects` call. No server or proxy cap is documented, so this stays well
- * below anything observed to work while still collapsing the active validator set into two requests.
+ * Rate lookups per `BatchGetObjects` call (`node.batchSize`) and concurrent batches
+ * (`node.concurrency`). No server or proxy cap is documented, so the defaults stay well below
+ * anything observed to work while still collapsing the active validator set into two requests.
  */
-const RATE_BATCH_SIZE = 100;
-
-/** Concurrent batches. With 100 ids per batch this is a ceiling, not a throughput knob. */
-const RATE_BATCH_CONCURRENCY = 4;
+export type RateFetchTuning = { batchSize: number; concurrency: number };
 
 /** Only the field's Move JSON is read; `object_id` keeps results attributable while debugging. */
 const RATE_FIELD_READ_MASK = { paths: ["object_id", "json"] };
@@ -262,12 +262,13 @@ function exchangeRateFromFieldJson(json: unknown): ExchangeRate | null {
  * yields `null` in place, so one dead pool costs a single validator's APY rather than the whole set.
  *
  * `missing` and `chunksFailed` are reported separately: a null can mean the rate genuinely does not
- * exist for that epoch, or that the server refused a whole batch of up to {@link RATE_BATCH_SIZE}.
+ * exist for that epoch, or that the server refused a whole batch of up to `tuning.batchSize`.
  * Those are very different things during a rollout, and collapsing them hides the second.
  */
 export const fetchExchangeRatesGrpc = async (
   api: SuiGrpcClient,
   lookups: ReadonlyArray<{ exchangeRatesId: string; epoch: number }>,
+  tuning: RateFetchTuning,
 ): Promise<{ rates: (ExchangeRate | null)[]; missing: number; chunksFailed: number }> => {
   if (lookups.length === 0) return { rates: [], missing: 0, chunksFailed: 0 };
 
@@ -275,12 +276,12 @@ export const fetchExchangeRatesGrpc = async (
     deriveDynamicFieldID(lookup.exchangeRatesId, { u64: true }, u64Key(lookup.epoch)),
   );
   const chunks: string[][] = [];
-  for (let i = 0; i < ids.length; i += RATE_BATCH_SIZE) {
-    chunks.push(ids.slice(i, i + RATE_BATCH_SIZE));
+  for (let i = 0; i < ids.length; i += tuning.batchSize) {
+    chunks.push(ids.slice(i, i + tuning.batchSize));
   }
 
   let chunksFailed = 0;
-  const settled = await promiseAllBatched(RATE_BATCH_CONCURRENCY, chunks, async chunk => {
+  const settled = await promiseAllBatched(tuning.concurrency, chunks, async chunk => {
     try {
       const { objects } = await api.ledgerService.batchGetObjects({
         requests: chunk.map(objectId => ({ objectId })),
@@ -315,7 +316,10 @@ export const fetchExchangeRatesGrpc = async (
  * Sui exposes no APY method on any transport, so the planning and formula are the shared helpers in
  * `network/staking.ts`; only the rate fetch differs per transport.
  */
-export const getValidatorsGrpc = async (api: SuiGrpcClient): Promise<SuiValidator[]> => {
+export const getValidatorsGrpc = async (
+  api: SuiGrpcClient,
+  { config, logger }: SuiResolvedContext,
+): Promise<SuiValidator[]> => {
   const state = await getSystemStateGrpc(api);
   const { activeValidators, poolToValidator } = fromSystemStateJson(state);
   const poolRefs = poolRefsFromSystemState(state);
@@ -325,8 +329,9 @@ export const getValidatorsGrpc = async (api: SuiGrpcClient): Promise<SuiValidato
   const { rates, chunksFailed } = await fetchExchangeRatesGrpc(
     api,
     plans.map(plan => ({ exchangeRatesId: plan.exchangeRatesId, epoch: plan.pastEpoch })),
+    { batchSize: getBatchSize(config), concurrency: getConcurrency(config) },
   );
-  const apyByAddress = applyValidatorApy(plans, rates, currentEpoch, chunksFailed, "grpc");
+  const apyByAddress = applyValidatorApy(plans, rates, currentEpoch, chunksFailed, "grpc", logger);
 
   return activeValidators.map(validator => ({
     ...validator,
@@ -587,6 +592,7 @@ export const listHistoryByAddressGrpc = async (
 export const fetchCheckpointDigestsGrpc = async (
   api: SuiGrpcClient,
   params: { address: string; sequences: number[]; limit: number },
+  logger: Logger,
 ): Promise<Map<string, string>> => {
   const digests = new Map<string, string>();
   if (params.sequences.length === 0) return digests;
@@ -606,7 +612,9 @@ export const fetchCheckpointDigestsGrpc = async (
       digests.set(checkpoint.sequenceNumber.toString(), checkpoint.digest);
     }
   } catch (error) {
-    log("coin-sui", "gRPC ListCheckpoints failed; block hashes fall back to synthetic", { error });
+    logger("coin-sui", "gRPC ListCheckpoints failed; block hashes fall back to synthetic", {
+      error,
+    });
   }
 
   return digests;
@@ -701,6 +709,7 @@ async function listStakedSuiGrpc(
 export const getDelegatedStakesGrpc = async (
   api: SuiGrpcClient,
   owner: string,
+  { config, logger }: SuiResolvedContext,
 ): Promise<DelegatedStake[]> => {
   const ownerAddr = normalizeSuiAddress(owner);
   const state = await getSystemStateGrpc(api);
@@ -716,13 +725,14 @@ export const getDelegatedStakesGrpc = async (
       exchangeRatesId: entry.table,
       epoch: Number(entry.epoch),
     })),
+    { batchSize: getBatchSize(config), concurrency: getConcurrency(config) },
   );
   // `wantedEntries` carries the key `computeStakeRewards` looks rates up by, and the fetcher
   // preserves input order, so index alignment is what pairs them.
   const rateMap = new Map(plans.wantedEntries.map((entry, index) => [entry.key, rates[index]]));
 
   if (malformed > 0 || missing > 0 || chunksFailed > 0) {
-    log("warn", "sui-grpc:stake-fetch-degraded", {
+    logger("warn", "sui-grpc:stake-fetch-degraded", {
       source: "grpc-delegated-stakes",
       malformed,
       ratesMissing: missing,
@@ -732,7 +742,7 @@ export const getDelegatedStakesGrpc = async (
   }
 
   const rewards = computeStakeRewards(plans.activeStakes, poolRefs, rateMap);
-  return groupStakedSuiByPool(items, state.epoch, poolToValidator, "grpc", rewards);
+  return groupStakedSuiByPool(items, state.epoch, poolToValidator, "grpc", logger, rewards);
 };
 
 /** Minimal event view the staking extractor consumes. */

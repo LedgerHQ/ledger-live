@@ -6,15 +6,15 @@ import type { ClientWithCoreApi } from "@mysten/sui/client";
 import { Transaction as SuiTransaction } from "@mysten/sui/transactions";
 import BigNumber from "bignumber.js";
 import { Observable } from "rxjs";
-import suiConfig from "../config";
+import { resolveContext, type SuiContext, type SuiResolvedContext } from "../config";
 import { SuiAddressBalanceAppUpdateRequired } from "../errors";
 import { withCoreApi } from "../network/sdk";
 import type { SuiAccount, SuiSigner, Transaction } from "../types";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
-import { buildTransaction } from "./buildTransaction";
+import { makeBuildTransaction } from "./buildTransaction";
 import { calculateAmount } from "./utils";
 
-type BuiltTransaction = Awaited<ReturnType<typeof buildTransaction>>;
+type BuiltTransaction = Awaited<ReturnType<ReturnType<typeof makeBuildTransaction>>>;
 
 /**
  * Signs on device against the flag-selected transport, which `LedgerSigner` needs a client for.
@@ -23,21 +23,19 @@ type BuiltTransaction = Awaited<ReturnType<typeof buildTransaction>>;
  * and the signer context, the client callback sat six functions deep.
  */
 export const signWithDevice = (
+  ctx: SuiResolvedContext,
   account: SuiAccount,
   suiSigner: SuiSigner,
   { unsigned, objects, resolution }: BuiltTransaction,
 ) =>
-  withCoreApi(
-    suiConfig.getCoinConfig(account.currency.id),
-    async (suiClient: ClientWithCoreApi) => {
-      const ledgerSigner = await LedgerSigner.fromDerivationPath(
-        account.freshAddressPath,
-        suiSigner,
-        suiClient,
-      );
-      return ledgerSigner.signTransaction(unsigned, objects, resolution);
-    },
-  );
+  withCoreApi(ctx, async (suiClient: ClientWithCoreApi) => {
+    const ledgerSigner = await LedgerSigner.fromDerivationPath(
+      account.freshAddressPath,
+      suiSigner,
+      suiClient,
+    );
+    return ledgerSigner.signTransaction(unsigned, objects, resolution);
+  });
 
 /** Device status word for a transaction the Sui app rejects as unrecognized/unsupported. */
 const SUI_APP_UNKNOWN_ERROR = 0x0008;
@@ -73,7 +71,9 @@ export function isSuiAppUnknownError(error: unknown): boolean {
  */
 export const buildSignOperation = (
   signerContext: SignerContext<SuiSigner>,
+  context: SuiContext,
 ): AccountBridge<Transaction, SuiAccount>["signOperation"] => {
+  const buildTransaction = makeBuildTransaction(context);
   return ({ account, deviceId, transaction, deviceModelId, certificateSignatureKind }) =>
     new Observable(subscriber => {
       async function main() {
@@ -102,8 +102,9 @@ export const buildSignOperation = (
           certificateSignatureKind,
         );
 
+        const ctx = await resolveContext(context, account.currency.id);
         const signed = await signerContext(deviceId, suiSigner =>
-          signWithDevice(account, suiSigner, built),
+          signWithDevice(ctx, account, suiSigner, built),
         ).catch(error => {
           // An address-balance transfer that the Sui app can't parse surfaces as UNKNOWN_ERROR
           // (0x8). Replace it with an actionable error telling the user to update the Sui app.

@@ -1,6 +1,6 @@
 import suiAPI from "../network";
 import type { SuiExecuteTransactionParams } from "../network/types";
-import type { SuiCoinConfig } from "../config";
+import type { SuiResolvedContext } from "../config";
 
 /**
  * Broadcasts a transaction to the Sui network.
@@ -9,11 +9,11 @@ import type { SuiCoinConfig } from "../config";
  * @returns {Promise<string>} A promise that resolves to the transaction digest.
  */
 export async function broadcast(
-  config: SuiCoinConfig,
+  ctx: SuiResolvedContext,
   transaction: string | SuiExecuteTransactionParams,
 ): Promise<string> {
   const params = typeof transaction === "string" ? parseSerialized(transaction) : transaction;
-  const result = await suiAPI.executeTransactionBlock(config, params);
+  const result = await suiAPI.executeTransactionBlock(ctx, params);
   if (!result?.digest) {
     throw new Error("sui: broadcast returned no transaction digest");
   }

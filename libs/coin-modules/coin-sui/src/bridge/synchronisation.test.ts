@@ -6,15 +6,15 @@ import {
   type TokenCurrency,
 } from "@ledgerhq/ledger-wallet-framework/types";
 import BigNumber from "bignumber.js";
-import coinConfig, { type SuiCoinConfig } from "../config";
 import { mist, ONE_SUI } from "../constants";
 import * as networkModule from "../network";
 import { DEFAULT_COIN_TYPE } from "../network/sdk";
+import { makeResolvedContext, makeSuiConfig, makeSuiContext } from "../test/context";
 import type { SuiOperationExtra } from "../types";
 import { createFixtureAccount, createFixtureOperation } from "../types/bridge.fixture";
 import { fromOperationExtraRaw, toOperationExtraRaw } from "./formatters";
 import {
-  getAccountShape,
+  makeGetAccountShape,
   revalueStoredStakingOperation,
   revalueStoredStakingOperations,
 } from "./synchronisation";
@@ -45,6 +45,14 @@ setCryptoAssetsStore({
   getTokensSyncHash: async () => "0",
 });
 
+const suiConfig = makeSuiConfig({
+  node: {
+    graphqlUrl: "https://graphql.mainnet.sui.io/graphql",
+    grpcUrl: "https://fullnode.mainnet.sui.io:443",
+  },
+});
+const getAccountShape = makeGetAccountShape(makeSuiContext(suiConfig));
+
 describe("getAccountShape", () => {
   const mockGetAccountBalances = networkModule.getAccountBalances as jest.Mock;
   const mockGetOperations = networkModule.getOperations as jest.Mock;
@@ -53,19 +61,6 @@ describe("getAccountShape", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockedFindTokenByAddressInCurrency.mockReset();
-  });
-
-  beforeAll(() => {
-    coinConfig.setCoinConfig(() => ({
-      status: { type: "active" },
-      node: {
-        graphqlUrl: "https://graphql.mainnet.sui.io/graphql",
-        grpcUrl: "https://fullnode.mainnet.sui.io:443",
-      },
-      features: { transport: "grpc" },
-      name: "Sui",
-      unit: { name: "Sui", code: "SUI", magnitude: 9 },
-    }));
   });
 
   it("calls getAccountBalances and getOperations", async () => {
@@ -90,6 +85,7 @@ describe("getAccountShape", () => {
 
     // THEN
     expect(mockGetAccountBalances).toHaveBeenCalledTimes(1);
+    expect(mockGetAccountBalances.mock.lastCall[0]).toEqual(makeResolvedContext(suiConfig));
     expect(mockGetOperations).toHaveBeenCalledTimes(1);
   });
 
@@ -1420,7 +1416,7 @@ describe("revalueStoredStakingOperation", () => {
 });
 
 describe("revalueStoredStakingOperations", () => {
-  const suiConfig = {} as SuiCoinConfig;
+  const resolvedContext = makeResolvedContext(suiConfig);
   const fee = BigNumber(mist(0.01));
 
   beforeEach(() => {
@@ -1438,9 +1434,9 @@ describe("revalueStoredStakingOperations", () => {
     });
     mockGetUnstakedPrincipal.mockResolvedValueOnce(BigNumber(mist(2)));
 
-    const [revalued] = await revalueStoredStakingOperations(suiConfig, [op]);
+    const [revalued] = await revalueStoredStakingOperations(resolvedContext, [op]);
 
-    expect(mockGetUnstakedPrincipal).toHaveBeenCalledWith(suiConfig, "unstake-digest");
+    expect(mockGetUnstakedPrincipal).toHaveBeenCalledWith(resolvedContext, "unstake-digest");
     expect(revalued.value).toEqual(BigNumber(mist(-0.09)));
     expect((revalued.extra as SuiOperationExtra).principalExcluded).toBe("true");
   });
@@ -1454,7 +1450,7 @@ describe("revalueStoredStakingOperations", () => {
     });
     mockGetUnstakedPrincipal.mockRejectedValueOnce(new Error("network"));
 
-    const [revalued] = await revalueStoredStakingOperations(suiConfig, [op]);
+    const [revalued] = await revalueStoredStakingOperations(resolvedContext, [op]);
 
     expect(revalued).toBe(op);
   });
@@ -1474,7 +1470,7 @@ describe("revalueStoredStakingOperations", () => {
     });
     const out = createFixtureOperation();
 
-    const revalued = await revalueStoredStakingOperations(suiConfig, [stake, marked, out]);
+    const revalued = await revalueStoredStakingOperations(resolvedContext, [stake, marked, out]);
 
     expect(mockGetUnstakedPrincipal).not.toHaveBeenCalled();
     expect(revalued[0].value).toEqual(fee);

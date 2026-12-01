@@ -25,7 +25,7 @@ export default function SelectValidator({ navigation, route }: Props) {
 
   const [searchQuery, setSearchQuery] = useState("");
 
-  const validators = useLedgerFirstShuffledValidatorsSui(searchQuery);
+  const validators = useLedgerFirstShuffledValidatorsSui(account.currency, searchQuery);
 
   const onItemPress = useCallback(
     (validator: SuiValidator) => {

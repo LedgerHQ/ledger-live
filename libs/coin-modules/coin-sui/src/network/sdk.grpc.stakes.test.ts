@@ -1,8 +1,10 @@
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
 import { deriveDynamicFieldID } from "@mysten/sui/utils";
+import { makeResolvedContext } from "../test/context";
 import type { StakeObject } from "../types";
 import { getDelegatedStakesGrpc, getSystemStateGrpc, getValidatorsGrpc } from "./sdk.grpc";
 
+const ctx = makeResolvedContext();
 const SYSTEM_STATE_ID = `0x${"0".repeat(63)}5`;
 const OWNER = `0x${"0".repeat(63)}a`;
 const POOL_A = `0x${"a".repeat(64)}`;
@@ -174,7 +176,7 @@ describe("getValidatorsGrpc", () => {
       ]),
     });
 
-    const validators = await getValidatorsGrpc(api);
+    const validators = await getValidatorsGrpc(api, ctx);
 
     expect(validators.map(v => v.suiAddress)).toEqual([VALIDATOR_A, VALIDATOR_B]);
   });
@@ -187,7 +189,7 @@ describe("getValidatorsGrpc", () => {
       ]),
     });
 
-    const byAddress = new Map((await getValidatorsGrpc(api)).map(v => [v.suiAddress, v.apy]));
+    const byAddress = new Map((await getValidatorsGrpc(api, ctx)).map(v => [v.suiAddress, v.apy]));
 
     expect(byAddress.get(VALIDATOR_A)).toBeGreaterThan(0);
     expect(byAddress.get(VALIDATOR_B)).toBe(0);
@@ -200,7 +202,7 @@ describe("getValidatorsGrpc", () => {
       rates: new Map([[rateFieldId(RATES_A, APY_LOOKBACK_EPOCH), rate("1000000", "1000000")]]),
     });
 
-    const byAddress = new Map((await getValidatorsGrpc(api)).map(v => [v.suiAddress, v.apy]));
+    const byAddress = new Map((await getValidatorsGrpc(api, ctx)).map(v => [v.suiAddress, v.apy]));
 
     expect(byAddress.get(VALIDATOR_A)).toBeGreaterThan(0);
     expect(byAddress.get(VALIDATOR_B)).toBe(0);
@@ -222,7 +224,7 @@ describe("getDelegatedStakesGrpc", () => {
       ]),
     });
 
-    const groups = await getDelegatedStakesGrpc(api, OWNER);
+    const groups = await getDelegatedStakesGrpc(api, OWNER, ctx);
     const byPool = new Map(groups.map(g => [g.stakingPool, g.stakes]));
 
     // Pool A's activation rate is half the current rate, so its stake accrued rewards; pool B's
@@ -240,7 +242,7 @@ describe("getDelegatedStakesGrpc", () => {
       rates: new Map([[rateFieldId(RATES_B, 400), rate("2000000", "1000000")]]),
     });
 
-    const [group] = await getDelegatedStakesGrpc(api, OWNER);
+    const [group] = await getDelegatedStakesGrpc(api, OWNER, ctx);
 
     expect(group.validatorAddress).toBe(VALIDATOR_B);
     expect(group.stakes[0].stakedSuiId).toBe("0xstake-b");
@@ -254,7 +256,7 @@ describe("getDelegatedStakesGrpc", () => {
       rates: new Map(),
     });
 
-    const [group] = await getDelegatedStakesGrpc(api, OWNER);
+    const [group] = await getDelegatedStakesGrpc(api, OWNER, ctx);
 
     expect(group.stakes).toHaveLength(1);
     expect(reward(group.stakes[0])).toBe("0");
@@ -267,7 +269,7 @@ describe("getDelegatedStakesGrpc", () => {
       rates: new Map([[rateFieldId(RATES_B, 400), rate("2000000", "1000000")]]),
     });
 
-    const groups = await getDelegatedStakesGrpc(api, OWNER);
+    const groups = await getDelegatedStakesGrpc(api, OWNER, ctx);
 
     expect(groups.flatMap(g => g.stakes)).toHaveLength(1);
   });
@@ -275,7 +277,7 @@ describe("getDelegatedStakesGrpc", () => {
   it("returns nothing when the owner holds no StakedSui", async () => {
     const { api } = stubApi({ owned: [] });
 
-    await expect(getDelegatedStakesGrpc(api, OWNER)).resolves.toEqual([]);
+    await expect(getDelegatedStakesGrpc(api, OWNER, ctx)).resolves.toEqual([]);
   });
 
   // A stake activating in a future epoch has no activation rate yet, so it must trigger no lookup
@@ -286,7 +288,7 @@ describe("getDelegatedStakesGrpc", () => {
       rates: new Map([[rateFieldId(RATES_A, 400), rate("1000000", "1000000")]]),
     });
 
-    const [group] = await getDelegatedStakesGrpc(api, OWNER);
+    const [group] = await getDelegatedStakesGrpc(api, OWNER, ctx);
 
     expect(batchGetObjects).not.toHaveBeenCalled();
     expect(group.stakes[0].status).toBe("Pending");

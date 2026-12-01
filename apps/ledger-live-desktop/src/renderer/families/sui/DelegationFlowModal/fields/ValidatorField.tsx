@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { useLedgerFirstShuffledValidatorsSui } from "@ledgerhq/live-common/families/sui/react";
 import styled from "styled-components";
 import Box from "~/renderer/components/Box";
@@ -12,7 +12,7 @@ import IconAngleDown from "~/renderer/icons/AngleDown";
 import ValidatorRow from "~/renderer/families/sui/shared/components/ValidatorRow";
 import { Account } from "@ledgerhq/types-live";
 import { SuiValidator } from "@ledgerhq/live-common/families/sui/types";
-import { FIGMENT_SUI_VALIDATOR_ADDRESS } from "@ledgerhq/live-common/families/sui/constants";
+import { getSuiLedgerValidator } from "@ledgerhq/live-common/families/sui/logic";
 import { useAccountUnit } from "~/renderer/hooks/useAccountUnit";
 type Props = {
   readonly account: Account;
@@ -23,11 +23,16 @@ const ValidatorField = ({ account, onChangeValidator, chosenVoteAccAddr }: Props
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
   const unit = useAccountUnit(account);
-  const validators = useLedgerFirstShuffledValidatorsSui(search);
+  const validators = useLedgerFirstShuffledValidatorsSui(account.currency, search);
+  const ledgerValidator = useMemo(
+    () => getSuiLedgerValidator(account.currency),
+    [account.currency],
+  );
 
   const renderItem = (validator: SuiValidator) => {
     return (
       <ValidatorRow
+        currency={account.currency}
         key={validator.suiAddress}
         validator={validator}
         unit={unit}
@@ -40,9 +45,9 @@ const ValidatorField = ({ account, onChangeValidator, chosenVoteAccAddr }: Props
     (evt: React.ChangeEvent<HTMLInputElement>) => setSearch(evt.target.value),
     [setSearch],
   );
-  if (!chosenVoteAccAddr && validators[0]?.suiAddress === FIGMENT_SUI_VALIDATOR_ADDRESS) {
+  if (!chosenVoteAccAddr && validators[0]?.suiAddress === ledgerValidator) {
     onChangeValidator({
-      address: FIGMENT_SUI_VALIDATOR_ADDRESS,
+      address: ledgerValidator,
     });
   }
   return (

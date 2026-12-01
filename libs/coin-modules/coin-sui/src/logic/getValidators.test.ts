@@ -1,8 +1,8 @@
 import * as network from "../network";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { getValidators } from "./getValidators";
 
-const config = {} as SuiCoinConfig;
+const config = makeResolvedContext();
 
 type NetworkValidator = {
   suiAddress: string;

@@ -1,15 +1,8 @@
 import BigNumber from "bignumber.js";
 import { createSuiGraphQLClient } from "./graphql/client";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext, makeSuiConfig, noopLogger } from "../test/context";
 
-const config = {
-  node: {
-    graphqlUrl: "https://mockapi.sui.io/graphql",
-    grpcUrl: "https://mockapi.sui.io",
-  },
-  status: { type: "active" },
-  features: { transport: "graphql" },
-} as unknown as SuiCoinConfig;
+const config = makeResolvedContext(makeSuiConfig({ features: { transport: "graphql" } }));
 import { mist } from "../constants";
 import { EVENTS_PAGE_SIZE, RATE_BATCH_CHUNK_SIZE, STAKES_PAGE_SIZE } from "./graphql/constants";
 import { UNKNOWN_VALIDATOR, APY_LOOKBACK_EPOCHS } from "./staking";
@@ -30,7 +23,7 @@ import {
   getBlockGraphQL,
   getBlockInfoFieldsGraphQL,
   getTransactionsWithCheckpointDigestsGraphQL,
-  graphqlFetcher,
+  createGraphqlFetcher,
   resolveCheckpointSequenceForDigestGraphQL,
   simulateTransactionGraphQL,
 } from "./sdk.graphql";
@@ -892,6 +885,8 @@ describe("graphqlFetcher", () => {
   afterEach(() => {
     global.fetch = originalFetch;
   });
+
+  const graphqlFetcher = createGraphqlFetcher((url, init) => global.fetch(url, init), noopLogger);
 
   const mockResponse = (
     body: unknown,

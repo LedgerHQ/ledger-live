@@ -20,7 +20,7 @@ export function makeBridgeCacheSystem({
     return value;
   };
 
-  const lruCaches: Record<string, () => Promise<unknown>> = {};
+  const lruCaches: Record<string, { ttl: number; cache: () => Promise<unknown> }> = {};
 
   const prepareCurrency = async (
     currency: CryptoCurrency,
@@ -29,17 +29,19 @@ export function makeBridgeCacheSystem({
     const bridge = await getCurrencyBridge(currency);
     const { preloadMaxAge } = {
       ...defaultCacheStrategy,
-      ...(bridge.getPreloadStrategy && bridge.getPreloadStrategy(currency)),
+      ...(bridge.getPreloadStrategy && (await bridge.getPreloadStrategy(currency))),
     };
-    let cache = lruCaches[currency.id];
+    let entry = lruCaches[currency.id];
 
-    if (!cache || forceUpdate) {
-      cache = makeLRUCache(
+    if (!entry || entry.ttl !== preloadMaxAge || forceUpdate) {
+      const cache = makeLRUCache(
         async () => {
           if (!bridge.preload) return undefined;
           const preloaded = await bridge.preload(currency);
 
-          if (preloaded) {
+          // A preload outlived by a cache with a newer max age must not overwrite what the
+          // newer one stored.
+          if (preloaded && lruCaches[currency.id]?.cache === cache) {
             bridge.hydrate?.(preloaded, currency);
             await saveData(currency, preloaded);
           }
@@ -51,10 +53,11 @@ export function makeBridgeCacheSystem({
           ttl: preloadMaxAge,
         },
       );
-      lruCaches[currency.id] = cache;
+      entry = { ttl: preloadMaxAge, cache };
+      lruCaches[currency.id] = entry;
     }
 
-    return cache();
+    return entry.cache();
   };
 
   return {

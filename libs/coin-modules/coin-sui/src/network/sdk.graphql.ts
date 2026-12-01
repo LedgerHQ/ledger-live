@@ -1,11 +1,12 @@
-import { log } from "@ledgerhq/logs";
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import { normalizeSuiAddress, toBase64 } from "@mysten/sui/utils";
 import { createSuiGraphQLClient, type SuiGraphQLClient } from "./graphql/client";
-import { type SuiCoinConfig } from "../config";
+import type { SuiResolvedContext } from "../config";
+import { getConcurrency, getGraphqlUrl } from "../tuning";
 import type { DelegatedStake, SuiValidator } from "../types";
 import type { MinimalCheckpoint, SuiCoinBalance, SuiTransactionResponse } from "./types";
-import { fetcher } from "./fetcher";
+import { createConfigFetcher } from "./fetcher";
 import {
   ALL_BALANCES_BY_OWNER,
   BATCH_RATES_15,
@@ -56,7 +57,6 @@ import {
   MAX_CURSOR_RETRIES,
   MAX_PAGES,
   RATE_BATCH_CHUNK_SIZE,
-  RATE_CHUNK_CONCURRENCY,
   STAKES_PAGE_SIZE,
 } from "./graphql/constants";
 
@@ -87,90 +87,95 @@ const urlForLog = (u: Inputs[0]): string => {
  * and detects the `200 OK + errors[]` failure shape.
  * @internal Exported for the request-ID logging unit test only.
  */
-export const graphqlFetcher = (url: Inputs[0], options: Inputs[1]): Promise<Response> => {
-  const debug = isGraphqlDebugEnabled();
-  const opts: RequestInit | undefined = debug
-    ? {
-        ...options,
-        headers: {
-          ...options?.headers,
-          "x-sui-rpc-show-usage": "true",
-        },
+export const createGraphqlFetcher =
+  (fetcher: typeof fetch, log: Logger) =>
+  (url: Inputs[0], options: Inputs[1]): Promise<Response> => {
+    const debug = isGraphqlDebugEnabled();
+    const opts: RequestInit | undefined = debug
+      ? {
+          ...options,
+          headers: {
+            ...options?.headers,
+            "x-sui-rpc-show-usage": "true",
+          },
+        }
+      : options;
+    return fetcher(url, opts).then(async res => {
+      const requestId = res.headers.get("x-sui-rpc-request-id");
+      if (!requestId) return res;
+
+      // HTTP failure: log and pass through. Body may not be JSON.
+      if (!res.ok) {
+        log("coin:sui", "(network/sdk): GraphQL response", {
+          url: urlForLog(url),
+          status: res.status,
+          requestId,
+        });
+        return res;
       }
-    : options;
-  return fetcher(url, opts).then(async res => {
-    const requestId = res.headers.get("x-sui-rpc-request-id");
-    if (!requestId) return res;
 
-    // HTTP failure: log and pass through. Body may not be JSON.
-    if (!res.ok) {
-      log("coin:sui", "(network/sdk): GraphQL response", {
-        url: urlForLog(url),
-        status: res.status,
-        requestId,
-      });
-      return res;
-    }
-
-    // 200 OK: parse, stamp `__requestId`, re-emit synchronously so the request-ID log can't race a thrown error.
-    const text = await res.text();
-    let body: { errors?: { message?: string }[]; [k: string]: unknown };
-    try {
-      body = JSON.parse(text);
-    } catch {
-      // The body was consumed via `res.text()` so content-encoding/content-length on the
-      // original headers no longer describe what we're emitting — strip them.
-      const cleaned = new Headers(res.headers);
-      cleaned.delete("content-encoding");
-      cleaned.delete("content-length");
-      return new Response(text, {
+      // 200 OK: parse, stamp `__requestId`, re-emit synchronously so the request-ID log can't race a thrown error.
+      const text = await res.text();
+      let body: { errors?: { message?: string }[]; [k: string]: unknown };
+      try {
+        body = JSON.parse(text);
+      } catch {
+        // The body was consumed via `res.text()` so content-encoding/content-length on the
+        // original headers no longer describe what we're emitting — strip them.
+        const cleaned = new Headers(res.headers);
+        cleaned.delete("content-encoding");
+        cleaned.delete("content-length");
+        return new Response(text, {
+          status: res.status,
+          statusText: res.statusText,
+          headers: cleaned,
+        });
+      }
+      if (body?.errors?.length) {
+        log("coin:sui", "(network/sdk): GraphQL response with errors", {
+          url: urlForLog(url),
+          status: res.status,
+          requestId,
+          errorCount: body.errors.length,
+          firstError: body.errors[0]?.message ?? "",
+        });
+      } else if (debug) {
+        log("coin:sui", "(network/sdk): GraphQL response", {
+          url: urlForLog(url),
+          status: res.status,
+          requestId,
+        });
+      }
+      body.__requestId = requestId;
+      // Body has been decompressed and re-stringified — drop the upstream
+      // content-encoding/length so middleware doesn't try to re-decode.
+      const headers = new Headers(res.headers);
+      const stripped = headers.get("content-encoding");
+      headers.delete("content-encoding");
+      headers.delete("content-length");
+      if (debug && stripped) {
+        log("coin:sui", "(network/sdk): GraphQL response stripped content-encoding", {
+          encoding: stripped,
+          requestId,
+        });
+      }
+      return new Response(JSON.stringify(body), {
         status: res.status,
         statusText: res.statusText,
-        headers: cleaned,
+        headers,
       });
-    }
-    if (body?.errors?.length) {
-      log("coin:sui", "(network/sdk): GraphQL response with errors", {
-        url: urlForLog(url),
-        status: res.status,
-        requestId,
-        errorCount: body.errors.length,
-        firstError: body.errors[0]?.message ?? "",
-      });
-    } else if (debug) {
-      log("coin:sui", "(network/sdk): GraphQL response", {
-        url: urlForLog(url),
-        status: res.status,
-        requestId,
-      });
-    }
-    body.__requestId = requestId;
-    // Body has been decompressed and re-stringified — drop the upstream
-    // content-encoding/length so middleware doesn't try to re-decode.
-    const headers = new Headers(res.headers);
-    const stripped = headers.get("content-encoding");
-    headers.delete("content-encoding");
-    headers.delete("content-length");
-    if (debug && stripped) {
-      log("coin:sui", "(network/sdk): GraphQL response stripped content-encoding", {
-        encoding: stripped,
-        requestId,
-      });
-    }
-    return new Response(JSON.stringify(body), {
-      status: res.status,
-      statusText: res.statusText,
-      headers,
     });
-  });
-};
+  };
 
 export async function withGraphQLApi<T>(
-  config: SuiCoinConfig,
+  { config, logger }: SuiResolvedContext,
   execute: AsyncGraphQLApiFunction<T>,
 ): Promise<T> {
-  const url = config.node.graphqlUrl;
-  const api = createSuiGraphQLClient({ url, fetch: graphqlFetcher });
+  const url = getGraphqlUrl(config);
+  const api = createSuiGraphQLClient({
+    url,
+    fetch: createGraphqlFetcher(createConfigFetcher(config), logger),
+  });
   return execute(api);
 }
 
@@ -240,6 +245,7 @@ async function walkPages<T>(
  */
 async function paginateWithCursorRecovery<T>(config: {
   source: string;
+  logger: Logger;
   fetchPage: (cursor: string | null) => Promise<CursorPage<T>>;
   /** Pre-fetched first page. Omit (don't pass `undefined`) under exactOptionalPropertyTypes. */
   seed?: CursorPage<T>;
@@ -256,7 +262,7 @@ async function paginateWithCursorRecovery<T>(config: {
       return { items, retries: attempt };
     } catch (e) {
       if (attempt < maxRetries && isCursorExpired(e)) {
-        log("warn", "sui-graphql:cursor-expired", {
+        config.logger("warn", "sui-graphql:cursor-expired", {
           source: config.source,
           retry: attempt + 1,
         });
@@ -317,9 +323,11 @@ async function paginateRemainingStakes(
   api: SuiGraphQLClient,
   ownerAddr: string,
   seed: CursorPage<StakeNode> | undefined,
+  logger: Logger,
 ): Promise<StakeNode[]> {
   const { items } = await paginateWithCursorRecovery<StakeNode>({
     source: "stakes",
+    logger,
     ...(seed !== undefined && { seed }),
     fetchPage: async cursor => {
       const res = await api.query({
@@ -342,6 +350,7 @@ async function fetchActivationRates(
   api: SuiGraphQLClient,
   plans: StakeRatePlans,
   malformed: number,
+  { config, logger }: SuiResolvedContext,
 ): Promise<Map<string, ExchangeRate | null>> {
   const {
     rates: rateArr,
@@ -354,6 +363,7 @@ async function fetchActivationRates(
       epoch,
     })),
     RATE_BATCH_CHUNK_SIZE,
+    getConcurrency(config),
   );
   const rates = new Map<string, ExchangeRate | null>();
   let missing = 0;
@@ -363,7 +373,7 @@ async function fetchActivationRates(
     if (rate === null) missing++;
   });
   if (chunksFailed > 0 || missing > 0 || malformed > 0) {
-    log("warn", "sui-graphql:rate-fetch-degraded", {
+    logger("warn", "sui-graphql:rate-fetch-degraded", {
       source: "stakes-reward",
       chunksFailed,
       missing,
@@ -397,6 +407,7 @@ async function fetchExchangeRatesBatched(
   api: SuiGraphQLClient,
   plans: ReadonlyArray<{ exchangeRatesId: string; epoch: number | string }>,
   chunkSize: number,
+  concurrency: number,
 ): Promise<{
   rates: Array<ExchangeRate | null>;
   chunksFailed: number;
@@ -409,11 +420,11 @@ async function fetchExchangeRatesBatched(
     chunks.push(plans.slice(i, i + safeChunk));
   }
   // INVARIANT: each chunk's result length matches its input length — null-pad on failure preserves 1:1.
-  const settled = await promiseAllBatched(RATE_CHUNK_CONCURRENCY, chunks, async chunk => {
+  const settled = await promiseAllBatched(concurrency, chunks, async chunk => {
     try {
       return {
         ok: true as const,
-        value: await fetchRateChunk(api, chunk, safeChunk),
+        value: await fetchRateChunk(api, chunk, safeChunk, concurrency),
       };
     } catch (err) {
       return {
@@ -443,10 +454,11 @@ async function fetchRateChunk(
   api: SuiGraphQLClient,
   plans: ReadonlyArray<{ exchangeRatesId: string; epoch: number | string }>,
   fullChunkSize: number,
+  concurrency: number,
 ): Promise<Array<ExchangeRate | null>> {
   if (plans.length < fullChunkSize) {
     // Same cap applies: tail fan-out can be ~14 single queries; smooth them through the batched runner.
-    return promiseAllBatched(RATE_CHUNK_CONCURRENCY, [...plans], p =>
+    return promiseAllBatched(concurrency, [...plans], p =>
       fetchExchangeRate(api, p.exchangeRatesId, p.epoch),
     );
   }
@@ -473,11 +485,13 @@ async function fetchRateChunk(
 export const getAllBalancesCachedGraphQL = async (
   api: SuiGraphQLClient,
   owner: string,
+  logger: Logger,
 ): Promise<SuiCoinBalance[]> => {
   // GraphQL's `SuiAddress!` requires the canonical 32-byte form. Normalise once at the boundary.
   const ownerAddr = normalizeSuiAddress(owner);
   const { items } = await paginateWithCursorRecovery<SuiCoinBalance>({
     source: "balances",
+    logger,
     fetchPage: async cursor => {
       const res = await api.query({
         query: ALL_BALANCES_BY_OWNER,
@@ -513,16 +527,24 @@ export const getAllBalancesCachedGraphQL = async (
 export const getDelegatedStakesGraphQL = async (
   api: SuiGraphQLClient,
   owner: string,
+  ctx: SuiResolvedContext,
 ): Promise<DelegatedStake[]> => {
   // Canonicalise once — GraphQL `SuiAddress!` rejects short forms.
   const ownerAddr = normalizeSuiAddress(owner);
   const sys = await fetchSystemStateAndStakesPage(api, ownerAddr);
-  const rawNodes = await paginateRemainingStakes(api, ownerAddr, sys.seedPage);
+  const rawNodes = await paginateRemainingStakes(api, ownerAddr, sys.seedPage, ctx.logger);
   const { items, malformed } = validateStakedSuiNodes(rawNodes);
   const plans = planActivationRateLookups(items, sys.currentEpoch, sys.poolRefs);
-  const rates = await fetchActivationRates(api, plans, malformed);
+  const rates = await fetchActivationRates(api, plans, malformed, ctx);
   const rewards = computeStakeRewards(plans.activeStakes, sys.poolRefs, rates);
-  return groupStakedSuiByPool(items, sys.epochId, sys.poolToValidator, "graphql", rewards);
+  return groupStakedSuiByPool(
+    items,
+    sys.epochId,
+    sys.poolToValidator,
+    "graphql",
+    ctx.logger,
+    rewards,
+  );
 };
 
 /**
@@ -595,7 +617,10 @@ export const getLastBlockGraphQL = async (api: SuiGraphQLClient): Promise<Minima
  * (Mysten's formula).
  * Young pools clamp the past epoch to activation; per-rate nulls degrade to apy=0.
  */
-export const getValidatorsGraphQL = async (api: SuiGraphQLClient): Promise<SuiValidator[]> => {
+export const getValidatorsGraphQL = async (
+  api: SuiGraphQLClient,
+  { config, logger }: SuiResolvedContext,
+): Promise<SuiValidator[]> => {
   const res = await api.query({
     query: SUI_SYSTEM_STATE,
   });
@@ -611,6 +636,7 @@ export const getValidatorsGraphQL = async (api: SuiGraphQLClient): Promise<SuiVa
       epoch: p.pastEpoch,
     })),
     RATE_BATCH_CHUNK_SIZE,
+    getConcurrency(config),
   );
   const apyByAddress = applyValidatorApy(
     plans,
@@ -618,6 +644,7 @@ export const getValidatorsGraphQL = async (api: SuiGraphQLClient): Promise<SuiVa
     currentEpoch,
     chunksFailed,
     "graphql",
+    logger,
     firstError,
   );
   return activeValidators.map(v => ({

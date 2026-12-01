@@ -2,8 +2,8 @@ import BigNumber from "bignumber.js";
 import { craftTransaction } from "../logic";
 import type { SuiAccount, Transaction } from "../types";
 import { createFixtureAccount } from "../types/bridge.fixture";
-import coinConfig from "../config";
-import { buildTransaction } from "./buildTransaction";
+import { makeResolvedContext, makeSuiContext } from "../test/context";
+import { makeBuildTransaction } from "./buildTransaction";
 
 // Mock the craftTransaction function
 jest.mock("../logic", () => ({
@@ -11,6 +11,8 @@ jest.mock("../logic", () => ({
 }));
 
 describe("buildTransaction", () => {
+  const buildTransaction = makeBuildTransaction(makeSuiContext());
+
   const mockAccount: SuiAccount = {
     id: "test-account-id",
     name: "Test Account",
@@ -59,7 +61,6 @@ describe("buildTransaction", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    coinConfig.setCoinConfig(() => ({}) as never);
     (craftTransaction as jest.Mock).mockResolvedValue({
       unsigned: new Uint8Array([1, 2, 3, 4, 5]),
     });
@@ -72,7 +73,7 @@ describe("buildTransaction", () => {
 
       // THEN
       expect(craftTransaction).toHaveBeenCalledWith(
-        expect.anything(),
+        makeResolvedContext(),
         {
           intentType: "transaction",
           sender: mockAccount.freshAddress,

@@ -5,9 +5,8 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/types";
 import { withDefaults } from "@ledgerhq/coin-module-framework/api/index";
 import { type SuiCoinConfig, type SuiContext, suiDefaults } from "../config";
-import { FIGMENT_SUI_VALIDATOR_ADDRESS } from "../constants";
-import { TRANSACTIONS_LIMIT_PER_QUERY } from "../network/sdk";
 import { STAKE_DELEGATOR } from "../test/fixtures";
+import { DEFAULT_LEDGER_VALIDATOR, DEFAULT_MAX_TX_QUERY } from "../tuning";
 import { createApi } from ".";
 
 describe("Sui Api", () => {
@@ -19,6 +18,7 @@ describe("Sui Api", () => {
     ...suiDefaults.sui,
     status: { type: "active" },
     features: { transport: "grpc" },
+    ledgerClientVersion: "lld/2.124.0-dev",
   };
 
   const context: SuiContext = {
@@ -124,7 +124,7 @@ describe("Sui Api", () => {
         { minHeight: 0, order: "asc" },
       );
 
-      expect(operations.length).toBeLessThan(TRANSACTIONS_LIMIT_PER_QUERY);
+      expect(operations.length).toBeLessThan(DEFAULT_MAX_TX_QUERY);
       expect(operations.length).toBeGreaterThan(0);
 
       expect(cursor).toBeUndefined();
@@ -392,7 +392,7 @@ describe("Sui Api", () => {
     it("includes the default Ledger validator", async () => {
       const page = await module.getValidators(context);
 
-      expect(page.items.map(v => v.address)).toContain(FIGMENT_SUI_VALIDATOR_ADDRESS);
+      expect(page.items.map(v => v.address)).toContain(DEFAULT_LEDGER_VALIDATOR);
     });
   });
 

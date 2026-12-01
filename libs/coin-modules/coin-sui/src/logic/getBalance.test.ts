@@ -1,9 +1,9 @@
 import type { DelegatedStake } from "../types";
 import { getAllBalancesCached, getDelegatedStakes } from "../network";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { getBalance } from "./getBalance";
 
-const config = {} as SuiCoinConfig;
+const config = makeResolvedContext();
 
 jest.mock("../network", () => ({
   getAllBalancesCached: jest.fn().mockResolvedValue([

@@ -7,7 +7,6 @@ import { SuiGraphQLRequestError } from "../network/graphql/client";
 import { Transaction as SuiTransaction } from "@mysten/sui/transactions";
 import { fromBase64, fromHex, toBase64 } from "@mysten/sui/utils";
 import { lastValueFrom, toArray } from "rxjs";
-import coinConfig from "../config";
 import {
   SuiAddressBalanceAppUpdateRequired,
   SuiRawTransactionInvalid,
@@ -16,6 +15,7 @@ import {
   SuiSponsoredTransactionBroadcastUnsupported,
 } from "../errors";
 import { buildRawTransaction } from "../network/sdk";
+import { makeSuiConfig, makeSuiContext } from "../test/context";
 import { HASHI_WITHDRAWAL, HBTC_COIN_TYPE, HBTC_TOKEN } from "../test/fixtures";
 import type { SuiAccount, SuiSigner } from "../types";
 import { toLongStructTag } from "../utils";
@@ -88,6 +88,15 @@ const mockSuiSigner = {} as SuiSigner;
 const mockSignTransaction = jest.fn();
 const findTokenByAddressInCurrency = jest.fn();
 
+const suiContext = makeSuiContext(
+  makeSuiConfig({
+    node: {
+      graphqlUrl: "https://graphql.mainnet.sui.io/graphql",
+      grpcUrl: "https://fullnode.mainnet.sui.io:443",
+    },
+  }),
+);
+
 let signerContext: jest.Mock;
 let coinTypes: string[];
 
@@ -95,7 +104,10 @@ const sign = (
   transaction: string,
   overrides: { account?: SuiAccount; broadcast?: boolean; deviceModelId?: string } = {},
 ) =>
-  buildSignRawOperation(signerContext as unknown as SignerContext<SuiSigner>)({
+  buildSignRawOperation(
+    signerContext as unknown as SignerContext<SuiSigner>,
+    suiContext,
+  )({
     account: overrides.account ?? account,
     deviceId: "device",
     transaction,
@@ -115,16 +127,6 @@ const signedEvent = (events: SignOperationEvent[]) => {
 const bytesSentToDevice = (): Uint8Array => mockSignTransaction.mock.calls[0][0];
 
 beforeAll(() => {
-  coinConfig.setCoinConfig(() => ({
-    status: { type: "active" },
-    node: {
-      graphqlUrl: "https://graphql.mainnet.sui.io/graphql",
-      grpcUrl: "https://fullnode.mainnet.sui.io:443",
-    },
-    features: { transport: "grpc" },
-    name: "Sui",
-    unit: { name: "Sui", code: "SUI", magnitude: 9 },
-  }));
   setCryptoAssetsStore({
     findTokenByAddressInCurrency: async (address: string, currencyId: string) =>
       findTokenByAddressInCurrency(address, currencyId),
@@ -407,7 +409,10 @@ describe("buildSignRawOperation", () => {
       findTokenByAddressInCurrency.mockResolvedValue(HBTC_TOKEN);
 
       await lastValueFrom(
-        buildSignRawOperation(signerContext as unknown as SignerContext<SuiSigner>)({
+        buildSignRawOperation(
+          signerContext as unknown as SignerContext<SuiSigner>,
+          suiContext,
+        )({
           account,
           deviceId: "device",
           transaction: await hashiDepositTransaction().toJSON(),

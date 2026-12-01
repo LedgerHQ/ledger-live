@@ -1,9 +1,9 @@
 import BigNumber from "bignumber.js";
 import suiAPI from "../network";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { estimateFees } from "./estimateFees";
 
-const config = {} as SuiCoinConfig;
+const config = makeResolvedContext();
 
 // Mock the suiAPI module
 jest.mock("../network", () => ({

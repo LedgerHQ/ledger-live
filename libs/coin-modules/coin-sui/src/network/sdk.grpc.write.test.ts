@@ -1,6 +1,6 @@
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
 import { toBase64 } from "@mysten/sui/utils";
-import type { SuiCoinConfig } from "../config";
+import { makeSuiConfig, makeResolvedContext, noopLogger } from "../test/context";
 import { createSuiGrpcClient } from "./grpc/client";
 import { getListOperations, getOperations } from "./sdk";
 import {
@@ -506,11 +506,15 @@ describe("fetchCheckpointDigestsGrpc", () => {
   it("maps each checkpoint sequence to its digest", async () => {
     const { api } = stub([checkpointFrame(10n, "cp-10"), checkpointFrame(12n, "cp-12")]);
 
-    const digests = await fetchCheckpointDigestsGrpc(api, {
-      address: ADDRESS,
-      sequences: [10, 12],
-      limit: 50,
-    });
+    const digests = await fetchCheckpointDigestsGrpc(
+      api,
+      {
+        address: ADDRESS,
+        sequences: [10, 12],
+        limit: 50,
+      },
+      noopLogger,
+    );
 
     expect(Object.fromEntries(digests)).toEqual({ "10": "cp-10", "12": "cp-12" });
   });
@@ -520,7 +524,11 @@ describe("fetchCheckpointDigestsGrpc", () => {
   it("spans the page's checkpoint range with an exclusive upper bound", async () => {
     const { api, sent } = stub([]);
 
-    await fetchCheckpointDigestsGrpc(api, { address: ADDRESS, sequences: [30, 12, 21], limit: 50 });
+    await fetchCheckpointDigestsGrpc(
+      api,
+      { address: ADDRESS, sequences: [30, 12, 21], limit: 50 },
+      noopLogger,
+    );
 
     expect(sent().startCheckpoint).toBe(12n);
     expect(sent().endCheckpoint).toBe(31n);
@@ -533,7 +541,11 @@ describe("fetchCheckpointDigestsGrpc", () => {
   it("restricts the stream to checkpoints affecting the address", async () => {
     const { api, sent } = stub([]);
 
-    await fetchCheckpointDigestsGrpc(api, { address: "0xa", sequences: [1], limit: 50 });
+    await fetchCheckpointDigestsGrpc(
+      api,
+      { address: "0xa", sequences: [1], limit: 50 },
+      noopLogger,
+    );
 
     expect(sent().filter?.terms?.[0].literals?.[0].predicate?.affectedAddress?.address).toBe(
       ADDRESS_CANONICAL,
@@ -547,11 +559,15 @@ describe("fetchCheckpointDigestsGrpc", () => {
       checkpointFrame(8n, "cp-8"),
     ]);
 
-    const digests = await fetchCheckpointDigestsGrpc(api, {
-      address: ADDRESS,
-      sequences: [7, 8],
-      limit: 50,
-    });
+    const digests = await fetchCheckpointDigestsGrpc(
+      api,
+      {
+        address: ADDRESS,
+        sequences: [7, 8],
+        limit: 50,
+      },
+      noopLogger,
+    );
 
     expect(Object.fromEntries(digests)).toEqual({ "8": "cp-8" });
   });
@@ -559,11 +575,15 @@ describe("fetchCheckpointDigestsGrpc", () => {
   it("makes no call when there are no sequences to resolve", async () => {
     const { api, listCheckpoints } = stub([]);
 
-    const digests = await fetchCheckpointDigestsGrpc(api, {
-      address: ADDRESS,
-      sequences: [],
-      limit: 50,
-    });
+    const digests = await fetchCheckpointDigestsGrpc(
+      api,
+      {
+        address: ADDRESS,
+        sequences: [],
+        limit: 50,
+      },
+      noopLogger,
+    );
 
     expect(digests.size).toBe(0);
     expect(listCheckpoints).not.toHaveBeenCalled();
@@ -573,11 +593,15 @@ describe("fetchCheckpointDigestsGrpc", () => {
   it("returns an empty map when the stream fails", async () => {
     const { api } = stub(new Error("unavailable"));
 
-    const digests = await fetchCheckpointDigestsGrpc(api, {
-      address: ADDRESS,
-      sequences: [1],
-      limit: 50,
-    });
+    const digests = await fetchCheckpointDigestsGrpc(
+      api,
+      {
+        address: ADDRESS,
+        sequences: [1],
+        limit: 50,
+      },
+      noopLogger,
+    );
 
     expect(digests.size).toBe(0);
   });
@@ -660,14 +684,15 @@ describe("getListOperations on the gRPC transport", () => {
     return { listCheckpoints };
   };
 
-  const grpcConfig = {
-    node: {
-      graphqlUrl: "https://graphql.example.test/graphql",
-      grpcUrl: "https://grpc.example.test",
-    },
-    status: { type: "active" },
-    features: { transport: "grpc" },
-  } as unknown as SuiCoinConfig;
+  const grpcConfig = makeResolvedContext(
+    makeSuiConfig({
+      node: {
+        graphqlUrl: "https://graphql.example.test/graphql",
+        grpcUrl: "https://grpc.example.test",
+      },
+      features: { transport: "grpc" },
+    }),
+  );
 
   beforeEach(() => {
     (createSuiGrpcClient as unknown as jest.Mock).mockReset();
@@ -755,14 +780,15 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     return { listTransactions, requests };
   };
 
-  const grpcConfig = {
-    node: {
-      graphqlUrl: "https://graphql.example.test/graphql",
-      grpcUrl: "https://grpc.example.test",
-    },
-    status: { type: "active" },
-    features: { transport: "grpc" },
-  } as unknown as SuiCoinConfig;
+  const grpcConfig = makeResolvedContext(
+    makeSuiConfig({
+      node: {
+        graphqlUrl: "https://graphql.example.test/graphql",
+        grpcUrl: "https://grpc.example.test",
+      },
+      features: { transport: "grpc" },
+    }),
+  );
 
   beforeEach(() => {
     (createSuiGrpcClient as unknown as jest.Mock).mockReset();
@@ -934,7 +960,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     expect(requests[0].startCheckpoint).toBe(42n);
   });
 
-  // Direction decides which end `TRANSACTIONS_LIMIT` truncates; descending on a resumed sync strands
+  // Direction decides which end the sync limit truncates; descending on a resumed sync strands
   // the operations in between. Ordering enum: ASCENDING = 0, DESCENDING = 1.
   it("walks forward from the cursor on an incremental sync", async () => {
     const { requests } = stubApi([[txFrame("tx-a", "42")]], 42n);

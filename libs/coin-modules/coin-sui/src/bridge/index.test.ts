@@ -1,4 +1,3 @@
-import type { CoinConfig } from "@ledgerhq/coin-module-framework/config";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import {
   CryptoCurrencyIdSchema,
@@ -6,25 +5,25 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/types";
 import type { AccountBridge, CurrencyBridge } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import type { SuiCoinConfig } from "../config";
-import suiConfig from "../config";
+import type { SuiContext } from "../config";
+import { makeSuiContext, noopLogger } from "../test/context";
 import { getAddress as signerGetAddress } from "../signer";
 import type { SuiAccount, SuiSigner, Transaction, TransactionStatus } from "../types";
-import { broadcast } from "./broadcast";
+import { makeBroadcast } from "./broadcast";
 import { createTransaction } from "./createTransaction";
-import { estimateMaxSpendable } from "./estimateMaxSpendable";
+import { makeEstimateMaxSpendable } from "./estimateMaxSpendable";
 import { fromOperationExtraRaw, toOperationExtraRaw } from "./formatters";
 import { getTransactionStatus } from "./getTransactionStatus";
-import { getPreloadStrategy, hydrate, preload } from "./preload";
-import { prepareTransaction } from "./prepareTransaction";
+import { makeGetEstimatedFees } from "./getFeesForTransaction";
+import { hydrate, makeGetPreloadStrategy, makePreload } from "./preload";
+import { makePrepareTransaction } from "./prepareTransaction";
 import { assignFromAccountRaw, assignToAccountRaw } from "./serialization";
 import { buildSignOperation } from "./signOperation";
 import { buildSignRawOperation } from "./signRawOperation";
-import { getAccountShape, sync } from "./synchronisation";
+import { makeAccountSync, makeGetAccountShape } from "./synchronisation";
 import { createBridges } from "./index";
 
 // Mock all dependencies
-jest.mock("../config");
 jest.mock("../signer");
 jest.mock("./signOperation");
 jest.mock("./signRawOperation");
@@ -32,32 +31,41 @@ jest.mock("./synchronisation");
 jest.mock("./broadcast");
 jest.mock("./createTransaction");
 jest.mock("./estimateMaxSpendable");
+jest.mock("./getFeesForTransaction");
 jest.mock("./getTransactionStatus");
 jest.mock("./preload");
 jest.mock("./prepareTransaction");
 jest.mock("./serialization");
 jest.mock("./formatters");
 
-const mockSuiConfig = suiConfig as jest.Mocked<typeof suiConfig>;
 const mockSignerGetAddress = signerGetAddress as jest.MockedFunction<typeof signerGetAddress>;
 const mockBuildSignOperation = buildSignOperation as jest.MockedFunction<typeof buildSignOperation>;
 const mockBuildSignRawOperation = buildSignRawOperation as jest.MockedFunction<
   typeof buildSignRawOperation
 >;
-const mockGetAccountShape = getAccountShape as jest.MockedFunction<typeof getAccountShape>;
-const mockSync = sync as jest.MockedFunction<typeof sync>;
-const mockBroadcast = broadcast as jest.MockedFunction<typeof broadcast>;
+const mockMakeGetAccountShape = makeGetAccountShape as jest.MockedFunction<
+  typeof makeGetAccountShape
+>;
+const mockMakeAccountSync = makeAccountSync as jest.MockedFunction<typeof makeAccountSync>;
+const mockMakeBroadcast = makeBroadcast as jest.MockedFunction<typeof makeBroadcast>;
 const mockCreateTransaction = createTransaction as jest.MockedFunction<typeof createTransaction>;
-const mockEstimateMaxSpendable = estimateMaxSpendable as jest.MockedFunction<
-  typeof estimateMaxSpendable
+const mockMakeEstimateMaxSpendable = makeEstimateMaxSpendable as jest.MockedFunction<
+  typeof makeEstimateMaxSpendable
+>;
+const mockMakeGetEstimatedFees = makeGetEstimatedFees as jest.MockedFunction<
+  typeof makeGetEstimatedFees
 >;
 const mockGetTransactionStatus = getTransactionStatus as jest.MockedFunction<
   typeof getTransactionStatus
 >;
-const mockGetPreloadStrategy = getPreloadStrategy as jest.MockedFunction<typeof getPreloadStrategy>;
+const mockMakeGetPreloadStrategy = makeGetPreloadStrategy as jest.MockedFunction<
+  typeof makeGetPreloadStrategy
+>;
 const mockHydrate = hydrate as jest.MockedFunction<typeof hydrate>;
-const mockPreload = preload as jest.MockedFunction<typeof preload>;
-const mockPrepareTransaction = prepareTransaction as jest.MockedFunction<typeof prepareTransaction>;
+const mockMakePreload = makePreload as jest.MockedFunction<typeof makePreload>;
+const mockMakePrepareTransaction = makePrepareTransaction as jest.MockedFunction<
+  typeof makePrepareTransaction
+>;
 const mockAssignFromAccountRaw = assignFromAccountRaw as jest.MockedFunction<
   typeof assignFromAccountRaw
 >;
@@ -71,7 +79,14 @@ const mockToOperationExtraRaw = toOperationExtraRaw as jest.MockedFunction<
 
 describe("bridge/index", () => {
   let mockSignerContext: SignerContext<SuiSigner>;
-  let mockCoinConfig: CoinConfig<SuiCoinConfig>;
+  let mockContext: SuiContext;
+  let mockGetEstimatedFees: jest.Mock;
+  let mockEstimateMaxSpendableFn: jest.Mock;
+  let mockBroadcastFn: jest.Mock;
+  let mockPrepareTransactionFn: jest.Mock;
+  let mockSyncFn: jest.Mock;
+  let mockGetPreloadStrategyFn: jest.Mock;
+  let mockPreloadFn: jest.Mock;
   let mockCurrency: CryptoCurrency;
 
   beforeEach(() => {
@@ -80,11 +95,7 @@ describe("bridge/index", () => {
     // Setup mock signer context
     mockSignerContext = jest.fn() as any;
 
-    // Setup mock coin config as a function
-    mockCoinConfig = jest.fn(() => ({
-      node: { url: "http://localhost:1234" },
-      status: { type: "active" },
-    })) as any;
+    mockContext = makeSuiContext();
 
     // Setup mock currency
     mockCurrency = {
@@ -105,16 +116,24 @@ describe("bridge/index", () => {
     mockSignerGetAddress.mockReturnValue(jest.fn());
     mockBuildSignOperation.mockReturnValue(jest.fn());
     mockBuildSignRawOperation.mockReturnValue(jest.fn());
-    mockGetAccountShape.mockReturnValue({} as any);
-    mockSync.mockReturnValue({} as any);
-    mockBroadcast.mockResolvedValue({} as any);
+    mockGetEstimatedFees = jest.fn();
+    mockEstimateMaxSpendableFn = jest.fn().mockResolvedValue(new BigNumber("1000000"));
+    mockBroadcastFn = jest.fn().mockResolvedValue({});
+    mockPrepareTransactionFn = jest.fn().mockResolvedValue({});
+    mockSyncFn = jest.fn().mockReturnValue({});
+    mockGetPreloadStrategyFn = jest.fn().mockResolvedValue({});
+    mockPreloadFn = jest.fn().mockResolvedValue({});
+    mockMakeGetEstimatedFees.mockReturnValue(mockGetEstimatedFees);
+    mockMakeGetAccountShape.mockReturnValue({} as any);
+    mockMakeAccountSync.mockReturnValue(mockSyncFn as any);
+    mockMakeBroadcast.mockReturnValue(mockBroadcastFn as any);
     mockCreateTransaction.mockReturnValue({} as any);
-    mockEstimateMaxSpendable.mockResolvedValue(new BigNumber("1000000"));
+    mockMakeEstimateMaxSpendable.mockReturnValue(mockEstimateMaxSpendableFn as any);
     mockGetTransactionStatus.mockReturnValue({} as any);
-    mockGetPreloadStrategy.mockReturnValue({} as any);
+    mockMakeGetPreloadStrategy.mockReturnValue(mockGetPreloadStrategyFn as any);
     mockHydrate.mockReturnValue(undefined);
-    mockPreload.mockResolvedValue({} as any);
-    mockPrepareTransaction.mockResolvedValue({} as any);
+    mockMakePreload.mockReturnValue(mockPreloadFn as any);
+    mockMakePrepareTransaction.mockReturnValue(mockPrepareTransactionFn as any);
     mockAssignFromAccountRaw.mockReturnValue(undefined);
     mockAssignToAccountRaw.mockReturnValue(undefined);
     mockFromOperationExtraRaw.mockReturnValue({} as any);
@@ -122,35 +141,40 @@ describe("bridge/index", () => {
   });
 
   describe("createBridges", () => {
-    it("should set coin config and return bridges", () => {
-      const result = createBridges(mockSignerContext, mockCoinConfig);
+    it("should build every module with the given context and return bridges", () => {
+      const result = createBridges(mockSignerContext, mockContext);
 
-      expect(mockSuiConfig.setCoinConfig).toHaveBeenCalledWith(mockCoinConfig);
+      expect(mockMakeBroadcast).toHaveBeenCalledWith(mockContext);
+      expect(mockMakeAccountSync).toHaveBeenCalledWith(mockContext);
+      expect(mockMakeGetAccountShape).toHaveBeenCalledWith(mockContext);
+      expect(mockMakeGetEstimatedFees).toHaveBeenCalledWith(mockContext);
+      expect(mockMakeGetPreloadStrategy).toHaveBeenCalledWith(mockContext);
+      expect(mockMakePreload).toHaveBeenCalledWith(mockContext);
       expect(result).toHaveProperty("currencyBridge");
       expect(result).toHaveProperty("accountBridge");
       expect(typeof result.currencyBridge).toBe("object");
       expect(typeof result.accountBridge).toBe("object");
     });
 
-    it("should call signerGetAddress with signer context", () => {
-      createBridges(mockSignerContext, mockCoinConfig);
+    it("should call signerGetAddress with signer context and logger", () => {
+      createBridges(mockSignerContext, mockContext);
 
-      expect(mockSignerGetAddress).toHaveBeenCalledWith(mockSignerContext);
+      expect(mockSignerGetAddress).toHaveBeenCalledWith(mockSignerContext, noopLogger);
     });
 
-    it("should call buildSignOperation with signer context", () => {
-      createBridges(mockSignerContext, mockCoinConfig);
+    it("should call buildSignOperation with signer context and context", () => {
+      createBridges(mockSignerContext, mockContext);
 
-      expect(mockBuildSignOperation).toHaveBeenCalledWith(mockSignerContext);
+      expect(mockBuildSignOperation).toHaveBeenCalledWith(mockSignerContext, mockContext);
     });
 
-    it("should expose a signRawOperation built with the signer context", () => {
+    it("should expose a signRawOperation built with the signer context and context", () => {
       const rawSigner = jest.fn();
       mockBuildSignRawOperation.mockReturnValue(rawSigner);
 
-      const { accountBridge } = createBridges(mockSignerContext, mockCoinConfig);
+      const { accountBridge } = createBridges(mockSignerContext, mockContext);
 
-      expect(mockBuildSignRawOperation).toHaveBeenCalledWith(mockSignerContext);
+      expect(mockBuildSignRawOperation).toHaveBeenCalledWith(mockSignerContext, mockContext);
       expect(accountBridge.signRawOperation).toBe(rawSigner);
     });
   });
@@ -159,7 +183,7 @@ describe("bridge/index", () => {
     let currencyBridge: CurrencyBridge;
 
     beforeEach(() => {
-      const bridges = createBridges(mockSignerContext, mockCoinConfig);
+      const bridges = createBridges(mockSignerContext, mockContext);
       currencyBridge = bridges.currencyBridge;
     });
 
@@ -170,15 +194,15 @@ describe("bridge/index", () => {
       expect(currencyBridge).toHaveProperty("scanAccounts");
     });
 
-    it("should return getPreloadStrategy from preload module", () => {
-      const strategy = currencyBridge.getPreloadStrategy?.(mockCurrency);
-      expect(mockGetPreloadStrategy).toHaveBeenCalled();
+    it("should return getPreloadStrategy from preload module", async () => {
+      const strategy = await currencyBridge.getPreloadStrategy?.(mockCurrency);
+      expect(mockGetPreloadStrategyFn).toHaveBeenCalledWith(mockCurrency);
       expect(strategy).toEqual({});
     });
 
     it("should return preload from preload module", async () => {
       const result = await currencyBridge.preload?.(mockCurrency);
-      expect(mockPreload).toHaveBeenCalled();
+      expect(mockPreloadFn).toHaveBeenCalledWith(mockCurrency);
       expect(result).toEqual({});
     });
 
@@ -197,7 +221,7 @@ describe("bridge/index", () => {
     let accountBridge: AccountBridge<Transaction, SuiAccount, TransactionStatus>;
 
     beforeEach(() => {
-      const bridges = createBridges(mockSignerContext, mockCoinConfig);
+      const bridges = createBridges(mockSignerContext, mockContext);
       accountBridge = bridges.accountBridge;
     });
 
@@ -228,7 +252,8 @@ describe("bridge/index", () => {
       const account = {} as SuiAccount;
       const transaction = {} as Transaction;
       const result = await accountBridge.estimateMaxSpendable({ account, transaction });
-      expect(mockEstimateMaxSpendable).toHaveBeenCalledWith({ account, transaction });
+      expect(mockMakeEstimateMaxSpendable).toHaveBeenCalledWith(mockGetEstimatedFees);
+      expect(mockEstimateMaxSpendableFn).toHaveBeenCalledWith({ account, transaction });
       expect(result).toBeInstanceOf(BigNumber);
     });
 
@@ -250,14 +275,15 @@ describe("bridge/index", () => {
       const account = {} as SuiAccount;
       const transaction = {} as Transaction;
       const result = await accountBridge.prepareTransaction(account, transaction);
-      expect(mockPrepareTransaction).toHaveBeenCalledWith(account, transaction);
+      expect(mockMakePrepareTransaction).toHaveBeenCalledWith(mockGetEstimatedFees);
+      expect(mockPrepareTransactionFn).toHaveBeenCalledWith(account, transaction);
       expect(result).toEqual({});
     });
 
     it("should call sync from synchronisation module", () => {
       const account = {} as SuiAccount;
       const result = accountBridge.sync(account, { paginationConfig: {} });
-      expect(mockSync).toHaveBeenCalledWith(account, { paginationConfig: {} });
+      expect(mockSyncFn).toHaveBeenCalledWith(account, { paginationConfig: {} });
       expect(result).toEqual({});
     });
 
@@ -265,7 +291,7 @@ describe("bridge/index", () => {
       const account = {} as SuiAccount;
       const signedOperation = {} as any;
       const result = await accountBridge.broadcast({ account, signedOperation });
-      expect(mockBroadcast).toHaveBeenCalledWith({ account, signedOperation });
+      expect(mockBroadcastFn).toHaveBeenCalledWith({ account, signedOperation });
       expect(result).toEqual({});
     });
 
@@ -316,23 +342,19 @@ describe("bridge/index", () => {
 
   describe("error handling", () => {
     it("should handle errors in createBridges gracefully", () => {
-      mockSuiConfig.setCoinConfig.mockImplementation(() => {
+      mockMakeBroadcast.mockImplementation(() => {
         throw new Error("Config error");
       });
 
-      expect(() => createBridges(mockSignerContext, mockCoinConfig)).toThrow("Config error");
+      expect(() => createBridges(mockSignerContext, mockContext)).toThrow("Config error");
     });
 
     it("should handle errors in signerGetAddress gracefully", () => {
-      // Reset the mock to clear previous error
-      mockSuiConfig.setCoinConfig.mockReset();
-      mockSuiConfig.setCoinConfig.mockImplementation(() => {});
-
       mockSignerGetAddress.mockImplementation(() => {
         throw new Error("Signer error");
       });
 
-      expect(() => createBridges(mockSignerContext, mockCoinConfig)).toThrow("Signer error");
+      expect(() => createBridges(mockSignerContext, mockContext)).toThrow("Signer error");
     });
   });
 });

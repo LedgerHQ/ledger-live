@@ -1,8 +1,9 @@
 import BigNumber from "bignumber.js";
 import { SuiAccount, Transaction } from "../types";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
-import coinConfig from "../config";
-import { estimateMaxSpendable } from "./estimateMaxSpendable";
+import { makeSuiContext } from "../test/context";
+import { makeEstimateMaxSpendable } from "./estimateMaxSpendable";
+import { makeGetEstimatedFees } from "./getFeesForTransaction";
 
 const mockEstimateFees = jest.fn();
 jest.mock("../logic", () => ({
@@ -10,7 +11,8 @@ jest.mock("../logic", () => ({
 }));
 
 describe("estimateMaxSpendable", () => {
-  beforeEach(() => coinConfig.setCoinConfig(() => ({}) as never));
+  const estimateMaxSpendable = makeEstimateMaxSpendable(makeGetEstimatedFees(makeSuiContext()));
+
   it("should return the correct spendable amount when fees are deducted", async () => {
     // GIVEN
     const balance = new BigNumber(100);

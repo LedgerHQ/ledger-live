@@ -1,8 +1,8 @@
 import suiAPI from "../network";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { broadcast } from "./broadcast";
 
-const config = {} as SuiCoinConfig;
+const config = makeResolvedContext();
 
 // Mock the suiAPI
 jest.mock("../network", () => ({
@@ -67,7 +67,7 @@ describe("broadcast", () => {
       const mockParams = { transactionBlock: "test-block", signature: "test-signature" };
 
       jest.mocked(suiAPI.executeTransactionBlock).mockResolvedValueOnce(
-        // @ts-expect-error digest omitted on purpose (LIVE-27548 empty-response guard)
+        // @ts-expect-error digest omitted on purpose (empty-response guard)
         {},
       );
 

@@ -1,8 +1,9 @@
 import BigNumber from "bignumber.js";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
-import coinConfig from "../config";
-import getEstimatedFees from "./getFeesForTransaction";
-import { FIGMENT_SUI_VALIDATOR_ADDRESS, SUI_DUMMY_ADDRESS } from "../constants";
+import { SUI_DUMMY_ADDRESS } from "../constants";
+import { makeResolvedContext, makeSuiContext } from "../test/context";
+import { DEFAULT_LEDGER_VALIDATOR } from "../tuning";
+import { makeGetEstimatedFees } from "./getFeesForTransaction";
 
 const estimateFees = jest.fn();
 
@@ -14,10 +15,10 @@ jest.mock("../logic", () => {
 
 describe("getEstimatedFees", () => {
   const transaction = createFixtureTransaction();
+  const getEstimatedFees = makeGetEstimatedFees(makeSuiContext());
 
   beforeEach(() => {
     estimateFees.mockClear();
-    coinConfig.setCoinConfig(() => ({}) as never);
   });
 
   it("returns fees estimation by sui sdk", async () => {
@@ -35,7 +36,7 @@ describe("getEstimatedFees", () => {
 
     // THEN
     expect(estimateFees).toHaveBeenCalledTimes(1);
-    expect(estimateFees.mock.lastCall).not.toBeNull();
+    expect(estimateFees.mock.lastCall[0]).toEqual(makeResolvedContext());
     expect(result.fees.toString()).toEqual(fees.toString());
     expect(result.gasBudget.toString()).toEqual(gasBudget.toString());
   });
@@ -129,7 +130,7 @@ describe("getEstimatedFees", () => {
   it("estimates a delegation against the real validator, not the placeholder", async () => {
     const account = createFixtureAccount();
     estimateFees.mockResolvedValue({ fees: BigInt("850000"), gasBudget: BigInt("3976000") });
-    const validator = FIGMENT_SUI_VALIDATOR_ADDRESS;
+    const validator = DEFAULT_LEDGER_VALIDATOR;
 
     await getEstimatedFees({
       account,

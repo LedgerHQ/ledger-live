@@ -1,8 +1,15 @@
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
 import { Transaction } from "@mysten/sui/transactions";
+import { createFetcher } from "../network/fetcher";
 import { createSuiGrpcClient } from "../network/grpc/client";
+import { DEFAULT_RETRIES, DEFAULT_RETRY_DELAY_MS, DEFAULT_TIMEOUT_MS } from "../tuning";
 
 const MAINNET_GRPC_URL = "https://fullnode.mainnet.sui.io:443";
+const FETCH_TUNING = {
+  retries: DEFAULT_RETRIES,
+  retryDelayMs: DEFAULT_RETRY_DELAY_MS,
+  timeoutMs: DEFAULT_TIMEOUT_MS,
+};
 
 export async function extractCoinTypeFromUnsignedTx(
   unsignedTxBytes: Uint8Array,
@@ -19,7 +26,10 @@ export async function extractCoinTypeFromUnsignedTx(
     })
     .filter((objectId): objectId is string => !!objectId);
 
-  const client = createSuiGrpcClient({ url: MAINNET_GRPC_URL });
+  const client = createSuiGrpcClient({
+    url: MAINNET_GRPC_URL,
+    fetcher: createFetcher(FETCH_TUNING),
+  });
   const { objects } = await client.core.getObjects({
     objectIds: [...gasObjectIds, ...inputObjectIds],
   });
