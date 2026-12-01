@@ -5,7 +5,6 @@ import {
   isOpenableMenu,
   type DebugSectionId,
 } from "@features/flow-settings-debug";
-import { TrackScreen } from "@shared/analytics-react";
 import { useMobileDebugNavigation } from "./useMobileDebugNavigation";
 import { useMobileDebugSettingsPort } from "./useMobileDebugSettingsPort";
 
@@ -21,10 +20,5 @@ export function DebugSection({ debugSection }: DebugSectionProps) {
     return <DebugSectionMenu section={debugSection} platform="mobile" port={port} />;
   }
 
-  return (
-    <>
-      <TrackScreen category="Settings" name="Debug" />
-      <DebugHub platform="mobile" port={port} />
-    </>
-  );
+  return <DebugHub platform="mobile" port={port} />;
 }

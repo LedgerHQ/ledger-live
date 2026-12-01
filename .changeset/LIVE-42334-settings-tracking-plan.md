@@ -3,4 +3,4 @@
 "@features/flow-settings": minor
 ---
 
-Add the Settings tracking plan helpers and send newSettings with every mobile event
+Add the Settings tracking plan helpers, send newSettings with every mobile event and stop tracking the Debug page

@@ -1,5 +1,6 @@
 import React from "react";
 import { userIdSelector } from "@domain/entity-client-identity";
+import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
 import { act, fireEvent, render, screen, within, withFlagOverrides } from "@tests/test-renderer";
@@ -141,5 +142,20 @@ describe("Settings Debug section", () => {
     await turn("settings-debug-theme-toggle-toggle", true);
 
     expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("tracks the Settings home but no Debug page", async () => {
+    jest.mocked(trackPage).mockClear();
+
+    await openDebug();
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings" }),
+      expect.anything(),
+    );
+    expect(trackPage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings", name: "Debug" }),
+      expect.anything(),
+    );
   });
 });
