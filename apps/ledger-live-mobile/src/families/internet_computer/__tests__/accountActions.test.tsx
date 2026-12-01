@@ -4,7 +4,7 @@ import { NavigatorName, ScreenName } from "~/const";
 import accountActions from "../accountActions";
 
 // canStakeICP is exercised by live-common's own tests; here we only need its branching, so mock
-// it to the same `spendableBalance >= MIN_NEURON_STAKE + ICP_FEES` rule (100_000_000 + 10_000).
+// it to the same `spendableBalance >= DEFAULT_MIN_NEURON_STAKE + DEFAULT_TRANSFER_FEE` rule (100_000_000 + 10_000).
 jest.mock("@ledgerhq/live-common/families/internet_computer/react", () => ({
   canStakeICP: (account: { spendableBalance: BigNumber }) =>
     account.spendableBalance.gte(100_010_000),

@@ -1,8 +1,8 @@
 import { requiredApiKeys } from "@ledgerhq/coin-module-framework/api/index";
-import type { IcpContext } from "../config";
+import { createMockContext } from "../fixtures/config";
 import { createApi, fetchBalance } from "./index";
 
-const context = { config: async () => ({}) } as unknown as IcpContext;
+const context = createMockContext();
 
 describe("createApi", () => {
   const api = createApi();
