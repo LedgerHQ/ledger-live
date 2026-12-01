@@ -17,10 +17,13 @@ type Props = BaseComposite<
 
 export function WalletSyncManageKeyDeletionSuccess({ navigation }: Props) {
   const { t } = useTranslation();
-  const generalSettingsRoute = useGeneralSettingsRoute();
+  const getGeneralSettingsRoute = useGeneralSettingsRoute();
 
   function close(): void {
-    navigation.popTo(NavigatorName.Settings, generalSettingsRoute);
+    navigation.popTo(
+      NavigatorName.Settings,
+      getGeneralSettingsRoute(navigation.getParent()?.getState()),
+    );
   }
 
   return (

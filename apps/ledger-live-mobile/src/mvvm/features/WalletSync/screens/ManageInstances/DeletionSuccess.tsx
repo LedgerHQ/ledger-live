@@ -18,14 +18,17 @@ type Props = BaseComposite<
 
 export function WalletSyncManageInstanceDeletionSuccess({ navigation, route }: Props) {
   const { t } = useTranslation();
-  const generalSettingsRoute = useGeneralSettingsRoute();
+  const getGeneralSettingsRoute = useGeneralSettingsRoute();
   const member = route.params?.member.name;
   function close(): void {
     track("button_clicked", {
       button: AnalyticsButton.Close,
       page: AnalyticsPage.RemoveInstanceSuccess,
     });
-    navigation.popTo(NavigatorName.Settings, generalSettingsRoute);
+    navigation.popTo(
+      NavigatorName.Settings,
+      getGeneralSettingsRoute(navigation.getParent()?.getState()),
+    );
   }
 
   return (
