@@ -22,6 +22,14 @@ type NavigationProps = BaseComposite<
 
 type BorrowNavigation = NavigationProp<ParamListBase>;
 
+const BORROW_ROOT_PARAMS: BorrowLiveAppNavigatorParamList[ScreenName.Borrow] = {
+  action: undefined,
+  intent: undefined,
+  collateralCurrencyId: undefined,
+  loanCurrencyId: undefined,
+  source: undefined,
+};
+
 const Borrow = (props: NavigationProps) => {
   const paramAction = props.route.params?.action;
   const navigation: BorrowNavigation = props.navigation as unknown as BorrowNavigation;
@@ -50,12 +58,9 @@ const Borrow = (props: NavigationProps) => {
     // If there is no previous native screen, stay in Borrow and let the app reload its root step.
     navigation.navigate(NavigatorName.Borrow, {
       screen: ScreenName.Borrow,
-      params: {
-        ...props.route.params,
-        action: undefined,
-      },
+      params: BORROW_ROOT_PARAMS,
     });
-  }, [navigation, props.route.params]);
+  }, [navigation]);
 
   const goToSwap = useCallback(
     (swapParams: BorrowSwapNavigationParams) => {
@@ -82,6 +87,7 @@ const Borrow = (props: NavigationProps) => {
     <>
       <BorrowLiveAppWrapper
         action={paramAction}
+        entryParams={props.route.params}
         onNativeGoBack={goBackNative}
         onActionHandled={clearDeepLink}
         onWalletApiGoBack={triggerGoBackAction}

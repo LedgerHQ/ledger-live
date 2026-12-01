@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
+import { getBorrowWebviewInputs, parseBorrowEntry } from "@features/platform-borrow";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import {
   useRemoteLiveAppContext,
@@ -31,12 +32,23 @@ type BorrowLiveAppViewModel = {
 const DEFAULT_MANIFEST_ID =
   FEATURE_FLAGS_DEFAULTS.ptxBorrowLiveApp?.params?.manifest_id ?? "borrow";
 
-export function useBorrowLiveAppViewModel(): BorrowLiveAppViewModel {
+export function useBorrowLiveAppViewModel(
+  entryParams?: Readonly<Record<string, unknown>>,
+): BorrowLiveAppViewModel {
   const { t } = useTranslation();
   const borrowConfig = useBorrowLiveConfig();
   const { isConnected } = useNetworkState();
   const [webviewState, setWebviewState] = useState<WebviewState>(initialWebviewState);
-  const webviewInputs = useLiveAppWebviewInputs();
+  const hostInputs = useLiveAppWebviewInputs();
+  const { source, intent, collateralCurrencyId, loanCurrencyId } = entryParams ?? {};
+  const webviewInputs = useMemo(
+    () =>
+      getBorrowWebviewInputs(
+        parseBorrowEntry({ source, intent, collateralCurrencyId, loanCurrencyId }),
+        hostInputs,
+      ),
+    [source, intent, collateralCurrencyId, loanCurrencyId, hostInputs],
+  );
 
   const webviewRef = useRef<WebviewAPI>(null);
 

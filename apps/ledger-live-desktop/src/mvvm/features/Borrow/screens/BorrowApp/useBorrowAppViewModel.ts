@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import {
+  getBorrowWebviewInputs,
+  parseBorrowEntry,
+  type BorrowEntry,
+} from "@features/platform-borrow";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import {
   useRemoteLiveAppContext,
@@ -36,12 +41,21 @@ export function useBorrowAppViewModel() {
 
   const webviewAPIRef = useRef<WebviewAPI>(null);
   const [webviewState, setWebviewState] = useState<WebviewState>(initialWebviewState);
-  const inputs = useLiveAppWebviewInputs();
+  const hostInputs = useLiveAppWebviewInputs();
   const enablePlatformDevTools = useSelector(enablePlatformDevToolsSelector);
 
   const navigate = useNavigate();
   const location = useLocation();
   const locationState = location.state as BorrowLocationState | null;
+
+  const incomingEntry = useMemo(() => parseBorrowEntry(location.state), [location.state]);
+  // In-webview navigations overwrite location.state without an entry: keep the last one.
+  const lastEntryRef = useRef<BorrowEntry | undefined>(undefined);
+  useEffect(() => {
+    if (incomingEntry) lastEntryRef.current = incomingEntry;
+  }, [incomingEntry]);
+  const entry = incomingEntry ?? lastEntryRef.current;
+  const inputs = useMemo(() => getBorrowWebviewInputs(entry, hostInputs), [entry, hostInputs]);
   // Persist initial returnTo in a ref so it survives in-webview navigations that push
   // new React Router locations and overwrite location.state.
   const returnToRef = useRef<string | null>(null);

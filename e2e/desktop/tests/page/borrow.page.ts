@@ -206,6 +206,14 @@ export class BorrowPage extends WebViewAppPage {
     await expect(webview.getByTestId(this.simulateLoanScreen)).toBeVisible();
   }
 
+  @step("Expect the Borrow webview URL to carry the entry params $0")
+  async expectWebViewEntryParams(params: Readonly<Record<string, string>>) {
+    const webview = await this.getWebView();
+    await expect
+      .poll(() => Object.fromEntries(new URL(webview.url()).searchParams))
+      .toEqual(expect.objectContaining(params));
+  }
+
   @step("Verify Introducing Crypto Loan modal is visible")
   async verifyIntroModalVisible() {
     await this.verifyElementIsVisible(this.introModal);

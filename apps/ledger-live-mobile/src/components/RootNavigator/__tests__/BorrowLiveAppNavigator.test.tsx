@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, Text } from "react-native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { render, screen } from "@tests/test-renderer";
 import type { BorrowSwapNavigationParams } from "@ledgerhq/live-common/wallet-api/Borrow/types";
 import { NavigatorName, ScreenName } from "~/const";
@@ -17,12 +18,20 @@ jest.mock("@react-navigation/native", () => {
 
 jest.mock("LLM/features/Borrow", () => ({
   BorrowLiveAppWrapper: ({
+    entryParams,
+    onNativeGoBack,
     onWalletApiGoToSwap,
   }: {
+    entryParams?: Record<string, unknown>;
+    onNativeGoBack?: () => void;
     onWalletApiGoToSwap?: (params: BorrowSwapNavigationParams) => void;
   }) => (
     <>
       <Text testID="borrow-live-app-wrapper">Borrow Live App</Text>
+      <Text testID="borrow-entry-params">{JSON.stringify(entryParams ?? {})}</Text>
+      <Pressable testID="native-go-back" onPress={() => onNativeGoBack?.()}>
+        <Text>Native go back</Text>
+      </Pressable>
       <Pressable
         testID="go-to-swap"
         onPress={() =>
@@ -47,6 +56,22 @@ const expectedSwapParams = {
   affiliate: "borrow-app",
   fromPath: ScreenName.Borrow,
 };
+
+const RootStack = createNativeStackNavigator();
+
+const renderFromDeeplink = (params: Record<string, string>) =>
+  render(
+    <RootStack.Navigator>
+      <RootStack.Screen
+        name={NavigatorName.Borrow}
+        component={BorrowLiveAppNavigator}
+        initialParams={{ screen: ScreenName.Borrow, params }}
+      />
+    </RootStack.Navigator>,
+  );
+
+const readEntryParams = () =>
+  JSON.parse(String(screen.getByTestId("borrow-entry-params").props.children));
 
 describe("BorrowLiveAppNavigator", () => {
   beforeEach(() => {
@@ -75,5 +100,33 @@ describe("BorrowLiveAppNavigator", () => {
       },
       { pop: true },
     );
+  });
+
+  it("passes the deposit route params to the live app wrapper", () => {
+    renderFromDeeplink({
+      source: "deeplink",
+      intent: "deposit",
+      collateralCurrencyId: "ethereum/erc20/wrapped_bitcoin",
+    });
+
+    expect(readEntryParams()).toEqual({
+      source: "deeplink",
+      intent: "deposit",
+      collateralCurrencyId: "ethereum/erc20/wrapped_bitcoin",
+    });
+  });
+
+  it("clears the deposit params when native back has no previous screen", async () => {
+    const { user } = renderFromDeeplink({
+      source: "deeplink",
+      intent: "deposit",
+      collateralCurrencyId: "ethereum/erc20/wrapped_bitcoin",
+    });
+
+    await user.press(screen.getByTestId("native-go-back"));
+
+    expect(readEntryParams()).not.toHaveProperty("intent");
+    expect(readEntryParams()).not.toHaveProperty("collateralCurrencyId");
+    expect(readEntryParams()).not.toHaveProperty("source");
   });
 });

@@ -181,6 +181,67 @@ describe("useBorrowLiveAppViewModel", () => {
     );
   });
 
+  describe("borrow entry inputs", () => {
+    const WBTC = "ethereum/erc20/wrapped_bitcoin";
+
+    it("should forward no entry param without route params", () => {
+      const { result } = renderHook(() => useBorrowLiveAppViewModel());
+
+      expect(result.current.webviewInputs).not.toHaveProperty("intent");
+      expect(result.current.webviewInputs).not.toHaveProperty("source");
+    });
+
+    it("should forward no entry param for a plain borrow deep link", () => {
+      const { result } = renderHook(() => useBorrowLiveAppViewModel({ source: "deeplink" }));
+
+      expect(result.current.webviewInputs).not.toHaveProperty("intent");
+      expect(result.current.webviewInputs).not.toHaveProperty("source");
+    });
+
+    it("should forward the deposit entry params", () => {
+      const { result } = renderHook(() =>
+        useBorrowLiveAppViewModel({
+          source: "asset_page",
+          intent: "deposit",
+          collateralCurrencyId: WBTC,
+        }),
+      );
+
+      expect(result.current.webviewInputs).toEqual(
+        expect.objectContaining({
+          source: "asset_page",
+          intent: "deposit",
+          collateralCurrencyId: WBTC,
+          platform: "LLM",
+        }),
+      );
+    });
+
+    it("should not forward the dashboard intent", () => {
+      const { result } = renderHook(() =>
+        useBorrowLiveAppViewModel({ source: "deeplink", intent: "dashboard" }),
+      );
+
+      expect(result.current.webviewInputs).not.toHaveProperty("intent");
+    });
+
+    it("should not forward route params outside the deposit whitelist", () => {
+      const { result } = renderHook(() =>
+        useBorrowLiveAppViewModel({ source: "deeplink", intent: "deposit", action: "go-back" }),
+      );
+
+      expect(result.current.webviewInputs).not.toHaveProperty("action");
+    });
+
+    it("should keep the host inputs over entry params of the same name", () => {
+      const { result } = renderHook(() =>
+        useBorrowLiveAppViewModel({ source: "deeplink", intent: "deposit", safeAreaTop: "999" }),
+      );
+
+      expect(result.current.webviewInputs.safeAreaTop).toBe("0");
+    });
+  });
+
   it("should expose a webviewRef", () => {
     const { result } = renderHook(() => useBorrowLiveAppViewModel());
     expect(result.current.webviewRef).toBeDefined();

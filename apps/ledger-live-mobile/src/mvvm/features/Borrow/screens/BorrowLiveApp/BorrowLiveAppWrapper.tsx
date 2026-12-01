@@ -10,6 +10,7 @@ import { createOpenBorrowErrorBottomSheetHandler } from "LLM/features/Borrow/han
 
 type BorrowLiveAppWrapperProps = Readonly<{
   action?: "go-back";
+  entryParams?: Readonly<Record<string, unknown>>;
   onNativeGoBack?: () => void;
   onActionHandled?: () => void;
   onWalletApiGoBack?: () => void;
@@ -18,6 +19,7 @@ type BorrowLiveAppWrapperProps = Readonly<{
 
 export function BorrowLiveAppWrapper({
   action,
+  entryParams,
   onNativeGoBack,
   onActionHandled,
   onWalletApiGoBack,
@@ -31,7 +33,7 @@ export function BorrowLiveAppWrapper({
     webviewState,
     onWebviewStateChange,
     webviewInputs,
-  } = useBorrowLiveAppViewModel();
+  } = useBorrowLiveAppViewModel(entryParams);
   const isSetupAmountStep = webviewState.url.includes("/loan");
   const dispatch = useDispatch();
 
