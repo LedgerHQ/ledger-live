@@ -2,6 +2,7 @@ import BigNumber from "bignumber.js";
 import { mapTxToOps } from "../bridge/bridgeHelpers/account";
 import { fetchTxnsPage } from "../network/api";
 import type { Operation, TransactionWithId } from "../network/idl/index.types";
+import { DEFAULT_MAX_TX_QUERY } from "../tuning";
 import { getBlockInfo } from "./getBlockInfo";
 import { indexedBlockTime, listOperations, toOperations } from "./listOperations";
 
@@ -134,7 +135,7 @@ describe("listOperations", () => {
     mockFetchTxnsPage.mockResolvedValue({ transactions: [txInfo], oldestTxId: 30n });
     mockGetBlockInfo.mockResolvedValue({ height: 30, hash: "h", time: new Date(5) });
 
-    const { items } = await listOperations(LOCAL_NODE, ME, { minHeight: 0 });
+    const { items } = await listOperations(LOCAL_NODE, ME, { minHeight: 0 }, DEFAULT_MAX_TX_QUERY);
 
     expect(mockGetBlockInfo).toHaveBeenCalledWith(LOCAL_NODE, 30);
     expect(items[0].tx.date).toEqual(new Date(5));
@@ -144,7 +145,7 @@ describe("listOperations", () => {
   it("queries the index with the lowercase address", async () => {
     mockFetchTxnsPage.mockResolvedValue({ transactions: [], oldestTxId: undefined });
 
-    await listOperations(LOCAL_NODE, ME.toUpperCase(), { minHeight: 0 });
+    await listOperations(LOCAL_NODE, ME.toUpperCase(), { minHeight: 0 }, DEFAULT_MAX_TX_QUERY);
 
     expect(mockFetchTxnsPage).toHaveBeenCalledWith(LOCAL_NODE, ME, undefined, 100);
   });
@@ -155,7 +156,7 @@ describe("listOperations", () => {
       oldestTxId: 10n,
     });
 
-    const page = await listOperations(LOCAL_NODE, ME, { minHeight: 0 });
+    const page = await listOperations(LOCAL_NODE, ME, { minHeight: 0 }, DEFAULT_MAX_TX_QUERY);
 
     expect(mockFetchTxnsPage).toHaveBeenCalledWith(LOCAL_NODE, ME, undefined, 100);
     expect(page.items.map(op => op.tx.block.height)).toEqual([30, 20]);
@@ -165,15 +166,30 @@ describe("listOperations", () => {
   it("resumes after the cursor and clamps the limit to one index query", async () => {
     mockFetchTxnsPage.mockResolvedValue({ transactions: [], oldestTxId: 10n });
 
-    await listOperations(LOCAL_NODE, ME, { minHeight: 0, cursor: "20", limit: 5000 });
+    await listOperations(
+      LOCAL_NODE,
+      ME,
+      { minHeight: 0, cursor: "20", limit: 5000 },
+      DEFAULT_MAX_TX_QUERY,
+    );
 
     expect(mockFetchTxnsPage).toHaveBeenCalledWith(LOCAL_NODE, ME, 20n, 100);
+  });
+
+  it("clamps the limit to the configured page size", async () => {
+    mockFetchTxnsPage.mockResolvedValue({ transactions: [], oldestTxId: 10n });
+
+    await listOperations(LOCAL_NODE, ME, { minHeight: 0, limit: 50 }, 5);
+    await listOperations(LOCAL_NODE, ME, { minHeight: 0 }, 5);
+
+    expect(mockFetchTxnsPage).toHaveBeenNthCalledWith(1, LOCAL_NODE, ME, undefined, 5);
+    expect(mockFetchTxnsPage).toHaveBeenNthCalledWith(2, LOCAL_NODE, ME, undefined, 5);
   });
 
   it("rounds a fractional limit down to a whole number of transactions", async () => {
     mockFetchTxnsPage.mockResolvedValue({ transactions: [], oldestTxId: 10n });
 
-    await listOperations(LOCAL_NODE, ME, { minHeight: 0, limit: 2.5 });
+    await listOperations(LOCAL_NODE, ME, { minHeight: 0, limit: 2.5 }, DEFAULT_MAX_TX_QUERY);
 
     expect(mockFetchTxnsPage).toHaveBeenCalledWith(LOCAL_NODE, ME, undefined, 2);
   });
@@ -184,13 +200,15 @@ describe("listOperations", () => {
       oldestTxId: 10n,
     });
 
-    expect((await listOperations(LOCAL_NODE, ME, { minHeight: 0 })).next).toBeUndefined();
+    expect(
+      (await listOperations(LOCAL_NODE, ME, { minHeight: 0 }, DEFAULT_MAX_TX_QUERY)).next,
+    ).toBeUndefined();
   });
 
   it("ends the stream on an empty page", async () => {
     mockFetchTxnsPage.mockResolvedValue({ transactions: [], oldestTxId: undefined });
 
-    expect(await listOperations(LOCAL_NODE, ME, { minHeight: 0 })).toEqual({
+    expect(await listOperations(LOCAL_NODE, ME, { minHeight: 0 }, DEFAULT_MAX_TX_QUERY)).toEqual({
       items: [],
       next: undefined,
     });
@@ -206,7 +224,7 @@ describe("listOperations", () => {
       oldestTxId: 1n,
     });
 
-    const page = await listOperations(LOCAL_NODE, ME, { minHeight: 20 });
+    const page = await listOperations(LOCAL_NODE, ME, { minHeight: 20 }, DEFAULT_MAX_TX_QUERY);
 
     expect(page.items.map(op => op.tx.block.height)).toEqual([30, 20]);
     expect(page.next).toBeUndefined();
@@ -218,22 +236,22 @@ describe("listOperations", () => {
       oldestTxId: 1n,
     });
 
-    expect(await listOperations(LOCAL_NODE, ME, { minHeight: 0 })).toEqual({
+    expect(await listOperations(LOCAL_NODE, ME, { minHeight: 0 }, DEFAULT_MAX_TX_QUERY)).toEqual({
       items: [],
       next: "30",
     });
   });
 
   it("refuses ascending order", async () => {
-    await expect(listOperations(LOCAL_NODE, ME, { minHeight: 0, order: "asc" })).rejects.toThrow(
-      /ascending order is not supported/,
-    );
+    await expect(
+      listOperations(LOCAL_NODE, ME, { minHeight: 0, order: "asc" }, DEFAULT_MAX_TX_QUERY),
+    ).rejects.toThrow(/ascending order is not supported/);
   });
 
   it("refuses a cursor that is not a transaction id", async () => {
-    await expect(listOperations(LOCAL_NODE, ME, { minHeight: 0, cursor: "abc" })).rejects.toThrow(
-      /Invalid cursor/,
-    );
+    await expect(
+      listOperations(LOCAL_NODE, ME, { minHeight: 0, cursor: "abc" }, DEFAULT_MAX_TX_QUERY),
+    ).rejects.toThrow(/Invalid cursor/);
     expect(mockFetchTxnsPage).not.toHaveBeenCalled();
   });
 });

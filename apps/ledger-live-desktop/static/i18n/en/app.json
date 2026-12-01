@@ -7923,7 +7923,7 @@
       "description": "Please check your internet connection and try again."
     },
     "NotEnoughTransferAmount": {
-      "title": "A minimum of 1 ICP is required to stake into a neuron."
+      "title": "The amount is below the minimum stake of a neuron."
     },
     "UnstakeNotEnoughStakedBalanceLeft": {
       "title": "If you unstake more than {{maxAmount}}, your total stake of {{totalAmount}} will be unstaked",
@@ -9205,11 +9205,11 @@
     },
     "ICPSplitNotAllowed": {
       "title": "Amount outside the range this neuron can split",
-      "description": "Both the original neuron and the new one must keep at least 1 ICP staked, plus the network fee on the amount moved."
+      "description": "Both the original neuron and the new one must keep at least the minimum stake, plus the network fee on the amount moved."
     },
     "ICPSpawnNotAllowed": {
       "title": "Cannot spawn from this neuron",
-      "description": "A neuron that is already spawning cannot spawn again, and the maturity spawned has to leave at least 1 ICP after the network's maturity adjustment. Sync your neurons to see their current state."
+      "description": "A neuron that is already spawning cannot spawn again, and the maturity spawned has to leave at least the minimum stake after the network's maturity adjustment. Sync your neurons to see their current state."
     },
     "ICPStakeMaturityNotAllowed": {
       "title": "Cannot stake this neuron's maturity",
@@ -9247,17 +9247,25 @@
       "title": "Cannot disburse this neuron",
       "description": "A neuron can be disbursed once it has fully dissolved and its stake is more than the network fee. Sync your neurons to see their current state."
     },
+    "ICPFeeChanged": {
+      "title": "The network fee has changed",
+      "description": "The transfer fee changed after this transaction was prepared. Go back and review it again."
+    },
+    "IcpInvalidConfigError": {
+      "title": "Internet Computer is unavailable right now",
+      "description": "The app received an invalid Internet Computer configuration. Please retry later or contact Ledger Support."
+    },
     "ICPTooManyHotKeys": {
       "title": "Hot key limit reached",
       "description": "A neuron can hold at most {{max}} hot keys. Remove one to add another."
     },
     "ICPTopUpBelowMinimumStake": {
       "title": "Top-up too small",
-      "description": "A neuron's balance has to reach 1 ICP after a top-up. As of the last sync this neuron needs at least {{missing}} ICP more. A smaller transfer settles in the neuron's account but is not counted until a later top-up reaches the minimum."
+      "description": "A neuron's balance has to reach the minimum stake after a top-up. As of the last sync this neuron needs at least {{missing}} ICP more. A smaller transfer settles in the neuron's account but is not counted until a later top-up reaches the minimum."
     },
     "ICPStakeNotRefreshed": {
       "title": "Stake transferred, neuron not updated",
-      "description": "The ICP was transferred to the neuron's account, but Internet Computer governance refused to update the neuron from it. {{reason}} Nothing is lost: the amount stays in the neuron's account and counts toward the next top-up that brings the balance to at least 1 ICP. Ledger Live cannot see it there yet, so the amount field still asks for the full shortfall the last sync shows."
+      "description": "The ICP was transferred to the neuron's account, but Internet Computer governance refused to update the neuron from it. {{reason}} Nothing is lost: the amount stays in the neuron's account and counts toward the next top-up that brings the balance to at least the minimum stake. Ledger Live cannot see it there yet, so the amount field still asks for the full shortfall the last sync shows."
     },
     "ICPStakeMemoNotRecoverable": {
       "title": "Cannot top up this neuron",
@@ -11734,7 +11742,7 @@
         "advanced": {
           "title": "Advanced",
           "split": "Split this neuron into two",
-          "splitTooltip": "Both the original and the new neuron must keep at least the minimum stake of 1 ICP.",
+          "splitTooltip": "Both the original and the new neuron must keep at least the minimum stake.",
           "splitAction": "Split neuron"
         }
       },

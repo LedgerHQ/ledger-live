@@ -2,6 +2,7 @@ import { Cbor } from "@icp-sdk/core/agent";
 import type { CraftedTransaction, FeeEstimation } from "@ledgerhq/coin-module-framework/api/index";
 import { MAX_NAT64 } from "../consts";
 import { InvalidMemoICP } from "../errors";
+import type { IcpParams } from "../tuning";
 import { AccountIdentifier } from "./accountIdentifier";
 import { createUnsignedTransfer } from "./buildTransaction";
 import {
@@ -25,14 +26,15 @@ const NANOS_PER_MILLI = 1_000_000n;
  */
 export function craftTransaction(
   intent: IcpIntent,
+  params: IcpParams,
   customFees?: FeeEstimation,
 ): CraftedTransaction {
-  if (isNeuronCommandIntent(intent)) return craftNeuronCommand(intent, customFees);
-  if (isStakeTransferIntent(intent)) return craftStakeTransfer(intent, customFees);
+  if (isNeuronCommandIntent(intent)) return craftNeuronCommand(intent, params, customFees);
+  if (isStakeTransferIntent(intent)) return craftStakeTransfer(intent, params, customFees);
 
   const unsupported = unsupportedIntent(intent);
   if (unsupported) throw new Error(`[ICP](craftTransaction) ${unsupported}`);
-  const feeRefusal = unpayableFee(customFees);
+  const feeRefusal = unpayableFee(customFees, params.transferFee);
   if (feeRefusal) throw new Error(`[ICP](craftTransaction) ${feeRefusal}`);
 
   const { recipient, amount } = intent;
@@ -49,6 +51,7 @@ export function craftTransaction(
   const { unsignedTransaction } = createUnsignedTransfer(
     { recipient, amount, memo },
     senderPublicKey,
+    params.transferFee,
   );
 
   return {

@@ -19,7 +19,7 @@ Set `DEBUG=1` to stream the docker compose output.
 
 `docker-compose.yml` starts `icp-cli-network-launcher --nns`: PocketIC behind an HTTP gateway on
 `127.0.0.1:4943`, with the ICP ledger, its index and NNS governance at their mainnet canister ids.
-The bridge takes the node URL from its config (`node.url`).
+The bridge takes the node URL from its config (`gateway.url`).
 
 `src/scenarii.test.ts` runs the legacy bridge through the coin-tester runner: a send, a
 `create_neuron`, a signed `list_neurons`, an `increase_stake`, and a second `list_neurons`.

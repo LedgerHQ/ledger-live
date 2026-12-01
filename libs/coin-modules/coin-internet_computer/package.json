@@ -95,7 +95,6 @@
     "@icp-sdk/core": "6.1.1",
     "@ledgerhq/coin-module-framework": "catalog:",
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
-    "@ledgerhq/logs": "catalog:",
     "@ledgerhq/types-live": "workspace:^",
     "@noble/hashes": "catalog:",
     "bignumber.js": "^9.1.2",

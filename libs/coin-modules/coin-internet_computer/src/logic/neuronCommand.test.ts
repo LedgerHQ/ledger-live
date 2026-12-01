@@ -12,10 +12,8 @@ import {
   MAINNET_GOVERNANCE_CANISTER_ID,
   MAX_FOLLOWEES_PER_TOPIC,
   MAX_NAT64,
-  MIN_NEURON_STAKE,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_MINIMUM_DISSOLVE_DELAY,
-  TRANSFER_FEE,
 } from "../consts";
 import {
   ICPDissolveDelayGTMax,
@@ -40,6 +38,7 @@ import {
 import type { DecodedCallContent, DecodedReadStateContent } from "./combine";
 import { deriveAddressFromPubkey, derivePrincipalFromPubkey } from "./crypto";
 import type { IcpStakingIntent } from "./intent";
+import { icpParams } from "../fixtures/config";
 import { craftNeuronCommand, isNeuronCommandIntent, neuronCommandOf } from "./neuronCommand";
 
 const PUBKEY =
@@ -75,7 +74,7 @@ const withData = (
 
 const SIGNER = derivePrincipalFromPubkey(PUBKEY).toText();
 const HOT_KEY = Principal.fromUint8Array(new Uint8Array([1, 2, 3])).toText();
-const MIN_SPLIT = BigInt(MIN_NEURON_STAKE) + TRANSFER_FEE;
+const MIN_SPLIT = icpParams.minNeuronStake + icpParams.transferFee;
 
 // Each command with the data that builds it, and the fields it adds to the neuron id.
 const COMMANDS: Array<[string, IcpStakingIntent, Partial<Transaction>]> = [
@@ -154,7 +153,7 @@ describe("isNeuronCommandIntent", () => {
 
 describe("neuronCommandOf", () => {
   it("targets the neuron by its canonical id", () => {
-    expect(neuronCommandOf(command({ valAddress: "0123" }))).toEqual({
+    expect(neuronCommandOf(command({ valAddress: "0123" }), icpParams)).toEqual({
       type: "start_dissolving",
       neuronId: "123",
       amount: new BigNumber(0),
@@ -162,7 +161,7 @@ describe("neuronCommandOf", () => {
   });
 
   it.each(COMMANDS)("builds %s from the intent data", (_, intent, fields) => {
-    expect(neuronCommandOf(intent)).toEqual({
+    expect(neuronCommandOf(intent, icpParams)).toEqual({
       type: intent.type,
       neuronId: "123",
       amount: new BigNumber(0),
@@ -172,7 +171,7 @@ describe("neuronCommandOf", () => {
 
   // One second is a valid increase: the 7-day minimum applies to the total, which needs state.
   it("accepts an increase below the network minimum", () => {
-    expect(neuronCommandOf(increase(1))).not.toBeInstanceOf(Error);
+    expect(neuronCommandOf(increase(1), icpParams)).not.toBeInstanceOf(Error);
   });
 
   it.each([
@@ -295,13 +294,13 @@ describe("neuronCommandOf", () => {
       InvalidTransactionError,
     ],
   ])("refuses %s", (_, intent, error) => {
-    expect(neuronCommandOf(intent)).toBeInstanceOf(error);
+    expect(neuronCommandOf(intent, icpParams)).toBeInstanceOf(error);
   });
 });
 
 describe("craftNeuronCommand", () => {
   it("crafts the manage_neuron call and the read_state request that polls it", () => {
-    const { transaction, details } = craftNeuronCommand(command());
+    const { transaction, details } = craftNeuronCommand(command(), icpParams);
     const { call, read_state, arg } = decode(transaction);
 
     expect(Principal.fromUint8Array(call.canister_id).toText()).toBe(
@@ -326,7 +325,7 @@ describe("craftNeuronCommand", () => {
   });
 
   it.each(COMMANDS)("crafts %s as the account bridge signs it", (_, intent, fields) => {
-    const { transaction } = craftNeuronCommand(intent);
+    const { transaction } = craftNeuronCommand(intent, icpParams);
     const bridgeCall = createUnsignedNeuronCommandTransaction(
       { type: intent.type, neuronId: "123", amount: new BigNumber(0), ...fields } as Transaction,
       PUBKEY,
@@ -343,7 +342,7 @@ describe("craftNeuronCommand", () => {
   });
 
   it("accepts a zero custom fee", () => {
-    expect(() => craftNeuronCommand(command(), { value: 0n })).not.toThrow();
+    expect(() => craftNeuronCommand(command(), icpParams, { value: 0n })).not.toThrow();
   });
 
   it.each([
@@ -352,6 +351,6 @@ describe("craftNeuronCommand", () => {
     ["another sender", command({ sender: "00".repeat(32) }), undefined, /not the default account/],
     ["an invalid command", increase(0), undefined, ICPInvalidDissolveDelayIncrease],
   ])("refuses %s", (_, intent, customFees, error) => {
-    expect(() => craftNeuronCommand(intent, customFees)).toThrow(error);
+    expect(() => craftNeuronCommand(intent, icpParams, customFees)).toThrow(error);
   });
 });
