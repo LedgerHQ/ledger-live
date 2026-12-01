@@ -3,12 +3,12 @@ import {
   useVerifyAddressExecutorViewModel as useVerifyAddressExecutorWithPorts,
   type UseVerifyAddressExecutorViewModelParams,
 } from "@features/flow-receive";
-import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import { readTokenById } from "@features/platform-currencies";
 import {
-  toReceiveVerifyAccount,
+  resolveReceiveDeviceAccount,
+  toReceiveVerifyInitializationParams,
   toReceiveVerifyAddressOptions,
 } from "@ledgerhq/live-common/account/receiveVerifyAddress";
-import { FlowName } from "@ledgerhq/live-common/device-action/utils";
 import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
 import { DmkCompatTransport } from "@ledgerhq/live-dmk-shared";
 import { buildDeviceInitializationInput } from "LLM/components/DeviceIntentExecutor";
@@ -19,27 +19,25 @@ import { VerifyAddressIntentComponentLWM } from "./VerifyAddressIntentComponentL
 
 const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
 
-/** Gives the shared verification what only the legacy code has. */
 export function useVerifyAddressExecutorViewModel(params: UseVerifyAddressExecutorViewModelParams) {
   const store = useStore();
 
   return useVerifyAddressExecutorWithPorts(params, {
     getAccount: accountUUID => {
       const state = store.getState();
-      return accountSelector(state, {
-        accountId: selectAccountEntry(state, accountUUID)?.legacyId,
-      });
+      return resolveReceiveDeviceAccount(selectAccountEntry(state, accountUUID), accountId =>
+        accountSelector(state, { accountId }),
+      );
     },
-    findToken: assetId => getCryptoAssetsStore().findTokenById(assetId),
+    findToken: assetId => readTokenById(store.dispatch, assetId),
     getAddressOptions: (account, verification) =>
       toReceiveVerifyAddressOptions(account, verification),
     getAddress: ({ dmk, sessionId }, options) =>
       getAddress(new DmkCompatTransport(dmk, sessionId), options),
     buildInitializationInput: ({ account, tokenCurrency, verification }) =>
-      buildDeviceInitializationInput({
-        appRequest: { account: toReceiveVerifyAccount(account, verification), tokenCurrency },
-        flow: FlowName.receive,
-      }),
+      buildDeviceInitializationInput(
+        toReceiveVerifyInitializationParams(account, verification, tokenCurrency),
+      ),
     intentComponent: VerifyAddressIntentComponentLWM,
   });
 }

@@ -1,3 +1,4 @@
+import { readTokenById } from "@features/platform-currencies";
 import Config from "react-native-config";
 import RNRestart from "react-native-restart";
 import { configureStore, type StoreEnhancer } from "@reduxjs/toolkit";
@@ -48,6 +49,8 @@ export const store = configureStore({
               accountDataSources(
                 (): State => store.getState(),
                 (action): unknown => store.dispatch(action),
+                async (id): Promise<string | undefined> =>
+                  (await readTokenById(store.dispatch, id))?.parentCurrencyId,
               ),
             ),
             ...apiServices.createExtra({ ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION") }),

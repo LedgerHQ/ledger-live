@@ -1,15 +1,8 @@
-import {
-  AccountIdSchema,
-  LegacyAccountEntrySchema,
-  accountsSlice,
-  legacyAccountsSynced,
-} from "@domain/entity-account";
 import { mockAccountEntry } from "@domain/entity-account/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { resolveReceiveRoute } from "../resolveReceiveRoute";
 
-const entry = LegacyAccountEntrySchema.parse(mockAccountEntry());
-const accounts = accountsSlice.reducer(undefined, legacyAccountsSynced([entry]));
+const entry = mockAccountEntry();
 const ETH = {
   id: CryptoOrTokenCurrencyIdSchema.parse("ethereum"),
   type: "CryptoCurrency" as const,
@@ -18,8 +11,7 @@ const on = { enabled: true, params: { excludedFamilies: [] } };
 
 const input = {
   flag: on,
-  accounts,
-  legacyAccountId: entry.legacyId,
+  accountUUID: entry.accountUUID,
   asset: ETH,
   family: "evm",
   familyConfig: undefined,
@@ -38,10 +30,7 @@ describe("resolveReceiveRoute", () => {
   it.each([
     ["the flag is off", { flag: { enabled: false } }],
     ["the flag is missing", { flag: undefined }],
-    [
-      "the account model does not hold the account",
-      { legacyAccountId: AccountIdSchema.parse("js:2:ethereum:0xunknown:") },
-    ],
+    ["the account model does not hold the account", { accountUUID: undefined }],
     [
       "the flag excludes the family",
       { flag: { enabled: true, params: { excludedFamilies: ["evm"] } } },

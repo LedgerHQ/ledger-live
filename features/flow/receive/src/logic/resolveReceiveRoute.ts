@@ -1,22 +1,19 @@
-import type { AccountsState } from "@domain/entity-account";
+import type { AccountUUID } from "@domain/entity-account";
 import { CryptoOrTokenCurrencyIdSchema, type CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { Feature, Features, PartialFeatures } from "@shared/feature-flags";
 import type { GetReceiveFamilyConfig, ReceiveTarget } from "../types";
 import { resolveReceiveFamilyConfig } from "./resolveReceiveFamilyConfig";
-import { toReceiveTarget } from "./toReceiveTarget";
 
 type NewReceiveFlowFlag = Feature<NonNullable<Features["newReceiveFlow"]["params"]>>;
 
 export type ResolveReceiveRouteInput<A> = Readonly<{
   flag: NewReceiveFlowFlag | null | undefined;
-  accounts: AccountsState;
-  /** The legacy id of the main account, its token account's parent for a token. */
-  legacyAccountId: string;
+  accountUUID: AccountUUID | undefined;
   asset: Pick<CryptoOrTokenCurrency, "id" | "type">;
   family: string;
   familyConfig: GetReceiveFamilyConfig<A> | undefined;
   featureFlags: PartialFeatures;
-  legacyAccount: A;
+  legacyAccount?: A;
 }>;
 
 /**
@@ -25,23 +22,21 @@ export type ResolveReceiveRouteInput<A> = Readonly<{
  */
 export function resolveReceiveRoute<A>({
   flag,
-  accounts,
-  legacyAccountId,
+  accountUUID,
   asset,
   family,
   familyConfig,
   featureFlags,
   legacyAccount,
 }: ResolveReceiveRouteInput<A>): ReceiveTarget | undefined {
-  if (!flag?.enabled) return undefined;
+  if (!flag?.enabled || !accountUUID) return undefined;
   const assetId = CryptoOrTokenCurrencyIdSchema.safeParse(asset.id);
-  const target = assetId.success && toReceiveTarget(accounts, legacyAccountId, assetId.data);
-  if (!target) return undefined;
+  if (!assetId.success) return undefined;
 
   const { isSupported } = resolveReceiveFamilyConfig({
     family,
     familyConfig: familyConfig?.({ asset, featureFlags, legacyAccount }),
     excludedFamilies: flag.params?.excludedFamilies ?? [],
   });
-  return isSupported ? target : undefined;
+  return isSupported ? { accountUUID, assetId: assetId.data } : undefined;
 }

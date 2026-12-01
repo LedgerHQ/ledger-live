@@ -92,55 +92,22 @@ describe("createFullSyncSource", () => {
     expect(syncLegacyAccount).toHaveBeenCalledTimes(1);
   });
 
-  it("reads the receive address and status of a used OP Mainnet account during a sync", async () => {
-    const held = genAccount("used-op", { currency: getCryptoCurrencyById("optimism") });
-    const opAccount = { ...held, used: true, freshAddressPath: "44'/60'/0'/0/0" };
-    const descriptor = fromLegacyAccount(opAccount);
-    const opTarget = { accountUUID: computeAccountUUID(descriptor), descriptor };
-    const fullSync = createFullSyncSource({
-      findAccount: () => opAccount,
-      prepareCurrency,
-      updateAccountWithUpdater,
-    });
-    let finishSync!: () => void;
-    syncLegacyAccount.mockImplementationOnce(
-      () =>
-        new Promise(resolve => {
-          finishSync = resolve;
-        }),
+  it("reads where the synced account receives", async () => {
+    const synced = { ...account, freshAddress: "0x0000000000000000000000000000000000000002" };
+    await expect(source(account, synced).read?.receive?.(target, undefined)).resolves.toMatchObject(
+      { address: "0x0000000000000000000000000000000000000002" },
     );
-    const syncing = fullSync.sync(opTarget);
-    try {
-      await expect(fullSync.read?.receive?.(opTarget, undefined)).resolves.toMatchObject({
-        address: held.freshAddress,
-        verification: { type: "address", address: held.freshAddress, path: "m/44h/60h/0h/0/0" },
-      });
-      await expect(fullSync.read?.accountStatus?.(opTarget, undefined)).resolves.toEqual({
-        used: true,
-        gate: null,
-      });
-      expect(syncLegacyAccount).toHaveBeenCalledTimes(1);
-    } finally {
-      finishSync();
-      await syncing;
-    }
-  });
-
-  it("syncs an EVM account whose saved device path is missing", async () => {
-    const synced = { ...account, freshAddressPath: "44'/60'/0'/0/0" };
-    await expect(
-      source({ ...account, freshAddressPath: "" }, synced).read?.receive?.(target, undefined),
-    ).resolves.toMatchObject({ address: synced.freshAddress });
     expect(syncLegacyAccount).toHaveBeenCalledTimes(1);
   });
 
-  it("syncs an account previously marked unused to detect new activity", async () => {
+  it("reads the status of the synced account", async () => {
+    const synced = { ...account, used: false, operationsCount: 0, balance: new BigNumber(0) };
     await expect(
-      source({ ...account, used: false }, { ...account, used: true }).read?.accountStatus?.(
+      source(account, account, { ...synced, subAccounts: [] }).read?.accountStatus?.(
         target,
         undefined,
       ),
-    ).resolves.toEqual({ used: true, gate: null });
+    ).resolves.toEqual({ used: false, gate: null });
     expect(syncLegacyAccount).toHaveBeenCalledTimes(1);
     expect(syncDetached).not.toHaveBeenCalled();
   });

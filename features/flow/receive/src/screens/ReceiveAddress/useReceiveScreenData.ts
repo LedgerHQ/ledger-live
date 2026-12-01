@@ -4,6 +4,7 @@ import { accountsSlice, type AccountsState, type AccountUUID } from "@domain/ent
 import { selectAccountReceive, type WithAccountReceives } from "@domain/entity-account-receive";
 import {
   accountStatusSlice,
+  needsAccountStatusForReceive,
   type AccountStatus,
   type AccountStatusState,
 } from "@domain/entity-account-status";
@@ -37,6 +38,8 @@ export type UseReceiveScreenDataResult = Readonly<{
   refreshGate: () => void;
 }>;
 
+const NO_ACCOUNT_GATE = { gate: null };
+
 const GATE_FOLLOW_UP_DELAY = 10_000;
 const GATE_FOLLOW_UPS = 6;
 
@@ -67,13 +70,20 @@ export function useReceiveScreenData(
   accountUUID: AccountUUID,
   assetId: CryptoOrTokenCurrencyId,
 ): UseReceiveScreenDataResult {
-  const hasAccount = useSelector(
-    (state: ReceiveScreenRootState) => selectAccountEntry(state, accountUUID) !== undefined,
+  const entry = useSelector((state: ReceiveScreenRootState) =>
+    selectAccountEntry(state, accountUUID),
   );
+  const hasAccount = entry !== undefined;
+  const needsAccountStatus =
+    entry &&
+    (entry.descriptor.purpose === "mock" || needsAccountStatusForReceive(entry.descriptor.network));
   const assetQuery = useMemo(() => ({ assetId }), [assetId]);
 
   const receiveRead = useAccountData("receive", accountUUID);
-  const accountStatusRead = useAccountData("accountStatus", accountUUID);
+  const accountStatusRead = useAccountData(
+    "accountStatus",
+    needsAccountStatus ? accountUUID : undefined,
+  );
   const assetStatusRead = useAccountData("assetStatus", accountUUID, {
     query: assetQuery,
   });
@@ -90,7 +100,11 @@ export function useReceiveScreenData(
 
   const reads = {
     receive: useKindRead(receive, receiveRead, accountUUID),
-    accountStatus: useKindRead(accountStatus, accountStatusRead, accountUUID),
+    accountStatus: useKindRead(
+      needsAccountStatus ? accountStatus : NO_ACCOUNT_GATE,
+      accountStatusRead,
+      accountUUID,
+    ),
     assetStatus: useKindRead(assetStatus, assetStatusRead, `${accountUUID}/${assetId}`),
   };
   const accountNotFound = useMemo(
@@ -143,7 +157,7 @@ export function useReceiveScreenData(
 
   return {
     data: state.type === "error" ? { ...state, retry } : state,
-    accountStatus,
+    accountStatus: needsAccountStatus ? accountStatus : undefined,
     refreshGate,
   };
 }

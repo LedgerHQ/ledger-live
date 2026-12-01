@@ -81,6 +81,7 @@ function tapped(sources: readonly AccountDataSource[]): readonly AccountDataSour
 export function accountDataSources(
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
+  tokenParentId: (assetId: string) => Promise<string | undefined>,
 ): readonly AccountDataSource[] {
   const blacklistedTokenIds = () => blacklistedTokenIdsSelector(getState());
   const countervalues: CountervaluesHost = {
@@ -104,7 +105,7 @@ export function accountDataSources(
   };
   return tapped([
     withCountervalues(
-      createCoinModuleSource(createCoinModuleHost({ blacklistedTokenIds })),
+      createCoinModuleSource(createCoinModuleHost({ blacklistedTokenIds, tokenParentId })),
       countervalues,
     ),
     withCountervalues(createFullSyncSource(fullSyncHost), countervalues),
@@ -133,6 +134,7 @@ export async function addDiscoveredAccounts(
   accounts: readonly { descriptor: AccountDescriptor; context?: AccountContext }[],
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
+  tokenParentId: (assetId: string) => Promise<string | undefined>,
 ): Promise<void> {
   const options = { prepareCurrency, blacklistedTokenIds: blacklistedTokenIdsSelector(getState()) };
   const results = await Promise.allSettled(

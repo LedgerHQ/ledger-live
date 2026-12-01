@@ -7,8 +7,10 @@ import {
 import { AccountDataSourceIdSchema, type AccountDataKind } from "@domain/entity-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountStatus } from "@domain/entity-account-status";
-import { currencyIdFromNetwork } from "@domain/entity-network";
+import { AccountReceiveSchema, ReceiveAddressUnknownError } from "@domain/entity-account-receive";
+import { currencyIdFromNetwork, isEvmNetwork } from "@domain/entity-network";
 import type { Stake } from "@ledgerhq/coin-module-framework/api/types";
+import { AssetNotOnNetworkError } from "./internals/errors";
 import type { CoinModuleHost } from "./host";
 import { toAccountBalances } from "./internals/toAccountBalances";
 import { readOperationsPage } from "./internals/readOperationsPage";
@@ -24,6 +26,9 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
 
   const supports = ({ type, network }: AccountDescriptor, kind: AccountDataKind) => {
     try {
+      if (kind === "receive" || kind === "assetStatus") {
+        return type === "address" && isEvmNetwork(network);
+      }
       const currencyId = currencyIdFromNetwork(network);
       return (
         host.isCurrencySupported(currencyId) &&
@@ -121,6 +126,27 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
     id: AccountDataSourceIdSchema.parse("coin-module"),
     supports,
     read: {
+      receive: async ({ descriptor: { key, path } }) => {
+        if (!/^0x[0-9a-fA-F]{40}$/.test(key)) {
+          throw new ReceiveAddressUnknownError("Invalid EVM receive address");
+        }
+        return AccountReceiveSchema.parse({
+          address: key,
+          verification: { type: "address", address: key, path },
+        });
+      },
+      assetStatus: async ({ descriptor }, query) => {
+        const network = currencyIdFromNetwork(descriptor.network);
+        if (
+          !query ||
+          (query.assetId !== network && (await host.tokenParentId?.(query.assetId)) !== network)
+        ) {
+          throw new AssetNotOnNetworkError(
+            "The selected asset does not belong to the receiving network",
+          );
+        }
+        return { assetId: query.assetId, status: { gate: null } };
+      },
       balance: readBalance,
       operations: readOperations,
       accountStatus: readAccountStatus,

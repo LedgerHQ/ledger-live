@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { accountsSlice } from "@domain/entity-account";
 import {
   useReceiveNetwork,
@@ -41,9 +42,7 @@ const toIncidentTextPart = (segment: HtmlLinkSegment) =>
 const toIncidentTextParts = (html: string | undefined) =>
   html === undefined ? undefined : buildHtmlDisplaySegments(html).map(toIncidentTextPart);
 
-const { selectAccountLegacyId } = accountsSlice.getSelectors(
-  (state: State) => state.accountEntries,
-);
+const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
 
 type Params = Pick<ReceiveAddressProps, "accountUUID" | "assetId" | "source" | "onClose">;
 
@@ -53,15 +52,18 @@ export function useReceiveAddressScreenViewModel({
   source,
   onClose,
 }: Params): ReceiveAddressProps {
-  const legacyId = useSelector(state => selectAccountLegacyId(state, accountUUID));
-  const legacyAccount = useSelector(state =>
-    legacyId ? accountSelector(state, { accountId: legacyId }) : undefined,
-  );
   const featureFlags = useFeatureFlags();
   const { asset, network } = useReceiveNetwork(assetId);
   const token = asset?.type === "TokenCurrency" ? asset : undefined;
   const familyConfig = network ? familyConfigs[network.family] : undefined;
   const gateAction = network ? gateActions[network.family] : undefined;
+  const entry = useSelector(state => selectAccountEntry(state, accountUUID));
+  const accountCurrency = entry && findCryptoCurrencyById(entry.descriptor.network);
+  const legacyAccount = useSelector(state => {
+    if (!(familyConfig || gateAction)) return undefined;
+    const accountId = entry?.legacyId;
+    return accountId ? accountSelector(state, { accountId }) : undefined;
+  });
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const { incidents } = useFilteredServiceStatus({
     tickers: network ? [network.ticker] : [],
@@ -76,7 +78,6 @@ export function useReceiveAddressScreenViewModel({
     [incidents],
   );
 
-  const accountCurrency = legacyAccount?.currency;
   // The X tracks its close; a back gesture or the system Back leaves without it.
   const tracking = useReceiveTracking({ asset: assetId, network: network?.id, source });
   const isClosingRef = useRef(false);

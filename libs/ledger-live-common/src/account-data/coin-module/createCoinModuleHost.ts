@@ -101,7 +101,10 @@ async function loadAccountStatusApi(
   };
 }
 
-export type CoinModuleHostOptions = Pick<CoinModuleHost, "blacklistedTokenIds"> & {
+export type CoinModuleHostOptions = Pick<
+  CoinModuleHost,
+  "blacklistedTokenIds" | "tokenParentId"
+> & {
   /** Off until the source lists pending operations: FullSync answers the operations meanwhile. */
   servesOperations?: boolean;
 };
