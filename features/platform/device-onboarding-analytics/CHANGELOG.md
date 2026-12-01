@@ -1,5 +1,11 @@
 # @features/platform-device-onboarding-analytics
 
+## 0.2.0-next.1
+
+### Minor Changes
+
+- [#25824](https://github.com/LedgerHQ/ledger-live/pull/25824) [`463add8`](https://github.com/LedgerHQ/ledger-live/commit/463add8ac52197108588da3f5524dfadc299a284) Thanks [@dgreen-ledger](https://github.com/dgreen-ledger)! - Send the deviceOnboarding feature flag (enabled and params) as Segment user properties on every identify
+
 ## 0.2.0-next.0
 
 ### Minor Changes
