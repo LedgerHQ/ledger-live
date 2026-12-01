@@ -280,5 +280,17 @@
     "reason": "Swap status logic until the swap APIs move to the new layers",
     "target": "@features/flow-swap-status",
     "ticket": "LIVE-40922"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debug.tsx",
+    "reason": "Desktop adapters of the Debug hub ports (navigation, user id, env toggles) until the Settings flow provides them",
+    "target": "features/flow/settings-debug",
+    "ticket": "LIVE-42774"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugScreenRoutes.ts",
+    "reason": "Maps each Debug tool to a desktop route until the tools move into the package",
+    "target": "features/flow/settings-debug",
+    "ticket": "LIVE-42774"
   }
 ]

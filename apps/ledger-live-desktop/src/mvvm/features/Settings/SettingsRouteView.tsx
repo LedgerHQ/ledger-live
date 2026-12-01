@@ -12,7 +12,7 @@ import { DesktopDeveloperSection } from "./sections/developer";
 import { DesktopHelpPage } from "./sections/help";
 import type { SettingsRouteViewModel } from "./useSettingsRouteViewModel";
 
-function renderSection(section: SettingsSectionId) {
+function renderSection(section: SettingsSectionId, subPath: string) {
   switch (section) {
     case "general":
       return <General testID="settings-general" />;
@@ -27,7 +27,7 @@ function renderSection(section: SettingsSectionId) {
     case "developer":
       return <DesktopDeveloperSection />;
     case "debug":
-      return <DesktopDebugSection />;
+      return <DesktopDebugSection subPath={subPath} />;
     default:
       return null;
   }
@@ -55,7 +55,7 @@ export function SettingsRouteView({
         rowsToHide={rowsToHide}
         developerMode={developerMode}
         onUnavailableSection={onUnavailableSection}
-        renderSection={renderSection}
+        renderSection={section => renderSection(section, subPath)}
         renderStandalonePage={renderStandalonePage}
         testID="settings-page"
       />

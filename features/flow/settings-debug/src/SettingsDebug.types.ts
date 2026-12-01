@@ -1,7 +1,8 @@
 import type { SettingsRowProps } from "@features/flow-settings";
+import type { SettingsDebugRowId } from "./model/debugVocabulary";
 import type { SettingsDebugPort } from "./ports";
 
-export type SettingsDebugRowId = "userId" | "analyticsConsole" | "themeToggle";
+export type { SettingsDebugRowId };
 
 export type SettingsDebugRowViewProps = Readonly<SettingsRowProps & { id: SettingsDebugRowId }>;
 
