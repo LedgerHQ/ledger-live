@@ -1,15 +1,30 @@
-import React from "react";
-import { SettingsDebug } from "@features/flow-settings-debug";
+import React, { useMemo } from "react";
+import {
+  DebugHub,
+  DebugSectionMenu,
+  isOpenableMenu,
+  type DebugSectionId,
+} from "@features/flow-settings-debug";
 import { TrackScreen } from "@shared/analytics-react";
-import { useDebugSettingsAdapter } from "./useDebugSettingsAdapter";
+import { useMobileDebugNavigation } from "./useMobileDebugNavigation";
+import { useMobileDebugSettingsPort } from "./useMobileDebugSettingsPort";
 
-/** The Debug section of the new Settings on mobile, opened from the Debug row of the home. */
-export function DebugSection() {
-  const port = useDebugSettingsAdapter();
+type DebugSectionProps = Readonly<{ debugSection?: DebugSectionId }>;
+
+/** The Debug section of the new Settings on mobile: the hub, or one of its sections. */
+export function DebugSection({ debugSection }: DebugSectionProps) {
+  const settings = useMobileDebugSettingsPort();
+  const navigation = useMobileDebugNavigation();
+  const port = useMemo(() => ({ settings, navigation }), [settings, navigation]);
+
+  if (isOpenableMenu(debugSection, "mobile")) {
+    return <DebugSectionMenu section={debugSection} platform="mobile" port={port} />;
+  }
+
   return (
     <>
       <TrackScreen category="Settings" name="Debug" />
-      <SettingsDebug port={port} testID="settings-debug" />
+      <DebugHub platform="mobile" port={port} />
     </>
   );
 }

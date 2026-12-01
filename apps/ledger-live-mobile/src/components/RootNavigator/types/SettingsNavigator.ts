@@ -3,11 +3,15 @@ import { ScreenName } from "~/const";
 import { FilterByDeviceModelId } from "../../BleDevicePairingFlow/BleDevicesScanning";
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { SettingsHomeSectionId } from "@features/flow-settings";
+import type { DebugSectionId } from "@features/flow-settings-debug";
 import { LargeMoverLandingPageParams } from "./LandingPagesNavigator";
 
 export type SettingsNavigatorStackParamList = {
   [ScreenName.SettingsScreen]: undefined;
-  [ScreenName.SettingsSection]: { section: SettingsHomeSectionId | "debug" };
+  [ScreenName.SettingsSection]: {
+    section: SettingsHomeSectionId | "debug";
+    debugSection?: DebugSectionId;
+  };
   [ScreenName.CountervalueSettings]: undefined;
   [ScreenName.GeneralSettings]: undefined;
   [ScreenName.AnalyticsPreferencesSettings]: { initialTogglesOff?: boolean } | undefined;

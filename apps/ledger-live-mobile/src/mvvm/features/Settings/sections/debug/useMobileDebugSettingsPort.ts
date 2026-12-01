@@ -6,7 +6,7 @@ import { setEnv } from "@shared/env";
 import { useSelector } from "~/context/hooks";
 
 /** The Debug section's port on mobile: the user id from the store, and the two debug env toggles. */
-export function useDebugSettingsAdapter(): SettingsDebugPort {
+export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
