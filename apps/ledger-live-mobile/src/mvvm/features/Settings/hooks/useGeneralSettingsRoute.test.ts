@@ -29,6 +29,47 @@ function stackWithSettings(
 }
 
 describe("useGeneralSettingsRoute", () => {
+  it.each([
+    ["the new Settings are on", true, undefined],
+    ["the new Settings are off", false, undefined],
+    [
+      "General is in the stack with its legacy address",
+      true,
+      stackWithSettings([
+        { name: ScreenName.SettingsScreen },
+        { name: ScreenName.GeneralSettings },
+      ]),
+    ],
+    [
+      "the new General section is in the stack",
+      false,
+      stackWithSettings([
+        { name: ScreenName.SettingsScreen },
+        { name: ScreenName.SettingsSection, params: { section: "general" } },
+      ]),
+    ],
+  ])(
+    "gives a new route object on every call when %s",
+    (_case, isNewSettingsEnabled, parentState) => {
+      const { result } = renderGeneralSettingsRoute(isNewSettingsEnabled);
+
+      const first = result.current(parentState);
+      const second = result.current(parentState);
+
+      expect(second).toEqual(first);
+      expect(second).not.toBe(first);
+    },
+  );
+
+  it("gives new nested params on every call for the new General section", () => {
+    const { result } = renderGeneralSettingsRoute(true);
+
+    const first = result.current();
+    const second = result.current();
+
+    expect(Reflect.get(second, "params")).not.toBe(Reflect.get(first, "params"));
+  });
+
   it("leads to the new General section when the new Settings are on", () => {
     const { result } = renderGeneralSettingsRoute(true);
 
