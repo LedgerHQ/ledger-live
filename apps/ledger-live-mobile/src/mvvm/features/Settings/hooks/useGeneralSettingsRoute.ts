@@ -19,26 +19,27 @@ type GeneralSettingsRoute =
   | ReturnType<typeof createNewGeneralRoute>
   | ReturnType<typeof createLegacyGeneralRoute>;
 
-function isNewGeneralSection(route: StackRoute): boolean {
-  const params: object | undefined = route.params;
-  return (
-    route.name === ScreenName.SettingsSection &&
-    params !== undefined &&
+function toGeneralRoute(route: StackRoute): GeneralSettingsRoute | null {
+  if (route.name === ScreenName.GeneralSettings) return createLegacyGeneralRoute();
+  if (route.name !== ScreenName.SettingsSection) return null;
+  const params: unknown = route.params;
+  const isGeneralSection =
+    typeof params === "object" &&
+    params !== null &&
     "section" in params &&
-    params.section === "general"
-  );
+    params.section === "general";
+  return isGeneralSection ? createNewGeneralRoute() : null;
 }
 
 function findGeneralRouteInStack(parentState?: NavigatorState): GeneralSettingsRoute | null {
   const settingsRoutes =
     parentState?.routes.find(route => route.name === NavigatorName.Settings)?.state?.routes ?? [];
-  const generalRoute = [...settingsRoutes]
-    .reverse()
-    .find(route => route.name === ScreenName.GeneralSettings || isNewGeneralSection(route));
-  if (!generalRoute) return null;
-  return generalRoute.name === ScreenName.GeneralSettings
-    ? createLegacyGeneralRoute()
-    : createNewGeneralRoute();
+  for (let index = settingsRoutes.length - 1; index >= 0; index--) {
+    const route = settingsRoutes.at(index);
+    const generalRoute = route && toGeneralRoute(route);
+    if (generalRoute) return generalRoute;
+  }
+  return null;
 }
 
 /**
