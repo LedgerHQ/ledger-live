@@ -72,6 +72,7 @@ const PERPS_LIVE_APP_MANIFEST_ID =
   process.env.PERPS_LIVE_APP_MANIFEST_ID || PERPS_LIVE_APP_STG_MANIFEST_ID;
 export const IS_PERPS_LIVE_APP_STAGING =
   PERPS_LIVE_APP_MANIFEST_ID === PERPS_LIVE_APP_STG_MANIFEST_ID;
+export const IS_PERPS_E2E_DISABLED = Boolean(process.env.CI);
 
 export const FF_PERPS_DESKTOP = {
   ptxPerpsLiveApp: {
@@ -225,18 +226,6 @@ export const FF_ACCOUNT_DETAIL_ENABLED = {
 
 export const FF_NEW_SEND_FLOW_FIRST_INTERACTION_BANNER_ENABLED = {
   newSendFlowFirstInteractionBanner: { enabled: true },
-} satisfies PartialFeatures;
-
-export const FF_LWD_PAY_TAB = {
-  lwdPayTab: {
-    enabled: true,
-    params: {
-      card_native: true,
-      card_live_app: false,
-      card_disclaimer: false,
-      legacyTopUp: false,
-    },
-  },
 } satisfies PartialFeatures;
 
 export const FF_LWD_CONTACTS_ENABLED = {

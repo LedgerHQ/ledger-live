@@ -1,5 +1,5 @@
 ---
-"@features/flow-device-onboarding-setup-stage": minor
+"@features/flow-device-onboarding": minor
 "live-mobile": minor
 ---
 

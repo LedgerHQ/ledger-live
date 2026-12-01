@@ -1,15 +1,16 @@
 import { act, renderHook } from "@testing-library/react";
 import type { VerifyAddressIntentResult } from "@features/platform-intent-verify-address";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import { useVerifyAddressSession } from "./useVerifyAddressSession";
 
-jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
+jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 
 const mockTrack = jest.mocked(track);
+const mockTrackPage = jest.mocked(trackPage);
 
 const TRACKING = { asset: "ETH", network: "ethereum" };
 const EVENT_PROPERTIES = {
-  page: "Receive Address Verification",
+  page: "Receive - Verify Address Confirmation",
   flow: "receive",
   asset: "ETH",
   network: "ethereum",
@@ -48,7 +49,25 @@ describe("useVerifyAddressSession", () => {
     expect(onExit).not.toHaveBeenCalled();
   });
 
-  it.each([RESULTS.verified, RESULTS.refused, RESULTS.mismatch])(
+  it("should send the verify page once the device step is ready", () => {
+    renderSession();
+
+    expect(mockTrackPage).toHaveBeenCalledTimes(1);
+    expect(mockTrackPage).toHaveBeenCalledWith({
+      category: "Receive - Verify Address Confirmation",
+      props: EVENT_PROPERTIES,
+    });
+  });
+
+  it("should send addressverification_completed when the device confirms the address", () => {
+    const { result } = renderSession();
+
+    act(() => result.current.onResult(RESULTS.verified));
+
+    expect(mockTrack).toHaveBeenCalledWith("addressverification_completed", EVENT_PROPERTIES);
+  });
+
+  it.each([RESULTS.refused, RESULTS.mismatch])(
     "should not track the device's $type answer, which comes after the user could go back",
     jobResult => {
       const { result } = renderSession();
@@ -232,15 +251,16 @@ describe("useVerifyAddressSession", () => {
       expect(mockTrack).not.toHaveBeenCalled();
     });
 
-    it("should go back to the address when the device approved", () => {
+    it("should end as verified when the user approved the address on the device", () => {
       const { onExit, result } = renderSession();
       act(() => result.current.onAddressDisplayed());
       act(() => result.current.onResult(RESULTS.verified));
 
       act(() => result.current.onUserCancel(null));
 
-      expect(onExit).toHaveBeenCalledWith("displayed");
-      expect(mockTrack).not.toHaveBeenCalled();
+      expect(onExit).toHaveBeenCalledWith("verified");
+      expect(mockTrack).toHaveBeenCalledTimes(1);
+      expect(mockTrack).toHaveBeenCalledWith("addressverification_completed", EVENT_PROPERTIES);
     });
 
     it("should end as unsupported when the device cannot show the address after the request", () => {

@@ -1,5 +1,6 @@
 import React, { type ReactNode } from "react";
 import type { SettingsSectionId, SettingsStandalonePage } from "@features/flow-settings";
+import { AssetManagement } from "@features/flow-settings-asset-management";
 import { SettingsGate } from "@features/flow-settings/web";
 import { General } from "@features/flow-settings-general/web";
 import { Privacy } from "@features/flow-settings-privacy";
@@ -18,6 +19,8 @@ function renderSection(section: SettingsSectionId) {
       return <Security testID="settings-security" />;
     case "privacy":
       return <Privacy testID="settings-privacy" />;
+    case "assetManagement":
+      return <AssetManagement testID="settings-asset-management" />;
     case "about":
       return <DesktopAboutSection />;
     case "debug":

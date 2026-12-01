@@ -1,16 +1,7 @@
 import React from "react";
 import BigNumber from "bignumber.js";
 import { useTranslation } from "react-i18next";
-import {
-  Banner,
-  Button,
-  Divider,
-  Link,
-  Skeleton,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@ledgerhq/lumen-ui-react";
+import { Banner, Button, Divider, Skeleton } from "@ledgerhq/lumen-ui-react";
 import { LedgerLogo } from "@ledgerhq/lumen-ui-react/symbols";
 import { CryptoIcon } from "@ledgerhq/crypto-icons";
 import type { TokenCurrency } from "@domain/entity-currency-token";
@@ -21,8 +12,8 @@ import type { Account } from "@ledgerhq/types-live";
 import { TrackScreen } from "@shared/analytics-react";
 import { useSelector } from "LLD/hooks/redux";
 import TranslatedError from "~/renderer/components/TranslatedError";
-import { openURL } from "~/renderer/linking";
 import { localeSelector } from "~/renderer/reducers/settings";
+import { IssuerLink } from "../../components/IssuerLink";
 import { LabelWithInfo } from "../../components/LabelWithInfo";
 import { SignatureSteps } from "../../components/Signature";
 import { StepScreen } from "../../components/StepScreen";
@@ -97,33 +88,6 @@ function LockedAmount({ account }: Readonly<{ account: Account }>) {
   return <ValueSkeleton testID="xrp-add-asset-locked-amount-loading" />;
 }
 
-function AssetName({ name, explorerUrl }: Readonly<{ name: string; explorerUrl?: string }>) {
-  const { t } = useTranslation();
-
-  if (!explorerUrl) return name;
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          href={explorerUrl}
-          appearance="base"
-          size="inherit"
-          underline={false}
-          onClick={event => {
-            event.preventDefault();
-            openURL(explorerUrl);
-          }}
-          data-testid="xrp-add-asset-issuer-link"
-        >
-          {name}
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent>{t("xrp.addToken.review.viewIssuer")}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 function StatusBanner({ viewModel }: Readonly<{ viewModel: ReviewAssetViewModel }>) {
   const { t } = useTranslation();
 
@@ -166,7 +130,14 @@ function StatusBanner({ viewModel }: Readonly<{ viewModel: ReviewAssetViewModel 
   return (
     <Banner
       appearance="error"
-      description={<TranslatedError error={viewModel.error} field="title" />}
+      description={
+        <>
+          <span className="block">
+            <TranslatedError error={viewModel.error} field="title" />
+          </span>
+          <TranslatedError error={viewModel.error} field="description" />
+        </>
+      }
       data-testid="xrp-add-asset-error"
     />
   );
@@ -228,7 +199,11 @@ export function ReviewAsset({ account, token, onBack, onClose }: Props) {
           <CryptoIcon ledgerId={account.currency.id} ticker={account.currency.ticker} size={20} />
         </Row>
         <Row label={t("xrp.addToken.review.asset")} testID="xrp-add-asset-asset">
-          <AssetName name={token.name} explorerUrl={viewModel.explorerUrl} />
+          <IssuerLink
+            label={token.name}
+            explorerUrl={viewModel.explorerUrl}
+            testID="xrp-add-asset-issuer-link"
+          />
           <CryptoIcon
             ledgerId={token.id}
             ticker={token.ticker}

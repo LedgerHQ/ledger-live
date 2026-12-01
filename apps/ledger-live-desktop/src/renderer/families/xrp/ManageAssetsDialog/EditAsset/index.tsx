@@ -27,6 +27,9 @@ export function EditAsset({ account, tokenAccount, onBack, onClose }: Props) {
       <SignatureSteps
         signature={signature}
         successTitle={t("xrp.manageAssets.editAsset.success")}
+        successDescription={t("xrp.manageAssets.editAsset.successDescription")}
+        hideViewDetails
+        errorTitle={t("xrp.manageAssets.editAsset.errorTitle")}
         onClose={onClose}
       />
     );
@@ -45,7 +48,14 @@ export function EditAsset({ account, tokenAccount, onBack, onClose }: Props) {
       {error ? (
         <Banner
           appearance="error"
-          description={<TranslatedError error={error} field="title" />}
+          description={
+            <>
+              <span className="block">
+                <TranslatedError error={error} field="title" />
+              </span>
+              <TranslatedError error={error} field="description" />
+            </>
+          }
           data-testid="xrp-edit-asset-error"
         />
       ) : null}
@@ -53,6 +63,7 @@ export function EditAsset({ account, tokenAccount, onBack, onClose }: Props) {
         appearance="base"
         size="lg"
         isFull
+        loading={viewModel.bridgePending}
         disabled={viewModel.isContinueDisabled}
         onClick={signature.onStart}
         data-testid="xrp-edit-asset-continue"

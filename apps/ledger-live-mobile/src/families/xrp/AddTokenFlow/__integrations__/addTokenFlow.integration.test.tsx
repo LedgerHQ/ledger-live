@@ -393,7 +393,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       expect(screen.getByText("Balance limit")).toBeVisible();
       expect(screen.getByText("Maximum")).toBeVisible();
       expect(screen.getByText("Rippling")).toBeVisible();
-      expect(getRipplingRow().getByText("Deactivated")).toBeVisible();
+      expect(getRipplingRow().getByText("Disabled")).toBeVisible();
     });
 
     it("shows the rows of an MPT without balance limit or rippling", async () => {
@@ -491,7 +491,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       await user.press(screen.getByLabelText("Rippling"));
 
       const ripplingInfo = await screen.findByText(
-        "If activated, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
+        "If enabled, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
       );
       expect(ripplingInfo).toBeVisible();
     });
@@ -579,7 +579,7 @@ describe("XRP AddTokenFlow (integration)", () => {
   });
 
   describe("Rippling", () => {
-    it("signs with rippling on once Activated is chosen, and warns about it", async () => {
+    it("signs with rippling on once it is enabled, and warns about it", async () => {
       const { user } = renderReview(xrpIouToken);
       await waitForReview();
 
@@ -588,7 +588,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       const activatedOption = await screen.findByTestId("xrp-rippling-option-activated");
       await user.press(activatedOption);
 
-      const activatedValue = await getRipplingRow().findByText("Activated");
+      const activatedValue = await getRipplingRow().findByText("Enabled");
       expect(activatedValue).toBeVisible();
       expect(screen.getByTestId("xrp-rippling-warning")).toBeVisible();
       await signFromReview(user);
@@ -667,7 +667,7 @@ describe("XRP AddTokenFlow (integration)", () => {
 
       const successTitle = await screen.findByText("Asset added", {}, { timeout: 15000 });
       expect(successTitle).toBeVisible();
-      expect(screen.getByText("You can now make transactions with this asset.")).toBeVisible();
+      expect(screen.getByText("You can now receive, hold, and use this asset.")).toBeVisible();
       expect(screen.getByText("Got it")).toBeVisible();
       expect(getSignedTransaction()).toMatchObject({
         mode: "changeTrust",

@@ -6,6 +6,7 @@ import {
   type SettingsHomeSectionId,
 } from "@features/flow-settings";
 import { SettingsScrollView } from "@features/flow-settings/native";
+import { AssetManagement } from "@features/flow-settings-asset-management";
 import { General } from "@features/flow-settings-general/native";
 import { NotificationsSettings } from "@features/flow-settings-notifications";
 import { Privacy } from "@features/flow-settings-privacy";
@@ -59,6 +60,12 @@ function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId |
         <MobileSettingsPortProvider>
           <General testID="settings-general" />
           <LedgerSyncActivationDrawer />
+        </MobileSettingsPortProvider>
+      );
+    case "assetManagement":
+      return (
+        <MobileSettingsPortProvider>
+          <AssetManagement testID="settings-asset-management" />
         </MobileSettingsPortProvider>
       );
     case "security":

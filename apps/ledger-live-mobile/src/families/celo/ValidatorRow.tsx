@@ -18,12 +18,14 @@ const ValidatorRow = ({
   account,
   vote,
   amount,
+  ledgerValidator,
 }: {
   onPress: (validator: CeloValidatorGroup, vote?: CeloVote) => void;
   validator: CeloValidatorGroup;
   account: AccountLike;
   vote?: CeloVote;
   amount: BigNumber;
+  ledgerValidator: string;
 }) => {
   const { colors } = useTheme();
   const unit = useAccountUnit(account);
@@ -42,7 +44,7 @@ const ValidatorRow = ({
     >
       <View style={styles.validator}>
         <ValidatorImage
-          isLedger={isDefaultValidatorGroupAddress(validator.address)}
+          isLedger={isDefaultValidatorGroupAddress(validator.address, ledgerValidator)}
           size={32}
           name={validator.name ?? validator.address}
         />

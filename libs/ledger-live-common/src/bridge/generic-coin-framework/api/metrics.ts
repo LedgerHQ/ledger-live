@@ -6,6 +6,7 @@ import {
   isNotSupportedStub,
 } from "@ledgerhq/coin-module-framework/api/index";
 import {
+  classifyTransportFailure,
   emitCoinModuleCall,
   hasCoinModuleCallObservers,
   type CoinModuleCallEvent,
@@ -57,7 +58,8 @@ export function withMetrics<
         event.status = stubs.has(method) ? "not_supported" : "failure";
         event.errorName = err.name;
         event.errorMessage = sanitizeErrorMessage(err.message);
-        if (event.status === "failure") event.errorCategory = classifyTransactionError(err);
+        if (event.status === "failure")
+          event.errorCategory = classifyTransportFailure(err) ?? classifyTransactionError(err);
       }
       emitCoinModuleCall(event);
     };

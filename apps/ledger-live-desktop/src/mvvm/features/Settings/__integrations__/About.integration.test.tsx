@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import { LinkingProvider } from "@shared/linking";
 import { SettingsRoute } from "LLD/features/Settings";
 import { urls } from "~/config/urls";
+import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
 const mockPushToast = jest.fn();
@@ -28,7 +29,7 @@ function renderAbout({ isFlagEnabled = true, developerMode = false }: RenderAbou
       initialRoute: "/settings/about",
       initialState: {
         ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
-        settings: { developerMode },
+        settings: { ...SETTINGS_INITIAL_STATE, developerMode },
       },
     },
   );

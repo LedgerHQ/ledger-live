@@ -1107,7 +1107,8 @@
       "title": "Quantity needs to be at least 1"
     },
     "NotEnoughSpendableBalance": {
-      "title": "Balance cannot be below {{minimumAmount}}"
+      "title": "Balance cannot be below {{minimumAmount}}",
+      "description": "Please make sure the account has enough funds."
     },
     "NotEnoughBalanceBecauseDestinationNotCreated": {
       "title": "Minimum of {{minimalAmount}} needed to activate recipient address"
@@ -1641,7 +1642,7 @@
     },
     "XrpAmountPrecisionExceeded": {
       "title": "The amount has too many digits",
-      "description": "XRP Ledger tokens accept at most 16 significant digits."
+      "description": "This token type holds at most 16 significant digits on XRPL."
     },
     "XrpTrustLimitZero": {
       "title": "The limit must be above 0",
@@ -4155,7 +4156,7 @@
       "TRANSFER_WITHDRAWN": "Transfer withdrawn",
       "OPT_IN": "Opt in",
       "OPT_OUT": "Opt out",
-      "OPT_EDIT": "Token updated",
+      "OPT_EDIT": "Asset updated",
       "CLOSE_ACCOUNT": "Close account",
       "APPROVE": "Enabled",
       "BOND": "Bond",
@@ -5002,10 +5003,6 @@
         "debugApps": {
           "title": "Allow debug apps",
           "description": "Display and allow opening debug tagged platform apps."
-        },
-        "staggingUrl": {
-          "title": "Learn staging URL",
-          "description": "Use the staging URL for the Learn page."
         },
         "platformManifest": {
           "title": "Load Platform Manifest"
@@ -5857,6 +5854,16 @@
         "title": "Operation rejected on device",
         "close": "Close",
         "retry": "Retry"
+      }
+    },
+    "fees": {
+      "amount": "Amount",
+      "total": "Total",
+      "continue": "Continue",
+      "providedByApp": "Fees from {{appName}}",
+      "highFee": {
+        "message": "Be careful, network fees are greater than 10% of the amount. Do you want to continue?",
+        "confirm": "Continue anyway"
       }
     }
   },
@@ -8907,7 +8914,7 @@
       },
       "success": {
         "title": "Asset added",
-        "text": "You can now make transactions with this asset.",
+        "text": "You can now receive, hold, and use this asset.",
         "cta": "Got it"
       },
       "error": {
@@ -8928,23 +8935,26 @@
       "transferFeeUnavailable": "Couldn't load",
       "lockedAmount": "Locked amount",
       "lockedAmountUnavailable": "Couldn't load",
-      "ripplingInfo": "If activated, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
+      "lockedAmountInfo": "XRP amount added to your account's reserve to hold this asset.",
+      "balanceLimitInfo": "The maximum amount of this asset your account can hold.",
+      "ripplingInfo": "If enabled, your balance can be used to route other users' payments, which may exchange it for the same asset from a different issuer.",
       "edit": "Edit",
-      "delete": "Delete",
+      "delete": "Remove",
       "removalPending": "Removal pending",
       "frozen": "This token is frozen",
+      "notAuthorized": "Your account isn't approved to send this token",
       "deleteBlocked": {
-        "title": "Empty your {{ticker}} balance to remove it",
-        "description": "Send your remaining {{ticker}} balance to remove this asset."
+        "title": "Unable to remove {{ticker}}",
+        "description": "Your balance must be 0 to remove this asset. Send or swap your remaining {{ticker}} first."
       },
       "deleteConfirm": {
-        "title": "Are you sure you want to delete {{ticker}}?",
-        "description": "This asset will be removed from your portfolio, and you won't be able to receive anymore. The locked amount will be released to your {{accountName}} account.",
-        "descriptionIou": "This asset will be removed from your portfolio, and you won't be able to receive anymore. The locked amount will be released to your {{accountName}} account. Your device will show a trust limit of 0. That's how the XRP Ledger removes a token."
+        "title": "Remove {{ticker}}?",
+        "description": "You will no longer be able to receive this asset. {{amount}} will be unlocked to your available balance.",
+        "descriptionWithoutAmount": "You will no longer be able to receive this asset. The locked amount will be added back to your available balance."
       },
       "deleteSuccess": {
-        "title": "{{ticker}} was successfully removed from your account",
-        "description": "You can add this asset again anytime."
+        "title": "{{ticker}} was removed from your account.",
+        "description": "You can add it back anytime."
       },
       "deleteError": {
         "title": "Failed to remove asset",
@@ -8959,13 +8969,13 @@
       "balanceLimitInfo": "The maximum amount of this asset your account can hold.",
       "setToMaximum": "Set to maximum",
       "currentLimitZero": "Your limit is 0: you can't receive this token.",
-      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive this token.",
+      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset.",
       "success": {
-        "title": "Token settings updated",
-        "description": "Your new settings apply once the transaction is confirmed."
+        "title": "Asset updated",
+        "description": "Your new settings apply to this asset."
       },
       "error": {
-        "title": "Failed to update token settings",
+        "title": "Failed to update asset",
         "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
       }
     },
@@ -8974,8 +8984,8 @@
     },
     "rippling": {
       "label": "Rippling",
-      "activated": "Activated",
-      "deactivated": "Deactivated",
+      "activated": "Enabled",
+      "deactivated": "Disabled",
       "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
     }
   },

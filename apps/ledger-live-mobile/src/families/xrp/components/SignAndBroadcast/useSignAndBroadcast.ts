@@ -6,7 +6,7 @@ import type { Account, Operation, SignedOperation } from "@ledgerhq/types-live";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
 import type { Transaction } from "@ledgerhq/live-common/families/xrp/types";
-import { presentBroadcastError } from "@ledgerhq/live-common/flows/send/presentBroadcastError";
+import { toBroadcastError } from "@ledgerhq/live-common/flows/send/presentBroadcastError";
 import { useBroadcast } from "@ledgerhq/live-common/hooks/useBroadcast";
 import type {
   SignTransactionIntentInput,
@@ -151,7 +151,7 @@ export function useSignAndBroadcast<Extra extends string = never>(props: Props<E
         goTo(onSuccess ? "closed" : "success");
       })
       .catch(error => {
-        showError({ error: presentBroadcastError(error, account, null), isSigned: true });
+        showError({ error: toBroadcastError(error), isSigned: true });
       });
   }, [account, broadcast, dispatch, goTo, onSuccess, showError]);
 

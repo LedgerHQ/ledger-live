@@ -6,7 +6,7 @@ import { TrackScreen } from "@shared/analytics-react";
 import { Lottie, resolveLottieSource, type LottieSource } from "LLM/components/Lottie";
 import { ChecksDrawers } from "LLM/features/DeviceOnboarding/components/ChecksDrawers";
 import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { checksTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { checksTestIds } from "@features/flow-device-onboarding/testing";
 import type { ChecksIllustration, ChecksViewProps } from "./useChecksScreenViewModel";
 import darkLoadingAnimation from "./animations/dark/loading.lottie";
 import darkScanAnimation from "./animations/dark/security-check.lottie";

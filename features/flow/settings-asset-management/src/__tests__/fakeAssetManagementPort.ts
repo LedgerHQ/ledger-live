@@ -11,10 +11,13 @@ const DEFAULT_VALUES: AssetManagementSettingsValues = {
   filterTokenOperationsZeroAmount: false,
 };
 
+type FakePortOptions = Readonly<{ withClosedHandler?: boolean }>;
+
 /** A port for tests: values change with each update, and the app-only actions are recorded. */
 export function createFakeAssetManagementPort(
   initial?: Partial<AssetManagementSettingsValues>,
   hiddenTokens: readonly HiddenTokenGroup[] = [],
+  { withClosedHandler = true }: FakePortOptions = {},
 ) {
   const { port, updates } = createFakePort<AssetManagementSettingsValues, AssetManagementUpdate>(
     DEFAULT_VALUES,
@@ -30,7 +33,7 @@ export function createFakeAssetManagementPort(
     setValue: port.setValue,
     hiddenTokens,
     showToken,
-    onHiddenTokensClosed,
+    ...(withClosedHandler ? { onHiddenTokensClosed } : {}),
   };
 
   return { port: assetManagementPort, updates, showToken, onHiddenTokensClosed };

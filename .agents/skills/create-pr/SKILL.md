@@ -125,9 +125,9 @@ Use the `slack-pr-message` skill (`.agents/skills/slack-pr-message/SKILL.md`) to
      - Tell the user: "Click '...' → 'Edit' on the PR description, then drag & drop your screenshots into the table."
    - If "no", omit the section entirely
 
-4. **CONTEXT**: Link to issues and references:
-   - `**JIRA / GitHub issue**: [LIVE-XXXX](https://ledgerhq.atlassian.net/browse/LIVE-XXXX)`
-   - `**ADR** (if any): https://ledgerhq.atlassian.net/wiki/spaces/WXP/pages/1234`
+4. **CONTEXT**: Keep it minimal, do not fill a field just because it exists:
+   - `**JIRA / GitHub issue**: [LIVE-XXXX](https://ledgerhq.atlassian.net/browse/LIVE-XXXX)` is the single ticket this PR delivers. Never add another `LIVE-*` key (related, parent, follow-up, past): automation pings every mentioned ticket. Link past work with a PR (`#1234`) instead.
+   - `**ADR** (if any): https://ledgerhq.atlassian.net/wiki/spaces/WXP/pages/1234` only if the PR implements or changes an ADR; otherwise delete the line.
 
 ## Example Output
 

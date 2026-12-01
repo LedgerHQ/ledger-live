@@ -206,8 +206,22 @@ describe("buildTokenAccountShapes", () => {
     getAccountInfoMock.mockResolvedValue({
       type: "xrp",
       tokens: [
-        { asset: usdAsset, value: 5n, isLocked: true, limit: 100n, isRippling: false },
-        { asset: usdcAsset, value: 7n, isLocked: false, limit: 200n, isRippling: true },
+        {
+          asset: usdAsset,
+          value: 5n,
+          isLocked: true,
+          isAuthorized: true,
+          limit: 100n,
+          isRippling: false,
+        },
+        {
+          asset: usdcAsset,
+          value: 7n,
+          isLocked: false,
+          isAuthorized: true,
+          limit: 200n,
+          isRippling: true,
+        },
       ],
     });
 
@@ -224,7 +238,16 @@ describe("buildTokenAccountShapes", () => {
   it("stores an MPT entry without limit or rippling", async () => {
     getAccountInfoMock.mockResolvedValue({
       type: "xrp",
-      tokens: [{ asset: mptAsset, value: 1n, isLocked: false, limit: 0n, isRippling: false }],
+      tokens: [
+        {
+          asset: mptAsset,
+          value: 1n,
+          isLocked: false,
+          isAuthorized: true,
+          limit: 0n,
+          isRippling: false,
+        },
+      ],
     });
 
     const shapes = await buildTokenAccountShapes(ripple, "rAddress");
@@ -232,13 +255,47 @@ describe("buildTokenAccountShapes", () => {
     expect(shapes).toEqual({ [`ripple/mpt/${MPT_ID}`]: { xrpResources: { isLocked: false } } });
   });
 
+  it("marks a token its issuer hasn't approved", async () => {
+    getAccountInfoMock.mockResolvedValue({
+      type: "xrp",
+      tokens: [
+        {
+          asset: mptAsset,
+          value: 10n,
+          isLocked: false,
+          isAuthorized: false,
+          limit: 0n,
+          isRippling: false,
+        },
+      ],
+    });
+
+    const shapes = await buildTokenAccountShapes(ripple, "rAddress");
+
+    expect(shapes).toEqual({
+      [`ripple/mpt/${MPT_ID}`]: { xrpResources: { isLocked: false, isAuthorized: false } },
+    });
+  });
+
   it("drops an entry with no CAL token or of a standard that is not enabled", async () => {
     getXrpEnabledTokenStandardsMock.mockReturnValue(["iou"]);
     getAccountInfoMock.mockResolvedValue({
       type: "xrp",
       tokens: [
-        { asset: { ...usdAsset, assetReference: "EUR" }, value: 1n, isLocked: false, limit: 1n },
-        { asset: mptAsset, value: 1n, isLocked: false, limit: 0n },
+        {
+          asset: { ...usdAsset, assetReference: "EUR" },
+          value: 1n,
+          isLocked: false,
+          isAuthorized: true,
+          limit: 1n,
+        },
+        {
+          asset: mptAsset,
+          value: 1n,
+          isLocked: false,
+          isAuthorized: true,
+          limit: 0n,
+        },
       ],
     });
 

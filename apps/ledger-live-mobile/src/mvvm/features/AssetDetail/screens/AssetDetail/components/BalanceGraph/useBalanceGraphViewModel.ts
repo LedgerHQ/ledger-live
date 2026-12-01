@@ -55,6 +55,7 @@ import {
 } from "@ledgerhq/asset-detail";
 import { buildTransactionPointMarker } from "./utils/buildTransactionPointMarker";
 import { ASSET_DETAIL_CHART_HEIGHT } from "./constants";
+import { RECEIVE_SOURCES } from "@features/flow-receive";
 
 // Upper bound on operations pulled for the chart's transaction dots. The chart only
 // marks operations inside the visible window, so this just caps the lookback; raise it
@@ -289,7 +290,7 @@ export function useBalanceGraphViewModel({
   const { handleOpenReceiveDrawer } = useOpenReceiveDrawer({
     currency,
     currencyIds: effectiveLedgerIds,
-    sourceScreenName: "Asset Detail",
+    sourceScreenName: RECEIVE_SOURCES.assetDetail,
   });
 
   const onReceivePress = useCallback(() => {
@@ -297,6 +298,8 @@ export function useBalanceGraphViewModel({
       button: "receive",
       page: "Asset Detail",
       currency: currency?.id,
+      flow: "receive",
+      source: RECEIVE_SOURCES.assetDetail,
     });
     handleOpenReceiveDrawer();
   }, [handleOpenReceiveDrawer, currency?.id]);
