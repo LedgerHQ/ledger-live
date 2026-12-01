@@ -6,6 +6,7 @@ import {
   type SettingsHomeSectionId,
 } from "@features/flow-settings";
 import { SettingsScrollView } from "@features/flow-settings/native";
+import type { DebugSectionId } from "@features/flow-settings-debug";
 import { AssetManagement } from "@features/flow-settings-asset-management";
 import { General } from "@features/flow-settings-general/native";
 import { NotificationsSettings } from "@features/flow-settings-notifications";
@@ -48,12 +49,15 @@ function PrivacySection() {
   );
 }
 
-function GatedDebugSection() {
+function GatedDebugSection({ debugSection }: Readonly<{ debugSection?: DebugSectionId }>) {
   const isDebugVisible = useIsDebugVisible();
-  return isDebugVisible ? <DebugSection /> : null;
+  return isDebugVisible ? <DebugSection debugSection={debugSection} /> : null;
 }
 
-function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId | "debug" }>) {
+function SectionContent({
+  section,
+  debugSection,
+}: Readonly<{ section: SettingsHomeSectionId | "debug"; debugSection?: DebugSectionId }>) {
   switch (section) {
     case "general":
       return (
@@ -81,7 +85,7 @@ function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId |
     case "privacy":
       return <PrivacySection />;
     case "debug":
-      return <GatedDebugSection />;
+      return <GatedDebugSection debugSection={debugSection} />;
     default:
       return null;
   }
@@ -89,14 +93,14 @@ function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId |
 
 /** Shows the content of each section that has landed; the others stay empty. */
 export function SettingsSectionScreen({ route }: SettingsSectionScreenProps) {
-  const { section } = route.params;
+  const { section, debugSection } = route.params;
   const rowsToHide = useSectionRowsToHide();
 
   return (
     <HiddenSettingsProvider rowsToHide={rowsToHide}>
       <SettingsScrollView testID={`settings-section-${section}`}>
         <Box lx={{ paddingHorizontal: "s8" }}>
-          <SectionContent section={section} />
+          <SectionContent section={section} debugSection={debugSection} />
         </Box>
       </SettingsScrollView>
     </HiddenSettingsProvider>

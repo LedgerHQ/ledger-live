@@ -2,7 +2,8 @@ import React from "react";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
-import { act, fireEvent, render, screen, withFlagOverrides } from "@tests/test-renderer";
+import { act, fireEvent, render, screen, within, withFlagOverrides } from "@tests/test-renderer";
+import type { DebugSectionId } from "@features/flow-settings-debug";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
 
 jest.mock("@react-native-firebase/app", () => ({
@@ -19,6 +20,15 @@ async function openDebug() {
 
   await rendered.user.press(await screen.findByTestId("settings-home-debug"));
   expect(await screen.findByTestId("settings-debug")).toBeVisible();
+
+  return rendered;
+}
+
+async function openDebugSection(section: DebugSectionId) {
+  const rendered = await openDebug();
+
+  await rendered.user.press(screen.getByTestId(`settings-debug-section-${section}`));
+  expect(await screen.findByTestId(`settings-debug-${section}`)).toBeVisible();
 
   return rendered;
 }
@@ -43,8 +53,54 @@ afterEach(() => {
 });
 
 describe("Settings Debug section", () => {
-  it("shows the user id from the Debug row of the home", async () => {
-    const { store } = await openDebug();
+  it("lists the eight sections in the hub", async () => {
+    await openDebug();
+
+    [
+      "Devtools",
+      "Features and flows",
+      "Configuration",
+      "Connectivity",
+      "Debugging",
+      "Information",
+      "Performance",
+      "Generators and destructors",
+    ].forEach(title => expect(screen.getByText(title)).toBeVisible());
+  });
+
+  it("lists the entries of a section when it is pressed", async () => {
+    await openDebugSection("connectivity");
+
+    expect(screen.getByText("HTTP transport")).toBeVisible();
+    expect(screen.getByText("Command sender")).toBeVisible();
+  });
+
+  it("goes back from a section to the hub, not to the Settings home", async () => {
+    const { user } = await openDebugSection("connectivity");
+
+    await user.press(screen.getByLabelText("Back"));
+
+    expect(await screen.findByTestId("settings-debug")).toBeVisible();
+  });
+
+  it("shows a Destructive tag on the tools that change real data", async () => {
+    await openDebugSection("generators");
+
+    expect(
+      within(screen.getByTestId("settings-debug-entry-mockAccounts")).getByText("Destructive"),
+    ).toBeVisible();
+  });
+
+  it("opens the legacy screen of the pressed entry", async () => {
+    const { user } = await openDebugSection("information");
+
+    await user.press(screen.getByTestId("settings-debug-entry-moreInformation"));
+
+    expect(await screen.findByText("JS Engine")).toBeVisible();
+  });
+
+  it("shows the user id in the Information section", async () => {
+    const { store } = await openDebugSection("information");
     const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();
 
     expect(screen.getByText("User ID")).toBeVisible();
@@ -52,7 +108,7 @@ describe("Settings Debug section", () => {
   });
 
   it("copies the user id when the row is pressed", async () => {
-    const { user, store } = await openDebug();
+    const { user, store } = await openDebugSection("information");
     const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();
 
     await user.press(screen.getByTestId("settings-debug-user-id"));
@@ -60,8 +116,8 @@ describe("Settings Debug section", () => {
     expect(mockCopyToClipboard).toHaveBeenCalledWith(userId);
   });
 
-  it("shows the analytics console and theme toggle rows, off by default", async () => {
-    await openDebug();
+  it("shows the analytics console and theme toggle rows in Configuration, off by default", async () => {
+    await openDebugSection("configuration");
 
     expect(screen.getByText("Allow analytics console")).toBeVisible();
     expect(screen.getByText("Display and allow opening analytics console.")).toBeVisible();
@@ -72,7 +128,7 @@ describe("Settings Debug section", () => {
   });
 
   it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {
-    await openDebug();
+    await openDebugSection("configuration");
 
     await turn("settings-debug-analytics-console-toggle", true);
 
@@ -80,7 +136,7 @@ describe("Settings Debug section", () => {
   });
 
   it("turns the theme toggle on, and stores it in DEBUG_THEME", async () => {
-    await openDebug();
+    await openDebugSection("configuration");
 
     await turn("settings-debug-theme-toggle-toggle", true);
 

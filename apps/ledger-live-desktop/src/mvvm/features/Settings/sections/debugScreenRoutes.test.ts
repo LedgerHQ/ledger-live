@@ -1,0 +1,18 @@
+import { DESKTOP_DEBUG_SCREEN_ROUTES, getDesktopDebugRoute } from "./debugScreenRoutes";
+
+describe("the desktop Debug screen routes", () => {
+  it("send each shared tool to its page", () => {
+    expect(DESKTOP_DEBUG_SCREEN_ROUTES).toEqual({
+      devTools: "/devtools",
+      deviceIntentExecutor: "/settings/developer/device-intent-executor-qa",
+      largeScreenUpsell: "/settings/developer/large-screen-upsell-qa",
+      analyticsConsentQa: "/settings/developer/analytics-consent-opt-in-qa",
+      moreConfiguration: "/settings/developer",
+      moreGenerators: "/settings/developer",
+    });
+  });
+
+  it("have no route for a tool that only exists on mobile", () => {
+    expect(getDesktopDebugRoute("logs")).toBeUndefined();
+  });
+});

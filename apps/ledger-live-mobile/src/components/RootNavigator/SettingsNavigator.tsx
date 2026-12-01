@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { isOpenableMenu } from "@features/flow-settings-debug";
 import { useIsSettingsHomeEnabled } from "@features/flow-settings/native";
 import { useTranslation } from "~/context/Locale";
 import { useTheme } from "styled-components/native";
@@ -142,10 +143,16 @@ export default function SettingsNavigator() {
       <Stack.Screen
         name={ScreenName.SettingsSection}
         component={SettingsSectionScreen}
-        options={({ route }) => ({
-          ...settingsNavConfig,
-          title: t(`settings.sections.${route.params.section}`),
-        })}
+        options={({ route }) => {
+          const { section, debugSection } = route.params;
+          return {
+            ...settingsNavConfig,
+            title:
+              section === "debug" && isOpenableMenu(debugSection, "mobile")
+                ? t(`settings.debug.sections.${debugSection}`)
+                : t(`settings.sections.${section}`),
+          };
+        }}
       />
       <Stack.Screen
         name={ScreenName.CountervalueSettings}
