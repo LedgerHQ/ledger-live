@@ -74,6 +74,8 @@ Do not use ticket IDs as scope: `fix(LIVE-1234)` is not a valid scope.
 
 Internal contributions should be related to a Jira ticket. If a ticket does not exist you should create one. If you are making an open source contribution, create a Github issue instead.
 
+Mention only the one ticket a PR delivers, in its title, branch, description and commits. Do not mention any other `LIVE-*` key (parent epic, related, follow-up or past work): automation notifies every ticket mentioned, so each stray key pings its watchers. To reference past work, link its pull request (`#1234`) instead. Keep the ADR line empty unless the PR implements or changes an ADR.
+
 ## Description
 
 A short description of the changes. This should add to the information provided by type and scope.
