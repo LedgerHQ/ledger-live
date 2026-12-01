@@ -67,6 +67,28 @@ describe("useStartPostOnboardingCallback", () => {
     expect(mockedNavigate).toHaveBeenCalledWith(true);
   });
 
+  it("should tell the navigation it is an automatic redirect when the caller is automatic", () => {
+    mockedGetActions.mockReturnValue([claimTestMock]);
+
+    start({ deviceModelId, resetNavigationStack: false, isAutomaticRedirect: true });
+
+    expect(mockedDispatch).toHaveBeenCalledWith(
+      initPostOnboarding({ deviceModelId, actionsIds: [claimTestMock.id] }),
+    );
+    expect(mockedNavigate).toHaveBeenCalledWith(false, { isAutomaticRedirect: true });
+  });
+
+  it("should not navigate on an automatic redirect when no action is available", () => {
+    mockedGetActions.mockReturnValue([]);
+    const fallbackIfNoAction = jest.fn();
+
+    start({ deviceModelId, fallbackIfNoAction, isAutomaticRedirect: true });
+
+    expect(mockedDispatch).toHaveBeenCalledWith(postOnboardingSetFinished());
+    expect(fallbackIfNoAction).toHaveBeenCalledTimes(1);
+    expect(mockedNavigate).not.toHaveBeenCalled();
+  });
+
   it("should drop an action whose feature flag is disabled", () => {
     mockedGetActions.mockReturnValue([claimTestMock, personalizeTestMock]);
     mockedFlags = { [mockedFeatureIdToTest]: { enabled: false } };
