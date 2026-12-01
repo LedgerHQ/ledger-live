@@ -6,14 +6,14 @@ export const polygon = currency({
   coinType: 60,
   name: "Polygon",
   managerAppName: "Ethereum",
-  ticker: "POL",
+  ticker: "MATIC",
   scheme: "polygon",
   color: "#6d29de",
   family: "evm",
   units: [
     {
-      name: "POL",
-      code: "POL",
+      name: "MATIC",
+      code: "MATIC",
       magnitude: 18,
     },
     {

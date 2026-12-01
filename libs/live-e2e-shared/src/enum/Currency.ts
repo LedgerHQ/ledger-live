@@ -225,9 +225,9 @@ export class Currency {
     speculosApp: AppInfos.TEZOS,
     networks: [Network.TEZOS],
   });
-  static readonly POL = new Currency({
+  static readonly MATIC = new Currency({
     name: "Polygon",
-    ticker: "POL",
+    ticker: "MATIC",
     id: "polygon",
     speculosApp: AppInfos.POLYGON,
     networks: [Network.POLYGON],
