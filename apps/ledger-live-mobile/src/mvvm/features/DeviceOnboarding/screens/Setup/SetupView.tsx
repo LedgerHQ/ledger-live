@@ -7,11 +7,13 @@ import { KARAOKE_ACTION_GLOW_SIZE, KaraokeGlow } from "@shared/ui-karaoke/native
 import { DeviceActionContent } from "LLM/components/DeviceActionContent";
 import { ChecksDrawers } from "LLM/features/DeviceOnboarding/components/ChecksDrawers";
 import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { setupTestIds } from "LLM/features/DeviceOnboarding/testIds";
-import { SetupInfo } from "@features/flow-device-onboarding-setup-info";
-import { SetupStepper } from "@features/flow-device-onboarding-setup-stage";
-import { ReconnectSheet } from "@features/flow-device-onboarding-reconnect";
-import { UpdateOfferSheets } from "@features/flow-device-onboarding-update-offer";
+import { setupTestIds } from "@features/flow-device-onboarding/testing";
+import {
+  ReconnectSheet,
+  SetupInfo,
+  SetupStepper,
+  UpdateOfferSheets,
+} from "@features/flow-device-onboarding/native";
 import type { SetupViewProps } from "./useSetupScreenViewModel";
 
 export function SetupView({

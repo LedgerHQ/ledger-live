@@ -1,9 +1,12 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { ChecksScreenState, GenuineErrorKind } from "LLM/features/DeviceOnboarding/types";
-import type { SessionReconnect } from "@features/flow-device-onboarding-reconnect";
+import type {
+  ChecksScreenState,
+  GenuineErrorKind,
+  SessionReconnect,
+  SetupInfoCard,
+  SetupStage,
+} from "@features/flow-device-onboarding";
 import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
-import type { SetupStage } from "@features/flow-device-onboarding-setup-stage";
-import type { SetupInfoCard } from "@features/flow-device-onboarding-setup-info";
 
 /** A stepper stage, with the info card the screen shows above it. */
 export type SetupScreenStage = SetupStage & { infoCard?: SetupInfoCard };

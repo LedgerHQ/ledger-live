@@ -7,13 +7,13 @@ import { TrackScreen } from "@shared/analytics-react";
 import { render, screen, within } from "@tests/test-renderer";
 import { NavigatorName, ScreenName } from "~/const";
 
-import { checksTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { checksTestIds } from "@features/flow-device-onboarding/testing";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
 import type {
-  ChecksScreenProps,
   ChecksScreenState,
   GenuineErrorKind,
   UpdateStep,
-} from "LLM/features/DeviceOnboarding/types";
+} from "@features/flow-device-onboarding";
 import {
   onboardingPages,
   onboardingScreen,
