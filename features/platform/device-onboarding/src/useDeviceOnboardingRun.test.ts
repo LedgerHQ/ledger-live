@@ -177,6 +177,32 @@ describe("useDeviceOnboardingRun", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("connects to the new target instead of retrying the previous one", async () => {
+    const { result, requests, emit } = createHarness();
+    const retry = jest.fn();
+    act(() => result.current.connect("device-a"));
+    await emit({ type: "failed", reason: "ble-pairing-refused", retry });
+
+    act(() => result.current.connect("device-b"));
+
+    expect(retry).not.toHaveBeenCalled();
+    expect(requests).toEqual([{ pairedDeviceId: "device-a" }, { pairedDeviceId: "device-b" }]);
+    expect(result.current.status).toBe("connecting");
+  });
+
+  it("retries the same target once, then connects again on the next call", async () => {
+    const { result, requests, emit } = createHarness();
+    const retry = jest.fn();
+    act(() => result.current.connect("device-a"));
+    await emit({ type: "failed", reason: "ble-pairing-refused", retry });
+
+    act(() => result.current.connect("device-a"));
+    act(() => result.current.connect("device-a"));
+
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(requests).toEqual([{ pairedDeviceId: "device-a" }, { pairedDeviceId: "device-a" }]);
+  });
+
   it("refuses to connect without a Device Management Kit", () => {
     const fake = createFakeOnboardingDmk();
     const connect = jest.fn();

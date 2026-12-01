@@ -108,7 +108,7 @@ goes away. It imports no transport, no navigation and no `live-dmk-*`. The host 
 
 | Input | What the host gives |
 |---|---|
-| `connector` | `connect({ pairedDeviceId, expectedDevice })` returns a stream of `connected` (with a `DeviceOnboardingConnection`) or `failed` (a reason and an optional `retry`). The connector decides what to connect: the paired device, a known device, a discovery pick, a mock server. `expectedDevice` is set while the device reboots after an OS update. |
+| `connector` | `connect({ pairedDeviceId, expectedDevice })` returns a stream of `connected` (with a `DeviceOnboardingConnection`) or `failed` (a reason and an optional `retry`). The hook reuses a `retry` only when the next `connect` asks for the same target, and otherwise starts a new connection. The connector decides what to connect: the paired device, a known device, a discovery pick, a mock server. `expectedDevice` is set while the device reboots after an OS update. |
 | `createPorts(connection)` | The `DeviceOnboardingPorts` for that connection |
 | `leaveOnboarding(reason, context)` | The host's exit action. `isExitDeferredToHost` says when the exit is left to the host, as after an unseeded setup |
 | `flags` | `offerSync`, `connectSeededDevice` and `connectUnseededDevice`: the machine input flags, read by the host from its feature flag |

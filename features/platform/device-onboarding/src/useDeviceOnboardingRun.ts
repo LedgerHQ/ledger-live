@@ -14,6 +14,7 @@ import { isRebootedDevice } from "./rebootedDevice";
 import type {
   DeviceOnboardingConnection,
   DeviceOnboardingConnectionEvent,
+  DeviceOnboardingConnectRequest,
   DeviceOnboardingConnector,
   DeviceOnboardingLeave,
   DeviceOnboardingStatus,
@@ -50,6 +51,16 @@ function statusWithActor(actor: { getSnapshot(): unknown } | null): DeviceOnboar
   return actor ? "running" : "idle";
 }
 
+/** A retry belongs to the connection it came from: another target needs a new connection. */
+function isSameTarget<TDevice extends OnboardingDevice>(
+  first: DeviceOnboardingConnectRequest<TDevice>,
+  second: DeviceOnboardingConnectRequest<TDevice>,
+): boolean {
+  return (
+    first.pairedDeviceId === second.pairedDeviceId && first.expectedDevice === second.expectedDevice
+  );
+}
+
 export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
   dmk,
   connector,
@@ -69,7 +80,11 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
   const leaveOnboardingRef = useRef(leaveOnboarding);
   const sessionActorRef = useRef<StoppableActor | null>(null);
   const connectionRef = useRef<Subscription | null>(null);
-  const retryRef = useRef<(() => void) | null>(null);
+  const retryRef = useRef<{
+    retry: () => void;
+    request: DeviceOnboardingConnectRequest<TDevice>;
+  } | null>(null);
+  const requestRef = useRef<DeviceOnboardingConnectRequest<TDevice>>({});
   const adoptGeneration = useRef(0);
   const onEventRef = useRef<(event: OnboardingEvent) => void>(() => undefined);
   const waitingAfterUpdateRef = useRef(false);
@@ -269,7 +284,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
         return;
       }
       setError(event.reason);
-      retryRef.current = event.retry ?? null;
+      retryRef.current = event.retry ? { retry: event.retry, request: requestRef.current } : null;
       setStatus(statusWithActor(actorRef.current));
     },
     [actorRef, adoptConnection],
@@ -285,26 +300,27 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
       setError(null);
       setStatus("connecting");
 
-      if (retryRef.current) {
-        const retry = retryRef.current;
-        retryRef.current = null;
-        retry();
+      const request: DeviceOnboardingConnectRequest<TDevice> = {
+        pairedDeviceId,
+        ...(waitingAfterUpdateRef.current ? { expectedDevice: expectedDeviceRef.current } : {}),
+      };
+
+      const pending = retryRef.current;
+      retryRef.current = null;
+      if (pending && isSameTarget(pending.request, request)) {
+        pending.retry();
         return;
       }
 
+      requestRef.current = request;
       connectionRef.current?.unsubscribe();
-      connectionRef.current = connectorRef.current
-        .connect({
-          pairedDeviceId,
-          ...(waitingAfterUpdateRef.current ? { expectedDevice: expectedDeviceRef.current } : {}),
-        })
-        .subscribe({
-          next: handleConnectionEvent,
-          error: () => {
-            setError("Unable to connect to the device");
-            setStatus(statusWithActor(actorRef.current));
-          },
-        });
+      connectionRef.current = connectorRef.current.connect(request).subscribe({
+        next: handleConnectionEvent,
+        error: () => {
+          setError("Unable to connect to the device");
+          setStatus(statusWithActor(actorRef.current));
+        },
+      });
     },
     [actorRef, dmk, handleConnectionEvent],
   );
