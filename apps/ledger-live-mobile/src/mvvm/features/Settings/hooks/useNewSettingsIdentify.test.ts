@@ -1,33 +1,36 @@
-import { renderHook } from "@testing-library/react-native";
-import { useIsNewSettingsEnabled } from "@features/flow-settings";
+import { setOverride } from "@shared/feature-flags";
+import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
 import { updateIdentify } from "~/analytics";
 import { useNewSettingsIdentify } from "./useNewSettingsIdentify";
 
-jest.mock("@features/flow-settings", () => ({ useIsNewSettingsEnabled: jest.fn() }));
 jest.mock("~/analytics", () => ({ updateIdentify: jest.fn() }));
 
-const mockIsNewSettingsEnabled = jest.mocked(useIsNewSettingsEnabled);
+function renderWithNewSettings(enabled: boolean) {
+  return renderHook(() => useNewSettingsIdentify(), {
+    overrideInitialState: withFlagOverrides({ newSettings: { enabled } }),
+  });
+}
 
 beforeEach(() => jest.mocked(updateIdentify).mockClear());
 
 describe("useNewSettingsIdentify", () => {
   it("identifies nothing more while the flag keeps its first value", () => {
-    mockIsNewSettingsEnabled.mockReturnValue(false);
+    const { rerender } = renderWithNewSettings(false);
 
-    const { rerender } = renderHook(() => useNewSettingsIdentify());
     rerender({});
 
     expect(updateIdentify).not.toHaveBeenCalled();
   });
 
   it("identifies again each time the flag changes", () => {
-    mockIsNewSettingsEnabled.mockReturnValue(false);
-    const { rerender } = renderHook(() => useNewSettingsIdentify());
+    const { store } = renderWithNewSettings(false);
 
-    mockIsNewSettingsEnabled.mockReturnValue(true);
-    rerender({});
-    mockIsNewSettingsEnabled.mockReturnValue(false);
-    rerender({});
+    act(() => {
+      store.dispatch(setOverride({ key: "newSettings", value: { enabled: true } }));
+    });
+    act(() => {
+      store.dispatch(setOverride({ key: "newSettings", value: { enabled: false } }));
+    });
 
     expect(updateIdentify).toHaveBeenCalledTimes(2);
   });
