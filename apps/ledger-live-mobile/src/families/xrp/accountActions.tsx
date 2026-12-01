@@ -38,7 +38,9 @@ function getExtraTransferActionParams({
   account: AccountLike;
   parentAccount?: Account;
 }): Partial<ActionButtonEvent> {
-  return isFrozenToken(account, parentAccount) ? { disabled: true } : {};
+  return isFrozenToken(account, parentAccount)
+    ? { disabled: true, modalOnDisabledClick: undefined }
+    : {};
 }
 
 export default {

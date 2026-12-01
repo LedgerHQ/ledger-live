@@ -69,6 +69,15 @@ describe("xrp accountActions send and receive", () => {
     expect(accountActions.getExtraReceiveActionParams(props)).toEqual({ disabled: true });
   });
 
+  it("clears the insufficient-balance modal on a frozen token", () => {
+    const params = accountActions.getExtraSendActionParams({
+      account: frozenIou,
+      parentAccount: XRP_ACCOUNT,
+    });
+
+    expect(params).toHaveProperty("modalOnDisabledClick", undefined);
+  });
+
   it("leaves Send and Receive as they are on an unfrozen token or the XRP account", () => {
     const tokenProps = { account: XRP_IOU_TOKEN_ACCOUNT, parentAccount: XRP_ACCOUNT };
 
