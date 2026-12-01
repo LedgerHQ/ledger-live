@@ -493,6 +493,26 @@ describe("getTransactionStatus", () => {
     expect(transactionStatus.estimatedFees).toEqual(feeInWei);
   });
 
+  it("should not warn about all funds spent for a token send, even with locked CELO", async () => {
+    const transactionStatus = await getTransactionStatus(
+      {
+        ...accountWithTokenAccountFixture,
+        celoResources: {
+          ...accountWithTokenAccountFixture.celoResources,
+          lockedBalance: BigNumber(44444),
+        },
+      },
+      {
+        ...tokenTransactionFixture,
+        recipient: "0x79D5A290D7ba4b99322d91b577589e8d0BF87072",
+        fees: BigNumber(2),
+        useAllAmount: true,
+      },
+    );
+
+    expect(transactionStatus.warnings).not.toHaveProperty("amount");
+  });
+
   it("should handle token transfer with fees paid in different token (USDC)", async () => {
     const amount = new BigNumber("500000"); // 0.5 USDT in 6 decimals
     const feeInWei = new BigNumber("100000000000000000"); // 0.1 USDC in Wei

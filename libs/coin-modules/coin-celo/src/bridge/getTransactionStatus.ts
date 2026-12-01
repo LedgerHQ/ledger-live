@@ -116,12 +116,16 @@ const computeAmount = (inputs: StatusInputs): BigNumber => {
   return amount.lt(0) ? new BigNumber(0) : amount;
 };
 
-/** Sending or locking the whole spendable balance leaves nothing for later staking fees. */
+/**
+ * Sending or locking the whole spendable balance leaves nothing for later staking fees. A token
+ * send moves no CELO: its amount is in token units, so it never counts here.
+ */
 const isAllFundsSpent = (
   config: CeloCoinConfig,
-  { account, transaction, totalSpendableBalance }: StatusInputs,
+  { account, transaction, totalSpendableBalance, tokenAccount }: StatusInputs,
   amount: BigNumber,
 ): boolean =>
+  !tokenAccount &&
   ["send", "lock"].includes(transaction.mode) &&
   !!(
     account.celoResources?.lockedBalance.gt(0) ||
