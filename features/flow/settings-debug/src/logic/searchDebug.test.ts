@@ -1,0 +1,87 @@
+import type { DebugPlatform, SettingsDebugRowId } from "../model/debugVocabulary";
+import { searchDebug, type DebugSearchHit } from "./searchDebug";
+
+const texts = {
+  sectionTitle: (section: string) => section,
+  entryTitle: ({ id }: { id: string }) => id,
+  settingsRows: [
+    { id: "userId", title: "User ID" },
+    { id: "analyticsConsole", title: "Allow Analytics Console" },
+    { id: "themeToggle", title: "Theme Toggle" },
+  ] satisfies readonly { id: SettingsDebugRowId; title: string }[],
+};
+
+function labelOf(hit: DebugSearchHit): string {
+  switch (hit.kind) {
+    case "section":
+      return `section:${hit.section.id}`;
+    case "entry":
+      return `entry:${hit.entry.id}`;
+    case "settingsRow":
+      return `row:${hit.row}`;
+  }
+}
+
+const search = (query: string, platform: DebugPlatform = "mobile") =>
+  searchDebug(query, platform, texts).map(labelOf);
+
+describe("searchDebug", () => {
+  it("returns nothing for an empty query", () => {
+    expect(search("  ")).toEqual([]);
+  });
+
+  it("finds a category by its title, followed by its tools", () => {
+    expect(search("connectivity")).toEqual([
+      "section:connectivity",
+      "entry:httpTransport",
+      "entry:commandSender",
+    ]);
+  });
+
+  it("finds a tool by its title", () => {
+    expect(search("mockaccountsbytype")).toEqual(["entry:mockAccountsByType"]);
+  });
+
+  it("finds a tool by a tag", () => {
+    const hits = search("destructive");
+
+    expect(hits).toEqual(
+      expect.arrayContaining([
+        "entry:mockAccounts",
+        "entry:moreGenerators",
+        "entry:storageMigration",
+      ]),
+    );
+    expect(hits).not.toContain("entry:logs");
+  });
+
+  it("finds the settings rows that already live in the package", () => {
+    expect(search("theme toggle")).toEqual(["row:themeToggle"]);
+    expect(search("analytics console")).toEqual(["row:analyticsConsole"]);
+    expect(search("user id")).toEqual(["row:userId"]);
+  });
+
+  it("lists the settings rows of a category typed alone", () => {
+    expect(search("information")).toEqual(
+      expect.arrayContaining(["section:information", "entry:moreInformation", "row:userId"]),
+    );
+  });
+
+  it("requires every word to match", () => {
+    const hits = search("device qa");
+
+    expect(hits).toEqual(
+      expect.arrayContaining(["entry:deviceIntentExecutor", "entry:deviceOnboarding"]),
+    );
+    expect(hits).not.toContain("entry:analyticsConsentQa");
+  });
+
+  it("does not list DevTools twice", () => {
+    expect(search("devtools")).toEqual(["section:devtools"]);
+  });
+
+  it("leaves out what the platform does not have", () => {
+    expect(search("logs", "desktop")).toEqual([]);
+    expect(search("debugging", "desktop")).toEqual([]);
+  });
+});

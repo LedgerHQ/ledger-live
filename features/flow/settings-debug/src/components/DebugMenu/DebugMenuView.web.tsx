@@ -1,5 +1,5 @@
 import React from "react";
-import { NavBar, NavBarBackButton, NavBarTitle } from "@ledgerhq/lumen-ui-react";
+import { NavBar, NavBarBackButton, NavBarTitle, SearchInput } from "@ledgerhq/lumen-ui-react";
 import {
   Bell,
   Bluetooth,
@@ -37,6 +37,7 @@ import {
 } from "@ledgerhq/lumen-ui-react/symbols";
 import { SettingsRow, SettingsSection } from "@features/flow-settings";
 import type { DebugIconKey } from "../../model/debugCatalog";
+import { DEBUG_TEST_IDS } from "./debugTestIds";
 import type { DebugMenuViewProps } from "./DebugMenuView.types";
 
 const ICONS = {
@@ -75,7 +76,7 @@ const ICONS = {
   Wifi,
 } as const satisfies Record<DebugIconKey, unknown>;
 
-export function DebugMenuView({ rows, header, testID }: DebugMenuViewProps) {
+export function DebugMenuView({ rows, header, search, testID }: DebugMenuViewProps) {
   return (
     <SettingsSection testID={testID}>
       {header && (
@@ -83,6 +84,23 @@ export function DebugMenuView({ rows, header, testID }: DebugMenuViewProps) {
           <NavBarBackButton aria-label={header.backLabel} onClick={header.onBack} />
           <NavBarTitle>{header.title}</NavBarTitle>
         </NavBar>
+      )}
+      {search && (
+        <div className="flex items-center gap-8 pb-12">
+          <div className="min-w-0 grow">
+            <SearchInput
+              placeholder={search.placeholder}
+              value={search.value}
+              onChange={event => search.onChange(event.target.value)}
+              data-testid={DEBUG_TEST_IDS.search}
+            />
+          </div>
+        </div>
+      )}
+      {search?.emptyLabel && (
+        <span className="body-2 text-muted" data-testid={DEBUG_TEST_IDS.searchEmpty}>
+          {search.emptyLabel}
+        </span>
       )}
       {rows.map(({ id, iconKey, ...row }) => {
         const Icon = ICONS[iconKey];

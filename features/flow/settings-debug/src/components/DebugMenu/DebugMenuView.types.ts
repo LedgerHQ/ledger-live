@@ -11,9 +11,17 @@ export type DebugMenuHeaderViewProps = Readonly<{
   onBack: () => void;
 }>;
 
+export type DebugMenuSearchViewProps = Readonly<{
+  value: string;
+  placeholder: string;
+  emptyLabel?: string;
+  onChange: (value: string) => void;
+}>;
+
 export type DebugMenuViewProps = Readonly<{
   rows: readonly DebugMenuRowViewProps[];
   /** @platform web Native shows the title in the navigation header. */
   header?: DebugMenuHeaderViewProps;
+  search?: DebugMenuSearchViewProps;
   testID?: string;
 }>;

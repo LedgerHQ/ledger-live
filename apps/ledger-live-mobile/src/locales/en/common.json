@@ -5079,6 +5079,11 @@
       "tags": {
         "destructive": "Destructive"
       },
+      "search": {
+        "placeholder": "Search debug tools",
+        "empty": "No debug tool matches your search",
+        "category": "Category"
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",

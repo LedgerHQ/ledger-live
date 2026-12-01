@@ -12,6 +12,7 @@ export type DebugMenuTestDriver = Readonly<{
   platform: DebugPlatform;
   render: (ui: ReactElement) => void;
   select: (testID: string) => Promise<void>;
+  type: (testID: string, text: string) => Promise<void>;
   queries: Readonly<{
     getByText: (text: string) => unknown;
     queryByText: (text: string) => unknown;
@@ -38,7 +39,7 @@ const SECTIONS_HIDDEN = {
 } as const satisfies Record<DebugPlatform, readonly DebugSectionId[]>;
 
 export function describeDebugHub(driver: DebugMenuTestDriver) {
-  const { platform, queries, select } = driver;
+  const { platform, queries, select, type } = driver;
 
   const renderHub = () => {
     const { port, open } = createFakeDebugPort();
@@ -49,6 +50,7 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
     );
     return { open };
   };
+  const search = (text: string) => type(DEBUG_TEST_IDS.search, text);
 
   describe(`DebugHub on ${platform}`, () => {
     it("shows the sections the platform has, and hides the others", () => {
@@ -72,6 +74,56 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
       await select(DEBUG_TEST_IDS.node("section", "devtools"));
 
       expect(open).toHaveBeenCalledWith({ kind: "screen", screen: "devTools" });
+    });
+
+    describe("search", () => {
+      it("finds a tool by its title and opens it", async () => {
+        const { open } = renderHub();
+
+        await search("deviceintent");
+        await select(DEBUG_TEST_IDS.node("entry", "deviceIntentExecutor"));
+
+        expect(queries.queryByText("devtools")).toBeNull();
+        expect(open).toHaveBeenCalledWith({ kind: "screen", screen: "deviceIntentExecutor" });
+      });
+
+      it("finds a category by its title and opens it", async () => {
+        const { open } = renderHub();
+
+        await search("configuration");
+        await select(DEBUG_TEST_IDS.node("section", "configuration"));
+
+        expect(queries.getByText("Category")).toBeTruthy();
+        expect(open).toHaveBeenCalledWith({ kind: "menu", section: "configuration" });
+      });
+
+      it("lists the tools of a category typed alone", async () => {
+        renderHub();
+
+        await search("configuration");
+
+        expect(queries.getByText("moreConfiguration")).toBeTruthy();
+      });
+
+      it.each([
+        ["theme toggle", "Theme toggle", "Allow analytics console"],
+        ["analytics console", "Allow analytics console", "Theme toggle"],
+      ])("finds the %s row of the package alone", async (query, found, notFound) => {
+        renderHub();
+
+        await search(query);
+
+        expect(queries.getByText(found)).toBeTruthy();
+        expect(queries.queryByText(notFound)).toBeNull();
+      });
+
+      it("says when nothing matches", async () => {
+        renderHub();
+
+        await search("zzzz");
+
+        expect(queries.getByText("No debug tool matches your search")).toBeTruthy();
+      });
     });
   });
 }
