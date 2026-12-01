@@ -363,14 +363,97 @@ describe("fromCoinFrameworkOperations", () => {
     },
   );
 
-  it("keeps the fees on every fee-only operation of a failed transaction, which share one parent id", () => {
+  it("charges the fees of a failed transaction once for an OUT and a FEES", () => {
     const operations = fromCoinFrameworkOperations(
       "account",
       a4Operation({ fees: "100", failed: true }),
       [eventOperation({ type: "OUT", value: "1" }), nativeFees()],
     );
 
-    expect(values(operations)).toEqual(["100", "100"]);
+    expect(values(operations)).toEqual(["100"]);
+    expect(operations.map(operation => operation.hasFailed)).toEqual([true]);
+  });
+
+  const everyType = [
+    ...OPERATION_TYPE_OUT_FAMILY,
+    ...OPERATION_TYPE_STAKE_FAMILY,
+    ...OPERATION_TYPE_IN_FAMILY,
+    "NONE",
+    "NFT_IN",
+    "NFT_OUT",
+    "SOMETHING_ELSE",
+  ];
+
+  it.each(everyType.flatMap(type => [[type, "first"] as const, [type, "last"] as const]))(
+    "debits the fees of a failed transaction once with a %s operation, FEES %s",
+    (type, position) => {
+      const items = [eventOperation({ type, value: "0" }), nativeFees()];
+      const operations = fromCoinFrameworkOperations(
+        "account",
+        a4Operation({ fees: "100", failed: true }),
+        position === "first" ? items.reverse() : items,
+      );
+
+      expect(balanceDelta(operations)).toBe("-100");
+    },
+  );
+
+  it.each(["REWARD", "WITHDRAW", "REWARD_PAYOUT"])(
+    "keeps the fee of a failed transaction made of a lone %s operation",
+    type => {
+      const operations = fromCoinFrameworkOperations(
+        "account",
+        a4Operation({ fees: "100", failed: true }),
+        [eventOperation({ type, value: "5" })],
+      );
+
+      expect(operations.map(operation => operation.type)).toEqual(["FEES"]);
+      expect(balanceDelta(operations)).toBe("-100");
+    },
+  );
+
+  it.each(["REWARD", "WITHDRAW"])(
+    "keeps the type, attempted amount and recipients of a failed token %s operation",
+    type => {
+      const [operation] = fromCoinFrameworkOperations(
+        "account",
+        a4Operation({ fees: "100", failed: true }),
+        [{ ...tokenOut(), type, value: "5" }],
+      );
+
+      expect(operation).toEqual(
+        expect.objectContaining({
+          type,
+          extra: expect.objectContaining({ assetAmount: "5" }),
+          recipients: ["0xBE999727A7DEA74ceeAd95cd52801f974b844C54"],
+        }),
+      );
+    },
+  );
+
+  it.each(["NONE", "NFT_IN", "NFT_OUT"])(
+    "debits the fees of a succeeded transaction with a %s operation and a FEES",
+    type => {
+      const operations = fromCoinFrameworkOperations("account", a4Operation({ fees: "100" }), [
+        eventOperation({ type, value: "0" }),
+        nativeFees(),
+      ]);
+
+      expect(balanceDelta(operations)).toBe("-100");
+    },
+  );
+
+  it("charges the fees of a failed transaction once for two delegations", () => {
+    const operations = fromCoinFrameworkOperations(
+      "account",
+      a4Operation({ fees: "100", failed: true }),
+      [
+        eventOperation({ type: "DELEGATE", value: "0" }),
+        eventOperation({ type: "DELEGATE", value: "0" }),
+      ],
+    );
+
+    expect(values(operations)).toEqual(["100", "0"]);
     expect(operations.map(operation => operation.hasFailed)).toEqual([true, true]);
   });
 
@@ -421,6 +504,22 @@ describe("fromCoinFrameworkOperations", () => {
   });
 
   it.each([
+    ...OPERATION_TYPE_IN_FAMILY,
+    ...OPERATION_TYPE_OUT_FAMILY,
+    ...OPERATION_TYPE_STAKE_FAMILY,
+    "NONE",
+    "NFT_IN",
+  ])("debits the fees of two failed %s operations as often as those of one", type => {
+    const a4Op = a4Operation({ fees: "100", failed: true });
+    const item = eventOperation({ type, value: "0" });
+
+    const one = fromCoinFrameworkOperations("account", a4Op, [item]);
+    const two = fromCoinFrameworkOperations("account", a4Op, [item, item]);
+
+    expect(balanceDelta(two)).toBe(balanceDelta(one));
+  });
+
+  it.each([
     ["an integer string", "1000000000000000000", new BigNumber("1000000000000000000")],
     ["a safe integer number", 1000, new BigNumber(1000)],
     ["a negative string", "-5", new BigNumber(0)],
@@ -450,5 +549,77 @@ describe("fromCoinFrameworkOperations", () => {
     expect(reviveFamilyExtra).toHaveBeenCalledTimes(1);
     expect(operation.extra).toEqual(expect.objectContaining({ rewardShards: "3", revived: true }));
     expect(operation.extra).not.toHaveProperty("familyExtra");
+  });
+  it("numbers the transfers of each token on its own, so the first of each keeps its canonical id", () => {
+    const tokenB = {
+      type: "erc20",
+      assetOwner: "0xBE999727A7DEA74ceeAd95cd52801f974b844C54",
+      assetReference: "0xB000000000000000000000000000000000000001",
+    };
+
+    const operations = fromCoinFrameworkOperations("account", a4Operation(), [
+      tokenOut(),
+      eventOperation({ type: "OUT", value: "20", asset: tokenB }),
+      eventOperation({ type: "OUT", value: "30", asset: tokenB }),
+    ]);
+
+    expect(operations.map(operation => operation.id)).toEqual([
+      "account-0xhash-OUT",
+      "account-0xhash-OUT",
+      "account-0xhash-OUT-i1",
+    ]);
+  });
+
+  it("reads the type of a token event without details as its ledger operation type", () => {
+    const { details: _details, ...withoutDetails } = tokenOut();
+
+    const [operation] = fromCoinFrameworkOperations("account", a4Operation(), [withoutDetails]);
+
+    expect(operation.extra).toEqual(expect.objectContaining({ ledgerOpType: "OUT" }));
+  });
+
+  it("gives distinct ids to token events of one type whose ledger operation types differ", () => {
+    const operations = fromCoinFrameworkOperations("account", a4Operation(), [
+      { ...tokenOut(), details: { ledgerOpType: "FEES" } },
+      tokenOut(),
+    ]);
+
+    expect(new Set(operations.map(operation => operation.id)).size).toBe(2);
+  });
+
+  it("keeps the ledger operation type given by the details of a token event", () => {
+    const [operation] = fromCoinFrameworkOperations("account", a4Operation(), [
+      { ...tokenOut(), details: { ledgerOpType: "FEES" } },
+    ]);
+
+    expect(operation.extra).toEqual(expect.objectContaining({ ledgerOpType: "FEES" }));
+  });
+
+  it("counts the transfers of a token whatever the case of its reference and owner", () => {
+    const lower = tokenOut();
+    const upper = {
+      ...tokenOut(),
+      asset: {
+        type: "erc20",
+        assetOwner: "0xBE999727A7DEA74ceeAd95cd52801f974b844C54".toUpperCase().replace("0X", "0x"),
+        assetReference: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238".toLowerCase(),
+      },
+    };
+
+    const operations = fromCoinFrameworkOperations("account", a4Operation(), [lower, upper]);
+
+    expect(operations.map(operation => operation.id)).toEqual([
+      "account-0xhash-OUT",
+      "account-0xhash-OUT-i1",
+    ]);
+  });
+
+  it("drops an NFT event that has no details", () => {
+    const { details: _details, ...nft } = eventOperation({
+      type: "OUT",
+      asset: { type: "erc721", assetReference: "0xnft", assetOwner: "0xowner" },
+    });
+
+    expect(fromCoinFrameworkOperations("account", a4Operation(), [nft])).toEqual([]);
   });
 });
