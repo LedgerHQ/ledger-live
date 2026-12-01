@@ -1,5 +1,6 @@
 export * from "./pay-card";
 export * from "./account-balance";
+export * from "./account-staking";
 export * from "./account-operation";
 export * from "./account-balance-history";
 export * from "./account-detail";
