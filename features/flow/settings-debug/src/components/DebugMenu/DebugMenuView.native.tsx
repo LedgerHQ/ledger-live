@@ -1,6 +1,6 @@
 import React from "react";
 import { View } from "react-native";
-import { SearchInput, Text } from "@ledgerhq/lumen-ui-rnative";
+import { SearchInput, Spot, Text, Tile, TileContent, TileTitle } from "@ledgerhq/lumen-ui-rnative";
 import {
   Bell,
   Bluetooth,
@@ -79,7 +79,7 @@ const ICONS = {
 
 const SPACING = 12;
 
-export function DebugMenuView({ rows, search, testID }: DebugMenuViewProps) {
+export function DebugMenuView({ rows, tiles, search, testID }: DebugMenuViewProps) {
   return (
     <SettingsSection testID={testID}>
       {search && (
@@ -93,6 +93,20 @@ export function DebugMenuView({ rows, search, testID }: DebugMenuViewProps) {
         </View>
       )}
       {search?.emptyLabel && <Text testID={DEBUG_TEST_IDS.searchEmpty}>{search.emptyLabel}</Text>}
+      {tiles && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACING }}>
+          {tiles.map(({ id, iconKey, title, onSelect, testID: tileTestID }) => (
+            <View key={id} style={{ flexBasis: "47%", flexGrow: 1 }}>
+              <Tile appearance="card" onPress={onSelect} testID={tileTestID}>
+                <Spot icon={ICONS[iconKey]} />
+                <TileContent>
+                  <TileTitle>{title}</TileTitle>
+                </TileContent>
+              </Tile>
+            </View>
+          ))}
+        </View>
+      )}
       {rows.map(({ id, iconKey, ...row }) => {
         const Icon = ICONS[iconKey];
         return <SettingsRow key={id} icon={<Icon size={24} color="base" />} {...row} />;

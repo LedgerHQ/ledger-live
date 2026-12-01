@@ -5076,6 +5076,10 @@
         "description": "Display a floating overlay to quickly switch themes."
       },
       "back": "Back",
+      "layout": {
+        "grid": "Grid",
+        "list": "List"
+      },
       "tags": {
         "destructive": "Destructive"
       },

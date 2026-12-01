@@ -2,6 +2,7 @@ import React, { type ReactElement } from "react";
 import { DEBUG_TEST_IDS } from "../components/DebugMenu/debugTestIds";
 import { DebugHub } from "../screens/DebugHub/DebugHub";
 import { DebugSectionMenu } from "../screens/DebugSectionMenu/DebugSectionMenu";
+import { resetSessionLayout } from "../hooks/useSessionLayout";
 import type { DebugSectionId } from "../model/debugCatalog";
 import type { DebugPlatform } from "../model/debugVocabulary";
 import { createFakeDebugPort, FAKE_USER_ID } from "./fakeSettingsDebugPort";
@@ -53,6 +54,8 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
   const search = (text: string) => type(DEBUG_TEST_IDS.search, text);
 
   describe(`DebugHub on ${platform}`, () => {
+    beforeEach(resetSessionLayout);
+
     it("shows the sections the platform has, and hides the others", () => {
       renderHub();
 

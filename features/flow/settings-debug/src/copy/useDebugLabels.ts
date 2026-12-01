@@ -6,6 +6,7 @@ export type DebugLabels = Readonly<{
   sectionTitle: (section: DebugSectionId) => string;
   entryTitle: (entry: DebugEntryId) => string;
   back: string;
+  layout: Readonly<{ grid: string; list: string }>;
   destructive: string;
   search: Readonly<{ placeholder: string; empty: string; category: string }>;
 }>;
@@ -25,6 +26,10 @@ export function useDebugLabels(): DebugLabels {
       sectionTitle,
       entryTitle,
       back: t("settings.debug.back"),
+      layout: {
+        grid: t("settings.debug.layout.grid"),
+        list: t("settings.debug.layout.list"),
+      },
       destructive: t("settings.debug.tags.destructive"),
       search: {
         placeholder: t("settings.debug.search.placeholder"),

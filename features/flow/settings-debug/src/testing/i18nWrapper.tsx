@@ -32,6 +32,7 @@ const resources = {
             failed_other: "{{count}} accounts could not be loaded.",
           },
           back: "Back",
+          layout: { grid: "Grid", list: "List" },
           tags: { destructive: "Destructive" },
           search: {
             placeholder: "Search debug tools",

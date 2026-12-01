@@ -1,5 +1,16 @@
 import React from "react";
-import { NavBar, NavBarBackButton, NavBarTitle, SearchInput } from "@ledgerhq/lumen-ui-react";
+import {
+  NavBar,
+  NavBarBackButton,
+  NavBarTitle,
+  SearchInput,
+  SegmentedControl,
+  SegmentedControlButton,
+  Spot,
+  Tile,
+  TileContent,
+  TileTitle,
+} from "@ledgerhq/lumen-ui-react";
 import {
   Bell,
   Bluetooth,
@@ -19,6 +30,7 @@ import {
   Link,
   ListEye,
   LockCheckSuccess,
+  MenuBurger,
   MessageChat,
   Mobile,
   Nano,
@@ -37,6 +49,7 @@ import {
 } from "@ledgerhq/lumen-ui-react/symbols";
 import { SettingsRow, SettingsSection } from "@features/flow-settings";
 import type { DebugIconKey } from "../../model/debugCatalog";
+import { isDebugMenuLayout } from "../../model/debugVocabulary";
 import { DEBUG_TEST_IDS } from "./debugTestIds";
 import type { DebugMenuViewProps } from "./DebugMenuView.types";
 
@@ -76,7 +89,7 @@ const ICONS = {
   Wifi,
 } as const satisfies Record<DebugIconKey, unknown>;
 
-export function DebugMenuView({ rows, header, search, testID }: DebugMenuViewProps) {
+export function DebugMenuView({ rows, tiles, header, search, layout, testID }: DebugMenuViewProps) {
   return (
     <SettingsSection testID={testID}>
       {header && (
@@ -95,12 +108,50 @@ export function DebugMenuView({ rows, header, search, testID }: DebugMenuViewPro
               data-testid={DEBUG_TEST_IDS.search}
             />
           </div>
+          {layout && (
+            <SegmentedControl
+              className="shrink-0"
+              selectedValue={layout.value}
+              onSelectedChange={value => {
+                if (isDebugMenuLayout(value)) layout.onChange(value);
+              }}
+              tabLayout="fit"
+              data-testid={DEBUG_TEST_IDS.layout}
+            >
+              <SegmentedControlButton
+                value="list"
+                icon={MenuBurger}
+                data-testid={DEBUG_TEST_IDS.layoutList}
+              >
+                {layout.listLabel}
+              </SegmentedControlButton>
+              <SegmentedControlButton
+                value="grid"
+                icon={Grid}
+                data-testid={DEBUG_TEST_IDS.layoutGrid}
+              >
+                {layout.gridLabel}
+              </SegmentedControlButton>
+            </SegmentedControl>
+          )}
         </div>
       )}
       {search?.emptyLabel && (
         <span className="body-2 text-muted" data-testid={DEBUG_TEST_IDS.searchEmpty}>
           {search.emptyLabel}
         </span>
+      )}
+      {tiles && (
+        <div className="grid grid-cols-3 gap-12">
+          {tiles.map(({ id, iconKey, title, onSelect, testID: tileTestID }) => (
+            <Tile key={id} appearance="card" onClick={onSelect} data-testid={tileTestID}>
+              <Spot icon={ICONS[iconKey]} />
+              <TileContent>
+                <TileTitle>{title}</TileTitle>
+              </TileContent>
+            </Tile>
+          ))}
+        </div>
       )}
       {rows.map(({ id, iconKey, ...row }) => {
         const Icon = ICONS[iconKey];

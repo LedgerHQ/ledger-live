@@ -10,7 +10,7 @@ import {
   type DebugSectionNode,
 } from "../../model/debugCatalog";
 import { DEBUG_TEST_IDS } from "./debugTestIds";
-import type { DebugMenuRowViewProps } from "./DebugMenuView.types";
+import type { DebugMenuRowViewProps, DebugMenuTileViewProps } from "./DebugMenuView.types";
 
 type MenuRowTexts = Readonly<{ title: string; description?: string; tag?: SettingsRowTag }>;
 
@@ -27,6 +27,20 @@ export function toMenuRow(
     tag,
     trailing: { type: "chevron", onSelect: openNode },
     testID: DEBUG_TEST_IDS.node(node.kind, node.id),
+  };
+}
+
+export function toMenuTile(
+  section: DebugSectionNode,
+  title: string,
+  openSection: () => void,
+): DebugMenuTileViewProps {
+  return {
+    id: section.id,
+    iconKey: section.icon,
+    title,
+    onSelect: openSection,
+    testID: DEBUG_TEST_IDS.tile(section.id),
   };
 }
 

@@ -75,6 +75,22 @@ describe("Debug hub with newSettings on", () => {
     );
   });
 
+  it("switches the hub between a list of rows and a grid of tiles", async () => {
+    const { user } = renderDebug();
+    const layout = (name: "Grid" | "List") => screen.getByRole("radio", { name });
+
+    expect(layout("List")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByTestId("settings-debug-tile-generators")).not.toBeInTheDocument();
+
+    await user.click(layout("Grid"));
+    expect(screen.getByTestId("settings-debug-tile-generators")).toBeInTheDocument();
+    expect(screen.queryByTestId("settings-debug-section-generators")).not.toBeInTheDocument();
+
+    await user.click(layout("List"));
+    await user.click(screen.getByTestId("settings-debug-section-generators"));
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
+  });
+
   it("shows a Destructive tag on the tools that change real data", () => {
     renderDebug({ route: "/settings/debug/generators" });
 
