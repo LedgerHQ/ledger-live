@@ -154,6 +154,25 @@ describe("ReceiveAddress (Native)", () => {
     expect(await screen.findByText("Copied")).toBeTruthy();
   });
 
+  it("puts Copy on the right of the actions, after Share and Verify", async () => {
+    renderScreen(jest.fn(), makeReceiveTestStore(), {
+      onCopyAddress: jest.fn(async () => true),
+      onShareAddress: jest.fn(),
+      VerifyAddressExecutor,
+    });
+
+    await screen.findByTestId("receive-address-verify-hint");
+    const tileOrder = screen
+      .getAllByTestId(/^receive-address-(share|copy|verify)$/, { includeHiddenElements: true })
+      .map(tile => tile.props.testID);
+
+    expect(tileOrder).toEqual([
+      "receive-address-share",
+      "receive-address-verify",
+      "receive-address-copy",
+    ]);
+  });
+
   it("copies from a press on the QR code, and replays its animation from the Copy button", async () => {
     const user = userEvent.setup();
     const onCopyAddress = jest.fn(async () => true);
