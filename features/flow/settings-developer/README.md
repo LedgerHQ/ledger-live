@@ -15,14 +15,16 @@ shell package `@features/flow-settings`. The rows follow option 1 of the
 
 Each row has one id, one title and one description, written once in `copy/` for both apps.
 
-| Row id                  | Title                   | Action |
-| ----------------------- | ----------------------- | ------ |
-| `developerMode`         | Developer mode          | toggle |
-| `allowDebugApps`        | Allow debug apps        | toggle |
-| `allowExperimentalApps` | Allow experimental apps | toggle |
-| `mockAppUpdate`         | Mock app update         | toggle |
-| `exchangeDevMode`       | Exchange dev mode       | toggle |
-| `exchangeProviderInfo`  | Exchange provider info  | text input with an Apply button, shown while Exchange dev mode is on |
+| Row id                    | Title                         | Action                                                               |
+| ------------------------- | ----------------------------- | -------------------------------------------------------------------- |
+| `developerMode`           | Developer mode                | toggle                                                               |
+| `allowDebugApps`          | Allow debug apps              | toggle                                                               |
+| `allowExperimentalApps`   | Allow experimental apps       | toggle                                                               |
+| `mockAppUpdate`           | Mock app update               | toggle                                                               |
+| `enablePlatformDevTools`  | Enable platform dev tools     | toggle                                                               |
+| `exchangeDevMode`         | Exchange dev mode             | toggle                                                               |
+| `exchangeProviderInfo`    | Exchange provider info        | text input with an Apply button, shown while Exchange dev mode is on |
+| `exchangeTestPartnerMode` | Exchange in Test Partner Mode | toggle                                                               |
 
 `mockAppUpdate` carries `settingId: "mockAppUpdate"`, so the app can hide it (for example on Apollo)
 through `HiddenSettingsProvider`.

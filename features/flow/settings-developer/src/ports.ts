@@ -9,7 +9,11 @@ export type SettingsDeveloperValues = Readonly<{
   allowDebugApps: boolean;
   allowExperimentalApps: boolean;
   mockAppUpdate: boolean;
+  /** Whether the apps can open their dev tools window. */
+  enablePlatformDevTools: boolean;
   exchangeDevMode: boolean;
+  /** Whether the exchange flows use the partner stage public key. */
+  exchangeTestPartnerMode: boolean;
 }>;
 
 /** The settings the section can change. */
