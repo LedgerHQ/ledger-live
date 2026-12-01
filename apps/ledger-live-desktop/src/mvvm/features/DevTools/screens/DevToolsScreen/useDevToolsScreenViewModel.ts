@@ -1,7 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { accountsSelector } from "~/renderer/reducers/accounts";
-import { counterValueCurrencySelector } from "~/renderer/reducers/settings";
+import { accountsSelector, flattenAccountsSelector } from "~/renderer/reducers/accounts";
+import {
+  counterValueCurrencySelector,
+  hasDismissedContactsFeatureIntroductionSelector,
+} from "~/renderer/reducers/settings";
+import { setHasDismissedContactsFeatureIntroduction } from "~/renderer/actions/settings";
 import { useNavigate } from "react-router";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol/index";
 import {
@@ -38,6 +42,7 @@ import {
   useModularDrawerToolProps,
   useCryptoAssetsListToolProps,
   useWalletFeaturesToolProps,
+  useContactsToolProps,
   type LiveAppStore,
   type PredictionsSetup,
 } from "@devtools/bindings";
@@ -161,6 +166,19 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
     [predictionsSetupHooks],
   );
   const walletFeaturesToolProps = useWalletFeaturesToolProps("lwdWallet40");
+  const flatAccounts = useSelector(flattenAccountsSelector);
+  const contactsIntroductionDismissed = useSelector(
+    hasDismissedContactsFeatureIntroductionSelector,
+  );
+  const setContactsIntroductionDismissed = useCallback(
+    (dismissed: boolean) => dispatch(setHasDismissedContactsFeatureIntroduction(dismissed)),
+    [dispatch],
+  );
+  const contactsToolProps = useContactsToolProps("desktop", {
+    accounts: flatAccounts,
+    introductionDismissed: contactsIntroductionDismissed,
+    setIntroductionDismissed: setContactsIntroductionDismissed,
+  });
   const predictionsToolProps = usePredictionsToolProps(LIVE_APP_STORE, predictionsSetup);
   const intentWalletSync = useIntentWalletSyncTool();
   const appTogglesToolProps = useAppTogglesTool();
@@ -193,6 +211,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       { id: "modular-drawer", config: modularDrawerToolProps },
       { id: "crypto-assets-list", config: cryptoAssetsListToolProps },
       { id: "wallet-features", config: walletFeaturesToolProps },
+      { id: "contacts", config: contactsToolProps },
       { id: "predictions", config: predictionsToolProps },
       { id: "intent-wallet-sync", config: intentWalletSync.toolProps },
       { id: "app-toggles", config: appTogglesToolProps },
@@ -222,6 +241,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       modularDrawerToolProps,
       cryptoAssetsListToolProps,
       walletFeaturesToolProps,
+      contactsToolProps,
       predictionsToolProps,
       intentWalletSync.toolProps,
       appTogglesToolProps,

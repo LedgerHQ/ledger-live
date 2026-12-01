@@ -37,7 +37,6 @@ import DebugInstallSetOfApps from "~/screens/Settings/Debug/Features/InstallSetO
 import DebugPerformance from "~/screens/Settings/Debug/Performance";
 import DebugLogs from "~/screens/Settings/Debug/Debugging/Logs";
 import DebugLottie from "~/screens/Settings/Debug/Features/Lottie";
-import DebugContacts from "~/screens/Settings/Debug/Debugging/Contacts";
 import DebugDevTools from "LLM/features/DevTools/screens/DevToolsScreen";
 import DebugDeviceOnboarding from "LLM/features/DeviceOnboarding/Debug";
 import DebugNetwork from "~/screens/Settings/Debug/Debugging/Network";
@@ -493,13 +492,6 @@ export default function SettingsNavigator() {
         component={DebugPlayground}
         options={{
           title: "Playground",
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.DebugContacts}
-        component={DebugContacts}
-        options={{
-          title: "Contacts",
         }}
       />
       <Stack.Screen
