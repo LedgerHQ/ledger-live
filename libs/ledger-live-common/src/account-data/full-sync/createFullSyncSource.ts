@@ -1,3 +1,4 @@
+import { LegacyDerivationPathSchema } from "@domain/entity-derivation";
 import type { Account } from "@ledgerhq/types-live";
 import {
   DEFAULT_ACCOUNT_DATA_MAX_AGE,
@@ -37,10 +38,12 @@ export type FullSyncSource = AccountDataSource & {
 const notFound = (accountUUID: AccountUUID) =>
   new FullSyncAccountNotFoundError(`No legacy account in the store for ${accountUUID}`);
 
-/** Every kind from one `AccountBridge.sync()`, the one the background sync runs: the legacy path. `accountStatus` also answers for accounts the store does not hold (discovery candidates). */
+/** Reads legacy accounts and shares bridge syncs with the background sync. */
 export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
-  const sync = async ({ accountUUID }: AccountTarget): Promise<Account> => {
-    const account = host.findAccount(accountUUID);
+  const sync = async (
+    { accountUUID }: AccountTarget,
+    account = host.findAccount(accountUUID),
+  ): Promise<Account> => {
     if (!account) throw notFound(accountUUID);
     await syncLegacyAccount(
       account,
@@ -56,11 +59,25 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
     return synced;
   };
 
-  // A discovery candidate the store does not hold yet gets one sync kept out of the store.
-  const syncHeldOrDetached = (target: AccountTarget): Promise<Account> =>
-    host.findAccount(target.accountUUID)
-      ? sync(target)
-      : syncDetached(
+  const readReceive = async (target: AccountTarget) => {
+    const held = host.findAccount(target.accountUUID);
+    if (!held) throw notFound(target.accountUUID);
+    if (
+      held.currency.family === "evm" &&
+      held.freshAddress &&
+      LegacyDerivationPathSchema.safeParse(held.freshAddressPath).success
+    ) {
+      return toAccountReceive(held);
+    }
+    return toAccountReceive(await sync(target, held));
+  };
+
+  const readAccountStatus = async (target: AccountTarget) => {
+    const held = host.findAccount(target.accountUUID);
+    if (held?.currency.family === "evm" && held.used) return toAccountStatus(held);
+    const account = held
+      ? await sync(target, held)
+      : await syncDetached(
           target.descriptor,
           {
             prepareCurrency: host.prepareCurrency,
@@ -68,6 +85,8 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
           },
           target.signal,
         );
+    return toAccountStatus(account);
+  };
 
   return {
     id: AccountDataSourceIdSchema.parse("full-sync"),
@@ -82,8 +101,8 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
         ),
       balanceHistory: (target, query) =>
         sync(target).then(account => toAccountBalanceHistory(account, query)),
-      receive: target => sync(target).then(toAccountReceive),
-      accountStatus: target => syncHeldOrDetached(target).then(toAccountStatus),
+      receive: readReceive,
+      accountStatus: readAccountStatus,
       assetStatus: (target, query) => toAssetStatus(target, query, sync),
       staking: target => sync(target).then(toAccountStaking),
     },
