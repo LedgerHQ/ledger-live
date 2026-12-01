@@ -28,7 +28,7 @@ export function ReleaseTourSlideItem({ slideIndex, slides }: ReleaseTourSlideIte
           decoding="async"
         />
       </div>
-      <div className="flex min-w-0 flex-1 flex-col items-center gap-30 px-20">
+      <div className="flex min-w-0 flex-1 flex-col items-center px-20">
         <div
           className="flex w-full min-w-0 animate-fade-in flex-col items-center text-center"
           style={{ pointerEvents: "none" }}

@@ -23,10 +23,8 @@ import {
 import {
   E8S_PER_ICP,
   FOLLOWABLE_TOPICS,
-  ICP_FEES,
   MAX_FOLLOWEES_PER_TOPIC,
   MAX_HOT_KEYS_PER_NEURON,
-  MIN_NEURON_STAKE,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_MINIMUM_DISSOLVE_DELAY,
   SECONDS_IN_DAY,
@@ -38,6 +36,7 @@ import {
   ICPDissolveDelayLTCurrent,
   ICPDissolveDelayLTMin,
   ICPDuplicateFollowee,
+  ICPFeeChanged,
   ICPFolloweeIsSelf,
   ICPFollowTopicNotAllowed,
   ICPHotKeyAlreadyExists,
@@ -60,6 +59,8 @@ import {
   InvalidMemoICP,
   NotEnoughTransferAmount,
 } from "../errors";
+import type { IcpContext } from "../config";
+import { type IcpParams, getParams } from "../tuning";
 import { validateAddress } from "../logic/validation";
 import { validateMemo } from "../logic/validateMemo";
 import { ICPAccount, ICPNeuron, TRANSFER_TYPES, Transaction, TransactionStatus } from "../types";
@@ -195,9 +196,9 @@ const validateFollow = (
 // Dissolved is the canister's check; the fee floor is where the ledger refuses the transfer the
 // canister then makes. The screen withholds Disburse on both, so this catches a snapshot that changed
 // after the action was offered — a refusal on device costs a signature to discover.
-const validateDisburse = (neuron: ICPNeuron | undefined): Error | undefined => {
+const validateDisburse = (neuron: ICPNeuron | undefined, fee: bigint): Error | undefined => {
   if (!neuron) return new ICPNeuronNotFound();
-  return neuronCanDisburse(neuron, BigInt(ICP_FEES)) ? undefined : new ICPDisburseNotAllowed();
+  return neuronCanDisburse(neuron, fee) ? undefined : new ICPDisburseNotAllowed();
 };
 
 const validateStartDissolving = (neuron: ICPNeuron | undefined): Error | undefined => {
@@ -218,8 +219,12 @@ const validateStopDissolving = (neuron: ICPNeuron | undefined): Error | undefine
 // refresh_neuron refuses a balance under the minimum stake once the transfer has settled, leaving
 // the ICP in the neuron's account until a later top-up reaches it. The shortfall is quoted in ICP,
 // the unit the amount field takes, and is the one the last read shows — see minTopUpAmount.
-const validateTopUpAmount = (neuron: ICPNeuron, amount: BigNumber): Error | undefined => {
-  const missing = minTopUpAmount(neuron);
+const validateTopUpAmount = (
+  neuron: ICPNeuron,
+  amount: BigNumber,
+  minStake: bigint,
+): Error | undefined => {
+  const missing = minTopUpAmount(neuron, minStake);
   if (!amount.isInteger() || BigInt(amount.toFixed(0)) >= missing) return undefined;
   return new ICPTopUpBelowMinimumStake("", {
     missing: new BigNumber(missing.toString()).div(E8S_PER_ICP).toString(),
@@ -237,19 +242,21 @@ const opResult = (transaction?: Error, amount?: Error, warning?: Error): NeuronO
 
 // The split amount must leave >= MIN on the parent and give the child (amount - fee) >= MIN, i.e.
 // MIN + fee <= amount <= mintedStake - MIN (dfinity/ic governance.rs split_neuron).
-const validateSplitNeuron = (neuron: ICPNeuron | undefined, amount: BigNumber): NeuronOpResult => {
+const validateSplitNeuron = (
+  neuron: ICPNeuron | undefined,
+  amount: BigNumber,
+  { transferFee: fee, minNeuronStake: minStake }: IcpParams,
+): NeuronOpResult => {
   if (!neuron) return opResult(new ICPNeuronNotFound());
-  // getTransactionStatus must return a structured error, never throw: reject a non-finite/non-integer
+  // A malformed amount must give a structured error, not a throw: reject a non-finite/non-integer
   // amount up front instead of letting BigInt(amount.toFixed(0)) throw on "NaN".
   if (!amount.isFinite() || !amount.isInteger())
     return opResult(undefined, new NotEnoughTransferAmount());
-  const fee = BigInt(ICP_FEES);
   const amt = BigInt(amount.toFixed(0));
-  if (!neuronCanBeSplit(neuron, fee)) return opResult(undefined, new ICPSplitNotAllowed());
-  if (amt < BigInt(MIN_NEURON_STAKE) + fee)
-    return opResult(undefined, new NotEnoughTransferAmount());
-  if (amt > neuronStake(neuron) - BigInt(MIN_NEURON_STAKE))
+  if (!neuronCanBeSplit(neuron, fee, minStake))
     return opResult(undefined, new ICPSplitNotAllowed());
+  if (amt < minStake + fee) return opResult(undefined, new NotEnoughTransferAmount());
+  if (amt > neuronStake(neuron) - minStake) return opResult(undefined, new ICPSplitNotAllowed());
   return opResult();
 };
 
@@ -273,13 +280,16 @@ const percentageOrAll = (percentage?: string | number): number =>
 // Reported after the percentage so the field the user typed answers first, as the split validator does.
 const validateSpawn = (
   neuron: ICPNeuron | undefined,
+  minStake: bigint,
   percentage?: string | number,
 ): NeuronOpResult => {
   if (!neuron) return opResult(new ICPNeuronNotFound());
   const invalid = validatePercentage(percentage);
   if (invalid) return opResult(invalid);
   return opResult(
-    neuronCanSpawn(neuron, percentageOrAll(percentage)) ? undefined : new ICPSpawnNotAllowed(),
+    neuronCanSpawn(neuron, minStake, percentageOrAll(percentage))
+      ? undefined
+      : new ICPSpawnNotAllowed(),
   );
 };
 
@@ -297,12 +307,18 @@ const validateStakeMaturity = (
 
 // Op-specific validation. Governance ops that target a neuron report ICPNeuronNotFound when it is
 // unresolved (which also covers a missing neuronId).
-const validateNeuronOp = (transaction: Transaction, neuron?: ICPNeuron): NeuronOpResult => {
+const validateNeuronOp = (
+  transaction: Transaction,
+  params: IcpParams,
+  neuron?: ICPNeuron,
+): NeuronOpResult => {
   switch (transaction.type) {
     case "create_neuron":
       return opResult(
         undefined,
-        transaction.amount.lt(MIN_NEURON_STAKE) ? new NotEnoughTransferAmount() : undefined,
+        transaction.amount.lt(params.minNeuronStake.toString())
+          ? new NotEnoughTransferAmount()
+          : undefined,
         new ICPCreateNeuronWarning(),
       );
     case "increase_stake":
@@ -320,16 +336,16 @@ const validateNeuronOp = (transaction: Transaction, neuron?: ICPNeuron): NeuronO
     case "remove_hot_key":
       return opResult(validateRemoveHotKey(neuron, transaction.hotKeyToRemove));
     case "split_neuron":
-      return validateSplitNeuron(neuron, transaction.amount);
+      return validateSplitNeuron(neuron, transaction.amount, params);
     case "spawn_neuron":
     case "spawn_neuron_from_maturity":
-      return validateSpawn(neuron, transaction.percentageToSpawn);
+      return validateSpawn(neuron, params.minNeuronStake, transaction.percentageToSpawn);
     case "stake_maturity":
       return validateStakeMaturity(neuron, transaction.percentageToStake);
     case "follow":
       return opResult(validateFollow(neuron, transaction.followTopic, transaction.followeesIds));
     case "disburse":
-      return opResult(validateDisburse(neuron));
+      return opResult(validateDisburse(neuron, params.transferFee));
     case "start_dissolving":
       return opResult(validateStartDissolving(neuron));
     case "stop_dissolving":
@@ -370,51 +386,57 @@ const computeSpend = (account: Account, transaction: Transaction, isTransfer: bo
   return { amount: transaction.amount, estimatedFees, totalSpent: estimatedFees, error: undefined };
 };
 
-export const getTransactionStatus: AccountBridge<Transaction>["getTransactionStatus"] = async (
-  account,
-  transaction,
-) => {
-  const errors: TransactionStatus["errors"] = {};
-  const warnings: TransactionStatus["warnings"] = {};
+/**
+ * The account bridge's `getTransactionStatus`. The fee and minimum stake come from the context's
+ * config, read once per call and validated when first used. A transfer whose fee is not the config's was prepared against another
+ * config and is refused with ICPFeeChanged.
+ */
+export const buildGetTransactionStatus =
+  (context: IcpContext): AccountBridge<Transaction>["getTransactionStatus"] =>
+  async (account, transaction) => {
+    const params = getParams(await context.config());
+    const errors: TransactionStatus["errors"] = {};
+    const warnings: TransactionStatus["warnings"] = {};
 
-  const { type, recipient } = transaction;
-  const { address } = getAddress(account);
-  const neurons = (account as ICPAccount).neurons?.fullNeurons ?? [];
-  const neuron = transaction.neuronId
-    ? neurons.find(n => n.id?.toString() === transaction.neuronId)
-    : undefined;
-  const isTransfer = TRANSFER_TYPES.has(type);
+    const { type, recipient } = transaction;
+    const { address } = getAddress(account);
+    const neurons = (account as ICPAccount).neurons?.fullNeurons ?? [];
+    const neuron = transaction.neuronId
+      ? neurons.find(n => n.id?.toString() === transaction.neuronId)
+      : undefined;
+    const isTransfer = TRANSFER_TYPES.has(type);
 
-  if (!validateAddress(address).isValid) {
-    errors.sender = new InvalidAddress("", { currencyName: account.currency.name });
-  }
-  if (isTransfer) {
-    // memo is carried only on ledger-canister transfers; governance ops never send it, so a stale
-    // memo value must not block them.
-    if (!validateMemo(transaction.memo)) errors.transaction = new InvalidMemoICP();
-    const recipientError = validateRecipient(recipient, address, account.currency.name);
-    if (recipientError) errors.recipient = recipientError;
-  }
+    if (!validateAddress(address).isValid) {
+      errors.sender = new InvalidAddress("", { currencyName: account.currency.name });
+    }
+    if (isTransfer) {
+      if (!transaction.fees.eq(params.transferFee.toString())) errors.fees = new ICPFeeChanged();
+      // memo is carried only on ledger-canister transfers; governance ops never send it, so a stale
+      // memo value must not block them.
+      if (!validateMemo(transaction.memo)) errors.transaction = new InvalidMemoICP();
+      const recipientError = validateRecipient(recipient, address, account.currency.name);
+      if (recipientError) errors.recipient = recipientError;
+    }
 
-  const op = validateNeuronOp(transaction, neuron);
-  if (op.transaction) errors.transaction = op.transaction;
-  if (op.amount) errors.amount = op.amount;
-  if (op.warning) warnings.staking = op.warning;
+    const op = validateNeuronOp(transaction, params, neuron);
+    if (op.transaction) errors.transaction = op.transaction;
+    if (op.amount) errors.amount = op.amount;
+    if (op.warning) warnings.staking = op.warning;
 
-  const spend = computeSpend(account, transaction, isTransfer);
-  if (spend.error && !errors.amount) errors.amount = spend.error;
-  // Judged on the amount that will actually move, which for "send max" only computeSpend knows. An
-  // empty entry is AmountRequired's to report.
-  if (type === "increase_stake" && neuron && !errors.amount && spend.amount.gt(0)) {
-    const floor = validateTopUpAmount(neuron, spend.amount);
-    if (floor) errors.amount = floor;
-  }
+    const spend = computeSpend(account, transaction, isTransfer);
+    if (spend.error && !errors.amount) errors.amount = spend.error;
+    // Judged on the amount that will actually move, which for "send max" only computeSpend knows. An
+    // empty entry is AmountRequired's to report.
+    if (type === "increase_stake" && neuron && !errors.amount && spend.amount.gt(0)) {
+      const floor = validateTopUpAmount(neuron, spend.amount, params.minNeuronStake);
+      if (floor) errors.amount = floor;
+    }
 
-  return {
-    errors,
-    warnings,
-    estimatedFees: spend.estimatedFees,
-    amount: spend.amount,
-    totalSpent: spend.totalSpent,
+    return {
+      errors,
+      warnings,
+      estimatedFees: spend.estimatedFees,
+      amount: spend.amount,
+      totalSpent: spend.totalSpent,
+    };
   };
-};

@@ -7,7 +7,9 @@ import {
   captureException,
   addBreadcrumb,
   addAction,
+  isDatadogRecording,
   setDatadogActionsEnabled,
+  setDatadogTrackingConsent,
   setTags,
   setUser,
   startDatadogRouteView,
@@ -31,6 +33,7 @@ jest.mock("@datadog/browser-rum", () => ({
     setGlobalContext: jest.fn(),
     setGlobalContextProperty: jest.fn(),
     setUser: jest.fn(),
+    setTrackingConsent: jest.fn(),
   },
 }));
 
@@ -120,10 +123,23 @@ describe("datadog renderer", () => {
     });
   });
 
+  describe("setDatadogTrackingConsent", () => {
+    it("should not touch the SDK consent when not initialized", () => {
+      setDatadogTrackingConsent(false);
+      expect(datadogRum.setTrackingConsent).not.toHaveBeenCalled();
+    });
+  });
+
   describe("addBreadcrumb", () => {
     it("should not call datadogRum.addAction when not initialized", () => {
       addBreadcrumb({ message: "test", category: "track" });
       expect(datadogRum.addAction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("isDatadogRecording", () => {
+    it("should not record when not initialized", () => {
+      expect(isDatadogRecording()).toBe(false);
     });
   });
 
@@ -232,11 +248,35 @@ describe("datadog renderer", () => {
           service: "ledger-live-desktop",
           trackViewsManually: true,
           enablePrivacyForActionName: true,
+          propagateTraceBaggage: false,
         }),
       );
       expect(datadogRum.startView).toHaveBeenCalledWith({ name: "portfolio" });
       expect(datadogRum.setGlobalContext).toHaveBeenCalled();
       expect(datadogRum.setUser).toHaveBeenCalledWith({ id: "test-dd-id" });
+    });
+
+    it("isDatadogRecording should follow the user consent and the lldDatadog flag", async () => {
+      let consent = true;
+      __resetDatadogForTesting();
+      await initDatadog(() => consent, undefined, createMockStore());
+      expect(isDatadogRecording()).toBe(true);
+
+      consent = false;
+      expect(isDatadogRecording()).toBe(false);
+
+      consent = true;
+      setDatadogActionsEnabled(false);
+      expect(isDatadogRecording()).toBe(false);
+    });
+
+    it("should propagate trace baggage only when the flag param turns it on", async () => {
+      __resetDatadogForTesting();
+      datadogRum.init.mockClear();
+      await initDatadog(() => true, { propagateTraceBaggage: true }, createMockStore());
+      expect(datadogRum.init).toHaveBeenCalledWith(
+        expect.objectContaining({ propagateTraceBaggage: true }),
+      );
     });
 
     it("when already initialized should return true without calling init again", async () => {
@@ -294,6 +334,12 @@ describe("datadog renderer", () => {
       consent = true;
       expect(addAction("live_app_domain_check_violation", {})).toBe(true);
       expect(datadogRum.addAction).toHaveBeenCalledTimes(1);
+    });
+
+    it("should hand an opt-out and a new opt-in to the SDK tracking consent", () => {
+      setDatadogTrackingConsent(false);
+      setDatadogTrackingConsent(true);
+      expect(datadogRum.setTrackingConsent.mock.calls).toEqual([["not-granted"], ["granted"]]);
     });
 
     it("addAction should send nothing, and say so, while the lldDatadog flag is off", () => {

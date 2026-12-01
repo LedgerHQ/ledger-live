@@ -18,6 +18,7 @@ import { shouldAwaitAccountAutoSkip } from "./hooks/shouldAwaitAccountAutoSkip";
 import { useHasAccountsForAsset } from "./hooks/useHasAccountsForAsset";
 import { useModularDialogNavigation } from "./hooks/useModularDialogNavigation";
 import { useModularDialogRemoteData } from "./hooks/useModularDialogRemoteData";
+import { useNetworkHelp } from "./hooks/useNetworkHelp";
 import { MODULAR_DIALOG_STEP } from "./types";
 
 type UseModularDialogFlowViewModelParams = Readonly<{
@@ -57,7 +58,7 @@ export function useModularDialogFlowViewModel({ onClose }: UseModularDialogFlowV
   }, [dispatch, isOpen, setCurrentStep]);
 
   const {
-    errorInfo,
+    queryError,
     refetch,
     loadingStatus,
     assetsToDisplay,
@@ -85,7 +86,7 @@ export function useModularDialogFlowViewModel({ onClose }: UseModularDialogFlowV
     areCurrenciesFiltered,
     currencyIds,
     currentStep,
-    hasError: errorInfo?.hasError,
+    hasError: queryError !== undefined,
     assetsSorted,
   });
   const displayStep = isAwaitingAutoSkip ? MODULAR_DIALOG_STEP.ACCOUNT_SELECTION : currentStep;
@@ -96,6 +97,8 @@ export function useModularDialogFlowViewModel({ onClose }: UseModularDialogFlowV
           network: selectedNetwork.name,
         })
       : undefined;
+
+  const networkHelp = useNetworkHelp(flow, displayStep, selectedAsset?.name ?? "");
 
   const { titleKey, descriptionKey } = getModularDialogStepHeading(
     displayStep,
@@ -111,7 +114,7 @@ export function useModularDialogFlowViewModel({ onClose }: UseModularDialogFlowV
     description: descriptionKey ? t(descriptionKey) : accountSelectionDescription,
     disabledAssetIds,
     displayStep,
-    errorInfo,
+    queryError,
     handleAssetSelected,
     handleBack,
     handleClose,
@@ -122,6 +125,7 @@ export function useModularDialogFlowViewModel({ onClose }: UseModularDialogFlowV
     loadingStatus,
     navigationDirection,
     networkConfiguration,
+    networkHelp,
     networksToDisplay,
     onAccountSelected,
     refetch,

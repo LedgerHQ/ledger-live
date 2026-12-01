@@ -4,10 +4,11 @@ import type {
   MemoNotSupported,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
-import { CELO_STAKING_FALLBACK_GAS_LIMIT, MAX_FEES_THRESHOLD_MULTIPLIER } from "../constants";
+import type { CeloCoinConfig } from "../config";
 import { celoEstimateGas } from "../network/client";
 import { isRevertLike } from "../network/rpcErrors";
 import { getFeeMarketGasParams } from "../network/sdk";
+import { getGasLimitMultiplier, getStakingFallbackGasLimit } from "../tuning";
 import { buildTxParams } from "./buildTxParams";
 import { resolveFeeCurrency } from "./feeCurrency";
 import { isCeloStakingIntent } from "./stakingIntent";
@@ -22,32 +23,33 @@ import type { CeloFeeParameters } from "./types";
  * fee-currency field. The returned `parameters` ({@link CeloFeeParameters}) are
  * passed straight back into `craftTransaction` to build the priced transaction.
  *
- * Gas units are inflated by {@link MAX_FEES_THRESHOLD_MULTIPLIER} (matching the
- * Celo bridge) to absorb estimation drift between estimate and broadcast.
+ * Gas units are inflated by `fees.gasLimitMultiplier` (matching the Celo bridge)
+ * to absorb estimation drift between estimate and broadcast.
  */
 export const estimateFees = async (
+  config: CeloCoinConfig,
   intent: TransactionIntent<MemoNotSupported, BufferTxData>,
   customFeesParameters?: FeeEstimation["parameters"],
 ): Promise<FeeEstimation> => {
   const feeCurrency = resolveFeeCurrency(customFeesParameters?.feeCurrency as string | undefined);
-  const { to, data, value } = await buildTxParams(intent, feeCurrency);
+  const { to, data, value } = await buildTxParams(config, intent, feeCurrency);
 
-  const { maxFeePerGas, maxPriorityFeePerGas } = await getFeeMarketGasParams(feeCurrency);
+  const { maxFeePerGas, maxPriorityFeePerGas } = await getFeeMarketGasParams(config, feeCurrency);
 
   // Only a revert (see isRevertLike) may fall back to a fixed ceiling; transient failures must surface.
   let gasLimit: bigint;
   try {
-    const estimatedGas = await celoEstimateGas({
+    const estimatedGas = await celoEstimateGas(config, {
       from: intent.sender as `0x${string}`,
       to,
       data,
       value,
       ...(feeCurrency ? { feeCurrency } : {}),
     });
-    gasLimit = estimatedGas * BigInt(MAX_FEES_THRESHOLD_MULTIPLIER);
+    gasLimit = estimatedGas * BigInt(getGasLimitMultiplier(config));
   } catch (error) {
     if (!isCeloStakingIntent(intent) || !isRevertLike(error)) throw error;
-    gasLimit = CELO_STAKING_FALLBACK_GAS_LIMIT;
+    gasLimit = getStakingFallbackGasLimit(config);
   }
 
   const parameters: CeloFeeParameters = {

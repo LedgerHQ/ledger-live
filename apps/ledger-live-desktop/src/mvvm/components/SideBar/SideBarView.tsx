@@ -34,7 +34,7 @@ export function SideBarView({ viewModel }: SideBarViewProps) {
   const { t } = useTranslation();
 
   return (
-    <div className="flex h-full flex-col gap-24 py-32 pl-32">
+    <div className="flex h-full flex-col gap-24 py-32 ps-32">
       <div
         className={cn(
           "flex h-48 w-0 shrink-0 items-center justify-center self-center overflow-visible transition-transform duration-300",

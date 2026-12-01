@@ -1,0 +1,55 @@
+import {
+  DEBUG_ENTRIES,
+  DEBUG_SECTIONS,
+  SETTINGS_DEBUG_ROWS,
+  type DebugEntryNode,
+  type DebugNode,
+  type DebugSectionId,
+  type DebugSectionNode,
+} from "../model/debugCatalog";
+import { DEBUG_NODES } from "../model/debugNodes";
+import type { DebugPlatform, DebugTag, SettingsDebugRowId } from "../model/debugVocabulary";
+
+const SECTIONS_WITH_SETTINGS_ROWS: ReadonlySet<DebugSectionId> = new Set(
+  Object.values(SETTINGS_DEBUG_ROWS).map(({ section }) => section),
+);
+const NODES_BY_ID: ReadonlyMap<string, DebugNode> = new Map(
+  DEBUG_NODES.map(node => [node.id, node]),
+);
+
+export function findDebugNode(id: string): DebugNode | undefined {
+  return NODES_BY_ID.get(id);
+}
+
+export function isAvailableOn(entry: DebugEntryNode, platform: DebugPlatform): boolean {
+  const platforms: readonly DebugPlatform[] = entry.platforms;
+  return platforms.includes(platform);
+}
+
+export function getEntriesOfSection(
+  section: DebugSectionId,
+  platform: DebugPlatform,
+): readonly DebugEntryNode[] {
+  return DEBUG_ENTRIES.filter(entry => entry.parent === section && isAvailableOn(entry, platform));
+}
+
+export function isSettingsRowOfSection(row: SettingsDebugRowId, section: DebugSectionId): boolean {
+  return SETTINGS_DEBUG_ROWS[row].section === section;
+}
+
+export function getVisibleSections(platform: DebugPlatform): readonly DebugSectionNode[] {
+  return DEBUG_SECTIONS.filter(
+    ({ id }) => SECTIONS_WITH_SETTINGS_ROWS.has(id) || getEntriesOfSection(id, platform).length > 0,
+  );
+}
+
+export function hasTag(entry: DebugEntryNode, tag: DebugTag): boolean {
+  const tags: readonly DebugTag[] = entry.tags;
+  return tags.includes(tag);
+}
+
+export function isOpenableMenu(value: unknown, platform: DebugPlatform): value is DebugSectionId {
+  return getVisibleSections(platform).some(
+    ({ id, destination }) => id === value && destination.kind === "menu",
+  );
+}

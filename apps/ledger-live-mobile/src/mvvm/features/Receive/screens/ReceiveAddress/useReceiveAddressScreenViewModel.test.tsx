@@ -14,11 +14,11 @@ import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { ServiceStatusProvider } from "@ledgerhq/live-common/notifications/ServiceStatusProvider/index";
 import { http, HttpResponse, server } from "@tests/server";
 import { act, renderHook, waitFor } from "@tests/test-renderer";
-import { getEnv } from "@shared/env";
 import { openShareSheet } from "@shared/share-sheet";
 import { leaveAppFor } from "LLM/features/AppLock/adapters/appVisibility";
 import { VerifyAddressExecutorLWM } from "../../verifyAddressIntent/VerifyAddressExecutorLWM";
 import { useReceiveAddressScreenViewModel } from "./useReceiveAddressScreenViewModel";
+import { track } from "@shared/analytics";
 
 jest.mock("@shared/share-sheet", () => ({ openShareSheet: jest.fn(async () => undefined) }));
 jest.mock("LLM/features/AppLock/adapters/appVisibility", () => ({
@@ -28,13 +28,25 @@ jest.mock("LLM/features/AppLock/adapters/appVisibility", () => ({
 const mockTronGateAction = jest.fn();
 const mockStopListening = jest.fn();
 const mockFocusListeners: (() => void)[] = [];
+const mockRemoveListeners: (() => void)[] = [];
+const mockParentNavigation = {
+  addListener: (_event: string, listener: () => void) => {
+    mockRemoveListeners.push(listener);
+    return jest.fn();
+  },
+};
 const mockNavigation = {
   navigate: jest.fn(),
+  getParent: () => mockParentNavigation,
   addListener: (_event: string, listener: () => void) => {
     mockFocusListeners.push(listener);
     return mockStopListening;
   },
 };
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  track: jest.fn(),
+}));
 jest.mock("@react-navigation/native", () => ({
   ...jest.requireActual("@react-navigation/native"),
   useNavigation: () => mockNavigation,
@@ -58,7 +70,7 @@ const USDT_ID = "tron/trc20/tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t";
 
 const serveUsdt = () =>
   server.use(
-    http.get(`${getEnv("CAL_SERVICE_URL")}/v1/tokens`, () =>
+    http.get("*/v1/tokens", () =>
       HttpResponse.json([
         {
           id: USDT_ID,
@@ -250,5 +262,35 @@ describe("useReceiveAddressScreenViewModel", () => {
     unmount();
 
     expect(mockStopListening).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("leaving the screen", () => {
+  beforeEach(() => {
+    mockRemoveListeners.length = 0;
+    jest.mocked(track).mockClear();
+  });
+
+  it("tracks the close of a back gesture or the system Back", () => {
+    renderViewModel();
+
+    act(() => mockRemoveListeners.forEach(listener => listener()));
+
+    expect(track).toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "close", page: "Receive - Confirmation", asset: "tron" }),
+    );
+  });
+
+  it("leaves the X's close to the screen, which tracks it", () => {
+    const { result } = renderViewModel();
+
+    act(() => result.current.onClose());
+    act(() => mockRemoveListeners.forEach(listener => listener()));
+
+    expect(track).not.toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "close" }),
+    );
   });
 });

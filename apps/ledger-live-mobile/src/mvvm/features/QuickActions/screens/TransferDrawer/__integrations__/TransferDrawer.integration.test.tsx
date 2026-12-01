@@ -308,6 +308,8 @@ describe("TransferDrawer Navigation", () => {
       button: "receive",
       buttonLocation: "quick_action_transfer",
       page: SOURCE_SCREEN,
+      flow: "receive",
+      source: SOURCE_SCREEN,
     });
   });
 

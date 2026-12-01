@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { accountsSlice } from "@domain/entity-account";
 import {
   useReceiveNetwork,
+  useReceiveTracking,
   type GetReceiveFamilyConfig,
   type ReceiveAddressProps,
   type ReceiveFamilyConfigPort,
@@ -14,6 +15,7 @@ import {
   type HtmlLinkSegment,
 } from "@ledgerhq/live-common/hooks/useHtmlLinkSegments";
 import { useFilteredServiceStatus } from "@ledgerhq/live-common/notifications/ServiceStatusProvider/index";
+import { isAddressSanctioned } from "@ledgerhq/ledger-wallet-framework/sanction/index";
 import type { Account } from "@ledgerhq/types-live";
 import { copyToClipboard } from "@shared/clipboard";
 import { openShareSheet } from "@shared/share-sheet";
@@ -43,11 +45,12 @@ const { selectAccountLegacyId } = accountsSlice.getSelectors(
   (state: State) => state.accountEntries,
 );
 
-type Params = Pick<ReceiveAddressProps, "accountUUID" | "assetId" | "onClose">;
+type Params = Pick<ReceiveAddressProps, "accountUUID" | "assetId" | "source" | "onClose">;
 
 export function useReceiveAddressScreenViewModel({
   accountUUID,
   assetId,
+  source,
   onClose,
 }: Params): ReceiveAddressProps {
   const legacyId = useSelector(state => selectAccountLegacyId(state, accountUUID));
@@ -71,6 +74,27 @@ export function useReceiveAddressScreenViewModel({
         description: toIncidentTextParts(incident.incident_updates?.[0]?.body),
       })),
     [incidents],
+  );
+
+  const accountCurrency = legacyAccount?.currency;
+  // The X tracks its close; a back gesture or the system Back leaves without it.
+  const tracking = useReceiveTracking({ asset: assetId, network: network?.id, source });
+  const isClosingRef = useRef(false);
+  const closeScreen = useCallback(() => {
+    isClosingRef.current = true;
+    onClose();
+  }, [onClose]);
+  useEffect(
+    () =>
+      navigation.getParent()?.addListener("beforeRemove", () => {
+        if (!isClosingRef.current) tracking.trackButton("close");
+      }),
+    [navigation, tracking],
+  );
+
+  const checkAddressSanctioned = useMemo(
+    () => accountCurrency && ((address: string) => isAddressSanctioned(accountCurrency, address)),
+    [accountCurrency],
   );
 
   const getFamilyConfig = useMemo<ReceiveFamilyConfigPort | undefined>(
@@ -109,12 +133,14 @@ export function useReceiveAddressScreenViewModel({
   return {
     accountUUID,
     assetId,
-    onClose,
+    source,
+    onClose: closeScreen,
     onCopyAddress,
     onShareAddress,
     VerifyAddressExecutor: VerifyAddressExecutorLWM,
     getFamilyConfig,
     serviceIncidents,
     onResolveGate,
+    checkAddressSanctioned,
   };
 }

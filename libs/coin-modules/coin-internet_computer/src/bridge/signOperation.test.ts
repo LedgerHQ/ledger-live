@@ -1,4 +1,9 @@
+import { Cbor } from "@icp-sdk/core/agent";
 import BigNumber from "bignumber.js";
+import { ICPFeeChanged } from "../errors";
+import { createMockContext, icpConfig } from "../fixtures/config";
+import { decodeCanisterIdlArgs, getCanisterIdlFunc, ledgerIdlFactory } from "../network/candid";
+import { DEFAULT_TRANSFER_FEE } from "../tuning";
 import { Transaction } from "../types";
 import { buildSignOperation } from "./signOperation";
 
@@ -37,11 +42,18 @@ const makeSigner = () => ({
   }),
 });
 
-const run = (signer: any, transaction: Transaction): Promise<any[]> =>
+const run = (
+  signer: any,
+  transaction: Transaction,
+  context = createMockContext(),
+): Promise<any[]> =>
   new Promise((resolve, reject) => {
     const events: any[] = [];
     const signerContext = (_deviceId: string, fn: any) => fn(signer);
-    buildSignOperation(signerContext as any)({
+    buildSignOperation(
+      signerContext as any,
+      context,
+    )({
       account,
       transaction,
       deviceId: "dev",
@@ -100,5 +112,68 @@ describe("buildSignOperation routing", () => {
     const events = await run(makeSigner(), tx({ type, recipient: ACCOUNT_ID, memo: "1" } as never));
 
     expect(events.find(e => e.type === "signed").signedOperation.operation.type).toBe(expected);
+  });
+});
+
+describe("buildSignOperation transfer fee", () => {
+  const configWithFee = (transferFee: number) =>
+    createMockContext({ ...icpConfig, fees: { transferFee } });
+
+  const signedFee = (rawData: { encodedSignedCallBlob: string }): bigint => {
+    const { content } = Cbor.decode<{ content: { arg: Uint8Array } }>(
+      Buffer.from(rawData.encodedSignedCallBlob, "hex"),
+    );
+    const [request] = decodeCanisterIdlArgs<[{ fee: { e8s: bigint } }]>(
+      getCanisterIdlFunc(ledgerIdlFactory, "transfer"),
+      content.arg,
+    );
+    return request.fee.e8s;
+  };
+
+  it("signs the fee of the config", async () => {
+    const raw = signedRawData(
+      await run(
+        makeSigner(),
+        tx({ type: "send", recipient: ACCOUNT_ID, fees: new BigNumber(5_000) }),
+        configWithFee(5_000),
+      ),
+    );
+
+    expect(signedFee(raw)).toBe(5_000n);
+  });
+
+  it("signs the default fee when the config sets none", async () => {
+    const raw = signedRawData(await run(makeSigner(), tx({ type: "send", recipient: ACCOUNT_ID })));
+
+    expect(signedFee(raw)).toBe(BigInt(DEFAULT_TRANSFER_FEE));
+  });
+
+  it.each(["send", "create_neuron", "increase_stake"] as const)(
+    "refuses a %s prepared with another fee, before the device is asked",
+    async type => {
+      const signer = makeSigner();
+
+      await expect(
+        run(
+          signer,
+          tx({ type, recipient: ACCOUNT_ID, memo: "1", fees: new BigNumber(10_000) }),
+          configWithFee(5_000),
+        ),
+      ).rejects.toThrow(ICPFeeChanged);
+      expect(signer.sign).not.toHaveBeenCalled();
+      expect(signer.signUpdateCall).not.toHaveBeenCalled();
+    },
+  );
+
+  it("signs a governance call whatever fee the transaction carries", async () => {
+    const signer = makeSigner();
+
+    await run(
+      signer,
+      tx({ type: "start_dissolving", neuronId: "7", fees: new BigNumber(1) }),
+      configWithFee(5_000),
+    );
+
+    expect(signer.signUpdateCall).toHaveBeenCalled();
   });
 });

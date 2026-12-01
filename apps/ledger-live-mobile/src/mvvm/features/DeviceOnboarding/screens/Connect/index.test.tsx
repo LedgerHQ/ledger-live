@@ -1,7 +1,7 @@
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { render, screen } from "@tests/test-renderer";
-import { funnelTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { funnelTestIds } from "@features/flow-device-onboarding/testing";
 import { DeviceOnboardingConnect } from "./index";
 import {
   useDeviceOnboardingConnectViewModel,
@@ -44,6 +44,7 @@ function model(
     closeLabel: "Close",
     showDeviceList: true,
     unlockSheet: null,
+    languagePrompt: null,
     onConnected: jest.fn(),
     onClose: jest.fn(),
     onDeviceNotFound: jest.fn(),

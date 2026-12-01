@@ -78,12 +78,7 @@ describe("useModularDialogData filters", () => {
       isError: false,
       isCurrentResultReady: false,
       error: undefined,
-      errorInfo: {
-        hasError: false,
-        isNetworkError: false,
-        isApiError: false,
-        apiStatus: undefined,
-      },
+      queryError: undefined,
       loadNext: jest.fn(),
       refetch: jest.fn(),
     });

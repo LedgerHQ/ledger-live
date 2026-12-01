@@ -8,6 +8,8 @@ import { useDeviceBlocked } from "~/renderer/components/DeviceAction/DeviceBlock
 import { openURL } from "~/renderer/linking";
 import { VerifyAddressIntentComponentLWD } from "../VerifyAddressIntentComponentLWD";
 
+const TRACKING = { asset: "ethereum", network: "ethereum", source: "Portfolio" };
+
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
@@ -32,7 +34,7 @@ function VerifyAddressScreen({
     <DeviceIntentTrackingProvider value={{ sourceFlow: "receive" }}>
       <VerifyAddressIntentComponentLWD
         jobState={jobState}
-        extraProps={undefined}
+        extraProps={TRACKING}
         onClose={onClose}
       />
     </DeviceIntentTrackingProvider>

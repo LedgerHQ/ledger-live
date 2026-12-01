@@ -88,18 +88,20 @@ export async function buildTokenAccountShapes(
   if (!isXrpAccountInfo(accountInfo)) return {};
 
   const shapes = await Promise.all(
-    accountInfo.tokens.map(async ({ asset, isLocked, limit, isRippling }) => {
+    accountInfo.tokens.map(async ({ asset, isLocked, isAuthorized, limit, isRippling }) => {
       const token = await getTokenFromAsset(currency, asset);
       if (!token) return [];
 
+      const authorization = isAuthorized ? {} : { isAuthorized };
       const xrpResources: XrpTokenResources =
         token.tokenType === "iou" && typeof limit === "bigint"
           ? {
               isLocked,
+              ...authorization,
               isRippling,
               limit: new BigNumber(limit.toString()),
             }
-          : { isLocked };
+          : { isLocked, ...authorization };
 
       return [[token.id, { xrpResources }] as const];
     }),

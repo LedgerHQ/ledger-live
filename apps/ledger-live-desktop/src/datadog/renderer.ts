@@ -69,6 +69,16 @@ export function setDatadogActionsEnabled(enabled: boolean): void {
   actionsEnabled = enabled;
 }
 
+/** Follows the user opt-in after init: profiles skip beforeSend, so only the SDK can stop them. */
+export function setDatadogTrackingConsent(granted: boolean): void {
+  if (!initialized) return;
+  try {
+    datadogRum.setTrackingConsent(granted ? "granted" : "not-granted");
+  } catch {
+    // no-op
+  }
+}
+
 export function isDatadogAvailable(): boolean {
   const { applicationId, clientToken } = getDatadogBuildConfig();
   return getOperatingSystemSupportStatus().supported && !!applicationId && !!clientToken;
@@ -90,6 +100,7 @@ export async function initDatadog(
         profilingSampleRate?: number;
         trackUserInteractions?: boolean;
         trackResources?: boolean;
+        propagateTraceBaggage?: boolean;
       }
     | undefined,
   store: Store<State>,
@@ -121,6 +132,7 @@ export async function initDatadog(
       enablePrivacyForActionName: true,
       traceSampleRate: params?.traceSampleRate ?? 100,
       allowedTracingUrls,
+      propagateTraceBaggage: params?.propagateTraceBaggage ?? false,
       ...(profilingSampleRate !== undefined && { profilingSampleRate }),
       trackViewsManually: true,
       trackUserInteractions: params?.trackUserInteractions ?? true,
@@ -194,13 +206,17 @@ export function addBreadcrumb(breadcrumb: Breadcrumb): void {
   }
 }
 
+export function isDatadogRecording(): boolean {
+  return initialized && actionsEnabled && !!shouldSendNow?.();
+}
+
 /**
  * A custom RUM action whose attributes are queried as `@context.<key>`.
  * Returns false when nothing was sent: RUM is not initialized, the `lldDatadog` flag is off, the
  * user opted out (the action would be discarded) or the SDK threw.
  */
 export function addAction(name: string, context: Record<string, unknown>): boolean {
-  if (!initialized || !actionsEnabled || !shouldSendNow?.()) return false;
+  if (!isDatadogRecording()) return false;
   try {
     datadogRum.addAction(name, context);
     return true;

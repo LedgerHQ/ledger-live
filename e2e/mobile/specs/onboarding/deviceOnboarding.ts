@@ -38,6 +38,7 @@ function seededFunnelFlags({
         connectUnseededDevice: false,
         offerLedgerSync,
         unifiedEntryPoints,
+        recover: true,
       },
     },
     lwmNotificationsOptIn: { enabled: false },
@@ -66,6 +67,7 @@ function unseededFunnelFlags({
         connectUnseededDevice: true,
         offerLedgerSync,
         unifiedEntryPoints: false,
+        recover: true,
       },
     },
     lwmOnboardingCounterfeitWarning: { enabled: counterfeitWarning },
@@ -100,7 +102,7 @@ function setupFunnel(options: FunnelSetup): () => MockServerDevicePage {
         ...(options.unseededDevice ? { onboarded: false } : {}),
       },
     ]);
-    mockServer = new MockServerDevicePage(session.baseUrl, session.token);
+    mockServer = new MockServerDevicePage(session);
 
     const port = await launchApp({
       newInstance: true,
@@ -118,7 +120,7 @@ function setupFunnel(options: FunnelSetup): () => MockServerDevicePage {
   afterAll(async () => {
     if (!session) return;
     try {
-      await disposeMockServerSession(session.baseUrl, session.token);
+      await disposeMockServerSession(session);
     } catch {
       // The session expires on its own. A failed dispose must not hide the spec result.
     }

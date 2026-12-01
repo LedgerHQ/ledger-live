@@ -152,6 +152,10 @@ export const urls = {
         main: "https://li.fi/",
         tos: "https://li.fi/legal/terms-and-conditions/",
       },
+      lifi_intents: {
+        main: "https://li.fi/",
+        tos: "https://li.fi/legal/terms-and-conditions",
+      },
       uniswap: {
         main: "https://uniswap.org/",
         tos: "https://support.uniswap.org/hc/en-us/articles/30935100859661-Uniswap-Labs-Terms-of-Service",
@@ -277,6 +281,9 @@ export const urls = {
   },
   aleo: {
     learnMore: "https://support.ledger.com/article/Aleo-ALEO",
+  },
+  xrp: {
+    learnMore: "https://support.ledger.com/article/115005177349-zd",
   },
   canton: {
     learnMore: "https://support.ledger.com/article/Canton-Network",

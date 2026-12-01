@@ -123,6 +123,16 @@ describe("xrp SignatureSteps", () => {
     expect(screen.queryByText(/Your transaction may have failed/)).not.toBeInTheDocument();
   });
 
+  it("shows the node's reason for a refused broadcast", async () => {
+    mockBroadcast.mockRejectedValue(new Error("This sequence number has already passed."));
+    const { user } = await startSigning();
+
+    await user.click(screen.getByRole("button", { name: "Sign" }));
+    await user.click(screen.getByRole("button", { name: "Complete" }));
+
+    expect(await screen.findByText("This sequence number has already passed.")).toBeVisible();
+  });
+
   it("shows a given error title over an unsigned failure, without the broadcast notice", async () => {
     jest.mocked(buildDeviceInitializationInput).mockRejectedValueOnce(new Error("no device"));
     const { user } = render(<Signing errorTitle="Failed to remove asset" />);

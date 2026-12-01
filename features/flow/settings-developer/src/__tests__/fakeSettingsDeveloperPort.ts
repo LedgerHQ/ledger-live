@@ -1,0 +1,17 @@
+import type { SettingsDeveloperPort, SettingsDeveloperValues } from "../ports";
+
+export function createFakeSettingsDeveloperPort(
+  overrides: Partial<SettingsDeveloperValues> = {},
+): SettingsDeveloperPort {
+  return {
+    values: {
+      developerMode: false,
+      developerModeReadOnly: false,
+      allowDebugApps: false,
+      allowExperimentalApps: false,
+      mockAppUpdate: false,
+      ...overrides,
+    },
+    setValue: jest.fn(),
+  };
+}

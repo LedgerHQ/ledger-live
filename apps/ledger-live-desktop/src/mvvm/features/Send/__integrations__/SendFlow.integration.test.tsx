@@ -1248,7 +1248,10 @@ describe("Send Flow Integration", () => {
         combinedTxASignature,
         "tx-a-id",
       );
-      expect(screen.getByTestId("send-sponsored-rent-signature")).toHaveTextContent("3.2 USDT");
+      const rentSignature = screen.getByTestId("send-sponsored-rent-signature");
+      expect(rentSignature).not.toHaveTextContent("Energy rental - Tronify");
+      expect(rentSignature).not.toHaveTextContent("Rental fee");
+      expect(rentSignature).not.toHaveTextContent("3.2 USDT");
 
       await act(async () => {
         setMockOrchestrationState({ phase: SPONSORED_PHASE.POLLING, paymentTxId: "tx-a-id" });

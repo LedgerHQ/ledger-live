@@ -11,8 +11,9 @@ import {
   NotEnoughBalance,
   RecipientRequired,
 } from "@ledgerhq/coin-module-framework/errors";
-import { MAX_NAT64, TRANSFER_FEE } from "../consts";
+import { MAX_NAT64 } from "../consts";
 import { InvalidMemoICP } from "../errors";
+import type { IcpParams } from "../tuning";
 import { AccountIdentifier } from "./accountIdentifier";
 import {
   errorFieldOf,
@@ -47,10 +48,11 @@ function recipientError({ sender, recipient }: IcpIntent): Error | undefined {
  */
 function validateNeuronCommand(
   intent: IcpStakingIntent,
+  params: IcpParams,
   customFees: FeeEstimation | undefined,
 ): TransactionValidation {
   const errors: Record<string, Error> = {};
-  const command = neuronCommandOf(intent);
+  const command = neuronCommandOf(intent, params);
   if (command instanceof Error) errors[errorFieldOf(command)] = command;
   const feeRefusal = unpayableCommandFee(customFees);
   if (feeRefusal) errors.fees = new InvalidTransactionError(feeRefusal);
@@ -70,16 +72,17 @@ function transferAmount(
   intent: IcpIntent,
   balances: Balance[],
   errors: Record<string, Error>,
+  fee: bigint,
 ): bigint {
   const native = balances.find(({ asset }) => asset.type === "native");
   const available = (native?.value ?? 0n) - (native?.locked ?? 0n);
   let amount = intent.amount;
   if (intent.useAllAmount) {
-    amount = available > TRANSFER_FEE ? available - TRANSFER_FEE : 0n;
+    amount = available > fee ? available - fee : 0n;
     if (amount === 0n) errors.amount = new NotEnoughBalance();
   } else if (amount <= 0n) {
     errors.amount = new AmountRequired();
-  } else if (amount + TRANSFER_FEE > available) {
+  } else if (amount + fee > available) {
     errors.amount = new NotEnoughBalance();
   }
   if (!errors.amount && amount > MAX_NAT64) {
@@ -95,16 +98,17 @@ function transferAmount(
 function validateStakeTransfer(
   intent: IcpStakingIntent,
   balances: Balance[],
+  params: IcpParams,
   customFees: FeeEstimation | undefined,
 ): TransactionValidation {
   const errors: Record<string, Error> = {};
-  const feeRefusal = unpayableFee(customFees);
+  const feeRefusal = unpayableFee(customFees, params.transferFee);
   if (feeRefusal) errors.fees = new InvalidTransactionError(feeRefusal);
   if (!AccountIdentifier.isValid(intent.sender)) {
     errors.sender = new InvalidAddress("", { currencyName: CURRENCY_NAME });
   }
-  const amount = transferAmount(intent, balances, errors);
-  const transfer = stakeTransferOf(intent, amount);
+  const amount = transferAmount(intent, balances, errors, params.transferFee);
+  const transfer = stakeTransferOf(intent, params.minNeuronStake, amount);
   if (transfer instanceof Error) {
     const field = errorFieldOf(transfer);
     errors[field] ??= transfer;
@@ -112,9 +116,9 @@ function validateStakeTransfer(
   return {
     errors,
     warnings: {},
-    estimatedFees: TRANSFER_FEE,
+    estimatedFees: params.transferFee,
     amount,
-    totalSpent: amount + TRANSFER_FEE,
+    totalSpent: amount + params.transferFee,
   };
 }
 
@@ -123,15 +127,16 @@ function validateStakeTransfer(
  * account from governance and the ledger. They are the only ones: broadcast does not repeat them.
  * Deriving the account needs the sender's public key, so a stake transfer without a usable one does
  * not pass. `resolveHost` is called only when the stake account is read, so every other intent
- * validates without the node or the config.
+ * validates without the gateway URL.
  */
 export async function validateIntentWithStakeAccount(
-  resolveHost: () => Promise<string>,
+  resolveHost: () => string,
   intent: IcpIntent,
   balances: Balance[],
+  params: IcpParams,
   customFees?: FeeEstimation,
 ): Promise<TransactionValidation> {
-  const validation = validateIntent(intent, balances, customFees);
+  const validation = validateIntent(intent, balances, params, customFees);
   if (!isStakeTransferIntent(intent) || Object.keys(validation.errors).length > 0) {
     return validation;
   }
@@ -142,9 +147,14 @@ export async function validateIntentWithStakeAccount(
     );
     return validation;
   }
-  const transfer = stakeTransferOf(intent, validation.amount);
+  const transfer = stakeTransferOf(intent, params.minNeuronStake, validation.amount);
   if (transfer instanceof Error) return validation;
-  const refusal = await checkStakeAccount(await resolveHost(), controller, transfer);
+  const refusal = await checkStakeAccount(
+    resolveHost(),
+    controller,
+    transfer,
+    params.minNeuronStake,
+  );
   if (refusal) validation.errors[errorFieldOf(refusal)] = refusal;
   return validation;
 }
@@ -153,25 +163,28 @@ export async function validateIntentWithStakeAccount(
 export function validateIntent(
   intent: IcpIntent,
   balances: Balance[],
+  params: IcpParams,
   customFees?: FeeEstimation,
 ): TransactionValidation {
-  if (isNeuronCommandIntent(intent)) return validateNeuronCommand(intent, customFees);
-  if (isStakeTransferIntent(intent)) return validateStakeTransfer(intent, balances, customFees);
+  if (isNeuronCommandIntent(intent)) return validateNeuronCommand(intent, params, customFees);
+  if (isStakeTransferIntent(intent)) {
+    return validateStakeTransfer(intent, balances, params, customFees);
+  }
 
   const errors: Record<string, Error> = {};
-  const estimatedFees = TRANSFER_FEE;
+  const estimatedFees = params.transferFee;
 
   const unsupported = unsupportedIntent(intent);
   if (unsupported) errors.transaction = new InvalidTransactionError(unsupported);
   else if (memoOf(intent) === undefined) errors.transaction = new InvalidMemoICP();
-  const feeRefusal = unpayableFee(customFees);
+  const feeRefusal = unpayableFee(customFees, params.transferFee);
   if (feeRefusal) errors.fees = new InvalidTransactionError(feeRefusal);
   if (!AccountIdentifier.isValid(intent.sender)) {
     errors.sender = new InvalidAddress("", { currencyName: CURRENCY_NAME });
   }
   const recipient = recipientError(intent);
   if (recipient) errors.recipient = recipient;
-  const amount = transferAmount(intent, balances, errors);
+  const amount = transferAmount(intent, balances, errors, params.transferFee);
 
   return {
     errors,

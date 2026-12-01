@@ -1,7 +1,6 @@
 import React from "react";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
-import { Text } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { track } from "@shared/analytics";
 import type { Account } from "@ledgerhq/types-live";
@@ -137,12 +136,6 @@ type UserEvents = ReturnType<typeof render>["user"];
 
 type BroadcastedOperation = Awaited<ReturnType<typeof mockAccountBridge.broadcast>>;
 
-function OperationDetailsStub(props: Readonly<{ route: { params?: object } }>) {
-  const { operation } = props.route.params as { operation: { type: string } };
-
-  return <Text testID="operation-details">{operation.type}</Text>;
-}
-
 const mockSync = jest.fn();
 
 function ManageTokenFlowHarness() {
@@ -151,7 +144,6 @@ function ManageTokenFlowHarness() {
       <LocaleProvider>
         <OuterStack.Navigator screenOptions={{ headerShown: false }}>
           <OuterStack.Screen name={NavigatorName.XrpManageTokenFlow} component={component} />
-          <OuterStack.Screen name={ScreenName.OperationDetails} component={OperationDetailsStub} />
         </OuterStack.Navigator>
       </LocaleProvider>
     </BridgeSyncContext.Provider>
@@ -320,7 +312,7 @@ describe("XRP edit token flow (integration)", () => {
     it("has no Edit button on an MPT card", async () => {
       renderManageAssets({ ...XRP_ACCOUNT, subAccounts: [XRP_MPT_TOKEN_ACCOUNT] });
 
-      await screen.findByText("Multi Purpose Token");
+      await screen.findByText("Multi-Purpose Token (MPT)");
 
       expect(screen.queryByTestId(`xrp-manage-asset-edit-${xrpMptToken.id}`)).toBeNull();
     });
@@ -331,7 +323,7 @@ describe("XRP edit token flow (integration)", () => {
       await renderEditDetails({ xrpResources: STORED_RESOURCES });
 
       expect(screen.getByTestId("xrp-settings-limit-value")).toHaveTextContent(/1\D?000 RLUSD/);
-      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Activated");
+      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Enabled");
       await waitForBridgeToSettle("1000");
       expect(getContinueButton()).toBeDisabled();
     });
@@ -502,7 +494,7 @@ describe("XRP edit token flow (integration)", () => {
       await waitFor(() => {
         expect(screen.getByTestId("xrp-settings-limit-value")).toHaveTextContent(/2\D?000 RLUSD/);
       });
-      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Activated");
+      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Enabled");
       expect(getContinueButton()).toBeDisabled();
     });
 
@@ -519,7 +511,7 @@ describe("XRP edit token flow (integration)", () => {
       await waitFor(() => {
         expect(screen.getByTestId("xrp-settings-limit-value")).toHaveTextContent(/2\D?000 RLUSD/);
       });
-      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Activated");
+      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Enabled");
       expect(getContinueButton()).toBeEnabled();
     });
 
@@ -534,7 +526,7 @@ describe("XRP edit token flow (integration)", () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Activated");
+        expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Enabled");
       });
       expect(screen.getByTestId("xrp-settings-limit-value")).toHaveTextContent(/3\D?000 RLUSD/);
     });
@@ -691,7 +683,19 @@ describe("XRP edit token flow (integration)", () => {
       expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
     });
 
-    it("warns and disables Confirm for a limit below the balance", async () => {
+    it("explains a limit of 0 under the field", async () => {
+      const { user } = await renderEditDetails();
+      await openBalanceLimit(user);
+
+      await user.clear(getLimitInput());
+      await user.type(getLimitInput(), "0");
+
+      expect(
+        await screen.findByText("To stop holding this token, remove it instead."),
+      ).toBeVisible();
+    });
+
+    it("warns and keeps Confirm enabled for a limit below the balance", async () => {
       const { user } = await renderEditDetails({ balance: TOKEN_BALANCE });
       await openBalanceLimit(user);
 
@@ -699,11 +703,11 @@ describe("XRP edit token flow (integration)", () => {
       await user.type(getLimitInput(), "100");
 
       const belowBalanceMessage = await screen.findByText(
-        "Your balance (500 RLUSD) is above this limit. You won't be able to receive this token.",
+        "Your balance (500 RLUSD) is above this limit. You won't be able to receive more of this asset.",
       );
 
       expect(belowBalanceMessage).toBeVisible();
-      expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
+      expect(screen.getByTestId("xrp-limit-confirm")).toBeEnabled();
     });
 
     it("shows the balance in the language of the app when the limit is below it", async () => {
@@ -779,7 +783,7 @@ describe("XRP edit token flow (integration)", () => {
   });
 
   describe("Rippling sheet", () => {
-    it("checks the current value, and choosing Activated updates the row and enables Continue", async () => {
+    it("checks the current value, and choosing Enabled updates the row and enables Continue", async () => {
       const { user } = await renderEditDetails();
 
       const ripplingRow = await screen.findByTestId("xrp-settings-rippling-row");
@@ -789,25 +793,21 @@ describe("XRP edit token flow (integration)", () => {
       expect(screen.queryByTestId("xrp-rippling-warning")).toBeNull();
       await user.press(screen.getByTestId("xrp-rippling-option-activated"));
 
-      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Activated");
+      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Enabled");
       expect(screen.getByTestId("xrp-rippling-warning")).toBeVisible();
       await waitFor(() => expect(getContinueButton()).toBeEnabled());
     });
   });
 
   describe("Signing", () => {
-    it("signs a changeTrust edit without a sub account, then shows success and the pending row", async () => {
+    it("signs a changeTrust edit without a sub account, then shows success without details", async () => {
       const { user } = await renderEditDetails();
       await replaceLimit(user, "2000");
       await chooseRippling(user, "activated");
 
       await signFromEditDetails(user);
 
-      const successTitle = await screen.findByText(
-        "Token settings updated",
-        {},
-        { timeout: SHEET_TIMEOUT },
-      );
+      const successTitle = await screen.findByText("Asset updated", {}, { timeout: SHEET_TIMEOUT });
       const signedTransaction = getSignedTransaction();
 
       expect(successTitle).toBeVisible();
@@ -819,12 +819,7 @@ describe("XRP edit token flow (integration)", () => {
       });
       expect(signedTransaction.amount.toFixed()).toBe("2000");
       expect(signedTransaction).not.toHaveProperty("subAccountId");
-
-      await user.press(screen.getByText("View details"));
-
-      const operationDetails = await screen.findByTestId("operation-details");
-
-      expect(operationDetails).toBeVisible();
+      expect(screen.queryByText("View details")).toBeNull();
     });
 
     it("signs noRipple when rippling is deactivated", async () => {
@@ -833,7 +828,7 @@ describe("XRP edit token flow (integration)", () => {
 
       await signFromEditDetails(user);
 
-      await screen.findByText("Token settings updated", {}, { timeout: SHEET_TIMEOUT });
+      await screen.findByText("Asset updated", {}, { timeout: SHEET_TIMEOUT });
       const signedTransaction = getSignedTransaction();
 
       expect(signedTransaction.noRipple).toBe(true);
@@ -844,9 +839,9 @@ describe("XRP edit token flow (integration)", () => {
       const { user } = await renderEditDetails();
       await replaceLimit(user, "2000");
       await signFromEditDetails(user);
-      await screen.findByText("Token settings updated", {}, { timeout: SHEET_TIMEOUT });
+      await screen.findByText("Asset updated", {}, { timeout: SHEET_TIMEOUT });
 
-      await user.press(screen.getByText("Close"));
+      await user.press(screen.getByText("Got it"));
 
       await waitFor(() => expect(screen.queryByTestId("xrp-settings-continue")).toBeNull());
       const manageAssetsTitle = await screen.findByText("Manage assets");
@@ -862,7 +857,7 @@ describe("XRP edit token flow (integration)", () => {
       expect(mockSync).not.toHaveBeenCalled();
 
       await signOnDevice();
-      await screen.findByText("Token settings updated", {}, { timeout: SHEET_TIMEOUT });
+      await screen.findByText("Asset updated", {}, { timeout: SHEET_TIMEOUT });
 
       expect(mockSync).toHaveBeenCalledTimes(1);
       expect(mockSync).toHaveBeenCalledWith({
@@ -907,7 +902,7 @@ describe("XRP edit token flow (integration)", () => {
 
       await waitFor(() => expect(screen.queryByTestId("device-intent-executor")).toBeNull());
       expect(screen.getByTestId("xrp-settings-limit-value")).toHaveTextContent(/2\D?000 RLUSD/);
-      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Activated");
+      expect(screen.getByTestId("xrp-settings-rippling-value")).toHaveTextContent("Enabled");
     });
 
     it("tracks a signing error by name", async () => {
@@ -952,29 +947,21 @@ describe("XRP edit token flow (integration)", () => {
 
       expect(getContinueButton()).toBeDisabled();
       await act(async () => pendingBroadcast.finish(SIGNED_OPERATION.operation));
-      const successTitle = await screen.findByText(
-        "Token settings updated",
-        {},
-        { timeout: SHEET_TIMEOUT },
-      );
+      const successTitle = await screen.findByText("Asset updated", {}, { timeout: SHEET_TIMEOUT });
 
       expect(successTitle).toBeVisible();
     });
 
-    it("shows the broadcast-error notice when the signed transaction fails to broadcast", async () => {
+    it("shows the node's reason and the broadcast-error notice when the signed transaction fails to broadcast", async () => {
       mockAccountBridge.broadcast.mockRejectedValueOnce(new Error("tefPAST_SEQ"));
       const { user } = await renderEditDetails();
       await replaceLimit(user, "2000");
 
       await signFromEditDetails(user);
 
-      const broadcastNotice = await screen.findByText(
-        "Transaction Broadcast Unsuccessfull",
-        {},
-        { timeout: SHEET_TIMEOUT },
-      );
+      const reason = await screen.findByText("tefPAST_SEQ", {}, { timeout: SHEET_TIMEOUT });
 
-      expect(broadcastNotice).toBeVisible();
+      expect(reason).toBeVisible();
       expect(screen.getByTestId("xrp-edit-token-broadcast-error")).toBeVisible();
     });
 

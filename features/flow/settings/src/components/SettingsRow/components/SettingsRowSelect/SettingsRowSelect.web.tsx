@@ -10,10 +10,8 @@ import {
   SelectSearch,
   SelectTrigger,
 } from "@ledgerhq/lumen-ui-react";
-import {
-  getSelectedOptionLabel,
-  matchesSettingsOption,
-} from "../../../../logic/settingsRowTrailing";
+import { matchesSettingsOption } from "../../../../logic/settingsOptionSearch";
+import { getSelectedOptionLabel } from "../../../../logic/settingsRowTrailing";
 import type { SettingsRowSelectProps } from "./SettingsRowSelect.types";
 
 export function SettingsRowSelect({ trailing, rowTitle, disabled }: SettingsRowSelectProps) {
@@ -48,6 +46,7 @@ export function SettingsRowSelect({ trailing, rowTitle, disabled }: SettingsRowS
         {search && <SelectSearch placeholder={search.placeholder} />}
         {search && <SelectEmptyState title={search.emptyLabel} />}
         <SelectList
+          className="scrollbar-custom"
           renderItem={item => (
             <SelectItem key={item.value} value={item.value}>
               <SelectItemText>{item.label}</SelectItemText>

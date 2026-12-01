@@ -239,6 +239,8 @@ export type LLDCoinFamily<
     }>;
   };
 
+  isTransferDisabled?: (account: A | TokenAccount, parentAccount: A | null | undefined) => boolean;
+
   /**
    * allow to add buttons on account page header before swap and buy button
    */
@@ -543,6 +545,12 @@ export type LLDCoinFamily<
    * shows its "Add asset" action only for a family that defines it.
    */
   addAssetAction?: (args: { account: A; dispatch: AppDispatch }) => void;
+
+  /**
+   * Opens what the new receive screen asks for when the account cannot receive yet, such as the
+   * token to add. Without it, the screen shows no button.
+   */
+  receiveGateAction?: (args: { account: A; token?: TokenCurrency; dispatch: AppDispatch }) => void;
 
   /**
    * Opens the family's token management. The account settings of the new Account Detail and

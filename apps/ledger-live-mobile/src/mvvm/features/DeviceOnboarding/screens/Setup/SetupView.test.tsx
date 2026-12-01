@@ -2,8 +2,7 @@ import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { Stepper } from "@ledgerhq/lumen-ui-rnative";
 import { render, screen, within } from "@tests/test-renderer";
-import { setupTestIds } from "LLM/features/DeviceOnboarding/testIds";
-import { updateOfferTestIds } from "@features/flow-device-onboarding-update-offer/testing";
+import { setupTestIds, updateOfferTestIds } from "@features/flow-device-onboarding/testing";
 import { SetupScreen } from "./index";
 import type { SetupChecksProps, SetupScreenProps } from "./types";
 
@@ -335,7 +334,7 @@ describe("SetupView", () => {
 
     expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
 
-    await user.press(screen.getByRole("button", { name: "Check my device" }));
+    await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
 
     expect(onStart).toHaveBeenCalledTimes(1);
   });

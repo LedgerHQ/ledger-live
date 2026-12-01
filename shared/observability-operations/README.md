@@ -68,7 +68,8 @@ setOperationSink({
 ```
 
 The sink handles its vendor's promises and errors. Mobile registers its Datadog sink in
-`apps/ledger-live-mobile/src/datadogObservers.ts`.
+`apps/ledger-live-mobile/src/datadogObservers.ts`, desktop in
+`apps/ledger-live-desktop/src/datadog/registerObservers.ts`.
 
 ## Tests
 

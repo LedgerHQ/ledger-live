@@ -8,6 +8,8 @@ export type ReceiveAddressProps = Readonly<{
   accountUUID: AccountUUID;
   assetId: CryptoOrTokenCurrencyId;
   onClose: () => void;
+  /** The entry point the user came from, sent with every event of the screen. */
+  source?: string;
   /** Copies the address; resolves `false` when the clipboard refused it. Without it, no Copy. */
   onCopyAddress?: (address: string) => Promise<boolean>;
   /** Shares the address, with the card's image when captured. Without it, no Share. */
@@ -23,4 +25,6 @@ export type ReceiveAddressProps = Readonly<{
    * over, while the screen is still open. Without it, no button.
    */
   onResolveGate?: (refreshGate: () => void) => void;
+  /** Whether the address is on the sanctions list: the screen never shows a listed address. Without it, no check. */
+  checkAddressSanctioned?: (address: string) => Promise<boolean>;
 }>;

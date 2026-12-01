@@ -5,6 +5,7 @@ import {
   ListItemLeading,
   ListItemTitle,
   ListItemTrailing,
+  Tag,
 } from "@ledgerhq/lumen-ui-react";
 import { SettingsRowDescription } from "./components/SettingsRowDescription/SettingsRowDescription";
 import { SettingsRowTrailing } from "./components/SettingsRowTrailing/SettingsRowTrailing";
@@ -14,6 +15,7 @@ export function SettingsRowView({
   title,
   description,
   descriptionLink,
+  tag,
   icon,
   trailing,
   disabled,
@@ -22,7 +24,12 @@ export function SettingsRowView({
   toggleTestID,
 }: SettingsRowViewProps) {
   return (
-    <ListItem disabled={disabled} onClick={onPress} className="h-auto py-12" data-testid={testID}>
+    <ListItem
+      disabled={disabled}
+      onClick={onPress}
+      className="h-auto min-h-64 py-12"
+      data-testid={testID}
+    >
       <ListItemLeading>
         {icon}
         <ListItemContent>
@@ -32,6 +39,14 @@ export function SettingsRowView({
             link={descriptionLink}
             disabled={disabled}
           />
+          {tag ? (
+            <Tag
+              label={tag.label}
+              appearance={tag.appearance}
+              size="sm"
+              className="mt-4 self-start"
+            />
+          ) : null}
         </ListItemContent>
       </ListItemLeading>
       {trailing ? (
