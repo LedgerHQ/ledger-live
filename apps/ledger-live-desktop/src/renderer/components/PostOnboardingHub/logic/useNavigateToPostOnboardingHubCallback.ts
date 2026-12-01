@@ -30,11 +30,6 @@ export function useNavigateToPostOnboardingHubCallback() {
         !hasBeenUpsoldRecover;
 
       if (shouldDisplayFinishOnboardingWidget) {
-        if (options?.isAutomaticRedirect) {
-          navigate("/", { replace: true });
-          dispatch(setHasRedirectedToPostOnboarding(true));
-          return;
-        }
         const replace = resetNavigationStack ?? true;
         if (shouldNavigateToRecoverLanding) {
           navigate(`/recover/${protectId}?redirectTo=upsell&source=lld-post-onboarding-banner`, {
@@ -42,6 +37,10 @@ export function useNavigateToPostOnboardingHubCallback() {
           });
         } else {
           navigate("/", { replace: true });
+        }
+        if (options?.isAutomaticRedirect) {
+          dispatch(setHasRedirectedToPostOnboarding(true));
+          return;
         }
         openFinishOnboardingDialog();
         return;

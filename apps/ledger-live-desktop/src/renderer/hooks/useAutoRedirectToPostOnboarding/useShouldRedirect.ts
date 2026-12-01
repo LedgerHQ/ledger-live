@@ -19,15 +19,9 @@ export function useShouldRedirect(): {
   const hasRedirectedToPostOnboarding = useSelector(hasBeenRedirectedToPostOnboardingSelector);
   const lastOnboardedDevice = useSelector(lastOnboardedDeviceSelector);
   const recoverUpsellFeature = useFeature("recoverUpsellPostOnboarding");
-  const onboardingWidgetFeature = useFeature("onboardingWidget");
-  const shouldDisplayFinishOnboardingWidget = onboardingWidgetFeature?.enabled ?? false;
 
-  // With the post-onboarding widget on, the automatic redirect never opens the Recover upsell:
-  // the widget offers Recover from the portfolio, so the user is not taken there after setup.
   const supportedDeviceModels: DeviceModelId[] =
-    !shouldDisplayFinishOnboardingWidget &&
-    recoverUpsellFeature?.enabled &&
-    recoverUpsellFeature?.params?.deviceIds
+    recoverUpsellFeature?.enabled && recoverUpsellFeature?.params?.deviceIds
       ? ([...recoverUpsellFeature.params.deviceIds] as DeviceModelId[])
       : [];
 

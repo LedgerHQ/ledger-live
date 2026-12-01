@@ -228,7 +228,7 @@ describe("useNavigateToPostOnboardingHubCallback", () => {
       expect(store.getState().dialogs.FINISH_POST_ONBOARDING).not.toBe(true);
     });
 
-    it("should skip the recover landing even when recover applies", () => {
+    it("should keep the recover landing when recover applies, without opening the finish dialog", () => {
       const { result, store } = renderNavigateHook({
         ...featureFlagsWithRecover(),
         postOnboarding: postOnboardingState(),
@@ -240,8 +240,24 @@ describe("useNavigateToPostOnboardingHubCallback", () => {
       });
 
       expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith(RECOVER_LANDING_PATH, { replace: true });
+      expect(store.getState().dialogs.FINISH_POST_ONBOARDING).not.toBe(true);
+      expect(store.getState().settings.hasBeenRedirectedToPostOnboarding).toBe(true);
+    });
+
+    it("should navigate to portfolio when recover was already upsold", () => {
+      const { result, store } = renderNavigateHook({
+        ...featureFlagsWithRecover(),
+        postOnboarding: postOnboardingState(),
+        settings: { hasBeenRedirectedToPostOnboarding: false, hasBeenUpsoldRecover: true },
+      });
+
+      act(() => {
+        result.current(undefined, { isAutomaticRedirect: true });
+      });
+
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
-      expect(mockNavigate).not.toHaveBeenCalledWith(RECOVER_LANDING_PATH, expect.anything());
       expect(store.getState().dialogs.FINISH_POST_ONBOARDING).not.toBe(true);
     });
 
