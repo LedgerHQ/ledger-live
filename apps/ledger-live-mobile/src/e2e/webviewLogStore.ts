@@ -13,6 +13,7 @@ export interface WebviewNetworkLog {
   status?: number;
   duration?: number;
   failureText?: string;
+  body?: string;
 }
 
 export interface WebviewConsoleLog {

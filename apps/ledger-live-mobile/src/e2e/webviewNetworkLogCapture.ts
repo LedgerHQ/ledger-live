@@ -23,6 +23,14 @@ try {
       } catch (e) {}
     };
 
+    const QUOTE_BODY_LIMIT = 6000;
+    const isQuoteUrl = function (url) {
+      return String(url).indexOf("/quote") !== -1;
+    };
+    const truncateBody = function (text) {
+      return text.length > QUOTE_BODY_LIMIT ? text.slice(0, QUOTE_BODY_LIMIT) + "…" : text;
+    };
+
     const sendConsoleLog = function (level, text) {
       try {
         const entry = { timestamp: new Date().toISOString(), level: level, text: String(text) };
@@ -42,13 +50,31 @@ try {
         return origFetch.apply(this, arguments).then(
           function (response) {
             const duration = Date.now() - start;
-            sendNetworkLog({
+            const entry = {
               timestamp: new Date().toISOString(),
               method: method,
               url: url,
               status: response.status,
               duration: duration,
-            });
+            };
+            if (!isQuoteUrl(url)) {
+              sendNetworkLog(entry);
+              return response;
+            }
+            try {
+              response
+                .clone()
+                .text()
+                .then(function (text) {
+                  entry.body = truncateBody(text);
+                  sendNetworkLog(entry);
+                })
+                .catch(function () {
+                  sendNetworkLog(entry);
+                });
+            } catch (e) {
+              sendNetworkLog(entry);
+            }
             return response;
           },
           function (err) {
@@ -83,13 +109,19 @@ try {
           const start = xhr._e2eStart || Date.now();
           xhr.addEventListener("load", function () {
             const duration = Date.now() - start;
-            sendNetworkLog({
+            const entry = {
               timestamp: new Date().toISOString(),
               method: method,
               url: url,
               status: xhr.status,
               duration: duration,
-            });
+            };
+            try {
+              if (isQuoteUrl(url) && typeof xhr.responseText === "string") {
+                entry.body = truncateBody(xhr.responseText);
+              }
+            } catch (e) {}
+            sendNetworkLog(entry);
           });
           xhr.addEventListener("error", function () {
             const duration = Date.now() - start;

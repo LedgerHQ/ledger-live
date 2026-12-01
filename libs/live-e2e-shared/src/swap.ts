@@ -43,6 +43,7 @@ type SwapQuoteItem = {
   provider?: string;
   amountTo?: number;
   code?: string;
+  parameter?: { minAmount?: string };
 };
 
 function isQuoteErrorItem(item: unknown): item is QuoteErrorItem {
@@ -78,24 +79,45 @@ function roundUpAmount(amount: number): number {
   return Math.ceil(amount * scale) / scale;
 }
 
-/** Quotes the amount and bumps it until a provider returns a usable quote. */
+function describeQuotes(items: unknown[]): string {
+  return items
+    .map(item => {
+      const { provider, code, amountTo, parameter } = item as SwapQuoteItem;
+      if (code === undefined) return `${provider}: quote ${amountTo}`;
+      const minimum = parameter?.minAmount === undefined ? "" : ` (min ${parameter.minAmount})`;
+      return `${provider}: ${code}${minimum}`;
+    })
+    .join("; ");
+}
+
+/** Quotes the amount and bumps it until a provider returns a usable quote, else throws. */
 async function findQuotableAmount(
+  pairLabel: string,
   initialAmount: number,
   fetchQuotes: (amount: number) => Promise<unknown[] | null>,
 ): Promise<number> {
   let amount = initialAmount;
+  const attempts: string[] = [];
   for (let attempt = 1; attempt <= MAX_QUOTE_ATTEMPTS; attempt++) {
     const items = await fetchQuotes(amount);
-    if (items === null || items.some(item => isUsableQuote(item as SwapQuoteItem))) {
+    if (items === null) {
+      console.warn(`[swap-min] ${pairLabel}: quote API unreachable, keeping unchecked ${amount}`);
       return amount;
     }
+    const outcome = `${amount} -> ${describeQuotes(items)}`;
+    if (items.some(item => isUsableQuote(item as SwapQuoteItem))) {
+      console.warn(`[swap-min] ${pairLabel}: attempt ${attempt} quotable, ${outcome}`);
+      return amount;
+    }
+    attempts.push(outcome);
+    console.warn(`[swap-min] ${pairLabel}: attempt ${attempt} not quotable, ${outcome}`);
     const newMinimum = Math.max(0, ...extractMinimumAmounts(items)) * MIN_AMOUNT_MARGIN;
     amount = roundUpAmount(newMinimum > amount ? newMinimum : amount * BUMP_FACTOR);
-    console.warn(
-      `No usable quote (attempt ${attempt}/${MAX_QUOTE_ATTEMPTS}), retrying with ${amount}`,
-    );
   }
-  return amount;
+  throw new Error(
+    `[swap-min] No provider quoted ${pairLabel} after ${MAX_QUOTE_ATTEMPTS} attempts: ` +
+      attempts.join(" | "),
+  );
 }
 
 type SwapPairOptions = {
@@ -120,7 +142,9 @@ export async function getMinimumSwapAmount(
   if (!addressFrom) {
     return marginAmount;
   }
-  return findQuotableAmount(marginAmount, async amount => {
+  const pairLabel = `${accountFrom.currency.id}->${accountTo.currency.id}`;
+  console.warn(`[swap-min] ${pairLabel}: API minimum ${minimum}, probing ${marginAmount}`);
+  return findQuotableAmount(pairLabel, marginAmount, async amount => {
     try {
       const data = await requestQuotes({
         accountFrom,
@@ -239,11 +263,17 @@ export async function keepRunningProviders(
     return eligibleProviders;
   }
 
-  const amountFrom = await getMinimumSwapAmount({
-    accountFrom,
-    accountTo,
-    providersWhitelist: eligibleProviders.map(p => p.name),
-  });
+  let amountFrom: number | null;
+  try {
+    amountFrom = await getMinimumSwapAmount({
+      accountFrom,
+      accountTo,
+      providersWhitelist: eligibleProviders.map(p => p.name),
+    });
+  } catch (error: unknown) {
+    console.warn("No quotable amount while checking provider health:", sanitizeError(error));
+    return eligibleProviders;
+  }
   if (amountFrom == null) {
     return eligibleProviders;
   }
