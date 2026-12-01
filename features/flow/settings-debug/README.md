@@ -17,6 +17,7 @@ Built on the shell package `@features/flow-settings`, part of the
 | User ID                 | Shows the user id; selecting the row copies it, and shows "Copied" for 2 s                   |
 | Allow Analytics Console | Toggles the analytics console overlay (env `ANALYTICS_CONSOLE`)                              |
 | Theme Toggle            | Toggles the floating overlay that switches themes quickly (env `DEBUG_THEME`)                |
+| Load app.json           | Desktop only. Imports accounts and settings from an `app.json` file picked by the user       |
 
 The other developer tools move here later.
 
@@ -39,6 +40,13 @@ The app provides a `SettingsDebugPort`:
 | `SettingsDebug`       | The section: `port` and `testID`        |
 | `SettingsDebugPort`   | What the app provides (type)            |
 | `SettingsDebugUpdate` | The changes the section can send (type) |
+
+## Desktop only: `@features/flow-settings-debug/web`
+
+`AppJsonImporter` is the "Load app.json" row, in a section of its own below the Debug section. It is
+not part of `SettingsDebug`, so mobile has no such capability. Props: `importAppJson(content)`, which
+takes the text of the file, resolves with `{ importedCount, failedCount }` and rejects with an Error
+whose message the row shows. The app owns the parsing and the store updates.
 
 ## Consumers
 
