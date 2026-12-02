@@ -8,5 +8,12 @@ export function LedgerSyncActivationDrawerView({
   isOpen,
   onClose,
 }: LedgerSyncActivationDrawerViewProps) {
-  return <ActivationDrawer startingStep={Steps.Activation} isOpen={isOpen} handleClose={onClose} />;
+  return (
+    <ActivationDrawer
+      startingStep={Steps.Activation}
+      isOpen={isOpen}
+      handleClose={onClose}
+      tracksScreen={false}
+    />
+  );
 }

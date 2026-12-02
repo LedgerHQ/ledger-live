@@ -1,5 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
-import type { SettingsRowSelectOption } from "@features/flow-settings";
+import {
+  SETTINGS_TRACKING_PAGES,
+  trackSettingChanged,
+  trackSettingsButton,
+  type SettingsRowSelectOption,
+} from "@features/flow-settings";
 import { useDateFormatLabels } from "../copy/useDateFormatLabels";
 import { isSettingsDateFormat, SETTINGS_DATE_FORMATS } from "../logic/dateFormat";
 import { useDateFormatSettingsPort } from "../useGeneralSettingsPort";
@@ -31,6 +36,32 @@ export type GeneralSectionSheetsViewModel = GeneralSectionViewModel &
     onCloseSheet: () => void;
   }>;
 
+/** The `setting` value of the `setting_changed` event each sheet sends. */
+const TRACKED_SETTINGS: Readonly<Record<GeneralSheetId, string>> = {
+  theme: "theme",
+  language: "language",
+  dateFormat: "date format",
+  currency: "currency",
+};
+
+/** Sends `setting_changed` for a value the sheet offers, then stores it. */
+function withSettingChangedEvent(
+  id: GeneralSheetId,
+  { value: previousValue, options, onSelect }: Omit<GeneralSheet, "id" | "title" | "hasSearch">,
+): (value: string) => void {
+  return value => {
+    if (options.some(option => option.value === value)) {
+      trackSettingChanged({
+        setting: TRACKED_SETTINGS[id],
+        value,
+        previousValue,
+        page: SETTINGS_TRACKING_PAGES.general,
+      });
+    }
+    onSelect(value);
+  };
+}
+
 function labelOf(options: readonly SettingsRowSelectOption[], value: string): string {
   return options.find(option => option.value === value)?.label ?? value;
 }
@@ -39,7 +70,7 @@ function labelOf(options: readonly SettingsRowSelectOption[], value: string): st
 export function useGeneralSectionSheetsViewModel(): GeneralSectionSheetsViewModel {
   const section = useGeneralSectionViewModel();
   const [openSheetId, setOpenSheetId] = useState<GeneralSheetId | null>(null);
-  const { labels, theme, language, currency } = section;
+  const { labels, theme, language, currency, ledgerSync } = section;
   const dateFormatLabels = useDateFormatLabels();
   const dateFormatPort = useDateFormatSettingsPort();
   const dateFormat = dateFormatPort.values.dateFormat;
@@ -56,6 +87,11 @@ export function useGeneralSectionSheetsViewModel(): GeneralSectionSheetsViewMode
     [setDateFormatValue],
   );
 
+  const onOpenLedgerSync = useCallback(() => {
+    trackSettingsButton({ button: "ledger sync", page: SETTINGS_TRACKING_PAGES.general });
+    ledgerSync.onOpen();
+  }, [ledgerSync]);
+
   const onOpenSheet = useCallback((id: GeneralSheetId) => setOpenSheetId(id), []);
   const onCloseSheet = useCallback(() => setOpenSheetId(null), []);
 
@@ -67,7 +103,7 @@ export function useGeneralSectionSheetsViewModel(): GeneralSectionSheetsViewMode
         value: theme.value,
         options: theme.options,
         hasSearch: false,
-        onSelect: theme.onSelect,
+        onSelect: withSettingChangedEvent("theme", theme),
       },
       language: {
         id: "language",
@@ -75,7 +111,7 @@ export function useGeneralSectionSheetsViewModel(): GeneralSectionSheetsViewMode
         value: language.value,
         options: language.options,
         hasSearch: true,
-        onSelect: language.onSelect,
+        onSelect: withSettingChangedEvent("language", language),
       },
       dateFormat: {
         id: "dateFormat",
@@ -83,7 +119,11 @@ export function useGeneralSectionSheetsViewModel(): GeneralSectionSheetsViewMode
         value: dateFormat,
         options: dateFormatOptions,
         hasSearch: false,
-        onSelect: onSelectDateFormat,
+        onSelect: withSettingChangedEvent("dateFormat", {
+          value: dateFormat,
+          options: dateFormatOptions,
+          onSelect: onSelectDateFormat,
+        }),
       },
       currency: {
         id: "currency",
@@ -91,7 +131,7 @@ export function useGeneralSectionSheetsViewModel(): GeneralSectionSheetsViewMode
         value: currency.value,
         options: currency.options,
         hasSearch: true,
-        onSelect: currency.onSelect,
+        onSelect: withSettingChangedEvent("currency", currency),
       },
     }),
     [
@@ -108,6 +148,7 @@ export function useGeneralSectionSheetsViewModel(): GeneralSectionSheetsViewMode
 
   return {
     ...section,
+    ledgerSync: { ...ledgerSync, onOpen: onOpenLedgerSync },
     rowTitles: {
       theme: labels.theme.title,
       language: labels.language.title,

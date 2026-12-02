@@ -17,6 +17,8 @@ type Props = {
   startingStep: Steps;
   handleClose: () => void;
   handleNavigate?: () => void;
+  /** `false` leaves the page view to the screen that hosts the drawer. */
+  tracksScreen?: boolean;
 };
 
 function View({
@@ -57,7 +59,6 @@ function View({
   if (isLumenSheet) {
     return (
       <>
-        <TrackScreen />
         <LedgerSyncBottomSheet
           isOpen={isOpen}
           onClose={onCloseDrawer}
@@ -76,7 +77,6 @@ function View({
 
   return (
     <>
-      <TrackScreen />
       <QueuedDrawer
         isRequestingToBeOpened={isOpen}
         onClose={hasCustomHeader ? undefined : onCloseDrawer}
@@ -91,8 +91,13 @@ function View({
   );
 }
 
-const ActivationDrawer = (props: Props) => {
-  return <View {...useActivationDrawerModel(props)} />;
+const ActivationDrawer = ({ tracksScreen = true, ...props }: Props) => {
+  return (
+    <>
+      {tracksScreen ? <TrackScreen /> : null}
+      <View {...useActivationDrawerModel(props)} />
+    </>
+  );
 };
 
 export default ActivationDrawer;
