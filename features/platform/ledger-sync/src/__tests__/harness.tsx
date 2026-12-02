@@ -49,7 +49,12 @@ export function renderLedgerSyncHook<Result, Props>(
     },
     preloadedState: { trustchain },
     middleware: getDefaultMiddleware =>
-      getDefaultMiddleware({ thunk: { extraArgument } }).concat(ledgerSyncApi.middleware, recorder),
+      getDefaultMiddleware({
+        thunk: { extraArgument },
+        // As in both apps: the key ring client travels in the query args.
+        serializableCheck: false,
+        immutableCheck: false,
+      }).concat(ledgerSyncApi.middleware, recorder),
   });
   function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
     return <Provider store={store}>{children}</Provider>;

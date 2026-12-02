@@ -1,6 +1,7 @@
 /**
  * @jest-environment jsdom
  */
+import { useEffect } from "react";
 import { act, waitFor } from "@testing-library/react";
 import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
@@ -239,5 +240,36 @@ describe("useLedgerSyncPairingHost", () => {
     act(() => firstStart());
     await waitFor(() => expect(hostPairing).toHaveBeenCalled());
     expect(hostPairing.mock.calls[0][0]).toBe(selectKeyRingSession(store.getState()));
+  });
+
+  it("should start one pairing from an effect while the pairing is pending", async () => {
+    const hostPairing = pairingThat(options => {
+      options.onDisplayQRCode("https://pairing.test/qr");
+      return new Promise(() => undefined);
+    });
+    // As mobile does: the QR code step starts the pairing from an effect on `start`.
+    const { result } = renderLedgerSyncHook(() => {
+      const host = useLedgerSyncPairingHost({
+        client: fakeKeyRingClient({ hostPairing }),
+        memberName: "Mobile",
+        startBinding: "member-key",
+        notifyPaired: "after-members-refresh",
+        onDisplayDigits: () => undefined,
+        onPaired: () => undefined,
+        onDigitsCleared: () => undefined,
+        getActivatedEventProperties: () => ({}),
+        onFailure: () => undefined,
+      });
+      const { start } = host;
+      useEffect(() => {
+        start();
+      }, [start]);
+      return host;
+    });
+
+    await waitFor(() => expect(result.current.url).toBe("https://pairing.test/qr"));
+    await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+    expect(hostPairing).toHaveBeenCalledTimes(1);
+    expect(result.current.isLoading).toBe(true);
   });
 });

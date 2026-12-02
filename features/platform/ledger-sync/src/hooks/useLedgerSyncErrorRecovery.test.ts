@@ -19,9 +19,10 @@ import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncErrorRecoveryOptions } from "../types";
 import { listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { newTreeUpdate } from "../__tests__/fixtures";
+import { fakeStream, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncErrorRecovery } from "./useLedgerSyncErrorRecovery";
+import { useLedgerSyncMembers } from "./useLedgerSyncMembers";
 
 const RESET = "trustchain/keyRingReset";
 
@@ -156,5 +157,23 @@ describe("useLedgerSyncErrorRecovery", () => {
 
     expect(logError).toHaveBeenCalledWith(error);
     expect(sequence[0]).toBe("logError");
+  });
+});
+
+// The apps compose them this way: the members error goes to the recovery, which restores.
+describe("useLedgerSyncMembers with useLedgerSyncErrorRecovery", () => {
+  it("should start one restore for an outdated key tree while that restore is pending", async () => {
+    const restore = jest.fn(() => new Promise<never>(() => undefined));
+    const listMembers = jest.fn().mockRejectedValue(new KeyRingOutdatedError());
+    const client = fakeKeyRingClient({ openStream: () => fakeStream(), listMembers, restore });
+    renderLedgerSyncHook(() => {
+      const { handleError } = useLedgerSyncErrorRecovery({ client, onReset: jest.fn() });
+      return useLedgerSyncMembers({ client, onError: handleError });
+    });
+
+    await waitFor(() => expect(restore).toHaveBeenCalled());
+    await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(listMembers).toHaveBeenCalledTimes(1);
   });
 });
