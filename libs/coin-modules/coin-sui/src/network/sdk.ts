@@ -189,13 +189,8 @@ const balancesCacheFor = (config: SuiCoinConfig): BalancesCache => {
 };
 
 /** Turns a synchronous throw, such as an invalid TTL, into a rejection. */
-const rejecting = <T>(run: () => Promise<T>): Promise<T> => {
-  try {
-    return run();
-  } catch (error) {
-    return Promise.reject(error);
-  }
-};
+const rejecting = <T>(run: () => Promise<T>): Promise<T> =>
+  new Promise<T>(resolve => resolve(run()));
 
 /**
  * Cached `ListBalances` / `Address.balances`. Post-SIP-58 surfaces `fundsInAddressBalance`; the
