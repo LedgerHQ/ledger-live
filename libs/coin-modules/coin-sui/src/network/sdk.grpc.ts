@@ -617,8 +617,9 @@ export const fetchCheckpointDigestsGrpc = async (
       digests.set(checkpoint.sequenceNumber.toString(), checkpoint.digest);
     }
   } catch (error) {
-    logger("coin-sui", "gRPC ListCheckpoints failed; block hashes fall back to synthetic", {
-      error,
+    // The block hashes fall back to synthetic ones.
+    logger("warn", "sui-grpc:checkpoint-digests-failed", {
+      error: error instanceof Error ? error.message : String(error),
     });
   }
 

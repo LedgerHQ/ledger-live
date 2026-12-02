@@ -43,7 +43,8 @@ export const createFetcher = (options: FetcherOptions): typeof fetch => {
 
     const attempt = fetch(url, opts).finally(() => clearTimeout(timer));
 
-    if (remaining === 1) return attempt;
+    // `<=` keeps a direct caller passing 0 or less to one attempt instead of an endless retry.
+    if (remaining <= 1) return attempt;
 
     return attempt.catch(async () => {
       const attemptNum = retries - remaining + 1;

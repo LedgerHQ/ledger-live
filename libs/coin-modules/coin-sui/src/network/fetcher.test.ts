@@ -74,9 +74,9 @@ describe("createFetcher", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("makes a single attempt when `retries` is 1", async () => {
+  it.each([1, 0, -1])("makes a single attempt when `retries` is %p", async retries => {
     fetchMock.mockRejectedValue(new Error("down"));
-    await expect(createFetcher({ ...OPTIONS, retries: 1 })("https://node.example")).rejects.toThrow(
+    await expect(createFetcher({ ...OPTIONS, retries })("https://node.example")).rejects.toThrow(
       "down",
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);

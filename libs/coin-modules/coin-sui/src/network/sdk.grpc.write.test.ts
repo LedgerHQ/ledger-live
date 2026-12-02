@@ -590,8 +590,9 @@ describe("fetchCheckpointDigestsGrpc", () => {
   });
 
   // A lookup failure degrades to the synthetic fallback rather than failing the history page.
-  it("returns an empty map when the stream fails", async () => {
+  it("returns an empty map and logs a warning when the stream fails", async () => {
     const { api } = stub(new Error("unavailable"));
+    const logger = jest.fn();
 
     const digests = await fetchCheckpointDigestsGrpc(
       api,
@@ -600,10 +601,13 @@ describe("fetchCheckpointDigestsGrpc", () => {
         sequences: [1],
         limit: 50,
       },
-      noopLogger,
+      logger,
     );
 
     expect(digests.size).toBe(0);
+    expect(logger).toHaveBeenCalledWith("warn", "sui-grpc:checkpoint-digests-failed", {
+      error: "unavailable",
+    });
   });
 });
 
