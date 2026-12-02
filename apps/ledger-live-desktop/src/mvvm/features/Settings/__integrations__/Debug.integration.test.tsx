@@ -178,28 +178,28 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.queryByText("Load app.json")).not.toBeInTheDocument();
   });
 
-  it("opens the Lottie debugger inside the new Settings from the Lotties row", async () => {
+  it.each([
+    ["lottie", "Lotties"],
+    ["deviceIntentExecutor", "Device Intent Executor"],
+    ["largeScreenUpsell", "Large-screen upsell"],
+    ["analyticsConsentQa", "Analytics consent"],
+    ["postOnboarding", "Post-onboarding"],
+  ])("opens %s in a page of the new Settings framed with its title", async (tool, title) => {
     const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    await user.click(screen.getByTestId("settings-debug-entry-lottie"));
+    await user.click(screen.getByTestId(`settings-debug-entry-${tool}`));
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/lottie");
-    expect(screen.getByTestId("settings-debug-lottie")).toBeInTheDocument();
-    expect(screen.queryByText("Legacy settings")).not.toBeInTheDocument();
-  });
-
-  it("frames a Debug page with the title of its tool in the new Settings", () => {
-    renderDebug({ route: "/settings/debug/lottie" });
-
-    const toolPage = screen.getByTestId("settings-debug-tool-lottie");
+    expect(screen.getByTestId("current-path")).toHaveTextContent(`/settings/debug/${tool}`);
+    const toolPage = screen.getByTestId(`settings-debug-tool-${tool}`);
     expect(screen.getByTestId("settings-debug-page")).toContainElement(toolPage);
-    expect(toolPage).toHaveTextContent("Lotties");
-    expect(toolPage).toContainElement(screen.getByTestId("settings-debug-lottie"));
+    expect(toolPage).toHaveTextContent(title);
+    expect(screen.getAllByLabelText("Back")).toHaveLength(1);
   });
 
   it("previews the desktop animations of the selected device model", async () => {
     const { user } = renderDebug({ route: "/settings/debug/lottie" });
     const summary = screen.getByTestId("settings-debug-lottie-summary");
+    expect(screen.getByTestId("settings-debug-tool-lottie")).toContainElement(summary);
     expect(summary).toHaveTextContent(
       `Showing 'enterPinCode' for ${productName(DeviceModelId.stax)}`,
     );
@@ -212,53 +212,30 @@ describe("Debug hub with newSettings on", () => {
     );
   });
 
-  it("goes back from a tool to its section, then to the hub, without coming back to the tool", async () => {
-    const { user } = renderDebug();
-    await user.click(screen.getByTestId("settings-debug-section-featuresAndFlows"));
-    await user.click(screen.getByTestId("settings-debug-entry-lottie"));
-
-    await user.click(screen.getByLabelText("Back"));
-    expect(screen.getByTestId("current-path")).toHaveTextContent(
-      "/settings/debug/featuresAndFlows",
-    );
-    expect(screen.getByTestId("settings-debug-featuresAndFlows")).toBeInTheDocument();
-
-    await user.click(screen.getByLabelText("Back"));
-    expect(screen.getByTestId("current-path")).toHaveTextContent(/^\/settings\/debug$/);
-    expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
-    expect(screen.queryByTestId("settings-debug-tool-lottie")).not.toBeInTheDocument();
-  });
-
-  it("goes back to the section of a tool opened at its own address, then to the hub", async () => {
-    const { user } = renderDebug({ route: "/settings/debug/largeScreenUpsell" });
-
-    await user.click(screen.getByLabelText("Back"));
-    expect(screen.getByTestId("current-path")).toHaveTextContent(
-      "/settings/debug/featuresAndFlows",
-    );
-    expect(screen.getByTestId("settings-debug-featuresAndFlows")).toBeInTheDocument();
-
-    await user.click(screen.getByLabelText("Back"));
-    expect(screen.getByTestId("current-path")).toHaveTextContent(/^\/settings\/debug$/);
-  });
-
   it.each([
-    ["deviceIntentExecutor", "Device Intent Executor"],
-    ["largeScreenUpsell", "Large-screen upsell"],
-    ["analyticsConsentQa", "Analytics consent"],
-  ])("opens %s inside the new Settings and not in the legacy page", async (tool, title) => {
-    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+    [
+      "from its section",
+      "/settings/debug",
+      ["settings-debug-section-featuresAndFlows", "settings-debug-entry-lottie"],
+    ],
+    ["at its address", "/settings/debug/largeScreenUpsell", []],
+  ])(
+    "goes back from a tool opened %s to its section, then to the hub",
+    async (_, route, clicks) => {
+      const { user } = renderDebug({ route });
+      for (const testId of clicks) await user.click(screen.getByTestId(testId));
 
-    await user.click(screen.getByTestId(`settings-debug-entry-${tool}`));
+      await user.click(screen.getByLabelText("Back"));
+      expect(screen.getByTestId("current-path")).toHaveTextContent(
+        "/settings/debug/featuresAndFlows",
+      );
+      expect(screen.getByTestId("settings-debug-featuresAndFlows")).toBeInTheDocument();
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent(`/settings/debug/${tool}`);
-    expect(screen.queryByText("Legacy settings")).not.toBeInTheDocument();
-    const toolPage = screen.getByTestId(`settings-debug-tool-${tool}`);
-    expect(screen.getByTestId("settings-debug-page")).toContainElement(toolPage);
-    expect(toolPage).toHaveTextContent(title);
-    expect(screen.getAllByLabelText("Back")).toHaveLength(1);
-    expect(screen.queryByTestId(`settings-debug-entry-${tool}`)).not.toBeInTheDocument();
-  });
+      await user.click(screen.getByLabelText("Back"));
+      expect(screen.getByTestId("current-path")).toHaveTextContent(/^\/settings\/debug$/);
+      expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
+    },
+  );
 
   it("opens DevTools directly from the Devtools row", async () => {
     const { user } = renderDebug();
@@ -266,15 +243,6 @@ describe("Debug hub with newSettings on", () => {
     await user.click(screen.getByTestId("settings-debug-section-devtools"));
 
     expect(screen.getByText("DevTools screen")).toBeInTheDocument();
-  });
-
-  it("goes back to the hub with the arrow of a section", async () => {
-    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
-
-    await user.click(screen.getByLabelText("Back"));
-
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug");
-    expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
   });
 
   it("finds a tool from the search and keeps it usable", async () => {

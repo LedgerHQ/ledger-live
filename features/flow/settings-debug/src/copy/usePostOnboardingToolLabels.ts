@@ -6,8 +6,6 @@ import type {
 } from "../model/postOnboardingToolVocabulary";
 
 export type PostOnboardingToolLabels = Readonly<{
-  title: string;
-  back: string;
   groups: Readonly<{ start: string; onboardingDate: string; hub: string; recover: string }>;
   start: (
     device: PostOnboardingToolDevice,
@@ -55,8 +53,6 @@ export function usePostOnboardingToolLabels(): PostOnboardingToolLabels {
   );
   return useMemo(
     () => ({
-      title: t("settings.debug.entries.postOnboarding"),
-      back: t("settings.debug.back"),
       groups: {
         start: t("settings.debug.postOnboarding.groups.start"),
         onboardingDate: t("settings.debug.postOnboarding.groups.onboardingDate"),

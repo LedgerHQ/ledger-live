@@ -48,7 +48,6 @@ import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
 import { CustomLockScreenToolScreen } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
-import { PostOnboardingToolScreen } from "LLD/features/Settings/sections/postOnboardingTool/PostOnboardingToolScreen";
 import { MockAccountsToolScreen } from "LLD/features/Settings/sections/mockAccountsTool/MockAccountsToolScreen";
 import { DeveloperQaScreen } from "./components/DeveloperQaScreen";
 
@@ -186,7 +185,6 @@ const SectionDeveloper = () => (
         }
       />
       <Route path="custom-lock-screen-qa" element={<CustomLockScreenToolScreen />} />
-      <Route path="post-onboarding-qa" element={<PostOnboardingToolScreen />} />
       <Route path="mock-accounts-qa" element={<MockAccountsToolScreen />} />
       <Route path="info-state-qa" element={<InfoStateDevScreen />} />
       <Route path="device-action-content-qa" element={<DeviceActionContentDevScreen />} />

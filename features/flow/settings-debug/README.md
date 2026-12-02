@@ -66,8 +66,9 @@ in it (`SETTINGS_DEBUG_ROWS`), even when the row is hidden.
 
 ## Tools in this package
 
-A tool whose screen lives here still has an app route, which renders the package screen with a port
-built from the app's own code. The package never imports `libs/`.
+A tool whose screen lives here gets its port from the app's own code. Mobile renders it on a route of
+its own, desktop as a page of the Debug section inside `DebugToolPage`. The package never imports
+`libs/`.
 
 `PostOnboardingTool` (Features and flows, both platforms) replaces the two legacy post-onboarding
 testers, which stay in the apps until the flag reaches 100%. Its `PostOnboardingToolPort`:
@@ -78,7 +79,7 @@ testers, which stay in the apps until the flag reaches 100%. Its `PostOnboarding
 - `openHub?()`, `setRecoverState?(state)`: optional. Their rows are hidden when the app does not
   provide them; only mobile has a local Recover state.
 
-`onBack` is for desktop, which has no navigation header.
+The tool has no header: the navigation header shows its title on mobile, `DebugToolPage` on desktop.
 
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
