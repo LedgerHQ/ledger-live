@@ -40827,8 +40827,8 @@ packages:
     resolution: {integrity: sha512-T1gkAiYYDWYx3V5Bmyu7HcfcvL7mUrTWiM6yOfa3PIphViJ/gFPbvidQ+veqSOHci/PxBcDabeUNCzpOODJZig==}
     engines: {node: '>= 14'}
 
-  http-proxy-middleware@3.0.10:
-    resolution: {integrity: sha512-Niw9P+62tB2DuWJ/Vjxn53gAmDrRBM7hku8YRoxMFQu7pAkhITq0Dq9Uw4X/8hnAZ9kHsnDuBXKMzuN2i/RnGw==}
+  http-proxy-middleware@3.0.11:
+    resolution: {integrity: sha512-juBSCfRpbRp+Ql4DbukzTx+beBdB8nQvVej1AhvznEIMTjX/O+ReCpyb1AJtob8NCHxD5KDBkLKS2QXl2vo11A==}
     engines: {node: ^14.18.0 || ^16.10.0 || >=18.0.0}
 
   http-proxy@1.18.1:
@@ -48653,7 +48653,7 @@ snapshots:
       fastify: 5.12.8
       fastify-favicon: 5.0.0
       fastify-plugin: 5.1.0
-      http-proxy-middleware: 3.0.10
+      http-proxy-middleware: 3.0.11
       launch-editor: 2.14.2
       open: 10.2.0
       pretty-format: 28.1.3
@@ -61181,7 +61181,7 @@ snapshots:
       agent-base: 7.1.3
       debug: 4.4.3
 
-  http-proxy-middleware@3.0.10:
+  http-proxy-middleware@3.0.11:
     dependencies:
       '@types/http-proxy': 1.17.17
       debug: 4.4.3
