@@ -8,8 +8,17 @@ export type SettingsDeveloperLabels = Readonly<{
   allowDebugApps: TitleAndDescription;
   allowExperimentalApps: TitleAndDescription;
   mockAppUpdate: TitleAndDescription;
-  catalogProvider: TitleAndDescription;
-  catalogProviderUrl: Readonly<{ title: string; placeholder: string; apply: string }>;
+  catalogProvider: Readonly<{
+    title: string;
+    description: string;
+    production: string;
+    custom: string;
+    placeholder: string;
+    apply: string;
+    checking: string;
+    invalid: string;
+    valid: string;
+  }>;
   enablePlatformDevTools: TitleAndDescription;
   exchangeDevMode: TitleAndDescription;
   exchangeProviderInfo: Readonly<{
@@ -44,11 +53,13 @@ export function useSettingsDeveloperLabels(): SettingsDeveloperLabels {
       catalogProvider: {
         title: t("settings.developerSection.catalogProvider.title"),
         description: t("settings.developerSection.catalogProvider.description"),
-      },
-      catalogProviderUrl: {
-        title: t("settings.developerSection.catalogProviderUrl.title"),
-        placeholder: t("settings.developerSection.catalogProviderUrl.placeholder"),
-        apply: t("settings.developerSection.catalogProviderUrl.apply"),
+        production: t("settings.developerSection.catalogProvider.production"),
+        custom: t("settings.developerSection.catalogProvider.custom"),
+        placeholder: t("settings.developerSection.catalogProvider.placeholder"),
+        apply: t("settings.developerSection.catalogProvider.apply"),
+        checking: t("settings.developerSection.catalogProvider.checking"),
+        invalid: t("settings.developerSection.catalogProvider.invalid"),
+        valid: t("settings.developerSection.catalogProvider.valid"),
       },
       enablePlatformDevTools: {
         title: t("settings.developerSection.enablePlatformDevTools.title"),

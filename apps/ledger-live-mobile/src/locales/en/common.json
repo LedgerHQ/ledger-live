@@ -5063,12 +5063,14 @@
       },
       "catalogProvider": {
         "title": "Set the catalog apps provider",
-        "description": "Enter your custom catalog provider URL"
-      },
-      "catalogProviderUrl": {
-        "title": "Catalog provider URL",
+        "description": "Apps catalog used by Ledger Wallet",
+        "production": "Production",
+        "custom": "Custom",
         "placeholder": "https://…",
-        "apply": "Apply"
+        "apply": "Apply",
+        "checking": "Checking…",
+        "invalid": "No apps found at this URL",
+        "valid": "This catalog serves apps"
       },
       "enablePlatformDevTools": {
         "title": "Enable platform dev tools",

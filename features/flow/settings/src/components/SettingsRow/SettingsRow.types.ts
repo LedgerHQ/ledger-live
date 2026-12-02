@@ -10,6 +10,8 @@ export type SettingsRowSelectOption = Readonly<{
   shortLabel?: string;
 }>;
 
+export type SettingsRowSegment = Readonly<{ value: string; label: string }>;
+
 /** Search field of a long select: options match on label, description or value as the user types. */
 export type SettingsRowSearch = Readonly<{ placeholder: string; emptyLabel: string }>;
 
@@ -32,13 +34,13 @@ export type SettingsRowTrailing =
       value: string;
       placeholder: string;
       onValueChange: (value: string) => void;
-      submit: Readonly<{
-        label: string;
-        onSelect: () => void;
-        disabled?: boolean;
-        /** Shows the button as busy while the app checks the typed value. */
-        loading?: boolean;
-      }>;
+      submit: Readonly<{ label: string; onSelect: () => void; disabled?: boolean }>;
+    }>
+  | Readonly<{
+      type: "segmented";
+      value: string;
+      options: readonly SettingsRowSegment[];
+      onSelectOption: (value: string) => void;
     }>;
 
 export type SettingsRowLink = Readonly<{ label: string; onSelect: () => void }>;
@@ -49,6 +51,21 @@ export type SettingsRowTag = Readonly<{
   appearance: "warning" | "error" | "success" | "accent" | "gray";
 }>;
 
+/** Full-width text field with an apply button, shown under the title and description. */
+export type SettingsRowField = Readonly<{
+  value: string;
+  placeholder: string;
+  onValueChange: (value: string) => void;
+  /** Message under the field; without `status` it is a neutral hint. */
+  helper?: Readonly<{ text: string; status?: "error" | "success" }>;
+  submit: Readonly<{
+    label: string;
+    onSelect: () => void;
+    disabled?: boolean;
+    loading?: boolean;
+  }>;
+}>;
+
 export type SettingsRowProps = Readonly<{
   title: string;
   description?: string;
@@ -56,6 +73,7 @@ export type SettingsRowProps = Readonly<{
   tag?: SettingsRowTag;
   icon?: ReactNode;
   trailing?: SettingsRowTrailing;
+  field?: SettingsRowField;
   /** Selects the whole row when its trailing does not handle the selection itself. */
   onSelect?: () => void;
   /** Lets the app hide the row through HiddenSettingsProvider. */

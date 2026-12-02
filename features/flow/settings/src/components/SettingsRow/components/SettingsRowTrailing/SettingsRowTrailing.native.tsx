@@ -1,5 +1,14 @@
 import React from "react";
-import { Box, Button, Pressable, Switch, Text, TextInput } from "@ledgerhq/lumen-ui-rnative";
+import {
+  Box,
+  Button,
+  Pressable,
+  SegmentedControl,
+  SegmentedControlButton,
+  Switch,
+  Text,
+  TextInput,
+} from "@ledgerhq/lumen-ui-rnative";
 import { ChevronRight, ExternalLink } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { SettingsRowSelect } from "../SettingsRowSelect/SettingsRowSelect";
 import type { SettingsRowTrailingProps } from "./SettingsRowTrailing.types";
@@ -73,12 +82,31 @@ export function SettingsRowTrailing({
             size="sm"
             onPress={trailing.submit.onSelect}
             disabled={disabled || trailing.submit.disabled}
-            loading={trailing.submit.loading}
             testID={testID && `${testID}-submit`}
           >
             {trailing.submit.label}
           </Button>
         </Box>
+      );
+    case "segmented":
+      return (
+        <SegmentedControl
+          selectedValue={trailing.value}
+          onSelectedChange={trailing.onSelectOption}
+          disabled={disabled}
+          tabLayout="fit"
+          accessibilityLabel={rowTitle}
+        >
+          {trailing.options.map(option => (
+            <SegmentedControlButton
+              key={option.value}
+              value={option.value}
+              testID={testID && `${testID}-segment-${option.value}`}
+            >
+              {option.label}
+            </SegmentedControlButton>
+          ))}
+        </SegmentedControl>
       );
   }
 }

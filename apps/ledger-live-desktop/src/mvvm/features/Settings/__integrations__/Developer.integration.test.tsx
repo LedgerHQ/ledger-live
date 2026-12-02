@@ -225,72 +225,76 @@ describe("Developer section with newSettings on", () => {
     ).toBeChecked();
   });
 
-  it("shows the catalog provider switch off, without a field, by default", () => {
+  it("selects the production catalog, without a field, by default", () => {
     renderDeveloper();
 
     expect(screen.getByText("Set the catalog apps provider")).toBeInTheDocument();
-    expect(screen.getByTestId("settings-developer-catalog-provider-toggle")).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Production" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     expect(
-      screen.queryByTestId("settings-developer-catalog-provider-url-input"),
+      screen.queryByTestId("settings-developer-catalog-provider-input"),
     ).not.toBeInTheDocument();
     expect(screen.getByTestId("current-catalog-provider")).toHaveTextContent("production");
   });
 
-  it("shows the catalog provider field, with Apply disabled, once the switch is on", async () => {
+  it("shows the catalog provider field, with Apply disabled, once Custom is chosen", async () => {
     const { user } = renderDeveloper();
 
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-toggle"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-custom"));
 
-    expect(screen.getByTestId("settings-developer-catalog-provider-url-input")).toBeVisible();
-    expect(screen.getByTestId("settings-developer-catalog-provider-url-submit")).toBeDisabled();
+    expect(screen.getByRole("radio", { name: "Custom" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("settings-developer-catalog-provider-input")).toBeVisible();
+    expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeDisabled();
   });
 
   it("applies a catalog provider that serves apps, without tracking it", async () => {
     const { user } = renderDeveloper();
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-toggle"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-custom"));
 
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-url-input"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-input"));
     await user.paste(CUSTOM_CATALOG_URL);
-    await waitFor(() =>
-      expect(screen.getByTestId("settings-developer-catalog-provider-url-submit")).toBeEnabled(),
-    );
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-url-submit"));
+    expect(await screen.findByText("This catalog serves apps")).toBeVisible();
+    expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeEnabled();
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-submit"));
 
     await waitFor(() =>
       expect(screen.getByTestId("current-catalog-provider")).toHaveTextContent(CUSTOM_CATALOG_URL),
     );
     expect(track).not.toHaveBeenCalled();
-    expect(screen.getByTestId("settings-developer-catalog-provider-url-submit")).toBeDisabled();
+    expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeDisabled();
   });
 
-  it("keeps Apply disabled for a catalog provider without apps", async () => {
+  it("says no apps were found, and keeps Apply disabled, for a catalog provider without apps", async () => {
     const { user } = renderDeveloper();
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-toggle"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-custom"));
 
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-url-input"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-input"));
     await user.paste(EMPTY_CATALOG_URL);
-    await waitFor(() => expect(emptyCatalog).toHaveBeenCalled());
 
-    expect(screen.getByTestId("settings-developer-catalog-provider-url-submit")).toBeDisabled();
+    expect(await screen.findByText("No apps found at this URL")).toBeVisible();
+    expect(emptyCatalog).toHaveBeenCalled();
+    expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeDisabled();
   });
 
-  it("goes back to the production catalog when the switch is turned off", async () => {
+  it("goes back to the production catalog when Production is chosen", async () => {
     const { user } = renderDeveloper();
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-toggle"));
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-url-input"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-custom"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-input"));
     await user.paste(CUSTOM_CATALOG_URL);
     await waitFor(() =>
-      expect(screen.getByTestId("settings-developer-catalog-provider-url-submit")).toBeEnabled(),
+      expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeEnabled(),
     );
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-url-submit"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-submit"));
 
-    await user.click(screen.getByTestId("settings-developer-catalog-provider-toggle"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-production"));
 
     await waitFor(() =>
       expect(screen.getByTestId("current-catalog-provider")).toHaveTextContent("production"),
     );
     expect(
-      screen.queryByTestId("settings-developer-catalog-provider-url-input"),
+      screen.queryByTestId("settings-developer-catalog-provider-input"),
     ).not.toBeInTheDocument();
   });
 

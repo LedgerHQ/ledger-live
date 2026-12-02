@@ -89,22 +89,76 @@ describe("SettingsRow", () => {
     expect(screen.getByTestId("row-submit")).toHaveProp("disabled", true);
   });
 
-  it("shows the text input button as loading when asked", () => {
+  it("shows the segments, names them after the row and reports the chosen one", () => {
+    const onSelectOption = jest.fn();
     render(
       <SettingsRow
         title="Catalog provider"
         trailing={{
-          type: "textInput",
-          value: "https://example.com",
-          placeholder: "URL",
-          onValueChange: jest.fn(),
-          submit: { label: "Apply", onSelect: jest.fn(), loading: true },
+          type: "segmented",
+          value: "production",
+          options: [
+            { value: "production", label: "Production" },
+            { value: "custom", label: "Custom" },
+          ],
+          onSelectOption,
         }}
         testID="row"
       />,
     );
 
+    const control = screen.UNSAFE_getByProps({ selectedValue: "production" });
+    expect(control.props.accessibilityLabel).toBe("Catalog provider");
+    expect(screen.getByTestId("row-segment-production")).toHaveTextContent("Production");
+    expect(screen.getByTestId("row-segment-custom")).toHaveTextContent("Custom");
+
+    control.props.onSelectedChange("custom");
+    expect(onSelectOption).toHaveBeenCalledWith("custom");
+  });
+
+  it("reports what is typed in the field under the row and submits it", async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    const onSubmit = jest.fn();
+    render(
+      <SettingsRow
+        title="Catalog provider"
+        field={{
+          value: "",
+          placeholder: "https://…",
+          onValueChange,
+          submit: { label: "Apply", onSelect: onSubmit },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.type(screen.getByTestId("row-input"), "a");
+    await user.press(screen.getByTestId("row-submit"));
+
+    expect(onValueChange).toHaveBeenCalledWith("a");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the message of the field and its busy button", () => {
+    render(
+      <SettingsRow
+        title="Catalog provider"
+        field={{
+          value: "https://example.com",
+          placeholder: "https://…",
+          onValueChange: jest.fn(),
+          helper: { text: "No apps found at this URL", status: "error" },
+          submit: { label: "Apply", onSelect: jest.fn(), disabled: true, loading: true },
+        }}
+        testID="row"
+      />,
+    );
+
+    expect(screen.getByTestId("row-input")).toHaveProp("helperText", "No apps found at this URL");
+    expect(screen.getByTestId("row-input")).toHaveProp("status", "error");
     expect(screen.getByTestId("row-submit")).toHaveProp("loading", true);
+    expect(screen.getByTestId("row-submit")).toHaveProp("disabled", true);
   });
 
   it("is not rendered when the app hides it", () => {

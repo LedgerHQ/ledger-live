@@ -21,15 +21,19 @@ Each row has one id, one title and one description, written once in `copy/` for 
 | `allowDebugApps`          | Allow debug apps              | toggle                                                               |
 | `allowExperimentalApps`   | Allow experimental apps       | toggle                                                               |
 | `mockAppUpdate`           | Mock app update               | toggle                                                               |
-| `catalogProviderMode`     | Set the catalog apps provider | toggle                                                               |
-| `catalogProviderUrl`      | Catalog provider URL          | text input with an Apply button, shown while the toggle is on        |
+| `catalogProvider`         | Set the catalog apps provider | Production / Custom segments; on Custom, a URL field with Apply      |
 | `enablePlatformDevTools`  | Enable platform dev tools     | toggle                                                               |
 | `exchangeDevMode`         | Exchange dev mode             | toggle                                                               |
 | `exchangeProviderInfo`    | Exchange provider info        | text input with an Apply button, shown while Exchange dev mode is on |
 | `exchangeTestPartnerMode` | Exchange in Test Partner Mode | toggle                                                               |
 
-`mockAppUpdate` carries `settingId: "mockAppUpdate"`, so the app can hide it (for example on Apollo)
-through `HiddenSettingsProvider`.
+`mockAppUpdate` carries `settingId: "mockAppUpdate"` and `catalogProvider` carries
+`settingId: "myLedgerProvider"`, so the app can hide them (for example on Apollo) through
+`HiddenSettingsProvider`.
+
+The catalog provider field checks each typed URL through `port.checkCatalogProvider` and says under
+the field whether the URL serves apps; Apply stays disabled until it does. A check that answers after
+a newer one is ignored.
 
 The provider info row uses the `textInput` trailing of the shell: Apply is disabled while the field is
 empty or already applied, and switching Exchange dev mode clears the field. The app registers the

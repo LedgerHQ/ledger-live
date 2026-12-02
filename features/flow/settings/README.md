@@ -58,8 +58,10 @@ calls `onReplaceSection` so the app replaces the legacy screen by the new sectio
 shows the page `renderStandalonePage` gives. With the flag on, a section then has one route only.
 Experimental and Developer keep their legacy pages.
 
-A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button or
-a picker (a value that opens the section's own picker, e.g. the desktop region dialog). A select can
+A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button,
+segments (Lumen `SegmentedControl`), a text input with an apply button, or a picker (a value that
+opens the section's own picker, e.g. the desktop region dialog). A row can also show a `field`
+under its title and description: a full-width text input with an apply button and a message. A select can
 carry a search field (`search`, matching the label, description or value with
 `matchesSettingsOption`), and each option a `description` and a `shortLabel` for the closed select.
 On mobile, the select opens its options in a bottom sheet (Lumen `SelectList`), like the web

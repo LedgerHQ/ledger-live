@@ -20,26 +20,32 @@ type Rows = ViewModelResult["current"]["rows"];
 
 const getRow = (rows: Rows, id: string) => rows.find(row => row.id === id);
 
-const urlRow = (rows: Rows) => getRow(rows, "catalogProviderUrl");
+const catalogRow = (rows: Rows) => getRow(rows, "catalogProvider");
+const catalogField = (rows: Rows) => catalogRow(rows)?.field;
 
 function submitOf(rows: Rows) {
-  const trailing = urlRow(rows)?.trailing;
-  if (trailing?.type !== "textInput") throw new Error("catalog provider url is not an input");
-  return trailing.submit;
+  const field = catalogField(rows);
+  if (!field) throw new Error("the catalog provider field is not shown");
+  return field.submit;
+}
+
+function segmentsOf(rows: Rows) {
+  const trailing = catalogRow(rows)?.trailing;
+  if (trailing?.type !== "segmented") throw new Error("the catalog provider is not segmented");
+  return trailing;
 }
 
 async function type(result: ViewModelResult, value: string): Promise<void> {
-  const trailing = urlRow(result.current.rows)?.trailing;
-  if (trailing?.type !== "textInput") throw new Error("catalog provider url is not an input");
+  const field = catalogField(result.current.rows);
+  if (!field) throw new Error("the catalog provider field is not shown");
   await act(async () => {
-    trailing.onValueChange(value);
+    field.onValueChange(value);
   });
 }
 
-function toggleCustom(result: ViewModelResult, value: boolean) {
-  const trailing = getRow(result.current.rows, "catalogProviderMode")?.trailing;
-  if (trailing?.type !== "toggle") throw new Error("catalog provider mode is not a toggle");
-  act(() => trailing.onToggle(value));
+function selectSegment(result: ViewModelResult, segment: "production" | "custom") {
+  const { onSelectOption } = segmentsOf(result.current.rows);
+  act(() => onSelectOption(segment));
 }
 
 function createDeferredCheck() {
@@ -61,7 +67,7 @@ describe("useSettingsDeveloperViewModel", () => {
       { id: "allowDebugApps", title: "Allow debug apps" },
       { id: "allowExperimentalApps", title: "Allow experimental apps" },
       { id: "mockAppUpdate", title: "Mock app update" },
-      { id: "catalogProviderMode", title: "Set the catalog apps provider" },
+      { id: "catalogProvider", title: "Set the catalog apps provider" },
       { id: "enablePlatformDevTools", title: "Enable platform dev tools" },
       { id: "exchangeDevMode", title: "Exchange dev mode" },
       { id: "exchangeTestPartnerMode", title: "Exchange in Test Partner Mode" },
@@ -130,48 +136,67 @@ describe("useSettingsDeveloperViewModel", () => {
   });
 
   describe("Catalog provider", () => {
-    it("shows the switch off and no field while the production catalog is used", () => {
+    it("selects Production and shows no field while the production catalog is used", () => {
       const { result } = renderViewModel();
 
-      expect(getRow(result.current.rows, "catalogProviderMode")?.trailing).toEqual(
-        expect.objectContaining({ type: "toggle", value: false }),
+      expect(segmentsOf(result.current.rows)).toEqual(
+        expect.objectContaining({
+          value: "production",
+          options: [
+            { value: "production", label: "Production" },
+            { value: "custom", label: "Custom" },
+          ],
+        }),
       );
-      expect(urlRow(result.current.rows)).toBeUndefined();
+      expect(catalogField(result.current.rows)).toBeUndefined();
     });
 
-    it("shows the switch on and the field holding the URL when a custom provider is set", () => {
+    it("selects Custom and fills the field with the URL when a custom provider is set", () => {
       const { result } = renderViewModel(
         createFakeSettingsDeveloperPort({ catalogProvider: "https://catalog.test" }),
       );
 
-      expect(getRow(result.current.rows, "catalogProviderMode")?.trailing).toEqual(
-        expect.objectContaining({ type: "toggle", value: true }),
-      );
-      expect(urlRow(result.current.rows)?.trailing).toEqual(
-        expect.objectContaining({ type: "textInput", value: "https://catalog.test" }),
+      expect(segmentsOf(result.current.rows).value).toBe("custom");
+      expect(catalogField(result.current.rows)).toEqual(
+        expect.objectContaining({ value: "https://catalog.test", helper: undefined }),
       );
       expect(submitOf(result.current.rows).disabled).toBe(true);
     });
 
-    it("shows the field once the switch is turned on, without changing the provider", () => {
+    it("shows an empty field, without a message, once Custom is chosen", () => {
       const port = createFakeSettingsDeveloperPort();
       const { result } = renderViewModel(port);
 
-      toggleCustom(result, true);
+      selectSegment(result, "custom");
 
-      expect(urlRow(result.current.rows)).toBeDefined();
+      expect(catalogField(result.current.rows)).toEqual(
+        expect.objectContaining({ value: "", placeholder: "https://…", helper: undefined }),
+      );
       expect(submitOf(result.current.rows).disabled).toBe(true);
       expect(port.setValue).toHaveBeenCalledWith({ key: "catalogProvider", value: "production" });
     });
 
-    it("enables Apply once the typed URL serves a catalog, and sets it when applied", async () => {
+    it("does nothing when the selected segment is chosen again", () => {
       const port = createFakeSettingsDeveloperPort();
       const { result } = renderViewModel(port);
-      toggleCustom(result, true);
+
+      selectSegment(result, "production");
+
+      expect(port.setValue).not.toHaveBeenCalled();
+    });
+
+    it("says the URL serves apps, enables Apply, and sets the URL when applied", async () => {
+      const port = createFakeSettingsDeveloperPort();
+      const { result } = renderViewModel(port);
+      selectSegment(result, "custom");
 
       await type(result, "https://catalog.test");
 
       expect(port.checkCatalogProvider).toHaveBeenCalledWith("https://catalog.test");
+      expect(catalogField(result.current.rows)?.helper).toEqual({
+        text: "This catalog serves apps",
+        status: "success",
+      });
       expect(submitOf(result.current.rows)).toEqual(
         expect.objectContaining({ disabled: false, loading: false }),
       );
@@ -182,36 +207,42 @@ describe("useSettingsDeveloperViewModel", () => {
       });
     });
 
-    it("keeps Apply disabled when the URL does not serve a catalog", async () => {
+    it("says no apps were found, and keeps Apply disabled, when the URL does not serve a catalog", async () => {
       const port = createFakeSettingsDeveloperPort();
       jest.mocked(port.checkCatalogProvider).mockResolvedValue(false);
       const { result } = renderViewModel(port);
-      toggleCustom(result, true);
+      selectSegment(result, "custom");
 
       await type(result, "https://nothing.test");
 
+      expect(catalogField(result.current.rows)?.helper).toEqual({
+        text: "No apps found at this URL",
+        status: "error",
+      });
       expect(submitOf(result.current.rows).disabled).toBe(true);
     });
 
-    it("keeps Apply disabled when the check fails", async () => {
+    it("says no apps were found when the check fails", async () => {
       const port = createFakeSettingsDeveloperPort();
       jest.mocked(port.checkCatalogProvider).mockRejectedValue(new Error("network"));
       const { result } = renderViewModel(port);
-      toggleCustom(result, true);
+      selectSegment(result, "custom");
 
       await type(result, "https://down.test");
 
+      expect(catalogField(result.current.rows)?.helper?.status).toBe("error");
       expect(submitOf(result.current.rows).disabled).toBe(true);
     });
 
-    it("shows Apply as loading while the check runs", async () => {
+    it("says the URL is being checked, with Apply busy, while the check runs", async () => {
       const port = createFakeSettingsDeveloperPort();
       const { check, resolvers } = createDeferredCheck();
       jest.mocked(port.checkCatalogProvider).mockImplementation(check);
       const { result } = renderViewModel(port);
-      toggleCustom(result, true);
+      selectSegment(result, "custom");
 
       await type(result, "https://slow.test");
+      expect(catalogField(result.current.rows)?.helper).toEqual({ text: "Checking…" });
       expect(submitOf(result.current.rows)).toEqual(
         expect.objectContaining({ disabled: true, loading: true }),
       );
@@ -222,12 +253,23 @@ describe("useSettingsDeveloperViewModel", () => {
       );
     });
 
+    it("removes the message when the field is emptied", async () => {
+      const port = createFakeSettingsDeveloperPort();
+      const { result } = renderViewModel(port);
+      selectSegment(result, "custom");
+
+      await type(result, "https://catalog.test");
+      await type(result, "");
+
+      expect(catalogField(result.current.rows)?.helper).toBeUndefined();
+    });
+
     it("ignores the answer of an older check", async () => {
       const port = createFakeSettingsDeveloperPort();
       const { check, resolvers: answers } = createDeferredCheck();
       jest.mocked(port.checkCatalogProvider).mockImplementation(check);
       const { result } = renderViewModel(port);
-      toggleCustom(result, true);
+      selectSegment(result, "custom");
 
       await type(result, "https://first.test");
       await type(result, "https://second.test");
@@ -237,14 +279,14 @@ describe("useSettingsDeveloperViewModel", () => {
       expect(submitOf(result.current.rows).disabled).toBe(true);
     });
 
-    it("goes back to the production catalog and clears the field when the switch is turned off", async () => {
+    it("goes back to the production catalog and hides the field when Production is chosen", () => {
       const port = createFakeSettingsDeveloperPort({ catalogProvider: "https://catalog.test" });
       const { result } = renderViewModel(port);
 
-      toggleCustom(result, false);
+      selectSegment(result, "production");
 
       expect(port.setValue).toHaveBeenCalledWith({ key: "catalogProvider", value: "production" });
-      expect(urlRow(result.current.rows)).toBeUndefined();
+      expect(catalogField(result.current.rows)).toBeUndefined();
     });
   });
 
