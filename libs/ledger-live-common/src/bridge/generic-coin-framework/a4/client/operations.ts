@@ -235,6 +235,7 @@ function buildOpsFromAssets(
 }
 
 export type A4EventContext = {
+  chain: string;
   reviveFamilyExtra?: AccountRawAssignHooks["fromOperationExtraRaw"];
   feesPayerRule?: FeesPayerRule;
 };
@@ -246,7 +247,7 @@ export function adaptA4OperationToLiveOperation(
   eventContext?: A4EventContext,
 ): Operation[] {
   if (eventContext) {
-    const coinFrameworkOperations = findCoinFrameworkOperations(a4Op, address);
+    const coinFrameworkOperations = findCoinFrameworkOperations(a4Op, address, eventContext.chain);
     if (coinFrameworkOperations) {
       return fromCoinFrameworkOperations(
         accountId,
@@ -407,8 +408,7 @@ export interface FetchA4OperationsOptions {
   maxDcRoamRetries: number;
   maxOperations?: number;
   pageSize?: number;
-  /** Without it, the events are not read. */
-  loadEventContext?: () => Promise<A4EventContext>;
+  loadEventContext: () => Promise<A4EventContext>;
 }
 
 export async function fetchA4Operations(
@@ -426,7 +426,7 @@ export async function fetchA4Operations(
     pageSize,
     loadEventContext,
   } = options;
-  const eventContext = await loadEventContext?.();
+  const eventContext = await loadEventContext();
   // `size` is what bounds one response, `maxOperations` what bounds the walk -- the same two
   // gates the delegate path has, and only the first protects against a single huge response
   // materialising before the walk gets a say. Omitted when unset, which is A4's own default.

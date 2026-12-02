@@ -40,6 +40,7 @@ const EventDataSchema: z.ZodType<A4CoinFrameworkOperationsEventData> = z.looseOb
 export function findCoinFrameworkOperations(
   a4Op: A4OperationView,
   address: string,
+  chain: string,
 ): A4CoinFrameworkOperation[] | undefined {
   const accountKey = normalizeAccountKey(address);
   const part = a4Op.parts?.find(candidate => {
@@ -57,6 +58,7 @@ export function findCoinFrameworkOperations(
       level: "warn",
       message: `Invalid ${COIN_FRAMEWORK_OPERATIONS_EVENT} event for ${a4Op.tx.hash}: ${parsed.error.issues[0].path.join(".")}: ${parsed.error.issues[0].message}`,
       decision: "operations_event_invalid",
+      chain,
     });
     return undefined;
   }
@@ -66,6 +68,7 @@ export function findCoinFrameworkOperations(
       level: "warn",
       message: `Invalid fees "${String(a4Op.fees).slice(0, 40)}" for ${a4Op.tx.hash}, ignoring its ${COIN_FRAMEWORK_OPERATIONS_EVENT} event`,
       decision: "operations_event_invalid_fees",
+      chain,
     });
     return undefined;
   }
@@ -78,6 +81,7 @@ export function findCoinFrameworkOperations(
       level: "warn",
       message: `${a4Op.tx.hash} pays its fee in ${a4Op.feeAsset} but an item of its ${COIN_FRAMEWORK_OPERATIONS_EVENT} event gives neither fees nor fees asset, ignoring the event`,
       decision: "operations_event_inherited_non_native_fee",
+      chain,
     });
     return undefined;
   }

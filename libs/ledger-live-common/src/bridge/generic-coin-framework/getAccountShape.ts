@@ -1563,6 +1563,11 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
           // size, without which a single response can do the same on its own.
           maxOperations,
           pageSize,
+          loadEventContext: async () => {
+            const { fromOperationExtraRaw: reviveFamilyExtra } =
+              await getAccountRawAssignHooks(network);
+            return { chain: a4Network, reviveFamilyExtra, feesPayerRule };
+          },
         });
         newOps = a4Result.operations as OperationCommon[];
         newOpsBounded = a4Result.bounded;

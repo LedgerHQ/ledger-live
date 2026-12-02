@@ -56,7 +56,7 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
   });
 
   it("builds the operations from the event only, whatever the parts say", () => {
-    const context = {};
+    const context = { chain: "ethereum_sepolia" };
     const a4Op = a4Operation([
       {
         type: "transfer",
@@ -84,7 +84,7 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
   });
 
   it("keeps the conversion from the parts for a transaction without the event", () => {
-    const context = {};
+    const context = { chain: "ethereum_sepolia" };
 
     const operations = adaptA4OperationToLiveOperation(
       "acc",
@@ -110,7 +110,7 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
   });
 
   it("keeps the conversion from the assets for a pending transaction", () => {
-    const context = {};
+    const context = { chain: "ethereum_sepolia" };
 
     const operations = adaptA4OperationToLiveOperation(
       "acc",
@@ -123,7 +123,7 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
   });
 
   it("ignores the event of another address", () => {
-    const context = {};
+    const context = { chain: "ethereum_sepolia" };
     const a4Op = a4Operation([
       {
         type: "transfer",
@@ -151,7 +151,7 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
   });
 
   it("falls back to the parts of this transaction only when the event is invalid", () => {
-    const context = {};
+    const context = { chain: "ethereum_sepolia" };
     const a4Op = a4Operation([
       {
         type: "transfer",
@@ -182,7 +182,7 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
   });
 
   it("gives no operation for an empty event, even when the account paid fees", () => {
-    const context = {};
+    const context = { chain: "ethereum_sepolia" };
     const a4Op = a4Operation(
       [
         {
@@ -254,7 +254,7 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
       "acc",
       "0xBE999727A7DEA74ceeAd95cd52801f974b844C54",
       a4Op,
-      {},
+      { chain: "ethereum_sepolia" },
     );
 
     expect(operations.map(op => op.value.toString())).toEqual(["1000"]);
@@ -283,12 +283,9 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
     );
 
     expect(() =>
-      adaptA4OperationToLiveOperation(
-        "acc",
-        "0xBE999727A7DEA74ceeAd95cd52801f974b844C54",
-        a4Op,
-        {},
-      ),
+      adaptA4OperationToLiveOperation("acc", "0xBE999727A7DEA74ceeAd95cd52801f974b844C54", a4Op, {
+        chain: "ethereum_sepolia",
+      }),
     ).toThrow(A4NonNativeFeeError);
   });
 
@@ -312,18 +309,15 @@ describe("adaptA4OperationToLiveOperation with an event context", () => {
     );
 
     expect(() =>
-      adaptA4OperationToLiveOperation(
-        "acc",
-        "0xBE999727A7DEA74ceeAd95cd52801f974b844C54",
-        a4Op,
-        {},
-      ),
+      adaptA4OperationToLiveOperation("acc", "0xBE999727A7DEA74ceeAd95cd52801f974b844C54", a4Op, {
+        chain: "ethereum_sepolia",
+      }),
     ).toThrow(A4NonNativeFeeError);
   });
 });
 
 describe("fetchA4Operations with events", () => {
-  const options = (loadEventContext?: jest.Mock) => ({
+  const options = (loadEventContext: jest.Mock) => ({
     liveAccountId: "acc",
     address: "0xBE999727A7DEA74ceeAd95cd52801f974b844C54",
     chain: "ethereum_sepolia",
@@ -350,7 +344,7 @@ describe("fetchA4Operations with events", () => {
   });
 
   it("builds operations from the event and loads the family hooks once for the whole read", async () => {
-    const loadEventContext = jest.fn().mockResolvedValue({});
+    const loadEventContext = jest.fn().mockResolvedValue({ chain: "ethereum_sepolia" });
     listOperationsSpy
       .mockResolvedValueOnce({
         data: {
@@ -376,7 +370,9 @@ describe("fetchA4Operations with events", () => {
   it("gives the family hooks of the context to the conversion of the event", async () => {
     const reviveFamilyExtra = jest.fn(extraRaw => ({ ...extraRaw, revived: true }));
     const feesPayerRule = { accountAddress: "0xbe999727a7dea74ceead95cd52801f974b844c54" };
-    const loadEventContext = jest.fn().mockResolvedValue({ reviveFamilyExtra, feesPayerRule });
+    const loadEventContext = jest
+      .fn()
+      .mockResolvedValue({ chain: "ethereum_sepolia", reviveFamilyExtra, feesPayerRule });
     listOperationsSpy.mockResolvedValueOnce({
       data: {
         items: [
@@ -396,18 +392,24 @@ describe("fetchA4Operations with events", () => {
     expect(operations[0].value.toString()).toBe("1000");
   });
 
-  it("does not read the events when no loader is given", async () => {
+  it("tells the chain of an invalid event in its warning", async () => {
     listOperationsSpy.mockResolvedValueOnce({
       data: {
-        items: [a4Operation([nativeTransfer, eventPart([nativeOut()])])],
+        items: [a4Operation([eventPart([nativeOut({ value: "1.5" })])])],
         nextToken: undefined,
       },
       version: undefined,
     });
 
-    const { operations } = await fetchA4Operations(client, "a4", options(undefined));
+    await fetchA4Operations(
+      client,
+      "a4",
+      options(jest.fn().mockResolvedValue({ chain: "ethereum_sepolia" })),
+    );
 
-    expect(operations.map(op => op.value.toString())).toEqual(["26"]);
+    expect(logA4).toHaveBeenCalledWith(
+      expect.objectContaining({ decision: "operations_event_invalid", chain: "ethereum_sepolia" }),
+    );
   });
 
   it("propagates a failing hooks loader so the caller falls back to the delegate", async () => {
