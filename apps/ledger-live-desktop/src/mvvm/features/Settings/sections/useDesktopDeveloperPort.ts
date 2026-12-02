@@ -117,7 +117,7 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
   const addManifestsFromFile = useCallback(
     async (file: File) => {
       try {
-        parseLocalManifests(await file.text()).forEach(addLocalManifest);
+        parseLocalManifests(await file.text()).forEach(manifest => addLocalManifest(manifest));
       } catch (error) {
         console.warn("The local manifest file is not valid JSON", error);
       }
