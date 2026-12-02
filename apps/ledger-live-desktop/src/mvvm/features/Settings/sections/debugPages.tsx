@@ -1,20 +1,40 @@
 import React, { type ReactElement } from "react";
+import { getDeviceModel } from "@ledgerhq/devices";
+import { DeviceModelId } from "@ledgerhq/types-devices";
 import type { DebugScreenId } from "@features/flow-settings-debug";
+import { LottieDebugger } from "@features/flow-settings-debug/web";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
-import LottieDebugger from "LLD/features/LottieDebugger";
+import Animation from "~/renderer/animations";
+import { getDeviceAnimation } from "~/renderer/components/DeviceAction/animations";
 import { AnalyticsConsentOptInDevScreen } from "~/renderer/screens/settings/sections/Developer/AnalyticsConsentOptInDevTool/AnalyticsConsentOptInDevScreen";
 import DeviceIntentExecutorDevScreen from "~/renderer/screens/settings/sections/Developer/DeviceIntentExecutorDevTool/screens/DeviceIntentExecutorDevScreen";
 
-/** The tools shown inside the Debug section itself, keyed by the address after `/settings/debug/`. */
+export const LOTTIE_DEVICE_MODELS = [
+  DeviceModelId.apex,
+  DeviceModelId.europa,
+  DeviceModelId.stax,
+  DeviceModelId.nanoSP,
+  DeviceModelId.nanoX,
+  DeviceModelId.nanoS,
+].map(id => ({ id, name: getDeviceModel(id).productName }));
+
+/** The content of each tool the Debug section shows at `/settings/debug/<tool>`, below its `DebugToolPage` header. */
 export const DESKTOP_DEBUG_PAGES = {
-  lottie: <LottieDebugger />,
+  lottie: (
+    <LottieDebugger
+      deviceModels={LOTTIE_DEVICE_MODELS}
+      initialDeviceModelId={DeviceModelId.stax}
+      getAnimation={getDeviceAnimation}
+      AnimationPlayer={Animation}
+    />
+  ),
   deviceIntentExecutor: <DeviceIntentExecutorDevScreen />,
   largeScreenUpsell: <LargeScreenUpsellQa />,
   analyticsConsentQa: <AnalyticsConsentOptInDevScreen />,
 } as const satisfies Partial<Record<DebugScreenId<"desktop">, ReactElement>>;
 
-const PAGES_BY_ADDRESS = new Map<string, ReactElement>(Object.entries(DESKTOP_DEBUG_PAGES));
+export type DesktopDebugPageId = keyof typeof DESKTOP_DEBUG_PAGES;
 
-export function getDesktopDebugPage(address: string): ReactElement | undefined {
-  return PAGES_BY_ADDRESS.get(address);
+export function isDesktopDebugPage(address: string): address is DesktopDebugPageId {
+  return Object.prototype.hasOwnProperty.call(DESKTOP_DEBUG_PAGES, address);
 }

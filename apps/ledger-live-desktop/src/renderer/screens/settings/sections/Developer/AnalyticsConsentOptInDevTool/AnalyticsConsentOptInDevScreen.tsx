@@ -7,9 +7,7 @@ import {
   Switch,
   Tag,
 } from "@ledgerhq/lumen-ui-react";
-import { ArrowLeft } from "@ledgerhq/lumen-ui-react/symbols";
 import { AnalyticsConsentDialog } from "LLD/features/AnalyticsConsentDialog";
-import Box from "~/renderer/components/Box";
 import {
   scenarioConfirmMessage,
   useAnalyticsConsentOptInQaViewModel,
@@ -86,23 +84,11 @@ export function AnalyticsConsentOptInDevScreen() {
   const vm = useAnalyticsConsentOptInQaViewModel();
 
   return (
-    <Box grow shrink className="p-8 pb-16">
+    <>
       {vm.isPreviewMounted ? <AnalyticsConsentDialog key={vm.previewKey} /> : null}
-      <header className="mb-14 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 py-6">
-        <div className="flex min-w-0 justify-start">
-          <Button size="sm" appearance="no-background" onClick={vm.onBack} icon={ArrowLeft}>
-            Back
-          </Button>
-        </div>
-        <span className="heading-2-semi-bold max-w-[min(100vw-8rem,28rem)] text-center text-base">
-          Analytics consent QA
-        </span>
-        <div aria-hidden className="min-w-0" />
-      </header>
-
       <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-20 px-4 md:grid-cols-[minmax(20rem,28rem)_minmax(0,1fr)]">
         <aside className="self-start md:sticky md:top-8">
-          <section className="rounded-xl bg-muted p-16">
+          <section className="rounded-xl bg-surface p-16">
             <p className="body-3 mb-6 text-muted">What happens now?</p>
             <h2 className={`heading-2-semi-bold mb-6 ${TONE_TEXT[vm.headlineTone] ?? "text-base"}`}>
               {vm.headline}
@@ -141,11 +127,10 @@ export function AnalyticsConsentOptInDevScreen() {
           </section>
         </aside>
 
-        <section className="min-w-0 rounded-xl bg-muted p-16">
+        <section className="min-w-0 rounded-xl bg-surface p-16">
           <div className="mb-14 flex items-center gap-8">
             <div className="min-w-0 flex-1">
               <SegmentedControl
-                appearance="no-background"
                 selectedValue={vm.tab}
                 onSelectedChange={vm.setTab}
                 tabLayout="fit"
@@ -234,6 +219,6 @@ export function AnalyticsConsentOptInDevScreen() {
           )}
         </section>
       </div>
-    </Box>
+    </>
   );
 }

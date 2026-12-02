@@ -1,22 +1,20 @@
-import { DESKTOP_DEBUG_PAGES, getDesktopDebugPage } from "./debugPages";
-import { DESKTOP_DEBUG_SCREEN_ROUTES } from "./debugScreenRoutes";
+import { LOTTIE_ANIMATION_KEYS } from "@features/flow-settings-debug/web";
+import { getDeviceAnimation } from "~/renderer/components/DeviceAction/animations";
+import { LOTTIE_DEVICE_MODELS, isDesktopDebugPage } from "./debugPages";
 
-describe("the desktop Debug pages", () => {
-  it.each(Object.keys(DESKTOP_DEBUG_PAGES))(
-    "serve %s at the address its route points to",
-    screen => {
-      const route = DESKTOP_DEBUG_SCREEN_ROUTES[screen as keyof typeof DESKTOP_DEBUG_PAGES];
-
-      expect(route).toBe(`/settings/debug/${screen}`);
-      expect(getDesktopDebugPage(screen)).toBe(
-        DESKTOP_DEBUG_PAGES[screen as keyof typeof DESKTOP_DEBUG_PAGES],
-      );
-    },
-  );
-
-  it("have no page for an address that is a section, a tool without a page or an object property", () => {
-    ["", "featuresAndFlows", "logs", "constructor", "toString"].forEach(address =>
-      expect(getDesktopDebugPage(address)).toBeUndefined(),
-    );
-  });
+it.each(["constructor", "toString"])("has no desktop Debug page at %p", address => {
+  expect(isDesktopDebugPage(address)).toBe(false);
 });
+
+it.each(LOTTIE_DEVICE_MODELS.map(({ id }) => id))(
+  "has every Lottie animation in light and dark on %s",
+  modelId => {
+    const missing = LOTTIE_ANIMATION_KEYS.flatMap(key =>
+      (["light", "dark"] as const)
+        .filter(theme => !getDeviceAnimation(modelId, theme, key))
+        .map(theme => `${key}/${theme}`),
+    );
+
+    expect(missing).toEqual([]);
+  },
+);
