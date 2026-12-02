@@ -29,6 +29,7 @@ const baseProps: React.ComponentProps<typeof AmountFooter> = {
   feeSelector: { options: [], selectedId: "", canOpen: false },
   sponsoredNudge: { available: false, selected: false, label: null, onOpen: jest.fn() },
   sponsoredFee: null,
+  feesPending: false,
   reviewLabel: "Review",
   reviewShowIcon: true,
   reviewDisabled: false,

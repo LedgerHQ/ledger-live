@@ -283,6 +283,41 @@ describe("SponsoredSendContext", () => {
     );
   });
 
+  it("exposes the verdict, pending only while a loaded seam has not answered", async () => {
+    let answer!: (verdict: "allowed") => void;
+    mockSeam.checkEligibility.mockReturnValueOnce(new Promise(resolve => (answer = resolve)));
+    const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+    // No seam yet: nothing is being checked.
+    expect(result.current.eligibilityPending).toBe(false);
+
+    await act(async () => {});
+    expect(result.current.eligibility).toBe("pending");
+    expect(result.current.eligibilityPending).toBe(true);
+
+    await act(async () => answer("allowed"));
+    expect(result.current.eligibility).toBe("allowed");
+    expect(result.current.eligibilityPending).toBe(false);
+  });
+
+  it("keeps the check pending while a rent is arriving", async () => {
+    mockSeam.checkEligibility.mockReturnValueOnce(new Promise(() => {}));
+    mockPendingRentDelivery.rentArriving = true;
+    const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+
+    await act(async () => {});
+
+    expect(result.current.eligibilityPending).toBe(true);
+  });
+
+  it("exposes blocked when the provider refuses or the check fails", async () => {
+    mockSeam.checkEligibility.mockRejectedValueOnce(new Error("timeout"));
+    const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+
+    await act(async () => {});
+
+    expect(result.current.eligibility).toBe("blocked");
+  });
+
   it("drives the orchestration with the TRON network and the local seam kind", () => {
     renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
 
