@@ -1,8 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { useOpenLink, useUrlLocalizer } from "@shared/linking";
+import { useOperationStatus } from "@shared/observability-operations-react";
 import type { UseVerifyAddressExecutorViewModelParams } from "../../hooks/useVerifyAddressExecutorViewModel";
 import { canVerifyOnDevice } from "../../logic/canVerifyOnDevice";
+import { RECEIVE_ADDRESS_OPERATION } from "../../logic/receiveOperations";
 import { splitAddress } from "../../logic/splitAddress";
+import { toReceiveAddressOperationStatus } from "../../logic/toReceiveAddressOperationStatus";
 import { RECEIVE_URLS } from "../../urls";
 import type { ReceiveAddressProps } from "./ReceiveAddress.types";
 import type { ReceiveAddressViewProps } from "./ReceiveAddressView.types";
@@ -203,6 +206,24 @@ export function useReceiveAddressViewModel({
           },
         }
       : undefined;
+
+  useOperationStatus(
+    RECEIVE_ADDRESS_OPERATION,
+    toReceiveAddressOperationStatus({
+      data,
+      isSanctioned: sanctioned !== undefined,
+      isAddressShown: address !== undefined,
+      isCovered: serviceStatus !== undefined || helpPanel !== undefined,
+    }),
+    {
+      attributes: {
+        currency_id: assetId,
+        network_id: network?.id,
+        source,
+        service_incident: serviceIncidents?.length ? true : undefined,
+      },
+    },
+  );
 
   return {
     isLoading: data.type === "loading" || (!!picked && sanctionStatus === "checking"),

@@ -10,6 +10,7 @@ import {
   type VerifyAddressIntentResult,
 } from "@features/platform-intent-verify-address";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { TokenNotFound } from "../errors";
 import type {
   VerifyAddressAccount,
   VerifyAddressExecutorPorts,
@@ -32,6 +33,7 @@ export type VerifyAddressPreparation<InitInput> =
       type: "exit";
       outcome: "unsupported" | "failed";
       tracking?: VerifyAddressTracking;
+      error?: unknown;
     }>;
 
 export type VerifyAddressAttemptListeners = Readonly<{
@@ -66,7 +68,9 @@ export async function prepareVerifyAddress<
 ): Promise<VerifyAddressPreparation<InitInput>> {
   const isToken = assetId !== account.currency.id;
   const tokenCurrency = isToken ? await ports.findToken(assetId) : undefined;
-  if (isToken && !tokenCurrency) return { type: "exit", outcome: "failed" };
+  if (isToken && !tokenCurrency) {
+    return { type: "exit", outcome: "failed", error: new TokenNotFound() };
+  }
 
   const tracking: VerifyAddressTracking = {
     asset: assetId,

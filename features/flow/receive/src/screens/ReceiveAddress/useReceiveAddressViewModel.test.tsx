@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
 import { track, trackPage } from "@shared/analytics";
+import { setOperationSink } from "@shared/observability-operations";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import {
   makeReceiveTestStore,
@@ -19,6 +20,21 @@ jest.mock("./useReceiveAddressHeader", () => {
 });
 
 const ETH = CryptoOrTokenCurrencyIdSchema.parse("ethereum");
+
+const renderViewModel = (
+  store = makeReceiveTestStore(),
+  props: Partial<Parameters<typeof useReceiveAddressViewModel>[0]> = {},
+) =>
+  renderHook(
+    () =>
+      useReceiveAddressViewModel({
+        accountUUID: testAccountUUID,
+        assetId: ETH,
+        onClose: jest.fn(),
+        ...props,
+      }),
+    { wrapper: receiveTestWrapper(store) },
+  );
 
 describe("useReceiveAddressViewModel", () => {
   beforeEach(() => jest.mocked(trackPage).mockClear());
@@ -203,5 +219,146 @@ describe("useReceiveAddressViewModel", () => {
     expect(trackPage).not.toHaveBeenCalledWith(gatePage);
     act(() => result.current.helpPanel?.onClose());
     expect(trackPage).toHaveBeenCalledWith(gatePage);
+  });
+
+  describe("receive_address operation", () => {
+    const sink = { isRecording: () => true, start: jest.fn(), succeed: jest.fn(), fail: jest.fn() };
+    const OPERATION = "receive_address";
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      setOperationSink(sink);
+    });
+
+    afterEach(() => {
+      setOperationSink(null);
+    });
+
+    it("should succeed with the asset, its network and the source once the address shows", async () => {
+      const { result } = renderViewModel(undefined, { source: "portfolio" });
+
+      await waitFor(() => expect(result.current.address).toBeDefined());
+
+      expect(sink.succeed).toHaveBeenCalledWith(OPERATION, undefined, {
+        currency_id: "ethereum",
+        network_id: "ethereum",
+        source: "portfolio",
+        attempt: 1,
+      });
+    });
+
+    it("should fail as an error on a read error, then succeed on the retry's attempt", async () => {
+      const readReceive = jest
+        .fn<Promise<typeof testReceive>, []>()
+        .mockRejectedValueOnce(Object.assign(new Error("sync failed"), { name: "NetworkDown" }))
+        .mockResolvedValue(testReceive);
+      const { result } = renderViewModel(makeReceiveTestStore({ receive: readReceive }));
+      await waitFor(() => expect(result.current.error).toBeDefined());
+
+      expect(sink.fail).toHaveBeenCalledWith(
+        OPERATION,
+        undefined,
+        "ERROR",
+        expect.objectContaining({ attempt: 1, error_name: "NetworkDown" }),
+      );
+
+      act(() => result.current.error?.onRetry());
+      await waitFor(() => expect(result.current.address).toBeDefined());
+
+      expect(sink.start).toHaveBeenLastCalledWith(
+        OPERATION,
+        undefined,
+        expect.objectContaining({ attempt: 2 }),
+      );
+      expect(sink.succeed).toHaveBeenCalledWith(
+        OPERATION,
+        undefined,
+        expect.objectContaining({ attempt: 2 }),
+      );
+    });
+
+    it("should succeed as onboarding required once the gate shows", async () => {
+      const { result } = renderViewModel(
+        makeReceiveTestStore({
+          accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+        }),
+      );
+
+      await waitFor(() => expect(result.current.gate?.type).toBe("onboarding"));
+
+      expect(sink.succeed).toHaveBeenCalledWith(
+        OPERATION,
+        undefined,
+        expect.objectContaining({ outcome: "onboarding_required" }),
+      );
+    });
+
+    it("should succeed as sanctioned when the address is listed", async () => {
+      const { result } = renderViewModel(undefined, {
+        checkAddressSanctioned: async () => true,
+      });
+
+      await waitFor(() => expect(result.current.sanctioned).toBeDefined());
+
+      expect(sink.succeed).toHaveBeenCalledWith(
+        OPERATION,
+        undefined,
+        expect.objectContaining({ outcome: "sanctioned" }),
+      );
+    });
+
+    it("should wait for the user to continue past a service incident, then succeed with it", async () => {
+      const { result } = renderViewModel(undefined, {
+        serviceIncidents: [
+          { title: "Ethereum degraded", description: [{ text: "Investigating" }] },
+        ],
+      });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      expect(sink.succeed).not.toHaveBeenCalled();
+
+      act(() => result.current.serviceStatus?.onContinue());
+
+      expect(sink.succeed).toHaveBeenCalledWith(
+        OPERATION,
+        undefined,
+        expect.objectContaining({ service_incident: true }),
+      );
+    });
+
+    it("should wait for the help panel opened over the loading address to close", async () => {
+      const { result } = renderViewModel();
+      act(() => result.current.helpCard.onPress());
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      expect(sink.succeed).not.toHaveBeenCalled();
+
+      act(() => result.current.helpPanel?.onClose());
+
+      expect(sink.succeed).toHaveBeenCalledTimes(1);
+    });
+
+    it("should send no service_incident attribute without an incident", async () => {
+      const { result } = renderViewModel();
+
+      await waitFor(() => expect(result.current.address).toBeDefined());
+
+      expect(sink.succeed.mock.calls[0][2]).not.toHaveProperty("service_incident");
+    });
+
+    it("should be abandoned when the screen unmounts while loading", () => {
+      const { result, unmount } = renderViewModel();
+      expect(result.current.isLoading).toBe(true);
+
+      unmount();
+
+      expect(sink.fail).toHaveBeenCalledWith(
+        OPERATION,
+        undefined,
+        "ABANDONED",
+        expect.objectContaining({ attempt: 1, trigger: "unmount" }),
+      );
+      expect(sink.succeed).not.toHaveBeenCalled();
+    });
   });
 });
