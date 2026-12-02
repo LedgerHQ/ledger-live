@@ -1,11 +1,11 @@
-import { useQueries, type UseQueryResult } from "@tanstack/react-query";
-import { getCloudSyncApi } from "@shared/cloud-sync";
-import { LedgerSyncQueryKey } from "../logic/queryKeys";
 import type { LedgerSyncServiceStatus, LedgerSyncServiceStatusOptions } from "../types";
+import { errorOf, ledgerSyncEndpoints, selectLedgerSyncOnline } from "../internals/api";
+import { useLedgerSyncSelector } from "../internals/store";
 
 /**
  * The health of the key ring and Cloud Sync backends, for the Ledger Sync settings and the
- * screens that warn when Ledger Sync is down.
+ * screens that warn when Ledger Sync is down. Each status is fetched on mount, focus and
+ * reconnection, and retried 3 times.
  *
  * @example
  * ```ts
@@ -22,28 +22,27 @@ export function useLedgerSyncServiceStatus({
   cloudSyncApiBaseUrl,
   enabled,
 }: LedgerSyncServiceStatusOptions): LedgerSyncServiceStatus {
-  const enabledOption = enabled === undefined ? {} : { enabled };
-  return useQueries({
-    queries: [
-      {
-        queryKey: [LedgerSyncQueryKey.keyRingStatus],
-        queryFn: () => client.serviceStatus(),
-        ...enabledOption,
-      },
-      {
-        queryKey: [LedgerSyncQueryKey.cloudSyncStatus],
-        queryFn: () => getCloudSyncApi(cloudSyncApiBaseUrl).fetchStatus(),
-        ...enabledOption,
-      },
-    ],
-    combine: combineServiceStatus,
+  const isOnline = useLedgerSyncSelector(selectLedgerSyncOnline);
+  // Offline, the statuses wait for the network instead of failing.
+  const options = { ...STATUS_REFETCH, skip: enabled === false || !isOnline };
+  const statuses = [
+    ledgerSyncEndpoints.endpoints.getKeyRingServiceStatus.useQuery(client, options),
+    ledgerSyncEndpoints.endpoints.getCloudSyncServiceStatus.useQuery(cloudSyncApiBaseUrl, options),
+  ].map(status => {
+    // The error stays until a success, through the refetches.
+    const error = errorOf(status.error);
+    return { error, isLoading: error === null && status.data === undefined && status.isFetching };
   });
-}
-
-function combineServiceStatus(results: UseQueryResult<unknown, Error>[]): LedgerSyncServiceStatus {
+  const error = statuses.find(status => status.error !== null)?.error ?? null;
   return {
-    error: results.find(result => result.isError)?.error || null,
-    isLoading: results.some(result => result.isLoading),
-    isError: results.some(result => result.isError),
+    error,
+    isLoading: statuses.some(status => status.isLoading),
+    isError: error !== null,
   };
 }
+
+const STATUS_REFETCH = {
+  refetchOnMountOrArgChange: true,
+  refetchOnFocus: true,
+  refetchOnReconnect: true,
+} as const;

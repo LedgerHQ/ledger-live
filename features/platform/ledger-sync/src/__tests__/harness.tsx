@@ -1,18 +1,19 @@
 import React, { type ReactNode } from "react";
 import { configureStore, type Middleware } from "@reduxjs/toolkit";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import { Provider } from "react-redux";
 import keyRingReducer, { type KeyRingState } from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { walletSyncSlice } from "@domain/entity-wallet-sync";
 import { keyRingRuntimeExtra } from "@features/platform-key-ring";
+import { ledgerSyncApi } from "@shared/api-services";
 
 /**
- * Renders `hook` with a real store (key ring and wallet sync slices) and a real query client
- * that never retries.
- * `sequence` receives the type of every plain action dispatched, in order. The thunk
- * `extraArgument` holds the key ring runtime of the store, unless the test passes its own.
+ * Renders `hook` with a real store: the key ring and wallet sync slices, and the Ledger Sync api
+ * with its middleware, as the apps register it.
+ * `sequence` receives the type of every plain action dispatched, in order: of the Ledger Sync api
+ * actions, only its tag invalidations. The thunk `extraArgument` holds the key ring runtime of the store, unless the test
+ * passes its own.
  */
 export function renderLedgerSyncHook<Result, Props>(
   hook: (props: Props) => Result,
@@ -30,26 +31,29 @@ export function renderLedgerSyncHook<Result, Props>(
       : keyRingRuntimeExtra({ getState: (): { trustchain: KeyRingState } => store.getState() });
   const recorder: Middleware = () => next => action => {
     if (typeof action === "object" && action !== null && "type" in action) {
-      sequence.push(String(action.type));
+      const type = String(action.type);
+      if (
+        !type.startsWith(`${ledgerSyncApi.reducerPath}/`) ||
+        ledgerSyncApi.util.invalidateTags.match(action)
+      ) {
+        sequence.push(type);
+      }
     }
     return next(action);
   };
   const store = configureStore({
-    reducer: { trustchain: keyRingReducer, walletSync: walletSyncSlice.reducer },
+    reducer: {
+      trustchain: keyRingReducer,
+      walletSync: walletSyncSlice.reducer,
+      [ledgerSyncApi.reducerPath]: ledgerSyncApi.reducer,
+    },
     preloadedState: { trustchain },
     middleware: getDefaultMiddleware =>
-      getDefaultMiddleware({ thunk: { extraArgument } }).concat(recorder),
-  });
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { gcTime: Infinity, retry: false } },
+      getDefaultMiddleware({ thunk: { extraArgument } }).concat(ledgerSyncApi.middleware, recorder),
   });
   function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
-    return (
-      <Provider store={store}>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      </Provider>
-    );
+    return <Provider store={store}>{children}</Provider>;
   }
   const rendered = renderHook(hook, { wrapper: Wrapper, initialProps });
-  return { ...rendered, store, queryClient };
+  return { ...rendered, store };
 }

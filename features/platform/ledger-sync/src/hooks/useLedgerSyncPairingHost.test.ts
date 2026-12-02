@@ -14,7 +14,6 @@ import {
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
-import { LedgerSyncQueryKey } from "../logic/queryKeys";
 import type { LedgerSyncPairingHostOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
 import { newTreeUpdate } from "../__tests__/fixtures";
@@ -26,6 +25,7 @@ type HostPairing = (
   options: KeyRingHostPairingOptions,
 ) => Promise<KeyRingTreeUpdate | null>;
 
+const MEMBERS_INVALIDATED = "ledgerSyncApi/invalidateTags";
 const NOT_MEMBER = mockKeyRingState({ trustchain: null });
 
 function renderHost(
@@ -60,12 +60,6 @@ function renderHost(
       }),
     { trustchain, sequence },
   );
-  rendered.queryClient.setQueryData([LedgerSyncQueryKey.members, null], []);
-  rendered.queryClient.getQueryCache().subscribe(event => {
-    if (event.type === "updated" && event.action.type === "invalidate") {
-      sequence.push("members-invalidated");
-    }
-  });
   sequence.length = 0;
   return { ...rendered, ...callbacks, sequence, vendor };
 }
@@ -107,8 +101,8 @@ describe("useLedgerSyncPairingHost", () => {
   });
 
   it.each([
-    ["before-members-refresh", ["onPaired", "members-invalidated", "onDigitsCleared"]],
-    ["after-members-refresh", ["members-invalidated", "onPaired", "onDigitsCleared"]],
+    ["before-members-refresh", ["onPaired", MEMBERS_INVALIDATED, "onDigitsCleared"]],
+    ["after-members-refresh", [MEMBERS_INVALIDATED, "onPaired", "onDigitsCleared"]],
   ] as const)(
     "should store the key tree, then notify the app %s",
     async (notifyPaired, expected) => {

@@ -1,5 +1,3 @@
-import { hashKey, type QueryKey } from "@tanstack/react-query";
-
 /** `useLedgerSyncBackends` ran on a store built without `ledgerSyncBackendsExtra`. */
 export class LedgerSyncBackendsMissingError extends Error {
   override name = "LedgerSyncBackendsMissingError";
@@ -13,12 +11,33 @@ export class LedgerSyncBackendsMissingError extends Error {
 
 /**
  * The members query ran without a member key, so it resolved no members: only a manual `refetch`
- * runs it then. It keeps the name and message the query library gives a query that resolves
+ * runs it then. It keeps the name and message the former query library gave a query that resolved
  * nothing, so logs and screens read it as before; recognize it with `instanceof`.
  */
 export class LedgerSyncMembersUnresolvedError extends Error {
   override name = "Error";
-  constructor(queryKey: QueryKey) {
-    super(`${hashKey(queryKey)} data is undefined`);
+  constructor(queryKey: readonly unknown[]) {
+    super(`${hashQueryKey(queryKey)} data is undefined`);
   }
+}
+
+// The key as that library printed it: JSON, with the keys of plain objects sorted.
+function hashQueryKey(queryKey: readonly unknown[]): string {
+  return JSON.stringify(queryKey, (_, value: unknown) =>
+    isPlainObject(value)
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map(key => [key, value[key]]),
+        )
+      : value,
+  );
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === null || prototype === Object.prototype;
 }

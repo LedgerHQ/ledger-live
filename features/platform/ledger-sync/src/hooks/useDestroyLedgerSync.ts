@@ -1,11 +1,9 @@
-import { useMutation } from "@tanstack/react-query";
-import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import { walletSyncUpdate } from "@domain/entity-wallet-sync";
-import { resetKeyRingState, selectKeyRingSession } from "@features/platform-key-ring";
+import { resetKeyRingState } from "@features/platform-key-ring";
 import { trackLedgerSyncDeactivated } from "../analytics";
-import { LedgerSyncQueryKey } from "../logic/queryKeys";
 import type { LedgerSyncDestroy, LedgerSyncDestroyOptions } from "../types";
-import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
+import { errorOf, ledgerSyncEndpoints } from "../internals/api";
+import { useLedgerSyncDispatch } from "../internals/store";
 
 /**
  * Deletes the Ledger Sync backup: the Cloud Sync data, then this instance from the key tree.
@@ -30,28 +28,21 @@ export function useDestroyLedgerSync({
   onError,
 }: LedgerSyncDestroyOptions): LedgerSyncDestroy {
   const dispatch = useLedgerSyncDispatch();
-  const session = useLedgerSyncSelector(selectKeyRingSession);
-  const treeId = useLedgerSyncSelector(selectKeyRingTreeId);
+  const [deleteBackup, deletion] = ledgerSyncEndpoints.endpoints.destroyLedgerSync.useMutation();
 
-  const deletion = useMutation({
-    mutationFn: async () => {
-      const stream = client.openStream(session);
-      if (!stream) {
-        return;
-      }
-      await cloudSync.destroy(stream);
-      await client.destroy(session);
-    },
-    mutationKey: [LedgerSyncQueryKey.destroy, treeId],
-    onSuccess: () => {
-      onBeforeReset?.();
-      dispatch(resetKeyRingState());
-      trackLedgerSyncDeactivated();
-      dispatch(walletSyncUpdate({ data: null, version: 0 }));
-      onAfterReset?.();
-    },
-    onError,
-  });
+  async function destroy() {
+    try {
+      await deleteBackup({ client, cloudSync }).unwrap();
+    } catch (error) {
+      onError?.();
+      throw error;
+    }
+    onBeforeReset?.();
+    dispatch(resetKeyRingState());
+    trackLedgerSyncDeactivated();
+    dispatch(walletSyncUpdate({ data: null, version: 0 }));
+    onAfterReset?.();
+  }
 
-  return { destroy: deletion.mutateAsync, isPending: deletion.isPending, error: deletion.error };
+  return { destroy, isPending: deletion.isLoading, error: errorOf(deletion.error) };
 }

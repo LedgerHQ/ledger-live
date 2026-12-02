@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import { act, waitFor } from "@testing-library/react";
+import { setupListeners } from "@reduxjs/toolkit/query";
 import { selectIsKeyRingMember } from "@domain/entity-key-ring";
 import { selectKeyRingSession, type KeyRingStream } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
@@ -132,5 +133,28 @@ describe("useDestroyLedgerSync", () => {
       await destroyed;
     });
     expect(result.current.isPending).toBe(false);
+  });
+
+  it("should wait for the network to delete the backup", async () => {
+    const { result, client, cloudSync, store } = renderDestroy();
+    const unsubscribe = setupListeners(store.dispatch);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+
+    let destroyed: Promise<void> = Promise.resolve();
+    act(() => {
+      destroyed = result.current.destroy();
+    });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(cloudSync.destroy).not.toHaveBeenCalled();
+    expect(result.current.isPending).toBe(true);
+
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await act(() => destroyed);
+    expect(client.destroy).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 });

@@ -25,12 +25,12 @@
     "@features/platform-wallet-sync": "workspace:^",
     "@ledgerhq/logs": "catalog:",
     "@shared/analytics": "workspace:^",
+    "@shared/api-services": "workspace:^",
     "@shared/cloud-sync": "workspace:^",
     "zod": "catalog:"
   },
   "peerDependencies": {
     "@reduxjs/toolkit": "catalog:",
-    "@tanstack/react-query": "^5.28.9",
     "react": ">=19.0.0",
     "react-redux": ">=9.0.0"
   },
@@ -41,7 +41,6 @@
     "@support/lint": "workspace:*",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
-    "@tanstack/react-query": "5.28.9",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@types/jest": "catalog:",

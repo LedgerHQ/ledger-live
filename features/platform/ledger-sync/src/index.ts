@@ -3,7 +3,6 @@ export * from "./analytics";
 export * from "./intents";
 export * from "./walletSyncContext";
 export * from "./logic/errors";
-export * from "./logic/queryKeys";
 export * from "./logic/backends";
 export * from "./errors";
 export * from "./hooks/useWalletSyncUserState";

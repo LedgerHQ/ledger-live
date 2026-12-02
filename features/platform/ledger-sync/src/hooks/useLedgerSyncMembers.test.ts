@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import { act, waitFor } from "@testing-library/react";
+import { setupListeners } from "@reduxjs/toolkit/query";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { KeyRingNotAllowedError, commitKeyRingTree } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
@@ -102,5 +103,60 @@ describe("useLedgerSyncMembers", () => {
     });
 
     await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
+  });
+
+  it.each([
+    ["the window gets the focus", "focus"],
+    ["the network comes back", "online"],
+  ])("should list the members again when %s", async (_, event) => {
+    const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
+    const client = fakeKeyRingClient({ openStream: () => fakeStream(), listMembers });
+    const { store } = renderLedgerSyncHook(() =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+    const unsubscribe = setupListeners(store.dispatch);
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      window.dispatchEvent(new Event(event));
+    });
+
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
+    unsubscribe();
+  });
+
+  it("should not retry a failure", async () => {
+    const onError = jest.fn();
+    const listMembers = jest.fn().mockRejectedValue(new KeyRingNotAllowedError());
+    const client = fakeKeyRingClient({ openStream: () => fakeStream(), listMembers });
+    renderLedgerSyncHook(() => useLedgerSyncMembers({ client, onError }));
+
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(listMembers).toHaveBeenCalledTimes(1);
+  });
+
+  it("should wait for the network to list the members", async () => {
+    const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
+    const client = fakeKeyRingClient({ openStream: () => fakeStream(), listMembers });
+    const { result, store } = renderLedgerSyncHook(
+      () => useLedgerSyncMembers({ client, onError: jest.fn() }),
+      { trustchain: mockKeyRingState({ trustchain: null }) },
+    );
+    const unsubscribe = setupListeners(store.dispatch);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+      store.dispatch(commitKeyRingTree(newTreeUpdate()));
+    });
+
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(listMembers).not.toHaveBeenCalled();
+    expect(result.current.isFetching).toBe(false);
+
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await waitFor(() => expect(result.current.data).toEqual([member("member-1")]));
+    unsubscribe();
   });
 });

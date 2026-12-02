@@ -1,16 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
-import {
-  commitKeyRingTree,
-  selectKeyRingSession,
-  type KeyRingClient,
-} from "@features/platform-key-ring";
-import { LedgerSyncQueryKey } from "../logic/queryKeys";
+import { commitKeyRingTree, type KeyRingClient } from "@features/platform-key-ring";
 import type { LedgerSyncRestore } from "../types";
-import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
+import { ledgerSyncEndpoints } from "../internals/api";
+import { useLedgerSyncDispatch } from "../internals/store";
 
 /**
- * Reloads the key tree after another instance rotated its key. The query never runs on its own:
- * call `refetch`.
+ * Reloads the key tree after another instance rotated its key. It never runs on its own: call
+ * `refetch`, which retries a failure 3 times and resolves either way.
  *
  * @example
  * ```ts
@@ -20,17 +15,15 @@ import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store
  */
 export function useRestoreKeyRing(client: KeyRingClient): LedgerSyncRestore {
   const dispatch = useLedgerSyncDispatch();
-  const session = useLedgerSyncSelector(selectKeyRingSession);
+  const [restore] = ledgerSyncEndpoints.endpoints.restoreKeyRing.useMutation();
 
-  async function restoreKeyRing() {
-    const tree = await client.restore(session);
-    dispatch(commitKeyRingTree(tree));
-    return tree;
+  async function refetch() {
+    const result = await restore(client);
+    if (result.data) {
+      dispatch(commitKeyRingTree(result.data));
+    }
+    return result;
   }
 
-  return useQuery({
-    enabled: false,
-    queryKey: [LedgerSyncQueryKey.restore],
-    queryFn: restoreKeyRing,
-  });
+  return { refetch };
 }

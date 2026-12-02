@@ -1,11 +1,9 @@
-import { useEffect, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { selectHasKeyRingMemberKey, selectIsKeyRingMember } from "@domain/entity-key-ring";
 import { selectKeyRingSession } from "@features/platform-key-ring";
-import { LedgerSyncMembersUnresolvedError } from "../errors";
-import { LedgerSyncQueryKey } from "../logic/queryKeys";
 import type { LedgerSyncMembers, LedgerSyncMembersOptions } from "../types";
-import { useLedgerSyncSelector } from "../internals/store";
+import { errorOf, ledgerSyncEndpoints, selectLedgerSyncOnline } from "../internals/api";
+import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
 
 /**
  * The members of the key tree, fetched again on mount, focus, reconnection and key rotation,
@@ -22,36 +20,58 @@ export function useLedgerSyncMembers({
   client,
   onError,
 }: LedgerSyncMembersOptions): LedgerSyncMembers {
+  const dispatch = useLedgerSyncDispatch();
   const session = useLedgerSyncSelector(selectKeyRingSession);
   const isMember = useLedgerSyncSelector(selectIsKeyRingMember);
   const hasMemberKey = useLedgerSyncSelector(selectHasKeyRingMemberKey);
   // Changes with the key of the key tree, so a rotation refetches the members.
   const streamRef = useMemo(() => client.openStream(session)?.ref ?? null, [client, session]);
+  const arg = useMemo(() => ({ client, streamRef }), [client, streamRef]);
+  const isOnline = useLedgerSyncSelector(selectLedgerSyncOnline);
+  // Offline, the query waits for the network instead of failing.
+  const skip = !(isMember && hasMemberKey) || !isOnline;
+  const [mountedAt] = useState(Date.now);
 
-  const queryKey = [LedgerSyncQueryKey.members, streamRef];
-
-  function fetchMembers() {
-    if (!hasMemberKey) {
-      throw new LedgerSyncMembersUnresolvedError(queryKey);
-    }
-    return client.listMembers(session);
-  }
-
-  const members = useQuery({
-    queryKey,
-    queryFn: () => fetchMembers(),
-    refetchOnMount: true,
+  const subscription = membersEndpoint.useQuerySubscription(arg, {
+    skip,
+    refetchOnMountOrArgChange: true,
+    refetchOnFocus: true,
     refetchOnReconnect: true,
-    refetchOnWindowFocus: true,
-    retry: false,
-    enabled: isMember && hasMemberKey,
   });
+  // Read apart from the subscription: a refetch while skipped still shows its result.
+  const query = membersEndpoint.useQueryState(arg);
+
+  const error = errorOf(query.error);
+  // The error stays until a success, through the refetches.
+  const isError = error !== null;
+  const isPending = !isError && query.data === undefined;
 
   useEffect(() => {
-    if (members.isError) {
-      onError(members.error);
+    if (error) {
+      onError(error);
     }
-  }, [onError, members.error, members.isError]);
+  }, [onError, error]);
 
-  return members;
+  function refetch() {
+    if (skip) {
+      return dispatch(membersEndpoint.initiate(arg, { subscribe: false, forceRefetch: true }));
+    }
+    return subscription.refetch();
+  }
+
+  return {
+    data: query.data,
+    error,
+    isLoading: isPending && query.isFetching,
+    isError,
+    isFetching: query.isFetching,
+    isFetchedAfterMount:
+      !query.isFetching &&
+      query.startedTimeStamp !== undefined &&
+      query.startedTimeStamp >= mountedAt,
+    isPending,
+    refetch,
+  };
 }
+
+const membersEndpoint = ledgerSyncEndpoints.endpoints.listLedgerSyncMembers;

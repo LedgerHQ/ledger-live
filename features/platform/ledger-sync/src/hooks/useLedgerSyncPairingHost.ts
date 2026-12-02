@@ -1,5 +1,4 @@
-import { useCallback, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { selectIsKeyRingMember } from "@domain/entity-key-ring";
 import {
   classifyKeyRingError,
@@ -8,11 +7,11 @@ import {
   isSameKeyRingMember,
   KeyRingPairingClosedError,
   selectKeyRingSession,
-  type KeyRingSession,
+  type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
 import { trackLedgerSyncActivated } from "../analytics";
-import { LedgerSyncQueryKey } from "../logic/queryKeys";
 import type { LedgerSyncPairingHost, LedgerSyncPairingHostOptions } from "../types";
+import { errorOf, invalidateLedgerSyncMembers, ledgerSyncEndpoints } from "../internals/api";
 import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
 
 /**
@@ -38,65 +37,72 @@ import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store
  * });
  * ```
  */
-export function useLedgerSyncPairingHost({
-  client,
-  memberName,
-  startBinding,
-  notifyPaired,
-  onDisplayDigits,
-  onPaired,
-  onDigitsCleared,
-  getActivatedEventProperties,
-  onFailure,
-}: LedgerSyncPairingHostOptions): LedgerSyncPairingHost {
-  const queryClient = useQueryClient();
+export function useLedgerSyncPairingHost(
+  options: LedgerSyncPairingHostOptions,
+): LedgerSyncPairingHost {
+  const { startBinding } = options;
   const dispatch = useLedgerSyncDispatch();
   const session = useLedgerSyncSelector(selectKeyRingSession);
   const memberKeySession = useLedgerSyncSelector(selectKeyRingSession, isSameKeyRingMember);
   const isMember = useLedgerSyncSelector(selectIsKeyRingMember);
   const [url, setUrl] = useState<string | null>(null);
+  const [hostPairing, pairing] = ledgerSyncEndpoints.endpoints.hostLedgerSyncPairing.useMutation();
 
-  const { mutate, isPending, error } = useMutation({
-    mutationFn: (runSession: KeyRingSession | undefined) =>
-      client.hostPairing(runSession ?? session, {
-        memberName,
-        onDisplayQRCode: displayedUrl => {
-          setUrl(displayedUrl);
-        },
-        onDisplayDigits,
-      }),
-
-    onSuccess: tree => {
-      if (tree) {
-        dispatch(commitKeyRingTree(tree));
-        if (!isMember) trackLedgerSyncActivated(getActivatedEventProperties());
-      }
-      if (notifyPaired === "before-members-refresh") onPaired();
-      void queryClient.invalidateQueries({ queryKey: [LedgerSyncQueryKey.members] });
-      if (notifyPaired === "after-members-refresh") onPaired();
-      setUrl(null);
-      onDigitsCleared();
-    },
-
-    // Not `retry`: it always waits, even with a zero delay.
-    onError: e => {
-      const category = classifyKeyRingError(e);
-      if (category === "pairing-closed") {
-        const elapsedMs = e instanceof KeyRingPairingClosedError ? e.elapsedMs : undefined;
-        if (elapsedMs !== undefined && elapsedMs >= MIN_TIME_TO_REFRESH) start();
-        return;
-      }
-      onFailure({ category, error: e, restart: start });
-    },
-  });
+  // A pairing outlives renders: it starts and ends with the options and the store of the latest.
+  const latest = useRef({ options, isMember, start: () => {} });
 
   const startSession = startBinding === "session" ? session : memberKeySession;
   const start = useCallback(() => {
     if (!hasKeyRingMemberKey(startSession)) return;
-    mutate(startBinding === "session" ? startSession : undefined);
-  }, [mutate, startSession, startBinding]);
+    const { options: current } = latest.current;
 
-  return { url, error, isLoading: isPending, start };
+    function onPairingSucceeded(tree: KeyRingTreeUpdate | null) {
+      const { options: settled, isMember: wasMember } = latest.current;
+      if (tree) {
+        dispatch(commitKeyRingTree(tree));
+        if (!wasMember) trackLedgerSyncActivated(settled.getActivatedEventProperties());
+      }
+      if (settled.notifyPaired === "before-members-refresh") settled.onPaired();
+      dispatch(invalidateLedgerSyncMembers());
+      if (settled.notifyPaired === "after-members-refresh") settled.onPaired();
+      setUrl(null);
+      settled.onDigitsCleared();
+    }
+
+    // Not a retry: it always waits, even with a zero delay.
+    function onPairingFailed(error: Error) {
+      const { options: settled, start: restart } = latest.current;
+      const category = classifyKeyRingError(error);
+      if (category === "pairing-closed") {
+        const elapsedMs = error instanceof KeyRingPairingClosedError ? error.elapsedMs : undefined;
+        if (elapsedMs !== undefined && elapsedMs >= MIN_TIME_TO_REFRESH) restart();
+        return;
+      }
+      settled.onFailure({ category, error, restart });
+    }
+
+    void hostPairing({
+      client: current.client,
+      session: startBinding === "session" ? startSession : undefined,
+      options: {
+        memberName: current.memberName,
+        onDisplayQRCode: setUrl,
+        onDisplayDigits: current.onDisplayDigits,
+      },
+    }).then(result => {
+      if ("data" in result) {
+        onPairingSucceeded(result.data ?? null);
+      } else {
+        onPairingFailed(errorOf(result.error) ?? new Error("The pairing failed"));
+      }
+    });
+  }, [dispatch, hostPairing, startSession, startBinding]);
+
+  useEffect(() => {
+    latest.current = { options, isMember, start };
+  });
+
+  return { url, error: errorOf(pairing.error), isLoading: pairing.isLoading, start };
 }
 
 const MIN_TIME_TO_REFRESH = 30_000;

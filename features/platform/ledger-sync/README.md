@@ -40,10 +40,9 @@ differently, the difference is an explicit option, never a default that favours 
 | `ledgerSyncErrorForDisplay`, `isLedgerSyncTreeGone` | Error helpers; branch on `classifyKeyRingError` of `@features/platform-key-ring` otherwise |
 | `LedgerSyncBackendsMissingError` | `useLedgerSyncBackends` on a store built without `ledgerSyncBackendsExtra` |
 | `LedgerSyncMembersUnresolvedError` | A members `refetch` without a member key |
-| `LedgerSyncQueryKey` | The query keys, to invalidate the members list |
 
-Results are this package's own types (`LedgerSyncMembers`, `LedgerSyncDestroy`, ...), never the
-query library's.
+Results are this package's own types (`LedgerSyncMembers`, `LedgerSyncDestroy`, ...), never RTK
+Query's.
 
 ## What stays in the apps
 
@@ -62,13 +61,24 @@ them with `useLedgerSyncBackends()`. The same `extraArgument` holds `keyRingRunt
 `@features/platform-key-ring`, which the key ring thunks and `useKeyRingRuntime()` read. A test
 store that renders those hooks spreads both.
 
+## Requests
+
+The members list, the service status, the restore, the backup deletion and the QR code pairing run
+as RTK Query endpoints this package injects into `ledgerSyncApi` of `@shared/api-services`. Each
+app registers that service (`ledgerSyncService()` in its `rtkQueryApi.ts`), and `setupListeners`
+drives the refetches on focus and reconnection. The endpoints keep the former query library's
+behaviour: the members list and the statuses refetch on mount, focus and reconnection; the members
+list never retries; the statuses and the restore retry a failure 3 times, after 1, 2 and 4 seconds;
+while the network is down, as `setupListeners` reports it, the queries do not run and the
+mutations wait for it.
+
 ## Peer dependencies
 
-`@tanstack/react-query`, `react-redux`, `@reduxjs/toolkit` and `react` are singletons of the app
-bundle: the app provides the query client and the store.
+`react-redux`, `@reduxjs/toolkit` and `react` are singletons of the app bundle: the app provides
+the store.
 
 ## Tests
 
-`pnpm nx run @features/platform-ledger-sync:test`. Hook tests run on jsdom with a real store and query
-client, a `fakeKeyRingClient` from `@features/platform-key-ring/testing`, and MSW for the status
+`pnpm nx run @features/platform-ledger-sync:test`. Hook tests run on jsdom with a real store that carries
+the Ledger Sync api and its middleware, a `fakeKeyRingClient` from `@features/platform-key-ring/testing`, and MSW for the status
 endpoints.
