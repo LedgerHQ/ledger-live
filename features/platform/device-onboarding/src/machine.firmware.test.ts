@@ -1032,4 +1032,34 @@ describe("the skip confirmation", () => {
     await expectChecksPassed(actor);
     expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(false);
   });
+
+  it("is asked when the user left the update screen and the session was lost", async () => {
+    const { actor } = await start(
+      handoverScript([os(unseeded)], { firmwareCheck: [updateAvailable, updateAvailable] }),
+    );
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+
+    actor.send({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED", updated: false });
+    actor.send({ type: "SESSION_READY", sessionId: "session-after-reconnect" });
+    await settle();
+
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(true);
+  });
+
+  it.each([
+    ["the update completed", { updated: true }],
+    ["the host gave no outcome", {}],
+  ])("is not asked after a reconnection when %s", async (_, outcome) => {
+    const { actor } = await start(
+      handoverScript([os(unseeded)], { firmwareCheck: [updateAvailable, upToDate] }),
+    );
+    actor.send({ type: "USER_ACCEPT" });
+    await settle();
+
+    actor.send({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED", ...outcome });
+
+    expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(false);
+  });
 });

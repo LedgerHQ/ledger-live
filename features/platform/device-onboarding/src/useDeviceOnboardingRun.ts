@@ -369,23 +369,26 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
     setError(null);
   }, [portsRef, resetActor]);
 
-  const reconnectAfterUpdate = useCallback(() => {
-    const actor = actorRef.current;
-    if (!actor?.getSnapshot().can({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" })) return;
-    waitingAfterUpdateRef.current = true;
-    expectedDeviceRef.current = liveDeviceRef.current;
-    retryRef.current = null;
-    releasedSessionRef.current = portsRef.current?.currentSessionId() ?? null;
-    dropLostTransport();
-    send({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" });
-    const ports = portsRef.current;
-    portsRef.current = null;
-    const generation = adoptGeneration.current;
-    releaseRef.current = releaseDeviceSession(dmk, ports).then(() => {
-      if (generation !== adoptGeneration.current || !waitingAfterUpdateRef.current) return;
-      connectRef.current();
-    });
-  }, [actorRef, dmk, dropLostTransport, portsRef, send]);
+  const reconnectAfterUpdate = useCallback(
+    (result?: { updated: boolean }) => {
+      const actor = actorRef.current;
+      if (!actor?.getSnapshot().can({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" })) return;
+      waitingAfterUpdateRef.current = true;
+      expectedDeviceRef.current = liveDeviceRef.current;
+      retryRef.current = null;
+      releasedSessionRef.current = portsRef.current?.currentSessionId() ?? null;
+      dropLostTransport();
+      send({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED", ...result });
+      const ports = portsRef.current;
+      portsRef.current = null;
+      const generation = adoptGeneration.current;
+      releaseRef.current = releaseDeviceSession(dmk, ports).then(() => {
+        if (generation !== adoptGeneration.current || !waitingAfterUpdateRef.current) return;
+        connectRef.current();
+      });
+    },
+    [actorRef, dmk, dropLostTransport, portsRef, send],
+  );
 
   const abortFirmwareReconnect = useCallback(() => {
     adoptGeneration.current += 1;

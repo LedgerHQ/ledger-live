@@ -121,7 +121,11 @@ export type OnboardingEvent =
       sessionId: DeviceSessionId;
       reason: FirmwareUpdateFlowCloseReason;
     }
-  | { type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" }
+  | {
+      type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED";
+      /** Whether the user finished the update. `false` means they left the update flow without it. */
+      updated?: boolean;
+    }
   | { type: "RETRY" }
   | { type: "SKIP" }
   | { type: "CLOSE" }

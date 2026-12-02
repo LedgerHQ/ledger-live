@@ -46,7 +46,12 @@ const firmwareUpdateDelegated = {
     SESSION_CHANGED: stopsHere,
     FIRMWARE_UPDATE_RECONNECT_REQUIRED: {
       target: "#deviceOnboarding.awaitingSessionAfterFirmwareUpdate",
-      actions: ["forgetFirmwareCheck", "clearGenuineVerdict", "startReturningFromFirmwareUpdate"],
+      actions: [
+        "forgetFirmwareCheck",
+        "clearGenuineVerdict",
+        "rememberUpdateReconnect",
+        "startReturningFromFirmwareUpdate",
+      ],
     },
     FIRMWARE_UPDATE_FLOW_CLOSED: {
       target: "#deviceOnboarding.readingState",

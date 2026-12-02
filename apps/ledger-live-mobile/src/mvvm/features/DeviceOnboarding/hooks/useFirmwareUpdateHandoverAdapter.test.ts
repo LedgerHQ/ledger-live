@@ -179,6 +179,7 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
 
     expect(mockGoBack).toHaveBeenCalledTimes(1);
     expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -198,6 +199,7 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     act(() => params.onBackFromUpdate("appsRestore"));
 
     expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -303,9 +305,9 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
   });
 
   it.each([
-    ["the release notes are closed", "start"],
-    ["the update completed", "completed"],
-  ])("should ask for a new session after a disconnect when %s", async (_, updateStep) => {
+    ["the release notes are closed", "start", false],
+    ["the update completed", "completed", true],
+  ])("should ask for a new session after a disconnect when %s", async (_, updateStep, updated) => {
     const send = jest.fn();
     const onReconnectRequired = jest.fn();
     const { rerender } = renderDelegated(send, { onReconnectRequired });
@@ -321,6 +323,7 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     act(() => params.onBackFromUpdate(updateStep));
 
     expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -338,6 +341,7 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     });
 
     expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
   });
 
   it("does not open the updater when the user closes before its effect runs", () => {
@@ -404,7 +408,7 @@ function renderDelegated(
     connectedDevice = device,
   }: {
     isDeviceOnboarded?: boolean;
-    onReconnectRequired?: () => void;
+    onReconnectRequired?: (result: { updated: boolean }) => void;
     currentSessionId?: string | null;
     connectedDevice?: typeof device;
   } = {},

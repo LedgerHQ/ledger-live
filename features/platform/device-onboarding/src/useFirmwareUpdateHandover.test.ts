@@ -170,6 +170,7 @@ describe("useFirmwareUpdateHandover", () => {
       act(() => flow.onLeaveUpdateFlow({ updated: true }));
 
       expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+      expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
       expect(send).not.toHaveBeenCalled();
       expect(send).not.toHaveBeenCalled();
     });
@@ -180,6 +181,15 @@ describe("useFirmwareUpdateHandover", () => {
       act(() => flow.onLeaveUpdateFlow({ updated: true }));
 
       expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+      expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
+    });
+
+    it("reports that no update ran when the user left and the session is gone", () => {
+      const { flow, onReconnectRequired } = openedFlow({ currentSessionId: null });
+
+      act(() => flow.onLeaveUpdateFlow({ updated: false }));
+
+      expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
     });
 
     it("closes the handover with userClosed when the user left without updating", () => {
@@ -221,6 +231,7 @@ describe("useFirmwareUpdateHandover", () => {
       act(() => flow.onRefocus());
 
       expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+      expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
     });
 
     it("ignores the focus once the update flow has already returned", () => {

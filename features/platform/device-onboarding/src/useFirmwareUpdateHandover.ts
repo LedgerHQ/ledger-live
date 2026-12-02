@@ -24,7 +24,7 @@ export type UseFirmwareUpdateHandoverInput<TUpdate> = {
   latestFirmware: LatestFirmware<TUpdate>;
   openFirmwareUpdate: (update: TUpdate, handlers: FirmwareUpdateFlowHandlers) => void;
   send: (event: HostOnboardingEvent) => void;
-  onReconnectRequired: () => void;
+  onReconnectRequired: (result: { updated: boolean }) => void;
 };
 
 export function useFirmwareUpdateHandover<TUpdate>({
@@ -68,7 +68,7 @@ export function useFirmwareUpdateHandover<TUpdate>({
   );
 
   const returnFromUpdate = useCallback(
-    (rebooted: boolean) => {
+    (rebooted: boolean, updated: boolean) => {
       if (closedRef.current) return;
       if (!rebooted) {
         closeHandoverOnce("userClosed");
@@ -76,7 +76,7 @@ export function useFirmwareUpdateHandover<TUpdate>({
       }
       closedRef.current = true;
       awaitingReturnRef.current = false;
-      onReconnectRequiredRef.current();
+      onReconnectRequiredRef.current({ updated });
     },
     [closeHandoverOnce],
   );
@@ -86,14 +86,14 @@ export function useFirmwareUpdateHandover<TUpdate>({
       if (closedRef.current) return;
       awaitingReturnRef.current = false;
       leave?.();
-      returnFromUpdate(updated || currentSessionIdRef.current === null);
+      returnFromUpdate(updated || currentSessionIdRef.current === null, updated);
     },
     [returnFromUpdate],
   );
 
   const onRefocus = useCallback(() => {
     if (!awaitingReturnRef.current) return;
-    returnFromUpdate(currentSessionIdRef.current === null);
+    returnFromUpdate(currentSessionIdRef.current === null, false);
   }, [returnFromUpdate]);
 
   useEffect(() => {

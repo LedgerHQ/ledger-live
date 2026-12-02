@@ -80,6 +80,9 @@ went back first). Only `userClosed` sets
 `context.skipNeedsConfirmation`, so the next update offer asks the user to confirm the skip. It stays
 set until the update is answered (accepted, declined, skipped or found up to date), however many
 locks or session changes come in between. A screen reads the flag, and keeps no counter of its own.
+`FIRMWARE_UPDATE_RECONNECT_REQUIRED` takes an optional `updated`. When the user left the update flow
+after the connection dropped, the host sends `updated: false`, and the machine sets
+`skipNeedsConfirmation` the same way. `updated: true` or no value leaves it as it is.
 
 ### The session
 
@@ -131,7 +134,7 @@ knows the device, and `openFirmwareUpdate(update, handlers)`. It calls
 `handlers.onLeaveUpdateFlow({ updated })` when the user leaves the flow, and `handlers.onRefocus()`
 when the screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` (`userClosed` once the
 update flow opened, `neverOpened` before that, or when `latestFirmware` is `unavailable`) or asks for
-a reconnection. It keeps no count of the returns: the
+a reconnection with `onReconnectRequired({ updated })`. It keeps no count of the returns: the
 machine holds `skipNeedsConfirmation`.
 
 ### The exit

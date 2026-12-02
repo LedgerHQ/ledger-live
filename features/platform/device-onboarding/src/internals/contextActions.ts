@@ -176,6 +176,11 @@ export const contextActions = {
       ? { skipNeedsConfirmation: event.reason === "userClosed" }
       : {},
   ),
+  rememberUpdateReconnect: update(({ event }) =>
+    event.type === "FIRMWARE_UPDATE_RECONNECT_REQUIRED" && event.updated === false
+      ? { skipNeedsConfirmation: true }
+      : {},
+  ),
   clearSkipNeedsConfirmation: update({ skipNeedsConfirmation: false }),
   startReturningFromFirmwareUpdate: update({ returningFromFirmwareUpdate: true }),
   finishReturningFromFirmwareUpdate: update({ returningFromFirmwareUpdate: false }),
