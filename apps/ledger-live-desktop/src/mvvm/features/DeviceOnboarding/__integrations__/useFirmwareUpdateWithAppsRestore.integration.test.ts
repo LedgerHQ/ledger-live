@@ -173,14 +173,71 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
 
     await emitApp(
       { type: "listing-apps" },
-      { type: "app-not-installed", appName: "Ethereum", appNames: ["Ethereum"] },
+      { type: "listed-apps", installQueue: ["Bitcoin", "Ethereum"] },
+      {
+        type: "inline-install",
+        progress: 0,
+        itemProgress: 0,
+        currentAppOp: { name: "Ethereum" },
+        installQueue: ["Bitcoin", "Ethereum"],
+      },
     );
-    expect(hook.result.current.apps).toContainEqual({ name: "Ethereum", state: "skipped" });
+    // A separate event, as on a device: the install of Ethereum is seen before it stops.
+    // The device reports the first app of the plan, not the one that ran out of space.
+    await emitApp({
+      type: "app-not-installed",
+      appName: "Bitcoin",
+      appNames: ["Bitcoin", "Ethereum"],
+    });
+    await waitFor(() =>
+      expect(hook.result.current.apps).toContainEqual({ name: "Ethereum", state: "skipped" }),
+    );
     expect(onReturn).not.toHaveBeenCalled();
 
     await emitApp({ type: "listing-apps" }, { type: "opened" });
 
     expect(onReturn).toHaveBeenCalledWith({ updated: true });
     expect(hook.result.current.phase).toBe("idle");
+  });
+});
+
+describe("useFirmwareUpdateWithAppsRestore install failure with the real action", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    appEvents = new Subject<unknown>();
+    managerEvents = new Subject<unknown>();
+  });
+
+  it("should skip the app whose install failed and reinstall the next one", async () => {
+    const onReturn = jest.fn();
+    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    await openAndListApps(hook.result, ["Bitcoin", "Ethereum"], onReturn);
+    await completeUpdate();
+
+    await emitApp(
+      { type: "listing-apps" },
+      { type: "listed-apps", installQueue: ["Bitcoin", "Ethereum"] },
+      {
+        type: "inline-install",
+        progress: 0,
+        itemProgress: 0,
+        currentAppOp: { name: "Bitcoin" },
+        installQueue: ["Bitcoin", "Ethereum"],
+      },
+      { type: "error", error: new Error("install failed") },
+    );
+    // The action holds the error for 800 ms before it reaches the hook.
+    await waitFor(() =>
+      expect(hook.result.current.apps).toContainEqual({ name: "Bitcoin", state: "skipped" }),
+    );
+    expect(onReturn).not.toHaveBeenCalled();
+
+    await emitApp(
+      { type: "listing-apps" },
+      { type: "listed-apps", installQueue: ["Ethereum"] },
+      { type: "opened" },
+    );
+
+    expect(onReturn).toHaveBeenCalledWith({ updated: true });
   });
 });

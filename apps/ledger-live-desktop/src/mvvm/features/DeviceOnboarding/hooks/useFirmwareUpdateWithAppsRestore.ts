@@ -34,8 +34,17 @@ export type FirmwareUpdateWithAppsRestore = Readonly<{
 
 type OnReturn = (result: FirmwareUpdateReturn) => void;
 
+// The manager action keeps its last result and error when it is not running. A listing only
+// accepts a result or an error that appears after it starts.
+type ListSnapshot = Readonly<{ result: unknown; error: unknown }>;
+
 type Session =
-  | { phase: "listing"; update: FirmwareUpdateRequest; onReturn: OnReturn }
+  | {
+      phase: "listing";
+      update: FirmwareUpdateRequest;
+      onReturn: OnReturn;
+      stale: ListSnapshot;
+    }
   | { phase: "updating"; onReturn: OnReturn }
   | {
       phase: "restoring";
@@ -57,7 +66,15 @@ const drawerOptions = {
   onRequestClose: undefined,
 };
 
-function canListInstalledApps({ onboarded, isRecoveryMode }: DeviceInfo): boolean {
+// In OSU or bootloader mode the manager only emits the mode, with no list and no error, so
+// listing would wait forever.
+function canListInstalledApps({
+  onboarded,
+  isRecoveryMode,
+  isOSU,
+  isBootloader,
+}: DeviceInfo): boolean {
+  if (isOSU || isBootloader) return false;
   return Boolean(onboarded || isRecoveryMode);
 }
 
@@ -71,6 +88,7 @@ export function useFirmwareUpdateWithAppsRestore({
   const ownsDrawerRef = useRef(false);
   const handledProblemRef = useRef<unknown>(null);
   const lastAppOpRef = useRef<string | null>(null);
+  const listSnapshotRef = useRef<ListSnapshot>({ result: null, error: null });
 
   useEffect(() => {
     deviceRef.current = device;
@@ -152,7 +170,12 @@ export function useFirmwareUpdateWithAppsRestore({
         openUpdateModal(update, onReturn, []);
         return;
       }
-      setSession({ phase: "listing", update, onReturn });
+      setSession({
+        phase: "listing",
+        update,
+        onReturn,
+        stale: listSnapshotRef.current,
+      });
     },
     [openUpdateModal],
   );
@@ -164,16 +187,22 @@ export function useFirmwareUpdateWithAppsRestore({
   const listError = listState.error;
 
   useEffect(() => {
+    listSnapshotRef.current = { result: listState.result, error: listState.error };
+  });
+
+  useEffect(() => {
     if (session?.phase !== "listing") return;
-    if (listedInstalled) {
+    const isNewResult = listState.result !== session.stale.result;
+    const isNewError = listState.error !== session.stale.error;
+    if (isNewResult && listedInstalled) {
       openUpdateModal(session.update, session.onReturn, listedInstalled);
       return;
     }
-    if (listError) {
+    if (isNewError && listError) {
       setListingError(listError);
       openUpdateModal(session.update, session.onReturn, []);
     }
-  }, [listError, listedInstalled, openUpdateModal, session]);
+  }, [listError, listedInstalled, listState.error, listState.result, openUpdateModal, session]);
 
   const connectAppAction = useConnectAppAction();
   const restoring = session?.phase === "restoring" ? session : null;
@@ -221,9 +250,11 @@ export function useFirmwareUpdateWithAppsRestore({
       finish(restoring.onReturn, true);
       return;
     }
-    // An error clears `currentAppOp` in the action state, so keep the last app seen installing.
+    // An error or a missing app clears `currentAppOp` in the action state, so use the last app seen
+    // installing. `requiresAppInstallation.appName` is the first app of the whole plan, not the one
+    // that failed, so it is not used to identify the failed app.
     const failedApp =
-      [requiresAppInstallation?.appName, currentAppOp?.name, lastAppOpRef.current].find(
+      [currentAppOp?.name, lastAppOpRef.current].find(
         name => name != null && restoring.pending.includes(name),
       ) ?? restoring.pending[0];
     lastAppOpRef.current = null;

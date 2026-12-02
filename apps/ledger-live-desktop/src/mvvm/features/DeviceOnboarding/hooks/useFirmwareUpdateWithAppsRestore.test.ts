@@ -390,6 +390,48 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     expect(mockSetDrawer).toHaveBeenCalledWith();
   });
 
+  it("should not list the apps of a device in OSU or bootloader mode", () => {
+    const hook = renderUpdate();
+    const inOsu = {
+      ...update,
+      deviceInfo: { onboarded: true, isRecoveryMode: false, isOSU: true, isBootloader: false },
+    } as FirmwareUpdateRequest;
+
+    act(() => hook.result.current.openFirmwareUpdate(inOsu, hook.onReturn));
+
+    expect(hook.result.current.phase).toBe("updating");
+    expect(drawerProps().installed).toEqual([]);
+  });
+
+  it("should not reuse the result of an earlier listing", () => {
+    managerState = { ...idleManagerState, result: installedApps("Bitcoin") };
+    const hook = renderUpdate();
+
+    act(() => hook.result.current.openFirmwareUpdate(update, hook.onReturn));
+    expect(hook.result.current.phase).toBe("listing");
+    expect(mockSetDrawer).not.toHaveBeenCalled();
+
+    managerState = { ...idleManagerState, result: installedApps("Ethereum") };
+    hook.rerender();
+
+    expect(drawerProps().installed).toEqual([{ name: "Ethereum", version: "1.0.0" }]);
+  });
+
+  it("should not reuse the error of an earlier listing", () => {
+    managerState = { ...idleManagerState, error: new Error("earlier listing failed") };
+    const hook = renderUpdate();
+
+    act(() => hook.result.current.openFirmwareUpdate(update, hook.onReturn));
+    expect(hook.result.current.phase).toBe("listing");
+    expect(mockSetDrawer).not.toHaveBeenCalled();
+
+    managerState = { ...idleManagerState, error: new Error("listing failed") };
+    hook.rerender();
+
+    expect(hook.result.current.listingError?.message).toBe("listing failed");
+    expect(drawerProps().installed).toEqual([]);
+  });
+
   it("should expose a locked device while the apps are reinstalled and retry the action", () => {
     const hook = renderUpdate();
     listAppsThenCompleteUpdate(hook, ["Bitcoin"]);
@@ -422,8 +464,16 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     appState = {
       ...idleAppState,
       listedApps: true,
+      installQueue: ["Ethereum"],
+      currentAppOp: { name: "Ethereum" },
+    };
+    hook.rerender();
+    // The device reports the first app of the plan, not the one that ran out of space.
+    appState = {
+      ...idleAppState,
+      listedApps: true,
       installQueue: ["Bitcoin", "Ethereum"],
-      requiresAppInstallation: { appName: "Ethereum", appNames: ["Ethereum"] },
+      requiresAppInstallation: { appName: "Bitcoin", appNames: ["Bitcoin", "Ethereum"] },
     };
     hook.rerender();
 
