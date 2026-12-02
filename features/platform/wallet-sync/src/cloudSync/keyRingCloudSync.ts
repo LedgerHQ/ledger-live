@@ -31,8 +31,21 @@ export function createKeyRingCloudSync<Data extends Record<string, unknown>>({
     getCurrentVersion,
     saveNewUpdate,
   });
-  const keyRingCloudSync = new KeyRingCloudSyncImpl(sdk);
-  return keyRingCloudSync;
+  // Each stream is both the Cloud Sync key, through its tree and path, and the auth.
+  return {
+    push(stream, data) {
+      return sdk.push(streamCloudSyncKey(stream), stream, data);
+    },
+    pull(stream) {
+      return sdk.pull(streamCloudSyncKey(stream), stream);
+    },
+    destroy(stream) {
+      return sdk.destroy(streamCloudSyncKey(stream), stream);
+    },
+    listenNotifications(stream) {
+      return sdk.listenNotifications(streamCloudSyncKey(stream), stream);
+    },
+  };
 }
 
 /**
@@ -62,23 +75,3 @@ export type KeyRingCloudSyncParams<Data> = Readonly<{
   /** Saves each update event, usually built with `makeSaveNewUpdate`. */
   saveNewUpdate: (event: UpdateEvent<Data>) => Promise<void>;
 }>;
-
-/** Runs `CloudSyncSDK` on key ring streams: each stream is the key and the auth. */
-class KeyRingCloudSyncImpl<Data extends Record<string, unknown>> implements KeyRingCloudSync<Data> {
-  readonly #sdk: CloudSyncSDK<Data>;
-  constructor(sdk: CloudSyncSDK<Data>) {
-    this.#sdk = sdk;
-  }
-  async push(stream: KeyRingStream, data: Data): Promise<void> {
-    await this.#sdk.push(streamCloudSyncKey(stream), stream, data);
-  }
-  async pull(stream: KeyRingStream) {
-    await this.#sdk.pull(streamCloudSyncKey(stream), stream);
-  }
-  async destroy(stream: KeyRingStream) {
-    await this.#sdk.destroy(streamCloudSyncKey(stream), stream);
-  }
-  listenNotifications(stream: KeyRingStream) {
-    return this.#sdk.listenNotifications(streamCloudSyncKey(stream), stream);
-  }
-}
