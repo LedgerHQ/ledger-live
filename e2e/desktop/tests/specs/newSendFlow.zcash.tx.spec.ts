@@ -91,6 +91,7 @@ async function activatePrivateBalance(app: Application) {
 
 async function reachRecipientStep(app: Application, tx: Transaction, entry: ZcashSendEntry) {
   await activatePrivateBalance(app);
+  await app.layout.syncAccounts();
   if (entry.balanceType === "private") {
     await app.account.waitForPrivateBalanceUpToDate();
   }
