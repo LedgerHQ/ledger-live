@@ -22,7 +22,7 @@ setOperationSink(datadogOperationSink);
 setCoinModuleCallObserver(event => {
   log("coin-module-call", `${event.family}/${event.method} ${event.status}`, {
     network: event.network,
-    durationMs: event.durationMs,
+    ...(event.durationMs !== undefined ? { durationMs: event.durationMs } : {}),
     ...(event.errorName ? { errorName: event.errorName, errorCategory: event.errorCategory } : {}),
   });
 });

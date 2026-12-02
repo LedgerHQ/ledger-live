@@ -4,4 +4,22 @@ export type DebugPlatform = (typeof DEBUG_PLATFORMS)[number];
 
 export type DebugTag = "device" | "network" | "qa" | "destructive" | "storage" | "ui";
 
-export type SettingsDebugRowId = "userId" | "analyticsConsole" | "themeToggle";
+export type DebugToolOrder = "catalog" | "alphabetical";
+
+export type SettingsDebugRowId =
+  | "userId"
+  | "jsEngine"
+  | "analyticsConsole"
+  | "themeToggle"
+  | "recoverDeeplinks";
+
+export const DEBUG_MENU_LAYOUTS = ["grid", "list"] as const;
+
+export type DebugMenuLayout = (typeof DEBUG_MENU_LAYOUTS)[number];
+
+export const DEFAULT_DEBUG_MENU_LAYOUT: DebugMenuLayout = "list";
+
+export function isDebugMenuLayout(value: unknown): value is DebugMenuLayout {
+  const layouts: readonly unknown[] = DEBUG_MENU_LAYOUTS;
+  return layouts.includes(value);
+}

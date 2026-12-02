@@ -12,7 +12,7 @@ export type SettingsDebugRowViewProps = Readonly<SettingsRowProps & { id: Settin
 export function useSettingsDebugRows(
   port: SettingsDebugPort,
 ): readonly SettingsDebugRowViewProps[] {
-  const { userId, analyticsConsole, themeToggle } = port.values;
+  const { userId, jsEngine, analyticsConsole, themeToggle, recoverDeeplinks } = port.values;
   const labels = useSettingsDebugLabels();
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -40,6 +40,11 @@ export function useSettingsDebugRows(
     [setValue],
   );
 
+  const onToggleRecoverDeeplinks = useCallback(
+    (value: boolean) => setValue({ key: "recoverDeeplinks", value }),
+    [setValue],
+  );
+
   return [
     {
       id: "userId",
@@ -48,6 +53,16 @@ export function useSettingsDebugRows(
       onSelect: onSelectUserId,
       testID: "settings-debug-user-id",
     },
+    ...(jsEngine
+      ? [
+          {
+            id: "jsEngine" as const,
+            title: labels.jsEngine,
+            trailing: { type: "value" as const, text: jsEngine },
+            testID: "settings-debug-js-engine",
+          },
+        ]
+      : []),
     {
       id: "analyticsConsole",
       title: labels.analyticsConsole.title,
@@ -62,5 +77,20 @@ export function useSettingsDebugRows(
       trailing: { type: "toggle", value: themeToggle, onToggle: onToggleThemeToggle },
       testID: "settings-debug-theme-toggle",
     },
+    ...(recoverDeeplinks
+      ? [
+          {
+            id: "recoverDeeplinks" as const,
+            title: labels.recoverDeeplinks.title,
+            description: labels.recoverDeeplinks.description(recoverDeeplinks.id),
+            trailing: {
+              type: "toggle" as const,
+              value: recoverDeeplinks.isProd,
+              onToggle: onToggleRecoverDeeplinks,
+            },
+            testID: "settings-debug-recover-deeplinks",
+          },
+        ]
+      : []),
   ];
 }

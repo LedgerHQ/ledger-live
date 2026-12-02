@@ -6,6 +6,7 @@ describe("getSettingsRoute", () => {
       showLegacySettings: true,
       selectedSection: "security",
       standalonePage: null,
+      replaceWith: null,
     });
   });
 
@@ -14,6 +15,7 @@ describe("getSettingsRoute", () => {
       showLegacySettings: false,
       selectedSection: "general",
       standalonePage: null,
+      replaceWith: null,
     });
   });
 
@@ -26,6 +28,7 @@ describe("getSettingsRoute", () => {
       showLegacySettings: false,
       selectedSection: "general",
       standalonePage: null,
+      replaceWith: null,
     });
   });
 
@@ -34,6 +37,7 @@ describe("getSettingsRoute", () => {
       showLegacySettings: false,
       selectedSection: "general",
       standalonePage: "help",
+      replaceWith: null,
     });
   });
 
@@ -53,6 +57,31 @@ describe("getSettingsRoute", () => {
       showLegacySettings: false,
       selectedSection: "developer",
       standalonePage: null,
+      replaceWith: null,
     });
+  });
+
+  it.each([
+    ["display", "general"],
+    ["accounts", "assetManagement"],
+    ["accounts/hidden-tokens", "assetManagement"],
+  ])("selects and replaces the legacy %s address with %s", (subPath, section) => {
+    expect(getSettingsRoute(subPath, true)).toEqual({
+      showLegacySettings: false,
+      selectedSection: section,
+      standalonePage: null,
+      replaceWith: section,
+    });
+  });
+
+  it.each(["general", "about", "assetManagement"])(
+    "keeps the %s address, already the one of a new section",
+    subPath => {
+      expect(getSettingsRoute(subPath, true).replaceWith).toBeNull();
+    },
+  );
+
+  it("keeps a legacy address while the new Settings are off", () => {
+    expect(getSettingsRoute("accounts", false).replaceWith).toBeNull();
   });
 });

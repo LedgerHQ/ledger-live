@@ -17,9 +17,10 @@ describe("SettingsDeveloper on mobile", () => {
     expect(screen.getByText("Allow debug apps")).toBeTruthy();
     expect(screen.getByText("Allow experimental apps")).toBeTruthy();
     expect(screen.getByText("Mock app update")).toBeTruthy();
+    expect(screen.getByText("Exchange dev mode")).toBeTruthy();
   });
 
-  it("shows a toggle on each row", () => {
+  it("shows a toggle on each switch row", () => {
     render(
       <I18nWrapper>
         <SettingsDeveloper port={createFakeSettingsDeveloperPort()} testID="settings-developer" />

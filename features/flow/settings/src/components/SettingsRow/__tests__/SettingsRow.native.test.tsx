@@ -45,6 +45,50 @@ describe("SettingsRow", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it("reports what is typed in the text input and submits it", async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const onSubmit = jest.fn();
+    render(
+      <SettingsRow
+        title="Exchange provider info"
+        trailing={{
+          type: "textInput",
+          value: "",
+          placeholder: "Provider info",
+          onValueChange: onChange,
+          submit: { label: "Apply", onSelect: onSubmit },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.type(screen.getByTestId("row-input"), "a");
+    await user.press(screen.getByTestId("row-submit"));
+
+    expect(onChange).toHaveBeenCalledWith("a");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables the text input button when asked", () => {
+    const onSubmit = jest.fn();
+    render(
+      <SettingsRow
+        title="Exchange provider info"
+        trailing={{
+          type: "textInput",
+          value: "",
+          placeholder: "Provider info",
+          onValueChange: jest.fn(),
+          submit: { label: "Apply", onSelect: onSubmit, disabled: true },
+        }}
+        testID="row"
+      />,
+    );
+
+    expect(screen.getByTestId("row-submit")).toHaveProp("disabled", true);
+  });
+
   it("is not rendered when the app hides it", () => {
     render(
       <HiddenSettingsProvider rowsToHide={["myLedgerProvider"]}>

@@ -5,7 +5,11 @@ export type SettingsDeveloperRowId =
   | "developerMode"
   | "allowDebugApps"
   | "allowExperimentalApps"
-  | "mockAppUpdate";
+  | "mockAppUpdate"
+  | "enablePlatformDevTools"
+  | "exchangeDevMode"
+  | "exchangeProviderInfo"
+  | "exchangeTestPartnerMode";
 
 export type SettingsDeveloperRowViewProps = Readonly<
   SettingsRowProps & { id: SettingsDeveloperRowId }

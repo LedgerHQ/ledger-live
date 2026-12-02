@@ -33,6 +33,10 @@ export function getEntriesOfSection(
   return DEBUG_ENTRIES.filter(entry => entry.parent === section && isAvailableOn(entry, platform));
 }
 
+export function isSortedByTitle(section: DebugSectionId): boolean {
+  return DEBUG_SECTIONS.some(({ id, toolOrder }) => id === section && toolOrder === "alphabetical");
+}
+
 export function isSettingsRowOfSection(row: SettingsDebugRowId, section: DebugSectionId): boolean {
   return SETTINGS_DEBUG_ROWS[row].section === section;
 }

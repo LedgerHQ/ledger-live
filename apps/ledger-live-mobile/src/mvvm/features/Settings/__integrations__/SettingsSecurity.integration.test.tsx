@@ -118,6 +118,15 @@ const tracked = (event: string, payload: Record<string, unknown>) =>
     return name === event && Object.entries(payload).every(([key, value]) => props[key] === value);
   });
 
+const trackedPlanToggle = (toggle: string, enabled: boolean) =>
+  tracked("toggle_clicked", { toggle, enabled, page: "Page Settings Security" });
+
+const trackedLegacyAppLockPress = () =>
+  tracked("button_clicked", { type: "password" }) ||
+  tracked("button_clicked", { type: "biometrics" }) ||
+  tracked("toggle_clicked", { toggle: "Password Lock" }) ||
+  tracked("toggle_clicked", { toggle: "biometrics" });
+
 beforeEach(() => {
   jest.clearAllMocks();
   getBiometricsAvailability.mockResolvedValue({ status: "available", kind: "FaceID" });
@@ -148,28 +157,30 @@ describe("Settings Security section", () => {
   });
 
   describe("hide balance and MEV protection", () => {
-    it("stores hide balance in the legacy store and tracks it", async () => {
+    it("stores hide balance in the legacy store and tracks its tracking plan toggle", async () => {
       const { store } = await openSecurity(revamped());
 
       await turn(HIDE_BALANCE_TOGGLE, true);
 
       expect(store.getState().settings.discreetMode).toBe(true);
-      expect(tracked("button_clicked", { button: "Discreet mode", toggle: "ON" })).toBe(true);
+      expect(trackedPlanToggle("hide balance", true)).toBe(true);
+      expect(tracked("button_clicked", { button: "Discreet mode" })).toBe(false);
     });
 
-    it("stores MEV protection in the legacy store and tracks it", async () => {
+    it("stores MEV protection in the legacy store and tracks its tracking plan toggle", async () => {
       const { store } = await openSecurity(revamped());
       const initial = store.getState().settings.mevProtection;
 
       await turn(MEV_TOGGLE, !initial);
 
       expect(store.getState().settings.mevProtection).toBe(!initial);
-      expect(
-        tracked("toggle_clicked", {
-          toggle: "MEV",
-          toggleAction: initial ? "OFF" : "ON",
-        }),
-      ).toBe(true);
+      expect(jest.mocked(track)).toHaveBeenCalledWith(
+        "toggle_clicked",
+        { toggle: "mev protection", enabled: !initial, page: "Page Settings Security" },
+        { mandatory: true },
+      );
+      expect(tracked("toggle_clicked", { toggle: "MEV" })).toBe(false);
+      expect(tracked(initial ? "mev_disactivated" : "mev_activated", {})).toBe(false);
     });
   });
 
@@ -183,7 +194,8 @@ describe("Settings Security section", () => {
         screen: ScreenName.PasswordAdd,
         params: { source: "settings" },
       });
-      expect(tracked("button_clicked", { button: "enable", type: "password" })).toBe(true);
+      expect(trackedPlanToggle("app lock", true)).toBe(true);
+      expect(trackedLegacyAppLockPress()).toBe(false);
     });
 
     it("opens the modify flow to remove a password", async () => {
@@ -194,7 +206,8 @@ describe("Settings Security section", () => {
       await waitFor(() =>
         expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.PasswordModifyFlow),
       );
-      expect(tracked("button_clicked", { button: "disable", type: "password" })).toBe(true);
+      expect(trackedPlanToggle("app lock", false)).toBe(true);
+      expect(trackedLegacyAppLockPress()).toBe(false);
     });
 
     it("offers biometrics with no password behind it", async () => {
@@ -267,19 +280,14 @@ describe("Settings Security section", () => {
   });
 
   describe("App lock, legacy password flow", () => {
-    it("opens the legacy add flow and tracks the press like the legacy row", async () => {
+    it("opens the legacy add flow and tracks its tracking plan toggle only", async () => {
       await openSecurity(legacy({ hasPassword: false }));
 
       await turn(PASSWORD_TOGGLE, true);
 
       expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.PasswordAddFlow);
-      expect(
-        tracked("toggle_clicked", {
-          toggle: "Password Lock",
-          page: ScreenName.GeneralSettings,
-          enabled: true,
-        }),
-      ).toBe(true);
+      expect(trackedPlanToggle("app lock", true)).toBe(true);
+      expect(trackedLegacyAppLockPress()).toBe(false);
     });
 
     it("opens the legacy modify flow to remove a password", async () => {
@@ -304,18 +312,13 @@ describe("Settings Security section", () => {
       expect(screen.getByText("Use Face ID to open the app.")).toBeVisible();
     });
 
-    it("tracks the biometrics press like the legacy row", async () => {
+    it("tracks the face id tracking plan toggle only", async () => {
       await openSecurity(legacy({ hasPassword: true }));
 
       await turn(BIOMETRICS_TOGGLE, true);
 
-      expect(
-        tracked("toggle_clicked", {
-          toggle: "biometrics",
-          page: ScreenName.GeneralSettings,
-          enabled: false,
-        }),
-      ).toBe(true);
+      expect(trackedPlanToggle("face id", true)).toBe(true);
+      expect(trackedLegacyAppLockPress()).toBe(false);
     });
 
     it("has no biometrics row on a device without biometrics", async () => {

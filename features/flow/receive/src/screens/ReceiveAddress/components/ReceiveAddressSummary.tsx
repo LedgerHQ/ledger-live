@@ -15,6 +15,7 @@ export function ReceiveAddressSummary({
     <AddressSummary
       address={address}
       onCopy={copy?.onPressCode}
+      onPressAddress={copy?.onPress}
       copyLabel={copy?.label}
       copyKey={copy?.buttonPresses}
     />

@@ -4,25 +4,38 @@ import type { SettingsDebugPort, SettingsDebugUpdate } from "@features/flow-sett
 import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
 import { useSelector } from "~/context/hooks";
+import { useMobileRecoverDeeplinks } from "./useMobileRecoverDeeplinks";
 
-/** The Debug section's port on mobile: the user id from the store, and the two debug env toggles. */
 export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
-  const values = useMemo(
-    () => ({ userId, analyticsConsole, themeToggle }),
-    [userId, analyticsConsole, themeToggle],
+  const { recoverDeeplinks, setProdDeeplinks } = useMobileRecoverDeeplinks();
+  const values = useMemo<SettingsDebugPort["values"]>(
+    () => ({
+      userId,
+      jsEngine: global.HermesInternal ? "Hermes" : "Jsc",
+      analyticsConsole,
+      themeToggle,
+      recoverDeeplinks,
+    }),
+    [userId, analyticsConsole, themeToggle, recoverDeeplinks],
   );
-  const setValue = useCallback((update: SettingsDebugUpdate) => {
-    switch (update.key) {
-      case "analyticsConsole":
-        setEnv("ANALYTICS_CONSOLE", update.value);
-        return;
-      case "themeToggle":
-        setEnv("DEBUG_THEME", update.value);
-        return;
-    }
-  }, []);
+  const setValue = useCallback(
+    (update: SettingsDebugUpdate) => {
+      switch (update.key) {
+        case "analyticsConsole":
+          setEnv("ANALYTICS_CONSOLE", update.value);
+          return;
+        case "themeToggle":
+          setEnv("DEBUG_THEME", update.value);
+          return;
+        case "recoverDeeplinks":
+          setProdDeeplinks(update.value);
+          return;
+      }
+    },
+    [setProdDeeplinks],
+  );
   return useMemo(() => ({ values, setValue }), [values, setValue]);
 }

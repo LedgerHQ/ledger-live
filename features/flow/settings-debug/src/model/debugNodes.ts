@@ -1,9 +1,15 @@
-import { menuSection, mobileTool, redirectSection, sharedTool } from "./debugNodeBuilders";
+import {
+  alphabeticalMenuSection,
+  menuSection,
+  mobileTool,
+  redirectSection,
+  sharedTool,
+} from "./debugNodeBuilders";
 
 export const DEBUG_NODES = [
   ...redirectSection("devtools", "Tools", "devTools", [sharedTool("devTools", "Tools")]),
 
-  ...menuSection("featuresAndFlows", "Grid", [
+  ...alphabeticalMenuSection("featuresAndFlows", "Grid", [
     mobileTool("swap", "Refresh", ["qa"]),
     mobileTool("snackbars", "MessageChat", ["ui"]),
     mobileTool("tooltip", "Information", ["ui"]),
@@ -32,13 +38,12 @@ export const DEBUG_NODES = [
 
   ...menuSection("configuration", "Settings", [
     mobileTool("deviceSimulation", "Devices", ["device"]),
-    mobileTool("mockServer", "NetworkWarning", ["device", "network"]),
     sharedTool("moreConfiguration", "Settings"),
   ]),
 
   ...menuSection("connectivity", "Wifi", [
+    mobileTool("mockServer", "NetworkWarning", ["device", "network"]),
     mobileTool("httpTransport", "Link", ["network"]),
-    mobileTool("commandSender", "Usb", ["device", "network"]),
   ]),
 
   ...menuSection("debugging", "Bug", [
@@ -51,7 +56,7 @@ export const DEBUG_NODES = [
     mobileTool("cameraPermission", "Eye"),
   ]),
 
-  ...menuSection("information", "Information", [mobileTool("moreInformation", "Information")]),
+  ...menuSection("information", "Information", []),
 
   ...menuSection("performance", "SpeedFast", [mobileTool("startupPerformance", "SpeedFast")]),
 

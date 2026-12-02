@@ -1,7 +1,7 @@
 import React from "react";
 import Animated, { FadeIn } from "react-native-reanimated";
 import CryptoIcon from "@ledgerhq/crypto-icons/native";
-import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Box, Pressable, Text, useTheme } from "@ledgerhq/lumen-ui-rnative";
 import { AnimatedQrCode } from "@shared/ui-animated-qr-code/native";
 import { splitMiddleForTwoLines } from "../../../logic/splitMiddleForTwoLines";
 import type { AddressSummaryProps } from "./AddressSummary.types";
@@ -11,8 +11,17 @@ const QR_SIZE = 208;
 const QR_CENTER_ICON_SIZE = 48;
 // The code appears with a short fade once the address is read.
 const QR_FADE_IN_MS = 400;
+const PRESSED_OPACITY = 0.7;
+const QR_CARD_LIGHT_SHADOW = "0 0 6px rgba(0,0,0,0.1), 0 0 6px rgba(0,0,0,0.1)";
 
-export function AddressSummary({ address, onCopy, copyLabel, copyKey }: AddressSummaryProps) {
+export function AddressSummary({
+  address,
+  onCopy,
+  onPressAddress,
+  copyLabel,
+  copyKey,
+}: AddressSummaryProps) {
+  const { colorScheme } = useTheme();
   const { start, middle, end } = address.parts;
   const [middleFirstLine, middleSecondLine] = splitMiddleForTwoLines(address.parts);
 
@@ -31,7 +40,11 @@ export function AddressSummary({ address, onCopy, copyLabel, copyKey }: AddressS
             backgroundColor: "white",
             borderRadius: "2xl",
           }}
-          style={{ width: QR_CARD_SIZE, height: QR_CARD_SIZE }}
+          style={{
+            width: QR_CARD_SIZE,
+            height: QR_CARD_SIZE,
+            boxShadow: colorScheme === "dark" ? undefined : QR_CARD_LIGHT_SHADOW,
+          }}
         >
           <AnimatedQrCode
             value={address.value}
@@ -55,21 +68,25 @@ export function AddressSummary({ address, onCopy, copyLabel, copyKey }: AddressS
           />
         </Box>
       </Animated.View>
-      <Text
-        typography="body2"
-        lx={{ color: "muted", textAlign: "center" }}
+      <Pressable
+        onPress={onPressAddress}
+        hapticFeedback={onPressAddress ? "soft" : undefined}
+        style={({ pressed }) => ({ opacity: pressed ? PRESSED_OPACITY : 1 })}
+        accessibilityRole={onPressAddress ? "button" : undefined}
         testID="receive-address-text"
       >
-        <Text typography="body2" lx={{ color: "base" }}>
-          {start}
+        <Text typography="body2" lx={{ color: "muted", textAlign: "center" }}>
+          <Text typography="body2" lx={{ color: "base" }}>
+            {start}
+          </Text>
+          {middleFirstLine}
+          {middle ? "\n" : null}
+          {middleSecondLine}
+          <Text typography="body2" lx={{ color: "base" }}>
+            {end}
+          </Text>
         </Text>
-        {middleFirstLine}
-        {middle ? "\n" : null}
-        {middleSecondLine}
-        <Text typography="body2" lx={{ color: "base" }}>
-          {end}
-        </Text>
-      </Text>
+      </Pressable>
     </Box>
   );
 }

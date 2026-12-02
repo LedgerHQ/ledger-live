@@ -81,8 +81,7 @@ const receiveTestResources = {
         title: "Receive {{asset}}",
         networkLabel: "{{network}} network",
         networkHelp: {
-          description:
-            "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
+          description: "Select the same network {{asset}} will be sent on. <0>Learn more</0>",
           title: "How to select the network?",
           choose:
             "{{currencyName}} exists on several networks, and they aren't interchangeable. Select the same network {{currencyName}} will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
@@ -107,6 +106,9 @@ const receiveTestResources = {
             "Funds received on a delegated account are added to the staked amount. Choose another account if you want to avoid this.",
           zcashPrivateNotEnabled:
             "Private (shielded) receiving isn't enabled on this account yet. Enable it from the account page to get a private address.",
+          hederaTokenAssociation:
+            "In order to receive HTS tokens, your account needs to be associated. If you did not already associate your account with the HTS token that you want to receive, start the token association flow.",
+          hederaTokenAssociationAction: "Associate token",
           unverifiableAddress:
             "Your Ledger device can't display this address. Check it on the explorer before sharing it.",
           learnMore: "Learn more",

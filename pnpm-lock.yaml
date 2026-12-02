@@ -14728,6 +14728,9 @@ importers:
       '@features/platform-feature-flags':
         specifier: workspace:*
         version: link:../../platform/feature-flags
+      '@shared/analytics':
+        specifier: workspace:*
+        version: link:../../../shared/analytics
       '@shared/analytics-react':
         specifier: workspace:*
         version: link:../../../shared/analytics-react
@@ -14944,6 +14947,9 @@ importers:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
+      '@shared/analytics':
+        specifier: workspace:*
+        version: link:../../../shared/analytics
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest
@@ -15189,6 +15195,9 @@ importers:
       '@features/flow-settings':
         specifier: workspace:*
         version: link:../settings
+      '@shared/analytics-react':
+        specifier: workspace:*
+        version: link:../../../shared/analytics-react
       '@shared/i18n':
         specifier: workspace:*
         version: link:../../../shared/i18n
@@ -15208,6 +15217,9 @@ importers:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
+      '@shared/analytics':
+        specifier: workspace:*
+        version: link:../../../shared/analytics
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest

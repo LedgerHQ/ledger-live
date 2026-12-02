@@ -1,3 +1,8 @@
+import {
+  SETTINGS_TRACKING_PAGES,
+  trackSettingsButton,
+  trackSettingsToggle,
+} from "@features/flow-settings";
 import type { AssetManagementPlatform, AssetManagementSettingsValues } from "./types";
 
 /** An event the section sends each time its state changes. `id` keeps the event across renders. */
@@ -38,4 +43,32 @@ export function getAssetManagementStateEvents(
       properties: { opened: isHiddenTokensOpen },
     },
   ];
+}
+
+const MOBILE_TOGGLES: Readonly<Record<keyof AssetManagementSettingsValues, string>> = {
+  hideEmptyTokenAccounts: "hide empty token accounts",
+  filterTokenOperationsZeroAmount: "hide zero value token transactions",
+};
+
+/** The `toggle_clicked` of the tracking plan, sent on mobile only. */
+export function trackAssetManagementToggle(
+  key: keyof AssetManagementSettingsValues,
+  enabled: boolean,
+  platform: AssetManagementPlatform,
+): void {
+  if (platform !== "mobile") return;
+  trackSettingsToggle({
+    toggle: MOBILE_TOGGLES[key],
+    enabled,
+    page: SETTINGS_TRACKING_PAGES.assetManagement,
+  });
+}
+
+/** The `button_clicked` of the tracking plan, sent on mobile only. */
+export function trackManageHiddenTokens(platform: AssetManagementPlatform): void {
+  if (platform !== "mobile") return;
+  trackSettingsButton({
+    button: "manage hidden tokens",
+    page: SETTINGS_TRACKING_PAGES.assetManagement,
+  });
 }

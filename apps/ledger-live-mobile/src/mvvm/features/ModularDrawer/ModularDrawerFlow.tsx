@@ -71,8 +71,6 @@ export type ModularDrawerFlowProps = Readonly<{
   children: (props: ModularDrawerFlowRenderProps) => React.ReactNode;
 }>;
 
-const ignoreClose = () => {};
-
 export function ModularDrawerFlow({
   isOpen,
   onClose,
@@ -203,10 +201,9 @@ export function ModularDrawerFlow({
       {children({
         content,
         hasBackButton: shouldShowBackButton,
-        // The help takes the drawer's place: the drawer comes back once it closes.
-        isRequestingToBeOpened: isRequestingToBeOpened && !networkHelp?.isOpen,
+        isRequestingToBeOpened,
         onBack: handleBackButton,
-        onClose: networkHelp?.isOpen ? ignoreClose : handleCloseButton,
+        onClose: handleCloseButton,
       })}
       {networkHelp ? <NetworkHelpSheet networkHelp={networkHelp} /> : null}
     </>

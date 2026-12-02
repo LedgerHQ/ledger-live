@@ -2434,7 +2434,7 @@
   "receiveAddress": {
     "title": "Receive {{asset}}",
     "networkHelp": {
-      "description": "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
+      "description": "Select the same network {{asset}} will be sent on. <0>Learn more</0>",
       "title": "How to select the network?",
       "choose": "{{currencyName}} exists on several networks, and they aren't interchangeable. Select the same network {{currencyName}} will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
       "testAmount": "If you're unsure, consider sending a small test amount first."
@@ -2482,6 +2482,8 @@
       "tronInactiveAccount": "Send at least 0.1 TRX to this address first to activate it.",
       "tezosDelegation": "Funds received on a delegated account are added to the staked amount. Choose another account if you want to avoid this.",
       "zcashPrivateNotEnabled": "Private (shielded) receiving isn't enabled on this account yet. Enable it from the account page to get a private address.",
+      "hederaTokenAssociation": "In order to receive HTS tokens, your account needs to be associated. If you did not already associate your account with the HTS token that you want to receive, start the token association flow.",
+      "hederaTokenAssociationAction": "Associate token",
       "unverifiableAddress": "Your Ledger device can't display this address. Check it on the explorer before sharing it.",
       "learnMore": "Learn more"
     },
@@ -5058,6 +5060,24 @@
       "mockAppUpdate": {
         "title": "Mock app update",
         "description": "Display available app update in My Ledger, it will reinstall the same app version"
+      },
+      "enablePlatformDevTools": {
+        "title": "Enable platform dev tools",
+        "description": "Enable opening platform apps dev tools window"
+      },
+      "exchangeDevMode": {
+        "title": "Exchange dev mode",
+        "description": "Add exchange provider's info"
+      },
+      "exchangeProviderInfo": {
+        "title": "Exchange provider info",
+        "description": "Paste the provider's info in CAL format, then apply it",
+        "placeholder": "Provider info (CAL format)",
+        "apply": "Apply"
+      },
+      "exchangeTestPartnerMode": {
+        "title": "Exchange in Test Partner Mode",
+        "description": "Enable use of the partner stage public key"
       }
     },
     "debug": {
@@ -5067,6 +5087,9 @@
         "title": "User ID",
         "copied": "Copied"
       },
+      "jsEngine": {
+        "title": "JS Engine"
+      },
       "analyticsConsole": {
         "title": "Allow analytics console",
         "description": "Display and allow opening analytics console."
@@ -5075,9 +5098,23 @@
         "title": "Theme toggle",
         "description": "Display a floating overlay to quickly switch themes."
       },
+      "recoverDeeplinks": {
+        "title": "Ledger Recover deeplinks environment",
+        "description": "Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is \"{{environment}}\")",
+        "noEnvironment": "not set"
+      },
       "back": "Back",
+      "layout": {
+        "grid": "Grid",
+        "list": "List"
+      },
       "tags": {
         "destructive": "Destructive"
+      },
+      "search": {
+        "placeholder": "Search debug tools",
+        "empty": "No debug tool matches your search",
+        "category": "Category"
       },
       "sections": {
         "devtools": "Devtools",
@@ -5116,10 +5153,9 @@
         "playground": "Playground",
         "moreFeatures": "More features",
         "deviceSimulation": "Device simulation",
-        "mockServer": "Mock server",
         "moreConfiguration": "More configuration",
+        "mockServer": "Mock server",
         "httpTransport": "HTTP transport",
-        "commandSender": "Command sender",
         "logs": "Logs",
         "applicationState": "Application state",
         "network": "Network connectivity",
@@ -5127,7 +5163,6 @@
         "storageMigration": "Storage migration",
         "bluetoothAndLocation": "Bluetooth and location",
         "cameraPermission": "Camera permission",
-        "moreInformation": "More information",
         "startupPerformance": "Startup performance",
         "mockAccounts": "Mock accounts",
         "mockAccountsByType": "Mock accounts by type",

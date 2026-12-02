@@ -11,6 +11,7 @@ export function createFakeSettingsDebugPort(
       userId: UserId.fromString(FAKE_USER_ID),
       analyticsConsole: false,
       themeToggle: false,
+      recoverDeeplinks: { id: "protect-simu", isProd: false },
       ...overrides,
     },
     setValue: jest.fn(),

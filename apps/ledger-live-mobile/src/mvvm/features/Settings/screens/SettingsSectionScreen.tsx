@@ -1,10 +1,6 @@
 import React from "react";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
-import {
-  HiddenSettingsProvider,
-  SettingsPortProvider,
-  type SettingsHomeSectionId,
-} from "@features/flow-settings";
+import { HiddenSettingsProvider, SettingsPortProvider } from "@features/flow-settings";
 import { SettingsScrollView } from "@features/flow-settings/native";
 import type { DebugSectionId } from "@features/flow-settings-debug";
 import { AssetManagement } from "@features/flow-settings-asset-management";
@@ -29,6 +25,9 @@ type SettingsSectionScreenProps = StackNavigatorProps<
   SettingsNavigatorStackParamList,
   ScreenName.SettingsSection
 >;
+
+type MobileSettingsSectionId =
+  SettingsNavigatorStackParamList[ScreenName.SettingsSection]["section"];
 
 function NotificationsSection() {
   const port = useNotificationsSettingsAdapter();
@@ -57,7 +56,7 @@ function GatedDebugSection({ debugSection }: Readonly<{ debugSection?: DebugSect
 function SectionContent({
   section,
   debugSection,
-}: Readonly<{ section: SettingsHomeSectionId | "debug"; debugSection?: DebugSectionId }>) {
+}: Readonly<{ section: MobileSettingsSectionId; debugSection?: DebugSectionId }>) {
   switch (section) {
     case "general":
       return (
@@ -92,8 +91,10 @@ function SectionContent({
 }
 
 /** Shows the content of each section that has landed; the others stay empty. */
-export function SettingsSectionScreen({ route }: SettingsSectionScreenProps) {
-  const { section, debugSection } = route.params;
+export function SettingsSectionContent({
+  section,
+  debugSection,
+}: Readonly<{ section: MobileSettingsSectionId; debugSection?: DebugSectionId }>) {
   const rowsToHide = useSectionRowsToHide();
 
   return (
@@ -105,4 +106,9 @@ export function SettingsSectionScreen({ route }: SettingsSectionScreenProps) {
       </SettingsScrollView>
     </HiddenSettingsProvider>
   );
+}
+
+export function SettingsSectionScreen({ route }: SettingsSectionScreenProps) {
+  const { section, debugSection } = route.params;
+  return <SettingsSectionContent section={section} debugSection={debugSection} />;
 }

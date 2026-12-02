@@ -4,7 +4,7 @@
 > **Status: UNSTABLE**. New package, in active development.
 
 The Debug menu of the new Settings of Ledger Wallet (Settings 4.0), behind the `newSettings` flag:
-a hub of categories, and the tools of each category. Mobile and desktop share the
+a hub of categories with a search, and the tools of each category. Mobile and desktop share the
 catalog and the wording; each app maps a tool to its own screen. The legacy Settings stay in the
 apps, untouched, until the flag reaches 100%.
 
@@ -12,7 +12,7 @@ apps, untouched, until the flag reaches 100%.
 
 `src/model/debugNodes.ts` is the only list of categories and tools: id, icon, platforms, tags and
 display order. Everything else derives from it: the ids, the platform-specific screen ids
-(`DebugScreenId<"mobile">`), the icon keys, the i18n keys and the hub.
+(`DebugScreenId<"mobile">`), the icon keys, the i18n keys, the search and the hub.
 
 - A **category** has a menu, or redirects to one of its tools (Devtools opens DevTools directly).
 - A **tool** is `mobileTool(...)` or `sharedTool(...)` (mobile and desktop), with optional tags.
@@ -25,6 +25,17 @@ so a tool without a route does not compile.
 The "More ..." tools open the legacy menu of a category, for the rows that have no screen of their
 own. Moving a tool into this package means changing its target in the app.
 
+A category lists its tools in the order of the catalog, unless it is an `alphabeticalMenuSection`
+(Features and flows): its menu then sorts the rows by title in the user's language, so a new tool can
+go anywhere in its list. The "More ..." tools, listed in `LEGACY_MENU_ENTRIES` of
+`src/model/debugCatalog.ts`, stay last.
+
+## Search
+
+Every word must match the title of a category, or the title, a tag (English id) or the category of
+a tool. Typing a category lists it, then its tools. The rows this package already shows (User ID,
+Analytics Console, Theme Toggle) are found too and stay usable in the results.
+
 ## Port
 
 `DebugPort` is what the app provides:
@@ -33,9 +44,14 @@ own. Moving a tool into this package means changing its target in the app.
 - `settings`, a `SettingsDebugPort`: `values.userId` (a redacted `UserId`, exported only by
   `hooks/useSettingsDebugRows.ts`, the file allowed in
   `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
-  `values.themeToggle`, and `setValue({ key, value })`, which the app stores.
+  `values.themeToggle`, `values.recoverDeeplinks`, and `setValue({ key, value })`, which the app
+  stores.
 
-The user id shows in Information, the two toggles in Configuration.
+The user id shows in Information, the two toggles and the Recover deeplinks environment in
+Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover feature flag
+(`protectServicesMobile` or `protectServicesDesktop`) and whether it is the production one: the app
+turns the production deeplinks on with a flag override, and off by removing it. The row is hidden
+when the app has no such flag.
 
 ## Exports
 

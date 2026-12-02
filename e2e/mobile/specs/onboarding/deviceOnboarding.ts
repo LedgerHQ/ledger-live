@@ -127,8 +127,8 @@ async function skipLedgerSync() {
 }
 
 async function expectOnboardedFromReadOnly() {
-  await app.postOnboardingHub.expectHubOpen();
-  await app.postOnboardingHub.closeHub();
+  await app.postOnboardingHub.expectHubNotOpen();
+  await app.postOnboardingHub.expectWidgetVisible();
   await app.portfolio.expectSignerPortfolioVisible();
 }
 
@@ -178,7 +178,6 @@ export function runNoSyncOfferTest(tmsLinks: string[], tags: string[]) {
     it("Completes the onboarding right after the checks", async () => {
       await enterFunnelFromReadOnlyPortfolio();
       await passChecks();
-      await app.postOnboardingHub.expectHubOpen();
       await app.deviceOnboarding.syncOffer.expectNotShown();
       await expectOnboardedFromReadOnly();
     });

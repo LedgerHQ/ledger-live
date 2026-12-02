@@ -13,6 +13,7 @@ const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
 type RenderDebugOptions = Readonly<{
   isFlagEnabled?: boolean;
+  flagOverrides?: Parameters<typeof withFlagOverrides>[0];
   developerMode?: boolean;
   route?: string;
 }>;
@@ -23,6 +24,7 @@ function CurrentPath() {
 
 function renderDebug({
   isFlagEnabled = true,
+  flagOverrides = {},
   developerMode = true,
   route = "/settings/debug",
 }: RenderDebugOptions = {}) {
@@ -42,7 +44,7 @@ function renderDebug({
     {
       initialRoute: route,
       initialState: {
-        ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
+        ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled }, ...flagOverrides }),
         settings: { ...SETTINGS_INITIAL_STATE, developerMode },
       },
     },
@@ -73,6 +75,22 @@ describe("Debug hub with newSettings on", () => {
     ["Connectivity", "Debugging", "Performance"].forEach(title =>
       expect(screen.queryByText(title)).not.toBeInTheDocument(),
     );
+  });
+
+  it("switches the hub between a list of rows and a grid of tiles", async () => {
+    const { user } = renderDebug();
+    const layout = (name: "Grid" | "List") => screen.getByRole("radio", { name });
+
+    expect(layout("List")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByTestId("settings-debug-tile-generators")).not.toBeInTheDocument();
+
+    await user.click(layout("Grid"));
+    expect(screen.getByTestId("settings-debug-tile-generators")).toBeInTheDocument();
+    expect(screen.queryByTestId("settings-debug-section-generators")).not.toBeInTheDocument();
+
+    await user.click(layout("List"));
+    await user.click(screen.getByTestId("settings-debug-section-generators"));
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
   });
 
   it("shows a Destructive tag on the tools that change real data", () => {
@@ -131,6 +149,24 @@ describe("Debug hub with newSettings on", () => {
 
     expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug");
     expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
+  });
+
+  it("finds a tool from the search and keeps it usable", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "theme toggle");
+    await user.click(screen.getByTestId("settings-debug-theme-toggle-toggle"));
+
+    expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("finds a category from the search and opens it", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "generators");
+    await user.click(screen.getByTestId("settings-debug-section-generators"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
   });
 
   it("opens the Developer page from an entry that has no screen of its own", async () => {
@@ -197,6 +233,45 @@ describe("Debug section with newSettings on", () => {
     expect(screen.queryByTestId("settings-debug")).not.toBeInTheDocument();
     expect(screen.getByTestId("settings-tab-general")).toBeInTheDocument();
     expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/general");
+  });
+});
+
+const currentEnv = (env: string) => screen.getByText(new RegExp(`current env is "${env}"`));
+
+describe("Ledger Recover deeplinks environment", () => {
+  const route = "/settings/debug/configuration";
+  const flagOverrides = {
+    protectServicesDesktop: { enabled: true, params: { protectId: "protect-simu" } },
+  };
+  const toggleTestId = "settings-debug-recover-deeplinks-toggle";
+
+  it("shows the row in Configuration with the environment of the Recover flag", () => {
+    renderDebug({ route, flagOverrides });
+
+    expect(screen.getByText("Ledger Recover deeplinks environment")).toBeInTheDocument();
+    expect(currentEnv("protect-simu")).toBeInTheDocument();
+    expect(screen.getByTestId(toggleTestId)).not.toBeChecked();
+  });
+
+  it("moves the Recover flag to the production deeplinks, and back to the flag of the build", async () => {
+    const { user } = renderDebug({ route, flagOverrides });
+
+    await user.click(screen.getByTestId(toggleTestId));
+    expect(currentEnv("protect-prod")).toBeInTheDocument();
+    expect(screen.getByTestId(toggleTestId)).toBeChecked();
+
+    await user.click(screen.getByTestId(toggleTestId));
+    expect(currentEnv("protect-simu")).toBeInTheDocument();
+    expect(screen.getByTestId(toggleTestId)).not.toBeChecked();
+  });
+
+  it("finds the row from the search and keeps it usable", async () => {
+    const { user } = renderDebug({ flagOverrides });
+
+    await user.type(screen.getByTestId("settings-debug-search"), "recover deeplinks");
+    await user.click(screen.getByTestId(toggleTestId));
+
+    expect(currentEnv("protect-prod")).toBeInTheDocument();
   });
 });
 

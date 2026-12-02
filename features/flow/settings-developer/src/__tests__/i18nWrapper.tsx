@@ -23,6 +23,24 @@ const resources = {
             description:
               "Display available app update in My Ledger, it will reinstall the same app version",
           },
+          enablePlatformDevTools: {
+            title: "Enable platform dev tools",
+            description: "Enable opening platform apps dev tools window",
+          },
+          exchangeDevMode: {
+            title: "Exchange dev mode",
+            description: "Add exchange provider's info",
+          },
+          exchangeProviderInfo: {
+            title: "Exchange provider info",
+            description: "Paste the provider's info in CAL format, then apply it",
+            placeholder: "Provider info (CAL format)",
+            apply: "Apply",
+          },
+          exchangeTestPartnerMode: {
+            title: "Exchange in Test Partner Mode",
+            description: "Enable use of the partner stage public key",
+          },
         },
       },
     },

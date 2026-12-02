@@ -1,5 +1,6 @@
 import React from "react";
 import { userIdSelector } from "@domain/entity-client-identity";
+import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
 import { act, fireEvent, render, screen, within, withFlagOverrides } from "@tests/test-renderer";
@@ -13,9 +14,13 @@ jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
-async function openDebug() {
+const currentEnv = (env: string) => screen.getByText(new RegExp(`current env is "${env}"`));
+
+const RECOVER_SIMU_FLAG = { enabled: true, params: { protectId: "protect-simu" } };
+
+async function openDebug(flagOverrides: Parameters<typeof withFlagOverrides>[0] = {}) {
   const rendered = render(<SettingsNavigator />, {
-    overrideInitialState: withFlagOverrides({ newSettings: { enabled: true } }),
+    overrideInitialState: withFlagOverrides({ newSettings: { enabled: true }, ...flagOverrides }),
   });
 
   await rendered.user.press(await screen.findByTestId("settings-home-debug"));
@@ -24,8 +29,11 @@ async function openDebug() {
   return rendered;
 }
 
-async function openDebugSection(section: DebugSectionId) {
-  const rendered = await openDebug();
+async function openDebugSection(
+  section: DebugSectionId,
+  flagOverrides: Parameters<typeof withFlagOverrides>[0] = {},
+) {
+  const rendered = await openDebug(flagOverrides);
 
   await rendered.user.press(screen.getByTestId(`settings-debug-section-${section}`));
   expect(await screen.findByTestId(`settings-debug-${section}`)).toBeVisible();
@@ -68,11 +76,30 @@ describe("Settings Debug section", () => {
     ].forEach(title => expect(screen.getByText(title)).toBeVisible());
   });
 
+  it("finds a tool from the search and keeps it usable", async () => {
+    const { user } = await openDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "theme toggle");
+    await turn("settings-debug-theme-toggle-toggle", true);
+
+    expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("finds a category from the search and opens it", async () => {
+    const { user } = await openDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "connectivity");
+    await user.press(screen.getByTestId("settings-debug-section-connectivity"));
+
+    expect(await screen.findByTestId("settings-debug-connectivity")).toBeVisible();
+    expect(screen.getByText("HTTP transport")).toBeVisible();
+  });
+
   it("lists the entries of a section when it is pressed", async () => {
     await openDebugSection("connectivity");
 
+    expect(screen.getByText("Mock server")).toBeVisible();
     expect(screen.getByText("HTTP transport")).toBeVisible();
-    expect(screen.getByText("Command sender")).toBeVisible();
   });
 
   it("goes back from a section to the hub, not to the Settings home", async () => {
@@ -91,12 +118,12 @@ describe("Settings Debug section", () => {
     ).toBeVisible();
   });
 
-  it("opens the legacy screen of the pressed entry", async () => {
-    const { user } = await openDebugSection("information");
+  it("shows the running JS engine directly in the Information section", async () => {
+    await openDebugSection("information");
 
-    await user.press(screen.getByTestId("settings-debug-entry-moreInformation"));
-
-    expect(await screen.findByText("JS Engine")).toBeVisible();
+    const row = within(screen.getByTestId("settings-debug-js-engine"));
+    expect(row.getByText("JS Engine")).toBeVisible();
+    expect(row.getByText(global.HermesInternal ? "Hermes" : "Jsc")).toBeVisible();
   });
 
   it("shows the user id in the Information section", async () => {
@@ -141,5 +168,50 @@ describe("Settings Debug section", () => {
     await turn("settings-debug-theme-toggle-toggle", true);
 
     expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("tracks the Settings home but no Debug page", async () => {
+    jest.mocked(trackPage).mockClear();
+
+    await openDebug();
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings" }),
+      expect.anything(),
+    );
+    expect(trackPage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings", name: "Debug" }),
+      expect.anything(),
+    );
+  });
+
+  describe("Ledger Recover deeplinks environment", () => {
+    const recoverToggle = "settings-debug-recover-deeplinks-toggle";
+    it("shows the row in Configuration with the environment of the Recover flag", async () => {
+      await openDebugSection("configuration", { protectServicesMobile: RECOVER_SIMU_FLAG });
+
+      expect(screen.getByText("Ledger Recover deeplinks environment")).toBeVisible();
+      expect(currentEnv("protect-simu")).toBeVisible();
+      expect(screen.getByTestId(recoverToggle)).not.toBeChecked();
+    });
+
+    it("moves the Recover flag to the production deeplinks, and back to the flag of the build", async () => {
+      await openDebugSection("configuration", { protectServicesMobile: RECOVER_SIMU_FLAG });
+
+      await turn(recoverToggle, true);
+      expect(currentEnv("protect-prod")).toBeVisible();
+
+      await turn(recoverToggle, false);
+      expect(currentEnv("protect-simu")).toBeVisible();
+    });
+
+    it("finds the row from the search and keeps it usable", async () => {
+      const { user } = await openDebug({ protectServicesMobile: RECOVER_SIMU_FLAG });
+
+      await user.type(screen.getByTestId("settings-debug-search"), "recover deeplinks");
+      await turn(recoverToggle, true);
+
+      expect(currentEnv("protect-prod")).toBeVisible();
+    });
   });
 });
