@@ -877,6 +877,58 @@ describe("useAmountScreenViewModel", () => {
       expect(result.current.reviewDisabled).toBe(false);
     });
 
+    describe("eligibility", () => {
+      it("keeps the fee menu openable when eligibility is allowed or there is no seam", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue({
+          ...SPONSORED_IDENTITY,
+          selectedFeeOptionId: "medium",
+          available: false,
+          eligibility: "allowed",
+          eligibilityPending: false,
+        } as never);
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.feeSelector.canOpen).toBe(true);
+        expect(result.current.feesPending).toBe(false);
+      });
+
+      it("locks the fee menu and flags the row pending while the check is out", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue({
+          ...SPONSORED_IDENTITY,
+          selectedFeeOptionId: "medium",
+          available: false,
+          eligibility: "pending",
+          eligibilityPending: true,
+        } as never);
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.feeSelector.canOpen).toBe(false);
+        expect(result.current.feesPending).toBe(true);
+        expect(result.current.sponsoredNudge.available).toBe(false);
+      });
+
+      it("locks the fee menu without a spinner when the user is blocked or the check failed", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue({
+          ...SPONSORED_IDENTITY,
+          selectedFeeOptionId: "medium",
+          available: false,
+          eligibility: "blocked",
+          eligibilityPending: false,
+        } as never);
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.feeSelector.canOpen).toBe(false);
+        expect(result.current.feesPending).toBe(false);
+        expect(result.current.sponsoredNudge.available).toBe(false);
+      });
+    });
+
     it("shows the sponsored option's own fee once it is selected", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 
