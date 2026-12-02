@@ -57,6 +57,8 @@ export type SponsoredFeeEntryViewModel = Readonly<{
   selected: boolean;
   /** TX-A is under way or paid: the entry shows the pick but can't reopen fee selection. */
   locked: boolean;
+  /** The Tronify eligibility check is still out: a spinner shows, and the entry can't be opened whatever `locked` says. */
+  pending: boolean;
   /** The picked sponsored fee, shown instead of the standard estimate; null while standard is picked. */
   fee: SponsoredFeeAmounts["sponsored"] | null;
   /** Replaces the network fees info while the sponsored fee is picked. */

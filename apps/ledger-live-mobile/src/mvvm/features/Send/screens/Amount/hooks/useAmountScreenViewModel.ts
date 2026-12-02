@@ -30,6 +30,16 @@ const PENDING_SPONSORED_FEE: SponsoredFeeAmounts["sponsored"] = {
   originalValue: null,
 };
 
+const PENDING_ELIGIBILITY_ENTRY: SponsoredFeeEntryViewModel = {
+  label: null,
+  selected: false,
+  locked: false,
+  pending: true,
+  fee: null,
+  infoDescription: null,
+  error: null,
+};
+
 type UseAmountScreenViewModelParams = Readonly<{
   account: AccountLike;
   parentAccount: Account | null;
@@ -66,6 +76,7 @@ export function useAmountScreenViewModel({
     waivesWarningKeys,
     reviewReady,
     available: sponsoredAvailable,
+    eligibilityPending,
     sponsoredSelected,
     providerName,
     feeCurrencyTicker,
@@ -181,7 +192,9 @@ export function useAmountScreenViewModel({
 
   const sponsoredFee: SponsoredFeeEntryViewModel | null = useMemo(() => {
     // A committed pick outlives the live option: Review resumes its transfer.
-    if (!sponsoredAvailable && !sponsoredCommitted) return null;
+    if (!sponsoredAvailable && !sponsoredCommitted) {
+      return eligibilityPending ? PENDING_ELIGIBILITY_ENTRY : null;
+    }
     let label: string | null;
     if (sponsoredSelected) {
       label = savingsFiatFormatted
@@ -203,6 +216,7 @@ export function useAmountScreenViewModel({
       label,
       selected: sponsoredSelected,
       locked: sponsoredCommitted,
+      pending: false,
       // A committed pick shows the rent TX-A pays. While the quote reloads, falling back to the
       // standard estimate would misstate the chosen fee.
       fee: sponsoredSelected
@@ -223,6 +237,7 @@ export function useAmountScreenViewModel({
     };
   }, [
     sponsoredAvailable,
+    eligibilityPending,
     sponsoredCommitted,
     committedRentFee,
     sponsoredSelected,

@@ -13,6 +13,7 @@ import {
   DescriptionItemLeading,
   DescriptionItemTrailing,
   DescriptionItemValue,
+  Spinner,
   Tag,
   useBottomSheetRef,
 } from "@ledgerhq/lumen-ui-rnative";
@@ -31,7 +32,7 @@ import { FeePaymentSheet } from "./FeePaymentSheet";
 
 type NetworkFeesRowProps = Readonly<{
   viewModel: NetworkFeesViewModel;
-  /** While set, the fee value opens the fee payment sheet instead of the strategy selector. */
+  /** While set, the fee value opens the fee payment sheet instead of the strategy selector, unless locked or pending. */
   sponsored?: SponsoredFeeEntryViewModel | null;
   sponsoredRentNotice?: string | null;
 }>;
@@ -94,12 +95,15 @@ function SponsoredFeeEntry({ entry, standardFee, onPress }: SponsoredFeeEntryPro
     [],
   );
 
+  const disabled = entry.locked || entry.pending;
+
   return (
     <Pressable
       style={styles.entry}
       onPress={onPress}
-      disabled={entry.locked}
+      disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled, busy: entry.pending }}
       testID="send-fee-payment-entry"
     >
       {entry.label ? (
@@ -121,7 +125,8 @@ function SponsoredFeeEntry({ entry, standardFee, onPress }: SponsoredFeeEntryPro
         ) : (
           <FeeValue value={standardFee.value} secondaryValue={standardFee.secondaryValue} />
         )}
-        {entry.locked ? null : <ChevronDown size={16} lx={{ color: "muted" }} />}
+        {entry.pending ? <Spinner size={16} testID="send-fee-payment-pending-spinner" /> : null}
+        {disabled ? null : <ChevronDown size={16} lx={{ color: "muted" }} />}
       </View>
     </Pressable>
   );
@@ -313,7 +318,9 @@ export function NetworkFeesRow({ viewModel, sponsored, sponsoredRentNotice }: Ne
         </BottomSheetView>
       </BottomSheet>
 
-      {sponsored ? <FeePaymentSheet sheetRef={feePaymentBottomSheetRef} /> : null}
+      {sponsored && !sponsored.pending ? (
+        <FeePaymentSheet sheetRef={feePaymentBottomSheetRef} />
+      ) : null}
 
       <BottomSheet ref={selectorBottomSheetRef} enableDynamicSizing snapPoints={null}>
         <BottomSheetView style={{ paddingBottom: bottomInset + 16 }}>
