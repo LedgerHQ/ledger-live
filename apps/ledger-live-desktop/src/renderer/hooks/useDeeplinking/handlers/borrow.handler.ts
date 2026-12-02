@@ -12,5 +12,9 @@ export const borrowHandler: DeeplinkHandler<"borrow"> = (
     ? (currentLocationState as { returnTo?: string } | null)?.returnTo
     : currentPathname;
 
-  navigate(BORROW_PATH, { ...getBorrowDeeplinkEntry(route.query), returnTo }, route.search);
+  navigate(
+    BORROW_PATH,
+    { ...getBorrowDeeplinkEntry(route.query), returnTo, openId: String(Date.now()) },
+    route.search,
+  );
 };

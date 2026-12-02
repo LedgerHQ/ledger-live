@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Pressable, Text } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { render, screen } from "@tests/test-renderer";
@@ -7,6 +7,7 @@ import { NavigatorName, ScreenName } from "~/const";
 import BorrowLiveAppNavigator from "../BorrowLiveAppNavigator";
 
 const baseNavigate = jest.fn();
+const mockWrapperMounted = jest.fn();
 
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
@@ -25,28 +26,32 @@ jest.mock("LLM/features/Borrow", () => ({
     entryParams?: Record<string, unknown>;
     onNativeGoBack?: () => void;
     onWalletApiGoToSwap?: (params: BorrowSwapNavigationParams) => void;
-  }) => (
-    <>
-      <Text testID="borrow-live-app-wrapper">Borrow Live App</Text>
-      <Text testID="borrow-entry-params">{JSON.stringify(entryParams ?? {})}</Text>
-      <Pressable testID="native-go-back" onPress={() => onNativeGoBack?.()}>
-        <Text>Native go back</Text>
-      </Pressable>
-      <Pressable
-        testID="go-to-swap"
-        onPress={() =>
-          onWalletApiGoToSwap?.({
-            fromCurrencyId: "ethereum",
-            toCurrencyId: "bitcoin",
-            amountFrom: "1",
-            affiliate: "borrow-app",
-          })
-        }
-      >
-        <Text>Go to swap</Text>
-      </Pressable>
-    </>
-  ),
+  }) => {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useEffect(() => mockWrapperMounted(), []);
+    return (
+      <>
+        <Text testID="borrow-live-app-wrapper">Borrow Live App</Text>
+        <Text testID="borrow-entry-params">{JSON.stringify(entryParams ?? {})}</Text>
+        <Pressable testID="native-go-back" onPress={() => onNativeGoBack?.()}>
+          <Text>Native go back</Text>
+        </Pressable>
+        <Pressable
+          testID="go-to-swap"
+          onPress={() =>
+            onWalletApiGoToSwap?.({
+              fromCurrencyId: "ethereum",
+              toCurrencyId: "bitcoin",
+              amountFrom: "1",
+              affiliate: "borrow-app",
+            })
+          }
+        >
+          <Text>Go to swap</Text>
+        </Pressable>
+      </>
+    );
+  },
 }));
 
 const expectedSwapParams = {
@@ -128,5 +133,18 @@ describe("BorrowLiveAppNavigator", () => {
     expect(readEntryParams()).not.toHaveProperty("intent");
     expect(readEntryParams()).not.toHaveProperty("collateralCurrencyId");
     expect(readEntryParams()).not.toHaveProperty("source");
+  });
+
+  it("restarts the live app wrapper when the opening changes", async () => {
+    const { user } = renderFromDeeplink({
+      source: "deeplink",
+      intent: "deposit",
+      openId: "1",
+    });
+    expect(mockWrapperMounted).toHaveBeenCalledTimes(1);
+
+    await user.press(screen.getByTestId("native-go-back"));
+
+    expect(mockWrapperMounted).toHaveBeenCalledTimes(2);
   });
 });

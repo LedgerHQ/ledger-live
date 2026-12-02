@@ -1333,6 +1333,7 @@ describe("AssetDetail integration", () => {
           intent: "deposit",
           collateralCurrencyId: "bitcoin",
           returnTo: "/asset/bitcoin",
+          openId: expect.any(String),
         },
       });
     });

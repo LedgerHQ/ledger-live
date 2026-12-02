@@ -184,6 +184,27 @@ describe("useBorrowAppViewModel", () => {
         key: "default",
       });
 
+    it("restarts the webview for each opening, even with identical params", () => {
+      mockLocationState({ ...depositState, openId: "1" });
+      const { result, rerender } = renderHook(() => useBorrowAppViewModel(), { initialState });
+      expect(result.current.webviewKey).toBe("1");
+
+      mockLocationState({ ...depositState, openId: "2" });
+      rerender();
+
+      expect(result.current.webviewKey).toBe("2");
+    });
+
+    it("keeps the webview running when the app navigates within the live app", () => {
+      mockLocationState({ ...depositState, openId: "1" });
+      const { result, rerender } = renderHook(() => useBorrowAppViewModel(), { initialState });
+
+      mockLocationState(null);
+      rerender();
+
+      expect(result.current.webviewKey).toBe("1");
+    });
+
     it("forwards no entry param when the state carries no entry", () => {
       const { result } = renderHook(() => useBorrowAppViewModel(), { initialState });
 

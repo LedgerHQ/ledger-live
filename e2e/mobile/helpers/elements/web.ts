@@ -277,6 +277,31 @@ export async function waitForWebviewUrl(
   );
 }
 
+/** Waits until the webview URL carries every given query param with its expected value. */
+export async function waitForWebviewUrlParams(
+  params: Readonly<Record<string, string>>,
+  timeout = TIMEOUT.medium,
+): Promise<URL> {
+  return withHardTimeout(
+    retryUntilTimeout({
+      fn: async () => {
+        const rawUrl = scriptText(await readUrl("body").catch(() => readUrl("html")));
+        const searchParams = new URL(rawUrl).searchParams;
+        const mismatch = Object.entries(params).find(
+          ([key, value]) => searchParams.get(key) !== value,
+        );
+        if (mismatch) {
+          throw new Error(`Webview URL ${rawUrl} does not carry ${mismatch[0]}=${mismatch[1]}`);
+        }
+        return new URL(rawUrl);
+      },
+      timeout,
+      interval: INTERVAL.long,
+    }),
+    waitHardTimeout(timeout),
+  );
+}
+
 /** Removes `keys` from the webview's `localStorage`, e.g. a Live App's saved selection between tests. */
 export async function removeWebviewStorageItems(keys: string[]): Promise<void> {
   await withHardTimeout(

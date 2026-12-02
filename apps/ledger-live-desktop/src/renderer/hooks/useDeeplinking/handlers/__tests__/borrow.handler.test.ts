@@ -16,7 +16,7 @@ describe("borrow.handler", () => {
 
       expect(context.navigate).toHaveBeenCalledWith(
         "/borrow",
-        { source: "deeplink", returnTo: "/" },
+        { source: "deeplink", returnTo: "/", openId: expect.any(String) },
         "",
       );
     });
@@ -31,7 +31,7 @@ describe("borrow.handler", () => {
 
       expect(context.navigate).toHaveBeenCalledWith(
         "/borrow",
-        { source: "deeplink", returnTo: "/" },
+        { source: "deeplink", returnTo: "/", openId: expect.any(String) },
         "?action=open",
       );
     });
@@ -56,6 +56,7 @@ describe("borrow.handler", () => {
           intent: "deposit",
           collateralCurrencyId: WBTC,
           returnTo: "/asset/bitcoin",
+          openId: expect.any(String),
         },
         `?intent=deposit&collateralCurrencyId=${WBTC}`,
       );
@@ -74,9 +75,34 @@ describe("borrow.handler", () => {
 
       expect(context.navigate).toHaveBeenCalledWith(
         "/borrow",
-        { source: "deeplink", intent: "deposit", returnTo: "/accounts" },
+        {
+          source: "deeplink",
+          intent: "deposit",
+          returnTo: "/accounts",
+          openId: expect.any(String),
+        },
         "?intent=deposit",
       );
+    });
+
+    it("gives each opening of the same deposit link its own openId", () => {
+      const context = createMockContext();
+      const link = {
+        type: "borrow" as const,
+        path: "",
+        query: { intent: "deposit", collateralCurrencyId: WBTC },
+        search: "",
+      };
+      const now = jest.spyOn(Date, "now");
+
+      now.mockReturnValueOnce(1000);
+      borrowHandler(link, context);
+      now.mockReturnValueOnce(2000);
+      borrowHandler(link, context);
+      now.mockRestore();
+
+      const openIds = jest.mocked(context.navigate).mock.calls.map(([, state]) => state?.openId);
+      expect(openIds).toEqual(["1000", "2000"]);
     });
 
     it("never forwards params outside the deposit whitelist", () => {
@@ -94,7 +120,7 @@ describe("borrow.handler", () => {
 
       expect(context.navigate).toHaveBeenCalledWith(
         "/borrow",
-        { source: "deeplink", intent: "deposit", returnTo: "/" },
+        { source: "deeplink", intent: "deposit", returnTo: "/", openId: expect.any(String) },
         "",
       );
     });
