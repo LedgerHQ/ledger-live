@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React from "react";
 import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -12,48 +12,17 @@ import {
 } from "@ledgerhq/lumen-ui-rnative";
 import { Trans, useTranslation } from "@shared/i18n";
 import { LedgerOsLogo } from "../../components/LedgerOsLogo/LedgerOsLogo";
-import { useOsUpdateTracking } from "../../hooks/OsUpdateTrackingProvider";
-import { OsUpdateButton, OsUpdatePage } from "../../analytics/analyticsTypes";
-import { useOsUpdatePorts } from "../../hooks/OsUpdatePortsProvider";
+import type { WhatsNewScreenViewProps } from "./useWhatsNewScreenViewModel";
 
-type WhatsNewScreenProps = Readonly<{
-  name: string;
-  version: string;
-  notes: string | null;
-  onOpenReleaseNotes: () => void;
-  onStart: () => void;
-  onClose: () => void;
-}>;
-
-export function WhatsNewScreen({
+export function WhatsNewScreenView({
   name,
-  version,
-  notes,
-  onOpenReleaseNotes,
-  onStart,
-  onClose,
-}: WhatsNewScreenProps) {
+  releaseNotes,
+  onPressStart,
+  onPressBack,
+  onPressReleaseNotes,
+}: Readonly<WhatsNewScreenViewProps>) {
   const { t } = useTranslation();
   const { top: topInset, bottom: bottomInset } = useSafeAreaInsets();
-  const { trackPage, trackClick } = useOsUpdateTracking();
-  const { renderReleaseNotes } = useOsUpdatePorts();
-
-  useEffect(() => {
-    trackPage({ page: OsUpdatePage.WHATS_NEW, osVersionTo: version });
-  }, [trackPage, version]);
-
-  const onPressStart = useCallback(() => {
-    trackClick(OsUpdateButton.START);
-    onStart();
-  }, [trackClick, onStart]);
-  const onPressBack = useCallback(() => {
-    trackClick(OsUpdateButton.BACK);
-    onClose();
-  }, [trackClick, onClose]);
-  const onPressReleaseNotes = useCallback(() => {
-    trackClick(OsUpdateButton.RELEASE_NOTES);
-    onOpenReleaseNotes();
-  }, [trackClick, onOpenReleaseNotes]);
 
   return (
     <Box lx={{ flex: 1 }} style={{ paddingTop: topInset }} testID="os-update-whats-new-screen">
@@ -80,7 +49,7 @@ export function WhatsNewScreen({
         <Text typography="heading3SemiBold" lx={{ color: "base", marginBottom: "s16" }}>
           <Trans i18nKey="osUpdates.whatsNew.title" />
         </Text>
-        {notes ? renderReleaseNotes(notes) : null}
+        {releaseNotes}
         <Box lx={{ marginTop: "s16" }}>
           <Link
             appearance="base"

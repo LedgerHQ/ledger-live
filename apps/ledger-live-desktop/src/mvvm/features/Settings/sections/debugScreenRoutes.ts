@@ -21,6 +21,7 @@ export const DESKTOP_DEBUG_SCREEN_ROUTES = {
   env: "/devtools?tool=env",
   coinConfig: "/devtools?tool=coin-config",
   customLockScreen: "/settings/developer/custom-lock-screen-qa",
+  osUpdates: "/settings/developer/os-updates-qa",
   moreConfiguration: "/settings/developer",
   mockAccounts: "/settings/developer/mock-accounts-qa",
 } as const satisfies Record<

@@ -11610,6 +11610,96 @@
       "earnBannerAction": "Go to Earn"
     }
   },
+  "osUpdates": {
+    "actions": {
+      "cancelOsUpdate": "Cancel OS update",
+      "close": "Close",
+      "finish": "Finish"
+    },
+    "closeConfirmation": {
+      "title": "OS update is in progress",
+      "description": "Your settings and apps may not be reinstalled properly if you cancel the update now.",
+      "continue": "Continue OS update",
+      "cancel": "Cancel OS update"
+    },
+    "whatsNew": {
+      "productName": "LedgerOS™",
+      "version": "Version {{version}}",
+      "banner": "Ensure your 24 words Secret Recovery Phrase is written down on the recovery Sheet and is available, as a precaution.",
+      "title": "What’s in this OS update?",
+      "releaseNotes": "See full release notes",
+      "start": "Start update"
+    },
+    "preparing": {
+      "title": "Preparing update..."
+    },
+    "progress": {
+      "updatingTitle": "Update {{index}}/{{count}}",
+      "restoringTitle": "Reinstalling your apps and settings...",
+      "updatingDescription": "Your {{productName}} will restart automatically and you will be asked to unlock it with your PIN during installation.\n\nStay on this screen until the update is complete.",
+      "whyUpdatesTitle": "Why {{count}} updates?",
+      "whyUpdatesDescription": "Your device needs an earlier version of Ledger OS before it can install the latest one. The next update follows right after this one.",
+      "restoringDescription": "Almost done. Your language, lock screen picture and apps are being reinstalled on your {{productName}}.",
+      "stayOnScreen": "Stay on this screen until the update is complete."
+    },
+    "applied": {
+      "title": "Your {{productName}} is now up to date",
+      "version": "OS version: {{version}}"
+    },
+    "restored": {
+      "title": "Apps and settings reinstalled on your {{productName}}",
+      "description": "Lock screen, Language and apps."
+    },
+    "restoreResult": {
+      "partial": "You didn't reinstall your apps and lock screen. Your crypto is safe. You can reinstall your apps and lock screen at any time.",
+      "outOfMemory": "Not enough storage available while reinstalling your apps and lock screen. Your crypto is safe. Reinstall your apps and lock screen at any time."
+    },
+    "continueOnDevice": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure Screen."
+    },
+    "unlockDevice": {
+      "title": "Unlock your {{productName}}"
+    },
+    "deviceDisconnected": {
+      "title": "Power on and unlock your {{productName}}"
+    },
+    "connectionTimedOut": {
+      "title": "Connection timed out",
+      "description": "Restart the update.",
+      "restart": "Restart OS update"
+    },
+    "unexpectedError": {
+      "title": "Something went wrong",
+      "description": "The OS update could not continue. Contact <supportLink>Ledger support</supportLink> if the problem persists."
+    },
+    "batteryTooLow": {
+      "title": "Plug in your {{productName}} to continue",
+      "description": "Installation will start when your {{productName}} is plugged in or charged at least 20%.",
+      "batteryLevel": "Battery level: {{percentage}}%",
+      "cancel": "Cancel OS update"
+    },
+    "backupSelection": {
+      "title": "Settings previously saved",
+      "description": "We found apps & settings saved during a previous update. Choose which one you want back on your {{productName}} after the update.",
+      "useExisting": "Use previous settings",
+      "createNew": "Keep current settings",
+      "lastSave": "Last save",
+      "lastSaveDate": "{{date}}, {{time}}"
+    },
+    "secureConnectionRefused": {
+      "title": "Cancel secure connection?",
+      "description": "Secure connection is mandatory to continue updating your {{productName}}.",
+      "retry": "Retry secure connection",
+      "cancel": "Cancel secure connection"
+    },
+    "installFirmwareRefused": {
+      "title": "OS update installation cancelled on {{productName}}",
+      "description": "If this was a mistake, restart the update.",
+      "restart": "Restart OS update",
+      "cancel": "Cancel OS update"
+    }
+  },
   "deviceIntentExecutor": {
     "genericStates": {
       "retryableDeviceLocked": {

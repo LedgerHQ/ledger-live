@@ -28,7 +28,7 @@ export const DEBUG_NODES = [
     sharedTool("infoState", "Information", ["ui"]),
     sharedTool("deviceActionContent", "Nano", ["device", "ui"]),
     mobileTool("deviceOnboarding", "Nano", ["device", "qa"]),
-    mobileTool("osUpdates", "Download", ["device"]),
+    sharedTool("osUpdates", "Download", ["device"]),
     mobileTool("firmwareUpdate", "Download", ["device"]),
     mobileTool("installSetOfApps", "Download", ["device"]),
     sharedTool("largeScreenUpsell", "Mobile", ["qa"]),

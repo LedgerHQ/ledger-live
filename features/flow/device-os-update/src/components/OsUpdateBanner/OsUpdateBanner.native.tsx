@@ -1,11 +1,9 @@
 import React from "react";
 import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
-import {
-  useOsUpdateBannerViewModel,
-  type OsUpdateBannerProps,
-  type OsUpdateBannerViewProps,
-} from "./useOsUpdateBannerViewModel";
+import { useOsUpdateBannerViewModel, type OsUpdateBannerProps } from "./useOsUpdateBannerViewModel";
+
+type OsUpdateBannerViewProps = ReturnType<typeof useOsUpdateBannerViewModel>;
 
 type BannerContentProps = Omit<OsUpdateBannerViewProps, "variant">;
 
