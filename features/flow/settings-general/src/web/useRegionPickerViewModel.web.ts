@@ -3,6 +3,7 @@ import type { SettingsRowSelectOption } from "@features/flow-settings";
 import { useGeneralSectionLabels } from "../copy/useGeneralSectionLabels";
 import { useRegionLabels, type RegionLabels } from "../copy/useRegionLabels";
 import { getRegionChoices, getRegionLabel } from "../logic/region/regionChoices";
+import { withSettingChangedEvent } from "../logic/settingChangedEvent";
 import { useGeneralSettingsPort, useRegionSettingsPort } from "../useGeneralSettingsPort";
 
 export type RegionPickerViewModel = Readonly<{
@@ -39,12 +40,17 @@ export function useRegionPickerViewModel(): RegionPickerViewModel {
     setPickerOpen(false);
     setQuery("");
   }, []);
-  const onSelect = useCallback(
-    (value: string) => {
-      setValue({ key: "region", value });
-      onClosePicker();
-    },
-    [setValue, onClosePicker],
+  const onSelect = useMemo(
+    () =>
+      withSettingChangedEvent("region", {
+        value: values.region,
+        options: choices,
+        onSelect: value => {
+          setValue({ key: "region", value });
+          onClosePicker();
+        },
+      }),
+    [values.region, choices, setValue, onClosePicker],
   );
 
   const labels = useMemo(() => ({ ...regionLabels, search }), [regionLabels, search]);
