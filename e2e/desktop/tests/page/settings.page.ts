@@ -22,7 +22,7 @@ export class SettingsPage extends AppPage {
   private helpTab = this.page.getByTestId("settings-help-tab");
   private ledgerSupport = this.page.getByTestId("ledgerSupport-link");
   private resetAppButton = this.page.getByTestId("reset-button");
-  private viewUserDataButton = this.page.getByTestId("view-user-data-button");
+  private viewUserDataButton = this.page.getByTestId("open-user-data-button");
   private exportLogsButton = this.page.getByTestId("export-logs-button");
   private launchOnboardingButton = this.page.getByRole("button", { name: "Launch" });
 
