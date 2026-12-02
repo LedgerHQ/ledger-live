@@ -53,4 +53,9 @@ describe("DevTools (web) — platform filtering", () => {
     fireEvent.click(screen.getByRole("button", { name: "Configuration" }));
     expect(screen.getByRole("button", { name: "Shared Tool" })).toBeInTheDocument();
   });
+
+  it("shows the overview when initialToolId is a native-only tool", () => {
+    render(<DevTools config={config} initialToolId="native-tool" />);
+    expect(screen.getByText(/What do you need to inspect/i)).toBeVisible();
+  });
 });
