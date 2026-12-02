@@ -51,9 +51,10 @@ Mobile: `apps/ledger-live-mobile/src/mvvm/features/Settings/sections/notificatio
 
 ## Tracking
 
-The events of the legacy screen are kept: the `Settings` / `Notifications` page,
-`toggle_clicked` with the legacy `Toggle_*` names, and, sent by the app, `button_clicked` with
-`Go to system settings` for the banner action.
+The events follow the Settings tracking plan, with `page: "Page Settings Notifications"`: the
+`Settings` / `Notifications` page, `toggle_clicked` with `toggle` set to `allow notifications`,
+`announcements`, `total market cap`, `price alerts`, `top gainers losers` or `transaction alerts`,
+and `button_clicked` with `button: "enable notifications"` for the banner action.
 
 ## Consumers
 

@@ -98,8 +98,8 @@ describe("Settings Debug section", () => {
   it("lists the entries of a section when it is pressed", async () => {
     await openDebugSection("connectivity");
 
+    expect(screen.getByText("Mock server")).toBeVisible();
     expect(screen.getByText("HTTP transport")).toBeVisible();
-    expect(screen.getByText("Command sender")).toBeVisible();
   });
 
   it("goes back from a section to the hub, not to the Settings home", async () => {

@@ -1,4 +1,5 @@
 import { TrackScreen } from "@shared/analytics-react";
+import { toTrackingFlow } from "@features/flow-receive";
 import React, { useMemo } from "react";
 import { ModularDrawerEventParams, ModularDrawerEventName } from "./modularDrawer.types";
 import { EnhancedModularDrawerConfiguration } from "@ledgerhq/live-common/wallet-api/ModularDrawer/types";
@@ -26,7 +27,7 @@ const TrackDrawerScreen = <T extends ModularDrawerEventName>({
   const analyticsParams = useMemo(() => {
     return {
       source,
-      flow,
+      flow: toTrackingFlow(flow),
       ...(formatAssetConfig && { asset_component_features: formatAssetsConfig(assetsConfig) }),
       ...(formatNetworkConfig && {
         network_component_features: formatNetworksConfig(networksConfig),

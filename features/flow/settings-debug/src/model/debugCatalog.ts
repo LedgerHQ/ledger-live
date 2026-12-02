@@ -25,6 +25,12 @@ export const DEBUG_ENTRIES: readonly DebugEntryNode[] = DEBUG_NODES.filter(
   (node): node is DebugEntryNode => node.kind === "entry",
 );
 
+export const LEGACY_MENU_ENTRIES: ReadonlySet<string> = new Set<DebugEntryId>([
+  "moreFeatures",
+  "moreConfiguration",
+  "moreGenerators",
+]);
+
 export const SETTINGS_DEBUG_ROWS = {
   userId: { section: "information", icon: "IdCard" },
   jsEngine: { section: "information", icon: "Code" },

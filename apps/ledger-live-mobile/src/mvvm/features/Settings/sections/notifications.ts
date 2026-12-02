@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from "react";
-import { useRoute } from "@react-navigation/core";
 import { AuthorizationStatus } from "@react-native-firebase/messaging";
 import {
   applyNotificationUpdate,
@@ -12,7 +11,7 @@ import {
 import { useFeature } from "@features/platform-feature-flags";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { setNotifications } from "~/actions/settings";
-import { trackWithRoute, updateIdentify } from "~/analytics";
+import { updateIdentify } from "~/analytics";
 import { updateUserPreferences } from "~/notifications/braze";
 import { notificationsSelector, trackingEnabledSelector } from "~/reducers/settings";
 import { useNotificationsData } from "LLM/features/NotificationsPrompt";
@@ -24,7 +23,6 @@ import { useNotificationsPermission } from "LLM/hooks/useNotificationsPermission
  */
 export function useNotificationsSettingsAdapter(): NotificationsSettingsPort {
   const dispatch = useDispatch();
-  const route = useRoute();
   const notifications = useSelector(notificationsSelector);
   const isTrackedUser = useSelector(trackingEnabledSelector);
   const brazePushNotifications = useFeature("brazePushNotifications");
@@ -78,9 +76,8 @@ export function useNotificationsSettingsAdapter(): NotificationsSettingsPort {
   );
 
   const requestOsPermission = useCallback(() => {
-    trackWithRoute("button_clicked", route, { button: "Go to system settings" });
     void requestPushNotificationsPermission();
-  }, [route, requestPushNotificationsPermission]);
+  }, [requestPushNotificationsPermission]);
 
   return useMemo(
     () => ({ values, setValue, requestOsPermission }),

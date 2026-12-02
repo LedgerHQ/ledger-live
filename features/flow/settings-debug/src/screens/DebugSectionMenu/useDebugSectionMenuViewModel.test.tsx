@@ -47,6 +47,24 @@ describe("useDebugSectionMenuViewModel", () => {
     expect(tagOf("debugging", "logs")).toBeUndefined();
   });
 
+  it("lists the tools of Features and flows by title, More features last", () => {
+    const titles = renderSectionMenu("featuresAndFlows").viewModel.rows.map(({ title }) => title);
+
+    expect(titles.slice(0, 3)).toEqual([
+      "analyticsConsentQa",
+      "contentCards",
+      "deviceIntentExecutor",
+    ]);
+    expect(titles.slice(-3)).toEqual(["transactionsAlerts", "videos", "moreFeatures"]);
+  });
+
+  it("keeps the catalog order in the other sections", () => {
+    expect(renderSectionMenu("connectivity").viewModel.rows.map(({ id }) => id)).toEqual([
+      "httpTransport",
+      "commandSender",
+    ]);
+  });
+
   it("lists the Recover deeplinks row in Configuration only when the app has a Recover flag", () => {
     expect(rowIdsWith({ id: "protect-prod", isProd: true })).toContain("recoverDeeplinks");
     expect(rowIdsWith(undefined)).not.toContain("recoverDeeplinks");

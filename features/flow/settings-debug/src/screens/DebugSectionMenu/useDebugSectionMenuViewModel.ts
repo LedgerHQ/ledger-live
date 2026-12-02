@@ -1,3 +1,4 @@
+import { useTranslation } from "@shared/i18n";
 import type { DebugMenuViewProps } from "../../components/DebugMenu/DebugMenuView.types";
 import {
   toDestructiveTag,
@@ -8,8 +9,13 @@ import { DEBUG_TEST_IDS } from "../../components/DebugMenu/debugTestIds";
 import { useDebugLabels } from "../../copy/useDebugLabels";
 import { useOpenDebugNode } from "../../hooks/useOpenDebugNode";
 import { useSettingsDebugRows } from "../../hooks/useSettingsDebugRows";
-import { getEntriesOfSection, isSettingsRowOfSection } from "../../logic/debugCatalogQueries";
+import {
+  getEntriesOfSection,
+  isSettingsRowOfSection,
+  isSortedByTitle,
+} from "../../logic/debugCatalogQueries";
 import { HUB_DESTINATION } from "../../logic/resolveDestination";
+import { sortMenuRows } from "../../logic/sortMenuRows";
 import type { DebugSectionMenuProps } from "./DebugSectionMenu.types";
 
 export function useDebugSectionMenuViewModel({
@@ -19,6 +25,7 @@ export function useDebugSectionMenuViewModel({
   testID = DEBUG_TEST_IDS.sectionMenu(section),
 }: DebugSectionMenuProps): DebugMenuViewProps {
   const { entryTitle, sectionTitle, back, destructive } = useDebugLabels();
+  const { i18n } = useTranslation();
   const settingsRows = useSettingsDebugRows(port.settings);
   const openNode = useOpenDebugNode(platform, port.navigation);
 
@@ -33,8 +40,10 @@ export function useDebugSectionMenuViewModel({
     ),
   );
 
+  const rows = [...settingsMenuRows, ...entryMenuRows];
+
   return {
-    rows: [...settingsMenuRows, ...entryMenuRows],
+    rows: isSortedByTitle(section) ? sortMenuRows(rows, i18n.language) : rows,
     header: {
       title: sectionTitle(section),
       backLabel: back,

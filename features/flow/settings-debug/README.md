@@ -25,6 +25,11 @@ so a tool without a route does not compile.
 The "More ..." tools open the legacy menu of a category, for the rows that have no screen of their
 own. Moving a tool into this package means changing its target in the app.
 
+A category lists its tools in the order of the catalog, unless it is an `alphabeticalMenuSection`
+(Features and flows): its menu then sorts the rows by title in the user's language, so a new tool can
+go anywhere in its list. The "More ..." tools, listed in `LEGACY_MENU_ENTRIES` of
+`src/model/debugCatalog.ts`, stay last.
+
 ## Search
 
 Every word must match the title of a category, or the title, a tag (English id) or the category of

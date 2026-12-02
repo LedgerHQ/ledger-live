@@ -43,7 +43,6 @@ import {
   SpeedFast,
   Theme,
   Tools,
-  Usb,
   Warning,
   Wifi,
 } from "@ledgerhq/lumen-ui-react/symbols";
@@ -84,7 +83,6 @@ const ICONS = {
   SpeedFast,
   Theme,
   Tools,
-  Usb,
   Warning,
   Wifi,
 } as const satisfies Record<DebugIconKey, unknown>;
