@@ -11,6 +11,7 @@ import { Observable, type Observer } from "rxjs";
 import { resolveContext, type SuiContext } from "../config";
 import {
   SuiAddressBalanceAppUpdateRequired,
+  SuiInvalidConfigError,
   SuiRawTransactionInvalid,
   SuiRawTransactionResolutionFailed,
   SuiRawTransactionSenderMismatch,
@@ -175,9 +176,10 @@ async function performSignRawOperation(
   const tx = parseRawTransaction(transaction);
   prepareSender(tx, account, broadcast);
 
-  const ctx = await resolveContext(context, account.currency.id);
-  const built = await buildRawTransaction(ctx, tx).catch(cause => {
-    throw isTransportError(cause)
+  const resolvedContext = await resolveContext(context, account.currency.id);
+  const built = await buildRawTransaction(resolvedContext, tx).catch(cause => {
+    // A transport or config failure says nothing about the transaction, so it is rethrown as is.
+    throw isTransportError(cause) || cause instanceof SuiInvalidConfigError
       ? cause
       : new SuiRawTransactionResolutionFailed(undefined, { cause });
   });
@@ -198,7 +200,7 @@ async function performSignRawOperation(
   const signed = await signerContext(deviceId, suiSigner =>
     isCancelled()
       ? Promise.resolve(undefined)
-      : signWithDevice(ctx, account, suiSigner, {
+      : signWithDevice(resolvedContext, account, suiSigner, {
           unsigned,
           objects: built.bcsObjects,
           ...(resolution ? { resolution } : {}),

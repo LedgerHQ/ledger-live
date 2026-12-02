@@ -116,15 +116,15 @@ const STAKING_REQUEST_EVENT = "0x3::validator::StakingRequestEvent";
 const UNSTAKING_REQUEST_EVENT = "0x3::validator::UnstakingRequestEvent";
 
 export function withTransport<T>(
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   impls: {
     graphql: AsyncGraphQLApiFunction<T>;
     grpc: AsyncGrpcApiFunction<T>;
   },
 ): Promise<T> {
-  return getTransport(ctx.config) === "graphql"
-    ? withGraphQLApi(ctx, impls.graphql)
-    : withGrpcApi(ctx, impls.grpc);
+  return getTransport(context.config) === "graphql"
+    ? withGraphQLApi(context, impls.graphql)
+    : withGrpcApi(context, impls.grpc);
 }
 
 /**
@@ -134,11 +134,11 @@ export function withTransport<T>(
  * free of any single transport so each one can be retired independently.
  */
 export function withCoreApi<T>(
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   execute: (client: ClientWithCoreApi) => Promise<T>,
 ): Promise<T> {
-  return withTransport(ctx, {
-    graphql: api => execute(makeSuiClientFromGraphQL(api, adapterTuning(ctx))),
+  return withTransport(context, {
+    graphql: api => execute(makeSuiClientFromGraphQL(api, adapterTuning(context))),
     grpc: execute,
   });
 }
@@ -157,15 +157,15 @@ type BalancesCache = CacheRes<[SuiResolvedContext, string], SuiCoinBalance[]>;
 
 const createBalancesCache = (ttl: number): BalancesCache =>
   makeLRUCache(
-    (ctx: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
-      withTransport(ctx, {
-        graphql: api => getAllBalancesCachedGraphQL(api, owner, ctx.logger),
+    (context: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
+      withTransport(context, {
+        graphql: api => getAllBalancesCachedGraphQL(api, owner, context.logger),
         grpc: api => getAllBalancesGrpc(api, owner),
       }),
     // The key holds the selected endpoint and the transport, so two nodes, or a transport flipped
     // mid-rollout, never share an entry.
-    (ctx: SuiResolvedContext, owner: string) =>
-      `${getTransport(ctx.config)}|${selectedEndpoint(ctx.config)}|${owner}`,
+    (context: SuiResolvedContext, owner: string) =>
+      `${getTransport(context.config)}|${selectedEndpoint(context.config)}|${owner}`,
     { max: 100, ttl },
   );
 
@@ -198,11 +198,11 @@ const rejecting = <T>(run: () => Promise<T>): Promise<T> =>
  * live for `node.cacheTtlMs`.
  */
 export const getAllBalancesCached = Object.assign(
-  (ctx: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
-    rejecting(() => balancesCacheFor(ctx.config)(ctx, owner)),
+  (context: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
+    rejecting(() => balancesCacheFor(context.config)(context, owner)),
   {
-    force: (ctx: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
-      rejecting(() => balancesCacheFor(ctx.config).force(ctx, owner)),
+    force: (context: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
+      rejecting(() => balancesCacheFor(context.config).force(context, owner)),
     reset: (): void => balancesCaches.clear(),
   },
 );
@@ -327,10 +327,10 @@ export type AccountBalance = {
  * read from before a stake or withdrawal would count the moved SUI twice or not at all.
  */
 export const getAccountBalances = async (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   addr: string,
 ): Promise<AccountBalance[]> => {
-  const balances = await getAllBalancesCached.force(ctx, addr);
+  const balances = await getAllBalancesCached.force(context, addr);
   return balances.map(({ coinType, totalBalance, fundsInAddressBalance }) => ({
     coinType,
     blockHeight: BLOCK_HEIGHT * 2,
@@ -497,12 +497,12 @@ function getStakingExtra(response: SuiTransactionResponse): SuiStakingExtra | nu
  * out. Not a stable coin-sui API.
  */
 export const getStakingExtraByDigest = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   digest: string,
   type: OperationType,
 ): Promise<SuiStakingExtra | null> => {
   if (type !== "DELEGATE" && type !== "UNDELEGATE") return Promise.resolve(null);
-  return withTransport(ctx, {
+  return withTransport(context, {
     graphql: async api => {
       const events = await getStakingEventsByDigestGraphQL(api, digest);
       return stakingExtraFromEvents(events, type);
@@ -522,10 +522,10 @@ export const getStakingExtraByDigest = (
  * omit principals and throws instead of returning a partial sum.
  */
 export const getUnstakedPrincipalByDigest = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   digest: string,
 ): Promise<BigNumber> =>
-  withTransport(ctx, {
+  withTransport(context, {
     graphql: async api => {
       const events = await getStakingEventsByDigestGraphQL(api, digest);
       if (events.length >= EVENTS_PAGE_SIZE) {
@@ -580,12 +580,12 @@ export const getFeesPayer = (transaction: SuiTransactionResponse): string | unde
  * `estimatedReward` to `"0"`.
  */
 export const getDelegatedStakes = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   owner: string,
 ): Promise<DelegatedStake[]> =>
-  withTransport(ctx, {
-    graphql: api => getDelegatedStakesGraphQL(api, owner, ctx),
-    grpc: api => getDelegatedStakesGrpc(api, owner, ctx),
+  withTransport(context, {
+    graphql: api => getDelegatedStakesGraphQL(api, owner, context),
+    grpc: api => getDelegatedStakesGrpc(api, owner, context),
   });
 
 /**
@@ -927,8 +927,8 @@ export function toSuiAsset(coinType: string): AssetInfo {
   }
 }
 
-export const getLastBlock = (ctx: SuiResolvedContext): Promise<MinimalCheckpoint> =>
-  withTransport(ctx, {
+export const getLastBlock = (context: SuiResolvedContext): Promise<MinimalCheckpoint> =>
+  withTransport(context, {
     graphql: getLastBlockGraphQL,
     grpc: async api => {
       const { digest, sequenceNumber, timestampMs } = await getLastBlockGrpc(api);
@@ -945,13 +945,13 @@ export const getLastBlock = (ctx: SuiResolvedContext): Promise<MinimalCheckpoint
  * `node.maxTxQuery`.
  */
 export const getOperations = async (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   accountId: string,
   addr: string,
   cursor?: string | null,
 ): Promise<Operation[]> => {
-  const { limit, pageSize } = getHistoryTuning(ctx.config);
-  return withTransport(ctx, {
+  const { limit, pageSize } = getHistoryTuning(context.config);
+  return withTransport(context, {
     graphql: async api => {
       // The bridge passes `cursor = latestHash(operations) = transaction.digest` (see
       // `bridge/synchronisation.ts` + `transactionToOperation`), which is a Sui digest
@@ -1117,7 +1117,7 @@ function parseListOperationsCursor(cursor: string | undefined): ListOperationsCu
 }
 
 export const getListOperations = async (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   addr: string,
   order: "asc" | "desc",
   cursor?: string,
@@ -1128,8 +1128,8 @@ export const getListOperations = async (
   // GraphQL path: alpaca cursor (`timestamp:digest`) → server-side
   // `before/afterCheckpoint` filter via a digest→checkpoint lookup. Per-tx
   // checkpoint digests come back in the same round-trip.
-  if (isGraphQLEnabled(ctx.config)) {
-    return withGraphQLApi(ctx, async api => {
+  if (isGraphQLEnabled(context.config)) {
+    return withGraphQLApi(context, async api => {
       let cursorCheckpoint: number | null = null;
       if (parsedCursor) {
         cursorCheckpoint = await resolveCheckpointSequenceForDigestGraphQL(
@@ -1205,7 +1205,7 @@ export const getListOperations = async (
     });
   }
 
-  return withGrpcApi(ctx, async api => {
+  return withGrpcApi(context, async api => {
     // The alpaca cursor is `timestamp:digest`; translate its digest to a checkpoint bound in the
     // direction of travel, including the cursor's own checkpoint — see
     // {@link dropOperationsBeforeCursor}. `startCheckpoint` is inclusive, `endCheckpoint` exclusive.
@@ -1260,7 +1260,7 @@ export const getListOperations = async (
           .filter(seq => Number.isFinite(seq) && seq > 0),
         limit: pageSize,
       },
-      ctx.logger,
+      context.logger,
     );
     const items = afterCursor.map(tx =>
       transactionToCoinFrameworkOperation(
@@ -1300,16 +1300,16 @@ const isSequenceNumber = (id: string): boolean => {
  * only accepts a sequence number — digest IDs throw. Returns the narrow {@link MinimalCheckpoint}.
  */
 export const getCheckpoint = async (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   id: string,
 ): Promise<MinimalCheckpoint> => {
-  if (isGraphQLEnabled(ctx.config) && !isSequenceNumber(id)) {
+  if (isGraphQLEnabled(context.config) && !isSequenceNumber(id)) {
     throw new Error(
       `getCheckpoint(${id}): digest-based lookups are not supported on the GraphQL transport. ` +
         "Pass a sequence number, or route this caller through the gRPC endpoint.",
     );
   }
-  return withTransport(ctx, {
+  return withTransport(context, {
     graphql: api => getCheckpointGraphQL(api, id),
     // Project down explicitly: `getCheckpointGrpc` also carries `previousDigest` for
     // `toBlockInfo`, and `MinimalCheckpoint` is a narrowed contract the other arms honour.
@@ -1321,15 +1321,15 @@ export const getCheckpoint = async (
 };
 
 /** Checkpoint metadata only; see {@link getBlock} for the variant that includes the transactions. */
-export const getBlockInfo = async (ctx: SuiResolvedContext, id: string): Promise<BlockInfo> => {
+export const getBlockInfo = async (context: SuiResolvedContext, id: string): Promise<BlockInfo> => {
   const fromGrpc = async (api: SuiGrpcClient): Promise<BlockInfo> =>
     toBlockInfo(await getCheckpointGrpc(api, id));
   // GraphQL `checkpoint(...)` only accepts UInt53 sequence numbers, so digest lookups fall
   // back to gRPC there, whose `GetCheckpoint` takes either.
-  if (!isSequenceNumber(id) && getTransport(ctx.config) === "graphql") {
-    return withGrpcApi(ctx, fromGrpc);
+  if (!isSequenceNumber(id) && getTransport(context.config) === "graphql") {
+    return withGrpcApi(context, fromGrpc);
   }
-  return withTransport(ctx, {
+  return withTransport(context, {
     graphql: async api => {
       const cp = await getBlockInfoFieldsGraphQL(api, Number(id));
       if (!cp) throw new Error(`GraphQL Checkpoint not found: ${id}`);
@@ -1340,7 +1340,7 @@ export const getBlockInfo = async (ctx: SuiResolvedContext, id: string): Promise
 };
 
 /** Checkpoint metadata + all transactions in the block; see {@link getBlockInfo} for the metadata-only variant. */
-export const getBlock = async (ctx: SuiResolvedContext, id: string): Promise<Block> => {
+export const getBlock = async (context: SuiResolvedContext, id: string): Promise<Block> => {
   const fromGrpc = async (api: SuiGrpcClient): Promise<Block> => {
     const block = await getBlockGrpc(api, id);
     return {
@@ -1352,10 +1352,10 @@ export const getBlock = async (ctx: SuiResolvedContext, id: string): Promise<Blo
   };
   // GraphQL `checkpoint(...)` only accepts UInt53 sequence numbers, so digest lookups fall
   // back to gRPC there, whose `GetCheckpoint` takes either.
-  if (!isSequenceNumber(id) && getTransport(ctx.config) === "graphql") {
-    return withGrpcApi(ctx, fromGrpc);
+  if (!isSequenceNumber(id) && getTransport(context.config) === "graphql") {
+    return withGrpcApi(context, fromGrpc);
   }
-  return withTransport(ctx, {
+  return withTransport(context, {
     graphql: async api => {
       const block = await getBlockGraphQL(api, Number(id));
       if (!block) throw new Error(`GraphQL Block not found: ${id}`);
@@ -1492,14 +1492,14 @@ async function getSuiFundingModel(
  *
  */
 export const createTransaction = async (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   address: string,
   transaction: CreateExtrinsicArg,
   withObjects: boolean = false,
   resolution?: Resolution,
 ): Promise<CoreTransaction> => {
   const { serialized, bcsObjects } = await createTransactionFromMode(
-    ctx,
+    context,
     address,
     transaction,
     withObjects,
@@ -1513,7 +1513,7 @@ export const createTransaction = async (
 };
 
 const createTransactionFromMode = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   address: string,
   transaction: CreateExtrinsicArg,
   withObjects: boolean,
@@ -1521,11 +1521,11 @@ const createTransactionFromMode = (
   const { mode } = transaction;
   switch (mode) {
     case "delegate":
-      return createTransactionForDelegate(ctx, address, transaction, withObjects);
+      return createTransactionForDelegate(context, address, transaction, withObjects);
     case "undelegate":
-      return createTransactionForUndelegate(ctx, address, transaction, withObjects);
+      return createTransactionForUndelegate(context, address, transaction, withObjects);
     default:
-      return createTransactionForOthers(ctx, address, transaction, withObjects);
+      return createTransactionForOthers(context, address, transaction, withObjects);
   }
 };
 
@@ -1588,18 +1588,18 @@ const buildDelegateBody = async (
 };
 
 const createTransactionForDelegate = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   address: string,
   transaction: CreateExtrinsicArg,
   withObjects: boolean,
 ) =>
-  withTransport(ctx, {
+  withTransport(context, {
     graphql: api =>
       buildDelegateBody(
         address,
         transaction,
         withObjects,
-        makeSuiClientFromGraphQL(api, adapterTuning(ctx)),
+        makeSuiClientFromGraphQL(api, adapterTuning(context)),
       ),
     // Already a `ClientWithCoreApi`, so no adapter — only its throwing resolve plugin comes off.
     grpc: api => buildDelegateBody(address, transaction, withObjects, withoutBuildSimulation(api)),
@@ -1642,18 +1642,18 @@ const buildUndelegateBody = async (
 };
 
 const createTransactionForUndelegate = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   address: string,
   transaction: CreateExtrinsicArg,
   withObjects: boolean,
 ) =>
-  withTransport(ctx, {
+  withTransport(context, {
     graphql: api =>
       buildUndelegateBody(
         address,
         transaction,
         withObjects,
-        makeSuiClientFromGraphQL(api, adapterTuning(ctx)),
+        makeSuiClientFromGraphQL(api, adapterTuning(context)),
       ),
     // Already a `ClientWithCoreApi`, so no adapter — only its throwing resolve plugin comes off.
     grpc: api =>
@@ -1727,18 +1727,18 @@ const buildOthersBody = async (
 };
 
 const createTransactionForOthers = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   address: string,
   transaction: CreateExtrinsicArg,
   withObjects: boolean,
 ) =>
-  withTransport(ctx, {
+  withTransport(context, {
     graphql: api =>
       buildOthersBody(
         address,
         transaction,
         withObjects,
-        makeSuiClientFromGraphQL(api, adapterTuning(ctx)),
+        makeSuiClientFromGraphQL(api, adapterTuning(context)),
       ),
     // Already a `ClientWithCoreApi`, so no adapter — only its throwing resolve plugin comes off.
     grpc: api => buildOthersBody(address, transaction, withObjects, withoutBuildSimulation(api)),
@@ -1800,15 +1800,15 @@ async function fetchInputObjects(
  * both from a single object fetch.
  */
 export const buildRawTransaction = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   tx: Transaction,
 ): Promise<{ serialized: Uint8Array; bcsObjects: Uint8Array[]; coinTypes: string[] }> => {
   const build = async (client: ClientWithCoreApi) => {
     const serialized = await tx.build({ client });
     return { serialized, ...(await fetchInputObjects(tx, client)) };
   };
-  return withTransport(ctx, {
-    graphql: api => build(makeSuiClientFromGraphQL(api, adapterTuning(ctx))),
+  return withTransport(context, {
+    graphql: api => build(makeSuiClientFromGraphQL(api, adapterTuning(context))),
     grpc: api => build(withoutBuildSimulation(api)),
   });
 };
@@ -1823,12 +1823,12 @@ export const buildRawTransaction = (
  * address-balance funding models.
  */
 export const paymentInfo = async (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   sender: string,
   fakeTransaction: TransactionType,
 ) => {
-  const { unsigned: txb } = await createTransaction(ctx, sender, fakeTransaction, false);
-  return withTransport(ctx, {
+  const { unsigned: txb } = await createTransaction(context, sender, fakeTransaction, false);
+  return withTransport(context, {
     graphql: async api => {
       try {
         const sim = await simulateTransactionGraphQL(api, txb);
@@ -1873,10 +1873,10 @@ const toExecuteResult = (
 });
 
 export const executeTransactionBlock = async (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   params: SuiExecuteTransactionParams,
 ): Promise<ExecuteTransactionBlockResult> =>
-  withTransport(ctx, {
+  withTransport(context, {
     graphql: async api => {
       const signatures = Array.isArray(params.signature) ? params.signature : [params.signature];
       const r = await executeTransactionGraphQL(api, params.transactionBlock, signatures);
@@ -1946,8 +1946,8 @@ export const toStakeAmounts = (stake: StakeObject): { deposited: bigint; rewarde
  * client-side from pool exchange rates — see {@link getValidatorsGraphQL} and
  * {@link getValidatorsGrpc}.
  */
-export const getValidators = (ctx: SuiResolvedContext): Promise<SuiValidator[]> =>
-  withTransport(ctx, {
-    graphql: api => getValidatorsGraphQL(api, ctx),
-    grpc: api => getValidatorsGrpc(api, ctx),
+export const getValidators = (context: SuiResolvedContext): Promise<SuiValidator[]> =>
+  withTransport(context, {
+    graphql: api => getValidatorsGraphQL(api, context),
+    grpc: api => getValidatorsGrpc(api, context),
   });

@@ -35,48 +35,48 @@ import {
 export function createApi() {
   return {
     broadcast: async (context, tx, _options?) => {
-      const ctx = await resolveContext(context);
-      return broadcast(ctx, tx);
+      const resolvedContext = await resolveContext(context);
+      return broadcast(resolvedContext, tx);
     },
     combine: (_context, tx, signature, _options?) => combine(tx, signature),
     craftTransaction: async (context, transactionIntent, _options?) => {
-      const ctx = await resolveContext(context);
-      return craft(ctx, transactionIntent);
+      const resolvedContext = await resolveContext(context);
+      return craft(resolvedContext, transactionIntent);
     },
     estimateFees: async (context, transactionIntent, _options?) => {
-      const ctx = await resolveContext(context);
-      return estimate(ctx, transactionIntent);
+      const resolvedContext = await resolveContext(context);
+      return estimate(resolvedContext, transactionIntent);
     },
     getBalance: async (context, address, options?: BalanceOptions) => {
-      const ctx = await resolveContext(context);
-      return rejectBalanceOptions(() => getBalance(ctx, address), options);
+      const resolvedContext = await resolveContext(context);
+      return rejectBalanceOptions(() => getBalance(resolvedContext, address), options);
     },
     lastBlock: async context => {
-      const ctx = await resolveContext(context);
-      return lastBlock(ctx);
+      const resolvedContext = await resolveContext(context);
+      return lastBlock(resolvedContext);
     },
     getBlock: async (context, height) => {
-      const ctx = await resolveContext(context);
-      return getBlock(ctx, height);
+      const resolvedContext = await resolveContext(context);
+      return getBlock(resolvedContext, height);
     },
     getBlockInfo: async (context, height) => {
-      const ctx = await resolveContext(context);
-      return getBlockInfo(ctx, height);
+      const resolvedContext = await resolveContext(context);
+      return getBlockInfo(resolvedContext, height);
     },
     listOperations: async (context, address, options) => {
-      const ctx = await resolveContext(context);
-      return logicListOperations(ctx, address, options);
+      const resolvedContext = await resolveContext(context);
+      return logicListOperations(resolvedContext, address, options);
     },
     getStakes: async (context, address, options?) => {
-      const ctx = await resolveContext(context);
-      return getStakes(ctx, address, options?.cursor);
+      const resolvedContext = await resolveContext(context);
+      return getStakes(resolvedContext, address, options?.cursor);
     },
     getRewards: async (_context, address, options?) => {
       return getRewards(address, options?.cursor);
     },
     getValidators: async (context, options?) => {
-      const ctx = await resolveContext(context);
-      return logicGetValidators(ctx, options?.cursor);
+      const resolvedContext = await resolveContext(context);
+      return logicGetValidators(resolvedContext, options?.cursor);
     },
     validateAddress: (_context, address, parameters) => validateAddress(address, parameters),
     craftTransactionData: (_context, intent) => craftTransactionData(intent),
@@ -84,11 +84,11 @@ export function createApi() {
 }
 
 async function craft(
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   transactionIntent: TransactionIntent,
 ): Promise<CraftedTransaction> {
   const { unsigned, objects, resolution } = await craftTransaction(
-    ctx,
+    context,
     transactionIntent,
     true,
     undefined,
@@ -108,12 +108,12 @@ async function craft(
 }
 
 async function estimate(
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   transactionIntent: TransactionIntent,
 ): Promise<FeeEstimation> {
   // The framework's FeeEstimation is the positive gas reservation (budget); the net dry-run `fees`
   // can be negative on a storage rebate, which this contract does not expect. The bridge path uses
   // the accurate `fees` for the optimistic-op value instead.
-  const { gasBudget } = await estimateFees(ctx, transactionIntent);
+  const { gasBudget } = await estimateFees(context, transactionIntent);
   return { value: gasBudget };
 }

@@ -20,17 +20,17 @@ export type SuiConfig = {
     /** gRPC-web base URL (no path) — used by `withGrpcApi` */
     grpcUrl: string;
     /**
-     * Attempts per request, at most 10.
+     * Attempts per request. At most 10.
      * @default DEFAULT_RETRIES (3)
      */
     retries?: number;
     /**
-     * Delay in ms before a retry, multiplied by the attempt number.
+     * Delay in ms before a retry, multiplied by the attempt number. At most 600000.
      * @default DEFAULT_RETRY_DELAY_MS (200)
      */
     retryDelayMs?: number;
     /**
-     * Deadline in ms of one attempt.
+     * Deadline in ms of one attempt. At most 600000.
      * @default DEFAULT_TIMEOUT_MS (30000)
      */
     timeoutMs?: number;

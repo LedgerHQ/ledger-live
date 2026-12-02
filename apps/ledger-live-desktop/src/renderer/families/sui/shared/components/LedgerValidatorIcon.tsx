@@ -1,5 +1,5 @@
 import { SuiValidator } from "@ledgerhq/live-common/families/sui/types";
-import React, { useMemo } from "react";
+import React from "react";
 import { getSuiLedgerValidator } from "@ledgerhq/live-common/families/sui/logic";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { IconContainer } from "~/renderer/components/Delegation/ValidatorRow";
@@ -18,7 +18,7 @@ const LedgerValidatorIcon = ({
   validatorId?: string;
 }) => {
   const address = validator?.suiAddress || validatorId;
-  const ledgerValidator = useMemo(() => getSuiLedgerValidator(currency), [currency]);
+  const ledgerValidator = getSuiLedgerValidator(currency);
 
   const iconComponent =
     address === ledgerValidator ? (

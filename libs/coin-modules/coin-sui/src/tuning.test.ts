@@ -106,7 +106,7 @@ describe("tuning validation", () => {
   it.each([
     ["node.retryDelayMs", { retryDelayMs: 0 }],
     ["node.timeoutMs", { timeoutMs: "1" }],
-    ["node.timeoutMs above the timer range", { timeoutMs: 2_147_483_648 }],
+    ["node.timeoutMs far above the delay cap", { timeoutMs: 2_147_483_648 }],
     ["node.retryDelayMs above the delay cap", { retryDelayMs: 600_001 }],
   ])("rejects %s", (_field, node) => {
     expect(() => getFetchTuning(withNode(node))).toThrow(SuiInvalidConfigError);
@@ -129,17 +129,46 @@ describe("tuning validation", () => {
     expect(() => getLedgerValidator(config)).toThrow(SuiInvalidConfigError);
   });
 
-  it("rejects a non-string client version", () => {
+  it.each([3, "lld/1\n", "lld/1é"])("rejects the client version %p", value => {
     expect(() =>
-      getLedgerClientVersion(makeSuiConfig({ ledgerClientVersion: 3 as never })),
+      getLedgerClientVersion(makeSuiConfig({ ledgerClientVersion: value as never })),
     ).toThrow(SuiInvalidConfigError);
   });
 
+  it("raises the config error for a value that cannot be serialized", () => {
+    const cyclic: Record<string, unknown> = Object.create(null);
+    cyclic.self = cyclic;
+    expect(() => getFetchTuning(withNode({ retries: 3n }))).toThrow(SuiInvalidConfigError);
+    expect(() => getFetchTuning(withNode({ retries: cyclic }))).toThrow(/got an unprintable value/);
+  });
+
   it.each([
-    ["missing graphql url", { graphqlUrl: undefined }],
-    ["empty graphql url", { graphqlUrl: "" }],
-  ])("rejects a %s", (_name, node) => {
-    expect(() => getGraphqlUrl(withNode(node))).toThrow(SuiInvalidConfigError);
+    undefined,
+    "",
+    "not-a-url",
+    " https://x.example",
+    "ftp://x.example",
+    "https://?x",
+    "https://exa mple.com",
+    "https://example.com:abc",
+    "https://example.com:65536",
+    "https://[:::]",
+    "https://999.0.0.1",
+    "https://user:pass@example.com/graphql",
+    "https:example.com/graphql",
+  ])("rejects the graphql url %p", graphqlUrl => {
+    expect(() => getGraphqlUrl(withNode({ graphqlUrl }))).toThrow(SuiInvalidConfigError);
+  });
+
+  it.each([
+    "https://sui.coin.ledger.com/graphql",
+    "https://sui.coin.ledger.com",
+    "https://graphql.testnet.sui.io/graphql",
+    "https://fullnode.testnet.sui.io:443",
+    "http://127.0.0.1:9000",
+    "http://localhost:9000",
+  ])("accepts the url %s", grpcUrl => {
+    expect(getGrpcUrl(withNode({ grpcUrl }))).toBe(grpcUrl);
   });
 
   it("rejects a missing gRPC url and a config without a node", () => {

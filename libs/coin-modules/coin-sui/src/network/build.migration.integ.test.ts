@@ -46,9 +46,9 @@ const contexts: Record<string, SuiResolvedContext> = {
 };
 
 const getContext = (id: string): SuiResolvedContext => {
-  const ctx = contexts[id];
-  if (!ctx) throw new Error(`Unknown currency id in integ test: ${id}`);
-  return ctx;
+  const context = contexts[id];
+  if (!context) throw new Error(`Unknown currency id in integ test: ${id}`);
+  return context;
 };
 
 /**

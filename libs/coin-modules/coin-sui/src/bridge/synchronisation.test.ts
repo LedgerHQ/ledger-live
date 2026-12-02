@@ -374,7 +374,7 @@ describe("getAccountShape", () => {
     });
     mockGetAccountBalances.mockResolvedValue([createAccountBalance()]);
     // The resumed walk replays the saved checkpoint, so the stored operation comes back too.
-    mockGetOperations.mockImplementation(async (_ctx, _id, _address, cursor) =>
+    mockGetOperations.mockImplementation(async (_context, _id, _address, cursor) =>
       cursor === "0xresume-here" ? [{ ...stored }, fresh] : [],
     );
     mockGetStakesRaw.mockResolvedValue([]);

@@ -5,12 +5,12 @@ import { getAllBalancesGrpc, withGrpcApi } from "./sdk.grpc";
 
 jest.mock("./sdk.graphql", () => ({
   ...jest.requireActual("./sdk.graphql"),
-  withGraphQLApi: jest.fn((_ctx, execute) => execute({})),
+  withGraphQLApi: jest.fn((_context, execute) => execute({})),
   getAllBalancesCachedGraphQL: jest.fn(),
 }));
 jest.mock("./sdk.grpc", () => ({
   ...jest.requireActual("./sdk.grpc"),
-  withGrpcApi: jest.fn((_ctx, execute) => execute({})),
+  withGrpcApi: jest.fn((_context, execute) => execute({})),
   getAllBalancesGrpc: jest.fn(),
 }));
 
@@ -46,20 +46,20 @@ describe("getAllBalancesCached", () => {
   });
 
   it("serves a repeated read from the cache", async () => {
-    const ctx = contextFor();
+    const context = contextFor();
 
-    await getAllBalancesCached(ctx, OWNER);
-    await getAllBalancesCached(ctx, OWNER);
+    await getAllBalancesCached(context, OWNER);
+    await getAllBalancesCached(context, OWNER);
 
     expect(grpc).toHaveBeenCalledTimes(1);
     expect(withGrpcApi).toHaveBeenCalledTimes(1);
   });
 
   it("reads past the cache with `force`", async () => {
-    const ctx = contextFor();
+    const context = contextFor();
 
-    await getAllBalancesCached(ctx, OWNER);
-    await getAllBalancesCached.force(ctx, OWNER);
+    await getAllBalancesCached(context, OWNER);
+    await getAllBalancesCached.force(context, OWNER);
 
     expect(grpc).toHaveBeenCalledTimes(2);
   });
@@ -137,14 +137,14 @@ describe("getAllBalancesCached", () => {
   });
 
   it("expires an entry after node.cacheTtlMs", async () => {
-    const ctx = contextFor({}, 30);
+    const context = contextFor({}, 30);
 
-    await getAllBalancesCached(ctx, OWNER);
-    await getAllBalancesCached(ctx, OWNER);
+    await getAllBalancesCached(context, OWNER);
+    await getAllBalancesCached(context, OWNER);
     expect(grpc).toHaveBeenCalledTimes(1);
 
     await new Promise(resolve => setTimeout(resolve, 60));
-    await getAllBalancesCached(ctx, OWNER);
+    await getAllBalancesCached(context, OWNER);
     expect(grpc).toHaveBeenCalledTimes(2);
   });
 });

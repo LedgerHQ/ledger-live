@@ -34,12 +34,12 @@ export const makeGetAccountShape =
       derivationMode,
     });
 
-    const ctx = await resolveContext(context, currency.id);
+    const resolvedContext = await resolveContext(context, currency.id);
     const oldOperations = await revalueStoredStakingOperations(
-      ctx,
+      resolvedContext,
       initialAccount?.operations || [],
     );
-    const stakes = await getDelegatedStakes(ctx, address);
+    const stakes = await getDelegatedStakes(resolvedContext, address);
 
     // `syncHash` holds the resume digest of the newest stored operation, from which `getOperations`
     // reads forward. An account holding no operations at all has nothing to resume from — a first
@@ -56,7 +56,7 @@ export const makeGetAccountShape =
     let syncHash = hasStoredHistory
       ? (initialAccount?.syncHash ?? latestHash(oldOperations))
       : null;
-    const newOperations = await getOperations(ctx, accountId, address, syncHash);
+    const newOperations = await getOperations(resolvedContext, accountId, address, syncHash);
     const operations = mergeOps(oldOperations, newOperations);
     syncHash = latestHash(operations);
 
@@ -64,7 +64,7 @@ export const makeGetAccountShape =
       ({ extra }) => (extra as SuiOperationExtra).coinType === DEFAULT_COIN_TYPE,
     );
 
-    const accountBalances = await getAccountBalances(ctx, address);
+    const accountBalances = await getAccountBalances(resolvedContext, address);
     const suiBalance = accountBalances.find(({ coinType }) => coinType === DEFAULT_COIN_TYPE);
     const spendableBalance = suiBalance?.balance ?? BigNumber(0);
     // Staked SUI still belongs to the owner, so it counts in `balance` but never in
@@ -126,14 +126,14 @@ export const makeAccountSync = (context: SuiContext) =>
  * stored principal, which is exact only for a single withdrawal.
  */
 export async function revalueStoredStakingOperations(
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   operations: Operation[],
 ): Promise<Operation[]> {
   const unstakedPrincipals = new Map<string, BigNumber>();
   const legacyUnstakes = operations.filter(op => op.type === "UNDELEGATE" && !isMarked(op));
   await promiseAllBatched(3, legacyUnstakes, async op => {
     try {
-      unstakedPrincipals.set(op.id, await getUnstakedPrincipalByDigest(ctx, op.hash));
+      unstakedPrincipals.set(op.id, await getUnstakedPrincipalByDigest(context, op.hash));
     } catch {
       // Left unmarked; the next sync retries.
     }

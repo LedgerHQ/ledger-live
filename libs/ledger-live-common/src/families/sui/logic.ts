@@ -17,7 +17,7 @@ export function getSuiLedgerValidator(currency: CryptoCurrency): string {
     return getLedgerValidator(getCurrencyConfiguration<SuiCoinConfig>(currency.id));
   } catch (error) {
     if (!(error instanceof SuiInvalidConfigError)) throw error;
-    suiContext.logger("sui", error.message);
+    suiContext.logger("warn", "sui:ledger-validator-fallback", { error: error.message });
     return DEFAULT_LEDGER_VALIDATOR;
   }
 }

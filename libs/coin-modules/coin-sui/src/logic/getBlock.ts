@@ -8,8 +8,11 @@ import type { SuiResolvedContext } from "../config";
  * @param height the checkpoint sequence number
  * @see {@link getBlock}
  */
-export async function getBlockInfo(ctx: SuiResolvedContext, height: number): Promise<BlockInfo> {
-  return sdkGetBlockInfo(ctx, height.toString());
+export async function getBlockInfo(
+  context: SuiResolvedContext,
+  height: number,
+): Promise<BlockInfo> {
+  return sdkGetBlockInfo(context, height.toString());
 }
 
 /**
@@ -18,6 +21,6 @@ export async function getBlockInfo(ctx: SuiResolvedContext, height: number): Pro
  * @param height the checkpoint sequence number
  * @see {@link getBlockInfo}
  */
-export async function getBlock(ctx: SuiResolvedContext, height: number): Promise<Block> {
-  return sdkGetBlock(ctx, height.toString());
+export async function getBlock(context: SuiResolvedContext, height: number): Promise<Block> {
+  return sdkGetBlock(context, height.toString());
 }

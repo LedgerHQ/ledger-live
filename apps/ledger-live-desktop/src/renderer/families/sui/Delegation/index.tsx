@@ -1,5 +1,5 @@
 import { SuiAccount } from "@ledgerhq/live-common/families/sui/types";
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
 import { Trans } from "react-i18next";
 import { useDispatch } from "LLD/hooks/redux";
 import styled from "styled-components";
@@ -59,10 +59,7 @@ const Staking = ({ account }: { account: SuiAccount }) => {
     [account, dispatch],
   );
   const explorerView = getDefaultExplorerView(account.currency);
-  const ledgerValidator = useMemo(
-    () => getSuiLedgerValidator(account.currency),
-    [account.currency],
-  );
+  const ledgerValidator = getSuiLedgerValidator(account.currency);
   const onExternalLink = useCallback(
     (address: string) => {
       if (address === ledgerValidator) {

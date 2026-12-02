@@ -3,7 +3,7 @@ import { makeResolvedContext } from "../test/context";
 import { craftTransaction } from "../logic/craftTransaction";
 import suiAPI from "../network";
 
-const config = makeResolvedContext();
+const context = makeResolvedContext();
 
 jest.mock("../network");
 
@@ -23,7 +23,7 @@ describe("craftTransaction", () => {
     const type = "send";
     const intentType = "transaction";
 
-    const result = await craftTransaction(config, {
+    const result = await craftTransaction(context, {
       intentType,
       sender,
       amount,
@@ -33,7 +33,7 @@ describe("craftTransaction", () => {
     });
 
     expect(mockCreateTransaction).toHaveBeenCalledWith(
-      config,
+      context,
       sender,
       {
         intentType,
@@ -55,7 +55,7 @@ describe("craftTransaction", () => {
     const type = "send";
     const intentType = "transaction";
 
-    const result = await craftTransaction(config, {
+    const result = await craftTransaction(context, {
       intentType,
       sender,
       amount,
@@ -65,7 +65,7 @@ describe("craftTransaction", () => {
     });
 
     expect(mockCreateTransaction).toHaveBeenCalledWith(
-      config,
+      context,
       sender,
       {
         intentType,
@@ -87,7 +87,7 @@ describe("craftTransaction", () => {
     const type = "send";
     const intentType = "transaction";
 
-    const result = await craftTransaction(config, {
+    const result = await craftTransaction(context, {
       intentType,
       sender,
       amount,
@@ -97,7 +97,7 @@ describe("craftTransaction", () => {
     });
 
     expect(mockCreateTransaction).toHaveBeenCalledWith(
-      config,
+      context,
       sender,
       {
         intentType,
@@ -119,7 +119,7 @@ describe("craftTransaction", () => {
     const type = "send";
     const intentType = "transaction";
 
-    const result = await craftTransaction(config, {
+    const result = await craftTransaction(context, {
       intentType,
       sender,
       amount,
@@ -129,7 +129,7 @@ describe("craftTransaction", () => {
     });
 
     expect(mockCreateTransaction).toHaveBeenCalledWith(
-      config,
+      context,
       sender,
       {
         intentType,
@@ -155,7 +155,7 @@ describe("craftTransaction", () => {
     const intentType = "transaction";
 
     await expect(
-      craftTransaction(config, {
+      craftTransaction(context, {
         intentType,
         sender,
         amount,

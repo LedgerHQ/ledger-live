@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback } from "react";
 import { useLedgerFirstShuffledValidatorsSui } from "@ledgerhq/live-common/families/sui/react";
 import styled from "styled-components";
 import Box from "~/renderer/components/Box";
@@ -24,10 +24,7 @@ const ValidatorField = ({ account, onChangeValidator, chosenVoteAccAddr }: Props
   const [showAll, setShowAll] = useState(false);
   const unit = useAccountUnit(account);
   const validators = useLedgerFirstShuffledValidatorsSui(account.currency, search);
-  const ledgerValidator = useMemo(
-    () => getSuiLedgerValidator(account.currency),
-    [account.currency],
-  );
+  const ledgerValidator = getSuiLedgerValidator(account.currency);
 
   const renderItem = (validator: SuiValidator) => {
     return (

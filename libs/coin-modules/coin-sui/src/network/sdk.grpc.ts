@@ -1,7 +1,7 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type { SuiGrpcClient, GrpcTypes } from "@mysten/sui/grpc";
 import { deriveDynamicFieldID, fromBase64, normalizeSuiAddress } from "@mysten/sui/utils";
-import type { SuiResolvedContext } from "../config";
+import type { SuiCoinConfig, SuiResolvedContext } from "../config";
 import { getBatchSize, getConcurrency, getGrpcUrl } from "../tuning";
 import { toShortStructTag } from "../utils";
 import { createConfigFetcher } from "./fetcher";
@@ -43,8 +43,8 @@ export async function withGrpcApi<T>(
   { config }: SuiResolvedContext,
   execute: AsyncGrpcApiFunction<T>,
 ): Promise<T> {
-  const url = getGrpcUrl(config);
-  return execute(createSuiGrpcClient({ url, fetcher: createConfigFetcher(config) }));
+  const api = createSuiGrpcClient({ url: getGrpcUrl(config), fetch: createConfigFetcher(config) });
+  return execute(api);
 }
 
 /**
@@ -221,6 +221,11 @@ export const getSystemStateGrpc = async (api: SuiGrpcClient): Promise<SuiSystemS
  */
 export type RateFetchTuning = { batchSize: number; concurrency: number };
 
+const rateFetchTuning = (config: SuiCoinConfig): RateFetchTuning => ({
+  batchSize: getBatchSize(config),
+  concurrency: getConcurrency(config),
+});
+
 /** Only the field's Move JSON is read; `object_id` keeps results attributable while debugging. */
 const RATE_FIELD_READ_MASK = { paths: ["object_id", "json"] };
 
@@ -329,7 +334,7 @@ export const getValidatorsGrpc = async (
   const { rates, chunksFailed } = await fetchExchangeRatesGrpc(
     api,
     plans.map(plan => ({ exchangeRatesId: plan.exchangeRatesId, epoch: plan.pastEpoch })),
-    { batchSize: getBatchSize(config), concurrency: getConcurrency(config) },
+    rateFetchTuning(config),
   );
   const apyByAddress = applyValidatorApy(plans, rates, currentEpoch, chunksFailed, "grpc", logger);
 
@@ -725,7 +730,7 @@ export const getDelegatedStakesGrpc = async (
       exchangeRatesId: entry.table,
       epoch: Number(entry.epoch),
     })),
-    { batchSize: getBatchSize(config), concurrency: getConcurrency(config) },
+    rateFetchTuning(config),
   );
   // `wantedEntries` carries the key `computeStakeRewards` looks rates up by, and the fetcher
   // preserves input order, so index alignment is what pairs them.

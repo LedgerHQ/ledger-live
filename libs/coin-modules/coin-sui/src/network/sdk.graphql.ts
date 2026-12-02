@@ -88,7 +88,7 @@ const urlForLog = (u: Inputs[0]): string => {
  * @internal Exported for the request-ID logging unit test only.
  */
 export const createGraphqlFetcher =
-  (fetcher: typeof fetch, log: Logger) =>
+  (fetcher: typeof fetch, logger: Logger) =>
   (url: Inputs[0], options: Inputs[1]): Promise<Response> => {
     const debug = isGraphqlDebugEnabled();
     const opts: RequestInit | undefined = debug
@@ -106,7 +106,7 @@ export const createGraphqlFetcher =
 
       // HTTP failure: log and pass through. Body may not be JSON.
       if (!res.ok) {
-        log("coin:sui", "(network/sdk): GraphQL response", {
+        logger("coin:sui", "(network/sdk): GraphQL response", {
           url: urlForLog(url),
           status: res.status,
           requestId,
@@ -132,7 +132,7 @@ export const createGraphqlFetcher =
         });
       }
       if (body?.errors?.length) {
-        log("coin:sui", "(network/sdk): GraphQL response with errors", {
+        logger("coin:sui", "(network/sdk): GraphQL response with errors", {
           url: urlForLog(url),
           status: res.status,
           requestId,
@@ -140,7 +140,7 @@ export const createGraphqlFetcher =
           firstError: body.errors[0]?.message ?? "",
         });
       } else if (debug) {
-        log("coin:sui", "(network/sdk): GraphQL response", {
+        logger("coin:sui", "(network/sdk): GraphQL response", {
           url: urlForLog(url),
           status: res.status,
           requestId,
@@ -154,7 +154,7 @@ export const createGraphqlFetcher =
       headers.delete("content-encoding");
       headers.delete("content-length");
       if (debug && stripped) {
-        log("coin:sui", "(network/sdk): GraphQL response stripped content-encoding", {
+        logger("coin:sui", "(network/sdk): GraphQL response stripped content-encoding", {
           encoding: stripped,
           requestId,
         });
@@ -171,9 +171,8 @@ export async function withGraphQLApi<T>(
   { config, logger }: SuiResolvedContext,
   execute: AsyncGraphQLApiFunction<T>,
 ): Promise<T> {
-  const url = getGraphqlUrl(config);
   const api = createSuiGraphQLClient({
-    url,
+    url: getGraphqlUrl(config),
     fetch: createGraphqlFetcher(createConfigFetcher(config), logger),
   });
   return execute(api);
@@ -243,7 +242,7 @@ async function walkPages<T>(
  * `seed` (a pre-fetched first page) is dropped on retry along with the cursor.
  * Caller validates AFTER return so retry doesn't redo validation for pages it discards.
  */
-async function paginateWithCursorRecovery<T>(config: {
+async function paginateWithCursorRecovery<T>(options: {
   source: string;
   logger: Logger;
   fetchPage: (cursor: string | null) => Promise<CursorPage<T>>;
@@ -251,19 +250,19 @@ async function paginateWithCursorRecovery<T>(config: {
   seed?: CursorPage<T>;
   maxRetries?: number;
 }): Promise<{ items: T[]; retries: number }> {
-  const maxRetries = config.maxRetries ?? MAX_CURSOR_RETRIES;
+  const maxRetries = options.maxRetries ?? MAX_CURSOR_RETRIES;
 
   // attempt 0 = initial walk; attempt 1..maxRetries = post-cursor-expiry restarts.
   // The seed is consumed on the first walk; expired retries restart from page 1.
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const seed = attempt === 0 ? config.seed : undefined;
-      const items = await walkPages(config.source, config.fetchPage, seed);
+      const seed = attempt === 0 ? options.seed : undefined;
+      const items = await walkPages(options.source, options.fetchPage, seed);
       return { items, retries: attempt };
     } catch (e) {
       if (attempt < maxRetries && isCursorExpired(e)) {
-        config.logger("warn", "sui-graphql:cursor-expired", {
-          source: config.source,
+        options.logger("warn", "sui-graphql:cursor-expired", {
+          source: options.source,
           retry: attempt + 1,
         });
         continue;
@@ -350,7 +349,8 @@ async function fetchActivationRates(
   api: SuiGraphQLClient,
   plans: StakeRatePlans,
   malformed: number,
-  { config, logger }: SuiResolvedContext,
+  logger: Logger,
+  concurrency: number,
 ): Promise<Map<string, ExchangeRate | null>> {
   const {
     rates: rateArr,
@@ -363,7 +363,7 @@ async function fetchActivationRates(
       epoch,
     })),
     RATE_BATCH_CHUNK_SIZE,
-    getConcurrency(config),
+    concurrency,
   );
   const rates = new Map<string, ExchangeRate | null>();
   let missing = 0;
@@ -527,22 +527,28 @@ export const getAllBalancesCachedGraphQL = async (
 export const getDelegatedStakesGraphQL = async (
   api: SuiGraphQLClient,
   owner: string,
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
 ): Promise<DelegatedStake[]> => {
   // Canonicalise once — GraphQL `SuiAddress!` rejects short forms.
   const ownerAddr = normalizeSuiAddress(owner);
   const sys = await fetchSystemStateAndStakesPage(api, ownerAddr);
-  const rawNodes = await paginateRemainingStakes(api, ownerAddr, sys.seedPage, ctx.logger);
+  const rawNodes = await paginateRemainingStakes(api, ownerAddr, sys.seedPage, context.logger);
   const { items, malformed } = validateStakedSuiNodes(rawNodes);
   const plans = planActivationRateLookups(items, sys.currentEpoch, sys.poolRefs);
-  const rates = await fetchActivationRates(api, plans, malformed, ctx);
+  const rates = await fetchActivationRates(
+    api,
+    plans,
+    malformed,
+    context.logger,
+    getConcurrency(context.config),
+  );
   const rewards = computeStakeRewards(plans.activeStakes, sys.poolRefs, rates);
   return groupStakedSuiByPool(
     items,
     sys.epochId,
     sys.poolToValidator,
     "graphql",
-    ctx.logger,
+    context.logger,
     rewards,
   );
 };

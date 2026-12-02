@@ -20,7 +20,7 @@ describe("Broadcast", () => {
   it("throws when sender does not match gas object owner", async () => {
     // Without the build-time simulation, the ownership failure surfaces at broadcast.
     const client = withoutBuildSimulation(
-      createSuiGrpcClient({ url: config.node.grpcUrl, fetcher: createConfigFetcher(config) }),
+      createSuiGrpcClient({ url: config.node.grpcUrl, fetch: createConfigFetcher(config) }),
     );
     const keypair = Ed25519Keypair.generate();
     const sender = keypair.toSuiAddress();

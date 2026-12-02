@@ -16,7 +16,7 @@ import { createTransaction } from "./createTransaction";
 import { makeEstimateMaxSpendable } from "./estimateMaxSpendable";
 import { fromOperationExtraRaw, toOperationExtraRaw } from "./formatters";
 import { getTransactionStatus } from "./getTransactionStatus";
-import { makeGetEstimatedFees } from "./getFeesForTransaction";
+import { makeGetFeesForTransaction } from "./getFeesForTransaction";
 import { hydrate, makeGetPreloadStrategy, makePreload } from "./preload";
 import { makePrepareTransaction } from "./prepareTransaction";
 import { assignFromAccountRaw, assignToAccountRaw } from "./serialization";
@@ -52,14 +52,14 @@ function buildAccountBridge(
 
   const receive = makeAccountBridgeReceive(getAddressWrapper(getAddress));
   const signOperation = buildSignOperation(signerContext, context);
-  const getEstimatedFees = makeGetEstimatedFees(context);
+  const getFeesForTransaction = makeGetFeesForTransaction(context);
 
   return {
-    estimateMaxSpendable: makeEstimateMaxSpendable(getEstimatedFees),
+    estimateMaxSpendable: makeEstimateMaxSpendable(getFeesForTransaction),
     createTransaction,
     updateTransaction,
     getTransactionStatus,
-    prepareTransaction: makePrepareTransaction(getEstimatedFees),
+    prepareTransaction: makePrepareTransaction(getFeesForTransaction),
     sync: makeAccountSync(context),
     receive,
     signOperation,

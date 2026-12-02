@@ -3,7 +3,7 @@ import suiAPI from "../network";
 import { makeResolvedContext } from "../test/context";
 import { estimateFees } from "./estimateFees";
 
-const config = makeResolvedContext();
+const context = makeResolvedContext();
 
 // Mock the suiAPI module
 jest.mock("../network", () => ({
@@ -36,10 +36,10 @@ describe("estimateFees", () => {
       asset: { type: "native" as const },
     };
 
-    const result = await estimateFees(config, transactionIntent);
+    const result = await estimateFees(context, transactionIntent);
 
     expect(suiAPI.paymentInfo).toHaveBeenCalledWith(
-      config,
+      context,
       transactionIntent.sender,
       expect.objectContaining({
         recipient: transactionIntent.recipient,
@@ -70,10 +70,10 @@ describe("estimateFees", () => {
       asset: { type: "native" as const },
     };
 
-    const result = await estimateFees(config, transactionIntent);
+    const result = await estimateFees(context, transactionIntent);
 
     expect(suiAPI.paymentInfo).toHaveBeenCalledWith(
-      config,
+      context,
       transactionIntent.sender,
       expect.objectContaining({
         recipient: transactionIntent.recipient,

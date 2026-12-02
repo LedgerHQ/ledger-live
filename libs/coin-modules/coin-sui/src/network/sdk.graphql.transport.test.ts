@@ -36,7 +36,7 @@ const configWith = (transport: "graphql" | "grpc"): SuiCoinConfig =>
     features: { transport },
   });
 
-const config = makeResolvedContext(configWith("graphql"));
+const context = makeResolvedContext(configWith("graphql"));
 const fetcher = createConfigFetcher(makeSuiConfig({ ledgerClientVersion: CLIENT_VERSION }));
 
 const factoryMock = createSuiGraphQLClient as unknown as jest.Mock;
@@ -79,7 +79,7 @@ describe("unwrapGraphQL: error envelope handling", () => {
     mockNext({ query });
 
     // WHEN / THEN
-    await expect(getCheckpoint(config, "99")).rejects.toThrow(
+    await expect(getCheckpoint(context, "99")).rejects.toThrow(
       /first thing went wrong; second thing went wrong; third thing went wrong/,
     );
   });
@@ -90,7 +90,7 @@ describe("unwrapGraphQL: error envelope handling", () => {
     mockNext({ query });
 
     // WHEN / THEN
-    await expect(getCheckpoint(config, "99")).rejects.toThrow(
+    await expect(getCheckpoint(context, "99")).rejects.toThrow(
       /CheckpointBySequence failed: no data/,
     );
   });
@@ -116,7 +116,7 @@ describe("SuiAddress normalisation at GraphQL entry points", () => {
   ])("should $name before querying", async ({ input, expected }) => {
     const query = jest.fn().mockResolvedValueOnce(fakeBalancesPage([]));
     mockNext({ query });
-    await getAllBalancesCached(config, input);
+    await getAllBalancesCached(context, input);
     expect(query.mock.calls[0][0].variables).toEqual({ owner: expected, cursor: null });
   });
 });
@@ -232,7 +232,7 @@ describe("fetcher: header forwarding", () => {
 describe("dispatcher dual-URL routing", () => {
   const GRPC_URL = "https://grpc.example.test";
   const GRAPHQL_URL = "https://graphql.example.test/graphql";
-  const dualConfig = makeResolvedContext(
+  const dualContext = makeResolvedContext(
     makeSuiConfig({
       node: { grpcUrl: GRPC_URL, graphqlUrl: GRAPHQL_URL },
       features: { transport: "graphql" },
@@ -245,7 +245,7 @@ describe("dispatcher dual-URL routing", () => {
     grpcFactoryMock.mockReturnValue({});
 
     // WHEN
-    await withGrpcApi(dualConfig, async () => {
+    await withGrpcApi(dualContext, async () => {
       captured();
       return null;
     });
@@ -263,7 +263,7 @@ describe("dispatcher dual-URL routing", () => {
     mockNext();
 
     // WHEN
-    await withGraphQLApi(dualConfig, async () => {
+    await withGraphQLApi(dualContext, async () => {
       captured();
       return null;
     });
@@ -297,11 +297,11 @@ describe("transport fetcher wiring", () => {
     global.fetch = realFetch;
   });
 
-  it("gives the gRPC client a fetcher that sends the configured client version", async () => {
+  it("gives the gRPC client a fetch that sends the configured client version", async () => {
     grpcFactoryMock.mockReturnValue({});
 
     await withGrpcApi(versioned, async () => null);
-    await grpcFactoryMock.mock.calls[0][0].fetcher("https://r.example/x");
+    await grpcFactoryMock.mock.calls[0][0].fetch("https://r.example/x");
 
     expect(fetchMock.mock.calls[0][1].headers.get("X-Ledger-Client-Version")).toBe(CLIENT_VERSION);
   });
@@ -345,7 +345,7 @@ describe("getBlock/getBlockInfo digest routing", () => {
     const getCheckpoint = stubGrpcCheckpoint();
 
     // WHEN
-    const info = await getBlockInfo(config, digest);
+    const info = await getBlockInfo(context, digest);
 
     // THEN
     expect(factoryMock).not.toHaveBeenCalled();
@@ -363,7 +363,7 @@ describe("getBlock/getBlockInfo digest routing", () => {
     const getCheckpoint = stubGrpcCheckpoint();
 
     // WHEN
-    const block = await getBlock(config, digest);
+    const block = await getBlock(context, digest);
 
     // THEN
     expect(factoryMock).not.toHaveBeenCalled();
@@ -385,7 +385,7 @@ describe("getBlock/getBlockInfo digest routing", () => {
         },
       }),
     });
-    const out = await getBlockInfo(config, "42");
+    const out = await getBlockInfo(context, "42");
     expect(factoryMock).toHaveBeenCalled();
     expect(grpcFactoryMock).not.toHaveBeenCalled();
     expect(out.hash).toBe("0xdgst");
@@ -397,7 +397,7 @@ describe("getBlock/getBlockInfo digest routing", () => {
     const bigNumeric = "99999999999999999";
 
     // WHEN
-    await getBlockInfo(config, bigNumeric);
+    await getBlockInfo(context, bigNumeric);
 
     // THEN
     expect(factoryMock).not.toHaveBeenCalled();

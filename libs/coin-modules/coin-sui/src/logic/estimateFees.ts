@@ -5,7 +5,7 @@ import { DEFAULT_COIN_TYPE } from "../network/sdk";
 import type { SuiResolvedContext } from "../config";
 
 export async function estimateFees(
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   {
     recipient,
     amount,
@@ -41,7 +41,7 @@ export async function estimateFees(
   // `paymentInfo` dry-runs the tx and returns both the accurate gas spent (`fees`) and the gas
   // budget the network reserves (`gasBudget`, ≥ fees). Callers display/optimistic-credit `fees` but
   // validate available balance against `gasBudget`.
-  const { fees, gasBudget } = await suiAPI.paymentInfo(ctx, sender, {
+  const { fees, gasBudget } = await suiAPI.paymentInfo(context, sender, {
     mode,
     family: "sui",
     recipient,

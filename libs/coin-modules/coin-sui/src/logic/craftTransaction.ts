@@ -6,7 +6,7 @@ import type { SuiResolvedContext } from "../config";
 import type { SuiTransactionMode, CoreTransaction, Resolution } from "../types";
 
 export async function craftTransaction(
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   {
     amount,
     asset,
@@ -28,7 +28,7 @@ export async function craftTransaction(
     coinType = asset.assetReference;
   }
   return suiAPI.createTransaction(
-    ctx,
+    context,
     sender,
     {
       amount: BigNumber(amount.toString()),

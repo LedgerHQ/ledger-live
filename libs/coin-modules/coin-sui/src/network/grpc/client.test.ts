@@ -24,7 +24,7 @@ describe("createSuiGrpcClient", () => {
   // a `fetch` option, then forwards only `baseUrl`/`fetchInit` to the transport. Constructing
   // it from `baseUrl` would drop the retry-aware fetcher with no error and no retries.
   it("injects a transport built with the gRPC-web fetch wrapper", () => {
-    createSuiGrpcClient({ url: "https://sui.coin.ledger.com", fetcher });
+    createSuiGrpcClient({ url: "https://sui.coin.ledger.com", fetch: fetcher });
 
     expect(createGrpcWebFetchMock).toHaveBeenCalledWith(fetcher);
     expect(GrpcWebFetchTransportMock).toHaveBeenCalledWith({
@@ -34,7 +34,7 @@ describe("createSuiGrpcClient", () => {
   });
 
   it("passes the transport to SuiGrpcClient instead of a baseUrl", () => {
-    createSuiGrpcClient({ url: "https://sui.coin.ledger.com", fetcher });
+    createSuiGrpcClient({ url: "https://sui.coin.ledger.com", fetch: fetcher });
 
     const options = SuiGrpcClientMock.mock.calls[0][0];
     expect(options.transport).toBe(GrpcWebFetchTransportMock.mock.instances[0]);
@@ -47,7 +47,7 @@ describe("createSuiGrpcClient", () => {
     ["https://fullnode.devnet.sui.io:443", "devnet"],
     ["http://127.0.0.1:9000", "localnet"],
   ])("infers the network from %s", (url, expected) => {
-    createSuiGrpcClient({ url, fetcher });
+    createSuiGrpcClient({ url, fetch: fetcher });
 
     expect(SuiGrpcClientMock.mock.calls[0][0].network).toBe(expected);
   });

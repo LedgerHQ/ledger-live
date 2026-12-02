@@ -9,6 +9,7 @@ import { fromBase64, fromHex, toBase64 } from "@mysten/sui/utils";
 import { lastValueFrom, toArray } from "rxjs";
 import {
   SuiAddressBalanceAppUpdateRequired,
+  SuiInvalidConfigError,
   SuiRawTransactionInvalid,
   SuiRawTransactionResolutionFailed,
   SuiRawTransactionSenderMismatch,
@@ -146,7 +147,7 @@ beforeEach(() => {
     fn(mockSuiSigner),
   );
   // Stands in for the network: resolves only what the dApp left unset, like the SDK does.
-  mockBuildRawTransaction.mockImplementation(async (_config, tx) => {
+  mockBuildRawTransaction.mockImplementation(async (_context, tx) => {
     const { gasData } = tx.getData();
     if (!gasData.price) tx.setGasPrice(1000);
     if (!gasData.budget) tx.setGasBudget(50_000_000);
@@ -220,7 +221,7 @@ describe("buildSignRawOperation", () => {
           freshAddress: HASHI_WITHDRAWAL.sender,
         } as SuiAccount;
         // Already built: as the real build does, keep it as is and report the hBTC it withdraws.
-        mockBuildRawTransaction.mockImplementationOnce(async (_config, tx) => ({
+        mockBuildRawTransaction.mockImplementationOnce(async (_context, tx) => ({
           serialized: await tx.build(),
           bcsObjects: [],
           coinTypes: [HBTC_COIN_TYPE],
@@ -324,6 +325,16 @@ describe("buildSignRawOperation", () => {
 
       expect(error).toBeInstanceOf(SuiRawTransactionResolutionFailed);
       expect(error.cause).toBe(cause);
+      expect(signerContext).not.toHaveBeenCalled();
+    });
+
+    it("passes an invalid coin config through unchanged", async () => {
+      const cause = new SuiInvalidConfigError("sui: coin config node.retries must be at most 10");
+      mockBuildRawTransaction.mockRejectedValue(cause);
+
+      const error = await run(await hashiDepositTransaction().toJSON()).catch(e => e);
+
+      expect(error).toBe(cause);
       expect(signerContext).not.toHaveBeenCalled();
     });
   });

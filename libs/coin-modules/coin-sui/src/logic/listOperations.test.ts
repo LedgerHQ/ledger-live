@@ -3,7 +3,7 @@ import { getListOperations } from "../network/sdk";
 import { makeResolvedContext } from "../test/context";
 import { listOperations } from "./listOperations";
 
-const config = makeResolvedContext();
+const context = makeResolvedContext();
 
 jest.mock("../network/sdk");
 
@@ -67,20 +67,20 @@ describe("List Operations", () => {
   });
 
   it("should return operations and next cursor", async () => {
-    const { items: operations, next } = await listOperations(config, mockAddress, {
+    const { items: operations, next } = await listOperations(context, mockAddress, {
       order: mockOrder,
       minHeight: 0,
     });
 
     expect(operations).toEqual(mockOperations.items);
     expect(next).toBe(mockOperations.next);
-    expect(mockGetListOperations).toHaveBeenCalledWith(config, mockAddress, "asc", undefined);
+    expect(mockGetListOperations).toHaveBeenCalledWith(context, mockAddress, "asc", undefined);
   });
 
   it("should return empty array and undefined when no operations", async () => {
     mockGetListOperations.mockResolvedValueOnce({ items: [], next: "" });
 
-    const { items: operations, next } = await listOperations(config, mockAddress, {
+    const { items: operations, next } = await listOperations(context, mockAddress, {
       order: mockOrder,
       minHeight: 0,
     });
@@ -91,14 +91,14 @@ describe("List Operations", () => {
 
   it("should handle pagination parameters", async () => {
     const mockCursor = "cursor123";
-    const { items: operations } = await listOperations(config, mockAddress, {
+    const { items: operations } = await listOperations(context, mockAddress, {
       order: mockOrder,
       cursor: mockCursor,
       minHeight: 0,
     });
 
     expect(operations).toEqual(mockOperations.items);
-    expect(mockGetListOperations).toHaveBeenCalledWith(config, mockAddress, "asc", mockCursor);
+    expect(mockGetListOperations).toHaveBeenCalledWith(context, mockAddress, "asc", mockCursor);
   });
 
   it.each([
@@ -106,13 +106,13 @@ describe("List Operations", () => {
     ["not hex", `0x${"z".repeat(64)}`],
   ])("rejects an address that is %s without querying", async (_label, address) => {
     await expect(
-      listOperations(config, address, { order: mockOrder, minHeight: 0 }),
+      listOperations(context, address, { order: mockOrder, minHeight: 0 }),
     ).rejects.toThrow(`sui: invalid address ${address}`);
     expect(mockGetListOperations).not.toHaveBeenCalled();
   });
 
   it("should return operations sorted by date in ascending order", async () => {
-    const { items: operations } = await listOperations(config, mockAddress, {
+    const { items: operations } = await listOperations(context, mockAddress, {
       order: mockOrder,
       minHeight: 0,
     });

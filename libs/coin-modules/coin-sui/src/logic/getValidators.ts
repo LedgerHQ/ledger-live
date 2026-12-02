@@ -3,10 +3,10 @@ import { getValidators as getValidatorsFromNetwork } from "../network";
 import type { SuiResolvedContext } from "../config";
 
 export async function getValidators(
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   _cursor?: string,
 ): Promise<Page<Validator>> {
-  const validators = await getValidatorsFromNetwork(ctx);
+  const validators = await getValidatorsFromNetwork(context);
 
   const items: Validator[] = validators.map(v => ({
     id: v.suiAddress,

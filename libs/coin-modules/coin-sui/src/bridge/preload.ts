@@ -17,7 +17,9 @@ export const makeGetPreloadStrategy =
     try {
       return { preloadMaxAge: getPreloadMaxAgeMs(await context.config(currency.id)) };
     } catch (error) {
-      context.logger("sui/preload", error instanceof Error ? error.message : String(error));
+      context.logger("warn", "sui:preload-max-age-fallback", {
+        error: error instanceof Error ? error.message : String(error),
+      });
       return { preloadMaxAge: DEFAULT_PRELOAD_MAX_AGE_MS };
     }
   };
@@ -25,7 +27,8 @@ export const makeGetPreloadStrategy =
 export const makePreload =
   (context: SuiContext) =>
   async (currency: CryptoCurrency): Promise<SuiPreloadData> => {
-    const validators = await getValidators(await resolveContext(context, currency.id));
+    const resolvedContext = await resolveContext(context, currency.id);
+    const validators = await getValidators(resolvedContext);
     return { validators, tokens: [] };
   };
 

@@ -2,23 +2,16 @@ import { getMainAccount } from "@ledgerhq/ledger-wallet-framework/account/index"
 import type { AccountBridge } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { ONE_SUI } from "../constants";
+import { SuiInvalidConfigError } from "../errors";
 import type { SuiAccount, Transaction } from "../types";
 import createTransaction from "./createTransaction";
-import type { makeGetEstimatedFees } from "./getFeesForTransaction";
+import type { GetFeesForTransaction } from "./getFeesForTransaction";
 import { addressBalanceSpendCap } from "./utils";
 
-/**
- * Returns the maximum possible amount for transaction
- * @typedef {Object} EstimateMaxSpendableParams
- * @property {SuiAccount} account - The account from which to estimate the maximum spendable amount.
- * @property {SuiAccount} [parentAccount] - The parent account, if applicable.
- * @property {Transaction} transaction - The transaction details for which to estimate the maximum spendable amount.
- *
- * @returns {Promise<BigNumber>} The estimated maximum spendable amount.
- */
+/** Builds the bridge's `estimateMaxSpendable`: the spendable balance less the gas budget. */
 export const makeEstimateMaxSpendable =
   (
-    getFeesForTransaction: ReturnType<typeof makeGetEstimatedFees>,
+    getFeesForTransaction: GetFeesForTransaction,
   ): AccountBridge<Transaction>["estimateMaxSpendable"] =>
   async ({ account, parentAccount, transaction }) => {
     try {
@@ -62,7 +55,9 @@ export const makeEstimateMaxSpendable =
       }
 
       return BigNumber.max(spendableBalance, 0);
-    } catch {
+    } catch (error) {
+      // A broken coin config is not an empty account: it must surface, not read as zero.
+      if (error instanceof SuiInvalidConfigError) throw error;
       return new BigNumber(0);
     }
   };

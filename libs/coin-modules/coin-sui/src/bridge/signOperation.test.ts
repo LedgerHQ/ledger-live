@@ -5,6 +5,7 @@ import { messageWithIntent as mockMessageWithIntent } from "@mysten/sui/cryptogr
 import { toSerializedSignature as mockToSerializedSignature } from "@mysten/sui/cryptography";
 import { verifyTransactionSignature as mockVerifyTransactionSignature } from "@mysten/sui/verify";
 import BigNumber from "bignumber.js";
+import { lastValueFrom } from "rxjs";
 import { take } from "rxjs/operators";
 import { makeSuiConfig, makeSuiContext } from "../test/context";
 import { SuiAddressBalanceAppUpdateRequired } from "../errors";
@@ -37,7 +38,7 @@ jest.mock("./buildOptimisticOperation", () => ({
 }));
 
 jest.mock("./buildTransaction", () => ({
-  makeBuildTransaction: jest.fn(() => mockBuildTransaction),
+  buildTransaction: (...args: unknown[]) => mockBuildTransaction(...args),
 }));
 
 jest.mock("./utils", () => ({
@@ -75,14 +76,14 @@ const mockLedgerSigner = {
 
 (LedgerSigner.fromDerivationPath as unknown as jest.Mock).mockResolvedValue(mockLedgerSigner);
 
-const suiContext = makeSuiContext(
-  makeSuiConfig({
-    node: {
-      graphqlUrl: "https://graphql.mainnet.sui.io/graphql",
-      grpcUrl: "https://fullnode.mainnet.sui.io:443",
-    },
-  }),
-);
+const suiConfig = makeSuiConfig({
+  node: {
+    graphqlUrl: "https://graphql.mainnet.sui.io/graphql",
+    grpcUrl: "https://fullnode.mainnet.sui.io:443",
+  },
+});
+const suiContext = makeSuiContext(suiConfig);
+const resolvedContext = { config: suiConfig, logger: suiContext.logger };
 
 describe("buildSignOperation", () => {
   const mockAccount: SuiAccount = {
@@ -191,6 +192,18 @@ describe("buildSignOperation", () => {
   });
 
   describe("Successful signing flow", () => {
+    it("reads the coin config once for the build and the signing", async () => {
+      const config = jest.fn().mockResolvedValue(suiConfig);
+      const signWithOneRead = buildSignOperation(signerContext, { ...suiContext, config });
+
+      await lastValueFrom(
+        signWithOneRead({ account: mockAccount, deviceId, transaction: mockTransaction }),
+      );
+
+      expect(config).toHaveBeenCalledTimes(1);
+      expect(mockBuildTransaction.mock.calls[0][0]).toEqual(resolvedContext);
+    });
+
     it("should emit events in correct order", done => {
       const events: any[] = [];
 
@@ -261,6 +274,7 @@ describe("buildSignOperation", () => {
               transaction: mockTransaction,
             });
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...mockTransaction,
@@ -447,6 +461,7 @@ describe("buildSignOperation", () => {
               transaction: transactionWithUseAllAmount,
             });
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...transactionWithUseAllAmount,
@@ -471,6 +486,7 @@ describe("buildSignOperation", () => {
           next: () => {},
           complete: () => {
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...transactionWithoutUseAllAmount,
@@ -535,6 +551,7 @@ describe("buildSignOperation", () => {
           next: () => {},
           complete: () => {
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...transactionWithLargeAmount,
@@ -560,6 +577,7 @@ describe("buildSignOperation", () => {
           next: () => {},
           complete: () => {
             expect(mockBuildTransaction).toHaveBeenCalledWith(
+              resolvedContext,
               mockAccount,
               {
                 ...transactionWithZeroAmount,

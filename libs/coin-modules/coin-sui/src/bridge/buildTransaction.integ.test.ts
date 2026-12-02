@@ -1,21 +1,19 @@
 import BigNumber from "bignumber.js";
 import { suiDefaults } from "../config";
-import { makeSuiConfig, makeSuiContext } from "../test/context";
+import { makeResolvedContext, makeSuiConfig } from "../test/context";
 import { extractCoinTypeFromUnsignedTx } from "../test/testUtils";
 import { toShortStructTag } from "../utils";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
 
-import { makeBuildTransaction } from "./buildTransaction";
+import { buildTransaction } from "./buildTransaction";
 
-const buildTransaction = makeBuildTransaction(
-  makeSuiContext(
-    makeSuiConfig({
-      ...suiDefaults.sui,
-      status: { type: "active" },
-      features: { transport: "grpc" },
-      ledgerClientVersion: "lld/2.124.0-dev",
-    }),
-  ),
+const context = makeResolvedContext(
+  makeSuiConfig({
+    ...suiDefaults.sui,
+    status: { type: "active" },
+    features: { transport: "grpc" },
+    ledgerClientVersion: "lld/2.124.0-dev",
+  }),
 );
 
 // Skipped until re-validated live against the gRPC transport.
@@ -44,7 +42,7 @@ describe.skip("buildTransaction", () => {
     });
 
     // WHEN
-    const result = await buildTransaction(account, transaction);
+    const result = await buildTransaction(context, account, transaction);
 
     // THEN
     expect(result).not.toBeNull();
@@ -66,7 +64,7 @@ describe.skip("buildTransaction", () => {
     });
 
     // WHEN
-    const result = await buildTransaction(account, transaction);
+    const result = await buildTransaction(context, account, transaction);
 
     // THEN
     expect(result).not.toBeNull();

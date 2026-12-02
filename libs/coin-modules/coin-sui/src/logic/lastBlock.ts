@@ -2,8 +2,8 @@ import { BlockInfo } from "@ledgerhq/coin-module-framework/api/types";
 import { getLastBlock } from "../network/sdk";
 import type { SuiResolvedContext } from "../config";
 
-export async function lastBlock(ctx: SuiResolvedContext): Promise<BlockInfo> {
-  const { digest, sequenceNumber, timestampMs } = await getLastBlock(ctx);
+export async function lastBlock(context: SuiResolvedContext): Promise<BlockInfo> {
+  const { digest, sequenceNumber, timestampMs } = await getLastBlock(context);
 
   return {
     height: Number(sequenceNumber),

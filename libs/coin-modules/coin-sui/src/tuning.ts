@@ -23,18 +23,29 @@ const MAX_TX_QUERY_LIMIT = 50;
  * transactions than one page.
  */
 export const LIST_OPERATIONS_PAGE_SIZE = MAX_TX_QUERY_LIMIT;
-/** Most attempts of one request; it keeps the longest backoff sleep within the timer range. */
+/** Most attempts of one request. A policy limit, not a timer one. */
 const MAX_RETRIES = 10;
 /** Pages a history walk may use at most, half the fixed page guard so underfilled pages fit. */
 const MAX_HISTORY_PAGES = Math.floor(MAX_PAGES / 2);
-/** Longest delay or deadline accepted: `setTimeout` wraps a larger value to a 1 ms timer. */
+/** Longest delay or deadline accepted, 10 minutes. A policy limit, not a timer one. */
 const MAX_DELAY_MS = 600_000;
 
 const SUI_ADDRESS = /^0x[0-9a-fA-F]{64}$/;
+/** The header value is sent as is, and `Headers.set` throws on a control character. */
+const HEADER_VALUE = /^[\x20-\x7E]+$/;
+
+/** A bigint or a cyclic value cannot be serialized; the config error must still be raised. */
+function formatValue(value: unknown): string {
+  try {
+    return String(JSON.stringify(value));
+  } catch {
+    return "an unprintable value";
+  }
+}
 
 function invalid(field: string, expected: string, value: unknown): never {
   throw new SuiInvalidConfigError(
-    `sui: coin config ${field} must be ${expected}, got ${JSON.stringify(value)}`,
+    `sui: coin config ${field} must be ${expected}, got ${formatValue(value)}`,
   );
 }
 
@@ -56,9 +67,24 @@ function retries(value: unknown): number {
   return attempts;
 }
 
+/**
+ * The string reaches `fetch` unchanged, so it must be an absolute http(s) URL as written: the
+ * parser alone would strip surrounding spaces, accept `https:host` as relative and keep
+ * credentials that `fetch` rejects.
+ */
+function isHttpUrl(value: string): boolean {
+  if (/\s/.test(value) || !/^https?:\/\//.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.username === "" && parsed.password === "";
+  } catch {
+    return false;
+  }
+}
+
 function url(field: string, value: unknown): string {
-  if (typeof value === "string" && value !== "") return value;
-  return invalid(field, "a non-empty string", value);
+  if (typeof value === "string" && isHttpUrl(value)) return value;
+  return invalid(field, "an http(s) URL", value);
 }
 
 export const getGraphqlUrl = (config: SuiCoinConfig): string =>
@@ -79,8 +105,8 @@ export const getFetchTuning = (config: SuiCoinConfig): FetchTuning => ({
 export const getLedgerClientVersion = (config: SuiCoinConfig): string | undefined => {
   const version: unknown = config.ledgerClientVersion;
   if (version === undefined || version === "") return undefined;
-  if (typeof version === "string") return version;
-  return invalid("ledgerClientVersion", "a string", version);
+  if (typeof version === "string" && HEADER_VALUE.test(version)) return version;
+  return invalid("ledgerClientVersion", "a printable ASCII string", version);
 };
 
 export type HistoryTuning = { pageSize: number; limit: number };
@@ -92,7 +118,7 @@ export type HistoryTuning = { pageSize: number; limit: number };
 export const getHistoryTuning = (config: SuiCoinConfig): HistoryTuning => {
   const pageSize = positiveInt("node.maxTxQuery", config.node?.maxTxQuery, DEFAULT_MAX_TX_QUERY);
   if (pageSize > MAX_TX_QUERY_LIMIT) {
-    invalid("node.maxTxQuery", `at most ${MAX_TX_QUERY_LIMIT}`, pageSize);
+    return invalid("node.maxTxQuery", `at most ${MAX_TX_QUERY_LIMIT}`, pageSize);
   }
   const limit = positiveInt(
     "node.maxSyncTransactions",
@@ -100,10 +126,10 @@ export const getHistoryTuning = (config: SuiCoinConfig): HistoryTuning => {
     DEFAULT_MAX_SYNC_TRANSACTIONS,
   );
   if (limit < DEFAULT_MAX_SYNC_TRANSACTIONS) {
-    invalid("node.maxSyncTransactions", `at least ${DEFAULT_MAX_SYNC_TRANSACTIONS}`, limit);
+    return invalid("node.maxSyncTransactions", `at least ${DEFAULT_MAX_SYNC_TRANSACTIONS}`, limit);
   }
   if (Math.ceil(limit / pageSize) > MAX_HISTORY_PAGES) {
-    invalid(
+    return invalid(
       "node.maxSyncTransactions",
       `at most ${MAX_HISTORY_PAGES} pages of node.maxTxQuery (${pageSize})`,
       limit,

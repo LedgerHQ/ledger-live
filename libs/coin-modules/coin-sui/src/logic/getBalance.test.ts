@@ -3,7 +3,7 @@ import { getAllBalancesCached, getDelegatedStakes } from "../network";
 import { makeResolvedContext } from "../test/context";
 import { getBalance } from "./getBalance";
 
-const config = makeResolvedContext();
+const context = makeResolvedContext();
 
 jest.mock("../network", () => ({
   getAllBalancesCached: jest.fn().mockResolvedValue([
@@ -22,7 +22,7 @@ describe("getBalance", () => {
 
   it("should return the correct native SUI balance", async () => {
     const address = "0x123";
-    const result = await getBalance(config, address);
+    const result = await getBalance(context, address);
 
     expect(result[0]).toMatchObject({
       value: BigInt(1000000000),
@@ -32,7 +32,7 @@ describe("getBalance", () => {
 
   it("should return the correct USDT token balance", async () => {
     const address = "0x123";
-    const result = await getBalance(config, address);
+    const result = await getBalance(context, address);
 
     expect(result[1]).toMatchObject({
       value: BigInt(500000000),
@@ -61,10 +61,10 @@ describe("getBalance", () => {
     mockedGetDelegatedStakes.mockResolvedValueOnce(mockDelegations);
 
     const address = "0x123";
-    const result = await getBalance(config, address);
+    const result = await getBalance(context, address);
 
-    expect(getAllBalancesCached).toHaveBeenCalledWith(config, address);
-    expect(getDelegatedStakes).toHaveBeenCalledWith(config, address);
+    expect(getAllBalancesCached).toHaveBeenCalledWith(context, address);
+    expect(getDelegatedStakes).toHaveBeenCalledWith(context, address);
     expect(result).toHaveLength(3);
 
     expect(result[2]).toMatchObject({

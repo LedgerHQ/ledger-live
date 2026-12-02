@@ -4,6 +4,7 @@ import type { ClientWithCoreApi } from "@mysten/sui/client";
 import { Transaction } from "@mysten/sui/transactions";
 import BigNumber from "bignumber.js";
 import { mist, ONE_SUI } from "../constants";
+import { SuiInvalidConfigError } from "../errors";
 import { makeResolvedContext, makeSuiConfig } from "../test/context";
 import * as sdk from "./sdk";
 import { graphqlTxToSuiTransaction, type GraphQLTransactionNode } from "./graphql/transactions";
@@ -62,7 +63,7 @@ const mockGrpcClient = {
 
 jest.mock("./sdk.grpc", () => ({
   ...jest.requireActual("./sdk.grpc"),
-  withGrpcApi: (_config: unknown, execute: (api: unknown) => unknown) => execute(mockGrpcClient),
+  withGrpcApi: (_context: unknown, execute: (api: unknown) => unknown) => execute(mockGrpcClient),
   withoutBuildSimulation: (client: unknown) => client,
   getAllBalancesGrpc: (_api: unknown, owner: string) => mockGetAllBalances(owner),
   simulateTransactionGrpc: (...args: unknown[]) => mockSimulate(...args),
@@ -1892,6 +1893,23 @@ describe("page sizes", () => {
       expect.anything(),
       expect.objectContaining({ limit: 50 }),
     );
+  });
+
+  it("rejects an invalid node.maxTxQuery rather than throwing synchronously", async () => {
+    const oversized = makeResolvedContext(
+      makeSuiConfig({
+        node: {
+          graphqlUrl: "https://g.example/graphql",
+          grpcUrl: "https://r.example",
+          maxTxQuery: 51,
+        },
+      }),
+    );
+
+    const pending = sdk.getOperations(oversized, "account-1", SENDER);
+
+    await expect(pending).rejects.toBeInstanceOf(SuiInvalidConfigError);
+    expect(mockListHistory).not.toHaveBeenCalled();
   });
 });
 

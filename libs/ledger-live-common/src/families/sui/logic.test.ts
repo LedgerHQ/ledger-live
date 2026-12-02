@@ -39,6 +39,19 @@ describe("getSuiLedgerValidator", () => {
     LiveConfig.setProvider({ getValueByKey: () => ({ staking: { ledgerValidator: "nope" } }) });
 
     expect(getSuiLedgerValidator(sui)).toBe(DEFAULT_LEDGER_VALIDATOR);
-    expect(logger).toHaveBeenCalledWith("sui", expect.stringContaining("staking.ledgerValidator"));
+    expect(logger).toHaveBeenCalledWith("warn", "sui:ledger-validator-fallback", {
+      error: expect.stringContaining("staking.ledgerValidator"),
+    });
+  });
+
+  it("rethrows an error that is not a config error", () => {
+    const missing = new Error("no currency configuration");
+    LiveConfig.setProvider({
+      getValueByKey: () => {
+        throw missing;
+      },
+    });
+
+    expect(() => getSuiLedgerValidator(sui)).toThrow(missing);
   });
 });

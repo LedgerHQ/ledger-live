@@ -14,7 +14,7 @@ import { createTransaction } from "./createTransaction";
 import { makeEstimateMaxSpendable } from "./estimateMaxSpendable";
 import { fromOperationExtraRaw, toOperationExtraRaw } from "./formatters";
 import { getTransactionStatus } from "./getTransactionStatus";
-import { makeGetEstimatedFees } from "./getFeesForTransaction";
+import { makeGetFeesForTransaction } from "./getFeesForTransaction";
 import { hydrate, makeGetPreloadStrategy, makePreload } from "./preload";
 import { makePrepareTransaction } from "./prepareTransaction";
 import { assignFromAccountRaw, assignToAccountRaw } from "./serialization";
@@ -52,8 +52,8 @@ const mockCreateTransaction = createTransaction as jest.MockedFunction<typeof cr
 const mockMakeEstimateMaxSpendable = makeEstimateMaxSpendable as jest.MockedFunction<
   typeof makeEstimateMaxSpendable
 >;
-const mockMakeGetEstimatedFees = makeGetEstimatedFees as jest.MockedFunction<
-  typeof makeGetEstimatedFees
+const mockMakeGetFeesForTransaction = makeGetFeesForTransaction as jest.MockedFunction<
+  typeof makeGetFeesForTransaction
 >;
 const mockGetTransactionStatus = getTransactionStatus as jest.MockedFunction<
   typeof getTransactionStatus
@@ -80,7 +80,7 @@ const mockToOperationExtraRaw = toOperationExtraRaw as jest.MockedFunction<
 describe("bridge/index", () => {
   let mockSignerContext: SignerContext<SuiSigner>;
   let mockContext: SuiContext;
-  let mockGetEstimatedFees: jest.Mock;
+  let mockGetFeesForTransaction: jest.Mock;
   let mockEstimateMaxSpendableFn: jest.Mock;
   let mockBroadcastFn: jest.Mock;
   let mockPrepareTransactionFn: jest.Mock;
@@ -116,14 +116,14 @@ describe("bridge/index", () => {
     mockSignerGetAddress.mockReturnValue(jest.fn());
     mockBuildSignOperation.mockReturnValue(jest.fn());
     mockBuildSignRawOperation.mockReturnValue(jest.fn());
-    mockGetEstimatedFees = jest.fn();
+    mockGetFeesForTransaction = jest.fn();
     mockEstimateMaxSpendableFn = jest.fn().mockResolvedValue(new BigNumber("1000000"));
     mockBroadcastFn = jest.fn().mockResolvedValue({});
     mockPrepareTransactionFn = jest.fn().mockResolvedValue({});
     mockSyncFn = jest.fn().mockReturnValue({});
     mockGetPreloadStrategyFn = jest.fn().mockResolvedValue({});
     mockPreloadFn = jest.fn().mockResolvedValue({});
-    mockMakeGetEstimatedFees.mockReturnValue(mockGetEstimatedFees);
+    mockMakeGetFeesForTransaction.mockReturnValue(mockGetFeesForTransaction);
     mockMakeGetAccountShape.mockReturnValue({} as any);
     mockMakeAccountSync.mockReturnValue(mockSyncFn as any);
     mockMakeBroadcast.mockReturnValue(mockBroadcastFn as any);
@@ -147,7 +147,7 @@ describe("bridge/index", () => {
       expect(mockMakeBroadcast).toHaveBeenCalledWith(mockContext);
       expect(mockMakeAccountSync).toHaveBeenCalledWith(mockContext);
       expect(mockMakeGetAccountShape).toHaveBeenCalledWith(mockContext);
-      expect(mockMakeGetEstimatedFees).toHaveBeenCalledWith(mockContext);
+      expect(mockMakeGetFeesForTransaction).toHaveBeenCalledWith(mockContext);
       expect(mockMakeGetPreloadStrategy).toHaveBeenCalledWith(mockContext);
       expect(mockMakePreload).toHaveBeenCalledWith(mockContext);
       expect(result).toHaveProperty("currencyBridge");
@@ -252,7 +252,7 @@ describe("bridge/index", () => {
       const account = {} as SuiAccount;
       const transaction = {} as Transaction;
       const result = await accountBridge.estimateMaxSpendable({ account, transaction });
-      expect(mockMakeEstimateMaxSpendable).toHaveBeenCalledWith(mockGetEstimatedFees);
+      expect(mockMakeEstimateMaxSpendable).toHaveBeenCalledWith(mockGetFeesForTransaction);
       expect(mockEstimateMaxSpendableFn).toHaveBeenCalledWith({ account, transaction });
       expect(result).toBeInstanceOf(BigNumber);
     });
@@ -275,7 +275,7 @@ describe("bridge/index", () => {
       const account = {} as SuiAccount;
       const transaction = {} as Transaction;
       const result = await accountBridge.prepareTransaction(account, transaction);
-      expect(mockMakePrepareTransaction).toHaveBeenCalledWith(mockGetEstimatedFees);
+      expect(mockMakePrepareTransaction).toHaveBeenCalledWith(mockGetFeesForTransaction);
       expect(mockPrepareTransactionFn).toHaveBeenCalledWith(account, transaction);
       expect(result).toEqual({});
     });

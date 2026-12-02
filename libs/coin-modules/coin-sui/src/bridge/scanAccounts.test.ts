@@ -94,7 +94,7 @@ describe("currencyBridge.scanAccounts", () => {
   });
 
   it("discovers the funded account then one empty account with the legacy account shape", async () => {
-    mockGetAccountBalances.mockImplementation(async (_ctx: unknown, address: string) => {
+    mockGetAccountBalances.mockImplementation(async (_context: unknown, address: string) => {
       return address === `0x${FIRST_ACCOUNT.address}`
         ? [
             {

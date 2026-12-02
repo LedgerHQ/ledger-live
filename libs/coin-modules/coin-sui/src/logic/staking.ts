@@ -4,12 +4,12 @@ import { toStakes } from "../network/sdk";
 import type { SuiResolvedContext } from "../config";
 
 export const getStakes = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   address: string,
   _cursor?: Cursor,
 ): Promise<Page<Stake>> => {
   return sdk
-    .getDelegatedStakes(ctx, address)
+    .getDelegatedStakes(context, address)
     .then(delegations => ({ items: delegations.flatMap(d => toStakes(address, d)) }));
 };
 

@@ -20,7 +20,7 @@ const context: SuiContext = {
   config: async () => mockConfig,
   logger: () => {},
 };
-const resolved = { config: mockConfig, logger: context.logger };
+const resolvedContext = { config: mockConfig, logger: context.logger };
 
 describe("api/index", () => {
   let api: ReturnType<typeof createApi>;
@@ -60,7 +60,7 @@ describe("api/index", () => {
   it("should call broadcast from logic", async () => {
     const mockBroadcast = jest.spyOn(logic, "broadcast").mockResolvedValue("broadcasted");
     const result = await api.broadcast(context, "tx");
-    expect(mockBroadcast).toHaveBeenCalledWith(resolved, "tx");
+    expect(mockBroadcast).toHaveBeenCalledWith(resolvedContext, "tx");
     expect(result).toBe("broadcasted");
   });
 
@@ -79,7 +79,7 @@ describe("api/index", () => {
     const txIntent = { foo: "bar" } as any;
     const { transaction: result } = await api.craftTransaction(context, txIntent);
     expect(result).toBe(unsigned.toString("hex"));
-    expect(logic.craftTransaction).toHaveBeenCalledWith(resolved, txIntent, true, undefined);
+    expect(logic.craftTransaction).toHaveBeenCalledWith(resolvedContext, txIntent, true, undefined);
   });
 
   it("should call estimateFees via estimate wrapper and return FeeEstimation", async () => {
@@ -87,7 +87,7 @@ describe("api/index", () => {
     const txIntent = { foo: "bar" } as any;
     const result = await api.estimateFees(context, txIntent);
     expect(result).toEqual({ value: 200n }); // framework reports the positive gas budget
-    expect(logic.estimateFees).toHaveBeenCalledWith(resolved, txIntent);
+    expect(logic.estimateFees).toHaveBeenCalledWith(resolvedContext, txIntent);
   });
 
   it("should call getBalance from logic", async () => {
@@ -95,7 +95,7 @@ describe("api/index", () => {
       .spyOn(logic, "getBalance")
       .mockResolvedValue([{ value: 42n, asset: { type: "native" } }]);
     const result = await api.getBalance(context, "address");
-    expect(mockGetBalance).toHaveBeenCalledWith(resolved, "address");
+    expect(mockGetBalance).toHaveBeenCalledWith(resolvedContext, "address");
     expect(result).toEqual([{ value: 42n, asset: { type: "native" } }]);
   });
 
@@ -130,7 +130,7 @@ describe("api/index", () => {
       .spyOn(logic, "listOperations")
       .mockResolvedValue({ items: [minimalOperation], next: undefined });
     const result = await api.listOperations(context, "address", { minHeight: 0, order: "asc" });
-    expect(mockListOperations).toHaveBeenCalledWith(resolved, "address", {
+    expect(mockListOperations).toHaveBeenCalledWith(resolvedContext, "address", {
       minHeight: 0,
       order: "asc",
     });
@@ -156,7 +156,7 @@ describe("api/index", () => {
     } as Page<Stake>;
     const mockGetStakes = jest.spyOn(logic, "getStakes").mockResolvedValue(value);
     const result = await api.getStakes(context, "address");
-    expect(mockGetStakes).toHaveBeenCalledWith(resolved, "address", undefined);
+    expect(mockGetStakes).toHaveBeenCalledWith(resolvedContext, "address", undefined);
     expect(result).toEqual(value);
   });
 

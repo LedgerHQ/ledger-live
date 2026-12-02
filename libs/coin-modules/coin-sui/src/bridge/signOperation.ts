@@ -11,10 +11,10 @@ import { SuiAddressBalanceAppUpdateRequired } from "../errors";
 import { withCoreApi } from "../network/sdk";
 import type { SuiAccount, SuiSigner, Transaction } from "../types";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
-import { makeBuildTransaction } from "./buildTransaction";
+import { buildTransaction } from "./buildTransaction";
 import { calculateAmount } from "./utils";
 
-type BuiltTransaction = Awaited<ReturnType<ReturnType<typeof makeBuildTransaction>>>;
+type BuiltTransaction = Awaited<ReturnType<typeof buildTransaction>>;
 
 /**
  * Signs on device against the flag-selected transport, which `LedgerSigner` needs a client for.
@@ -23,12 +23,12 @@ type BuiltTransaction = Awaited<ReturnType<ReturnType<typeof makeBuildTransactio
  * and the signer context, the client callback sat six functions deep.
  */
 export const signWithDevice = (
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   account: SuiAccount,
   suiSigner: SuiSigner,
   { unsigned, objects, resolution }: BuiltTransaction,
 ) =>
-  withCoreApi(ctx, async (suiClient: ClientWithCoreApi) => {
+  withCoreApi(context, async (suiClient: ClientWithCoreApi) => {
     const ledgerSigner = await LedgerSigner.fromDerivationPath(
       account.freshAddressPath,
       suiSigner,
@@ -73,7 +73,6 @@ export const buildSignOperation = (
   signerContext: SignerContext<SuiSigner>,
   context: SuiContext,
 ): AccountBridge<Transaction, SuiAccount>["signOperation"] => {
-  const buildTransaction = makeBuildTransaction(context);
   return ({ account, deviceId, transaction, deviceModelId, certificateSignatureKind }) =>
     new Observable(subscriber => {
       async function main() {
@@ -94,7 +93,10 @@ export const buildSignOperation = (
           }),
         };
 
+        // One config read for the build and the signing, so both use the same endpoints.
+        const resolvedContext = await resolveContext(context, account.currency.id);
         const built = await buildTransaction(
+          resolvedContext,
           account,
           transactionToSign,
           true,
@@ -102,9 +104,8 @@ export const buildSignOperation = (
           certificateSignatureKind,
         );
 
-        const ctx = await resolveContext(context, account.currency.id);
         const signed = await signerContext(deviceId, suiSigner =>
-          signWithDevice(ctx, account, suiSigner, built),
+          signWithDevice(resolvedContext, account, suiSigner, built),
         ).catch(error => {
           // An address-balance transfer that the Sui app can't parse surfaces as UNKNOWN_ERROR
           // (0x8). Replace it with an actionable error telling the user to update the Sui app.

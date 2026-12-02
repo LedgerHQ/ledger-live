@@ -76,6 +76,45 @@ describe("Bridge Cache preload strategy", () => {
     expect(mockBridge.preload).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps the newer max age when an older strategy read resolves last", async () => {
+    const makeLRUCache = jest.spyOn(cacheModule, "makeLRUCache");
+    let resolveOld: (value: unknown) => void = () => {};
+    mockBridge.getPreloadStrategy
+      .mockImplementationOnce(() => new Promise(resolve => (resolveOld = resolve)))
+      .mockResolvedValueOnce({ preloadMaxAge: 2000 });
+    const { prepareCurrency } = makeSystem();
+
+    const oldRequest = prepareCurrency(currency);
+    await prepareCurrency(currency);
+    resolveOld({ preloadMaxAge: 1000 });
+    await oldRequest;
+
+    expect(makeLRUCache).toHaveBeenCalledTimes(1);
+    expect(makeLRUCache).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      expect.objectContaining({ ttl: 2000 }),
+    );
+    expect(mockBridge.preload).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a reused cache when an older strategy read resolves last", async () => {
+    let resolveOld: (value: unknown) => void = () => {};
+    mockBridge.getPreloadStrategy
+      .mockResolvedValueOnce({ preloadMaxAge: 30_000 })
+      .mockImplementationOnce(() => new Promise(resolve => (resolveOld = resolve)))
+      .mockResolvedValueOnce({ preloadMaxAge: 30_000 });
+    const { prepareCurrency } = makeSystem();
+    await prepareCurrency(currency);
+
+    const oldRequest = prepareCurrency(currency);
+    await prepareCurrency(currency);
+    resolveOld({ preloadMaxAge: 10_000 });
+    await oldRequest;
+
+    expect(mockBridge.preload).toHaveBeenCalledTimes(1);
+  });
+
   it("drops the result of a preload that a cache with a newer max age superseded", async () => {
     const saveData = jest.fn(() => Promise.resolve());
     let releaseOld: (value: unknown) => void = () => {};

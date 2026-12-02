@@ -53,7 +53,9 @@ describe("Sui Preload Functions", () => {
       const strategy = await makeGetPreloadStrategy(context)(currency);
 
       expect(strategy.preloadMaxAge).toBe(DEFAULT_MAX_AGE_MS);
-      expect(logger).toHaveBeenCalledWith("sui/preload", expect.any(String));
+      expect(logger).toHaveBeenCalledWith("warn", "sui:preload-max-age-fallback", {
+        error: expect.any(String),
+      });
     });
 
     it("should fall back to the default and log when the config cannot be read", async () => {
@@ -66,7 +68,9 @@ describe("Sui Preload Functions", () => {
       const strategy = await makeGetPreloadStrategy(context)(currency);
 
       expect(strategy.preloadMaxAge).toBe(DEFAULT_MAX_AGE_MS);
-      expect(logger).toHaveBeenCalledWith("sui/preload", "No currency configuration available");
+      expect(logger).toHaveBeenCalledWith("warn", "sui:preload-max-age-fallback", {
+        error: "No currency configuration available",
+      });
     });
   });
 });

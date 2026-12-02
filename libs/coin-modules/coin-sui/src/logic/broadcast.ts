@@ -9,11 +9,11 @@ import type { SuiResolvedContext } from "../config";
  * @returns {Promise<string>} A promise that resolves to the transaction digest.
  */
 export async function broadcast(
-  ctx: SuiResolvedContext,
+  context: SuiResolvedContext,
   transaction: string | SuiExecuteTransactionParams,
 ): Promise<string> {
   const params = typeof transaction === "string" ? parseSerialized(transaction) : transaction;
-  const result = await suiAPI.executeTransactionBlock(ctx, params);
+  const result = await suiAPI.executeTransactionBlock(context, params);
   if (!result?.digest) {
     throw new Error("sui: broadcast returned no transaction digest");
   }

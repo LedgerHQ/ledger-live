@@ -7,23 +7,18 @@ import { DEFAULT_COIN_TYPE, toSuiAsset } from "../network/sdk";
 import type { SuiAccount, Transaction } from "../types";
 import { calculateAmount } from "./utils";
 
+export type GetFeesForTransaction = (params: {
+  account: SuiAccount;
+  transaction: Transaction;
+}) => Promise<{ fees: BigNumber; gasBudget: BigNumber }>;
+
 /**
- * Fetch the transaction fees for a transaction
- *
- * @param {Object} params
- * @param {SuiAccount} params.account - The account to estimate fees for
- * @param {Transaction} params.transaction - The transaction to estimate fees for
- * @returns {Promise<BigNumber>} The estimated fees
+ * Builds the fee helper of the bridge. The helper dry-runs the account's transaction and resolves
+ * to `{ fees, gasBudget }`: the net fee and the gas budget the network reserves.
  */
-export const makeGetEstimatedFees =
-  (context: SuiContext) =>
-  async ({
-    account,
-    transaction,
-  }: {
-    account: SuiAccount;
-    transaction: Transaction;
-  }): Promise<{ fees: BigNumber; gasBudget: BigNumber }> => {
+export const makeGetFeesForTransaction =
+  (context: SuiContext): GetFeesForTransaction =>
+  async ({ account, transaction }) => {
     const t = {
       ...transaction,
       amount: calculateAmount({
@@ -68,24 +63,22 @@ export const makeGetEstimatedFees =
         ? transaction.recipient
         : SUI_DUMMY_ADDRESS;
 
-    const { fees, gasBudget } = await estimateFees(
-      await resolveContext(context, account.currency.id),
-      {
-        intentType,
-        recipient,
-        sender: account.freshAddress,
-        amount: BigInt(estimatedAmount.toFixed()),
-        type: transactionType,
-        asset,
-        currencyId: account.currency.id,
-        ...(transaction.useAllAmount !== undefined && {
-          useAllAmount: transaction.useAllAmount,
-        }),
-        ...(transaction.stakedSuiId !== undefined && {
-          stakedSuiId: transaction.stakedSuiId,
-        }),
-      },
-    );
+    const resolvedContext = await resolveContext(context, account.currency.id);
+    const { fees, gasBudget } = await estimateFees(resolvedContext, {
+      intentType,
+      recipient,
+      sender: account.freshAddress,
+      amount: BigInt(estimatedAmount.toFixed()),
+      type: transactionType,
+      asset,
+      currencyId: account.currency.id,
+      ...(transaction.useAllAmount !== undefined && {
+        useAllAmount: transaction.useAllAmount,
+      }),
+      ...(transaction.stakedSuiId !== undefined && {
+        stakedSuiId: transaction.stakedSuiId,
+      }),
+    });
     return {
       fees: new BigNumber(fees.toString()),
       gasBudget: new BigNumber(gasBudget.toString()),

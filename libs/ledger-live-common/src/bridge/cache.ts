@@ -20,7 +20,10 @@ export function makeBridgeCacheSystem({
     return value;
   };
 
-  const lruCaches: Record<string, { ttl: number; cache: () => Promise<unknown> }> = {};
+  // `request` is the newest strategy read applied to the entry.
+  const lruCaches: Record<string, { ttl: number; request: number; cache: () => Promise<unknown> }> =
+    {};
+  const strategyRequests: Record<string, number> = {};
   // Per currency: preloads started, the newest one committed, and the queue of commits.
   const preloadRuns: Record<string, { started: number; committed: number; tail: Promise<void> }> =
     {};
@@ -29,14 +32,20 @@ export function makeBridgeCacheSystem({
     currency: CryptoCurrency,
     { forceUpdate }: { forceUpdate: boolean } = { forceUpdate: false },
   ) => {
+    const request = (strategyRequests[currency.id] = (strategyRequests[currency.id] ?? 0) + 1);
     const bridge = await getCurrencyBridge(currency);
     const { preloadMaxAge } = {
       ...defaultCacheStrategy,
       ...(bridge.getPreloadStrategy && (await bridge.getPreloadStrategy(currency))),
     };
     let entry = lruCaches[currency.id];
+    // The strategy read is async: a read that resolves after a newer one must not undo its TTL.
+    const outdated = entry !== undefined && entry.request > request;
+    const ttl = outdated ? entry.ttl : preloadMaxAge;
 
-    if (!entry || entry.ttl !== preloadMaxAge || forceUpdate) {
+    if (entry && !outdated) entry.request = request;
+
+    if (!entry || entry.ttl !== ttl || forceUpdate) {
       const cache = makeLRUCache(
         async () => {
           if (!bridge.preload) return undefined;
@@ -65,11 +74,9 @@ export function makeBridgeCacheSystem({
           return preloaded;
         },
         () => "",
-        {
-          ttl: preloadMaxAge,
-        },
+        { ttl },
       );
-      entry = { ttl: preloadMaxAge, cache };
+      entry = { ttl, request: Math.max(request, entry?.request ?? 0), cache };
       lruCaches[currency.id] = entry;
     }
 

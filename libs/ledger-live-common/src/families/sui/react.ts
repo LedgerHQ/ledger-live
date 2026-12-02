@@ -63,13 +63,15 @@ export function useGetExtraDetails(
     if (!isStakingOp || synced || fetched?.digest === digest) return;
     let cancelled = false;
     resolveContext(suiContext, currencyId)
-      .then(ctx => getStakingExtraByDigest(ctx, digest, type))
+      .then(resolvedContext => getStakingExtraByDigest(resolvedContext, digest, type))
       .then(result => {
         if (cancelled || !result) return;
         setFetched({ digest, extra: result });
       })
       .catch(error => {
-        suiContext.logger("sui", "staking details lookup failed", { error });
+        suiContext.logger("warn", "sui:staking-details-lookup-failed", {
+          error: error instanceof Error ? error.message : String(error),
+        });
       });
     return () => {
       cancelled = true;
@@ -88,8 +90,7 @@ export function useGetExtraDetails(
 
 export function useLedgerFirstShuffledValidatorsSui(currency: CryptoCurrency, search: string) {
   const { validators: unorderedValidators } = getCurrentSuiPreloadData();
-  const ledgerValidator = useMemo(() => getSuiLedgerValidator(currency), [currency]);
-  const validators = reorderValidators(unorderedValidators, ledgerValidator);
+  const validators = reorderValidators(unorderedValidators, getSuiLedgerValidator(currency));
   return useMemo(() => {
     if (validators.length === 0 || !search || search === "") {
       return validators;

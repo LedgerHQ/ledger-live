@@ -134,8 +134,8 @@ describe("useGetExtraDetails", () => {
     const { result } = renderHook(() => useGetExtraDetails(account, "DELEGATE", DIGEST));
 
     await waitFor(() =>
-      expect(suiContext.logger).toHaveBeenCalledWith("sui", "staking details lookup failed", {
-        error,
+      expect(suiContext.logger).toHaveBeenCalledWith("warn", "sui:staking-details-lookup-failed", {
+        error: "node down",
       }),
     );
     expect(result.current).toEqual({});

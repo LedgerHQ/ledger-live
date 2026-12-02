@@ -28,7 +28,7 @@ export async function extractCoinTypeFromUnsignedTx(
 
   const client = createSuiGrpcClient({
     url: MAINNET_GRPC_URL,
-    fetcher: createFetcher(FETCH_TUNING),
+    fetch: createFetcher(FETCH_TUNING),
   });
   const { objects } = await client.core.getObjects({
     objectIds: [...gasObjectIds, ...inputObjectIds],

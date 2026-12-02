@@ -8,7 +8,7 @@ import { createTransaction, getAccountBalances } from "../network";
 import type { SuiAccount, Transaction as SuiTransaction } from "../types";
 import createBridgeTransaction from "./createTransaction";
 import { getTransactionStatus } from "./getTransactionStatus";
-import { makeGetEstimatedFees } from "./getFeesForTransaction";
+import { makeGetFeesForTransaction } from "./getFeesForTransaction";
 import { makePrepareTransaction } from "./prepareTransaction";
 import { makeResolvedContext, makeSuiContext } from "../test/context";
 import {
@@ -65,7 +65,7 @@ describe.each<SuiTransport>(["grpc", "graphql"])(
 
     const suiContext = makeSuiContext(config);
     const getAccountShape = makeGetAccountShape(suiContext);
-    const prepareTransaction = makePrepareTransaction(makeGetEstimatedFees(suiContext));
+    const prepareTransaction = makePrepareTransaction(makeGetFeesForTransaction(suiContext));
 
     it("reports a non-zero hBTC balance held entirely in the address balance", async () => {
       const balances = await getAccountBalances(makeResolvedContext(config), HBTC_HOLDER);
