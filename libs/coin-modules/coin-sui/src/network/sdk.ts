@@ -194,12 +194,12 @@ const balancesCacheFor = (config: SuiCoinConfig): BalancesCache => {
  * live for `node.cacheTtlMs`.
  */
 export const getAllBalancesCached = Object.assign(
-  // `async` turns a synchronous throw, such as an invalid TTL, into a rejection.
-  async (context: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
-    balancesCacheFor(context.config)(context, owner),
+  // `.then` turns a synchronous throw, such as an invalid TTL, into a rejection.
+  (context: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
+    Promise.resolve().then(() => balancesCacheFor(context.config)(context, owner)),
   {
-    force: async (context: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
-      balancesCacheFor(context.config).force(context, owner),
+    force: (context: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
+      Promise.resolve().then(() => balancesCacheFor(context.config).force(context, owner)),
     reset: (): void => balancesCaches.clear(),
   },
 );
