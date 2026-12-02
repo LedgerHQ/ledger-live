@@ -321,9 +321,12 @@ describe("XRP delete token (integration)", () => {
 
     expect(mockExecutorProps?.sourceFlow).toBe("manage_assets");
     expect(mockExecutorProps?.analyticsProperties).toEqual({
+      flow: "xrp_token",
       action: "delete",
-      currency: XRP_ACCOUNT.currency.id,
-      tokenType: "iou",
+      currency: XRP_ACCOUNT.currency.ticker,
+      currency_id: XRP_ACCOUNT.currency.id,
+      asset: xrpIouToken.ticker,
+      token_type: "iou",
     });
     expect(mockExecutorProps?.intent.input.transaction).toMatchObject({
       mode: "optOut",
@@ -473,10 +476,13 @@ describe("XRP delete token (integration)", () => {
       [
         "error_displayed",
         {
+          flow: "xrp_token",
           action: "delete",
-          currency: XRP_ACCOUNT.currency.id,
-          tokenType: "iou",
-          step: "signature",
+          currency: XRP_ACCOUNT.currency.ticker,
+          currency_id: XRP_ACCOUNT.currency.id,
+          asset: xrpIouToken.ticker,
+          token_type: "iou",
+          step: "SIGNATURE",
           message_id: "TransportStatusError",
           message_type: "error",
         },

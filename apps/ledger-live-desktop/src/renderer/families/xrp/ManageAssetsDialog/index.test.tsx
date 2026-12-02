@@ -18,6 +18,7 @@ import {
   makeXrpTokenAccount,
 } from "../__mocks__/account.mock";
 import { xrpMptToken, xrpRlusdToken } from "../__mocks__/currency.mock";
+import { getTrackedScreens } from "../__mocks__/tracking.mock";
 
 jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
   ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
@@ -107,6 +108,12 @@ describe("xrp ManageAssetsDialog", () => {
     expect(card.getByText("Enabled")).toBeVisible();
     expect(card.getByTestId("xrp-manage-assets-edit")).toBeEnabled();
     expect(card.getByTestId("xrp-manage-assets-delete")).toBeEnabled();
+  });
+
+  it("tracks the list", () => {
+    renderDialog();
+
+    expect(getTrackedScreens()).toEqual(["XrpManageTokenFlow ManageToken"]);
   });
 
   it("opens the token's issuer in the explorer from its card", async () => {
