@@ -106,11 +106,14 @@ describe("useSettingsDeveloperViewModel", () => {
         createFakeSettingsDeveloperPort({ exchangeDevMode: true }),
       );
 
+      expect(providerInfoRow(result.current.rows)?.description).toBe(
+        "Paste the provider's info in CAL format, then apply it",
+      );
       expect(providerInfoRow(result.current.rows)?.trailing).toEqual(
         expect.objectContaining({
           type: "textInput",
           value: "",
-          placeholder: "Exchange provider's info in CAL format",
+          placeholder: "Provider info (CAL format)",
           submit: expect.objectContaining({ label: "Apply", disabled: true }),
         }),
       );

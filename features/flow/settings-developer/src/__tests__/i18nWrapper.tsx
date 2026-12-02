@@ -29,7 +29,8 @@ const resources = {
           },
           exchangeProviderInfo: {
             title: "Exchange provider info",
-            placeholder: "Exchange provider's info in CAL format",
+            description: "Paste the provider's info in CAL format, then apply it",
+            placeholder: "Provider info (CAL format)",
             apply: "Apply",
           },
         },

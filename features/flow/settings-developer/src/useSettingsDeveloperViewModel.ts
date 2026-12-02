@@ -105,6 +105,7 @@ export function useSettingsDeveloperViewModel({
             {
               id: "exchangeProviderInfo" as const,
               title: labels.exchangeProviderInfo.title,
+              description: labels.exchangeProviderInfo.description,
               trailing: {
                 type: "textInput" as const,
                 value: providerInfo,
