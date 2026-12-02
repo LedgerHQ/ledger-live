@@ -80,12 +80,18 @@ describe("Settings General", () => {
     const { user, store } = renderGeneral();
 
     await user.click(screen.getByRole("combobox", { name: "Theme" }));
-    await user.click(await screen.findByRole("option", { name: "Dark" }));
+    await screen.findByRole("option", { name: "Light" });
+    await user.keyboard("{ArrowUp}{Enter}");
 
-    expect(store.getState().settings.theme).toBe("dark");
+    expect(store.getState().settings.theme).toBe("light");
     expect(track).toHaveBeenCalledWith(
       "setting_changed",
-      expect.objectContaining({ setting: "theme", value: "dark", page: "Page Settings General" }),
+      expect.objectContaining({
+        setting: "theme",
+        value: "light",
+        previousValue: "dark",
+        page: "Page Settings General",
+      }),
     );
   });
 });
