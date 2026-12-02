@@ -10,6 +10,7 @@ import {
   cvsService,
   dadaService,
   defineApiServices,
+  ledgerSyncService,
   portfolioService,
   pushDevicesService,
   swapService,
@@ -41,6 +42,7 @@ export const apiServices = defineApiServices([
   coinMarketCapService(() => ({ coinMarketCapApiUrl: getEnv("CMC_API_URL") })),
   cvsService(() => ({ getCountervaluesServiceUrl: () => getEnv("LEDGER_COUNTERVALUES_API") })),
   dadaService(),
+  ledgerSyncService(),
   // POC, dev only: empty disables the service.
   portfolioService(() => ({ portfolioServiceUrl: getPortfolioServiceUrl() })),
   pushDevicesService(() => ({ pushDevicesServiceUrl: getEnv("PUSH_DEVICES_SERVICE_URL") })),

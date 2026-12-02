@@ -11,6 +11,7 @@ import {
   cvsService,
   dadaService,
   defineApiServices,
+  ledgerSyncService,
   pushDevicesService,
   swapService,
   type ApiServicesState,
@@ -43,6 +44,7 @@ export const apiServices = defineApiServices([
   coinMarketCapService(() => ({ coinMarketCapApiUrl: getEnv("CMC_API_URL") })),
   cvsService(() => ({ getCountervaluesServiceUrl: () => getEnv("LEDGER_COUNTERVALUES_API") })),
   dadaService(),
+  ledgerSyncService(),
   pushDevicesService(() => ({ pushDevicesServiceUrl: getEnv("PUSH_DEVICES_SERVICE_URL") })),
   swapService(() => ({
     // `Config`, not `getEnv`: the `@shared/env` copy only lands after
