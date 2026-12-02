@@ -37,9 +37,8 @@ jest.mock("@ledgerhq/live-common/wallet-api/manifestDomainUtils", () => ({
   isUrlAllowedByManifestDomains: jest.fn(() => true),
 }));
 
-jest.mock("@ledgerhq/live-common/wallet-api/react", () => ({
+jest.mock("@ledgerhq/live-common/wallet-api/react/safeGetRefValue", () => ({
   safeGetRefValue: jest.fn(),
-  ExchangeType: { 0: "SWAP", SWAP: 0 },
 }));
 
 jest.mock("LLM/features/ModularDrawer", () => ({
