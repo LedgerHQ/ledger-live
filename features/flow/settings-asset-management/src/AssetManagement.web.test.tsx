@@ -1,13 +1,16 @@
 import React from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { track } from "@shared/analytics";
+import { TrackScreen } from "@shared/analytics-react";
 import { SettingsPortProvider } from "@features/flow-settings";
 import { createFakeAssetManagementPort } from "./__tests__/fakeAssetManagementPort";
 import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { AssetManagement } from "./AssetManagement";
 import type { AssetManagementSettingsValues, HiddenTokenGroup } from "./types";
 
-jest.mock("@shared/analytics-react", () => ({ Track: () => null, TrackScreen: () => null }));
+jest.mock("@shared/analytics-react", () => ({ TrackScreen: jest.fn(() => null) }));
+jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 
 const HIDDEN_TOKENS: readonly HiddenTokenGroup[] = [
   {
@@ -40,7 +43,32 @@ async function openHiddenTokens(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByTestId("settings-asset-management-hidden-tokens");
 }
 
+beforeEach(() => jest.mocked(track).mockClear());
+
 describe("AssetManagement (web)", () => {
+  it("tracks the Asset Management page", () => {
+    renderSection();
+
+    expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
+      { category: "Settings", name: "Asset Management" },
+      undefined,
+    );
+  });
+
+  it("sends button_clicked when the hidden tokens list opens", async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    await openHiddenTokens(user);
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        "button_clicked",
+        { button: "manage hidden tokens", page: "Page Settings Asset Management" },
+      ],
+    ]);
+  });
+
   it("shows the three rows with their descriptions", () => {
     renderSection();
 

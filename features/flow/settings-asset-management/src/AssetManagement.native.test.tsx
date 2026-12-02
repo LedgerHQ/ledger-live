@@ -8,10 +8,7 @@ import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { AssetManagement } from "./AssetManagement";
 import type { AssetManagementSettingsValues, HiddenTokenGroup } from "./types";
 
-jest.mock("@shared/analytics-react", () => ({
-  Track: () => null,
-  TrackScreen: jest.fn(() => null),
-}));
+jest.mock("@shared/analytics-react", () => ({ TrackScreen: jest.fn(() => null) }));
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 jest.mock("@ledgerhq/crypto-icons/native", () => () => null);
 

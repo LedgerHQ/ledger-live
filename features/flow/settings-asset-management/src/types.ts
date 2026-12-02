@@ -1,7 +1,5 @@
 import type { UpdateOf } from "@features/flow-settings";
 
-export type AssetManagementPlatform = "desktop" | "mobile";
-
 export type AssetManagementSettingsValues = Readonly<{
   hideEmptyTokenAccounts: boolean;
   filterTokenOperationsZeroAmount: boolean;

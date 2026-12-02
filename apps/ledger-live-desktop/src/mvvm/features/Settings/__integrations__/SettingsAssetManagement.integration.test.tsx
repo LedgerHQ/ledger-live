@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import { act, render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
 import { CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
 import { type TokenCurrency, TokenCurrencyIdSchema } from "@domain/entity-currency-token";
+import { track, trackPage } from "@shared/analytics";
 import { SettingsRoute } from "LLD/features/Settings";
 import { blacklistToken, saveSettings } from "~/renderer/actions/settings";
 import {
@@ -48,6 +49,16 @@ const USDT: TokenCurrency = {
   tokenType: "erc20",
   units: [{ name: "USDT", code: "USDT", magnitude: 6 }],
 };
+
+const ASSET_MANAGEMENT_PAGE = "Page Settings Asset Management";
+
+const LEGACY_STATE_EVENTS = [
+  "hideEmptyTokenAccountsEnabled",
+  "hideEmptyTokenAccountsDisabled",
+  "filterTokenOperationsZeroAmountEnabled",
+  "filterTokenOperationsZeroAmountDisabled",
+  "BlacklistedTokens dropdown",
+];
 
 const SYNC_AFTER_SHOWING_TOKENS = {
   type: "SYNC_ALL_ACCOUNTS",
@@ -102,6 +113,53 @@ describe("Settings Asset management section", () => {
     expect(screen.getByText("Hide token transactions when value is 0")).toBeVisible();
     expect(screen.getByText("Hidden tokens")).toBeVisible();
     expect(screen.getByRole("button", { name: "Manage" })).toBeVisible();
+  });
+
+  it("tracks the Asset Management page", () => {
+    renderAssetManagement();
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings", name: "Asset Management" }),
+      expect.anything(),
+    );
+  });
+
+  it("sends the tracking plan events of the toggles and the Manage button", async () => {
+    const { user, store } = renderAssetManagement();
+    const isFiltered = filterTokenOperationsZeroAmountSelector(store.getState());
+
+    await user.click(screen.getByTestId("setting-hideEmptyTokenAccounts-toggle"));
+    await user.click(screen.getByTestId("setting-filterTokenOperationsZeroAmount-toggle"));
+    await user.click(screen.getByRole("button", { name: "Manage" }));
+
+    expect(track).toHaveBeenCalledWith(
+      "toggle_clicked",
+      { toggle: "hide empty token accounts", enabled: true, page: ASSET_MANAGEMENT_PAGE },
+      { mandatory: false },
+    );
+    expect(track).toHaveBeenCalledWith(
+      "toggle_clicked",
+      {
+        toggle: "hide zero value token transactions",
+        enabled: !isFiltered,
+        page: ASSET_MANAGEMENT_PAGE,
+      },
+      { mandatory: false },
+    );
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "manage hidden tokens",
+      page: ASSET_MANAGEMENT_PAGE,
+    });
+  });
+
+  it("no longer sends the state events of the legacy Accounts screen", async () => {
+    const { user } = renderAssetManagement();
+
+    await user.click(screen.getByTestId("setting-hideEmptyTokenAccounts-toggle"));
+    await user.click(screen.getByRole("button", { name: "Manage" }));
+
+    const sentEvents = jest.mocked(track).mock.calls.map(([event]) => event);
+    expect(sentEvents.filter(event => LEGACY_STATE_EVENTS.includes(event))).toEqual([]);
   });
 
   it("hides the empty token accounts in the app store and on every thread", async () => {
