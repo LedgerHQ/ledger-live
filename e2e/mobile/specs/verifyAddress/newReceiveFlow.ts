@@ -17,9 +17,13 @@ type ReceiveFlowDeeplinkTestOptions = ReceiveFlowTestOptions & {
   currencyLong: string;
 };
 
-async function initReceiveFlowApp(account: AccountType) {
+/** The first-use verify hint dims the Help and Memo cards: a scenario that does not test the hint starts with it seen. */
+const USERDATA_VERIFY_HINT_SEEN = "skip-onboarding-receive-hint-seen";
+
+async function initReceiveFlowApp(account: AccountType, options?: { verifyHintSeen: boolean }) {
   await app.init({
     speculosApp: account.currency.speculosApp,
+    userdata: options?.verifyHintSeen ? USERDATA_VERIFY_HINT_SEEN : undefined,
     cliCommands: [liveDataCommand(account)],
     featureFlags: FF_NEW_RECEIVE_FLOW,
   });
@@ -27,8 +31,8 @@ async function initReceiveFlowApp(account: AccountType) {
 }
 
 async function openReceiveFromAccount(account: AccountType) {
-  await app.account.openViaDeeplink();
-  await app.account.goToAccountByName(account.accountName);
+  await app.portfolio.openCryptoAddresses();
+  await app.common.goToAccountByName(account.accountName);
   await app.account.tapReceive();
 }
 
@@ -83,7 +87,7 @@ export function runReceiveFlowHelpTest(options: ReceiveFlowTestOptions) {
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - help", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account);
+      await initReceiveFlowApp(account, { verifyHintSeen: true });
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
@@ -103,7 +107,7 @@ export function runReceiveFlowMemoTest(options: ReceiveFlowTestOptions) {
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - memo", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account);
+      await initReceiveFlowApp(account, { verifyHintSeen: true });
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
