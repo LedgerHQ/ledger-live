@@ -1,6 +1,7 @@
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { userIdSelector } from "@domain/entity-client-identity";
+import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
@@ -52,6 +53,7 @@ function renderDebug({
 }
 
 beforeEach(() => {
+  jest.mocked(trackPage).mockClear();
   mockCopyToClipboard.mockReset();
   mockCopyToClipboard.mockResolvedValue(true);
 });
@@ -62,6 +64,12 @@ afterEach(() => {
 });
 
 describe("Debug hub with newSettings on", () => {
+  it("sends no page view", () => {
+    renderDebug();
+
+    expect(trackPage).not.toHaveBeenCalled();
+  });
+
   it("lists only the sections that have something to show on desktop", () => {
     renderDebug();
 
