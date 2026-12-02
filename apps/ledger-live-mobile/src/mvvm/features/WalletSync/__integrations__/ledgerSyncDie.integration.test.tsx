@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { BackHandler, type HardwareBackPressEvent, Text, View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { track } from "@shared/analytics";
 import { act, render, screen, waitFor, within, withFlagOverrides } from "@tests/test-renderer";
 import type { ExecutorState } from "@features/platform-device-intent";
@@ -259,14 +258,12 @@ function WalletSyncScreens({ Manage }: Readonly<{ Manage?: React.ComponentType }
 function withEntry(Entry: React.ComponentType) {
   return function EntryNavigator() {
     return (
-      <QueryClientProvider client={new QueryClient()}>
-        <RootStack.Navigator initialRouteName={ENTRY}>
-          <RootStack.Screen name={ENTRY} component={Entry} />
-          <RootStack.Screen name={NavigatorName.WalletSync}>
-            {() => <WalletSyncScreens />}
-          </RootStack.Screen>
-        </RootStack.Navigator>
-      </QueryClientProvider>
+      <RootStack.Navigator initialRouteName={ENTRY}>
+        <RootStack.Screen name={ENTRY} component={Entry} />
+        <RootStack.Screen name={NavigatorName.WalletSync}>
+          {() => <WalletSyncScreens />}
+        </RootStack.Screen>
+      </RootStack.Navigator>
     );
   };
 }
@@ -275,13 +272,11 @@ function withEntry(Entry: React.ComponentType) {
 function withLedgerSyncSettingsEntry(Entry: React.ComponentType) {
   return function LedgerSyncSettingsNavigator() {
     return (
-      <QueryClientProvider client={new QueryClient()}>
-        <RootStack.Navigator initialRouteName={NavigatorName.WalletSync}>
-          <RootStack.Screen name={NavigatorName.WalletSync}>
-            {() => <WalletSyncScreens Manage={Entry} />}
-          </RootStack.Screen>
-        </RootStack.Navigator>
-      </QueryClientProvider>
+      <RootStack.Navigator initialRouteName={NavigatorName.WalletSync}>
+        <RootStack.Screen name={NavigatorName.WalletSync}>
+          {() => <WalletSyncScreens Manage={Entry} />}
+        </RootStack.Screen>
+      </RootStack.Navigator>
     );
   };
 }

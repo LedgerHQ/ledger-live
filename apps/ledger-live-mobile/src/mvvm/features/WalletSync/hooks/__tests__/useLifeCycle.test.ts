@@ -1,5 +1,3 @@
-import React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { track } from "@shared/analytics";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { LedgerSyncMembersUnresolvedError } from "@features/platform-ledger-sync";
@@ -30,14 +28,8 @@ jest.mock("../useKeyRingClient", () => ({
   useKeyRingClient: () => ({ invalidateAuth: mockInvalidateAuth, restore: mockRestore }),
 }));
 
-function QueryClientWrapper({ children }: { children?: React.ReactNode }) {
-  const [queryClient] = React.useState(() => new QueryClient());
-  return React.createElement(QueryClientProvider, { client: queryClient }, children);
-}
-
 function renderLifeCycle() {
   return renderHook(() => useLifeCycle(), {
-    innerWrapper: QueryClientWrapper,
     overrideInitialState: state => ({ ...state, trustchain: mockKeyRingState() }),
   });
 }

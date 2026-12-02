@@ -6,7 +6,6 @@ import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/type
 import { WalletSyncNavigatorStackParamList } from "~/components/RootNavigator/types/WalletSyncNavigator";
 import WalletSyncNavigator from "../WalletSyncNavigator";
 import { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
-import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import { withFlagOverrides } from "@tests/test-renderer";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
 
@@ -17,16 +16,14 @@ const Stack = createNativeStackNavigator<
 export function WalletSyncSettingsNavigator() {
   return (
     <NotificationsPromptProvider>
-      <QueryClientProvider client={new QueryClient()}>
-        <Stack.Navigator initialRouteName={ScreenName.GeneralSettings}>
-          <Stack.Screen name={ScreenName.GeneralSettings} component={GeneralSettings} />
-          <Stack.Screen
-            name={NavigatorName.WalletSync}
-            component={WalletSyncNavigator}
-            options={{ headerShown: false }}
-          />
-        </Stack.Navigator>
-      </QueryClientProvider>
+      <Stack.Navigator initialRouteName={ScreenName.GeneralSettings}>
+        <Stack.Screen name={ScreenName.GeneralSettings} component={GeneralSettings} />
+        <Stack.Screen
+          name={NavigatorName.WalletSync}
+          component={WalletSyncNavigator}
+          options={{ headerShown: false }}
+        />
+      </Stack.Navigator>
     </NotificationsPromptProvider>
   );
 }
@@ -34,15 +31,13 @@ export function WalletSyncSettingsNavigator() {
 export function WalletSyncSharedNavigator() {
   return (
     <NotificationsPromptProvider>
-      <QueryClientProvider client={new QueryClient()}>
-        <Stack.Navigator initialRouteName={NavigatorName.WalletSync}>
-          <Stack.Screen
-            name={NavigatorName.WalletSync}
-            component={WalletSyncNavigator}
-            options={{ headerShown: false }}
-          />
-        </Stack.Navigator>
-      </QueryClientProvider>
+      <Stack.Navigator initialRouteName={NavigatorName.WalletSync}>
+        <Stack.Screen
+          name={NavigatorName.WalletSync}
+          component={WalletSyncNavigator}
+          options={{ headerShown: false }}
+        />
+      </Stack.Navigator>
     </NotificationsPromptProvider>
   );
 }
