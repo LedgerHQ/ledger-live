@@ -75,6 +75,22 @@ describe("Debug hub with newSettings on", () => {
     );
   });
 
+  it("switches the hub between a list of rows and a grid of tiles", async () => {
+    const { user } = renderDebug();
+    const layout = (name: "Grid" | "List") => screen.getByRole("radio", { name });
+
+    expect(layout("List")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByTestId("settings-debug-tile-generators")).not.toBeInTheDocument();
+
+    await user.click(layout("Grid"));
+    expect(screen.getByTestId("settings-debug-tile-generators")).toBeInTheDocument();
+    expect(screen.queryByTestId("settings-debug-section-generators")).not.toBeInTheDocument();
+
+    await user.click(layout("List"));
+    await user.click(screen.getByTestId("settings-debug-section-generators"));
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
+  });
+
   it("shows a Destructive tag on the tools that change real data", () => {
     renderDebug({ route: "/settings/debug/generators" });
 
@@ -131,6 +147,24 @@ describe("Debug hub with newSettings on", () => {
 
     expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug");
     expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
+  });
+
+  it("finds a tool from the search and keeps it usable", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "theme toggle");
+    await user.click(screen.getByTestId("settings-debug-theme-toggle-toggle"));
+
+    expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("finds a category from the search and opens it", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "generators");
+    await user.click(screen.getByTestId("settings-debug-section-generators"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
   });
 
   it("opens the Developer page from an entry that has no screen of its own", async () => {
