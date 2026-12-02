@@ -223,6 +223,28 @@ describe("useRecipientScreenContentViewModel", () => {
     expect(handleAddressSelect).toHaveBeenCalledWith("destination", "name.eth");
   });
 
+  it("records my account and forwards the address on self transfer selection", () => {
+    mockedUseRecipientScreenView.mockReturnValue(
+      Object.assign({}, recipientViewModel, {
+        selfTransferTarget: {
+          address: "aleo1self",
+          translationKey: "recipient.selfTransfer.toPrivate",
+          isDestinationPublic: false,
+        },
+      }),
+    );
+    const { result } = renderViewModel();
+
+    act(() => {
+      result.current.selfTransferSectionViewModel?.onPress();
+    });
+
+    expect(setRecipientResolution).toHaveBeenCalledTimes(1);
+    expect(setRecipientResolution).toHaveBeenCalledWith("my account", "my account");
+    expect(handleAddressSelect).toHaveBeenCalledTimes(1);
+    expect(handleAddressSelect).toHaveBeenCalledWith("aleo1self");
+  });
+
   it.each([
     ["a contacts list", { showInitialState: true, showContactsList: true }],
     ["a clipboard suggestion", { showInitialState: true, clipboardAddress: "clipboard-address" }],

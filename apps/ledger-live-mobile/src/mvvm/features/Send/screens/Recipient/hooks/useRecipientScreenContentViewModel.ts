@@ -23,6 +23,7 @@ import {
 } from "../../../utils/messageTracking";
 import { useAddressMatchedSectionViewModel } from "./useAddressMatchedSectionViewModel";
 import { useRecipientScreenView } from "./useRecipientScreenView";
+import { useSelfTransferSectionViewModel } from "./useSelfTransferSectionViewModel";
 import { useSettleRecipientInputFocus } from "./useSettleRecipientInputFocus";
 
 export type UseRecipientScreenContentViewModelProps = Readonly<{
@@ -209,6 +210,19 @@ export function useRecipientScreenContentViewModel({
     onAddContact();
   }, [onAddContact, recipient.recipientResolution.addressAlreadyUsed, trackingProperties]);
 
+  const handleSelfTransferSelect = useCallback(
+    (address: string) => {
+      setRecipientResolution("my account", "my account");
+      handleAddressSelect(address);
+    },
+    [handleAddressSelect, setRecipientResolution],
+  );
+
+  const selfTransferSectionViewModel = useSelfTransferSectionViewModel({
+    target: recipient.selfTransferTarget,
+    onAddressSelected: handleSelfTransferSelect,
+  });
+
   const addressMatchedSectionViewModel = useAddressMatchedSectionViewModel({
     searchResult: recipient.result,
     searchValue: recipient.searchValue,
@@ -254,7 +268,8 @@ export function useRecipientScreenContentViewModel({
     recipient.showContactsList ||
     recipient.showEmptyContactsState ||
     recipient.featureIntroduction.isOpen ||
-    Boolean(recipient.clipboardAddress);
+    Boolean(recipient.clipboardAddress) ||
+    selfTransferSectionViewModel !== null;
 
   useSettleRecipientInputFocus(hasContent);
 
@@ -273,6 +288,7 @@ export function useRecipientScreenContentViewModel({
     shouldShowErrorBanner,
     keyboardBehavior,
     addressMatchedSectionViewModel,
+    selfTransferSectionViewModel,
   };
 }
 
