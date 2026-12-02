@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { track } from "@shared/analytics";
 import {
   ANALYTICS_FLUSH_TIMEOUT_MS,
@@ -9,6 +9,16 @@ import {
 } from "./segment";
 
 const STATIC_IP = "0.0.0.0";
+
+const ambientDoNotTrack = process.env.DO_NOT_TRACK;
+
+beforeEach(() => {
+  delete process.env.DO_NOT_TRACK;
+});
+
+afterAll(() => {
+  if (ambientDoNotTrack !== undefined) process.env.DO_NOT_TRACK = ambientDoNotTrack;
+});
 
 type AnalyticsCall = {
   userId?: unknown;
@@ -79,16 +89,12 @@ describe("wallet-cli analytics privacy", () => {
 });
 
 describe("DO_NOT_TRACK", () => {
-  const previous = process.env.DO_NOT_TRACK;
-
   beforeEach(() => {
     identifyCalls.length = 0;
     trackCalls.length = 0;
   });
 
   afterEach(async () => {
-    if (previous === undefined) delete process.env.DO_NOT_TRACK;
-    else process.env.DO_NOT_TRACK = previous;
     await disposeAnalytics();
   });
 
