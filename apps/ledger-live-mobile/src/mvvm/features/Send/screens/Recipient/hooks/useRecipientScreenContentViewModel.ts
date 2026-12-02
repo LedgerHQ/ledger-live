@@ -198,9 +198,17 @@ export function useRecipientScreenContentViewModel({
     onAddContact();
   }, [onAddContact, recipient.recipientResolution.addressAlreadyUsed, trackingProperties]);
 
+  const handleSelfTransferSelect = useCallback(
+    (address: string) => {
+      setRecipientResolution("my account", "my account");
+      handleAddressSelect(address);
+    },
+    [handleAddressSelect, setRecipientResolution],
+  );
+
   const selfTransferSectionViewModel = useSelfTransferSectionViewModel({
     target: recipient.selfTransferTarget,
-    onAddressSelected: handleAddressSelect,
+    onAddressSelected: handleSelfTransferSelect,
   });
 
   const addressMatchedSectionViewModel = useAddressMatchedSectionViewModel({

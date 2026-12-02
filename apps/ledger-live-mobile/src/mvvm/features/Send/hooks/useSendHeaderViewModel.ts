@@ -193,7 +193,8 @@ export function useSendHeaderViewModel(): SendHeaderViewModel {
         recipient: recipientFromTransaction,
         contacts,
         currencyId: state.account.currency?.id,
-        isContactsFeatureEnabled: isContactsFeatureEnabled && isAmountStep,
+        isContactsFeatureEnabled:
+          isContactsFeatureEnabled && isAmountStep && !recipientFromTransaction?.displayLabel,
       }),
     [
       contacts,

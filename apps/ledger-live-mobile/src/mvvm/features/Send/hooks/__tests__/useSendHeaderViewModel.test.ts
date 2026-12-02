@@ -14,7 +14,7 @@ import { useSendAmountDisplayMode } from "@ledgerhq/live-common/flows/send/amoun
 import { useAvailableBalance } from "../useAvailableBalance";
 import { useCurrentSendFlowStep } from "../useCurrentSendFlowStep";
 import { useSendHeaderViewModel } from "../useSendHeaderViewModel";
-import { mockContact } from "@domain/entity-contact/schema.mock";
+import { mockContact, mockContactAddress } from "@domain/entity-contact/schema.mock";
 import { useRecipientContactSelection } from "../../context/RecipientContactSelectionContext";
 import { useSendFlowTracking } from "../../context/SendFlowTrackingContext";
 
@@ -706,6 +706,46 @@ describe("useSendHeaderViewModel", () => {
       mockAmountStep({ address: ADDRESS, displayLabel: "Private balance", isSelfTransfer: true });
 
       const { result } = renderHook(() => useSendHeaderViewModel());
+
+      expect(result.current.formattedAddress).toBe("Private balance");
+    });
+
+    const withContactForAddress = withFlagOverrides(
+      {
+        lwmContacts: {
+          enabled: true,
+          params: { newBadge: false, eligibleAddressFamilies: ["evm"] },
+        },
+      },
+      state => ({
+        ...state,
+        contacts: {
+          contacts: [
+            mockContact({
+              name: "Ada",
+              addresses: [mockContactAddress({ currencyId: "ethereum", address: ADDRESS })],
+            }),
+          ],
+        },
+      }),
+    );
+
+    it("shows the contact name when the recipient has no label", () => {
+      mockAmountStep({ address: ADDRESS });
+
+      const { result } = renderHook(() => useSendHeaderViewModel(), {
+        overrideInitialState: withContactForAddress,
+      });
+
+      expect(result.current.formattedAddress).toBe("Ada");
+    });
+
+    it("shows the self-transfer label instead of a contact saved for the same address", () => {
+      mockAmountStep({ address: ADDRESS, displayLabel: "Private balance", isSelfTransfer: true });
+
+      const { result } = renderHook(() => useSendHeaderViewModel(), {
+        overrideInitialState: withContactForAddress,
+      });
 
       expect(result.current.formattedAddress).toBe("Private balance");
     });
