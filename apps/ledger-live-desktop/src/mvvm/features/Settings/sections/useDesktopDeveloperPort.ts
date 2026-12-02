@@ -4,6 +4,7 @@ import type {
   SettingsDeveloperUpdate,
 } from "@features/flow-settings-developer";
 import useEnv from "@features/platform-env";
+import { setTestProviderInfo } from "@ledgerhq/live-common/exchange/providers/index";
 import { track } from "@shared/analytics";
 import { setEnv } from "@shared/env";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
@@ -22,6 +23,7 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
   const allowDebugApps = useSelector(allowDebugAppsSelector);
   const allowExperimentalApps = useSelector(allowExperimentalAppsSelector);
   const mockAppUpdate = useEnv("MOCK_APP_UPDATE");
+  const exchangeDevMode = useEnv("MOCK_EXCHANGE_TEST_CONFIG");
 
   const values = useMemo(
     () => ({
@@ -30,8 +32,9 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
       allowDebugApps,
       allowExperimentalApps,
       mockAppUpdate,
+      exchangeDevMode,
     }),
-    [developerMode, allowDebugApps, allowExperimentalApps, mockAppUpdate],
+    [developerMode, allowDebugApps, allowExperimentalApps, mockAppUpdate, exchangeDevMode],
   );
 
   const setValue = useCallback(
@@ -53,10 +56,16 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
           setEnv("MOCK_APP_UPDATE", update.value);
           void track("MockAppUpdate");
           return;
+        case "exchangeDevMode":
+          setEnv("MOCK_EXCHANGE_TEST_CONFIG", update.value);
+          return;
       }
     },
     [dispatch],
   );
 
-  return useMemo(() => ({ values, setValue }), [values, setValue]);
+  return useMemo(
+    () => ({ values, setValue, applyExchangeProviderInfo: setTestProviderInfo }),
+    [values, setValue],
+  );
 }

@@ -10,8 +10,10 @@ export function createFakeSettingsDeveloperPort(
       allowDebugApps: false,
       allowExperimentalApps: false,
       mockAppUpdate: false,
+      exchangeDevMode: false,
       ...overrides,
     },
     setValue: jest.fn(),
+    applyExchangeProviderInfo: jest.fn(),
   };
 }
