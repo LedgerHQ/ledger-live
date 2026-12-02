@@ -1,10 +1,11 @@
-import type {
-  MemberCredentials,
-  Trustchain,
-  TrustchainLifecycle,
-  TrustchainSDK,
-} from "@shared/cloud-sync";
 import { reencryptOnRotation, type RotationSide } from "../internals/rotationReencryption";
+import {
+  v1CloudSyncAuth,
+  v1CloudSyncKey,
+  type V1MemberCredentials,
+  type V1Trustchain,
+  type V1TrustchainSdk,
+} from "./v1CloudSyncAccess";
 
 /**
  * Re-encrypts the Ledger Wallet document on a v1 trustchain rotation, for callers that still
@@ -33,22 +34,23 @@ export function trustchainLifecycle({
   };
 }
 
-// v1 callers hold the trustchain itself: it addresses the API and the SDK encrypts with it.
+/** The v1 lifecycle hook of the trustchain SDK, which re-encrypts the document on a rotation. */
+export type TrustchainLifecycle = {
+  onTrustchainRotation: (
+    trustchainSdk: V1TrustchainSdk,
+    oldTrustchain: V1Trustchain,
+    memberCredentials: V1MemberCredentials,
+  ) => Promise<(newTrustchain: V1Trustchain) => Promise<void>>;
+};
+
+// v1 callers hold the trustchain itself: it locates the data and the SDK encrypts with it.
 function trustchainSide(
-  trustchainSdk: TrustchainSDK,
-  trustchain: Trustchain,
-  memberCredentials: MemberCredentials,
+  trustchainSdk: V1TrustchainSdk,
+  trustchain: V1Trustchain,
+  memberCredentials: V1MemberCredentials,
 ): RotationSide {
   return {
-    refreshToken() {
-      return trustchainSdk.withAuth(
-        trustchain,
-        memberCredentials,
-        jwt => Promise.resolve(jwt),
-        "refresh",
-      );
-    },
-    locator: trustchain,
-    cipherSdk: trustchainSdk,
+    key: v1CloudSyncKey(trustchainSdk, trustchain),
+    auth: v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials),
   };
 }

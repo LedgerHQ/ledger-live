@@ -1,4 +1,4 @@
-import { TrustchainOutdated } from "../trustchain-types";
+import { TrustchainOutdated } from "../cloud-sync-types";
 
 describe(TrustchainOutdated.name, () => {
   it("has the expected name and message", () => {

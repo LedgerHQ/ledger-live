@@ -2,7 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@ledgerhq/lumen-ui-react";
 import { MemberCredentials, Trustchain } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { useTrustchainSDK } from "../context";
-import { CloudSyncSDK, UpdateEvent } from "@shared/cloud-sync";
+import {
+  CloudSyncSDK,
+  type CloudSyncAuth,
+  type CloudSyncKey,
+  UpdateEvent,
+} from "@shared/cloud-sync";
 import { liveSchema, liveSlug } from "./walletSync";
 import type { DistantDocument } from "@shared/cloud-sync-module";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -99,20 +104,36 @@ export function AppWalletSync({
     return new CloudSyncSDK({
       apiBaseUrl: cloudSyncApiBaseUrl,
       slug: liveSlug,
-      trustchainSdk,
       getCurrentVersion,
       saveNewUpdate,
     });
-  }, [cloudSyncApiBaseUrl, trustchainSdk, getCurrentVersion, saveNewUpdate]);
+  }, [cloudSyncApiBaseUrl, getCurrentVersion, saveNewUpdate]);
+
+  // The v1 trustchain and member as Cloud Sync's key and auth, through the v1 SDK.
+  const { key, auth } = useMemo(
+    (): { key: CloudSyncKey; auth: CloudSyncAuth } => ({
+      key: {
+        rootId: trustchain.rootId,
+        path: trustchain.applicationPath,
+        encrypt: data => trustchainSdk.encryptUserData(trustchain, data),
+        decrypt: data => trustchainSdk.decryptUserData(trustchain, data),
+      },
+      auth: {
+        withAuth: (job, policy) =>
+          trustchainSdk.withAuth(trustchain, memberCredentials, job, policy),
+      },
+    }),
+    [trustchainSdk, trustchain, memberCredentials],
+  );
 
   const onPull = useCallback(async () => {
-    await walletSyncSdk.pull(trustchain, memberCredentials);
-  }, [trustchain, memberCredentials, walletSyncSdk]);
+    await walletSyncSdk.pull(key, auth);
+  }, [key, auth, walletSyncSdk]);
 
   const onPush = useCallback(async () => {
     if (!data) return;
-    await walletSyncSdk.push(trustchain, memberCredentials, data);
-  }, [trustchain, memberCredentials, walletSyncSdk, data]);
+    await walletSyncSdk.push(key, auth, data);
+  }, [key, auth, walletSyncSdk, data]);
 
   const onGenRandomAccountData = useCallback(() => {
     const accountNames: Record<string, string> = {};
@@ -140,8 +161,8 @@ export function AppWalletSync({
   }, [setData]);
 
   const onDestroy = useCallback(async () => {
-    await walletSyncSdk.destroy(trustchain, memberCredentials);
-  }, [trustchain, memberCredentials, walletSyncSdk]);
+    await walletSyncSdk.destroy(key, auth);
+  }, [key, auth, walletSyncSdk]);
 
   const [onUnsubscribe, setSubscription] = useState<null | (() => void)>(null);
 
@@ -152,31 +173,29 @@ export function AppWalletSync({
         try {
           if (pending) return;
           pending = true;
-          await walletSyncSdk.pull(trustchain, memberCredentials);
+          await walletSyncSdk.pull(key, auth);
         } finally {
           pending = false;
         }
       }
 
-      const subscription = walletSyncSdk
-        .listenNotifications(trustchain, memberCredentials)
-        .subscribe({
-          next: () => {
-            poll();
-          },
-          complete: () => {
-            setSubscription(null);
-            success(null);
-          },
-          error: failure,
-        });
+      const subscription = walletSyncSdk.listenNotifications(key, auth).subscribe({
+        next: () => {
+          poll();
+        },
+        complete: () => {
+          setSubscription(null);
+          success(null);
+        },
+        error: failure,
+      });
       setSubscription(() => () => {
         setSubscription(null);
         subscription.unsubscribe();
         success(null);
       });
     });
-  }, [trustchain, memberCredentials, walletSyncSdk]);
+  }, [key, auth, walletSyncSdk]);
 
   return (
     <div className="flex flex-col gap-8">

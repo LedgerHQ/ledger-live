@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CloudSyncSDK, type UpdateEvent } from "@shared/cloud-sync";
-import type { CloudSyncDevToolProps } from "../types";
+import {
+  CloudSyncSDK,
+  type CloudSyncAuth,
+  type CloudSyncKey,
+  type UpdateEvent,
+} from "@shared/cloud-sync";
+import type { CloudSyncDevToolProps, TrustchainLiveState, TrustchainSDK } from "../types";
 
 const LIVE_SLUG = "live";
 
@@ -44,16 +49,19 @@ export function useCloudSyncViewModel(props: CloudSyncDevToolProps) {
     }
   }, []);
 
+  const trustchainSdk = useMemo(
+    () => createSdk({ trustchainApiBaseUrl }),
+    [createSdk, trustchainApiBaseUrl],
+  );
   const sdk = useMemo(
     () =>
       new CloudSyncSDK({
         apiBaseUrl: cloudSyncApiBaseUrl,
         slug: LIVE_SLUG,
-        trustchainSdk: createSdk({ trustchainApiBaseUrl }),
         getCurrentVersion: () => walletSyncVersionRef.current ?? versionRef.current,
         saveNewUpdate,
       }),
-    [cloudSyncApiBaseUrl, trustchainApiBaseUrl, createSdk, saveNewUpdate],
+    [cloudSyncApiBaseUrl, trustchainSdk, saveNewUpdate],
   );
 
   // Stop listening when the SDK instance changes (e.g. STG/PROD toggle) to avoid stale subscriptions
@@ -67,57 +75,59 @@ export function useCloudSyncViewModel(props: CloudSyncDevToolProps) {
   }, [sdk]);
 
   const pull = useCallback(async () => {
-    if (!liveState?.trustchain || !liveState.memberCredentials) return;
-    await sdk.pull(liveState.trustchain, liveState.memberCredentials);
-  }, [sdk, liveState]);
+    const access = cloudSyncAccessOf(trustchainSdk, liveState);
+    if (!access) return;
+    await sdk.pull(access.key, access.auth);
+  }, [sdk, trustchainSdk, liveState]);
 
   const push = useCallback(async () => {
-    if (!liveState?.trustchain || !liveState.memberCredentials || !json.trim()) return;
+    const access = cloudSyncAccessOf(trustchainSdk, liveState);
+    if (!access || !json.trim()) return;
     const data = JSON.parse(json);
-    await sdk.push(liveState.trustchain, liveState.memberCredentials, data);
-  }, [sdk, liveState, json]);
+    await sdk.push(access.key, access.auth, data);
+  }, [sdk, trustchainSdk, liveState, json]);
 
   const destroy = useCallback(async () => {
-    if (!liveState?.trustchain || !liveState.memberCredentials) return;
-    await sdk.destroy(liveState.trustchain, liveState.memberCredentials);
-  }, [sdk, liveState]);
+    const access = cloudSyncAccessOf(trustchainSdk, liveState);
+    if (!access) return;
+    await sdk.destroy(access.key, access.auth);
+  }, [sdk, trustchainSdk, liveState]);
 
   const listen = useCallback(async () => {
-    if (!liveState?.trustchain || !liveState.memberCredentials) return;
+    const access = cloudSyncAccessOf(trustchainSdk, liveState);
+    if (!access) return;
     if (unsubscribeRef.current) return;
     setListenError(null);
     setListening(true);
     try {
-      const sub = sdk
-        .listenNotifications(liveState.trustchain, liveState.memberCredentials)
-        .subscribe({
-          next: () => {
-            const ls = liveStateRef.current;
-            if (ls?.trustchain && ls.memberCredentials) {
-              sdk.pull(ls.trustchain, ls.memberCredentials).catch(e => {
-                setListenError(String(e));
-                setListening(false);
-                unsubscribeRef.current?.();
-                unsubscribeRef.current = null;
-              });
-            }
-          },
-          complete: () => {
-            setListening(false);
-            unsubscribeRef.current = null;
-          },
-          error: e => {
-            setListenError(String(e));
-            setListening(false);
-            unsubscribeRef.current = null;
-          },
-        });
+      const sub = sdk.listenNotifications(access.key, access.auth).subscribe({
+        next: () => {
+          const latest = cloudSyncAccessOf(trustchainSdk, liveStateRef.current);
+          if (latest) {
+            sdk.pull(latest.key, latest.auth).catch(e => {
+              setListenError(String(e));
+              setListening(false);
+              unsubscribeRef.current?.();
+              unsubscribeRef.current = null;
+            });
+          }
+        },
+        complete: () => {
+          setListening(false);
+          unsubscribeRef.current = null;
+        },
+        error: e => {
+          setListenError(String(e));
+          setListening(false);
+          unsubscribeRef.current = null;
+        },
+      });
       unsubscribeRef.current = () => sub.unsubscribe();
     } catch (e) {
       setListenError(String(e));
       setListening(false);
     }
-  }, [sdk, liveState]);
+  }, [sdk, trustchainSdk, liveState]);
 
   const stopListen = useCallback(() => {
     unsubscribeRef.current?.();
@@ -153,3 +163,24 @@ export function useCloudSyncViewModel(props: CloudSyncDevToolProps) {
 }
 
 export type CloudSyncViewModel = ReturnType<typeof useCloudSyncViewModel>;
+
+// The host app's v1 objects as Cloud Sync's key and auth, or null until it has both.
+function cloudSyncAccessOf(
+  trustchainSdk: TrustchainSDK,
+  liveState: TrustchainLiveState | null,
+): { key: CloudSyncKey; auth: CloudSyncAuth } | null {
+  const trustchain = liveState?.trustchain;
+  const memberCredentials = liveState?.memberCredentials;
+  if (!trustchain || !memberCredentials) return null;
+  return {
+    key: {
+      rootId: trustchain.rootId,
+      path: trustchain.applicationPath,
+      encrypt: data => trustchainSdk.encryptUserData(trustchain, data),
+      decrypt: data => trustchainSdk.decryptUserData(trustchain, data),
+    },
+    auth: {
+      withAuth: (job, policy) => trustchainSdk.withAuth(trustchain, memberCredentials, job, policy),
+    },
+  };
+}

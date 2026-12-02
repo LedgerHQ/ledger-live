@@ -342,22 +342,13 @@ function streamCipher() {
   });
   const stream = client.openStream(selectKeyRingSession({ trustchain: keyRingState }));
   if (!stream) throw new Error("the key ring state has no stream");
-  const locator = keyRingState.trustchain;
-  if (!locator) throw new Error("the key ring state has no key tree");
-  const cipher = makeCipher<unknown>({
-    withAuth: () => Promise.reject(new Error("the cipher never authenticates")),
-    encryptUserData: (_tree, data) => stream.encrypt(data),
-    decryptUserData: (_tree, data) => stream.decrypt(data),
-  });
-  return { cipher, locator };
+  return makeCipher<unknown>(stream);
 }
 
 function encrypt(payload: unknown): Promise<string> {
-  const { cipher, locator } = streamCipher();
-  return cipher.encrypt(locator, payload);
+  return streamCipher().encrypt(payload);
 }
 
 function decrypt(payload: string): Promise<unknown> {
-  const { cipher, locator } = streamCipher();
-  return cipher.decrypt(locator, payload);
+  return streamCipher().decrypt(payload);
 }

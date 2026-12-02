@@ -1,7 +1,7 @@
 import type { Observable } from "rxjs";
 import { CloudSyncSDK, type UpdateEvent } from "@shared/cloud-sync";
 import type { KeyRingStream } from "@features/platform-key-ring";
-import { keyRingTrustSdk, locatorOf, NO_MEMBER_CREDENTIALS } from "../internals/cloudSyncLocator";
+import { streamCloudSyncKey } from "../internals/streamCloudSyncKey";
 
 /**
  * Creates a Cloud Sync client that runs on key ring streams: the stream authenticates and
@@ -28,7 +28,6 @@ export function createKeyRingCloudSync<Data extends Record<string, unknown>>({
   const sdk = new CloudSyncSDK<Data>({
     apiBaseUrl,
     slug,
-    trustchainSdk: keyRingTrustSdk,
     getCurrentVersion,
     saveNewUpdate,
   });
@@ -64,22 +63,22 @@ export type KeyRingCloudSyncParams<Data> = Readonly<{
   saveNewUpdate: (event: UpdateEvent<Data>) => Promise<void>;
 }>;
 
-/** Adapts the trustchain-shaped `CloudSyncSDK` to key ring streams. */
+/** Runs `CloudSyncSDK` on key ring streams: each stream is the key and the auth. */
 class KeyRingCloudSyncImpl<Data extends Record<string, unknown>> implements KeyRingCloudSync<Data> {
   readonly #sdk: CloudSyncSDK<Data>;
   constructor(sdk: CloudSyncSDK<Data>) {
     this.#sdk = sdk;
   }
   async push(stream: KeyRingStream, data: Data): Promise<void> {
-    await this.#sdk.push(locatorOf(stream), NO_MEMBER_CREDENTIALS, data);
+    await this.#sdk.push(streamCloudSyncKey(stream), stream, data);
   }
   async pull(stream: KeyRingStream) {
-    await this.#sdk.pull(locatorOf(stream), NO_MEMBER_CREDENTIALS);
+    await this.#sdk.pull(streamCloudSyncKey(stream), stream);
   }
   async destroy(stream: KeyRingStream) {
-    await this.#sdk.destroy(locatorOf(stream), NO_MEMBER_CREDENTIALS);
+    await this.#sdk.destroy(streamCloudSyncKey(stream), stream);
   }
   listenNotifications(stream: KeyRingStream) {
-    return this.#sdk.listenNotifications(locatorOf(stream), NO_MEMBER_CREDENTIALS);
+    return this.#sdk.listenNotifications(streamCloudSyncKey(stream), stream);
   }
 }

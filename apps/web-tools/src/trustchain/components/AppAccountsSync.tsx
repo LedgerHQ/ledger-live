@@ -201,11 +201,10 @@ export default function AppAccountsSync({
       new CloudSyncSDK({
         apiBaseUrl: getWalletSyncEnvironmentParams("STAGING").cloudSyncApiBaseUrl,
         slug: liveSlug,
-        trustchainSdk,
         getCurrentVersion,
         saveNewUpdate,
       }),
-    [trustchainSdk, getCurrentVersion, saveNewUpdate],
+    [getCurrentVersion, saveNewUpdate],
   );
 
   const [visualPending, setVisualPending] = useState(true);
@@ -229,6 +228,7 @@ export default function AppAccountsSync({
       watchConfig,
       walletSyncSdk,
       localIncrementUpdate,
+      trustchainSdk,
       trustchain,
       memberCredentials,
       setVisualPending,
@@ -248,6 +248,7 @@ export default function AppAccountsSync({
   }, [
     walletsync,
     walletSyncSdk,
+    trustchainSdk,
     trustchain,
     memberCredentials,
     onTrustchainRefreshNeeded,

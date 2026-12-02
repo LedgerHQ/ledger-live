@@ -1,7 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { z } from "zod";
-import { makeCipher, type TrustchainSDK } from "@shared/cloud-sync";
+import { makeCipher } from "@shared/cloud-sync";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import type { KeyRingRotationHandler, KeyRingStream } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
@@ -21,13 +21,10 @@ type Local = { value: string };
 type State = { local: Local; distant: { data: Doc | null; version: number } };
 
 // Encryption is the key ring's job: an identity cipher keeps the payload readable here.
-const identity: TrustchainSDK = {
-  withAuth: (_t, _c, job) => job({ accessToken: "unused" }),
-  encryptUserData: async (_t, data) => data,
-  decryptUserData: async (_t, data) => data,
-};
-const LOCATOR = { rootId: "unused", applicationPath: "unused", walletSyncEncryptionKey: "" };
-const cipher = makeCipher<Doc>(identity);
+const cipher = makeCipher<Doc>({
+  encrypt: async data => data,
+  decrypt: async data => data,
+});
 
 function fakeStream(ref = { treeId: "root-id", streamPath: "m/0'/16'/0'" }) {
   const stream: KeyRingStream = {
@@ -111,7 +108,7 @@ function setup(initial: State) {
 
 describe("createKeyRingWatchLoop", () => {
   it("pulls a remote update on the key ring stream and stores it", async () => {
-    const payload = await cipher.encrypt(LOCATOR, { value: "remote" });
+    const payload = await cipher.encrypt({ value: "remote" });
     const requests: Request[] = [];
     server.use(
       http.get(URL, ({ request }) => {
@@ -161,7 +158,7 @@ describe("createKeyRingWatchLoop", () => {
 
     expect(posted).toHaveLength(1);
     expect(posted[0].version).toBe("2");
-    expect(await cipher.decrypt(LOCATOR, posted[0].payload)).toEqual({ value: "edited" });
+    expect(await cipher.decrypt(posted[0].payload)).toEqual({ value: "edited" });
     expect(stream.encrypt).toHaveBeenCalled();
     expect(dispatched).toEqual([{ data: { value: "edited" }, version: 2, local: null }]);
   });
@@ -225,7 +222,7 @@ describe("createRotationReencryption", () => {
 
     expect(calls).toEqual(["delete old Bearer token-old", "upload new Bearer token-new"]);
     expect(next.encrypt).toHaveBeenCalled();
-    expect(await cipher.decrypt(LOCATOR, uploaded)).toEqual({ value: "current" });
+    expect(await cipher.decrypt(uploaded)).toEqual({ value: "current" });
   });
 });
 

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { Observable } from "rxjs";
-import { JWT, Trustchain } from "../trustchain-types";
+import type { CloudSyncKey, JWT } from "../cloud-sync-types";
+
+/** Where a stream lives on the Cloud Sync backend: the part of its key the HTTP calls send. */
+export type CloudSyncLocation = Pick<CloudSyncKey, "rootId" | "path">;
 
 const schemaAtomicGetNoData = z.object({ status: z.literal("no-data") });
 const schemaAtomicGetUpToDate = z.object({ status: z.literal("up-to-date") });
@@ -100,11 +103,11 @@ export function getCloudSyncApi(apiBaseURL: string) {
     jwt: JWT,
     datatype: string,
     version: number | undefined,
-    trustchain: Trustchain,
+    location: CloudSyncLocation,
   ): Promise<APISyncResponse> {
     const params = new URLSearchParams({
-      path: trustchain.applicationPath,
-      id: trustchain.rootId,
+      path: location.path,
+      id: location.rootId,
     });
     if (version !== undefined) params.set("version", String(version));
     const data = await apiFetch<unknown>(
@@ -119,12 +122,12 @@ export function getCloudSyncApi(apiBaseURL: string) {
     datatype: string,
     version: number,
     payload: string,
-    trustchain: Trustchain,
+    location: CloudSyncLocation,
   ): Promise<APISyncUpdateResponse> {
     const params = new URLSearchParams({
       version: String(version),
-      path: trustchain.applicationPath,
-      id: trustchain.rootId,
+      path: location.path,
+      id: location.rootId,
     });
     const data = await apiFetch<unknown>(
       `${apiBaseURL}/atomic/v1/${datatype}?${params.toString()}`,
@@ -140,10 +143,14 @@ export function getCloudSyncApi(apiBaseURL: string) {
     return schemaAtomicPostResponse.parse(data);
   }
 
-  async function deleteData(jwt: JWT, datatype: string, trustchain: Trustchain): Promise<void> {
+  async function deleteData(
+    jwt: JWT,
+    datatype: string,
+    location: CloudSyncLocation,
+  ): Promise<void> {
     const params = new URLSearchParams({
-      path: trustchain.applicationPath,
-      id: trustchain.rootId,
+      path: location.path,
+      id: location.rootId,
     });
     const url = `${apiBaseURL}/atomic/v1/${datatype}?${params.toString()}`;
     const res = await fetch(url, {

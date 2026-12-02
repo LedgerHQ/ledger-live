@@ -2,8 +2,8 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import WebSocket from "ws";
 import { CloudSyncInvalidPayload, CloudSyncSDK, UpdateEvent } from "../sdk";
-import { TrustchainOutdated } from "../../trustchain-types";
-import type { MemberCredentials, Trustchain, TrustchainSDK } from "../../trustchain-types";
+import { TrustchainOutdated } from "../../cloud-sync-types";
+import type { CloudSyncAuth, CloudSyncKey } from "../../cloud-sync-types";
 
 describe("CloudSyncSDK", () => {
   const port = 54036;
@@ -13,13 +13,6 @@ describe("CloudSyncSDK", () => {
   let storedData: string | null = null;
   let storedVersion = 0;
   let postCounter = 0;
-
-  const trustchain: Trustchain = {
-    rootId: "root-id",
-    applicationPath: "0'/16'/0'",
-    walletSyncEncryptionKey: "key",
-  };
-  const creds: MemberCredentials = { pubkey: "pub", privatekey: "priv" };
 
   const server = setupServer(
     http.get(`${base}/atomic/v1/:slug`, ({ request }) => {
@@ -65,7 +58,8 @@ describe("CloudSyncSDK", () => {
 
   let version = 0;
   let data: Data | null = null;
-  let trustchainSdk: TrustchainSDK;
+  let key: CloudSyncKey;
+  let auth: CloudSyncAuth;
   let sdk: CloudSyncSDK<Data>;
 
   beforeAll(() => server.listen());
@@ -77,11 +71,11 @@ describe("CloudSyncSDK", () => {
     storedVersion = 0;
     version = 0;
     data = null;
-    trustchainSdk = makeMockTrustchainSdk();
+    key = makeKey();
+    auth = makeAuth();
     sdk = new CloudSyncSDK({
       apiBaseUrl: base,
       slug: "test",
-      trustchainSdk,
       getCurrentVersion: () => version,
       saveNewUpdate: (update: UpdateEvent<Data>) => {
         switch (update.type) {
@@ -101,22 +95,22 @@ describe("CloudSyncSDK", () => {
   });
 
   it("pull/push/destroy keeps local and remote state in sync", async () => {
-    await sdk.pull(trustchain, creds);
+    await sdk.pull(key, auth);
     expect(data).toBeNull();
     expect(version).toBe(0);
 
-    await sdk.push(trustchain, creds, { value: "hello" });
+    await sdk.push(key, auth, { value: "hello" });
     expect(data).toEqual({ value: "hello" });
     expect(version).toBe(1);
 
-    await sdk.push(trustchain, creds, { value: "bar" });
+    await sdk.push(key, auth, { value: "bar" });
     expect(data).toEqual({ value: "bar" });
     expect(version).toBe(2);
 
-    await sdk.pull(trustchain, creds);
+    await sdk.pull(key, auth);
     expect(version).toBe(2);
 
-    await sdk.destroy(trustchain, creds);
+    await sdk.destroy(key, auth);
     expect(data).toBeNull();
     expect(version).toBe(0);
     expect(storedData).toBeNull();
@@ -124,7 +118,7 @@ describe("CloudSyncSDK", () => {
 
   it("rejects non-object payloads on push", async () => {
     for (const invalid of [null, undefined, 42, "string", true, []]) {
-      await expect(sdk.push(trustchain, creds, invalid as unknown as Data)).rejects.toThrow(
+      await expect(sdk.push(key, auth, invalid as unknown as Data)).rejects.toThrow(
         CloudSyncInvalidPayload,
       );
     }
@@ -133,17 +127,17 @@ describe("CloudSyncSDK", () => {
   it("accepts a payload it cannot validate, leaving per-module validation to the aggregator", async () => {
     // a shape this app version does not know must not block the push for every other module
     const unknownShape = { value: "hello", futureModule: { nested: [1, 2] } };
-    await sdk.push(trustchain, creds, unknownShape as unknown as Data);
+    await sdk.push(key, auth, unknownShape as unknown as Data);
     expect(data).toEqual(unknownShape);
     expect(version).toBe(1);
   });
 
   it("passes an unvalidated document through on pull", async () => {
-    await sdk.push(trustchain, creds, { unexpected: true } as unknown as Data);
+    await sdk.push(key, auth, { unexpected: true } as unknown as Data);
     version = 0;
     data = null;
 
-    await sdk.pull(trustchain, creds);
+    await sdk.pull(key, auth);
     expect(data).toEqual({ unexpected: true });
     expect(version).toBe(1);
   });
@@ -151,43 +145,43 @@ describe("CloudSyncSDK", () => {
   it("throws TrustchainOutdated when local version exists but remote has no data", async () => {
     version = 1;
     data = { value: "old" };
-    await expect(sdk.pull(trustchain, creds)).rejects.toThrow(TrustchainOutdated);
+    await expect(sdk.pull(key, auth)).rejects.toThrow(TrustchainOutdated);
     expect(data).toBeNull();
     expect(version).toBe(0);
   });
 
   it("prevents concurrent push/pull/destroy calls", async () => {
-    await expect(
-      Promise.all([sdk.pull(trustchain, creds), sdk.pull(trustchain, creds)]),
-    ).rejects.toThrow("CloudSyncSDK locked");
+    await expect(Promise.all([sdk.pull(key, auth), sdk.pull(key, auth)])).rejects.toThrow(
+      "CloudSyncSDK locked",
+    );
   });
 
   it("ignores push conflicts without updating local state", async () => {
-    await sdk.push(trustchain, creds, { value: "hello" });
+    await sdk.push(key, auth, { value: "hello" });
     version = 4;
     data = { value: "hello" };
     storedVersion = 5;
 
-    await sdk.push(trustchain, creds, { value: "conflict" });
+    await sdk.push(key, auth, { value: "conflict" });
     expect(data).toEqual({ value: "hello" });
     expect(version).toBe(4);
   });
 
   it("pulls newer remote data when local version is behind", async () => {
-    await sdk.push(trustchain, creds, { value: "remote" });
+    await sdk.push(key, auth, { value: "remote" });
     version = 0;
     data = null;
 
-    await sdk.pull(trustchain, creds);
+    await sdk.pull(key, auth);
     expect(data).toEqual({ value: "remote" });
     expect(version).toBe(1);
   });
 
   it("propagates decrypt failures on pull", async () => {
-    await sdk.push(trustchain, creds, { value: "remote" });
-    trustchainSdk.decryptUserData = () => Promise.reject(new Error("decryption failed"));
+    await sdk.push(key, auth, { value: "remote" });
+    key = { ...key, decrypt: () => Promise.reject(new Error("decryption failed")) };
     version = 0;
-    await expect(sdk.pull(trustchain, creds)).rejects.toThrow("decryption failed");
+    await expect(sdk.pull(key, auth)).rejects.toThrow("decryption failed");
   });
 
   it("listenNotifications requests a refreshed jwt for the websocket handshake", async () => {
@@ -196,7 +190,6 @@ describe("CloudSyncSDK", () => {
     const sdkWithWs = new CloudSyncSDK({
       apiBaseUrl: `http://localhost:${wsPort}`,
       slug: "test",
-      trustchainSdk,
       getCurrentVersion: () => version,
       saveNewUpdate: async () => {},
     });
@@ -208,14 +201,9 @@ describe("CloudSyncSDK", () => {
 
     try {
       const receivePromise = receiveTunnel.read();
-      const sub = sdkWithWs.listenNotifications(trustchain, creds).subscribe();
+      const sub = sdkWithWs.listenNotifications(key, auth).subscribe();
       await expect(receivePromise).resolves.toBe("mock-live-jwt");
-      expect(trustchainSdk.withAuth).toHaveBeenCalledWith(
-        trustchain,
-        creds,
-        expect.any(Function),
-        "refresh",
-      );
+      expect(auth.withAuth).toHaveBeenCalledWith(expect.any(Function), "refresh");
       sub.unsubscribe();
     } finally {
       await closeWsServer();
@@ -256,10 +244,15 @@ function createWsServer() {
   };
 }
 
-function makeMockTrustchainSdk(): TrustchainSDK {
+function makeKey(): CloudSyncKey {
   return {
-    withAuth: jest.fn(async (_trustchain, _creds, fn) => fn({ accessToken: "mock-live-jwt" })),
-    encryptUserData: jest.fn(async (_trustchain, payload) => payload),
-    decryptUserData: jest.fn(async (_trustchain, payload) => payload),
+    rootId: "root-id",
+    path: "0'/16'/0'",
+    encrypt: jest.fn(async (payload: Uint8Array) => payload),
+    decrypt: jest.fn(async (payload: Uint8Array) => payload),
   };
+}
+
+function makeAuth(): CloudSyncAuth {
+  return { withAuth: jest.fn(job => job({ accessToken: "mock-live-jwt" })) };
 }

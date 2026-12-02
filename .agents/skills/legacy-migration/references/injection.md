@@ -7,7 +7,7 @@ Detail for [the legacy-migration skill](../SKILL.md). Each pattern keeps the new
 
 | The new package needs | Pattern | Real example |
 | --- | --- | --- |
-| A legacy SDK or object shape | Declare structural types on the new side | [`shared/cloud-sync/src/trustchain-types.ts`](../../../../shared/cloud-sync/src/trustchain-types.ts) |
+| A legacy SDK or object shape | Declare structural types on the new side | [`shared/cloud-sync/src/cloud-sync-types.ts`](../../../../shared/cloud-sync/src/cloud-sync-types.ts) |
 | One behavior, from a hook or a view model | Port passed as an argument | `ContactsCurrencySelectionPort` in `@features/flow-contacts-add-address` |
 | A dependency inside thunks or RTK Query endpoints | Typed slice of the thunk `extraArgument` | `accountDataExtra` in `@domain/api-account-data` |
 | Legacy state mirrored into a new slice | Generic connector with app-supplied mappers | `connectAccountsStore` in `@domain/entity-account` |

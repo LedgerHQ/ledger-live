@@ -3,7 +3,7 @@ import type {
   KeyRingRotationHandler,
   KeyRingStream,
 } from "@features/platform-key-ring";
-import { keyRingTrustSdk, locatorOf } from "../internals/cloudSyncLocator";
+import { streamCloudSyncKey } from "../internals/streamCloudSyncKey";
 import { reencryptOnRotation, type RotationSide } from "../internals/rotationReencryption";
 
 /**
@@ -62,13 +62,7 @@ export type RotationReencryptionConfig = Readonly<{
   getCurrentWSState: () => { data: unknown; version: number };
 }>;
 
-// The key never reaches this package: the locator is addressed by id, the stream encrypts.
+// The key never reaches this package: the stream encrypts and authenticates.
 function streamSide(stream: KeyRingStream): RotationSide {
-  return {
-    refreshToken() {
-      return stream.withAuth(jwt => Promise.resolve(jwt), "refresh");
-    },
-    locator: locatorOf(stream),
-    cipherSdk: keyRingTrustSdk,
-  };
+  return { key: streamCloudSyncKey(stream), auth: stream };
 }

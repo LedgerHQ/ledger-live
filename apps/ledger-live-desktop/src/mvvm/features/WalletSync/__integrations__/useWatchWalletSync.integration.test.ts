@@ -325,17 +325,13 @@ function cipherOf(targetTrustchain: KeyRingTreeRecord) {
     selectKeyRingSession({ trustchain: { trustchain: targetTrustchain, memberCredentials } }),
   );
   if (!stream) throw new Error("the key ring state has no stream");
-  return makeCipher({
-    withAuth: () => Promise.reject(new Error("the cipher never authenticates")),
-    encryptUserData: (_locator, data) => stream.encrypt(data),
-    decryptUserData: (_locator, data) => stream.decrypt(data),
-  });
+  return makeCipher(stream);
 }
 
 function encrypt(targetTrustchain: KeyRingTreeRecord, payload: unknown): Promise<string> {
-  return cipherOf(targetTrustchain).encrypt(targetTrustchain, payload);
+  return cipherOf(targetTrustchain).encrypt(payload);
 }
 
 function decrypt(targetTrustchain: KeyRingTreeRecord, payload: string): Promise<unknown> {
-  return cipherOf(targetTrustchain).decrypt(targetTrustchain, payload);
+  return cipherOf(targetTrustchain).decrypt(payload);
 }

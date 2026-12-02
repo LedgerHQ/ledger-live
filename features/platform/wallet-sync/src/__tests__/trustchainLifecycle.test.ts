@@ -17,14 +17,21 @@ const oldTrustchain = { rootId: "old-root", walletSyncEncryptionKey: "old-key" }
 const newTrustchain = { rootId: "new-root", walletSyncEncryptionKey: "new-key" };
 const memberCredentials = { pubkey: "pub", privatekey: "priv" };
 
-/** Mimics trustchainSdk.withAuth, which hands a JWT to the callback. */
+/** Mimics trustchainSdk.withAuth, which hands a JWT to the callback, and its encryption. */
 function makeTrustchainSdk() {
   return {
     withAuth: jest.fn(
       async (trustchain: { rootId: string }, _creds: unknown, job: (jwt: string) => unknown) =>
         job(`jwt-for-${trustchain.rootId}`),
     ),
+    encryptUserData: jest.fn(async (_trustchain: unknown, data: Uint8Array) => data),
+    decryptUserData: jest.fn(async (_trustchain: unknown, data: Uint8Array) => data),
   };
+}
+
+// The Cloud Sync key of a trustchain: its root id, for the API and the cipher.
+function keyOf(trustchain: { rootId: string }) {
+  return expect.objectContaining({ rootId: trustchain.rootId });
 }
 
 function setup(wsState: { data: unknown; version: number }) {
@@ -70,20 +77,20 @@ describe("trustchainLifecycle.onTrustchainRotation", () => {
 
   it("deletes the old trustchain data with the old JWT", async () => {
     await rotate({ data: { accounts: [] }, version: 7 });
-    expect(deleteData).toHaveBeenCalledWith("jwt-for-old-root", liveSlug, oldTrustchain);
+    expect(deleteData).toHaveBeenCalledWith("jwt-for-old-root", liveSlug, keyOf(oldTrustchain));
   });
 
   it("re-uploads the current state encrypted for the new trustchain", async () => {
     const data = { accounts: ["a"] };
     await rotate({ data, version: 7 });
 
-    expect(encrypt).toHaveBeenCalledWith(newTrustchain, data);
+    expect(encrypt).toHaveBeenCalledWith(data);
     expect(uploadData).toHaveBeenCalledWith(
       "jwt-for-new-root",
       liveSlug,
       7,
       "encrypted-payload",
-      newTrustchain,
+      keyOf(newTrustchain),
     );
   });
 
@@ -113,9 +120,14 @@ describe("trustchainLifecycle.onTrustchainRotation", () => {
     expect(getCloudSyncApi).toHaveBeenCalledWith("https://cloudsync.test");
   });
 
-  it("builds the cipher from the trustchain sdk", async () => {
+  it("builds the cipher on the new trustchain, encrypting with the trustchain sdk", async () => {
     const { trustchainSdk } = await rotate({ data: { accounts: [] }, version: 1 });
-    expect(makeCipher).toHaveBeenCalledWith(trustchainSdk);
+    expect(makeCipher).toHaveBeenCalledWith(keyOf(newTrustchain));
+
+    const [[key]] = jest.mocked(makeCipher).mock.calls;
+    const bytes = new Uint8Array([1, 2, 3]);
+    await key.encrypt(bytes);
+    expect(trustchainSdk.encryptUserData).toHaveBeenCalledWith(newTrustchain, bytes);
   });
 
   it("reads the state at rotation time, not at construction time", async () => {
@@ -137,7 +149,7 @@ describe("trustchainLifecycle.onTrustchainRotation", () => {
       liveSlug,
       42,
       "encrypted-payload",
-      newTrustchain,
+      keyOf(newTrustchain),
     );
   });
 

@@ -27,6 +27,9 @@ jest.mock("@shared/cloud-sync", () => ({
 
 const TRUSTCHAIN = { rootId: "root", walletSyncEncryptionKey: "key", applicationPath: "path" };
 const MEMBER_CREDENTIALS = { pubkey: "pub", privatekey: "priv" };
+// The view model hands Cloud Sync the trustchain's key and an auth on the member.
+const KEY = expect.objectContaining({ rootId: "root", path: "path" });
+const AUTH = expect.objectContaining({ withAuth: expect.any(Function) });
 
 function buildProps(overrides: Partial<CloudSyncDevToolProps> = {}): CloudSyncDevToolProps {
   return {
@@ -117,7 +120,7 @@ describe("useCloudSyncViewModel", () => {
     await act(async () => {
       await result.current.pull();
     });
-    expect(mockPull).toHaveBeenCalledWith(TRUSTCHAIN, MEMBER_CREDENTIALS);
+    expect(mockPull).toHaveBeenCalledWith(KEY, AUTH);
   });
 
   it("push is a no-op when liveState is null", async () => {
@@ -150,7 +153,7 @@ describe("useCloudSyncViewModel", () => {
     await act(async () => {
       await result.current.push();
     });
-    expect(mockPush).toHaveBeenCalledWith(TRUSTCHAIN, MEMBER_CREDENTIALS, { k: "v" });
+    expect(mockPush).toHaveBeenCalledWith(KEY, AUTH, { k: "v" });
   });
 
   it("destroy is a no-op when liveState is null", async () => {
@@ -170,7 +173,7 @@ describe("useCloudSyncViewModel", () => {
     await act(async () => {
       await result.current.destroy();
     });
-    expect(mockDestroy).toHaveBeenCalledWith(TRUSTCHAIN, MEMBER_CREDENTIALS);
+    expect(mockDestroy).toHaveBeenCalledWith(KEY, AUTH);
   });
 
   it("listen is a no-op when liveState is null", async () => {

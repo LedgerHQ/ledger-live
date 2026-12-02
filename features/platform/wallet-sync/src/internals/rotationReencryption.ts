@@ -1,9 +1,9 @@
 import {
   getCloudSyncApi,
   makeCipher,
+  type CloudSyncAuth,
+  type CloudSyncKey,
   type JWT,
-  type Trustchain,
-  type TrustchainSDK,
 } from "@shared/cloud-sync";
 import { liveSlug } from "../cloudSync/liveSlug";
 
@@ -20,15 +20,15 @@ export function reencryptOnRotation({
   previous: RotationSide,
 ) => Promise<(next: RotationSide) => Promise<void>> {
   return async function beforeRotation(previous) {
-    const oldJwt = await previous.refreshToken();
+    const oldJwt = await freshToken(previous.auth);
     return async function afterRotation(next) {
       const api = getCloudSyncApi(cloudSyncApiBaseUrl);
-      await api.deleteData(oldJwt, liveSlug, previous.locator);
-      const newJwt = await next.refreshToken();
+      await api.deleteData(oldJwt, liveSlug, previous.key);
+      const newJwt = await freshToken(next.auth);
       const { version, data } = getCurrentWSState();
       if (!data) return;
-      const payload = await makeCipher(next.cipherSdk).encrypt(next.locator, data);
-      await api.uploadData(newJwt, liveSlug, version, payload, next.locator);
+      const payload = await makeCipher(next.key).encrypt(data);
+      await api.uploadData(newJwt, liveSlug, version, payload, next.key);
     };
   };
 }
@@ -41,12 +41,9 @@ export type RotationReencryptionParams = Readonly<{
   getCurrentWSState: () => { data: unknown; version: number };
 }>;
 
-/** One side of a rotation, as the Cloud Sync API and its cipher see it. */
-export type RotationSide = Readonly<{
-  /** A fresh token on this side's tree. */
-  refreshToken(): Promise<JWT>;
-  /** What the Cloud Sync API is addressed with for this side. */
-  locator: Trustchain;
-  /** What the cipher encrypts this side's data with. */
-  cipherSdk: TrustchainSDK;
-}>;
+/** One side of a rotation: the key that locates and encrypts its data, the auth of its tree. */
+export type RotationSide = Readonly<{ key: CloudSyncKey; auth: CloudSyncAuth }>;
+
+function freshToken(auth: CloudSyncAuth): Promise<JWT> {
+  return auth.withAuth(jwt => Promise.resolve(jwt), "refresh");
+}

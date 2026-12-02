@@ -1,7 +1,12 @@
 import "../live-common-setup";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { Session } from "../session/session-store";
-import type { JWT, MemberCredentials, Trustchain, TrustchainSDK } from "@shared/cloud-sync";
+import type {
+  MemberCredentials,
+  Trustchain,
+  TrustchainSDK,
+} from "@ledgerhq/ledger-key-ring-protocol/types";
+import type { CloudSyncAuth, CloudSyncKey, JWT } from "@shared/cloud-sync";
 import {
   importSupport,
   ledgerSyncSupport,
@@ -443,16 +448,18 @@ describe("pullSyncedAccounts", () => {
   /** A fake CloudSyncSDK whose pull() replays `events` through saveNewUpdate, then optionally throws. */
   function fakeSdk(events: unknown[], thenThrow?: Error) {
     const created: SdkOptions[] = [];
+    const pulled: [CloudSyncKey, CloudSyncAuth][] = [];
     const createSdk: CreateCloudSyncSdk = options => {
       created.push(options);
       return {
-        pull: async () => {
+        pull: async (key, auth) => {
+          pulled.push([key, auth]);
           for (const event of events) await options.saveNewUpdate(event as never);
           if (thenThrow) throw thenThrow;
         },
       };
     };
-    return { created, createSdk };
+    return { created, pulled, createSdk };
   }
 
   it("reports up-to-date when the pull delivers no update", async () => {
@@ -588,7 +595,7 @@ describe("pullSyncedAccounts", () => {
   });
 
   it("passes the caller's cached version and the shared live slug to the SDK", async () => {
-    const { created, createSdk } = fakeSdk([]);
+    const { created, pulled, createSdk } = fakeSdk([]);
 
     await pullSyncedAccounts(
       trustchain,
@@ -601,7 +608,29 @@ describe("pullSyncedAccounts", () => {
 
     expect(created[0]?.getCurrentVersion()).toBe(42);
     expect(created[0]?.slug).toBe("live");
-    expect(created[0]?.trustchainSdk).toBe(trustchainSdk);
+    expect(pulled[0]?.[0]).toMatchObject({ rootId: "root-abc" });
+  });
+
+  it("pulls with the trustchain's key and an auth through the trustchain SDK", async () => {
+    const { pulled, createSdk } = fakeSdk([]);
+    const bytes = new Uint8Array([1, 2]);
+    const sdk = {
+      withAuth: mock(async (_t: Trustchain, _c: MemberCredentials, run: (jwt: JWT) => unknown) =>
+        run({ accessToken: "jwt" }),
+      ),
+      encryptUserData: mock(async (_t: Trustchain, data: Uint8Array) => data),
+      decryptUserData: mock(async (_t: Trustchain, data: Uint8Array) => data),
+    } as unknown as TrustchainSDK;
+
+    await pullSyncedAccounts(trustchain, memberCredentials, sdk, "production", () => 1, createSdk);
+    const [key, auth] = pulled[0] ?? [];
+    await key?.encrypt(bytes);
+    await key?.decrypt(bytes);
+    await auth?.withAuth(readToken, "refresh");
+
+    expect(sdk.encryptUserData).toHaveBeenCalledWith(trustchain, bytes);
+    expect(sdk.decryptUserData).toHaveBeenCalledWith(trustchain, bytes);
+    expect(sdk.withAuth).toHaveBeenCalledWith(trustchain, memberCredentials, readToken, "refresh");
   });
 
   describe("with the real CloudSyncSDK and a deleted document", () => {
@@ -660,3 +689,7 @@ describe("pullSyncedAccounts", () => {
     });
   });
 });
+
+async function readToken(jwt: JWT): Promise<string> {
+  return jwt.accessToken;
+}

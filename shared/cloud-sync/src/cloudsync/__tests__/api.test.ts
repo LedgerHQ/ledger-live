@@ -3,22 +3,18 @@ import { setupServer } from "msw/node";
 import WebSocket from "ws";
 import { firstValueFrom, toArray } from "rxjs";
 import { getCloudSyncApi } from "../api";
-import type { Trustchain } from "../../trustchain-types";
+import type { CloudSyncLocation } from "../api";
 
 describe("getCloudSyncApi", () => {
   const port = 54035;
   const base = `http://localhost:${port}`;
-  const trustchain: Trustchain = {
-    rootId: "root-id",
-    applicationPath: "0'/16'/0'",
-    walletSyncEncryptionKey: "key",
-  };
+  const location: CloudSyncLocation = { rootId: "root-id", path: "0'/16'/0'" };
   const jwt = { accessToken: "mock-jwt" };
 
   const server = setupServer(
     http.get(`${base}/atomic/v1/:slug`, ({ request }) => {
       const params = new URL(request.url).searchParams;
-      if (params.get("id") !== trustchain.rootId) {
+      if (params.get("id") !== location.rootId) {
         return HttpResponse.json({}, { status: 400 });
       }
       const version = params.get("version");
@@ -49,7 +45,7 @@ describe("getCloudSyncApi", () => {
   const api = getCloudSyncApi(base);
 
   it("fetchData without version returns distant payload", async () => {
-    const response = await api.fetchData(jwt, "live", undefined, trustchain);
+    const response = await api.fetchData(jwt, "live", undefined, location);
     expect(response.status).toBe("out-of-sync");
     if (response.status === "out-of-sync") {
       expect(response.payload).toBe("payload");
@@ -57,29 +53,29 @@ describe("getCloudSyncApi", () => {
   });
 
   it("fetchData with version returns up-to-date", async () => {
-    const response = await api.fetchData(jwt, "live", 1, trustchain);
+    const response = await api.fetchData(jwt, "live", 1, location);
     expect(response).toEqual({ status: "up-to-date" });
   });
 
   it("fetchData with stale version returns no-data", async () => {
-    const response = await api.fetchData(jwt, "live", 99, trustchain);
+    const response = await api.fetchData(jwt, "live", 99, location);
     expect(response).toEqual({ status: "no-data" });
   });
 
-  it("uploadData posts payload with trustchain params", async () => {
-    const response = await api.uploadData(jwt, "live", 3, "base64-payload", trustchain);
+  it("uploadData posts payload with the location params", async () => {
+    const response = await api.uploadData(jwt, "live", 3, "base64-payload", location);
     expect(response.status).toBe("updated");
   });
 
   it("deleteData succeeds", async () => {
-    await expect(api.deleteData(jwt, "live", trustchain)).resolves.toBeUndefined();
+    await expect(api.deleteData(jwt, "live", location)).resolves.toBeUndefined();
   });
 
   it("deleteData throws on HTTP error", async () => {
     server.use(
       http.delete(`${base}/atomic/v1/:slug`, () => HttpResponse.json({}, { status: 500 })),
     );
-    await expect(api.deleteData(jwt, "live", trustchain)).rejects.toThrow(
+    await expect(api.deleteData(jwt, "live", location)).rejects.toThrow(
       "HTTP 500 Internal Server Error on DELETE",
     );
   });
@@ -90,7 +86,7 @@ describe("getCloudSyncApi", () => {
         HttpResponse.json({ message: "JWT is expired" }, { status: 401 }),
       ),
     );
-    const error = await api.fetchData(jwt, "live", undefined, trustchain).catch(e => e);
+    const error = await api.fetchData(jwt, "live", undefined, location).catch(e => e);
     expect(error).toMatchObject({ status: 401, method: "GET" });
     expect(error.message).toBe("JWT is expired");
   });
@@ -101,7 +97,7 @@ describe("getCloudSyncApi", () => {
         HttpResponse.json({ message: "JWT is expired" }, { status: 401 }),
       ),
     );
-    const error = await api.uploadData(jwt, "live", 1, "payload", trustchain).catch(e => e);
+    const error = await api.uploadData(jwt, "live", 1, "payload", location).catch(e => e);
     expect(error).toMatchObject({ status: 401, method: "POST" });
   });
 
@@ -111,13 +107,13 @@ describe("getCloudSyncApi", () => {
         HttpResponse.json({ message: "JWT is expired" }, { status: 401 }),
       ),
     );
-    const error = await api.deleteData(jwt, "live", trustchain).catch(e => e);
+    const error = await api.deleteData(jwt, "live", location).catch(e => e);
     expect(error).toMatchObject({ status: 401, method: "DELETE" });
   });
 
   it("falls back to a status message when the error body carries none", async () => {
     server.use(http.get(`${base}/atomic/v1/:slug`, () => HttpResponse.json({}, { status: 403 })));
-    const error = await api.fetchData(jwt, "live", undefined, trustchain).catch(e => e);
+    const error = await api.fetchData(jwt, "live", undefined, location).catch(e => e);
     expect(error.status).toBe(403);
     expect(error.message).toContain("HTTP 403");
   });

@@ -2,12 +2,16 @@ import { createHash } from "node:crypto";
 import { getCryptoCurrencyById, listCryptoCurrencies } from "@domain/entity-currency-crypto";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { getAllDerivationModes } from "@ledgerhq/ledger-wallet-framework/derivation";
+import type {
+  MemberCredentials,
+  Trustchain,
+  TrustchainSDK,
+} from "@ledgerhq/ledger-key-ring-protocol/types";
 import {
   CloudSyncSDK,
+  type CloudSyncAuth,
+  type CloudSyncKey,
   type UpdateEvent,
-  type Trustchain,
-  type MemberCredentials,
-  type TrustchainSDK,
 } from "@shared/cloud-sync";
 import { errMessage } from "../shared/error-message";
 import type { AgentIntentEnvironment } from "@ledgerhq/agent-intent-sdk";
@@ -41,7 +45,7 @@ type CloudSyncSdkOptions = ConstructorParameters<typeof CloudSyncSDK<Record<stri
 
 /** The part of `CloudSyncSDK` a pull needs; injectable so the pull logic is testable offline. */
 export type CreateCloudSyncSdk = (options: CloudSyncSdkOptions) => {
-  pull: (trustchain: Trustchain, memberCredentials: MemberCredentials) => Promise<unknown>;
+  pull: (key: CloudSyncKey, auth: CloudSyncAuth) => Promise<unknown>;
 };
 
 const createCloudSyncSdk: CreateCloudSyncSdk = options => new CloudSyncSDK(options);
@@ -89,12 +93,22 @@ export async function pullSyncedAccounts(
   const sdk = createSdk({
     apiBaseUrl: CLOUD_SYNC_API_URLS[environment],
     slug: LIVE_SLUG,
-    trustchainSdk,
     getCurrentVersion,
     saveNewUpdate,
   });
   try {
-    await sdk.pull(trustchain, memberCredentials);
+    await sdk.pull(
+      {
+        rootId: trustchain.rootId,
+        path: trustchain.applicationPath,
+        encrypt: data => trustchainSdk.encryptUserData(trustchain, data),
+        decrypt: data => trustchainSdk.decryptUserData(trustchain, data),
+      },
+      {
+        withAuth: (job, policy) =>
+          trustchainSdk.withAuth(trustchain, memberCredentials, job, policy),
+      },
+    );
   } catch (e) {
     // CloudSyncSDK.pull() (shared/cloud-sync/src/cloudsync/sdk.ts) deliberately throws
     // TrustchainOutdated right after recording a remote deletion; any other failure re-throws.

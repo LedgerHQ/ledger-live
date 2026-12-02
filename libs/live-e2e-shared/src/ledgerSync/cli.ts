@@ -1,6 +1,16 @@
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
-import { CloudSyncSDK, type UpdateEvent } from "@shared/cloud-sync";
+import type {
+  MemberCredentials,
+  Trustchain,
+  TrustchainSDK,
+} from "@ledgerhq/ledger-key-ring-protocol/types";
+import {
+  CloudSyncSDK,
+  type CloudSyncAuth,
+  type CloudSyncKey,
+  type UpdateEvent,
+} from "@shared/cloud-sync";
 import { liveSlug } from "@features/platform-wallet-sync/slug";
 import { isDistantDocument, type DistantDocument } from "@shared/cloud-sync-module";
 import type { LedgerKeyRingProtocolOpts, LedgerSyncOpts } from "../runCli";
@@ -134,37 +144,51 @@ export function ledgerSync(opts: LedgerSyncOpts) {
   const cloudSyncSDK = new CloudSyncSDK({
     apiBaseUrl: cloudSyncApiBaseUrl,
     slug: liveSlug,
-    trustchainSdk: ledgerKeyRingProtocolSDK,
     getCurrentVersion: () => version ?? 0,
     saveNewUpdate: async (event: UpdateEvent<DistantDocument>) => {
       latestUpdateEvent = event;
     },
   });
 
+  const { key, auth } = cloudSyncAccessOf(
+    ledgerKeyRingProtocolSDK,
+    { rootId, walletSyncEncryptionKey, applicationPath },
+    { pubkey: pubKey, privatekey: privateKey },
+  );
+
   // check deleteData/pull before push: callers reuse args that carry push: true
   if (deleteData) {
-    return cloudSyncSDK.destroy(
-      { rootId, walletSyncEncryptionKey, applicationPath },
-      { pubkey: pubKey, privatekey: privateKey },
-    );
+    return cloudSyncSDK.destroy(key, auth);
   }
 
   if (pull) {
     return cloudSyncSDK
-      .pull(
-        { rootId, walletSyncEncryptionKey, applicationPath },
-        { pubkey: pubKey, privatekey: privateKey },
-      )
+      .pull(key, auth)
       .then((result: void) => JSON.stringify({ result, updateEvent: latestUpdateEvent }, null, 2));
   }
 
   if (push) {
     return cloudSyncSDK
-      .push(
-        { rootId, walletSyncEncryptionKey, applicationPath },
-        { pubkey: pubKey, privatekey: privateKey },
-        parseDocumentArg(data!),
-      )
+      .push(key, auth, parseDocumentArg(data!))
       .then((result: void) => JSON.stringify(result, null, 2));
   }
+}
+
+/** The CLI's v1 trustchain and member as Cloud Sync's key and auth, through the v1 SDK. */
+export function cloudSyncAccessOf(
+  sdk: Pick<TrustchainSDK, "withAuth" | "encryptUserData" | "decryptUserData">,
+  trustchain: Trustchain,
+  memberCredentials: MemberCredentials,
+): { key: CloudSyncKey; auth: CloudSyncAuth } {
+  return {
+    key: {
+      rootId: trustchain.rootId,
+      path: trustchain.applicationPath,
+      encrypt: data => sdk.encryptUserData(trustchain, data),
+      decrypt: data => sdk.decryptUserData(trustchain, data),
+    },
+    auth: {
+      withAuth: (job, policy) => sdk.withAuth(trustchain, memberCredentials, job, policy),
+    },
+  };
 }

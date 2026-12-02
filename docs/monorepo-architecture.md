@@ -81,7 +81,7 @@ New code cannot import legacy code, but the product still has to work. In order 
 
 1. **Declare the contract on the new side.** The new package defines the types it needs and takes the
    implementation as an argument — see
-   [`shared/cloud-sync/src/trustchain-types.ts`](../shared/cloud-sync/src/trustchain-types.ts). Such
+   [`shared/cloud-sync/src/cloud-sync-types.ts`](../shared/cloud-sync/src/cloud-sync-types.ts). Such
    types are temporary: they die with the migration.
 2. **Glue in `apps/`.** Only apps may import both sides. Keep it in the composition root.
 3. **Legacy consumes new.** Never the reverse. For a published legacy package, inject the private

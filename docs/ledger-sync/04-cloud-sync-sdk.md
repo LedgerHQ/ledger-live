@@ -10,21 +10,28 @@ notifications stream:
 
 ```ts
 interface CloudSyncSDKInterface<Data> {
-  pull(trustchain, memberCredentials): Promise<void>;
-  push(trustchain, memberCredentials, data: Data): Promise<void>;
-  destroy(trustchain, memberCredentials): Promise<void>;
-  listenNotifications(trustchain, memberCredentials): Observable<number>;
+  pull(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void>;
+  push(key: CloudSyncKey, auth: CloudSyncAuth, data: Data): Promise<void>;
+  destroy(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void>;
+  listenNotifications(key: CloudSyncKey, auth: CloudSyncAuth): Observable<number>;
 }
+
+// The stream's location and its encryption: Cloud Sync never sees the key material.
+type CloudSyncKey = { rootId: string; path: string; encrypt(data): Promise<Uint8Array>; decrypt(data): Promise<Uint8Array> };
+// Runs a call with an access token, renewed when it has expired.
+type CloudSyncAuth = { withAuth<T>(job: (jwt: JWT) => Promise<T>, policy?: AuthCachePolicy): Promise<T> };
 ```
 
-It is constructed with a `slug` (e.g. `"live"`), the Zod `schema` for `Data`, a `trustchainSdk`,
+It is constructed with a `slug` (e.g. `"live"`), the Zod `schema` for `Data`,
 a `getCurrentVersion()` accessor and a `saveNewUpdate` callback — the callback is how the
 generic SDK hands results back to the [wallet-sync layer](./05-wallet-sync-data-manager.md).
 
-Ledger Wallet does not call it with trustchain objects: `createKeyRingCloudSync` in
-`@features/platform-wallet-sync` wraps it so each operation takes a `KeyRingStream` from the key
-ring client, which authenticates and encrypts. The member key and the Ledger Sync key never reach
-the Cloud Sync code.
+It takes no trust SDK: each call gets the stream's key (location and encryption) and its auth.
+Ledger Wallet passes a `KeyRingStream` from the key ring client as both: `createKeyRingCloudSync`
+in `@features/platform-wallet-sync` maps its tree and path to the key, and the stream
+authenticates and encrypts. The member key and the Ledger Sync key never reach the Cloud Sync code.
+The v1 callers (web-tools, the e2e CLI, Wallet CLI, the Cloud Sync DevTool) map their v1
+trustchain and SDK to a key and an auth themselves.
 
 > [!IMPORTANT]
 > The decoupling is intentional: `CloudSyncSDK` is a thin layer over the Cloud Sync API, but it
@@ -40,7 +47,7 @@ Data is JSON, gzip-compressed, encrypted with the Trustchain key, then base64-en
 flowchart LR
     obj["JS Object"] -->|JSON.stringify| json["JSON string"]
     json -->|"pako.deflate"| gz["Compressed (gzip)"]
-    gz -->|"trustchainSdk.encryptUserData"| enc["Encrypted bytes"]
+    gz -->|"key.encrypt"| enc["Encrypted bytes"]
     enc -->|"Base64"| b64["base64 payload"]
     obj -. Ledger Wallet client .-> obj
     b64 -. payload for API .-> b64
@@ -69,7 +76,7 @@ type UpdateEvent<Data> =
 
 ```mermaid
 flowchart TD
-    start([PULL data]) --> auth["trustchainSdk.withAuth → jwt<br/>getCurrentVersion → version"]
+    start([PULL data]) --> auth["auth.withAuth → jwt<br/>getCurrentVersion → version"]
     auth --> fetch["api.fetchData(jwt, slug, version, trustchain)"]
     fetch --> status{status?}
     status -->|up-to-date| done1([nothing to do · DONE])
@@ -89,7 +96,7 @@ flowchart TD
     start([PUSH data]) --> val["validate data against schema"]
     val --> enc["cipher.encrypt → base64"]
     enc --> ver["getCurrentVersion → version = version + 1"]
-    ver --> auth["trustchainSdk.withAuth → jwt"]
+    ver --> auth["auth.withAuth → jwt"]
     auth --> up["api.uploadData(jwt, slug, version, base64, trustchain)"]
     up --> res{result?}
     res -->|"FAIL: TrustchainEjected / NotAllowed / Outdated"| fail([propagate error])
@@ -107,7 +114,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    start([DESTROY]) --> auth["trustchainSdk.withAuth → jwt<br/>getCurrentVersion → version"]
+    start([DESTROY]) --> auth["auth.withAuth → jwt<br/>getCurrentVersion → version"]
     auth --> del["api.deleteData(jwt, slug, trustchain)"]
     del --> save["saveNewUpdate { deleted-data }"]
     save --> done([DONE])
