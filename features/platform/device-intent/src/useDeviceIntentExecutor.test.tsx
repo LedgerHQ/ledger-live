@@ -215,6 +215,22 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
       });
       inPhase(result.current, "intentExecution");
     });
+
+    it("WHEN the initializer reports a disconnection, THEN it should transition to deviceDisconnected", () => {
+      // GIVEN
+      const { result } = renderIntegration({ intent: makeIntent(() => NEVER) });
+      act(() => {
+        inPhase(result.current, "deviceConnection").onConnected(makeConnectionResult());
+      });
+
+      // WHEN
+      act(() => {
+        inPhase(result.current, "deviceInitialization").onDeviceDisconnected();
+      });
+
+      // THEN
+      inPhase(result.current, "deviceDisconnected");
+    });
   });
 
   describe("GIVEN the hook is in intentExecution phase", () => {

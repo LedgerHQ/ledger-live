@@ -52,12 +52,14 @@ describe("ContextInitializer", () => {
 
   it("should pass initialization params to the view model when config is omitted", () => {
     const onContextInitialized = jest.fn();
+    const onDeviceDisconnected = jest.fn();
 
     render(
       <ContextInitializer
         connectionResult={connectionResult}
         deviceInitializationInput={deviceInitializationInput}
         onContextInitialized={onContextInitialized}
+        onDeviceDisconnected={onDeviceDisconnected}
         onClose={jest.fn()}
       />,
     );
@@ -67,12 +69,14 @@ describe("ContextInitializer", () => {
       connectionResult,
       deviceInitializationInput,
       onContextInitialized,
+      onDeviceDisconnected,
       dependencies: undefined,
     });
   });
 
   it("should pass dependencies from config to the view model", () => {
     const onContextInitialized = jest.fn();
+    const onDeviceDisconnected = jest.fn();
     const dependencies: Partial<EnsureAppReadyUseCaseDependencies> = {};
 
     render(
@@ -80,6 +84,7 @@ describe("ContextInitializer", () => {
         connectionResult={connectionResult}
         deviceInitializationInput={deviceInitializationInput}
         onContextInitialized={onContextInitialized}
+        onDeviceDisconnected={onDeviceDisconnected}
         config={{ dependencies }}
         onClose={jest.fn()}
       />,
@@ -90,6 +95,7 @@ describe("ContextInitializer", () => {
       connectionResult,
       deviceInitializationInput,
       onContextInitialized,
+      onDeviceDisconnected,
       dependencies,
     });
   });
@@ -102,6 +108,7 @@ describe("ContextInitializer", () => {
         connectionResult={connectionResult}
         deviceInitializationInput={deviceInitializationInput}
         onContextInitialized={jest.fn()}
+        onDeviceDisconnected={jest.fn()}
         onClose={onClose}
       />,
     );
