@@ -15,19 +15,21 @@ import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { importAppJsonFile } from "~/renderer/screens/settings/sections/Developer/AppJsonImporter/importAppJsonFile";
 import { getDesktopDebugRoute } from "./debugScreenRoutes";
 import { useDesktopRecoverDeeplinks } from "./useDesktopRecoverDeeplinks";
 
-/** The Debug section's port on desktop: the user id from the store, the two debug env toggles and the Recover deeplinks environment. */
+/** The Debug section's port on desktop: the user id from the store, the debug env toggles and the Recover deeplinks environment. */
 function useDesktopDebugSettingsPort(): SettingsDebugPort {
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
+  const mockServerTransport = useEnv("MOCK_SERVER_TRANSPORT");
   const { recoverDeeplinks, setProdDeeplinks } = useDesktopRecoverDeeplinks();
   const values = useMemo(
-    () => ({ userId, analyticsConsole, themeToggle, recoverDeeplinks }),
-    [userId, analyticsConsole, themeToggle, recoverDeeplinks],
+    () => ({ userId, analyticsConsole, themeToggle, recoverDeeplinks, mockServerTransport }),
+    [userId, analyticsConsole, themeToggle, recoverDeeplinks, mockServerTransport],
   );
   const setValue = useCallback(
     (update: SettingsDebugUpdate) => {
@@ -40,6 +42,9 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
           return;
         case "recoverDeeplinks":
           setProdDeeplinks(update.value);
+          return;
+        case "mockServerTransport":
+          setMockServerTransportEnabled(update.value);
           return;
       }
     },

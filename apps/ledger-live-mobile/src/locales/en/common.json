@@ -5120,6 +5120,10 @@
         "launch": "Test lock screen",
         "assets": "Graphical assets"
       },
+      "mockServerTransport": {
+        "title": "Mock server transport",
+        "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."
+      },
       "postOnboarding": {
         "devices": {
           "stax": "Stax",

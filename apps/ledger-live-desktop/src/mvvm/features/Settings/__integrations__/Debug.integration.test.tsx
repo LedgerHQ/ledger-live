@@ -5,6 +5,7 @@ import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
+import { MOCK_SERVER_TRANSPORT_STORAGE_KEY } from "~/renderer/mockServerTransport";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import SectionDeveloper from "~/renderer/screens/settings/sections/Developer";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
@@ -64,6 +65,8 @@ beforeEach(() => {
 afterEach(() => {
   setEnv("ANALYTICS_CONSOLE", false);
   setEnv("DEBUG_THEME", false);
+  setEnv("MOCK_SERVER_TRANSPORT", false);
+  window.localStorage.removeItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY);
 });
 
 describe("Debug hub with newSettings on", () => {
@@ -80,10 +83,11 @@ describe("Debug hub with newSettings on", () => {
       "Devtools",
       "Features and flows",
       "Configuration",
+      "Connectivity",
       "Information",
       "Generators and destructors",
     ].forEach(title => expect(screen.getByText(title)).toBeInTheDocument());
-    ["Connectivity", "Debugging", "Performance"].forEach(title =>
+    ["Debugging", "Performance"].forEach(title =>
       expect(screen.queryByText(title)).not.toBeInTheDocument(),
     );
   });
@@ -303,6 +307,53 @@ describe("Ledger Recover deeplinks environment", () => {
     await user.click(screen.getByTestId(toggleTestId));
 
     expect(currentEnv("protect-prod")).toBeInTheDocument();
+  });
+});
+
+describe("Mock server transport", () => {
+  const route = "/settings/debug/connectivity";
+  const toggleTestId = "settings-debug-mock-server-transport-toggle";
+  const mockReloadRenderer = jest.fn();
+
+  beforeEach(() => {
+    mockReloadRenderer.mockClear();
+    window.api = { reloadRenderer: mockReloadRenderer } as never;
+  });
+
+  it("shows the toggle in Connectivity, off by default", () => {
+    renderDebug({ route });
+
+    expect(screen.getByTestId("settings-debug-connectivity")).toBeInTheDocument();
+    expect(screen.getByText("Mock server transport")).toBeInTheDocument();
+    expect(screen.getByTestId(toggleTestId)).not.toBeChecked();
+  });
+
+  it("turns the transport on, stores it and reloads so the boot path re-runs", async () => {
+    const { user } = renderDebug({ route });
+
+    await user.click(screen.getByTestId(toggleTestId));
+
+    expect(getEnv("MOCK_SERVER_TRANSPORT")).toBe(true);
+    expect(window.localStorage.getItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY)).toBe("1");
+    expect(mockReloadRenderer).toHaveBeenCalledTimes(1);
+  });
+
+  it("stores a zero when turned back off", async () => {
+    setEnv("MOCK_SERVER_TRANSPORT", true);
+    const { user } = renderDebug({ route });
+
+    await user.click(screen.getByTestId(toggleTestId));
+
+    expect(getEnv("MOCK_SERVER_TRANSPORT")).toBe(false);
+    expect(window.localStorage.getItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY)).toBe("0");
+  });
+
+  it("finds the toggle from the search", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "mock server transport");
+
+    expect(screen.getByTestId(toggleTestId)).toBeInTheDocument();
   });
 });
 

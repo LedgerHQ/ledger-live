@@ -12,7 +12,8 @@ export type SettingsDebugRowViewProps = Readonly<SettingsRowProps & { id: Settin
 export function useSettingsDebugRows(
   port: SettingsDebugPort,
 ): readonly SettingsDebugRowViewProps[] {
-  const { userId, jsEngine, analyticsConsole, themeToggle, recoverDeeplinks } = port.values;
+  const { userId, jsEngine, analyticsConsole, themeToggle, recoverDeeplinks, mockServerTransport } =
+    port.values;
   const labels = useSettingsDebugLabels();
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -42,6 +43,11 @@ export function useSettingsDebugRows(
 
   const onToggleRecoverDeeplinks = useCallback(
     (value: boolean) => setValue({ key: "recoverDeeplinks", value }),
+    [setValue],
+  );
+
+  const onToggleMockServerTransport = useCallback(
+    (value: boolean) => setValue({ key: "mockServerTransport", value }),
     [setValue],
   );
 
@@ -92,5 +98,20 @@ export function useSettingsDebugRows(
           },
         ]
       : []),
+    ...(mockServerTransport === undefined
+      ? []
+      : [
+          {
+            id: "mockServerTransport" as const,
+            title: labels.mockServerTransport.title,
+            description: labels.mockServerTransport.description,
+            trailing: {
+              type: "toggle" as const,
+              value: mockServerTransport,
+              onToggle: onToggleMockServerTransport,
+            },
+            testID: "settings-debug-mock-server-transport",
+          },
+        ]),
   ];
 }

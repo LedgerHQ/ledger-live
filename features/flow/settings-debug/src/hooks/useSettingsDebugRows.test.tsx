@@ -46,6 +46,12 @@ describe("useSettingsDebugRows", () => {
           'Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is "protect-simu")',
         testID: "settings-debug-recover-deeplinks",
       }),
+      expect.objectContaining({
+        id: "mockServerTransport",
+        title: "Mock server transport",
+        description: "Connect to a device mock server instead of a physical device.",
+        testID: "settings-debug-mock-server-transport",
+      }),
     ]);
   });
 
@@ -58,8 +64,33 @@ describe("useSettingsDebugRows", () => {
       "userId",
       "analyticsConsole",
       "themeToggle",
+      "mockServerTransport",
     ]);
   });
+
+  it("hides the mock server transport row when the app has no such transport", () => {
+    const { result } = renderViewModel(
+      createFakeSettingsDebugPort({ mockServerTransport: undefined }),
+    );
+
+    expect(result.current.map(({ id }) => id)).not.toContain("mockServerTransport");
+  });
+
+  it.each([true, false])(
+    "reflects the mock server transport being %s in its switch, and writes the opposite through the port",
+    enabled => {
+      const port = createFakeSettingsDebugPort({ mockServerTransport: enabled });
+      const { result } = renderViewModel(port);
+      const trailing = result.current.find(({ id }) => id === "mockServerTransport")?.trailing;
+
+      expect(trailing).toEqual(expect.objectContaining({ type: "toggle", value: enabled }));
+      if (trailing?.type !== "toggle") throw new Error("expected a toggle trailing");
+      act(() => {
+        trailing.onToggle(!enabled);
+      });
+      expect(port.setValue).toHaveBeenCalledWith({ key: "mockServerTransport", value: !enabled });
+    },
+  );
 
   it("says the environment is not set when the Recover flag has no protectId", () => {
     const { result } = renderViewModel(

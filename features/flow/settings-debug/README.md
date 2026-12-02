@@ -44,14 +44,19 @@ Analytics Console, Theme Toggle) are found too and stay usable in the results.
 - `settings`, a `SettingsDebugPort`: `values.userId` (a redacted `UserId`, exported only by
   `hooks/useSettingsDebugRows.ts`, the file allowed in
   `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
-  `values.themeToggle`, `values.recoverDeeplinks`, and `setValue({ key, value })`, which the app
-  stores.
+  `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`, and
+  `setValue({ key, value })`, which the app stores.
 
 The user id shows in Information, the two toggles and the Recover deeplinks environment in
 Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover feature flag
 (`protectServicesMobile` or `protectServicesDesktop`) and whether it is the production one: the app
 turns the production deeplinks on with a flag override, and off by removing it. The row is hidden
 when the app has no such flag.
+
+`values.mockServerTransport` is the Mock server transport toggle of Connectivity. The app turns the
+device mock server transport on or off, and restarts if it needs to. The row is hidden when the app
+leaves it undefined, as mobile does. Connectivity shows on desktop because the catalog lists this row
+in it (`SETTINGS_DEBUG_ROWS`), even when the row is hidden.
 
 ## Tools in this package
 

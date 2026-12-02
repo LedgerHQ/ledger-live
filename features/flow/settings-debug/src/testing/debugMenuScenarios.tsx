@@ -31,12 +31,19 @@ const SECTIONS_SHOWN = {
     "performance",
     "generators",
   ],
-  desktop: ["devtools", "featuresAndFlows", "configuration", "information", "generators"],
+  desktop: [
+    "devtools",
+    "featuresAndFlows",
+    "configuration",
+    "connectivity",
+    "information",
+    "generators",
+  ],
 } as const satisfies Record<DebugPlatform, readonly DebugSectionId[]>;
 
 const SECTIONS_HIDDEN = {
   mobile: [],
-  desktop: ["connectivity", "debugging", "performance"],
+  desktop: ["debugging", "performance"],
 } as const satisfies Record<DebugPlatform, readonly DebugSectionId[]>;
 
 export function describeDebugHub(driver: DebugMenuTestDriver) {
@@ -129,6 +136,15 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
         expect(queries.queryByText("Theme Toggle")).toBeNull();
       });
 
+      it("finds the mock server transport row of the package alone", async () => {
+        renderHub();
+
+        await search("mock server transport");
+
+        expect(queries.getByText("Mock server transport")).toBeTruthy();
+        expect(queries.queryByText("mockServer")).toBeNull();
+      });
+
       it("says when nothing matches", async () => {
         renderHub();
 
@@ -184,6 +200,13 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
       expect(queries.getByText("Theme toggle")).toBeTruthy();
       expect(queries.getByText("Ledger Recover deeplinks environment")).toBeTruthy();
       expect(queries.queryByText("User ID")).toBeNull();
+    });
+
+    it("shows the mock server transport toggle in the Connectivity section", () => {
+      renderSection("connectivity");
+
+      expect(queries.getByText("Mock server transport")).toBeTruthy();
+      expect(Boolean(queries.queryByText("httpTransport"))).toBe(platform === "mobile");
     });
   });
 }
