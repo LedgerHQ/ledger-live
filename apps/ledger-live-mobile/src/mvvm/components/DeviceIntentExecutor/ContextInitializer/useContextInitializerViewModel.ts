@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type {
-  DeviceConnectionResult,
-  DeviceExtractedContext,
+import {
+  isDeviceDisconnectedError,
+  type DeviceConnectionResult,
+  type DeviceExtractedContext,
 } from "@features/platform-device-intent";
 import {
   ensureAppReadyUseCase,
@@ -28,6 +29,7 @@ type UseContextInitializerViewModelParams = {
   connectionResult: DeviceConnectionResult;
   deviceInitializationInput: InitializationInput;
   onContextInitialized: (context: DeviceExtractedContext) => void;
+  onDeviceDisconnected: () => void;
   dependencies?: Partial<EnsureAppReadyUseCaseDependencies>;
 };
 
@@ -42,6 +44,7 @@ export function useContextInitializerViewModel({
   connectionResult,
   deviceInitializationInput,
   onContextInitialized,
+  onDeviceDisconnected,
   dependencies,
 }: UseContextInitializerViewModelParams): UseContextInitializerViewModelResult {
   const dispatch = useDispatch();
@@ -49,7 +52,14 @@ export function useContextInitializerViewModel({
     useSelector(settingsStoreSelector).deprecationDoNotRemind;
   const [state, setState] = useState<EnsureAppReadyState>(LOADING_STATE);
   const completedRef = useRef(false);
+  const onContextInitializedRef = useRef(onContextInitialized);
+  const onDeviceDisconnectedRef = useRef(onDeviceDisconnected);
   const { reportFailure } = useDeviceIntentTracking();
+
+  useEffect(() => {
+    onContextInitializedRef.current = onContextInitialized;
+    onDeviceDisconnectedRef.current = onDeviceDisconnected;
+  });
 
   const device = useMemo(() => buildInitializerDevice(connectionResult), [connectionResult]);
 
@@ -75,6 +85,12 @@ export function useContextInitializerViewModel({
     const { dmk, sessionId } = connectionResult;
     const trackingDevice = getConnectedDeviceTrackingProperties(connectionResult.connectedDevice);
     const handleState = (nextState: EnsureAppReadyState) => {
+      const isDisconnection =
+        nextState.type === FinalStateType.Error && isDeviceDisconnectedError(nextState.error);
+      if (isDisconnection) {
+        onDeviceDisconnectedRef.current();
+        return;
+      }
       setState(nextState);
       reportFailure(getEnsureAppReadyFailure(nextState, trackingDevice));
     };
@@ -94,7 +110,7 @@ export function useContextInitializerViewModel({
 
         if (nextState.type === FinalStateType.Success && !completedRef.current) {
           completedRef.current = true;
-          onContextInitialized(nextState.extractedContext);
+          onContextInitializedRef.current(nextState.extractedContext);
         }
       },
       error: error => {
@@ -108,7 +124,6 @@ export function useContextInitializerViewModel({
     deprecationDismissedCurrencyNames,
     dependencies,
     deviceInitializationInput,
-    onContextInitialized,
     reportFailure,
     sideEffects,
   ]);

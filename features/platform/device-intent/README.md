@@ -1290,6 +1290,16 @@ All callbacks use refs internally, so the executor always calls the **latest**
 version of each callback without needing to be recreated when the callback
 identity changes.
 
+#### Platform component callbacks
+
+The executor passes these callbacks to the components each app injects:
+
+| Callback                         | Component   | Fires when                                                                                                                                 |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `onConnected(connectionResult)`  | Connector   | The device is connected. The executor starts initializing the device.                                                                      |
+| `onContextInitialized(context)`  | Initializer | The app is ready on the device. The executor runs the intent.                                                                              |
+| `onDeviceDisconnected(error)`    | Initializer | The initialization failed because the device disconnected. The executor shows its Disconnected screen, and Retry goes back to connecting the device. |
+
 #### Intent-level callbacks (on `Intent`)
 
 Each intent instance can optionally carry its own lifecycle callbacks:

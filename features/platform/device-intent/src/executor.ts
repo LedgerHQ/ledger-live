@@ -34,6 +34,8 @@ export type DeviceConnectionComponent = React.ComponentType<{
  * The component is expected to show its own failures (e.g. unsupported app or
  * firmware, initialization errors) with their actions: they never surface to
  * the executor. The caller only learns that the user closed the executor.
+ * A disconnection is the exception: the component reports it with
+ * `onDeviceDisconnected` and the executor shows its disconnected state.
  */
 export type DeviceContextInitializerComponent<
   InitInput = void,
@@ -42,6 +44,7 @@ export type DeviceContextInitializerComponent<
   connectionResult: DeviceConnectionResult;
   deviceInitializationInput: InitInput;
   onContextInitialized: (context: DeviceExtractedContext) => void;
+  onDeviceDisconnected: () => void;
   /** Dependencies of the initializer (e.g. injected in tests). Lifecycle events are callback props, not config fields. */
   config?: InitializerConfig;
   /** Call to request the executor to close (forwards to `DeviceIntentExecutorProps.onUserCancel`). */

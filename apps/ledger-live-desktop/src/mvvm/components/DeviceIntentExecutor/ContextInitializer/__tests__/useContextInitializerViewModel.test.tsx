@@ -43,9 +43,11 @@ function setupObservable() {
 
 function renderViewModel({
   onContextInitialized = jest.fn(),
+  onDeviceDisconnected = jest.fn(),
   deprecationDoNotRemind = ["Ethereum"],
 }: {
   onContextInitialized?: jest.Mock;
+  onDeviceDisconnected?: jest.Mock;
   deprecationDoNotRemind?: string[];
 } = {}) {
   const store = createStore({
@@ -64,13 +66,14 @@ function renderViewModel({
         connectionResult,
         deviceInitializationInput,
         onContextInitialized,
+        onDeviceDisconnected,
       }),
     {
       wrapper: ({ children }) => <TestWrapper store={store}>{children}</TestWrapper>,
     },
   );
 
-  return { ...rendered, store, onContextInitialized };
+  return { ...rendered, store, onContextInitialized, onDeviceDisconnected };
 }
 
 function TestWrapper({ children, store }: { children: React.ReactNode; store: ReduxStore }) {
@@ -246,5 +249,28 @@ describe("useContextInitializerViewModel", () => {
         modelId: DeviceModelId.nanoX,
       }),
     );
+  });
+
+  it("GIVEN a final error caused by a disconnection, WHEN the use case emits it, THEN it should report the disconnection to the executor and not show the error", () => {
+    // GIVEN
+    const subject = setupObservable();
+    const { result, onDeviceDisconnected } = renderViewModel();
+    mockReportFailure.mockClear();
+
+    // WHEN
+    act(() => {
+      subject.next({
+        type: FinalStateType.Error,
+        error: {
+          _tag: "SecureChannelError",
+          originalError: { _tag: "DeviceDisconnectedWhileSendingError" },
+        },
+      });
+    });
+
+    // THEN
+    expect(onDeviceDisconnected).toHaveBeenCalledTimes(1);
+    expect(result.current.state).toEqual({ type: LoadingStateType.Loading });
+    expect(mockReportFailure).not.toHaveBeenCalled();
   });
 });

@@ -79,6 +79,7 @@ export function DeviceIntentExecutor<
           connectionResult={state.connectionResult}
           deviceInitializationInput={state.deviceInitializationInput}
           onContextInitialized={state.onContextInitialized}
+          onDeviceDisconnected={state.onDeviceDisconnected}
           config={initializerConfig}
           onClose={state.onClose}
         />
