@@ -20,7 +20,7 @@ export function LottieDebuggerView({
 }: LottieDebuggerViewProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col p-8 pb-16" data-testid="lottie-debugger">
-      <header className="mb-14 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 py-6">
+      <header className="mb-14 grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 py-6">
         <div className="flex min-w-0 justify-start">
           <Button size="sm" appearance="no-background" onClick={onBack} icon={ArrowLeft}>
             {COPY.back}
