@@ -154,6 +154,7 @@ async function settle<T>(run: () => Promise<T>): Promise<{ data: T } | { error: 
 async function settleWithRetries<T>(
   run: () => Promise<T>,
 ): Promise<{ data: T } | { error: Error }> {
+  // Sequential: each retry waits for the previous failure, with a growing delay.
   for (let failureCount = 0; ; failureCount++) {
     const result = await settle(run);
     if ("data" in result || failureCount >= QUERY_RETRIES) {
@@ -164,6 +165,7 @@ async function settleWithRetries<T>(
 }
 
 async function whenOnline(getState: () => unknown): Promise<void> {
+  // Sequential: polls until the network is back.
   while (!selectLedgerSyncOnline(readRootState(getState()))) {
     await delay(ONLINE_POLL_MS);
   }

@@ -27,11 +27,17 @@ function hashQueryKey(queryKey: readonly unknown[]): string {
     isPlainObject(value)
       ? Object.fromEntries(
           Object.keys(value)
-            .sort()
+            .sort(compareCodeUnits)
             .map(key => [key, value[key]]),
         )
       : value,
   );
+}
+
+// UTF-16 code unit order, as that library sorted: not locale dependent.
+function compareCodeUnits(left: string, right: string): number {
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
