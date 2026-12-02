@@ -1,5 +1,8 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
-import { TransportStatusError } from "@ledgerhq/hw-transport/errors";
+import {
+  TransportStatusError,
+  UserRefusedOnDevice as HwTransportUserRefusedOnDevice,
+} from "@ledgerhq/hw-transport/errors";
 import { UserRefusedAddress, UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { getMainAccount } from "../../../account/index";
 import { signMessageExec } from "../../../hw/signMessage/index";
@@ -59,12 +62,12 @@ function mockSignMessageExec(result$: Observable<Result>) {
   jest.mocked(signMessageExec).mockReturnValue(result$);
 }
 
-function startJob() {
+function startJob(onResult: jest.Mock = jest.fn()) {
   return signMessageIntentJob({
     deviceConnectionResult,
     deviceExtractedContext,
     input,
-    onResult: jest.fn(),
+    onResult,
   });
 }
 
@@ -99,7 +102,12 @@ describe("signMessageIntentJob", () => {
 
   it.each([
     ["UserRefusedOnDevice", () => new UserRefusedOnDevice()],
+    ["HwTransportUserRefusedOnDevice", () => new HwTransportUserRefusedOnDevice()],
     ["UserRefusedAddress", () => new UserRefusedAddress()],
+    [
+      "TransactionRefusedOnDevice",
+      () => Object.assign(new Error(), { name: "TransactionRefusedOnDevice" }),
+    ],
     ["TransportStatusError 0x6985", () => new TransportStatusError(0x6985)],
     ["TransportStatusError 0x5501", () => new TransportStatusError(0x5501)],
   ])("should emit a cancellable state when the user refuses (%s)", async (_label, makeError) => {
@@ -155,5 +163,26 @@ describe("signMessageIntentJob", () => {
         });
       }),
     ).rejects.toEqual(new Error("sign failed"));
+  });
+  it("should report the signature as the job result", async () => {
+    mockSignMessageExec(of(result));
+    const onResult = jest.fn();
+
+    await new Promise<void>((resolve, reject) => {
+      startJob(onResult).subscribe({ error: reject, complete: resolve });
+    });
+
+    expect(onResult).toHaveBeenCalledTimes(1);
+    expect(onResult).toHaveBeenCalledWith("0xsignature");
+  });
+
+  it("should report no result when the user refuses", () => {
+    mockSignMessageExec(throwError(() => new UserRefusedOnDevice()));
+    const onResult = jest.fn();
+
+    const subscription = startJob(onResult).subscribe();
+
+    expect(onResult).not.toHaveBeenCalled();
+    subscription.unsubscribe();
   });
 });
