@@ -50,7 +50,16 @@ export function useSendFlowTransaction({
 
     try {
       const created = bridge.createTransaction(getMainAccount(account, parentAccount));
-      let transaction = bridge.updateTransaction(created, { recipient: initialRecipient });
+      const initialUpdates = {
+        recipient: initialRecipient,
+        ...sendFeatures.getRecipientAccountPatchBuilder(getAccountCurrency(account))({
+          account,
+          recipient: initialRecipient,
+          accounts,
+          transaction: created,
+        }),
+      } as Partial<Transaction>;
+      let transaction = bridge.updateTransaction(created, initialUpdates);
       if (account.type !== "Account") {
         transaction = { ...transaction, subAccountId: account.id };
       }

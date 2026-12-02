@@ -414,6 +414,47 @@ describe("useSendFlowTransaction", () => {
       });
     });
 
+    it("applies the recipient-account patch when initialized with initialRecipient", () => {
+      const buildPatch = jest.fn(() => ({ recipientAccountIndex: 3 }));
+      mockedGetRecipientAccountPatchBuilder.mockReturnValue(buildPatch);
+      const siblingAccount = genAccount("send-sibling-init", {
+        currency: getCryptoCurrencyById("ethereum"),
+      });
+      const mockCreateTransaction = jest.fn(() => mockTransaction);
+      (useAccountBridgeModule.useAccountBridgeOrNull as jest.Mock).mockReturnValue({
+        createTransaction: mockCreateTransaction,
+        updateTransaction: mockUpdateTransaction,
+      });
+
+      renderHook(
+        () =>
+          useSendFlowTransaction({
+            account: mockAccount,
+            parentAccount: null,
+            initialRecipient: "u1sibling",
+          }),
+        { initialState: { accounts: [siblingAccount] } },
+      );
+
+      const initializer = (useBridgeTransactionModule.default as jest.Mock).mock.calls[0][1];
+      const initialized = initializer();
+
+      expect(buildPatch).toHaveBeenCalledWith({
+        account: mockAccount,
+        recipient: "u1sibling",
+        accounts: [siblingAccount],
+        transaction: mockTransaction,
+      });
+      expect(mockUpdateTransaction).toHaveBeenCalledWith(mockTransaction, {
+        recipient: "u1sibling",
+        recipientAccountIndex: 3,
+      });
+      expect(initialized.transaction).toMatchObject({
+        recipient: "u1sibling",
+        recipientAccountIndex: 3,
+      });
+    });
+
     it("should not update when account is null", () => {
       const { result } = renderHook(() =>
         useSendFlowTransaction({
