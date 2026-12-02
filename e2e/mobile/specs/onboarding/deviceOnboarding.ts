@@ -204,6 +204,10 @@ async function skipLedgerSync() {
   await app.deviceOnboarding.skipSyncDrawer.confirm();
 }
 
+async function expectPortfolioAfterSetup() {
+  await app.portfolio.expectSignerPortfolioVisible();
+}
+
 async function expectOnboardedFromReadOnly() {
   await app.postOnboardingHub.expectHubOpen();
   await app.postOnboardingHub.closeHub();
@@ -401,7 +405,7 @@ async function restoreWithRecoveryPhraseOnDevice(mockServer: MockServerDevicePag
 async function finishRestoreFromSuccessKaraoke() {
   await app.deviceOnboarding.successKaraoke.expectVisible();
   await app.deviceOnboarding.successKaraoke.finishFromAction();
-  await expectOnboardedFromReadOnly();
+  await expectPortfolioAfterSetup();
 }
 
 export function runUnseededNewSeedTest(options: TestMetaOptions) {
@@ -415,7 +419,7 @@ export function runUnseededNewSeedTest(options: TestMetaOptions) {
       await setUpNewSeedOnDevice(mockServer());
       await app.deviceOnboarding.successKaraoke.expectVisible();
       await app.deviceOnboarding.successKaraoke.readToEnd();
-      await expectOnboardedFromReadOnly();
+      await expectPortfolioAfterSetup();
     });
   });
 }
@@ -437,7 +441,7 @@ export function runUnseededCounterfeitWarningTest(options: TestMetaOptions) {
       await finishSetupOnDevice(mockServer());
       await app.deviceOnboarding.successKaraoke.expectVisible();
       await app.deviceOnboarding.successKaraoke.readToEnd();
-      await expectOnboardedFromReadOnly();
+      await expectPortfolioAfterSetup();
     });
   });
 }
@@ -456,7 +460,7 @@ export function runUnseededSkipSyncTest(options: TestMetaOptions) {
       await app.deviceOnboarding.syncOffer.expectClosed();
       await app.deviceOnboarding.successKaraoke.expectVisible();
       await app.deviceOnboarding.successKaraoke.readToEnd();
-      await expectOnboardedFromReadOnly();
+      await expectPortfolioAfterSetup();
     });
   });
 }
@@ -475,7 +479,7 @@ export function runUnseededQuitSyncOfferTest(options: TestMetaOptions) {
       await app.deviceOnboarding.syncOffer.expectClosed();
       await app.deviceOnboarding.successKaraoke.expectVisible();
       await app.deviceOnboarding.successKaraoke.readToEnd();
-      await expectOnboardedFromReadOnly();
+      await expectPortfolioAfterSetup();
     });
   });
 }
@@ -495,7 +499,7 @@ export function runUnseededSkipRecoverTest(options: TestMetaOptions) {
       await app.deviceOnboarding.recoverNewSeed.expectClosed();
       await app.deviceOnboarding.successKaraoke.expectVisible();
       await app.deviceOnboarding.successKaraoke.readToEnd();
-      await expectOnboardedFromReadOnly();
+      await expectPortfolioAfterSetup();
     });
   });
 }
@@ -517,7 +521,7 @@ export function runUnseededRemindRecoverLaterTest(options: TestMetaOptions) {
       await app.deviceOnboarding.recoverNewSeed.expectClosed();
       await app.deviceOnboarding.successKaraoke.expectVisible();
       await app.deviceOnboarding.successKaraoke.readToEnd();
-      await expectOnboardedFromReadOnly();
+      await expectPortfolioAfterSetup();
     });
   });
 }
