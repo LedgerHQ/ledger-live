@@ -1,6 +1,10 @@
 import { app } from "~/renderer/bridge";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
+import { useWalletApiSignatureQueue } from "@features/platform-wallet-api-sign";
+import { handlers as signatureCancelHandlers } from "@features/platform-wallet-api-signature-cancel";
 import { useToasts } from "@ledgerhq/live-common/notifications/ToastProvider/index";
+import type { WalletApiDeviceIntentSignMessageRequest } from "LLD/features/WalletApiSignature/components/MessageSignatureDialog/types";
+import type { WalletApiDeviceIntentSignRequest } from "LLD/features/WalletApiSignature/components/TransactionSignatureDialog/types";
 import {
   ExchangeType,
   UiHook,
@@ -47,17 +51,33 @@ import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
 import { setFlowValue, setSourceValue } from "~/renderer/reducers/modularDialog";
 import { useDrawerConfiguration } from "@ledgerhq/live-common/wallet-api/ModularDrawer/useDrawerConfiguration";
 import { useOpenAssetAndAccount } from "LLD/features/ModularDialog/hooks/useOpenAssetAndAccount";
+import { MessageSignatureDialog } from "LLD/features/WalletApiSignature/components/MessageSignatureDialog";
+import { TransactionSignatureDialog } from "LLD/features/WalletApiSignature/components/TransactionSignatureDialog";
+import { useDeviceIntentSignEnabled } from "LLD/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
 import { useFeature } from "@features/platform-feature-flags";
 import { setOriginFlow } from "~/renderer/analytics/originFlow";
 import { getTrackingRouteLiveAppSource } from "./analytics";
 
 const wallet = { name: "ledger-live-desktop", version: __APP_VERSION__ };
 
-function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
+type UseUiHookParams = Readonly<{
+  manifest: AppManifest;
+  tracking: TrackingAPI;
+  requestDeviceIntentSign: (request: WalletApiDeviceIntentSignRequest) => void;
+  requestDeviceIntentSignMessage: (request: WalletApiDeviceIntentSignMessageRequest) => void;
+}>;
+
+function useUiHook({
+  manifest,
+  tracking,
+  requestDeviceIntentSign,
+  requestDeviceIntentSignMessage,
+}: UseUiHookParams): UiHook {
   const { pushToast } = useToasts();
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const { createDrawerConfiguration } = useDrawerConfiguration();
+  const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest.id);
 
   const source = getTrackingRouteLiveAppSource();
 
@@ -124,8 +144,32 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
         app.show();
         dispatch(openAccountPublicKeyUnavailableDialog());
       },
-      "message.sign": ({ account, message, options, onSuccess, onError, onCancel }) => {
+      "message.sign": ({
+        account,
+        message,
+        options,
+        requestGroupId,
+        onSuccess,
+        onError,
+        onCancel,
+      }) => {
         app.show();
+        if (deviceIntentSignEnabled) {
+          requestDeviceIntentSignMessage({
+            account,
+            parentAccount: undefined,
+            message,
+            appName: options?.hwAppId,
+            dependencies: options?.dependencies,
+            manifestId: manifest.id,
+            manifestName: manifest.name,
+            requestGroupId,
+            onSuccess,
+            onError,
+            onCancel,
+          });
+          return;
+        }
         dispatch(
           openModal("MODAL_SIGN_MESSAGE", {
             account,
@@ -149,10 +193,26 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
         parentAccount,
         signFlowInfos: { canEditFees, hasFeesProvided, liveTx },
         options,
+        requestGroupId,
         onSuccess,
         onError,
       }) => {
         app.show();
+        if (deviceIntentSignEnabled) {
+          requestDeviceIntentSign({
+            account,
+            parentAccount: parentAccount ?? undefined,
+            liveTx,
+            appName: options?.hwAppId,
+            dependencies: options?.dependencies,
+            manifestId: manifest.id,
+            manifestName: manifest.name,
+            requestGroupId,
+            onSuccess,
+            onError,
+          });
+          return;
+        }
         dispatch(
           openModal("MODAL_SIGN_TRANSACTION", {
             canEditFees,
@@ -273,13 +333,16 @@ function useUiHook(manifest: AppManifest, tracking: TrackingAPI): UiHook {
       },
     }),
     [
+      createDrawerConfiguration,
+      deviceIntentSignEnabled,
       dispatch,
       flow,
-      source,
-      createDrawerConfiguration,
-      openAssetAndAccount,
       manifest,
+      openAssetAndAccount,
       pushToast,
+      requestDeviceIntentSign,
+      requestDeviceIntentSignMessage,
+      source,
       t,
       tracking,
     ],
@@ -311,7 +374,32 @@ function useWebView(
   const accounts = useSelector(flattenAccountsSelector);
   const mevProtected = useSelector(mevProtectionSelector);
 
-  const uiHook = useUiHook(manifest, tracking);
+  const {
+    currentSignature,
+    enqueueTransactionSignature,
+    enqueueMessageSignature,
+    closeCurrentSignature,
+    clearSignatures,
+    cancelSignatures,
+  } = useWalletApiSignatureQueue<
+    WalletApiDeviceIntentSignRequest,
+    WalletApiDeviceIntentSignMessageRequest
+  >();
+  const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest.id);
+  const customHandlersWithSignatureCancel = useMemo(
+    () =>
+      deviceIntentSignEnabled
+        ? { ...signatureCancelHandlers({ cancelSignatures }), ...customHandlers }
+        : customHandlers,
+    [cancelSignatures, customHandlers, deviceIntentSignEnabled],
+  );
+
+  const uiHook = useUiHook({
+    manifest,
+    tracking,
+    requestDeviceIntentSign: enqueueTransactionSignature,
+    requestDeviceIntentSignMessage: enqueueMessageSignature,
+  });
   const shareAnalytics = useSelector(shareAnalyticsSelector);
   const userId = useGetUserId();
   const config = useConfig({
@@ -329,7 +417,7 @@ function useWebView(
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const bridge = useWebviewBridgeSession(webviewRef, mainFrameUrl);
+  const bridge = useWebviewBridgeSession(webviewRef, mainFrameUrl, clearSignatures);
 
   const walletState = useSelector(walletSelector);
 
@@ -341,7 +429,7 @@ function useWebView(
     config,
     webviewHook,
     uiHook,
-    customHandlers,
+    customHandlers: customHandlersWithSignatureCancel,
     bridgeSession: bridge.session,
   });
 
@@ -419,7 +507,16 @@ function useWebView(
     };
   }, [customWebviewStyle, widgetLoaded]);
 
-  return { webviewRef, widgetLoaded, onReload, webviewStyle, noAccounts, isLoadingAccounts };
+  return {
+    webviewRef,
+    widgetLoaded,
+    onReload,
+    webviewStyle,
+    noAccounts,
+    isLoadingAccounts,
+    currentSignature,
+    closeCurrentSignature,
+  };
 }
 
 export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
@@ -484,7 +581,14 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       }
     }, [webviewState, onStateChange]);
 
-    const { webviewStyle, widgetLoaded, noAccounts, isLoadingAccounts } = useWebView(
+    const {
+      webviewStyle,
+      widgetLoaded,
+      noAccounts,
+      isLoadingAccounts,
+      currentSignature,
+      closeCurrentSignature,
+    } = useWebView(
       {
         manifest,
         customHandlers,
@@ -545,6 +649,20 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           {...webviewPartition}
         />
         {!hideLoader ? <Loader manifest={manifest} isLoading={!widgetLoaded} /> : null}
+        {currentSignature?.type === "transaction" && (
+          <TransactionSignatureDialog
+            key={currentSignature.id}
+            request={currentSignature.request}
+            onClose={closeCurrentSignature}
+          />
+        )}
+        {currentSignature?.type === "message" && (
+          <MessageSignatureDialog
+            key={currentSignature.id}
+            request={currentSignature.request}
+            onClose={closeCurrentSignature}
+          />
+        )}
       </>
     );
   },

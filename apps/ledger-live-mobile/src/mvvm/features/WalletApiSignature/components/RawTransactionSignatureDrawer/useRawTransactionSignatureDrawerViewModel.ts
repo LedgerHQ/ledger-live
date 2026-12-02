@@ -4,12 +4,13 @@ import type { SignedOperation } from "@ledgerhq/types-live";
 import { createIntent, type ExecutorState } from "@features/platform-device-intent";
 import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
+import { WC_ID } from "@ledgerhq/live-common/wallet-api/constants";
+import { getSignatureSourceFlow } from "@features/platform-wallet-api-sign";
 import {
   buildDeviceInitializationInput,
   type InitializationInput,
 } from "LLM/components/DeviceIntentExecutor";
 import { getConnectAppDependencies } from "../../utils/connectAppDependencies";
-import { getSignatureSourceFlow } from "../../utils/getSignatureSourceFlow";
 import { signRawTransactionIntentPlatformDefinition } from "./intentDefinition";
 import type { WalletApiDeviceIntentSignRawRequest } from "./types";
 
@@ -152,7 +153,7 @@ export function useRawTransactionSignatureDrawerViewModel({ request, onClose }: 
   }, [onError, onClose]);
 
   return {
-    sourceFlow: getSignatureSourceFlow(request.manifestId),
+    sourceFlow: getSignatureSourceFlow(request.manifestId, WC_ID),
     deviceInitializationInput: signing?.deviceInitializationInput ?? null,
     signatureIntent: signing?.signatureIntent ?? null,
     onIntentJobStateChanged,

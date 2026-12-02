@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from "react";
+import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
 import { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
 import { FeeSelectionStep } from "../FeeSelectionStep";
@@ -14,34 +14,22 @@ type Props = {
 };
 
 const deviceConnectionParams = { acceptedDeviceModelIds: [] };
-const noop = () => undefined;
 
 function TransactionSignatureDrawer({ request, onClose }: Props) {
   const {
     sourceFlow,
     feeStep,
     isDeviceStep,
+    analyticsProperties,
+    intentComponentExtraProps,
     deviceInitializationInput,
     signatureIntent,
     onIntentJobStateChanged,
+    onIntentJobComplete,
     onIntentJobError,
     onExecutorStateChanged,
     onUserCancel,
   } = useTransactionSignatureDrawerViewModel({ request, onClose });
-
-  const analyticsProperties = useMemo(
-    () => ({ manifestId: request.manifestId, manifestName: request.manifestName }),
-    [request.manifestId, request.manifestName],
-  );
-
-  const intentComponentExtraProps = useMemo(
-    () => ({
-      manifestId: request.manifestId,
-      manifestName: request.manifestName,
-      recipient: request.transaction.recipient,
-    }),
-    [request.manifestId, request.manifestName, request.transaction.recipient],
-  );
 
   const isDeviceStepReady = isDeviceStep && !!deviceInitializationInput && !!signatureIntent;
 
@@ -56,7 +44,7 @@ function TransactionSignatureDrawer({ request, onClose }: Props) {
       testID="wallet-api-signature-step"
     >
       {feeStep ? <FeeSelectionStep {...feeStep} /> : null}
-      {isDeviceStep && deviceInitializationInput && signatureIntent ? (
+      {isDeviceStepReady ? (
         <DeviceIntentExecutor
           enabled
           sourceFlow={sourceFlow}
@@ -67,7 +55,7 @@ function TransactionSignatureDrawer({ request, onClose }: Props) {
           intentComponentExtraProps={intentComponentExtraProps}
           onExecutorStateChanged={onExecutorStateChanged}
           onIntentJobStateChanged={onIntentJobStateChanged}
-          onIntentJobComplete={noop}
+          onIntentJobComplete={onIntentJobComplete}
           onIntentJobError={onIntentJobError}
           cancelIntentRequestId={undefined}
           onUserCancel={onUserCancel}
