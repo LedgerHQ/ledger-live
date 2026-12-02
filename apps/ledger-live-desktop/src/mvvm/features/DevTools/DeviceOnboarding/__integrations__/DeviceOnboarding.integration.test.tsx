@@ -678,7 +678,7 @@ describe("DeviceOnboarding desktop integration", () => {
       expect(send).toHaveBeenCalledTimes(1);
       expect(send).toHaveBeenCalledWith({
         type: "FIRMWARE_UPDATE_FLOW_CLOSED",
-        reason: "infoUnavailable",
+        reason: "neverOpened",
       });
       expect(setDrawer).not.toHaveBeenCalled();
     },

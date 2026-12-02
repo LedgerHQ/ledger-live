@@ -58,7 +58,7 @@ export function useFirmwareUpdateHandover({
     (generation: number) => {
       if (generation !== generationRef.current || closedRef.current) return;
       closedRef.current = true;
-      send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", reason: "infoUnavailable" });
+      send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", reason: "neverOpened" });
     },
     [send],
   );

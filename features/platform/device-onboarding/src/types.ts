@@ -170,8 +170,8 @@ export type DeviceOnboardingInput = {
   connectSeededDevice?: boolean;
 };
 
-/** Why the host's update flow ended without a reboot: the user left it, or it had nothing to show. */
-export type FirmwareUpdateFlowCloseReason = "userClosed" | "infoUnavailable";
+/** Why the host's update flow ended without a reboot: the user left it after it opened, or it never opened. */
+export type FirmwareUpdateFlowCloseReason = "userClosed" | "neverOpened";
 
 export type AvailableFirmwareUpdate = NonNullable<FirmwareUpdateContext["availableUpdate"]>;
 

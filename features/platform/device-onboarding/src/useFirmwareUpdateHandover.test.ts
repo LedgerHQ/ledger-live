@@ -127,21 +127,33 @@ describe("useFirmwareUpdateHandover", () => {
     expect(openFirmwareUpdate).not.toHaveBeenCalled();
   });
 
-  it("closes the handover with infoUnavailable when no update can be shown", () => {
+  it("closes the handover with neverOpened when no update can be shown", () => {
     const { rerenderWith: change, send } = renderWithProps();
 
     change({ latestFirmware: { status: "unavailable" } });
 
     expect(send).toHaveBeenCalledWith({
       type: "FIRMWARE_UPDATE_FLOW_CLOSED",
-      reason: "infoUnavailable",
+      reason: "neverOpened",
     });
   });
 
-  it("closes the handover with userClosed, and only once", () => {
+  it("closes the handover with neverOpened before the update flow opened, and only once", () => {
     const { result, send } = renderWithProps();
 
     act(() => result.current.close());
+    act(() => result.current.close());
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "neverOpened",
+    });
+  });
+
+  it("closes the handover with userClosed once the update flow opened", () => {
+    const { result, send } = openedFlow();
+
     act(() => result.current.close());
 
     expect(send).toHaveBeenCalledTimes(1);

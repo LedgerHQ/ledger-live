@@ -75,7 +75,8 @@ the device rebooted: the machine waits, and the host opens the next session.
 screen, so a screen can keep showing the checks.
 
 `FIRMWARE_UPDATE_FLOW_CLOSED` carries a `reason`: `userClosed` when the user left the update flow
-without updating, `infoUnavailable` when the app could not get the update to show. `userClosed` sets
+after it opened without updating, `neverOpened` when it never opened (no update to show, or the user
+went back first). Only `userClosed` sets
 `context.skipNeedsConfirmation`, so the next update offer asks the user to confirm the skip. It stays
 set until the update is answered (accepted, declined, skipped or found up to date), however many
 locks or session changes come in between. A screen reads the flag, and keeps no counter of its own.
@@ -128,8 +129,9 @@ which this package cannot import: change both together.
 `latestFirmware` (`pending`, `available` with the update, or `unavailable`), `hasDevice` once it
 knows the device, and `openFirmwareUpdate(update, handlers)`. It calls
 `handlers.onLeaveUpdateFlow({ updated })` when the user leaves the flow, and `handlers.onRefocus()`
-when the screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` (`userClosed`, or `infoUnavailable` when
-`latestFirmware` is `unavailable`) or asks for a reconnection. It keeps no count of the returns: the
+when the screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` (`userClosed` once the
+update flow opened, `neverOpened` before that, or when `latestFirmware` is `unavailable`) or asks for
+a reconnection. It keeps no count of the returns: the
 machine holds `skipNeedsConfirmation`.
 
 ### The exit

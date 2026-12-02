@@ -959,7 +959,7 @@ describe("a nano firmware update held back until setup", () => {
 });
 
 describe("the skip confirmation", () => {
-  const closeUpdateFlow = (actor: OnboardingActor, reason: "userClosed" | "infoUnavailable") =>
+  const closeUpdateFlow = (actor: OnboardingActor, reason: "userClosed" | "neverOpened") =>
     actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId: "session", reason });
 
   it("is not asked before the user left the update screen", async () => {
@@ -986,7 +986,7 @@ describe("the skip confirmation", () => {
 
     actor.send({ type: "USER_ACCEPT" });
     await settle();
-    closeUpdateFlow(actor, "infoUnavailable");
+    closeUpdateFlow(actor, "neverOpened");
     await settle();
 
     expect(actor.getSnapshot().context.skipNeedsConfirmation).toBe(false);

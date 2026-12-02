@@ -62,7 +62,10 @@ export function useFirmwareUpdateHandover<TUpdate>({
     [send],
   );
 
-  const close = useCallback(() => closeHandoverOnce("userClosed"), [closeHandoverOnce]);
+  const close = useCallback(
+    () => closeHandoverOnce(openedRef.current ? "userClosed" : "neverOpened"),
+    [closeHandoverOnce],
+  );
 
   const returnFromUpdate = useCallback(
     (rebooted: boolean) => {
@@ -125,7 +128,7 @@ export function useFirmwareUpdateHandover<TUpdate>({
       return;
     }
 
-    if (latestFirmware.status === "unavailable") closeHandoverOnce("infoUnavailable");
+    if (latestFirmware.status === "unavailable") closeHandoverOnce("neverOpened");
   }, [
     closeHandoverOnce,
     delegated,

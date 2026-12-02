@@ -253,7 +253,7 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
       await waitFor(() =>
         expect(send).toHaveBeenCalledWith({
           type: "FIRMWARE_UPDATE_FLOW_CLOSED",
-          reason: "infoUnavailable",
+          reason: "neverOpened",
         }),
       );
       expect(send).toHaveBeenCalledTimes(1);
@@ -371,7 +371,7 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith({
       type: "FIRMWARE_UPDATE_FLOW_CLOSED",
-      reason: "userClosed",
+      reason: "neverOpened",
     });
   });
 
