@@ -5,6 +5,7 @@ import {
   TransactionPathway,
   TransactionStage,
   type LogEvent,
+  type SettlementLogEvent,
 } from "./logEvent";
 import { ErrorCategory } from "./errorCategory";
 
@@ -81,6 +82,22 @@ describe("toSegmentTrackEvent", () => {
         ...common,
       }),
     ).toBeNull();
+  });
+
+  it("does not forward settlement events to Segment", () => {
+    const settlement: SettlementLogEvent = {
+      status: "settled_success",
+      stage: TransactionStage.Settlement,
+      appVersion: "t",
+      pathway: TransactionPathway.Send,
+      manifestId: "stakekit",
+      currencyId: "cardano",
+      family: "cardano",
+      operationType: "DELEGATE",
+      isTestnet: false,
+    };
+
+    expect(toSegmentTrackEvent(settlement)).toBeNull();
   });
 
   // The analytics `flow` is the product funnel and is always "stake" — Ledger Wallet's word,
