@@ -329,6 +329,11 @@ describe("Send flow balance type step", () => {
         await screen.findByText(`Syncing ${poolAccount.id} for the private pool`),
       ).toBeVisible();
       expect(screen.queryByPlaceholderText(/^Enter address/)).not.toBeOnTheScreen();
+      expect(isSyncRequired).toHaveBeenCalledTimes(1);
+      expect(isSyncRequired).toHaveBeenCalledWith({
+        account: poolAccount,
+        transaction: expect.objectContaining({ balancePool: "private" }),
+      });
     });
 
     it("should continue to the recipient step and go back to the balance type step when the sync completes", async () => {
@@ -362,7 +367,11 @@ describe("Send flow balance type step", () => {
       await user.press(await screen.findByText("Public pool"));
 
       expect(await screen.findByPlaceholderText(/^Enter address/)).toBeVisible();
-      expect(isSyncRequired).toHaveBeenCalled();
+      expect(isSyncRequired).toHaveBeenCalledTimes(1);
+      expect(isSyncRequired).toHaveBeenCalledWith({
+        account: poolAccount,
+        transaction: expect.not.objectContaining({ balancePool: "private" }),
+      });
       expect(screen.queryByText("Finish sync")).not.toBeOnTheScreen();
     });
   });
