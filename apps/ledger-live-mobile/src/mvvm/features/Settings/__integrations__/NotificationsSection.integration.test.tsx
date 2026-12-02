@@ -5,19 +5,11 @@ import { AuthorizationStatus } from "@react-native-firebase/messaging";
 import { track, trackPage } from "@shared/analytics";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
-import { trackWithRoute } from "~/analytics";
 import type { NotificationPermissionStatus } from "~/logic/getNotificationPermissionStatus";
 import type { State } from "~/reducers/types";
 
 jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
-}));
-
-// The jest setup replaces the segment module without trackWithRoute, which the banner action calls.
-jest.mock("~/analytics/segment", () => ({
-  setAnalyticsFeatureFlagMethod: jest.fn(),
-  usePageNameFromRoute: jest.fn(() => "portfolio_navigator"),
-  trackWithRoute: jest.fn(),
 }));
 
 const BANNER = "settings-notifications-os-permission-banner";
@@ -92,7 +84,7 @@ describe("Settings › Notifications section", () => {
     expect(screen.getByTestId(toggle("areNotificationsAllowed"))).toBeChecked();
   });
 
-  it("stores a change, tracks the legacy toggle and updates the marketing tool", async () => {
+  it("stores a change, tracks its tracking plan toggle and updates the marketing tool", async () => {
     const { user, store } = await openNotificationsSection({
       permissionStatus: AuthorizationStatus.AUTHORIZED,
       notifications: { areNotificationsAllowed: true, largeMoverCategory: true },
@@ -101,10 +93,11 @@ describe("Settings › Notifications section", () => {
     await user.press(screen.getByTestId(toggle("largeMoverCategory")));
 
     expect(store.getState().settings.notifications.largeMoverCategory).toBe(false);
-    expect(track).toHaveBeenCalledWith("toggle_clicked", {
-      toggle: "Toggle_Largemover",
-      enabled: false,
-    });
+    expect(track).toHaveBeenCalledWith(
+      "toggle_clicked",
+      { toggle: "price alerts", enabled: false, page: "Page Settings Notifications" },
+      { mandatory: false },
+    );
     expect(Braze.setCustomUserAttribute).toHaveBeenCalledWith("optInLargeMovers", false);
   });
 
@@ -120,10 +113,11 @@ describe("Settings › Notifications section", () => {
     expect(store.getState().settings.notifications.areNotificationsAllowed).toBe(false);
     expect(store.getState().notifications.dataOfUser).not.toEqual(dataOfUserBefore);
     expect(Braze.setCustomUserAttribute).toHaveBeenCalledWith("notificationsAllowed", false);
-    expect(track).toHaveBeenCalledWith("toggle_clicked", {
-      toggle: "Toggle_Allow",
-      enabled: false,
-    });
+    expect(track).toHaveBeenCalledWith(
+      "toggle_clicked",
+      { toggle: "allow notifications", enabled: false, page: "Page Settings Notifications" },
+      { mandatory: false },
+    );
     expect(screen.getByTestId(toggle("announcementsCategory"))).toBeDisabled();
   });
 
@@ -143,9 +137,14 @@ describe("Settings › Notifications section", () => {
 
     await user.press(screen.getByText("Turn on notifications"));
 
-    expect(trackWithRoute).toHaveBeenCalledWith("button_clicked", expect.anything(), {
-      button: "Go to system settings",
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "enable notifications",
+      page: "Page Settings Notifications",
     });
+    expect(track).not.toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "Go to system settings" }),
+    );
     expect(openSettings).toHaveBeenCalledTimes(1);
   });
 
