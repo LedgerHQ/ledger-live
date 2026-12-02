@@ -6,6 +6,7 @@ import {
 } from "../../testing/fakeSettingsDebugPort";
 import { I18nWrapper } from "../../testing/i18nWrapper";
 import type { DebugSectionId } from "../../model/debugCatalog";
+import type { DebugPlatform } from "../../model/debugVocabulary";
 import { useDebugSectionMenuViewModel } from "./useDebugSectionMenuViewModel";
 
 function renderSectionMenu(section: DebugSectionId) {
@@ -17,9 +18,12 @@ function renderSectionMenu(section: DebugSectionId) {
   return { viewModel: result.current, open };
 }
 
+const PROD_RECOVER = { id: "protect-prod", isProd: true } as const;
+
 const rowIdsOf = (
   section: DebugSectionId,
   values: Partial<Omit<SettingsDebugValues, "userId">>,
+  platform: DebugPlatform = "desktop",
 ) => {
   const { port } = createFakeDebugPort();
   const settings = createFakeSettingsDebugPort(values);
@@ -27,7 +31,7 @@ const rowIdsOf = (
     () =>
       useDebugSectionMenuViewModel({
         section,
-        platform: "desktop",
+        platform,
         port: { ...port, settings },
       }),
     { wrapper: I18nWrapper },
@@ -70,10 +74,23 @@ describe("useDebugSectionMenuViewModel", () => {
     ]);
   });
 
+  it("lists the DevTools shortcuts first in Configuration, then the settings rows, and More configuration last", () => {
+    expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER }, "mobile")).toEqual([
+      "featureFlags",
+      "env",
+      "coinConfig",
+      "analyticsConsole",
+      "themeToggle",
+      "recoverDeeplinks",
+      "deviceSimulation",
+      "moreConfiguration",
+    ]);
+  });
+
   it("lists the Recover deeplinks row in Configuration only when the app has a Recover flag", () => {
-    expect(
-      rowIdsOf("configuration", { recoverDeeplinks: { id: "protect-prod", isProd: true } }),
-    ).toContain("recoverDeeplinks");
+    expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER })).toContain(
+      "recoverDeeplinks",
+    );
     expect(rowIdsOf("configuration", { recoverDeeplinks: undefined })).not.toContain(
       "recoverDeeplinks",
     );

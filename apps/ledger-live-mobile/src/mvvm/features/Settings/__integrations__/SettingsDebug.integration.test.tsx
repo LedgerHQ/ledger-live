@@ -1,4 +1,5 @@
 import React from "react";
+import { Text } from "react-native";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
@@ -11,6 +12,14 @@ jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
 }));
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
+jest.mock("LLM/features/DevTools/screens/DevToolsScreen", () => ({
+  __esModule: true,
+  default: MockDevToolsScreen,
+}));
+
+function MockDevToolsScreen({ route }: { route: { params?: { toolId?: string } } }) {
+  return <Text testID="devtools-screen">{route.params?.toolId}</Text>;
+}
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
@@ -161,6 +170,14 @@ describe("Settings Debug section", () => {
     expect(screen.getByText("Display a floating overlay to quickly switch themes.")).toBeVisible();
     expect(getEnv("ANALYTICS_CONSOLE")).toBe(false);
     expect(getEnv("DEBUG_THEME")).toBe(false);
+  });
+
+  it("opens DevTools on Feature flags from its row of Configuration", async () => {
+    const { user } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId("settings-debug-entry-featureFlags"));
+
+    expect(await screen.findByTestId("devtools-screen")).toHaveTextContent("feature-flags");
   });
 
   it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {

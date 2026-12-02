@@ -16,19 +16,25 @@ display order. Everything else derives from it: the ids, the platform-specific s
 
 - A **category** has a menu, or redirects to one of its tools (Devtools opens DevTools directly).
 - A **tool** is `mobileTool(...)` or `sharedTool(...)` (mobile and desktop), with optional tags.
+- A **leading tool** is `leadingSharedTool(...)`: its menu lists it before the settings rows of the
+  category, the other tools after them.
 
 `resolveDestination(node, platform)` follows redirects and returns what the app opens: `hub`,
 `menu` or `screen`. The package never navigates: the app provides `DebugNavigationPort.open`, and
 maps each `screen` to a route or an address. Both maps are typed on the screens of their platform,
 so a tool without a route does not compile.
 
+The leading tools of Configuration (Feature flags, Environment variables, Coin config) are
+shortcuts: each opens DevTools on one of its tools. The package knows only their screen ids; the
+app maps each one to DevTools and the id of the tool to open.
+
 The "More ..." tools open the legacy menu of a category, for the rows that have no screen of their
 own. Moving a tool into this package means changing its target in the app.
 
 A category lists its tools in the order of the catalog, unless it is an `alphabeticalMenuSection`
 (Features and flows): its menu then sorts the rows by title in the user's language, so a new tool can
-go anywhere in its list. The "More ..." tools, listed in `LEGACY_MENU_ENTRIES` of
-`src/model/debugCatalog.ts`, stay last.
+go anywhere in its list, and a leading tool cannot go there. The "More ..." tools, listed in
+`LEGACY_MENU_ENTRIES` of `src/model/debugCatalog.ts`, stay last.
 
 ## Search
 

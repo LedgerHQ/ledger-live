@@ -16,6 +16,7 @@ import {
 } from "../../logic/debugCatalogQueries";
 import { HUB_DESTINATION } from "../../logic/resolveDestination";
 import { sortMenuRows } from "../../logic/sortMenuRows";
+import type { DebugEntryNode } from "../../model/debugCatalog";
 import type { DebugSectionMenuProps } from "./DebugSectionMenu.types";
 
 export function useDebugSectionMenuViewModel({
@@ -32,15 +33,19 @@ export function useDebugSectionMenuViewModel({
   const settingsMenuRows = settingsRows
     .filter(({ id }) => isSettingsRowOfSection(id, section))
     .map(toSettingsMenuRow);
-  const entryMenuRows = getEntriesOfSection(section, platform).map(entry =>
+  const toEntryMenuRow = (entry: DebugEntryNode) =>
     toMenuRow(
       entry,
       { title: entryTitle(entry.id), tag: toDestructiveTag(entry, destructive) },
       () => openNode(entry.id),
-    ),
-  );
+    );
+  const entries = getEntriesOfSection(section, platform);
 
-  const rows = [...settingsMenuRows, ...entryMenuRows];
+  const rows = [
+    ...entries.filter(({ leading }) => leading).map(toEntryMenuRow),
+    ...settingsMenuRows,
+    ...entries.filter(({ leading }) => !leading).map(toEntryMenuRow),
+  ];
 
   return {
     rows: isSortedByTitle(section) ? sortMenuRows(rows, i18n.language) : rows,

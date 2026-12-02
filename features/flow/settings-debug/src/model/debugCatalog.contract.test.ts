@@ -1,4 +1,9 @@
-import { findDebugNode, getVisibleSections, isAvailableOn } from "../logic/debugCatalogQueries";
+import {
+  findDebugNode,
+  getVisibleSections,
+  isAvailableOn,
+  isSortedByTitle,
+} from "../logic/debugCatalogQueries";
 import { resolveDestination } from "../logic/resolveDestination";
 import { DEBUG_ENTRIES, DEBUG_SECTIONS } from "./debugCatalog";
 import { DEBUG_NODES } from "./debugNodes";
@@ -57,6 +62,14 @@ describe("the debug catalog", () => {
     });
 
     expect(strangers).toEqual([]);
+  });
+
+  it("keeps leading tools out of the sections sorted by title, which would bury them", () => {
+    const buried = DEBUG_ENTRIES.filter(
+      ({ leading, parent }) => leading && isSortedByTitle(parent),
+    ).map(({ id }) => id);
+
+    expect(buried).toEqual([]);
   });
 
   it.each(DEBUG_PLATFORMS)(

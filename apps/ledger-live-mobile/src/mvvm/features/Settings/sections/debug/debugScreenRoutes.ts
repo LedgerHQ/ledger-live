@@ -8,6 +8,15 @@ type ParameterlessSettingsRoute = {
   ]: undefined extends SettingsNavigatorStackParamList[Route] ? Route : never;
 }[keyof SettingsNavigatorStackParamList];
 
+type SettingsRouteWithParams = {
+  [Route in keyof SettingsNavigatorStackParamList]: {
+    name: Route;
+    params: SettingsNavigatorStackParamList[Route];
+  };
+}[keyof SettingsNavigatorStackParamList];
+
+type MobileDebugRoute = ParameterlessSettingsRoute | SettingsRouteWithParams;
+
 export const MOBILE_DEBUG_SCREEN_ROUTES = {
   devTools: ScreenName.DebugDevTools,
 
@@ -38,6 +47,9 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   playground: ScreenName.DebugPlayground,
   moreFeatures: ScreenName.DebugFeatures,
 
+  featureFlags: { name: ScreenName.DebugDevTools, params: { toolId: "feature-flags" } },
+  env: { name: ScreenName.DebugDevTools, params: { toolId: "env" } },
+  coinConfig: { name: ScreenName.DebugDevTools, params: { toolId: "coin-config" } },
   deviceSimulation: ScreenName.DebugDeviceSimulation,
   moreConfiguration: ScreenName.DebugConfiguration,
 
@@ -57,10 +69,9 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   mockAccounts: ScreenName.DebugMockGenerateAccounts,
   mockAccountsByType: ScreenName.DebugMockGenerateAccountsByType,
   moreGenerators: ScreenName.DebugGenerators,
-} as const satisfies Record<DebugScreenId<"mobile">, ParameterlessSettingsRoute>;
+} as const satisfies Record<DebugScreenId<"mobile">, MobileDebugRoute>;
 
-export function getMobileDebugRoute(screen: DebugScreenId): ParameterlessSettingsRoute | undefined {
-  const routes: Partial<Record<DebugScreenId, ParameterlessSettingsRoute>> =
-    MOBILE_DEBUG_SCREEN_ROUTES;
+export function getMobileDebugRoute(screen: DebugScreenId): MobileDebugRoute | undefined {
+  const routes: Partial<Record<DebugScreenId, MobileDebugRoute>> = MOBILE_DEBUG_SCREEN_ROUTES;
   return routes[screen];
 }

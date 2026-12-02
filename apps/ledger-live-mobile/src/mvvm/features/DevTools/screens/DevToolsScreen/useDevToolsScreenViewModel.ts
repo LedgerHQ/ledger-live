@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { StackActions, useNavigation } from "@react-navigation/native";
+import { StackActions, useNavigation, useRoute } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type {
   NativeStackNavigationOptions,
@@ -33,6 +33,8 @@ import { useCurrenciesByIds } from "@features/platform-currencies";
 import { BAANX_LEDGER_CURRENCY_IDS } from "@domain/entity-card-asset-mapping";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
+import type { StackNavigatorRoute } from "~/components/RootNavigator/types/helpers";
+import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import { BASE_NAVIGATOR_ID, NavigatorName, ScreenName } from "~/const";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { setHasDismissedContactsFeatureIntroduction } from "~/actions/settings";
@@ -58,12 +60,15 @@ type BaseNavigation = NativeStackNavigationProp<
   typeof BASE_NAVIGATOR_ID
 >;
 
+type DevToolsRoute = StackNavigatorRoute<SettingsNavigatorStackParamList, ScreenName.DebugDevTools>;
+
 const getLiveConfigValue = (key: string): unknown => LiveConfig.getValueByKey(key);
 const getLiveConfigDefaultValue = (key: string): unknown => LiveConfig.getDefaultValueByKey(key);
 
 export function useDevToolsScreenViewModel() {
   const navigation = useNavigation<BaseNavigation>();
   const tabNavigation = navigation.getParent(BASE_NAVIGATOR_ID) ?? navigation;
+  const initialToolId = useRoute<DevToolsRoute>().params?.toolId;
   const featureFlagsProps = useFeatureFlagsToolProps();
 
   const onNavigateToPortfolio = useCallback(() => {
@@ -237,6 +242,7 @@ export function useDevToolsScreenViewModel() {
 
   return {
     config,
+    initialToolId,
     screenOptions,
     transport: wire.transport,
     hubUrl: wireState.hubUrl,

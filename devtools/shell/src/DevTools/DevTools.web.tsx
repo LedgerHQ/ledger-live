@@ -61,10 +61,13 @@ function DevToolsView({
   );
 }
 
-export const DevTools = ({ config = [], onClose, footer }: DevToolsProps) => {
+export const DevTools = ({ config = [], onClose, footer, initialToolId }: DevToolsProps) => {
   return (
     <DevToolsProvider value={config}>
-      <DevToolsView {...useDevToolsViewModel({ config, footer })} onClose={onClose} />
+      <DevToolsView
+        {...useDevToolsViewModel({ config, footer, initialToolId })}
+        onClose={onClose}
+      />
     </DevToolsProvider>
   );
 };

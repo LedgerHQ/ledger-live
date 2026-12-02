@@ -2,6 +2,9 @@ import type { DebugScreenId } from "@features/flow-settings-debug";
 
 export const DESKTOP_DEBUG_SCREEN_ROUTES = {
   devTools: "/devtools",
+  featureFlags: "/devtools?tool=feature-flags",
+  env: "/devtools?tool=env",
+  coinConfig: "/devtools?tool=coin-config",
   deviceIntentExecutor: "/settings/developer/device-intent-executor-qa",
   largeScreenUpsell: "/settings/developer/large-screen-upsell-qa",
   customLockScreen: "/settings/developer/custom-lock-screen-qa",
