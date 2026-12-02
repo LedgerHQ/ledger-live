@@ -16,7 +16,7 @@ import { markPendingRentDelivered, recordPendingRent } from "./pendingRents";
 import type { PendingRent } from "./pendingRents";
 import { buildRentReservationOperation } from "./rentReservation";
 import { SPONSORED_PHASE } from "./types";
-import type { SponsoredState } from "./types";
+import type { SponsoredEligibility, SponsoredState } from "./types";
 import { usePendingRentDelivery } from "./usePendingRentDelivery";
 import { useSponsoredSendOrchestration } from "./useSponsoredSendOrchestration";
 import type { SponsoredSendActions } from "./useSponsoredSendOrchestration";
@@ -64,6 +64,8 @@ export type SponsoredSendSession = Readonly<{
   seam: SponsoredCoinApi | null;
   /** Null while it rebuilds after an edit, and when the builder rejects the transaction. */
   intent: SponsoredSendIntent | null;
+  /** Meaningful only with a seam; asked once per loaded seam, never per edit. */
+  eligibility: SponsoredEligibility;
   /** The builder rejected the current transaction, so no quote is coming until the next edit. */
   intentFailed: boolean;
   state: SponsoredState;
@@ -106,6 +108,29 @@ export function useSponsoredSendSession({
       ignore = true;
     };
   }, [enabled, network]);
+
+  const [eligibility, setEligibility] = useState<SponsoredEligibility>("pending");
+  useEffect(() => {
+    let ignore = false;
+    setEligibility("pending");
+    if (!seam) return;
+    seam.checkEligibility().then(
+      verdict => {
+        if (!ignore) setEligibility(verdict === "allowed" ? "allowed" : "blocked");
+      },
+      error => {
+        log(LOG_TYPE, "sponsored eligibility check failed", {
+          network,
+          provider: seam.providerName,
+          error,
+        });
+        if (!ignore) setEligibility("blocked");
+      },
+    );
+    return () => {
+      ignore = true;
+    };
+  }, [seam, network]);
 
   const [intentTransaction, setIntentTransaction] = useState(transaction);
   if (
@@ -316,6 +341,7 @@ export function useSponsoredSendSession({
     () => ({
       mainAccount,
       seam,
+      eligibility,
       intent,
       intentFailed,
       state,
@@ -323,6 +349,16 @@ export function useSponsoredSendSession({
       rentArriving,
       rentDeliveredAt,
     }),
-    [mainAccount, seam, intent, intentFailed, state, actions, rentArriving, rentDeliveredAt],
+    [
+      mainAccount,
+      seam,
+      eligibility,
+      intent,
+      intentFailed,
+      state,
+      actions,
+      rentArriving,
+      rentDeliveredAt,
+    ],
   );
 }

@@ -3,6 +3,7 @@
  */
 import { act, renderHook, waitFor } from "@testing-library/react";
 import BigNumber from "bignumber.js";
+import { log } from "@ledgerhq/logs";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -24,6 +25,7 @@ import { useSponsoredSendSession } from "./useSponsoredSendSession";
 jest.mock("../../../bridge/generic-coin-framework/sponsored", () => ({
   getSponsoredCoinApi: jest.fn(),
 }));
+jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
 jest.mock("../../../bridge/generic-coin-framework/buildIntent", () => ({
   buildGenericTransactionIntent: jest.fn(),
 }));
@@ -31,6 +33,7 @@ jest.mock("./useSponsoredSendOrchestration", () => ({
   useSponsoredSendOrchestration: jest.fn(),
 }));
 
+const mockLog = jest.mocked(log);
 const mockGetSponsoredCoinApi = jest.mocked(getSponsoredCoinApi);
 const mockBuildIntent = jest.mocked(buildGenericTransactionIntent);
 const mockOrchestration = jest.mocked(useSponsoredSendOrchestration);
@@ -61,6 +64,7 @@ const seam = {
   reservationDedupKey: jest.fn().mockReturnValue("7.5"),
   isEnergyDelivered: jest.fn(),
   awaitEnergyDelivery: jest.fn(),
+  checkEligibility: jest.fn(),
 };
 const reset = jest.fn();
 
@@ -94,6 +98,7 @@ beforeEach(() => {
   resetPendingRentsForTests();
   seam.isEnergyDelivered.mockResolvedValue(false);
   seam.awaitEnergyDelivery.mockReturnValue(new Promise<void>(() => {}));
+  seam.checkEligibility.mockResolvedValue("allowed");
   mockGetSponsoredCoinApi.mockResolvedValue(seam as never);
   mockBuildIntent.mockResolvedValue({ built: true } as never);
   mockOrchestration.mockReturnValue({ state: {}, actions: { reset } } as never);
@@ -460,6 +465,108 @@ describe("useSponsoredSendSession", () => {
       await waitFor(() => expect(result.current.intent).not.toBeNull());
 
       expect(reset).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the eligibility check", () => {
+    it("is pending until the check answers, and does not call it without a seam", async () => {
+      const check = deferred<"allowed" | "blocked">();
+      seam.checkEligibility.mockReturnValue(check.promise);
+      const { result } = renderSession();
+
+      expect(result.current.eligibility).toBe("pending");
+      await waitFor(() => expect(seam.checkEligibility).toHaveBeenCalledTimes(1));
+      expect(result.current.eligibility).toBe("pending");
+
+      await act(async () => check.resolve("allowed"));
+      expect(result.current.eligibility).toBe("allowed");
+    });
+
+    it("stays pending and makes no call while sponsorship is off", () => {
+      const { result } = renderSession({ enabled: false });
+
+      expect(result.current.eligibility).toBe("pending");
+      expect(seam.checkEligibility).not.toHaveBeenCalled();
+    });
+
+    it("is allowed when Tronify allows", async () => {
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("allowed"));
+    });
+
+    it("is blocked when Tronify blocks", async () => {
+      seam.checkEligibility.mockResolvedValue("blocked");
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+    });
+
+    it.each([
+      ["errors", new Error("500")],
+      [
+        "times out",
+        Object.assign(new Error("timeout of 5000ms exceeded"), { code: "ECONNABORTED" }),
+      ],
+    ])("fails closed and logs when the check %s", async (_name, failure) => {
+      seam.checkEligibility.mockRejectedValue(failure);
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+      expect(mockLog).toHaveBeenCalledWith(
+        "sponsored-send",
+        "sponsored eligibility check failed",
+        expect.objectContaining({ network: "tron", error: expect.any(Error) }),
+      );
+    });
+
+    it("fails closed on an answer that is neither allowed nor blocked", async () => {
+      seam.checkEligibility.mockResolvedValue(undefined);
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+    });
+
+    it("checks once per session: editing the recipient or the amount asks nothing new", async () => {
+      const { result, rerender } = renderSession();
+      await waitFor(() => expect(result.current.eligibility).toBe("allowed"));
+
+      rerender({ enabled: true, transaction: makeTransaction({ recipient: "TOther" }) });
+      rerender({ enabled: true, transaction: makeTransaction({ amount: new BigNumber(7) }) });
+      await waitFor(() => expect(mockBuildIntent).toHaveBeenCalledTimes(3));
+
+      expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+      expect(result.current.eligibility).toBe("allowed");
+    });
+
+    it("asks again for a re-created seam, and the older answer cannot win", async () => {
+      const first = deferred<"allowed" | "blocked">();
+      const seamA = { ...seam, checkEligibility: jest.fn().mockReturnValue(first.promise) };
+      const seamB = { ...seam, checkEligibility: jest.fn().mockResolvedValue("blocked") };
+      mockGetSponsoredCoinApi.mockResolvedValueOnce(seamA as never);
+      const { result, rerender } = renderSession();
+      await waitFor(() => expect(seamA.checkEligibility).toHaveBeenCalledTimes(1));
+
+      rerender({ enabled: false, transaction: makeTransaction() });
+      mockGetSponsoredCoinApi.mockResolvedValueOnce(seamB as never);
+      rerender({ enabled: true, transaction: makeTransaction() });
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+      await act(async () => first.resolve("allowed"));
+
+      expect(seamB.checkEligibility).toHaveBeenCalledTimes(1);
+      expect(result.current.eligibility).toBe("blocked");
+    });
+
+    it("drops a late answer once the session is gone", async () => {
+      const check = deferred<"allowed" | "blocked">();
+      seam.checkEligibility.mockReturnValue(check.promise);
+      const { result, rerender } = renderSession();
+      await waitFor(() => expect(seam.checkEligibility).toHaveBeenCalledTimes(1));
+
+      rerender({ enabled: false, transaction: makeTransaction() });
+      await act(async () => check.resolve("allowed"));
+
+      expect(result.current.eligibility).toBe("pending");
     });
   });
 });

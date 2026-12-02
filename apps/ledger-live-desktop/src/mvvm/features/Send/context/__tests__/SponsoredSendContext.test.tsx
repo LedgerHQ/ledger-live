@@ -20,7 +20,7 @@ import {
 } from "@ledgerhq/live-common/flows/send/sponsored/pendingRents";
 import type { useSponsoredSendOrchestration } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendOrchestration";
 import { track } from "@shared/analytics";
-import { act, renderHook, withFlagOverrides } from "tests/testSetup";
+import { act, renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
 import { SponsoredSendProvider, useSponsoredSend } from "../SponsoredSendContext";
 
 const USDT_ACCOUNT = createMockTronUsdtAccount({ parentId: "acc_tron" });
@@ -75,6 +75,7 @@ const mockSeam = {
   waivesErrorKeys: ["gasLimit"],
   waivesWarningKeys: ["amount"],
   reservationDedupKey: jest.fn(),
+  checkEligibility: jest.fn().mockResolvedValue("allowed"),
 };
 const mockGetSponsoredCoinApi = jest.fn((..._args: unknown[]) =>
   Promise.resolve(mockSeam as unknown),
@@ -265,6 +266,19 @@ describe("SponsoredSendContext", () => {
     expect(result.current.waivesWarningKeys).toEqual(["amount"]);
     expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
       expect.objectContaining({ seam: mockSeam }),
+    );
+  });
+
+  it("hands the session's eligibility to useSponsoredFeeQuote", async () => {
+    renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+    expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eligibility: "pending" }),
+    );
+
+    await waitFor(() =>
+      expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+        expect.objectContaining({ eligibility: "allowed" }),
+      ),
     );
   });
 

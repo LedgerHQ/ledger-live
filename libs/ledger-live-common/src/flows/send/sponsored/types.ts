@@ -16,6 +16,12 @@ export const SPONSORED_PHASE = {
 } as const;
 export type SponsoredPhase = (typeof SPONSORED_PHASE)[keyof typeof SPONSORED_PHASE];
 
+/**
+ * Whether the provider serves this user, asked once per loaded seam. Fail closed: anything but an
+ * explicit "allowed" is "blocked". `pending` also covers a missing seam, where nothing is asked.
+ */
+export type SponsoredEligibility = "pending" | "allowed" | "blocked";
+
 export const SPONSORED_FAILURE_KIND = {
   RENT_PAYMENT: "RENT_PAYMENT",
   // Poll timeout or provider failure — same outcome: funds moved, retry re-crafts.
