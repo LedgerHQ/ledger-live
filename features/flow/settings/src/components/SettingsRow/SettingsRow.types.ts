@@ -32,7 +32,13 @@ export type SettingsRowTrailing =
       value: string;
       placeholder: string;
       onValueChange: (value: string) => void;
-      submit: Readonly<{ label: string; onSelect: () => void; disabled?: boolean }>;
+      submit: Readonly<{
+        label: string;
+        onSelect: () => void;
+        disabled?: boolean;
+        /** Shows the button as busy while the app checks the typed value. */
+        loading?: boolean;
+      }>;
     }>;
 
 export type SettingsRowLink = Readonly<{ label: string; onSelect: () => void }>;

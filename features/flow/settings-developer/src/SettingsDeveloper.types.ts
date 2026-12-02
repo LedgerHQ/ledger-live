@@ -6,6 +6,8 @@ export type SettingsDeveloperRowId =
   | "allowDebugApps"
   | "allowExperimentalApps"
   | "mockAppUpdate"
+  | "catalogProviderMode"
+  | "catalogProviderUrl"
   | "enablePlatformDevTools"
   | "exchangeDevMode"
   | "exchangeProviderInfo"

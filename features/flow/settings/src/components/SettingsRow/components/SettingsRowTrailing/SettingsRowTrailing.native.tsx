@@ -73,6 +73,7 @@ export function SettingsRowTrailing({
             size="sm"
             onPress={trailing.submit.onSelect}
             disabled={disabled || trailing.submit.disabled}
+            loading={trailing.submit.loading}
             testID={testID && `${testID}-submit`}
           >
             {trailing.submit.label}

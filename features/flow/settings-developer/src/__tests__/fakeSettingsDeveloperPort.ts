@@ -10,6 +10,7 @@ export function createFakeSettingsDeveloperPort(
       allowDebugApps: false,
       allowExperimentalApps: false,
       mockAppUpdate: false,
+      catalogProvider: "production",
       enablePlatformDevTools: false,
       exchangeDevMode: false,
       exchangeTestPartnerMode: false,
@@ -17,5 +18,6 @@ export function createFakeSettingsDeveloperPort(
     },
     setValue: jest.fn(),
     applyExchangeProviderInfo: jest.fn(),
+    checkCatalogProvider: jest.fn().mockResolvedValue(true),
   };
 }

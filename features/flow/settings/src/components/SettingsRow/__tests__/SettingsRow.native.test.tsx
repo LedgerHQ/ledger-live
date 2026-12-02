@@ -89,6 +89,24 @@ describe("SettingsRow", () => {
     expect(screen.getByTestId("row-submit")).toHaveProp("disabled", true);
   });
 
+  it("shows the text input button as loading when asked", () => {
+    render(
+      <SettingsRow
+        title="Catalog provider"
+        trailing={{
+          type: "textInput",
+          value: "https://example.com",
+          placeholder: "URL",
+          onValueChange: jest.fn(),
+          submit: { label: "Apply", onSelect: jest.fn(), loading: true },
+        }}
+        testID="row"
+      />,
+    );
+
+    expect(screen.getByTestId("row-submit")).toHaveProp("loading", true);
+  });
+
   it("is not rendered when the app hides it", () => {
     render(
       <HiddenSettingsProvider rowsToHide={["myLedgerProvider"]}>

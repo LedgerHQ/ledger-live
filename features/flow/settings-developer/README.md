@@ -21,6 +21,8 @@ Each row has one id, one title and one description, written once in `copy/` for 
 | `allowDebugApps`          | Allow debug apps              | toggle                                                               |
 | `allowExperimentalApps`   | Allow experimental apps       | toggle                                                               |
 | `mockAppUpdate`           | Mock app update               | toggle                                                               |
+| `catalogProviderMode`     | Set the catalog apps provider | toggle                                                               |
+| `catalogProviderUrl`      | Catalog provider URL          | text input with an Apply button, shown while the toggle is on        |
 | `enablePlatformDevTools`  | Enable platform dev tools     | toggle                                                               |
 | `exchangeDevMode`         | Exchange dev mode             | toggle                                                               |
 | `exchangeProviderInfo`    | Exchange provider info        | text input with an Apply button, shown while Exchange dev mode is on |

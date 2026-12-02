@@ -23,6 +23,15 @@ const resources = {
             description:
               "Display available app update in My Ledger, it will reinstall the same app version",
           },
+          catalogProvider: {
+            title: "Set the catalog apps provider",
+            description: "Enter your custom catalog provider URL",
+          },
+          catalogProviderUrl: {
+            title: "Catalog provider URL",
+            placeholder: "https://…",
+            apply: "Apply",
+          },
           enablePlatformDevTools: {
             title: "Enable platform dev tools",
             description: "Enable opening platform apps dev tools window",
