@@ -77,6 +77,21 @@ describe("useReceiveAddressDialogViewModel", () => {
     expect(result.current.onShareAddress).toBeUndefined();
   });
 
+  it("should give the screen the page the user opened the dialog from", () => {
+    jest.mocked(useLLDCoinFamily).mockReturnValue({});
+    const { result } = renderHook(
+      () => useReceiveAddressDialogViewModel({ ...target, source: "Account Page" }),
+      {
+        initialState: {
+          accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([entry])),
+          accounts: [ethAccount],
+        },
+      },
+    );
+
+    expect(result.current.source).toBe("Account Page");
+  });
+
   it("should read the family config with the legacy account the family still needs", () => {
     const receiveAddressConfig = jest.fn(() => ({ notices: ["utxo" as const] }));
     jest.mocked(useLLDCoinFamily).mockReturnValue({ receiveAddressConfig });
