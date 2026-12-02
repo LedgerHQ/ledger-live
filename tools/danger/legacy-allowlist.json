@@ -294,6 +294,18 @@
     "ticket": "LIVE-42774"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugPages.tsx",
+    "reason": "Maps each Debug tool shown inside the Debug section to its desktop page until the tools move into the package",
+    "target": "features/flow/settings-debug",
+    "ticket": "LIVE-42798"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/LottieDebugger/",
+    "reason": "Desktop Lottie debugger page, built on the desktop device animations, until the tool moves into the package",
+    "target": "features/flow/settings-debug",
+    "ticket": "LIVE-42798"
+  },
+  {
     "path": "apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/",
     "reason": "Mobile adapters of the Debug hub ports and the map of each tool to a route, until the Settings flow provides them",
     "target": "features/flow/settings-debug",
