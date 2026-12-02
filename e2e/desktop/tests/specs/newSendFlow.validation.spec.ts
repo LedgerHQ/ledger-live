@@ -116,10 +116,7 @@ test.describe("Send - new flow - max amount", ethSendFlow(SendScenario.MAX_AMOUN
     speculosApp: tx.accountToDebit.currency.speculosApp,
     cliCommands: [liveDataWithRecipientAddressCommand(tx)],
     env: { DISABLE_TRANSACTION_BROADCAST: "1" },
-    featureFlags: {
-      ...newSendFlowFeatureFlags,
-      lwdNewSendFlowDeviceIntent: { enabled: true },
-    },
+    featureFlags: newSendFlowFeatureFlags,
   });
 
   test(
