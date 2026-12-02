@@ -73,6 +73,7 @@ export const nativeModuleNameMapper: Record<string, string> = deepFreeze({
   "^react-native-worklets$": here("mocks/react-native-worklets.cts"),
   "^react-native-gesture-handler$": here("mocks/react-native-gesture-handler.tsx"),
   "^expo-haptics$": here("mocks/expo-haptics.ts"),
+  "^expo-clipboard$": here("../features-flow/mocks/expo-clipboard.cts"),
 });
 
 export const webSetupFilesAfterEnv: string[] = deepFreeze([
