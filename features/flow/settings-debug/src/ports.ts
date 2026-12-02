@@ -1,6 +1,10 @@
 import type { UserId } from "@domain/entity-client-identity";
 import type { SettingsPort, UpdateOf } from "@features/flow-settings";
 import type { DebugResolvedDestination } from "./logic/resolveDestination";
+import type {
+  PostOnboardingToolDevice,
+  PostOnboardingToolRecoverState,
+} from "./model/postOnboardingToolVocabulary";
 
 /** The Recover deeplinks environment the app's Recover feature flag points to. */
 export type RecoverDeeplinksEnvironment = Readonly<{
@@ -36,4 +40,15 @@ export type DebugNavigationPort = Readonly<{
 export type DebugPort = Readonly<{
   navigation: DebugNavigationPort;
   settings: SettingsDebugPort;
+}>;
+
+/** What the app provides to the post-onboarding tool. An optional capability hides its rows. */
+export type PostOnboardingToolPort = Readonly<{
+  onboardingDate: Date | null;
+  startPostOnboarding: (
+    input: Readonly<{ device: PostOnboardingToolDevice; mock: boolean }>,
+  ) => void;
+  setOnboardingDate: (onboardingDate: Date | null) => void;
+  openHub?: () => void;
+  setRecoverState?: (state: PostOnboardingToolRecoverState) => void;
 }>;

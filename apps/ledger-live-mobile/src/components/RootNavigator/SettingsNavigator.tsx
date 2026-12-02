@@ -20,6 +20,7 @@ import DebugDeviceIntentExecutor from "~/screens/Settings/Debug/Features/DeviceI
 import DebugEnv from "~/screens/Settings/Debug/Configuration/DebugEnv";
 import DeviceSimulationDevToolScreen from "~/screens/Settings/Debug/Configuration/DeviceSimulationDevTool";
 import DebugLargeScreenUpsell from "LLM/features/LargeScreenUpsell/Debug";
+import { PostOnboardingToolScreen } from "LLM/features/Settings/sections/debug/PostOnboardingTool/PostOnboardingToolScreen";
 import DebugOsUpdateOrchestrator from "LLM/features/OsUpdate/Debug";
 import DebugOsUpdates from "LLM/features/OsUpdate/Debug/OsUpdatesDebugHub";
 import DebugOsUpdateGallery from "LLM/features/OsUpdate/Debug/Gallery";
@@ -474,6 +475,13 @@ export default function SettingsNavigator() {
         component={DebugLargeScreenUpsell}
         options={{
           title: "Large-screen upsell",
+        }}
+      />
+      <Stack.Screen
+        name={ScreenName.DebugPostOnboarding}
+        component={PostOnboardingToolScreen}
+        options={{
+          title: t("settings.debug.entries.postOnboarding"),
         }}
       />
       <Stack.Screen

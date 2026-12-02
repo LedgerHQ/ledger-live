@@ -47,6 +47,7 @@ import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
+import { PostOnboardingToolScreen } from "LLD/features/Settings/sections/postOnboardingTool/PostOnboardingToolScreen";
 
 const Default = () => {
   const { t } = useTranslation();
@@ -167,6 +168,7 @@ const SectionDeveloper = () => (
       <Route path="analytics-consent-opt-in-qa" element={<AnalyticsConsentOptInDevScreen />} />
       <Route path="generic-awareness-modal-qa" element={<GenericAwarenessModalDevScreen />} />
       <Route path="large-screen-upsell-qa" element={<LargeScreenUpsellQa />} />
+      <Route path="post-onboarding-qa" element={<PostOnboardingToolScreen />} />
       <Route path="info-state-qa" element={<InfoStateDevScreen />} />
       <Route path="device-action-content-qa" element={<DeviceActionContentDevScreen />} />
       <Route path="device-intent-executor-qa" element={<DeviceIntentExecutorDevScreen />} />
