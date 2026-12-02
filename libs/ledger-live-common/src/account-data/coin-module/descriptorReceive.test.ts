@@ -1,10 +1,15 @@
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { AccountDataSourceIdSchema } from "@domain/entity-account-data";
 import { createAccountDataRouter } from "@domain/api-account-data";
-import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import {
+  mockAddressAccountDescriptor,
+  mockUtxoAccountDescriptor,
+} from "@domain/entity-account-descriptor/schema.mock";
 import { createCoinModuleSource } from "@features/platform-account-source-coin-module";
 import { registerAllCoins } from "../../coin-modules/load-all-coins";
 import { getReceiveCapabilities } from "../../coin-modules/registry";
+import { createFullSyncSource } from "../full-sync/createFullSyncSource";
+import { FullSyncAccountNotFoundError } from "../full-sync/errors";
 import { createCoinModuleHost } from "./createCoinModuleHost";
 
 registerAllCoins();
@@ -15,9 +20,19 @@ const source = createCoinModuleSource(
     },
   }),
 );
-const router = createAccountDataRouter([source]);
+const findLegacyAccount = jest.fn(() => undefined);
+const fullSync = createFullSyncSource({
+  findAccount: findLegacyAccount,
+  prepareCurrency: jest.fn(),
+  updateAccountWithUpdater: jest.fn(),
+});
+const router = createAccountDataRouter([source, fullSync]);
 
 describe("descriptor receive with the registered coin loaders", () => {
+  beforeEach(() => {
+    findLegacyAccount.mockClear();
+  });
+
   it.each([
     ["optimism", "0x0000000000000000000000000000000000000001", "m/44h/60h/2h/0/0", undefined],
     ["solana", "11111111111111111111111111111111", "m/44h/501h/1h/0h", { type: "text" }],
@@ -34,8 +49,16 @@ describe("descriptor receive with the registered coin loaders", () => {
           ...(memo && { memo }),
         },
       });
+      expect(findLegacyAccount).not.toHaveBeenCalled();
     },
   );
+
+  it("should route a Bitcoin receive request to FullSync for its fresh address", async () => {
+    await expect(router.read("receive", mockUtxoAccountDescriptor())).rejects.toBeInstanceOf(
+      FullSyncAccountNotFoundError,
+    );
+    expect(findLegacyAccount).toHaveBeenCalledTimes(1);
+  });
 
   it("rejects a malformed EVM address", async () => {
     await expect(
