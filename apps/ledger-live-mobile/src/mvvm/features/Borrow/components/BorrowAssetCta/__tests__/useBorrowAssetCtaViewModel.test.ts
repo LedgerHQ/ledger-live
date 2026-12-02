@@ -108,7 +108,12 @@ describe("useBorrowAssetCtaViewModel", () => {
     });
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.Borrow, {
       screen: ScreenName.Borrow,
-      params: { source: "asset_page", intent: "deposit", loanCurrencyId: "ethereum" },
+      params: {
+        source: "asset_page",
+        intent: "deposit",
+        loanCurrencyId: "ethereum",
+        openId: expect.any(String),
+      },
     });
   });
 });

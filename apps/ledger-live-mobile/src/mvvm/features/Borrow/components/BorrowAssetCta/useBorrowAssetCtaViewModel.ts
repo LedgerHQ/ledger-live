@@ -55,7 +55,7 @@ export function useBorrowAssetCtaViewModel({
     });
     navigation.navigate(NavigatorName.Borrow, {
       screen: ScreenName.Borrow,
-      params: getBorrowAssetEntry(target),
+      params: { ...getBorrowAssetEntry(target), openId: String(Date.now()) },
     });
   }, [navigation, target, trackingPage]);
 

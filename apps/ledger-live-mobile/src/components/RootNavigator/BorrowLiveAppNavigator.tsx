@@ -28,6 +28,7 @@ const BORROW_ROOT_PARAMS: BorrowLiveAppNavigatorParamList[ScreenName.Borrow] = {
   collateralCurrencyId: undefined,
   loanCurrencyId: undefined,
   source: undefined,
+  openId: undefined,
 };
 
 const Borrow = (props: NavigationProps) => {
@@ -86,6 +87,7 @@ const Borrow = (props: NavigationProps) => {
   return (
     <>
       <BorrowLiveAppWrapper
+        key={props.route.params?.openId}
         action={paramAction}
         entryParams={props.route.params}
         onNativeGoBack={goBackNative}

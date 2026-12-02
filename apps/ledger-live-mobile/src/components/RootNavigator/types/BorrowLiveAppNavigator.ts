@@ -8,5 +8,6 @@ export type BorrowLiveAppNavigatorParamList = {
     collateralCurrencyId?: string;
     loanCurrencyId?: string;
     source?: BorrowEntrySource;
+    openId?: string;
   };
 };

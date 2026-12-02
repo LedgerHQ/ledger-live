@@ -8,6 +8,7 @@ export function BorrowApp() {
     manifest,
     refreshManifests,
     inputs,
+    webviewKey,
     enablePlatformDevTools,
     webviewAPIRef,
     webviewState,
@@ -23,6 +24,7 @@ export function BorrowApp() {
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
       <BorrowWebView
+        key={webviewKey}
         manifest={manifest}
         inputs={inputs}
         enablePlatformDevTools={enablePlatformDevTools}

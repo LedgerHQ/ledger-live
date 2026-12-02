@@ -20,7 +20,7 @@ import { useBorrowLiveConfig } from "LLD/features/Borrow/hooks/useBorrowLiveConf
 import { useBorrowLifecycleMonitoring } from "~/renderer/analytics/useBorrowLifecycleMonitoring";
 import type { BorrowSwapNavigationParams } from "@ledgerhq/live-common/wallet-api/Borrow/types";
 
-type BorrowLocationState = { returnTo?: string };
+type BorrowLocationState = { returnTo?: string; openId?: string };
 
 const DEFAULT_MANIFEST_ID =
   process.env.DEFAULT_BORROW_MANIFEST_ID ||
@@ -55,6 +55,12 @@ export function useBorrowAppViewModel() {
     if (incomingEntry) lastEntryRef.current = incomingEntry;
   }, [incomingEntry]);
   const entry = incomingEntry ?? lastEntryRef.current;
+  // Each external opening carries a new openId, which restarts the webview even for identical params.
+  const lastOpenIdRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (locationState?.openId) lastOpenIdRef.current = locationState.openId;
+  }, [locationState?.openId]);
+  const webviewKey = locationState?.openId ?? lastOpenIdRef.current;
   const inputs = useMemo(() => getBorrowWebviewInputs(entry, hostInputs), [entry, hostInputs]);
   // Persist initial returnTo in a ref so it survives in-webview navigations that push
   // new React Router locations and overwrite location.state.
@@ -112,6 +118,7 @@ export function useBorrowAppViewModel() {
     manifest,
     refreshManifests: updateManifests,
     inputs,
+    webviewKey,
     enablePlatformDevTools,
     webviewAPIRef,
     webviewState,

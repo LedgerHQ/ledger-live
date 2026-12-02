@@ -51,7 +51,9 @@ export function useBorrowAssetCtaViewModel({
       currency: target.currencyId,
       role: target.role,
     });
-    navigate("/borrow", { state: { ...getBorrowAssetEntry(target), returnTo: pathname } });
+    navigate("/borrow", {
+      state: { ...getBorrowAssetEntry(target), returnTo: pathname, openId: String(Date.now()) },
+    });
   }, [navigate, pathname, target, trackingPage]);
 
   return {

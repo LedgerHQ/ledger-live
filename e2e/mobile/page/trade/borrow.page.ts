@@ -5,6 +5,7 @@ import { byId } from "@e2e/helpers/elements/native";
 import {
   waitForWebviewContent,
   waitForWebviewUrl,
+  waitForWebviewUrlParams,
   webByCss,
   webById,
   webByXPath,
@@ -131,8 +132,7 @@ export default class BorrowPage {
 
   @Step("Expect the borrow webview URL to carry the entry params")
   async expectWebviewEntryParams(params: Readonly<Record<string, string>>) {
-    const url = new URL(await waitForWebviewUrl("intent=deposit", SCREEN_READY_TIMEOUT_MS));
-    jestExpect(Object.fromEntries(url.searchParams)).toEqual(jestExpect.objectContaining(params));
+    await waitForWebviewUrlParams(params, SCREEN_READY_TIMEOUT_MS);
   }
 
   @Step("Open the borrow app from the portfolio entry point")

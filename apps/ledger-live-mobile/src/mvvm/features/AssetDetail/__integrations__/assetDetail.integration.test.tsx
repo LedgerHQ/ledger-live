@@ -544,7 +544,12 @@ describe("AssetDetail screen layout", () => {
       );
       expect(routeParams).toEqual({
         screen: ScreenName.Borrow,
-        params: { source: "asset_page", intent: "deposit", collateralCurrencyId: "bitcoin" },
+        params: {
+          source: "asset_page",
+          intent: "deposit",
+          collateralCurrencyId: "bitcoin",
+          openId: expect.any(String),
+        },
       });
     });
   });
