@@ -1,4 +1,5 @@
 import React from "react";
+import { Text } from "react-native";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
@@ -11,6 +12,14 @@ jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
 }));
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
+jest.mock("LLM/features/DevTools/screens/DevToolsScreen", () => ({
+  __esModule: true,
+  default: MockDevToolsScreen,
+}));
+
+function MockDevToolsScreen({ route }: { route: { params?: { toolId?: string } } }) {
+  return <Text testID="devtools-screen">{route.params?.toolId}</Text>;
+}
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
@@ -161,6 +170,38 @@ describe("Settings Debug section", () => {
     expect(screen.getByText("Display a floating overlay to quickly switch themes.")).toBeVisible();
     expect(getEnv("ANALYTICS_CONSOLE")).toBe(false);
     expect(getEnv("DEBUG_THEME")).toBe(false);
+  });
+
+  it("lists the DevTools shortcuts first in Configuration, then the settings rows and the other tools", async () => {
+    await openDebugSection("configuration");
+
+    const titles = [
+      "Feature flags",
+      "Environment variables",
+      "Coin config",
+      "Allow analytics console",
+      "Theme toggle",
+      "Device simulation",
+      "More configuration",
+    ];
+    const menu = within(screen.getByTestId("settings-debug-configuration"));
+    const shownTitles = menu
+      .getAllByText(new RegExp(`^(${titles.join("|")})$`))
+      .map(node => node.props.children);
+
+    expect(shownTitles).toEqual(titles);
+  });
+
+  it.each([
+    ["featureFlags", "feature-flags"],
+    ["env", "env"],
+    ["coinConfig", "coin-config"],
+  ])("opens DevTools on its tool from the %s row of Configuration", async (entryId, toolId) => {
+    const { user } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId(`settings-debug-entry-${entryId}`));
+
+    expect(await screen.findByTestId("devtools-screen")).toHaveTextContent(toolId);
   });
 
   it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {

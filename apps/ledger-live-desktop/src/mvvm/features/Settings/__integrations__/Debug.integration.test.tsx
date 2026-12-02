@@ -26,6 +26,13 @@ function CurrentPath() {
   return <span data-testid="current-path">{useLocation().pathname}</span>;
 }
 
+function DevToolsStub() {
+  return <span data-testid="devtools-stub">{`DevTools screen${useLocation().search}`}</span>;
+}
+
+const byDocumentOrder = (a: Node, b: Node) =>
+  a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+
 function renderDebug({
   isFlagEnabled = true,
   flagOverrides = {},
@@ -44,7 +51,7 @@ function renderDebug({
           </>
         }
       />
-      <Route path="/devtools" element={<span>DevTools screen</span>} />
+      <Route path="/devtools" element={<DevToolsStub />} />
     </Routes>,
     {
       initialRoute: route,
@@ -174,7 +181,19 @@ describe("Debug hub with newSettings on", () => {
 
     await user.click(screen.getByTestId("settings-debug-section-devtools"));
 
-    expect(screen.getByText("DevTools screen")).toBeInTheDocument();
+    expect(screen.getByTestId("devtools-stub")).toHaveTextContent(/^DevTools screen$/);
+  });
+
+  it.each([
+    ["featureFlags", "feature-flags"],
+    ["env", "env"],
+    ["coinConfig", "coin-config"],
+  ])("opens DevTools on its tool from the %s row of Configuration", async (entryId, toolId) => {
+    const { user } = renderDebug({ route: "/settings/debug/configuration" });
+
+    await user.click(screen.getByTestId(`settings-debug-entry-${entryId}`));
+
+    expect(screen.getByTestId("devtools-stub")).toHaveTextContent(`DevTools screen?tool=${toolId}`);
   });
 
   it("goes back to the hub with the arrow of a section", async () => {
@@ -215,6 +234,25 @@ describe("Debug hub with newSettings on", () => {
 });
 
 describe("Debug section with newSettings on", () => {
+  it("lists the DevTools shortcuts first in Configuration, and More configuration last", () => {
+    renderDebug({ route: "/settings/debug/configuration" });
+    const labels = [
+      "Feature flags",
+      "Environment variables",
+      "Coin config",
+      "Allow analytics console",
+      "Theme toggle",
+      "More configuration",
+    ];
+
+    const labelsInPageOrder = labels
+      .map(label => screen.getByText(label))
+      .sort(byDocumentOrder)
+      .map(element => element.textContent);
+
+    expect(labelsInPageOrder).toEqual(labels);
+  });
+
   it("shows the analytics console and theme toggle switches of Configuration, off by default", () => {
     renderDebug({ route: "/settings/debug/configuration" });
 

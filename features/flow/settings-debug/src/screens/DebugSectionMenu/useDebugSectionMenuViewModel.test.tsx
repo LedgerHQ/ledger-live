@@ -6,6 +6,7 @@ import {
 } from "../../testing/fakeSettingsDebugPort";
 import { I18nWrapper } from "../../testing/i18nWrapper";
 import type { DebugSectionId } from "../../model/debugCatalog";
+import type { DebugPlatform } from "../../model/debugVocabulary";
 import { useDebugSectionMenuViewModel } from "./useDebugSectionMenuViewModel";
 
 function renderSectionMenu(section: DebugSectionId) {
@@ -17,9 +18,12 @@ function renderSectionMenu(section: DebugSectionId) {
   return { viewModel: result.current, open };
 }
 
+const PROD_RECOVER = { id: "protect-prod", isProd: true } as const;
+
 const rowIdsOf = (
   section: DebugSectionId,
   values: Partial<Omit<SettingsDebugValues, "userId">>,
+  platform: DebugPlatform = "desktop",
 ) => {
   const { port } = createFakeDebugPort();
   const settings = createFakeSettingsDebugPort(values);
@@ -27,7 +31,7 @@ const rowIdsOf = (
     () =>
       useDebugSectionMenuViewModel({
         section,
-        platform: "desktop",
+        platform,
         port: { ...port, settings },
       }),
     { wrapper: I18nWrapper },
@@ -70,10 +74,63 @@ describe("useDebugSectionMenuViewModel", () => {
     ]);
   });
 
+  it.each([
+    [
+      "desktop",
+      PROD_RECOVER,
+      [
+        "featureFlags",
+        "env",
+        "coinConfig",
+        "analyticsConsole",
+        "themeToggle",
+        "recoverDeeplinks",
+        "moreConfiguration",
+      ],
+    ],
+    [
+      "desktop",
+      undefined,
+      ["featureFlags", "env", "coinConfig", "analyticsConsole", "themeToggle", "moreConfiguration"],
+    ],
+    [
+      "mobile",
+      PROD_RECOVER,
+      [
+        "featureFlags",
+        "env",
+        "coinConfig",
+        "analyticsConsole",
+        "themeToggle",
+        "recoverDeeplinks",
+        "deviceSimulation",
+        "moreConfiguration",
+      ],
+    ],
+    [
+      "mobile",
+      undefined,
+      [
+        "featureFlags",
+        "env",
+        "coinConfig",
+        "analyticsConsole",
+        "themeToggle",
+        "deviceSimulation",
+        "moreConfiguration",
+      ],
+    ],
+  ] as const)(
+    "lists the DevTools shortcuts of Configuration first and More configuration last on %s (Recover flag: %o)",
+    (platform, recoverDeeplinks, expectedIds) => {
+      expect(rowIdsOf("configuration", { recoverDeeplinks }, platform)).toEqual(expectedIds);
+    },
+  );
+
   it("lists the Recover deeplinks row in Configuration only when the app has a Recover flag", () => {
-    expect(
-      rowIdsOf("configuration", { recoverDeeplinks: { id: "protect-prod", isProd: true } }),
-    ).toContain("recoverDeeplinks");
+    expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER })).toContain(
+      "recoverDeeplinks",
+    );
     expect(rowIdsOf("configuration", { recoverDeeplinks: undefined })).not.toContain(
       "recoverDeeplinks",
     );

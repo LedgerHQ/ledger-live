@@ -87,6 +87,10 @@ describe("searchDebug", () => {
     expect(hits).not.toContain("entry:analyticsConsentQa");
   });
 
+  it("finds a DevTools shortcut of Configuration by its title", () => {
+    expect(search("coinconfig", "desktop")).toEqual(["entry:coinConfig"]);
+  });
+
   it("does not list DevTools twice", () => {
     expect(search("devtools")).toEqual(["section:devtools"]);
   });

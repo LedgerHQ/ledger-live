@@ -1,5 +1,6 @@
 import {
   alphabeticalMenuSection,
+  leadingSharedTool,
   menuSection,
   mobileTool,
   redirectSection,
@@ -39,6 +40,9 @@ export const DEBUG_NODES = [
   ]),
 
   ...menuSection("configuration", "Settings", [
+    leadingSharedTool("featureFlags", "Switch"),
+    leadingSharedTool("env", "Code"),
+    leadingSharedTool("coinConfig", "Coins"),
     mobileTool("deviceSimulation", "Devices", ["device"]),
     sharedTool("moreConfiguration", "Settings"),
   ]),

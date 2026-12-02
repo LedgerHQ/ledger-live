@@ -12,11 +12,22 @@ function entry<
   const Icon extends string,
   const Platforms extends readonly DebugPlatform[],
   const Tags extends readonly DebugTag[],
->(id: Id, icon: Icon, platforms: Platforms, tags: Tags) {
-  return { kind: "entry", id, icon, platforms, tags, destination: { kind: "screen" } } as const;
+>(id: Id, icon: Icon, platforms: Platforms, tags: Tags, leading: boolean) {
+  return {
+    kind: "entry",
+    id,
+    icon,
+    platforms,
+    tags,
+    leading,
+    destination: { kind: "screen" },
+  } as const;
 }
 
-function toolsOn<const Platforms extends readonly DebugPlatform[]>(platforms: Platforms) {
+function toolsOn<const Platforms extends readonly DebugPlatform[]>(
+  platforms: Platforms,
+  { leading } = { leading: false },
+) {
   return <
     const Id extends string,
     const Icon extends string,
@@ -25,11 +36,12 @@ function toolsOn<const Platforms extends readonly DebugPlatform[]>(platforms: Pl
     id: Id,
     icon: Icon,
     tags?: Tags,
-  ) => entry(id, icon, platforms, (tags ?? []) as Tags);
+  ) => entry(id, icon, platforms, (tags ?? []) as Tags, leading);
 }
 
 export const mobileTool = toolsOn(MOBILE_ONLY);
 export const sharedTool = toolsOn(DEBUG_PLATFORMS);
+export const leadingSharedTool = toolsOn(DEBUG_PLATFORMS, { leading: true });
 
 type ToolDraft = ReturnType<typeof entry>;
 
