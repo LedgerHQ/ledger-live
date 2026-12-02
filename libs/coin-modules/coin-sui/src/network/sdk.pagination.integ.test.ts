@@ -8,7 +8,7 @@
 import { type SuiResolvedContext, type SuiTransport, suiDefaults } from "../config";
 import { STEADY_ACCOUNT as ACCOUNT } from "../test/fixtures";
 import { makeResolvedContext } from "../test/context";
-import { DEFAULT_MAX_TX_QUERY } from "../tuning";
+import { DEFAULT_MAX_TX_QUERY, LIST_OPERATIONS_PAGE_SIZE } from "../tuning";
 import { getListOperations, getOperations } from "./sdk";
 
 const configFor = (transport: SuiTransport): SuiResolvedContext =>
@@ -50,7 +50,7 @@ describe("getListOperations pagination (live mainnet)", () => {
       }
 
       expect(pages).toBeGreaterThan(1);
-      expect(seen.size).toBeGreaterThan(DEFAULT_MAX_TX_QUERY);
+      expect(seen.size).toBeGreaterThan(LIST_OPERATIONS_PAGE_SIZE);
     },
     180_000,
   );
@@ -73,7 +73,7 @@ describe("getListOperations pagination (live mainnet)", () => {
 
       // A count-based `next` gate stopped this walk at two pages.
       expect(pageSizes.length).toBeGreaterThan(2);
-      expect(seen.size).toBeGreaterThan(2 * DEFAULT_MAX_TX_QUERY);
+      expect(seen.size).toBeGreaterThan(2 * LIST_OPERATIONS_PAGE_SIZE);
     },
     120_000,
   );
@@ -98,7 +98,7 @@ describe("getListOperations pagination (live mainnet)", () => {
       const config = configFor(transport);
 
       const first = await getListOperations(config, ACCOUNT, "desc", undefined);
-      expect(first.items).toHaveLength(DEFAULT_MAX_TX_QUERY);
+      expect(first.items).toHaveLength(LIST_OPERATIONS_PAGE_SIZE);
       expect(first.next).toEqual(expect.any(String));
 
       const cursorDigest = first.items.at(-1)!.tx.hash;
@@ -107,7 +107,7 @@ describe("getListOperations pagination (live mainnet)", () => {
       // The server re-delivers the cursor's checkpoint by design and the filter drops what was already
       // emitted, so this page is deliberately short and must not repeat the cursor.
       expect(second.items.map(op => op.tx.hash)).not.toContain(cursorDigest);
-      expect(second.items.length).toBeLessThan(DEFAULT_MAX_TX_QUERY);
+      expect(second.items.length).toBeLessThan(LIST_OPERATIONS_PAGE_SIZE);
       // ...which is exactly why "does the server have more?" cannot be read off the surviving count.
       expect(second.next).toEqual(expect.any(String));
     },

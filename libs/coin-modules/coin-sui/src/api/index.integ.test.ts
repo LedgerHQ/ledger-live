@@ -6,7 +6,7 @@ import type {
 import { withDefaults } from "@ledgerhq/coin-module-framework/api/index";
 import { type SuiCoinConfig, type SuiContext, suiDefaults } from "../config";
 import { STAKE_DELEGATOR } from "../test/fixtures";
-import { DEFAULT_LEDGER_VALIDATOR, DEFAULT_MAX_TX_QUERY } from "../tuning";
+import { DEFAULT_LEDGER_VALIDATOR, LIST_OPERATIONS_PAGE_SIZE } from "../tuning";
 import { createApi } from ".";
 
 describe("Sui Api", () => {
@@ -124,7 +124,7 @@ describe("Sui Api", () => {
         { minHeight: 0, order: "asc" },
       );
 
-      expect(operations.length).toBeLessThan(DEFAULT_MAX_TX_QUERY);
+      expect(operations.length).toBeLessThan(LIST_OPERATIONS_PAGE_SIZE);
       expect(operations.length).toBeGreaterThan(0);
 
       expect(cursor).toBeUndefined();
