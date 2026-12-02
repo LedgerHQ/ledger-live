@@ -12,9 +12,9 @@ describe("getSecurityStateEvents", () => {
     ]);
   });
 
-  it("only names the MEV protection state on mobile, which never sent the password events", () => {
-    expect(getSecurityStateEvents({ passwordSet: true, mevProtection: true }, "mobile")).toEqual([
-      { id: "mevProtection", event: "mev_activated" },
-    ]);
+  it("names no state on mobile, where the tracking plan toggles replace them", () => {
+    expect(getSecurityStateEvents({ passwordSet: true, mevProtection: true }, "mobile")).toEqual(
+      [],
+    );
   });
 });
