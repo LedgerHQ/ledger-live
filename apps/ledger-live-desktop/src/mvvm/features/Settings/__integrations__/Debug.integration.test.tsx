@@ -5,6 +5,7 @@ import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
+import SectionDeveloper from "~/renderer/screens/settings/sections/Developer";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
@@ -16,6 +17,7 @@ type RenderDebugOptions = Readonly<{
   flagOverrides?: Parameters<typeof withFlagOverrides>[0];
   developerMode?: boolean;
   route?: string;
+  legacySettings?: React.ReactNode;
 }>;
 
 function CurrentPath() {
@@ -27,6 +29,7 @@ function renderDebug({
   flagOverrides = {},
   developerMode = true,
   route = "/settings/debug",
+  legacySettings = <span>Legacy settings</span>,
 }: RenderDebugOptions = {}) {
   return render(
     <Routes>
@@ -34,7 +37,7 @@ function renderDebug({
         path="/settings/*"
         element={
           <>
-            <SettingsRoute legacySettings={<span>Legacy settings</span>} />
+            <SettingsRoute legacySettings={legacySettings} />
             <CurrentPath />
           </>
         }
@@ -104,6 +107,26 @@ describe("Debug hub with newSettings on", () => {
 
     expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
     expect(screen.queryByTestId("settings-debug-debugging")).not.toBeInTheDocument();
+  });
+
+  it("opens the custom lock-screen tool and returns to Features and flows", async () => {
+    const { user } = renderDebug({
+      route: "/settings/debug/featuresAndFlows",
+      legacySettings: (
+        <Routes>
+          <Route path="developer/*" element={<SectionDeveloper />} />
+        </Routes>
+      ),
+    });
+
+    await user.click(screen.getByTestId("settings-debug-entry-customLockScreen"));
+    expect(screen.getByText("Ledger Stax")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Test lock screen" })).toBeVisible();
+    expect(screen.getByText("Graphical assets")).toBeVisible();
+    await user.click(screen.getByLabelText("Back"));
+    expect(screen.getByTestId("current-path")).toHaveTextContent(
+      "/settings/debug/featuresAndFlows",
+    );
   });
 
   it("opens a section at its own address", async () => {

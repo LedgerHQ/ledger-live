@@ -28,6 +28,7 @@ export const DEBUG_NODES = [
     mobileTool("firmwareUpdate", "Download", ["device"]),
     mobileTool("installSetOfApps", "Download", ["device"]),
     sharedTool("largeScreenUpsell", "Mobile", ["qa"]),
+    sharedTool("customLockScreen", "Devices", ["device", "tester", "assets", "graphics"]),
     sharedTool("postOnboarding", "Compass", ["qa"]),
     mobileTool("productTour", "Compass", ["qa"]),
     mobileTool("contentCards", "Grid2", ["qa"]),

@@ -50,9 +50,10 @@ describe("useDebugSectionMenuViewModel", () => {
   it("lists the tools of Features and flows by title, More features last", () => {
     const titles = renderSectionMenu("featuresAndFlows").viewModel.rows.map(({ title }) => title);
 
-    expect(titles.slice(0, 3)).toEqual([
+    expect(titles.slice(0, 4)).toEqual([
       "analyticsConsentQa",
       "contentCards",
+      "customLockScreen",
       "deviceIntentExecutor",
     ]);
     expect(titles.slice(-3)).toEqual(["transactionsAlerts", "videos", "moreFeatures"]);

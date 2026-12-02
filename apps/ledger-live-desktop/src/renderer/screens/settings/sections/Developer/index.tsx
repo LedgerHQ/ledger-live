@@ -47,6 +47,7 @@ import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
+import { CustomLockScreenToolScreen } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
 import { PostOnboardingToolScreen } from "LLD/features/Settings/sections/postOnboardingTool/PostOnboardingToolScreen";
 
 const Default = () => {
@@ -168,6 +169,7 @@ const SectionDeveloper = () => (
       <Route path="analytics-consent-opt-in-qa" element={<AnalyticsConsentOptInDevScreen />} />
       <Route path="generic-awareness-modal-qa" element={<GenericAwarenessModalDevScreen />} />
       <Route path="large-screen-upsell-qa" element={<LargeScreenUpsellQa />} />
+      <Route path="custom-lock-screen-qa" element={<CustomLockScreenToolScreen />} />
       <Route path="post-onboarding-qa" element={<PostOnboardingToolScreen />} />
       <Route path="info-state-qa" element={<InfoStateDevScreen />} />
       <Route path="device-action-content-qa" element={<DeviceActionContentDevScreen />} />

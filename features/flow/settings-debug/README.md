@@ -69,6 +69,10 @@ testers, which stay in the apps until the flag reaches 100%. Its `PostOnboarding
 
 `onBack` is for desktop, which has no navigation header.
 
+`CustomLockScreenTool` shares one device picker between the tester and graphical assets.
+Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
+to preview the production graphics for the selected device.
+
 ## Exports
 
 | Export                                                       | Purpose                              |
