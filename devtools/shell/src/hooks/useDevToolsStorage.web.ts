@@ -49,7 +49,6 @@ export function useDevToolsStorage(
 
     setRecentToolIds(prev => {
       const next = addToRecent(prev, activeToolId);
-      if (next === prev) return prev;
       try {
         localStorage.setItem(STORAGE_KEY, serialize({ activeToolId, recentToolIds: next }));
       } catch {
