@@ -14,11 +14,10 @@ shell package `@features/flow-settings`. The section itself comes with
 
 ## Tracking
 
-Mobile follows the Settings tracking plan: the `Settings` / `Asset Management` page, and, with
-`page: "Page Settings Asset Management"`, `toggle_clicked` with `toggle` set to
+Mobile and desktop follow the Settings tracking plan: the `Settings` / `Asset Management` page,
+and, with `page: "Page Settings Asset Management"`, `toggle_clicked` with `toggle` set to
 `hide empty token accounts` or `hide zero value token transactions`, and `button_clicked` with
-`button: "manage hidden tokens"`. Desktop keeps the `Settings` / `Accounts` page and the events of
-its legacy Accounts screen.
+`button: "manage hidden tokens"`.
 
 ## Consumers
 

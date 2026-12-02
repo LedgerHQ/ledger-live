@@ -145,25 +145,4 @@ describe("useAssetManagementViewModel", () => {
 
     expect(result.current.hiddenTokens.isOpen).toBe(false);
   });
-
-  it("follows the toggles and the hidden tokens list in the desktop state events", () => {
-    const { result, row } = renderViewModel({ hideEmptyTokenAccounts: true });
-
-    expect(result.current.stateEvents).toEqual([
-      { id: "hideEmptyTokenAccounts", event: "hideEmptyTokenAccountsEnabled" },
-      { id: "filterTokenOperationsZeroAmount", event: "filterTokenOperationsZeroAmountDisabled" },
-      { id: "hiddenTokens", event: "BlacklistedTokens dropdown", properties: { opened: false } },
-    ]);
-
-    act(() => {
-      const manage = row("hiddenTokens")?.trailing;
-      if (manage?.type === "button") manage.onSelect();
-    });
-
-    expect(result.current.stateEvents[2]).toEqual({
-      id: "hiddenTokens",
-      event: "BlacklistedTokens dropdown",
-      properties: { opened: true },
-    });
-  });
 });
