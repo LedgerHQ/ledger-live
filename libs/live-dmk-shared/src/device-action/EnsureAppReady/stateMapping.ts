@@ -7,9 +7,7 @@ import type {
 import {
   DeviceActionStatus,
   DeviceExchangeError,
-  DeviceLockedError,
   DeviceModelId,
-  AlreadySendingApduError,
   OutOfMemoryDAError,
   RefusedByUserDAError,
   UnsupportedFirmwareDAError,
@@ -46,6 +44,39 @@ function hasTag<Tag extends string>(value: unknown, tag: Tag): value is { _tag: 
 
 function hasStatusCode(value: unknown, statusCode: number): value is { statusCode: number } {
   return isObjectLike(value) && value.statusCode === statusCode;
+}
+
+function getSecureChannelInnerError(error: unknown): unknown {
+  return hasTag(error, "SecureChannelError") && "originalError" in error
+    ? error.originalError
+    : undefined;
+}
+
+/** The Android USB transport reports native failures with a reason in `err`. */
+function hasNativeHidReason(error: unknown, reason: "DeviceBusy" | "DeviceLocked"): boolean {
+  return (
+    hasTag(error, "HidTransportSendApduUnknownError") && "err" in error && error.err === reason
+  );
+}
+
+function isDeviceBusyError(error: unknown): boolean {
+  return (
+    hasTag(error, "AlreadySendingApduError") ||
+    hasTag(getSecureChannelInnerError(error), "AlreadySendingApduError") ||
+    hasNativeHidReason(error, "DeviceBusy")
+  );
+}
+
+function isDeviceLockedError(error: unknown): boolean {
+  return (
+    // DMK's DeviceLockedError and its GlobalCommandError for status 0x5515 share this tag.
+    hasTag(error, "DeviceLockedError") ||
+    // Legacy getAddress calls run through DmkCompatTransport during requiredDerivation.
+    // LedgerJS maps APDU status 0x5515 to LockedDeviceError, which reaches this mapper
+    // as a transport status shape rather than DMK's DeviceLockedError.
+    hasStatusCode(error, StatusCodes.LOCKED_DEVICE) ||
+    hasNativeHidReason(error, "DeviceLocked")
+  );
 }
 
 export function mapConnectAppDAPendingStatus(params: {
@@ -222,7 +253,7 @@ export function mapConnectAppDAErrorStatus(params: {
     return mapUnsupportedApplicationState({ deviceState, appName });
   }
 
-  if (error instanceof AlreadySendingApduError || hasTag(error, "AlreadySendingApduError")) {
+  if (isDeviceBusyError(error)) {
     return {
       type: RetryableStateType.DeviceBusy,
       retry,
@@ -234,13 +265,7 @@ export function mapConnectAppDAErrorStatus(params: {
     return null;
   }
 
-  if (
-    error instanceof DeviceLockedError ||
-    // Legacy getAddress calls run through DmkCompatTransport during requiredDerivation.
-    // LedgerJS maps APDU status 0x5515 to LockedDeviceError, which reaches this mapper
-    // as a transport status shape rather than DMK's DeviceLockedError.
-    hasStatusCode(error, StatusCodes.LOCKED_DEVICE)
-  ) {
+  if (isDeviceLockedError(error)) {
     return {
       type: RetryableStateType.DeviceLocked,
       retry,
