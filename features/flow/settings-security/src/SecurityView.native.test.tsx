@@ -10,10 +10,7 @@ import { Security } from "./Security";
 import { SECURITY_URLS } from "./urls";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
-jest.mock("@shared/analytics-react", () => ({
-  Track: () => null,
-  TrackScreen: jest.fn(() => null),
-}));
+jest.mock("@shared/analytics-react", () => ({ TrackScreen: jest.fn(() => null) }));
 
 // The Lumen switch is stubbed in package tests: its change event is fired, a press does nothing.
 const toggle = (testID: string, value: boolean) =>

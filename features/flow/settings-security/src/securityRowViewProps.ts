@@ -1,36 +1,35 @@
 import type { SecurityLabels } from "./copy/useSecuritySettingsLabels";
 import { getAppLockAction } from "./logic/appLock";
 import { parseAutoLockTimeout } from "./logic/autoLock";
-import type { SecurityPlatform, SecurityRow } from "./logic/securityRows";
+import type { SecurityRow } from "./logic/securityRows";
 import type { SecuritySettingsPort } from "./ports";
 import type { SecurityRowViewProps } from "./Security.types";
-import { trackAppLockToggle, trackHideBalanceToggle, trackMevProtectionToggle } from "./tracking";
+import { trackSecurityToggle } from "./tracking";
 
 type RowContext = Readonly<{
   port: SecuritySettingsPort;
   labels: SecurityLabels;
   openMevProtectionInfo: () => void;
-  platform: SecurityPlatform;
   base: Pick<SecurityRowViewProps, "id" | "disabled" | "testID">;
 }>;
 
 type RowBuilder = (context: RowContext) => SecurityRowViewProps;
 
 const ROW_BUILDERS: Readonly<Record<SecurityRow["id"], RowBuilder>> = {
-  hideBalance: ({ port: { values, setValue }, labels, platform, base }) => ({
+  hideBalance: ({ port: { values, setValue }, labels, base }) => ({
     ...base,
     ...labels.hideBalance,
     trailing: {
       type: "toggle",
       value: values.hideBalance,
       onToggle: value => {
-        trackHideBalanceToggle(value, platform);
+        trackSecurityToggle("hideBalance", value);
         setValue({ key: "hideBalance", value });
       },
     },
   }),
 
-  appLock: ({ port: { values, requestAppLock }, labels, platform, base }) => ({
+  appLock: ({ port: { values, requestAppLock }, labels, base }) => ({
     ...base,
     ...labels.appLock,
     trailing: {
@@ -39,7 +38,7 @@ const ROW_BUILDERS: Readonly<Record<SecurityRow["id"], RowBuilder>> = {
       onToggle: () => {
         const action = getAppLockAction(values.passwordSet, "toggle");
         if (!action) return;
-        trackAppLockToggle("appLock", !values.passwordSet, platform);
+        trackSecurityToggle("appLock", !values.passwordSet);
         requestAppLock(action);
       },
     },
@@ -74,7 +73,7 @@ const ROW_BUILDERS: Readonly<Record<SecurityRow["id"], RowBuilder>> = {
     },
   }),
 
-  biometrics: ({ port: { values, setValue }, labels, platform, base }) => ({
+  biometrics: ({ port: { values, setValue }, labels, base }) => ({
     ...base,
     title: labels.biometrics.title,
     description: base.disabled
@@ -85,19 +84,13 @@ const ROW_BUILDERS: Readonly<Record<SecurityRow["id"], RowBuilder>> = {
       type: "toggle",
       value: values.biometricsEnabled,
       onToggle: value => {
-        trackAppLockToggle("biometrics", value, platform);
+        trackSecurityToggle("biometrics", value);
         setValue({ key: "biometricsEnabled", value });
       },
     },
   }),
 
-  mevProtection: ({
-    port: { values, setValue },
-    labels,
-    openMevProtectionInfo,
-    platform,
-    base,
-  }) => ({
+  mevProtection: ({ port: { values, setValue }, labels, openMevProtectionInfo, base }) => ({
     ...base,
     title: labels.mevProtection.title,
     description: labels.mevProtection.description,
@@ -106,7 +99,7 @@ const ROW_BUILDERS: Readonly<Record<SecurityRow["id"], RowBuilder>> = {
       type: "toggle",
       value: values.mevProtection,
       onToggle: value => {
-        trackMevProtectionToggle(value, platform);
+        trackSecurityToggle("mevProtection", value);
         setValue({ key: "mevProtection", value });
       },
     },
@@ -119,8 +112,7 @@ export function toSecurityRowViewProps(
   port: SecuritySettingsPort,
   labels: SecurityLabels,
   openMevProtectionInfo: () => void,
-  platform: SecurityPlatform,
 ): SecurityRowViewProps {
   const base = { id, disabled: !enabled, testID: `setting-${id}` };
-  return ROW_BUILDERS[id]({ port, labels, openMevProtectionInfo, platform, base });
+  return ROW_BUILDERS[id]({ port, labels, openMevProtectionInfo, base });
 }

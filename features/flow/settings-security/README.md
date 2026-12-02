@@ -47,14 +47,11 @@ modals.
 
 ## Tracking
 
-Mobile follows the Settings tracking plan: the `Settings` / `Security` page, and `toggle_clicked`
-with `page: "Page Settings Security"`, `enabled` set to the new state and `toggle` set to
-`hide balance`, `app lock`, `face id` or `mev protection` (mandatory). It sends no state event, and
-the app turns off the press events of its App lock rows (`tracksPress: false`).
-
-Desktop keeps the events of its legacy screens: `button_clicked` for the discreet mode,
-`toggle_clicked` for MEV protection, and `PasswordEnabled` / `PasswordDisabled` and
-`mev_activated` / `mev_disactivated` when the state changes.
+Mobile and desktop follow the Settings tracking plan: the `Settings` / `Security` page, and
+`toggle_clicked` with `page: "Page Settings Security"`, `enabled` set to the new state and `toggle`
+set to `hide balance`, `app lock`, `face id` (mobile only) or `mev protection` (mandatory). The
+section sends no state event, and the mobile app turns off the press events of its App lock rows
+(`tracksPress: false`).
 
 ## Consumers
 
