@@ -34,6 +34,7 @@ import { getAccountIdFromWalletAccountId } from "../converters";
 import type { GetFeatureFn } from "../FeatureFlags/resolver";
 import {
   createAccounIdNotFound,
+  createTronifyBlocked,
   createTronifyDisabled,
   createTronifyInsufficientBalance,
   createTronifyOrderFailed,
@@ -99,6 +100,19 @@ async function loadTronifySeam(payer: Account): Promise<SponsoredCoinApi> {
   });
   if (!seam) throw new ExchangeError(createTronifyUnavailable());
   return seam;
+}
+
+/** Fail closed: any answer but "allowed" refuses, and a failed check keeps its reason. */
+async function assertTronifyEligible(seam: SponsoredCoinApi): Promise<void> {
+  let eligibility: unknown;
+  try {
+    eligibility = await seam.checkEligibility();
+  } catch (error) {
+    throw new ExchangeError(
+      createTronifyBlocked(error instanceof Error ? error.message : String(error)),
+    );
+  }
+  if (eligibility !== "allowed") throw new ExchangeError(createTronifyBlocked());
 }
 
 function isTransferParams(
@@ -176,6 +190,7 @@ export async function getTronifyQuote(
 
   const sender = resolveTronSender(params.fromAccountId, accounts);
   const seam = await loadTronifySeam(sender.payer);
+  await assertTronifyEligible(seam);
   const intent = await buildTransferIntent(sender, params);
 
   const quote = await seam.estimateSponsoredFeeQuote(intent).catch(error => {
@@ -297,6 +312,7 @@ export async function createTronifyRentRecord(
   if (getPendingRent(sender.payer.id)) throw new ExchangeError(createTronifyRentPending());
   const isLatestRentRequest = startRentRequest(sender.payer.id);
   const seam = await loadTronifySeam(sender.payer);
+  await assertTronifyEligible(seam);
 
   const { request, order, toSign, paymentTxId, signableUntilMs } = await orderRentPayment(
     seam,
