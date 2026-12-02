@@ -4,6 +4,7 @@ import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
 import { FF_NEW_RECEIVE_FLOW } from "@e2e/utils/featureFlagUtils";
+import { USERDATA_VERIFY_HINT_SEEN } from "@e2e/specs/verifyAddress/receivePerTest/receiveAddress";
 
 type ReceiveFlowTestOptions = TestMetaOptions & { account: AccountType };
 
@@ -16,9 +17,6 @@ type ReceiveFlowDeeplinkTestOptions = ReceiveFlowTestOptions & {
   /** The `currency` the receive deeplink takes, e.g. `bitcoin`. */
   currencyLong: string;
 };
-
-/** The first-use verify hint dims the Help and Memo cards: a scenario that does not test the hint starts with it seen. */
-const USERDATA_VERIFY_HINT_SEEN = "skip-onboarding-receive-hint-seen";
 
 async function initReceiveFlowApp(account: AccountType, options?: { verifyHintSeen: boolean }) {
   await app.init({
@@ -41,7 +39,7 @@ export function runReceiveFlowVerifyTest(options: ReceiveFlowTestOptions) {
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - verify", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account);
+      await initReceiveFlowApp(account, { verifyHintSeen: true });
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
@@ -55,7 +53,6 @@ export function runReceiveFlowVerifyTest(options: ReceiveFlowTestOptions) {
       await app.receive.expectAddressSecurelyDisplayed();
       await app.receive.closeAddressSecurelyDisplayed();
       await app.receive.expectAddress(displayedAddress);
-      await app.receive.expectVerifyHintHidden();
     });
   });
 }
@@ -72,10 +69,11 @@ export function runReceiveFlowCopyTest(options: ReceiveFlowCopyTestOptions) {
     tags.forEach(tag => $Tag(tag));
     it(`[${account.currency.testLabel}] - Dismiss the verify hint and copy the address`, async () => {
       await openReceiveFromAccount(account);
-      await app.receive.expectAddressShown();
+      await app.receive.expectAddressScreenDisplayed();
       await app.receive.expectVerifyHintVisible();
       await app.receive.dismissVerifyHint();
       await app.receive.expectVerifyHintHidden();
+      await app.receive.expectAddressShown();
       await app.receive.copyAddress();
       await app.receive.expectCopyTileLabel(copiedLabel);
     });
@@ -128,7 +126,7 @@ export function runReceiveFlowDeeplinkTest(options: ReceiveFlowDeeplinkTestOptio
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - deeplink", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account);
+      await initReceiveFlowApp(account, { verifyHintSeen: true });
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));

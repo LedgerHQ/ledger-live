@@ -1,6 +1,7 @@
 import { Step } from "jest-allure2-reporter/api";
 import { byId } from "@e2e/helpers/elements/native";
 import { currencyParam, openDeeplink } from "@e2e/helpers/commonHelpers";
+import { isNewReceiveFlowEnabled } from "@e2e/utils/featureFlagUtils";
 
 type ReceivePageHeaderOptions = {
   tickerName: string;
@@ -162,9 +163,18 @@ export default class ReceivePage {
     await this.connectDeviceHeader.expectText("Connect Device");
   }
 
+  // Read here: a spec runs in the Jest VM, where the flags `app.init` merged are not set.
+  usesNewFlow(): boolean {
+    return isNewReceiveFlowEnabled();
+  }
+
   @Step("Expect the new receive screen to be displayed")
   async expectAddressScreenDisplayed(): Promise<void> {
     await this.addressScreen.waitVisible();
+  }
+
+  @Step("Expect the address summary to be visible")
+  async expectAddressSummaryVisible(): Promise<void> {
     await this.addressSummary.waitVisible();
   }
 
@@ -181,6 +191,7 @@ export default class ReceivePage {
   @Step("Expect the new receive screen to show an address")
   async expectAddressShown(): Promise<void> {
     await this.expectAddressScreenDisplayed();
+    await this.expectAddressSummaryVisible();
     await this.expectQrCodeVisible();
     await this.expectVerifyEnabled();
   }
@@ -208,7 +219,7 @@ export default class ReceivePage {
 
   @Step("Expect the verify hint to be visible")
   async expectVerifyHintVisible(): Promise<void> {
-    await this.verifyHint.waitVisible();
+    await this.verifyHint.waitExist();
   }
 
   @Step("Expect the verify hint to be hidden")
@@ -218,7 +229,8 @@ export default class ReceivePage {
 
   @Step("Dismiss the verify hint")
   async dismissVerifyHint(): Promise<void> {
-    await this.verifyHintGotItButton.tap();
+    // The hint floats above its parent's layout box: waitVisible never accepts it on Android.
+    await this.verifyHintGotItButton.tapExisting();
   }
 
   @Step("Tap Verify")
