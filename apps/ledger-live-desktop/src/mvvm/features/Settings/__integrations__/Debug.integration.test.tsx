@@ -173,6 +173,55 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.queryByText("Load app.json")).not.toBeInTheDocument();
   });
 
+  it("opens the Lottie debugger inside the new Settings from the Lotties row", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+
+    await user.click(screen.getByTestId("settings-debug-entry-lottie"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/lottie");
+    expect(screen.getByTestId("lottie-debugger")).toBeInTheDocument();
+    expect(screen.queryByText("Legacy settings")).not.toBeInTheDocument();
+  });
+
+  it("shows a Debug page in a surface container of the new Settings", () => {
+    renderDebug({ route: "/settings/debug/lottie" });
+
+    expect(screen.getByTestId("settings-debug-page")).toContainElement(
+      screen.getByTestId("lottie-debugger"),
+    );
+  });
+
+  it("goes back from the Lottie debugger to the section it was opened from", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+    await user.click(screen.getByTestId("settings-debug-entry-lottie"));
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent(
+      "/settings/debug/featuresAndFlows",
+    );
+  });
+
+  it.each(["deviceIntentExecutor", "largeScreenUpsell", "analyticsConsentQa"])(
+    "opens %s inside the new Settings and not in the legacy page",
+    async tool => {
+      const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+
+      await user.click(screen.getByTestId(`settings-debug-entry-${tool}`));
+
+      expect(screen.getByTestId("current-path")).toHaveTextContent(`/settings/debug/${tool}`);
+      expect(screen.queryByText("Legacy settings")).not.toBeInTheDocument();
+      expect(screen.getByTestId("settings-debug-page")).toBeInTheDocument();
+      expect(screen.queryByTestId(`settings-debug-entry-${tool}`)).not.toBeInTheDocument();
+    },
+  );
+
+  it("opens the Lottie debugger at its own address", () => {
+    renderDebug({ route: "/settings/debug/lottie" });
+
+    expect(screen.getByTestId("lottie-debugger")).toBeInTheDocument();
+  });
+
   it("opens DevTools directly from the Devtools row", async () => {
     const { user } = renderDebug();
 

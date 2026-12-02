@@ -17,7 +17,7 @@ export const DEBUG_NODES = [
     mobileTool("termsOfUse", "File", ["ui"]),
     mobileTool("transactionsAlerts", "Bell", ["ui"]),
     mobileTool("startTour", "Compass", ["qa"]),
-    mobileTool("lottie", "Play", ["ui"]),
+    sharedTool("lottie", "Play", ["ui"]),
     mobileTool("videos", "Play", ["ui"]),
     mobileTool("swiper", "Grid2", ["ui"]),
     mobileTool("queuedDrawers", "Grid2", ["ui"]),

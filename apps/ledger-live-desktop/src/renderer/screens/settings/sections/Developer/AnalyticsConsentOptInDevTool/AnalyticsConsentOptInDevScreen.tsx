@@ -102,7 +102,7 @@ export function AnalyticsConsentOptInDevScreen() {
 
       <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-20 px-4 md:grid-cols-[minmax(20rem,28rem)_minmax(0,1fr)]">
         <aside className="self-start md:sticky md:top-8">
-          <section className="rounded-xl bg-surface p-16">
+          <section className="rounded-xl bg-muted p-16">
             <p className="body-3 mb-6 text-muted">What happens now?</p>
             <h2 className={`heading-2-semi-bold mb-6 ${TONE_TEXT[vm.headlineTone] ?? "text-base"}`}>
               {vm.headline}
@@ -141,10 +141,11 @@ export function AnalyticsConsentOptInDevScreen() {
           </section>
         </aside>
 
-        <section className="min-w-0 rounded-xl bg-surface p-16">
+        <section className="min-w-0 rounded-xl bg-muted p-16">
           <div className="mb-14 flex items-center gap-8">
             <div className="min-w-0 flex-1">
               <SegmentedControl
+                appearance="no-background"
                 selectedValue={vm.tab}
                 onSelectedChange={vm.setTab}
                 tabLayout="fit"

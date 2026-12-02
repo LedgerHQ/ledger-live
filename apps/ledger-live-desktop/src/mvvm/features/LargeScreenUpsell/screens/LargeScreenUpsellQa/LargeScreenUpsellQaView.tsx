@@ -179,7 +179,7 @@ export function LargeScreenUpsellQaView({
 
       <div className="mx-auto grid w-full max-w-5xl grid-cols-1 items-start gap-20 px-4 md:grid-cols-[minmax(20rem,28rem)_minmax(0,1fr)]">
         <aside className="self-start md:sticky md:top-8">
-          <section className="rounded-xl bg-surface p-16">
+          <section className="rounded-xl bg-muted p-16">
             <p className="body-3 mb-6 text-muted">{COPY.willItShow}</p>
             <p
               className={`heading-2-semi-bold mb-14 ${wouldShow ? "text-success" : "text-error"}`}
@@ -233,7 +233,7 @@ export function LargeScreenUpsellQaView({
           </section>
         </aside>
 
-        <section className="min-w-0 rounded-xl bg-surface p-16">
+        <section className="min-w-0 rounded-xl bg-muted p-16">
           <div className="flex flex-col gap-16">
             <p className="heading-4-semi-bold text-base">{COPY.configure}</p>
 

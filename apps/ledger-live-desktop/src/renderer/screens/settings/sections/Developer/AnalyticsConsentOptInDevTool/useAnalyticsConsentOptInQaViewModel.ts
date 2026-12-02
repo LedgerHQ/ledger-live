@@ -296,7 +296,7 @@ export function useAnalyticsConsentOptInQaViewModel() {
   };
 
   const onBack = () => {
-    navigate("/settings/developer");
+    navigate(-1);
   };
 
   const { storedFields, policyVersionField } = buildInspectorFields(

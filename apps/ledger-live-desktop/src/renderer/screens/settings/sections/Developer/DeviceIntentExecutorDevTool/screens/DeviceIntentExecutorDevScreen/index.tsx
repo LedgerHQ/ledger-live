@@ -83,7 +83,7 @@ export default function DeviceIntentExecutorDevScreen() {
           <Button
             size="sm"
             appearance="no-background"
-            onClick={() => navigate("/settings/developer")}
+            onClick={() => navigate(-1)}
             icon={ArrowLeft}
           >
             Back
@@ -101,7 +101,7 @@ export default function DeviceIntentExecutorDevScreen() {
           initialization, and intent jobs.
         </p>
 
-        <section className="flex w-full flex-col gap-16 rounded-lg bg-surface p-16">
+        <section className="flex w-full flex-col gap-16 rounded-lg bg-muted p-16">
           <SettingSection title="Mode">
             <ChoiceButton
               label="Orchestration"
@@ -143,7 +143,7 @@ function OrchestrationMode() {
 
   return (
     <>
-      <section className="flex w-full flex-col gap-16 rounded-lg bg-surface p-16">
+      <section className="flex w-full flex-col gap-16 rounded-lg bg-muted p-16">
         <h2 className="body-2-semi-bold text-base">Orchestration mode</h2>
         <p className="body-2 text-muted">
           Runs a sequence of hardware-backed intents: a timer, Ethereum and Bitcoin address
@@ -266,7 +266,7 @@ function InitializationMode() {
 
   return (
     <>
-      <section className="flex w-full flex-col gap-16 rounded-lg bg-surface p-16">
+      <section className="flex w-full flex-col gap-16 rounded-lg bg-muted p-16">
         <h2 className="body-2-semi-bold text-base">Initialization mode</h2>
         <p className="body-2 text-muted">
           Runs the selected initialization scenario and displays the device context passed to the
@@ -370,7 +370,7 @@ function ContactsValidationMode() {
 
   return (
     <>
-      <section className="flex w-full flex-col gap-16 rounded-lg bg-surface p-16">
+      <section className="flex w-full flex-col gap-16 rounded-lg bg-muted p-16">
         <h2 className="body-2-semi-bold text-base">Contacts validation</h2>
         <p className="body-2 text-muted">
           Runs the Contacts register-external-address intent with deterministic development input.
@@ -399,7 +399,7 @@ function ContactsValidationMode() {
 }
 
 function StateCard({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <div className="flex flex-col gap-8 rounded-md bg-muted p-12">{children}</div>;
+  return <div className="flex flex-col gap-8 rounded-md bg-surface p-12">{children}</div>;
 }
 
 function StateRow({ label, value }: Readonly<{ label: string; value: string }>) {
@@ -446,7 +446,7 @@ function ChoiceButton({
 
 function SummaryBox({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
-    <div className="flex flex-col gap-4 rounded-md bg-muted p-12">
+    <div className="flex flex-col gap-4 rounded-md bg-surface p-12">
       <span className="body-2-semi-bold text-base">{label}</span>
       <span className="body-2 text-muted whitespace-pre-line">{value}</span>
     </div>
@@ -457,7 +457,7 @@ function RawDetails({ title, value }: Readonly<{ title: string; value: unknown }
   return (
     <div className="flex flex-col gap-8">
       <span className="body-2 text-muted">{title}</span>
-      <pre className="max-h-[260px] overflow-auto rounded-md bg-muted p-12 text-base">
+      <pre className="max-h-[260px] overflow-auto rounded-md bg-surface p-12 text-base">
         {formatJson(value)}
       </pre>
     </div>

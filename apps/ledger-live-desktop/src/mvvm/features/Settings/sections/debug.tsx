@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { importAppJsonFile } from "~/renderer/screens/settings/sections/Developer/AppJsonImporter/importAppJsonFile";
+import { getDesktopDebugPage } from "./debugPages";
 import { getDesktopDebugRoute } from "./debugScreenRoutes";
 import { useDesktopRecoverDeeplinks } from "./useDesktopRecoverDeeplinks";
 
@@ -88,13 +89,27 @@ export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
   const settings = useDesktopDebugSettingsPort();
   const navigation = useDesktopDebugNavigation();
   const port = useMemo(() => ({ settings, navigation }), [settings, navigation]);
-  const destination = parseDebugPath(subPath, "desktop");
   const dispatch = useDispatch();
   const { t } = useTranslation();
   const importAppJson = useCallback(
     (content: string) => importAppJsonFile(content, dispatch, t),
     [dispatch, t],
   );
+
+  const [, address = ""] = subPath.split("/");
+  const debugPage = getDesktopDebugPage(address);
+  if (debugPage) {
+    return (
+      <div
+        className="flex min-h-0 flex-1 flex-col rounded-xl bg-surface"
+        data-testid="settings-debug-page"
+      >
+        {debugPage}
+      </div>
+    );
+  }
+
+  const destination = parseDebugPath(subPath, "desktop");
 
   if (destination.kind === "menu") {
     return (

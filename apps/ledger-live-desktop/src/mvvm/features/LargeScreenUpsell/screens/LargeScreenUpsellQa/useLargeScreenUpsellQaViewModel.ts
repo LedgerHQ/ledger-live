@@ -221,7 +221,7 @@ export function useLargeScreenUpsellQaViewModel() {
   }
 
   function handleBack() {
-    navigate("/settings/developer");
+    navigate(-1);
   }
 
   function handleToggleFeature(enabled: boolean) {
