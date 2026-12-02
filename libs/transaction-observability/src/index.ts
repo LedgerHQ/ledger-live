@@ -5,6 +5,8 @@ export {
   type CommonLogEvent,
   type IntentLogEvent,
   type LogEvent,
+  type SettlementLogEvent,
+  type SettlementOutcome,
   type TransactionLogger,
 } from "./logEvent";
 
@@ -67,7 +69,12 @@ export { registerTxLifecycleObserver, toTxLifecyclePayload } from "./txLifecycle
 
 export { toSegmentTrackEvent, type SegmentTrackEvent } from "./segmentEvent";
 
-export { toDatadogBroadcastLog, type DatadogBroadcastLog } from "./datadogEvent";
+export {
+  toDatadogBroadcastLog,
+  toDatadogSettlementLog,
+  type DatadogBroadcastLog,
+  type DatadogSettlementLog,
+} from "./datadogEvent";
 
 export { MAX_ERROR_MESSAGE_LENGTH, sanitizeErrorMessage } from "./errorMessage";
 

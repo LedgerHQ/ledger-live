@@ -1,5 +1,5 @@
 import { isEarnApp, setEarnManifestIdReader } from "./earnApps";
-import { TransactionPathway, type LogEvent } from "./logEvent";
+import { TransactionPathway } from "./logEvent";
 import { isEarnMonitoringApp, setStakeProgramAppsReader, stakeProgramAppIds } from "./stakingApps";
 import {
   abandonPendingDappTxLifecycle,
@@ -9,6 +9,7 @@ import {
   monitorManifestTeardown,
   normalizeTxLifecycleBaseUrl,
   sendTxLifecycle,
+  type TxLifecycleLogEvent,
   type TxLifecyclePath,
   type TxLifecyclePlatform,
   type TxLifecycleProduct,
@@ -43,7 +44,7 @@ function isMonitoredDapp(manifestId: string): boolean {
   return !isEarnApp(manifestId) && isEarnMonitoringApp(manifestId);
 }
 
-function earnPathOf(event: LogEvent): TxLifecyclePath | undefined {
+function earnPathOf(event: TxLifecycleLogEvent): TxLifecyclePath | undefined {
   if (event.manifestId) {
     if (isEarnApp(event.manifestId)) return "earn";
     return isMonitoredDapp(event.manifestId) ? "dapp" : undefined;
