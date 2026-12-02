@@ -2,6 +2,7 @@ import React, { type ComponentProps } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
+import { setOperationSink } from "@shared/observability-operations";
 import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { track, trackPage } from "@shared/analytics";
@@ -66,6 +67,34 @@ describe("ReceiveAddress (Web)", () => {
       category: "Receive - Confirmation",
       props: expect.objectContaining({ asset: "ethereum", source: "Account Page" }),
     });
+  });
+
+  it("abandons the operation and starts a new one when the asset changes on the open dialog", async () => {
+    const sink = { isRecording: () => true, start: jest.fn(), succeed: jest.fn(), fail: jest.fn() };
+    setOperationSink(sink);
+    const props = { accountUUID: testAccountUUID, onClose: jest.fn() };
+    const { rerender } = render(
+      <ReceiveAddress {...props} assetId={CryptoOrTokenCurrencyIdSchema.parse("ethereum")} />,
+      { wrapper: receiveTestWrapper() },
+    );
+
+    rerender(
+      <ReceiveAddress {...props} assetId={CryptoOrTokenCurrencyIdSchema.parse("bitcoin")} />,
+    );
+
+    expect(sink.fail).toHaveBeenCalledWith(
+      "receive_address",
+      undefined,
+      "ABANDONED",
+      expect.objectContaining({ currency_id: "ethereum", trigger: "unmount" }),
+    );
+    expect(sink.start).toHaveBeenLastCalledWith(
+      "receive_address",
+      undefined,
+      expect.objectContaining({ currency_id: "bitcoin", attempt: 1 }),
+    );
+    await screen.findByTestId("receive-address-summary");
+    setOperationSink(null);
   });
 
   it("names the asset and its network in the header", () => {
