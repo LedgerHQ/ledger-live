@@ -264,7 +264,7 @@ export default class ReceivePage {
 
   @Step("Open the memo card")
   async openMemoCard(): Promise<void> {
-    await this.memoCard.revealForTap(this.addressScrollView);
+    await this.memoCard.scrollTo(this.addressScrollView);
     await this.memoCard.tap();
     await this.memoPanel.waitFullyVisible();
   }
@@ -277,7 +277,7 @@ export default class ReceivePage {
 
   @Step("Open the help sheet")
   async openHelpSheet(): Promise<void> {
-    await this.helpCard.revealForTap(this.addressScrollView);
+    await this.helpCard.scrollTo(this.addressScrollView);
     await this.helpCard.tap();
     await this.helpPanel.waitFullyVisible();
   }
