@@ -1,0 +1,33 @@
+import type { AgentIntentId } from "@domain/entity-agent-intent";
+import type { AssetAmount } from "../../logic/intentSummary";
+import type { SwapProviderDisplay } from "../../logic/providers";
+
+export type IntentRequestProps = Readonly<{
+  intentId: AgentIntentId;
+  onTitleChange: (title: string) => void;
+  onReview: () => void;
+  onReject: () => void;
+}>;
+
+export type RequestLeg = AssetAmount & Readonly<{ account: string }>;
+
+export type RequestData =
+  | Readonly<{
+      kind: "swap";
+      send: RequestLeg;
+      receive: RequestLeg;
+      provider: SwapProviderDisplay;
+      description?: string;
+    }>
+  | Readonly<{ kind: "send"; send: RequestLeg; recipient: string; description?: string }>
+  | Readonly<{ kind: "unknown" }>;
+
+export type IntentRequestViewProps =
+  | Readonly<{ status: "loading" }>
+  | Readonly<{ status: "error"; onRetry: () => void }>
+  | Readonly<{
+      status: "ready";
+      request: RequestData;
+      onReview: () => void;
+      onReject: () => void;
+    }>;

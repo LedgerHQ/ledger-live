@@ -17,11 +17,15 @@ export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
     (title: string) => navigation.setOptions({ title }),
     [navigation],
   );
+  const onOpenIntent = useCallback<AgentDetailProps["onOpenIntent"]>(
+    intentId => navigation.navigate(ScreenName.AgentIntentRequest, { intentId }),
+    [navigation],
+  );
 
   return {
     agentPubkey: params.agentPubkey,
     onTitleChange,
-    onOpenIntent: doNothing,
+    onOpenIntent,
     onEditDescription: doNothing,
   };
 }
