@@ -12,7 +12,7 @@ export type SettingsDebugRowViewProps = Readonly<SettingsRowProps & { id: Settin
 export function useSettingsDebugRows(
   port: SettingsDebugPort,
 ): readonly SettingsDebugRowViewProps[] {
-  const { userId, analyticsConsole, themeToggle, recoverDeeplinks } = port.values;
+  const { userId, jsEngine, analyticsConsole, themeToggle, recoverDeeplinks } = port.values;
   const labels = useSettingsDebugLabels();
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -53,6 +53,16 @@ export function useSettingsDebugRows(
       onSelect: onSelectUserId,
       testID: "settings-debug-user-id",
     },
+    ...(jsEngine
+      ? [
+          {
+            id: "jsEngine" as const,
+            title: labels.jsEngine,
+            trailing: { type: "value" as const, text: jsEngine },
+            testID: "settings-debug-js-engine",
+          },
+        ]
+      : []),
     {
       id: "analyticsConsole",
       title: labels.analyticsConsole.title,

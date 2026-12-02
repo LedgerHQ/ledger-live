@@ -3,6 +3,7 @@ import { useTranslation } from "@shared/i18n";
 
 export type SettingsDebugLabels = Readonly<{
   userId: Readonly<{ title: string; copied: string }>;
+  jsEngine: string;
   analyticsConsole: Readonly<{ title: string; description: string }>;
   themeToggle: Readonly<{ title: string; description: string }>;
   recoverDeeplinks: Readonly<{
@@ -19,6 +20,7 @@ export function useSettingsDebugLabels(): SettingsDebugLabels {
         title: t("settings.debug.userId.title"),
         copied: t("settings.debug.userId.copied"),
       },
+      jsEngine: t("settings.debug.jsEngine.title"),
       analyticsConsole: {
         title: t("settings.debug.analyticsConsole.title"),
         description: t("settings.debug.analyticsConsole.description"),

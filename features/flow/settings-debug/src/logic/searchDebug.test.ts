@@ -64,9 +64,7 @@ describe("searchDebug", () => {
   });
 
   it("lists the settings rows of a category typed alone", () => {
-    expect(search("information")).toEqual(
-      expect.arrayContaining(["section:information", "entry:moreInformation", "row:userId"]),
-    );
+    expect(search("information")).toEqual(["section:information", "row:userId"]);
   });
 
   it("requires every word to match", () => {

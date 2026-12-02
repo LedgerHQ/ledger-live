@@ -6,14 +6,19 @@ import { setEnv } from "@shared/env";
 import { useSelector } from "~/context/hooks";
 import { useMobileRecoverDeeplinks } from "./useMobileRecoverDeeplinks";
 
-/** The Debug section's port on mobile: the user id from the store, the two debug env toggles and the Recover deeplinks environment. */
 export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
   const { recoverDeeplinks, setProdDeeplinks } = useMobileRecoverDeeplinks();
-  const values = useMemo(
-    () => ({ userId, analyticsConsole, themeToggle, recoverDeeplinks }),
+  const values = useMemo<SettingsDebugPort["values"]>(
+    () => ({
+      userId,
+      jsEngine: global.HermesInternal ? "Hermes" : "Jsc",
+      analyticsConsole,
+      themeToggle,
+      recoverDeeplinks,
+    }),
     [userId, analyticsConsole, themeToggle, recoverDeeplinks],
   );
   const setValue = useCallback(

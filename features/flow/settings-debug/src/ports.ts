@@ -8,9 +8,9 @@ export type RecoverDeeplinksEnvironment = Readonly<{
   isProd: boolean;
 }>;
 
-/** What the Debug section reads from the app: the user id, and the debug toggles. */
 export type SettingsDebugValues = Readonly<{
   userId: UserId;
+  jsEngine?: "Hermes" | "Jsc";
   /** Whether the analytics console overlay is shown. */
   analyticsConsole: boolean;
   /** Whether the floating theme switcher is shown. */
@@ -19,7 +19,6 @@ export type SettingsDebugValues = Readonly<{
   recoverDeeplinks: RecoverDeeplinksEnvironment | undefined;
 }>;
 
-/** The debug toggles the section can change. The user id is read only. */
 export type SettingsDebugUpdate = UpdateOf<{
   analyticsConsole: boolean;
   themeToggle: boolean;

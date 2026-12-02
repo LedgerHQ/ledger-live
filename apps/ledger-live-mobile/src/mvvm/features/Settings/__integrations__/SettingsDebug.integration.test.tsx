@@ -118,12 +118,12 @@ describe("Settings Debug section", () => {
     ).toBeVisible();
   });
 
-  it("opens the legacy screen of the pressed entry", async () => {
-    const { user } = await openDebugSection("information");
+  it("shows the running JS engine directly in the Information section", async () => {
+    await openDebugSection("information");
 
-    await user.press(screen.getByTestId("settings-debug-entry-moreInformation"));
-
-    expect(await screen.findByText("JS Engine")).toBeVisible();
+    const row = within(screen.getByTestId("settings-debug-js-engine"));
+    expect(row.getByText("JS Engine")).toBeVisible();
+    expect(row.getByText(global.HermesInternal ? "Hermes" : "Jsc")).toBeVisible();
   });
 
   it("shows the user id in the Information section", async () => {
