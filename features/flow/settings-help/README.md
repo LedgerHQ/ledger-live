@@ -70,7 +70,7 @@ The screens
 `Settings Help`, and `Modal CleanCache` or `Modal HardReset` while a confirmation is open, are
 tracked too. `ExportLogs` is sent by the app, which renders that row.
 
-On mobile, `usesTrackingPlan` in the port picks the events:
+On mobile, `isNewSettings` in the port picks the events:
 
 - Off (`newSettings` off): the events of My Wallet Help. The screen `My Wallet Help`, and
   `button_clicked` with `page: "Help"` and `button` set to `LedgerSupport`, `LedgerAcademy`,

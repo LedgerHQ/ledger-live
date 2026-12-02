@@ -11,7 +11,7 @@ import { urls } from "~/utils/urls";
 
 export function useMobileHelpPort(): MobileHelpPort {
   const supportOpensChatbot = useFeature("llmChatbotSupport")?.enabled ?? false;
-  const usesTrackingPlan = useIsNewSettingsEnabled();
+  const isNewSettings = useIsNewSettingsEnabled();
   const faqUrl = useLocalizedUrl(urls.faq);
   const chatbotUrl = useLocalizedUrl(urls.chatbot);
   const academyUrl = useLocalizedUrl(urls.resources.ledgerAcademy);
@@ -34,10 +34,10 @@ export function useMobileHelpPort(): MobileHelpPort {
         status: urls.resources.status,
       },
       supportOpensChatbot,
-      usesTrackingPlan,
+      isNewSettings,
       clearCache,
       saveLogs,
     }),
-    [supportOpensChatbot, usesTrackingPlan, chatbotUrl, faqUrl, academyUrl, clearCache, saveLogs],
+    [supportOpensChatbot, isNewSettings, chatbotUrl, faqUrl, academyUrl, clearCache, saveLogs],
   );
 }

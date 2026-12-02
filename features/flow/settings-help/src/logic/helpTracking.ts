@@ -10,14 +10,14 @@ export type HelpTrackingEvent = Readonly<{
 export type HelpScreen = Readonly<{ category: string; name: string }>;
 
 /**
- * Which events the page sends: the legacy desktop ones, the legacy My Wallet Help ones (mobile,
- * `newSettings` off), or the Settings tracking plan (mobile, `newSettings` on).
+ * Which events the page sends: the desktop ones, the My Wallet Help ones (mobile, `newSettings`
+ * off), or the new Settings ones of the tracking plan (mobile, `newSettings` on).
  */
-export type HelpTrackingScheme = "desktop" | "myWallet" | "trackingPlan";
+export type HelpTrackingScheme = "desktop" | "myWallet" | "settings";
 
 export function getHelpTrackingScheme(port: HelpPort): HelpTrackingScheme {
   if (port.platform === "desktop") return "desktop";
-  return port.usesTrackingPlan ? "trackingPlan" : "myWallet";
+  return port.isNewSettings ? "settings" : "myWallet";
 }
 
 /** The events of the legacy desktop Help buttons. */
@@ -39,8 +39,8 @@ const MY_WALLET_ITEM_BUTTONS: Readonly<Record<SharedHelpItemId, string>> = {
 
 const MY_WALLET_TRACKING_PAGE = "Help";
 
-/** The `button` values of the tracking plan. */
-const TRACKING_PLAN_ITEM_BUTTONS: Readonly<Partial<Record<HelpItemId, string>>> = {
+/** The `button` values of the new Settings, from the tracking plan. */
+const SETTINGS_ITEM_BUTTONS: Readonly<Partial<Record<HelpItemId, string>>> = {
   support: "ledger support",
   academy: "ledger academy",
   saveLogs: "save logs",
@@ -58,8 +58,8 @@ export function getHelpItemEvent(
   scheme: HelpTrackingScheme,
 ): HelpTrackingEvent | null {
   switch (scheme) {
-    case "trackingPlan": {
-      const button = TRACKING_PLAN_ITEM_BUTTONS[id];
+    case "settings": {
+      const button = SETTINGS_ITEM_BUTTONS[id];
       return button
         ? { event: "button_clicked", properties: { button, page: SETTINGS_TRACKING_PAGES.help } }
         : null;
@@ -81,14 +81,14 @@ export function getHelpItemEvent(
 export const HELP_SCREENS: Readonly<Record<HelpTrackingScheme, HelpScreen>> = {
   desktop: { category: "Settings", name: "Help" },
   myWallet: { category: "My Wallet", name: "Help" },
-  trackingPlan: { category: "Settings", name: "Help" },
+  settings: { category: "Settings", name: "Help" },
 };
 
 const CONFIRMATION_SCREENS: Readonly<
   Partial<Record<HelpTrackingScheme, Readonly<Record<HelpConfirmedItemId, string>>>>
 > = {
   desktop: { clearCache: "CleanCache", resetApp: "HardReset" },
-  trackingPlan: { clearCache: "Clear Cache", resetApp: "Reset Ledger Wallet" },
+  settings: { clearCache: "Clear Cache", resetApp: "Reset Ledger Wallet" },
 };
 
 /** The `Modal` screen tracked while a confirmation is open. My Wallet Help tracks none. */
@@ -101,7 +101,7 @@ export function getHelpConfirmationScreen(
 
 export type HelpConfirmationChoice = "confirm" | "cancel";
 
-const TRACKING_PLAN_CONFIRMATIONS: Readonly<
+const SETTINGS_CONFIRMATIONS: Readonly<
   Record<
     HelpConfirmedItemId,
     Readonly<{ page: string; buttons: Readonly<Record<HelpConfirmationChoice, string>> }>
@@ -117,13 +117,13 @@ const TRACKING_PLAN_CONFIRMATIONS: Readonly<
   },
 };
 
-/** The event of a confirmation's confirm or cancel, sent by the tracking plan only. */
+/** The event of a confirmation's confirm or cancel, sent by the new Settings only. */
 export function getHelpConfirmationEvent(
   id: HelpConfirmedItemId,
   choice: HelpConfirmationChoice,
   scheme: HelpTrackingScheme,
 ): HelpTrackingEvent | null {
-  if (scheme !== "trackingPlan") return null;
-  const { page, buttons } = TRACKING_PLAN_CONFIRMATIONS[id];
+  if (scheme !== "settings") return null;
+  const { page, buttons } = SETTINGS_CONFIRMATIONS[id];
   return { event: "button_clicked", properties: { button: buttons[choice], page } };
 }

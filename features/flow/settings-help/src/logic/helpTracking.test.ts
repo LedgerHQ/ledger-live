@@ -15,8 +15,8 @@ describe("getHelpTrackingScheme", () => {
 
   it("follows the port on mobile", () => {
     expect(getHelpTrackingScheme(createFakeMobileHelpPort())).toBe("myWallet");
-    expect(getHelpTrackingScheme(createFakeMobileHelpPort({ usesTrackingPlan: true }))).toBe(
-      "trackingPlan",
+    expect(getHelpTrackingScheme(createFakeMobileHelpPort({ isNewSettings: true }))).toBe(
+      "settings",
     );
   });
 });
@@ -57,7 +57,7 @@ describe("getHelpItemEvent", () => {
     ["viewUserData", "view user data"],
     ["resetApp", "reset ledger wallet"],
   ] as const)("sends the tracking plan button of %s", (id, button) => {
-    expect(getHelpItemEvent(id, "trackingPlan")).toEqual({
+    expect(getHelpItemEvent(id, "settings")).toEqual({
       event: "button_clicked",
       properties: { button, page: "Page Settings Help" },
     });
@@ -65,7 +65,7 @@ describe("getHelpItemEvent", () => {
 
   it("sends an event for every mobile row", () => {
     expect(SHARED_HELP_ITEM_IDS.every(id => getHelpItemEvent(id, "myWallet"))).toBe(true);
-    expect(SHARED_HELP_ITEM_IDS.every(id => getHelpItemEvent(id, "trackingPlan"))).toBe(true);
+    expect(SHARED_HELP_ITEM_IDS.every(id => getHelpItemEvent(id, "settings"))).toBe(true);
   });
 });
 
@@ -79,8 +79,8 @@ describe("screens", () => {
   it("tracks the confirmation modals on desktop and in the tracking plan", () => {
     expect(getHelpConfirmationScreen("clearCache", "desktop")).toBe("CleanCache");
     expect(getHelpConfirmationScreen("resetApp", "desktop")).toBe("HardReset");
-    expect(getHelpConfirmationScreen("clearCache", "trackingPlan")).toBe("Clear Cache");
-    expect(getHelpConfirmationScreen("resetApp", "trackingPlan")).toBe("Reset Ledger Wallet");
+    expect(getHelpConfirmationScreen("clearCache", "settings")).toBe("Clear Cache");
+    expect(getHelpConfirmationScreen("resetApp", "settings")).toBe("Reset Ledger Wallet");
     expect(getHelpConfirmationScreen("clearCache", "myWallet")).toBeNull();
   });
 });
@@ -92,7 +92,7 @@ describe("getHelpConfirmationEvent", () => {
     ["resetApp", "confirm", "confirm reset", "Modal Reset Ledger Wallet"],
     ["resetApp", "cancel", "cancel reset", "Modal Reset Ledger Wallet"],
   ] as const)("sends the %s %s button of the tracking plan", (id, choice, button, page) => {
-    expect(getHelpConfirmationEvent(id, choice, "trackingPlan")).toEqual({
+    expect(getHelpConfirmationEvent(id, choice, "settings")).toEqual({
       event: "button_clicked",
       properties: { button, page },
     });

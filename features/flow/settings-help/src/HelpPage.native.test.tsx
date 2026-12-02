@@ -126,12 +126,11 @@ describe("HelpPage on mobile", () => {
   });
 });
 
-describe("HelpPage on mobile with the Settings tracking plan", () => {
-  const renderTrackingPlan = () =>
-    renderHelpPage(createFakeMobileHelpPort({ usesTrackingPlan: true }));
+describe("HelpPage on mobile with the new Settings", () => {
+  const renderNewSettings = () => renderHelpPage(createFakeMobileHelpPort({ isNewSettings: true }));
 
   it("tracks the Settings Help page", () => {
-    renderTrackingPlan();
+    renderNewSettings();
 
     expect(mockTrackScreen).toHaveBeenCalledWith({ category: "Settings", name: "Help" }, undefined);
   });
@@ -143,7 +142,7 @@ describe("HelpPage on mobile with the Settings tracking plan", () => {
     ["status", "ledger status"],
     ["clearCache", "clear cache"],
   ])("sends the tracking plan button of the %s row", async (id, button) => {
-    const { user } = renderTrackingPlan();
+    const { user } = renderNewSettings();
 
     await user.press(screen.getByTestId(`settings-help-${id}`));
 
@@ -153,7 +152,7 @@ describe("HelpPage on mobile with the Settings tracking plan", () => {
   });
 
   it("tracks the clear cache modal and its confirmation before clearing", async () => {
-    const { user, port } = renderTrackingPlan();
+    const { user, port } = renderNewSettings();
 
     await user.press(screen.getByTestId("settings-help-clearCache"));
 
@@ -175,7 +174,7 @@ describe("HelpPage on mobile with the Settings tracking plan", () => {
   });
 
   it("tracks the cancel of the clear cache modal", async () => {
-    const { user, port } = renderTrackingPlan();
+    const { user, port } = renderNewSettings();
 
     await user.press(screen.getByTestId("settings-help-clearCache"));
     await user.press(screen.getByTestId("settings-help-cancel-button"));
@@ -188,7 +187,7 @@ describe("HelpPage on mobile with the Settings tracking plan", () => {
   });
 
   it("keeps Settings Help as the source when the modal is opened again", async () => {
-    const { user } = renderTrackingPlan();
+    const { user } = renderNewSettings();
 
     await user.press(screen.getByTestId("settings-help-clearCache"));
     await user.press(screen.getByTestId("settings-help-cancel-button"));
