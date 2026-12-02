@@ -106,6 +106,7 @@ export function AmountScreenInner(props: AmountScreenInnerProps) {
           parentAccount={parentAccount}
           transaction={transaction}
           status={status}
+          bridgePending={bridgePending}
         />
       }
     />

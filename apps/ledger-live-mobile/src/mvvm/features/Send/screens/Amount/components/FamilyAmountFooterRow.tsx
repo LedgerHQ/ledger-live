@@ -9,6 +9,7 @@ type FamilyAmountFooterRowProps = Readonly<{
   parentAccount: Account | null;
   transaction: Transaction;
   status?: TransactionStatus;
+  bridgePending?: boolean;
 }>;
 
 export function FamilyAmountFooterRow({
@@ -16,11 +17,19 @@ export function FamilyAmountFooterRow({
   parentAccount,
   transaction,
   status,
+  bridgePending,
 }: FamilyAmountFooterRowProps) {
   const mainAccount = getMainAccount(account, parentAccount ?? undefined);
   const AmountFooterRow = getCustomSendFlow(mainAccount.currency.family)?.AmountFooterRow;
 
   if (!AmountFooterRow) return null;
 
-  return <AmountFooterRow account={mainAccount} transaction={transaction} status={status} />;
+  return (
+    <AmountFooterRow
+      account={mainAccount}
+      transaction={transaction}
+      status={status}
+      bridgePending={bridgePending}
+    />
+  );
 }

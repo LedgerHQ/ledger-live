@@ -46,6 +46,7 @@ export type AmountFooterRowProps = {
   account: Account;
   transaction: Transaction;
   status?: TransactionStatus;
+  bridgePending?: boolean;
 };
 
 type InitialScreenNavParams = {

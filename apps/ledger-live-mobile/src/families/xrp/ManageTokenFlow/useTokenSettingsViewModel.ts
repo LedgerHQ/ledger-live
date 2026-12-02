@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
-import { isMaxTrustLimit } from "@ledgerhq/live-common/families/xrp/logicPublic";
-import { makeChangeTrustTransaction } from "@ledgerhq/live-common/families/xrp/tokens";
+import {
+  formatTrustLimit,
+  makeChangeTrustTransaction,
+} from "@ledgerhq/live-common/families/xrp/tokens";
 import type { Transaction, XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
@@ -87,7 +88,6 @@ export function useTokenSettingsViewModel() {
   }, [bridge, confirmedBalanceLimit, updateTransaction]);
 
   const limit = transaction?.amount ?? storedLimit ?? ZERO_LIMIT;
-  const isMaximum = isMaxTrustLimit(limit);
   const isRippling = transaction?.noRipple === false;
   const [isRipplingSheetOpen, setIsRipplingSheetOpen] = useState(false);
 
@@ -145,8 +145,12 @@ export function useTokenSettingsViewModel() {
     isCurrentLimitZero: !!storedLimit?.isZero(),
     isContinueDisabled: !isReadyToSign || isSignFlowRunning,
     isContinueLoading: bridgePending || signTokenEdit.isBroadcasting,
-    limitText: isMaximum
-      ? t("xrp.tokenSettings.maximum")
-      : formatCurrencyUnit(unit, limit, { showCode: true, locale }),
+    limitText: formatTrustLimit({
+      limit,
+      unit,
+      locale,
+      discreet: false,
+      maximumLabel: t("xrp.tokenSettings.maximum"),
+    }),
   };
 }

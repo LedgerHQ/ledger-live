@@ -16,8 +16,8 @@ type Props = BaseComposite<
 function BalanceLimitContent() {
   const navigation = useNavigation<Props["navigation"]>();
   const route = useRoute<Props["route"]>();
-  const { account: tokenAccount } = useAccountScreen(route);
-  invariant(tokenAccount?.type === "TokenAccount", "xrp: token account required");
+  const { account: tokenAccount, parentAccount } = useAccountScreen(route);
+  invariant(tokenAccount?.type === "TokenAccount" && parentAccount, "xrp: token account required");
 
   const { accountId, parentId, balanceLimit } = route.params;
 
@@ -38,6 +38,7 @@ function BalanceLimitContent() {
 
   return (
     <BalanceLimitScreen
+      account={parentAccount}
       token={tokenAccount.token}
       limit={balanceLimit.limit}
       balance={tokenAccount.balance}

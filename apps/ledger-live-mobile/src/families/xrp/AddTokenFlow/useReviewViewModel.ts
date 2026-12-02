@@ -4,11 +4,12 @@ import invariant from "invariant";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
-import { formatCurrencyUnit, parseCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
-import { MAX_TRUST_LIMIT, isMaxTrustLimit } from "@ledgerhq/live-common/families/xrp/logicPublic";
+import { parseCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
+import { MAX_TRUST_LIMIT } from "@ledgerhq/live-common/families/xrp/logicPublic";
 import { useGetIssuerFeeQuery } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
   formatIssuerFee,
+  formatTrustLimit,
   getMinimumAmount,
   makeChangeTrustTransaction,
 } from "@ledgerhq/live-common/families/xrp/tokens";
@@ -53,7 +54,6 @@ export function useReviewViewModel() {
 
     return balanceLimit ? new BigNumber(balanceLimit.limit) : MAX_TRUST_LIMIT;
   }, [balanceLimit, isIou]);
-  const isMaximum = isMaxTrustLimit(limit);
 
   const [isRippling, setIsRippling] = useState(false);
   const [isRipplingSheetOpen, setIsRipplingSheetOpen] = useState(false);
@@ -134,7 +134,10 @@ export function useReviewViewModel() {
   const notEnoughBalanceError = statusErrors.find(
     error => error.name === "NotEnoughSpendableBalance",
   );
-  const otherErrors = statusErrors.filter(error => error !== notEnoughBalanceError);
+  const notActivatedError = statusErrors.find(error => error.name === "XrpAccountNotActivated");
+  const otherErrors = statusErrors.filter(
+    error => error !== notEnoughBalanceError && error !== notActivatedError,
+  );
 
   const statusWarnings = Object.values(status.warnings);
   const reserveError = statusWarnings.find(error => error.name === "XrpReserveIncrease");
@@ -167,11 +170,17 @@ export function useReviewViewModel() {
     isContinueLoading: bridgePending || signAndBroadcast.isBroadcasting,
     notEnoughAmount: notEnoughBalanceError && getMinimumAmount(notEnoughBalanceError),
     isNotEnoughBalance: !!notEnoughBalanceError,
+    isNotActivated: !!notActivatedError,
+    activationAmount: readErrorField(notActivatedError, "amount"),
     onOpenRipplingSheet: () => setIsRipplingSheetOpen(true),
     onCloseRipplingSheet: () => setIsRipplingSheetOpen(false),
-    limitText: isMaximum
-      ? t("xrp.tokenSettings.maximum")
-      : formatCurrencyUnit(token.units[0], limit, { showCode: true, locale }),
+    limitText: formatTrustLimit({
+      limit,
+      locale,
+      unit: token.units[0],
+      discreet: false,
+      maximumLabel: t("xrp.tokenSettings.maximum"),
+    }),
     signAndBroadcast: { ...signAndBroadcast, onSign: onSignWhenReady },
   };
 }

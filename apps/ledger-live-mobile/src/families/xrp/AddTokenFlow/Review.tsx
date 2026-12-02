@@ -93,6 +93,17 @@ export default function Review() {
   const viewModel = useReviewViewModel();
   const { token, currency } = viewModel;
 
+  const getXrpButton = (
+    <Button
+      appearance="transparent"
+      size="md"
+      onPress={viewModel.onGoToSwap}
+      testID="xrp-go-to-swap"
+    >
+      {t("xrp.addToken.errors.getXrp")}
+    </Button>
+  );
+
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
       <TrackScreen category="XrpAddTokenFlow" name="Review" />
@@ -104,17 +115,19 @@ export default function Review() {
             description={t("xrp.addToken.errors.notEnoughBalanceText", {
               amount: viewModel.notEnoughAmount,
             })}
-            primaryAction={
-              <Button
-                appearance="transparent"
-                size="md"
-                onPress={viewModel.onGoToSwap}
-                testID="xrp-go-to-swap"
-              >
-                {t("xrp.addToken.errors.getXrp")}
-              </Button>
-            }
+            primaryAction={getXrpButton}
             testID="xrp-not-enough-balance"
+          />
+        ) : null}
+        {viewModel.isNotActivated ? (
+          <Banner
+            appearance="error"
+            title={t("errors.XrpAccountNotActivated.title")}
+            description={t("errors.XrpAccountNotActivated.description", {
+              amount: viewModel.activationAmount,
+            })}
+            primaryAction={getXrpButton}
+            testID="xrp-not-activated"
           />
         ) : null}
         {viewModel.errors.map(error => (

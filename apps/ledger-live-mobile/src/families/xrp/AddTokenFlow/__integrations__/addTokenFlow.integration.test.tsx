@@ -22,6 +22,7 @@ import {
 } from "../../__mocks__/account.mock";
 import { xrpIouToken, xrpMptToken } from "../../__mocks__/currency.mock";
 import { makeMockAccountBridge, makeNamedError } from "../../__mocks__/bridge.mock";
+import { getNavBarTitles } from "../../__tests__/testUtils";
 
 type ExecutorProps = {
   intent: {
@@ -222,10 +223,6 @@ function getContinueButton() {
   return screen.getByTestId("xrp-review-continue");
 }
 
-function getNavBarTitles() {
-  return screen.getAllByTestId("navigation-header-title").map(title => title.props.children);
-}
-
 function getRipplingRow() {
   return within(screen.getByTestId("xrp-review-rippling"));
 }
@@ -312,15 +309,18 @@ describe("XRP AddTokenFlow (integration)", () => {
 
     it("shows a spinner while the asset list loads and replaces it with the rows", async () => {
       let releaseCal!: () => void;
+
       const calGate = new Promise<void>(resolve => {
         releaseCal = resolve;
       });
+
       server.use(
         http.get("*/v1/tokens", async () => {
           await calGate;
           return makeCalPage([xrpIouToken]);
         }),
       );
+
       renderSelectAsset();
 
       const loading = await screen.findByTestId("xrp-token-list-loading");
@@ -552,6 +552,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       await screen.findByTestId("xrp-limit-input");
 
       expect(getNavBarTitles()).toContain("Balance limit");
+
       expect(
         screen.getByText("Select the maximum amount of this asset your account can hold."),
       ).toBeVisible();
@@ -567,6 +568,15 @@ describe("XRP AddTokenFlow (integration)", () => {
       await signFromReview(user);
       await screen.findByText("Asset added", {}, { timeout: 15000 });
       expect(getSignedTransaction().amount.toFixed()).toBe("1500");
+    });
+
+    it("shows a limit too long for the plain notation in scientific notation", async () => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await setBalanceLimit(user, "1".padEnd(21, "0"));
+
+      expect(screen.getByText("1e20 RLUSD")).toBeVisible();
     });
 
     it("goes back to the review from the Lumen header back button", async () => {
@@ -587,11 +597,42 @@ describe("XRP AddTokenFlow (integration)", () => {
 
       await user.press(screen.getByTestId("xrp-review-limit"));
       const limitInput = await screen.findByTestId("xrp-limit-input");
+      mockStatus({ amount: makeNamedError("XrpTrustLimitZero") });
       await user.type(limitInput, "0");
 
       const limitZeroMessage = await screen.findByText("The limit must be above 0");
       expect(limitZeroMessage).toBeVisible();
       expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
+    });
+
+    it.each([
+      ["XrpAmountPrecisionExceeded", "123456789012345678901234", "The amount has too many digits"],
+      ["XrpTrustLimitTooHigh", "1".padEnd(98, "0"), "The limit is above the maximum"],
+    ])("blocks Confirm on %s on the Balance limit screen", async (errorName, typed, message) => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await user.press(screen.getByTestId("xrp-review-limit"));
+      const limitInput = await screen.findByTestId("xrp-limit-input");
+      mockStatus({ amount: makeNamedError(errorName) });
+      await user.paste(limitInput, typed);
+
+      const limitMessage = await screen.findByText(message);
+      expect(limitMessage).toBeVisible();
+      expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
+    });
+
+    it("ignores a limit far longer than the maximum instead of checking it", async () => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await user.press(screen.getByTestId("xrp-review-limit"));
+      const limitInput = await screen.findByTestId("xrp-limit-input");
+      mockAccountBridge.getTransactionStatus.mockClear();
+      await user.paste(limitInput, "9".repeat(20_000));
+
+      expect(limitInput).toHaveDisplayValue("Maximum");
+      expect(mockAccountBridge.getTransactionStatus).not.toHaveBeenCalled();
     });
 
     it("blocks Confirm while the field is empty", async () => {
@@ -678,6 +719,21 @@ describe("XRP AddTokenFlow (integration)", () => {
           },
         },
       });
+    });
+
+    it("blocks Continue when the account is not activated and offers Get XRP", async () => {
+      mockStatus({ amount: makeNamedError("XrpAccountNotActivated", { amount: "1.2 XRP" }) });
+      const { user } = renderReview(xrpMptToken);
+
+      const notActivatedTitle = await screen.findByText("Your account isn't activated yet");
+      expect(notActivatedTitle).toBeVisible();
+      expect(screen.getByText(/Receive at least 1\.2 XRP to activate it/)).toBeVisible();
+      expect(getContinueButton()).toBeDisabled();
+
+      await user.press(screen.getByTestId("xrp-go-to-swap"));
+
+      const swapTarget = await screen.findByTestId("main-target");
+      expect(JSON.parse(swapTarget.props.children).params.screen).toBe(NavigatorName.Swap);
     });
 
     it("unblocks once the account gets funded", async () => {
