@@ -12,6 +12,17 @@ const productNames: Partial<Record<DeviceModelId, string>> = {
   apexp: "Ledger Nano Gen5",
 };
 
+const bluetoothUpdateMinimum = [2, 4, 0];
+
+function isAtLeast(version: string, minimum: readonly number[]) {
+  const parts = version.split(".").map(Number);
+  for (let index = 0; index < minimum.length; index++) {
+    const part = parts[index] ?? 0;
+    if (part !== minimum[index]) return part > minimum[index];
+  }
+  return true;
+}
+
 /** Ports that render each app slot as a text marker, so a test can see which drawer opened. */
 export function createFakePorts(
   overrides: Partial<DeviceOnboardingFlowPorts> = {},
@@ -21,8 +32,11 @@ export function createFakePorts(
       productName: productNames[modelId] ?? modelId,
       actionModelId: null,
     }),
-    getContactSupportUrl: locale => `https://support.ledger.com/${locale}/contact-webview`,
-    isBleUpdateSupported: () => true,
+    getContactSupportUrl: locale =>
+      `https://support.ledger.com/${locale === "en" ? "" : `${locale}/`}article/4423020306705-zd`,
+    // Nano S, S Plus and X update over Bluetooth only from 2.4.0.
+    isBleUpdateSupported: (device, version) =>
+      !productNames[device.modelId]?.includes("Nano") || isAtLeast(version, bluetoothUpdateMinimum),
     isNewFirmwareUpdateUxSupported: () => true,
     isAndroid: false,
     renderCounterfeitWarning: ({ isOpen }) => (isOpen ? <Text>counterfeit-warning</Text> : null),
