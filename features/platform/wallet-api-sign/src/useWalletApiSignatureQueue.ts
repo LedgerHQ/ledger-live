@@ -1,41 +1,59 @@
 import { useCallback, useRef, useState } from "react";
 import { SignatureRequestCancelled } from "@features/platform-wallet-api-signature-cancel";
-import type { WalletApiDeviceIntentSignRequest } from "../components/TransactionSignatureDrawer/types";
-import type { WalletApiDeviceIntentSignMessageRequest } from "../components/MessageSignatureDrawer/types";
-import type { WalletApiDeviceIntentSignRawRequest } from "../components/RawTransactionSignatureDrawer/types";
+import type { WalletApiSignatureQueueItem } from "./types";
 
-export type WalletApiSignatureQueueItem =
-  | Readonly<{ id: number; type: "transaction"; request: WalletApiDeviceIntentSignRequest }>
-  | Readonly<{ id: number; type: "rawTransaction"; request: WalletApiDeviceIntentSignRawRequest }>
-  | Readonly<{ id: number; type: "message"; request: WalletApiDeviceIntentSignMessageRequest }>;
+export type CancellableWalletApiSignatureRequest = Readonly<{
+  requestGroupId?: string;
+  onError: (error: Error) => void;
+}>;
+
+export type UseWalletApiSignatureQueueResult<
+  TransactionRequest,
+  MessageRequest,
+  RawTransactionRequest = never,
+> = Readonly<{
+  currentSignature: WalletApiSignatureQueueItem<
+    TransactionRequest,
+    MessageRequest,
+    RawTransactionRequest
+  > | null;
+  enqueueTransactionSignature: (request: TransactionRequest) => void;
+  enqueueRawTransactionSignature: (request: RawTransactionRequest) => void;
+  enqueueMessageSignature: (request: MessageRequest) => void;
+  closeCurrentSignature: () => void;
+  clearSignatures: () => void;
+  cancelSignatures: (requestGroupId: string) => number;
+}>;
 
 /**
  * The Wallet API sign requests waiting for the device, first in first out. Only the first one
  * is shown, so a request sent while another is signing (e.g. a dApp over Wallet Connect)
- * waits its turn instead of replacing it and leaving its promise pending forever.
+ * waits its turn instead of replacing it or driving the device at the same time.
  */
-export function useWalletApiSignatureQueue() {
+export function useWalletApiSignatureQueue<
+  TransactionRequest extends CancellableWalletApiSignatureRequest,
+  MessageRequest extends CancellableWalletApiSignatureRequest,
+  RawTransactionRequest extends CancellableWalletApiSignatureRequest = never,
+>(): UseWalletApiSignatureQueueResult<TransactionRequest, MessageRequest, RawTransactionRequest> {
+  type QueueItem = WalletApiSignatureQueueItem<
+    TransactionRequest,
+    MessageRequest,
+    RawTransactionRequest
+  >;
   const nextIdRef = useRef(0);
-  const [queue, setQueueState] = useState<readonly WalletApiSignatureQueueItem[]>([]);
+  const [queue, setQueueState] = useState<readonly QueueItem[]>([]);
   // Read by `cancelSignatures`, which rejects requests outside of a state update.
-  const queueRef = useRef<readonly WalletApiSignatureQueueItem[]>([]);
+  const queueRef = useRef<readonly QueueItem[]>([]);
   // A transaction is enqueued only once prepared, so one cancelled meanwhile is rejected here.
   const cancelledGroupIdsRef = useRef(new Set<string>());
 
-  const setQueue = useCallback(
-    (
-      update: (
-        items: readonly WalletApiSignatureQueueItem[],
-      ) => readonly WalletApiSignatureQueueItem[],
-    ) => {
-      queueRef.current = update(queueRef.current);
-      setQueueState(queueRef.current);
-    },
-    [],
-  );
+  const setQueue = useCallback((update: (items: readonly QueueItem[]) => readonly QueueItem[]) => {
+    queueRef.current = update(queueRef.current);
+    setQueueState(queueRef.current);
+  }, []);
 
   const rejectIfCancelled = useCallback(
-    (request: Pick<WalletApiDeviceIntentSignRequest, "requestGroupId" | "onError">): boolean => {
+    (request: CancellableWalletApiSignatureRequest): boolean => {
       const { requestGroupId } = request;
       if (requestGroupId === undefined || !cancelledGroupIdsRef.current.has(requestGroupId)) {
         return false;
@@ -47,7 +65,7 @@ export function useWalletApiSignatureQueue() {
   );
 
   const enqueueTransactionSignature = useCallback(
-    (request: WalletApiDeviceIntentSignRequest) => {
+    (request: TransactionRequest) => {
       if (rejectIfCancelled(request)) return;
       const id = nextIdRef.current++;
       setQueue(items => [...items, { id, type: "transaction", request }]);
@@ -56,16 +74,17 @@ export function useWalletApiSignatureQueue() {
   );
 
   const enqueueRawTransactionSignature = useCallback(
-    (request: WalletApiDeviceIntentSignRawRequest) => {
+    (request: RawTransactionRequest) => {
       if (rejectIfCancelled(request)) return;
       const id = nextIdRef.current++;
-      setQueue(items => [...items, { id, type: "rawTransaction", request }]);
+      const item = { id, type: "rawTransaction", request } as QueueItem;
+      setQueue(items => [...items, item]);
     },
     [rejectIfCancelled, setQueue],
   );
 
   const enqueueMessageSignature = useCallback(
-    (request: WalletApiDeviceIntentSignMessageRequest) => {
+    (request: MessageRequest) => {
       if (rejectIfCancelled(request)) return;
       const id = nextIdRef.current++;
       setQueue(items => [...items, { id, type: "message", request }]);
@@ -85,7 +104,9 @@ export function useWalletApiSignatureQueue() {
   // cancelled groups must not reject the requests of the next session reusing a group id.
   const clearSignatures = useCallback(() => {
     cancelledGroupIdsRef.current.clear();
-    setQueue(() => []);
+    if (queueRef.current.length > 0) {
+      setQueue(() => []);
+    }
   }, [setQueue]);
 
   // The live app cancels the requests of a group, e.g. a dApp that disconnected: the shown one
