@@ -257,12 +257,13 @@ describe("xrp EditAsset", () => {
       expect(getLimitInput()).toHaveValue("1000");
     });
 
-    it("keeps the unit next to a typed limit", async () => {
+    it("empties the limit from the clear button", async () => {
       const { user } = renderEditAsset();
 
       await typeLimit(user, "500");
+      await user.click(screen.getByRole("button", { name: /clear/i }));
 
-      expect(screen.getByRole("dialog", { name: "Balance limit" })).toHaveTextContent("RLUSD");
+      expect(getLimitInput()).toHaveValue("");
     });
 
     it("opens empty at the protocol maximum, names it, and keeps it on Confirm", async () => {

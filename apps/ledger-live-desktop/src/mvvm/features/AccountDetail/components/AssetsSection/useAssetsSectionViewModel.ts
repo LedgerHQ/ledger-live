@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { Row, Table } from "@tanstack/react-table";
 import type { Account } from "@ledgerhq/types-live";
 import {
@@ -25,6 +26,7 @@ import {
   assetChainPageKey,
   useAssetAccountChainNavigate,
 } from "LLD/utils/assetAccountChain";
+import { useLLDCoinFamily } from "~/renderer/families";
 import { useCalculateCountervalueCallback } from "~/renderer/actions/general";
 import {
   blacklistedTokenIdsSelector,
@@ -43,6 +45,8 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const { t } = useTranslation();
+  const { getAssetTagI18nKey } = useLLDCoinFamily(account.currency.family);
 
   const assetItems = useMemo(
     () =>
@@ -50,8 +54,19 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
         hideEmptyTokenAccounts,
         blacklistedTokenIds: new Set(blacklistedTokenIds),
         calculateCountervalue,
+        getTag: shownAccount => {
+          const key = getAssetTagI18nKey?.(shownAccount, account);
+          return key ? t(key) : undefined;
+        },
       }),
-    [account, hideEmptyTokenAccounts, blacklistedTokenIds, calculateCountervalue],
+    [
+      account,
+      hideEmptyTokenAccounts,
+      blacklistedTokenIds,
+      calculateCountervalue,
+      getAssetTagI18nKey,
+      t,
+    ],
   );
 
   const { ids: stockAssetIds } = useStockAssetIds("lld", __APP_VERSION__);

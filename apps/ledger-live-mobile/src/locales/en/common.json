@@ -1650,7 +1650,7 @@
     },
     "XrpTokenFrozen": {
       "title": "Token is frozen",
-      "description": "Its issuer froze it."
+      "description": "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted."
     },
     "XrpTokenNotAuthorized": {
       "title": "Your account isn't approved",
@@ -9066,7 +9066,7 @@
           "title": "Review asset details",
           "tokenType": "Token type",
           "tokenTypeIou": "Trust Line",
-          "tokenTypeMpt": "Multi-Purpose Token (MPT)",
+          "tokenTypeMpt": "Multi-Purpose Token",
           "account": "Account",
           "asset": "Asset",
           "networkFee": "Network fee",
@@ -9075,7 +9075,7 @@
         }
       },
       "errors": {
-        "notEnoughBalance": "Not enough balance",
+        "notEnoughBalance": "Insufficient balance",
         "notEnoughBalanceText": "You need at least {{amount}} to add this asset.",
         "getXrp": "Get XRP"
       },
@@ -9095,7 +9095,7 @@
       "tokenType": "Token type",
       "tokenTypeInfo": "The standard used to issue this asset on XRPL.",
       "iou": "Trust Line",
-      "mpt": "Multi-Purpose Token (MPT)",
+      "mpt": "Multi-Purpose Token",
       "issuer": "Issuer",
       "transferFee": "Issuer fee",
       "transferFeeInfo": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred.",

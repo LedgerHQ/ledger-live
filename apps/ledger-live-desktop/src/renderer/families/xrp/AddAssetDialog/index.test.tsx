@@ -287,7 +287,7 @@ describe("xrp AddAssetDialog", () => {
 
       await openReview(user, xrpMptToken);
 
-      expect(screen.getByText("Multi-Purpose Token (MPT)")).toBeVisible();
+      expect(screen.getByText("Multi-Purpose Token")).toBeVisible();
       const lockedAmount = await screen.findByText("0.2 XRP");
       expect(lockedAmount).toBeVisible();
       expect(screen.queryByTestId("xrp-trust-limit-row")).not.toBeInTheDocument();
