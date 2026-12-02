@@ -32,13 +32,12 @@ export const DEBUG_NODES = [
 
   ...menuSection("configuration", "Settings", [
     mobileTool("deviceSimulation", "Devices", ["device"]),
-    mobileTool("mockServer", "NetworkWarning", ["device", "network"]),
     sharedTool("moreConfiguration", "Settings"),
   ]),
 
   ...menuSection("connectivity", "Wifi", [
+    mobileTool("mockServer", "NetworkWarning", ["device", "network"]),
     mobileTool("httpTransport", "Link", ["network"]),
-    mobileTool("commandSender", "Usb", ["device", "network"]),
   ]),
 
   ...menuSection("debugging", "Bug", [
