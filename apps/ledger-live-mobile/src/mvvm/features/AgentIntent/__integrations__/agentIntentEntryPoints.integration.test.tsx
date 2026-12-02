@@ -8,11 +8,14 @@ import { server } from "@tests/server";
 import { NavigatorName, ScreenName } from "~/const";
 import { urls } from "~/utils/urls";
 import agentIntentHandlers from "~/mocks/agentIntent/handler";
+import { agentIntents } from "~/mocks/agentIntent/data";
 import { ManageAgentsButton } from "LLM/features/MyWallet/views/ManageAgentsButton";
 import { AgentIntentNavigator, AgentIntentTabNavigator } from "../Navigator";
 import { AGENT_INTENT_MOCK_BFF_URL } from "../agentIntentBffUrl";
 
 const Stack = createNativeStackNavigator();
+
+const swapIntent = agentIntents[1];
 
 function renderFromMyWallet(profile: boolean, newBadge = false) {
   return render(
@@ -134,6 +137,16 @@ describe("Agent Intent", () => {
 
       expect(await screen.findByText("Swap ETH / USDC")).toBeVisible();
       expect(screen.getByText("Send SOL")).toBeVisible();
+    });
+
+    it("should open a proposal of an agent", async () => {
+      const { user } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByText("Oscar’s agent"));
+      await user.press(await screen.findByTestId(`agent-intent-row-${swapIntent.id}`));
+
+      expect(await screen.findByText("1,643.31 USDC")).toBeVisible();
+      expect(screen.getByText("with One Inch")).toBeVisible();
     });
   });
 });
