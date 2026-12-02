@@ -4,6 +4,8 @@ export type DebugPlatform = (typeof DEBUG_PLATFORMS)[number];
 
 export type DebugTag = "device" | "network" | "qa" | "destructive" | "storage" | "ui";
 
+export type DebugToolOrder = "catalog" | "alphabetical";
+
 export type SettingsDebugRowId =
   | "userId"
   | "jsEngine"

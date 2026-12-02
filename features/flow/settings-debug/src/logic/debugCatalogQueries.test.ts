@@ -7,6 +7,7 @@ import {
   isAvailableOn,
   isOpenableMenu,
   isSettingsRowOfSection,
+  isSortedByTitle,
 } from "./debugCatalogQueries";
 
 describe("the sections", () => {
@@ -33,11 +34,18 @@ describe("getEntriesOfSection", () => {
     expect(getEntriesOfSection("connectivity", "desktop")).toEqual([]);
   });
 
-  it("keeps the display order of the catalog", () => {
-    const ids = getEntriesOfSection("featuresAndFlows", "mobile").map(({ id }) => id);
+  it("keeps the declaration order of the catalog", () => {
+    const ids = getEntriesOfSection("debugging", "mobile").map(({ id }) => id);
 
-    expect(ids.slice(0, 3)).toEqual(["swap", "snackbars", "tooltip"]);
-    expect(ids.at(-1)).toBe("moreFeatures");
+    expect(ids.slice(0, 3)).toEqual(["logs", "applicationState", "network"]);
+  });
+});
+
+describe("isSortedByTitle", () => {
+  it("sorts only the tools of Features and flows by title", () => {
+    expect(DEBUG_SECTIONS.filter(({ id }) => isSortedByTitle(id)).map(({ id }) => id)).toEqual([
+      "featuresAndFlows",
+    ]);
   });
 });
 
