@@ -13,7 +13,6 @@ import {
   mergeOps,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { decodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
-import { log } from "@ledgerhq/logs";
 import { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { WalletContractV4 } from "@ton/ton";
 import BigNumber from "bignumber.js";
@@ -25,7 +24,7 @@ import {
   fetchLastBlockNumber,
 } from "./bridge/bridgeHelpers/api";
 import { TonJettonTransfer, TonTransactionsList } from "./bridge/bridgeHelpers/api.types";
-import { jettonOutcomeReader } from "./bridge/bridgeHelpers/jettonOutcomes";
+import { jettonOutcomeReader, type ReadOutcomes } from "./bridge/bridgeHelpers/jettonOutcomes";
 import {
   getJettonTransfers,
   getTransactions,
@@ -33,16 +32,43 @@ import {
   mapRejectedJettonSendToOps,
   mapTxToOps,
 } from "./bridge/bridgeHelpers/txn";
+import type { TonCoinConfig, TonContext } from "./config";
 import { mergeFailedAttempts } from "./logic/failedSend";
+import { getNodeUrl } from "./tuning";
 import { TonAccount, TonOperation, TonSubAccount } from "./types";
 
-const jettonTxMessageHashesMap = new Map<string, string>();
-const readJettonOutcomes = jettonOutcomeReader();
+export const makeGetAccountShape = (context: TonContext): GetAccountShape<TonAccount> => {
+  // Per indexer: an outcome or a message hash read from one indexer says nothing about another.
+  const jettonTxMessageHashes = new Map<string, Map<string, string>>();
+  const readJettonOutcomes = jettonOutcomeReader(context.logger);
 
-export const getAccountShape: GetAccountShape<TonAccount> = async (
-  info,
-  { blacklistedTokenIds },
-) => {
+  return async (info, { blacklistedTokenIds }) => {
+    const config = await context.config(info.currency.id);
+    const url = getNodeUrl(config);
+    let messageHashes = jettonTxMessageHashes.get(url);
+    if (!messageHashes) {
+      messageHashes = new Map();
+      jettonTxMessageHashes.set(url, messageHashes);
+    }
+    return getAccountShapeWith(
+      config,
+      context.logger,
+      readJettonOutcomes(config),
+      messageHashes,
+      info,
+      blacklistedTokenIds,
+    );
+  };
+};
+
+async function getAccountShapeWith(
+  config: TonCoinConfig,
+  logger: TonContext["logger"],
+  readJettonOutcomes: ReadOutcomes,
+  jettonTxMessageHashesMap: Map<string, string>,
+  info: AccountShapeInfo<TonAccount>,
+  blacklistedTokenIds: string[] | undefined,
+): Promise<Partial<TonAccount>> {
   let address = info.address;
   const { rest, currency, derivationMode, initialAccount } = info;
 
@@ -58,7 +84,7 @@ export const getAccountShape: GetAccountShape<TonAccount> = async (
     info.address = address;
   }
 
-  const blockHeight = await fetchLastBlockNumber();
+  const blockHeight = await fetchLastBlockNumber(config);
   const accountId = encodeAccountId({
     type: "js",
     version: "2",
@@ -67,20 +93,20 @@ export const getAccountShape: GetAccountShape<TonAccount> = async (
     derivationMode,
   });
 
-  log("debug", `Generation account shape for ${address}`);
+  logger("ton", `Generation account shape for ${address}`);
   const syncHash = await getSyncHash(currency.id, blacklistedTokenIds);
   const shouldSyncFromScratch = syncHash !== initialAccount?.syncHash;
 
   const newTxs: TonTransactionsList = { transactions: [], address_book: {} };
   const newJettonTxs: TonJettonTransfer[] = [];
   const oldOps = (initialAccount?.operations ?? []) as TonOperation[];
-  const { last_transaction_lt, balance } = await fetchAccountInfo(address);
+  const { last_transaction_lt, balance } = await fetchAccountInfo(config, address);
   // if last_transaction_lt is empty, then there are no transactions in account (as well in token accounts)
   if (last_transaction_lt) {
     if (oldOps.length === 0 || shouldSyncFromScratch) {
       const [tmpTxs, tmpJettonTxs] = await Promise.all([
-        getTransactions(address),
-        getJettonTransfers(address),
+        getTransactions(config, address),
+        getJettonTransfers(config, address),
       ]);
 
       newTxs.transactions.push(...tmpTxs.transactions);
@@ -90,8 +116,8 @@ export const getAccountShape: GetAccountShape<TonAccount> = async (
       // if they are the same, we have no new ops (including tokens)
       if (oldOps[0].extra.lt !== last_transaction_lt) {
         const [tmpTxs, tmpJettonTxs] = await Promise.all([
-          getTransactions(address, oldOps[0].extra.lt),
-          getJettonTransfers(address, oldOps[0].extra.lt),
+          getTransactions(config, address, oldOps[0].extra.lt),
+          getJettonTransfers(config, address, oldOps[0].extra.lt),
         ]);
         newTxs.transactions.push(...tmpTxs.transactions);
         newTxs.address_book = { ...newTxs.address_book, ...tmpTxs.address_book };
@@ -105,14 +131,14 @@ export const getAccountShape: GetAccountShape<TonAccount> = async (
     const hash = tx.transaction_hash;
     try {
       if (!jettonTxMessageHashesMap.has(hash)) {
-        const res = await fetchAdjacentTransactions(hash);
+        const res = await fetchAdjacentTransactions(config, hash);
         const hash_message = res.transactions.at(0)?.in_msg?.hash;
         if (hash_message) {
           jettonTxMessageHashesMap.set(hash, hash_message);
         }
       }
     } catch (error) {
-      console.error(`Error processing ton jetton hash ${hash}:`, error);
+      logger("ton", `Error processing ton jetton hash ${hash}: ${String(error)}`);
     }
   }
 
@@ -144,6 +170,7 @@ export const getAccountShape: GetAccountShape<TonAccount> = async (
   const operations = shouldSyncFromScratch ? newOps : mergeOps(oldOps, newOps);
 
   const subAccounts = await getSubAccounts(
+    config,
     info,
     accountId,
     newJettonOps,
@@ -163,16 +190,17 @@ export const getAccountShape: GetAccountShape<TonAccount> = async (
     lastSyncDate: new Date(),
   } as Partial<TonAccount>;
   return toReturn;
-};
+}
 
 const getSubAccountShape = async (
+  config: TonCoinConfig,
   info: AccountShapeInfo,
   parentId: string,
   token: TokenCurrency,
   ops: TonOperation[],
   shouldSyncFromScratch: boolean,
 ): Promise<Partial<TonSubAccount>> => {
-  const walletsInfo = await fetchJettonWallets({
+  const walletsInfo = await fetchJettonWallets(config, {
     address: info.address,
     jettonMaster: token.contractAddress,
   });
@@ -205,6 +233,7 @@ const getSubAccountShape = async (
 };
 
 async function getSubAccounts(
+  config: TonCoinConfig,
   info: AccountShapeInfo,
   accountId: string,
   newOps: TonOperation[],
@@ -222,7 +251,7 @@ async function getSubAccounts(
   const subAccountsPromises: Promise<Partial<TonSubAccount>>[] = [];
   for (const [token, ops] of opsPerToken.entries()) {
     subAccountsPromises.push(
-      getSubAccountShape(info, accountId, token, ops, shouldSyncFromScratch),
+      getSubAccountShape(config, info, accountId, token, ops, shouldSyncFromScratch),
     );
   }
   return Promise.all(subAccountsPromises);
@@ -277,4 +306,5 @@ function reconciliatePubkey(publicKey?: string, initialAccount?: TonAccount): st
   throw Error("[ton] pubkey was not properly restored");
 }
 
-export const sync = makeSync({ getAccountShape, postSync });
+export const makeAccountSync = (getAccountShape: GetAccountShape<TonAccount>) =>
+  makeSync({ getAccountShape, postSync });

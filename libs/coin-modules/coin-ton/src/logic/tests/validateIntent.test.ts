@@ -2,7 +2,7 @@ import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/inde
 import { Address } from "@ton/core";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { TON_API_MOCKED, createMockTonContext } from "../../test/context";
+import { TON_API_MOCKED, createMockTonContext, mockTonConfig } from "../../test/context";
 import { NOT_MASTER, OWNER, PEER_RAW } from "../../test/history.fixtures";
 import type { TonMemo } from "../../types";
 import { validateIntent } from "../validateIntent";
@@ -51,6 +51,59 @@ describe("validateIntent", () => {
       amount: 1_000_000n,
       totalSpent: 1_000_010n,
     });
+  });
+
+  it("applies the configured minimum balance and names it in the error", async () => {
+    serveFees();
+    const configured = createMockTonContext({
+      ...mockTonConfig,
+      fees: { minimumRequiredBalance: 2_000_000_000 },
+    });
+
+    const { errors } = await validateIntent(configured, intent(), [native]);
+
+    expect(errors.amount).toMatchObject({ name: "TonMinimumRequired", amount: "2" });
+  });
+
+  it("charges a jetton transfer the configured attachment", async () => {
+    const configured = createMockTonContext({
+      ...mockTonConfig,
+      fees: { jettonTransferMaxFee: 50_000_000 },
+    });
+    const balances = [native, { value: 10n, asset: jetton }];
+
+    const result = await validateIntent(
+      configured,
+      intent({ asset: jetton, amount: 1n }),
+      balances,
+    );
+
+    expect(result.estimatedFees).toBe(50_000_000n);
+    expect(result.warnings.amount).toMatchObject({ name: "TonExcessFee", amount: "0.05" });
+  });
+
+  it("validates a TON transfer whatever the jetton attachment config", async () => {
+    serveFees();
+    const configured = createMockTonContext({
+      ...mockTonConfig,
+      fees: { jettonTransferMaxFee: -1 },
+    });
+
+    await expect(validateIntent(configured, intent(), [native])).resolves.toMatchObject({
+      errors: {},
+    });
+  });
+
+  it("validates a jetton transfer whatever the minimum balance config", async () => {
+    const configured = createMockTonContext({
+      ...mockTonConfig,
+      fees: { minimumRequiredBalance: -1 },
+    });
+    const balances = [native, { value: 10n, asset: jetton }];
+
+    await expect(
+      validateIntent(configured, intent({ asset: jetton, amount: 1n }), balances),
+    ).resolves.toMatchObject({ errors: {} });
   });
 
   it("reports a comment too long for the device once it has priced the transfer", async () => {

@@ -10,9 +10,8 @@ import type { OperationType, SyncConfig } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { setCoinConfig } from "../../config";
-import { getAccountShape, postSync } from "../../synchronisation";
-import { TON_API_MOCKED, mockTonConfig } from "../../test/context";
+import { makeGetAccountShape, postSync } from "../../synchronisation";
+import { TON_API_MOCKED, createMockTonContext, mockTonConfig } from "../../test/context";
 import {
   NOT_MASTER_RAW,
   OWNER,
@@ -110,9 +109,9 @@ const NOT_TOKEN = {
 
 describe("getAccountShape", () => {
   const server = setupServer();
+  const getAccountShape = makeGetAccountShape(createMockTonContext());
 
   beforeAll(() => {
-    setCoinConfig(() => mockTonConfig);
     setCryptoAssetsStore({
       findTokenById: async id => (id === NOT_TOKEN.id ? NOT_TOKEN : undefined),
       findTokenByAddressInCurrency: async () => NOT_TOKEN,
@@ -181,8 +180,8 @@ describe("getAccountShape", () => {
       ),
     );
 
-  const syncShape = () =>
-    getAccountShape(
+  const syncShape = (shape = getAccountShape) =>
+    shape(
       {
         address: OWNER,
         currency: getCryptoCurrencyById("ton"),
@@ -219,5 +218,25 @@ describe("getAccountShape", () => {
     expect(shape.operations?.map(op => [op.type, op.hasFailed, op.value, op.fee])).toEqual([
       ["FEES", true, new BigNumber(5201342), new BigNumber(5201342)],
     ]);
+  });
+
+  it("pages the history by the configured maxTxQuery", async () => {
+    serveHistory({ transactions: [abortedSendRetryTx, abortedSendTx] });
+    const limits: (string | null)[] = [];
+    server.use(
+      http.get(`${TON_API_MOCKED}/transactions`, ({ request }) => {
+        limits.push(new URL(request.url).searchParams.get("limit"));
+        return HttpResponse.json({ transactions: [abortedSendRetryTx], address_book: {} });
+      }),
+    );
+
+    await syncShape(
+      makeGetAccountShape(
+        createMockTonContext({ ...mockTonConfig, node: { url: TON_API_MOCKED, maxTxQuery: 50 } }),
+      ),
+    );
+
+    expect(limits.length).toBeGreaterThan(0);
+    expect(new Set(limits)).toEqual(new Set(["50"]));
   });
 });
