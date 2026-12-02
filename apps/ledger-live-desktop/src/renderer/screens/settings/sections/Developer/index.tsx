@@ -44,6 +44,8 @@ import DeviceActionContentDevTool from "./DeviceActionContentDevTool";
 import DeviceActionContentDevScreen from "./DeviceActionContentDevTool/screens/DeviceActionContentDevScreen";
 import DeviceIntentExecutorDevTool from "./DeviceIntentExecutorDevTool";
 import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens/DeviceIntentExecutorDevScreen";
+import DeviceOnboardingQaDevTool from "./DeviceOnboardingQaDevTool";
+import { DeviceOnboardingQa } from "LLD/features/DeviceOnboarding";
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
@@ -157,6 +159,7 @@ const Default = () => {
       <InfoStateDevTool />
       <DeviceActionContentDevTool />
       <DeviceIntentExecutorDevTool />
+      <DeviceOnboardingQaDevTool />
       <MockAccountGeneratorSection />
       <AppJsonImporter />
     </Body>
@@ -223,6 +226,7 @@ const SectionDeveloper = () => (
           </DeveloperQaScreen>
         }
       />
+      <Route path="device-onboarding-qa" element={<DeviceOnboardingQa />} />
       <Route path="*" element={<Default />} />
     </Routes>
   </>
