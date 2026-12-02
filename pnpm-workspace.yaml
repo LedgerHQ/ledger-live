@@ -162,7 +162,7 @@ catalog:
   typescript: "npm:@typescript/typescript6@^6.0.2"
   "@typescript/native": "npm:typescript@^7.0.2"
   "@types/node": 24.12.4
-  "@gorhom/bottom-sheet": 5.2.7
+  "@gorhom/bottom-sheet": 5.2.10
   axios: 1.21.1
   babel-jest: 30.5.2
   bs58: 6.0.0
@@ -365,7 +365,6 @@ patchedDependencies:
   "bigint-buffer@1.1.5": "patches/bigint-buffer@1.1.5.patch"
   "expo@57.0.31": "patches/expo@57.0.31.patch"
   "expo-modules-core@57.0.24": "patches/expo-modules-core@57.0.24.patch"
-  "@gorhom/bottom-sheet@5.2.7": "patches/@gorhom__bottom-sheet@5.2.7.patch"
   "react-native-reanimated@4.5.1": "patches/react-native-reanimated@4.5.1.patch"
 
 allowBuilds:
