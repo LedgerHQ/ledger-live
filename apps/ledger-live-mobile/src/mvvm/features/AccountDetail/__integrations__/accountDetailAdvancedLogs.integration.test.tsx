@@ -2,7 +2,15 @@ import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { parseAnyAccountId } from "@domain/entity-account";
+import {
+  AccountIdSchema,
+  LegacyAccountEntrySchema,
+  accountsSlice,
+  legacyAccountsSynced,
+  parseAnyAccountId,
+} from "@domain/entity-account";
+import { mockAccountEntry } from "@domain/entity-account/schema.mock";
+import { mockUtxoAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
 import { copyToClipboard } from "@shared/clipboard";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
@@ -18,6 +26,13 @@ const mockCopyToClipboard = jest.mocked(copyToClipboard);
 const btcAccount = genAccount("account-detail-advanced-logs-btc", {
   currency: getCryptoCurrencyById("bitcoin"),
 });
+
+const btcEntry = LegacyAccountEntrySchema.parse(
+  mockAccountEntry({
+    descriptor: mockUtxoAccountDescriptor(),
+    legacyId: AccountIdSchema.parse(btcAccount.id),
+  }),
+);
 
 const Stack = createNativeStackNavigator<BaseNavigatorStackParamList, typeof BASE_NAVIGATOR_ID>();
 
@@ -36,6 +51,7 @@ function renderAccountDetail() {
         return {
           ...withFlag,
           accounts: { ...withFlag.accounts, active: [btcAccount] },
+          accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([btcEntry])),
           wallet: {
             ...withFlag.wallet,
             accountNames: new Map([[parseAnyAccountId(btcAccount.id), "Bitcoin 1"]]),
@@ -64,8 +80,20 @@ describe("AccountDetail advanced logs", () => {
     expect(screen.getByTestId(ACCOUNT_DETAIL_TEST_IDS.advancedLogsScreen)).toBeVisible();
     expect(screen.getAllByText("Advanced logs").at(-1)).toBeVisible();
     expect(screen.getByTestId("account-settings-advanced-logs-json")).toHaveTextContent(
-      btcAccount.id,
+      "xpub6B…WNzh",
       { exact: false },
+    );
+    expect(screen.getByTestId("account-settings-advanced-logs-json")).toHaveTextContent(
+      "m/84h/0h/0h",
+      { exact: false },
+    );
+  });
+
+  it("does not show the key of the account in full", async () => {
+    await openAdvancedLogs();
+
+    expect(screen.getByTestId("account-settings-advanced-logs-json").props.children).not.toContain(
+      btcEntry.descriptor.key,
     );
   });
 
@@ -74,7 +102,7 @@ describe("AccountDetail advanced logs", () => {
 
     await user.press(screen.getByText("Copy logs"));
 
-    expect(mockCopyToClipboard).toHaveBeenCalledWith(expect.stringContaining(btcAccount.xpub!));
+    expect(mockCopyToClipboard).toHaveBeenCalledWith(expect.stringContaining("xpub6B…WNzh"));
     expect(await screen.findByText("Copied")).toBeVisible();
   });
 

@@ -1,9 +1,13 @@
 import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { UNSAFE_NavigationContext, useLocation, useNavigate } from "react-router";
 import type { Account } from "@ledgerhq/types-live";
+import { accountsSlice, type AccountUUID } from "@domain/entity-account";
 import type { AccountSettingsAdapter } from "@features/flow-account-detail-settings/web";
 import { getAccountUrl } from "~/renderer/utils";
+import { useSelector } from "LLD/hooks/redux";
 import { useAccountSettingsAdapter } from "LLD/hooks/useAccountSettingsAdapter";
+
+const { selectMaskedAccountDescriptor } = accountsSlice.getSelectors();
 
 const PORTFOLIO_PATH = "/";
 
@@ -19,8 +23,15 @@ function hasPreviousScreen(navigator: object): boolean {
   return typeof browserIndex === "number" && browserIndex > 0;
 }
 
-export function useAccountDetailSettingsAdapter(): AccountSettingsAdapter<Account> {
+export function useAccountDetailSettingsAdapter(
+  accountUUID: AccountUUID,
+): AccountSettingsAdapter<Account> {
   const settingsAdapter = useAccountSettingsAdapter();
+  const accountEntries = useSelector(state => state.accountEntries);
+  const getAdvancedLogs = useCallback(
+    () => selectMaskedAccountDescriptor(accountEntries, accountUUID) ?? {},
+    [accountEntries, accountUUID],
+  );
   const commitAccountRemoval = settingsAdapter.removeAccount;
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,5 +70,8 @@ export function useAccountDetailSettingsAdapter(): AccountSettingsAdapter<Accoun
     [leaveAccount],
   );
 
-  return useMemo(() => ({ ...settingsAdapter, removeAccount }), [settingsAdapter, removeAccount]);
+  return useMemo(
+    () => ({ ...settingsAdapter, getAdvancedLogs, removeAccount }),
+    [settingsAdapter, getAdvancedLogs, removeAccount],
+  );
 }

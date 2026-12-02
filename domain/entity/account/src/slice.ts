@@ -1,12 +1,14 @@
 import { createEntityAdapter, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { findCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import { derivationModeFromPath, type DerivationMode } from "@domain/entity-derivation";
+import { maskAccountKey } from "@domain/entity-account-descriptor";
 import type { AccountId } from "./legacy/schema";
 import {
   initialAccountsState,
   type AccountEntry,
   type AccountsState,
   type LegacyAccountEntry,
+  type MaskedAccountDescriptor,
   type RemoteAccountEntry,
 } from "./schema";
 import type { AccountUUID } from "./accountUUID";
@@ -68,6 +70,23 @@ export const accountsSlice = createSlice({
       const currency = findCryptoCurrencyById(descriptor.network);
       if (!currency) return null;
       return derivationModeFromPath(currency, descriptor.path);
+    },
+    /** The descriptor of an account to show: its key is masked, never given in full. */
+    selectMaskedAccountDescriptor: (
+      state,
+      accountUUID: AccountUUID,
+    ): MaskedAccountDescriptor | undefined => {
+      const descriptor = state.entities[accountUUID]?.descriptor;
+      return (
+        descriptor && {
+          purpose: descriptor.purpose,
+          version: descriptor.version,
+          type: descriptor.type,
+          network: descriptor.network,
+          key: maskAccountKey(descriptor.key),
+          path: descriptor.path,
+        }
+      );
     },
   },
 });

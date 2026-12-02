@@ -3,16 +3,9 @@ import { AdvancedLogsView } from "./AdvancedLogsView";
 import { useAdvancedLogsViewModel } from "./useAdvancedLogsViewModel";
 
 export default function AdvancedLogs() {
-  const { input, locale, derivationTag, onEvent } = useAdvancedLogsViewModel();
+  const { logs, onEvent } = useAdvancedLogsViewModel();
 
-  if (!input) return null;
+  if (!logs) return null;
 
-  return (
-    <AdvancedLogsView
-      input={input}
-      locale={locale}
-      derivationTag={derivationTag}
-      onEvent={onEvent}
-    />
-  );
+  return <AdvancedLogsView logs={logs} onEvent={onEvent} />;
 }

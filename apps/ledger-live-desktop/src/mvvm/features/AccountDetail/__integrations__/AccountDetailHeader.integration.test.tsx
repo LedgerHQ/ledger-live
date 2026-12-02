@@ -4,9 +4,10 @@ import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import type { Account } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { parseAnyAccountId } from "@domain/entity-account";
+import { accountsSlice, parseAnyAccountId } from "@domain/entity-account";
 import { getDefaultAccountName } from "@domain/entity-account-name";
 import { copyToClipboard } from "@shared/clipboard";
+import { accountTarget } from "tests/accountModelState";
 import { render, screen, within, withFlagOverrides } from "tests/testSetup";
 import { importLLDCoinFamily } from "~/renderer/families";
 import { getAccountUrl } from "~/renderer/utils";
@@ -227,21 +228,25 @@ describe("AccountDetail header", () => {
   });
 
   it("shows and copies the advanced logs from the settings dialog", async () => {
-    const { user } = await renderFromPreviousPage();
+    const { user, store } = await renderFromPreviousPage();
     await user.click(screen.getByText("Open account"));
     await user.click(await screen.findByRole("button", { name: "Account settings" }));
     await user.click(await screen.findByText("View advanced logs"));
 
     const dialog = await screen.findByRole("dialog", { name: "Advanced logs" });
-    expect(within(dialog).getByText(/^Synchronised /)).toBeVisible();
     const logs = within(dialog).getByTestId("account-settings-advanced-logs-json").textContent;
+    const { descriptor } = accountsSlice
+      .getSelectors()
+      .selectAccountEntry(store.getState().accountEntries, accountTarget(ethAccount).accountUUID)!;
     expect(JSON.parse(logs ?? "")).toEqual({
-      index: ethAccount.index,
-      freshAddressPath: ethAccount.freshAddressPath,
-      id: ethAccount.id,
-      blockHeight: ethAccount.blockHeight,
-      ...(ethAccount.xpub ? { xpub: ethAccount.xpub } : {}),
+      purpose: "account",
+      version: "2",
+      type: "address",
+      network: "ethereum",
+      key: "0x71C7…976F",
+      path: descriptor.path,
     });
+    expect(logs).not.toContain(ethAccount.freshAddress);
 
     await user.click(within(dialog).getByRole("button", { name: "Copy logs" }));
 

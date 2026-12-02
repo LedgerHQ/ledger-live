@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AccountDescriptorSchema } from "@domain/entity-account-descriptor";
+import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import { AccountIdSchema } from "./legacy/schema";
 import { AccountUUIDSchema } from "./accountUUID";
 
@@ -11,6 +11,8 @@ export const AccountEntrySchema = z.object({
 });
 
 export type AccountEntry = z.infer<typeof AccountEntrySchema>;
+
+export type MaskedAccountDescriptor = Readonly<Omit<AccountDescriptor, "key"> & { key: string }>;
 
 /** An account the legacy store holds. */
 export const LegacyAccountEntrySchema = AccountEntrySchema.required({ legacyId: true });

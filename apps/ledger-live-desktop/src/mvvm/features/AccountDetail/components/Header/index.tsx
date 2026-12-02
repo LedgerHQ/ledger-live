@@ -19,7 +19,7 @@ type SettingsProps = Readonly<{
 }>;
 
 function HeaderAccountSettings({ account, target, isOpen, onClose }: SettingsProps) {
-  const accountSettingsAdapter = useAccountDetailSettingsAdapter();
+  const accountSettingsAdapter = useAccountDetailSettingsAdapter(target.accountUUID);
   const onSettingsEvent = useAccountSettingsTracking(target);
   const onManageAssets = useManageAssetsAction(account);
 
