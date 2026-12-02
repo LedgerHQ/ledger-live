@@ -6,8 +6,6 @@ import { ScreenName } from "~/const";
 import { useTrackUsdRates } from "../../hooks/useTrackUsdRates";
 import type { AgentIntentNavigatorParamList } from "../../types";
 
-const doNothing = () => undefined;
-
 type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.AgentIntentAgent>;
 
 export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
@@ -19,11 +17,15 @@ export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
     (title: string) => navigation.setOptions({ title }),
     [navigation],
   );
+  const onOpenIntent = useCallback<AgentDetailProps["onOpenIntent"]>(
+    intentId => navigation.navigate(ScreenName.AgentIntentRequest, { intentId }),
+    [navigation],
+  );
 
   return {
     agentPubkey: params.agentPubkey,
     onTitleChange,
-    onOpenIntent: doNothing,
+    onOpenIntent,
     trackUsdRates,
   };
 }

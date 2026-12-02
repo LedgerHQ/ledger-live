@@ -1,0 +1,129 @@
+import React from "react";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { http, HttpResponse } from "msw";
+import {
+  AGENT_INTENT_URL,
+  agentIntentErrorResponse,
+  listenToAgentIntentApi,
+} from "@domain/api-agent-intent/mock/agent-intent-api";
+import {
+  mockAgentIntentRecord,
+  mockEvmSendOperation,
+  mockSwapOperation,
+} from "@domain/entity-agent-intent/schema.mock";
+import { renderWithProviders } from "../../testing/renderWithProviders";
+import { IntentRequest } from "./IntentRequest";
+
+const swap = mockAgentIntentRecord({
+  intent: mockSwapOperation({
+    fromAmount: "1",
+    toAmount: "1643.31",
+    provider: "oneinch",
+    description: "Rebalance the portfolio.",
+  }),
+});
+const getIntent = jest.fn<Response, []>();
+
+const server = listenToAgentIntentApi();
+
+function renderRequest() {
+  const props = {
+    intentId: swap.id,
+    onTitleChange: jest.fn(),
+    onReview: jest.fn(),
+    onReject: jest.fn(),
+  };
+  renderWithProviders(<IntentRequest {...props} />);
+  return props;
+}
+
+describe("IntentRequest (Native)", () => {
+  beforeEach(() => {
+    getIntent.mockReset().mockImplementation(() => HttpResponse.json(swap));
+    server.use(http.get(AGENT_INTENT_URL, getIntent));
+  });
+
+  it("should show a placeholder while the request loads", () => {
+    renderRequest();
+
+    expect(screen.getByTestId("agent-intent-loading")).toBeVisible();
+  });
+
+  it("should show what a swap sends and receives", async () => {
+    renderRequest();
+
+    expect(await screen.findByText("1 ETH")).toBeVisible();
+    expect(screen.getByText("1,643.31 USDC")).toBeVisible();
+    expect(screen.getByText("with One Inch")).toBeVisible();
+    expect(screen.getByTestId("agent-intent-provider-icon")).toBeVisible();
+    expect(screen.getAllByText("0x71C7656EC7ab88b098defB751B7401B5f6d8976F")).toHaveLength(2);
+  });
+
+  it("should show what the agent wrote", async () => {
+    renderRequest();
+
+    expect(await screen.findByText("Rebalance the portfolio.")).toBeVisible();
+    expect(screen.getByText("Written by the agent")).toBeVisible();
+  });
+
+  it("should title the screen after the kind of request", async () => {
+    const { onTitleChange } = renderRequest();
+
+    await waitFor(() => expect(onTitleChange).toHaveBeenCalledWith("Swap request"));
+  });
+
+  it("should show a send with its recipient", async () => {
+    getIntent.mockImplementation(() =>
+      HttpResponse.json(
+        mockAgentIntentRecord({
+          intent: mockEvmSendOperation({ amount: "1000000000000000000" }),
+        }),
+      ),
+    );
+    const { onTitleChange } = renderRequest();
+
+    expect(await screen.findByText("1 ETH")).toBeVisible();
+    expect(screen.getByText("To 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-request-receive")).toBeNull();
+    await waitFor(() => expect(onTitleChange).toHaveBeenCalledWith("Send request"));
+  });
+
+  it("should say so when the request is of a kind the app does not know", async () => {
+    getIntent.mockImplementation(() =>
+      HttpResponse.json({ ...swap, intent: { type: "mint", network: "ethereum" } }),
+    );
+    renderRequest();
+
+    expect(await screen.findByTestId("agent-intent-unsupported")).toBeVisible();
+  });
+
+  it("should call back on review", async () => {
+    const user = userEvent.setup();
+    const { onReview, onReject } = renderRequest();
+
+    await user.press(await screen.findByTestId("agent-intent-request-review"));
+
+    expect(onReview).toHaveBeenCalledTimes(1);
+    expect(onReject).not.toHaveBeenCalled();
+  });
+
+  it("should call back on reject", async () => {
+    const user = userEvent.setup();
+    const { onReview, onReject } = renderRequest();
+
+    await user.press(await screen.findByTestId("agent-intent-request-reject"));
+
+    expect(onReject).toHaveBeenCalledTimes(1);
+    expect(onReview).not.toHaveBeenCalled();
+  });
+
+  it("should offer to retry when the request cannot be loaded", async () => {
+    getIntent.mockImplementationOnce(() => agentIntentErrorResponse(500, "Boom"));
+    const user = userEvent.setup();
+    renderRequest();
+
+    await user.press(await screen.findByText("Try again"));
+
+    expect(await screen.findByText("1,643.31 USDC")).toBeVisible();
+  });
+});

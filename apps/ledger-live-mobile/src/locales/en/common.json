@@ -12557,6 +12557,18 @@
       "send": "Send {{ticker}}",
       "swap": "Swap {{from}} / {{to}}",
       "agent": "Agent"
+    },
+    "request": {
+      "swapTitle": "Swap request",
+      "sendTitle": "Send request",
+      "send": "Send",
+      "receive": "Receive",
+      "provider": "with {{provider}}",
+      "recipient": "To {{address}}",
+      "writtenByAgent": "Written by the agent",
+      "review": "Review",
+      "reject": "Reject",
+      "unsupported": "This request type is not supported yet."
     }
   },
   "payTab": {

@@ -12,6 +12,7 @@ import { isAgentIntentBffConfigured } from "./agentIntentBffUrl";
 import { AgentIntentAgentScreen } from "./screens/AgentIntentAgent";
 import { AgentIntentAgentsScreen } from "./screens/AgentIntentAgents";
 import { AgentIntentPlaceholderScreen } from "./screens/AgentIntentPlaceholder";
+import { AgentIntentRequestScreen } from "./screens/AgentIntentRequest";
 import type { AgentIntentNavigatorParamList } from "./types";
 
 const Stack = createLumenNativeStackNavigator<AgentIntentNavigatorParamList>();
@@ -42,6 +43,11 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
         name={ScreenName.AgentIntentAgent}
         component={AgentIntentAgentScreen}
         options={({ route }) => ({ headerShown: true, title: route.params.name ?? "" })}
+      />
+      <Stack.Screen
+        name={ScreenName.AgentIntentRequest}
+        component={AgentIntentRequestScreen}
+        options={{ headerShown: true, title: "" }}
       />
     </Stack.Navigator>
   );
