@@ -25,6 +25,13 @@ const MOCK_SERVER_SECURE_CHANNEL_PATH = "/secure-channel/";
  */
 export const MOCK_SERVER_TRANSPORT_STORAGE_KEY = "MOCK_SERVER_TRANSPORT";
 
+/** Persists the developer toggle and reloads the renderer, since the transport is set up at boot. */
+export function setMockServerTransportEnabled(enabled: boolean): void {
+  setEnvOnAllThreads("MOCK_SERVER_TRANSPORT", enabled);
+  window.localStorage.setItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY, enabled ? "1" : "0");
+  window.api?.reloadRenderer();
+}
+
 const MOCK_SERVER_DEVICE_MODELS: Record<string, DeviceModelId> = {
   nanoS: DeviceModelId.nanoS,
   nanoX: DeviceModelId.nanoX,
