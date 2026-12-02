@@ -3,8 +3,8 @@ import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { ChecksScreenProps as FlowChecksScreenProps } from "@features/flow-device-onboarding";
 import { ChecksScreen as FlowChecksScreen } from "@features/flow-device-onboarding/native";
 import { useExperimental } from "~/experimental";
-import { useOpenExperimentalSettings } from "../../hooks/useOpenExperimentalSettings";
-import { toOnboardingDevice } from "../../ports/onboardingDevice";
+import { useOpenExperimentalSettings } from "LLM/features/DeviceOnboarding/hooks/useOpenExperimentalSettings";
+import { toOnboardingDevice } from "LLM/features/DeviceOnboarding/ports/onboardingDevice";
 
 export type ChecksScreenProps = Omit<
   FlowChecksScreenProps,

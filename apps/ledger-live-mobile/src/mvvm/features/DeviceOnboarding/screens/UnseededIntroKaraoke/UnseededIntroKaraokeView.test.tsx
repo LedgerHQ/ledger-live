@@ -4,7 +4,7 @@ import { DeviceModelId } from "@ledgerhq/devices";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { karaokeTestIds } from "@shared/ui-karaoke/native";
 import { unseededIntroKaraokeTestIds } from "@features/flow-device-onboarding/testing";
-import { WithDeviceOnboardingFlowPorts } from "../../ports/WithDeviceOnboardingFlowPorts";
+import { WithDeviceOnboardingFlowPorts } from "LLM/features/DeviceOnboarding/ports/WithDeviceOnboardingFlowPorts";
 import { UnseededIntroKaraokeScreen, type UnseededIntroKaraokeScreenProps } from "./index";
 
 function Intro(props: UnseededIntroKaraokeScreenProps) {
