@@ -77,6 +77,7 @@ const zcashSends: ZcashSendEntry[] = [
 async function activatePrivateBalance(app: Application) {
   await app.mainNavigation.openTargetFromMainNavigation("accounts");
   await app.accounts.navigateToAccountByName(account.accountName);
+  await app.account.expectAccountVisibility(account.accountName);
   await app.account.clickShowBalance();
   await app.privateBalance.expectModalVisibility();
   await app.privateBalance.editBirthdayHeight(birthdayHeight);
