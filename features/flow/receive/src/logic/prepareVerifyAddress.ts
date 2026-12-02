@@ -66,17 +66,17 @@ export async function prepareVerifyAddress<
   { onResult, onAttemptStart, onAddressDisplayed }: VerifyAddressAttemptListeners,
   ports: VerifyAddressExecutorPorts<Account, Token, Options, InitInput>,
 ): Promise<VerifyAddressPreparation<InitInput>> {
-  const isToken = assetId !== account.currency.id;
-  const tokenCurrency = isToken ? await ports.findToken(assetId) : undefined;
-  if (isToken && !tokenCurrency) {
-    return { type: "exit", outcome: "failed", error: new TokenNotFound() };
-  }
-
   const tracking: VerifyAddressTracking = {
     asset: assetId,
     network: account.currency.id,
     ...(source !== undefined && { source }),
   };
+  const isToken = assetId !== account.currency.id;
+  const tokenCurrency = isToken ? await ports.findToken(assetId) : undefined;
+  if (isToken && !tokenCurrency) {
+    return { type: "exit", outcome: "failed", tracking, error: new TokenNotFound() };
+  }
+
   const intentInput = buildVerifyAddressIntentInput(account, verification, ports, {
     onAttemptStart,
     onAddressDisplayed,
@@ -86,11 +86,16 @@ export async function prepareVerifyAddress<
     return { type: "exit", outcome: "unsupported", tracking };
   }
 
-  const deviceInitializationInput = await ports.buildInitializationInput({
-    account,
-    tokenCurrency,
-    verification,
-  });
+  let deviceInitializationInput: InitInput;
+  try {
+    deviceInitializationInput = await ports.buildInitializationInput({
+      account,
+      tokenCurrency,
+      verification,
+    });
+  } catch (error) {
+    return { type: "exit", outcome: "failed", tracking, error };
+  }
   const definition = {
     ...verifyAddressIntentDefinitionWithResult,
     component: ports.intentComponent,

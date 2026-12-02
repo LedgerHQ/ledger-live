@@ -180,7 +180,7 @@ describe("useVerifyAddressExecutorViewModel", () => {
       OPERATION,
       undefined,
       "ERROR",
-      expect.objectContaining({ error_name: "TokenNotFound" }),
+      expect.objectContaining({ error_name: "TokenNotFound", network_id: "ethereum" }),
     );
   });
 
@@ -204,13 +204,19 @@ describe("useVerifyAddressExecutorViewModel", () => {
     );
   });
 
-  it("should exit as failed when the device verification cannot be prepared", async () => {
+  it("should exit as failed, with the network, when the device verification cannot be prepared", async () => {
     const { onExit } = renderViewModel(
       {},
       fakePorts({ buildInitializationInput: jest.fn(() => Promise.reject(new Error("network"))) }),
     );
 
     await waitFor(() => expect(onExit).toHaveBeenCalledWith("failed"));
+    expect(sink.fail).toHaveBeenCalledWith(
+      OPERATION,
+      undefined,
+      "ERROR",
+      expect.objectContaining({ network_id: "ethereum", error_message: "network" }),
+    );
   });
 
   it("should start the operation, then exit as failed, when no legacy account backs the selected account", async () => {
