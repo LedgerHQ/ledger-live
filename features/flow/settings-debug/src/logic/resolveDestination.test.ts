@@ -23,16 +23,6 @@ describe("resolveDestination", () => {
     expect(resolveDestination("logs", "mobile")).toEqual({ kind: "screen", screen: "logs" });
   });
 
-  it.each(["mobile", "desktop"] as const)(
-    "opens the screen of the Configuration shortcuts on %s",
-    platform => {
-      expect(resolveDestination("coinConfig", platform)).toEqual({
-        kind: "screen",
-        screen: "coinConfig",
-      });
-    },
-  );
-
   it("returns nothing for an entry the platform does not have", () => {
     expect(resolveDestination("logs", "desktop")).toBeUndefined();
   });

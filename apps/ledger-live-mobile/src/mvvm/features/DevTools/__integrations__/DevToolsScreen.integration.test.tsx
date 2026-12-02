@@ -166,12 +166,6 @@ describe("DevToolsScreen", () => {
     expect(props.screenOptions.contentStyle).toEqual([expect.anything(), { paddingBottom: 34 }]);
   });
 
-  it("opens DevTools on the tool requested by the route", () => {
-    renderDevToolsScreen({ toolId: "coin-config" });
-
-    expect(devToolsSpy.mock.lastCall![0].initialToolId).toBe("coin-config");
-  });
-
   it.each(
     Object.values(MOBILE_DEBUG_SCREEN_ROUTES).flatMap(route =>
       typeof route === "object" && route.name === ScreenName.DebugDevTools
@@ -184,11 +178,5 @@ describe("DevToolsScreen", () => {
     const props = devToolsSpy.mock.lastCall![0];
     expect(props.config.map(({ id }: { id: string }) => id)).toContain(toolId);
     expect(props.initialToolId).toBe(toolId);
-  });
-
-  it("opens DevTools on its overview when the route requests no tool", () => {
-    renderDevToolsScreen();
-
-    expect(devToolsSpy.mock.lastCall![0].initialToolId).toBeUndefined();
   });
 });

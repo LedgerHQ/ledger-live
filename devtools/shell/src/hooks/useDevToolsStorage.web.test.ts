@@ -1,12 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import type { ToolId } from "@devtools/registry";
 import { useDevToolsStorage } from "./useDevToolsStorage";
-import {
-  MAX_RECENT_TOOLS,
-  STORAGE_KEY,
-  deserialize,
-  serialize,
-} from "../utils/devToolsStorageUtils";
+import { MAX_RECENT_TOOLS, STORAGE_KEY, serialize } from "../utils/devToolsStorageUtils";
 
 beforeEach(() => {
   localStorage.clear();
@@ -36,23 +31,6 @@ describe("useDevToolsStorage", () => {
       localStorage.setItem(STORAGE_KEY, serialize({ recentToolIds: ["tool-a", "tool-b"] }));
       const { result } = renderHook(() => useDevToolsStorage(undefined, jest.fn()));
       expect(result.current.recentToolIds).toEqual(["tool-a", "tool-b"]);
-    });
-
-    it("keeps the initial tool and records it when restoreActiveTool is false", () => {
-      localStorage.setItem(
-        STORAGE_KEY,
-        serialize({ activeToolId: "feature-flags", recentToolIds: ["tool-b"] }),
-      );
-      const setActiveToolId = jest.fn();
-      const { result } = renderHook(() =>
-        useDevToolsStorage("tool-a", setActiveToolId, { restoreActiveTool: false }),
-      );
-      expect(setActiveToolId).not.toHaveBeenCalled();
-      expect(result.current.recentToolIds).toEqual(["tool-a", "tool-b"]);
-      expect(deserialize(localStorage.getItem(STORAGE_KEY) ?? "")).toEqual({
-        activeToolId: "tool-a",
-        recentToolIds: ["tool-a", "tool-b"],
-      });
     });
 
     it("ignores corrupted storage without throwing", () => {

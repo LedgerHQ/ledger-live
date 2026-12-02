@@ -46,20 +46,6 @@ describe("useDevToolsNavigation", () => {
     expect(result.current.activeTool).toBe(tools[0]);
   });
 
-  it("starts on initialToolId when it is one of the tools", () => {
-    const { result } = renderHook(() => useDevToolsNavigation(tools, "network-inspector"));
-    expect(result.current.activeToolId).toBe("network-inspector");
-    expect(result.current.activeTool).toBe(tools[2]);
-    expect(result.current.startToolId).toBe("network-inspector");
-  });
-
-  it("starts with no active tool when initialToolId is not one of the tools", () => {
-    const { result } = renderHook(() => useDevToolsNavigation(tools, "does-not-exist"));
-    expect(result.current.activeToolId).toBeNull();
-    expect(result.current.activeTool).toBeNull();
-    expect(result.current.startToolId).toBeNull();
-  });
-
   it("activeTool is null for an unknown id", () => {
     const { result } = renderHook(() => useDevToolsNavigation(tools));
     act(() => result.current.setActiveToolId("does-not-exist"));

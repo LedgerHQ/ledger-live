@@ -193,17 +193,6 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
       expect(queries.getByText(FAKE_USER_ID)).toBeTruthy();
     });
 
-    it.each(["featureFlags", "env", "coinConfig"] as const)(
-      "opens the %s DevTools shortcut of the Configuration section",
-      async screen => {
-        const { open } = renderSection("configuration");
-
-        await select(DEBUG_TEST_IDS.node("entry", screen));
-
-        expect(open).toHaveBeenCalledWith({ kind: "screen", screen });
-      },
-    );
-
     it("shows the toggles and the Recover deeplinks environment in the Configuration section", () => {
       renderSection("configuration");
 

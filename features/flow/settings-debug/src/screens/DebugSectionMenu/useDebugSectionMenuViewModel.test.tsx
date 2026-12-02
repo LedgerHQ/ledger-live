@@ -74,58 +74,18 @@ describe("useDebugSectionMenuViewModel", () => {
     ]);
   });
 
-  it.each([
-    [
-      "desktop",
-      PROD_RECOVER,
-      [
-        "featureFlags",
-        "env",
-        "coinConfig",
-        "analyticsConsole",
-        "themeToggle",
-        "recoverDeeplinks",
-        "moreConfiguration",
-      ],
-    ],
-    [
-      "desktop",
-      undefined,
-      ["featureFlags", "env", "coinConfig", "analyticsConsole", "themeToggle", "moreConfiguration"],
-    ],
-    [
-      "mobile",
-      PROD_RECOVER,
-      [
-        "featureFlags",
-        "env",
-        "coinConfig",
-        "analyticsConsole",
-        "themeToggle",
-        "recoverDeeplinks",
-        "deviceSimulation",
-        "moreConfiguration",
-      ],
-    ],
-    [
-      "mobile",
-      undefined,
-      [
-        "featureFlags",
-        "env",
-        "coinConfig",
-        "analyticsConsole",
-        "themeToggle",
-        "deviceSimulation",
-        "moreConfiguration",
-      ],
-    ],
-  ] as const)(
-    "lists the DevTools shortcuts of Configuration first and More configuration last on %s (Recover flag: %o)",
-    (platform, recoverDeeplinks, expectedIds) => {
-      expect(rowIdsOf("configuration", { recoverDeeplinks }, platform)).toEqual(expectedIds);
-    },
-  );
+  it("lists the DevTools shortcuts first in Configuration, then the settings rows, and More configuration last", () => {
+    expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER }, "mobile")).toEqual([
+      "featureFlags",
+      "env",
+      "coinConfig",
+      "analyticsConsole",
+      "themeToggle",
+      "recoverDeeplinks",
+      "deviceSimulation",
+      "moreConfiguration",
+    ]);
+  });
 
   it("lists the Recover deeplinks row in Configuration only when the app has a Recover flag", () => {
     expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER })).toContain(

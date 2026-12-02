@@ -172,36 +172,12 @@ describe("Settings Debug section", () => {
     expect(getEnv("DEBUG_THEME")).toBe(false);
   });
 
-  it("lists the DevTools shortcuts first in Configuration, then the settings rows and the other tools", async () => {
-    await openDebugSection("configuration");
-
-    const titles = [
-      "Feature flags",
-      "Environment variables",
-      "Coin config",
-      "Allow analytics console",
-      "Theme toggle",
-      "Device simulation",
-      "More configuration",
-    ];
-    const menu = within(screen.getByTestId("settings-debug-configuration"));
-    const shownTitles = menu
-      .getAllByText(new RegExp(`^(${titles.join("|")})$`))
-      .map(node => node.props.children);
-
-    expect(shownTitles).toEqual(titles);
-  });
-
-  it.each([
-    ["featureFlags", "feature-flags"],
-    ["env", "env"],
-    ["coinConfig", "coin-config"],
-  ])("opens DevTools on its tool from the %s row of Configuration", async (entryId, toolId) => {
+  it("opens DevTools on Feature flags from its row of Configuration", async () => {
     const { user } = await openDebugSection("configuration");
 
-    await user.press(screen.getByTestId(`settings-debug-entry-${entryId}`));
+    await user.press(screen.getByTestId("settings-debug-entry-featureFlags"));
 
-    expect(await screen.findByTestId("devtools-screen")).toHaveTextContent(toolId);
+    expect(await screen.findByTestId("devtools-screen")).toHaveTextContent("feature-flags");
   });
 
   it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {

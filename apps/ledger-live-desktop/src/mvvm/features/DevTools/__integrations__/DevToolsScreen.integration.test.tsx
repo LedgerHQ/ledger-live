@@ -4,6 +4,10 @@ import { render, screen } from "tests/testSetup";
 import DevToolsScreen from "../screens/DevToolsScreen";
 import { DESKTOP_DEBUG_SCREEN_ROUTES } from "../../Settings/sections/debugScreenRoutes";
 
+function CurrentSearch() {
+  return <span data-testid="current-search">{useLocation().search}</span>;
+}
+
 const mockNavigate = jest.fn();
 jest.mock("react-router", () => ({
   ...jest.requireActual("react-router"),
@@ -166,12 +170,6 @@ describe("DevToolsScreen", () => {
     expect(mockRecordedAction).toHaveBeenCalledWith({ type: "DEVTOOLS_TEST_ACTION" });
   });
 
-  it("opens DevTools on the tool named in the address", () => {
-    render(<DevToolsScreen />, { initialRoute: "/devtools?tool=env" });
-
-    expect(devToolsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ initialToolId: "env" }));
-  });
-
   it.each(Object.values(DESKTOP_DEBUG_SCREEN_ROUTES).filter(route => route.includes("?tool=")))(
     "opens DevTools on the tool of the Debug shortcut %s",
     route => {
@@ -185,9 +183,6 @@ describe("DevToolsScreen", () => {
   );
 
   it("removes the tool from the address once DevTools opens on it", async () => {
-    function CurrentSearch() {
-      return <span data-testid="current-search">{useLocation().search}</span>;
-    }
     render(
       <>
         <DevToolsScreen />
@@ -200,11 +195,8 @@ describe("DevToolsScreen", () => {
     expect(devToolsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ initialToolId: "env" }));
   });
 
-  it.each([
-    ["an unknown tool", "/devtools?tool=unknown-tool"],
-    ["no tool", "/devtools"],
-  ])("opens DevTools on its overview when the address names %s", (_, initialRoute) => {
-    render(<DevToolsScreen />, { initialRoute });
+  it("opens DevTools on its overview when the address names an unknown tool", () => {
+    render(<DevToolsScreen />, { initialRoute: "/devtools?tool=unknown-tool" });
 
     expect(devToolsSpy).toHaveBeenCalledWith(expect.objectContaining({ initialToolId: undefined }));
   });

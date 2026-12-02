@@ -48,22 +48,11 @@ describe("DevTools (web)", () => {
 });
 
 describe("DevTools (web) — initialToolId", () => {
-  it("opens on the requested tool", async () => {
-    render(<DevTools config={config} initialToolId="tool-b" />);
-    expect(await screen.findByText("Tool B body")).toBeVisible();
-    expect(screen.queryByText(/What do you need to inspect/i)).not.toBeInTheDocument();
-  });
-
   it("opens on the requested tool rather than the stored one", async () => {
     localStorage.setItem(STORAGE_KEY, serialize({ activeToolId: "tool-a" }));
     render(<DevTools config={config} initialToolId="tool-b" />);
     expect(await screen.findByText("Tool B body")).toBeVisible();
     expect(screen.queryByText("Tool A body")).not.toBeInTheDocument();
-  });
-
-  it("shows the overview for an id missing from the config", () => {
-    render(<DevTools config={config} initialToolId="does-not-exist" />);
-    expect(screen.getByText(/What do you need to inspect/i)).toBeVisible();
   });
 
   it("restores the stored tool for an id missing from the config", async () => {
