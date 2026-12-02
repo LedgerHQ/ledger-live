@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { TokenCurrency } from "@domain/entity-currency-token";
 import { createIntent, type ExecutorState, type Intent } from "@features/platform-device-intent";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
@@ -8,6 +9,7 @@ import { useBroadcast } from "@ledgerhq/live-common/hooks/useBroadcast";
 import type { SignTransactionIntentWithResultJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/xrp/types";
 import type { Account, Operation, SignedOperation } from "@ledgerhq/types-live";
+import { track, trackPage } from "@shared/analytics";
 import {
   buildDeviceInitializationInput,
   type InitializationInput,
@@ -36,21 +38,60 @@ const SIGNATURE_EXTRA_PROPS: SignatureExtraProps = {
   onDeviceConfirmationShown: () => {},
 };
 
+type Props = Readonly<{
+  action: "add" | "edit" | "delete";
+  account: Account;
+  token: TokenCurrency;
+  transaction: Transaction | null | undefined;
+  status: TransactionStatus;
+}>;
+
+const COMPLETED_EVENTS = {
+  add: "trustline_added",
+  edit: "trustline_limit_edited",
+  delete: "trustline_removed",
+} as const;
+
 function toError(rejection: unknown): Error {
   return rejection instanceof Error ? rejection : new Error(String(rejection));
 }
 
-export function useSignatureSteps(
-  account: Account,
-  transaction: Transaction | null | undefined,
-  status: TransactionStatus,
-) {
+export function useSignatureSteps({ action, account, token, transaction, status }: Props) {
   const dispatch = useDispatch();
   const [phase, setPhase] = useState<Phase>("idle");
   const [executorInput, setExecutorInput] = useState<ExecutorInput>();
   const [failure, setFailure] = useState<Failure>();
   const [operation, setOperation] = useState<Operation>();
   const signedOperationRef = useRef<SignedOperation | undefined>(undefined);
+  const trackedErrorsRef = useRef(new Set<string>());
+
+  const analyticsProperties = useMemo(
+    () => ({
+      flow: "xrp_token",
+      action,
+      currency: account.currency.ticker,
+      currency_id: account.currency.id,
+      asset: token.ticker,
+      token_type: token.tokenType,
+    }),
+    [account.currency.ticker, account.currency.id, action, token.ticker, token.tokenType],
+  );
+
+  const trackError = useCallback(
+    (step: "SIGNATURE" | "BROADCAST", error: Error) => {
+      const key = `${step}:${error.name}`;
+      if (trackedErrorsRef.current.has(key)) return;
+
+      trackedErrorsRef.current.add(key);
+      track("error_displayed", {
+        ...analyticsProperties,
+        step,
+        message_id: error.name,
+        message_type: "error",
+      });
+    },
+    [analyticsProperties],
+  );
 
   const broadcast = useBroadcast({ account, transaction, parentAccount: undefined });
 
@@ -98,11 +139,37 @@ export function useSignatureSteps(
         );
         setOperation(broadcasted);
         setPhase("success");
+        track(COMPLETED_EVENTS[action], { ...analyticsProperties, page: "step success" });
       })
-      .catch(error => {
-        showError({ error: toBroadcastError(error), isSigned: true });
+      .catch(rejection => {
+        const error = toBroadcastError(rejection);
+        trackError("BROADCAST", error);
+        showError({ error, isSigned: true });
       });
-  }, [account, broadcast, dispatch, showError]);
+  }, [account, action, analyticsProperties, broadcast, dispatch, showError, trackError]);
+
+  const onIntentJobStateChanged = useCallback(
+    (jobState: SignTransactionIntentWithResultJobState) => {
+      switch (jobState.type) {
+        case "pending":
+          trackPage({ category: "XRP token - step device review", props: analyticsProperties });
+          return;
+        case "cancelled":
+          trackPage({ category: "XRP token - action rejected", props: analyticsProperties });
+          return;
+        case "error":
+          trackError("SIGNATURE", jobState.error);
+          return;
+        case "signed":
+          track("button_clicked", {
+            ...analyticsProperties,
+            button: "confirm on device",
+            page: "step signature",
+          });
+      }
+    },
+    [analyticsProperties, trackError],
+  );
 
   const onExecutorStateChanged = useCallback(
     (executorState: ExecutorState) => {
@@ -126,8 +193,10 @@ export function useSignatureSteps(
     onStart,
     onReset,
     onIntentJobComplete,
+    onIntentJobStateChanged,
     onExecutorStateChanged,
     extraProps: SIGNATURE_EXTRA_PROPS,
+    analyticsProperties,
   };
 }
 

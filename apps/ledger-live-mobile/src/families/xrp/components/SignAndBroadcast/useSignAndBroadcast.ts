@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { createIntent, type Intent } from "@features/platform-device-intent";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import type { Account, Operation, SignedOperation } from "@ledgerhq/types-live";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
@@ -55,6 +55,12 @@ export type SignAndBroadcast<Extra extends string = string> = ReturnType<
   typeof useSignAndBroadcast<Extra>
 >;
 
+const COMPLETED_EVENTS = {
+  add: "trustline_added",
+  edit: "trustline_limit_edited",
+  delete: "trustline_removed",
+} as const;
+
 const NON_INFO_STEPS = new Set<string>(["idle", "sign", "closed"]);
 
 const BROADCAST_CONFIG = {
@@ -86,6 +92,35 @@ export function useSignAndBroadcast<Extra extends string = never>(props: Props<E
   const [signing, setSigning] = useState<Signing>();
   const signedOperationRef = useRef<SignedOperation | undefined>(undefined);
   const operationRef = useRef<Operation | undefined>(undefined);
+  const trackedErrorsRef = useRef(new Set<string>());
+
+  const analyticsProperties = useMemo(
+    () => ({
+      flow: "xrp_token",
+      action,
+      currency: account.currency.ticker,
+      currency_id: account.currency.id,
+      asset: token.ticker,
+      token_type: token.tokenType,
+    }),
+    [action, account.currency.ticker, account.currency.id, token.ticker, token.tokenType],
+  );
+
+  const trackError = useCallback(
+    (step: "SIGNATURE" | "BROADCAST", error: Error) => {
+      const key = `${step}:${error.name}`;
+      if (trackedErrorsRef.current.has(key)) return;
+
+      trackedErrorsRef.current.add(key);
+      track("error_displayed", {
+        ...analyticsProperties,
+        step,
+        message_id: error.name,
+        message_type: "error",
+      });
+    },
+    [analyticsProperties],
+  );
 
   const broadcast = useBroadcast({
     account,
@@ -149,11 +184,24 @@ export function useSignAndBroadcast<Extra extends string = never>(props: Props<E
           }),
         );
         goTo(onSuccess ? "closed" : "success");
+        track(COMPLETED_EVENTS[action], { ...analyticsProperties, page: "step success" });
       })
-      .catch(error => {
-        showError({ error: toBroadcastError(error), isSigned: true });
+      .catch(rejection => {
+        const error = toBroadcastError(rejection);
+        trackError("BROADCAST", error);
+        showError({ error, isSigned: true });
       });
-  }, [account, broadcast, dispatch, goTo, onSuccess, showError]);
+  }, [
+    account,
+    action,
+    analyticsProperties,
+    broadcast,
+    dispatch,
+    goTo,
+    onSuccess,
+    showError,
+    trackError,
+  ]);
 
   const onClose = useCallback(() => goTo("closed"), [goTo]);
 
@@ -180,26 +228,27 @@ export function useSignAndBroadcast<Extra extends string = never>(props: Props<E
     onCancel?.();
   }, [goTo, onCancel]);
 
-  const analyticsProperties = useMemo(() => {
-    return {
-      action,
-      currency: account.currency.id,
-      tokenType: token.tokenType,
-    };
-  }, [action, account.currency.id, token.tokenType]);
-
   const onIntentJobStateChanged = useCallback(
     (jobState: SignTransactionIntentWithResultJobState) => {
-      if (jobState.type !== "error") return;
-
-      track("error_displayed", {
-        ...analyticsProperties,
-        step: "signature",
-        message_id: jobState.error.name,
-        message_type: "error",
-      });
+      switch (jobState.type) {
+        case "pending":
+          trackPage({ category: "XRP token - step device review", props: analyticsProperties });
+          return;
+        case "cancelled":
+          trackPage({ category: "XRP token - action rejected", props: analyticsProperties });
+          return;
+        case "error":
+          trackError("SIGNATURE", jobState.error);
+          return;
+        case "signed":
+          track("button_clicked", {
+            ...analyticsProperties,
+            button: "confirm on device",
+            page: "step signature",
+          });
+      }
     },
-    [analyticsProperties],
+    [analyticsProperties, trackError],
   );
 
   return {

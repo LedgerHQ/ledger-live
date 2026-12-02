@@ -4,6 +4,7 @@ import { Dialog, DialogContent } from "@ledgerhq/lumen-ui-react";
 import type { Account } from "@ledgerhq/types-live";
 import { getFrozenTokens } from "@ledgerhq/live-common/families/xrp/tokens";
 import type { XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
+import { TrackScreen } from "@shared/analytics-react";
 import { DialogBackgroundToneProvider } from "@shared/ui-info-state/web";
 import { useDeviceBlocked } from "~/renderer/components/DeviceAction/DeviceBlocker";
 import { FrozenTokensBanner } from "../components/FrozenTokensBanner";
@@ -55,6 +56,7 @@ export default function ManageAssetsDialog({ account, tokenAccounts, onClose }: 
 
     return (
       <StepScreen title={t("xrp.manageAssets.title")} onBack={close} onClose={close}>
+        <TrackScreen category="XrpManageTokenFlow" name="ManageToken" />
         <FrozenTokensBanner tokens={frozenTokens} />
         {tokenAccounts.map(tokenAccount => (
           <AssetCard

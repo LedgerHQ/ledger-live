@@ -22,6 +22,8 @@ import { TrustSettingsRows } from "../../components/TrustSettings/TrustSettingsR
 import { XrpAmount } from "../../components/XrpAmount";
 import { type ReviewAssetViewModel, useReviewAssetViewModel } from "./useReviewAssetViewModel";
 
+const ADD_TRACK_NAMES = { success: "Step Confirmed", error: "Step Confirmation Error" };
+
 type Props = Readonly<{
   account: Account;
   token: TokenCurrency;
@@ -152,22 +154,16 @@ export function ReviewAsset({ account, token, onBack, onClose }: Props) {
 
   if (signature.phase !== "idle") {
     return (
-      <>
-        {signature.phase === "success" ? (
-          <TrackScreen category="XRP add token" name="Step Confirmed" />
-        ) : null}
-        {signature.phase === "error" ? (
-          <TrackScreen category="XRP add token" name="Step Confirmation Error" />
-        ) : null}
-        <SignatureSteps
-          signature={signature}
-          successTitle={t("xrp.addToken.result.successTitle")}
-          successDescription={t("xrp.addToken.result.successDescription")}
-          hideViewDetails
-          errorTitle={t("xrp.addToken.result.errorTitle")}
-          onClose={onClose}
-        />
-      </>
+      <SignatureSteps
+        signature={signature}
+        successTitle={t("xrp.addToken.result.successTitle")}
+        successDescription={t("xrp.addToken.result.successDescription")}
+        hideViewDetails
+        errorTitle={t("xrp.addToken.result.errorTitle")}
+        trackCategory="XRP add token"
+        trackNames={ADD_TRACK_NAMES}
+        onClose={onClose}
+      />
     );
   }
 
