@@ -12,7 +12,6 @@ import {
 } from "@features/flow-settings-debug";
 import { AppJsonImporter } from "@features/flow-settings-debug/web";
 import useEnv from "@features/platform-env";
-import { TrackScreen } from "@shared/analytics-react";
 import { setEnv } from "@shared/env";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
@@ -103,10 +102,5 @@ export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
     );
   }
 
-  return (
-    <>
-      <TrackScreen category="Settings" name="Debug" />
-      <DebugHub platform="desktop" port={port} />
-    </>
-  );
+  return <DebugHub platform="desktop" port={port} />;
 }

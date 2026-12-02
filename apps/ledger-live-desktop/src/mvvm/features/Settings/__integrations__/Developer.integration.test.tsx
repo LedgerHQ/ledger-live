@@ -4,16 +4,11 @@ import {
   getTestProviderInfo,
   removeTestProviderInfo,
 } from "@ledgerhq/live-common/exchange/providers/index";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
-
-jest.mock("@shared/analytics", () => ({
-  ...jest.requireActual<object>("@shared/analytics"),
-  track: jest.fn(),
-}));
 
 const PROVIDER_INFO = JSON.stringify({
   name: "Test provider",
@@ -73,6 +68,7 @@ function renderDeveloper({
 
 beforeEach(() => {
   jest.mocked(track).mockClear();
+  jest.mocked(trackPage).mockClear();
 });
 
 afterEach(() => {
@@ -110,53 +106,59 @@ describe("Developer section with newSettings on", () => {
     ).not.toBeChecked();
   });
 
-  it("turns Developer mode on in MANAGER_DEV_MODE, and tracks it", async () => {
+  it("sends no page view", () => {
+    renderDeveloper();
+
+    expect(trackPage).not.toHaveBeenCalled();
+  });
+
+  it("turns Developer mode on in MANAGER_DEV_MODE", async () => {
     const { user } = renderDeveloper();
 
     await user.click(screen.getByTestId("settings-developer-developer-mode-toggle"));
 
     expect(getEnv("MANAGER_DEV_MODE")).toBe(true);
     expect(screen.getByTestId("settings-developer-developer-mode-toggle")).toBeChecked();
-    expect(track).toHaveBeenCalledWith("MANAGER_DEV_MODEEnabled");
+    expect(track).not.toHaveBeenCalled();
   });
 
-  it("stores Allow debug apps in the app store, and tracks it", async () => {
+  it("stores Allow debug apps in the app store", async () => {
     const { user, store } = renderDeveloper();
 
     await user.click(screen.getByTestId("settings-developer-allow-debug-apps-toggle"));
 
     expect(store.getState().settings.allowDebugApps).toBe(true);
     expect(screen.getByTestId("settings-developer-allow-debug-apps-toggle")).toBeChecked();
-    expect(track).toHaveBeenCalledWith("AllowDebugApps");
+    expect(track).not.toHaveBeenCalled();
   });
 
-  it("stores Allow experimental apps in the app store, and tracks it", async () => {
+  it("stores Allow experimental apps in the app store", async () => {
     const { user, store } = renderDeveloper();
 
     await user.click(screen.getByTestId("settings-developer-allow-experimental-apps-toggle"));
 
     expect(store.getState().settings.allowExperimentalApps).toBe(true);
-    expect(track).toHaveBeenCalledWith("AllowExperimentalApps");
+    expect(track).not.toHaveBeenCalled();
   });
 
-  it("turns Mock app update on in MOCK_APP_UPDATE, and tracks it", async () => {
+  it("turns Mock app update on in MOCK_APP_UPDATE", async () => {
     const { user } = renderDeveloper();
 
     await user.click(screen.getByTestId("settings-developer-mock-app-update-toggle"));
 
     expect(getEnv("MOCK_APP_UPDATE")).toBe(true);
     expect(screen.getByTestId("settings-developer-mock-app-update-toggle")).toBeChecked();
-    expect(track).toHaveBeenCalledWith("MockAppUpdate");
+    expect(track).not.toHaveBeenCalled();
   });
 
-  it("stores Enable platform dev tools in the app store, and tracks it", async () => {
+  it("stores Enable platform dev tools in the app store", async () => {
     const { user, store } = renderDeveloper();
 
     await user.click(screen.getByTestId("settings-developer-enable-platform-dev-tools-toggle"));
 
     expect(store.getState().settings.enablePlatformDevTools).toBe(true);
     expect(screen.getByTestId("settings-developer-enable-platform-dev-tools-toggle")).toBeChecked();
-    expect(track).toHaveBeenCalledWith("AllowExperimentalApps");
+    expect(track).not.toHaveBeenCalled();
   });
 
   it("turns Exchange in Test Partner Mode on in MOCK_EXCHANGE_TEST_PARTNER", async () => {

@@ -5,7 +5,6 @@ import type {
 } from "@features/flow-settings-developer";
 import useEnv from "@features/platform-env";
 import { setTestProviderInfo } from "@ledgerhq/live-common/exchange/providers/index";
-import { track } from "@shared/analytics";
 import { setEnv } from "@shared/env";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { setEnvOnAllThreads } from "~/helpers/env";
@@ -59,23 +58,18 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
       switch (update.key) {
         case "developerMode":
           setEnvOnAllThreads(DEVELOPER_MODE_ENV, update.value);
-          void track(`${DEVELOPER_MODE_ENV}${update.value ? "Enabled" : "Disabled"}`);
           return;
         case "allowDebugApps":
           dispatch(setAllowDebugApps(update.value));
-          void track("AllowDebugApps");
           return;
         case "allowExperimentalApps":
           dispatch(setAllowExperimentalApps(update.value));
-          void track("AllowExperimentalApps");
           return;
         case "mockAppUpdate":
           setEnv("MOCK_APP_UPDATE", update.value);
-          void track("MockAppUpdate");
           return;
         case "enablePlatformDevTools":
           dispatch(setEnablePlatformDevTools(update.value));
-          void track("AllowExperimentalApps");
           return;
         case "exchangeDevMode":
           setEnv("MOCK_EXCHANGE_TEST_CONFIG", update.value);
