@@ -72,6 +72,12 @@
     "ticket": "LIVE-40913"
   },
   {
+    "path": "libs/ledger-live-common/src/wallet-api/logic/",
+    "reason": "Wallet API business logic until it moves to the feature platform",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-40913"
+  },
+  {
     "path": "libs/ledger-live-common/src/wallet-api/react.ts",
     "reason": "Wallet API React hooks until react.ts is split into logic, handlers and react layers",
     "target": "@features/platform-wallet-api-server",

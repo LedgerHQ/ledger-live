@@ -18,7 +18,8 @@ import type { DiscoverDB } from "./types";
 import { CRYPTO_CURRENCIES_REGISTRY } from "@domain/entity-currency-crypto";
 import { AccountPublicKeyUnavailable, BridgeSessionClosed, SignPsbtAppNotAllowed } from "../errors";
 import { UnsupportedMaxSpendableFilter } from "@ledgerhq/ledger-wallet-framework/errors";
-import { accountGetPublicKeyLogic, signRawTransactionLogic } from "./logic";
+import { accountGetPublicKeyLogic } from "./logic/accountGetPublicKey";
+import { signRawTransactionLogic } from "./logic/signRawTransaction";
 import { getAccountBridge } from "../bridge";
 import { BridgeSession } from "./bridgeSession";
 import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
@@ -71,9 +72,13 @@ jest.mock("./converters", () => ({
   resolveWalletApiMaxSpendable: jest.fn(),
 }));
 
-jest.mock("./logic", () => ({
-  ...jest.requireActual("./logic"),
+jest.mock("./logic/accountGetPublicKey", () => ({
+  ...jest.requireActual("./logic/accountGetPublicKey"),
   accountGetPublicKeyLogic: jest.fn(),
+}));
+
+jest.mock("./logic/signRawTransaction", () => ({
+  ...jest.requireActual("./logic/signRawTransaction"),
   signRawTransactionLogic: jest.fn(),
 }));
 
@@ -729,7 +734,9 @@ describe("sign request group", () => {
     async (meta, expected) => {
       jest
         .mocked(signRawTransactionLogic)
-        .mockImplementationOnce(jest.requireActual("./logic").signRawTransactionLogic);
+        .mockImplementationOnce(
+          jest.requireActual("./logic/signRawTransaction").signRawTransactionLogic,
+        );
       const account = createFixtureAccount("01");
       jest.mocked(getAccountIdFromWalletAccountId).mockReturnValue(account.id);
       const uiTxSignRaw = jest.fn();
@@ -760,7 +767,9 @@ describe("sign request group", () => {
     async (meta, expected) => {
       jest
         .mocked(signRawTransactionLogic)
-        .mockImplementationOnce(jest.requireActual("./logic").signRawTransactionLogic);
+        .mockImplementationOnce(
+          jest.requireActual("./logic/signRawTransaction").signRawTransactionLogic,
+        );
       const account = createFixtureAccount("01", CRYPTO_CURRENCIES_REGISTRY["bitcoin_testnet"]);
       jest.mocked(getAccountIdFromWalletAccountId).mockReturnValue(account.id);
       const uiTxSignRaw = jest.fn();
@@ -1075,7 +1084,7 @@ describe("bitcoin.signPsbt handler", () => {
     jest.clearAllMocks();
     jest
       .mocked(signRawTransactionLogic)
-      .mockImplementation(jest.requireActual("./logic").signRawTransactionLogic);
+      .mockImplementation(jest.requireActual("./logic/signRawTransaction").signRawTransactionLogic);
   });
 
   afterEach(() => {

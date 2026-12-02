@@ -36,21 +36,23 @@ import { promiseAllBatched } from "@ledgerhq/live-promise";
 import { TrackingAPI } from "./tracking";
 import {
   bitcoinFamilyAccountGetXPubLogic,
-  broadcastTransactionLogic,
+  bitcoinFamilyAccountGetAddressLogic,
+  bitcoinFamilyAccountGetAddressesLogic,
+  bitcoinFamilyAccountGetPublicKeyLogic,
+} from "./logic/bitcoin";
+import { broadcastTransactionLogic } from "./logic/broadcastTransaction";
+import {
   startExchangeLogic,
   completeExchangeLogic,
   CompleteExchangeRequest,
   CompleteExchangeUiRequest,
-  receiveOnAccountLogic,
-  signMessageLogic,
-  signTransactionLogic,
-  bitcoinFamilyAccountGetAddressLogic,
-  bitcoinFamilyAccountGetAddressesLogic,
-  accountGetPublicKeyLogic,
-  bitcoinFamilyAccountGetPublicKeyLogic,
-  signRawTransactionLogic,
-  protectStorageLogic,
-} from "./logic";
+} from "./logic/exchange";
+import { receiveOnAccountLogic } from "./logic/receiveOnAccount";
+import { signMessageLogic } from "./logic/signMessage";
+import { signTransactionLogic } from "./logic/signTransaction";
+import { accountGetPublicKeyLogic } from "./logic/accountGetPublicKey";
+import { signRawTransactionLogic } from "./logic/signRawTransaction";
+import { protectStorageLogic } from "./logic/storage";
 import { handlers as featureFlagsHandlers } from "./FeatureFlags";
 import { getSignatureRequestGroupId } from "@features/platform-wallet-api-signature-cancel";
 import { getAccountBridge } from "../bridge";
