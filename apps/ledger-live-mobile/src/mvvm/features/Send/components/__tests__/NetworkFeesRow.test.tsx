@@ -69,6 +69,7 @@ jest.mock("@ledgerhq/lumen-ui-rnative", () => {
         </StyledText>
       );
     },
+    Spinner: ({ testID }: { testID?: string }) => <RN.View testID={testID} />,
     Tag: ({ label, testID }: { label: string; testID?: string }) => (
       <RN.Text testID={testID}>{label}</RN.Text>
     ),
@@ -271,6 +272,7 @@ describe("NetworkFeesRow sponsored fee entry", () => {
     label: "Saved with Provider",
     selected: true,
     locked: false,
+    pending: false,
     fee: { value: "€2.80", secondaryValue: "3.2 USDT", originalValue: "€3.60" },
     infoDescription: "With Provider, a third-party energy provider, fees are paid in USDT.",
     error: null,
@@ -369,6 +371,41 @@ describe("NetworkFeesRow sponsored fee entry", () => {
     expect(screen.getByTestId("send-sponsored-fee-error")).toHaveTextContent("Not enough USDT");
   });
 
+  describe("while the eligibility check is pending", () => {
+    const pendingEntry: SponsoredFeeEntryViewModel = {
+      label: null,
+      selected: false,
+      locked: false,
+      pending: true,
+      fee: null,
+      infoDescription: null,
+      error: null,
+    };
+
+    it("shows a spinner next to the standard fee and no Tronify prompt", () => {
+      render(
+        <NetworkFeesRow
+          viewModel={{ ...editableViewModel, value: "$4.12" }}
+          sponsored={pendingEntry}
+        />,
+      );
+
+      expect(screen.getByTestId("send-fee-payment-pending-spinner")).toBeOnTheScreen();
+      expect(screen.getByText("$4.12")).toBeOnTheScreen();
+      expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
+    });
+
+    it("doesn't open the fee payment sheet", () => {
+      render(<NetworkFeesRow viewModel={editableViewModel} sponsored={pendingEntry} />);
+
+      expect(screen.getByTestId("send-fee-payment-entry")).toBeDisabled();
+      expect(screen.getByTestId("send-fee-payment-entry")).toBeBusy();
+      fireEvent.press(screen.getByTestId("send-fee-payment-entry"));
+
+      expect(mockPresent).not.toHaveBeenCalled();
+    });
+  });
+
   it("renders no fee payment entry or sheet without a sponsored option", () => {
     render(<NetworkFeesRow viewModel={editableViewModel} sponsored={null} />);
 
@@ -407,6 +444,7 @@ describe("NetworkFeesRow rent notice", () => {
           label: null,
           selected: true,
           locked: false,
+          pending: false,
           fee: null,
           infoDescription: null,
           error: "Not enough USDT",

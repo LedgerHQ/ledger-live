@@ -168,6 +168,7 @@ beforeEach(() => {
   mockUnmemoizedUpdateTransaction = false;
   mockQuoteResult = {
     available: true,
+    eligibilityPending: false,
     quote: QUOTE,
     savingsFiat: new BigNumber(80),
     standardFeeFiat: new BigNumber(360),
@@ -205,6 +206,13 @@ describe("SponsoredSendProvider", () => {
     expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
       expect.objectContaining({ eligibility: "blocked" }),
     );
+  });
+
+  it.each([true, false])("exposes eligibilityPending=%s from the quote", pending => {
+    mockQuoteResult = { ...mockQuoteResult, eligibilityPending: pending };
+    const { result } = renderContext();
+
+    expect(result.current.value.eligibilityPending).toBe(pending);
   });
 
   it("exposes the seam's identity and the quote's availability", () => {

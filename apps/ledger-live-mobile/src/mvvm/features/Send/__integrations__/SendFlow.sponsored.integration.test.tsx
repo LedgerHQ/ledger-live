@@ -627,4 +627,68 @@ describe("Sponsored send flow integration tests", () => {
     expect(screen.queryByTestId("device-intent-executor-transfer")).not.toBeOnTheScreen();
     expect(seam.craftEnergyRentTransaction).not.toHaveBeenCalled();
   });
+
+  describe("Tronify eligibility", () => {
+    const pendingSpinner = "send-fee-payment-pending-spinner";
+
+    it("should show a spinner on the network fees and keep the fee payment sheet shut while the check is pending", async () => {
+      const check = deferred();
+      const { user } = renderSponsoredSend(100 * ONE_USDT, {
+        beforeRender: () =>
+          jest
+            .mocked(seam.checkEligibility)
+            .mockImplementation(() => check.promise.then(() => "allowed")),
+      });
+
+      await user.press(await screen.findByText("50%"));
+      await flushTimers();
+
+      expect(screen.getByTestId(pendingSpinner)).toBeOnTheScreen();
+      expect(screen.getByTestId("send-fee-payment-entry")).toBeDisabled();
+      expect(screen.queryByTestId("send-sponsored-fee-nudge")).not.toBeOnTheScreen();
+      expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+
+      await act(async () => {
+        check.resolve();
+      });
+      await flushTimers();
+
+      expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeOnTheScreen();
+      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+      expect(screen.getByTestId("send-fee-payment-entry")).toBeEnabled();
+    });
+
+    it.each<[string, () => ReturnType<SponsoredCoinApi["checkEligibility"]>]>([
+      ["blocked", () => Promise.resolve("blocked")],
+      ["failed", () => Promise.reject(new Error("timeout"))],
+    ])(
+      "should offer no Tronify and leave the network fees static when the check is %s",
+      async (_name, verdict) => {
+        const { user } = renderSponsoredSend(100 * ONE_USDT, {
+          beforeRender: () => jest.mocked(seam.checkEligibility).mockImplementation(verdict),
+        });
+
+        await user.press(await screen.findByText("50%"));
+        await flushTimers();
+
+        expect(seam.checkEligibility).toHaveBeenCalled();
+        expect(screen.getByTestId("send-network-fees-value")).toBeOnTheScreen();
+        expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+        expect(screen.queryByTestId("send-fee-payment-entry")).not.toBeOnTheScreen();
+        expect(screen.queryByTestId("send-sponsored-fee-nudge")).not.toBeOnTheScreen();
+        expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+      },
+    );
+
+    it("should keep the Tronify option and prompt when the user is allowed", async () => {
+      const { user } = renderSponsoredSend(100 * ONE_USDT);
+
+      await user.press(await screen.findByText("50%"));
+      await flushTimers();
+
+      expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeOnTheScreen();
+      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+      expect(screen.getByTestId("send-fee-payment-entry")).toBeEnabled();
+    });
+  });
 });

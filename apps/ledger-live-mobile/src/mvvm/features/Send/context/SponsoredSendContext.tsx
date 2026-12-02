@@ -63,6 +63,8 @@ type SponsoredSendContextValue = Readonly<{
   selectSponsored: () => void;
   selectStandard: () => void;
   available: boolean;
+  /** The eligibility check is still out: the fee row shows a spinner, not the sponsored option. */
+  eligibilityPending: boolean;
   sponsoredFeeAmounts: SponsoredFeeAmounts | null;
   savingsFiatFormatted: string | null;
   /** The sub-account the sponsored fee is paid from; null when the account holds none. */
@@ -124,6 +126,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const seamForNewRent = rentArriving ? null : seam;
   const {
     available,
+    eligibilityPending,
     quote,
     savingsFiat,
     standardFeeFiat,
@@ -243,6 +246,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       committedRentFee,
       feeCurrencyTicker,
       available,
+      eligibilityPending,
       feeTokenAccount,
       rentArriving,
       approvedFee,
@@ -265,6 +269,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       committedRentFee,
       feeCurrencyTicker,
       available,
+      eligibilityPending,
       feeTokenAccount,
       rentArriving,
       approvedFee,
