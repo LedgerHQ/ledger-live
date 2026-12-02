@@ -29,6 +29,7 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   firmwareUpdate: ScreenName.DebugFirmwareUpdate,
   installSetOfApps: ScreenName.DebugInstallSetOfApps,
   largeScreenUpsell: ScreenName.DebugLargeScreenUpsell,
+  postOnboarding: ScreenName.DebugPostOnboarding,
   productTour: ScreenName.DebugProductTour,
   contentCards: ScreenName.DebugContentCards,
   analyticsConsentQa: ScreenName.DebugAnalyticsConsentQA,

@@ -38,6 +38,7 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugNotificationsPromptQA]: undefined;
   [ScreenName.DebugFeatureFlags]: undefined;
   [ScreenName.DebugLargeScreenUpsell]: undefined;
+  [ScreenName.DebugPostOnboarding]: undefined;
   [ScreenName.DebugInformation]: undefined;
   [ScreenName.DebugPerformance]: undefined;
   [ScreenName.DebugDebugging]: undefined;

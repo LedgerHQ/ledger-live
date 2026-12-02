@@ -53,12 +53,29 @@ Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover
 turns the production deeplinks on with a flag override, and off by removing it. The row is hidden
 when the app has no such flag.
 
+## Tools in this package
+
+A tool whose screen lives here still has an app route, which renders the package screen with a port
+built from the app's own code. The package never imports `libs/`.
+
+`PostOnboardingTool` (Features and flows, both platforms) replaces the two legacy post-onboarding
+testers, which stay in the apps until the flag reaches 100%. Its `PostOnboardingToolPort`:
+
+- `onboardingDate`, `setOnboardingDate(date | null)`: the post-onboarding date of the store.
+- `startPostOnboarding({ device, mock })`: starts the hub for Stax, Europa or Apex, mock or real.
+  The app picks its fallback and whether Recover shows.
+- `openHub?()`, `setRecoverState?(state)`: optional. Their rows are hidden when the app does not
+  provide them; only mobile has a local Recover state.
+
+`onBack` is for desktop, which has no navigation header.
+
 ## Exports
 
 | Export                                                       | Purpose                              |
 | ------------------------------------------------------------ | ------------------------------------ |
 | `DebugHub`, `DebugSectionMenu`                               | The hub and one category             |
-| `DebugPort`, `DebugNavigationPort`                           | What the app provides (types)        |
+| `PostOnboardingTool`                                         | The post-onboarding tool             |
+| `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
 | `resolveDestination`, `toDebugPath`, `parseDebugPath`        | Destination and address of a node    |
 | `isOpenableMenu`, `DebugScreenId`, `DebugSectionId`, `DebugEntryId` | Route guards and catalog ids  |
 

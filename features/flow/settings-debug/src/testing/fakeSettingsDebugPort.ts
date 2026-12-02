@@ -1,5 +1,10 @@
 import { UserId } from "@domain/entity-client-identity";
-import type { DebugPort, SettingsDebugPort, SettingsDebugValues } from "../ports";
+import type {
+  DebugPort,
+  PostOnboardingToolPort,
+  SettingsDebugPort,
+  SettingsDebugValues,
+} from "../ports";
 
 export const FAKE_USER_ID = "user-id-123";
 
@@ -23,4 +28,17 @@ export function createFakeDebugPort() {
   const settings = createFakeSettingsDebugPort();
   const port: DebugPort = { navigation: { open }, settings };
   return { port, open, settings };
+}
+
+export function createFakePostOnboardingToolPort(
+  overrides: Partial<PostOnboardingToolPort> = {},
+): PostOnboardingToolPort {
+  return {
+    onboardingDate: null,
+    startPostOnboarding: jest.fn(),
+    setOnboardingDate: jest.fn(),
+    openHub: jest.fn(),
+    setRecoverState: jest.fn(),
+    ...overrides,
+  };
 }
