@@ -7,6 +7,7 @@ import {
 } from "@features/platform-aggregated-assets";
 import { useAllCurrencyTrends } from "@features/platform-assets-table";
 import { useMarketDayChange } from "LLD/hooks/useMarketDayChange";
+import { importLLDCoinFamily } from "~/renderer/families";
 import { useAssetsSectionViewModel } from "./useAssetsSectionViewModel";
 
 jest.mock("LLD/hooks/useMarketDayChange", () => ({
@@ -29,6 +30,10 @@ const mockedUseMarketDayChange = jest.mocked(useMarketDayChange);
 const mockedUseStockAssetIds = jest.mocked(useStockAssetIds);
 const mockedUseMarketDayChangeByCurrencyId = jest.mocked(useMarketDayChangeByCurrencyId);
 const mockedUseAllCurrencyTrends = jest.mocked(useAllCurrencyTrends);
+
+beforeAll(async () => {
+  await importLLDCoinFamily("evm");
+});
 
 describe("useAssetsSectionViewModel", () => {
   const account = genAccount("account-detail-trend", {
