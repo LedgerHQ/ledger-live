@@ -65,6 +65,8 @@ test.describe("Restoring a Nano from a recovery phrase (mock server)", () => {
       await app.onboarding.continueTutorial("genuine-check");
 
       await app.portfolio.expectPortfolioEmptyState();
+      await app.postOnboarding.expectDialogHidden();
+      await app.postOnboarding.openDialogFromWidget();
       await app.postOnboarding.expectActions(mockDevice.modelId);
     },
   );
