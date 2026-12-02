@@ -1,4 +1,9 @@
-import { DEBUG_PLATFORMS, type DebugPlatform, type DebugTag } from "./debugVocabulary";
+import {
+  DEBUG_PLATFORMS,
+  type DebugPlatform,
+  type DebugTag,
+  type DebugToolOrder,
+} from "./debugVocabulary";
 
 const MOBILE_ONLY = ["mobile"] as const;
 
@@ -43,9 +48,24 @@ export function menuSection<
   const Id extends string,
   const Icon extends string,
   const Tools extends readonly ToolDraft[],
->(id: Id, icon: Icon, tools: Tools) {
-  const node = { kind: "section", id, parent: null, icon, destination: { kind: "menu" } } as const;
+>(id: Id, icon: Icon, tools: Tools, toolOrder: DebugToolOrder = "catalog") {
+  const node = {
+    kind: "section",
+    id,
+    parent: null,
+    icon,
+    toolOrder,
+    destination: { kind: "menu" },
+  } as const;
   return [node, ...attachTo(id, tools)] as const;
+}
+
+export function alphabeticalMenuSection<
+  const Id extends string,
+  const Icon extends string,
+  const Tools extends readonly ToolDraft[],
+>(id: Id, icon: Icon, tools: Tools) {
+  return menuSection(id, icon, tools, "alphabetical");
 }
 
 export function redirectSection<
@@ -59,6 +79,7 @@ export function redirectSection<
     id,
     parent: null,
     icon,
+    toolOrder: "catalog",
     destination: { kind: "redirect", to: target },
   } as const;
   return [node, ...attachTo(id, tools)] as const;
