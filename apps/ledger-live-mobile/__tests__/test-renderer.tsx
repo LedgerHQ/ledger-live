@@ -70,11 +70,13 @@ import { FEATURE_FLAGS_INITIAL_STATE, FEATURE_FLAGS_DEFAULTS } from "@shared/fea
 import type { FeatureId, Features, PartialFeatures, Feature } from "@shared/feature-flags";
 import { getEnv } from "@shared/env";
 import {
+  agentIntentApiExtra,
   calApiExtra,
   coinMarketCapApiExtra,
   cvsApiExtra,
   earnApiExtra,
 } from "@shared/api-services";
+import { AGENT_INTENT_MOCK_BFF_URL } from "LLM/features/AgentIntent/agentIntentBffUrl";
 import { LinkingProvider } from "@shared/linking";
 import StyleProvider from "~/StyleProvider";
 import CustomLiveAppProvider from "./CustomLiveAppProvider";
@@ -180,6 +182,7 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
           immutableCheck: false,
           thunk: {
             extraArgument: {
+              ...agentIntentApiExtra({ getAgentIntentBffUrl: () => AGENT_INTENT_MOCK_BFF_URL }),
               ...calApiExtra({
                 calServiceUrl: getEnv("CAL_SERVICE_URL"),
                 ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION"),
