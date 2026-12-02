@@ -1,9 +1,6 @@
 import { AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { isNewReceiveFlowPreset } from "@e2e/utils/featureFlagUtils";
 
-/** The first-use verify hint dims the new receive screen: a scenario that does not test the hint starts with it seen. */
-export const USERDATA_VERIFY_HINT_SEEN = "skip-onboarding-receive-hint-seen";
-
 type ExpectReceiveAddressOptions = {
   account: AccountType;
   /** The address the receive screen must show. */

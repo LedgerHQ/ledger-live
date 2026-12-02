@@ -9,7 +9,6 @@ import {
 } from "@e2e/helpers/commonHelpers";
 import { isReceiveBlockedOnLNS } from "@ledgerhq/live-e2e-shared/nanoSSupport";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
-import { USERDATA_VERIFY_HINT_SEEN } from "@e2e/specs/verifyAddress/receivePerTest/receiveAddress";
 
 const LNS_DEPRECATION_ERROR_TITLE = "Ledger Nano S™ does not support this feature";
 
@@ -41,7 +40,6 @@ export function runVerifyAddressTest(options: VerifyAddressTestOptions) {
     beforeAll(async () => {
       await app.init({
         speculosApp: account.currency.speculosApp,
-        userdata: USERDATA_VERIFY_HINT_SEEN,
         cliCommands: [liveDataCommand(account)],
       });
       await app.mainNavigation.waitForWallet40Ready();

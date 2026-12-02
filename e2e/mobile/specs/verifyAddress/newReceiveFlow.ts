@@ -4,7 +4,6 @@ import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
 import { FF_NEW_RECEIVE_FLOW } from "@e2e/utils/featureFlagUtils";
-import { USERDATA_VERIFY_HINT_SEEN } from "@e2e/specs/verifyAddress/receivePerTest/receiveAddress";
 
 type ReceiveFlowTestOptions = TestMetaOptions & { account: AccountType };
 
@@ -18,10 +17,13 @@ type ReceiveFlowDeeplinkTestOptions = ReceiveFlowTestOptions & {
   currencyLong: string;
 };
 
-async function initReceiveFlowApp(account: AccountType, options?: { verifyHintSeen: boolean }) {
+/** The usual userdata seeds the first-use verify hint as seen, as it dims the screen: the hint scenario starts without. */
+const USERDATA_VERIFY_HINT_UNSEEN = "skip-onboarding-with-last-seen-device";
+
+async function initReceiveFlowApp(account: AccountType, options?: { verifyHintUnseen: boolean }) {
   await app.init({
     speculosApp: account.currency.speculosApp,
-    userdata: options?.verifyHintSeen ? USERDATA_VERIFY_HINT_SEEN : undefined,
+    userdata: options?.verifyHintUnseen ? USERDATA_VERIFY_HINT_UNSEEN : undefined,
     cliCommands: [liveDataCommand(account)],
     featureFlags: FF_NEW_RECEIVE_FLOW,
   });
@@ -39,7 +41,7 @@ export function runReceiveFlowVerifyTest(options: ReceiveFlowTestOptions) {
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - verify", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account, { verifyHintSeen: true });
+      await initReceiveFlowApp(account);
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
@@ -62,7 +64,7 @@ export function runReceiveFlowCopyTest(options: ReceiveFlowCopyTestOptions) {
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - copy", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account);
+      await initReceiveFlowApp(account, { verifyHintUnseen: true });
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
@@ -85,7 +87,7 @@ export function runReceiveFlowHelpTest(options: ReceiveFlowTestOptions) {
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - help", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account, { verifyHintSeen: true });
+      await initReceiveFlowApp(account);
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
@@ -105,7 +107,7 @@ export function runReceiveFlowMemoTest(options: ReceiveFlowTestOptions) {
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - memo", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account, { verifyHintSeen: true });
+      await initReceiveFlowApp(account);
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
@@ -126,7 +128,7 @@ export function runReceiveFlowDeeplinkTest(options: ReceiveFlowDeeplinkTestOptio
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - deeplink", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account, { verifyHintSeen: true });
+      await initReceiveFlowApp(account);
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
