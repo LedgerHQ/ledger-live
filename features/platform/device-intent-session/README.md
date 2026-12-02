@@ -49,6 +49,7 @@ The hook reads `buildSetupInput` and `intent` once, on mount, and publishes them
 
 | Event                         | What the hook does                                                                       |
 | ----------------------------- | ---------------------------------------------------------------------------------------- |
+| Job starts                    | Forgets the outcome remembered by the previous attempt                                   |
 | Job emits a state             | Tracks it with the last state, for a later user cancel                                   |
 | Job reports a result          | Forwards it to the intent's own `onResult`, then remembers `outcomes.fromResult(result)`. A throw from that callback remembers nothing |
 | Job completes                 | Exits with the remembered outcome. Without one, the session stays open for the user      |

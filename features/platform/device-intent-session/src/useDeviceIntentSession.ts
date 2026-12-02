@@ -93,8 +93,13 @@ export function useDeviceIntentSession<JobState, Input, ExtraProps, SetupInput, 
     buildSetupInput()
       .then(setupInput => {
         if (isStale) return;
+        const job: typeof intent.job = jobParams => {
+          resultOutcomeRef.current = undefined;
+          return intent.job(jobParams);
+        };
         const trackedIntent = {
           ...intent,
+          job,
           onResult: (result: Result) => {
             intent.onResult?.(result);
             if (hasExitedRef.current) return;

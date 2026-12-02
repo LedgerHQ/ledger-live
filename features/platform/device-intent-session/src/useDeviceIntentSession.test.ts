@@ -93,6 +93,17 @@ function executorProps(result: ReturnType<typeof setup>["result"]) {
   return result.current;
 }
 
+function startJob(result: ReturnType<typeof setup>["result"]) {
+  act(() => {
+    executorProps(result).intent.job({
+      deviceConnectionResult: undefined as never,
+      deviceExtractedContext: undefined as never,
+      input: undefined,
+      onResult: () => undefined,
+    });
+  });
+}
+
 describe("useDeviceIntentSession", () => {
   it("returns no executor props until the setup input is built", async () => {
     const setupInput = deferredSetupInput();
@@ -183,6 +194,28 @@ describe("useDeviceIntentSession", () => {
 
     expect(onResult).toHaveBeenCalledWith("verified");
     expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it("stays open when a reconnect completes after a disconnect dropped the previous result", async () => {
+    const { result, onExit } = await renderReady();
+
+    act(() => executorProps(result).intent.onResult?.("verified"));
+    startJob(result);
+    act(() => executorProps(result).onIntentJobComplete?.());
+
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it("exits with the result reported after the job restarts", async () => {
+    const { result, onExit } = await renderReady();
+
+    act(() => executorProps(result).intent.onResult?.("verified"));
+    startJob(result);
+    act(() => executorProps(result).intent.onResult?.("mismatch"));
+    act(() => executorProps(result).onIntentJobComplete?.());
+
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledWith("mismatch");
   });
 
   it("stays open when a retry completes after the job errored on a reported result", async () => {
