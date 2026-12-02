@@ -14947,6 +14947,9 @@ importers:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
+      '@shared/analytics':
+        specifier: workspace:*
+        version: link:../../../shared/analytics
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest

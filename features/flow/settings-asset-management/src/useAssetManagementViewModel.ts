@@ -10,7 +10,11 @@ import { useAssetManagementLabels } from "./copy/useAssetManagementLabels";
 import { ASSET_MANAGEMENT_ROW_IDS, type AssetManagementRowId } from "./logic/assetManagementRows";
 import { ASSET_MANAGEMENT_PLATFORM } from "./platform";
 import type { AssetManagementSettingsPort } from "./ports";
-import { getAssetManagementStateEvents } from "./tracking";
+import {
+  getAssetManagementStateEvents,
+  trackAssetManagementToggle,
+  trackManageHiddenTokens,
+} from "./tracking";
 import { useAssetManagementSettingsPort } from "./useAssetManagementSettingsPort";
 
 type RowContext = Readonly<{
@@ -29,7 +33,10 @@ const ROW_BUILDERS: Readonly<
     trailing: {
       type: "toggle",
       value: values.hideEmptyTokenAccounts,
-      onToggle: value => setValue({ key: "hideEmptyTokenAccounts", value }),
+      onToggle: value => {
+        trackAssetManagementToggle("hideEmptyTokenAccounts", value, ASSET_MANAGEMENT_PLATFORM);
+        setValue({ key: "hideEmptyTokenAccounts", value });
+      },
     },
   }),
 
@@ -39,7 +46,14 @@ const ROW_BUILDERS: Readonly<
     trailing: {
       type: "toggle",
       value: values.filterTokenOperationsZeroAmount,
-      onToggle: value => setValue({ key: "filterTokenOperationsZeroAmount", value }),
+      onToggle: value => {
+        trackAssetManagementToggle(
+          "filterTokenOperationsZeroAmount",
+          value,
+          ASSET_MANAGEMENT_PLATFORM,
+        );
+        setValue({ key: "filterTokenOperationsZeroAmount", value });
+      },
     },
   }),
 
@@ -59,7 +73,10 @@ export function useAssetManagementViewModel({
   const labels = useAssetManagementLabels();
   const [isHiddenTokensOpen, setIsHiddenTokensOpen] = useState(false);
 
-  const openHiddenTokens = useCallback(() => setIsHiddenTokensOpen(true), []);
+  const openHiddenTokens = useCallback(() => {
+    trackManageHiddenTokens(ASSET_MANAGEMENT_PLATFORM);
+    setIsHiddenTokensOpen(true);
+  }, []);
   const closeHiddenTokens = useCallback(() => {
     setIsHiddenTokensOpen(false);
     onHiddenTokensClosed?.();

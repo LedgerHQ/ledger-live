@@ -9,7 +9,7 @@ import { HiddenTokensSheet } from "./components/HiddenTokensSheet/HiddenTokensSh
 export function AssetManagementView({ rows, hiddenTokens, testID }: AssetManagementViewProps) {
   return (
     <>
-      <TrackScreen category="Settings" name="Accounts" />
+      <TrackScreen category="Settings" name="Asset Management" />
       <Box lx={{ gap: "s12", paddingTop: "s16" }} testID={testID}>
         {rows.map(({ id, ...row }) => (
           <SettingsRow key={id} {...row} icon={<AssetManagementRowIcon id={id} />} />
