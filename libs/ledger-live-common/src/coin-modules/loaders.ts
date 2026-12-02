@@ -269,6 +269,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     accountDescriptorType: "address",
     compositeAccountKey: hederaAccountKey,
     loadSetup: () => import("../families/hedera/setup"),
+    loadMockBridge: () => import("../families/hedera/bridge/mock").then(m => m.default),
     loadAccountReceive: () => import("../families/hedera/accountReceive").then(m => m.default),
     loadAssetStatus: () => import("../families/hedera/assetStatus").then(m => m.default),
     loadTransaction: () =>

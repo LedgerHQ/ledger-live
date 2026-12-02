@@ -137,6 +137,9 @@ export function genAccountLegacy(id: number | string, opts: GenAccountOptions = 
             lastVotedDate: null,
           };
           break;
+        case "hedera":
+          if (account.xpub) account.seedIdentifier = account.xpub;
+          break;
         case "cardano":
           (account as CardanoAccount).cardanoResources = {
             delegation: {
