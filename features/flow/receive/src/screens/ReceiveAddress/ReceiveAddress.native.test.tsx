@@ -157,7 +157,7 @@ describe("ReceiveAddress (Native)", () => {
     expect(await screen.findByText("Copied")).toBeTruthy();
   });
 
-  it("puts Copy on the right of the actions, after Share and Verify", async () => {
+  it("puts Copy on the left of the actions, before Share and Verify", async () => {
     renderScreen(jest.fn(), makeReceiveTestStore(), {
       onCopyAddress: jest.fn(async () => true),
       onShareAddress: jest.fn(),
@@ -170,9 +170,9 @@ describe("ReceiveAddress (Native)", () => {
       .map(tile => tile.props.testID);
 
     expect(tileOrder).toEqual([
+      "receive-address-copy",
       "receive-address-share",
       "receive-address-verify",
-      "receive-address-copy",
     ]);
   });
 
