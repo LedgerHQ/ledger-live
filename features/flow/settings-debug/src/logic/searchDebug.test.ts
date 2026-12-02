@@ -9,6 +9,7 @@ const texts = {
     { id: "analyticsConsole", title: "Allow Analytics Console" },
     { id: "themeToggle", title: "Theme Toggle" },
     { id: "recoverDeeplinks", title: "Ledger Recover deeplinks environment" },
+    { id: "mockServerTransport", title: "Mock server transport" },
   ] satisfies readonly { id: SettingsDebugRowId; title: string }[],
 };
 
@@ -36,6 +37,7 @@ describe("searchDebug", () => {
       "section:connectivity",
       "entry:mockServer",
       "entry:httpTransport",
+      "row:mockServerTransport",
     ]);
   });
 
@@ -68,6 +70,7 @@ describe("searchDebug", () => {
     expect(search("theme toggle")).toEqual(["row:themeToggle"]);
     expect(search("analytics console")).toEqual(["row:analyticsConsole"]);
     expect(search("recover deeplinks")).toEqual(["row:recoverDeeplinks"]);
+    expect(search("mock server transport")).toEqual(["row:mockServerTransport"]);
     expect(search("user id")).toEqual(["row:userId"]);
   });
 
@@ -91,5 +94,12 @@ describe("searchDebug", () => {
   it("leaves out what the platform does not have", () => {
     expect(search("logs", "desktop")).toEqual([]);
     expect(search("debugging", "desktop")).toEqual([]);
+  });
+
+  it("shows Connectivity on desktop with its settings row alone", () => {
+    expect(search("connectivity", "desktop")).toEqual([
+      "section:connectivity",
+      "row:mockServerTransport",
+    ]);
   });
 });

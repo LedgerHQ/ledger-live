@@ -17,13 +17,16 @@ function renderSectionMenu(section: DebugSectionId) {
   return { viewModel: result.current, open };
 }
 
-const rowIdsWith = (recoverDeeplinks: SettingsDebugValues["recoverDeeplinks"]) => {
+const rowIdsOf = (
+  section: DebugSectionId,
+  values: Partial<Omit<SettingsDebugValues, "userId">>,
+) => {
   const { port } = createFakeDebugPort();
-  const settings = createFakeSettingsDebugPort({ recoverDeeplinks });
+  const settings = createFakeSettingsDebugPort(values);
   const { result } = renderHook(
     () =>
       useDebugSectionMenuViewModel({
-        section: "configuration",
+        section,
         platform: "desktop",
         port: { ...port, settings },
       }),
@@ -61,14 +64,26 @@ describe("useDebugSectionMenuViewModel", () => {
 
   it("keeps the catalog order in the other sections", () => {
     expect(renderSectionMenu("connectivity").viewModel.rows.map(({ id }) => id)).toEqual([
+      "mockServerTransport",
       "mockServer",
       "httpTransport",
     ]);
   });
 
   it("lists the Recover deeplinks row in Configuration only when the app has a Recover flag", () => {
-    expect(rowIdsWith({ id: "protect-prod", isProd: true })).toContain("recoverDeeplinks");
-    expect(rowIdsWith(undefined)).not.toContain("recoverDeeplinks");
+    expect(
+      rowIdsOf("configuration", { recoverDeeplinks: { id: "protect-prod", isProd: true } }),
+    ).toContain("recoverDeeplinks");
+    expect(rowIdsOf("configuration", { recoverDeeplinks: undefined })).not.toContain(
+      "recoverDeeplinks",
+    );
+  });
+
+  it("lists the mock server transport row in Connectivity only when the app has the transport", () => {
+    expect(rowIdsOf("connectivity", { mockServerTransport: true })).toEqual([
+      "mockServerTransport",
+    ]);
+    expect(rowIdsOf("connectivity", { mockServerTransport: undefined })).toEqual([]);
   });
 
   it("goes back to the hub from the header", () => {

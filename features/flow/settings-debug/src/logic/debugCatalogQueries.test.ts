@@ -59,6 +59,7 @@ describe("getVisibleSections", () => {
       "devtools",
       "featuresAndFlows",
       "configuration",
+      "connectivity",
       "information",
       "generators",
     ]);

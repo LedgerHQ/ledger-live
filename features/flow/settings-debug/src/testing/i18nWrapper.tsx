@@ -43,6 +43,10 @@ const resources = {
             tester: "Custom lock-screen tester",
             assets: "Graphical assets",
           },
+          mockServerTransport: {
+            title: "Mock server transport",
+            description: "Connect to a device mock server instead of a physical device.",
+          },
           postOnboarding: {
             start: { button: "Start" },
             onboardingDate: { setButton: "Set", resetButton: "Reset" },
