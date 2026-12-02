@@ -145,7 +145,7 @@ export function ReceiveAddressView({
                   onClose={closeDialog}
                 />
                 <DialogBody
-                  className={`flex flex-col gap-24 ${isHintOpen ? "overflow-visible" : "overflow-y-auto"}`}
+                  className={`-mt-8 flex flex-col gap-24 pt-8 ${isHintOpen ? "overflow-visible" : "overflow-y-auto"}`}
                 >
                   {sanctionedContent ?? <ReceiveAddressUnavailable error={error} gate={gate} />}
                   {!isUnavailable && (

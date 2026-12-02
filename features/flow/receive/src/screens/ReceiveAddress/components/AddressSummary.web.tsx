@@ -19,7 +19,7 @@ export function AddressSummary({
   return (
     <div className="flex flex-col items-center gap-16" data-testid="receive-address-summary">
       {address.label ? <span className="body-2-semi-bold text-base">{address.label}</span> : null}
-      <div className="flex size-192 items-center justify-center rounded-2xl bg-white">
+      <div className="flex size-192 items-center justify-center rounded-2xl bg-white [box-shadow:0_0_6px_rgba(0,0,0,0.1),0_0_6px_rgba(0,0,0,0.1)] dark:[box-shadow:none]">
         <AnimatedQrCode
           value={address.value}
           size={QR_SIZE}

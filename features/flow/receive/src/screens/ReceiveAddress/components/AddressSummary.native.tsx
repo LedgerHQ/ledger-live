@@ -1,7 +1,7 @@
 import React from "react";
 import Animated, { FadeIn } from "react-native-reanimated";
 import CryptoIcon from "@ledgerhq/crypto-icons/native";
-import { Box, Pressable, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Box, Pressable, Text, useTheme } from "@ledgerhq/lumen-ui-rnative";
 import { AnimatedQrCode } from "@shared/ui-animated-qr-code/native";
 import { splitMiddleForTwoLines } from "../../../logic/splitMiddleForTwoLines";
 import type { AddressSummaryProps } from "./AddressSummary.types";
@@ -12,6 +12,7 @@ const QR_CENTER_ICON_SIZE = 48;
 // The code appears with a short fade once the address is read.
 const QR_FADE_IN_MS = 400;
 const PRESSED_OPACITY = 0.7;
+const QR_CARD_LIGHT_SHADOW = "0 0 6px rgba(0,0,0,0.1), 0 0 6px rgba(0,0,0,0.1)";
 
 export function AddressSummary({
   address,
@@ -20,6 +21,7 @@ export function AddressSummary({
   copyLabel,
   copyKey,
 }: AddressSummaryProps) {
+  const { colorScheme } = useTheme();
   const { start, middle, end } = address.parts;
   const [middleFirstLine, middleSecondLine] = splitMiddleForTwoLines(address.parts);
 
@@ -38,7 +40,11 @@ export function AddressSummary({
             backgroundColor: "white",
             borderRadius: "2xl",
           }}
-          style={{ width: QR_CARD_SIZE, height: QR_CARD_SIZE }}
+          style={{
+            width: QR_CARD_SIZE,
+            height: QR_CARD_SIZE,
+            boxShadow: colorScheme === "dark" ? undefined : QR_CARD_LIGHT_SHADOW,
+          }}
         >
           <AnimatedQrCode
             value={address.value}
