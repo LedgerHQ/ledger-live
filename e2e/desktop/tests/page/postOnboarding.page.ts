@@ -55,7 +55,7 @@ export class PostOnboardingPage extends AppPage {
 
   @step("Close the finish-onboarding dialog")
   async closeFinishOnboardingDialog() {
-    await expect(this.finishOnboardingDialog).toBeVisible();
+    await this.openDialogFromWidget();
     await this.finishOnboardingDialogCloseButton.click();
     await expect(this.finishOnboardingDialog).toBeHidden();
   }
@@ -87,7 +87,7 @@ export class PostOnboardingPage extends AppPage {
   async expectActions(device: DeviceModelId) {
     const actionIds =
       device === DeviceModelId.nanoS ? NANO_S_POST_ONBOARDING_ACTIONS : POST_ONBOARDING_ACTIONS;
-    await expect(this.finishOnboardingDialog).toBeVisible();
+    await this.openDialogFromWidget();
     await this.softExpect(
       async soft => {
         await soft
