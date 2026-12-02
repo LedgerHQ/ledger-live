@@ -86,11 +86,11 @@ catalog:
   "@ledgerhq/wallet-api-core": 2.5.0
   "@ledgerhq/wallet-api-server": 3.8.0
   "@ledgerhq/wallet-api-simulator": 2.4.4
-  "@ledgerhq/zcash-utils": 2.10.0
-  "@ledgerhq/zcash-utils-darwin-arm64": 2.10.0
-  "@ledgerhq/zcash-utils-darwin-x64": 2.10.0
-  "@ledgerhq/zcash-utils-linux-x64-gnu": 2.10.0
-  "@ledgerhq/zcash-utils-win32-x64-msvc": 2.10.0
+  "@ledgerhq/zcash-utils": 2.11.0
+  "@ledgerhq/zcash-utils-darwin-arm64": 2.11.0
+  "@ledgerhq/zcash-utils-darwin-x64": 2.11.0
+  "@ledgerhq/zcash-utils-linux-x64-gnu": 2.11.0
+  "@ledgerhq/zcash-utils-win32-x64-msvc": 2.11.0
   # React Native
   react-native: 0.86.3
   "@react-native/assets-registry": 0.86.3

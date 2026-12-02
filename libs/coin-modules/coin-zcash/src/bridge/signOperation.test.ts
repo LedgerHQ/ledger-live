@@ -18,6 +18,7 @@ import {
   releaseRetiredReservations,
   _resetReservationsForTest,
 } from "./note-reservation";
+import type { PcztTransaction } from "@ledgerhq/live-signer-zcash";
 import type { SpendableNote } from "../network/types";
 import type { SignerContext } from "../types/signer";
 import type { Transaction, ZcashAccount, ZcashOperationExtra } from "../types/bridge";
@@ -667,6 +668,197 @@ describe("bridge/signOperation", () => {
         );
       }
       expect(getSessionReservedNullifiers(account.id).size).toBe(0);
+    });
+  });
+
+  describe("recipient account declaration", () => {
+    const derivation = { path: "32'/133'/3'", seedFingerprint: new Uint8Array(32).fill(7) };
+
+    class ZcashOutputAccountNotSupported extends Error {
+      override name = "ZcashOutputAccountNotSupported";
+    }
+    class ZcashOutputAccountRefused extends Error {
+      override name = "ZcashOutputAccountRefused";
+    }
+
+    const basePczt = defaultIronwoodBuildResult.pcztTransaction;
+    const orchardAction = (extra: object = {}) =>
+      ({ value: 1n, ...extra }) as unknown as NonNullable<
+        PcztTransaction["orchardBundle"]
+      >["actions"][number];
+    const ironwoodAction = (extra: object = {}) =>
+      ({ value: 2n, notePlaintextVersion: 3, ...extra }) as unknown as NonNullable<
+        PcztTransaction["ironwoodBundle"]
+      >["actions"][number];
+    const bundle = <A>(actions: A[]) => ({
+      actions,
+      flags: 0,
+      valueBalance: 0n,
+      anchor: new Uint8Array(1),
+    });
+
+    const declaredPczt = (): PcztTransaction =>
+      ({
+        ...basePczt,
+        orchardBundle: bundle([
+          orchardAction({ outputZip32Derivation: derivation }),
+          orchardAction(),
+        ]),
+        ironwoodBundle: bundle([ironwoodAction({ outputZip32Derivation: derivation })]),
+      }) as unknown as PcztTransaction;
+
+    const run = async (
+      signPcztTransaction: jest.Mock,
+      pcztTransaction: PcztTransaction,
+      transaction = makeTx("shielded", { recipientAccountIndex: 3 }),
+    ) => {
+      mockCraftIronwoodTransaction.mockResolvedValue({
+        ...defaultIronwoodBuildResult,
+        pcztTransaction,
+      });
+      const signerContext = jest.fn(async (_deviceId, fn) =>
+        fn({ getAddress: jest.fn(), getFullViewingKey: jest.fn(), signPcztTransaction }),
+      ) as unknown as SignerContext;
+      return collectEvents(buildSignOperation(signerContext, testContext), {
+        account: makeAccount(),
+        deviceId: "device-1",
+        transaction,
+      } as never);
+    };
+
+    it("requests the declaration on the output through the builder", async () => {
+      await run(jest.fn().mockResolvedValue(defaultSigResult), declaredPczt());
+
+      expect(mockCraftIronwoodTransaction).toHaveBeenCalledWith(
+        testContext,
+        "zcash",
+        expect.objectContaining({
+          outputs: [expect.objectContaining({ address: "u1recipientaddress", account: 3 })],
+        }),
+      );
+    });
+
+    it("leaves the output without an account when the transaction declares none", async () => {
+      await run(jest.fn().mockResolvedValue(defaultSigResult), basePczt, makeTx("shielded"));
+
+      const [{ outputs }] = [mockCraftIronwoodTransaction.mock.calls[0][2]];
+      expect(outputs[0]).not.toHaveProperty("account");
+    });
+
+    it("signs once, unchanged, when the device accepts the declaration", async () => {
+      const sign = jest.fn().mockResolvedValue(defaultSigResult);
+      const pczt = declaredPczt();
+
+      const events = await run(sign, pczt);
+
+      expect(sign).toHaveBeenCalledTimes(1);
+      expect(sign).toHaveBeenCalledWith(pczt);
+      expect(events.map(e => e.type)).toEqual([
+        "device-signature-requested",
+        "device-signature-granted",
+        "signed",
+      ]);
+    });
+
+    it("retries once without any declaration when the app does not support it", async () => {
+      const sign = jest
+        .fn()
+        .mockRejectedValueOnce(new ZcashOutputAccountNotSupported())
+        .mockResolvedValueOnce(defaultSigResult);
+      const pczt = declaredPczt();
+
+      const events = await run(sign, pczt);
+
+      expect(sign).toHaveBeenCalledTimes(2);
+      const retried = sign.mock.calls[1][0] as PcztTransaction;
+      for (const action of [
+        ...(retried.orchardBundle?.actions ?? []),
+        ...(retried.ironwoodBundle?.actions ?? []),
+      ]) {
+        expect(action).not.toHaveProperty("outputZip32Derivation");
+      }
+      expect(retried.orchardBundle?.actions).toHaveLength(2);
+      expect(retried.global).toBe(pczt.global);
+      // The first call's input is left as it was.
+      expect(sign.mock.calls[0][0]).toBe(pczt);
+      expect(pczt.orchardBundle?.actions[0]).toHaveProperty("outputZip32Derivation", derivation);
+      expect(pczt.ironwoodBundle?.actions[0]).toHaveProperty("outputZip32Derivation", derivation);
+      // The declaration is metadata: the original PCZT is what gets finalized.
+      expect(mockCombine).toHaveBeenCalledWith(
+        testContext,
+        "zcash",
+        expect.objectContaining({ pczt: MOCK_PCZT_V2_HEX }),
+      );
+      expect(events.map(e => e.type)).toEqual([
+        "device-signature-requested",
+        "device-signature-granted",
+        "signed",
+      ]);
+    });
+
+    it("retries when the first bundle is null and only an Ironwood action is declared", async () => {
+      const sign = jest
+        .fn()
+        .mockRejectedValueOnce(new ZcashOutputAccountNotSupported())
+        .mockResolvedValueOnce(defaultSigResult);
+      const pczt = {
+        ...declaredPczt(),
+        orchardBundle: null,
+      } as PcztTransaction;
+
+      await run(sign, pczt);
+
+      const retried = sign.mock.calls[1][0] as PcztTransaction;
+      expect(retried.orchardBundle).toBeNull();
+      expect(retried.ironwoodBundle?.actions[0]).not.toHaveProperty("outputZip32Derivation");
+    });
+
+    it("does not retry a refused declaration", async () => {
+      const refusal = new ZcashOutputAccountRefused();
+      const sign = jest.fn().mockRejectedValue(refusal);
+
+      await expect(run(sign, declaredPczt())).rejects.toBe(refusal);
+      expect(sign).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not retry an unrelated signer error", async () => {
+      const failure = new Error("device locked");
+      const sign = jest.fn().mockRejectedValue(failure);
+
+      await expect(run(sign, declaredPczt())).rejects.toBe(failure);
+      expect(sign).toHaveBeenCalledTimes(1);
+    });
+
+    it("propagates the unsupported error when the PCZT carries no declaration", async () => {
+      const failure = new ZcashOutputAccountNotSupported();
+      const sign = jest.fn().mockRejectedValue(failure);
+
+      await expect(run(sign, basePczt)).rejects.toBe(failure);
+      expect(sign).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not count a null derivation as a declaration", async () => {
+      const failure = new ZcashOutputAccountNotSupported();
+      const sign = jest.fn().mockRejectedValue(failure);
+      const pczt = {
+        ...basePczt,
+        orchardBundle: bundle([orchardAction({ outputZip32Derivation: null })]),
+        ironwoodBundle: null,
+      } as unknown as PcztTransaction;
+
+      await expect(run(sign, pczt)).rejects.toBe(failure);
+      expect(sign).toHaveBeenCalledTimes(1);
+    });
+
+    it("propagates the error when the retry fails too", async () => {
+      const second = new Error("device disconnected");
+      const sign = jest
+        .fn()
+        .mockRejectedValueOnce(new ZcashOutputAccountNotSupported())
+        .mockRejectedValueOnce(second);
+
+      await expect(run(sign, declaredPczt())).rejects.toBe(second);
+      expect(sign).toHaveBeenCalledTimes(2);
     });
   });
 });

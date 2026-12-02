@@ -11,6 +11,13 @@ export class ZcashSaplingRecipientNotSupported extends Error {
   }
 }
 
+/**
+ * `name` of the signer's error for an installed Zcash app that cannot take the
+ * declaration of an output going to another account of the seed. Matched by name
+ * so coin-zcash keeps a type-only dependency on the signer package.
+ */
+export const OUTPUT_ACCOUNT_NOT_SUPPORTED_ERROR_NAME = "ZcashOutputAccountNotSupported";
+
 export class ZcashSignerNotSupported extends Error {
   constructor(message = "Signer does not support Zcash PCZT signing") {
     super(message);
