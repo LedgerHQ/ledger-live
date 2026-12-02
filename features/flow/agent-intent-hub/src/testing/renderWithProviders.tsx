@@ -1,0 +1,66 @@
+import React, { type ReactElement, type ReactNode } from "react";
+import { configureStore } from "@reduxjs/toolkit";
+import { render } from "@testing-library/react-native";
+import { Provider } from "react-redux";
+import {
+  mockAgentIntentApiExtraArgument,
+  mockAgentIntentAuthMiddleware,
+} from "@domain/api-agent-intent/mock/agent-intent-api";
+import { agentIntentApi } from "@shared/api-services";
+import { I18nTestProvider } from "@shared/i18n/testing";
+
+const RESOURCES = {
+  en: {
+    translation: {
+      agentIntent: {
+        error: {
+          title: "Something went wrong",
+          description: "We could not load your agents.",
+          retry: "Try again",
+        },
+        hub: {
+          empty: {
+            title: "Add your first agent",
+            description: "Ensure your agent never moves your funds without your approval.",
+            prompt: "Enroll an agent on app.agents.ledger.com",
+            copy: "Copy prompt",
+            copyHint: "Copy and paste this prompt to your agent chat.",
+            howItWorks: "See how it works",
+          },
+          agentSubtitle: "{{source}} · Active since {{date}}",
+          unreadable_one: "{{count}} agent could not be displayed.",
+          unreadable_other: "{{count}} agents could not be displayed.",
+        },
+      },
+    },
+  },
+};
+
+const stores: ReturnType<typeof makeStore>[] = [];
+
+afterEach(() => {
+  for (const store of stores.splice(0)) store.dispatch(agentIntentApi.util.resetApiState());
+});
+
+function makeStore() {
+  return configureStore({
+    reducer: { [agentIntentApi.reducerPath]: agentIntentApi.reducer },
+    middleware: getDefaultMiddleware =>
+      getDefaultMiddleware({ thunk: { extraArgument: mockAgentIntentApiExtraArgument() } })
+        .concat(mockAgentIntentAuthMiddleware())
+        .concat(agentIntentApi.middleware),
+  });
+}
+
+export function renderWithProviders(ui: ReactElement) {
+  const store = makeStore();
+  stores.push(store);
+  function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
+    return (
+      <Provider store={store}>
+        <I18nTestProvider resources={RESOURCES}>{children}</I18nTestProvider>
+      </Provider>
+    );
+  }
+  return render(ui, { wrapper: Wrapper });
+}
