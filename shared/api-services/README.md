@@ -19,6 +19,7 @@ object, so one reducer, one middleware and one cache serve every use case on a g
 | `services/coinmarketcap` | `coinMarketCapApi` | `@domain/api-market-index-altcoin-season`, `@domain/api-market-index-fear-and-greed` |
 | `services/countervalues` | `countervaluesApi` | `@domain/api-currency-fiat`, `@domain/api-market-countervalues`, `@domain/api-ofac`   |
 | `services/earn`          | `earnApi`          | `@domain/api-earn-positions`                                                         |
+| `services/ledger-sync`   | `ledgerSyncApi`    | `@features/platform-ledger-sync`                                                     |
 | `services/portfolio`     | `portfolioApi`     | `@domain/api-account-portfolio`                                                      |
 | `services/push-devices`  | `pushDevicesApi`   | `@domain/api-push-devices`                                                           |
 
@@ -92,7 +93,7 @@ configureStore({
 
 **Or list several services once with `defineApiServices`.** Each service has a descriptor factory
 (`calService`, `cardService`, `coinMarketCapService`, `cvsService`, `dadaService`, `earnService`,
-`portfolioService`, `pushDevicesService`, `swapService`) that takes the service's own config as a thunk. No thunk runs at
+`ledgerSyncService`, `portfolioService`, `pushDevicesService`, `swapService`) that takes the service's own config as a thunk. No thunk runs at
 import or at `defineApiServices`: `createExtra` reads and validates every config once, at store
 creation, and merges the results. `ledgerClientVersion` is passed once, as `CommonConfig`, and trimmed
 before it reaches every service that sends it. Two services giving different values for one `extraArgument` key throw.
@@ -149,6 +150,11 @@ never call.
 
 A base query added here must be **pure transport** — no endpoint URLs, no endpoint-name lookups, no wire
 schemas.
+
+> [!NOTE]
+> `services/ledger-sync` has no transport: its base query is `fakeBaseQuery`, and each endpoint calls
+> the app's key ring client (`@features/platform-key-ring`) or the Cloud Sync status in a `queryFn`.
+> `domain/api` cannot import that client, so `@features/platform-ledger-sync` injects these endpoints.
 
 > [!NOTE]
 > `@domain/api-aggregated-assets` is a placeholder for **DADA**, which currently lives as
