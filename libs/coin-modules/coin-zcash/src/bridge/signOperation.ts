@@ -222,7 +222,10 @@ export const buildSignOperation =
             // An app too old to take the declaration says so before any transaction
             // data reaches the device, so signing again without it shows one review.
             // The declaration is PCZT metadata: the sighash, hence `combine`, is the same.
-            // A refusal is the user's answer and is never retried.
+            // A device refusal (0x6a80, mapped to ZcashOutputAccountRefused) is fail-closed:
+            // never strip and retry a declaration the app rejected, as that would hide a
+            // mismatch by falling back to an external-address review. (User rejection on
+            // the device is 0x6985 → UserRefusedOnDevice, also never retried.)
             if (!isOutputAccountNotSupported(error) || !hasOutputDerivation(pcztTransaction)) {
               throw error;
             }
