@@ -27,8 +27,8 @@ describe("the sections", () => {
 describe("getEntriesOfSection", () => {
   it("returns only the entries of the section that exist on the platform", () => {
     expect(getEntriesOfSection("connectivity", "mobile").map(({ id }) => id)).toEqual([
+      "mockServer",
       "httpTransport",
-      "commandSender",
     ]);
     expect(getEntriesOfSection("connectivity", "desktop")).toEqual([]);
   });
