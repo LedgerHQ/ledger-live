@@ -88,8 +88,8 @@ export class NewSendModal extends Modal {
     "send-confirmation-success-content",
   );
   readonly confirmationErrorContent = this.dialog.getByTestId("send-confirmation-error-content");
-  private readonly confirmationErrorTitle = this.dialog.getByTestId(
-    "send-confirmation-error-title",
+  private readonly deviceDisconnectedError = this.dialog.getByTestId(
+    "device-intent-executor-device-disconnected",
   );
   readonly confirmationInfoContent = this.dialog.getByTestId("send-confirmation-info-content");
   /**
@@ -712,12 +712,9 @@ export class NewSendModal extends Modal {
 
   @step("Verify the send ended on the device disconnected error")
   async expectDeviceDisconnectedError() {
-    await expect(this.confirmationErrorContent).toBeVisible({
+    await expect(this.deviceDisconnectedError).toBeVisible({
       timeout: TIMEOUT.xxlarge,
     });
-    await expect(this.confirmationErrorTitle).toHaveText(
-      /^(GeneralDmkError|Device disconnected|Device connection lost)$/,
-    );
   }
 
   @step("Close the confirmation screen")

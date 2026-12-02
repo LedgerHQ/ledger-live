@@ -23,9 +23,6 @@ export class PostOnboardingPage extends AppPage {
   private readonly finishOnboardingDialog = this.page
     .getByRole("dialog")
     .filter({ has: this.page.locator("[data-post-onboarding-action-id]") });
-  private readonly finishOnboardingDialogCloseButton = this.page
-    .getByTestId("finish-onboarding-dialog-header")
-    .getByRole("button");
   private readonly sideDrawer = this.page.getByTestId("side-drawer-container");
   private readonly completeMockActionButton = this.page.getByTestId(
     "postonboarding-complete-action-button",
@@ -53,10 +50,13 @@ export class PostOnboardingPage extends AppPage {
     await expect(this.finishOnboardingDialog).toBeVisible();
   }
 
-  @step("Close the finish-onboarding dialog")
-  async closeFinishOnboardingDialog() {
+  @step("Expect the finish-onboarding dialog to be open")
+  async expectDialogVisible() {
     await expect(this.finishOnboardingDialog).toBeVisible();
-    await this.finishOnboardingDialogCloseButton.click();
+  }
+
+  @step("Expect the finish-onboarding dialog to stay closed")
+  async expectDialogHidden() {
     await expect(this.finishOnboardingDialog).toBeHidden();
   }
 
