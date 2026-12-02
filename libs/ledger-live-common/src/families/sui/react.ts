@@ -69,6 +69,7 @@ export function useGetExtraDetails(
         setFetched({ digest, extra: result });
       })
       .catch(error => {
+        if (cancelled) return;
         suiContext.logger("warn", "sui:staking-details-lookup-failed", {
           error: error instanceof Error ? error.message : String(error),
         });

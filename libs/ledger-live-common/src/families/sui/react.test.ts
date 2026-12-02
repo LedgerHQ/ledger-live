@@ -141,6 +141,22 @@ describe("useGetExtraDetails", () => {
     expect(result.current).toEqual({});
   });
 
+  it("does not log a lookup that fails after unmount", async () => {
+    let rejectLookup: (error: Error) => void = () => {};
+    mockedGetStakingExtraByDigest.mockImplementation(
+      () => new Promise((_resolve, reject) => (rejectLookup = reject)),
+    );
+    const account = makeAccount([]);
+
+    const { unmount } = renderHook(() => useGetExtraDetails(account, "DELEGATE", DIGEST));
+    await waitFor(() => expect(mockedGetStakingExtraByDigest).toHaveBeenCalledTimes(1));
+    unmount();
+    rejectLookup(new Error("node down"));
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(suiContext.logger).not.toHaveBeenCalled();
+  });
+
   it("returns {} for a non-staking op and never fetches", () => {
     const account = makeAccount([stakingOp({ validatorAddress: VALIDATOR, stakedAmount: STAKED })]);
 
