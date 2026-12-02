@@ -1,2 +1,3 @@
 dist/
 .vercel
+src/pages/logsviewer-apdus/apduRegistry.gen.ts*

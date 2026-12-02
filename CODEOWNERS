@@ -44,6 +44,7 @@ apps/ledger-live-desktop/scripts/                        @ledgerhq/platform
 /shared/                                                 @ledgerhq/platform
 
 # Platform — shared (explicit overrides)
+/shared/ai-claude/                                       @ledgerhq/platform
 /shared/analytics/                                       @ledgerhq/platform
 /shared/analytics-react/                                 @ledgerhq/platform
 /shared/feature-flags                                    @ledgerhq/platform

@@ -42,6 +42,10 @@ import {
 } from "@domain/entity-currency-crypto";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { syncAccount } from "../logic/syncAccount";
+import { ApdusTab } from "./logsviewer-apdus";
+import { locateEntryLines } from "./logsviewer-apdus/lineRanges";
+import { isDmkLog } from "./logsviewer-apdus/normalize";
+import type { LineRange } from "./logsviewer-apdus/types";
 
 type App = {
   name: string;
@@ -98,12 +102,6 @@ const messageLenses: Record<string, (log: Log) => string> = {
     return i === -1 ? message : message.slice(i + 3);
   },
 };
-
-const dmkLoggerTags = ["live-dmk-logger", "DMK"]; // "live-dmk-logger" is kept for backward compatibility
-
-function isDmkLog(log: Log): boolean {
-  return typeof log.type === "string" && dmkLoggerTags.some(tag => log.type.startsWith(tag));
-}
 
 // Explorer links are built from an address. For these families the account id
 // holds an xpub / public key rather than an address, so the link can't be built.
@@ -610,10 +608,12 @@ type TabId = "device" | "accounts" | "apdus" | "transactions" | "errors" | "raw"
 
 function LogsDashboard({
   logs,
+  lineRanges,
   logsMeta,
   onFiles,
 }: {
   logs: Log[];
+  lineRanges: LineRange[];
   logsMeta?: LogMeta;
   onFiles: (files: FileList) => void;
 }) {
@@ -884,14 +884,15 @@ function LogsDashboard({
 
           {activeTab === "apdus" ? (
             <Section title={`APDUs (${apdusLogs.length})`}>
-              <Button asChild appearance="gray" size="sm" className="self-start">
-                <a download="apdus" href={apdusHref}>
-                  Download apdus
-                </a>
-              </Button>
-              <pre className="max-h-[60vh] overflow-auto rounded-lg border border-base bg-muted p-16 body-4 font-mono text-base">
-                <code>{apdus}</code>
-              </pre>
+              <ApdusTab
+                logs={logs}
+                rawText={apdus}
+                rawHref={apdusHref}
+                inspectorTheme={inspectorTheme}
+                deviceModelId={deviceModel}
+                deviceVersion={deviceVersion}
+                lineRanges={lineRanges}
+              />
             </Section>
           ) : null}
 
@@ -954,10 +955,14 @@ function EmptyState({ onFiles }: { onFiles: (files: FileList) => void }) {
 class LogsViewer extends Component {
   state: {
     logs: Log[] | null;
+    lineRanges: LineRange[];
     error: string | null;
+    fileGeneration: number;
   } = {
     logs: null,
+    lineRanges: [],
     error: null,
+    fileGeneration: 0,
   };
   onDragOver: React.DragEventHandler = evt => {
     evt.stopPropagation();
@@ -975,7 +980,14 @@ class LogsViewer extends Component {
     const reader = new FileReader();
     reader.onload = e => {
       try {
-        this.setState({ logs: parseLogs(String(e.target?.result)), error: null });
+        const text = String(e.target?.result);
+        const logs = parseLogs(text);
+        this.setState({
+          logs,
+          lineRanges: locateEntryLines(text, logs.length),
+          error: null,
+          fileGeneration: this.state.fileGeneration + 1,
+        });
       } catch (err) {
         this.setState({
           logs: null,
@@ -987,7 +999,7 @@ class LogsViewer extends Component {
     reader.readAsText(f);
   };
   render() {
-    const { logs, error } = this.state;
+    const { logs, lineRanges, error, fileGeneration } = this.state;
     return (
       <ThemeProvider colorScheme="system">
         <main
@@ -1005,8 +1017,10 @@ class LogsViewer extends Component {
               <EmptyState onFiles={this.onFiles} />
             ) : (
               <LogsDashboard
+                key={fileGeneration}
                 onFiles={this.onFiles}
                 logs={logs}
+                lineRanges={lineRanges}
                 logsMeta={logs.find(l => l.message === "exportLogsMeta") as LogMeta | undefined}
               />
             )}

@@ -1,0 +1,9 @@
+{
+  "extends": "@support/tsconfig/node",
+  "compilerOptions": {
+    "types": ["node", "jest"],
+    "customConditions": [],
+    "erasableSyntaxOnly": true
+  },
+  "include": ["./**/*.mts"]
+}

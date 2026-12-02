@@ -29,6 +29,7 @@ export default defineConfig({
 
     // Generated, vendored or bundled sources.
     "**/skills/manifest.gen.ts",
+    "apps/web-tools/src/pages/logsviewer-apdus/apduRegistry.gen.ts",
     "apps/ledger-live-mobile/src/generated/**",
     "apps/wallet-cli/dist/**",
     "libs/coin-modules/coin-internet_computer/src/network/idl/**",

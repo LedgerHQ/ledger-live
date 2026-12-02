@@ -29,3 +29,5 @@ call, and has no dependency on a vendor SDK: each app applies it in its own SDK 
 
 - Ledger Wallet Desktop: `resource.url` in the Datadog `beforeSend`.
 - Ledger Wallet Mobile: the RUM resources reported by the Datadog SDK.
+- Web Tools: `containsIdentifiers` as a backstop of the leak scan (canary) that the Logs Viewer
+  "Explain this exchange" runs before a prompt is sent or copied.
