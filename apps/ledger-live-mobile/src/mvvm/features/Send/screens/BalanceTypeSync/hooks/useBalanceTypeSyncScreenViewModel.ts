@@ -8,7 +8,7 @@ import {
   type SendBalanceTypeSyncProps,
 } from "../../../utils/familySendSlots";
 
-export type BalanceTypeSyncScreenViewModel =
+type BalanceTypeSyncScreenViewModel =
   | Readonly<{ ready: false }>
   | Readonly<{
       ready: true;
