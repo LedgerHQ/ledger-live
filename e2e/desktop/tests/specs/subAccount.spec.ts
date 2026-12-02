@@ -210,6 +210,7 @@ for (const token of tokenVisibleSubAccounts) {
         await app.mainNavigation.openTargetFromMainNavigation("accounts");
         await app.accounts.navigateToAccountByName(parentAccountName);
         await app.account.expectAccountVisibility(parentAccountName);
+        await app.layout.waitForSyncButtonToBeEnabled({ slowSync: true });
         await app.account.expectTokenToBePresent(token.account);
       },
     );
