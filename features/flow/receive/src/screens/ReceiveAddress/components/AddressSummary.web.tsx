@@ -6,7 +6,13 @@ import type { AddressSummaryProps } from "./AddressSummary.types";
 const QR_SIZE = 160;
 const QR_CENTER_ICON_SIZE = 40;
 
-export function AddressSummary({ address, onCopy, copyLabel, copyKey }: AddressSummaryProps) {
+export function AddressSummary({
+  address,
+  onCopy,
+  onPressAddress,
+  copyLabel,
+  copyKey,
+}: AddressSummaryProps) {
   const { start, middle, end } = address.parts;
   const { assetIcon } = address;
 
@@ -38,14 +44,20 @@ export function AddressSummary({ address, onCopy, copyLabel, copyKey }: AddressS
           }
         />
       </div>
-      <p
-        className="w-256 break-all text-center body-2 text-muted"
+      <button
+        type="button"
+        className={
+          onPressAddress
+            ? "w-256 cursor-pointer break-all text-center body-2 text-muted transition-opacity active:opacity-70"
+            : "w-256 break-all text-center body-2 text-muted"
+        }
         data-testid="receive-address-text"
+        onClick={onPressAddress}
       >
         <span className="text-base">{start}</span>
         {middle}
         <span className="text-base">{end}</span>
-      </p>
+      </button>
     </div>
   );
 }

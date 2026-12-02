@@ -187,6 +187,17 @@ describe("ReceiveAddress (Native)", () => {
     expect(onCopyAddress).toHaveBeenCalledTimes(2);
   });
 
+  it("copies from a press on the address text, and replays the QR animation", async () => {
+    const user = userEvent.setup();
+    const onCopyAddress = jest.fn(async () => true);
+    renderScreen(jest.fn(), makeReceiveTestStore(), { onCopyAddress });
+
+    await user.press(await screen.findByTestId("receive-address-text"));
+
+    expect(onCopyAddress).toHaveBeenCalledWith(testReceive.address);
+    expect(await screen.findByText("ripple:1")).toBeTruthy();
+  });
+
   it("gives a soft haptic when Copy or the QR code is pressed, not on Share or Verify", async () => {
     renderScreen(jest.fn(), makeReceiveTestStore(), {
       onCopyAddress: jest.fn(async () => true),
