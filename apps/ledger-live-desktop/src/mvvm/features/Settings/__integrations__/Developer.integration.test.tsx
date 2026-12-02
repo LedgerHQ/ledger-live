@@ -4,11 +4,17 @@ import {
   getTestProviderInfo,
   removeTestProviderInfo,
 } from "@ledgerhq/live-common/exchange/providers/index";
+import {
+  RemoteLiveAppProvider,
+  useRemoteLiveAppContext,
+} from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
+import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { track, trackPage } from "@shared/analytics";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
-import { render, screen, withFlagOverrides } from "tests/testSetup";
+import { server, http, HttpResponse } from "tests/server";
+import { render, screen, waitFor, withFlagOverrides } from "tests/testSetup";
 
 const PROVIDER_INFO = JSON.stringify({
   name: "Test provider",
@@ -16,6 +22,27 @@ const PROVIDER_INFO = JSON.stringify({
   service: { appVersion: 1, name: "swap" },
   signature: "00ff",
 });
+
+const PRODUCTION_CATALOG_URL = "https://live-app-catalog.ledger.com/api/v1/apps";
+const CUSTOM_CATALOG_URL = "https://catalog.test/apps";
+const EMPTY_CATALOG_URL = "https://empty-catalog.test/apps";
+
+const MANIFEST: LiveAppManifest = {
+  id: "test-app",
+  name: "Test app",
+  url: "https://test-app.test",
+  homepageUrl: "https://test-app.test",
+  apiVersion: "^2.0.0",
+  manifestVersion: "2",
+  branch: "stable",
+  platforms: ["desktop"],
+  domains: ["https://"],
+  visibility: "searchable",
+  categories: ["buy"],
+  content: { description: { en: "Test app." }, shortDescription: { en: "Test app." } },
+  currencies: ["ethereum"],
+  permissions: ["account.list"],
+};
 
 type FlagOverrides = Parameters<typeof withFlagOverrides>[0];
 
@@ -25,6 +52,10 @@ type RenderDeveloperOptions = Readonly<{
   newSettingsParams?: Readonly<{ hideMockAppUpdate?: boolean; hideMyLedgerProvider?: boolean }>;
   initialRoute?: string;
 }>;
+
+function CurrentCatalogProvider() {
+  return <span data-testid="current-catalog-provider">{useRemoteLiveAppContext().provider}</span>;
+}
 
 function CurrentPath() {
   return <span data-testid="current-path">{useLocation().pathname}</span>;
@@ -40,17 +71,29 @@ function renderDeveloper({
     newSettings: { enabled: isFlagEnabled, params: newSettingsParams },
   };
   return render(
-    <Routes>
-      <Route
-        path="/settings/*"
-        element={
-          <>
-            <SettingsRoute legacySettings={<span>Legacy settings</span>} />
-            <CurrentPath />
-          </>
-        }
-      />
-    </Routes>,
+    <RemoteLiveAppProvider
+      parameters={{
+        allowExperimentalApps: false,
+        allowDebugApps: false,
+        platform: "desktop",
+        llVersion: "2.0.0",
+        lang: "en",
+      }}
+      updateFrequency={999999}
+    >
+      <Routes>
+        <Route
+          path="/settings/*"
+          element={
+            <>
+              <SettingsRoute legacySettings={<span>Legacy settings</span>} />
+              <CurrentPath />
+              <CurrentCatalogProvider />
+            </>
+          }
+        />
+      </Routes>
+    </RemoteLiveAppProvider>,
     {
       initialRoute,
       initialState: {
@@ -66,9 +109,19 @@ function renderDeveloper({
   );
 }
 
+const customCatalog = jest.fn(() => HttpResponse.json([MANIFEST]));
+const emptyCatalog = jest.fn(() => HttpResponse.json([]));
+
 beforeEach(() => {
   jest.mocked(track).mockClear();
   jest.mocked(trackPage).mockClear();
+  customCatalog.mockClear();
+  emptyCatalog.mockClear();
+  server.use(
+    http.get(PRODUCTION_CATALOG_URL, () => HttpResponse.json([])),
+    http.get(CUSTOM_CATALOG_URL, customCatalog),
+    http.get(EMPTY_CATALOG_URL, emptyCatalog),
+  );
 });
 
 afterEach(() => {
@@ -172,6 +225,79 @@ describe("Developer section with newSettings on", () => {
     ).toBeChecked();
   });
 
+  it("selects the production catalog, without a field, by default", () => {
+    renderDeveloper();
+
+    expect(screen.getByText("Set the catalog apps provider")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Production" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(
+      screen.queryByTestId("settings-developer-catalog-provider-input"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("current-catalog-provider")).toHaveTextContent("production");
+  });
+
+  it("shows the catalog provider field, with Apply disabled, once Custom is chosen", async () => {
+    const { user } = renderDeveloper();
+
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-custom"));
+
+    expect(screen.getByRole("radio", { name: "Custom" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("settings-developer-catalog-provider-input")).toBeVisible();
+    expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeDisabled();
+  });
+
+  it("applies a catalog provider that serves apps, without tracking it", async () => {
+    const { user } = renderDeveloper();
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-custom"));
+
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-input"));
+    await user.paste(CUSTOM_CATALOG_URL);
+    expect(await screen.findByText("This catalog serves apps")).toBeVisible();
+    expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeEnabled();
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-submit"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("current-catalog-provider")).toHaveTextContent(CUSTOM_CATALOG_URL),
+    );
+    expect(track).not.toHaveBeenCalled();
+    expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeDisabled();
+  });
+
+  it("says no apps were found, and keeps Apply disabled, for a catalog provider without apps", async () => {
+    const { user } = renderDeveloper();
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-custom"));
+
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-input"));
+    await user.paste(EMPTY_CATALOG_URL);
+
+    expect(await screen.findByText("No apps found at this URL")).toBeVisible();
+    expect(emptyCatalog).toHaveBeenCalled();
+    expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeDisabled();
+  });
+
+  it("goes back to the production catalog when Production is chosen", async () => {
+    const { user } = renderDeveloper();
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-custom"));
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-input"));
+    await user.paste(CUSTOM_CATALOG_URL);
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-developer-catalog-provider-submit")).toBeEnabled(),
+    );
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-submit"));
+
+    await user.click(screen.getByTestId("settings-developer-catalog-provider-segment-production"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("current-catalog-provider")).toHaveTextContent("production"),
+    );
+    expect(
+      screen.queryByTestId("settings-developer-catalog-provider-input"),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows no provider info field while Exchange dev mode is off", () => {
     renderDeveloper();
 
@@ -214,6 +340,13 @@ describe("Developer section with newSettings on", () => {
     renderDeveloper({ newSettingsParams: { hideMockAppUpdate: true } });
 
     expect(screen.queryByText("Mock app update")).not.toBeInTheDocument();
+    expect(screen.getByText("Allow debug apps")).toBeInTheDocument();
+  });
+
+  it("hides the catalog provider when the flag asks for it", () => {
+    renderDeveloper({ newSettingsParams: { hideMyLedgerProvider: true } });
+
+    expect(screen.queryByText("Set the catalog apps provider")).not.toBeInTheDocument();
     expect(screen.getByText("Allow debug apps")).toBeInTheDocument();
   });
 

@@ -5,6 +5,8 @@ import type {
 } from "@features/flow-settings-developer";
 import useEnv from "@features/platform-env";
 import { setTestProviderInfo } from "@ledgerhq/live-common/exchange/providers/index";
+import api from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/api/index";
+import { useRemoteLiveAppContext } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
 import { setEnv } from "@shared/env";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { setEnvOnAllThreads } from "~/helpers/env";
@@ -27,6 +29,7 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
   const allowDebugApps = useSelector(allowDebugAppsSelector);
   const allowExperimentalApps = useSelector(allowExperimentalAppsSelector);
   const mockAppUpdate = useEnv("MOCK_APP_UPDATE");
+  const { provider: catalogProvider, setProvider: setCatalogProvider } = useRemoteLiveAppContext();
   const enablePlatformDevTools = useSelector(enablePlatformDevToolsSelector);
   const exchangeDevMode = useEnv("MOCK_EXCHANGE_TEST_CONFIG");
   const exchangeTestPartnerMode = useEnv("MOCK_EXCHANGE_TEST_PARTNER");
@@ -38,6 +41,7 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
       allowDebugApps,
       allowExperimentalApps,
       mockAppUpdate,
+      catalogProvider,
       enablePlatformDevTools,
       exchangeDevMode,
       exchangeTestPartnerMode,
@@ -47,6 +51,7 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
       allowDebugApps,
       allowExperimentalApps,
       mockAppUpdate,
+      catalogProvider,
       enablePlatformDevTools,
       exchangeDevMode,
       exchangeTestPartnerMode,
@@ -68,6 +73,9 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
         case "mockAppUpdate":
           setEnv("MOCK_APP_UPDATE", update.value);
           return;
+        case "catalogProvider":
+          setCatalogProvider(update.value);
+          return;
         case "enablePlatformDevTools":
           dispatch(setEnablePlatformDevTools(update.value));
           return;
@@ -79,11 +87,25 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
           return;
       }
     },
-    [dispatch],
+    [dispatch, setCatalogProvider],
   );
 
+  const checkCatalogProvider = useCallback(async (url: string) => {
+    try {
+      const manifests = await api.fetchLiveAppManifests(url);
+      return manifests.length > 0;
+    } catch {
+      return false;
+    }
+  }, []);
+
   return useMemo(
-    () => ({ values, setValue, applyExchangeProviderInfo: setTestProviderInfo }),
-    [values, setValue],
+    () => ({
+      values,
+      setValue,
+      applyExchangeProviderInfo: setTestProviderInfo,
+      checkCatalogProvider,
+    }),
+    [values, setValue, checkCatalogProvider],
   );
 }

@@ -5890,6 +5890,17 @@
         "title": "Mock app update",
         "description": "Display available app update in My Ledger, it will reinstall the same app version"
       },
+      "catalogProvider": {
+        "title": "Set the catalog apps provider",
+        "description": "Apps catalog used by Ledger Wallet",
+        "production": "Production",
+        "custom": "Custom",
+        "placeholder": "https://…",
+        "apply": "Apply",
+        "checking": "Checking…",
+        "invalid": "No apps found at this URL",
+        "valid": "This catalog serves apps"
+      },
       "enablePlatformDevTools": {
         "title": "Enable platform dev tools",
         "description": "Enable opening platform apps dev tools window"

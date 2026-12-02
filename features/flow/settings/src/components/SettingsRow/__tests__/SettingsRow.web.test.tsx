@@ -153,6 +153,74 @@ describe("SettingsRow", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("shows one segment per option", () => {
+    render(
+      <SettingsRow
+        title="Catalog provider"
+        trailing={{
+          type: "segmented",
+          value: "production",
+          options: [
+            { value: "production", label: "Production" },
+            { value: "custom", label: "Custom" },
+          ],
+          onSelectOption: jest.fn(),
+        }}
+        testID="row"
+      />,
+    );
+
+    expect(screen.getByTestId("row-segment-production")).toHaveTextContent("Production");
+    expect(screen.getByTestId("row-segment-custom")).toHaveTextContent("Custom");
+  });
+
+  it("reports what is typed in the field under the row and submits it", async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    const onSubmit = jest.fn();
+    render(
+      <SettingsRow
+        title="Catalog provider"
+        description="Apps catalog used by Ledger Wallet"
+        field={{
+          value: "",
+          placeholder: "https://…",
+          onValueChange,
+          submit: { label: "Apply", onSelect: onSubmit },
+        }}
+        testID="row"
+      />,
+    );
+
+    expect(screen.getByText("Apps catalog used by Ledger Wallet")).toBeVisible();
+    await user.type(screen.getByTestId("row-input"), "a");
+    await user.click(screen.getByTestId("row-submit"));
+
+    expect(onValueChange).toHaveBeenCalledWith("a");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not submit the field while its button is disabled", async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <SettingsRow
+        title="Catalog provider"
+        field={{
+          value: "https://example.com",
+          placeholder: "https://…",
+          onValueChange: jest.fn(),
+          submit: { label: "Apply", onSelect: onSubmit, disabled: true },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.click(screen.getByTestId("row-submit"));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("opens the picker of the row, named with its value", async () => {
     const user = userEvent.setup();
     const onSelect = jest.fn();

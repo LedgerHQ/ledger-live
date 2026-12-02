@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSettingsDeveloperLabels } from "./copy/useSettingsDeveloperLabels";
+import { useCatalogProviderRow } from "./useCatalogProviderRow";
 import type {
   SettingsDeveloperProps,
   SettingsDeveloperRowViewProps,
@@ -20,6 +21,7 @@ export function useSettingsDeveloperViewModel({
 }: SettingsDeveloperProps): SettingsDeveloperViewProps {
   const { values, setValue, applyExchangeProviderInfo } = port;
   const labels = useSettingsDeveloperLabels();
+  const catalogProviderRow = useCatalogProviderRow({ port, labels });
   const [providerInfo, setProviderInfo] = useState("");
   const [isProviderInfoApplied, setIsProviderInfoApplied] = useState(false);
 
@@ -95,6 +97,7 @@ export function useSettingsDeveloperViewModel({
         settingId: "mockAppUpdate",
         testID: "settings-developer-mock-app-update",
       },
+      catalogProviderRow,
       {
         id: "enablePlatformDevTools",
         title: labels.enablePlatformDevTools.title,
@@ -153,6 +156,7 @@ export function useSettingsDeveloperViewModel({
     [
       labels,
       values,
+      catalogProviderRow,
       toggle,
       onToggleExchangeDevMode,
       providerInfo,
