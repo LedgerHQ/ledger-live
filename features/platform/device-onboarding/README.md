@@ -68,7 +68,8 @@ same session id.
 The app also sends what only it can see: `LOCKED`, `UNLOCKED` and `TRANSPORT_LOST` from
 `sessionListener`, and `FIRMWARE_UPDATE_FLOW_CLOSED` when its firmware update flow returns on a
 session that can still be read. `FIRMWARE_UPDATE_RECONNECT_REQUIRED` means that flow returned after
-the device rebooted: the machine waits, and the host opens the next session.
+the device rebooted, or after the connection dropped: the machine waits, and the host opens the next
+session.
 
 `FIRMWARE_UPDATE_RECONNECT_REQUIRED` and `FIRMWARE_UPDATE_FLOW_CLOSED` set
 `context.returningFromFirmwareUpdate`, and entering `awaitingStart` or `checks` clears it. While it is set, the waiting states between the update and the checks are not a new
@@ -76,7 +77,7 @@ screen, so a screen can keep showing the checks.
 
 `FIRMWARE_UPDATE_FLOW_CLOSED` carries a `reason`: `userClosed` when the user left the update flow
 after it opened without updating, `neverOpened` when it never opened (no update to show, or the user
-went back first). Only `userClosed` sets
+went back first). Of the two, only `userClosed` sets
 `context.skipNeedsConfirmation`, so the next update offer asks the user to confirm the skip. It stays
 set until the update is answered (accepted, declined, skipped or found up to date), however many
 locks or session changes come in between. A screen reads the flag, and keeps no counter of its own.

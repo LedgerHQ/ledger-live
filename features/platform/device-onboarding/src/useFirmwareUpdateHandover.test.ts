@@ -165,7 +165,7 @@ describe("useFirmwareUpdateHandover", () => {
 
   describe("when the user leaves the update flow", () => {
     it("asks for a reconnection when the update ran and the session is gone", () => {
-      const { flow, onReconnectRequired, send, result } = openedFlow({ currentSessionId: null });
+      const { flow, onReconnectRequired, send } = openedFlow({ currentSessionId: null });
 
       act(() => flow.onLeaveUpdateFlow({ updated: true }));
 
@@ -193,7 +193,7 @@ describe("useFirmwareUpdateHandover", () => {
     });
 
     it("closes the handover with userClosed when the user left without updating", () => {
-      const { flow, send, onReconnectRequired, result } = openedFlow();
+      const { flow, send, onReconnectRequired } = openedFlow();
 
       act(() => flow.onLeaveUpdateFlow({ updated: false }));
 
@@ -215,7 +215,7 @@ describe("useFirmwareUpdateHandover", () => {
     });
 
     it("closes the handover when the screen gets the focus back with the session alive", () => {
-      const { flow, send, result } = openedFlow();
+      const { flow, send } = openedFlow();
 
       act(() => flow.onRefocus());
 
