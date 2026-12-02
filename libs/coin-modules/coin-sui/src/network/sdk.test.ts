@@ -1861,6 +1861,40 @@ describe("settlement transaction filtering in operations", () => {
   });
 });
 
+describe("page sizes", () => {
+  const smallPages = makeResolvedContext(
+    makeSuiConfig({
+      node: {
+        graphqlUrl: "https://g.example/graphql",
+        grpcUrl: "https://r.example",
+        maxTxQuery: 6,
+      },
+    }),
+  );
+
+  it("getOperations walks pages of node.maxTxQuery", async () => {
+    mockListHistory.mockResolvedValueOnce([]);
+
+    await sdk.getOperations(smallPages, "account-1", SENDER);
+
+    expect(mockListHistory).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ pageSize: 6, limit: 300 }),
+    );
+  });
+
+  it("getListOperations asks for full pages whatever node.maxTxQuery says", async () => {
+    mockListTransactions.mockResolvedValueOnce({ transactions: [] });
+
+    await sdk.getListOperations(smallPages, SENDER, "desc");
+
+    expect(mockListTransactions).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ limit: 50 }),
+    );
+  });
+});
+
 describe("getListOperations cursor parsing", () => {
   it.each([
     ["has no separator", "not-a-cursor", "missing timestamp or digest"],

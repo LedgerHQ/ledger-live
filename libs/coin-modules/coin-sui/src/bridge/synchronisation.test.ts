@@ -352,20 +352,35 @@ describe("getAccountShape", () => {
     );
   });
 
-  it("resumes from the stored syncHash when the account has operations", async () => {
+  it("resumes from the stored syncHash, keeps the new operation and advances the cursor", async () => {
     // GIVEN
+    const stored = createFixtureOperation({
+      id: "sui:stored",
+      hash: "stored",
+      blockHash: "0xresume-here",
+      date: new Date("2026-01-01T00:00:00Z"),
+      extra: { coinType: DEFAULT_COIN_TYPE },
+    });
+    const fresh = createFixtureOperation({
+      id: "sui:fresh",
+      hash: "fresh",
+      blockHash: "0xnewer",
+      date: new Date("2026-01-02T00:00:00Z"),
+      extra: { coinType: DEFAULT_COIN_TYPE },
+    });
     const initialAccount = createFixtureAccount({
-      operations: [
-        createFixtureOperation({ id: "sui:kept", extra: { coinType: DEFAULT_COIN_TYPE } }),
-      ],
+      operations: [stored],
       syncHash: "0xresume-here",
     });
     mockGetAccountBalances.mockResolvedValue([createAccountBalance()]);
-    mockGetOperations.mockResolvedValue([]);
+    // The resumed walk replays the saved checkpoint, so the stored operation comes back too.
+    mockGetOperations.mockImplementation(async (_ctx, _id, _address, cursor) =>
+      cursor === "0xresume-here" ? [{ ...stored }, fresh] : [],
+    );
     mockGetStakesRaw.mockResolvedValue([]);
 
     // WHEN
-    await getAccountShape(
+    const shape = await getAccountShape(
       {
         index: 0,
         derivationPath: "44'/784'/0'/0'/0'",
@@ -384,6 +399,8 @@ describe("getAccountShape", () => {
       expect.any(String),
       "0xresume-here",
     );
+    expect(shape.operations?.map(op => op.id)).toEqual(["sui:fresh", "sui:stored"]);
+    expect(shape.syncHash).toBe("0xnewer");
   });
 
   it("handles multiple token balances and creates subAccounts", async () => {

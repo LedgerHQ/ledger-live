@@ -100,6 +100,93 @@ describe("Bridge Cache preload strategy", () => {
     expect(mockBridge.hydrate).toHaveBeenCalledTimes(1);
   });
 
+  it("waits for a save in progress before it saves a newer preload", async () => {
+    const stored: unknown[] = [];
+    const oldData = { generation: "old" };
+    const newData = { generation: "new" };
+    let oldSaveEntered: () => void = () => {};
+    const oldSaveStarted = new Promise<void>(resolve => (oldSaveEntered = resolve));
+    let releaseOldSave: () => void = () => {};
+    const saveData = jest.fn((_currency: CryptoCurrency, data: unknown) => {
+      if (data !== oldData) {
+        stored.push(data);
+        return Promise.resolve();
+      }
+      oldSaveEntered();
+      return new Promise<void>(resolve => {
+        releaseOldSave = () => {
+          stored.push(data);
+          resolve();
+        };
+      });
+    });
+    mockBridge.preload.mockResolvedValueOnce(oldData).mockResolvedValueOnce(newData);
+    mockBridge.getPreloadStrategy
+      .mockResolvedValueOnce({ preloadMaxAge: 1000 })
+      .mockResolvedValueOnce({ preloadMaxAge: 2000 });
+    const { prepareCurrency } = makeBridgeCacheSystem({
+      saveData,
+      getData: () => Promise.resolve(null),
+    });
+
+    const oldRequest = prepareCurrency(currency);
+    await oldSaveStarted;
+    const newRequest = prepareCurrency(currency);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(saveData).toHaveBeenCalledTimes(1);
+
+    releaseOldSave();
+    await Promise.all([oldRequest, newRequest]);
+
+    expect(stored).toEqual([oldData, newData]);
+  });
+
+  it("drops an older preload of the same cache that resolves after a newer one", async () => {
+    const saveData = jest.fn(() => Promise.resolve());
+    let releaseOld: (value: unknown) => void = () => {};
+    mockBridge.preload
+      .mockImplementationOnce(() => new Promise(resolve => (releaseOld = resolve)))
+      .mockResolvedValueOnce({ generation: "new" });
+    mockBridge.getPreloadStrategy.mockResolvedValue({ preloadMaxAge: 5 });
+    const { prepareCurrency } = makeBridgeCacheSystem({
+      saveData,
+      getData: () => Promise.resolve(null),
+    });
+
+    const oldRequest = prepareCurrency(currency);
+    // The pending entry expires, so the same cache starts a second preload.
+    await new Promise(resolve => setTimeout(resolve, 20));
+    await prepareCurrency(currency);
+    releaseOld({ generation: "old" });
+
+    await expect(oldRequest).resolves.toEqual({ generation: "old" });
+    expect(saveData).toHaveBeenCalledTimes(1);
+    expect(saveData).toHaveBeenCalledWith(currency, { generation: "new" });
+    expect(mockBridge.hydrate).toHaveBeenCalledTimes(1);
+    expect(mockBridge.hydrate).toHaveBeenCalledWith({ generation: "new" }, currency);
+  });
+
+  it("rejects the caller whose save failed and still runs the next save", async () => {
+    const saveData = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("disk full"))
+      .mockResolvedValueOnce(undefined);
+    mockBridge.preload
+      .mockResolvedValueOnce({ generation: "old" })
+      .mockResolvedValueOnce({ generation: "new" });
+    mockBridge.getPreloadStrategy.mockResolvedValue({ preloadMaxAge: 1000 });
+    const { prepareCurrency } = makeBridgeCacheSystem({
+      saveData,
+      getData: () => Promise.resolve(null),
+    });
+
+    await expect(prepareCurrency(currency)).rejects.toThrow("disk full");
+    await prepareCurrency(currency);
+
+    expect(saveData).toHaveBeenCalledTimes(2);
+    expect(saveData).toHaveBeenLastCalledWith(currency, { generation: "new" });
+  });
+
   it("falls back to the default max age without a strategy", async () => {
     const makeLRUCache = jest.spyOn(cacheModule, "makeLRUCache");
     mockBridge.getPreloadStrategy.mockReturnValue(undefined);

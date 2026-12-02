@@ -17,6 +17,14 @@ export const DEFAULT_LEDGER_VALIDATOR =
 
 /** The GraphQL server caps `last` at this many items. */
 const MAX_TX_QUERY_LIMIT = 50;
+/**
+ * Transactions per list-operations page. Fixed at the server cap: the page resumes from a
+ * checkpoint, so a smaller page skips the rest of a checkpoint that holds more of the address's
+ * transactions than one page.
+ */
+export const LIST_OPERATIONS_PAGE_SIZE = MAX_TX_QUERY_LIMIT;
+/** Most attempts of one request; it keeps the longest backoff sleep within the timer range. */
+const MAX_RETRIES = 10;
 /** Pages a history walk may use at most, half the fixed page guard so underfilled pages fit. */
 const MAX_HISTORY_PAGES = Math.floor(MAX_PAGES / 2);
 /** Longest delay or deadline accepted: `setTimeout` wraps a larger value to a 1 ms timer. */
@@ -42,6 +50,12 @@ function delayMs(field: string, value: unknown, fallback: number): number {
   return ms;
 }
 
+function retries(value: unknown): number {
+  const attempts = positiveInt("node.retries", value, DEFAULT_RETRIES);
+  if (attempts > MAX_RETRIES) return invalid("node.retries", `at most ${MAX_RETRIES}`, value);
+  return attempts;
+}
+
 function url(field: string, value: unknown): string {
   if (typeof value === "string" && value !== "") return value;
   return invalid(field, "a non-empty string", value);
@@ -56,7 +70,7 @@ export const getGrpcUrl = (config: SuiCoinConfig): string =>
 export type FetchTuning = { retries: number; retryDelayMs: number; timeoutMs: number };
 
 export const getFetchTuning = (config: SuiCoinConfig): FetchTuning => ({
-  retries: positiveInt("node.retries", config.node?.retries, DEFAULT_RETRIES),
+  retries: retries(config.node?.retries),
   retryDelayMs: delayMs("node.retryDelayMs", config.node?.retryDelayMs, DEFAULT_RETRY_DELAY_MS),
   timeoutMs: delayMs("node.timeoutMs", config.node?.timeoutMs, DEFAULT_TIMEOUT_MS),
 });
@@ -71,21 +85,15 @@ export const getLedgerClientVersion = (config: SuiCoinConfig): string | undefine
 
 export type HistoryTuning = { pageSize: number; limit: number };
 
-/** Transactions requested per history page. */
-export const getPageSize = (config: SuiCoinConfig): number => {
+/**
+ * Page size and total of the account-sync history walk. The total is at least its default and
+ * spans at most {@link MAX_HISTORY_PAGES} pages.
+ */
+export const getHistoryTuning = (config: SuiCoinConfig): HistoryTuning => {
   const pageSize = positiveInt("node.maxTxQuery", config.node?.maxTxQuery, DEFAULT_MAX_TX_QUERY);
   if (pageSize > MAX_TX_QUERY_LIMIT) {
     invalid("node.maxTxQuery", `at most ${MAX_TX_QUERY_LIMIT}`, pageSize);
   }
-  return pageSize;
-};
-
-/**
- * Page size and total of a history walk. The total is at least its default and spans at most
- * {@link MAX_HISTORY_PAGES} pages.
- */
-export const getHistoryTuning = (config: SuiCoinConfig): HistoryTuning => {
-  const pageSize = getPageSize(config);
   const limit = positiveInt(
     "node.maxSyncTransactions",
     config.node?.maxSyncTransactions,

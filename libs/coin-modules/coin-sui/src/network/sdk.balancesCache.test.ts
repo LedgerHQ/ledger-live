@@ -118,6 +118,20 @@ describe("getAllBalancesCached", () => {
     expect(grpc).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps at most four TTL caches, dropping the oldest", async () => {
+    for (const ttl of [1_000, 2_000, 3_000, 4_000, 5_000]) {
+      await getAllBalancesCached(contextFor({}, ttl), OWNER);
+    }
+    expect(grpc).toHaveBeenCalledTimes(5);
+
+    await getAllBalancesCached(contextFor({}, 5_000), OWNER);
+    await getAllBalancesCached(contextFor({}, 2_000), OWNER);
+    expect(grpc).toHaveBeenCalledTimes(5);
+
+    await getAllBalancesCached(contextFor({}, 1_000), OWNER);
+    expect(grpc).toHaveBeenCalledTimes(6);
+  });
+
   it("rejects instead of throwing when the TTL is invalid", async () => {
     await expect(getAllBalancesCached(contextFor({}, 0), OWNER)).rejects.toThrow("node.cacheTtlMs");
   });

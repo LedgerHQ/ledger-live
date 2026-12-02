@@ -27,7 +27,7 @@ import {
   getGraphqlUrl,
   getGrpcUrl,
   getHistoryTuning,
-  getPageSize,
+  LIST_OPERATIONS_PAGE_SIZE,
 } from "../tuning";
 import { BLOCK_HEIGHT, ONE_SUI } from "../constants";
 import type {
@@ -169,7 +169,9 @@ const createBalancesCache = (ttl: number): BalancesCache =>
     { max: 100, ttl },
   );
 
-// One cache per TTL, so currencies with different TTLs do not evict each other's entries.
+// One cache per TTL, so currencies with different TTLs do not evict each other's entries. The
+// oldest TTL's cache goes once a remote config change brings more than this many.
+const MAX_BALANCES_CACHES = 4;
 const balancesCaches = new Map<number, BalancesCache>();
 
 const balancesCacheFor = (config: SuiCoinConfig): BalancesCache => {
@@ -178,6 +180,10 @@ const balancesCacheFor = (config: SuiCoinConfig): BalancesCache => {
   if (!cache) {
     cache = createBalancesCache(ttl);
     balancesCaches.set(ttl, cache);
+    if (balancesCaches.size > MAX_BALANCES_CACHES) {
+      const [oldest] = balancesCaches.keys();
+      balancesCaches.delete(oldest);
+    }
   }
   return cache;
 };
@@ -202,7 +208,7 @@ export const getAllBalancesCached = Object.assign(
   {
     force: (ctx: SuiResolvedContext, owner: string): Promise<SuiCoinBalance[]> =>
       rejecting(() => balancesCacheFor(ctx.config).force(ctx, owner)),
-    reset: (): void => balancesCaches.forEach(cache => cache.reset()),
+    reset: (): void => balancesCaches.clear(),
   },
 );
 
@@ -1121,7 +1127,7 @@ export const getListOperations = async (
   order: "asc" | "desc",
   cursor?: string,
 ): Promise<Page<Op>> => {
-  const pageSize = getPageSize(ctx.config);
+  const pageSize = LIST_OPERATIONS_PAGE_SIZE;
   const parsedCursor = parseListOperationsCursor(cursor);
 
   // GraphQL path: alpaca cursor (`timestamp:digest`) → server-side
@@ -1241,7 +1247,7 @@ export const getListOperations = async (
     };
 
     let page = await fetchPage(cursorCheckpoint === null ? {} : boundsFrom(cursorCheckpoint, true));
-    // Stall guard: only reachable at ≥ `node.maxTxQuery` transactions for this address
+    // Stall guard: only reachable at ≥ `LIST_OPERATIONS_PAGE_SIZE` transactions for this address
     // in one checkpoint, and it trades that checkpoint's unseen remainder for pagination that keeps
     // moving. See {@link dropOperationsBeforeCursor}.
     if (cursorCheckpoint !== null && page.afterCursor.length === 0 && page.received >= pageSize) {

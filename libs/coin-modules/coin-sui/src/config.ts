@@ -20,7 +20,7 @@ export type SuiConfig = {
     /** gRPC-web base URL (no path) — used by `withGrpcApi` */
     grpcUrl: string;
     /**
-     * Attempts per request.
+     * Attempts per request, at most 10.
      * @default DEFAULT_RETRIES (3)
      */
     retries?: number;
@@ -35,9 +35,9 @@ export type SuiConfig = {
      */
     timeoutMs?: number;
     /**
-     * Transactions requested per history page, from 1 to 50 (the GraphQL server caps `last` at 50).
-     * A low value lets a checkpoint holding more of one address's transactions than a page stall
-     * the list-operations walk.
+     * Transactions per page of the account-sync history walk, at most 50 (the GraphQL server caps
+     * `last` at 50). `maxSyncTransactions` must fit in 50 pages, so with its 300 floor the
+     * smallest accepted value is 6. List operations always request up to 50 per page.
      * @default DEFAULT_MAX_TX_QUERY (50)
      */
     maxTxQuery?: number;

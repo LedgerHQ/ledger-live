@@ -20,7 +20,6 @@ import {
   getHistoryTuning,
   getLedgerClientVersion,
   getLedgerValidator,
-  getPageSize,
   getPreloadMaxAgeMs,
 } from "./tuning";
 
@@ -100,7 +99,7 @@ describe("tuning overrides", () => {
 });
 
 describe("tuning validation", () => {
-  it.each([0, -1, 1.5, Number.NaN, "3", null])("rejects node.retries %p", value => {
+  it.each([0, -1, 1.5, Number.NaN, "3", null, 11])("rejects node.retries %p", value => {
     expect(() => getFetchTuning(withNode({ retries: value }))).toThrow(SuiInvalidConfigError);
   });
 
@@ -150,6 +149,10 @@ describe("tuning validation", () => {
     );
   });
 
+  it("accepts up to 10 attempts", () => {
+    expect(getFetchTuning(withNode({ retries: 10 })).retries).toBe(10);
+  });
+
   it("answers the configured urls", () => {
     const config = withNode({});
     expect(getGraphqlUrl(config)).toBe("https://g.example");
@@ -157,11 +160,6 @@ describe("tuning validation", () => {
   });
 
   describe("history limits", () => {
-    it("answers the page size alone, without validating the total", () => {
-      expect(getPageSize(withNode({ maxTxQuery: 10, maxSyncTransactions: 1 }))).toBe(10);
-      expect(() => getPageSize(withNode({ maxTxQuery: 51 }))).toThrow(SuiInvalidConfigError);
-    });
-
     it.each([
       ["a page size of 0", { maxTxQuery: 0 }],
       ["a page size above the server cap", { maxTxQuery: 51 }],
