@@ -448,16 +448,15 @@ describe("getTronifyQuote", () => {
     });
   });
 
-  it("keeps why the check failed, and says nothing more for a plain block", async () => {
-    checkEligibility.mockRejectedValue(new Error("ECONNRESET"));
-    await expect(quote(quoteParams())).rejects.toMatchObject({
-      message: expect.stringContaining("the eligibility check failed: ECONNRESET"),
-    });
+  it("keeps the provider's answer, such as the country, out of the error and its wire form", async () => {
+    checkEligibility.mockRejectedValue(new Error("Country FR is not supported"));
+    const error = await quote(quoteParams()).catch(e => e);
 
-    checkEligibility.mockResolvedValue("blocked");
-    await expect(quote(quoteParams())).rejects.toMatchObject({
-      message: "tronify energy rental is not available to this user",
-    });
+    const onTheWire = JSON.stringify(serializeError(error));
+
+    expect(error.message).toBe("tronify energy rental is not available to this user");
+    expect(onTheWire).not.toContain("Country FR");
+    expect(onTheWire).not.toContain("FR");
   });
 
   it("keeps the quote failure code across the wallet API wire", async () => {
