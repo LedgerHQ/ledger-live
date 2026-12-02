@@ -125,9 +125,9 @@ Grok Bot accepts a real `agent-intent send` only in a 1:1 DM with the bot, not i
 The plugin itself sends nothing. wallet-cli, which the skill runs, talks to:
 
 - Ledger services: blockchain data, swap and staking providers, Ledger Sync, and the Agent Intent service with its encrypted enrollment relay.
-- Segment, for anonymous usage analytics: the command and flag names, how long a command took, error names and address-redacted error messages, the network, asset class and amount of a send, stake or withdrawal, the assets, provider, amounts and swap ID of a swap, the wallet-cli version, and the OS type and version. Every installation reports under the same fixed ID and the IP address is replaced with `0.0.0.0`. No addresses, account labels, keys or file contents are sent. Set `DO_NOT_TRACK=1` in the environment wallet-cli runs in to turn the analytics off.
+- Segment, for anonymous usage analytics: the command and flag names, how long a command took, error names and address-redacted error messages, the network, asset class and amount of a send, stake or withdrawal, the staking product (a Solana validator's vote account or an Ethereum vault ID, which are public addresses of the staking target), the assets, provider, amounts and swap ID of a swap, the wallet-cli version, and the OS type and version. Every installation reports under the same fixed ID and the IP address is replaced with `0.0.0.0`. No wallet addresses, account labels, keys or file contents are sent. Set `DO_NOT_TRACK=1` in the environment wallet-cli runs in to turn the analytics off.
 
-wallet-cli keeps its state on your machine in `~/.local/state/ledger-wallet-cli` (Windows: `%LOCALAPPDATA%\ledger-wallet-cli\State`) and its keys in the OS keychain. See the [Ledger Privacy Policy](https://shop.ledger.com/pages/privacy-policy).
+wallet-cli keeps its state on your machine in `~/.local/state/ledger-wallet-cli` (Windows: `%LOCALAPPDATA%\ledger-wallet-cli\State`) and its keys in the OS keychain. See the [Ledger Privacy Policy](https://www.ledger.com/privacy-policy) and the [Ledger Agent Intent Terms of Use](https://shop.ledger.com/pages/ledger-agent-intent-terms-of-use).
 
 ## Disclosure
 
@@ -154,7 +154,7 @@ For help with your Ledger or Ledger Wallet, contact [Ledger Support](https://sup
 
 ## License
 
-The plugin is released under the MIT license (`license` in `plugin.json`). wallet-cli is distributed on npm under its own license.
+The plugin and wallet-cli are released under the Apache License 2.0 (`license` in `plugin.json`).
 
 ## Other skills in this repository
 

@@ -7,7 +7,7 @@
   },
   "homepage": "https://github.com/LedgerHQ/agent-skills",
   "repository": "https://github.com/LedgerHQ/agent-skills",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": ["ledger", "wallet-cli", "hardware-wallet", "agent-intent", "ledger-sync", "ethereum"],
   "extensions": {
     "com.openai": {
@@ -22,8 +22,8 @@
         "composerIcon": "./assets/icon.png",
         "websiteURL": "https://developers.ledger.com/docs/ai-tools/ledger-cli",
         "supportURL": "https://support.ledger.com",
-        "privacyPolicyURL": "https://shop.ledger.com/pages/privacy-policy",
-        "termsOfServiceURL": "https://shop.ledger.com/pages/ledger-live-terms-of-use",
+        "privacyPolicyURL": "https://www.ledger.com/privacy-policy",
+        "termsOfServiceURL": "https://shop.ledger.com/pages/ledger-agent-intent-terms-of-use",
         "defaultPrompt": [
           "Show my Ethereum accounts and balances from my Ledger",
           "Check that my Ledger is genuine",
