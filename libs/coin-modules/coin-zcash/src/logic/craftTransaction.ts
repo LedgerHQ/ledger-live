@@ -5,7 +5,7 @@ import type { ZcashContext } from "../config";
 import { ZcashNotesNotYetSpendable, ZcashShieldedKeyMissing } from "../types/errors";
 import type { ZcashTransferType } from "../types/bridge";
 import { encodeCraftedTransaction } from "./utils/craftedTransaction";
-import type { ZcashIntent } from "./utils/intent";
+import { normalizeZcashIntent, type ZcashIntent } from "./utils/intent";
 import { planSend } from "./utils/planSend";
 import { transparentPubkeyAt } from "./utils/transparentKeys";
 import { buildIronwoodPczt, buildPczt, type CraftPlan } from "./utils/buildPczt";
@@ -46,9 +46,10 @@ function isNotePositionPastAnchor(error: unknown): boolean {
 export async function craftTransaction(
   context: ZcashContext,
   currencyId: string,
-  intent: ZcashIntent,
+  rawIntent: ZcashIntent,
   customFees?: FeeEstimation,
 ): Promise<CraftedTransaction> {
+  const intent = normalizeZcashIntent(currencyId, rawIntent);
   const { data } = intent;
   const plan = await planSend(context, currencyId, intent);
   if (!plan.sufficient) throw new NotEnoughBalance();
@@ -120,7 +121,7 @@ export async function craftTransaction(
       fee,
       amount: BigInt(plan.amount.toFixed(0)),
       inputs: plan.utxos.map(u => `${u.hash}-${u.outputIndex}`),
-      shieldedNullifiers: plan.selectedNotes.map(n => n.nullifier),
+      shieldedSpendIds: plan.selectedNotes.map(n => n.nullifier),
     },
   };
 }

@@ -6,7 +6,7 @@ import { craftTransactionData } from "../craftTransactionData";
 import { getBalance } from "../getBalance";
 import { getNextSequence } from "../getNextSequence";
 import { getTransaction } from "../getTransaction";
-import { deriveShieldedAddress, scanShielded } from "../scanShielded";
+import { deriveShieldedAddress, scanShielded, type ShieldedSyncChunk } from "../scanShielded";
 import { getZCashClient } from "../utils/engineClient";
 
 jest.mock("../../network/explorer", () => ({
@@ -77,7 +77,7 @@ describe("logic API methods unit coverage", () => {
     it("returns immediately without opening a stream when signal is already aborted", async () => {
       const controller = new AbortController();
       controller.abort();
-      const chunks: ShieldedSyncResult[] = [];
+      const chunks: ShieldedSyncChunk[] = [];
       for await (const chunk of scanShielded(testContext, "zcash", {
         viewingKey: "uview1test",
         startBlockHeight: 100,
@@ -98,12 +98,13 @@ describe("logic API methods unit coverage", () => {
       const iter = scanShielded(testContext, "zcash", {
         viewingKey: "uview1test",
         startBlockHeight: 100,
-        knownNullifiers: ["aa".repeat(32)],
+        knownSpendIds: ["aa".repeat(32)],
       });
 
+      const drained: ShieldedSyncChunk[] = [];
       const run = (async () => {
-        for await (const _chunk of iter) {
-          // drain
+        for await (const chunk of iter) {
+          drained.push(chunk);
         }
       })();
 

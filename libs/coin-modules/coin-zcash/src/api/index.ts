@@ -13,15 +13,16 @@ import { lastBlock } from "../logic/lastBlock";
 import { listAddressTransactions } from "../logic/listAddressTransactions";
 import { listOperations } from "../logic/listOperations";
 import { deriveAddress } from "../logic/deriveAddress";
+import { needsViewingKey } from "../logic/needsViewingKey";
 import {
   deriveShieldedAddress,
   scanShielded,
   type ScanShieldedRequest,
 } from "../logic/scanShielded";
 import { selectInputs, type UtxoCandidate } from "../logic/selectInputs";
+import { normalizeZcashIntent } from "../logic/utils/intent";
 import { isValidZcashAddress } from "../logic/validateAddress";
 import { validateIntent } from "../logic/validateIntent";
-import { buildZcashAccountIntentData, type ZcashIntentDataRequest } from "../logic/zcashPrimitives";
 
 export type { ZcashMemo, ZcashTxData, ZcashUtxo } from "../logic/utils/intent";
 
@@ -37,15 +38,25 @@ export function createApi(currencyId: string) {
       isValidZcashAddress(address, parameters.currencyId ?? currencyId),
     getNextSequence: (_context: ZcashContext, _address) => getNextSequence(),
     estimateFees: (context: ZcashContext, intent) =>
-      estimateFees(context, currencyId, intent as ZcashIntent),
+      estimateFees(context, currencyId, normalizeZcashIntent(currencyId, intent as ZcashIntent)),
     craftTransaction: (context: ZcashContext, intent, options?) =>
-      craftTransaction(context, currencyId, intent as ZcashIntent, options?.customFees),
+      craftTransaction(
+        context,
+        currencyId,
+        normalizeZcashIntent(currencyId, intent as ZcashIntent),
+        options?.customFees,
+      ),
     craftTransactionData: (_context: ZcashContext, intent): ZcashTxData =>
       craftTransactionData(intent as ZcashIntent),
     combine: (context: ZcashContext, tx, signature) => combine(context, currencyId, tx, signature),
     broadcast: (context: ZcashContext, tx) => broadcast(context, currencyId, tx),
     validateIntent: (context: ZcashContext, intent, _balances, options?) =>
-      validateIntent(context, currencyId, intent as ZcashIntent, options?.customFees),
+      validateIntent(
+        context,
+        currencyId,
+        normalizeZcashIntent(currencyId, intent as ZcashIntent),
+        options?.customFees,
+      ),
     // Transparent only, per address: shielded funds belong to the account layer (ADR-064).
     getBalance: (context: ZcashContext, address) => getBalance(context, currencyId, address),
     listOperations: (context: ZcashContext, address, options) =>
@@ -69,19 +80,19 @@ export function createApi(currencyId: string) {
       selectInputs(request.candidates),
   };
 
-  // Minimal shielded & account-layer primitives (`ZcashPrimitives` port for account-module-zcash).
-  const zcashPrimitives = {
+  // Minimal shielded primitives (`ShieldedPrimitives` port for account-module-shielded).
+  const shieldedPrimitives = {
     scanShielded: (context: ZcashContext, request: ScanShieldedRequest) =>
       scanShielded(context, currencyId, request),
     deriveShieldedAddress: (context: ZcashContext, viewingKey: string) =>
       deriveShieldedAddress(context, currencyId, viewingKey),
-    buildIntentData: (request: ZcashIntentDataRequest) =>
-      buildZcashAccountIntentData(currencyId, request),
+    needsViewingKey: (intent: { pool?: string; recipient?: string }) =>
+      needsViewingKey(currencyId, intent),
   };
 
   return {
     ...coinModule,
     ...utxoPrimitives,
-    ...zcashPrimitives,
+    ...shieldedPrimitives,
   };
 }
