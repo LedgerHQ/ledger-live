@@ -7,7 +7,13 @@ import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
 import Animation from "~/renderer/animations";
 import { getDeviceAnimation } from "~/renderer/components/DeviceAction/animations";
 import { AnalyticsConsentOptInDevScreen } from "~/renderer/screens/settings/sections/Developer/AnalyticsConsentOptInDevTool/AnalyticsConsentOptInDevScreen";
+import DeviceActionContentDevScreen from "~/renderer/screens/settings/sections/Developer/DeviceActionContentDevTool/screens/DeviceActionContentDevScreen";
 import DeviceIntentExecutorDevScreen from "~/renderer/screens/settings/sections/Developer/DeviceIntentExecutorDevTool/screens/DeviceIntentExecutorDevScreen";
+import { DeviceSimulationDevToolContent } from "~/renderer/screens/settings/sections/Developer/DeviceSimulationDevTool/DeviceSimulationDevToolContent";
+import { useDeviceSimulationDevToolViewModel } from "~/renderer/screens/settings/sections/Developer/DeviceSimulationDevTool/useDeviceSimulationDevToolViewModel";
+import { ReleaseToursDevToolContent } from "~/renderer/screens/settings/sections/Developer/FeaturesAndFlowsDevTool/ReleaseToursDevToolContent";
+import GenericAwarenessModalDevScreen from "~/renderer/screens/settings/sections/Developer/GenericAwarenessModalDevTool/screens/GenericAwarenessModalDevScreen";
+import InfoStateDevScreen from "~/renderer/screens/settings/sections/Developer/InfoStateDevTool/screens/InfoStateDevScreen";
 import { usePostOnboardingToolAdapter } from "./postOnboardingTool/usePostOnboardingToolAdapter";
 
 export const LOTTIE_DEVICE_MODELS = [
@@ -23,8 +29,13 @@ function DesktopPostOnboardingTool() {
   return <PostOnboardingTool port={usePostOnboardingToolAdapter()} />;
 }
 
+function ExpandedDeviceSimulation() {
+  return <DeviceSimulationDevToolContent expanded {...useDeviceSimulationDevToolViewModel()} />;
+}
+
 /** The content of each tool the Debug section shows at `/settings/debug/<tool>`, below its `DebugToolPage` header. */
 export const DESKTOP_DEBUG_PAGES = {
+  startTour: <ReleaseToursDevToolContent expanded />,
   lottie: (
     <LottieDebugger
       deviceModels={LOTTIE_DEVICE_MODELS}
@@ -34,7 +45,11 @@ export const DESKTOP_DEBUG_PAGES = {
     />
   ),
   deviceIntentExecutor: <DeviceIntentExecutorDevScreen />,
+  infoState: <InfoStateDevScreen />,
+  deviceActionContent: <DeviceActionContentDevScreen />,
   largeScreenUpsell: <LargeScreenUpsellQa />,
+  deviceSimulation: <ExpandedDeviceSimulation />,
+  genericAwarenessModal: <GenericAwarenessModalDevScreen />,
   analyticsConsentQa: <AnalyticsConsentOptInDevScreen />,
   postOnboarding: <DesktopPostOnboardingTool />,
 } as const satisfies Partial<Record<DebugScreenId<"desktop">, ReactElement>>;

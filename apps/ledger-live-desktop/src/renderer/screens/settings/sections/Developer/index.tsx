@@ -175,7 +175,14 @@ const SectionDeveloper = () => (
           </DeveloperQaScreen>
         }
       />
-      <Route path="generic-awareness-modal-qa" element={<GenericAwarenessModalDevScreen />} />
+      <Route
+        path="generic-awareness-modal-qa"
+        element={
+          <DeveloperQaScreen title="Generic awareness modal — QA">
+            <GenericAwarenessModalDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
       <Route
         path="large-screen-upsell-qa"
         element={
@@ -186,8 +193,25 @@ const SectionDeveloper = () => (
       />
       <Route path="custom-lock-screen-qa" element={<CustomLockScreenToolScreen />} />
       <Route path="mock-accounts-qa" element={<MockAccountsToolScreen />} />
-      <Route path="info-state-qa" element={<InfoStateDevScreen />} />
-      <Route path="device-action-content-qa" element={<DeviceActionContentDevScreen />} />
+      <Route
+        path="info-state-qa"
+        element={
+          <DeveloperQaScreen title="InfoState playground" testId="info-state-dev-screen">
+            <InfoStateDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route
+        path="device-action-content-qa"
+        element={
+          <DeveloperQaScreen
+            title="DeviceActionContent playground"
+            testId="device-action-content-dev-screen"
+          >
+            <DeviceActionContentDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
       <Route
         path="device-intent-executor-qa"
         element={

@@ -289,7 +289,7 @@
   },
   {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugScreenRoutes.ts",
-    "reason": "Maps each Debug tool to a desktop route until the tools move into the package",
+    "reason": "Maps each Debug tool to a desktop route or modal until the tools move into the package",
     "target": "features/flow/settings-debug",
     "ticket": "LIVE-42774"
   },
