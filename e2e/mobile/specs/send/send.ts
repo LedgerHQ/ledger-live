@@ -159,12 +159,10 @@ type RunSendInvalidAddressTestOptions = RunSendTestBaseOptions & {
   /** What the invalid recipient is, for the test name: e.g. "incorrect format". */
   scenario: string;
   address?: string;
-  accountName?: string;
 };
 
 export function runSendInvalidAddressTest(options: RunSendInvalidAddressTestOptions) {
-  const { transaction, expectedErrorMessage, scenario, address, tmsLinks, tags, accountName } =
-    options;
+  const { transaction, expectedErrorMessage, scenario, address, tmsLinks, tags } = options;
   setTeamOwner(coinTeamOwner(transaction.accountToDebit.currency.id), {
     folder: TestFolder.LEGACY_TESTS,
   });
@@ -178,7 +176,7 @@ export function runSendInvalidAddressTest(options: RunSendInvalidAddressTestOpti
 
     it(`[${transaction.accountToDebit.currency.testLabel}] - Send - invalid address - ${scenario}`, async () => {
       const recipientAddress = address ?? transaction.accountToCredit.address ?? "";
-      await app.send.navigateToSendScreen(transaction.accountToDebit, accountName);
+      await app.send.navigateToSendScreen(transaction.accountToDebit);
       await app.send.setRecipient({ address: recipientAddress, memoTag: transaction.memoTag });
       await app.send.expectSendRecipientError(expectedErrorMessage);
     });
@@ -188,11 +186,10 @@ export function runSendInvalidAddressTest(options: RunSendInvalidAddressTestOpti
 type RunSendValidAddressTestOptions = RunSendTestBaseOptions & {
   /** What the valid recipient is, for the test name: e.g. "with tag". */
   scenario: string;
-  accountName?: string;
 };
 
 export function runSendValidAddressTest(options: RunSendValidAddressTestOptions) {
-  const { transaction, tmsLinks, scenario, tags, accountName } = options;
+  const { transaction, tmsLinks, scenario, tags } = options;
   setTeamOwner(coinTeamOwner(transaction.accountToDebit.currency.id), {
     folder: TestFolder.LEGACY_TESTS,
   });
@@ -204,7 +201,7 @@ export function runSendValidAddressTest(options: RunSendValidAddressTestOptions)
     });
 
     it(`[${transaction.accountToDebit.currency.testLabel}] - Send - valid address - ${scenario}`, async () => {
-      await app.send.navigateToSendScreen(transaction.accountToDebit, accountName);
+      await app.send.navigateToSendScreen(transaction.accountToDebit);
       const recipientAddress = transaction.accountToCredit.address ?? "";
       await app.send.setRecipient({ address: recipientAddress, memoTag: transaction.memoTag });
       await app.send.expectSendRecipientSuccess();
@@ -267,10 +264,7 @@ export function runSendInvalidTokenAmountTest(options: RunSendInvalidTokenAmount
 
     it(`[${transaction.accountToDebit.currency.testLabel}] - Send - invalid amount (${transaction.amount})`, async () => {
       const addressToCredit = transaction.accountToCredit.address;
-      await app.send.navigateToSendScreen(
-        transaction.accountToDebit,
-        transaction.accountToDebit.currency.name,
-      );
+      await app.send.navigateToSendScreen(transaction.accountToDebit);
       await app.send.setRecipientAndContinue({
         address: addressToCredit,
         memoTag: transaction.memoTag,
