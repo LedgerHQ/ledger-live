@@ -98,6 +98,31 @@ describe("SettingsRoute", () => {
   );
 });
 
+describe("SettingsRoute, legacy addresses", () => {
+  it.each([
+    ["/settings/display", "general", "/settings/general"],
+    ["/settings/accounts", "assetManagement", "/settings/assetManagement"],
+  ])("opens %s on its new section and replaces the address", (route, section, newRoute) => {
+    renderSettings(route, true);
+
+    expectSelectedTab(section);
+    expect(screen.getByTestId("location")).toHaveTextContent(newRoute);
+  });
+
+  it("shows the Asset management content for the accounts address", () => {
+    renderSettings("/settings/accounts", true);
+
+    expect(screen.getByTestId("settings-asset-management")).toBeVisible();
+  });
+
+  it("keeps the legacy Settings on the accounts address when the flag is off", () => {
+    renderSettings("/settings/accounts", false);
+
+    expect(screen.getByText("Legacy settings")).toBeVisible();
+    expect(screen.getByTestId("location")).toHaveTextContent("/settings/accounts");
+  });
+});
+
 describe("SettingsRoute, Help page", () => {
   it("shows the Help page at /settings/help when the flag is on", () => {
     renderSettings("/settings/help", true);

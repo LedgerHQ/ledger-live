@@ -16,7 +16,7 @@ export type SettingsRouteViewModel = Readonly<{
   rowsToHide: readonly SettingId[];
   developerMode: boolean;
   onSelectSection: (section: SettingsSectionId) => void;
-  onUnavailableSection: (fallback: SettingsSectionId) => void;
+  onReplaceSection: (section: SettingsSectionId) => void;
 }>;
 
 export function useSettingsRouteViewModel(): SettingsRouteViewModel {
@@ -28,10 +28,10 @@ export function useSettingsRouteViewModel(): SettingsRouteViewModel {
     (section: SettingsSectionId) => navigate(`/settings/${section}`),
     [navigate],
   );
-  const onUnavailableSection = useCallback(
-    (fallback: SettingsSectionId) => navigate(`/settings/${fallback}`, { replace: true }),
+  const onReplaceSection = useCallback(
+    (section: SettingsSectionId) => navigate(`/settings/${section}`, { replace: true }),
     [navigate],
   );
 
-  return { subPath, rowsToHide, developerMode, onSelectSection, onUnavailableSection };
+  return { subPath, rowsToHide, developerMode, onSelectSection, onReplaceSection };
 }

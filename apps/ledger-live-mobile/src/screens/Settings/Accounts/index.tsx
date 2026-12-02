@@ -1,5 +1,6 @@
 import { TrackScreen } from "@shared/analytics-react";
 import React, { useCallback, useState, useEffect } from "react";
+import { useNavigation } from "@react-navigation/native";
 import { useTranslation } from "~/context/Locale";
 import { useSelector, useDispatch } from "~/context/hooks";
 import { TouchableOpacity, View, StyleSheet, SectionList } from "react-native";
@@ -19,7 +20,7 @@ import Close from "~/icons/Close";
 import { ScreenName } from "~/const";
 import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import type { Theme } from "../../../colors";
-import { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
+import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
 
 type BlacklistedTokenSection = {
   key: string;
@@ -38,9 +39,8 @@ async function loadBlacklistedTokenSections(
   }));
 }
 
-export default function AccountsSettings({
-  navigation,
-}: StackNavigatorProps<SettingsNavigatorStackParamList, ScreenName.AccountsSettings>) {
+export default function AccountsSettings() {
+  const navigation = useNavigation<StackNavigatorNavigation<SettingsNavigatorStackParamList>>();
   const { colors } = useTheme() as DefaultTheme & Theme;
   const { t } = useTranslation();
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
