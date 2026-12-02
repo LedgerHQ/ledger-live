@@ -5,6 +5,7 @@ import { AppPage } from "tests/page/abstractClasses";
 import { AccountDetailPage, type EarnOptions } from "tests/page/accountDetail.page";
 import { AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
 import type { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
+import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { isAccountDetailEnabled } from "tests/utils/featureFlagUtils";
 import { escapeRegExp } from "tests/utils/regExpUtils";
 
@@ -18,6 +19,7 @@ export class AccountPage extends AppPage {
   private stakeButton = this.page.getByTestId("stake-button");
   private receiveButton = this.page.getByRole("button", { name: "Receive", exact: true });
   private activatePrivateBalanceButton = this.page.getByTestId("show-private-balance-button");
+  private privateBalanceUpToDateButton = this.page.getByTestId("up-to-date-button");
   private sendButton = this.page.getByRole("button", { name: "Send" });
   private buyButton = this.page.getByRole("button", { name: "Buy" });
   private accountName = this.page.locator("#account-header-name");
@@ -66,6 +68,11 @@ export class AccountPage extends AppPage {
     if (await this.activatePrivateBalanceButton.isVisible()) {
       await this.activatePrivateBalanceButton.click();
     }
+  }
+
+  @step("Wait for the private balance sync to complete")
+  async waitForPrivateBalanceUpToDate() {
+    await expect(this.privateBalanceUpToDateButton).toBeVisible({ timeout: TIMEOUT.xxxxlarge });
   }
 
   @step("Click on add token button")

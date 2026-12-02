@@ -89,14 +89,15 @@ async function activatePrivateBalance(app: Application) {
 }
 
 async function reachRecipientStep(app: Application, tx: Transaction, entry: ZcashSendEntry) {
-  if (entry.balanceType === "public") {
-    await openNewSendFromAccount(app, tx, "public");
-    return;
-  }
   await activatePrivateBalance(app);
+  if (entry.balanceType === "private") {
+    await app.account.waitForPrivateBalanceUpToDate();
+  }
   await openNewSendFromAccount(app, tx);
-  await app.newSendFlow.waitForPrivateBalanceSynced();
-  await app.newSendFlow.selectBalanceType("private");
+  if (entry.balanceType === "private") {
+    await app.newSendFlow.expectPrivateBalanceFunded();
+  }
+  await app.newSendFlow.selectBalanceType(entry.balanceType);
 }
 
 async function passRecipientStep(app: Application, tx: Transaction, entry: ZcashSendEntry) {
@@ -124,6 +125,7 @@ test.describe("Send - new flow - Zcash balance type", owner, () => {
     `[${currency.testLabel}] - Send - balance type step`,
     { tag: tags, annotation: { type: "TMS", description: "B2CQA-6556" } },
     async ({ app }) => {
+      await activatePrivateBalance(app);
       await openNewSendFromAccount(app, tx);
       await app.newSendFlow.expectBalanceTypeOptions();
 

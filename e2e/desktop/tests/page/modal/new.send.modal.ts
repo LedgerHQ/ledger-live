@@ -144,9 +144,6 @@ export class NewSendModal extends Modal {
     this.dialog.getByTestId(`balance-type-${optionId}`);
 
   private readonly balanceTypeScreen = this.dialog.getByTestId("balance-type-screen");
-  private readonly privateBalanceRequiresSync = this.dialog.getByTestId(
-    "balance-type-private-requires-sync",
-  );
   private readonly privateBalanceZero = this.dialog.getByTestId("balance-type-private-zero");
 
   private async readAmount(): Promise<string> {
@@ -187,10 +184,9 @@ export class NewSendModal extends Modal {
     await expect(this.recipientInput).toBeVisible();
   }
 
-  @step("Wait for the private balance to be synced")
-  async waitForPrivateBalanceSynced() {
+  @step("Verify the private balance holds spendable funds")
+  async expectPrivateBalanceFunded() {
     await expect(this.balanceTypeOption("private")).toBeVisible();
-    await expect(this.privateBalanceRequiresSync).toBeHidden({ timeout: TIMEOUT.xxlarge });
     await expect(this.privateBalanceZero).toBeHidden();
   }
 
