@@ -5,31 +5,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrackScreen } from "@shared/analytics-react";
 import { ChecksDrawers } from "../../components/ChecksDrawers/ChecksDrawers";
 import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
-import { Lottie, resolveLottieSource } from "../../components/Lottie/Lottie";
-import type { LottieSource } from "../../components/Lottie/types";
+import { Lottie } from "../../components/Lottie/Lottie";
 import { checksTestIds } from "../../testIds";
 import type { ChecksIllustration, ChecksViewProps } from "./types";
-import darkLoadingAnimation from "./animations/dark/loading.lottie";
-import darkScanAnimation from "./animations/dark/security-check.lottie";
-import darkSuccessAnimation from "./animations/dark/success.lottie";
-import lightLoadingAnimation from "./animations/light/loading.lottie";
-import lightScanAnimation from "./animations/light/security-check.lottie";
-import lightSuccessAnimation from "./animations/light/success.lottie";
+import { checksAnimationSources } from "./checksAnimations";
 
 const illustrationHeight = 200;
 const illustrationSize = 96;
-const illustrationSources: Record<"light" | "dark", Record<ChecksIllustration, LottieSource>> = {
-  light: {
-    loading: resolveLottieSource(lightLoadingAnimation),
-    scan: resolveLottieSource(lightScanAnimation),
-    success: resolveLottieSource(lightSuccessAnimation),
-  },
-  dark: {
-    loading: resolveLottieSource(darkLoadingAnimation),
-    scan: resolveLottieSource(darkScanAnimation),
-    success: resolveLottieSource(darkSuccessAnimation),
-  },
-};
 
 function Illustration({ kind }: Readonly<{ kind: ChecksIllustration }>) {
   const { colorScheme } = useTheme();
@@ -47,7 +29,7 @@ function Illustration({ kind }: Readonly<{ kind: ChecksIllustration }>) {
     >
       <Lottie
         key={`${theme}-${kind}`}
-        source={illustrationSources[theme][kind]}
+        source={checksAnimationSources[theme][kind]}
         loop={kind !== "success"}
         style={{ width: illustrationSize, height: illustrationSize }}
       />
