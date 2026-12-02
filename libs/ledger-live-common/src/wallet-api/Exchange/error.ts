@@ -74,13 +74,10 @@ export function createTronifyUnavailable(): ExchangeErrorData {
   };
 }
 
-export function createTronifyBlocked(failedCheckReason?: string): ExchangeErrorData {
+export function createTronifyBlocked(): ExchangeErrorData {
   return {
     code: "TRONIFY_BLOCKED",
-    message:
-      failedCheckReason === undefined
-        ? "tronify energy rental is not available to this user"
-        : `tronify energy rental is not available to this user: the eligibility check failed: ${failedCheckReason}`,
+    message: "tronify energy rental is not available to this user",
   };
 }
 

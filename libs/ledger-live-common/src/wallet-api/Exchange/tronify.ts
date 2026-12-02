@@ -102,16 +102,9 @@ async function loadTronifySeam(payer: Account): Promise<SponsoredCoinApi> {
   return seam;
 }
 
-/** Fail closed: any answer but "allowed" refuses, and a failed check keeps its reason. */
+/** Fail closed: any answer but "allowed" refuses. The provider's reply, a country included, is never kept. */
 async function assertTronifyEligible(seam: SponsoredCoinApi): Promise<void> {
-  let eligibility: unknown;
-  try {
-    eligibility = await seam.checkEligibility();
-  } catch (error) {
-    throw new ExchangeError(
-      createTronifyBlocked(error instanceof Error ? error.message : String(error)),
-    );
-  }
+  const eligibility: unknown = await seam.checkEligibility().catch(() => undefined);
   if (eligibility !== "allowed") throw new ExchangeError(createTronifyBlocked());
 }
 
