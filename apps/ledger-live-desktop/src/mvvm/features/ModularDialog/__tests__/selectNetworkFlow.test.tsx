@@ -267,7 +267,7 @@ describe("ModularDialogFlowManager - Select Network Flow", () => {
       const { user } = await openNetworkStep("receive_flow");
 
       expect(screen.getByTestId("receive-network-help-description")).toHaveTextContent(
-        "Select the same network you're using to send your ETH. Learn more",
+        "Select the same network ETH will be sent on. Learn more",
       );
 
       const networkStep = screen.getByTestId("modular-dialog-screen-NETWORK_SELECTION");
