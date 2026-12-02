@@ -142,7 +142,7 @@ The plugin is Markdown instructions and JSON manifests, plus an empty OpenClaw e
 
 ## Troubleshooting
 
-- **`Ledger not detected` or a USB timeout:** plug in and unlock the Ledger, quit Ledger Wallet or anything else that holds the device, and on Linux install the [Ledger udev rules](https://github.com/LedgerHQ/udev-rules). The agent re-runs the command outside the host sandbox once.
+- **`Ledger not detected` or a USB timeout:** plug in and unlock the Ledger, quit Ledger Wallet or anything else that holds the device, and on Linux install the [Ledger udev rules](https://github.com/LedgerHQ/udev-rules). If the command ran inside the host sandbox, the agent asks to run it outside the sandbox once. It never re-runs a send, stake, withdrawal or swap that failed after you approved on the device: the transaction may have been broadcast, so the agent checks your recent operations first and re-runs only when you say so.
 - **`keychain_unavailable` on Linux:** install and unlock a Secret Service provider such as gnome-keyring, or let the agent store its Agent Intent key in a plaintext file (see [Agent Intent setup](#agent-intent-setup)).
 - **Enrollment link expired or the page was closed:** ask the agent to enroll again; it starts a new enrollment.
 
