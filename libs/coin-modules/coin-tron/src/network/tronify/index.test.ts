@@ -229,6 +229,56 @@ describe("tronify network client", () => {
       });
     });
 
+    describe("overall deadline (headers and body)", () => {
+      beforeEach(() => jest.useFakeTimers());
+      afterEach(() => jest.useRealTimers());
+
+      it("rejects when the answer never completes, as a server trickling its body does", async () => {
+        mockedNetwork.mockImplementationOnce(() => new Promise(() => {}));
+
+        const error = checkEligibility(mockLogger, config).catch((e: unknown) => e);
+        await jest.advanceTimersByTimeAsync(ELIGIBILITY_TIMEOUT_MS);
+
+        expect(await error).toMatchObject({ name: "TronifyApiError", rule: "eligibilityDeadline" });
+        expect(jest.getTimerCount()).toBe(0);
+      });
+
+      it("never resolves to allowed when the answer lands after the deadline", async () => {
+        mockedNetwork.mockImplementationOnce(
+          () =>
+            new Promise(resolve =>
+              setTimeout(
+                () => resolve(envelope({ blocked: false }) as never),
+                ELIGIBILITY_TIMEOUT_MS + 1,
+              ),
+            ),
+        );
+
+        const error = checkEligibility(mockLogger, config).catch((e: unknown) => e);
+        await jest.advanceTimersByTimeAsync(ELIGIBILITY_TIMEOUT_MS + 1);
+
+        expect(await error).toMatchObject({ name: "TronifyApiError", rule: "eligibilityDeadline" });
+      });
+
+      it("still resolves to allowed when the answer lands before the deadline", async () => {
+        mockedNetwork.mockImplementationOnce(
+          () =>
+            new Promise(resolve =>
+              setTimeout(
+                () => resolve(envelope({ blocked: false }) as never),
+                ELIGIBILITY_TIMEOUT_MS - 1,
+              ),
+            ),
+        );
+
+        const answer = checkEligibility(mockLogger, config);
+        await jest.advanceTimersByTimeAsync(ELIGIBILITY_TIMEOUT_MS);
+
+        await expect(answer).resolves.toBe("allowed");
+        expect(jest.getTimerCount()).toBe(0);
+      });
+    });
+
     it.each([[undefined], [null], [{}], [{ blocked: "no" }], [{ blocked: 0 }]])(
       "rejects an answer it cannot read as allowed or blocked (%o)",
       async data => {

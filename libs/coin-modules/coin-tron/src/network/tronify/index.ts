@@ -77,17 +77,37 @@ const ELIGIBILITY_CONTRACT = {
   },
 } as const;
 
+// The request timeout only bounds socket idleness, so a body trickled byte by byte would outlive it.
+function withEligibilityDeadline<T>(call: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new TronifyApiError("Tronify eligibility check timed out", {
+            rule: "eligibilityDeadline",
+          }),
+        ),
+      ms,
+    );
+  });
+  return Promise.race([call, deadline]).finally(() => clearTimeout(timer));
+}
+
 /** Asks Tronify whether it serves the calling user. Any failure rejects, never reads as `allowed`. */
 export async function checkEligibility(
   logger: Logger,
   config: TronCoinConfig,
 ): Promise<TronifyEligibility> {
   const { sourceFlag } = getTronifyConfig(config);
-  const data = await post<object, Partial<TronifyEligibilityData> | null | undefined>(
-    logger,
-    config,
-    ELIGIBILITY_CONTRACT.endpoint,
-    ELIGIBILITY_CONTRACT.requestBody(sourceFlag),
+  const data = await withEligibilityDeadline(
+    post<object, Partial<TronifyEligibilityData> | null | undefined>(
+      logger,
+      config,
+      ELIGIBILITY_CONTRACT.endpoint,
+      ELIGIBILITY_CONTRACT.requestBody(sourceFlag),
+      ELIGIBILITY_CONTRACT.timeoutMs,
+    ),
     ELIGIBILITY_CONTRACT.timeoutMs,
   );
   return ELIGIBILITY_CONTRACT.toEligibility(data);
