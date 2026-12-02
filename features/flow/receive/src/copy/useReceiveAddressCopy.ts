@@ -25,6 +25,7 @@ export type ReceiveAddressCopy = Readonly<{
   verifyHintMessage: string;
   verifyHintGotIt: string;
   noticeTexts: Readonly<Record<ReceiveNoticeKind, string>>;
+  associateTokenLabel: string;
   learnMoreLabel: string;
   continueLabel: string;
   helpCardTitle: string;
@@ -74,8 +75,10 @@ export function useReceiveAddressCopy({
         tronInactiveAccount: t("receiveAddress.notices.tronInactiveAccount"),
         tezosDelegation: t("receiveAddress.notices.tezosDelegation"),
         zcashPrivateNotEnabled: t("receiveAddress.notices.zcashPrivateNotEnabled"),
+        hederaTokenAssociation: t("receiveAddress.notices.hederaTokenAssociation"),
         unverifiableAddress: t("receiveAddress.notices.unverifiableAddress"),
       },
+      associateTokenLabel: t("receiveAddress.notices.hederaTokenAssociationAction"),
       learnMoreLabel: t("receiveAddress.notices.learnMore"),
       continueLabel: t("receiveAddress.serviceStatus.continue"),
       helpCardTitle: t("receiveAddress.help.cardTitle"),

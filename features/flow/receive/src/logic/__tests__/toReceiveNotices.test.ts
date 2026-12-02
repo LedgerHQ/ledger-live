@@ -21,6 +21,19 @@ describe("toReceiveNotices", () => {
     ).toEqual([expect.objectContaining({ learnMoreUrl: RECEIVE_URLS.tronInactiveAccount })]);
   });
 
+  it("gives the Hedera association notice a gate action and its support article", () => {
+    expect(
+      toReceiveNotices({ familyNotices: ["hederaTokenAssociation"], canVerifyOnDevice: true }),
+    ).toEqual([
+      expect.objectContaining({
+        id: "hederaTokenAssociation",
+        tone: "info",
+        hasGateAction: true,
+        learnMoreUrl: RECEIVE_URLS.hederaTokenAssociation,
+      }),
+    ]);
+  });
+
   it("tells, after the family notices, that the device cannot show the address", () => {
     expect(
       toReceiveNotices({ familyNotices: ["utxo"], canVerifyOnDevice: false }).map(({ id }) => id),
