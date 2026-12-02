@@ -119,6 +119,17 @@ in `src/ports/sections/<section>.ts`, a handler in each app, and a row in the ta
 Side effects that need the app stay in the app: desktop main-process IPC, native modules and app
 restart. The tracking events of a screen stay in its view.
 
+## Tracking
+
+The [Settings tracking plan](https://ledgerhq.atlassian.net/wiki/spaces/WXP/pages/7741931592/Settings+-+Tracking+Plan) names live in `logic/settingsTracking.ts`: `SETTINGS_TRACKING_PAGES` for the `page`
+values, and `trackSettingChanged`, `trackSettingsToggle` and `trackSettingsButton` for the
+`setting_changed`, `toggle_clicked` and `button_clicked` events. `trackSettingChanged` sends nothing
+when the value picked is the current one. Mobile sends them; desktop keeps its legacy events until
+[LIVE-42333](https://ledgerhq.atlassian.net/browse/LIVE-42333). The `newSettings` flag value comes
+with every event as a property set by the app.
+
+`useIsNewSettingsEnabled` reads the `newSettings` flag.
+
 ## Sections in their own package
 
 Each section after General is a flow package of its own, for example `@features/flow-settings-security`. It

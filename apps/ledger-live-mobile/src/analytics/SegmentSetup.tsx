@@ -2,10 +2,12 @@ import { useEffect } from "react";
 import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
 import { useStore } from "~/context/hooks";
 import { trackingEnabledSelector } from "~/reducers/settings";
+import { useNewSettingsIdentify } from "LLM/features/Settings/hooks/useNewSettingsIdentify";
 import { start } from "./segment";
 
 const SegmentSetup = (): null => {
   const store = useStore();
+  useNewSettingsIdentify();
 
   useEffect(() => {
     start(store).catch(error => console.error(`Failed to initialize Segment with error: ${error}`));
