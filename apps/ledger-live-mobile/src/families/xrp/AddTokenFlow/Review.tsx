@@ -97,9 +97,6 @@ export default function Review() {
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
       <TrackScreen category="XrpAddTokenFlow" name="Review" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 16 }}>
-        <Text typography="heading3SemiBold" lx={{ color: "base", marginBottom: "s8" }}>
-          {t("xrp.addToken.steps.review.title")}
-        </Text>
         {viewModel.isNotEnoughBalance ? (
           <Banner
             appearance="error"
