@@ -15,14 +15,15 @@ display order. Everything else derives from it: the ids, the platform-specific s
 (`DebugScreenId<"mobile">`), the icon keys, the i18n keys, the search and the hub.
 
 - A **category** has a menu, or redirects to one of its tools (Devtools opens DevTools directly).
-- A **tool** is `mobileTool(...)` or `sharedTool(...)` (mobile and desktop), with optional tags.
+- A **tool** is `mobileTool(...)`, `desktopTool(...)` or `sharedTool(...)` (mobile and desktop),
+  with optional tags.
 - A **leading tool** is `leadingSharedTool(...)`: its menu lists it before the settings rows of the
   category, the other tools after them.
 
 `resolveDestination(node, platform)` follows redirects and returns what the app opens: `hub`,
 `menu` or `screen`. The package never navigates: the app provides `DebugNavigationPort.open`, and
-maps each `screen` to a route or an address. Both maps are typed on the screens of their platform,
-so a tool without a route does not compile.
+maps each `screen` to a route or an address, or on desktop to a modal that takes no data. Both maps
+are typed on the screens of their platform, so a tool without a target does not compile.
 
 The leading tools of Configuration (Feature flags, Environment variables, Coin config) are
 shortcuts: each opens DevTools on one of its tools. The package knows only their screen ids; the

@@ -144,6 +144,26 @@ describe("Settings Debug section", () => {
     expect(row.getByText(global.HermesInternal ? "Hermes" : "Jsc")).toBeVisible();
   });
 
+  it("lists the playgrounds and QA tools of Features and flows, without the desktop ones", async () => {
+    await openDebugSection("featuresAndFlows");
+
+    [
+      "Product and release tours",
+      "Post-onboarding",
+      "Info state playground",
+      "Device action content playground",
+      "Device simulation",
+      "Braze content cards",
+    ].forEach(title => expect(screen.getByText(title)).toBeVisible());
+    expect(screen.queryByText("Generic awareness modal")).toBeNull();
+  });
+
+  it("leaves Device simulation out of Configuration", async () => {
+    await openDebugSection("configuration");
+
+    expect(screen.queryByText("Device simulation")).toBeNull();
+  });
+
   it("shows the user id in the Information section", async () => {
     const { store } = await openDebugSection("information");
     const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();

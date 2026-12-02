@@ -6,6 +6,7 @@ import {
 } from "./debugVocabulary";
 
 const MOBILE_ONLY = ["mobile"] as const;
+const DESKTOP_ONLY = ["desktop"] as const;
 
 function entry<
   const Id extends string,
@@ -40,6 +41,7 @@ function toolsOn<const Platforms extends readonly DebugPlatform[]>(
 }
 
 export const mobileTool = toolsOn(MOBILE_ONLY);
+export const desktopTool = toolsOn(DESKTOP_ONLY);
 export const sharedTool = toolsOn(DEBUG_PLATFORMS);
 export const leadingSharedTool = toolsOn(DEBUG_PLATFORMS, { leading: true });
 
