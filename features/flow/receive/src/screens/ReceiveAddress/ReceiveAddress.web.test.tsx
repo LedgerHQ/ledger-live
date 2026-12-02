@@ -2,7 +2,7 @@ import React, { type ComponentProps } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
-import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
+import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { track, trackPage } from "@shared/analytics";
 import {
@@ -320,6 +320,68 @@ describe("ReceiveAddress (Web)", () => {
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Onboard account" }));
     expect(onResolveGate).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks a token that needs activating from the gate to the address, tracking each step", async () => {
+    jest.clearAllMocks();
+    let isActivated = false;
+    const onResolveGate = jest.fn((refreshGate: () => void) => {
+      isActivated = true;
+      refreshGate();
+    });
+    const props = {
+      asset: "ethereum",
+      network: "ethereum",
+      flow: "receive",
+      source: "Account Page",
+    };
+    renderScreen(
+      jest.fn(),
+      makeReceiveTestStore({
+        assetStatus: async (_target, query) => ({
+          assetId: query!.assetId,
+          status: mockAssetStatus({ gate: isActivated ? null : { type: "activation" } }),
+        }),
+      }),
+      {
+        onResolveGate,
+        source: "Account Page",
+        getFamilyConfig: () => ({ activationMethod: "association" }),
+      },
+    );
+
+    expect(await screen.findByTestId("receive-address-gate-activation")).toHaveTextContent(
+      "Add ETH to your account first",
+    );
+    expect(screen.queryByTestId("receive-address-summary")).toBeNull();
+    expect(trackPage).toHaveBeenCalledWith({
+      category: "Receive - Activation Required",
+      props: { ...props, page: "Receive - Activation Required" },
+    });
+    expect(trackPage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Receive - Confirmation" }),
+    );
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add ETH" }));
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      ...props,
+      button: "activate asset",
+      page: "Receive - Activation Required",
+    });
+    expect(onResolveGate).toHaveBeenCalledTimes(1);
+
+    expect(await screen.findByTestId("receive-address-summary")).toBeVisible();
+    expect(screen.queryByTestId("receive-address-gate-activation")).toBeNull();
+    expect(trackPage).toHaveBeenLastCalledWith({
+      category: "Receive - Confirmation",
+      props: expect.objectContaining({
+        ...props,
+        page: "Receive - Confirmation",
+        isTokenAssociationRequired: true,
+      }),
+    });
   });
 
   it("never shows an address on the sanctions list", async () => {

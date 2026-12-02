@@ -53,7 +53,7 @@ export function useReceiveAddressGate({
     const action = onResolveGate && {
       label: actionLabel,
       onPress: () => {
-        tracking.trackButton(GATE_BUTTONS[gateType]);
+        tracking.trackButton(GATE_BUTTONS[gateType], GATE_PAGES[gateType]);
         onResolveGate(refreshGate);
       },
     };
