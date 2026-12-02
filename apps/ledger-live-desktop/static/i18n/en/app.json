@@ -5942,6 +5942,54 @@
         "description": "Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is \"{{environment}}\")",
         "noEnvironment": "not set"
       },
+      "postOnboarding": {
+        "devices": {
+          "stax": "Stax",
+          "europa": "Europa",
+          "apex": "Apex"
+        },
+        "groups": {
+          "start": "Start",
+          "onboardingDate": "Onboarding date",
+          "hub": "Hub",
+          "recover": "Ledger Recover"
+        },
+        "start": {
+          "title": "Test {{device}} post onboarding",
+          "description": "Opens the post onboarding hub with the {{device}} actions.",
+          "mockTitle": "Test {{device}} post onboarding (mock)",
+          "mockDescription": "Opens the post onboarding hub with mock {{device}} actions.",
+          "button": "Start"
+        },
+        "onboardingDate": {
+          "setTitle": "Set onboardingDate to today",
+          "current": "Current: {{date}}",
+          "none": "null",
+          "setButton": "Set",
+          "resetTitle": "Reset onboardingDate",
+          "resetDescription": "Clears onboardingDate to test the legacy backfill on next launch.",
+          "resetButton": "Reset"
+        },
+        "openHub": {
+          "title": "Open post onboarding hub",
+          "description": "Opens the hub with the current post onboarding state."
+        },
+        "recover": {
+          "noSubscription": {
+            "title": "Recover - No subscription",
+            "description": "Sets the Recover local state to no subscription."
+          },
+          "inProgress": {
+            "title": "Recover - In progress",
+            "description": "Sets the Recover local state to a backup in progress."
+          },
+          "complete": {
+            "title": "Recover - Complete",
+            "description": "Sets the Recover local state to a completed backup."
+          },
+          "button": "Apply"
+        }
+      },
       "back": "Back",
       "layout": {
         "grid": "Grid",
@@ -5985,6 +6033,7 @@
         "firmwareUpdate": "Firmware update",
         "installSetOfApps": "Install set of apps",
         "largeScreenUpsell": "Large-screen upsell",
+        "postOnboarding": "Post-onboarding",
         "productTour": "Product tour",
         "contentCards": "Content cards",
         "analyticsConsentQa": "Analytics consent QA",

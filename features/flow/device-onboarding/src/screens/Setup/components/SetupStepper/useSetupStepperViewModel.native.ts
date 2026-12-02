@@ -19,6 +19,8 @@ export function useSetupStepperViewModel({
   });
 
   return {
+    stageKind: stage.kind,
+    ...(stage.detail ? { stageDetail: stage.detail } : {}),
     label: `${stage.index + 1}/${stage.total}`,
     completedSteps: stage.index,
     totalSteps: stage.total,

@@ -37,6 +37,11 @@ const resources = {
               'Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is "{{environment}}")',
             noEnvironment: "not set",
           },
+          postOnboarding: {
+            start: { button: "Start" },
+            onboardingDate: { setButton: "Set", resetButton: "Reset" },
+            recover: { button: "Apply" },
+          },
           back: "Back",
           layout: { grid: "Grid", list: "List" },
           tags: { destructive: "Destructive" },

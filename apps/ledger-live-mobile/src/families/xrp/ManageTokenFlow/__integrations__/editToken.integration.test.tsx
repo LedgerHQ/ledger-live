@@ -188,6 +188,10 @@ async function renderEditDetails(overrides: Partial<XrpTokenAccount> = {}, langu
   return view;
 }
 
+function getNavBarTitles() {
+  return screen.getAllByTestId("navigation-header-title").map(title => title.props.children);
+}
+
 function getContinueButton() {
   return screen.getByTestId("xrp-settings-continue");
 }
@@ -309,6 +313,14 @@ describe("XRP edit token flow (integration)", () => {
       expect(screen.getByTestId("xrp-settings-limit-value")).toHaveTextContent(/1\D?000 RLUSD/);
     });
 
+    it("titles the list Manage assets", async () => {
+      renderManageAssets(makeAccountWithToken({}));
+
+      await screen.findByTestId(EDIT_BUTTON);
+
+      expect(getNavBarTitles()).toContain("Manage assets");
+    });
+
     it("has no Edit button on an MPT card", async () => {
       renderManageAssets({ ...XRP_ACCOUNT, subAccounts: [XRP_MPT_TOKEN_ACCOUNT] });
 
@@ -319,6 +331,12 @@ describe("XRP edit token flow (integration)", () => {
   });
 
   describe("Edit details", () => {
+    it("titles the screen Edit details", async () => {
+      await renderEditDetails();
+
+      expect(getNavBarTitles()).toContain("Edit details");
+    });
+
     it("prefills the stored limit and rippling, with Continue disabled", async () => {
       await renderEditDetails({ xrpResources: STORED_RESOURCES });
 
@@ -558,6 +576,17 @@ describe("XRP edit token flow (integration)", () => {
 
       expect(getLimitInput()).toHaveDisplayValue("1000");
       expect(screen.getByText("RLUSD")).toBeVisible();
+    });
+
+    it("titles the screen Balance limit and describes it", async () => {
+      const view = await renderEditDetails();
+
+      await openBalanceLimit(view.user);
+
+      expect(getNavBarTitles()).toContain("Balance limit");
+      expect(
+        screen.getByText("Select the maximum amount of this asset your account can hold."),
+      ).toBeVisible();
     });
 
     it("returns to Manage assets when a sync leaves the token without its trust line state while its limit is edited", async () => {
@@ -844,9 +873,9 @@ describe("XRP edit token flow (integration)", () => {
       await user.press(screen.getByText("Got it"));
 
       await waitFor(() => expect(screen.queryByTestId("xrp-settings-continue")).toBeNull());
-      const manageAssetsTitle = await screen.findByText("Manage assets");
+      const editButton = await screen.findByTestId(EDIT_BUTTON);
 
-      expect(manageAssetsTitle).toBeVisible();
+      expect(editButton).toBeVisible();
     });
 
     it("syncs the account once the edit is broadcast, not before", async () => {

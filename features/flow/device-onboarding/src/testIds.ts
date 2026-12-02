@@ -1,3 +1,5 @@
+import type { SetupStageDetail, SetupStageKind } from "./logic/toSetupStage";
+
 export const recoverRestoreTestIds = {
   screen: "device-onboarding-recover-restore",
   close: "device-onboarding-recover-restore-close",
@@ -10,6 +12,7 @@ export const recoverNewSeedTestIds = {
   protect: "device-onboarding-recover-protect",
   skip: "device-onboarding-recover-skip",
   sheet: "device-onboarding-recover-sheet",
+  sheetContent: "device-onboarding-recover-sheet-content",
   sheetStart: "device-onboarding-recover-sheet-start",
   sheetRemind: "device-onboarding-recover-sheet-remind",
 } as const;
@@ -62,6 +65,8 @@ export const setupTestIds = {
   contactSupport: "device-onboarding-setup-contact-support",
   stepper: "device-onboarding-setup-stepper",
   glow: "device-onboarding-setup-glow",
+  stageTitle: "device-onboarding-setup-stage-title",
+  stageDescription: "device-onboarding-setup-stage-description",
   stageLoading: "device-onboarding-setup-stage-loading",
   stageSuccess: "device-onboarding-setup-stage-success",
   allowSheet: "device-onboarding-setup-allow-sheet",
@@ -105,6 +110,14 @@ export const setupInfoTestIds = {
 
 export const setupStepperTestIds = {
   stepper: setupTestIds.stepper,
+  stageTitle: setupTestIds.stageTitle,
+  stageDescription: setupTestIds.stageDescription,
   stageLoading: setupTestIds.stageLoading,
   stageSuccess: setupTestIds.stageSuccess,
 } as const;
+
+export const stageTitleTestId = (kind: SetupStageKind) =>
+  `${setupStepperTestIds.stageTitle}-${kind}`;
+
+export const stageDescriptionTestId = (kind: SetupStageKind, detail?: SetupStageDetail) =>
+  [setupStepperTestIds.stageDescription, kind, detail].filter(Boolean).join("-");

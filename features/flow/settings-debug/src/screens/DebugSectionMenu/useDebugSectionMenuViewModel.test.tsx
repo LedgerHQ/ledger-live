@@ -60,8 +60,8 @@ describe("useDebugSectionMenuViewModel", () => {
 
   it("keeps the catalog order in the other sections", () => {
     expect(renderSectionMenu("connectivity").viewModel.rows.map(({ id }) => id)).toEqual([
+      "mockServer",
       "httpTransport",
-      "commandSender",
     ]);
   });
 

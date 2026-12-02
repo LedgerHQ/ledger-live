@@ -97,6 +97,7 @@ export enum ScreenName {
   DebugPayContactSuccess = "DebugPayContactSuccess",
   DebugSendSuccess = "DebugSendSuccess",
   DebugPlayground = "DebugPlayground",
+  DebugPostOnboarding = "DebugPostOnboarding",
   DebugBluetoothAndLocationServices = "DebugBluetoothAndLocationServices",
   DebugStorageMigration = "DebugStorageMigration",
   DebugSettings = "DebugSettings",

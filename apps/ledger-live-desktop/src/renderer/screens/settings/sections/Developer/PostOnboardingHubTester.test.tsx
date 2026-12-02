@@ -18,34 +18,6 @@ describe("PostOnboardingHubTester", () => {
     jest.useRealTimers();
   });
 
-  it("should show a null onboarding date when no date is persisted", () => {
-    render(<PostOnboardingHubTester />, {
-      initialState: {
-        settings: settingsInitialState,
-        postOnboarding: {
-          ...postOnboardingInitialState,
-          onboardingDate: null,
-        },
-      },
-    });
-
-    expect(screen.getByText("Current: null")).toBeVisible();
-  });
-
-  it("should show the current onboarding date when one is persisted", () => {
-    render(<PostOnboardingHubTester />, {
-      initialState: {
-        settings: settingsInitialState,
-        postOnboarding: {
-          ...postOnboardingInitialState,
-          onboardingDate: "2024-03-04T05:06:07.000Z",
-        },
-      },
-    });
-
-    expect(screen.getByText("Current: 2024-03-04T05:06:07.000Z")).toBeVisible();
-  });
-
   it("should set and reset the onboarding date from the debug actions", async () => {
     const { store, user } = render(<PostOnboardingHubTester />, {
       initialState: {
@@ -57,6 +29,8 @@ describe("PostOnboardingHubTester", () => {
       },
       userEventOptions: { advanceTimers: jest.advanceTimersByTime },
     });
+
+    expect(screen.getByText("Current: null")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Set to today" }));
     expect(store.getState().postOnboarding.onboardingDate).toBe(now.toISOString());

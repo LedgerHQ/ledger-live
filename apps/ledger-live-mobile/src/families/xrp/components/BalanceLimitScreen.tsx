@@ -29,14 +29,6 @@ export default function BalanceLimitScreen({ trackCategory, ...input }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <Box lx={{ gap: "s8" }}>
-          <Text typography="heading3SemiBold" lx={{ color: "base" }}>
-            {balanceLimitLabel}
-          </Text>
-          <Text typography="body2" lx={{ color: "muted" }}>
-            {t("xrp.tokenSettings.balanceLimitDescription")}
-          </Text>
-        </Box>
-        <Box lx={{ gap: "s8" }}>
           <TextInput
             label={balanceLimitLabel}
             value={viewModel.inputText}

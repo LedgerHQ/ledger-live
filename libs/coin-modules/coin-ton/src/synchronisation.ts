@@ -25,15 +25,19 @@ import {
   fetchLastBlockNumber,
 } from "./bridge/bridgeHelpers/api";
 import { TonJettonTransfer, TonTransactionsList } from "./bridge/bridgeHelpers/api.types";
+import { jettonOutcomeReader } from "./bridge/bridgeHelpers/jettonOutcomes";
 import {
   getJettonTransfers,
   getTransactions,
   mapJettonTxToOps,
+  mapRejectedJettonSendToOps,
   mapTxToOps,
 } from "./bridge/bridgeHelpers/txn";
+import { mergeFailedAttempts } from "./logic/failedSend";
 import { TonAccount, TonOperation, TonSubAccount } from "./types";
 
 const jettonTxMessageHashesMap = new Map<string, string>();
+const readJettonOutcomes = jettonOutcomeReader();
 
 export const getAccountShape: GetAccountShape<TonAccount> = async (
   info,
@@ -112,14 +116,31 @@ export const getAccountShape: GetAccountShape<TonAccount> = async (
     }
   }
 
-  const newOps = flatMap(newTxs.transactions, mapTxToOps(accountId, address, newTxs.address_book));
+  const { deliveryFailed, rejectedSends } = await readJettonOutcomes(
+    address,
+    newTxs.transactions,
+    newJettonTxs,
+  );
+  const newOps = flatMap(
+    mergeFailedAttempts(newTxs.transactions),
+    mapTxToOps(accountId, address, newTxs.address_book),
+  );
   const jettonOpsMapper = mapJettonTxToOps(
     accountId,
     address,
     newTxs.address_book,
     jettonTxMessageHashesMap,
+    deliveryFailed,
   );
-  const newJettonOps = (await Promise.all(newJettonTxs.map(jettonOpsMapper))).flat();
+  const rejectedSendOpsMapper = mapRejectedJettonSendToOps(accountId, address, newTxs.address_book);
+  const newJettonOps = (
+    await Promise.all([
+      ...newJettonTxs.map(jettonOpsMapper),
+      ...rejectedSends.map(rejectedSendOpsMapper),
+    ])
+  )
+    .flat()
+    .sort((a, b) => b.date.getTime() - a.date.getTime());
   const operations = shouldSyncFromScratch ? newOps : mergeOps(oldOps, newOps);
 
   const subAccounts = await getSubAccounts(
@@ -207,7 +228,7 @@ async function getSubAccounts(
   return Promise.all(subAccountsPromises);
 }
 
-const postSync = (initial: TonAccount, synced: TonAccount): TonAccount => {
+export const postSync = (initial: TonAccount, synced: TonAccount): TonAccount => {
   // Set of ids from the already existing subAccount from previous sync
   const initialSubAccountsIds = new Set();
   for (const subAccount of initial.subAccounts || []) {
@@ -216,8 +237,9 @@ const postSync = (initial: TonAccount, synced: TonAccount): TonAccount => {
 
   const initialPendingOperations = initial.pendingOperations || [];
   const { operations } = synced;
+  // A failed send is a FEES operation: only its hash matches the pending OUT.
   const pendingOperations = initialPendingOperations.filter(
-    op => !operations.some(o => o.id === op.id),
+    op => !operations.some(o => o.id === op.id || (o.hasFailed && o.hash === op.hash)),
   );
   // Set of hashes from the pending operations of the main account
   const coinPendingOperationsHashes = new Set();
