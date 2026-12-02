@@ -5,6 +5,7 @@ import { initialState as POST_ONBOARDING_INITIAL_STATE } from "@ledgerhq/live-co
 import { SettingsRoute } from "LLD/features/Settings";
 import PostOnboardingProviderWrapped from "~/renderer/components/PostOnboardingHub/logic/PostOnboardingProviderWrapped";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
+import { LedgerRecoverSubscriptionStateEnum } from "~/types/recoverSubscriptionState";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
 const NOW = new Date("2026-01-02T03:04:05.000Z");
@@ -64,5 +65,18 @@ describe("Post-onboarding tool of the Debug section", () => {
     expect(store.getState().postOnboarding.deviceModelId).toBe("stax");
     expect(store.getState().postOnboarding.actionsToComplete.length).toBeGreaterThan(0);
     expect(screen.getByText("Post onboarding hub")).toBeInTheDocument();
+  });
+
+  it("fakes a complete Recover subscription and shows its banner again", async () => {
+    const { user, store } = renderPostOnboardingTool();
+
+    await user.click(rowButton("settings-debug-post-onboarding-recover-complete"));
+
+    expect(Object.values(store.getState().recoverState.protectIdState)).toEqual([
+      expect.objectContaining({
+        subscriptionState: LedgerRecoverSubscriptionStateEnum.BACKUP_DONE,
+        displayBanner: true,
+      }),
+    ]);
   });
 });
