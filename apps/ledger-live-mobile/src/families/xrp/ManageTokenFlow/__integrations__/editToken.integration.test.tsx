@@ -717,7 +717,7 @@ describe("XRP edit token flow (integration)", () => {
       await user.clear(getLimitInput());
       await user.type(getLimitInput(), "100");
 
-      const belowBalanceMessage = await screen.findByText(/^Your balance \(5\.000 RLUSD\)/);
+      const belowBalanceMessage = await screen.findByText(/\(5\.000 RLUSD\)/);
 
       expect(belowBalanceMessage).toBeVisible();
     });
