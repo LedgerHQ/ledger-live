@@ -73,7 +73,7 @@ describe("screens", () => {
   it("tracks the Help screen of each scheme", () => {
     expect(HELP_SCREENS.desktop).toEqual({ category: "Settings", name: "Help" });
     expect(HELP_SCREENS.myWallet).toEqual({ category: "My Wallet", name: "Help" });
-    expect(HELP_SCREENS.trackingPlan).toEqual({ category: "Settings", name: "Help" });
+    expect(HELP_SCREENS.settings).toEqual({ category: "Settings", name: "Help" });
   });
 
   it("tracks the confirmation modals on desktop and in the tracking plan", () => {
