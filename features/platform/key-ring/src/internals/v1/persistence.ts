@@ -4,7 +4,7 @@ import {
   type KeyRingState,
 } from "@domain/entity-key-ring";
 import { z } from "zod";
-import { generateV1MemberKey } from "./sliceKeyStore";
+import { generateV1MemberKey } from "./sliceKeypairStore";
 
 /**
  * The state v1 imports at boot: the persisted value as is when its member key is valid, an empty

@@ -19,7 +19,7 @@ import {
 import { memberKeyRecordOf, sessionOf, treeRecordOf } from "../handles";
 import { createLifecycleHub } from "../lifecycleHub";
 import { createV1Client } from "./client";
-import { createSliceKeyStore, type V1KeyStore } from "./sliceKeyStore";
+import { createSliceKeypairStore, type V1KeypairStore } from "./sliceKeypairStore";
 
 jest.mock("@ledgerhq/ledger-key-ring-protocol/qrcode/index", () => ({
   createQRCodeHostInstance: jest.fn(),
@@ -40,7 +40,7 @@ function notStubbed(): never {
 function setup(
   stubs: Partial<TrustchainSDK> = {},
   state: KeyRingState = STATE,
-  { mock = false, keyStore = createSliceKeyStore(() => state) }: SetupOptions = {},
+  { mock = false, keypairStore = createSliceKeypairStore(() => state) }: SetupOptions = {},
 ) {
   const sdk: TrustchainSDK = {
     initMemberCredentials: notStubbed,
@@ -57,23 +57,30 @@ function setup(
     withAuth: notStubbed,
     ...stubs,
   };
-  const hub = createLifecycleHub();
+  const lifecycleHub = createLifecycleHub();
   const events = jest.fn();
-  hub.subscribe(events);
+  lifecycleHub.subscribe(events);
   const createSdk = jest.fn((_deviceAccess: unknown) => sdk);
   const createSessionTransport = jest.fn(() => ({ transport: "session" }) as never);
   const client = createV1Client({
     mock,
     apiBaseUrl: "https://trustchain.test",
-    keyStore,
-    bridge: { withDevice: jest.fn(), createSessionTransport },
-    hub,
+    keypairStore,
+    deviceBridge: { withDevice: jest.fn(), createSessionTransport },
+    lifecycleHub,
     createSdk,
   });
-  return { client, session: sessionOf(state), events, hub, createSdk, createSessionTransport };
+  return {
+    client,
+    session: sessionOf(state),
+    events,
+    lifecycleHub,
+    createSdk,
+    createSessionTransport,
+  };
 }
 
-type SetupOptions = Readonly<{ mock?: boolean; keyStore?: V1KeyStore }>;
+type SetupOptions = Readonly<{ mock?: boolean; keypairStore?: V1KeypairStore }>;
 
 describe("createV1Client", () => {
   it("activate runs getOrCreateTrustchain with the session and maps the outcome", async () => {
@@ -208,11 +215,11 @@ describe("createV1Client", () => {
     expect(events).toHaveBeenCalledWith({ type: "reset" });
   });
 
-  it("createMemberKey generates a secp256k1 member key through the key store", async () => {
-    const keyStore = createSliceKeyStore(() => STATE);
-    const generate = jest.spyOn(keyStore, "generate");
+  it("createMemberKey generates a secp256k1 member key through the keypair store", async () => {
+    const keypairStore = createSliceKeypairStore(() => STATE);
+    const generate = jest.spyOn(keypairStore, "generate");
     const initMemberCredentials = jest.fn();
-    const { client } = setup({ initMemberCredentials }, STATE, { keyStore });
+    const { client } = setup({ initMemberCredentials }, STATE, { keypairStore });
 
     const memberKey = memberKeyRecordOf(await client.createMemberKey());
 
@@ -225,11 +232,11 @@ describe("createV1Client", () => {
   });
 
   it("createMemberKey keeps the mock SDK's own keys in the mock environment", async () => {
-    const keyStore = createSliceKeyStore(() => STATE);
-    const generate = jest.spyOn(keyStore, "generate");
+    const keypairStore = createSliceKeypairStore(() => STATE);
+    const generate = jest.spyOn(keypairStore, "generate");
     const { client } = setup({ initMemberCredentials: jest.fn(async () => MEMBER_KEY) }, STATE, {
       mock: true,
-      keyStore,
+      keypairStore,
     });
 
     expect(memberKeyRecordOf(await client.createMemberKey())).toBe(MEMBER_KEY);

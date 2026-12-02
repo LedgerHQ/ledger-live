@@ -24,18 +24,18 @@ import { v1BridgeOf } from "../internals/v1/deviceBridge";
  * ```
  */
 export function createKeyRingClient(config: KeyRingClientConfig): KeyRingClient {
-  const hub = createLifecycleHub();
+  const lifecycleHub = createLifecycleHub();
   return createV1Client({
     mock: config.mock,
     apiBaseUrl: config.apiBaseUrl,
-    bridge: v1BridgeOf(config.deviceBridge),
-    keyStore: runtimePartsOf(config.runtime).keyStore,
-    hub,
+    deviceBridge: v1BridgeOf(config.deviceBridge),
+    keypairStore: runtimePartsOf(config.runtime).keypairStore,
+    lifecycleHub,
     createSdk: v1SdkFactory({
       mock: config.mock,
       instanceName: config.instanceName,
       apiBaseUrl: config.apiBaseUrl,
-      hub,
+      lifecycleHub,
     }),
   });
 }
@@ -50,6 +50,9 @@ export type KeyRingClientConfig = Readonly<{
   apiBaseUrl: string;
   /** How the protocol adapter reaches devices. */
   deviceBridge: KeyRingDeviceBridge;
-  /** The runtime of the app store's thunk `extraArgument`: its key store generates member keys. */
+  /**
+   * The runtime of the app store's thunk `extraArgument`: its keypair store generates member
+   * keys.
+   */
   runtime: KeyRingRuntime;
 }>;

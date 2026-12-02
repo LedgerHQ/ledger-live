@@ -92,8 +92,8 @@ to the new key. Mobile does not register it yet.
 
 - The root reducer mounts the slice of `@domain/entity-key-ring` under `trustchain`.
 - Each store spreads `keyRingRuntimeExtra({ getState })` (`@features/platform-key-ring/store`)
-  into its thunk `extraArgument`: the key ring runtime holds the key store of the member key. The
-  key ring thunks, the identity provider and the client (`useKeyRingRuntime` of
+  into its thunk `extraArgument`: the key ring runtime holds the keypair store of the member key.
+  The key ring thunks, the identity provider and the client (`useKeyRingRuntime` of
   `@features/platform-ledger-sync`) read that one runtime.
 - At boot, `dispatch(importPersistedKeyRingState(persisted))` validates the stored member key and
   generates a new one when it is missing or invalid, within the dispatch.

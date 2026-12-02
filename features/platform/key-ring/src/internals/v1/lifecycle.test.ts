@@ -21,12 +21,12 @@ function fakeSdk() {
 
 describe("v1Lifecycle", () => {
   it("runs every registered handler on the old stream, then on the new one, then emits", async () => {
-    const hub = createLifecycleHub();
+    const lifecycleHub = createLifecycleHub();
     const sdk = fakeSdk();
     const calls: string[] = [];
     const seen: KeyRingStream[] = [];
     for (const label of ["first", "second"]) {
-      hub.onKeyRotation(async previous => {
+      lifecycleHub.onKeyRotation(async previous => {
         calls.push(`${label}:before`);
         seen.push(previous);
         await previous.withAuth(async token => token, "refresh");
@@ -38,9 +38,13 @@ describe("v1Lifecycle", () => {
       });
     }
     const listener = jest.fn();
-    hub.subscribe(listener);
+    lifecycleHub.subscribe(listener);
 
-    const afterRotation = await v1Lifecycle(hub).onTrustchainRotation(sdk, OLD_TREE, MEMBER_KEY);
+    const afterRotation = await v1Lifecycle(lifecycleHub).onTrustchainRotation(
+      sdk,
+      OLD_TREE,
+      MEMBER_KEY,
+    );
     expect(calls).toEqual(["first:before", "second:before"]);
     expect(listener).not.toHaveBeenCalled();
 
@@ -66,21 +70,25 @@ describe("v1Lifecycle", () => {
   });
 
   it("does nothing but emit when no handler is registered", async () => {
-    const hub = createLifecycleHub();
+    const lifecycleHub = createLifecycleHub();
     const sdk = fakeSdk();
-    const afterRotation = await v1Lifecycle(hub).onTrustchainRotation(sdk, OLD_TREE, MEMBER_KEY);
+    const afterRotation = await v1Lifecycle(lifecycleHub).onTrustchainRotation(
+      sdk,
+      OLD_TREE,
+      MEMBER_KEY,
+    );
     await afterRotation(NEW_TREE);
     expect(sdk.withAuth).not.toHaveBeenCalled();
     expect(sdk.encryptUserData).not.toHaveBeenCalled();
   });
 
   it("lets a handler failure fail the rotation, as the v1 lifecycle did", async () => {
-    const hub = createLifecycleHub();
-    hub.onKeyRotation(async () => {
+    const lifecycleHub = createLifecycleHub();
+    lifecycleHub.onKeyRotation(async () => {
       throw new Error("delete failed");
     });
     await expect(
-      v1Lifecycle(hub).onTrustchainRotation(fakeSdk(), OLD_TREE, MEMBER_KEY),
+      v1Lifecycle(lifecycleHub).onTrustchainRotation(fakeSdk(), OLD_TREE, MEMBER_KEY),
     ).rejects.toThrow("delete failed");
   });
 });

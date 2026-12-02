@@ -107,7 +107,7 @@ describe("createKeyRingIdentityProvider", () => {
     expect(body.signature.attestation).toBeUndefined();
   });
 
-  it("signs with the member key of the runtime's key store", async () => {
+  it("signs with the member key of the runtime's keypair store", async () => {
     authenticate.mockReturnValue(HttpResponse.json("auth-code"));
     const storeKey = initMemberCredentials();
     const tree = mockKeyRingTreeRecord({ rootId: "ROOTID" });

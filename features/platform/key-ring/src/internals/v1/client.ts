@@ -36,11 +36,15 @@ import { LEDGER_SYNC_APPLICATION_ID } from "./constants";
 import type { V1DeviceBridge } from "./deviceBridge";
 import { v1Lifecycle } from "./lifecycle";
 import { fetchV1ServiceStatus } from "./serviceStatus";
-import { createSliceKeyStore, generateMemberKeyRecord, type V1KeyStore } from "./sliceKeyStore";
+import {
+  createSliceKeypairStore,
+  generateMemberKeyRecord,
+  type V1KeypairStore,
+} from "./sliceKeypairStore";
 import { v1Stream } from "./stream";
 import { withKeyRingErrors } from "./withKeyRingErrors";
 
-/** The v1 adapter of `KeyRingClient`: the app client, on the bridge's device access. */
+/** The v1 adapter of `KeyRingClient`: the app client, on the device access of its device bridge. */
 export function createV1Client(setup: V1ClientSetup): KeyRingClient {
   return new V1KeyRingClient(setup, null);
 }
@@ -50,14 +54,19 @@ export function v1SdkFactory({
   mock,
   instanceName,
   apiBaseUrl,
-  hub,
-}: Readonly<{ mock: boolean; instanceName: string; apiBaseUrl: string; hub: LifecycleHub }>) {
+  lifecycleHub,
+}: Readonly<{
+  mock: boolean;
+  instanceName: string;
+  apiBaseUrl: string;
+  lifecycleHub: LifecycleHub;
+}>) {
   return function createSdk(deviceAccess: WithDevice): TrustchainSDK {
     return getSdk(
       mock,
       { applicationId: LEDGER_SYNC_APPLICATION_ID, name: instanceName, apiBaseUrl },
       deviceAccess,
-      v1Lifecycle(hub),
+      v1Lifecycle(lifecycleHub),
     );
   };
 }
@@ -67,10 +76,10 @@ export type V1ClientSetup = Readonly<{
   /** The e2e mock environment, whose SDK hands out its own mock member keys. */
   mock: boolean;
   apiBaseUrl: string;
-  /** The key store of the app's runtime, which generates member keys. */
-  keyStore: V1KeyStore;
-  bridge: V1DeviceBridge;
-  hub: LifecycleHub;
+  /** The keypair store of the app's runtime, which generates member keys. */
+  keypairStore: V1KeypairStore;
+  deviceBridge: V1DeviceBridge;
+  lifecycleHub: LifecycleHub;
   createSdk: (deviceAccess: WithDevice) => TrustchainSDK;
 }>;
 
@@ -85,9 +94,14 @@ class V1KeyRingClient implements KeyRingClient {
   constructor(setup: V1ClientSetup, deviceSession: KeyRingDeviceSession | null) {
     this.#setup = setup;
     this.#deviceSession = deviceSession;
-    this.lifecycle = { onKeyRotation: setup.hub.onKeyRotation, subscribe: setup.hub.subscribe };
+    this.lifecycle = {
+      onKeyRotation: setup.lifecycleHub.onKeyRotation,
+      subscribe: setup.lifecycleHub.subscribe,
+    };
     this.#sdk = setup.createSdk(
-      deviceSession ? sessionDeviceAccess(setup.bridge, deviceSession) : setup.bridge.withDevice,
+      deviceSession
+        ? sessionDeviceAccess(setup.deviceBridge, deviceSession)
+        : setup.deviceBridge.withDevice,
     );
   }
 
@@ -101,7 +115,7 @@ class V1KeyRingClient implements KeyRingClient {
         // The mock SDK only accepts the mock keys it generates itself.
         this.#setup.mock
           ? await this.#sdk.initMemberCredentials()
-          : await generateMemberKeyRecord(this.#setup.keyStore),
+          : await generateMemberKeyRecord(this.#setup.keypairStore),
       ),
     );
   }
@@ -160,7 +174,7 @@ class V1KeyRingClient implements KeyRingClient {
         this.#listedMembers.get(member) ?? { ...member, permissions: Permissions.OWNER },
         callbacks,
       );
-      this.#setup.hub.emit({ type: "member-removed", memberId: member.id });
+      this.#setup.lifecycleHub.emit({ type: "member-removed", memberId: member.id });
       return treeUpdateOf(tree);
     });
   }
@@ -171,7 +185,7 @@ class V1KeyRingClient implements KeyRingClient {
         requireTree(session),
         requireMemberKey(session),
       );
-      this.#setup.hub.emit({ type: "reset" });
+      this.#setup.lifecycleHub.emit({ type: "reset" });
       return { treeDestroyed: trustchainDestroyed };
     });
   }
@@ -245,16 +259,17 @@ const OUTCOMES: Readonly<Record<TrustchainResultType, KeyRingActivationOutcome>>
   [TrustchainResultType.restored]: "restored",
 };
 
-// Each device job of the session runs on a transport the bridge makes when the job is subscribed.
+// Each device job of the session runs on a transport the device bridge makes when the job is
+// subscribed.
 function sessionDeviceAccess(
-  bridge: V1DeviceBridge,
+  deviceBridge: V1DeviceBridge,
   deviceSession: KeyRingDeviceSession,
 ): WithDevice {
-  return () => job => defer(() => job(bridge.createSessionTransport(deviceSession)));
+  return () => job => defer(() => job(deviceBridge.createSessionTransport(deviceSession)));
 }
 
 function memberKeyOf(session: KeyRingSession): KeyRingMemberKeyRecord | null {
-  return createSliceKeyStore(() => stateOf(session)).memberCredentials();
+  return createSliceKeypairStore(() => stateOf(session)).memberCredentials();
 }
 
 function requireMemberKey(session: KeyRingSession): KeyRingMemberKeyRecord {
