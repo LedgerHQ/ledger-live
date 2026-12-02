@@ -29,7 +29,7 @@ function ReceiveAddressFooter({
 }) {
   const isHintOpen = !!actions.verifyHint;
   return (
-    <Box lx={{ gap: "s16" }} style={isUnavailable ? { marginTop: "auto" } : undefined}>
+    <Box lx={{ flexGrow: 1, gap: "s16" }}>
       {isUnavailable ? null : (
         <>
           <AddressActions actions={actions} />
@@ -40,9 +40,11 @@ function ReceiveAddressFooter({
           ) : null}
         </>
       )}
-      <Dimmed isDimmed={isHintOpen}>
-        <ReceiveAddressExtras memoCard={memoCard} helpCard={helpCard} />
-      </Dimmed>
+      <Box style={{ marginTop: "auto" }}>
+        <Dimmed isDimmed={isHintOpen}>
+          <ReceiveAddressExtras memoCard={memoCard} helpCard={helpCard} />
+        </Dimmed>
+      </Box>
     </Box>
   );
 }
