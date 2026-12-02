@@ -1,6 +1,6 @@
 import type { ZcashContext } from "../config";
 import { fetchTx } from "../network/explorer";
-import { toUtxoTransaction, type UtxoTransaction } from "./utxoTransaction";
+import { toUtxoTransaction, type UtxoTransaction } from "./utils/utxoTransaction";
 
 /** A transaction by id, whatever address it touches (ADR-064's UTXO port, `getTransaction`). */
 export async function getTransaction(

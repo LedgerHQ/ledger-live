@@ -1,7 +1,7 @@
 import type { ZcashContext } from "../config";
 import { zainoEndpoint } from "../constants";
 import type { ShieldedSyncResult } from "../network/types";
-import { getZCashClient } from "./engineClient";
+import { getZCashClient } from "./utils/engineClient";
 
 export type ScanShieldedRequest = {
   viewingKey: string;
@@ -97,13 +97,4 @@ export async function deriveShieldedAddress(
   const { zaino } = await context.config(currencyId);
   const client = await getZCashClient(zainoEndpoint(zaino.url, currencyId));
   return client.deriveShieldedAddress(viewingKey);
-}
-
-export async function getShieldedChainTip(
-  context: ZcashContext,
-  currencyId: string,
-): Promise<number> {
-  const { zaino } = await context.config(currencyId);
-  const client = await getZCashClient(zainoEndpoint(zaino.url, currencyId));
-  return client.getChainTip();
 }

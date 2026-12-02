@@ -5,7 +5,7 @@ import type { ZcashContext } from "../config";
 import type { Transaction, TransactionStatus, ZcashAccount } from "../types/bridge";
 import { ZcashAmountBelowDustThreshold } from "../types/errors";
 import { computeRecipientError, isTransparentOutputDust } from "../bridge/statusHelpers";
-import { marginalFeeFor } from "../logic/coinSelection";
+import { marginalFeeFor } from "../logic/utils/coinSelection";
 import { buildLegacyTransaction, resolveWalletAccount } from "./buildTransaction";
 
 /**

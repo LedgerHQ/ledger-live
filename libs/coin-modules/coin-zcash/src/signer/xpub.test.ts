@@ -2,7 +2,7 @@ import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2";
 import bs58 from "bs58";
 import { composeXpub } from "./xpub";
-import { accountPubkeyFromXpub } from "../logic/transparentKeys";
+import { accountPubkeyFromXpub } from "../logic/utils/transparentKeys";
 
 // ─── Reference test vector ──────────────────────────────────────────────
 //

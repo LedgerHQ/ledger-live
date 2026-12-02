@@ -33,8 +33,8 @@ import {
   UTEST_SAPLING_ONLY,
   UTEST_TRANSPARENT_ONLY,
   U_ORCHARD_MAINNET,
-} from "../../__tests__/fixtures/testnetAddresses";
-import { encodeUnifiedAddress } from "../../__tests__/fixtures/unifiedAddress";
+} from "../../../__tests__/fixtures/testnetAddresses";
+import { encodeUnifiedAddress } from "../../../__tests__/fixtures/unifiedAddress";
 
 // ---------------------------------------------------------------------------
 // Real Zcash mainnet addresses (sourced from existing coin-bitcoin test suite)

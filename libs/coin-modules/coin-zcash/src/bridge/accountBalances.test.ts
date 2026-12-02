@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import { makeZcashAccountBalances } from "./accountBalances";
-import { getSpendableIronwoodBalance } from "../logic/spendability";
+import { getSpendableIronwoodBalance } from "../logic/utils/spendability";
 import { getReservedNullifiers } from "./note-reservation";
 import { ZCASH_SHIELDED_SPENDABILITY_DELAY_BLOCKS } from "../constants";
 import type { ZcashAccount } from "../types/bridge";

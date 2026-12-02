@@ -1,5 +1,5 @@
 /**
- * POC, risk R1: the generic framework signs with `signer.signTransaction(path, unsigned)`,
+ * Signature shape parity: the generic framework signs with `signer.signTransaction(path, unsigned)`,
  * which returns one string, then calls `combine(context, unsigned, [thatString])`. The
  * Zcash device takes a parsed PCZT and returns three signature lists. This checks the
  * envelope and the signer adapter carry everything through, and that the finalize call
@@ -8,12 +8,15 @@
 import type { PcztTransaction } from "@ledgerhq/live-signer-zcash";
 import { createApi } from "../index";
 import { finalizePczt as legacyCombine } from "../../logic/combine";
-import { getZCashClient } from "../../logic/engineClient";
-import { decodeCraftedTransaction, encodeCraftedTransaction } from "../../logic/craftedTransaction";
+import { getZCashClient } from "../../logic/utils/engineClient";
+import {
+  decodeCraftedTransaction,
+  encodeCraftedTransaction,
+} from "../../logic/utils/craftedTransaction";
 import { signCraftedTransaction } from "../../bridge/signCraftedTransaction";
 import { testContext } from "../../test/coinConfig";
 
-jest.mock("../../logic/engineClient");
+jest.mock("../../logic/utils/engineClient");
 jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
 
 const finalizeTransaction = jest.fn();

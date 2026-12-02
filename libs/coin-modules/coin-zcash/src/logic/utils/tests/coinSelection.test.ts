@@ -16,9 +16,9 @@ import {
   estimateMaxSpendableAmount,
   estimateMaxSpendableTransparent,
 } from "../coinSelection";
-import type { SpendableNote } from "../../network/types";
-import type { ZcashAccount, ZcashTransferType } from "../../types/bridge";
-import type { ZcashConfig } from "../../config";
+import type { SpendableNote } from "../../../network/types";
+import type { ZcashAccount, ZcashTransferType } from "../../../types/bridge";
+import type { ZcashConfig } from "../../../config";
 
 // ── Helpers ────────────────────────────────────────────────────────────
 

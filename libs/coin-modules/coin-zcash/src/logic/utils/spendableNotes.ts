@@ -1,4 +1,4 @@
-import type { DecryptedOutput, ShieldedTransaction, SpendableNote } from "../network/types";
+import type { DecryptedOutput, ShieldedTransaction, SpendableNote } from "../../network/types";
 
 type PoolSelector = (tx: ShieldedTransaction) => DecryptedOutput[] | undefined;
 

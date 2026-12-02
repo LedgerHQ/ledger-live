@@ -4,7 +4,7 @@ import type { Transaction, ZcashAccount } from "../types/bridge";
 import { TEST_CONFIG, testContext } from "../test/coinConfig";
 import { bindExplorer } from "../bridge/explorer";
 import { getWalletAccount } from "../bridge/getWalletAccount";
-import { LEGACY_MARGINAL_FEE } from "../logic/coinSelection";
+import { LEGACY_MARGINAL_FEE } from "../logic/utils/coinSelection";
 import { buildPrepareTransaction } from "../bridge/prepareTransaction";
 import { ZcashPreparedBuildMismatch } from "../types/errors";
 import { FixedSelection } from "./fixedSelection";

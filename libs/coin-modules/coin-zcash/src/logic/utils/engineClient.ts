@@ -1,6 +1,6 @@
-import type { ZcashContext } from "../config";
-import { zainoEndpoint } from "../constants";
-import type { ZCashClient } from "../network/types";
+import type { ZcashContext } from "../../config";
+import { zainoEndpoint } from "../../constants";
+import type { ZCashClient } from "../../network/types";
 
 // Lazy module import (renderer-safe): ZCash.ts transitively loads the native
 // .node addon. In the Electron renderer, rspack aliases this import to

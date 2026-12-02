@@ -4,11 +4,11 @@ import type { CraftedTransaction, FeeEstimation } from "@ledgerhq/coin-module-fr
 import type { ZcashContext } from "../config";
 import { ZcashNotesNotYetSpendable, ZcashShieldedKeyMissing } from "../types/errors";
 import type { ZcashTransferType } from "../types/bridge";
-import { encodeCraftedTransaction } from "./craftedTransaction";
-import type { ZcashIntent } from "./intent";
-import { planSend } from "./planSend";
-import { transparentPubkeyAt } from "./transparentKeys";
-import { buildIronwoodPczt, buildPczt, type CraftPlan } from "./buildPczt";
+import { encodeCraftedTransaction } from "./utils/craftedTransaction";
+import type { ZcashIntent } from "./utils/intent";
+import { planSend } from "./utils/planSend";
+import { transparentPubkeyAt } from "./utils/transparentKeys";
+import { buildIronwoodPczt, buildPczt, type CraftPlan } from "./utils/buildPczt";
 
 /** Transfer types whose transaction carries an Ironwood bundle, hence a V6 (see bridge/signOperation.ts). */
 const IRONWOOD_BUNDLE: ReadonlySet<ZcashTransferType> = new Set([
@@ -116,6 +116,11 @@ export async function craftTransaction(
       pczt: built.pcztHex,
       pcztTransaction: built.pcztTransaction,
     }),
-    details: { fee },
+    details: {
+      fee,
+      amount: BigInt(plan.amount.toFixed(0)),
+      inputs: plan.utxos.map(u => `${u.hash}-${u.outputIndex}`),
+      shieldedNullifiers: plan.selectedNotes.map(n => n.nullifier),
+    },
   };
 }

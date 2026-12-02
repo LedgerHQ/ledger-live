@@ -1,14 +1,14 @@
 /**
- * POC: the generic framework's real signOperation, driven by coin-zcash's
+ * Generic framework's real signOperation, driven by coin-zcash's
  * CoinModuleApi and a Zcash signer adapter. Only the craft step and the native
- * engine are stubbed (craftTransaction belongs to a later step of the POC).
+ * engine are stubbed.
  */
 import BigNumber from "bignumber.js";
 import { lastValueFrom } from "rxjs";
 import { toArray } from "rxjs/operators";
 import { withDefaults } from "@ledgerhq/coin-module-framework/api/index";
 import { createApi } from "@ledgerhq/coin-zcash/api/index";
-import { encodeCraftedTransaction } from "@ledgerhq/coin-zcash/logic/craftedTransaction";
+import { encodeCraftedTransaction } from "@ledgerhq/coin-zcash/logic/utils/craftedTransaction";
 import { signCraftedTransaction } from "@ledgerhq/coin-zcash/bridge/signCraftedTransaction";
 import { genericSignOperation } from "../../bridge/generic-coin-framework/signOperation";
 import { getCoinModuleApi } from "../../bridge/generic-coin-framework/api";
@@ -32,7 +32,7 @@ const bytes = (byte: number, n: number) => new Uint8Array(n).fill(byte);
 const pczt = "50435a54" + "00".repeat(40);
 const pcztTransaction = { orchardBundle: { valueBalance: -5n, anchor: bytes(1, 32) } } as never;
 
-describe("generic signOperation on Zcash (POC)", () => {
+describe("generic signOperation on Zcash", () => {
   it("crafts, signs once on the device, and finalizes the PCZT with every signature", async () => {
     finalizeTransaction.mockResolvedValue({ txid: "dd".repeat(32), txHex: "05ee" });
     const api = createApi("zcash");

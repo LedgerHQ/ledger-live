@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
-import type { BitcoinOutput } from "../types/bridge";
-import type { ZcashPrivateInfo } from "../network/types";
+import type { BitcoinOutput } from "../../types/bridge";
+import type { ZcashPrivateInfo } from "../../network/types";
 
 type PrivateBalances = Pick<
   ZcashPrivateInfo,

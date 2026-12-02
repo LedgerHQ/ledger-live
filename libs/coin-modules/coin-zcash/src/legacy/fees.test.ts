@@ -3,7 +3,7 @@ import cryptoFactory from "@ledgerhq/wallet-btc/crypto/factory";
 import type { TransactionInfo } from "@ledgerhq/wallet-btc/index";
 import { maxTxVBytesCeil } from "@ledgerhq/wallet-btc/utils";
 import { DerivationModes } from "@ledgerhq/wallet-btc/index";
-import { LEGACY_MARGINAL_FEE, ZIP2009_MARGINAL_FEE } from "../logic/coinSelection";
+import { LEGACY_MARGINAL_FEE, ZIP2009_MARGINAL_FEE } from "../logic/utils/coinSelection";
 import { buildAtZip317Rate, requiredFee, zcashSafeFeePerByte } from "./fees";
 
 const txInfo = (inputs: number, outputs: number, fee: number): TransactionInfo =>

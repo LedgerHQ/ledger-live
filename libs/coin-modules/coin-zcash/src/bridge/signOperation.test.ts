@@ -9,9 +9,9 @@ import { lastValueFrom, toArray } from "rxjs";
 import type { SignOperationEvent } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { buildSignOperation } from "./signOperation";
-import { buildIronwoodPczt, buildPczt } from "../logic/buildPczt";
+import { buildIronwoodPczt, buildPczt } from "../logic/utils/buildPczt";
 import { finalizePczt } from "../logic/combine";
-import { assertCanSend } from "../logic/engineClient";
+import { assertCanSend } from "../logic/utils/engineClient";
 import { getWalletAccount } from "./getWalletAccount";
 import {
   getSessionReservedNullifiers,
@@ -24,9 +24,9 @@ import type { Transaction, ZcashAccount, ZcashOperationExtra } from "../types/br
 import { ZcashNotesNotYetSpendable, ZcashShieldedKeyMissing } from "../types/errors";
 import { testContext } from "../test/coinConfig";
 
-jest.mock("../logic/buildPczt");
+jest.mock("../logic/utils/buildPczt");
 jest.mock("../logic/combine");
-jest.mock("../logic/engineClient");
+jest.mock("../logic/utils/engineClient");
 jest.mock("./getWalletAccount");
 
 const mockCraftTransaction = buildPczt as jest.MockedFunction<typeof buildPczt>;

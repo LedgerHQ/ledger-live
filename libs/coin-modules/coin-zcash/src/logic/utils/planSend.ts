@@ -1,6 +1,7 @@
 import BigNumber from "bignumber.js";
-import type { ZcashContext } from "../config";
-import type { SpendableNote } from "../network/types";
+import type { ZcashContext } from "../../config";
+import { fetchCurrentBlock } from "../../network/explorer";
+import type { SpendableNote } from "../../network/types";
 import {
   configuredSwitchHeight,
   estimateMaxSpendableAmount,
@@ -10,7 +11,6 @@ import {
   selectTransparentInputs,
 } from "./coinSelection";
 import { isTransparentInput, type ZcashIntent, type ZcashUtxo } from "./intent";
-import { lastBlock } from "./lastBlock";
 import { zcashNetworkOf } from "./network";
 
 /** The priced send: what `estimateFees` reports, plus the private selection `craftTransaction` spends. */
@@ -36,8 +36,15 @@ export async function planSend(
   intent: ZcashIntent,
 ): Promise<ZcashSendPlan> {
   const { data } = intent;
-  const { zip2009 } = await context.config(currencyId);
-  const syncedHeight = data.syncedHeight ?? (await lastBlock(context, currencyId)).height;
+  const config = await context.config(currencyId);
+  const { zip2009 } = config;
+  const syncedHeight =
+    data.syncedHeight ??
+    (await (async () => {
+      const block = await fetchCurrentBlock(config, currencyId);
+      if (!block) throw new Error("the explorer returned no current block");
+      return block.height;
+    })());
   const marginalFee = marginalFeeAt(
     zcashNetworkOf(currencyId),
     syncedHeight,

@@ -1,7 +1,7 @@
 import { updateTransaction as defaultUpdateTransaction } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import type { AccountBridge } from "@ledgerhq/types-live";
 import type { Transaction } from "../types/bridge";
-import { classifyZcashRecipientShape, deriveZcashTransferType } from "../logic/address";
+import { classifyZcashRecipientShape, deriveZcashTransferType } from "../logic/utils/address";
 
 /**
  * Classifies the recipient and re-derives `transferType` on every patch, so

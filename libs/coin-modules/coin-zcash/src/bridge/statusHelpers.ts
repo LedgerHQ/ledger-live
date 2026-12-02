@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import type { BitcoinOutput, BtcOperationExtra, ZcashAccount, Transaction } from "../types/bridge";
-import { computeRecipientError, isTransparentOutputDust } from "../logic/sendChecks";
+import { computeRecipientError, isTransparentOutputDust } from "../logic/utils/sendChecks";
 import { ZCASH_MAX_TRANSPARENT_INPUTS } from "../constants";
 
 export { computeRecipientError, isTransparentOutputDust };

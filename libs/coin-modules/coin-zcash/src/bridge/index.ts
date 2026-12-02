@@ -30,8 +30,8 @@ import { updateTransaction } from "./updateTransaction";
 import { assignToAccountRaw, makeAssignFromAccountRaw } from "./serialization";
 import formatters from "./transaction";
 import { ZcashShieldedNotSupportedOnDevice } from "../types/errors";
-import { getZCashClient } from "../logic/engineClient";
-import { birthdayTimestamp } from "../logic/birthday";
+import { getZCashClient } from "../logic/utils/engineClient";
+import { birthdayTimestamp } from "../logic/utils/birthday";
 import {
   buildLegacyBroadcast,
   buildLegacyEstimateMaxSpendable,

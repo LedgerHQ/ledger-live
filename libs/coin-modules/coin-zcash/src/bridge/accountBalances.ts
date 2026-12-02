@@ -7,8 +7,8 @@ import {
 import type { ZcashAccount } from "../types/bridge";
 import { pendingSpentOutpoints } from "./statusHelpers";
 import { getReservedNullifiers } from "./note-reservation";
-import { getTransparentBalance } from "../logic/balance";
-import { getSpendableIronwoodBalance } from "../logic/spendability";
+import { getTransparentBalance } from "../logic/utils/balance";
+import { getSpendableIronwoodBalance } from "../logic/utils/spendability";
 
 export const TRANSPARENT_POOL = "transparent";
 export const IRONWOOD_POOL = "ironwood";

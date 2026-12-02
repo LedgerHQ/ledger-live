@@ -1,9 +1,9 @@
 import type BigNumber from "bignumber.js";
 import type { FeeEstimation } from "@ledgerhq/coin-module-framework/api/types";
 import type { ZcashContext } from "../config";
-import type { ZcashIntent } from "./intent";
-import { zip317MinimumFee } from "./coinSelection";
-import { planSend } from "./planSend";
+import type { ZcashIntent } from "./utils/intent";
+import { zip317MinimumFee } from "./utils/coinSelection";
+import { planSend } from "./utils/planSend";
 
 const toBigInt = (value: BigNumber) => BigInt(value.toFixed(0));
 

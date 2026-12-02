@@ -15,11 +15,11 @@ import type { SignOperationEvent } from "@ledgerhq/types-live";
 import { ZcashShieldedNotSupportedOnDevice } from "../types/errors";
 import { buildSignOperation } from "./signOperation";
 import { buildLegacySignOperation, buildPreparedLegacySignOperation } from "../legacy";
-import { getZCashClient } from "../logic/engineClient";
+import { getZCashClient } from "../logic/utils/engineClient";
 import { testContext } from "../test/coinConfig";
-import { birthdayTimestamp } from "../logic/birthday";
+import { birthdayTimestamp } from "../logic/utils/birthday";
 
-jest.mock("../logic/engineClient", () => ({ getZCashClient: jest.fn() }));
+jest.mock("../logic/utils/engineClient", () => ({ getZCashClient: jest.fn() }));
 
 // Each builder returns its own marker function, so a test can tell which one served the call.
 const shieldedSign = jest.fn(() => of({ type: "shielded" } as unknown as SignOperationEvent));

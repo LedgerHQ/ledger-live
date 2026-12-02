@@ -2,7 +2,7 @@ import BigNumber from "bignumber.js";
 import type { TransactionInfo } from "@ledgerhq/wallet-btc/index";
 import type { ICrypto } from "@ledgerhq/wallet-btc/crypto/types";
 import { maxTxVBytesCeil } from "@ledgerhq/wallet-btc/utils";
-import { computeZip317Fee, zip317MinimumFee } from "../logic/coinSelection";
+import { computeZip317Fee, zip317MinimumFee } from "../logic/utils/coinSelection";
 
 /**
  * ZIP-317 pricing on top of wallet-btc's sat/vByte model.

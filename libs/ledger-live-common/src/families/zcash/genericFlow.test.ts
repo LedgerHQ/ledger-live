@@ -1,5 +1,5 @@
 /**
- * POC, R4: the generic coin framework's real prepareTransaction and signOperation,
+ * Generic coin framework's real prepareTransaction and signOperation,
  * fed by the Zcash BridgeApi (intent data built from the account), against the
  * legacy Zcash bridge on the same account. Only the native engine is replaced, by
  * a client recording what each path asks it to build.

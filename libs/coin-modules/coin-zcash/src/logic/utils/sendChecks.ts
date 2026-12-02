@@ -1,15 +1,14 @@
 import type BigNumber from "bignumber.js";
 import { InvalidAddress, RecipientRequired } from "@ledgerhq/ledger-wallet-framework/errors";
-import { ZCASH_MEMO_MAX_BYTES } from "../constants";
+import { ZCASH_MEMO_MAX_BYTES } from "../../constants";
 import {
   ZcashMemoTooLong,
   ZcashSaplingRecipientNotSupported,
   ZcashShieldedKeyMissing,
-} from "../types/errors";
-import { classifyZcashRecipient } from "./address";
+} from "../../types/errors";
+import { classifyZcashRecipient, isValidZcashAddress } from "./address";
 import { TRANSPARENT_OUTPUT_DUST_THRESHOLD } from "./coinSelection";
 import { zcashNetworkOf } from "./network";
-import { isValidZcashAddress } from "./validateAddress";
 
 const encoder = new TextEncoder();
 

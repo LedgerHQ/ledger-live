@@ -1,4 +1,4 @@
-import type { ExplorerTx } from "../network/explorer";
+import type { ExplorerTx } from "../../network/explorer";
 
 /**
  * The transaction shape ADR-064's UTXO account module reads from a coin module

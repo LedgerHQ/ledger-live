@@ -16,7 +16,7 @@ import {
   SplitAddressProps,
 } from "~/renderer/components/OperationsList/AddressCellShared";
 import { ZCASH_SHIELDED_TX_TYPES } from "@ledgerhq/coin-zcash/network/types";
-import { isZcashShieldedAddress } from "@ledgerhq/coin-zcash/logic/address";
+import { isZcashShieldedAddress } from "@ledgerhq/coin-zcash/logic/utils/address";
 import type { AddressCellProps } from "~/renderer/families/types";
 import { discreetModeSelector } from "~/renderer/reducers/settings";
 import { useSelector } from "LLD/hooks/redux";

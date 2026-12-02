@@ -10,7 +10,7 @@ import {
   computeShieldedSpendFee,
   computeShieldingFee,
   computeZip317Fee,
-} from "@ledgerhq/coin-zcash/logic/coinSelection";
+} from "@ledgerhq/coin-zcash/logic/utils/coinSelection";
 import {
   assertCommonTxProperties,
   assertIronwoodBalanceDelta,

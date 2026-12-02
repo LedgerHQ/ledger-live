@@ -1,12 +1,12 @@
 /**
- * POC, R4/R5: the intent payload a consumer builds from the account carries what
+ * Intent payload: the intent payload a consumer builds from the account carries what
  * the transfer type needs and nothing more.
  */
 import BigNumber from "bignumber.js";
 import { buildZcashIntentData } from "../../bridge/intentData";
 import { getWalletAccount } from "../../bridge/getWalletAccount";
 import { reserveNotes, _resetReservationsForTest } from "../../bridge/note-reservation";
-import { accountPubkeyFromXpub } from "../../logic/transparentKeys";
+import { accountPubkeyFromXpub } from "../../logic/utils/transparentKeys";
 import { ZcashUtxoNotInAccount } from "../../types/errors";
 import type { Transaction, ZcashAccount, ZcashTransferType } from "../../types/bridge";
 

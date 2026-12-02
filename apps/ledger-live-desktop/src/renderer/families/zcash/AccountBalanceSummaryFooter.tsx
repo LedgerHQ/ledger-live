@@ -21,12 +21,12 @@ import { openModal } from "~/renderer/actions/modals";
 import type { ZcashAccount } from "@ledgerhq/coin-zcash/types";
 import type { TokenAccount } from "@ledgerhq/types-live";
 import type { ZcashSyncState } from "@ledgerhq/coin-zcash/network/types";
-import { getPrivateBalance, getTransparentBalance } from "@ledgerhq/coin-zcash/logic/balance";
+import { getPrivateBalance, getTransparentBalance } from "@ledgerhq/coin-zcash/logic/utils/balance";
 import {
   getMaturingIronwoodBalance,
   getSpendableIronwoodBalance,
   hasMaturingIronwoodNotes,
-} from "@ledgerhq/coin-zcash/logic/spendability";
+} from "@ledgerhq/coin-zcash/logic/utils/spendability";
 import { getReservedNullifiers } from "@ledgerhq/coin-zcash/bridge/note-reservation";
 import { useZcashShieldedSync } from "./useZcashShieldedSync";
 import { isZcashCurrencyId } from "@ledgerhq/live-common/bridge/zcashRouting";

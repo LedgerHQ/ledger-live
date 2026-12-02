@@ -9,13 +9,13 @@ import type { BitcoinCreateTransactionLike } from "@ledgerhq/live-signer-zcash";
 import type { ZcashContext } from "../config";
 import type { BtcInputRef, Transaction, ZcashAccount } from "../types/bridge";
 import type { SignerContext } from "../types/signer";
-import { marginalFeeFor } from "../logic/coinSelection";
+import { marginalFeeFor } from "../logic/utils/coinSelection";
 import {
   buildLegacyTransaction,
   buildPreparedLegacyTransaction,
   resolveWalletAccount,
 } from "./buildTransaction";
-import { zcashNetworkOf, type ZcashNetwork } from "../logic/network";
+import { zcashNetworkOf, type ZcashNetwork } from "../logic/utils/network";
 
 // The signer recognises Zcash by the "zcash" marker alone (both networks), and "sapling"
 // selects the post-Sapling transaction layout.

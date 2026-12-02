@@ -7,7 +7,7 @@ import {
   estimateMaxSpendableAmount,
   estimateMaxSpendableTransparent,
   marginalFeeFor,
-} from "../logic/coinSelection";
+} from "../logic/utils/coinSelection";
 import { UnsupportedMaxSpendableFilter } from "@ledgerhq/ledger-wallet-framework/errors";
 import {
   boundTransparentUtxos,
@@ -16,7 +16,7 @@ import {
   resolveTransparentUtxos,
 } from "./statusHelpers";
 import { getReservedNullifiers } from "./note-reservation";
-import { collectSelectableIronwoodNotes } from "../logic/spendability";
+import { collectSelectableIronwoodNotes } from "../logic/utils/spendability";
 import { IRONWOOD_POOL, TRANSPARENT_POOL } from "./accountBalances";
 
 /**

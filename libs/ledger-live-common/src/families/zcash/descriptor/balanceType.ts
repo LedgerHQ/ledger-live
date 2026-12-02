@@ -1,11 +1,11 @@
 import BigNumber from "bignumber.js";
 import type { AccountLike } from "@ledgerhq/types-live";
-import { getTransparentBalance } from "@ledgerhq/coin-zcash/logic/balance";
+import { getTransparentBalance } from "@ledgerhq/coin-zcash/logic/utils/balance";
 import {
   collectSelectableIronwoodNotes,
   getSpendableIronwoodBalance,
   hasMaturingIronwoodNotes,
-} from "@ledgerhq/coin-zcash/logic/spendability";
+} from "@ledgerhq/coin-zcash/logic/utils/spendability";
 import { boundTransparentUtxos } from "@ledgerhq/coin-zcash/bridge/statusHelpers";
 import { getReservedNullifiers } from "@ledgerhq/coin-zcash/bridge/note-reservation";
 import type { Transaction as ZcashTransaction, ZcashAccount } from "@ledgerhq/coin-zcash/types";

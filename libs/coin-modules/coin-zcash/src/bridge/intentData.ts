@@ -1,12 +1,12 @@
 import BigNumber from "bignumber.js";
-import type { ZcashTxData, ZcashUtxo } from "../logic/intent";
-import { selectNotes } from "../logic/coinSelection";
-import { isTransparentInput } from "../logic/intent";
+import type { ZcashTxData, ZcashUtxo } from "../logic/utils/intent";
+import { selectNotes } from "../logic/utils/coinSelection";
+import { isTransparentInput } from "../logic/utils/intent";
 import {
   collectAllSelectableIronwoodNotes,
   collectSelectableIronwoodNotes,
-} from "../logic/spendability";
-import { accountPubkeyFromXpub } from "../logic/transparentKeys";
+} from "../logic/utils/spendability";
+import { accountPubkeyFromXpub } from "../logic/utils/transparentKeys";
 import type {
   Transaction,
   ZcashAccount,

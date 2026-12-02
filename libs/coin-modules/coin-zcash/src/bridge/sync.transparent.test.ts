@@ -44,7 +44,7 @@ jest.mock("@ledgerhq/wallet-btc/index", () => ({
 }));
 
 const getZCashClient = jest.fn();
-jest.mock("../logic/engineClient", () => ({
+jest.mock("../logic/utils/engineClient", () => ({
   getZCashModule: jest.fn(),
   getZCashClient: (...args: unknown[]) => getZCashClient(...args),
 }));

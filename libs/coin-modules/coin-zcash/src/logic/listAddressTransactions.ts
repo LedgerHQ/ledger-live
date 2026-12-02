@@ -1,7 +1,7 @@
 import type { ListOperationsOptions, Page } from "@ledgerhq/coin-module-framework/api/types";
 import type { ZcashContext } from "../config";
 import { fetchAddressPendingTxs, fetchAddressTxs } from "../network/explorer";
-import { toUtxoTransaction, type UtxoTransaction } from "./utxoTransaction";
+import { toUtxoTransaction, type UtxoTransaction } from "./utils/utxoTransaction";
 
 /**
  * The transactions touching an address (ADR-064's UTXO port,

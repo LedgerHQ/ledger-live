@@ -1,18 +1,18 @@
 /**
- * POC, risk R2: the api broadcast receives only the signed hex, so it reads the
+ * Broadcast guard parity: the api broadcast receives only the signed hex, so it reads the
  * transparent outpoints from the bytes. It must refuse and submit in exactly the
  * cases where the bridge, which reads them off the signing's operation, does.
  */
 import { InvalidTransactionError } from "@ledgerhq/ledger-wallet-framework/errors";
 import { createApi } from "../index";
 import { submitTransaction as legacyBroadcast } from "../../logic/broadcast";
-import { getZCashClient } from "../../logic/engineClient";
-import { transparentOutpoints } from "../../logic/transparentInputs";
+import { getZCashClient } from "../../logic/utils/engineClient";
+import { transparentOutpoints } from "../../logic/utils/transparentInputs";
 import { testContext } from "../../test/coinConfig";
 import fixtures from "./fixtures/mainnet-v5-txs.json";
 
 jest.mock("@ledgerhq/live-network/network");
-jest.mock("../../logic/engineClient");
+jest.mock("../../logic/utils/engineClient");
 jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
 
 const mockNetwork: jest.Mock = jest.requireMock("@ledgerhq/live-network/network").default;

@@ -4,7 +4,7 @@ import wallet from "@ledgerhq/wallet-btc/index";
 import type { AccountBridge } from "@ledgerhq/types-live";
 import type { ZcashContext } from "../config";
 import type { Transaction, ZcashAccount } from "../types/bridge";
-import { marginalFeeFor } from "../logic/coinSelection";
+import { marginalFeeFor } from "../logic/utils/coinSelection";
 import { zcashSafeFeePerByte } from "./fees";
 import { resolveWalletAccount } from "./buildTransaction";
 import { UnsupportedMaxSpendableFilter } from "@ledgerhq/ledger-wallet-framework/errors";

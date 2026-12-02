@@ -1,4 +1,4 @@
-import type { ZcashIntent, ZcashTxData } from "./intent";
+import type { ZcashIntent, ZcashTxData } from "./utils/intent";
 
 /**
  * The intent's Zcash payload. It is built from the account by the caller

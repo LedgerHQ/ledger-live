@@ -3,7 +3,7 @@ import type { AccountBridge } from "@ledgerhq/types-live";
 import type { ZcashContext } from "../config";
 import type { Transaction, ZcashAccount } from "../types/bridge";
 import { computeRecipientError } from "../bridge/statusHelpers";
-import { marginalFeeFor } from "../logic/coinSelection";
+import { marginalFeeFor } from "../logic/utils/coinSelection";
 import { buildLegacyTransaction, resolveWalletAccount } from "./buildTransaction";
 
 // Strip any stale fee/change from a prior prepare so the UI never shows an amount

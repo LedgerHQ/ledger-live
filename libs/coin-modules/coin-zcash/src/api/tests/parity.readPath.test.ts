@@ -1,5 +1,5 @@
 /**
- * POC parity, transparent read path: the per-address CoinModuleApi reads and the
+ * Parity, transparent read path: the per-address CoinModuleApi reads and the
  * primitives ADR-064's UTXO account module asks of a coin module, against what
  * the bridge does today (wallet-btc derivation, the bridge's UTXO bound, its
  * transaction mapping).
@@ -9,7 +9,7 @@ import cryptoFactory from "@ledgerhq/wallet-btc/crypto/factory";
 import { createApi } from "../index";
 import { boundTransparentUtxos } from "../../bridge/statusHelpers";
 import { mapTxToOperations } from "../../bridge/sync";
-import { spentOutpoints } from "../../logic/transparentTx";
+import { spentOutpoints } from "../../logic/utils/transparentTx";
 import type { ExplorerTx } from "../../network/explorer";
 import { testContext } from "../../test/coinConfig";
 import type { BitcoinOutput } from "../../types/bridge";

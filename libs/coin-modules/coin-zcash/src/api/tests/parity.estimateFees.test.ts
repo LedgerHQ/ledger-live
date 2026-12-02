@@ -1,5 +1,5 @@
 /**
- * POC parity: `api.estimateFees` against the bridge's `prepareTransaction`, which
+ * Parity: `api.estimateFees` against the bridge's `prepareTransaction`, which
  * is where the legacy flow prices a send. The api receives the spendable inputs
  * in the intent's data; they are built here from the same account by the bridge's
  * own funnel (`resolveTransparentUtxos`, `collectSelectableIronwoodNotes`), which
@@ -12,7 +12,7 @@ import { buildPrepareTransaction } from "../../bridge/prepareTransaction";
 import { reserveNotes, _resetReservationsForTest } from "../../bridge/note-reservation";
 import { buildZcashIntentData } from "../../bridge/intentData";
 import { getWalletAccount } from "../../bridge/getWalletAccount";
-import { planSend } from "../../logic/planSend";
+import { planSend } from "../../logic/utils/planSend";
 import { TEST_CONFIG } from "../../test/coinConfig";
 import type {
   BitcoinOutput,

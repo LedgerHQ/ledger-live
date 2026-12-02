@@ -1,6 +1,6 @@
 import { assertCanSend, getZCashClient, getZCashModule } from "../engineClient";
-import { contextWithZaino, TEST_ZAINO_ENDPOINT, testContext } from "../../test/coinConfig";
-import type { ZCashClient } from "../../network/types";
+import { contextWithZaino, TEST_ZAINO_ENDPOINT, testContext } from "../../../test/coinConfig";
+import type { ZCashClient } from "../../../network/types";
 
 const createZCashClient = jest.fn();
 

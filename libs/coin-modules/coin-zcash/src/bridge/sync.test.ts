@@ -10,7 +10,7 @@ import type { ZcashAccount, ZcashOperationExtra } from "../types/bridge";
 import type { ShieldedSyncResult, ShieldedTransaction } from "../network/types";
 import type { BtcOperation } from "../types/bridge";
 
-jest.mock("../logic/engineClient", () => ({
+jest.mock("../logic/utils/engineClient", () => ({
   getZCashModule: jest.fn(),
   getZCashClient: jest.fn(),
 }));

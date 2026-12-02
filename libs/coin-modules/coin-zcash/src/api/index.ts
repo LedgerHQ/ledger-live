@@ -6,7 +6,7 @@ import { craftTransaction } from "../logic/craftTransaction";
 import { craftTransactionData } from "../logic/craftTransactionData";
 import { estimateFees } from "../logic/estimateFees";
 import { getNextSequence } from "../logic/getNextSequence";
-import type { ZcashIntent, ZcashMemo, ZcashTxData } from "../logic/intent";
+import type { ZcashIntent, ZcashMemo, ZcashTxData } from "../logic/utils/intent";
 import { getBalance } from "../logic/getBalance";
 import { getTransaction } from "../logic/getTransaction";
 import { lastBlock } from "../logic/lastBlock";
@@ -15,21 +15,15 @@ import { listOperations } from "../logic/listOperations";
 import { deriveAddress } from "../logic/deriveAddress";
 import {
   deriveShieldedAddress,
-  getShieldedChainTip,
   scanShielded,
   type ScanShieldedRequest,
 } from "../logic/scanShielded";
 import { selectInputs, type UtxoCandidate } from "../logic/selectInputs";
-import { isMatureAtHeight } from "../logic/spendability";
 import { isValidZcashAddress } from "../logic/validateAddress";
 import { validateIntent } from "../logic/validateIntent";
-import {
-  buildZcashAccountIntentData,
-  extractCraftedInputs,
-  type ZcashIntentDataRequest,
-} from "../logic/zcashPrimitives";
+import { buildZcashAccountIntentData, type ZcashIntentDataRequest } from "../logic/zcashPrimitives";
 
-export type { ZcashMemo, ZcashTxData, ZcashUtxo } from "../logic/intent";
+export type { ZcashMemo, ZcashTxData, ZcashUtxo } from "../logic/utils/intent";
 
 /**
  * POC — stateless Coin Module API for one Zcash currency. The account state a
@@ -58,9 +52,8 @@ export function createApi(currencyId: string) {
       listOperations(context, currencyId, address, options),
   } satisfies CoinModuleImpl<ZcashCoinConfig, ZcashMemo, ZcashTxData>;
 
-  return {
-    ...coinModule,
-    // The primitives ADR-064's UTXO account module asks of a coin module (`UtxoPrimitives`).
+  // The primitives ADR-064's UTXO account module asks of a coin module (`UtxoPrimitives`).
+  const utxoPrimitives = {
     deriveAddress: async (
       _context: ZcashContext,
       request: { key: string; derivationMode: string; chain: number; index: number },
@@ -74,17 +67,21 @@ export function createApi(currencyId: string) {
       getTransaction(context, currencyId, txid),
     selectInputs: async (_context: ZcashContext, request: { candidates: UtxoCandidate[] }) =>
       selectInputs(request.candidates),
-    // Shielded & account-layer primitives (`ZcashPrimitives` port for account-module-zcash).
+  };
+
+  // Minimal shielded & account-layer primitives (`ZcashPrimitives` port for account-module-zcash).
+  const zcashPrimitives = {
     scanShielded: (context: ZcashContext, request: ScanShieldedRequest) =>
       scanShielded(context, currencyId, request),
     deriveShieldedAddress: (context: ZcashContext, viewingKey: string) =>
       deriveShieldedAddress(context, currencyId, viewingKey),
-    getShieldedChainTip: (context: ZcashContext) => getShieldedChainTip(context, currencyId),
-    isNoteMature: (noteBlockHeight: number, referenceHeight: number | null) =>
-      isMatureAtHeight(noteBlockHeight, referenceHeight),
     buildIntentData: (request: ZcashIntentDataRequest) =>
       buildZcashAccountIntentData(currencyId, request),
-    extractCraftedInputs: (craftedTransaction: string, candidateNullifiers?: ReadonlySet<string>) =>
-      extractCraftedInputs(craftedTransaction, candidateNullifiers),
+  };
+
+  return {
+    ...coinModule,
+    ...utxoPrimitives,
+    ...zcashPrimitives,
   };
 }

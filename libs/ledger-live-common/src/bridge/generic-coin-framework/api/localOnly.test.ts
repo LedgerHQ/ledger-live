@@ -1,5 +1,5 @@
 /**
- * POC, R5: a Zcash intent carries the UFVK and decrypted notes. Without a local
+ * A Zcash intent carries the UFVK and decrypted notes. Without a local
  * module, the resolver must fail instead of falling back to the coin service, which
  * would receive them in the request body.
  */

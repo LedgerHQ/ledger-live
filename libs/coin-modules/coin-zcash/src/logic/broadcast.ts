@@ -2,9 +2,9 @@ import { log } from "@ledgerhq/logs";
 import { InvalidTransactionError } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { ZcashContext } from "../config";
 import { ZCASH_LOG_TYPE, sanitizeEndpointForLog, zainoEndpoint } from "../constants";
-import { getZCashClient } from "./engineClient";
+import { getZCashClient } from "./utils/engineClient";
 import { fetchUtxoTx } from "../network/explorer";
-import { transparentOutpoints } from "./transparentInputs";
+import { transparentOutpoints } from "./utils/transparentInputs";
 
 /**
  * The transparent outpoints a signed transaction spends, and the source that

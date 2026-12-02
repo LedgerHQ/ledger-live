@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import type { ZcashPrivateInfo } from "./network/types";
-import { zcashNetworkOf, type ZcashNetwork } from "./logic/network";
+import { zcashNetworkOf, type ZcashNetwork } from "./logic/utils/network";
 
 export const ZCASH_LOG_TYPE = "zcash";
 export const ZCASH_XPUB_VERSION = 0x0488b21e;

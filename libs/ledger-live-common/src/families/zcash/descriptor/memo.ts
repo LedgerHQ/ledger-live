@@ -1,4 +1,4 @@
-import { classifyZcashRecipientShape } from "@ledgerhq/coin-zcash/logic/address";
+import { classifyZcashRecipientShape } from "@ledgerhq/coin-zcash/logic/utils/address";
 import type { InputDescriptor } from "../../../bridge/descriptor/types";
 
 // ZIP-302 caps a shielded-output memo at 512 bytes, while `maxLength` caps characters.

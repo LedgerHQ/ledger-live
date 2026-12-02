@@ -10,8 +10,8 @@ import {
 import {
   ZCASH_MAX_IRONWOOD_ACTIONS,
   ZCASH_SHIELDED_SPENDABILITY_DELAY_BLOCKS,
-} from "../../constants";
-import type { ZcashAccount } from "../../types/bridge";
+} from "../../../constants";
+import type { ZcashAccount } from "../../../types/bridge";
 
 const REFERENCE_HEIGHT = 3_450_000;
 

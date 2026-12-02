@@ -1,5 +1,5 @@
 /**
- * POC parity: `api.craftTransaction` against the bridge's signOperation, which is
+ * Parity: `api.craftTransaction` against the bridge's signOperation, which is
  * where the legacy flow crafts. Both reach the same native builder entry points
  * (`craftTransaction` / `craftIronwoodTransaction`), mocked here so the exact plan
  * each path builds is compared. The legacy path runs `prepareTransaction` first,
@@ -14,10 +14,10 @@ import { buildSignOperation } from "../../bridge/signOperation";
 import { _resetReservationsForTest } from "../../bridge/note-reservation";
 import { buildZcashIntentData } from "../../bridge/intentData";
 import { getWalletAccount } from "../../bridge/getWalletAccount";
-import { buildIronwoodPczt, buildPczt } from "../../logic/buildPczt";
+import { buildIronwoodPczt, buildPczt } from "../../logic/utils/buildPczt";
 import { finalizePczt } from "../../logic/combine";
-import { decodeCraftedTransaction } from "../../logic/craftedTransaction";
-import { accountPubkeyFromXpub } from "../../logic/transparentKeys";
+import { decodeCraftedTransaction } from "../../logic/utils/craftedTransaction";
+import { accountPubkeyFromXpub } from "../../logic/utils/transparentKeys";
 import { testContext } from "../../test/coinConfig";
 import type {
   BitcoinOutput,
@@ -26,9 +26,9 @@ import type {
   ZcashTransferType,
 } from "../../types/bridge";
 
-jest.mock("../../logic/buildPczt");
+jest.mock("../../logic/utils/buildPczt");
 jest.mock("../../logic/combine");
-jest.mock("../../logic/engineClient");
+jest.mock("../../logic/utils/engineClient");
 jest.mock("../../bridge/getWalletAccount");
 
 const mockCraft = buildPczt as jest.MockedFunction<typeof buildPczt>;

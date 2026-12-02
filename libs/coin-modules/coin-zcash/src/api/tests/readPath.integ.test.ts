@@ -1,5 +1,5 @@
 /**
- * POC, transparent read path on the real Ledger explorer (mainnet): the balance
+ * Transparent read path on the real Ledger explorer (mainnet): the balance
  * `getBalance` reads agrees with the history `listAddressTransactions` pages
  * through, and `listOperations` pages the same history. Read-only.
  */

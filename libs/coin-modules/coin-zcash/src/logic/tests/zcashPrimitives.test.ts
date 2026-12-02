@@ -3,13 +3,12 @@ import { generateMnemonic } from "bip39";
 import { orchardAddressFromUfvk, testDeriveKeys } from "@ledgerhq/zcash-utils";
 import type { ShieldedSyncResult, ZCashClient } from "../../network/types";
 import { testContext } from "../../test/coinConfig";
-import { encodeCraftedTransaction } from "../craftedTransaction";
-import { getZCashClient } from "../engineClient";
+import { getZCashClient } from "../utils/engineClient";
 import { scanShielded } from "../scanShielded";
-import { accountPubkeyFromXpub } from "../transparentKeys";
-import { buildZcashAccountIntentData, extractCraftedInputs } from "../zcashPrimitives";
+import { accountPubkeyFromXpub } from "../utils/transparentKeys";
+import { buildZcashAccountIntentData } from "../zcashPrimitives";
 
-jest.mock("../engineClient", () => ({
+jest.mock("../utils/engineClient", () => ({
   getZCashClient: jest.fn(),
 }));
 
@@ -122,30 +121,6 @@ describe("zcashPrimitives", () => {
     expect(res.data.transparentAccountPubkey).toBeUndefined();
     expect(res.data.notes?.map(n => n.nullifier)).toEqual(["66".repeat(32), "11".repeat(32)]);
     expect(res.data.spendableTotal).toBe(250_000n);
-  });
-
-  it("extracts spent transparent outpoints and candidate Ironwood nullifiers from crafted envelope", () => {
-    const txid = "ab".repeat(32);
-    const nfReal = "11".repeat(32);
-    const nfDummy = "ff".repeat(32);
-    const envelope = encodeCraftedTransaction({
-      pczt: "deadbeef",
-      pcztTransaction: {
-        transparentInputs: [
-          { prevoutTxid: Uint8Array.from(Buffer.from(txid, "hex").reverse()), prevoutIndex: 2 },
-        ],
-        ironwoodBundle: {
-          actions: [
-            { nullifier: Uint8Array.from(Buffer.from(nfReal, "hex")) },
-            { nullifier: Uint8Array.from(Buffer.from(nfDummy, "hex")) },
-          ],
-        },
-      },
-    });
-
-    const extracted = extractCraftedInputs(envelope, new Set([nfReal]));
-    expect(extracted.transparentOutpoints).toEqual([`${txid}-2`]);
-    expect(extracted.shieldedNullifiers).toEqual([nfReal]);
   });
 
   it("streams shielded chunks via scanShielded and unsubscribes on AbortSignal", async () => {

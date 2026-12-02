@@ -1,5 +1,5 @@
-import { decodeCraftedTransaction } from "../logic/craftedTransaction";
-import { encodeSignatures } from "../logic/signatures";
+import { decodeCraftedTransaction } from "../logic/utils/craftedTransaction";
+import { encodeSignatures } from "../logic/utils/signatures";
 import type { PcztTransaction } from "@ledgerhq/live-signer-zcash";
 import type { BitcoinSigner } from "../types/signer";
 

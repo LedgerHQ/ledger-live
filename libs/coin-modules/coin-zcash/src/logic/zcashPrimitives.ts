@@ -1,11 +1,10 @@
 import BigNumber from "bignumber.js";
 import type { SpendableNote } from "../network/types";
 import type { ZcashTransferType } from "../types/bridge";
-import { classifyZcashRecipient, deriveZcashTransferType } from "./address";
-import { decodeCraftedTransaction } from "./craftedTransaction";
-import type { ZcashTxData, ZcashUtxo } from "./intent";
-import { zcashNetworkOf } from "./network";
-import { accountPubkeyFromXpub } from "./transparentKeys";
+import { classifyZcashRecipient, deriveZcashTransferType } from "./utils/address";
+import type { ZcashTxData, ZcashUtxo } from "./utils/intent";
+import { zcashNetworkOf } from "./utils/network";
+import { accountPubkeyFromXpub } from "./utils/transparentKeys";
 
 export type ZcashShieldedNoteInput = {
   txid: string;
@@ -93,40 +92,4 @@ export function buildZcashAccountIntentData(
   };
 
   return { data, transferType, spendsShielded };
-}
-
-const toHex = (bytes: Uint8Array): string =>
-  Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-
-/**
- * Extracts the spent transparent outpoints and spent shielded nullifiers from
- * a crafted PCZT envelope so an account layer can reserve them without
- * depending on the PCZT wire format.
- */
-export function extractCraftedInputs(
-  craftedTransaction: string,
-  candidateNullifiers?: ReadonlySet<string>,
-): { transparentOutpoints: string[]; shieldedNullifiers: string[] } {
-  const transparentOutpoints: string[] = [];
-  const shieldedNullifiers: string[] = [];
-
-  const { pcztTransaction } = decodeCraftedTransaction(craftedTransaction);
-  const parsed = pcztTransaction as {
-    transparentInputs?: Array<{ prevoutTxid: Uint8Array; prevoutIndex: number }>;
-    ironwoodBundle?: { actions: Array<{ nullifier: Uint8Array }> } | null;
-  };
-
-  for (const inp of parsed.transparentInputs ?? []) {
-    const txidHex = toHex(Uint8Array.from([...inp.prevoutTxid].reverse()));
-    transparentOutpoints.push(`${txidHex}-${inp.prevoutIndex}`);
-  }
-
-  for (const action of parsed.ironwoodBundle?.actions ?? []) {
-    const nfHex = toHex(action.nullifier);
-    if (!candidateNullifiers || candidateNullifiers.has(nfHex)) {
-      shieldedNullifiers.push(nfHex);
-    }
-  }
-
-  return { transparentOutpoints, shieldedNullifiers };
 }

@@ -1,5 +1,5 @@
 /**
- * POC parity: `api.validateIntent` against the bridge's `getTransactionStatus`.
+ * Parity: `api.validateIntent` against the bridge's `getTransactionStatus`.
  * Each side runs its own preparation first, as the send flow does: the bridge's
  * `prepareTransaction`, and for the api `estimateFees`, whose estimate the
  * generic flow passes back as `customFees`.

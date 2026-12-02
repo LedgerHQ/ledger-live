@@ -1,9 +1,9 @@
 import type { ZcashContext } from "../config";
 import { zainoEndpoint } from "../constants";
-import { getZCashClient } from "./engineClient";
+import { getZCashClient } from "./utils/engineClient";
 import type { FinalizeTransactionResult } from "../network/types";
-import { decodeCraftedTransaction } from "./craftedTransaction";
-import { decodeSignatures } from "./signatures";
+import { decodeCraftedTransaction } from "./utils/craftedTransaction";
+import { decodeSignatures } from "./utils/signatures";
 
 /**
  * Injects device signatures into the PCZT and extracts the final signed

@@ -3,8 +3,8 @@ import type {
   TransactionIntent,
   TxData,
 } from "@ledgerhq/coin-module-framework/api/types";
-import type { SpendableNote } from "../network/types";
-import type { ZcashTransferType } from "../types/bridge";
+import type { SpendableNote } from "../../network/types";
+import type { ZcashTransferType } from "../../types/bridge";
 
 /**
  * One transparent UTXO the send may spend, with the BIP-44 derivation of the

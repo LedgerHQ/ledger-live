@@ -9,7 +9,7 @@ import { bindExplorer } from "../bridge/explorer";
 import { getWalletAccount } from "../bridge/getWalletAccount";
 import { resolveTransparentUtxos } from "../bridge/statusHelpers";
 import { ZcashPreparedBuildMismatch } from "../types/errors";
-import { selectTransparentInputs } from "../logic/coinSelection";
+import { selectTransparentInputs } from "../logic/utils/coinSelection";
 import { FixedSelection } from "./fixedSelection";
 import { buildAtZip317Rate, zcashSafeFeePerByte, type PricedBuild } from "./fees";
 

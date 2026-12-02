@@ -17,9 +17,9 @@ import {
   ZcashSignerNotSupported,
   ZcashSigningCancelled,
 } from "../types/errors";
-import { accountPubkeyFromXpub } from "../logic/transparentKeys";
-import { assertCanSend } from "../logic/engineClient";
-import { buildIronwoodPczt, buildPczt } from "../logic/buildPczt";
+import { accountPubkeyFromXpub } from "../logic/utils/transparentKeys";
+import { assertCanSend } from "../logic/utils/engineClient";
+import { buildIronwoodPczt, buildPczt } from "../logic/utils/buildPczt";
 import { finalizePczt } from "../logic/combine";
 import { mapOutputs, mapSpends, mapTransparentInputs } from "./mapping";
 import { getWalletAccount } from "./getWalletAccount";

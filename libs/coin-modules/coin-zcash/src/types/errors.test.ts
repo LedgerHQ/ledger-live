@@ -8,7 +8,7 @@ import {
   ZcashSigningCancelled,
   ZcashUtxoNotInAccount,
 } from "./errors";
-import { TRANSPARENT_OUTPUT_DUST_THRESHOLD } from "../logic/coinSelection";
+import { TRANSPARENT_OUTPUT_DUST_THRESHOLD } from "../logic/utils/coinSelection";
 
 // Ledger Live renders an error through its `name`, so that is what the UI and
 // the callers branch on -- not the message.

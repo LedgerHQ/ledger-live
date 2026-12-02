@@ -1,7 +1,10 @@
 import BigNumber from "bignumber.js";
-import type { ZcashAccount } from "../types/bridge";
-import type { SpendableNote, ZcashPrivateInfo } from "../network/types";
-import { ZCASH_MAX_IRONWOOD_ACTIONS, ZCASH_SHIELDED_SPENDABILITY_DELAY_BLOCKS } from "../constants";
+import type { ZcashAccount } from "../../types/bridge";
+import type { SpendableNote, ZcashPrivateInfo } from "../../network/types";
+import {
+  ZCASH_MAX_IRONWOOD_ACTIONS,
+  ZCASH_SHIELDED_SPENDABILITY_DELAY_BLOCKS,
+} from "../../constants";
 import { collectIronwoodSpendableNotes } from "./spendableNotes";
 
 /**

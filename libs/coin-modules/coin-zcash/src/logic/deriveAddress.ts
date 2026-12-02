@@ -1,8 +1,8 @@
 import bs58 from "bs58";
 import { ripemd160 } from "@noble/hashes/legacy";
 import { sha256 } from "@noble/hashes/sha2";
-import { zcashNetworkOf } from "./network";
-import { accountPubkeyFromXpub, transparentPubkeyAt } from "./transparentKeys";
+import { zcashNetworkOf } from "./utils/network";
+import { accountPubkeyFromXpub, transparentPubkeyAt } from "./utils/transparentKeys";
 
 /** Zcash P2PKH version bytes: `t1…` on mainnet (and regtest, by design), `tm…` on testnet. */
 const P2PKH_VERSION = { mainnet: [0x1c, 0xb8], testnet: [0x1d, 0x25] } as const;

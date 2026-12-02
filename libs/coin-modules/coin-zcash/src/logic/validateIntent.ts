@@ -6,10 +6,14 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/types";
 import type { ZcashContext } from "../config";
 import { ZcashAmountBelowDustThreshold, ZcashSendTooLarge } from "../types/errors";
-import { zip317MinimumFee } from "./coinSelection";
-import { isTransparentInput, type ZcashIntent } from "./intent";
-import { planSend } from "./planSend";
-import { computeMemoError, computeRecipientError, isTransparentOutputDust } from "./sendChecks";
+import { zip317MinimumFee } from "./utils/coinSelection";
+import { isTransparentInput, type ZcashIntent } from "./utils/intent";
+import { planSend } from "./utils/planSend";
+import {
+  computeMemoError,
+  computeRecipientError,
+  isTransparentOutputDust,
+} from "./utils/sendChecks";
 
 const sum = (values: BigNumber[]) => values.reduce((total, v) => total.plus(v), new BigNumber(0));
 const toBigInt = (value: BigNumber) => BigInt(value.toFixed(0));
@@ -94,9 +98,9 @@ export async function validateIntent(
     errors.amount = new ZcashSendTooLarge();
   } else if (amount.lte(0) && !useAll) {
     errors.amount = new Error("Amount must be positive");
-  } else if (!plan.sufficient || totalSpent.gt(full)) {
+  } else if (totalSpent.gt(bounded) || totalSpent.gt(full) || (!customFees && !plan.sufficient)) {
     errors.amount = new Error("Insufficient shielded balance");
-  } else if (sum(plan.selectedNotes.map(n => n.amount)).lt(totalSpent)) {
+  } else if (!customFees && sum(plan.selectedNotes.map(n => n.amount)).lt(totalSpent)) {
     errors.amount = new Error("Selected notes do not cover amount + fee");
   } else if (paysTransparent && isTransparentOutputDust(amount)) {
     errors.amount = new ZcashAmountBelowDustThreshold();

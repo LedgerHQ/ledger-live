@@ -10,10 +10,10 @@ import {
   assertTransparentInputsUnspent,
   type TransparentInputs,
 } from "../broadcast";
-import { getZCashClient } from "../engineClient";
+import { getZCashClient } from "../utils/engineClient";
 import { contextWithZaino, testContext } from "../../test/coinConfig";
 
-jest.mock("../engineClient");
+jest.mock("../utils/engineClient");
 jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
 
 const mockGetZCashClient = getZCashClient as jest.MockedFunction<typeof getZCashClient>;

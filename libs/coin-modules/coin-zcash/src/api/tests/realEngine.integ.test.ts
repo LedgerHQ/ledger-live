@@ -1,5 +1,5 @@
 /**
- * POC, R1 and R2 against the real native engine (@ledgerhq/zcash-utils), with its
+ * End-to-end verification against the real native engine (@ledgerhq/zcash-utils), with its
  * device-free test signer standing in for the Ledger app. Builds a t→t PCZT on
  * mainnet parameters (the chain tip comes from the configured Zaino), signs it
  * through the generic-signer adapter, finalizes it through the api `combine`, and
@@ -16,12 +16,15 @@ import { sha256, sha512 } from "@noble/hashes/sha2";
 import type { ZcashContext } from "../../config";
 import { zcashDefaults } from "../../config";
 import { ZCASH_ESTIMATION_RECIPIENT } from "../../constants";
-import { decodeCraftedTransaction, encodeCraftedTransaction } from "../../logic/craftedTransaction";
+import {
+  decodeCraftedTransaction,
+  encodeCraftedTransaction,
+} from "../../logic/utils/craftedTransaction";
 import { finalizePczt as legacyCombine } from "../../logic/combine";
-import { buildIronwoodPczt, buildPczt } from "../../logic/buildPczt";
-import { transparentOutpoints } from "../../logic/transparentInputs";
-import { accountPubkeyFromXpub } from "../../logic/transparentKeys";
-import { transparentPubkeyAt } from "../../logic/transparentKeys";
+import { buildIronwoodPczt, buildPczt } from "../../logic/utils/buildPczt";
+import { transparentOutpoints } from "../../logic/utils/transparentInputs";
+import { accountPubkeyFromXpub } from "../../logic/utils/transparentKeys";
+import { transparentPubkeyAt } from "../../logic/utils/transparentKeys";
 import { signCraftedTransaction } from "../../bridge/signCraftedTransaction";
 import { createApi } from "../index";
 

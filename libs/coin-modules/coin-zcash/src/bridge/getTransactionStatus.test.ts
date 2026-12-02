@@ -15,7 +15,7 @@ import {
   TRANSPARENT_OUTPUT_DUST_THRESHOLD,
   ZIP2009_MARGINAL_FEE,
   zip317MinimumFee,
-} from "../logic/coinSelection";
+} from "../logic/utils/coinSelection";
 
 const ZIP317_MINIMUM_FEE = zip317MinimumFee(LEGACY_MARGINAL_FEE);
 import { ZcashAmountBelowDustThreshold, ZcashSendTooLarge } from "../types/errors";

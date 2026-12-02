@@ -3,7 +3,7 @@ import type { Account, AccountRaw } from "@ledgerhq/types-live";
 import type { ZcashAccount, ZcashAccountRaw } from "@ledgerhq/coin-zcash/types/bridge";
 import { createTransaction } from "@ledgerhq/coin-zcash/bridge/createTransaction";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import { classifyZcashRecipient } from "@ledgerhq/coin-zcash/logic/address";
+import { classifyZcashRecipient } from "@ledgerhq/coin-zcash/logic/utils/address";
 import { zcashConfig } from "../config";
 import zcashMockBridge from "./mock";
 

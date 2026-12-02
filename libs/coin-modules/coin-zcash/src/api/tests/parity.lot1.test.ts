@@ -1,5 +1,5 @@
 /**
- * POC parity: each CoinModuleApi method against the legacy bridge path that does
+ * Parity: each CoinModuleApi method against the legacy bridge path that does
  * the same job today, fed the same inputs. Temporary.
  */
 import BitcoinLikeExplorer from "@ledgerhq/wallet-btc/explorer/index";
@@ -8,15 +8,15 @@ import { createApi } from "../index";
 import { buildBroadcast } from "../../bridge/broadcast";
 import { validateAddress as bridgeValidateAddress } from "../../logic/validateAddress";
 import { finalizePczt as legacyCombine } from "../../logic/combine";
-import { getZCashClient } from "../../logic/engineClient";
-import { encodeSignatures } from "../../logic/signatures";
-import { encodeCraftedTransaction } from "../../logic/craftedTransaction";
+import { getZCashClient } from "../../logic/utils/engineClient";
+import { encodeSignatures } from "../../logic/utils/signatures";
+import { encodeCraftedTransaction } from "../../logic/utils/craftedTransaction";
 import fixtures from "./fixtures/mainnet-v5-txs.json";
 import { TEST_CONFIG, testContext } from "../../test/coinConfig";
 import type { ZcashAccount } from "../../types/bridge";
 
 jest.mock("@ledgerhq/live-network/network");
-jest.mock("../../logic/engineClient");
+jest.mock("../../logic/utils/engineClient");
 jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
 
 // Not a dependency of coin-zcash: reached through wallet-btc's explorer.

@@ -1,5 +1,5 @@
 import { buildIronwoodPczt, buildPczt } from "../buildPczt";
-import { contextWithZaino, TEST_ZAINO_ENDPOINT, testContext } from "../../test/coinConfig";
+import { contextWithZaino, TEST_ZAINO_ENDPOINT, testContext } from "../../../test/coinConfig";
 import type { CraftPlan, IronwoodCraftPlan } from "../buildPczt";
 
 const buildTransaction = jest.fn(async () => ({ pcztHex: "01", nActionsOrchard: 2 }));

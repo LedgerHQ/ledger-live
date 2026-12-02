@@ -40,8 +40,8 @@ import type { SignerContext } from "../types/signer";
 import type { ShieldedSyncResult, ShieldedTransaction, ZcashPrivateInfo } from "../network/types";
 import { ZCASH_SHIELDED_TX_TYPES } from "../network/types";
 import { toWalletBtcCurrency } from "../walletBtcCurrency";
-import { computeZcashBalance, getTransparentBalance } from "../logic/balance";
-import { explorerFee, spentOutpoints, txDate } from "../logic/transparentTx";
+import { computeZcashBalance, getTransparentBalance } from "../logic/utils/balance";
+import { explorerFee, spentOutpoints, txDate } from "../logic/utils/transparentTx";
 import {
   computeBalanceFromNotes,
   computeIronwoodBalanceFromNotes,
@@ -58,8 +58,8 @@ import {
 } from "../constants";
 import type { ZcashContext } from "../config";
 import { bindExplorer } from "./explorer";
-import { getZCashClient } from "../logic/engineClient";
-import { birthdayTimestamp } from "../logic/birthday";
+import { getZCashClient } from "../logic/utils/engineClient";
+import { birthdayTimestamp } from "../logic/utils/birthday";
 import { resolveTransactionDetails, type ResolvedTransactions } from "./transaction-details";
 import { deriveAccountXpub } from "../signer/accountXpub";
 import { releaseConfirmedNullifiers, releaseRetiredReservations } from "./note-reservation";

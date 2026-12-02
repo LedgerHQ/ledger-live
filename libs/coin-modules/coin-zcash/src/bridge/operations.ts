@@ -3,7 +3,10 @@ import type { OperationType } from "@ledgerhq/types-live";
 import type { ShieldedTransaction } from "../network/types";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { BtcOperation, ZcashOperationExtra } from "../types/bridge";
-import { collectIronwoodSpendableNotes, collectSpendableNotes } from "../logic/spendableNotes";
+import {
+  collectIronwoodSpendableNotes,
+  collectSpendableNotes,
+} from "../logic/utils/spendableNotes";
 
 export { collectIronwoodSpendableNotes, collectSpendableNotes };
 
