@@ -12535,6 +12535,26 @@
       "agentSubtitle": "{{source}} · Active since {{date}}",
       "unreadable_one": "{{count}} agent could not be displayed.",
       "unreadable_other": "{{count}} agents could not be displayed."
+    },
+    "detail": {
+      "agentId": "Agent ID",
+      "verifiedSince": "Verified since",
+      "source": "Agent Source",
+      "stats": "Total proposals: {{total}}  ·  Total accepted: {{percent}}%",
+      "tips": {
+        "title": "Low acceptance rate?",
+        "description": "Some tips about on how to improve your agent’s intents"
+      },
+      "about": "About this agent",
+      "editDescription": "Edit description",
+      "proposals": "Proposals",
+      "viewHistory": "View history",
+      "noProposals": "No pending proposals"
+    },
+    "intent": {
+      "send": "Send {{ticker}}",
+      "swap": "Swap {{from}} / {{to}}",
+      "agent": "Agent"
     }
   },
   "payTab": {

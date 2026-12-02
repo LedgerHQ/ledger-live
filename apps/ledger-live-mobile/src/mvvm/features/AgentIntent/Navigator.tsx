@@ -9,6 +9,7 @@ import {
   getStackNavigationConfigV4,
 } from "LLM/components/Navigation";
 import { isAgentIntentBffConfigured } from "./agentIntentBffUrl";
+import { AgentIntentAgentScreen } from "./screens/AgentIntentAgent";
 import { AgentIntentAgentsScreen } from "./screens/AgentIntentAgents";
 import { AgentIntentPlaceholderScreen } from "./screens/AgentIntentPlaceholder";
 import type { AgentIntentNavigatorParamList } from "./types";
@@ -36,6 +37,11 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
           title: isBffConfigured ? t("agentIntent.title") : "",
           lumenNavBar: isTabRoot ? withoutBackButton : undefined,
         }}
+      />
+      <Stack.Screen
+        name={ScreenName.AgentIntentAgent}
+        component={AgentIntentAgentScreen}
+        options={({ route }) => ({ headerShown: true, title: route.params.name ?? "" })}
       />
     </Stack.Navigator>
   );
