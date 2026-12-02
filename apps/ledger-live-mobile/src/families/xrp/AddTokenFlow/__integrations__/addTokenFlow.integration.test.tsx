@@ -222,12 +222,16 @@ function getContinueButton() {
   return screen.getByTestId("xrp-review-continue");
 }
 
+function getNavBarTitles() {
+  return screen.getAllByTestId("navigation-header-title").map(title => title.props.children);
+}
+
 function getRipplingRow() {
   return within(screen.getByTestId("xrp-review-rippling"));
 }
 
 async function waitForReview() {
-  await screen.findByText("Review asset details");
+  await screen.findByTestId("xrp-review-continue");
   await waitFor(() => expect(getContinueButton()).toBeEnabled());
 }
 
@@ -302,8 +306,30 @@ describe("XRP AddTokenFlow (integration)", () => {
       expect(screen.getByText(xrpMptToken.ticker)).toBeVisible();
       await user.press(iouRow);
 
-      const reviewTitle = await screen.findByText("Review asset details");
-      expect(reviewTitle).toBeVisible();
+      const continueButton = await screen.findByTestId("xrp-review-continue");
+      expect(continueButton).toBeVisible();
+    });
+
+    it("shows a spinner while the asset list loads and replaces it with the rows", async () => {
+      let releaseCal!: () => void;
+      const calGate = new Promise<void>(resolve => {
+        releaseCal = resolve;
+      });
+      server.use(
+        http.get("*/v1/tokens", async () => {
+          await calGate;
+          return makeCalPage([xrpIouToken]);
+        }),
+      );
+      renderSelectAsset();
+
+      const loading = await screen.findByTestId("xrp-token-list-loading");
+      expect(loading).toBeVisible();
+      releaseCal();
+
+      const iouRow = await screen.findByTestId(`xrp-token-row-${xrpIouToken.id}`);
+      expect(iouRow).toBeVisible();
+      expect(screen.queryByTestId("xrp-token-list-loading")).toBeNull();
     });
 
     it("hides the assets the account already holds", async () => {
@@ -378,6 +404,13 @@ describe("XRP AddTokenFlow (integration)", () => {
   });
 
   describe("Review asset details", () => {
+    it("titles the screen Review asset details", async () => {
+      renderReview(xrpIouToken);
+      await waitForReview();
+
+      expect(getNavBarTitles()).toContain("Review asset details");
+    });
+
     it("shows the rows of an IOU with the maximum limit and rippling deactivated", async () => {
       renderReview(xrpIouToken);
       await waitForReview();
@@ -511,6 +544,19 @@ describe("XRP AddTokenFlow (integration)", () => {
   });
 
   describe("Balance limit", () => {
+    it("titles the screen Balance limit and describes it", async () => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await user.press(screen.getByTestId("xrp-review-limit"));
+      await screen.findByTestId("xrp-limit-input");
+
+      expect(getNavBarTitles()).toContain("Balance limit");
+      expect(
+        screen.getByText("Select the maximum amount of this asset your account can hold."),
+      ).toBeVisible();
+    });
+
     it("signs the limit set on the Balance limit screen", async () => {
       const { user } = renderReview(xrpIouToken);
       await waitForReview();
