@@ -39,9 +39,14 @@ Analytics Console, Theme Toggle) are found too and stay usable in the results.
 - `settings`, a `SettingsDebugPort`: `values.userId` (a redacted `UserId`, exported only by
   `hooks/useSettingsDebugRows.ts`, the file allowed in
   `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
-  `values.themeToggle`, and `setValue({ key, value })`, which the app stores.
+  `values.themeToggle`, `values.recoverDeeplinks`, and `setValue({ key, value })`, which the app
+  stores.
 
-The user id shows in Information, the two toggles in Configuration.
+The user id shows in Information, the two toggles and the Recover deeplinks environment in
+Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover feature flag
+(`protectServicesMobile` or `protectServicesDesktop`) and whether it is the production one: the app
+turns the production deeplinks on with a flag override, and off by removing it. The row is hidden
+when the app has no such flag.
 
 ## Exports
 

@@ -8,6 +8,7 @@ const texts = {
     { id: "userId", title: "User ID" },
     { id: "analyticsConsole", title: "Allow Analytics Console" },
     { id: "themeToggle", title: "Theme Toggle" },
+    { id: "recoverDeeplinks", title: "Ledger Recover deeplinks environment" },
   ] satisfies readonly { id: SettingsDebugRowId; title: string }[],
 };
 
@@ -58,6 +59,7 @@ describe("searchDebug", () => {
   it("finds the settings rows that already live in the package", () => {
     expect(search("theme toggle")).toEqual(["row:themeToggle"]);
     expect(search("analytics console")).toEqual(["row:analyticsConsole"]);
+    expect(search("recover deeplinks")).toEqual(["row:recoverDeeplinks"]);
     expect(search("user id")).toEqual(["row:userId"]);
   });
 

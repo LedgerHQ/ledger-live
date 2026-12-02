@@ -4,7 +4,7 @@ export type DebugPlatform = (typeof DEBUG_PLATFORMS)[number];
 
 export type DebugTag = "device" | "network" | "qa" | "destructive" | "storage" | "ui";
 
-export type SettingsDebugRowId = "userId" | "analyticsConsole" | "themeToggle";
+export type SettingsDebugRowId = "userId" | "analyticsConsole" | "themeToggle" | "recoverDeeplinks";
 
 export const DEBUG_MENU_LAYOUTS = ["grid", "list"] as const;
 

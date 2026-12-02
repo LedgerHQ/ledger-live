@@ -120,6 +120,15 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
         expect(queries.queryByText(notFound)).toBeNull();
       });
 
+      it("finds the Recover deeplinks environment row of the package alone", async () => {
+        renderHub();
+
+        await search("recover deeplinks");
+
+        expect(queries.getByText("Ledger Recover deeplinks environment")).toBeTruthy();
+        expect(queries.queryByText("Theme Toggle")).toBeNull();
+      });
+
       it("says when nothing matches", async () => {
         renderHub();
 
@@ -168,11 +177,12 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
       expect(queries.getByText(FAKE_USER_ID)).toBeTruthy();
     });
 
-    it("shows the two toggles in the Configuration section", () => {
+    it("shows the toggles and the Recover deeplinks environment in the Configuration section", () => {
       renderSection("configuration");
 
       expect(queries.getByText("Allow analytics console")).toBeTruthy();
       expect(queries.getByText("Theme toggle")).toBeTruthy();
+      expect(queries.getByText("Ledger Recover deeplinks environment")).toBeTruthy();
       expect(queries.queryByText("User ID")).toBeNull();
     });
   });

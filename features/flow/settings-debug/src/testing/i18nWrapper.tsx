@@ -31,6 +31,12 @@ const resources = {
             failed_one: "{{count}} account could not be loaded.",
             failed_other: "{{count}} accounts could not be loaded.",
           },
+          recoverDeeplinks: {
+            title: "Ledger Recover deeplinks environment",
+            description:
+              'Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is "{{environment}}")',
+            noEnvironment: "not set",
+          },
           back: "Back",
           layout: { grid: "Grid", list: "List" },
           tags: { destructive: "Destructive" },
