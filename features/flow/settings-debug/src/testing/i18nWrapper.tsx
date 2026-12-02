@@ -64,6 +64,10 @@ const resources = {
               error: "Failed to generate mock accounts.",
             },
           },
+          lottie: {
+            summary: "Showing '{{animationKey}}' for {{deviceModel}}",
+            sameAnimationAs: "Same animation as {{animationKey}}",
+          },
           back: "Back",
           layout: { grid: "Grid", list: "List" },
           tags: { destructive: "Erases data" },

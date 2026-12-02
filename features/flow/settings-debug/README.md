@@ -118,6 +118,26 @@ container. It is not part of the catalog, so mobile has no such capability. Prop
 `{ importedCount, failedCount }` and rejects with an Error whose message the row shows. The app owns
 the parsing and the store updates.
 
+`DebugToolPage` frames a tool the desktop app shows inside the new Settings, at
+`/settings/debug/<tool>`: the title of the tool in the catalog, a back arrow that opens the menu of
+its category through `DebugNavigationPort.open`, then the tool as `children`. Props: `tool` (a
+`DebugScreenId<"desktop">`), `navigation` and `children`. The app maps each such tool to its content
+in `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugPages.tsx`; the content has no
+header of its own.
+
+`LottieDebugger` previews the device animations: a device model select, an animation select over
+`LOTTIE_ANIMATION_KEYS`, and the animation in light and dark, with a hint when two keys share one
+animation. The package knows neither the devices nor the animation files, so the app injects them:
+
+- `deviceModels`: `{ id, name }` of each model, in the order of the select, and
+  `initialDeviceModelId`.
+- `getAnimation(modelId, theme, key)`: the animation of a model, `light` or `dark`, or null.
+- `AnimationPlayer`: the component that plays what `getAnimation` returns, as `animation`.
+
+The component is generic over the model id and the animation type, so the app passes its own
+lookup and player unchanged, and a key of `LOTTIE_ANIMATION_KEYS` the app does not have does not
+compile.
+
 ## Consumers
 
 - Mobile: `apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/`, from the Debug row

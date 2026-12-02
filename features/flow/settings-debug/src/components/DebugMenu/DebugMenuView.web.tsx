@@ -1,8 +1,5 @@
 import React from "react";
 import {
-  NavBar,
-  NavBarBackButton,
-  NavBarTitle,
   SearchInput,
   SegmentedControl,
   SegmentedControlButton,
@@ -54,6 +51,7 @@ import {
 import { SettingsRow, SettingsSection } from "@features/flow-settings";
 import type { DebugIconKey } from "../../model/debugCatalog";
 import { isDebugMenuLayout } from "../../model/debugVocabulary";
+import { DebugNavBar } from "../DebugNavBar";
 import { DEBUG_TEST_IDS } from "./debugTestIds";
 import type { DebugMenuViewProps } from "./DebugMenuView.types";
 
@@ -108,12 +106,7 @@ export function DebugMenuView({
 }: DebugMenuViewProps) {
   return (
     <SettingsSection testID={testID}>
-      {header && (
-        <NavBar>
-          <NavBarBackButton aria-label={header.backLabel} onClick={header.onBack} />
-          <NavBarTitle>{header.title}</NavBarTitle>
-        </NavBar>
-      )}
+      {header && <DebugNavBar {...header} />}
       {search && (
         <div className="flex items-center gap-8 pb-12">
           <div className="min-w-0 grow">
