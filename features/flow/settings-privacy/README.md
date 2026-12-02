@@ -50,22 +50,17 @@ Desktop: `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/privacy.t
 
 ## Tracking
 
-Mobile follows the Settings tracking plan, with `page: "Page Settings Privacy"`:
+Mobile and desktop follow the Settings tracking plan, with `page: "Page Settings Privacy"`:
 `toggle_clicked`, mandatory, with `toggle` set to `bug reports`, `app performance` or
-`personalised recommendations`, and `button_clicked` with `button: "privacy policy"`. It sends no
-state event. The app tracks the `Settings` / `Privacy` page.
+`personalised recommendations`, and `button_clicked` with `button: "privacy policy"`. On desktop
+the linking provider also sends `OpenURL`.
 
-Desktop keeps the events of its legacy screen:
+The shared Analytics toggle of desktop, shown while `lldAnalyticsOptInPrompt` is off, has no value
+in the tracking plan: it sends no `toggle_clicked` and keeps its mandatory
+`AnalyticsEnabled` / `AnalyticsDisabled` state event, sent each time the state changes, not on
+mount.
 
-| Event                                                   | Desktop                                                 |
-| ------------------------------------------------------- | ------------------------------------------------------- |
-| `toggle_clicked`, mandatory, on App performance         | `toggle: "Analytics"`, `page: "settings general"`       |
-| `toggle_clicked`, mandatory, on Personalized experience | `toggle: "personalised recommendations"`                |
-| Bug reports state                                       | `ReportBugsEnabled` / `ReportBugsDisabled`              |
-| Analytics state, mandatory, shared toggle only          | `AnalyticsEnabled` / `AnalyticsDisabled`                |
-| Privacy policy opened                                   | `OpenURL`, from the linking provider                    |
-
-State events are sent each time the state changes, not on mount.
+The desktop web View tracks the `Settings` / `Privacy` page; on mobile the app does.
 
 ## Consumers
 
