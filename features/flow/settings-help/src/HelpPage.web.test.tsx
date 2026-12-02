@@ -202,7 +202,7 @@ describe("HelpPage", () => {
     await user.click(screen.getByTestId("settings-help-resetApp-button"));
 
     expect(mockTrackScreen).toHaveBeenLastCalledWith(
-      { category: "Modal", name: "HardReset" },
+      { category: "Modal", name: "HardReset", refreshSource: true },
       undefined,
     );
 
@@ -211,7 +211,7 @@ describe("HelpPage", () => {
     await user.click(screen.getByTestId("settings-help-clearCache-button"));
 
     expect(mockTrackScreen).toHaveBeenLastCalledWith(
-      { category: "Modal", name: "CleanCache" },
+      { category: "Modal", name: "CleanCache", refreshSource: true },
       undefined,
     );
   });
