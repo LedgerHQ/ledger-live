@@ -5,7 +5,7 @@ import { CompleteExchangeError } from "@ledgerhq/live-common/exchange/error";
 import { ExchangeType } from "@ledgerhq/live-common/wallet-api/react";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { ExchangeSwap } from "@ledgerhq/live-common/exchange/swap/types";
-import { render, screen, waitFor } from "tests/testSetup";
+import { act, render, screen, waitFor } from "tests/testSetup";
 import { useDispatch } from "LLD/hooks/redux";
 import { openSwapTransactionStatusDialog } from "LLD/features/SwapTransactionStatusDialog/swapTransactionStatusDialog";
 import { useRedirectToSwapHistory } from "~/renderer/screens/exchange/Swap2/utils";
@@ -16,8 +16,9 @@ jest.mock("LLD/hooks/redux", () => ({
   useDispatch: jest.fn(),
   useSelector: jest.fn(() => false),
 }));
+const mockBroadcast = jest.fn();
 jest.mock("@ledgerhq/live-common/hooks/useBroadcast", () => ({
-  useBroadcast: () => jest.fn(),
+  useBroadcast: () => mockBroadcast,
 }));
 jest.mock("~/renderer/screens/exchange/Swap2/utils", () => ({
   useRedirectToSwapHistory: jest.fn(),
@@ -29,8 +30,17 @@ jest.mock("LLD/features/SwapTransactionStatusDialog/swapTransactionStatusDialog"
   })),
 }));
 jest.mock("./BodyContent", () => ({
-  BodyContent: ({ onViewDetails, onError, error, isRetryPending }: BodyContentProps) => (
+  BodyContent: ({
+    onViewDetails,
+    onError,
+    onOperationSigned,
+    error,
+    isRetryPending,
+  }: BodyContentProps) => (
     <>
+      <button type="button" onClick={() => onOperationSigned(mockSignedOperation)}>
+        Sign on device
+      </button>
       <button type="button" onClick={() => onViewDetails("swap-1")}>
         View details
       </button>
@@ -47,6 +57,18 @@ const mockSignatureError = new CompleteExchangeError(
   "signVerificationFail",
   "Signature verification failed",
 );
+
+const mockSignedOperation = { operation: { id: "op-1" }, signature: "signed" } as never;
+
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+};
 
 const mockedUseDispatch = jest.mocked(useDispatch);
 const mockedUseRedirectToSwapHistory = jest.mocked(useRedirectToSwapHistory);
@@ -127,5 +149,63 @@ describe("CompleteExchange Body", () => {
     expect(screen.getByText("Signature verification failed")).toBeVisible();
     expect(screen.queryByText("Retry pending")).not.toBeInTheDocument();
     expect(data.onCancel).toHaveBeenCalledWith(mockSignatureError);
+  });
+
+  describe("LIVE-37521: broadcast outliving the drawer", () => {
+    it("should notify that the broadcast started once the transaction is signed", async () => {
+      mockBroadcast.mockReturnValue(new Promise(() => {}));
+      const onBroadcastStarted = jest.fn();
+      const { user } = render(<Body data={buildData()} onBroadcastStarted={onBroadcastStarted} />);
+
+      await user.click(screen.getByRole("button", { name: "Sign on device" }));
+
+      expect(onBroadcastStarted).toHaveBeenCalledTimes(1);
+      expect(mockBroadcast).toHaveBeenCalledWith(mockSignedOperation);
+    });
+
+    it("should report the operation when the broadcast succeeds after the drawer was closed", async () => {
+      const pendingBroadcast = deferred<{ id: string }>();
+      mockBroadcast.mockReturnValue(pendingBroadcast.promise);
+      const data = buildData();
+      const { user, unmount } = render(<Body data={data} />);
+
+      await user.click(screen.getByRole("button", { name: "Sign on device" }));
+      unmount();
+      await act(async () => pendingBroadcast.resolve({ id: "op-1" }));
+
+      expect(data.onResult).toHaveBeenCalledWith({ id: "op-1" });
+      expect(data.onCancel).not.toHaveBeenCalled();
+    });
+
+    it("should cancel the exchange when the broadcast fails after the drawer was closed", async () => {
+      const pendingBroadcast = deferred<{ id: string }>();
+      mockBroadcast.mockReturnValue(pendingBroadcast.promise);
+      const broadcastError = new Error("broadcast failed");
+      const data = buildData();
+      const { user, unmount } = render(<Body data={data} />);
+
+      await user.click(screen.getByRole("button", { name: "Sign on device" }));
+      unmount();
+      await act(async () => pendingBroadcast.reject(broadcastError));
+
+      expect(data.onCancel).toHaveBeenCalledTimes(1);
+      expect(data.onCancel).toHaveBeenCalledWith(broadcastError);
+      expect(data.onResult).not.toHaveBeenCalled();
+    });
+
+    it("should cancel the exchange once when the broadcast fails while the drawer is open", async () => {
+      const pendingBroadcast = deferred<{ id: string }>();
+      mockBroadcast.mockReturnValue(pendingBroadcast.promise);
+      const broadcastError = new Error("broadcast failed");
+      const data = buildData();
+      const { user } = render(<Body data={data} />);
+
+      await user.click(screen.getByRole("button", { name: "Sign on device" }));
+      await act(async () => pendingBroadcast.reject(broadcastError));
+
+      expect(screen.getByText("broadcast failed")).toBeVisible();
+      expect(data.onCancel).toHaveBeenCalledTimes(1);
+      expect(data.onCancel).toHaveBeenCalledWith(broadcastError);
+    });
   });
 });

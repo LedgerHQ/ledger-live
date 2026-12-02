@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { useTranslation } from "react-i18next";
@@ -103,7 +103,9 @@ export const LiveAppDrawer = () => {
     }
   }, [dismissDisclaimerChecked, dispatch, payload]);
 
-  const [exchangeCompleted, setExchangeCompleted] = React.useState(false);
+  const [completedExchangeData, setCompletedExchangeData] = useState<CompleteExchangeData>();
+  const exchangeCompleted = !!payload?.data && completedExchangeData === payload.data;
+  const broadcastingExchangeDataRef = useRef(new WeakSet<CompleteExchangeData>());
   const [shouldRestoreDrawerFocusOnClose, setShouldRestoreDrawerFocusOnClose] = useState(true);
 
   useEffect(() => {
@@ -252,11 +254,17 @@ export const LiveAppDrawer = () => {
                 if (toId) ids.push(toId);
               }
               syncAccountsById(ids);
-              setExchangeCompleted(true);
+              setCompletedExchangeData(data);
               data.onResult(operation);
             },
           };
-          return <CompleteExchange data={wrappedData} onClose={onCloseExchangeComplete} />;
+          return (
+            <CompleteExchange
+              data={wrappedData}
+              onClose={onCloseExchangeComplete}
+              onBroadcastStarted={() => broadcastingExchangeDataRef.current.add(data)}
+            />
+          );
         }
         return null;
       }
@@ -272,7 +280,6 @@ export const LiveAppDrawer = () => {
     device?.modelId,
     action,
     dispatch,
-    setExchangeCompleted,
     syncAccountsById,
   ]);
 
@@ -281,9 +288,11 @@ export const LiveAppDrawer = () => {
       title={payload ? t(payload.title) : ""}
       isOpen={isOpen}
       onRequestClose={() => {
-        // Only call onCancel if exchange hasn't completed successfully
-        if (!exchangeCompleted) {
-          payload?.data?.onCancel?.({
+        const data = payload?.data;
+        const isSignedTransactionBroadcasting =
+          isCompleteExchangeData(data) && broadcastingExchangeDataRef.current.has(data);
+        if (!exchangeCompleted && !isSignedTransactionBroadcasting) {
+          data?.onCancel?.({
             error: new DrawerClosedError("User closed the drawer"),
             name: "DrawerClosedError",
             message: "User closed the drawer",
@@ -297,8 +306,6 @@ export const LiveAppDrawer = () => {
         // render (mirrors onCloseExchangeComplete's ordering).
         setShouldRestoreDrawerFocusOnClose(!exchangeCompleted);
         dispatch(closePlatformAppDrawer());
-        // Reset state for next time
-        setExchangeCompleted(false);
       }}
       direction="left"
       shouldRestoreFocusOnClose={shouldRestoreDrawerFocusOnClose}

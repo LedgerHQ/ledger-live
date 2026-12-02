@@ -26,10 +26,15 @@ jest.mock("~/renderer/modals/Platform/Exchange/CompleteExchange/Body", () => ({
   __esModule: true,
   isCompleteExchangeData: () => true,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  default: ({ data }: any) => (
-    <button type="button" onClick={() => data.onResult({ id: "op-1" })}>
-      complete
-    </button>
+  default: ({ data, onBroadcastStarted }: any) => (
+    <>
+      <button type="button" onClick={() => onBroadcastStarted?.()}>
+        broadcast
+      </button>
+      <button type="button" onClick={() => data.onResult({ id: "op-1" })}>
+        complete
+      </button>
+    </>
   ),
 }));
 
@@ -58,6 +63,29 @@ const openCompletedExchangeState = {
     isMemoTagBoxVisible: false,
     forceAutoFocusOnMemoField: false,
   },
+};
+
+const renderOpenExchange = () => {
+  const onCancel = jest.fn();
+  const onResult = jest.fn();
+  const state = {
+    UI: {
+      ...openCompletedExchangeState.UI,
+      platformAppDrawer: {
+        isOpen: true,
+        payload: {
+          ...openCompletedExchangeState.UI.platformAppDrawer.payload,
+          data: {
+            ...openCompletedExchangeState.UI.platformAppDrawer.payload.data,
+            onCancel,
+            onResult,
+          },
+        },
+      },
+    },
+  };
+  const view = render(<LiveAppDrawer />, { initialState: state as never });
+  return { ...view, onCancel, onResult };
 };
 
 describe("LiveAppDrawer", () => {
@@ -91,5 +119,41 @@ describe("LiveAppDrawer", () => {
     // its focus-trap deactivates without returning focus to the detached webview.
     const closeSnapshot = mockSnapshots.find(snapshot => !snapshot.isOpen);
     expect(closeSnapshot?.shouldRestoreFocusOnClose).toBe(false);
+  });
+
+  describe("LIVE-37521: cancel on close", () => {
+    it("should cancel the exchange when the drawer is closed before the transaction is broadcast", () => {
+      const { onCancel } = renderOpenExchange();
+
+      act(() => {
+        mockLastProps.onRequestClose?.();
+      });
+
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ name: "DrawerClosedError" }));
+    });
+
+    it("should not cancel the exchange when the drawer is closed while the signed transaction is being broadcast", async () => {
+      const { user, onCancel } = renderOpenExchange();
+
+      await user.click(screen.getByRole("button", { name: "broadcast" }));
+      act(() => {
+        mockLastProps.onRequestClose?.();
+      });
+
+      expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it("should not cancel the exchange when the drawer is closed after the broadcast succeeded", async () => {
+      const { user, onCancel } = renderOpenExchange();
+
+      await user.click(screen.getByRole("button", { name: "broadcast" }));
+      await user.click(screen.getByRole("button", { name: "complete" }));
+      act(() => {
+        mockLastProps.onRequestClose?.();
+      });
+
+      expect(onCancel).not.toHaveBeenCalled();
+    });
   });
 });

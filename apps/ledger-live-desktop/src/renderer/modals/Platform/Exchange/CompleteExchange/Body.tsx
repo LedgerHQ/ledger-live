@@ -123,9 +123,11 @@ const Root = styled.div`
 const Body = ({
   data,
   onClose,
+  onBroadcastStarted,
 }: {
   data: Data;
   onClose?: (options?: CloseExchangeCompleteOptions) => void | undefined;
+  onBroadcastStarted?: () => void;
 }) => {
   const dispatch = useDispatch();
   const {
@@ -147,6 +149,7 @@ const Body = ({
   const toCurrency = "toCurrency" in exchange ? exchange.toCurrency : undefined;
 
   const broadcastRef = useRef(false);
+  const isMountedRef = useRef(true);
   const redirectToHistory = useRedirectToSwapHistory();
   const onViewDetails = useCallback(
     (id: string) => {
@@ -377,12 +380,26 @@ const Body = ({
   }, [onCancel, error]);
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (broadcastRef.current || !signedOperation) return;
     // Guard must be set synchronously before the async call to prevent
     // a second broadcast if deps change while the first is still in progress.
     broadcastRef.current = true;
-    broadcast(signedOperation).then(onBroadcastSuccess, setError);
-  }, [signedOperation, broadcast, onBroadcastSuccess, setError]);
+    onBroadcastStarted?.();
+    broadcast(signedOperation).then(onBroadcastSuccess, (broadcastError: Error) => {
+      if (isMountedRef.current) {
+        setError(broadcastError);
+      } else {
+        onCancel(broadcastError);
+      }
+    });
+  }, [signedOperation, broadcast, onBroadcastSuccess, onBroadcastStarted, onCancel]);
 
   const isRetryPending = !!error && getIsSwapRetryPending({ willRetryOnSignatureError }, error);
 
