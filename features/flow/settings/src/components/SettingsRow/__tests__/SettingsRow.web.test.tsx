@@ -106,6 +106,53 @@ describe("SettingsRow", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
+  it("reports what is typed in the text input and submits it", async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+    const onSubmit = jest.fn();
+    render(
+      <SettingsRow
+        title="Exchange provider info"
+        trailing={{
+          type: "textInput",
+          value: "",
+          placeholder: "Provider info",
+          onValueChange: onChange,
+          submit: { label: "Apply", onSelect: onSubmit },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.type(screen.getByTestId("row-input"), "a");
+    await user.click(screen.getByTestId("row-submit"));
+
+    expect(onChange).toHaveBeenCalledWith("a");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not submit the text input while its button is disabled", async () => {
+    const user = userEvent.setup();
+    const onSubmit = jest.fn();
+    render(
+      <SettingsRow
+        title="Exchange provider info"
+        trailing={{
+          type: "textInput",
+          value: "",
+          placeholder: "Provider info",
+          onValueChange: jest.fn(),
+          submit: { label: "Apply", onSelect: onSubmit, disabled: true },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.click(screen.getByTestId("row-submit"));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("opens the picker of the row, named with its value", async () => {
     const user = userEvent.setup();
     const onSelect = jest.fn();

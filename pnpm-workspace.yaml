@@ -80,11 +80,11 @@ catalog:
   "@ledgerhq/lumen-ui-rnative": 0.1.76
   "@ledgerhq/lumen-utils-shared": 0.1.19
   # Wallet API
-  "@ledgerhq/wallet-api-client": 1.18.0
-  "@ledgerhq/wallet-api-client-react": 1.4.38
-  "@ledgerhq/wallet-api-core": 2.4.0
-  "@ledgerhq/wallet-api-server": 3.7.0
-  "@ledgerhq/wallet-api-simulator": 2.4.3
+  "@ledgerhq/wallet-api-client": 1.19.0
+  "@ledgerhq/wallet-api-client-react": 1.4.39
+  "@ledgerhq/wallet-api-core": 2.5.0
+  "@ledgerhq/wallet-api-server": 3.8.0
+  "@ledgerhq/wallet-api-simulator": 2.4.4
   "@ledgerhq/zcash-utils": 2.10.0
   "@ledgerhq/zcash-utils-darwin-arm64": 2.10.0
   "@ledgerhq/zcash-utils-darwin-x64": 2.10.0
@@ -260,7 +260,7 @@ catalog:
   rimraf: 4.4.1
   zx: 8.8.5
   # Modules published by coin-modules
-  "@ledgerhq/coin-evm": 19.0.8
+  "@ledgerhq/coin-evm": 19.0.9
   "@ledgerhq/coin-hypercore": 4.2.2
   "@ledgerhq/coin-module-framework": 13.4.0
   "@ledgerhq/coin-stellar": 12.3.5

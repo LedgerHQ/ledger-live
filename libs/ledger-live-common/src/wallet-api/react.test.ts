@@ -720,6 +720,68 @@ describe("sign request group", () => {
     await waitFor(() => expect(uiMessageSign).toHaveBeenCalled());
     expect(uiMessageSign.mock.calls[0][0].requestGroupId).toBe(expected);
   });
+
+  it.each([
+    [{ requestGroupId: "wc-topic" }, "wc-topic"],
+    [undefined, undefined],
+  ])(
+    "hands the requestGroupId of meta %p to the transaction.signRaw UI flow",
+    async (meta, expected) => {
+      jest
+        .mocked(signRawTransactionLogic)
+        .mockImplementationOnce(jest.requireActual("./logic").signRawTransactionLogic);
+      const account = createFixtureAccount("01");
+      jest.mocked(getAccountIdFromWalletAccountId).mockReturnValue(account.id);
+      const uiTxSignRaw = jest.fn();
+      const options = createDefaultOptions({
+        accounts: [account],
+        uiHook: { "transaction.signRaw": uiTxSignRaw },
+      });
+      renderHook(() => useWalletAPIServer(options));
+
+      void Promise.resolve(
+        getRegisteredHandler("transaction.signRaw")({
+          accountId: "wallet-account-id",
+          transaction: "raw",
+          meta,
+        }),
+      ).catch(() => {});
+
+      await waitFor(() => expect(uiTxSignRaw).toHaveBeenCalled());
+      expect(uiTxSignRaw.mock.calls[0][0].requestGroupId).toBe(expected);
+    },
+  );
+
+  it.each([
+    [{ requestGroupId: "wc-topic" }, "wc-topic"],
+    [undefined, undefined],
+  ])(
+    "hands the requestGroupId of meta %p to the bitcoin.signPsbt UI flow",
+    async (meta, expected) => {
+      jest
+        .mocked(signRawTransactionLogic)
+        .mockImplementationOnce(jest.requireActual("./logic").signRawTransactionLogic);
+      const account = createFixtureAccount("01", CRYPTO_CURRENCIES_REGISTRY["bitcoin_testnet"]);
+      jest.mocked(getAccountIdFromWalletAccountId).mockReturnValue(account.id);
+      const uiTxSignRaw = jest.fn();
+      const options = createDefaultOptions({
+        accounts: [account],
+        uiHook: { "transaction.signRaw": uiTxSignRaw },
+      });
+      renderHook(() => useWalletAPIServer(options));
+
+      void Promise.resolve(
+        getRegisteredHandler("bitcoin.signPsbt")({
+          accountId: "wallet-account-id",
+          psbt: "cHNidP8",
+          meta,
+        }),
+      ).catch(() => {});
+
+      await waitFor(() => expect(uiTxSignRaw).toHaveBeenCalled());
+      expect(uiTxSignRaw.mock.calls[0][0].requestGroupId).toBe(expected);
+    },
+  );
 });
 
 describe("broadcast of a closed bridge session", () => {

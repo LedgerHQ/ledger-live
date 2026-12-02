@@ -8,6 +8,13 @@ export type SettingsDeveloperLabels = Readonly<{
   allowDebugApps: TitleAndDescription;
   allowExperimentalApps: TitleAndDescription;
   mockAppUpdate: TitleAndDescription;
+  exchangeDevMode: TitleAndDescription;
+  exchangeProviderInfo: Readonly<{
+    title: string;
+    description: string;
+    placeholder: string;
+    apply: string;
+  }>;
 }>;
 
 export function useSettingsDeveloperLabels(): SettingsDeveloperLabels {
@@ -29,6 +36,16 @@ export function useSettingsDeveloperLabels(): SettingsDeveloperLabels {
       mockAppUpdate: {
         title: t("settings.developerSection.mockAppUpdate.title"),
         description: t("settings.developerSection.mockAppUpdate.description"),
+      },
+      exchangeDevMode: {
+        title: t("settings.developerSection.exchangeDevMode.title"),
+        description: t("settings.developerSection.exchangeDevMode.description"),
+      },
+      exchangeProviderInfo: {
+        title: t("settings.developerSection.exchangeProviderInfo.title"),
+        description: t("settings.developerSection.exchangeProviderInfo.description"),
+        placeholder: t("settings.developerSection.exchangeProviderInfo.placeholder"),
+        apply: t("settings.developerSection.exchangeProviderInfo.apply"),
       },
     }),
     [t],

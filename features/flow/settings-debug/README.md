@@ -3,54 +3,66 @@
 > [!CAUTION]
 > **Status: UNSTABLE**. New package, in active development.
 
-The Debug section of the new Settings of Ledger Wallet mobile and desktop (Settings 4.0), shown
-behind the `newSettings` feature flag. Both apps share the same rows and wording; only the
-rendering differs. The legacy Settings stay in the apps, untouched, until the flag reaches 100%.
+The Debug menu of the new Settings of Ledger Wallet (Settings 4.0), behind the `newSettings` flag:
+a hub of categories with a search, and the tools of each category. Mobile and desktop share the
+catalog and the wording; each app maps a tool to its own screen. The legacy Settings stay in the
+apps, untouched, until the flag reaches 100%.
 
-Built on the shell package `@features/flow-settings`, part of the
-[Settings 4.0 epic](https://ledgerhq.atlassian.net/browse/LIVE-41813).
+## The catalog
 
-## Rows
+`src/model/debugNodes.ts` is the only list of categories and tools: id, icon, platforms, tags and
+display order. Everything else derives from it: the ids, the platform-specific screen ids
+(`DebugScreenId<"mobile">`), the icon keys, the i18n keys, the search and the hub.
 
-| Row                     | What it does                                                                                 |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| User ID                 | Shows the user id; selecting the row copies it, and shows "Copied" for 2 s                   |
-| Allow Analytics Console | Toggles the analytics console overlay (env `ANALYTICS_CONSOLE`)                              |
-| Theme Toggle            | Toggles the floating overlay that switches themes quickly (env `DEBUG_THEME`)                |
-| Load app.json           | Desktop only. Imports accounts and settings from an `app.json` file picked by the user       |
+- A **category** has a menu, or redirects to one of its tools (Devtools opens DevTools directly).
+- A **tool** is `mobileTool(...)` or `sharedTool(...)` (mobile and desktop), with optional tags.
 
-The other developer tools move here later.
+`resolveDestination(node, platform)` follows redirects and returns what the app opens: `hub`,
+`menu` or `screen`. The package never navigates: the app provides `DebugNavigationPort.open`, and
+maps each `screen` to a route or an address. Both maps are typed on the screens of their platform,
+so a tool without a route does not compile.
+
+The "More ..." tools open the legacy menu of a category, for the rows that have no screen of their
+own. Moving a tool into this package means changing its target in the app.
+
+## Search
+
+Every word must match the title of a category, or the title, a tag (English id) or the category of
+a tool. Typing a category lists it, then its tools. The rows this package already shows (User ID,
+Analytics Console, Theme Toggle) are found too and stay usable in the results.
 
 ## Port
 
-The app provides a `SettingsDebugPort`:
+`DebugPort` is what the app provides:
 
-- `values.userId`, the `UserId` from `@domain/entity-client-identity`. The app passes it as is, so
-  it stays redacted until the section shows or copies it. Only `useSettingsDebugViewModel.ts`
-  exports the raw value, through the method allowed for it in
-  `domain/entity/client-identity/export-rules.json`.
-- `values.analyticsConsole` and `values.themeToggle`, booleans read by the two toggle rows.
-- `setValue({ key, value })` is called when a toggle changes. `key` is `"analyticsConsole"` or
-  `"themeToggle"`. The app stores the change: the section does not touch the env itself.
+- `navigation`, a `DebugNavigationPort`: `open(destination)` for a `hub`, a `menu` or a `screen`.
+- `settings`, a `SettingsDebugPort`: `values.userId` (a redacted `UserId`, exported only by
+  `hooks/useSettingsDebugRows.ts`, the file allowed in
+  `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
+  `values.themeToggle`, and `setValue({ key, value })`, which the app stores.
+
+The user id shows in Information, the two toggles in Configuration.
 
 ## Exports
 
-| Export                | Purpose                                 |
-| --------------------- | --------------------------------------- |
-| `SettingsDebug`       | The section: `port` and `testID`        |
-| `SettingsDebugPort`   | What the app provides (type)            |
-| `SettingsDebugUpdate` | The changes the section can send (type) |
+| Export                                                       | Purpose                              |
+| ------------------------------------------------------------ | ------------------------------------ |
+| `DebugHub`, `DebugSectionMenu`                               | The hub and one category             |
+| `DebugPort`, `DebugNavigationPort`                           | What the app provides (types)        |
+| `resolveDestination`, `toDebugPath`, `parseDebugPath`        | Destination and address of a node    |
+| `isOpenableMenu`, `DebugScreenId`, `DebugSectionId`, `DebugEntryId` | Route guards and catalog ids  |
 
 ## Desktop only: `@features/flow-settings-debug/web`
 
-`AppJsonImporter` is the "Load app.json" row, in a section of its own below the Debug section. It is
-not part of `SettingsDebug`, so mobile has no such capability. Props: `importAppJson(content)`, which
-takes the text of the file, resolves with `{ importedCount, failedCount }` and rejects with an Error
-whose message the row shows. The app owns the parsing and the store updates.
+`AppJsonImporter` is the "Load app.json" row. The desktop app shows it in a section of its own, below
+the menu of Generators and destructors. It is not part of the catalog, so mobile has no such
+capability. Props: `importAppJson(content)`, which takes the text of the file, resolves with
+`{ importedCount, failedCount }` and rejects with an Error whose message the row shows. The app owns
+the parsing and the store updates.
 
 ## Consumers
 
-- Ledger Wallet Desktop, in `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debug.tsx`,
-  in the Debug tab shown in developer mode.
-- Ledger Wallet Mobile, in `apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/`,
-  opened from the Debug row of the Settings home.
+- Mobile: `apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/`, from the Debug row
+  of the Settings home.
+- Desktop: `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debug.tsx`, in the Debug
+  tab, in developer mode.

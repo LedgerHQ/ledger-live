@@ -83,8 +83,8 @@ export function Receive(props: ReceiveToolProps) {
           />
         </Box>
         <TextInput
-          label={copy.excludedFamilies}
-          placeholder={copy.excludedFamiliesPlaceholder}
+          label={copy.excludedCurrencyIds}
+          placeholder={copy.excludedCurrencyIdsPlaceholder}
           value={excluded.draft}
           onChangeText={excluded.setDraft}
           autoCapitalize="none"

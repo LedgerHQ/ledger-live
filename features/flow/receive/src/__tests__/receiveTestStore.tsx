@@ -82,8 +82,7 @@ const receiveTestResources = {
         title: "Receive {{asset}}",
         networkLabel: "{{network}} network",
         networkHelp: {
-          description:
-            "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
+          description: "Select the same network {{asset}} will be sent on. <0>Learn more</0>",
           title: "How to select the network?",
           choose:
             "{{currencyName}} exists on several networks, and they aren't interchangeable. Select the same network {{currencyName}} will be sent on. Choosing the wrong network may result in a permanent loss of funds.",

@@ -103,7 +103,7 @@ export const openReceiveFlow =
         flag,
         accountUUID: entry.accountUUID,
         asset,
-        family,
+        currencyId: network.id,
         familyConfig: coinFamily.receiveAddressConfig,
         featureFlags: getState().featureFlags.resolved,
         legacyAccount: coinFamily.receiveAddressConfig

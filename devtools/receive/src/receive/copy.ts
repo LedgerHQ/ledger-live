@@ -2,8 +2,8 @@ export const copy = {
   flagTitle: "Feature flag",
   flagDescription: "newReceiveFlow: routes every receive entry point to the new flow.",
   flagEnabled: "Enabled",
-  excludedFamilies: "Excluded families",
-  excludedFamiliesPlaceholder: "bitcoin, tron",
+  excludedCurrencyIds: "Excluded currency ids",
+  excludedCurrencyIdsPlaceholder: "bitcoin, ethereum",
   apply: "Apply",
   triggerTitle: "Receive list",
   triggerDescription: "Opens receive on an account, or from the asset selection.",
@@ -22,8 +22,8 @@ export const copy = {
 
 export const DEFAULT_RECEIVE_DEEPLINK = "ledgerwallet://receive?currency=ethereum";
 
-export const parseFamilies = (value: string): readonly string[] =>
+export const parseCurrencyIds = (value: string): readonly string[] =>
   value
     .split(",")
-    .map(family => family.trim())
+    .map(id => id.trim())
     .filter(Boolean);

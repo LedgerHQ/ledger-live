@@ -23,6 +23,16 @@ const resources = {
             description:
               "Display available app update in My Ledger, it will reinstall the same app version",
           },
+          exchangeDevMode: {
+            title: "Exchange dev mode",
+            description: "Add exchange provider's info",
+          },
+          exchangeProviderInfo: {
+            title: "Exchange provider info",
+            description: "Paste the provider's info in CAL format, then apply it",
+            placeholder: "Provider info (CAL format)",
+            apply: "Apply",
+          },
         },
       },
     },

@@ -17,9 +17,10 @@ describe("SettingsDeveloper on desktop", () => {
     expect(screen.getByText("Allow debug apps")).toBeInTheDocument();
     expect(screen.getByText("Allow experimental apps")).toBeInTheDocument();
     expect(screen.getByText("Mock app update")).toBeInTheDocument();
+    expect(screen.getByText("Exchange dev mode")).toBeInTheDocument();
   });
 
-  it("shows a toggle on each row", () => {
+  it("shows a toggle on each switch row", () => {
     render(
       <I18nWrapper>
         <SettingsDeveloper port={createFakeSettingsDeveloperPort()} testID="settings-developer" />
@@ -28,5 +29,19 @@ describe("SettingsDeveloper on desktop", () => {
 
     expect(screen.getByTestId("settings-developer-allow-debug-apps-toggle")).toBeInTheDocument();
     expect(screen.getByTestId("settings-developer-mock-app-update-toggle")).toBeInTheDocument();
+  });
+
+  it("shows the provider info field while Exchange dev mode is on", () => {
+    render(
+      <I18nWrapper>
+        <SettingsDeveloper
+          port={createFakeSettingsDeveloperPort({ exchangeDevMode: true })}
+          testID="settings-developer"
+        />
+      </I18nWrapper>,
+    );
+
+    expect(screen.getByTestId("settings-developer-exchange-provider-info-input")).toBeVisible();
+    expect(screen.getByTestId("settings-developer-exchange-provider-info-submit")).toBeDisabled();
   });
 });

@@ -8,6 +8,7 @@ export function createWebDriver(platform: DebugPlatform): DebugMenuTestDriver {
     platform,
     render: ui => void render(ui),
     select: testID => userEvent.click(screen.getByTestId(testID)),
+    type: (testID, text) => userEvent.type(screen.getByTestId(testID), text),
     queries: {
       getByText: text => screen.getByText(text),
       queryByText: text => screen.queryByText(text),

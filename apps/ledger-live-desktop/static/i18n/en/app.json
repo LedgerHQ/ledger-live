@@ -2715,7 +2715,7 @@
   "receiveAddress": {
     "title": "Receive {{asset}}",
     "networkHelp": {
-      "description": "Select the same network you're using to send your {{asset}}. <0>Learn more</0>",
+      "description": "Select the same network {{asset}} will be sent on. <0>Learn more</0>",
       "title": "How to select the network?",
       "choose": "{{currencyName}} exists on several networks, and they aren't interchangeable. Select the same network {{currencyName}} will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
       "testAmount": "If you're unsure, consider sending a small test amount first."
@@ -5887,6 +5887,16 @@
       "mockAppUpdate": {
         "title": "Mock app update",
         "description": "Display available app update in My Ledger, it will reinstall the same app version"
+      },
+      "exchangeDevMode": {
+        "title": "Exchange dev mode",
+        "description": "Add exchange provider's info"
+      },
+      "exchangeProviderInfo": {
+        "title": "Exchange provider info",
+        "description": "Paste the provider's info in CAL format, then apply it",
+        "placeholder": "Provider info (CAL format)",
+        "apply": "Apply"
       }
     },
     "debug": {
@@ -5915,8 +5925,17 @@
         "failed_other": "{{count}} accounts could not be loaded."
       },
       "back": "Back",
+      "layout": {
+        "grid": "Grid",
+        "list": "List"
+      },
       "tags": {
         "destructive": "Destructive"
+      },
+      "search": {
+        "placeholder": "Search debug tools",
+        "empty": "No debug tool matches your search",
+        "category": "Category"
       },
       "sections": {
         "devtools": "Devtools",

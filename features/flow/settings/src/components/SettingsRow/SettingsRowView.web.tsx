@@ -56,6 +56,7 @@ export function SettingsRowView({
             rowTitle={title}
             disabled={disabled}
             toggleTestID={toggleTestID}
+            testID={testID}
           />
         </ListItemTrailing>
       ) : null}

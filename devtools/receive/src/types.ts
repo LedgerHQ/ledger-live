@@ -1,9 +1,9 @@
 export interface ReceiveFlagSectionProps {
   readonly enabled: boolean;
-  /** Families that keep the legacy receive flow while the flag is on. */
-  readonly excludedFamilies: readonly string[];
+  /** Currency ids that keep the legacy receive flow while the flag is on. */
+  readonly excludedCurrencyIds: readonly string[];
   readonly setEnabled: (enabled: boolean) => void;
-  readonly setExcludedFamilies: (families: readonly string[]) => void;
+  readonly setExcludedCurrencyIds: (currencyIds: readonly string[]) => void;
 }
 
 /** Where the host opens receive: a main account by its legacy id, and the coin or token to receive. */

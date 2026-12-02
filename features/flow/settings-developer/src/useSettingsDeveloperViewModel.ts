@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useSettingsDeveloperLabels } from "./copy/useSettingsDeveloperLabels";
 import type {
   SettingsDeveloperProps,
@@ -12,13 +12,34 @@ export function useSettingsDeveloperViewModel({
   port,
   testID,
 }: SettingsDeveloperProps): SettingsDeveloperViewProps {
-  const { values, setValue } = port;
+  const { values, setValue, applyExchangeProviderInfo } = port;
   const labels = useSettingsDeveloperLabels();
+  const [providerInfo, setProviderInfo] = useState("");
+  const [isProviderInfoApplied, setIsProviderInfoApplied] = useState(false);
 
   const toggle = useCallback(
     (key: ToggleKey) => (value: boolean) => setValue({ key, value }),
     [setValue],
   );
+
+  const onToggleExchangeDevMode = useCallback(
+    (value: boolean) => {
+      setProviderInfo("");
+      setIsProviderInfoApplied(false);
+      setValue({ key: "exchangeDevMode", value });
+    },
+    [setValue],
+  );
+
+  const onChangeProviderInfo = useCallback((info: string) => {
+    setProviderInfo(info);
+    setIsProviderInfoApplied(false);
+  }, []);
+
+  const onSubmitProviderInfo = useCallback(() => {
+    applyExchangeProviderInfo(providerInfo);
+    setIsProviderInfoApplied(true);
+  }, [applyExchangeProviderInfo, providerInfo]);
 
   const rows = useMemo<readonly SettingsDeveloperRowViewProps[]>(
     () => [
@@ -68,8 +89,49 @@ export function useSettingsDeveloperViewModel({
         settingId: "mockAppUpdate",
         testID: "settings-developer-mock-app-update",
       },
+      {
+        id: "exchangeDevMode",
+        title: labels.exchangeDevMode.title,
+        description: labels.exchangeDevMode.description,
+        trailing: {
+          type: "toggle",
+          value: values.exchangeDevMode,
+          onToggle: onToggleExchangeDevMode,
+        },
+        testID: "settings-developer-exchange-dev-mode",
+      },
+      ...(values.exchangeDevMode
+        ? [
+            {
+              id: "exchangeProviderInfo" as const,
+              title: labels.exchangeProviderInfo.title,
+              description: labels.exchangeProviderInfo.description,
+              trailing: {
+                type: "textInput" as const,
+                value: providerInfo,
+                placeholder: labels.exchangeProviderInfo.placeholder,
+                onValueChange: onChangeProviderInfo,
+                submit: {
+                  label: labels.exchangeProviderInfo.apply,
+                  onSelect: onSubmitProviderInfo,
+                  disabled: providerInfo === "" || isProviderInfoApplied,
+                },
+              },
+              testID: "settings-developer-exchange-provider-info",
+            },
+          ]
+        : []),
     ],
-    [labels, values, toggle],
+    [
+      labels,
+      values,
+      toggle,
+      onToggleExchangeDevMode,
+      providerInfo,
+      isProviderInfoApplied,
+      onChangeProviderInfo,
+      onSubmitProviderInfo,
+    ],
   );
 
   return { rows, testID };

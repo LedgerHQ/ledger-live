@@ -1,11 +1,13 @@
 import { act, renderHook } from "@tests/test-renderer";
 import type { WalletApiDeviceIntentSignRequest } from "../components/TransactionSignatureDrawer/types";
 import type { WalletApiDeviceIntentSignMessageRequest } from "../components/MessageSignatureDrawer/types";
+import type { WalletApiDeviceIntentSignRawRequest } from "../components/RawTransactionSignatureDrawer/types";
 import { useWalletApiSignatureQueue } from "./useWalletApiSignatureQueue";
 
 const firstTransaction = { manifestId: "first" } as unknown as WalletApiDeviceIntentSignRequest;
 const secondTransaction = { manifestId: "second" } as unknown as WalletApiDeviceIntentSignRequest;
 const message = { manifestId: "message" } as unknown as WalletApiDeviceIntentSignMessageRequest;
+const rawTransaction = { manifestId: "raw" } as unknown as WalletApiDeviceIntentSignRawRequest;
 
 function buildTransaction(requestGroupId?: string) {
   return {
@@ -13,6 +15,14 @@ function buildTransaction(requestGroupId?: string) {
     requestGroupId,
     onError: jest.fn(),
   } as unknown as WalletApiDeviceIntentSignRequest;
+}
+
+function buildRawTransaction(requestGroupId?: string) {
+  return {
+    manifestId: "wallet-connect",
+    requestGroupId,
+    onError: jest.fn(),
+  } as unknown as WalletApiDeviceIntentSignRawRequest;
 }
 
 function buildMessage(requestGroupId?: string) {
@@ -36,6 +46,7 @@ describe("useWalletApiSignatureQueue", () => {
     act(() => {
       result.current.enqueueTransactionSignature(firstTransaction);
       result.current.enqueueMessageSignature(message);
+      result.current.enqueueRawTransactionSignature(rawTransaction);
       result.current.enqueueTransactionSignature(secondTransaction);
     });
     expect(result.current.currentSignature).toMatchObject({
@@ -45,6 +56,12 @@ describe("useWalletApiSignatureQueue", () => {
 
     act(() => result.current.closeCurrentSignature());
     expect(result.current.currentSignature).toMatchObject({ type: "message", request: message });
+
+    act(() => result.current.closeCurrentSignature());
+    expect(result.current.currentSignature).toMatchObject({
+      type: "rawTransaction",
+      request: rawTransaction,
+    });
 
     act(() => result.current.closeCurrentSignature());
     expect(result.current.currentSignature).toMatchObject({
@@ -195,6 +212,25 @@ describe("useWalletApiSignatureQueue", () => {
       expect(cancelled).toBe(0);
       expect(request.onError).not.toHaveBeenCalled();
       expect(result.current.currentSignature?.request).toBe(request);
+    });
+
+    it("cancels raw transaction requests of the group, queued or arriving once cancelled", () => {
+      const queued = buildRawTransaction("topic-a");
+      const late = buildRawTransaction("topic-a");
+      const { result } = renderHook(() => useWalletApiSignatureQueue());
+      act(() => result.current.enqueueRawTransactionSignature(queued));
+
+      let cancelled = 0;
+      act(() => {
+        cancelled = result.current.cancelSignatures("topic-a");
+      });
+      act(() => result.current.enqueueRawTransactionSignature(late));
+
+      expect(cancelled).toBe(1);
+      const cancelledError = expect.objectContaining({ name: "SignatureRequestCancelled" });
+      expect(queued.onError).toHaveBeenCalledWith(cancelledError);
+      expect(late.onError).toHaveBeenCalledWith(cancelledError);
+      expect(result.current.currentSignature).toBeNull();
     });
   });
 });

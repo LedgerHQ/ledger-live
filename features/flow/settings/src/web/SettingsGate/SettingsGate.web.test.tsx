@@ -83,21 +83,31 @@ describe("SettingsGate", () => {
 
   it("asks the app to leave an unavailable section", () => {
     mockUseFeature.mockReturnValue({ enabled: true });
-    const onUnavailableSection = jest.fn();
+    const onReplaceSection = jest.fn();
 
-    renderGate("debug", renderSectionName, { onUnavailableSection });
+    renderGate("debug", renderSectionName, { onReplaceSection });
 
-    expect(onUnavailableSection).toHaveBeenCalledWith("general");
+    expect(onReplaceSection).toHaveBeenCalledWith("general");
   });
 
   it.each(["developer", "debug"])("shows %s with its tab in developer mode", section => {
     mockUseFeature.mockReturnValue({ enabled: true });
-    const onUnavailableSection = jest.fn();
+    const onReplaceSection = jest.fn();
 
-    renderGate(section, renderSectionName, { developerMode: true, onUnavailableSection });
+    renderGate(section, renderSectionName, { developerMode: true, onReplaceSection });
 
     expect(screen.getByText(`Content of ${section}`)).toBeVisible();
     expect(screen.getByTestId(`settings-tab-${section}`)).toBeVisible();
-    expect(onUnavailableSection).not.toHaveBeenCalled();
+    expect(onReplaceSection).not.toHaveBeenCalled();
+  });
+
+  it("shows Asset management for the legacy accounts address and asks the app to replace it", () => {
+    mockUseFeature.mockReturnValue({ enabled: true });
+    const onReplaceSection = jest.fn();
+
+    renderGate("accounts", renderSectionName, { onReplaceSection });
+
+    expect(screen.getByText("Content of assetManagement")).toBeVisible();
+    expect(onReplaceSection).toHaveBeenCalledWith("assetManagement");
   });
 });

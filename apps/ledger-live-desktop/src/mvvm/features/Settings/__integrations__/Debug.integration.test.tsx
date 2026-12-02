@@ -11,13 +11,21 @@ jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
-type RenderDebugOptions = Readonly<{ isFlagEnabled?: boolean; developerMode?: boolean }>;
+type RenderDebugOptions = Readonly<{
+  isFlagEnabled?: boolean;
+  developerMode?: boolean;
+  route?: string;
+}>;
 
 function CurrentPath() {
   return <span data-testid="current-path">{useLocation().pathname}</span>;
 }
 
-function renderDebug({ isFlagEnabled = true, developerMode = false }: RenderDebugOptions = {}) {
+function renderDebug({
+  isFlagEnabled = true,
+  developerMode = true,
+  route = "/settings/debug",
+}: RenderDebugOptions = {}) {
   return render(
     <Routes>
       <Route
@@ -29,9 +37,10 @@ function renderDebug({ isFlagEnabled = true, developerMode = false }: RenderDebu
           </>
         }
       />
+      <Route path="/devtools" element={<span>DevTools screen</span>} />
     </Routes>,
     {
-      initialRoute: "/settings/debug",
+      initialRoute: route,
       initialState: {
         ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
         settings: { ...SETTINGS_INITIAL_STATE, developerMode },
@@ -50,9 +59,127 @@ afterEach(() => {
   setEnv("DEBUG_THEME", false);
 });
 
+describe("Debug hub with newSettings on", () => {
+  it("lists only the sections that have something to show on desktop", () => {
+    renderDebug();
+
+    [
+      "Devtools",
+      "Features and flows",
+      "Configuration",
+      "Information",
+      "Generators and destructors",
+    ].forEach(title => expect(screen.getByText(title)).toBeInTheDocument());
+    ["Connectivity", "Debugging", "Performance"].forEach(title =>
+      expect(screen.queryByText(title)).not.toBeInTheDocument(),
+    );
+  });
+
+  it("switches the hub between a list of rows and a grid of tiles", async () => {
+    const { user } = renderDebug();
+    const layout = (name: "Grid" | "List") => screen.getByRole("radio", { name });
+
+    expect(layout("List")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByTestId("settings-debug-tile-generators")).not.toBeInTheDocument();
+
+    await user.click(layout("Grid"));
+    expect(screen.getByTestId("settings-debug-tile-generators")).toBeInTheDocument();
+    expect(screen.queryByTestId("settings-debug-section-generators")).not.toBeInTheDocument();
+
+    await user.click(layout("List"));
+    await user.click(screen.getByTestId("settings-debug-section-generators"));
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
+  });
+
+  it("shows a Destructive tag on the tools that change real data", () => {
+    renderDebug({ route: "/settings/debug/generators" });
+
+    expect(screen.getByText("Destructive")).toBeInTheDocument();
+  });
+
+  it("falls back to the hub for a section desktop does not have", () => {
+    renderDebug({ route: "/settings/debug/debugging" });
+
+    expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
+    expect(screen.queryByTestId("settings-debug-debugging")).not.toBeInTheDocument();
+  });
+
+  it("opens a section at its own address", async () => {
+    const { user } = renderDebug();
+
+    await user.click(screen.getByTestId("settings-debug-section-featuresAndFlows"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent(
+      "/settings/debug/featuresAndFlows",
+    );
+    expect(screen.getByText("Large-screen upsell")).toBeInTheDocument();
+    expect(screen.queryByText("Swap")).not.toBeInTheDocument();
+  });
+
+  it("offers Load app.json in the Generators and destructors section only", () => {
+    renderDebug({ route: "/settings/debug/generators" });
+
+    expect(screen.getByText("Load app.json")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-debug-app-json-input")).toBeInTheDocument();
+  });
+
+  it("does not offer Load app.json in the hub nor in the other sections", () => {
+    const { unmount } = renderDebug();
+    expect(screen.queryByText("Load app.json")).not.toBeInTheDocument();
+    unmount();
+
+    renderDebug({ route: "/settings/debug/featuresAndFlows" });
+    expect(screen.queryByText("Load app.json")).not.toBeInTheDocument();
+  });
+
+  it("opens DevTools directly from the Devtools row", async () => {
+    const { user } = renderDebug();
+
+    await user.click(screen.getByTestId("settings-debug-section-devtools"));
+
+    expect(screen.getByText("DevTools screen")).toBeInTheDocument();
+  });
+
+  it("goes back to the hub with the arrow of a section", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+
+    await user.click(screen.getByLabelText("Back"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug");
+    expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
+  });
+
+  it("finds a tool from the search and keeps it usable", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "theme toggle");
+    await user.click(screen.getByTestId("settings-debug-theme-toggle-toggle"));
+
+    expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("finds a category from the search and opens it", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "generators");
+    await user.click(screen.getByTestId("settings-debug-section-generators"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
+  });
+
+  it("opens the Developer page from an entry that has no screen of its own", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/configuration" });
+
+    await user.click(screen.getByTestId("settings-debug-entry-moreConfiguration"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/developer");
+    expect(screen.queryByText("Legacy settings")).not.toBeInTheDocument();
+  });
+});
+
 describe("Debug section with newSettings on", () => {
-  it("shows the analytics console and theme toggle switches, off by default", () => {
-    renderDebug({ developerMode: true });
+  it("shows the analytics console and theme toggle switches of Configuration, off by default", () => {
+    renderDebug({ route: "/settings/debug/configuration" });
 
     expect(screen.getByText("Allow analytics console")).toBeInTheDocument();
     expect(screen.getByText("Theme toggle")).toBeInTheDocument();
@@ -61,7 +188,7 @@ describe("Debug section with newSettings on", () => {
   });
 
   it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {
-    const { user } = renderDebug({ developerMode: true });
+    const { user } = renderDebug({ route: "/settings/debug/configuration" });
 
     await user.click(screen.getByTestId("settings-debug-analytics-console-toggle"));
 
@@ -70,7 +197,7 @@ describe("Debug section with newSettings on", () => {
   });
 
   it("turns the theme toggle on, and stores it in DEBUG_THEME", async () => {
-    const { user } = renderDebug({ developerMode: true });
+    const { user } = renderDebug({ route: "/settings/debug/configuration" });
 
     await user.click(screen.getByTestId("settings-debug-theme-toggle-toggle"));
 
@@ -79,17 +206,17 @@ describe("Debug section with newSettings on", () => {
   });
 
   it("shows the Debug tab and the user id in developer mode", () => {
-    const { store } = renderDebug({ developerMode: true });
+    const { store } = renderDebug({ route: "/settings/debug/information" });
     const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();
 
     expect(screen.getByTestId("settings-tab-debug")).toBeInTheDocument();
-    expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-debug-information")).toBeInTheDocument();
     expect(screen.getByText(userId)).toBeInTheDocument();
     expect(screen.queryByText("Legacy settings")).not.toBeInTheDocument();
   });
 
   it("copies the user id when the row is clicked", async () => {
-    const { user, store } = renderDebug({ developerMode: true });
+    const { user, store } = renderDebug({ route: "/settings/debug/information" });
     const userId = userIdSelector(store.getState()).exportUserIdForAnalytics();
 
     await user.click(screen.getByTestId("settings-debug-user-id"));
@@ -109,7 +236,7 @@ describe("Debug section with newSettings on", () => {
 
 describe("Debug section with newSettings off", () => {
   it("keeps the legacy Settings", () => {
-    renderDebug({ isFlagEnabled: false, developerMode: true });
+    renderDebug({ isFlagEnabled: false });
 
     expect(screen.getByText("Legacy settings")).toBeInTheDocument();
     expect(screen.queryByTestId("settings-debug")).not.toBeInTheDocument();

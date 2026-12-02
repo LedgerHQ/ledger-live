@@ -85,7 +85,7 @@ export function getReceiveRoute(
     flag,
     accountUUID: entry.accountUUID,
     asset,
-    family: network.family,
+    currencyId: network.id,
     familyConfig,
     featureFlags: state.featureFlags.resolved,
     legacyAccount: storedAccount,
