@@ -23,6 +23,8 @@ Each row has one id, one title and one description, written once in `copy/` for 
 | `mockAppUpdate`           | Mock app update               | toggle                                                               |
 | `catalogProvider`         | Set the catalog apps provider | Production / Custom segments; on Custom, a URL field with Apply      |
 | `enablePlatformDevTools`  | Enable platform dev tools     | toggle                                                               |
+| `addLocalApp`             | Add a local app               | Browse (pick a manifest file) and Create buttons                     |
+| `localApp-<id>`           | name of the local app         | Open, and a menu with Export and Delete; one row per local app       |
 | `exchangeDevMode`         | Exchange dev mode             | toggle                                                               |
 | `exchangeProviderInfo`    | Exchange provider info        | text input with an Apply button, shown while Exchange dev mode is on |
 | `exchangeTestPartnerMode` | Exchange in Test Partner Mode | toggle                                                               |
@@ -38,6 +40,10 @@ a newer one is ignored.
 The provider info row uses the `textInput` trailing of the shell: Apply is disabled while the field is
 empty or already applied, and switching Exchange dev mode clears the field. The app registers the
 info through `port.applyExchangeProviderInfo`.
+
+The local app rows list `values.localApps`. Browse and Create call `port.importLocalApps` and
+`port.createLocalApp`; `openLocalApp`, `exportLocalApp` and `removeLocalApp` take the app id. The app
+picks the file, opens the form, navigates and saves the manifest.
 
 ## The port
 

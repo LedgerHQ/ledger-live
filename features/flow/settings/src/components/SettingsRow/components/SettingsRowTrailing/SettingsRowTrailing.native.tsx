@@ -10,6 +10,7 @@ import {
   TextInput,
 } from "@ledgerhq/lumen-ui-rnative";
 import { ChevronRight, ExternalLink } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { SettingsRowActions } from "../SettingsRowActions/SettingsRowActions";
 import { SettingsRowSelect } from "../SettingsRowSelect/SettingsRowSelect";
 import { SettingsRowStepper } from "../SettingsRowStepper/SettingsRowStepper";
 import type { SettingsRowTrailingProps } from "./SettingsRowTrailing.types";
@@ -117,6 +118,16 @@ export function SettingsRowTrailing({
             </SegmentedControlButton>
           ))}
         </SegmentedControl>
+      );
+    case "actions":
+      return (
+        <SettingsRowActions
+          buttons={trailing.buttons}
+          menu={trailing.menu}
+          rowTitle={rowTitle}
+          disabled={disabled}
+          testID={testID}
+        />
       );
   }
 }

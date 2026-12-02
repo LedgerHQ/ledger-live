@@ -345,4 +345,44 @@ describe("SettingsRow", () => {
 
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
+
+  it("runs the action buttons and the items of the more menu sheet", async () => {
+    const user = userEvent.setup();
+    const onOpen = jest.fn();
+    const onDelete = jest.fn();
+    render(
+      <SettingsRow
+        title="My dapp"
+        trailing={{
+          type: "actions",
+          buttons: [{ label: "Open", onSelect: onOpen, appearance: "accent" }],
+          menu: {
+            label: "More actions",
+            items: [
+              { label: "Export", onSelect: jest.fn(), testID: "row-export" },
+              { label: "Delete", onSelect: onDelete, appearance: "red", testID: "row-delete" },
+            ],
+          },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.press(screen.getByText("Open"));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    const menuButton = screen.getByTestId("row-menu");
+    expect(menuButton).toHaveProp("accessibilityLabel", "More actions");
+    await user.press(menuButton);
+    expect(screen.getByTestId("row-menu-sheet")).toHaveProp("accessibilityState", {
+      expanded: true,
+    });
+    expect(screen.getByTestId("row-delete")).toHaveProp("appearance", "red");
+
+    await user.press(screen.getByTestId("row-delete"));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("row-menu-sheet")).toHaveProp("accessibilityState", {
+      expanded: false,
+    });
+  });
 });

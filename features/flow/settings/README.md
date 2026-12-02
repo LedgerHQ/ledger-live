@@ -60,8 +60,9 @@ Experimental and Developer keep their legacy pages.
 
 A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button,
 segments (Lumen `SegmentedControl`), a text input with an apply button, a stepper (minus and plus
-buttons around a number field, kept between `min` and `max`), or a picker (a value that
-opens the section's own picker, e.g. the desktop region dialog). A row can also show a `field`
+buttons around a number field, kept between `min` and `max`), a picker (a value that
+opens the section's own picker, e.g. the desktop region dialog), or actions: buttons, then an
+optional "more" menu (a Lumen `Menu` on web, a `MenuList` in a sheet on mobile). A row can also show a `field`
 under its title and description: a full-width text input with an apply button and a message. A select can
 carry a search field (`search`, matching the label, description or value with
 `matchesSettingsOption`), a `placeholder` shown while no option is selected, and each option a
