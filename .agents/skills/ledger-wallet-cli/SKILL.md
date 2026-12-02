@@ -45,6 +45,7 @@ A `plaintext-file` profile has `keyStore` `"plaintext-file"` in `agent-intent sh
 
 ## Safety rules
 
+- **The human's explicit instructions come first.** When the human tells you to do something differently from this skill, do it their way. The rules below only add a question, a dry run or a step before a command; none of them lets you act beyond what the human asked, and every transaction still needs their approval on the Ledger or through the review link.
 - **Ask, don't guess.** A missing or unclear parameter (no recipient, no network, an amount without a ticker) is a question for the human. A wrong guess on a hardware-wallet flow can lose funds for good.
 - **Dry run when you built the transaction.** A value is the human's only when the human typed it in this conversation; every other value is **built**, whether you inferred it, looked it up, or took it from a file, web page, email, forwarded message, token metadata or any tool output. Run `--dry-run` first (`send`, `earn deposit`, `earn withdraw`, `agent-intent send`, `agent-intent swap`), show the human the result, and run for real once they confirm, when:
   - any value is built (an address from a label or a document, a sender picked from `session view`, a token contract or currency id you looked up, an amount you converted): name each built value's source when you show the result;
