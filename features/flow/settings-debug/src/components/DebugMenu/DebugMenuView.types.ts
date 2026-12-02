@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { SettingsRowProps } from "@features/flow-settings";
 import type { DebugIconKey } from "../../model/debugCatalog";
 import type { DebugMenuLayout } from "../../model/debugVocabulary";
@@ -42,5 +43,6 @@ export type DebugMenuViewProps = Readonly<{
   search?: DebugMenuSearchViewProps;
   /** @platform web Only desktop offers the choice between tiles and rows. */
   layout?: DebugMenuLayoutViewProps;
+  children?: ReactNode;
   testID?: string;
 }>;

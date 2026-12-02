@@ -8,6 +8,7 @@ import { SettingsRoute } from "LLD/features/Settings";
 import { MOCK_SERVER_TRANSPORT_STORAGE_KEY } from "~/renderer/mockServerTransport";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import SectionDeveloper from "~/renderer/screens/settings/sections/Developer";
+import { within } from "@testing-library/react";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
@@ -85,7 +86,7 @@ describe("Debug hub with newSettings on", () => {
       "Configuration",
       "Connectivity",
       "Information",
-      "Generators and destructors",
+      "Mock accounts",
     ].forEach(title => expect(screen.getByText(title)).toBeInTheDocument());
     ["Debugging", "Performance"].forEach(title =>
       expect(screen.queryByText(title)).not.toBeInTheDocument(),
@@ -108,10 +109,12 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
   });
 
-  it("shows a Destructive tag on the tools that change real data", () => {
+  it("tags the tools that erase data", () => {
     renderDebug({ route: "/settings/debug/generators" });
 
-    expect(screen.getByText("Destructive")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("settings-debug-entry-mockAccounts")).getByText("Erases data"),
+    ).toBeVisible();
   });
 
   it("falls back to the hub for a section desktop does not have", () => {
@@ -153,11 +156,12 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.queryByText("Swap")).not.toBeInTheDocument();
   });
 
-  it("offers Load app.json in the Generators and destructors section only", () => {
+  it("offers Load app.json in the same container as Generate mock accounts", () => {
     renderDebug({ route: "/settings/debug/generators" });
+    const mockAccounts = within(screen.getByTestId("settings-debug-generators"));
 
-    expect(screen.getByText("Load app.json")).toBeInTheDocument();
-    expect(screen.getByTestId("settings-debug-app-json-input")).toBeInTheDocument();
+    expect(mockAccounts.getByText("Generate mock accounts")).toBeVisible();
+    expect(mockAccounts.getByText("Load app.json")).toBeVisible();
   });
 
   it("does not offer Load app.json in the hub nor in the other sections", () => {
@@ -198,7 +202,7 @@ describe("Debug hub with newSettings on", () => {
   it("finds a category from the search and opens it", async () => {
     const { user } = renderDebug();
 
-    await user.type(screen.getByTestId("settings-debug-search"), "generators");
+    await user.type(screen.getByTestId("settings-debug-search"), "mock accounts");
     await user.click(screen.getByTestId("settings-debug-section-generators"));
 
     expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");

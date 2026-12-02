@@ -45,7 +45,7 @@ const tagOf = (section: DebugSectionId, entryId: string) =>
 describe("useDebugSectionMenuViewModel", () => {
   it("marks the destructive tools with a warning tag", () => {
     expect(tagOf("generators", "mockAccounts")).toEqual({
-      label: "Destructive",
+      label: "Erases data",
       appearance: "warning",
     });
   });

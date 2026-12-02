@@ -98,12 +98,11 @@ export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
 
   if (destination.kind === "menu") {
     return (
-      <>
-        <DebugSectionMenu section={destination.section} platform="desktop" port={port} />
+      <DebugSectionMenu section={destination.section} platform="desktop" port={port}>
         {destination.section === "generators" && (
           <AppJsonImporter importAppJson={importAppJson} testID="settings-debug-app-json" />
         )}
-      </>
+      </DebugSectionMenu>
     );
   }
 

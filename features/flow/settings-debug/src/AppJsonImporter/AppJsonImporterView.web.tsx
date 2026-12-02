@@ -1,6 +1,6 @@
 import React from "react";
 import { File } from "@ledgerhq/lumen-ui-react/symbols";
-import { SettingsRow, SettingsSection } from "@features/flow-settings";
+import { SettingsRow } from "@features/flow-settings";
 import type { AppJsonImporterViewProps } from "./AppJsonImporter.types";
 
 export function AppJsonImporterView({
@@ -14,7 +14,7 @@ export function AppJsonImporterView({
   testID,
 }: AppJsonImporterViewProps) {
   return (
-    <SettingsSection testID={testID}>
+    <>
       <SettingsRow
         icon={<File size={24} />}
         title={title}
@@ -31,6 +31,6 @@ export function AppJsonImporterView({
         onChange={onFileChange}
         data-testid={testID && `${testID}-input`}
       />
-    </SettingsSection>
+    </>
   );
 }

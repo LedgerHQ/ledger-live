@@ -66,9 +66,9 @@ export const DEBUG_NODES = [
 
   ...menuSection("performance", "SpeedFast", [mobileTool("startupPerformance", "SpeedFast")]),
 
-  ...menuSection("generators", "Refresh", [
-    mobileTool("mockAccounts", "Download", ["destructive"]),
+  ...menuSection("generators", "Experiment", [
+    sharedTool("mockAccounts", "Wallet", ["destructive"]),
     mobileTool("mockAccountsByType", "Grid", ["destructive"]),
-    sharedTool("moreGenerators", "P2p", ["destructive"]),
+    mobileTool("moreGenerators", "P2p", ["destructive"]),
   ]),
 ] as const;

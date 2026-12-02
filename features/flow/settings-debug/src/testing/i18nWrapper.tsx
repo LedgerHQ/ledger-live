@@ -52,9 +52,21 @@ const resources = {
             onboardingDate: { setButton: "Set", resetButton: "Reset" },
             recover: { button: "Apply" },
           },
+          mockAccounts: {
+            presets: {
+              random: { button_other: "Generate {{count}} accounts" },
+              empty: { button: "Generate empty account" },
+              stablecoins: { button_other: "Generate {{count}} stablecoin accounts" },
+              stocks: { button_other: "Generate {{count}} stock accounts" },
+            },
+            result: {
+              success_one: "Generated {{count}} mock account.",
+              error: "Failed to generate mock accounts.",
+            },
+          },
           back: "Back",
           layout: { grid: "Grid", list: "List" },
-          tags: { destructive: "Destructive" },
+          tags: { destructive: "Erases data" },
           search: {
             placeholder: "Search debug tools",
             empty: "No debug tool matches your search",

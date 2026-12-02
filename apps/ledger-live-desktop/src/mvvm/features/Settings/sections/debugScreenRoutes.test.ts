@@ -13,7 +13,7 @@ describe("the desktop Debug screen routes", () => {
       postOnboarding: "/settings/developer/post-onboarding-qa",
       analyticsConsentQa: "/settings/developer/analytics-consent-opt-in-qa",
       moreConfiguration: "/settings/developer",
-      moreGenerators: "/settings/developer",
+      mockAccounts: "/settings/developer/mock-accounts-qa",
     });
   });
 
