@@ -769,7 +769,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     send({ type: "QUIT" });
   }, [send]);
 
-  const { close: closeFirmwareHandover, returnsWithoutUpdate } = useFirmwareUpdateHandoverAdapter({
+  const { close: closeFirmwareHandover } = useFirmwareUpdateHandoverAdapter({
     device: onboarding.liveDevice,
     isDeviceOnboarded: onboarding.context?.isOnboarded ?? false,
     machineState: onboarding.state,
@@ -1048,7 +1048,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     firmwareVersion: readString(onboarding.context?.firmwareVersion),
     availableFirmwareVersion: readString(onboarding.context?.availableFirmwareVersion),
     firmwareDeclined: onboarding.snapshot?.context.firmware?.kind === "declined",
-    returnsWithoutUpdate,
+    skipNeedsConfirmation: onboarding.snapshot?.context.skipNeedsConfirmation === true,
     reportsRecoveryKey: deviceReportsRecoveryKey(
       onboarding.context?.deviceModelId,
       readString(onboarding.context?.firmwareVersion) ?? "",

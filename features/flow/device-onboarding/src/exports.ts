@@ -1,6 +1,5 @@
 export type * from "./types";
 export * from "./hooks/useSessionReconnect";
-export * from "./hooks/useConfirmSkipAfterUpdateScreen";
 export * from "./logic/checksPage";
 export * from "./logic/checksPhase";
 export * from "./logic/checksTracking";

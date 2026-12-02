@@ -116,7 +116,11 @@ export type OnboardingEvent =
       };
     }
   | { type: "FIRMWARE_CHECK_FAILED"; output: unknown }
-  | { type: "FIRMWARE_UPDATE_FLOW_CLOSED"; sessionId: DeviceSessionId }
+  | {
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED";
+      sessionId: DeviceSessionId;
+      reason: FirmwareUpdateFlowCloseReason;
+    }
   | { type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" }
   | { type: "RETRY" }
   | { type: "SKIP" }
@@ -166,6 +170,9 @@ export type DeviceOnboardingInput = {
   connectSeededDevice?: boolean;
 };
 
+/** Why the host's update flow ended without a reboot: the user left it, or it had nothing to show. */
+export type FirmwareUpdateFlowCloseReason = "userClosed" | "infoUnavailable";
+
 export type AvailableFirmwareUpdate = NonNullable<FirmwareUpdateContext["availableUpdate"]>;
 
 export type FirmwareCheck =
@@ -197,6 +204,11 @@ export type DeviceOnboardingContext = Omit<
   successAcknowledgedOnSession: DeviceSessionId | null;
   firmware: FirmwareCheck | null;
   returningFromFirmwareUpdate: boolean;
+  /**
+   * The user left the update screen without updating: the next offer asks to confirm the skip.
+   * It stays until the update is answered.
+   */
+  skipNeedsConfirmation: boolean;
   /** Survives a new session, unlike `firmware`: the update still runs once the device is set up. */
   updateAfterSetup: boolean;
   currentSetupStep: OnboardingStep | null;

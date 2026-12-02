@@ -53,6 +53,7 @@ const firmwareUpdateDelegated = {
       actions: [
         "forgetFirmwareCheck",
         "forgetAttestationAfterUpdate",
+        "rememberUpdateFlowClosed",
         "startReturningFromFirmwareUpdate",
       ],
     },
@@ -352,7 +353,10 @@ export const deviceOnboardingMachine = setup({
 
         firmwareUpdateOffered: {
           on: {
-            USER_ACCEPT: "firmwareUpdateDelegated",
+            USER_ACCEPT: {
+              target: "firmwareUpdateDelegated",
+              actions: "clearSkipNeedsConfirmation",
+            },
             USER_DECLINE: { target: "checksDone", actions: "rememberFirmwareDeclined" },
           },
         },
@@ -532,7 +536,10 @@ export const deviceOnboardingMachine = setup({
         firmwareUpdateOffered: {
           on: {
             // The flag stays until the update is answered: the user may come back without updating.
-            USER_ACCEPT: "firmwareUpdateDelegated",
+            USER_ACCEPT: {
+              target: "firmwareUpdateDelegated",
+              actions: "clearSkipNeedsConfirmation",
+            },
             USER_DECLINE: {
               target: "#deviceOnboarding.setupExit",
               actions: "rememberFirmwareDeclined",

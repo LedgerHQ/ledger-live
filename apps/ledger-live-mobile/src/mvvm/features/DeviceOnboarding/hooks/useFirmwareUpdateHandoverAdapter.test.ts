@@ -154,7 +154,10 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     expect(mockFocusCallback).not.toBeNull();
     expect(mockGoBack).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
+    });
   });
 
   it("should ask for a new session once when the update completed", async () => {
@@ -232,7 +235,10 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
 
     expect(mockGoBack).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
+    });
   });
 
   it.each(["error", "no-available-firmware"] as const)(
@@ -245,7 +251,10 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
       rerender({ machineState: delegated });
 
       await waitFor(() =>
-        expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" }),
+        expect(send).toHaveBeenCalledWith({
+          type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+          reason: "infoUnavailable",
+        }),
       );
       expect(send).toHaveBeenCalledTimes(1);
       expect(mockPush).not.toHaveBeenCalled();
@@ -276,52 +285,48 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it("should count a return from the update screen without updating", async () => {
+  it("should report that the user closed the update screen without updating", async () => {
     const send = jest.fn();
-    const { result, rerender } = renderDelegated(send);
+    const { rerender } = renderDelegated(send);
 
     reportFirmware("available-firmware", deviceInfo, firmwareUpdateContext);
     rerender({ machineState: delegated });
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
 
-    expect(result.current.returnsWithoutUpdate).toBe(0);
-
     const params = mockPush.mock.calls[0][1] as { onBackFromUpdate: () => void };
     act(() => params.onBackFromUpdate());
 
-    expect(result.current.returnsWithoutUpdate).toBe(1);
-    expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" }),
-    );
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
+    });
   });
 
   it.each([
-    ["the release notes are closed", "start", 1],
-    ["the update completed", "completed", 0],
-  ])(
-    "should ask for a new session after a disconnect and count the return when %s",
-    async (_, updateStep, expectedReturns) => {
-      const onReconnectRequired = jest.fn();
-      const { result, rerender } = renderDelegated(jest.fn(), { onReconnectRequired });
-
-      reportFirmware("available-firmware", deviceInfo, firmwareUpdateContext);
-      rerender({ machineState: delegated });
-      await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-      const params = mockPush.mock.calls[0][1] as {
-        onBackFromUpdate: (updateStep: string) => void;
-      };
-
-      rerender({ currentSessionId: null });
-      act(() => params.onBackFromUpdate(updateStep));
-
-      expect(onReconnectRequired).toHaveBeenCalledTimes(1);
-      expect(result.current.returnsWithoutUpdate).toBe(expectedReturns);
-    },
-  );
-
-  it("should count a return from focus alone after a disconnect", async () => {
+    ["the release notes are closed", "start"],
+    ["the update completed", "completed"],
+  ])("should ask for a new session after a disconnect when %s", async (_, updateStep) => {
+    const send = jest.fn();
     const onReconnectRequired = jest.fn();
-    const { result, rerender } = renderDelegated(jest.fn(), { onReconnectRequired });
+    const { rerender } = renderDelegated(send, { onReconnectRequired });
+
+    reportFirmware("available-firmware", deviceInfo, firmwareUpdateContext);
+    rerender({ machineState: delegated });
+    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
+    const params = mockPush.mock.calls[0][1] as {
+      onBackFromUpdate: (updateStep: string) => void;
+    };
+
+    rerender({ currentSessionId: null });
+    act(() => params.onBackFromUpdate(updateStep));
+
+    expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("should ask for a new session from focus alone after a disconnect", async () => {
+    const onReconnectRequired = jest.fn();
+    const { rerender } = renderDelegated(jest.fn(), { onReconnectRequired });
 
     reportFirmware("available-firmware", deviceInfo, firmwareUpdateContext);
     rerender({ machineState: delegated });
@@ -333,18 +338,6 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     });
 
     expect(onReconnectRequired).toHaveBeenCalledTimes(1);
-    expect(result.current.returnsWithoutUpdate).toBe(1);
-  });
-
-  it("should not count a return when the firmware metadata fails", async () => {
-    const send = jest.fn();
-    const { result, rerender } = renderDelegated(send);
-
-    reportFirmware("error");
-    rerender({ machineState: delegated });
-
-    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-    expect(result.current.returnsWithoutUpdate).toBe(0);
   });
 
   it("does not open the updater when the user closes before its effect runs", () => {
@@ -376,7 +369,10 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockCurrentPush).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
+    });
   });
 
   it("does not fetch firmware metadata outside the delegated state", () => {

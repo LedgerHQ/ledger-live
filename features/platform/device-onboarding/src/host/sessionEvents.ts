@@ -1,5 +1,5 @@
 import type { DeviceSessionId } from "@ledgerhq/device-management-kit";
-import type { OnboardingEvent } from "../types";
+import type { FirmwareUpdateFlowCloseReason, OnboardingEvent } from "../types";
 
 export const userEvents = [
   { type: "CONTINUE" },
@@ -13,7 +13,9 @@ export const userEvents = [
   { type: "RESUME_POLLING" },
 ] as const satisfies readonly OnboardingEvent[];
 
-type SessionEvent = { type: "SESSION_READY" | "SESSION_CHANGED" | "FIRMWARE_UPDATE_FLOW_CLOSED" };
+type SessionEvent =
+  | { type: "SESSION_READY" | "SESSION_CHANGED" }
+  | { type: "FIRMWARE_UPDATE_FLOW_CLOSED"; reason: FirmwareUpdateFlowCloseReason };
 
 const sessionEventTypes = new Set<string>([
   "SESSION_READY",
@@ -40,5 +42,5 @@ export function stampSession(
   event: HostOnboardingEvent,
   sessionId: () => DeviceSessionId,
 ): OnboardingEvent {
-  return isSessionEvent(event) ? { type: event.type, sessionId: sessionId() } : event;
+  return isSessionEvent(event) ? { ...event, sessionId: sessionId() } : event;
 }

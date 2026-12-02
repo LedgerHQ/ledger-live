@@ -100,12 +100,11 @@ jest.mock("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter"
     ...actual,
     useFirmwareUpdateHandoverAdapter: (input: unknown) => {
       firmwareUpdateHandover(input);
-      return { close: closeFirmwareHandover, returnsWithoutUpdate: mockReturnsWithoutUpdate };
+      return { close: closeFirmwareHandover };
     },
   };
 });
 
-let mockReturnsWithoutUpdate = 0;
 const closeFirmwareHandover = jest.fn();
 const firmwareUpdateHandover = jest.fn();
 const useSession = jest.mocked(useDeviceOnboardingSession);
@@ -338,7 +337,6 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     listeners.clear();
     mockRouteParams = { wasReadOnlyAtEntry: true };
     recorded.host = null;
-    mockReturnsWithoutUpdate = 0;
   });
 
   it.each([
@@ -2586,107 +2584,21 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("should ask to confirm the skip when the OS update comes back after the release notes closed", () => {
-    const unseeded = unseededContext({
-      availableFirmwareVersion: "5.4.3",
-      firmwareVersion: "2.1.0",
-    });
-    useSession.mockReturnValue(
-      session({ state: "checks.firmwareUpdateOffered", context: unseeded }),
-    );
-    const { result, rerender } = renderFunnel();
-    const moveTo = (state: string) => {
-      useSession.mockReturnValue(session({ state, context: unseeded }));
-      rerender(undefined);
-    };
-
-    expect(setupOf(result.current).checks?.confirmSkipUpdate).toBe(false);
-
-    moveTo("checks.firmwareUpdateDelegated");
-    mockReturnsWithoutUpdate = 1;
-    moveTo("readingState");
-    moveTo("checks.genuineCheck.running");
-    moveTo("checks.firmwareUpdateOffered");
-
-    expect(setupOf(result.current).checks?.confirmSkipUpdate).toBe(true);
-
-    moveTo("checks.firmwareUpdateDelegated");
-
-    expect(setupOf(result.current).checks?.confirmSkipUpdate).toBe(false);
-  });
-
   it.each([
-    ["the device locks", "deviceLocked"],
-    ["the session drops", "awaitingSession"],
-  ])(
-    "should still ask to confirm the skip when %s before the update is offered again",
-    (_, interruption) => {
-      const unseeded = unseededContext({
-        availableFirmwareVersion: "5.4.3",
-        firmwareVersion: "2.1.0",
-      });
-      useSession.mockReturnValue(
-        session({ state: "checks.firmwareUpdateOffered", context: unseeded }),
-      );
-      const { result, rerender } = renderFunnel();
-      const moveTo = (state: string) => {
-        useSession.mockReturnValue(session({ state, context: unseeded }));
-        rerender(undefined);
-      };
-
-      moveTo("checks.firmwareUpdateDelegated");
-      mockReturnsWithoutUpdate = 1;
-      moveTo("readingState");
-      moveTo(interruption);
-      moveTo("readingState");
-      moveTo("checks.firmwareUpdateOffered");
-
-      expect(setupOf(result.current).checks?.confirmSkipUpdate).toBe(true);
-    },
-  );
-
-  it("should still ask to confirm the skip when the release notes close after a disconnect", () => {
-    const unseeded = unseededContext({
-      availableFirmwareVersion: "5.4.3",
-      firmwareVersion: "2.1.0",
-    });
+    ["the machine says the user left the update screen without updating", true],
+    ["the machine has no such note", false],
+  ])("should ask to confirm the skip as soon as %s: %s", (_, skipNeedsConfirmation) => {
     useSession.mockReturnValue(
-      session({ state: "checks.firmwareUpdateOffered", context: unseeded }),
+      session({
+        state: "checks.firmwareUpdateOffered",
+        context: unseededContext({ availableFirmwareVersion: "5.4.3", firmwareVersion: "2.1.0" }),
+        snapshot: { context: { skipNeedsConfirmation } } as DeviceOnboardingSession["snapshot"],
+      }),
     );
-    const { result, rerender } = renderFunnel();
-    const moveTo = (state: string) => {
-      useSession.mockReturnValue(session({ state, context: unseeded }));
-      rerender(undefined);
-    };
 
-    moveTo("checks.firmwareUpdateDelegated");
-    mockReturnsWithoutUpdate = 1;
-    moveTo("awaitingSessionAfterFirmwareUpdate");
-    moveTo("readingState");
-    moveTo("checks.firmwareUpdateOffered");
+    const { result } = renderFunnel();
 
-    expect(setupOf(result.current).checks?.confirmSkipUpdate).toBe(true);
-  });
-
-  it("should not ask to confirm the skip when the release notes never opened", () => {
-    const unseeded = unseededContext({
-      availableFirmwareVersion: "5.4.3",
-      firmwareVersion: "2.1.0",
-    });
-    useSession.mockReturnValue(
-      session({ state: "checks.firmwareUpdateOffered", context: unseeded }),
-    );
-    const { result, rerender } = renderFunnel();
-    const moveTo = (state: string) => {
-      useSession.mockReturnValue(session({ state, context: unseeded }));
-      rerender(undefined);
-    };
-
-    moveTo("checks.firmwareUpdateDelegated");
-    moveTo("readingState");
-    moveTo("checks.firmwareUpdateOffered");
-
-    expect(setupOf(result.current).checks?.confirmSkipUpdate).toBe(false);
+    expect(setupOf(result.current).checks?.confirmSkipUpdate).toBe(skipNeedsConfirmation);
   });
 
   it("should not ask to confirm the skip when the OS update is first offered", () => {

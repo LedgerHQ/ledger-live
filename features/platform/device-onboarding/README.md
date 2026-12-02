@@ -74,6 +74,12 @@ the device rebooted: the machine waits, and the host opens the next session.
 `context.returningFromFirmwareUpdate`, and entering `awaitingStart` or `checks` clears it. While it is set, the waiting states between the update and the checks are not a new
 screen, so a screen can keep showing the checks.
 
+`FIRMWARE_UPDATE_FLOW_CLOSED` carries a `reason`: `userClosed` when the user left the update flow
+without updating, `infoUnavailable` when the app could not get the update to show. `userClosed` sets
+`context.skipNeedsConfirmation`, so the next update offer asks the user to confirm the skip. It stays
+set until the update is answered (accepted, declined, skipped or found up to date), however many
+locks or session changes come in between. A screen reads the flag, and keeps no counter of its own.
+
 ### The session
 
 `context.sessionId` is the session the machine talks to. Only 3 events change it:
@@ -82,7 +88,7 @@ screen, so a screen can keep showing the checks.
 |---|---|
 | `SESSION_READY` | When the new session is open. It leaves `awaitingSession` and `awaitingSessionAfterFirmwareUpdate`. Watch the session after sending it on the post-update wait: a lock reported before the transition would be ignored. |
 | `SESSION_CHANGED` | When the app moves to a new session in the middle of a run. |
-| `FIRMWARE_UPDATE_FLOW_CLOSED` | When the firmware update returns on a session that can still be read. |
+| `FIRMWARE_UPDATE_FLOW_CLOSED` | When the firmware update returns on a session that can still be read, with the `reason` it closed. |
 
 The app sends these events without the id. `stampSession(event, currentSessionId)` adds it,
 because only the app knows the live session.
@@ -122,8 +128,9 @@ which this package cannot import: change both together.
 `latestFirmware` (`pending`, `available` with the update, or `unavailable`), `hasDevice` once it
 knows the device, and `openFirmwareUpdate(update, handlers)`. It calls
 `handlers.onLeaveUpdateFlow({ updated })` when the user leaves the flow, and `handlers.onRefocus()`
-when the screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` or asks for
-a reconnection.
+when the screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` (`userClosed`, or `infoUnavailable` when
+`latestFirmware` is `unavailable`) or asks for a reconnection. It keeps no count of the returns: the
+machine holds `skipNeedsConfirmation`.
 
 ### The exit
 
