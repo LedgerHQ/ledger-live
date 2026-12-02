@@ -6,6 +6,7 @@ describe("the desktop Debug screen routes", () => {
       devTools: "/devtools",
       deviceIntentExecutor: "/settings/developer/device-intent-executor-qa",
       largeScreenUpsell: "/settings/developer/large-screen-upsell-qa",
+      customLockScreen: "/settings/developer/custom-lock-screen-qa",
       postOnboarding: "/settings/developer/post-onboarding-qa",
       analyticsConsentQa: "/settings/developer/analytics-consent-opt-in-qa",
       moreConfiguration: "/settings/developer",

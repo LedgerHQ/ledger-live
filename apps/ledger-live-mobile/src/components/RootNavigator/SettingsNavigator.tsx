@@ -20,6 +20,7 @@ import DebugDeviceIntentExecutor from "~/screens/Settings/Debug/Features/DeviceI
 import DebugEnv from "~/screens/Settings/Debug/Configuration/DebugEnv";
 import DeviceSimulationDevToolScreen from "~/screens/Settings/Debug/Configuration/DeviceSimulationDevTool";
 import DebugLargeScreenUpsell from "LLM/features/LargeScreenUpsell/Debug";
+import { CustomLockScreenToolScreen } from "LLM/features/Settings/sections/debug/CustomLockScreenToolScreen";
 import { PostOnboardingToolScreen } from "LLM/features/Settings/sections/debug/PostOnboardingTool/PostOnboardingToolScreen";
 import DebugOsUpdateOrchestrator from "LLM/features/OsUpdate/Debug";
 import DebugOsUpdates from "LLM/features/OsUpdate/Debug/OsUpdatesDebugHub";
@@ -476,6 +477,11 @@ export default function SettingsNavigator() {
         options={{
           title: "Large-screen upsell",
         }}
+      />
+      <Stack.Screen
+        name={ScreenName.DebugCustomLockScreen}
+        component={CustomLockScreenToolScreen}
+        options={{ title: t("settings.debug.entries.customLockScreen") }}
       />
       <Stack.Screen
         name={ScreenName.DebugPostOnboarding}

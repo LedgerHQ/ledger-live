@@ -43,6 +43,14 @@ describe("searchDebug", () => {
     expect(search("mockaccountsbytype")).toEqual(["entry:mockAccountsByType"]);
   });
 
+  it.each(["tester", "assets", "graphics"])(
+    "finds the same lock-screen tool by %s on both platforms",
+    tag => {
+      expect(search(tag, "desktop")).toEqual(["entry:customLockScreen"]);
+      expect(search(tag, "mobile")).toEqual(["entry:customLockScreen"]);
+    },
+  );
+
   it("finds a tool by a tag", () => {
     const hits = search("destructive");
 

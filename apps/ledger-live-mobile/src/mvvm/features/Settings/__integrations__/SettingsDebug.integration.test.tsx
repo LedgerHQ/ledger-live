@@ -76,6 +76,15 @@ describe("Settings Debug section", () => {
     ].forEach(title => expect(screen.getByText(title)).toBeVisible());
   });
 
+  it("opens the custom lock-screen tester and graphical assets together", async () => {
+    const { user } = await openDebugSection("featuresAndFlows");
+    await user.press(screen.getByTestId("settings-debug-entry-customLockScreen"));
+
+    expect(await screen.findByText("Ledger Stax")).toBeVisible();
+    expect(screen.getByText("Test lock screen")).toBeVisible();
+    expect(screen.getByText("Show all assets")).toBeVisible();
+  });
+
   it("finds a tool from the search and keeps it usable", async () => {
     const { user } = await openDebug();
 

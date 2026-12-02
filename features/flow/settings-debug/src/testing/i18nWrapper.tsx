@@ -37,6 +37,12 @@ const resources = {
               'Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is "{{environment}}")',
             noEnvironment: "not set",
           },
+          customLockScreen: {
+            device: "Device",
+            launch: "Test lock screen",
+            tester: "Custom lock-screen tester",
+            assets: "Graphical assets",
+          },
           postOnboarding: {
             start: { button: "Start" },
             onboardingDate: { setButton: "Set", resetButton: "Reset" },
