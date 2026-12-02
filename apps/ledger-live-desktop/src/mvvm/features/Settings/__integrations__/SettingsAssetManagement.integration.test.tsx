@@ -120,6 +120,7 @@ describe("Settings Asset management section", () => {
 
     expect(trackPage).toHaveBeenCalledWith(
       expect.objectContaining({ category: "Settings", name: "Asset Management" }),
+      expect.anything(),
     );
   });
 
