@@ -2,7 +2,7 @@ import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJs
 
 import type { PartialFeatures } from "@shared/feature-flags";
 
-const FF_NEW_RECEIVE_FLOW = {
+export const FF_NEW_RECEIVE_FLOW = {
   newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
 
@@ -14,6 +14,10 @@ export const isAccountDetailEnabled = () => globalThis.mergedFeatureFlags?.accou
 
 export const isNewReceiveFlowEnabled = () =>
   globalThis.mergedFeatureFlags?.newReceiveFlow?.enabled === true;
+
+/** For a spec that decides its scope while defining its tests, before `app.init` merges the flags. */
+export const isNewReceiveFlowPreset = () =>
+  getMergedFeatureFlags().newReceiveFlow?.enabled === true;
 
 export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },

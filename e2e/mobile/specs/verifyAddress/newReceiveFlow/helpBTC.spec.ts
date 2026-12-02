@@ -1,0 +1,8 @@
+import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { runReceiveFlowHelpTest } from "@e2e/specs/verifyAddress/newReceiveFlow";
+
+runReceiveFlowHelpTest({
+  account: Account.BTC_NATIVE_SEGWIT_1,
+  tmsLinks: ["B2CQA-7021"],
+  tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@bitcoin", "@family-bitcoin"],
+});
