@@ -256,6 +256,7 @@ const getMandatoryProperties = (store: ReduxStore) => {
   const analyticsInfo = analyticsConsentInfoSelector(state);
   const language = languageSelector(state);
   const abTests = getContentAbTestTracking(language);
+  const newSettings = analyticsFeatureFlagMethod?.("newSettings")?.enabled ?? false;
   return {
     devModeEnabled,
     optInAnalytics: analyticsEnabled,
@@ -264,6 +265,7 @@ const getMandatoryProperties = (store: ReduxStore) => {
     readOnlyMode,
     analyticsInfo,
     ab_tests: abTests,
+    newSettings,
   };
 };
 
@@ -359,7 +361,6 @@ const extraProperties = (store: ReduxStore) => {
   const accountDetailFeature = analyticsFeatureFlagMethod?.("accountDetail");
   const accountDetail = accountDetailFeature?.enabled ?? false;
   const accountDetailAnalyticsBanner = isAccountDetailAnalyticsBannerEnabled(accountDetailFeature);
-  const newSettings = analyticsFeatureFlagMethod?.("newSettings")?.enabled ?? false;
   const remoteABTestingAttributes = getRemoteABTestingAttributes(analyticsFeatureFlagMethod);
   const payAttributes = getPayAttributes(
     state,
@@ -423,7 +424,6 @@ const extraProperties = (store: ReduxStore) => {
     newReceive,
     accountDetail,
     accountDetailAnalyticsBanner,
-    newSettings,
     ...remoteABTestingAttributes,
     ...deviceOnboardingTraits(analyticsFeatureFlagMethod?.("deviceOnboarding")),
   };
