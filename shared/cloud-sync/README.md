@@ -9,7 +9,7 @@ Provides `CloudSyncSDK` — a protocol-agnostic client that fetches, uploads and
 
 Also exports `getCloudSyncApi` (low-level fetch wrapper) and `makeCipher` (standalone encrypt/decrypt helper) for callers that need finer control.
 
-`CloudSyncKey` and `CloudSyncAuth` are the whole contract with the trust layer: the key ring stream fits both as is, and each v1 caller maps its trustchain and SDK to them.
+`CloudSyncKey` and `CloudSyncAuth` are the whole contract with the trust layer. A key ring stream (`KeyRingStream` of `@features/platform-key-ring`) is a `CloudSyncAuth` as is. It is not a `CloudSyncKey`: its location is under `ref.treeId` and `ref.streamPath`, so it becomes one only through `streamCloudSyncKey` of `@features/platform-wallet-sync`, which maps `ref.treeId` to `rootId` and `ref.streamPath` to `path` and forwards `encrypt` and `decrypt`. Each v1 caller maps its trustchain and SDK to a key and an auth itself.
 
 ## Related documentation
 

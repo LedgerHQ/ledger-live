@@ -27,11 +27,12 @@ a `getCurrentVersion()` accessor and a `saveNewUpdate` callback — the callback
 generic SDK hands results back to the [wallet-sync layer](./05-wallet-sync-data-manager.md).
 
 It takes no trust SDK: each call gets the stream's key (location and encryption) and its auth.
-Ledger Wallet passes a `KeyRingStream` from the key ring client as both: `createKeyRingCloudSync`
-in `@features/platform-wallet-sync` maps its tree and path to the key, and the stream
-authenticates and encrypts. The member key and the Ledger Sync key never reach the Cloud Sync code.
-The v1 callers (web-tools, the e2e CLI, Wallet CLI, the Cloud Sync DevTool) map their v1
-trustchain and SDK to a key and an auth themselves.
+Ledger Wallet uses a `KeyRingStream` from the key ring client: the stream is the auth as is, and
+`createKeyRingCloudSync` in `@features/platform-wallet-sync` turns it into the key with
+`streamCloudSyncKey` (`ref.treeId` to `rootId`, `ref.streamPath` to `path`, `encrypt` and `decrypt`
+forwarded), since the stream keeps its location under `ref`. The member key and the Ledger Sync
+key never reach the Cloud Sync code. The v1 callers (web-tools, the e2e CLI, Wallet CLI, the Cloud
+Sync DevTool) map their v1 trustchain and SDK to a key and an auth themselves.
 
 > [!IMPORTANT]
 > The decoupling is intentional: `CloudSyncSDK` is a thin layer over the Cloud Sync API, but it
