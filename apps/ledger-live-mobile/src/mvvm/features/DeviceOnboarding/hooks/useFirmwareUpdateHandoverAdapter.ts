@@ -19,7 +19,7 @@ type UseFirmwareUpdateHandoverInput = {
   machineState: string | null;
   currentSessionId: string | null;
   send: (event: HostOnboardingEvent) => void;
-  onReconnectRequired: () => void;
+  onReconnectRequired: (result: { updated: boolean }) => void;
 };
 
 type BaseNavigation = NativeStackNavigationProp<

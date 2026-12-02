@@ -127,32 +127,52 @@ describe("useFirmwareUpdateHandover", () => {
     expect(openFirmwareUpdate).not.toHaveBeenCalled();
   });
 
-  it("closes the handover when no update can be shown", () => {
+  it("closes the handover with neverOpened when no update can be shown", () => {
     const { rerenderWith: change, send } = renderWithProps();
 
     change({ latestFirmware: { status: "unavailable" } });
 
-    expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "neverOpened",
+    });
   });
 
-  it("closes the handover only once", () => {
+  it("closes the handover with neverOpened before the update flow opened, and only once", () => {
     const { result, send } = renderWithProps();
 
     act(() => result.current.close());
     act(() => result.current.close());
 
     expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "neverOpened",
+    });
+  });
+
+  it("closes the handover with userClosed once the update flow opened", () => {
+    const { result, send } = openedFlow();
+
+    act(() => result.current.close());
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
+    });
   });
 
   describe("when the user leaves the update flow", () => {
     it("asks for a reconnection when the update ran and the session is gone", () => {
-      const { flow, onReconnectRequired, send, result } = openedFlow({ currentSessionId: null });
+      const { flow, onReconnectRequired, send } = openedFlow({ currentSessionId: null });
 
       act(() => flow.onLeaveUpdateFlow({ updated: true }));
 
       expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+      expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
       expect(send).not.toHaveBeenCalled();
-      expect(result.current.returnsWithoutUpdate).toBe(0);
+      expect(send).not.toHaveBeenCalled();
     });
 
     it("asks for a reconnection when the update completed, whatever the session", () => {
@@ -161,16 +181,27 @@ describe("useFirmwareUpdateHandover", () => {
       act(() => flow.onLeaveUpdateFlow({ updated: true }));
 
       expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+      expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
     });
 
-    it("closes the handover and counts the return when the user left without updating", () => {
-      const { flow, send, onReconnectRequired, result } = openedFlow();
+    it("reports that no update ran when the user left and the session is gone", () => {
+      const { flow, onReconnectRequired } = openedFlow({ currentSessionId: null });
 
       act(() => flow.onLeaveUpdateFlow({ updated: false }));
 
-      expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+      expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
+    });
+
+    it("closes the handover with userClosed when the user left without updating", () => {
+      const { flow, send, onReconnectRequired } = openedFlow();
+
+      act(() => flow.onLeaveUpdateFlow({ updated: false }));
+
+      expect(send).toHaveBeenCalledWith({
+        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+        reason: "userClosed",
+      });
       expect(onReconnectRequired).not.toHaveBeenCalled();
-      expect(result.current.returnsWithoutUpdate).toBe(1);
     });
 
     it("runs the host's leave step before it decides, and only for the first return", () => {
@@ -184,12 +215,14 @@ describe("useFirmwareUpdateHandover", () => {
     });
 
     it("closes the handover when the screen gets the focus back with the session alive", () => {
-      const { flow, send, result } = openedFlow();
+      const { flow, send } = openedFlow();
 
       act(() => flow.onRefocus());
 
-      expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
-      expect(result.current.returnsWithoutUpdate).toBe(1);
+      expect(send).toHaveBeenCalledWith({
+        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+        reason: "userClosed",
+      });
     });
 
     it("asks for a reconnection when the screen gets the focus back and the session is gone", () => {
@@ -198,6 +231,7 @@ describe("useFirmwareUpdateHandover", () => {
       act(() => flow.onRefocus());
 
       expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+      expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
     });
 
     it("ignores the focus once the update flow has already returned", () => {

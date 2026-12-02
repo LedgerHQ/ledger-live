@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { isFirmwareUpdateDelegated } from "./postSetupFirmware";
 import type { HostOnboardingEvent } from "./host";
+import type { FirmwareUpdateFlowCloseReason } from "./types";
 
 /** What the host knows about the latest firmware, whatever hook it reads it from. */
 export type LatestFirmware<TUpdate> =
@@ -23,7 +24,7 @@ export type UseFirmwareUpdateHandoverInput<TUpdate> = {
   latestFirmware: LatestFirmware<TUpdate>;
   openFirmwareUpdate: (update: TUpdate, handlers: FirmwareUpdateFlowHandlers) => void;
   send: (event: HostOnboardingEvent) => void;
-  onReconnectRequired: () => void;
+  onReconnectRequired: (result: { updated: boolean }) => void;
 };
 
 export function useFirmwareUpdateHandover<TUpdate>({
@@ -44,7 +45,6 @@ export function useFirmwareUpdateHandover<TUpdate>({
   const wasDelegatedRef = useRef(false);
   const onReconnectRequiredRef = useRef(onReconnectRequired);
   const currentSessionIdRef = useRef(currentSessionId);
-  const [returnsWithoutUpdate, setReturnsWithoutUpdate] = useState(0);
 
   useEffect(() => {
     if (delegated && !wasDelegatedRef.current) closedRef.current = false;
@@ -52,24 +52,31 @@ export function useFirmwareUpdateHandover<TUpdate>({
     delegatedRef.current = delegated;
   }, [delegated]);
 
-  const closeHandoverOnce = useCallback(() => {
-    if (closedRef.current) return;
-    closedRef.current = true;
-    awaitingReturnRef.current = false;
-    send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
-  }, [send]);
+  const closeHandoverOnce = useCallback(
+    (reason: FirmwareUpdateFlowCloseReason) => {
+      if (closedRef.current) return;
+      closedRef.current = true;
+      awaitingReturnRef.current = false;
+      send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", reason });
+    },
+    [send],
+  );
+
+  const close = useCallback(
+    () => closeHandoverOnce(openedRef.current ? "userClosed" : "neverOpened"),
+    [closeHandoverOnce],
+  );
 
   const returnFromUpdate = useCallback(
     (rebooted: boolean, updated: boolean) => {
       if (closedRef.current) return;
-      if (!updated) setReturnsWithoutUpdate(count => count + 1);
       if (!rebooted) {
-        closeHandoverOnce();
+        closeHandoverOnce("userClosed");
         return;
       }
       closedRef.current = true;
       awaitingReturnRef.current = false;
-      onReconnectRequiredRef.current();
+      onReconnectRequiredRef.current({ updated });
     },
     [closeHandoverOnce],
   );
@@ -121,7 +128,7 @@ export function useFirmwareUpdateHandover<TUpdate>({
       return;
     }
 
-    if (latestFirmware.status === "unavailable") closeHandoverOnce();
+    if (latestFirmware.status === "unavailable") closeHandoverOnce("neverOpened");
   }, [
     closeHandoverOnce,
     delegated,
@@ -132,5 +139,5 @@ export function useFirmwareUpdateHandover<TUpdate>({
     onRefocus,
   ]);
 
-  return { close: closeHandoverOnce, returnsWithoutUpdate };
+  return { close };
 }
