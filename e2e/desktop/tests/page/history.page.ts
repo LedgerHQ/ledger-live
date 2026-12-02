@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { FileUtils } from "tests/utils/fileUtils";
-import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
+import { INTERVAL, TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
 /** Values read from a history row before opening the operation drawer (must match drawer content). */
 export type ClickedHistoryOperationSnapshot = {
@@ -73,7 +73,21 @@ export class HistoryPage extends AppPage {
       .filter({ has: this.operationType.filter({ hasText: typeLabel }) })
       .first();
 
-    await expect(row).toBeVisible();
+    await expect(this.operationRows.first()).toBeVisible();
+    await expect
+      .poll(
+        async () => {
+          if (await row.isVisible()) return true;
+          await this.operationRows.first().hover();
+          await this.page.mouse.wheel(0, 600);
+          return false;
+        },
+        {
+          intervals: [INTERVAL.short],
+          message: `No "${typeLabel}" operation row rendered in the virtualized history list`,
+        },
+      )
+      .toBe(true);
 
     const addressCell = row.getByTestId(this.operationAddressTestId);
     const amountCell = row.getByTestId(this.operationAmountTestId);
