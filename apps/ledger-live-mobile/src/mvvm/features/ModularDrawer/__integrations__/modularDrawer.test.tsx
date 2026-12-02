@@ -114,7 +114,7 @@ describe.each(DRAWER_VARIANTS)(
       advanceTimers();
 
       expect(getByTestId("receive-network-help-description")).toHaveTextContent(
-        "Select the same network you're using to send your ETH. Learn more",
+        "Select the same network ETH will be sent on. Learn more",
       );
 
       await user.press(getByRole("link", { name: "Learn more" }));
