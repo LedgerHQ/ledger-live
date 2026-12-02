@@ -37,11 +37,10 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   moreFeatures: ScreenName.DebugFeatures,
 
   deviceSimulation: ScreenName.DebugDeviceSimulation,
-  mockServer: ScreenName.DebugMockServer,
   moreConfiguration: ScreenName.DebugConfiguration,
 
+  mockServer: ScreenName.DebugMockServer,
   httpTransport: ScreenName.DebugHttpTransport,
-  commandSender: ScreenName.DebugConnectivity,
 
   logs: ScreenName.DebugLogs,
   applicationState: ScreenName.DebugStore,

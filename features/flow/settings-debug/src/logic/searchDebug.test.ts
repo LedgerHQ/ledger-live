@@ -34,8 +34,8 @@ describe("searchDebug", () => {
   it("finds a category by its title, followed by its tools", () => {
     expect(search("connectivity")).toEqual([
       "section:connectivity",
+      "entry:mockServer",
       "entry:httpTransport",
-      "entry:commandSender",
     ]);
   });
 
