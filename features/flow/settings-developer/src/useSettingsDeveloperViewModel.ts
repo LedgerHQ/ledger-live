@@ -6,7 +6,13 @@ import type {
   SettingsDeveloperViewProps,
 } from "./SettingsDeveloper.types";
 
-type ToggleKey = "developerMode" | "allowDebugApps" | "allowExperimentalApps" | "mockAppUpdate";
+type ToggleKey =
+  | "developerMode"
+  | "allowDebugApps"
+  | "allowExperimentalApps"
+  | "mockAppUpdate"
+  | "enablePlatformDevTools"
+  | "exchangeTestPartnerMode";
 
 export function useSettingsDeveloperViewModel({
   port,
@@ -90,6 +96,17 @@ export function useSettingsDeveloperViewModel({
         testID: "settings-developer-mock-app-update",
       },
       {
+        id: "enablePlatformDevTools",
+        title: labels.enablePlatformDevTools.title,
+        description: labels.enablePlatformDevTools.description,
+        trailing: {
+          type: "toggle",
+          value: values.enablePlatformDevTools,
+          onToggle: toggle("enablePlatformDevTools"),
+        },
+        testID: "settings-developer-enable-platform-dev-tools",
+      },
+      {
         id: "exchangeDevMode",
         title: labels.exchangeDevMode.title,
         description: labels.exchangeDevMode.description,
@@ -121,6 +138,17 @@ export function useSettingsDeveloperViewModel({
             },
           ]
         : []),
+      {
+        id: "exchangeTestPartnerMode",
+        title: labels.exchangeTestPartnerMode.title,
+        description: labels.exchangeTestPartnerMode.description,
+        trailing: {
+          type: "toggle",
+          value: values.exchangeTestPartnerMode,
+          onToggle: toggle("exchangeTestPartnerMode"),
+        },
+        testID: "settings-developer-exchange-test-partner-mode",
+      },
     ],
     [
       labels,

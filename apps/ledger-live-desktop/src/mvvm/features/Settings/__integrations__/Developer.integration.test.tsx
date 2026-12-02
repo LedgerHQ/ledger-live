@@ -79,11 +79,12 @@ afterEach(() => {
   setEnv("MANAGER_DEV_MODE", false);
   setEnv("MOCK_APP_UPDATE", false);
   setEnv("MOCK_EXCHANGE_TEST_CONFIG", false);
+  setEnv("MOCK_EXCHANGE_TEST_PARTNER", false);
   removeTestProviderInfo();
 });
 
 describe("Developer section with newSettings on", () => {
-  it("shows the five rows, off by default", () => {
+  it("shows the toggle rows, off by default", () => {
     renderDeveloper();
 
     expect(screen.getByTestId("settings-developer")).toBeInTheDocument();
@@ -99,6 +100,14 @@ describe("Developer section with newSettings on", () => {
     expect(screen.getByTestId("settings-developer-mock-app-update-toggle")).not.toBeChecked();
     expect(screen.getByText("Exchange dev mode")).toBeInTheDocument();
     expect(screen.getByTestId("settings-developer-exchange-dev-mode-toggle")).not.toBeChecked();
+    expect(screen.getByText("Enable platform dev tools")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("settings-developer-enable-platform-dev-tools-toggle"),
+    ).not.toBeChecked();
+    expect(screen.getByText("Exchange in Test Partner Mode")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("settings-developer-exchange-test-partner-mode-toggle"),
+    ).not.toBeChecked();
   });
 
   it("turns Developer mode on in MANAGER_DEV_MODE, and tracks it", async () => {
@@ -138,6 +147,27 @@ describe("Developer section with newSettings on", () => {
     expect(getEnv("MOCK_APP_UPDATE")).toBe(true);
     expect(screen.getByTestId("settings-developer-mock-app-update-toggle")).toBeChecked();
     expect(track).toHaveBeenCalledWith("MockAppUpdate");
+  });
+
+  it("stores Enable platform dev tools in the app store, and tracks it", async () => {
+    const { user, store } = renderDeveloper();
+
+    await user.click(screen.getByTestId("settings-developer-enable-platform-dev-tools-toggle"));
+
+    expect(store.getState().settings.enablePlatformDevTools).toBe(true);
+    expect(screen.getByTestId("settings-developer-enable-platform-dev-tools-toggle")).toBeChecked();
+    expect(track).toHaveBeenCalledWith("AllowExperimentalApps");
+  });
+
+  it("turns Exchange in Test Partner Mode on in MOCK_EXCHANGE_TEST_PARTNER", async () => {
+    const { user } = renderDeveloper();
+
+    await user.click(screen.getByTestId("settings-developer-exchange-test-partner-mode-toggle"));
+
+    expect(getEnv("MOCK_EXCHANGE_TEST_PARTNER")).toBe(true);
+    expect(
+      screen.getByTestId("settings-developer-exchange-test-partner-mode-toggle"),
+    ).toBeChecked();
   });
 
   it("shows no provider info field while Exchange dev mode is off", () => {

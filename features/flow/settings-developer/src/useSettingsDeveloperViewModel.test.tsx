@@ -21,7 +21,7 @@ const getRow = (
 ) => rows.find(row => row.id === id);
 
 describe("useSettingsDeveloperViewModel", () => {
-  it("lists the five Developer rows in order, with the wording shared by both apps", () => {
+  it("lists the six Developer rows in order, with the wording shared by both apps", () => {
     const { result } = renderViewModel();
 
     expect(result.current.testID).toBe("settings-developer");
@@ -30,7 +30,9 @@ describe("useSettingsDeveloperViewModel", () => {
       { id: "allowDebugApps", title: "Allow debug apps" },
       { id: "allowExperimentalApps", title: "Allow experimental apps" },
       { id: "mockAppUpdate", title: "Mock app update" },
+      { id: "enablePlatformDevTools", title: "Enable platform dev tools" },
       { id: "exchangeDevMode", title: "Exchange dev mode" },
+      { id: "exchangeTestPartnerMode", title: "Exchange in Test Partner Mode" },
     ]);
   });
 
@@ -59,19 +61,23 @@ describe("useSettingsDeveloperViewModel", () => {
     );
   });
 
-  it.each(["developerMode", "allowDebugApps", "allowExperimentalApps", "mockAppUpdate"] as const)(
-    "sends the new value of %s to the port",
-    key => {
-      const port = createFakeSettingsDeveloperPort();
-      const { result } = renderViewModel(port);
-      const trailing = getRow(result.current.rows, key)?.trailing;
+  it.each([
+    "developerMode",
+    "allowDebugApps",
+    "allowExperimentalApps",
+    "mockAppUpdate",
+    "enablePlatformDevTools",
+    "exchangeTestPartnerMode",
+  ] as const)("sends the new value of %s to the port", key => {
+    const port = createFakeSettingsDeveloperPort();
+    const { result } = renderViewModel(port);
+    const trailing = getRow(result.current.rows, key)?.trailing;
 
-      if (trailing?.type !== "toggle") throw new Error(`${key} is not a toggle`);
-      trailing.onToggle(true);
+    if (trailing?.type !== "toggle") throw new Error(`${key} is not a toggle`);
+    trailing.onToggle(true);
 
-      expect(port.setValue).toHaveBeenCalledWith({ key, value: true });
-    },
-  );
+    expect(port.setValue).toHaveBeenCalledWith({ key, value: true });
+  });
 
   it("disables Developer mode when the app forces it", () => {
     const { result } = renderViewModel(
