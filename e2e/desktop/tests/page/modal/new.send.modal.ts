@@ -143,6 +143,12 @@ export class NewSendModal extends Modal {
   private readonly balanceTypeOption = (optionId: string) =>
     this.dialog.getByTestId(`balance-type-${optionId}`);
 
+  private readonly balanceTypeScreen = this.dialog.getByTestId("balance-type-screen");
+  private readonly privateBalanceRequiresSync = this.dialog.getByTestId(
+    "balance-type-private-requires-sync",
+  );
+  private readonly privateBalanceZero = this.dialog.getByTestId("balance-type-private-zero");
+
   private async readAmount(): Promise<string> {
     return (await this.amountInput.inputValue()).replaceAll(/\s/g, "");
   }
@@ -167,6 +173,25 @@ export class NewSendModal extends Modal {
   @step("Select balance type: $0")
   async selectBalanceType(optionId: "public" | "private") {
     await this.balanceTypeOption(optionId).click();
+  }
+
+  @step("Verify the balance-type step offers the public and private balances")
+  async expectBalanceTypeOptions() {
+    await expect(this.balanceTypeScreen).toBeVisible();
+    await expect(this.balanceTypeOption("public")).toBeVisible();
+    await expect(this.balanceTypeOption("private")).toBeVisible();
+  }
+
+  @step("Verify the recipient step is shown")
+  async expectRecipientStepVisible() {
+    await expect(this.recipientInput).toBeVisible();
+  }
+
+  @step("Wait for the private balance to be synced")
+  async waitForPrivateBalanceSynced() {
+    await expect(this.balanceTypeOption("private")).toBeVisible();
+    await expect(this.privateBalanceRequiresSync).toBeHidden({ timeout: TIMEOUT.xxlarge });
+    await expect(this.privateBalanceZero).toBeHidden();
   }
 
   @step("Type address in search input: $0")
