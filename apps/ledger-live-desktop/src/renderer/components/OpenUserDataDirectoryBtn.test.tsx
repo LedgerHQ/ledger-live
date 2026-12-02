@@ -7,7 +7,7 @@ describe("OpenUserDataDirectoryBtn", () => {
   it("should open the user data directory through the bridge", async () => {
     const { user } = render(<OpenUserDataDirectoryBtn />);
 
-    await user.click(screen.getByTestId("view-user-data-button"));
+    await user.click(screen.getByTestId("open-user-data-button"));
 
     expect(files.openUserDataDirectory).toHaveBeenCalledTimes(1);
   });

@@ -9,7 +9,7 @@ const OpenUserDataDirectoryBtn = (props: Partial<ButtonProps>) => {
   }, []);
   return (
     <Button
-      data-testid="view-user-data-button"
+      data-testid="open-user-data-button"
       event="View user data"
       onClick={handleOpenUserDataDirectory}
       {...props}
