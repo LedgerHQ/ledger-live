@@ -126,5 +126,14 @@ describe("Agent Intent", () => {
       expect(openURL).toHaveBeenCalledWith(urls.agentIntentSetup);
       expect(openURL).toHaveBeenCalledTimes(1);
     });
+
+    it("should open an agent and list its pending proposals", async () => {
+      const { user } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByText("Oscar’s agent"));
+
+      expect(await screen.findByText("Swap ETH / USDC")).toBeVisible();
+      expect(screen.getByText("Send SOL")).toBeVisible();
+    });
   });
 });

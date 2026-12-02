@@ -1,0 +1,198 @@
+import React from "react";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { http, HttpResponse } from "msw";
+import {
+  AGENT_INTENT_STATS_URL,
+  AGENT_INTENTS_URL,
+  AGENT_PROFILE_URL,
+  agentIntentErrorResponse,
+  listenToAgentIntentApi,
+} from "@domain/api-agent-intent/mock/agent-intent-api";
+import {
+  mockAgentIntentRecord,
+  mockAgentIntentStats,
+  mockAgentProfileRecord,
+  mockSolanaSendOperation,
+  mockSwapOperation,
+} from "@domain/entity-agent-intent/schema.mock";
+import { renderWithProviders } from "../../testing/renderWithProviders";
+import { AgentDetail } from "./AgentDetail";
+
+const profile = mockAgentProfileRecord({
+  profile: { name: "Oscar’s agent", description: "Trades for Oscar.", source: "openclaw" },
+  createdAt: "2026-07-22T09:00:00Z",
+});
+const sendSol = mockAgentIntentRecord({
+  id: "019ac3e2-5b7d-7c41-9a2e-3f6b8d0c1e01",
+  intent: mockSolanaSendOperation({ amount: "30000000000" }),
+});
+const swap = mockAgentIntentRecord({
+  id: "019ac3e2-5b7d-7c41-9a2e-3f6b8d0c1e02",
+  intent: mockSwapOperation({ fromAmount: "3", toAmount: "4929.93" }),
+});
+
+const getProfile = jest.fn<Response, []>();
+const getStats = jest.fn<Response, [{ request: Request }]>();
+const listIntents = jest.fn<Response, [{ request: Request }]>();
+
+const server = listenToAgentIntentApi();
+
+function renderDetail() {
+  const props = {
+    agentPubkey: profile.agentPubkey,
+    formatDate: (date: Date) => date.toISOString().slice(0, 10),
+    onTitleChange: jest.fn(),
+    onOpenIntent: jest.fn(),
+    onOpenTips: jest.fn(),
+    onEditDescription: jest.fn(),
+    onViewHistory: jest.fn(),
+  };
+  renderWithProviders(<AgentDetail {...props} />);
+  return props;
+}
+
+describe("AgentDetail (Native)", () => {
+  beforeEach(() => {
+    getProfile.mockReset().mockImplementation(() => HttpResponse.json(profile));
+    getStats
+      .mockReset()
+      .mockImplementation(() =>
+        HttpResponse.json(mockAgentIntentStats({ total: 30, approved: 1 })),
+      );
+    listIntents.mockReset().mockImplementation(() => HttpResponse.json([sendSol, swap]));
+    server.use(
+      http.get(AGENT_PROFILE_URL, getProfile),
+      http.get(AGENT_INTENT_STATS_URL, getStats),
+      http.get(AGENT_INTENTS_URL, listIntents),
+    );
+  });
+
+  it("should show a placeholder while the agent loads", () => {
+    renderDetail();
+
+    expect(screen.getByTestId("agent-intent-loading")).toBeVisible();
+  });
+
+  it("should describe the agent", async () => {
+    renderDetail();
+
+    expect(await screen.findByText("2026-07-22")).toBeVisible();
+    expect(screen.getByTestId("agent-intent-source-logo-openclaw")).toBeVisible();
+    expect(screen.getByText("OpenClaw")).toBeVisible();
+    expect(screen.getByText("Trades for Oscar.")).toBeVisible();
+    expect(screen.getByText("ADKZ auWC jphA fx")).toBeVisible();
+  });
+
+  it("should give the name of the agent to the title", async () => {
+    const { onTitleChange } = renderDetail();
+
+    await waitFor(() => expect(onTitleChange).toHaveBeenCalledWith("Oscar’s agent"));
+    expect(onTitleChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show how many proposals the user accepted", async () => {
+    renderDetail();
+
+    expect(await screen.findByText("Total proposals: 30 · Total accepted: 3%")).toBeVisible();
+  });
+
+  it("should split the acceptance bar between approved and rejected intents", async () => {
+    renderDetail();
+
+    const approved = await screen.findByTestId("agent-intent-acceptance-approved");
+    const rejected = screen.getByTestId("agent-intent-acceptance-rejected");
+    expect(approved.props.lx).toEqual(expect.objectContaining({ flex: 1 }));
+    expect(rejected.props.lx).toEqual(expect.objectContaining({ flex: 20 }));
+  });
+
+  it("should offer tips when the acceptance rate is low", async () => {
+    const { onOpenTips } = renderDetail();
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByTestId("agent-intent-tips"));
+
+    expect(onOpenTips).toHaveBeenCalledTimes(1);
+  });
+
+  it("should hide the tips when the agent is accepted most of the time", async () => {
+    getStats.mockImplementation(() =>
+      HttpResponse.json(mockAgentIntentStats({ total: 10, approved: 9 })),
+    );
+    renderDetail();
+
+    expect(await screen.findByText("Total proposals: 10 · Total accepted: 90%")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-tips")).toBeNull();
+  });
+
+  it("should ask only for the pending proposals of this agent", async () => {
+    renderDetail();
+
+    await screen.findByText("Send SOL");
+    const { searchParams } = new URL(listIntents.mock.calls[0][0].request.url);
+    expect(searchParams.get("agentPubkey")).toBe(profile.agentPubkey);
+    expect(searchParams.get("status")).toBe("created,crafted");
+  });
+
+  it("should list the pending proposals with their amount", async () => {
+    renderDetail();
+
+    expect(await screen.findByText("Send SOL")).toBeVisible();
+    expect(screen.getByText("30 SOL")).toBeVisible();
+    expect(screen.getByText("Swap ETH / USDC")).toBeVisible();
+    expect(screen.getByText("3 ETH")).toBeVisible();
+  });
+
+  it("should open a proposal when its row is pressed", async () => {
+    const { onOpenIntent } = renderDetail();
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByTestId(`agent-intent-row-${swap.id}`));
+
+    expect(onOpenIntent).toHaveBeenCalledWith(swap.id);
+  });
+
+  it("should say so when no proposal is pending", async () => {
+    listIntents.mockImplementation(() => HttpResponse.json([]));
+    renderDetail();
+
+    expect(await screen.findByTestId("agent-intent-no-proposals")).toBeVisible();
+  });
+
+  it("should open the history", async () => {
+    const { onViewHistory } = renderDetail();
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByTestId("agent-intent-history"));
+
+    expect(onViewHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("should still show an agent that has no profile", async () => {
+    getProfile.mockImplementation(() => agentIntentErrorResponse(404, "Agent profile not found."));
+    const { onTitleChange } = renderDetail();
+
+    expect(await screen.findByText("Proposals")).toBeVisible();
+    expect(onTitleChange).toHaveBeenCalledWith("02a1b2…8f90");
+  });
+
+  it("should offer to retry when the pending proposals cannot be loaded", async () => {
+    listIntents.mockImplementationOnce(() => agentIntentErrorResponse(500, "Boom"));
+    const user = userEvent.setup();
+    renderDetail();
+
+    await user.press(await screen.findByText("Try again"));
+
+    expect(await screen.findByText("Send SOL")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-no-proposals")).toBeNull();
+  });
+
+  it("should offer to retry when the agent cannot be loaded", async () => {
+    getStats.mockImplementationOnce(() => agentIntentErrorResponse(500, "Boom"));
+    const user = userEvent.setup();
+    renderDetail();
+
+    await user.press(await screen.findByText("Try again"));
+
+    expect(await screen.findByText("Send SOL")).toBeVisible();
+  });
+});
