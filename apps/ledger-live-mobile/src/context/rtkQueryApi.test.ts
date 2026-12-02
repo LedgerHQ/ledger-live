@@ -9,6 +9,7 @@ import {
   coinMarketCapApi,
   countervaluesApi,
   dadaApi,
+  ledgerSyncApi,
   pushDevicesApi,
   swapApi,
 } from "@shared/api-services";
@@ -34,6 +35,7 @@ const EXPECTED_REDUCER_PATHS = [
   "coinMarketCapApi",
   "countervaluesApi",
   "hederaApi",
+  "ledgerSyncApi",
   "marketApi",
   "pushDevicesApi",
   "swapApi",
@@ -48,6 +50,7 @@ const EXPECTED_APIS = [
   coinMarketCapApi,
   countervaluesApi,
   hederaApi,
+  ledgerSyncApi,
   marketApi,
   pushDevicesApi,
   swapApi,
