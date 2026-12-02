@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useOpenLink, useUrlLocalizer } from "@shared/linking";
 import type { UseVerifyAddressExecutorViewModelParams } from "../../hooks/useVerifyAddressExecutorViewModel";
 import { canVerifyOnDevice } from "../../logic/canVerifyOnDevice";
@@ -140,17 +140,20 @@ export function useReceiveAddressViewModel({
     () => (serviceStatus && actions.verifyHint ? { ...actions, verifyHint: undefined } : actions),
     [serviceStatus, actions],
   );
+  const isAssociationGate =
+    data.type === "activationRequired" && familyConfig?.activationMethod === "association";
+  const [hadAssociationGate, setHadAssociationGate] = useState(isAssociationGate);
+  if (isAssociationGate && !hadAssociationGate) setHadAssociationGate(true);
   // An incident, the help or the memo covers the screen: closing it shows the screen again.
   // The device verification hides the desktop dialog.
   const isScreenVisible = isGateVisible && !memoPanel && !verification;
   useReceiveAddressPageEvent({
-    shown: isScreenVisible ? (selected?.address ?? gate?.type) : undefined,
+    shown: isScreenVisible ? selected?.address : undefined,
     verificationExits,
     isVerified,
     isVerifyPopoverDisplayed: !!shownActions.verifyHint,
     canVerifyOnDevice: canVerifyOnDevice(selected?.verification),
-    isTokenAssociationRequired:
-      data.type === "activationRequired" && familyConfig?.activationMethod === "association",
+    isTokenAssociationRequired: isAssociationGate || hadAssociationGate,
     tracking,
   });
 

@@ -21,6 +21,8 @@ jest.mock("./useReceiveAddressHeader", () => {
 const ETH = CryptoOrTokenCurrencyIdSchema.parse("ethereum");
 
 describe("useReceiveAddressViewModel", () => {
+  beforeEach(() => jest.mocked(trackPage).mockClear());
+
   it("should track the dialog's close on the panel it is closed from", async () => {
     const { result } = renderHook(
       () =>
@@ -43,7 +45,6 @@ describe("useReceiveAddressViewModel", () => {
   });
 
   it("should send the confirmation page once shown, and again once the help no longer covers it", async () => {
-    jest.mocked(trackPage).mockClear();
     const { result } = renderHook(
       () =>
         useReceiveAddressViewModel({
@@ -64,6 +65,29 @@ describe("useReceiveAddressViewModel", () => {
     act(() => result.current.helpPanel?.onClose());
 
     expect(confirmationPages()).toHaveLength(2);
+  });
+
+  it("should send the gate page, not the confirmation page, while a gate covers the address", async () => {
+    const { result } = renderHook(
+      () =>
+        useReceiveAddressViewModel({
+          accountUUID: testAccountUUID,
+          assetId: ETH,
+          onClose: jest.fn(),
+        }),
+      {
+        wrapper: receiveTestWrapper(
+          makeReceiveTestStore({
+            accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+          }),
+        ),
+      },
+    );
+
+    await waitFor(() => expect(result.current.gate?.type).toBe("onboarding"));
+
+    const pages = jest.mocked(trackPage).mock.calls.map(([{ category }]) => category);
+    expect(pages).toEqual(["Receive - Onboarding Required"]);
   });
 
   it("should show the address read even when the asset metadata is unknown", async () => {
