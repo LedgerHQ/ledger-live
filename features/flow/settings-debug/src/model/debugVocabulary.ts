@@ -20,7 +20,8 @@ export type SettingsDebugRowId =
   | "jsEngine"
   | "analyticsConsole"
   | "themeToggle"
-  | "recoverDeeplinks";
+  | "recoverDeeplinks"
+  | "mockServerTransport";
 
 export const DEBUG_MENU_LAYOUTS = ["grid", "list"] as const;
 

@@ -21,12 +21,15 @@ export type SettingsDebugValues = Readonly<{
   themeToggle: boolean;
   /** Undefined when the app has no Recover feature flag: the row is hidden. */
   recoverDeeplinks: RecoverDeeplinksEnvironment | undefined;
+  /** Whether the device mock server transport is on. Undefined when the app has none: the row is hidden. */
+  mockServerTransport?: boolean;
 }>;
 
 export type SettingsDebugUpdate = UpdateOf<{
   analyticsConsole: boolean;
   themeToggle: boolean;
   recoverDeeplinks: boolean;
+  mockServerTransport: boolean;
 }>;
 
 /** The port the app provides to the Debug section. */

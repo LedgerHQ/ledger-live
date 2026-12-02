@@ -10,6 +10,7 @@ export type SettingsDebugLabels = Readonly<{
     title: string;
     description: (environment: string | undefined) => string;
   }>;
+  mockServerTransport: Readonly<{ title: string; description: string }>;
 }>;
 
 export function useSettingsDebugLabels(): SettingsDebugLabels {
@@ -35,6 +36,10 @@ export function useSettingsDebugLabels(): SettingsDebugLabels {
           t("settings.debug.recoverDeeplinks.description", {
             environment: environment ?? t("settings.debug.recoverDeeplinks.noEnvironment"),
           }),
+      },
+      mockServerTransport: {
+        title: t("settings.debug.mockServerTransport.title"),
+        description: t("settings.debug.mockServerTransport.description"),
       },
     }),
     [t],
