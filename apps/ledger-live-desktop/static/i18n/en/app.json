@@ -5912,6 +5912,9 @@
         "title": "User ID",
         "copied": "Copied"
       },
+      "jsEngine": {
+        "title": "JS Engine"
+      },
       "analyticsConsole": {
         "title": "Allow analytics console",
         "description": "Display and allow opening analytics console."
@@ -5998,7 +6001,6 @@
         "storageMigration": "Storage migration",
         "bluetoothAndLocation": "Bluetooth and location",
         "cameraPermission": "Camera permission",
-        "moreInformation": "More information",
         "startupPerformance": "Startup performance",
         "mockAccounts": "Mock accounts",
         "mockAccountsByType": "Mock accounts by type",

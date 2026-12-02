@@ -51,8 +51,6 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   bluetoothAndLocation: ScreenName.DebugBluetoothAndLocationServices,
   cameraPermission: ScreenName.DebugCameraPermissions,
 
-  moreInformation: ScreenName.DebugInformation,
-
   startupPerformance: ScreenName.DebugPerformance,
 
   mockAccounts: ScreenName.DebugMockGenerateAccounts,

@@ -51,7 +51,7 @@ export const DEBUG_NODES = [
     mobileTool("cameraPermission", "Eye"),
   ]),
 
-  ...menuSection("information", "Information", [mobileTool("moreInformation", "Information")]),
+  ...menuSection("information", "Information", []),
 
   ...menuSection("performance", "SpeedFast", [mobileTool("startupPerformance", "SpeedFast")]),
 

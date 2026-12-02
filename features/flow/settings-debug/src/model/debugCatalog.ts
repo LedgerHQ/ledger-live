@@ -27,6 +27,7 @@ export const DEBUG_ENTRIES: readonly DebugEntryNode[] = DEBUG_NODES.filter(
 
 export const SETTINGS_DEBUG_ROWS = {
   userId: { section: "information", icon: "IdCard" },
+  jsEngine: { section: "information", icon: "Code" },
   analyticsConsole: { section: "configuration", icon: "Chart1" },
   themeToggle: { section: "configuration", icon: "Theme" },
   recoverDeeplinks: { section: "configuration", icon: "ShieldCheck" },
