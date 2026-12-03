@@ -230,7 +230,11 @@ function makeSeam(payer: Account): SponsoredCoinApi {
       originalValue: 30_000_000n,
     }),
     checkEligibility: jest.fn().mockResolvedValue("allowed"),
-    paysFeeIn: jest.fn().mockReturnValue(true),
+    // Like the Tron seam: only USDT TRC20 is paid to the provider.
+    paysFeeIn: jest.fn(
+      (asset: { type: string; assetReference?: string }) =>
+        asset.type === "trc20" && asset.assetReference === USDT_CONTRACT,
+    ),
     buildEnergyRentRequest: jest.fn().mockResolvedValue({
       payerAddress: payer.freshAddress,
       receiverAddress: payer.freshAddress,
@@ -690,21 +694,23 @@ describe("Sponsored send flow integration tests", () => {
       },
     );
 
-    it("should show no spinner and offer no Tronify for a send of another asset than USDT", async () => {
-      const { user } = renderSponsoredSend(100 * ONE_USDT, {
-        sendNative: true,
-        beforeRender: () => jest.mocked(seam.paysFeeIn).mockReturnValue(false),
-      });
+    it("should ask the provider about a USDT send, and about no other asset", async () => {
+      const usdtSend = renderSponsoredSend(100 * ONE_USDT);
+      await usdtSend.user.press(await screen.findByText("50%"));
+      await flushTimers();
+      expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+      usdtSend.unmount();
 
-      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+      const { user } = renderSponsoredSend(100 * ONE_USDT, { sendNative: true });
       await user.press(await screen.findByText("50%"));
       await flushTimers();
 
-      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+      expect(seam.paysFeeIn).toHaveBeenCalledWith({ type: "native" });
+      expect(seam.checkEligibility).not.toHaveBeenCalled();
       expect(screen.getByTestId("send-network-fees-value")).toBeOnTheScreen();
+      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
       expect(screen.queryByTestId("send-fee-payment-entry")).not.toBeOnTheScreen();
       expect(screen.queryByTestId("send-sponsored-fee-nudge")).not.toBeOnTheScreen();
-      expect(seam.checkEligibility).not.toHaveBeenCalled();
       expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
     });
 
