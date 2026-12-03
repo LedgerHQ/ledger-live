@@ -12572,6 +12572,11 @@
       "review": "Review",
       "reject": "Reject",
       "unsupported": "This request type is not supported yet."
+    },
+    "sign": {
+      "preparing": "Preparing the transaction…",
+      "sending": "Sending the transaction…",
+      "refused": "You rejected the transaction on your device"
     }
   },
   "payTab": {

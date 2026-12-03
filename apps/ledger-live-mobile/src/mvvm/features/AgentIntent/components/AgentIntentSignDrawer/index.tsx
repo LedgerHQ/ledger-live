@@ -1,0 +1,75 @@
+import React from "react";
+import { StyleSheet, View } from "react-native";
+import type { AgentIntentId } from "@domain/entity-agent-intent";
+import {
+  AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS,
+  type AgentIntentSignIntentResult,
+} from "@features/platform-intent-agent-intent-sign";
+import { useAgentIntentSignOrchestration } from "@features/platform-intent-agent-intent-sign/react";
+import {
+  buildDeviceInitializationInput,
+  DeviceIntentExecutor,
+} from "LLM/components/DeviceIntentExecutor";
+import { FlowName } from "@ledgerhq/live-common/device-action/utils";
+import type { AgentIntentSigningTarget } from "../../screens/AgentIntentRequest/useAgentIntentSigningTarget";
+import { agentIntentSignIntentLWMDefinition } from "../../deviceIntents/agentIntentSign/intentLWMDefinition";
+
+type Props = Readonly<{
+  intentId: AgentIntentId;
+  target: AgentIntentSigningTarget;
+  isOpen: boolean;
+  onFinish: (result: AgentIntentSignIntentResult) => void;
+  onCancel: () => void;
+  onDismissed: () => void;
+}>;
+
+const noop = () => undefined;
+
+export function AgentIntentSignDrawer({
+  intentId,
+  target,
+  isOpen,
+  onFinish,
+  onCancel,
+  onDismissed,
+}: Props) {
+  const { deviceInitializationInput, intent, onIntentJobComplete, onUserCancel } =
+    useAgentIntentSignOrchestration({
+      intentId,
+      derivationPath: target.derivationPath,
+      signer: target.signer,
+      platformDefinition: agentIntentSignIntentLWMDefinition,
+      buildDeviceInitializationInput: () =>
+        buildDeviceInitializationInput({
+          appRequest: { account: target.account },
+          flow: FlowName.send,
+        }),
+      onFinish,
+      onCancel,
+    });
+
+  if (!deviceInitializationInput) return null;
+
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="box-none"
+      testID="agent-intent-sign-drawer"
+    >
+      <DeviceIntentExecutor
+        enabled
+        isRequestingToBeOpened={isOpen}
+        onDeviceSheetDismissed={onDismissed}
+        sourceFlow="send"
+        deviceConnectionParams={AGENT_INTENT_SIGN_DEVICE_CONNECTION_PARAMS}
+        deviceInitializationInput={deviceInitializationInput}
+        intent={intent}
+        intentComponentExtraProps={undefined}
+        onExecutorStateChanged={noop}
+        onIntentJobComplete={onIntentJobComplete}
+        cancelIntentRequestId={undefined}
+        onUserCancel={onUserCancel}
+      />
+    </View>
+  );
+}
