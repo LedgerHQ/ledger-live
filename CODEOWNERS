@@ -49,6 +49,10 @@ apps/ledger-live-desktop/scripts/                        @ledgerhq/platform
 /shared/native-performance/                              @ledgerhq/platform
 /shared/device-locale/                                   @ledgerhq/platform
 /shared/storage/                                         @ledgerhq/platform
+/shared/persistence/                                     @ledgerhq/platform
+/shared/storage-electron/                                @ledgerhq/platform
+/shared/storage-mmkv/                                    @ledgerhq/platform
+/shared/storage-node-file/                               @ledgerhq/platform
 
 # Platform — mobile
 apps/ledger-live-mobile/android/                         @ledgerhq/platform
@@ -292,13 +296,18 @@ features/flow/fear-and-greed/                            @ledgerhq/wallet-xp
 
 ### ... market trending categories => @ledgerhq/wallet-xp ... ###
 domain/entity/market-trending-categories/                @ledgerhq/wallet-xp
+domain/entity/key-ring/                                  @ledgerhq/wallet-xp
 domain/api/market-trending-categories/                   @ledgerhq/wallet-xp
 
 ### ... portfolio service => @ledgerhq/wallet-xp ... ###
 domain/api/account-portfolio/                            @ledgerhq/wallet-xp
 features/platform/account-source-portfolio/              @ledgerhq/wallet-xp
+features/platform/account-operations-csv/                @ledgerhq/wallet-xp
+features/platform/intent-complete-accounts/              @ledgerhq/wallet-xp
+features/platform/ledger-sync/                           @ledgerhq/wallet-xp
 devtools/account-source-portfolio/                       @ledgerhq/wallet-xp
 /shared/api-services/src/services/portfolio/             @ledgerhq/wallet-xp
+/shared/key-store/                                       @ledgerhq/wallet-xp
 
 libs/ethereum-provider/                                  @ledgerhq/coin-integration
 libs/wallet-btc/                                         @ledgerhq/coin-integration
@@ -363,12 +372,15 @@ libs/transaction-observability/                                           @ledge
 features/flow/pay-card-auth/                                             @ledgerhq/ptx
 features/flow/predictions/                                               @ledgerhq/ptx
 features/flow/stake-position/                                            @ledgerhq/ptx
+features/flow/borrow-asset-cta/                          @ledgerhq/ptx
 domain/entity/earn-position/                                             @ledgerhq/ptx
 domain/api/earn-positions/                                               @ledgerhq/ptx
 features/platform/card/                                                  @ledgerhq/ptx
 features/platform/intent-hyperliquid-sign/                               @ledgerhq/ptx
 libs/live-signer-hyperliquid/                                            @ledgerhq/ptx
 features/platform/predictions/                                           @ledgerhq/ptx
+features/platform/borrow/                                @ledgerhq/ptx
+features/platform/wallet-api-operation-details/          @ledgerhq/ptx
 domain/entity/predictions/                                               @ledgerhq/ptx
 devtools/predictions/                                                    @ledgerhq/ptx
 domain/api/card-management/                                              @ledgerhq/ptx
@@ -442,6 +454,7 @@ apps/ledger-live-mobile/src/screens/Platform/            @ledgerhq/coin-integrat
 libs/ledger-live-common/src/platform/                    @ledgerhq/coin-integration
 libs/ledger-live-common/src/wallet-api/                  @ledgerhq/coin-integration
 features/platform/wallet-api-signature-cancel/           @ledgerhq/coin-integration
+features/platform/wallet-api-sign/                       @ledgerhq/coin-integration
 libs/deeplink-module/                                    @ledgerhq/coin-integration
 /tests/dummy-live-app/                                   @ledgerhq/coin-integration
 /tests/dummy-wallet-app/                                 @ledgerhq/coin-integration
@@ -717,6 +730,9 @@ mise.toml                                             @ledgerhq/platform
 # Platform — Agent files
 /.agents/                                      @ledgerhq/platform
 .agents/skills/ledger-wallet-cli/              @ledgerhq/agentic-core
+domain/entity/agent-intent/                              @ledgerhq/agentic-core
+domain/entity/agent-intent-identity/                     @ledgerhq/agentic-core
+features/platform/agent-intent/                          @ledgerhq/agentic-core
 .claude/                                       @ledgerhq/platform
 .codex                                         @ledgerhq/platform
 .cursor/                                       @ledgerhq/platform
@@ -740,6 +756,9 @@ mise.toml                                             @ledgerhq/platform
 # Monitoring
 apps/ledger-live-desktop/src/datadog/                 @ledgerhq/platform
 features/platform/observability-redaction/            @ledgerhq/platform
+/features/platform/persistence/                          @ledgerhq/platform
+/features/platform/persistence-accounts/                 @ledgerhq/platform
+domain/entity/derivation-mode/                           @ledgerhq/platform
 
 # Cross-team generic files can be opted out (no strict ownership when it concerns everyone)
 libs/types-live/src/feature.ts
