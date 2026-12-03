@@ -20,7 +20,6 @@ export const DEBUG_NODES = [
     sharedTool("startTour", "Compass", ["qa"]),
     sharedTool("lottie", "Play", ["ui"]),
     mobileTool("videos", "Play", ["ui"]),
-    mobileTool("swiper", "Grid2", ["ui"]),
     mobileTool("queuedDrawers", "Grid2", ["ui"]),
     mobileTool("payContactSuccess", "LockCheckSuccess", ["ui"]),
     mobileTool("sendSuccess", "LockCheckSuccess", ["ui"]),
