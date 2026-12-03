@@ -15,8 +15,8 @@ import {
 } from "@ledgerhq/lumen-ui-rnative";
 import { ArrowUp } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useTranslation } from "@shared/i18n";
-import type { AgentAvatar as AgentAvatarValue } from "../logic/agentAvatar";
-import { displayAmount, type AssetAmount, type IntentSummary } from "../logic/intentSummary";
+import type { AgentAvatar as AgentAvatarValue } from "../display/agentAvatar";
+import { displayAmount, type AssetAmount, type IntentSummary } from "../display/intentSummary";
 import { AgentAvatar } from "./AgentAvatar";
 
 const MARK_SIZE = 48;
