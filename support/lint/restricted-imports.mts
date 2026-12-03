@@ -142,6 +142,7 @@ export const ACCOUNT_DESCRIPTOR_EDGES = [
   "features/platform/account-data",
   "features/platform/account-discovery",
   "features/platform/account-source-*",
+  "features/flow/account-add",
 ];
 
 export const COIN_MODULE_CREATE_API = {

@@ -1,0 +1,915 @@
+import React from "react";
+import { EMPTY, lastValueFrom } from "rxjs";
+import { act, render, renderHook, screen } from "@testing-library/react";
+import { configureStore } from "@reduxjs/toolkit";
+import { Provider } from "react-redux";
+import {
+  accountsSlice,
+  discoveredAccountsRegistered,
+  discoveredAccountsSlice,
+} from "@domain/entity-account";
+import { computeAccountUUID } from "@domain/entity-account/descriptor";
+import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import { mockCryptoCurrency } from "@domain/entity-currency-crypto/schema.mock";
+import { accountDataExtra } from "@domain/api-account-data";
+import type { DeviceConnectionResult } from "@features/platform-device-intent";
+import { failOperation, setOperationSink } from "@shared/observability-operations";
+import {
+  addAccountCompletionLabels,
+  addAccountFlowLabels,
+  I18nWrapper,
+} from "./__tests__/i18nWrapper";
+import { ADD_ACCOUNT_OPERATION } from "./logic/addAccountOperation";
+import type { AddAccountFlowProps } from "./AddAccount.types";
+import { AddAccount } from "./AddAccount";
+import { scanFixture } from "./scanFixture";
+import { CompleteAccountsIntentView } from "./sessions/CompleteAccountsIntentView";
+import { ScanAccountsIntentView } from "./sessions/ScanAccountsIntentView";
+import { useAddAccountFlowViewModel } from "./useAddAccountFlowViewModel";
+
+const mockOperation = {
+  start: jest.fn(() => false),
+  annotate: jest.fn(() => false),
+  succeed: jest.fn(() => false),
+  fail: jest.fn(() => false),
+  isActive: jest.fn(() => false),
+};
+
+const mockUseOperation: { current: (name: string, options?: object) => unknown } = {
+  current: () => mockOperation,
+};
+
+jest.mock("@shared/observability-operations-react", () => ({
+  useOperation: (name: string, options?: object) => mockUseOperation.current(name, options),
+}));
+
+const mockDiscovery: { error: unknown } = { error: undefined };
+
+jest.mock("@features/platform-account-discovery/descriptor", () => {
+  const actual = jest.requireActual("@features/platform-account-discovery/descriptor");
+  const { of, throwError } = jest.requireActual("rxjs");
+  const { mockAddressAccountDescriptor: address } = jest.requireActual(
+    "@domain/entity-account-descriptor/schema.mock",
+  );
+  const { mockCryptoCurrency: currency } = jest.requireActual(
+    "@domain/entity-currency-crypto/schema.mock",
+  );
+  const { candidateOf } = jest.requireActual("@features/platform-account-discovery/testing");
+  const { scanFixture: fixture } = jest.requireActual("./scanFixture");
+  const account = {
+    descriptor: address({ key: "ready" }),
+    candidate: candidateOf(currency(), "native_segwit", 0),
+    existence: { used: false },
+  };
+  fixture.account = account;
+  return {
+    ...actual,
+    discoverAccounts: () =>
+      mockDiscovery.error === undefined ? of(account) : throwError(() => mockDiscovery.error),
+  };
+});
+
+function device(): DeviceConnectionResult {
+  return {
+    sessionId: "session",
+    compatDeviceId: "device",
+    compatDeviceName: "nano",
+    compatDeviceWired: true,
+  } as DeviceConnectionResult;
+}
+
+function renderFlow({
+  onComplete = () => undefined,
+  onCancel = () => undefined,
+  add = async () => undefined,
+  needsCompletion = () => false,
+  complete = () => () => {
+    throw new Error("unused");
+  },
+  strict = false,
+}: {
+  readonly strict?: boolean;
+  readonly onComplete?: AddAccountFlowProps<undefined, "swap">["onComplete"];
+  readonly onCancel?: AddAccountFlowProps<undefined, "swap">["onCancel"];
+  readonly add?: AddAccountFlowProps<undefined, "swap">["add"];
+  readonly needsCompletion?: AddAccountFlowProps<undefined, "swap">["needsCompletion"];
+  readonly complete?: AddAccountFlowProps<undefined, "swap">["complete"];
+} = {}) {
+  const store = configureStore({
+    reducer: {
+      accountEntries: accountsSlice.reducer,
+      discoveredAccounts: discoveredAccountsSlice.reducer,
+    },
+    middleware: getDefaultMiddleware =>
+      getDefaultMiddleware({
+        thunk: { extraArgument: accountDataExtra([]) },
+      }),
+  });
+  const props: AddAccountFlowProps<undefined, "swap"> = {
+    currency: mockCryptoCurrency(),
+    sourceFlow: "swap",
+    onComplete,
+    onCancel,
+    derive: () => () => {
+      throw new Error("unused");
+    },
+    complete,
+    needsCompletion,
+    add,
+    Executor: () => null,
+    buildSetupInput: async () => undefined,
+  };
+  const rendered = renderHook(() => useAddAccountFlowViewModel(props), {
+    wrapper: ({ children }) => {
+      const provided = (
+        <I18nWrapper>
+          <Provider store={store}>{children}</Provider>
+        </I18nWrapper>
+      );
+      return strict ? <React.StrictMode>{provided}</React.StrictMode> : provided;
+    },
+  });
+  return { store, props, ...rendered };
+}
+
+function scannedAccount() {
+  const account = scanFixture.account;
+  if (!account) throw new Error("missing scanned account");
+  return {
+    account,
+    item: {
+      accountUUID: computeAccountUUID(account.descriptor),
+      candidate: account.candidate,
+      existence: account.existence,
+    },
+  };
+}
+
+async function failScan(result: ReturnType<typeof renderFlow>["result"], error: Error) {
+  mockDiscovery.error = error;
+  await act(async () => {
+    await lastValueFrom(result.current.scan?.intent.input.startScan(device()) ?? EMPTY).catch(
+      () => undefined,
+    );
+    result.current.scan?.intent.onJobComplete?.();
+  });
+}
+
+function publishScan(result: ReturnType<typeof renderFlow>["result"]) {
+  const { item } = scannedAccount();
+  act(() => {
+    result.current.scan?.intent.input.startScan(device()).subscribe();
+    result.current.scan?.intent.onResult?.([item]);
+    result.current.scan?.intent.onJobStateChanged?.({ type: "done", items: [] });
+  });
+  return item;
+}
+
+describe("the add account flow", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockDiscovery.error = undefined;
+  });
+
+  it("keeps Continue available when tracking does not start", () => {
+    const { result } = renderFlow();
+    publishScan(result);
+
+    expect(result.current.view.visible).toBe(false);
+    expect(mockOperation.isActive()).toBe(false);
+
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    expect(result.current.view.canContinue).toBe(true);
+    expect(mockOperation.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the attempt when the user scans again before the journey ends", () => {
+    const { result } = renderFlow();
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    act(() => {
+      result.current.view.onRescan();
+    });
+
+    expect(mockOperation.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears discovered accounts when the flow unmounts", () => {
+    const { result, store, unmount } = renderFlow();
+    const item = publishScan(result);
+
+    expect(store.getState().discoveredAccounts[item.accountUUID]).toBeDefined();
+    unmount();
+    expect(store.getState().discoveredAccounts).toEqual({});
+  });
+
+  it("reports cancellation when the flow unmounts before the journey ends", async () => {
+    const onCancel = jest.fn();
+    const { result, unmount } = renderFlow({ onCancel });
+    publishScan(result);
+
+    unmount();
+    await Promise.resolve();
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledWith("close");
+  });
+
+  it("does not report cancellation while React replays the effect", async () => {
+    const onCancel = jest.fn();
+    const { unmount } = renderFlow({ onCancel, strict: true });
+    await Promise.resolve();
+
+    expect(onCancel).not.toHaveBeenCalled();
+    unmount();
+    await Promise.resolve();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports cancellation once when the user leaves and the flow then unmounts", async () => {
+    const onCancel = jest.fn();
+    const { result, unmount } = renderFlow({ onCancel });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    act(() => {
+      result.current.view.onBack();
+    });
+
+    unmount();
+    await Promise.resolve();
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledWith("back");
+  });
+
+  it("reports completion once when the flow unmounts while the accounts are being added", async () => {
+    const onCancel = jest.fn();
+    const onComplete = jest.fn();
+    const release: { current?: () => void } = {};
+    const adding = new Promise<void>(resolve => {
+      release.current = resolve;
+    });
+    const { result, unmount } = renderFlow({ add: () => adding, onCancel, onComplete });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    act(() => {
+      result.current.view.onContinue();
+    });
+
+    unmount();
+    await Promise.resolve();
+    expect(onCancel).not.toHaveBeenCalled();
+
+    await act(async () => {
+      release.current?.();
+    });
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("reports cancellation when the flow unmounts and the add then fails", async () => {
+    const onCancel = jest.fn();
+    const onComplete = jest.fn();
+    const fail: { current?: (error: Error) => void } = {};
+    const adding = new Promise<void>((_resolve, reject) => {
+      fail.current = reject;
+    });
+    const { result, unmount } = renderFlow({ add: () => adding, onCancel, onComplete });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    act(() => {
+      result.current.view.onContinue();
+    });
+
+    unmount();
+    await Promise.resolve();
+    await act(async () => {
+      fail.current?.(new Error("storage full"));
+    });
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledWith("close");
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it("leaves accounts registered after a successful add in place", async () => {
+    const kept = mockAddressAccountDescriptor({ key: "kept" });
+    const keptId = computeAccountUUID(kept);
+    const release: { current?: () => void } = {};
+    const adding = new Promise<void>(resolve => {
+      release.current = resolve;
+    });
+    const { result, store, unmount } = renderFlow({
+      add: () => adding,
+      onComplete: () => {
+        store.dispatch(discoveredAccountsRegistered([{ accountUUID: keptId, descriptor: kept }]));
+      },
+    });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    act(() => {
+      result.current.view.onContinue();
+    });
+    await act(async () => {
+      release.current?.();
+    });
+    unmount();
+
+    expect(store.getState().discoveredAccounts[keptId]).toEqual(kept);
+  });
+
+  it("should keep the selection unchanged while the accounts are being added", () => {
+    const release: { current?: () => void } = {};
+    const adding = new Promise<void>(resolve => {
+      release.current = resolve;
+    });
+    const { result } = renderFlow({ add: () => adding });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    const accountUUID = result.current.view.rows[0]?.accountUUID;
+    if (!accountUUID) throw new Error("missing row");
+
+    act(() => {
+      result.current.view.onContinue();
+    });
+    act(() => {
+      result.current.view.onToggle(accountUUID);
+    });
+
+    expect(result.current.view.rows[0]?.selected).toBe(true);
+    return act(async () => {
+      release.current?.();
+    });
+  });
+
+  it("should drop a discovery that arrives after the user leaves", () => {
+    const onCancel = jest.fn();
+    const { result, store } = renderFlow({ onCancel });
+    const { account, item } = scannedAccount();
+    const scan = result.current.scan;
+    act(() => {
+      scan?.intent.input.startScan(device()).subscribe();
+    });
+    expect(store.getState().discoveredAccounts[item.accountUUID]).toEqual(account.descriptor);
+
+    act(() => {
+      scan?.onUserCancel();
+    });
+    act(() => {
+      scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(store.getState().discoveredAccounts).toEqual({});
+    expect(result.current.scan).toBeNull();
+    expect(onCancel).toHaveBeenCalledWith("close");
+  });
+
+  it("should clear the previous discoveries when a rescan starts", () => {
+    const { result, store } = renderFlow();
+    const item = publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    expect(store.getState().discoveredAccounts[item.accountUUID]).toBeDefined();
+
+    act(() => {
+      result.current.view.onRescan();
+    });
+
+    expect(store.getState().discoveredAccounts).toEqual({});
+    expect(result.current.view.rows).toEqual([]);
+  });
+
+  it("should pass the completion context and the source flow through to add", async () => {
+    const add = jest.fn(async () => undefined);
+    const onComplete = jest.fn();
+    const { account } = scannedAccount();
+    const context = { viewKey: "view-key-secret" };
+    const { result } = renderFlow({
+      add,
+      onComplete,
+      needsCompletion: () => true,
+    });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    act(() => {
+      result.current.view.onContinue();
+    });
+
+    expect(result.current.complete?.sourceFlow).toBe("swap");
+    await act(async () => {
+      result.current.complete?.intent.onResult?.([
+        { source: account.descriptor, state: { type: "completed", context } },
+      ]);
+      result.current.complete?.intent.onJobComplete?.();
+    });
+
+    expect(add).toHaveBeenCalledWith([{ descriptor: account.descriptor, context }]);
+    expect(onComplete).toHaveBeenCalledWith([{ descriptor: account.descriptor, context }]);
+  });
+
+  it("should start tracking again when React replays the effect", () => {
+    const store = configureStore({
+      reducer: {
+        accountEntries: accountsSlice.reducer,
+        discoveredAccounts: discoveredAccountsSlice.reducer,
+      },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware({
+          thunk: { extraArgument: accountDataExtra([]) },
+        }),
+    });
+    const props: AddAccountFlowProps<undefined, "swap"> = {
+      currency: mockCryptoCurrency(),
+      sourceFlow: "swap",
+      onComplete: () => undefined,
+      onCancel: () => undefined,
+      derive: () => () => {
+        throw new Error("unused");
+      },
+      complete: () => () => {
+        throw new Error("unused");
+      },
+      needsCompletion: () => false,
+      add: async () => undefined,
+      Executor: () => null,
+      buildSetupInput: async () => undefined,
+    };
+
+    const { unmount } = render(
+      <React.StrictMode>
+        <I18nWrapper>
+          <Provider store={store}>
+            <AddAccount {...props} />
+          </Provider>
+        </I18nWrapper>
+      </React.StrictMode>,
+    );
+
+    expect(mockOperation.start.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(mockOperation.start).toHaveBeenLastCalledWith(
+      expect.objectContaining({ attempt: 1, source: "swap", context: "swap" }),
+    );
+    unmount();
+  });
+
+  it("should leave from the selection screen", () => {
+    const onCancel = jest.fn();
+    const { result } = renderFlow({ onCancel });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    act(() => {
+      result.current.view.onBack();
+    });
+
+    expect(onCancel).toHaveBeenCalledWith("back");
+  });
+
+  it("should show the scan failure and stop the attempt", async () => {
+    const { result } = renderFlow();
+    await failScan(result, new Error("boom"));
+
+    expect(result.current.view.notice).toBe(addAccountFlowLabels.scanFailed);
+    expect(result.current.view.canContinue).toBe(false);
+    expect(mockOperation.fail).toHaveBeenCalled();
+  });
+
+  it("should succeed when the asset is restricted in the region", async () => {
+    const { result } = renderFlow();
+    await failScan(
+      result,
+      Object.assign(new Error("blocked"), { name: "CurrencyRegionRestrictedError" }),
+    );
+
+    expect(result.current.view.notice).toBe(addAccountFlowLabels.regionRestricted);
+    expect(mockOperation.succeed).toHaveBeenCalledWith({ outcome: "region_restricted" });
+  });
+
+  it("should fail the setup when the session cannot start", () => {
+    const { result } = renderFlow();
+    act(() => {
+      result.current.scan?.onSetupFailed();
+    });
+
+    expect(result.current.view.notice).toBe(addAccountFlowLabels.scanFailed);
+    expect(result.current.scan).toBeNull();
+    expect(mockOperation.fail).toHaveBeenCalled();
+  });
+
+  it("should keep the attempt open when one account fails completion", async () => {
+    const { account } = scannedAccount();
+    const { result } = renderFlow({ needsCompletion: () => true });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    act(() => {
+      result.current.view.onContinue();
+    });
+
+    await act(async () => {
+      result.current.complete?.intent.onResult?.([
+        {
+          source: account.descriptor,
+          state: { type: "failed", error: new Error("wrong seed") },
+        },
+      ]);
+      result.current.complete?.intent.onJobComplete?.();
+    });
+
+    expect(result.current.view.notice).toBe(addAccountFlowLabels.completionFailed);
+    expect(result.current.view.canContinue).toBe(true);
+  });
+
+  it("should fail the completion job and close the attempt", async () => {
+    const { result } = renderFlow({ needsCompletion: () => true });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    act(() => {
+      result.current.view.onContinue();
+    });
+
+    await act(async () => {
+      result.current.complete?.intent.onJobError?.(new Error("device error"));
+    });
+
+    expect(result.current.view.notice).toBe(addAccountFlowLabels.completionFailed);
+    expect(result.current.view.canContinue).toBe(false);
+    expect(mockOperation.fail).toHaveBeenCalled();
+  });
+
+  it("should keep the selection when the completion setup fails", () => {
+    const { result } = renderFlow({ needsCompletion: () => true });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    const selected = result.current.view.rows.map(row => row.selected);
+    act(() => {
+      result.current.view.onContinue();
+    });
+
+    act(() => {
+      result.current.complete?.onSetupFailed();
+    });
+
+    expect(result.current.complete).toBeNull();
+    expect(result.current.view.notice).toBe(addAccountFlowLabels.completionFailed);
+    expect(result.current.view.rows.map(row => row.selected)).toEqual(selected);
+    expect(mockOperation.fail).toHaveBeenCalled();
+  });
+
+  it("should return to selection when the user cancels completion", () => {
+    const { result } = renderFlow({ needsCompletion: () => true });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    act(() => {
+      result.current.view.onContinue();
+    });
+
+    act(() => {
+      result.current.complete?.onUserCancel();
+    });
+
+    expect(result.current.complete).toBeNull();
+    expect(result.current.view.visible).toBe(true);
+  });
+
+  it("should start a new attempt when rescanning after the journey ended", async () => {
+    const { result } = renderFlow();
+    await failScan(result, new Error("boom"));
+
+    act(() => {
+      result.current.view.onRescan();
+    });
+
+    expect(mockOperation.start).toHaveBeenLastCalledWith(expect.objectContaining({ attempt: 2 }));
+  });
+
+  it("should update the found list while the scan is still running", () => {
+    const { result } = renderFlow();
+    const { item } = scannedAccount();
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+      result.current.scan?.intent.onJobStateChanged?.({
+        type: "scanning",
+        items: [item],
+        stop: () => undefined,
+      });
+    });
+
+    expect(result.current.view.visible).toBe(false);
+    expect(result.current.view.rows).toHaveLength(1);
+    expect(mockOperation.annotate).toHaveBeenCalledWith({ step: "scanning" });
+    expect(mockOperation.annotate).toHaveBeenCalledWith({ accounts_scanned: 1 });
+  });
+
+  it("should show the add failure", async () => {
+    const { result } = renderFlow({
+      add: async () => {
+        throw new Error("nope");
+      },
+    });
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    await act(async () => {
+      result.current.view.onContinue();
+    });
+
+    expect(result.current.view.notice).toBe(addAccountFlowLabels.addFailed);
+    expect(mockOperation.fail).toHaveBeenCalled();
+  });
+
+  it("should record that the user stopped the scan", () => {
+    const { result } = renderFlow();
+    publishScan(result);
+    act(() => {
+      result.current.scan?.onStop();
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    expect(mockOperation.annotate).toHaveBeenCalledWith({
+      step: "selecting",
+      scan_stopped_by_user: true,
+    });
+  });
+});
+
+function readyToAdd(add: AddAccountFlowProps<undefined, "swap">["add"], onComplete = jest.fn()) {
+  const rendered = renderFlow({ add, onComplete });
+  publishScan(rendered.result);
+  act(() => {
+    rendered.result.current.scan?.intent.onJobComplete?.();
+  });
+  return rendered;
+}
+
+function startAdding(add: AddAccountFlowProps<undefined, "swap">["add"], onComplete = jest.fn()) {
+  const rendered = readyToAdd(add, onComplete);
+  act(() => {
+    rendered.result.current.view.onContinue();
+  });
+  return rendered;
+}
+
+function deferred() {
+  const settle: { resolve?: () => void } = {};
+  const promise = new Promise<void>(resolve => {
+    settle.resolve = resolve;
+  });
+  return { promise, resolve: () => settle.resolve?.() };
+}
+
+describe("the add account operation with the real tracker", () => {
+  const sink = {
+    isRecording: () => true,
+    start: jest.fn(),
+    annotate: jest.fn(),
+    succeed: jest.fn(),
+    fail: jest.fn(),
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseOperation.current = jest.requireActual(
+      "@shared/observability-operations-react",
+    ).useOperation;
+    setOperationSink(sink);
+  });
+
+  afterEach(() => {
+    failOperation(ADD_ACCOUNT_OPERATION, "ERROR");
+    setOperationSink(null);
+    mockUseOperation.current = () => mockOperation;
+  });
+
+  it("should record success when the flow unmounts while the add is pending", async () => {
+    const release: { current?: () => void } = {};
+    const adding = new Promise<void>(resolve => {
+      release.current = resolve;
+    });
+    const onComplete = jest.fn();
+    const { unmount } = startAdding(() => adding, onComplete);
+
+    unmount();
+    await Promise.resolve();
+    expect(sink.fail).not.toHaveBeenCalled();
+
+    await act(async () => {
+      release.current?.();
+    });
+
+    expect(sink.succeed).toHaveBeenCalledTimes(1);
+    expect(sink.succeed).toHaveBeenCalledWith(
+      ADD_ACCOUNT_OPERATION,
+      undefined,
+      expect.objectContaining({ accounts_added: 1 }),
+    );
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it("should abandon the operation when the flow unmounts and the add then fails", async () => {
+    const fail: { current?: (error: Error) => void } = {};
+    const adding = new Promise<void>((_resolve, reject) => {
+      fail.current = reject;
+    });
+    const { unmount } = startAdding(() => adding);
+
+    unmount();
+    await act(async () => {
+      fail.current?.(new Error("storage full"));
+    });
+
+    expect(sink.succeed).not.toHaveBeenCalled();
+    expect(sink.fail).toHaveBeenCalledTimes(1);
+    expect(sink.fail).toHaveBeenCalledWith(
+      ADD_ACCOUNT_OPERATION,
+      undefined,
+      "ABANDONED",
+      expect.objectContaining({ trigger: "unmount" }),
+    );
+  });
+
+  it("should abandon the operation when the flow unmounts without an add pending", () => {
+    const { result, unmount } = renderFlow();
+    publishScan(result);
+
+    unmount();
+
+    expect(sink.fail).toHaveBeenCalledWith(
+      ADD_ACCOUNT_OPERATION,
+      undefined,
+      "ABANDONED",
+      expect.objectContaining({ trigger: "unmount" }),
+    );
+  });
+
+  it("should leave the discoveries of a later flow alone when a pending add settles", async () => {
+    const release: { current?: () => void } = {};
+    const adding = new Promise<void>(resolve => {
+      release.current = resolve;
+    });
+    const first = startAdding(() => adding);
+    first.unmount();
+
+    const kept = mockAddressAccountDescriptor({ key: "later" });
+    const keptId = computeAccountUUID(kept);
+    first.store.dispatch(discoveredAccountsRegistered([{ accountUUID: keptId, descriptor: kept }]));
+
+    await act(async () => {
+      release.current?.();
+    });
+
+    expect(first.store.getState().discoveredAccounts[keptId]).toEqual(kept);
+  });
+
+  it("should not end the operation of another flow when this flow never owned one", async () => {
+    const first = deferred();
+    const second = deferred();
+    startAdding(() => first.promise).unmount();
+    startAdding(() => second.promise).unmount();
+    await Promise.resolve();
+
+    await act(async () => {
+      second.resolve();
+    });
+    expect(sink.succeed).not.toHaveBeenCalled();
+    expect(sink.fail).not.toHaveBeenCalled();
+
+    await act(async () => {
+      first.resolve();
+    });
+    expect(sink.succeed).toHaveBeenCalledTimes(1);
+  });
+
+  it("should record success when the add itself removes the flow before it re-renders", async () => {
+    const adding = deferred();
+    const onComplete = jest.fn();
+    const flow = readyToAdd(() => {
+      flow.unmount();
+      return adding.promise;
+    }, onComplete);
+
+    act(() => {
+      flow.result.current.view.onContinue();
+    });
+    expect(sink.fail).not.toHaveBeenCalled();
+
+    await act(async () => {
+      adding.resolve();
+    });
+
+    expect(sink.succeed).toHaveBeenCalledTimes(1);
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the add account screens", () => {
+  it("should mount the scan session with the source flow", async () => {
+    const seen: { sourceFlow?: string } = {};
+    const store = configureStore({
+      reducer: {
+        accountEntries: accountsSlice.reducer,
+        discoveredAccounts: discoveredAccountsSlice.reducer,
+      },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware({
+          thunk: { extraArgument: accountDataExtra([]) },
+        }),
+    });
+    const props: AddAccountFlowProps<undefined, "swap"> = {
+      currency: mockCryptoCurrency(),
+      sourceFlow: "swap",
+      onComplete: () => undefined,
+      onCancel: () => undefined,
+      derive: () => () => {
+        throw new Error("unused");
+      },
+      complete: () => () => {
+        throw new Error("unused");
+      },
+      needsCompletion: () => false,
+      add: async () => undefined,
+      buildSetupInput: async () => undefined,
+      Executor: ({ sourceFlow }) => {
+        seen.sourceFlow = sourceFlow;
+        return <div>executor</div>;
+      },
+    };
+
+    render(
+      <Provider store={store}>
+        <AddAccount {...props} />
+      </Provider>,
+      { wrapper: I18nWrapper },
+    );
+
+    expect(await screen.findByText("executor")).toBeTruthy();
+    expect(seen.sourceFlow).toBe("swap");
+  });
+
+  it("should show the stop action while scanning", () => {
+    const onStop = jest.fn();
+    const stop = jest.fn();
+    render(
+      <ScanAccountsIntentView
+        jobState={{ type: "scanning", items: [], stop }}
+        extraProps={{
+          title: "Looking",
+          foundLabel: count => `${count} accounts`,
+          stopLabel: "Stop",
+          onStop,
+        }}
+      />,
+    );
+
+    screen.getByTestId("add-account-stop").click();
+
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show the completion prompt", () => {
+    render(
+      <CompleteAccountsIntentView
+        jobState={undefined}
+        extraProps={{ lock: <div>lock</div> }}
+        onClose={() => undefined}
+      />,
+      { wrapper: I18nWrapper },
+    );
+
+    expect(screen.getByText(addAccountCompletionLabels.pending)).toBeTruthy();
+  });
+});
