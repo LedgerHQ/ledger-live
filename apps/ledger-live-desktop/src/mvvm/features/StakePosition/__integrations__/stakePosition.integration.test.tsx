@@ -13,8 +13,9 @@ import {
 import { HttpResponse, http, server } from "tests/server";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CounterValuesStateRaw } from "@domain/entity-market-countervalues";
-import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
+import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import {
   BridgeSyncContext,
   BridgeSyncStateContext,
@@ -23,6 +24,10 @@ import {
 import type { BridgeSyncState, SyncState } from "@ledgerhq/live-common/bridge/react/types";
 import type { SolanaAccount, Transaction } from "@ledgerhq/live-common/families/solana/types";
 import type { SignTransactionIntentWithResultJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
+import {
+  getWalletApiIdFromAccountId,
+  setWalletApiIdForAccountId,
+} from "@ledgerhq/live-common/wallet-api/converters";
 import type {
   Account,
   AccountLike,
@@ -36,13 +41,17 @@ import {
   dismissStakePosition,
   useShownStakePosition,
   useStakePositionOpener,
-  useStakePositionRequester,
   type StakePositionOpenResult,
 } from "@features/flow-stake-position";
 import { track, trackPage } from "@shared/analytics";
+import { setOverride } from "@shared/feature-flags";
 import { buildDeviceInitializationInput } from "LLD/components/DeviceIntentExecutor";
 import { selectIsBuyDeviceOpen } from "LLD/features/BuyDevice/buyDeviceDialog";
-import { removeAccount, updateAccountWithUpdater } from "~/renderer/actions/accounts";
+import {
+  removeAccount,
+  replaceAccounts,
+  updateAccountWithUpdater,
+} from "~/renderer/actions/accounts";
 import { lock, unlock } from "~/renderer/actions/application";
 import IsUnlocked from "~/renderer/components/IsUnlocked";
 import { OperationDetails } from "~/renderer/drawers/OperationDetails";
@@ -51,6 +60,8 @@ import { importLLDCoinFamily } from "~/renderer/families";
 import logger from "~/renderer/logger";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 import StakePositionDialogRoot from "../StakePositionDialogRoot";
+import { useStakePositionHandlers } from "../hooks/useStakePositionHandlers";
+import { selectIsStakePositionDialogOpen } from "../stakePositionDialog";
 
 type MockExecutorProps = Readonly<{
   intent: Readonly<{
@@ -334,44 +345,60 @@ function Harness({ syncState }: Readonly<{ syncState: BridgeSyncState }>) {
   );
 }
 
+type OpenHandler = (request: { params: unknown }) => Promise<StakePositionOpenResult>;
+
 type SetupOptions = {
   account?: SolanaAccount;
+  liveAppAccounts?: AccountLike[];
   settings?: typeof AFTER_ONBOARDING_STATE;
   hideBalance?: boolean;
   hasSolRate?: boolean;
   syncState?: BridgeSyncState;
+  isNativeStakePositionEnabled?: boolean;
 };
 
 function setup({
   account = solanaAccount(),
+  liveAppAccounts = [account],
   settings = AFTER_ONBOARDING_STATE,
   hideBalance = false,
   hasSolRate = true,
   syncState = {},
+  isNativeStakePositionEnabled = true,
 }: SetupOptions = {}) {
+  liveAppAccounts.forEach(({ id }) => setWalletApiIdForAccountId(id));
   const view = render(<Harness syncState={syncState} />, {
     initialRoute: "/earn",
     initialCountervalues: hasSolRate ? SOL_AT_150_USD : undefined,
     initialState: {
       ...withFlagOverrides({
         stakePrograms: { enabled: true, params: { list: ["solana"], redirects: {} } },
-        ptxEarnSolStaking: { enabled: true },
+        ptxEarnSolStaking: { enabled: isNativeStakePositionEnabled },
       }),
       settings,
       settingsSecurity: { hideBalance },
       accounts: [account],
     },
   });
-  const liveApp = renderHook(() => useStakePositionRequester("earn"), {
+  const liveApp = renderHook(() => useStakePositionHandlers(liveAppAccounts), {
     store: view.store,
   });
   const accountScreen = renderHook(() => useStakePositionOpener("account"), {
     store: view.store,
   });
-  const open = () => {
-    let answer!: Promise<StakePositionOpenResult>;
+  const handlers = () => liveApp.result.current;
+
+  const open = (params: Record<string, unknown> = {}) => {
+    const handler = handlers()["custom.stake.position.open"] as unknown as OpenHandler;
+    let answer: Promise<StakePositionOpenResult> = Promise.resolve({ action: null });
     act(() => {
-      answer = liveApp.result.current({ accountId: account.id, positionId: STAKE_ACCOUNT });
+      answer = handler({
+        params: {
+          accountId: getWalletApiIdFromAccountId(account.id),
+          positionId: STAKE_ACCOUNT,
+          ...params,
+        },
+      });
     });
     return answer;
   };
@@ -389,6 +416,7 @@ function setup({
   return {
     ...view,
     account,
+    handlers,
     open,
     openFromAccount,
     updateAccount,
@@ -555,7 +583,74 @@ describe("Stake position dialog", () => {
     unmount();
   });
 
+  describe("the ptxEarnSolStaking flag", () => {
+    it("should register the handler when it is on", () => {
+      const { handlers } = setup({ isNativeStakePositionEnabled: true });
+
+      expect(handlers()["custom.stake.position.open"]).toEqual(expect.any(Function));
+    });
+
+    it("should neither register the handler nor open a dialog when it is off", () => {
+      const { handlers, store } = setup({ isNativeStakePositionEnabled: false });
+
+      expect(Object.keys(handlers())).not.toContain("custom.stake.position.open");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(selectIsStakePositionDialogOpen(store.getState())).toBe(false);
+      expect(endpoints.stakes).not.toHaveBeenCalled();
+    });
+
+    it("should register the handler as soon as it turns on, and drop it as soon as it turns off", () => {
+      const { handlers, store } = setup({ isNativeStakePositionEnabled: false });
+
+      act(() => {
+        store.dispatch(setOverride({ key: "ptxEarnSolStaking", value: { enabled: true } }));
+      });
+      expect(handlers()["custom.stake.position.open"]).toEqual(expect.any(Function));
+
+      act(() => {
+        store.dispatch(setOverride({ key: "ptxEarnSolStaking", value: { enabled: false } }));
+      });
+      expect(Object.keys(handlers())).not.toContain("custom.stake.position.open");
+    });
+  });
+
   describe("when Earn asks for a position", () => {
+    it("should refuse a Wallet API account id that matches no account, without a dialog", async () => {
+      const { open } = setup();
+
+      await expect(open({ accountId: "unknown-wallet-api-id" })).rejects.toMatchObject({
+        name: "StakePositionAccountNotFound",
+      });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("should refuse a token account", async () => {
+      const account = solanaAccount();
+      const ethereumAccount = genAccount("stake-position-ethereum", {
+        currency: getCryptoCurrencyById("ethereum"),
+      });
+      const usdcAccount = genTokenAccount(0, ethereumAccount, usdcToken);
+      const { open } = setup({ account, liveAppAccounts: [account, ethereumAccount, usdcAccount] });
+
+      await expect(
+        open({ accountId: getWalletApiIdFromAccountId(usdcAccount.id) }),
+      ).rejects.toMatchObject({ name: "StakePositionUnsupported" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("should refuse an account whose family cannot show a position", async () => {
+      const account = solanaAccount();
+      const bitcoinAccount = genAccount("stake-position-bitcoin", {
+        currency: getCryptoCurrencyById("bitcoin"),
+      });
+      const { open } = setup({ account, liveAppAccounts: [account, bitcoinAccount] });
+
+      await expect(
+        open({ accountId: getWalletApiIdFromAccountId(bitcoinAccount.id) }),
+      ).rejects.toMatchObject({ name: "StakePositionUnsupported" });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
     it("should show the figures the Earn backend reports for the wallet address", async () => {
       const { account, open } = setup();
 
@@ -577,6 +672,30 @@ describe("Stake position dialog", () => {
       expect(screen.getByRole("button", { name: "Earn more" })).toBeEnabled();
     });
 
+    it("should open the position by its identity only, whatever else Earn still sends", async () => {
+      const { open } = setup();
+
+      void open({ rewards: String(999 * SOL), validatorAddress: "AnotherVote1111111111111111" });
+
+      const dialog = await findDetails();
+      expect(within(dialog).getByText("1 SOL")).toBeVisible();
+      expect(within(dialog).queryByText("999 SOL")).not.toBeInTheDocument();
+    });
+
+    it("should register the dialog as open in the dialogs slice while it is shown", async () => {
+      const { open, store, user } = setup();
+
+      const answer = open();
+      await findDetails();
+      expect(selectIsStakePositionDialogOpen(store.getState())).toBe(true);
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+
+      await expect(answer).resolves.toEqual({ action: null });
+      await dialogIsClosed();
+      expect(selectIsStakePositionDialogOpen(store.getState())).toBe(false);
+    });
+
     it("should answer null when the player of the live app unmounts", async () => {
       const { open, closeLiveApp } = setup();
 
@@ -586,6 +705,65 @@ describe("Stake position dialog", () => {
 
       await expect(answer).resolves.toEqual({ action: null });
       await dialogIsClosed();
+    });
+
+    it("should answer null, and open no dialog, when the player unmounts while the family loads", async () => {
+      const family = await importLLDCoinFamily(solana.family);
+      const familyImport = createDeferred<typeof family>();
+      jest.mocked(importLLDCoinFamily).mockReturnValueOnce(familyImport.promise);
+      const { open, closeLiveApp } = setup();
+      const shown = renderHook(() => useShownStakePosition());
+
+      const answer = open();
+      closeLiveApp();
+      await act(async () => familyImport.resolve(family));
+
+      expect(shown.result.current.request).toBeNull();
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("should answer null, and leave no dialog open, when the account leaves the wallet while the family loads", async () => {
+      const family = await importLLDCoinFamily(solana.family);
+      const familyImport = createDeferred<typeof family>();
+      jest.mocked(importLLDCoinFamily).mockReturnValueOnce(familyImport.promise);
+      const account = solanaAccount();
+      const { open, store } = setup({ account });
+
+      const answer = open();
+      act(() => {
+        store.dispatch(removeAccount(account));
+      });
+      await act(async () => familyImport.resolve(family));
+
+      expect(await isPending(answer)).toBe(false);
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(selectIsStakePositionDialogOpen(store.getState())).toBe(false);
+    });
+
+    it("should not mount the dismissed request again when its account returns to the wallet", async () => {
+      const family = await importLLDCoinFamily(solana.family);
+      const familyImport = createDeferred<typeof family>();
+      jest.mocked(importLLDCoinFamily).mockReturnValueOnce(familyImport.promise);
+      // An outdated account: a flow mounted for it would sync it.
+      const account = solanaAccount({ lastSyncDate: new Date(Date.now() - 2 * 60_000) });
+      const { open, store } = setup({ account });
+      const shown = renderHook(() => useShownStakePosition());
+
+      const answer = open();
+      act(() => {
+        store.dispatch(removeAccount(account));
+      });
+      await act(async () => familyImport.resolve(family));
+      await expect(answer).resolves.toEqual({ action: null });
+      act(() => {
+        store.dispatch(replaceAccounts([account]));
+      });
+
+      expect(shown.result.current.request).toBeNull();
+      expect(sync).not.toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     it("should not show the position of an account removed since an earlier one was closed", async () => {
@@ -1226,7 +1404,7 @@ describe("Stake position dialog", () => {
     });
 
     it("should close the result from its header and leave nothing shown", async () => {
-      const { open, user } = setup();
+      const { open, store, user } = setup();
       const shown = renderHook(() => useShownStakePosition());
 
       void open();
@@ -1236,6 +1414,7 @@ describe("Stake position dialog", () => {
       await user.click(screen.getByRole("button", { name: "Close" }));
 
       await dialogIsClosed();
+      expect(selectIsStakePositionDialogOpen(store.getState())).toBe(false);
       await waitFor(() => expect(shown.result.current).toEqual({ request: null, phase: "closed" }));
     });
 
