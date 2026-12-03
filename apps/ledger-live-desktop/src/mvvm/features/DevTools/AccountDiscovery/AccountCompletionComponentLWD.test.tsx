@@ -22,12 +22,16 @@ function renderCompletion(jobState: AccountCompletionJobState | undefined) {
   );
 }
 
+function asJobState(state: unknown): AccountCompletionJobState {
+  return state as unknown as AccountCompletionJobState;
+}
+
 function scanning(stateType: string): AccountCompletionJobState {
-  return {
+  return asJobState({
     type: "scanning",
     stop: () => undefined,
     items: [{ state: { type: stateType } }],
-  } as AccountCompletionJobState;
+  });
 }
 
 describe("AccountCompletionComponentLWD", () => {
@@ -47,10 +51,10 @@ describe("AccountCompletionComponentLWD", () => {
   });
 
   it("does not render the context a completed account carries", () => {
-    const jobState = {
+    const jobState = asJobState({
       type: "done",
       items: [{ state: { type: "completed", context: { viewKey: "view-key-secret" } } }],
-    } as AccountCompletionJobState;
+    });
 
     renderCompletion(jobState);
 
