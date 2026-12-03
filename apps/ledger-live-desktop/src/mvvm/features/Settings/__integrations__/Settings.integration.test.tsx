@@ -305,7 +305,7 @@ describe("SettingsRoute, Security section", () => {
     await user.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(hasPasswordSelector(store.getState())).toBe(true));
-    expect(db.setEncryptionKey.mock.calls).toEqual([["secret", undefined]]);
+    expect(jest.mocked(db.setEncryptionKey).mock.calls).toEqual([["secret", undefined]]);
     await waitFor(() =>
       expect(screen.queryByTestId("security-password-dialog")).not.toBeInTheDocument(),
     );
@@ -329,7 +329,7 @@ describe("SettingsRoute, Security section", () => {
     act(() => {
       store.dispatch(setHasPassword(true));
     });
-    db.isEncryptionKeyCorrect.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 
     await user.click(screen.getByTestId("setting-appLock-toggle"));
 
@@ -350,6 +350,6 @@ describe("SettingsRoute, Security section", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     await waitFor(() => expect(hasPasswordSelector(store.getState())).toBe(false));
-    expect(db.removeEncryptionKey.mock.calls).toEqual([["secret"]]);
+    expect(jest.mocked(db.removeEncryptionKey).mock.calls).toEqual([["secret"]]);
   });
 });

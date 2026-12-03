@@ -260,13 +260,13 @@ describe("useDesktopSettingsPort, Security section", () => {
 
     await act(() => result.current.setPassword("secret"));
 
-    expect(db.setEncryptionKey.mock.calls).toEqual([["secret", undefined]]);
+    expect(jest.mocked(db.setEncryptionKey).mock.calls).toEqual([["secret", undefined]]);
     expect(hasPasswordSelector(store.getState())).toBe(true);
   });
 
   it("leaves the password unset when the encryption key cannot be set", async () => {
     const { result, store } = renderPort();
-    db.setEncryptionKey.mockRejectedValueOnce(new Error("DBWrongPassword"));
+    jest.mocked(db.setEncryptionKey).mockRejectedValueOnce(new Error("DBWrongPassword"));
 
     await act(async () => {
       await expect(result.current.setPassword("secret")).rejects.toThrow("DBWrongPassword");
@@ -280,7 +280,7 @@ describe("useDesktopSettingsPort, Security section", () => {
     act(() => {
       store.dispatch(setHasPassword(true));
     });
-    db.isEncryptionKeyCorrect.mockResolvedValueOnce(false);
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(false);
 
     let outcome: string | undefined;
     await act(async () => {
@@ -288,7 +288,7 @@ describe("useDesktopSettingsPort, Security section", () => {
     });
 
     expect(outcome).toBe("incorrectPassword");
-    expect(db.isEncryptionKeyCorrect.mock.calls).toEqual([["wrong"]]);
+    expect(jest.mocked(db.isEncryptionKeyCorrect).mock.calls).toEqual([["wrong"]]);
     expect(db.removeEncryptionKey).not.toHaveBeenCalled();
     expect(hasPasswordSelector(store.getState())).toBe(true);
   });
@@ -298,7 +298,7 @@ describe("useDesktopSettingsPort, Security section", () => {
     act(() => {
       store.dispatch(setHasPassword(true));
     });
-    db.isEncryptionKeyCorrect.mockResolvedValueOnce(true);
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(true);
 
     let outcome: string | undefined;
     await act(async () => {
@@ -306,7 +306,7 @@ describe("useDesktopSettingsPort, Security section", () => {
     });
 
     expect(outcome).toBe("removed");
-    expect(db.removeEncryptionKey.mock.calls).toEqual([["secret"]]);
+    expect(jest.mocked(db.removeEncryptionKey).mock.calls).toEqual([["secret"]]);
     expect(hasPasswordSelector(store.getState())).toBe(false);
   });
   it("reads the Asset management toggles from the legacy store", () => {
