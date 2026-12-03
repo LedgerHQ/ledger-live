@@ -125,6 +125,8 @@ export type AccountOperationsPage = {
   operations: AccountOperation[];
   /** Absent at the end of the list. */
   nextCursor?: string;
+  /** How many operations the account has in the scope of the query, loaded or not; absent when the source does not know. */
+  total?: number;
 };
 
 /** The operations of one account: each row once, and the loaded window of each query. */
@@ -140,6 +142,7 @@ export const AccountOperationsEntrySchema = z.object({
   ),
   /** The `revision` of the answer each row of `byId` comes from: an older answer of another query never overwrites it. */
   revisionById: z.partialRecord(OperationIdSchema, z.number()),
+  totals: z.partialRecord(z.string(), z.number().int().nonnegative()),
 });
 
 export const AccountOperationsStateSchema = z.partialRecord(

@@ -1,5 +1,4 @@
 import { useCallback } from "react";
-import type { Account } from "@ledgerhq/types-live";
 import {
   ACCOUNT_DETAIL_BUTTONS,
   ACCOUNT_DETAIL_EVENTS,
@@ -10,6 +9,7 @@ import {
 } from "@features/flow-account-detail";
 import type { AccountSettingsEvent } from "@features/flow-account-detail-settings";
 import { track } from "@shared/analytics";
+import type { AccountDetailTarget } from "../../types";
 import { getAccountTrackingFacts } from "../../utils/accountTracking";
 
 type SettingsClick = Readonly<{ button: AccountDetailButton; page: AccountDetailPage }>;
@@ -48,16 +48,16 @@ const SETTINGS_CLICKS: Readonly<Record<AccountSettingsEvent, SettingsClick>> = {
 };
 
 export function useAccountSettingsTracking(
-  account: Account,
+  target: AccountDetailTarget,
 ): (event: AccountSettingsEvent) => void {
   return useCallback(
     event => {
       const { button, page } = SETTINGS_CLICKS[event];
       track(
         ACCOUNT_DETAIL_EVENTS.buttonClicked,
-        accountButtonClickedProps(getAccountTrackingFacts(account), button, page),
+        accountButtonClickedProps(getAccountTrackingFacts(target), button, page),
       );
     },
-    [account],
+    [target],
   );
 }

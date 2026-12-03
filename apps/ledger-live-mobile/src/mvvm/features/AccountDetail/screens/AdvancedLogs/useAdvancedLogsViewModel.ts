@@ -1,15 +1,13 @@
 import { useMemo } from "react";
 import { useRoute, type RouteProp } from "@react-navigation/native";
-import type { Account } from "@ledgerhq/types-live";
-import { getTagDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
+import { AccountIdSchema, accountsSlice } from "@domain/entity-account";
 import type {
   AccountSettingsEventHandler,
-  AdvancedLogsInput,
+  AdvancedLogs,
 } from "@features/flow-account-detail-settings";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 import { useAccountSettingsTracking } from "../../hooks/useAccountSettingsTracking";
 import { useSelector } from "~/context/hooks";
-import { localeSelector } from "~/reducers/settings";
 import type { ScreenName } from "~/const";
 import type { AccountDetailNavigatorParamsList } from "../../types";
 
@@ -19,41 +17,27 @@ type AdvancedLogsRoute = RouteProp<
 >;
 
 export type AdvancedLogsViewModel = Readonly<{
-  input: AdvancedLogsInput | undefined;
-  locale: string;
-  derivationTag: string | undefined;
+  logs: AdvancedLogs | undefined;
   onEvent: AccountSettingsEventHandler;
 }>;
 
-function getDerivationTag(account: Account): string | undefined {
-  if (account.derivationMode === undefined || account.derivationMode === null) return undefined;
-  return getTagDerivationMode(account.currency, account.derivationMode) ?? undefined;
-}
+const { selectAccountUUIDByLegacyId, selectMaskedAccountDescriptor } = accountsSlice.getSelectors();
 
 export function useAdvancedLogsViewModel(): AdvancedLogsViewModel {
   const route = useRoute<AdvancedLogsRoute>();
   const { account } = useAccountScreen(route);
   const mainAccount = account?.type === "Account" ? account : undefined;
-  const locale = useSelector(localeSelector);
   const { onSettingsEvent } = useAccountSettingsTracking(mainAccount);
+  const accountEntries = useSelector(state => state.accountEntries);
 
-  const input = useMemo<AdvancedLogsInput | undefined>(
-    () =>
-      mainAccount && {
-        xpub: mainAccount.xpub,
-        index: mainAccount.index,
-        freshAddressPath: mainAccount.freshAddressPath,
-        id: mainAccount.id,
-        blockHeight: mainAccount.blockHeight,
-        lastSyncDate: mainAccount.lastSyncDate,
-      },
-    [mainAccount],
-  );
+  const logs = useMemo(() => {
+    if (!mainAccount) return undefined;
+    const legacyId = AccountIdSchema.safeParse(mainAccount.id);
+    const accountUUID = legacyId.success
+      ? selectAccountUUIDByLegacyId(accountEntries, legacyId.data)
+      : undefined;
+    return (accountUUID && selectMaskedAccountDescriptor(accountEntries, accountUUID)) || {};
+  }, [mainAccount, accountEntries]);
 
-  const derivationTag = useMemo(
-    () => (mainAccount ? getDerivationTag(mainAccount) : undefined),
-    [mainAccount],
-  );
-
-  return { input, locale, derivationTag, onEvent: onSettingsEvent };
+  return { logs, onEvent: onSettingsEvent };
 }

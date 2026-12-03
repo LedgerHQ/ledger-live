@@ -1,18 +1,20 @@
 import { useMemo } from "react";
-import type { Account } from "@ledgerhq/types-live";
 import { resolveEmptyState, type AccountEmptyStateModel } from "@features/flow-account-detail-hero";
 import {
   useAccountHeroPort,
   type AccountHeroPortResult,
 } from "../components/Hero/useAccountHeroPort";
+import type { AccountDetailTarget } from "../types";
 
 export type AccountDetailContentViewModel = Readonly<{
   hero: AccountHeroPortResult;
   emptyState: AccountEmptyStateModel;
 }>;
 
-export function useAccountDetailContentViewModel(account: Account): AccountDetailContentViewModel {
-  const hero = useAccountHeroPort(account);
+export function useAccountDetailContentViewModel(
+  target: AccountDetailTarget,
+): AccountDetailContentViewModel {
+  const hero = useAccountHeroPort(target);
   const { hasActivity, availability } = hero.port;
   const emptyState = useMemo(
     () => resolveEmptyState({ hasActivity, availability }),

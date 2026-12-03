@@ -1,6 +1,7 @@
 import React from "react";
 import BigNumber from "bignumber.js";
 import { Route, Routes } from "react-router";
+import { getEnv, setEnv } from "@shared/env";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account, Operation } from "@ledgerhq/types-live";
@@ -8,6 +9,7 @@ import { act, render, screen, withFlagOverrides } from "tests/testSetup";
 import { updateAccount } from "~/renderer/actions/accounts";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
+import { accountDetailState } from "./accountDetailState";
 
 jest.mock("@ledgerhq/live-common/bridge/react/index", () => ({
   ...jest.requireActual("@ledgerhq/live-common/bridge/react/index"),
@@ -42,9 +44,11 @@ const neverUsedAccount: Account = {
   operations: [],
   operationsCount: 0,
   pendingOperations: [],
+  used: false,
 };
 
-function renderAccount(account: Account) {
+async function renderAccount(account: Account) {
+  const model = await accountDetailState([account]);
   return render(
     <Routes>
       <Route path="/account/:id/*" element={<AccountDetailRoute />} />
@@ -55,14 +59,21 @@ function renderAccount(account: Account) {
       initialState: {
         ...withFlagOverrides({ accountDetail: { enabled: true } }),
         accounts: [account],
+        ...model,
       },
     },
   );
 }
 
 describe("AccountDetail empty state", () => {
+  const originalMockEnv = getEnv("MOCK");
+
+  afterEach(() => {
+    setEnv("MOCK", originalMockEnv);
+  });
+
   it("replaces the sections with the empty state for a never used account", async () => {
-    renderAccount(neverUsedAccount);
+    await renderAccount(neverUsedAccount);
 
     expect(await screen.findByTestId(EMPTY_STATE)).toBeVisible();
     expect(screen.getByText("No activity yet")).toBeVisible();
@@ -74,7 +85,7 @@ describe("AccountDetail empty state", () => {
   });
 
   it("keeps the sections for an account used then emptied", async () => {
-    renderAccount(emptied(usedAccount));
+    await renderAccount(emptied(usedAccount));
 
     expect(await screen.findByTestId(ASSETS)).toBeVisible();
     expect(screen.queryByTestId(EMPTY_STATE)).toBeNull();
@@ -82,14 +93,15 @@ describe("AccountDetail empty state", () => {
 
   it("leaves the empty state once a first transaction is pending", async () => {
     const [pending]: Operation[] = usedAccount.operations;
-    renderAccount({ ...neverUsedAccount, pendingOperations: [pending] });
+    await renderAccount({ ...neverUsedAccount, pendingOperations: [pending] });
 
     expect(await screen.findByTestId(ASSETS)).toBeVisible();
     expect(screen.queryByTestId(EMPTY_STATE)).toBeNull();
   });
 
-  it("leaves the empty state when a receive updates the balance before any operation", async () => {
-    const { store } = renderAccount(neverUsedAccount);
+  it("leaves the empty state when a sync brings a balance before any operation", async () => {
+    setEnv("MOCK", "1");
+    const { store } = await renderAccount(neverUsedAccount);
 
     expect(await screen.findByTestId(EMPTY_STATE)).toBeVisible();
 

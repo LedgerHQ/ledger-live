@@ -12,16 +12,16 @@ a platform entry (`./web`, `./native`), while Redux and navigation stay in the a
 | Entry | Export | Description |
 | --- | --- | --- |
 | `.` | `AccountSettingsMenu` | Change name (current name on the right) · Manage assets (with `onManageAssets`) · View advanced logs · Remove account from portfolio (destructive) |
-| `.` | `AdvancedLogsContent` | Takes the app's formatting `locale` (not the translation language) for the sync date · derivation tip banner (when `derivationTag` is passed) · sync date · logs JSON · "Copy logs" (`@shared/clipboard`, result through `onCopied`) |
+| `.` | `AdvancedLogsContent` | The `logs` it is given as JSON · "Copy logs" (`@shared/clipboard`, result through `onCopied`) |
 | `.` | `RemoveAccountContent` | Error spot · "Remove account?" · "Yes, remove" / "Keep" |
-| `.` | `buildAdvancedLogs(input, locale)` | Pure: picks `{ xpub, index, freshAddressPath, id, blockHeight }` as pretty JSON and formats the sync date |
-| `./web` | `AccountSettings` | LWD settings `Dialog` for one account: menu, change name, advanced logs and remove steps, driven by an `AccountSettingsAdapter`. With `onManageAssets`, Manage assets closes the dialog, then calls it |
+| `.` | `buildAdvancedLogs(logs)` | Pure: `logs`, the plain object the app chose to show, as pretty JSON |
+| `./web` | `AccountSettings` | LWD settings `Dialog` for one account: menu, change name, advanced logs and remove steps, driven by an `AccountSettingsAdapter` (name, advanced logs, rename, remove). With `onManageAssets`, Manage assets closes the dialog, then calls it |
 | `./native` | `AccountSettingsSheet` | LWM settings bottom sheet: menu and remove steps; change name and advanced logs are app screens opened through `onChangeName` / `onViewAdvancedLogs`. With `onManageAssets`, the menu shows Manage assets |
 
 `.` works on both platforms. Import `./web` only from web code and `./native` only from native code.
 
-Inputs are primitives: the apps map their account to `AdvancedLogsInput` and compute the derivation
-tag themselves (`getTagDerivationMode` lives in `libs/`).
+Inputs are primitives: the apps give the `logs` to show (the account descriptor, its key masked);
+the package reads nothing of the account for them.
 
 ## Usage
 
@@ -35,12 +35,7 @@ import { AccountSettingsMenu, AdvancedLogsContent } from "@features/flow-account
   onRemoveAccount={openRemove}
 />;
 
-<AdvancedLogsContent
-  input={{ xpub, index, freshAddressPath, id, blockHeight, lastSyncDate }}
-  locale={locale}
-  derivationTag={tag}
-  onCopied={copied => copied && showToast()}
-/>;
+<AdvancedLogsContent logs={maskedDescriptor} onCopied={copied => copied && showToast()} />;
 ```
 
 ## Events

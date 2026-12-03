@@ -2,40 +2,29 @@ import React from "react";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { copyToClipboard } from "@shared/clipboard";
 import { I18nWrapper } from "../../__tests__/i18nWrapper";
-import { advancedLogsInput } from "../../__tests__/fixtures";
+import { advancedLogs } from "../../__tests__/fixtures";
 import { buildAdvancedLogs } from "../../logic/buildAdvancedLogs";
 import { AdvancedLogsContent } from "./AdvancedLogsContent";
 
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
-const { json, syncDate } = buildAdvancedLogs(advancedLogsInput, "en-US");
+const json = buildAdvancedLogs(advancedLogs);
 
 describe("AdvancedLogsContent (Native)", () => {
   beforeEach(() => {
     mockCopyToClipboard.mockResolvedValue(true);
   });
 
-  it("shows the sync date, the logs and the derivation tip", () => {
-    render(
-      <AdvancedLogsContent
-        input={advancedLogsInput}
-        locale="en-US"
-        derivationTag="native segwit"
-      />,
-      {
-        wrapper: I18nWrapper,
-      },
-    );
+  it("shows the logs it is given", () => {
+    render(<AdvancedLogsContent logs={advancedLogs} />, { wrapper: I18nWrapper });
 
-    expect(screen.getByText(`Synchronised ${syncDate}`)).toBeVisible();
     expect(screen.getByTestId("account-settings-advanced-logs-json").props.children).toBe(json);
-    expect(screen.getByText(/This is a native segwit xpub/)).toBeVisible();
   });
 
   it("copies the logs and reports the result", async () => {
     const onCopied = jest.fn();
-    render(<AdvancedLogsContent input={advancedLogsInput} locale="en-US" onCopied={onCopied} />, {
+    render(<AdvancedLogsContent logs={advancedLogs} onCopied={onCopied} />, {
       wrapper: I18nWrapper,
     });
 
@@ -56,7 +45,7 @@ describe("AdvancedLogsContent (Native)", () => {
 
     it("shows Copied after copying, then goes back to Copy logs", async () => {
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      render(<AdvancedLogsContent input={advancedLogsInput} locale="en-US" />, {
+      render(<AdvancedLogsContent logs={advancedLogs} />, {
         wrapper: I18nWrapper,
       });
 
@@ -72,7 +61,7 @@ describe("AdvancedLogsContent (Native)", () => {
 
     it("restarts the delay when copying again", async () => {
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      render(<AdvancedLogsContent input={advancedLogsInput} locale="en-US" />, {
+      render(<AdvancedLogsContent logs={advancedLogs} />, {
         wrapper: I18nWrapper,
       });
 
@@ -92,7 +81,7 @@ describe("AdvancedLogsContent (Native)", () => {
     it("keeps Copy logs when the copy fails", async () => {
       mockCopyToClipboard.mockResolvedValue(false);
       const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-      render(<AdvancedLogsContent input={advancedLogsInput} locale="en-US" />, {
+      render(<AdvancedLogsContent logs={advancedLogs} />, {
         wrapper: I18nWrapper,
       });
 

@@ -1,16 +1,16 @@
 import React from "react";
-import type { Account } from "@ledgerhq/types-live";
+import type { AccountDetailTarget } from "../../types";
 import { AssetsSectionHeader } from "./AssetsSectionHeader";
 import { AssetsSectionView } from "./AssetsSectionView";
 import { useAssetsSectionViewModel } from "./useAssetsSectionViewModel";
 
-type Props = Readonly<{ account: Account }>;
+type Props = Readonly<{ target: AccountDetailTarget }>;
 
-export function AssetsSection({ account }: Props) {
+export function AssetsSection({ target }: Props) {
   return (
     <AssetsSectionView
-      viewModel={useAssetsSectionViewModel(account)}
-      header={<AssetsSectionHeader account={account} />}
+      viewModel={useAssetsSectionViewModel(target)}
+      header={<AssetsSectionHeader target={target} />}
     />
   );
 }

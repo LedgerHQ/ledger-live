@@ -84,6 +84,15 @@ const newestFirst = (a: string, b: string) => {
 const byPendingThenNewest = (a: Group, b: Group) =>
   Number(b.pending) - Number(a.pending) || newestFirst(a.date, b.date);
 
+const totalOf = (account: Account, assetId?: string): number | undefined => {
+  const scope =
+    assetId === undefined || assetId === account.currency.id
+      ? account
+      : account.subAccounts?.find(({ token }) => token.id === assetId);
+  const total = scope?.operationsCount;
+  return Number.isInteger(total) ? total : undefined;
+};
+
 /** The `operations` kind of a synced account in one page, token, sub and internal operations included, filtered in memory. */
 export function toAccountOperations(
   account: Account,
@@ -163,5 +172,6 @@ export function toAccountOperations(
   const { filterAsset } = query ?? {};
   return {
     operations: filterAsset === undefined ? rows : rows.filter(row => row.assetId === filterAsset),
+    total: totalOf(account, filterAsset),
   };
 }

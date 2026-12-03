@@ -1,5 +1,6 @@
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { accountModelState } from "tests/accountModelState";
 import { renderHook } from "tests/testSetup";
 import { getAccountUrl } from "~/renderer/utils";
 import { useSwapAvailability } from "../useSwapAvailability";
@@ -100,9 +101,9 @@ describe("useSwapAvailability", () => {
     const btcAccount = genAccount("swap-availability-btc", {
       currency: getCryptoCurrencyById("bitcoin"),
     });
-    const renderOnAccount = (accountId: string) =>
+    const renderOnAccount = async (accountId: string) =>
       renderHook(() => useSwapAvailability(getAccountUrl(accountId)), {
-        initialState: { accounts: [btcAccount] },
+        initialState: { accounts: [btcAccount], ...(await accountModelState([btcAccount])) },
       });
 
     beforeEach(() => {
@@ -112,42 +113,42 @@ describe("useSwapAvailability", () => {
       mockDeactivatedIds.current = new Set();
     });
 
-    it("shows the panel when swap supports an asset of the account", () => {
+    it("shows the panel when swap supports an asset of the account", async () => {
       mockSwapCurrencies.ids = ["bitcoin"];
 
-      expect(renderOnAccount(btcAccount.id).result.current).toBe(true);
+      expect((await renderOnAccount(btcAccount.id)).result.current).toBe(true);
     });
 
-    it("hides the panel when swap supports no asset of the account", () => {
+    it("hides the panel when swap supports no asset of the account", async () => {
       mockSwapCurrencies.ids = [];
 
-      expect(renderOnAccount(btcAccount.id).result.current).toBe(false);
+      expect((await renderOnAccount(btcAccount.id)).result.current).toBe(false);
     });
 
-    it("keeps the panel while the swap catalog is not resolved, from the first render", () => {
+    it("keeps the panel while the swap catalog is not resolved, from the first render", async () => {
       mockSwapCurrencies.ids = [];
       mockSwapCurrencies.isResolved = false;
 
-      expect(renderOnAccount(btcAccount.id).result.current).toBe(true);
+      expect((await renderOnAccount(btcAccount.id)).result.current).toBe(true);
     });
 
-    it("hides the panel once the resolved catalog has no asset of the account", () => {
+    it("hides the panel once the resolved catalog has no asset of the account", async () => {
       mockSwapCurrencies.ids = ["ethereum"];
       mockSwapCurrencies.isResolved = true;
 
-      expect(renderOnAccount(btcAccount.id).result.current).toBe(false);
+      expect((await renderOnAccount(btcAccount.id)).result.current).toBe(false);
     });
 
-    it("hides the panel for a deactivated currency, even before the catalog resolves", () => {
+    it("hides the panel for a deactivated currency, even before the catalog resolves", async () => {
       mockSwapCurrencies.ids = [];
       mockSwapCurrencies.isResolved = false;
       mockDeactivatedIds.current = new Set(["bitcoin"]);
 
-      expect(renderOnAccount(btcAccount.id).result.current).toBe(false);
+      expect((await renderOnAccount(btcAccount.id)).result.current).toBe(false);
     });
 
-    it("does not gate an unknown account", () => {
-      expect(renderOnAccount("unknown").result.current).toBe(true);
+    it("does not gate an unknown account", async () => {
+      expect((await renderOnAccount("unknown")).result.current).toBe(true);
     });
   });
 });

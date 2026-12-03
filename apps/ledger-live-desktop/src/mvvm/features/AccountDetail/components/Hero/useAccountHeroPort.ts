@@ -1,8 +1,7 @@
 import { useCallback } from "react";
 import BigNumber from "bignumber.js";
-import type { Account } from "@ledgerhq/types-live";
 import {
-  canReceive,
+  isReceiveDisabledForFamily,
   isSendDisabledForFamily,
   isSwapDisabledForFamily,
 } from "@ledgerhq/live-common/account/index";
@@ -14,17 +13,23 @@ import {
   type AccountHeroPort,
 } from "@features/flow-account-detail-hero";
 import { useSelector } from "LLD/hooks/redux";
-import { getAccountTag } from "LLD/utils/getAccountTag";
+import { getAddressTypeTag } from "LLD/utils/getAccountTag";
 import {
   counterValueCurrencySelector,
   discreetModeSelector,
   localeSelector,
 } from "~/renderer/reducers/settings";
 import { useCalculateCountervalueCallback } from "~/renderer/actions/general";
+import { useAccountHasActivity } from "../../hooks/useAccountActivity";
+import { useAccountDerivationMode } from "../../hooks/useAccountDerivationMode";
+import { useAccountHeldAssets } from "../../hooks/useAccountHeldAssets";
+import type { AccountDetailTarget } from "../../types";
+import type { AccountAsset } from "./types";
 import { useAccountHeroActions } from "./useAccountHeroActions";
 import { usePickAccountAsset } from "./usePickAccountAsset";
-import { useAccountHeroAssets } from "./useAccountHeroAssets";
 import { useAssetsByAction } from "./useAssetsByAction";
+
+const NO_ASSETS: readonly AccountAsset[] = [];
 
 function useBalanceFormatter(): AccountHeroPort["balance"]["formatter"] {
   const locale = useSelector(localeSelector);
@@ -44,27 +49,31 @@ export type AccountHeroPortResult = Readonly<{
   assetPicker: AccountAssetPickerProps;
 }>;
 
-export function useAccountHeroPort(account: Account): AccountHeroPortResult {
+export function useAccountHeroPort(target: AccountDetailTarget): AccountHeroPortResult {
+  const { accountUUID, currency } = target;
   const discreet = useSelector(discreetModeSelector);
   const formatter = useBalanceFormatter();
-  const assets = useAccountHeroAssets(account);
+  const heldAssets = useAccountHeldAssets(accountUUID);
+  const assets = heldAssets ?? NO_ASSETS;
   const countervalue = useAccountCountervalue(assets, useCalculateCountervalueCallback());
   const { byAction, deactivatedCurrencyIds } = useAssetsByAction(assets);
   const { pickAsset, pickerProps } = usePickAccountAsset();
-  const onAction = useAccountHeroActions(account, assets, byAction, pickAsset);
+  const onAction = useAccountHeroActions(target, assets, byAction, pickAsset);
+  const hasActivity = useAccountHasActivity(accountUUID);
+  const derivationMode = useAccountDerivationMode(accountUUID);
 
-  const status = useAccountHeroStatus(account, assets, byAction, {
-    isCurrencySupported: !deactivatedCurrencyIds.has(account.currency.id),
-    isSendSupported: !isSendDisabledForFamily(account.currency.family),
-    isReceiveSupported: canReceive(account, undefined),
-    isSwapSupported: !isSwapDisabledForFamily(account.currency.family),
+  const status = useAccountHeroStatus(hasActivity ?? true, assets, byAction, {
+    isCurrencySupported: !deactivatedCurrencyIds.has(currency.id),
+    isSendSupported: !isSendDisabledForFamily(currency.family),
+    isReceiveSupported: !isReceiveDisabledForFamily(currency.family),
+    isSwapSupported: !isSwapDisabledForFamily(currency.family),
   });
 
   return {
     port: {
       platform: "desktop",
-      balance: { countervalue, formatter, discreet, isLoading: false },
-      tag: getAccountTag(account),
+      balance: { countervalue, formatter, discreet, isLoading: heldAssets === undefined },
+      tag: derivationMode === null ? undefined : getAddressTypeTag(currency, derivationMode),
       ...status,
       onAction,
     },

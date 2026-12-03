@@ -1,12 +1,14 @@
 import { createEntityAdapter, createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { findCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import { derivationModeFromPath, type DerivationMode } from "@domain/entity-derivation";
+import { maskAccountKey } from "@domain/entity-account-descriptor";
 import type { AccountId } from "./legacy/schema";
 import {
   initialAccountsState,
   type AccountEntry,
   type AccountsState,
   type LegacyAccountEntry,
+  type MaskedAccountDescriptor,
   type RemoteAccountEntry,
 } from "./schema";
 import type { AccountUUID } from "./accountUUID";
@@ -56,6 +58,11 @@ export const accountsSlice = createSlice({
     /** The account behind a legacy account id, for the boundary with legacy screens. */
     selectAccountUUIDByLegacyId: (state, legacyId: AccountId): AccountUUID | undefined =>
       state.byLegacyId[legacyId],
+    /** The native currency of the account's network, absent for a network the registry does not know. */
+    selectAccountCurrency: (state, accountUUID: AccountUUID): CryptoCurrency | undefined => {
+      const descriptor = state.entities[accountUUID]?.descriptor;
+      return descriptor && findCryptoCurrencyById(descriptor.network);
+    },
     /** The legacy derivation mode matching the account's descriptor path, or null when none does. */
     selectAccountDerivationMode: (state, accountUUID: AccountUUID): DerivationMode | null => {
       const descriptor = state.entities[accountUUID]?.descriptor;
@@ -63,6 +70,23 @@ export const accountsSlice = createSlice({
       const currency = findCryptoCurrencyById(descriptor.network);
       if (!currency) return null;
       return derivationModeFromPath(currency, descriptor.path);
+    },
+    /** The descriptor of an account to show: its key is masked, never given in full. */
+    selectMaskedAccountDescriptor: (
+      state,
+      accountUUID: AccountUUID,
+    ): MaskedAccountDescriptor | undefined => {
+      const descriptor = state.entities[accountUUID]?.descriptor;
+      return (
+        descriptor && {
+          purpose: descriptor.purpose,
+          version: descriptor.version,
+          type: descriptor.type,
+          network: descriptor.network,
+          key: maskAccountKey(descriptor.key),
+          path: descriptor.path,
+        }
+      );
     },
   },
 });

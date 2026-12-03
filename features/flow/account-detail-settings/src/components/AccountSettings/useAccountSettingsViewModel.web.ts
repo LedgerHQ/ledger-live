@@ -22,14 +22,8 @@ export function useAccountSettingsViewModel<TAccount extends AccountSettingsAcco
   onClose: () => void,
   onManageAssets?: () => void,
 ): AccountSettingsViewModel {
-  const {
-    isNameEditDisabled,
-    locale,
-    getAccountName,
-    getDerivationTag,
-    renameAccount,
-    removeAccount,
-  } = adapter;
+  const { isNameEditDisabled, getAccountName, getAdvancedLogs, renameAccount, removeAccount } =
+    adapter;
 
   const onConfirmName = useCallback(
     (name: string) => {
@@ -54,19 +48,8 @@ export function useAccountSettingsViewModel<TAccount extends AccountSettingsAcco
   }, [onClose, onManageAssets]);
 
   const advancedLogs = useMemo<AdvancedLogsContentProps>(
-    () => ({
-      input: {
-        xpub: account.xpub || undefined,
-        index: account.index,
-        freshAddressPath: account.freshAddressPath,
-        id: account.id,
-        blockHeight: account.blockHeight,
-        lastSyncDate: account.lastSyncDate,
-      },
-      locale,
-      derivationTag: getDerivationTag(account),
-    }),
-    [account, locale, getDerivationTag],
+    () => ({ logs: getAdvancedLogs(account) }),
+    [account, getAdvancedLogs],
   );
 
   return {

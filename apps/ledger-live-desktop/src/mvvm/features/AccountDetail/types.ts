@@ -1,16 +1,16 @@
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { AccountUUID } from "@domain/entity-account";
+import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 
-export type RouteAccount = Readonly<{
-  account?: AccountLike;
-  parentAccount?: Account;
-  mainAccount?: Account;
+export type AccountDetailTarget = Readonly<{
+  accountUUID: AccountUUID;
+  currency: CryptoCurrency;
 }>;
 
 type AccountDetailRedirecting = Readonly<{ mode: "redirecting" }>;
 
 export type AccountDetailReady = Readonly<{
   mode: "ready";
-  account: Account;
+  target: AccountDetailTarget;
 }>;
 
 export type AccountDetailViewModel = AccountDetailRedirecting | AccountDetailReady;

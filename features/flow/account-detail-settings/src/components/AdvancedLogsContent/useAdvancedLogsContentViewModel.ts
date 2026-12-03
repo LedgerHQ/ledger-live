@@ -7,14 +7,12 @@ import type { AdvancedLogsContentProps, AdvancedLogsContentViewProps } from "./t
 const COPIED_FEEDBACK_DURATION_MS = 2000;
 
 export function useAdvancedLogsContentViewModel({
-  input,
-  locale,
-  derivationTag,
+  logs,
   onCopied,
   onEvent,
 }: AdvancedLogsContentProps): AdvancedLogsContentViewProps {
   const { t } = useTranslation();
-  const { json, syncDate } = useMemo(() => buildAdvancedLogs(input, locale), [input, locale]);
+  const json = useMemo(() => buildAdvancedLogs(logs), [logs]);
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -31,10 +29,6 @@ export function useAdvancedLogsContentViewModel({
   }, [json, onCopied, onEvent]);
 
   return {
-    derivationTip: derivationTag
-      ? t("accountDetailSettings.advancedLogs.derivationTip", { tag: derivationTag })
-      : undefined,
-    synchronised: t("accountDetailSettings.advancedLogs.synchronised", { date: syncDate }),
     json,
     copyLabel: isCopied
       ? t("accountDetailSettings.advancedLogs.copied")

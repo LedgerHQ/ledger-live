@@ -1,5 +1,6 @@
 export * from "./hero/types";
 export * from "./hero/useAccountHeroViewModel";
+export * from "./logic/hasAccountActivity";
 export * from "./logic/resolveEmptyState";
 export * from "./logic/resolveSwapConsole";
 export * from "./port/useAccountCountervalue";

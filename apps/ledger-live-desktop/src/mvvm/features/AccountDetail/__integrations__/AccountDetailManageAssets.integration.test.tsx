@@ -1,6 +1,7 @@
 import React from "react";
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
 import type { Account } from "@ledgerhq/types-live";
+import { accountTarget } from "tests/accountModelState";
 import { render, screen, waitFor } from "tests/testSetup";
 import { importLLDCoinFamily } from "~/renderer/families";
 import { ETH_ACCOUNT } from "LLD/features/__mocks__/accounts.mock";
@@ -9,6 +10,7 @@ import {
   XRP_ACCOUNT_WITH_TOKEN,
 } from "~/renderer/families/xrp/__mocks__/account.mock";
 import { Header } from "../components/Header";
+import { accountDetailState } from "./accountDetailState";
 
 jest.mock("@ledgerhq/live-common/families/xrp/config", () => {
   return {
@@ -20,7 +22,9 @@ jest.mock("@ledgerhq/live-common/families/xrp/config", () => {
 const mockedGetXrpEnabledTokenStandards = jest.mocked(getXrpEnabledTokenStandards);
 
 async function openSettings(account: Account) {
-  const rendered = render(<Header account={account} />);
+  const rendered = render(<Header target={accountTarget(account)} />, {
+    initialState: { accounts: [account], ...(await accountDetailState([account])) },
+  });
 
   const settingsButton = await screen.findByRole("button", { name: "Account settings" });
   await rendered.user.click(settingsButton);

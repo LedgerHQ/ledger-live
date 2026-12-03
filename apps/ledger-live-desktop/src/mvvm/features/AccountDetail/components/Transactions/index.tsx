@@ -1,27 +1,22 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { Account } from "@ledgerhq/types-live";
-import { RecentTransactions } from "LLD/features/History/components/RecentTransactions";
-import { ACCOUNT_DETAIL_PAGES } from "@features/flow-account-detail";
+import type { AccountDetailTarget } from "../../types";
+import { TransactionsView } from "./TransactionsView";
 import { useTransactionsViewModel } from "./useTransactionsViewModel";
 
-type Props = Readonly<{ account: Account }>;
+type Props = Readonly<{ target: AccountDetailTarget }>;
 
-export function Transactions({ account }: Props) {
+export function Transactions({ target }: Props) {
   const { t } = useTranslation();
-  const { accountIds, currencyId, backPath, onTrackTransactionClick, onTrackSeeAll } =
-    useTransactionsViewModel(account);
+  const viewModel = useTransactionsViewModel(target);
+
+  if (viewModel.items.length === 0) return null;
 
   return (
-    <RecentTransactions
-      accountIds={accountIds}
-      trackingPage={ACCOUNT_DETAIL_PAGES.account}
-      trackingCurrencyId={currencyId}
-      backPath={backPath}
-      onTrackTransactionClick={onTrackTransactionClick}
-      onTrackSeeAll={onTrackSeeAll}
+    <TransactionsView
       title={t("history.title")}
       testIdPrefix="account-detail-transactions"
+      {...viewModel}
     />
   );
 }

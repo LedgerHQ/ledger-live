@@ -6,10 +6,13 @@ import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currenc
 import { useRampCatalog } from "@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account } from "@ledgerhq/types-live";
-import { render, screen, within, withFlagOverrides } from "tests/testSetup";
+import { calTokensHandler } from "tests/handlers/calTokens";
+import { server } from "tests/server";
+import { render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
 import { getModalData } from "~/renderer/reducers/modals";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
+import { accountDetailState } from "./accountDetailState";
 
 jest.mock("@ledgerhq/live-common/bridge/react/index", () => ({
   ...jest.requireActual("@ledgerhq/live-common/bridge/react/index"),
@@ -85,7 +88,8 @@ function mockRamp(onRamp: string[], offRamp: string[]) {
   } as unknown as ReturnType<typeof useRampCatalog>);
 }
 
-function renderHero(account: Account, flags: Parameters<typeof withFlagOverrides>[0] = {}) {
+async function renderHero(account: Account, flags: Parameters<typeof withFlagOverrides>[0] = {}) {
+  const model = await accountDetailState([account]);
   return render(
     <>
       <Routes>
@@ -99,6 +103,7 @@ function renderHero(account: Account, flags: Parameters<typeof withFlagOverrides
       initialState: {
         ...withFlagOverrides({ accountDetail: { enabled: true }, ...flags }),
         accounts: [account],
+        ...model,
       },
     },
   );
@@ -114,10 +119,11 @@ describe("AccountDetail hero", () => {
     jest.clearAllMocks();
     mockGetCanStakeCurrency.mockReturnValue(false);
     mockRamp([], []);
+    server.use(calTokensHandler([usdcToken]));
   });
 
   it("shows only Receive and Send when nothing else is supported", async () => {
-    renderHero(btcAccount);
+    await renderHero(btcAccount);
 
     expect(await screen.findByTestId(ACTIONS)).toBeVisible();
     expect(actionIds()).toEqual(["receive", "send"]);
@@ -125,13 +131,13 @@ describe("AccountDetail hero", () => {
   });
 
   it("shows the address type of the account above the balance", async () => {
-    renderHero({ ...btcAccount, derivationMode: "native_segwit" });
+    await renderHero({ ...btcAccount, derivationMode: "native_segwit" });
 
     expect(await screen.findByTestId(`${HERO}-tag`)).toHaveTextContent("Native segwit");
   });
 
   it("shows no tag for an account without a notable address type", async () => {
-    renderHero(ethAccount);
+    await renderHero(ethAccount);
 
     expect(await screen.findByTestId(ACTIONS)).toBeVisible();
     expect(screen.queryByTestId(`${HERO}-tag`)).toBeNull();
@@ -140,7 +146,7 @@ describe("AccountDetail hero", () => {
   it("shows Buy, Sell and Earn when the asset supports them", async () => {
     mockRamp(["bitcoin"], ["bitcoin"]);
     mockGetCanStakeCurrency.mockReturnValue(true);
-    renderHero(btcAccount);
+    await renderHero(btcAccount);
 
     expect(await screen.findByTestId(ACTIONS)).toBeVisible();
     expect(actionIds()).toEqual(["receive", "send", "buy", "sell", "earn"]);
@@ -150,7 +156,7 @@ describe("AccountDetail hero", () => {
   it("hides Buy when the currency is not on the ramp", async () => {
     mockRamp([], ["bitcoin"]);
     mockGetCanStakeCurrency.mockReturnValue(true);
-    renderHero(btcAccount);
+    await renderHero(btcAccount);
 
     expect(await screen.findByTestId(ACTIONS)).toBeVisible();
     expect(actionIds()).toEqual(["receive", "send", "sell", "earn"]);
@@ -158,7 +164,7 @@ describe("AccountDetail hero", () => {
 
   it("hides Earn when staking does not support the currency", async () => {
     mockRamp(["bitcoin"], ["bitcoin"]);
-    renderHero(btcAccount);
+    await renderHero(btcAccount);
 
     expect(await screen.findByTestId(ACTIONS)).toBeVisible();
     expect(actionIds()).toEqual(["receive", "send", "buy", "sell"]);
@@ -167,7 +173,7 @@ describe("AccountDetail hero", () => {
   it("shows no quick actions when the currency flag is off", async () => {
     mockRamp(["aleo"], ["aleo"]);
     mockGetCanStakeCurrency.mockReturnValue(true);
-    renderHero(aleoAccount);
+    await renderHero(aleoAccount);
 
     expect(await screen.findByTestId(HERO)).toBeVisible();
     expect(screen.queryByTestId(ACTIONS)).toBeNull();
@@ -176,7 +182,7 @@ describe("AccountDetail hero", () => {
   it("shows quick actions when the currency flag is on", async () => {
     mockRamp(["aleo"], ["aleo"]);
     mockGetCanStakeCurrency.mockReturnValue(true);
-    renderHero(aleoAccount, { currencyAleo: { enabled: true } });
+    await renderHero(aleoAccount, { currencyAleo: { enabled: true } });
 
     expect(await screen.findByTestId(ACTIONS)).toBeVisible();
     expect(actionIds()).toEqual(expect.arrayContaining(["receive", "send"]));
@@ -185,7 +191,7 @@ describe("AccountDetail hero", () => {
   it("disables Send, Sell and Earn without funds", async () => {
     mockRamp(["bitcoin"], ["bitcoin"]);
     mockGetCanStakeCurrency.mockReturnValue(true);
-    renderHero(funded(btcAccount, 0));
+    await renderHero(funded(btcAccount, 0));
 
     expect(await screen.findByTestId(ACTIONS)).toBeVisible();
     expect(screen.getByTestId(`${ACTIONS}-send`)).toBeDisabled();
@@ -195,20 +201,20 @@ describe("AccountDetail hero", () => {
   });
 
   it("shows a $0 balance when every asset of the account is empty", async () => {
-    renderHero(funded(btcAccount, 0));
+    await renderHero(funded(btcAccount, 0));
 
     expect(await screen.findByTestId(`${HERO}-balance`)).toBeVisible();
   });
 
   it("does not show a $0 balance when a funded token has no quote", async () => {
-    renderHero({ ...funded(ethAccountWithToken, 0), subAccounts: [usdcAccount] });
+    await renderHero({ ...funded(ethAccountWithToken, 0), subAccounts: [usdcAccount] });
 
     expect(await screen.findByTestId(ACTIONS)).toBeVisible();
-    expect(screen.queryByTestId(`${HERO}-balance`)).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId(`${HERO}-balance`)).toBeNull());
   });
 
   it("lets the user pick which funded asset of the account to send", async () => {
-    const { user } = renderHero(ethAccountWithToken);
+    const { user } = await renderHero(ethAccountWithToken);
 
     await user.click(await screen.findByTestId(`${ACTIONS}-send`));
 
@@ -226,7 +232,7 @@ describe("AccountDetail hero", () => {
       balance: new BigNumber(0),
       spendableBalance: new BigNumber(0),
     };
-    const { user } = renderHero({ ...ethAccountWithToken, subAccounts: [emptyUsdc] });
+    const { user } = await renderHero({ ...ethAccountWithToken, subAccounts: [emptyUsdc] });
 
     await user.click(await screen.findByTestId(`${ACTIONS}-sell`));
 
@@ -237,7 +243,7 @@ describe("AccountDetail hero", () => {
 
   it("opens the buy picker on the account network for the buy use case", async () => {
     mockRamp(["bitcoin"], []);
-    const { user, store } = renderHero(btcAccount);
+    const { user, store } = await renderHero(btcAccount);
 
     await user.click(await screen.findByTestId(`${ACTIONS}-buy`));
 
@@ -247,7 +253,7 @@ describe("AccountDetail hero", () => {
   });
 
   it("opens the receive modal for the account", async () => {
-    const { user, store } = renderHero(btcAccount);
+    const { user, store } = await renderHero(btcAccount);
 
     await user.click(await screen.findByTestId(`${ACTIONS}-receive`));
 
@@ -258,7 +264,7 @@ describe("AccountDetail hero", () => {
 
   it("opens the sell flow on the account when it holds a single sellable asset", async () => {
     mockRamp([], ["bitcoin"]);
-    const { user } = renderHero(btcAccount);
+    const { user } = await renderHero(btcAccount);
 
     await user.click(await screen.findByTestId(`${ACTIONS}-sell`));
 

@@ -46,6 +46,7 @@ export const accountOperationsSlice = createSlice({
         windows: {},
         countervalues: {},
         revisionById: {},
+        totals: {},
       };
       const window = append ? [...(entry.windows[queryKey] ?? [])] : [];
       const windowCountervalues = append ? { ...entry.countervalues[queryKey] } : {};
@@ -59,6 +60,8 @@ export const accountOperationsSlice = createSlice({
         window.push(row.id);
       }
       entry.windows[queryKey] = window;
+      if (data.total === undefined) delete entry.totals[queryKey];
+      else entry.totals[queryKey] = data.total;
       if (Object.keys(windowCountervalues).length > 0) {
         entry.countervalues[queryKey] = windowCountervalues;
       } else {

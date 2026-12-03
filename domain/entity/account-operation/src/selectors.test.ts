@@ -45,6 +45,7 @@ describe("account operations selectors", () => {
           },
           countervalues: {},
           revisionById: {},
+          totals: {},
         },
       },
     };

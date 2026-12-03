@@ -144,7 +144,7 @@ export default defineConfig({
       },
     },
     {
-      files: ACCOUNT_DATA_SETUP_FILES,
+      files: [...ACCOUNT_DATA_SETUP_FILES, "tests/accountModelState.ts"],
       rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
     },
     {

@@ -2,7 +2,7 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { copyToClipboard } from "@shared/clipboard";
-import { advancedLogsInput } from "../../__tests__/fixtures";
+import { advancedLogs } from "../../__tests__/fixtures";
 import { I18nWrapper } from "../../__tests__/i18nWrapper";
 import { buildAdvancedLogs } from "../../logic/buildAdvancedLogs";
 import { AccountSettingsDialog } from "./AccountSettingsDialog";
@@ -18,7 +18,7 @@ function renderDialog(overrides: Partial<AccountSettingsDialogProps> = {}) {
     accountName: "Bitcoin 1",
     ticker: "BTC",
     nameMaxLength: 50,
-    advancedLogs: { input: advancedLogsInput, locale: "en-US", derivationTag: "native segwit" },
+    advancedLogs: { logs: advancedLogs },
     onClose: jest.fn(),
     onConfirmName: jest.fn(),
     onConfirmRemove: jest.fn(),
@@ -46,14 +46,12 @@ describe("AccountSettingsDialog (Web)", () => {
 
   it("shows the advanced logs from their own step", async () => {
     mockCopyToClipboard.mockResolvedValue(true);
-    const { json, syncDate } = buildAdvancedLogs(advancedLogsInput, "en-US");
+    const json = buildAdvancedLogs(advancedLogs);
     const { user } = renderDialog();
 
     await user.click(screen.getByTestId("account-settings-advanced-logs"));
 
     expect(screen.getByText("Advanced logs")).toBeVisible();
-    expect(screen.getByText(/This is a native segwit xpub/)).toBeVisible();
-    expect(screen.getByText(`Synchronised ${syncDate}`)).toBeVisible();
     expect(screen.getByTestId("account-settings-advanced-logs-json").textContent).toBe(json);
 
     await user.click(screen.getByRole("button", { name: "Copy logs" }));

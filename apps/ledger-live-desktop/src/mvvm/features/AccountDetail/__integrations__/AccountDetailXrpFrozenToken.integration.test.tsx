@@ -4,7 +4,9 @@ import { Route, Routes } from "react-router";
 import { useRampCatalog } from "@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog";
 import type { Account } from "@ledgerhq/types-live";
 import type { XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
-import { render, screen, within, withFlagOverrides } from "tests/testSetup";
+import { calTokensHandler } from "tests/handlers/calTokens";
+import { server } from "tests/server";
+import { render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
 import { getAccountUrl } from "~/renderer/utils";
 import { importLLDCoinFamily } from "~/renderer/families";
 import {
@@ -13,6 +15,7 @@ import {
   makeXrpTokenAccount,
 } from "~/renderer/families/xrp/__mocks__/account.mock";
 import AccountDetailRoute from "../AccountDetailRoute";
+import { accountDetailState } from "./accountDetailState";
 
 jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
   ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
@@ -48,7 +51,8 @@ const funded = <T extends Account | XrpTokenAccount>(account: T): T => ({
 const unfrozenToken = funded(XRP_IOU_TOKEN_ACCOUNT);
 const frozenToken = { ...makeXrpTokenAccount({ isLocked: true }), id: `${XRP_ACCOUNT.id}|frozen` };
 
-function renderAccountPage(account: Account) {
+async function renderAccountPage(account: Account) {
+  const model = await accountDetailState([account]);
   return render(
     <Routes>
       <Route path="/account/:id/*" element={<AccountDetailRoute />} />
@@ -58,6 +62,7 @@ function renderAccountPage(account: Account) {
       initialState: {
         ...withFlagOverrides({ accountDetail: { enabled: true } }),
         accounts: [account],
+        ...model,
       },
     },
   );
@@ -68,6 +73,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  server.use(calTokensHandler([unfrozenToken.token, frozenToken.token]));
   jest.mocked(useRampCatalog).mockReturnValue({
     isCurrencyAvailable: () => false,
     getSupportedCryptoCurrencyIds: () => [],
@@ -82,13 +88,17 @@ describe("XRP frozen token on Account Detail", () => {
   });
 
   it("shows the frozen banner on the XRP account page", async () => {
-    renderAccountPage(account);
+    await renderAccountPage(account);
 
     expect(await screen.findByText("RLUSD has been frozen")).toBeVisible();
   });
 
   it("leaves the frozen token out of the Send picker", async () => {
-    const { user } = renderAccountPage(account);
+    const { user } = await renderAccountPage(account);
+    const assets = await screen.findByTestId("account-detail-assets");
+    await waitFor(() =>
+      expect(within(assets).getAllByTestId(/^w40-asset-row-value-/)).toHaveLength(3),
+    );
 
     await user.click(await screen.findByTestId("account-detail-hero-actions-send"));
 

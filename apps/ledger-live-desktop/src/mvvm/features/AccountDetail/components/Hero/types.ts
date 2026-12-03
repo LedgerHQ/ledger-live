@@ -1,6 +1,5 @@
-import type { Account, AccountLike } from "@ledgerhq/types-live";
-import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
-import type { AssetsByAction, HeldAsset } from "@features/platform-quick-actions";
+import type { AssetsByAction } from "@features/platform-quick-actions";
+import type { AccountAsset } from "../../hooks/useAccountHeldAssets";
 
-export type AccountAsset = HeldAsset<CryptoOrTokenCurrency, AccountLike, Account>;
+export type { AccountAsset };
 export type AccountAssetsByAction = AssetsByAction<AccountAsset>;

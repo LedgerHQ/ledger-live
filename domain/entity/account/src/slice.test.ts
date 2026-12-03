@@ -11,12 +11,14 @@ import {
 
 const { reducer } = accountsSlice;
 const {
+  selectAccountCurrency,
   selectAccountDerivationMode,
   selectAccountEntries,
   selectAccountEntry,
   selectAccountLegacyId,
   selectAccountUUIDByLegacyId,
   selectAccountUUIDs,
+  selectMaskedAccountDescriptor,
 } = accountsSlice.getSelectors();
 
 const ethId = AccountIdSchema.parse("js:2:ethereum:0x71:");
@@ -74,6 +76,40 @@ describe("accountsSlice", () => {
     const state = reducer(withRemote, legacyAccountsSynced([eth]));
     expect(selectAccountLegacyId(state, eth.accountUUID)).toBe(ethId);
     expect(selectAccountLegacyId(state, remote.accountUUID)).toBeUndefined();
+  });
+
+  it("selects the native currency of the network of an account, none for an unknown one", () => {
+    const state = reducer(withRemote, legacyAccountsSynced([eth, btc]));
+    expect(selectAccountCurrency(state, eth.accountUUID)?.id).toBe("ethereum");
+    expect(selectAccountCurrency(state, btc.accountUUID)?.id).toBe("bitcoin");
+    const unknown = mockAccountEntry({
+      descriptor: mockUtxoAccountDescriptor({ path: "m/84h/0h/2h" }),
+    });
+    expect(selectAccountCurrency(state, unknown.accountUUID)).toBeUndefined();
+  });
+
+  it("selects the descriptor of an account with its key masked, none for an unknown one", () => {
+    const state = reducer(withRemote, legacyAccountsSynced([eth, btc]));
+    expect(selectMaskedAccountDescriptor(state, eth.accountUUID)).toEqual({
+      purpose: "account",
+      version: "2",
+      type: "address",
+      network: "ethereum",
+      key: "0x71C7…976F",
+      path: "m/44h/60h/0h/0/0",
+    });
+    expect(selectMaskedAccountDescriptor(state, btc.accountUUID)).toEqual({
+      purpose: "account",
+      version: "2",
+      type: "utxo",
+      network: "bitcoin",
+      key: "xpub6B…WNzh",
+      path: "m/84h/0h/0h",
+    });
+    const unknown = mockAccountEntry({
+      descriptor: mockUtxoAccountDescriptor({ path: "m/84h/0h/2h" }),
+    });
+    expect(selectMaskedAccountDescriptor(state, unknown.accountUUID)).toBeUndefined();
   });
 
   it("adds remote-only accounts after the others, once each", () => {

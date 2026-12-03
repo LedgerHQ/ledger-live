@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nWrapper, onLinkOpened, openExternal } from "../../__tests__/i18nWrapper";
-import { advancedLogsInput } from "../../__tests__/fixtures";
+import { advancedLogs } from "../../__tests__/fixtures";
 import { buildAdvancedLogs } from "../../logic/buildAdvancedLogs";
 import { AccountSettings } from "./AccountSettings";
 import type { AccountSettingsAccount, AccountSettingsAdapter } from "./types";
@@ -10,8 +10,9 @@ import type { AccountSettingsAccount, AccountSettingsAdapter } from "./types";
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
 
 const account: AccountSettingsAccount = {
-  ...advancedLogsInput,
+  id: "js:2:bitcoin:xpub6CfS3Rvxvg397AgEpkVThqhyCyjXF9abJFqh6MPxrYvki7cvy3odrbgt83LT9zn8fc:native_segwit",
   type: "Account",
+  index: 0,
   freshAddress: "bc1qaddress",
   currency: { name: "Bitcoin", ticker: "BTC", explorerViews: [] },
 };
@@ -23,9 +24,8 @@ function renderSettings(
 ) {
   const adapter: AccountSettingsAdapter<AccountSettingsAccount> = {
     isNameEditDisabled: false,
-    locale: "en-US",
     getAccountName: jest.fn(() => "Bitcoin 1"),
-    getDerivationTag: jest.fn(() => "native segwit"),
+    getAdvancedLogs: jest.fn(() => advancedLogs),
     renameAccount: jest.fn(),
     removeAccount: jest.fn(),
     ...overrides,
@@ -74,25 +74,15 @@ describe("AccountSettings (Web)", () => {
     expect(screen.getByRole("button", { name: "Change name" })).toBeDisabled();
   });
 
-  it("builds the advanced logs from the account, the locale and the derivation tag", async () => {
+  it("shows the logs the adapter gives for the account", async () => {
     const { adapter, user } = renderSettings();
 
     await user.click(screen.getByTestId("account-settings-advanced-logs"));
 
-    expect(adapter.getDerivationTag).toHaveBeenCalledWith(account);
-    expect(screen.getByText(/This is a native segwit xpub/)).toBeVisible();
+    expect(adapter.getAdvancedLogs).toHaveBeenCalledWith(account);
     expect(screen.getByTestId("account-settings-advanced-logs-json").textContent).toBe(
-      buildAdvancedLogs(advancedLogsInput, "en-US").json,
+      buildAdvancedLogs(advancedLogs),
     );
-  });
-
-  it("leaves an empty xpub out of the logs", async () => {
-    const { user } = renderSettings({}, { ...account, xpub: "" });
-
-    await user.click(screen.getByTestId("account-settings-advanced-logs"));
-
-    const logs = screen.getByTestId("account-settings-advanced-logs-json").textContent;
-    expect(JSON.parse(logs ?? "{}")).not.toHaveProperty("xpub");
   });
 
   it("opens the account address in the currency explorer", async () => {

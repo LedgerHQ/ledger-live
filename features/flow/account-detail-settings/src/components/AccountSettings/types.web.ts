@@ -1,4 +1,6 @@
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
+import type { AccountSettingsEventHandler } from "../../logic/accountSettingsEvent";
+import type { AdvancedLogs } from "../../logic/buildAdvancedLogs";
 
 export type AccountSettingsAccount = Readonly<{
   id: string;
@@ -6,22 +8,15 @@ export type AccountSettingsAccount = Readonly<{
   index: number;
   currency: Readonly<{ name: string; ticker: string }> & Pick<CryptoCurrency, "explorerViews">;
   freshAddress: string;
-  xpub?: string;
-  freshAddressPath: string;
-  blockHeight: number;
-  lastSyncDate: Date;
 }>;
 
 export type AccountSettingsAdapter<TAccount extends AccountSettingsAccount> = Readonly<{
   isNameEditDisabled: boolean;
-  locale: string;
   getAccountName: (account: TAccount) => string;
-  getDerivationTag: (account: TAccount) => string | undefined;
+  getAdvancedLogs: (account: TAccount) => AdvancedLogs;
   renameAccount: (account: TAccount, name: string) => void;
   removeAccount: (account: TAccount) => void;
 }>;
-
-import type { AccountSettingsEventHandler } from "../../logic/accountSettingsEvent";
 
 export type AccountSettingsProps<TAccount extends AccountSettingsAccount> = Readonly<{
   account: TAccount;

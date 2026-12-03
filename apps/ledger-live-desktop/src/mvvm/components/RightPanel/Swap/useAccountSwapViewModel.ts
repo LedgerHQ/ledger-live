@@ -1,22 +1,25 @@
 import { useMemo } from "react";
 import { buildSwapNavigationState } from "LLD/features/Market/utils/swapNavigation";
-import { useAccountFromRouteParams } from "LLD/features/AccountDetail/hooks/useRouteAccount";
-import { matchAccountRoute } from "LLD/features/AccountDetail/utils/matchAccountRoute";
+import { useAccountTargetFromPathname } from "LLD/features/AccountDetail/hooks/useAccountDetailTarget";
+import { useLegacyAccount } from "LLD/features/AccountDetail/hooks/legacy/useLegacyAccount";
 import type { SwapViewModel } from "./types";
 import { buildSwapWebViewKey } from "./useSwapViewModel";
 
 export const useAccountSwapViewModel = (pathname: string): SwapViewModel => {
-  const { mainAccount } = useAccountFromRouteParams(matchAccountRoute(pathname));
+  const target = useAccountTargetFromPathname(pathname);
+  const legacyAccount = useLegacyAccount(target?.accountUUID);
 
   return useMemo(() => {
-    if (!mainAccount) return { initialSwapState: undefined, webviewKey: buildSwapWebViewKey() };
+    if (!target || !legacyAccount) {
+      return { initialSwapState: undefined, webviewKey: buildSwapWebViewKey() };
+    }
     return {
       initialSwapState: buildSwapNavigationState({
-        defaultCurrency: mainAccount.currency,
+        defaultCurrency: target.currency,
         fromPath: pathname,
-        account: mainAccount,
+        account: legacyAccount,
       }),
-      webviewKey: buildSwapWebViewKey(mainAccount.currency.id, mainAccount.id),
+      webviewKey: buildSwapWebViewKey(target.currency.id, legacyAccount.id),
     };
-  }, [mainAccount, pathname]);
+  }, [target, legacyAccount, pathname]);
 };

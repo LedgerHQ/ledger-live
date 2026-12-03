@@ -6,6 +6,7 @@ import type { Account } from "@ledgerhq/types-live";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { getAccountUrl } from "~/renderer/utils";
 import Page from "LLD/components/Page";
+import { accountDetailState } from "./accountDetailState";
 
 const mockSwapCatalog: { ids: string[]; isResolved: boolean } = { ids: [], isResolved: true };
 
@@ -42,7 +43,7 @@ const hypercoreAccount: Account = {
   spendableBalance: new BigNumber(100000),
 };
 
-function renderAccountPage({
+async function renderAccountPage({
   account = btcAccount,
   isAccountDetailEnabled = true,
   initialRoute = getAccountUrl(account.id),
@@ -53,6 +54,7 @@ function renderAccountPage({
   initialRoute?: string;
   lwdSwapConsoleAbtest?: { enabled: boolean; params: { console: boolean; quickAction: boolean } };
 } = {}) {
+  const model = await accountDetailState([account]);
   return render(
     <Page>
       <div />
@@ -67,6 +69,7 @@ function renderAccountPage({
           ...(lwdSwapConsoleAbtest ? { lwdSwapConsoleAbtest } : {}),
         }),
         accounts: [account],
+        ...model,
       },
     },
   );
@@ -85,7 +88,7 @@ describe("AccountDetail swap console", () => {
   });
 
   it("shows the swap console prefilled with the account and its currency", async () => {
-    renderAccountPage();
+    await renderAccountPage();
 
     expect(await screen.findByTestId(SWAP_CONSOLE)).toBeInTheDocument();
     expect(swapState()).toEqual(
@@ -96,33 +99,33 @@ describe("AccountDetail swap console", () => {
     );
   });
 
-  it("hides the swap console when the account detail flag is off", () => {
-    renderAccountPage({ isAccountDetailEnabled: false });
+  it("hides the swap console when the account detail flag is off", async () => {
+    await renderAccountPage({ isAccountDetailEnabled: false });
 
     expect(screen.queryByTestId(SWAP_CONSOLE)).toBeNull();
   });
 
-  it("hides the swap console once the catalog resolves without any asset of the account", () => {
+  it("hides the swap console once the catalog resolves without any asset of the account", async () => {
     mockSwapCatalog.ids = ["ethereum"];
 
-    renderAccountPage();
+    await renderAccountPage();
 
     expect(screen.queryByTestId(SWAP_CONSOLE)).toBeNull();
   });
 
-  it("hides the swap console on a hypercore account even when the catalog lists it", () => {
+  it("hides the swap console on a hypercore account even when the catalog lists it", async () => {
     mockSwapCatalog.ids = ["hypercore"];
 
-    renderAccountPage({ account: hypercoreAccount });
+    await renderAccountPage({ account: hypercoreAccount });
 
     expect(screen.queryByTestId(SWAP_CONSOLE)).toBeNull();
   });
 
-  it("hides the swap console on a hypercore account while the catalog is not resolved yet", () => {
+  it("hides the swap console on a hypercore account while the catalog is not resolved yet", async () => {
     mockSwapCatalog.ids = [];
     mockSwapCatalog.isResolved = false;
 
-    renderAccountPage({ account: hypercoreAccount });
+    await renderAccountPage({ account: hypercoreAccount });
 
     expect(screen.queryByTestId(SWAP_CONSOLE)).toBeNull();
   });
@@ -131,7 +134,7 @@ describe("AccountDetail swap console", () => {
     mockSwapCatalog.ids = [];
     mockSwapCatalog.isResolved = false;
 
-    renderAccountPage();
+    await renderAccountPage();
 
     expect(await screen.findByTestId(SWAP_CONSOLE)).toBeInTheDocument();
   });
@@ -139,14 +142,14 @@ describe("AccountDetail swap console", () => {
   it.each(["/", "/analytics", "/asset/bitcoin"])(
     "keeps the swap console on %s when account detail is on",
     async route => {
-      renderAccountPage({ initialRoute: route });
+      await renderAccountPage({ initialRoute: route });
 
       expect(await screen.findByTestId(SWAP_CONSOLE)).toBeVisible();
     },
   );
 
-  it("hides the asset page swap console when the A/B test turns it off", () => {
-    renderAccountPage({
+  it("hides the asset page swap console when the A/B test turns it off", async () => {
+    await renderAccountPage({
       initialRoute: "/asset/bitcoin",
       lwdSwapConsoleAbtest: { enabled: true, params: { console: false, quickAction: true } },
     });
@@ -157,7 +160,7 @@ describe("AccountDetail swap console", () => {
   it.each(["/", "/analytics"])(
     "keeps the swap console on %s when the asset page A/B test turns the console off",
     async route => {
-      renderAccountPage({
+      await renderAccountPage({
         initialRoute: route,
         lwdSwapConsoleAbtest: { enabled: true, params: { console: false, quickAction: true } },
       });

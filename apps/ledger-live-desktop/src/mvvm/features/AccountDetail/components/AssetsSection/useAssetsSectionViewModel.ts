@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from "react";
 import type { Row, Table } from "@tanstack/react-table";
-import type { Account } from "@ledgerhq/types-live";
 import {
   ACCOUNT_DETAIL_EVENTS,
   ACCOUNT_DETAIL_PAGES,
@@ -17,6 +16,9 @@ import {
   useStockAssetIds,
 } from "@features/platform-aggregated-assets";
 import { useSelector } from "LLD/hooks/redux";
+import { useLegacyAccountId, useLegacyAssetAccount } from "../../hooks/legacy/useLegacyAccount";
+import { useAccountHeldAssets } from "../../hooks/useAccountHeldAssets";
+import type { AccountDetailTarget } from "../../types";
 import { useMarketDayChange } from "LLD/hooks/useMarketDayChange";
 import { ASSETS_PRICE_REFRESH_INTERVAL_MS } from "LLD/features/Assets/constants";
 import { getAssetDetailPath } from "LLD/utils/marketAssetNavigation";
@@ -26,10 +28,7 @@ import {
   useAssetAccountChainNavigate,
 } from "LLD/utils/assetAccountChain";
 import { useCalculateCountervalueCallback } from "~/renderer/actions/general";
-import {
-  blacklistedTokenIdsSelector,
-  hideEmptyTokenAccountsSelector,
-} from "~/renderer/reducers/settings";
+import { hideEmptyTokenAccountsSelector } from "~/renderer/reducers/settings";
 import { getAccountTrackingFacts } from "../../utils/accountTracking";
 import { buildAccountAssetItems } from "../../utils/buildAccountAssetItems";
 
@@ -38,20 +37,27 @@ export type AssetsSectionViewModel = Readonly<{
   onRowClick: (row: Row<AssetTableItem>) => void;
 }>;
 
-export function useAssetsSectionViewModel(account: Account): AssetsSectionViewModel {
+export function useAssetsSectionViewModel(target: AccountDetailTarget): AssetsSectionViewModel {
+  const { accountUUID, currency } = target;
   const navigate = useAssetAccountChainNavigate();
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsSelector);
-  const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const heldAssets = useAccountHeldAssets(accountUUID);
+  const legacyAccountId = useLegacyAccountId(accountUUID);
+  const legacyAssetAccount = useLegacyAssetAccount(accountUUID);
 
   const assetItems = useMemo(
     () =>
-      buildAccountAssetItems(account, {
+      buildAccountAssetItems(heldAssets ?? [], {
+        nativeAssetId: currency.id,
         hideEmptyTokenAccounts,
-        blacklistedTokenIds: new Set(blacklistedTokenIds),
         calculateCountervalue,
+        trendSourcesOf: assetId => {
+          const legacy = legacyAssetAccount(assetId);
+          return legacy ? [legacy.account] : [];
+        },
       }),
-    [account, hideEmptyTokenAccounts, blacklistedTokenIds, calculateCountervalue],
+    [heldAssets, currency.id, hideEmptyTokenAccounts, calculateCountervalue, legacyAssetAccount],
   );
 
   const { ids: stockAssetIds } = useStockAssetIds("lld", __APP_VERSION__);
@@ -88,15 +94,15 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
     ({ original }: Row<AssetTableItem>) => {
       track(
         ACCOUNT_DETAIL_EVENTS.assetClicked,
-        accountAssetClickedProps(getAccountTrackingFacts(account), original.currency.ticker),
+        accountAssetClickedProps(getAccountTrackingFacts(target), original.currency.ticker),
       );
       setTrackingSource(ACCOUNT_DETAIL_PAGES.account);
       navigate(getAssetDetailPath(original.currency.id), {
-        from: accountChainPageKey(account.id),
+        from: accountChainPageKey(legacyAccountId ?? accountUUID),
         to: assetChainPageKey(original.currency.id),
       });
     },
-    [account, navigate],
+    [target, accountUUID, legacyAccountId, navigate],
   );
 
   return {

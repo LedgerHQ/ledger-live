@@ -50,3 +50,9 @@ export const selectAccountOperation = (
   accountUUID: AccountUUID,
   operationId: OperationId,
 ): StoredAccountOperation | undefined => state.accountOperations[accountUUID]?.byId[operationId];
+
+export const selectAccountOperationsTotal = (
+  state: WithAccountOperations,
+  accountUUID: AccountUUID,
+  query?: AccountOperationsQuery,
+): number | undefined => state.accountOperations[accountUUID]?.totals[accountDataQueryKey(query)];

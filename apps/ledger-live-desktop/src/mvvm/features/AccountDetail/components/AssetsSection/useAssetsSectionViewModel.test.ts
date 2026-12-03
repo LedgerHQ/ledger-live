@@ -1,4 +1,5 @@
 import { renderHook } from "tests/testSetup";
+import { accountModelState, accountTarget } from "tests/accountModelState";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
@@ -7,6 +8,7 @@ import {
 } from "@features/platform-aggregated-assets";
 import { useAllCurrencyTrends } from "@features/platform-assets-table";
 import { useMarketDayChange } from "LLD/hooks/useMarketDayChange";
+import { ACCOUNT_DETAIL_OPERATIONS_QUERY } from "../../hooks/useAccountReads";
 import { useAssetsSectionViewModel } from "./useAssetsSectionViewModel";
 
 jest.mock("LLD/hooks/useMarketDayChange", () => ({
@@ -35,6 +37,13 @@ describe("useAssetsSectionViewModel", () => {
     currency: getCryptoCurrencyById("ethereum"),
     subAccountsCount: 0,
   });
+  const target = accountTarget(account);
+  const renderViewModel = async () =>
+    renderHook(() => useAssetsSectionViewModel(target), {
+      initialState: await accountModelState([account], {
+        operationsQuery: ACCOUNT_DETAIL_OPERATIONS_QUERY,
+      }),
+    });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -44,24 +53,24 @@ describe("useAssetsSectionViewModel", () => {
     mockedUseMarketDayChangeByCurrencyId.mockReturnValue(new Map());
   });
 
-  it("should use the 24h market change of the account currency", () => {
+  it("should use the 24h market change of the account currency", async () => {
     const marketDayChange = new Map([["ethereum", 3.5]]);
     mockedUseMarketDayChange.mockReturnValue({
       byLedgerId: marketDayChange,
       byMarketId: new Map(),
     });
 
-    renderHook(() => useAssetsSectionViewModel(account));
+    await renderViewModel();
 
     expect(mockedUseAllCurrencyTrends).toHaveBeenCalledWith(
-      [expect.objectContaining({ currency: account.currency })],
+      [expect.objectContaining({ currency: target.currency })],
       "day",
       marketDayChange,
       "market",
     );
   });
 
-  it("should keep the stock day change for tokenized stock rows", () => {
+  it("should keep the stock day change for tokenized stock rows", async () => {
     const stockDayChange = new Map([["ethereum", 1.2]]);
     mockedUseStockAssetIds.mockReturnValue({
       ids: new Set(["ethereum"]),
@@ -70,13 +79,13 @@ describe("useAssetsSectionViewModel", () => {
     });
     mockedUseMarketDayChangeByCurrencyId.mockReturnValue(stockDayChange);
 
-    renderHook(() => useAssetsSectionViewModel(account));
+    await renderViewModel();
 
     expect(mockedUseMarketDayChangeByCurrencyId).toHaveBeenCalledWith(
       expect.objectContaining({ currencyIds: ["ethereum"] }),
     );
     expect(mockedUseAllCurrencyTrends).toHaveBeenCalledWith(
-      [expect.objectContaining({ currency: account.currency })],
+      [expect.objectContaining({ currency: target.currency })],
       "day",
       stockDayChange,
     );

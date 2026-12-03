@@ -6,9 +6,12 @@ import { useRampCatalog } from "@ledgerhq/live-common/platform/providers/RampCat
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account } from "@ledgerhq/types-live";
 import { getCurrentTrackingPage, setTrackingSource, track, trackPage } from "@shared/analytics";
+import { calTokensHandler } from "tests/handlers/calTokens";
+import { server } from "tests/server";
 import { render, screen, within, withFlagOverrides } from "tests/testSetup";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
+import { accountDetailState } from "./accountDetailState";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -54,7 +57,8 @@ const ethAccount: Account = {
 
 const FACTS = { network: "ethereum" };
 
-function renderAccount(account: Account = ethAccount) {
+async function renderAccount(account: Account = ethAccount) {
+  const model = await accountDetailState([account]);
   return render(
     <Routes>
       <Route path="/account/:id/*" element={<AccountDetailRoute />} />
@@ -68,6 +72,7 @@ function renderAccount(account: Account = ethAccount) {
           accountDetail: { enabled: true, params: { analyticsBanner: true } },
         }),
         accounts: [account],
+        ...model,
         accountAnalyticsIntroduction: { hasDismissed: false, isEligible: true },
       },
     },
@@ -80,6 +85,7 @@ const buttonClicks = () =>
 describe("AccountDetail tracking", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    server.use(calTokensHandler([usdcToken]));
     jest.mocked(useRampCatalog).mockReturnValue({
       isCurrencyAvailable: () => true,
       getSupportedCryptoCurrencyIds: () => [],
@@ -90,7 +96,7 @@ describe("AccountDetail tracking", () => {
     it("sends Page Account with what the account holds and where the user comes from", async () => {
       mockGetCurrentTrackingPage.mockReturnValue("Asset");
 
-      renderAccount();
+      await renderAccount();
 
       await screen.findByTestId("account-detail-layout");
       expect(mockTrackPage).toHaveBeenCalledWith(
@@ -109,7 +115,7 @@ describe("AccountDetail tracking", () => {
     });
 
     it("counts all the operations of the account, not only the loaded ones", async () => {
-      renderAccount({ ...ethAccount, operationsCount: ethAccount.operations.length + 200 });
+      await renderAccount({ ...ethAccount, operationsCount: ethAccount.operations.length + 200 });
 
       await screen.findByTestId("account-detail-layout");
       const [{ props }] = mockTrackPage.mock.calls.find(
@@ -121,7 +127,7 @@ describe("AccountDetail tracking", () => {
     it("leaves the source out when there is no page before", async () => {
       mockGetCurrentTrackingPage.mockReturnValue("");
 
-      renderAccount({ ...ethAccount, subAccounts: [] });
+      await renderAccount({ ...ethAccount, subAccounts: [] });
 
       await screen.findByTestId("account-detail-layout");
       const [{ props }] = mockTrackPage.mock.calls.find(
@@ -138,7 +144,7 @@ describe("AccountDetail tracking", () => {
 
   describe("quick actions", () => {
     it("sends the action with its location on the account page", async () => {
-      const { user } = renderAccount();
+      const { user } = await renderAccount();
 
       await user.click(await screen.findByTestId("account-detail-hero-actions-receive"));
 
@@ -155,7 +161,7 @@ describe("AccountDetail tracking", () => {
 
   describe("assets", () => {
     it("sends the ticker of the clicked asset and sets the page as its source", async () => {
-      const { user } = renderAccount();
+      const { user } = await renderAccount();
 
       const section = await screen.findByTestId("account-detail-assets");
       await user.click(within(section).getByText("Ethereum"));
@@ -171,7 +177,7 @@ describe("AccountDetail tracking", () => {
 
   describe("transactions", () => {
     it("sends the see all click, and no legacy event next to it", async () => {
-      const { user } = renderAccount();
+      const { user } = await renderAccount();
 
       await user.click(await screen.findByTestId("account-detail-transactions-header"));
 
@@ -181,7 +187,7 @@ describe("AccountDetail tracking", () => {
     });
 
     it("sends the type of the clicked transaction", async () => {
-      const { user } = renderAccount();
+      const { user } = await renderAccount();
 
       const section = await screen.findByTestId("account-detail-transactions-section");
       const [row] = within(section).getAllByTestId(/^history-operation-row-/);
@@ -199,7 +205,7 @@ describe("AccountDetail tracking", () => {
 
   describe("settings", () => {
     const openSettings = async () => {
-      const rendered = renderAccount();
+      const rendered = await renderAccount();
       await rendered.user.click(await screen.findByRole("button", { name: "Account settings" }));
       return rendered;
     };

@@ -1,5 +1,4 @@
 import React from "react";
-import type { Account } from "@ledgerhq/types-live";
 import { AccountDetailLayout } from "@features/flow-account-detail";
 import { AccountEmptyState } from "@features/flow-account-detail-hero/web";
 import { AssetsSection } from "./components/AssetsSection";
@@ -9,19 +8,20 @@ import { FamilySection } from "./components/FamilySection";
 import { Transactions } from "./components/Transactions";
 import { AnalyticsIntroduction } from "./components/AnalyticsIntroduction";
 import { useAccountDetailContentViewModel } from "./hooks/useAccountDetailContentViewModel";
+import type { AccountDetailTarget } from "./types";
 
-type Props = Readonly<{ account: Account }>;
+type Props = Readonly<{ target: AccountDetailTarget }>;
 
-export function AccountDetailView({ account }: Props) {
-  const { hero, emptyState } = useAccountDetailContentViewModel(account);
+export function AccountDetailView({ target }: Props) {
+  const { hero, emptyState } = useAccountDetailContentViewModel(target);
 
   return (
     <div className="flex flex-col gap-24 pb-32">
-      <Header account={account} />
+      <Header target={target} />
       <AccountDetailLayout
         hero={<Hero {...hero} />}
-        analyticsNotice={<AnalyticsIntroduction account={account} />}
-        customPlace={<FamilySection account={account} />}
+        analyticsNotice={<AnalyticsIntroduction target={target} />}
+        customPlace={<FamilySection target={target} />}
         assets={
           emptyState.isVisible ? (
             <AccountEmptyState
@@ -29,10 +29,10 @@ export function AccountDetailView({ account }: Props) {
               testID="account-detail-empty-state"
             />
           ) : (
-            <AssetsSection account={account} />
+            <AssetsSection target={target} />
           )
         }
-        transactions={emptyState.isVisible ? null : <Transactions account={account} />}
+        transactions={emptyState.isVisible ? null : <Transactions target={target} />}
       />
     </div>
   );
