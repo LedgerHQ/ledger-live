@@ -9,7 +9,7 @@ import { LargeMoverLandingPageParams } from "./LandingPagesNavigator";
 export type SettingsNavigatorStackParamList = {
   [ScreenName.SettingsScreen]: undefined;
   [ScreenName.SettingsSection]: {
-    section: SettingsHomeSectionId | "debug";
+    section: SettingsHomeSectionId | "developer" | "debug";
     debugSection?: DebugSectionId;
   };
   [ScreenName.CountervalueSettings]: undefined;

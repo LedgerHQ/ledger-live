@@ -149,11 +149,12 @@ describe("Settings home developer tools", () => {
     expect(screen.getByTestId("settings-home-debug")).toBeVisible();
   });
 
-  it("opens the Developer screen from its row", async () => {
+  it("opens the new Developer section from its row", async () => {
     const { user } = renderSettingsHome({ isDebugUnlocked: false });
 
     await user.press(await screen.findByTestId("settings-home-developer"));
 
-    expect(await screen.findByText("Custom CAL reference")).toBeVisible();
+    expect(await screen.findByTestId("settings-developer")).toBeVisible();
+    expect(getNavBarTitle()).toHaveTextContent("Developer");
   });
 });

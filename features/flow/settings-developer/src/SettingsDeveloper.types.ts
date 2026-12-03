@@ -10,6 +10,7 @@ export type SettingsDeveloperRowId =
   | "enablePlatformDevTools"
   | "addLocalApp"
   | `localApp-${string}`
+  | "calReference"
   | "exchangeDevMode"
   | "exchangeProviderInfo"
   | "exchangeTestPartnerMode";

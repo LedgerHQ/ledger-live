@@ -38,6 +38,7 @@ export type SettingsDeveloperLabels = Readonly<{
     apply: string;
   }>;
   exchangeTestPartnerMode: TitleAndDescription;
+  calReference: TitleAndDescription;
 }>;
 
 export function useSettingsDeveloperLabels(): SettingsDeveloperLabels {
@@ -98,6 +99,10 @@ export function useSettingsDeveloperLabels(): SettingsDeveloperLabels {
       exchangeTestPartnerMode: {
         title: t("settings.developerSection.exchangeTestPartnerMode.title"),
         description: t("settings.developerSection.exchangeTestPartnerMode.description"),
+      },
+      calReference: {
+        title: t("settings.developerSection.calReference.title"),
+        description: t("settings.developerSection.calReference.description"),
       },
     }),
     [t],
