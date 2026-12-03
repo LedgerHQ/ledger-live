@@ -28,15 +28,26 @@ const bondedStake = {
   withdrawableAmount: new BigNumber(500_000_000),
 };
 
-const renderRow = (item: SolanaStakeWithMeta) =>
+const renderRow = (
+  item: SolanaStakeWithMeta,
+  props: Partial<Pick<React.ComponentProps<typeof Row>, "onManageAction" | "onViewDetails">> = {},
+) =>
   render(
     <Row
       account={account}
       stakeWithMeta={item}
       onManageAction={jest.fn()}
       onExternalLink={jest.fn()}
+      {...props}
     />,
   );
+
+type User = ReturnType<typeof render>["user"];
+
+/** The buttons of the row in tab order: Manage, then the actions of its menu once it is open. */
+const buttons = () => screen.getAllByRole("button").map(button => button.textContent);
+
+const openManage = (user: User) => user.click(screen.getByRole("button", { name: "Manage" }));
 
 describe("solana Delegation Row", () => {
   it("shows the validator name from the metadata when it is known", () => {
@@ -85,5 +96,68 @@ describe("solana Delegation Row", () => {
     );
 
     expect(screen.getByText("50.00 %")).toBeVisible();
+  });
+
+  describe("manage menu", () => {
+    it("lists View details first, and opens the details instead of a legacy modal", async () => {
+      const onManageAction = jest.fn();
+      const onViewDetails = jest.fn();
+      const item = stakeWithMeta(bondedStake);
+      const { user } = renderRow(item, { onManageAction, onViewDetails });
+
+      expect(buttons()).toEqual(["Manage"]);
+      await openManage(user);
+      expect(buttons()).toEqual(["Manage", "View details", "Withdraw", "Deactivate"]);
+      await user.click(screen.getByRole("button", { name: "View details" }));
+
+      expect(onViewDetails).toHaveBeenCalledWith(item);
+      expect(onManageAction).not.toHaveBeenCalled();
+      expect(buttons()).toEqual(["Manage"]);
+    });
+
+    it("lists no View details when the row cannot open them", async () => {
+      const { user } = renderRow(stakeWithMeta(bondedStake));
+
+      await openManage(user);
+
+      expect(buttons()).toEqual(["Manage", "Withdraw", "Deactivate"]);
+    });
+
+    it("keeps opening the legacy modal of every other action, Reactivate included", async () => {
+      const onManageAction = jest.fn();
+      const item = stakeWithMeta({
+        positionId: "stake-acc-2",
+        validatorAddress: "vote-acc-1",
+        status: "deactivating",
+        amount: new BigNumber(2_000_000_000),
+        activeAmount: new BigNumber(0),
+        withdrawableAmount: new BigNumber(0),
+        completionDate: new Date(0),
+      });
+      const { user } = renderRow(item, { onManageAction, onViewDetails: jest.fn() });
+
+      await openManage(user);
+      await user.click(screen.getByRole("button", { name: "Reactivate" }));
+
+      expect(onManageAction).toHaveBeenCalledWith(item, "MODAL_SOLANA_DELEGATION_REACTIVATE");
+    });
+
+    it.each([
+      ["Enter", "{Enter}"],
+      ["Space", " "],
+    ])("lets the %s key open the menu and choose View details", async (_name, key) => {
+      const onViewDetails = jest.fn();
+      const item = stakeWithMeta(bondedStake);
+      const { user } = renderRow(item, { onViewDetails });
+
+      await user.tab();
+      expect(screen.getByRole("button", { name: "Manage" })).toHaveFocus();
+      await user.keyboard(key);
+      await user.tab();
+      expect(screen.getByRole("button", { name: "View details" })).toHaveFocus();
+      await user.keyboard(key);
+
+      expect(onViewDetails).toHaveBeenCalledWith(item);
+    });
   });
 });

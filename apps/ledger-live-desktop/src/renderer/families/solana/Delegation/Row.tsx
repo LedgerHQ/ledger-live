@@ -11,6 +11,7 @@ import React, { useCallback } from "react";
 import { Trans } from "react-i18next";
 import styled from "styled-components";
 import Box from "~/renderer/components/Box/Box";
+import { focusedShadowStyle } from "~/renderer/components/Box/Tabbable";
 import DropDown, { DropDownItem } from "~/renderer/components/DropDownSelector";
 import FirstLetterIcon from "~/renderer/components/FirstLetterIcon";
 import Image from "~/renderer/components/Image";
@@ -23,11 +24,20 @@ import Loader from "~/renderer/icons/Loader";
 import { TableLine } from "./Header";
 import Discreet from "~/renderer/components/Discreet";
 import { useAccountUnit } from "~/renderer/hooks/useAccountUnit";
+import { VIEW_STAKE_POSITION_DETAILS } from "../useViewStakePositionDetails";
 type DelegateModalName =
   | "MODAL_SOLANA_DELEGATION_ACTIVATE"
   | "MODAL_SOLANA_DELEGATION_DEACTIVATE"
   | "MODAL_SOLANA_DELEGATION_REACTIVATE"
   | "MODAL_SOLANA_DELEGATION_WITHDRAW";
+type ManageItem = {
+  key: DelegateModalName | typeof VIEW_STAKE_POSITION_DETAILS;
+  label: React.ReactNode;
+};
+const VIEW_DETAILS_ITEM: ManageItem = {
+  key: VIEW_STAKE_POSITION_DETAILS,
+  label: <Trans i18nKey="stakePosition.entry.viewDetails" />,
+};
 const Wrapper = styled.div`
   display: flex;
   flex-direction: row;
@@ -62,6 +72,30 @@ const Ellipsis = styled.div`
   text-overflow: ellipsis;
   white-space: nowrap;
 `;
+// The selector draws its trigger and its options as clickable divs. A button in each one is
+// focusable and its Enter or Space click reaches the handler of the div around it.
+const UnstyledButton = styled.button`
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${focusedShadowStyle};
+  }
+`;
+const ManageButton = styled(UnstyledButton)`
+  flex: 1;
+`;
+const ActionButton = styled(UnstyledButton)`
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+`;
 const ManageDropDownItem = ({
   item,
   isActive,
@@ -83,9 +117,9 @@ const ManageDropDownItem = ({
         }}
       >
         <DropDownItem disabled={item.disabled} isActive={isActive}>
-          <Box horizontal alignItems="center" justifyContent="center">
+          <ActionButton type="button" disabled={item.disabled}>
             <Text ff="Inter|SemiBold">{item.label}</Text>
-          </Box>
+          </ActionButton>
         </DropDownItem>
       </ToolTip>
     </>
@@ -96,17 +130,29 @@ type Props = {
   stakeWithMeta: SolanaStakeWithMeta;
   onManageAction: (stakeWithMeta: SolanaStakeWithMeta, action: DelegateModalName) => void;
   onExternalLink: (stakeWithMeta: SolanaStakeWithMeta) => void;
+  /** Opens the position in the stake position dialog, listed first when it is set. */
+  onViewDetails?: (stakeWithMeta: SolanaStakeWithMeta) => void;
 };
-export function Row({ account, stakeWithMeta, onManageAction, onExternalLink }: Props) {
+export function Row({
+  account,
+  stakeWithMeta,
+  onManageAction,
+  onExternalLink,
+  onViewDetails,
+}: Props) {
   const { stake, meta } = stakeWithMeta;
   const activationState = solanaActivationState(stake);
-  const stakeActions = solanaStakeActions(stake).map(toStakeDropDownItem);
+  const stakeActions: ManageItem[] = [
+    ...(onViewDetails ? [VIEW_DETAILS_ITEM] : []),
+    ...solanaStakeActions(stake).map(toStakeDropDownItem),
+  ];
   const unit = useAccountUnit(account);
   const onSelect = useCallback(
-    (action: (typeof stakeActions)[number]) => {
-      onManageAction(stakeWithMeta, action.key);
+    (action: ManageItem) => {
+      if (action.key === VIEW_STAKE_POSITION_DETAILS) onViewDetails?.(stakeWithMeta);
+      else onManageAction(stakeWithMeta, action.key);
     },
-    [onManageAction, stakeWithMeta],
+    [onManageAction, onViewDetails, stakeWithMeta],
   );
 
   const validatorName = meta.validator?.name || stake.validatorAddress || "-";
@@ -168,18 +214,18 @@ export function Row({ account, stakeWithMeta, onManageAction, onExternalLink }: 
       </Column>
       <Column>
         <DropDown items={stakeActions} renderItem={ManageDropDownItem} onChange={onSelect}>
-          {() => {
+          {({ isOpen }) => {
             return (
-              <Box flex="1" horizontal alignItems="center">
+              <ManageButton type="button" aria-expanded={Boolean(isOpen)}>
                 <Trans i18nKey="common.manage" />
-                <div
+                <span
                   style={{
                     transform: "rotate(90deg)",
                   }}
                 >
                   <ChevronRight size={16} />
-                </div>
-              </Box>
+                </span>
+              </ManageButton>
             );
           }}
         </DropDown>
@@ -188,10 +234,7 @@ export function Row({ account, stakeWithMeta, onManageAction, onExternalLink }: 
   );
 }
 
-function toStakeDropDownItem(stakeAction: string): {
-  key: DelegateModalName;
-  label: React.ReactNode;
-} {
+function toStakeDropDownItem(stakeAction: string): ManageItem {
   switch (stakeAction) {
     case "activate":
       return {
