@@ -1,7 +1,7 @@
 import type { AccountDataRouter } from "@domain/api-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountStatus } from "@domain/entity-account-status";
-import type { AccountCandidate } from "@domain/entity-derivation";
+import type { AccountCandidate } from "./candidate";
 
 /** An account looked up from a derived key (Hedera): while the key lists more after it, an empty one does not count toward the gap limit, as the legacy `keyHasMoreAddresses`. */
 export type LookedUpAccount = {

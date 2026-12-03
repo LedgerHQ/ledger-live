@@ -3,7 +3,7 @@ import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import type { DerivationMode } from "@ledgerhq/types-live";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
-import { DerivationPathSchema, toDescriptorPath } from "@domain/entity-derivation";
+import { DerivationPathSchema, toDescriptorPath } from "@domain/entity-derivation-path";
 import { NetworkIdSchema, networkFromCurrencyId } from "@domain/entity-network";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import {

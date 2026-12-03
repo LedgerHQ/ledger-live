@@ -27,7 +27,7 @@
     "@reduxjs/toolkit": "catalog:"
   },
   "devDependencies": {
-    "@domain/entity-derivation": "workspace:*",
+    "@domain/entity-derivation-path": "workspace:*",
     "@domain/entity-network": "workspace:*",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@swc/core": "catalog:",

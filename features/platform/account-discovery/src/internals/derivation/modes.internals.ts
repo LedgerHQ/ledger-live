@@ -3,7 +3,7 @@ import {
   type CryptoCurrency,
   type CryptoCurrencyId,
 } from "@domain/entity-currency-crypto";
-import type { DerivationMode } from "./schema";
+import type { LegacyDerivationMode } from "../../candidate";
 import { derivationScheme, type DerivationScheme } from "./scheme.internals";
 
 /** A table keyed by currency id, the ids checked once when the table is built. */
@@ -103,7 +103,7 @@ export const DERIVATION_MODES = {
 } as const satisfies Record<string, DerivationModeSpec>;
 
 /** The modes scanned before the standard ones, per currency id. */
-export const LEGACY_MODES = byCurrency<readonly DerivationMode[]>({
+export const LEGACY_MODES = byCurrency<readonly LegacyDerivationMode[]>({
   aeternity: ["aeternity"],
   bitcoin_cash: [],
   tezos: ["galleonL", "tezboxL", "tezosSecp256k1", "tezosbip44h", "tezbox"],
@@ -199,5 +199,5 @@ export const WITH_TAPROOT = currencies(
 /** Per family, the modes whose first empty account is offered for creation, besides the standard one and segwit. */
 export const CREATABLE_MODES_BY_FAMILY: ReadonlyMap<
   CryptoCurrency["family"],
-  readonly DerivationMode[]
+  readonly LegacyDerivationMode[]
 > = new Map([["bitcoin", ["", "native_segwit", "taproot"]]]);

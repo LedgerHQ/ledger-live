@@ -1,5 +1,5 @@
 {
-  "name": "@domain/entity-derivation",
+  "name": "@domain/entity-derivation-path",
   "targets": {
     "build": {
       "executor": "nx:noop"

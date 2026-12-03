@@ -33,7 +33,7 @@
   "devDependencies": {
     "@domain/entity-account": "workspace:*",
     "@domain/entity-currency": "workspace:*",
-    "@domain/entity-derivation": "workspace:*",
+    "@domain/entity-derivation-path": "workspace:*",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@support/jest": "workspace:*",
     "@swc/core": "catalog:",

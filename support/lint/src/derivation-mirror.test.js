@@ -7,8 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const OXLINT = fileURLToPath(new URL("../node_modules/.bin/oxlint", import.meta.url));
-const LEGACY = "libs/ledger-wallet-framework/src/derivation.ts";
-const MIRROR = "domain/entity/derivation/src/modes.internals.ts";
+import { LEGACY, MIRROR } from "./derivation-mirror.js";
 
 const legacy = ({ skip = 10, scheme = "44'/60'/0'/<account>" } = {}) => `
 const modes = Object.freeze({
@@ -31,7 +30,7 @@ export const MANDATORY_EMPTY_ACCOUNT_SKIP_BY_CURRENCY = byCurrency<number>({ hyp
 `;
 
 /**
- * @param {{ legacy: string, mirror: string }} files
+ * @param {{ legacy: string, mirror: string | null }} files
  * @returns {string[]} `file:line` of each report, sorted
  */
 function lint(files) {
@@ -43,7 +42,7 @@ function lint(files) {
       rules: { "derivation-mirror/in-step": "error" },
     }),
     [LEGACY]: files.legacy,
-    [MIRROR]: files.mirror,
+    ...(files.mirror === null ? {} : { [MIRROR]: files.mirror }),
   };
   for (const [file, content] of Object.entries(all)) {
     const full = path.join(root, file);
@@ -103,4 +102,8 @@ test("reads a call other than the table helpers as no literal", () => {
 test("reports a mirrored table that is no longer a literal", () => {
   const notLiteral = mirror().replace(`byCurrency<number>({ hypercore: 10 })`, "computeSkips()");
   assert.equal(lint({ legacy: legacy(), mirror: notLiteral }).length, 2);
+});
+
+test("reports the file it linted when the mirror is not found", () => {
+  assert.deepEqual(lint({ legacy: legacy(), mirror: null }), [`${LEGACY}:1`]);
 });

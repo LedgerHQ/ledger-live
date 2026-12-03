@@ -1,6 +1,6 @@
-import type { DerivationPath } from "./derivationPath";
+import type { DerivationPath } from "@domain/entity-derivation-path";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { AccountCandidateSchema } from "./schema";
+import { AccountCandidateSchema } from "../../candidate";
 import { candidateOf, derivationModesOf, offersNewAccount, scanOf } from "./scan";
 
 const bitcoin = getCryptoCurrencyById("bitcoin");
@@ -14,7 +14,7 @@ describe("derivation scan", () => {
 
   it("gives a candidate its network and both paths", () => {
     expect(candidateOf(bitcoin, "native_segwit", 2)).toMatchObject({
-      derivationMode: "native_segwit",
+      legacyDerivationMode: "native_segwit",
       index: 2,
       accountPath: "m/84h/0h/2h",
       addressPath: "m/84h/0h/2h/0/0",
@@ -40,9 +40,9 @@ describe("AccountCandidateSchema", () => {
   it("accepts every candidate of a scan and rejects an unknown mode", () => {
     const candidate = candidateOf(bitcoin, "taproot", 0);
     expect(AccountCandidateSchema.parse(candidate)).toEqual(candidate);
-    expect(AccountCandidateSchema.safeParse({ ...candidate, derivationMode: "nope" }).success).toBe(
-      false,
-    );
+    expect(
+      AccountCandidateSchema.safeParse({ ...candidate, legacyDerivationMode: "nope" }).success,
+    ).toBe(false);
   });
 
   it("rejects a path that is not BIP32, and spells a hardened segment with h", () => {

@@ -1,4 +1,4 @@
-// The scan tables below are mirrored in @domain/entity-derivation: see domain/entity/derivation/README.md.
+// The scan tables below are mirrored in @features/platform-account-discovery: see its README.
 import { getCurrenciesResolver } from "./currencies/resolver";
 import { getEnv } from "@ledgerhq/live-env";
 import { getKeychainObservableRange } from "./scanRules";

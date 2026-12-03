@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./descriptor": "./src/descriptor.ts",
+    "./testing": "./src/testing.ts",
     "./package.json": "./package.json"
   },
   "sideEffects": false,
@@ -27,8 +28,10 @@
     "@domain/entity-account-descriptor": "workspace:*",
     "@domain/entity-account-status": "workspace:*",
     "@domain/entity-currency-crypto": "workspace:*",
-    "@domain/entity-derivation": "workspace:*",
-    "rxjs": "catalog:"
+    "@domain/entity-derivation-path": "workspace:*",
+    "@domain/entity-network": "workspace:*",
+    "rxjs": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@ledgerhq/test-quarantine": "workspace:*",

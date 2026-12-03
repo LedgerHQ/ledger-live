@@ -1,4 +1,4 @@
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { NetworkIdSchema } from "@domain/entity-network";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import { AccountDataSourceIdSchema } from "./sourceId";

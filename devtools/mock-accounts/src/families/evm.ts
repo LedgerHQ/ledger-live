@@ -1,4 +1,4 @@
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { checksumAddress } from "../encoding";
 import { balanceRow } from "../kinds/balance";
 import { randomAmount, randomBytes } from "../random";

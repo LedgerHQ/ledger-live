@@ -1,14 +1,17 @@
 import { lastValueFrom, take, toArray } from "rxjs";
 import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { AccountCandidate } from "@domain/entity-derivation";
-import { discoverAccounts, type DiscoveredAccount, type DiscoverOptions } from "./discoverAccounts";
+import type { AccountCandidate, LegacyDerivationMode } from "./candidate";
+import { discoverAccounts, type DiscoveredAccount } from "./discoverAccounts";
+import { discoverModes } from "./discoverAccounts.internals";
+import type { ScanRules } from "./scanRules";
 import { UnknownDiscoveryCurrencyError } from "./errors";
 
 const unsupportedDerivation = () =>
   Object.assign(new Error("no such mode"), { name: "UnsupportedDerivation" });
 import type { DiscoveryHost } from "./host";
 
-const addressOf = ({ derivationMode, index }: AccountCandidate) => `0x${derivationMode}${index}`;
+const addressOf = ({ legacyDerivationMode, index }: AccountCandidate) =>
+  `0x${legacyDerivationMode}${index}`;
 
 const descriptorOf = (candidate: AccountCandidate): AccountDescriptor =>
   AccountDescriptorSchema.parse({
@@ -58,12 +61,18 @@ function gate() {
   return { held, release: () => resolveHeld?.() };
 }
 
-const scan = (host: DiscoveryHost, options: Partial<DiscoverOptions> = {}) =>
-  lastValueFrom(
-    discoverAccounts(host, { currencyId: "ethereum", derivationModes: [""], ...options }).pipe(
-      toArray(),
-    ),
-  );
+type ScanOptions = ScanRules & {
+  readonly currencyId?: string;
+  readonly modes?: readonly LegacyDerivationMode[];
+};
+
+const discover = (
+  host: DiscoveryHost,
+  { currencyId = "ethereum", modes = [""], ...rules }: ScanOptions = {},
+) => discoverModes(host, currencyId, rules, () => modes);
+
+const scan = (host: DiscoveryHost, options: ScanOptions = {}) =>
+  lastValueFrom(discover(host, options).pipe(toArray()));
 
 const found = (accounts: DiscoveredAccount[]) =>
   accounts.map(({ descriptor, status }) => `${descriptor.key}:${status.used}`);
@@ -88,7 +97,7 @@ describe("discoverAccounts", () => {
     const { host } = fakeHost({ used: [] });
     const [account] = await scan(host);
     expect(account.candidate).toMatchObject({
-      derivationMode: "",
+      legacyDerivationMode: "",
       index: 0,
       accountPath: "m/44h/60h/0h",
       addressPath: "m/44h/60h/0h/0/0",
@@ -140,10 +149,7 @@ describe("discoverAccounts", () => {
     const { host } = fakeHost({ used: ["0x0"], failStatus: { "0x1": new Error("down") } });
     const emitted: string[] = [];
     const failure = await new Promise(resolve =>
-      discoverAccounts(host, {
-        currencyId: "ethereum",
-        derivationModes: [""],
-      }).subscribe({
+      discover(host).subscribe({
         next: ({ descriptor }) => emitted.push(descriptor.key),
         error: resolve,
       }),
@@ -157,7 +163,7 @@ describe("discoverAccounts", () => {
       used: ["0xethM0"],
       failDerive: { "0x0": { name: "UnsupportedDerivation" } },
     });
-    expect(found(await scan(host, { derivationModes: ["", "ethM"] }))).toEqual(["0xethM0:true"]);
+    expect(found(await scan(host, { modes: ["", "ethM"] }))).toEqual(["0xethM0:true"]);
   });
 
   it("skips a mode the device app does not support", async () => {
@@ -165,19 +171,19 @@ describe("discoverAccounts", () => {
       used: ["0xethM0"],
       failDerive: { "0x0": unsupportedDerivation() },
     });
-    expect(found(await scan(host, { derivationModes: ["", "ethM"] }))).toEqual(["0xethM0:true"]);
+    expect(found(await scan(host, { modes: ["", "ethM"] }))).toEqual(["0xethM0:true"]);
   });
 
   it("ends a mode where the device answers no account, keeping the accounts found before it", async () => {
     const { host } = fakeHost({ used: ["0x0", "0x1", "0x2", "0xethM0"] });
     const endsAtTwo: DiscoveryHost = {
       derive: async (candidate, signal) =>
-        candidate.derivationMode === "" && candidate.index === 2
+        candidate.legacyDerivationMode === "" && candidate.index === 2
           ? null
           : host.derive(candidate, signal),
       readStatus: host.readStatus,
     };
-    expect(found(await scan(endsAtTwo, { derivationModes: ["", "ethM"] }))).toEqual([
+    expect(found(await scan(endsAtTwo, { modes: ["", "ethM"] }))).toEqual([
       "0x0:true",
       "0x1:true",
       "0xethM0:true",
@@ -201,7 +207,7 @@ describe("discoverAccounts", () => {
     const { host, derived } = fakeHost({ used: ["0x0", "0xethM0"] });
     const endsAtOne: DiscoveryHost = {
       derive: async (candidate, signal) => {
-        if (candidate.derivationMode !== "") return host.derive(candidate, signal);
+        if (candidate.legacyDerivationMode !== "") return host.derive(candidate, signal);
         if (candidate.index === 1) return null;
         if (candidate.index > 1) return new Promise(() => undefined);
         return host.derive(candidate, signal);
@@ -209,7 +215,7 @@ describe("discoverAccounts", () => {
       readStatus: host.readStatus,
     };
     expect(
-      found(await scan(endsAtOne, { derivationModes: ["", "ethM"], keychainObservableRange: 3 })),
+      found(await scan(endsAtOne, { modes: ["", "ethM"], keychainObservableRange: 3 })),
     ).toEqual(["0x0:true", "0xethM0:true"]);
     expect(derived).not.toContain("0x2");
   });
@@ -226,11 +232,10 @@ describe("discoverAccounts", () => {
     };
     const emitted: string[] = [];
     const ended = new Promise(resolve =>
-      discoverAccounts(throwing, {
-        currencyId: "ethereum",
-        derivationModes: [""],
-        keychainObservableRange: 1,
-      }).subscribe({ next: account => emitted.push(account.descriptor.key), error: resolve }),
+      discover(throwing, { keychainObservableRange: 1 }).subscribe({
+        next: account => emitted.push(account.descriptor.key),
+        error: resolve,
+      }),
     );
     await expect(ended).resolves.toBe(failure);
     expect(emitted).toEqual(["0x0"]);
@@ -238,12 +243,7 @@ describe("discoverAccounts", () => {
 
   it("derives nothing more once a subscriber unsubscribes on an account", async () => {
     const { host, derived } = fakeHost({ used: ["0x0", "0x1"] });
-    const [first] = await lastValueFrom(
-      discoverAccounts(host, { currencyId: "ethereum", derivationModes: [""] }).pipe(
-        take(1),
-        toArray(),
-      ),
-    );
+    const [first] = await lastValueFrom(discover(host).pipe(take(1), toArray()));
     expect(first.descriptor.key).toBe("0x0");
     expect(derived).toEqual(["0x0"]);
   });
@@ -258,10 +258,7 @@ describe("discoverAccounts", () => {
       },
       readStatus: host.readStatus,
     };
-    const subscription = discoverAccounts(slowHost, {
-      currencyId: "ethereum",
-      derivationModes: [""],
-    }).subscribe();
+    const subscription = discover(slowHost).subscribe();
     await new Promise(resolve => setTimeout(resolve, 0));
     subscription.unsubscribe();
     release();
@@ -324,11 +321,10 @@ describe("discoverAccounts", () => {
       readStatus: host.readStatus,
     };
     const ended = jest.fn();
-    discoverAccounts(prefetching, {
-      currencyId: "ethereum",
-      derivationModes: [""],
-      keychainObservableRange: 1,
-    }).subscribe({ complete: ended, error: ended });
+    discover(prefetching, { keychainObservableRange: 1 }).subscribe({
+      complete: ended,
+      error: ended,
+    });
     await new Promise(resolve => setTimeout(resolve, 10));
     expect(ended).not.toHaveBeenCalled();
     release();

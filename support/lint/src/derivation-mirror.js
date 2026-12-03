@@ -9,8 +9,9 @@ const require = createRequire(import.meta.url);
 /** @type {typeof import("typescript")} */
 let ts;
 
-const LEGACY = "libs/ledger-wallet-framework/src/derivation.ts";
-const MIRROR = "domain/entity/derivation/src/modes.internals.ts";
+export const LEGACY = "libs/ledger-wallet-framework/src/derivation.ts";
+export const MIRROR =
+  "features/platform/account-discovery/src/internals/derivation/modes.internals.ts";
 
 const MIRRORED_MODE_FIELDS = [
   "mandatoryEmptyAccountSkip",
@@ -145,7 +146,7 @@ function differences(legacy, mirror) {
 
 const message = (table, lines) =>
   `\`${table}\` drifted from its mirror (${lines.slice(0, 5).join("; ")}${lines.length > 5 ? "; …" : ""}). ` +
-  `Change ${LEGACY} and ${MIRROR} together: see domain/entity/derivation/README.md.`;
+  `Change ${LEGACY} and ${MIRROR} together: see features/platform/account-discovery/README.md.`;
 
 const inStep = {
   create(context) {
@@ -159,7 +160,14 @@ const inStep = {
     try {
       otherText = fs.readFileSync(otherFile, "utf8");
     } catch {
-      return {};
+      return {
+        Program(node) {
+          context.report({
+            message: `Cannot read ${path.relative(root, otherFile)}: moved or renamed?`,
+            node,
+          });
+        },
+      };
     }
     const own = readTables(filename, context.sourceCode.text);
     const other = readTables(otherFile, otherText);

@@ -13,7 +13,7 @@ import {
   mockAddressAccountDescriptor,
   mockUtxoAccountDescriptor,
 } from "@domain/entity-account-descriptor/schema.mock";
-import { candidateOf } from "@domain/entity-derivation";
+import { candidateOf } from "./internals/derivation/scan";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { DiscoveredAccount } from "./discoverAccounts";
 import { registerDiscoveredAccounts } from "./registerDiscoveredAccounts";

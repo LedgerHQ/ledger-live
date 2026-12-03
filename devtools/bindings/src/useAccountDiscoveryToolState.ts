@@ -18,7 +18,7 @@ import {
 } from "@domain/entity-account-descriptor";
 import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import type { CryptoCurrencyId } from "@domain/entity-currency-crypto";
-import type { ScanRules } from "@domain/entity-derivation";
+import type { ScanRules } from "@features/platform-account-discovery";
 import {
   completionStates,
   discoverAccounts,
@@ -157,7 +157,7 @@ const NO_COMPLETION: CompletionRun = { status: "idle" };
 
 const toRow = ({ descriptor, candidate, status }: DiscoveredAccount, foundAtMs: number) => ({
   key: accountDescriptorKey(descriptor),
-  derivationMode: candidate.derivationMode,
+  legacyDerivationMode: candidate.legacyDerivationMode,
   index: candidate.index,
   used: status.used,
   gate: status.gate?.type,

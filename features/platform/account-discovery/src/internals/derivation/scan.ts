@@ -9,7 +9,12 @@ import {
   WITHOUT_BIP44,
   type DerivationModeSpec,
 } from "./modes.internals";
-import { AccountCandidateSchema, type AccountCandidate, type DerivationMode } from "./schema";
+import {
+  AccountCandidateSchema,
+  type AccountCandidate,
+  type LegacyDerivationMode,
+} from "../../candidate";
+import type { ScanRules } from "../../scanRules";
 import {
   accountPathOf,
   addressPathOf,
@@ -19,15 +24,6 @@ import {
 
 /** The most account indexes a mode is scanned over, as in the legacy scan. */
 export const MAX_ACCOUNT_INDEX = 255;
-
-export type ScanRules = {
-  /** `KEYCHAIN_OBSERVABLE_RANGE`: a floor for every mode's gap limit. */
-  readonly keychainObservableRange?: number;
-  /** `SHOW_LEGACY_NEW_ACCOUNT`: offer a new account in the legacy "" mode. */
-  readonly showLegacyNewAccount?: boolean;
-  /** `SCAN_FOR_INVALID_PATHS`: also scan the modes marked `isInvalid`. */
-  readonly scanForInvalidPaths?: boolean;
-};
 
 export type ModeScan = {
   readonly startsAt: number;
@@ -43,8 +39,8 @@ const isInvalid = (spec: DerivationModeSpec) => spec.isInvalid === true;
 export function derivationModesOf(
   currency: CryptoCurrency,
   rules: ScanRules = {},
-): DerivationMode[] {
-  const modes: DerivationMode[] = [...(LEGACY_MODES.get(currency.id) ?? [])];
+): LegacyDerivationMode[] {
+  const modes: LegacyDerivationMode[] = [...(LEGACY_MODES.get(currency.id) ?? [])];
   if (currency.forkedFrom) {
     modes.push("unsplit");
     if (currency.supportsSegwit) modes.push("segwit_unsplit");
@@ -59,7 +55,7 @@ export function derivationModesOf(
 
 export function scanOf(
   currency: CryptoCurrency,
-  mode: DerivationMode,
+  mode: LegacyDerivationMode,
   rules: ScanRules = {},
 ): ModeScan {
   const spec: DerivationModeSpec = DERIVATION_MODES[mode];
@@ -78,7 +74,7 @@ export function scanOf(
 /** Whether the first empty account of the mode is offered as one the user can create. */
 export function offersNewAccount(
   currency: CryptoCurrency,
-  mode: DerivationMode,
+  mode: LegacyDerivationMode,
   rules: ScanRules = {},
 ): boolean {
   const modes = derivationModesOf(currency, rules);
@@ -88,7 +84,10 @@ export function offersNewAccount(
 }
 
 /** The scheme of a mode, as `getDerivationScheme`. */
-function derivationSchemeOf(currency: CryptoCurrency, mode: DerivationMode): DerivationScheme {
+function derivationSchemeOf(
+  currency: CryptoCurrency,
+  mode: LegacyDerivationMode,
+): DerivationScheme {
   const spec: DerivationModeSpec = DERIVATION_MODES[mode];
   return (
     spec.overridesDerivation ??
@@ -98,13 +97,13 @@ function derivationSchemeOf(currency: CryptoCurrency, mode: DerivationMode): Der
 
 export function candidateOf(
   currency: CryptoCurrency,
-  mode: DerivationMode,
+  mode: LegacyDerivationMode,
   index: number,
 ): AccountCandidate {
   const scheme = derivationSchemeOf(currency, mode);
   return AccountCandidateSchema.parse({
     network: networkFromCurrencyId(currency.id),
-    derivationMode: mode,
+    legacyDerivationMode: mode,
     index,
     accountPath: accountPathOf(scheme, currency.coinType, index),
     addressPath: addressPathOf(scheme, currency.coinType, index),

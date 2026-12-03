@@ -1,4 +1,4 @@
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { NetworkIdSchema } from "@domain/entity-network";
 import { ETH_ADDR, SOL_ADDR, XPUB } from "./test-fixtures";
 

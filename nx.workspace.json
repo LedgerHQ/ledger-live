@@ -326,7 +326,7 @@
       "{workspaceRoot}/*/oxlint.config.mts",
       "{workspaceRoot}/*/*/oxlint.config.mts",
       "{workspaceRoot}/libs/ledger-wallet-framework/src/derivation.ts",
-      "{workspaceRoot}/domain/entity/derivation/src/modes.internals.ts"
+      "{workspaceRoot}/features/platform/account-discovery/src/internals/derivation/modes.internals.ts"
     ]
   },
   "pluginsConfig": {

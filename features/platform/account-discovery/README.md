@@ -5,13 +5,13 @@
 
 Account discovery as a stream: `discoverAccounts(host, { currencyId })` is an `Observable<DiscoveredAccount>`, in the order of the legacy `scanAccounts`. It answers "which accounts does this seed have on this currency", and nothing else: no `Account`, no sync, no store.
 
-Each `DiscoveredAccount` carries a descriptor, so `discoverAccounts`, the host types, `registerDiscoveredAccounts` and completion (`completion.ts`) come from `@features/platform-account-discovery/descriptor`, which lint keeps to the edges (`ACCOUNT_DESCRIPTOR`, see [`docs/account-models`](../../../docs/account-models)). The root entry holds the errors and `ScannedAccount`, what the UI holds.
+Each `DiscoveredAccount` carries a descriptor, so `discoverAccounts`, the host types, `registerDiscoveredAccounts` and completion (`completion.ts`) come from `@features/platform-account-discovery/descriptor`, which lint keeps to the edges (`ACCOUNT_DESCRIPTOR`, see [`docs/account-models`](../../../docs/account-models)). The root entry holds the errors, `ScannedAccount` (what the UI holds), and the scan vocabulary: `AccountCandidate`, `ScanRules` and `LegacyDerivationMode`. `/testing` gives tests the scan functions (`candidateOf`, `derivationModesOf`, `scanOf`, `offersNewAccount`).
 
 `registerDiscoveredAccounts(dispatch, isHeld)` is the operator the edge pipes the scan through: it registers each descriptor in the `discoveredAccounts` slice of [`@domain/entity-account`](../../../domain/entity/account), so `useAccountData` reads the account before it is added, and emits a `ScannedAccount` (`{ accountUUID, candidate, status }`). `isHeld` skips UUIDs already in the accounts slice, so a rediscovered saved account does not re-enter the register after promotion. The flow dispatches `discoveredAccountsCleared` when it ends or rescans.
 
 ```mermaid
 flowchart LR
-  D["@domain/entity-derivation<br/>candidateOf(currency, mode, index)"] --> S[discoverAccounts]
+  D["scan policy<br/>candidateOf(currency, mode, index)"] --> S[discoverAccounts]
   S -- "derive(candidate)" --> H1["host: device<br/>(Device Intent session)"]
   H1 -- AccountDescriptor --> S
   S -- "readStatus(descriptor)" --> R["account data router<br/>kind: accountStatus"]
@@ -28,7 +28,28 @@ flowchart LR
 
 ## What it knows
 
-The rules of `@domain/entity-derivation`: the modes of the currency, the gap limit, `startsAt`, non-iterable modes, the indexes a mode leaves to another, which mode offers a new account. Every used account is emitted, then the first empty account of a mode that can create one; a mode stops after `mandatoryEmptyAccountSkip` consecutive empty accounts. Each carries its `AccountStatus`: its gate tells an account to onboard first (Canton, Concordium).
+The scan policy in `src/internals/derivation`: the modes of the currency, the gap limit, `startsAt`, non-iterable modes, the indexes a mode leaves to another, which mode offers a new account. Every used account is emitted, then the first empty account of a mode that can create one; a mode stops after `mandatoryEmptyAccountSkip` consecutive empty accounts. Each carries its `AccountStatus`: its gate tells an account to onboard first (Canton, Concordium).
+
+A candidate carries a `LegacyDerivationMode`: the vocabulary of `@ledgerhq/types-live`, read only by the legacy host to call `getAddress`, with no replacement planned while the signers need it. The path alone does not tell it (Tezos `galleonL` and `tezosbip44h` share the path of index 0), so the candidate keeps it.
+
+## A mirror of `derivation.ts`
+
+[`modes.internals.ts`](src/internals/derivation/modes.internals.ts) mirrors what a scan reads of [`libs/ledger-wallet-framework/src/derivation.ts`](../../../libs/ledger-wallet-framework/src/derivation.ts). Neither copy can import the other: the framework is published and this package is private ([crossing the frontier](../../../docs/monorepo-architecture.md#crossing-the-frontier)). The legacy copy is not deprecated: published coin modules import it and have no replacement they may use.
+
+Change both in the same PR:
+
+| `derivation.ts` | `modes.internals.ts` |
+| --- | --- |
+| `modes` (scan fields only) | `DERIVATION_MODES` |
+| `legacyDerivations` | `LEGACY_MODES` |
+| `disableBIP44` | `WITHOUT_BIP44` |
+| `mandatoryEmptyAccountSkipByCurrency` | `MANDATORY_EMPTY_ACCOUNT_SKIP_BY_CURRENCY` |
+| taproot ids in `getDerivationModesForCurrency` | `WITH_TAPROOT` |
+| bitcoin branch of `shouldShowNewAccount` | `CREATABLE_MODES_BY_FAMILY` |
+
+A new mode also goes in the `DerivationMode` union of `@ledgerhq/types-live`. No string in the tables: a scheme goes through `derivationScheme("44'/<coin_type>'/…")`, checked when typed; currency ids through `byCurrency({…})` or `currencies(…)`, branded `CryptoCurrencyId`.
+
+Two guards fail on drift: the [`derivation-mirror/in-step`](../../../support/lint/README.md#derivation-mirrorin-step) lint rule compares the first four tables on whichever file you edit, and [`derivation.parity.test.ts`](../../../libs/ledger-live-common/src/account-data/discovery/derivation.parity.test.ts) runs both copies for every supported currency.
 
 ## How fast
 

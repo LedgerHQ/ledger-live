@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { getCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
-import { AccountPathSchema, AddressPathSchema, type AccountPath, type AddressPath } from "./paths";
+import {
+  AccountPathSchema,
+  AddressPathSchema,
+  type AccountPath,
+  type AddressPath,
+} from "@domain/entity-derivation-path";
 
 type Placeholder = "coin_type" | "account" | "node" | "address";
 type SchemeSegment = `${number}` | `${number}'` | `<${Placeholder}>` | `<${Placeholder}>'`;
