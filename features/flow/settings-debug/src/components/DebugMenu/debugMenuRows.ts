@@ -55,7 +55,6 @@ export function toDestructiveTag(entry: DebugEntryNode, label: string): Settings
 export type SearchRowContext = Readonly<{
   sectionTitle: (section: DebugSectionId) => string;
   entryTitle: (entry: DebugEntryId) => string;
-  categoryLabel: string;
   destructiveLabel: string;
   settingsRows: readonly SettingsDebugRowViewProps[];
   openNode: (nodeId: string) => void;
@@ -65,18 +64,9 @@ export function toSearchRows(
   hit: DebugSearchHit,
   context: SearchRowContext,
 ): DebugMenuRowViewProps[] {
-  const { sectionTitle, entryTitle, categoryLabel, destructiveLabel, settingsRows, openNode } =
-    context;
+  const { sectionTitle, entryTitle, destructiveLabel, settingsRows, openNode } = context;
 
   switch (hit.kind) {
-    case "section":
-      return [
-        toMenuRow(
-          hit.section,
-          { title: sectionTitle(hit.section.id), description: categoryLabel },
-          () => openNode(hit.section.id),
-        ),
-      ];
     case "entry":
       return [
         toMenuRow(

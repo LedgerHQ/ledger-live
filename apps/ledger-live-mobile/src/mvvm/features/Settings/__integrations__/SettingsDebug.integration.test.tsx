@@ -152,14 +152,14 @@ describe("Settings Debug section", () => {
     expect(getEnv("DEBUG_THEME")).toBe(true);
   });
 
-  it("finds a category from the search and opens it", async () => {
+  it("excludes results matching only a category title", async () => {
     const { user } = await openDebug();
 
-    await user.type(screen.getByTestId("settings-debug-search"), "connectivity");
-    await user.press(screen.getByTestId("settings-debug-section-connectivity"));
+    await user.type(screen.getByTestId("settings-debug-search"), "fe");
 
-    expect(await screen.findByTestId("settings-debug-connectivity")).toBeVisible();
-    expect(screen.getByText("HTTP transport")).toBeVisible();
+    expect(screen.getByTestId("settings-debug-entry-featureFlags")).toBeVisible();
+    expect(screen.queryByTestId("settings-debug-section-featuresAndFlows")).toBeNull();
+    expect(screen.queryByTestId("settings-debug-entry-snackbars")).toBeNull();
   });
 
   it("lists the entries of a section when it is pressed", async () => {

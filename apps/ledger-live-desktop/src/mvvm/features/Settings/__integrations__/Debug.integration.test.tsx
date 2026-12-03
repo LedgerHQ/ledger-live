@@ -372,13 +372,14 @@ describe("Debug hub with newSettings on", () => {
     expect(getEnv("DEBUG_THEME")).toBe(true);
   });
 
-  it("finds a category from the search and opens it", async () => {
+  it("excludes results matching only a category title", async () => {
     const { user } = renderDebug();
 
-    await user.type(screen.getByTestId("settings-debug-search"), "mock accounts");
-    await user.click(screen.getByTestId("settings-debug-section-generators"));
+    await user.type(screen.getByTestId("settings-debug-search"), "fe");
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
+    expect(screen.getByTestId("settings-debug-entry-featureFlags")).toBeVisible();
+    expect(screen.queryByTestId("settings-debug-section-featuresAndFlows")).toBeNull();
+    expect(screen.queryByTestId("settings-debug-entry-snackbars")).toBeNull();
   });
 
   it("opens the Developer page from an entry that has no screen of its own", async () => {

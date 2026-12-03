@@ -98,22 +98,11 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
         expect(open).toHaveBeenCalledWith({ kind: "screen", screen: "deviceIntentExecutor" });
       });
 
-      it("finds a category by its title and opens it", async () => {
+      it("opens DevTools from a fuzzy title match", async () => {
         const { open } = renderHub();
-
-        await search("configuration");
-        await select(DEBUG_TEST_IDS.node("section", "configuration"));
-
-        expect(queries.getByText("Category")).toBeTruthy();
-        expect(open).toHaveBeenCalledWith({ kind: "menu", section: "configuration" });
-      });
-
-      it("lists the tools of a category typed alone", async () => {
-        renderHub();
-
-        await search("configuration");
-
-        expect(queries.getByText("moreConfiguration")).toBeTruthy();
+        await search("devtols");
+        await select(DEBUG_TEST_IDS.node("entry", "devTools"));
+        expect(open).toHaveBeenCalledWith({ kind: "screen", screen: "devTools" });
       });
 
       it.each([
