@@ -1,6 +1,6 @@
 import type BigNumber from "bignumber.js";
 import type { Observable } from "rxjs";
-import type { PcztTransaction } from "@ledgerhq/live-signer-zcash";
+import type { PcztTransaction } from "../types/signer";
 
 export type SyncShieldedArgs = {
   startBlockHeight: number;
