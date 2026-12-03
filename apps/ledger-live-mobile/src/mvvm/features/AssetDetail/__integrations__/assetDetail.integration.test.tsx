@@ -534,7 +534,7 @@ describe("AssetDetail screen layout", () => {
         { mandatory: undefined },
       );
 
-      await user.press(within(cta).getByTestId("asset-detail-borrow-cta-button"));
+      await user.press(within(cta).getByRole("button"));
 
       expect(track).toHaveBeenCalledWith("button_clicked", {
         button: "borrow_asset_cta",

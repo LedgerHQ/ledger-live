@@ -52,7 +52,7 @@ export function BorrowAssetCtaView({
           <SubheaderTitle>{t("portfolio.borrowEntry.title")}</SubheaderTitle>
         </SubheaderRow>
       </Subheader>
-      <Card type="info">
+      <Card onPress={onPress}>
         <CardHeader>
           <CardLeading>
             <Spot icon={CoinsAddPlus} />
@@ -67,7 +67,8 @@ export function BorrowAssetCtaView({
             <Button
               appearance="base"
               size="sm"
-              onPress={onPress}
+              accessible={false}
+              pointerEvents="none"
               testID={BORROW_ASSET_CTA_TEST_IDS.button}
             >
               {t("portfolio.borrowEntry.cta")}
