@@ -47,9 +47,9 @@ type Props = Readonly<{
 }>;
 
 const COMPLETED_EVENTS = {
-  add: "trustline_added",
-  edit: "trustline_limit_edited",
-  delete: "trustline_removed",
+  add: "token_added",
+  edit: "token_limit_edited",
+  delete: "token_removed",
 } as const;
 
 function toError(rejection: unknown): Error {

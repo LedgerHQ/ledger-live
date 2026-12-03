@@ -127,9 +127,9 @@ describe("useSignatureSteps tracking", () => {
   });
 
   it.each([
-    ["add", "trustline_added"],
-    ["edit", "trustline_limit_edited"],
-    ["delete", "trustline_removed"],
+    ["add", "token_added"],
+    ["edit", "token_limit_edited"],
+    ["delete", "token_removed"],
   ] as const)("tracks a broadcast %s as %s", async (action, event) => {
     const { result } = renderSignatureSteps(action);
 

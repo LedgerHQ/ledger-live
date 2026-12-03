@@ -56,9 +56,9 @@ export type SignAndBroadcast<Extra extends string = string> = ReturnType<
 >;
 
 const COMPLETED_EVENTS = {
-  add: "trustline_added",
-  edit: "trustline_limit_edited",
-  delete: "trustline_removed",
+  add: "token_added",
+  edit: "token_limit_edited",
+  delete: "token_removed",
 } as const;
 
 const NON_INFO_STEPS = new Set<string>(["idle", "sign", "closed"]);
