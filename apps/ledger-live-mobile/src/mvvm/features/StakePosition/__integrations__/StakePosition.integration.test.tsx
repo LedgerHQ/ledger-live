@@ -7,7 +7,7 @@ import {
   type NativeStackScreenProps,
 } from "@react-navigation/native-stack";
 import { ledgerLiveThemes } from "@ledgerhq/lumen-design-core";
-import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import {
   BridgeSyncContext,
@@ -16,6 +16,11 @@ import {
 import type { BridgeSyncState } from "@ledgerhq/live-common/bridge/react/types";
 import type { SolanaAccount, Transaction } from "@ledgerhq/live-common/families/solana/types";
 import type { SignTransactionIntentWithResultJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
+import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
+import {
+  getWalletApiIdFromAccountId,
+  setWalletApiIdForAccountId,
+} from "@ledgerhq/live-common/wallet-api/converters";
 import type {
   Account,
   AccountLike,
@@ -28,6 +33,7 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
 import { importCountervalues, pairId } from "@domain/entity-market-countervalues";
 import { track, trackPage } from "@shared/analytics";
+import { setOverride } from "@shared/feature-flags";
 import type { ExecutorState } from "@features/platform-device-intent";
 import {
   abandonStakePosition,
@@ -35,7 +41,6 @@ import {
   STAKE_POSITION_SYNC_WAIT_MS,
   useShownStakePosition,
   useStakePositionOpener,
-  useStakePositionRequester,
   type StakePositionOpenResult,
 } from "@features/flow-stake-position";
 import {
@@ -58,6 +63,7 @@ import logger from "~/logger";
 import type { State } from "~/reducers/types";
 import Modals from "~/screens/Modals";
 import { buildDeviceInitializationInput } from "LLM/components/DeviceIntentExecutor";
+import { useStakePositionHandlers } from "LLM/features/StakePosition";
 
 // The region of the user decides the appearance of the rate.
 jest.mock("~/helpers/getStakeLabelLocaleBased", () => {
@@ -414,6 +420,7 @@ const ethAccount = genAccount("stake-position-eth", {
   currency: getCryptoCurrencyById("ethereum"),
   operationsSize: 0,
 });
+const usdcAccount = genTokenAccount(0, ethAccount, usdcToken);
 const bitcoinAccount = genAccount("stake-position-bitcoin", {
   currency: getCryptoCurrencyById("bitcoin"),
   operationsSize: 0,
@@ -460,24 +467,33 @@ function Harness() {
   );
 }
 
+type OpenHandler = (request: { params: unknown }) => Promise<StakePositionOpenResult>;
+
 type SetupOptions = {
   account?: Account;
+  liveAppAccounts?: AccountLike[];
   hasSolRate?: boolean;
   discreet?: boolean;
+  isNativeStakePositionEnabled?: boolean;
   /** Earn is mounted as a tab and as a Base screen at once. */
   isEarnMountedTwice?: boolean;
 };
 
 function setup({
   account = solanaAccount(),
+  liveAppAccounts = [account, ethAccount, usdcAccount, bitcoinAccount],
   hasSolRate = true,
   discreet = false,
+  isNativeStakePositionEnabled = true,
   isEarnMountedTwice = false,
 }: SetupOptions = {}) {
+  liveAppAccounts.forEach(({ id }) => setWalletApiIdForAccountId(id));
   // Rendered first: a later render replaces what `screen` queries.
   const [earnPlayer, ...otherEarnPlayers] = Array.from({ length: isEarnMountedTwice ? 2 : 1 }, () =>
-    renderHook(() => useStakePositionRequester("earn"), {
-      overrideInitialState: withFlagOverrides({ ptxEarnSolStaking: { enabled: true } }),
+    renderHook(() => useStakePositionHandlers(liveAppAccounts), {
+      overrideInitialState: withFlagOverrides({
+        ptxEarnSolStaking: { enabled: isNativeStakePositionEnabled },
+      }),
     }),
   );
   const accountScreen = renderHook(() => useStakePositionOpener("account"));
@@ -501,14 +517,21 @@ function setup({
     }),
   });
 
-  const openWith = (player: typeof earnPlayer) => {
+  const openWith = (player: typeof earnPlayer, params: Record<string, unknown> = {}) => {
+    const handler = player.result.current["custom.stake.position.open"] as unknown as OpenHandler;
     let answer: Promise<StakePositionOpenResult> = Promise.resolve({ action: null });
     act(() => {
-      answer = player.result.current({ accountId: account.id, positionId: STAKE_ACCOUNT });
+      answer = handler({
+        params: {
+          accountId: getWalletApiIdFromAccountId(account.id),
+          positionId: STAKE_ACCOUNT,
+          ...params,
+        },
+      });
     });
     return answer;
   };
-  const open = () => openWith(earnPlayer);
+  const open = (params?: Record<string, unknown>) => openWith(earnPlayer, params);
   const openFromAccount = (accountId = account.id) =>
     act(() => {
       accountScreen.result.current({ accountId, positionId: STAKE_ACCOUNT });
@@ -680,6 +703,27 @@ describe("StakePosition", () => {
   });
 
   describe("custom.stake.position.open", () => {
+    it("should reject an account id the wallet doesn't know, without a sheet", async () => {
+      const { open } = setup();
+
+      await expect(open({ accountId: "unknown-wallet-api-id" })).rejects.toMatchObject({
+        name: "StakePositionAccountNotFound",
+      });
+      expect(isSheetOpen()).toBe(false);
+    });
+
+    it.each([
+      ["a token account", usdcAccount.id],
+      ["an account whose family has no position sheet", bitcoinAccount.id],
+    ])("should reject %s as unsupported", async (_case, accountId) => {
+      const { open } = setup();
+
+      await expect(
+        open({ accountId: getWalletApiIdFromAccountId(accountId) }),
+      ).rejects.toMatchObject({ name: "StakePositionUnsupported" });
+      expect(isSheetOpen()).toBe(false);
+    });
+
     it("should answer null when the Earn player unmounts with the sheet open", async () => {
       const { open, earnPlayer } = setup();
       const answer = open();
@@ -689,6 +733,38 @@ describe("StakePosition", () => {
 
       await expect(answer).resolves.toEqual({ action: null });
       expect(isSheetOpen()).toBe(false);
+    });
+  });
+
+  describe("the ptxEarnSolStaking flag", () => {
+    const METHOD = "custom.stake.position.open";
+
+    it("should register the method while the flag is on", () => {
+      const { earnPlayer } = setup();
+
+      expect(earnPlayer.result.current).toEqual({ [METHOD]: expect.any(Function) });
+    });
+
+    it("should leave the method unknown while the flag is off, so no sheet opens and nothing is read", () => {
+      const { earnPlayer } = setup({ isNativeStakePositionEnabled: false });
+
+      expect(Object.keys(earnPlayer.result.current)).toEqual([]);
+      expect(isSheetOpen()).toBe(false);
+      expect(endpoints.stakes).not.toHaveBeenCalled();
+    });
+
+    it("should follow the flag when it changes while the player is mounted", () => {
+      const { earnPlayer } = setup();
+      const setFlag = (enabled: boolean) =>
+        act(() => {
+          earnPlayer.store.dispatch(setOverride({ key: "ptxEarnSolStaking", value: { enabled } }));
+        });
+
+      setFlag(false);
+      expect(Object.keys(earnPlayer.result.current)).toEqual([]);
+
+      setFlag(true);
+      expect(Object.keys(earnPlayer.result.current)).toEqual([METHOD]);
     });
   });
 
@@ -750,6 +826,16 @@ describe("StakePosition", () => {
       await findDetails();
       expect(screen.queryByText("Initial deposit")).toBeNull();
       expect(screen.queryByText("9.75\u00a0SOL")).toBeNull();
+    });
+
+    it("should open the position by its identity only, whatever else Earn still sends", async () => {
+      const { open } = setup();
+
+      void open({ rewards: String(999 * SOL), validatorAddress: "AnotherVote1111111111111111" });
+
+      await findDetails();
+      expect(screen.getByText("1\u00a0SOL")).toBeVisible();
+      expect(screen.queryByText("999\u00a0SOL")).toBeNull();
     });
 
     it("should show the rate of the position with two decimals and its type", async () => {
