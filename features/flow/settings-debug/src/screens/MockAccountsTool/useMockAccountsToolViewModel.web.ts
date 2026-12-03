@@ -125,6 +125,7 @@ export function useMockAccountsToolViewModel({
               placeholder: labels.tokenIds.placeholder,
               onValueChange: setTokenIdsText,
               submit: {
+                appearance: "gray",
                 label: labels.tokenIds.generate(selectedCurrencyIds.length),
                 disabled: selectedCurrencyIds.length === 0,
                 onSelect: () =>
