@@ -1,6 +1,10 @@
 import type { Observable } from "rxjs";
-import type { EncryptionKey } from "@shared/key-store";
-import { TrustchainOutdated, type CloudSyncAuth, type JWT } from "../cloud-sync-types";
+import {
+  TrustchainOutdated,
+  type CloudSyncAuth,
+  type CloudSyncKey,
+  type JWT,
+} from "../cloud-sync-types";
 import { getCloudSyncApi } from "./api";
 import { makeCipher } from "./cipher";
 
@@ -18,10 +22,10 @@ export type UpdateEvent<Data> =
 
 /** Cloud Sync of one document: each call takes the stream's key and its auth. */
 export interface CloudSyncSDKInterface<Data> {
-  push(key: EncryptionKey, auth: CloudSyncAuth, data: Data): Promise<void>;
-  pull(key: EncryptionKey, auth: CloudSyncAuth): Promise<void>;
-  destroy(key: EncryptionKey, auth: CloudSyncAuth): Promise<void>;
-  listenNotifications(key: EncryptionKey, auth: CloudSyncAuth): Observable<number>;
+  push(key: CloudSyncKey, auth: CloudSyncAuth, data: Data): Promise<void>;
+  pull(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void>;
+  destroy(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void>;
+  listenNotifications(key: CloudSyncKey, auth: CloudSyncAuth): Observable<number>;
 }
 
 /** only the envelope: validating the whole document here would let one bad slice break every module */
@@ -59,7 +63,7 @@ export class CloudSyncSDK<
     this.api = getCloudSyncApi(apiBaseUrl);
   }
 
-  async push(key: EncryptionKey, auth: CloudSyncAuth, data: Data): Promise<void> {
+  async push(key: CloudSyncKey, auth: CloudSyncAuth, data: Data): Promise<void> {
     assertPayloadObject(data, "push");
     const base64 = await makeCipher<Data>(key).encrypt(data);
     const version = (this.getCurrentVersion() || 0) + 1;
@@ -75,7 +79,7 @@ export class CloudSyncSDK<
     }
   }
 
-  async pull(key: EncryptionKey, auth: CloudSyncAuth): Promise<void> {
+  async pull(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void> {
     const response = await auth.withAuth(jwt =>
       this.api.fetchData(jwt, this.slug, this.getCurrentVersion(), key),
     );
@@ -100,12 +104,12 @@ export class CloudSyncSDK<
     }
   }
 
-  async destroy(key: EncryptionKey, auth: CloudSyncAuth): Promise<void> {
+  async destroy(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void> {
     await auth.withAuth(jwt => this.api.deleteData(jwt, this.slug, key));
     await this.saveNewUpdate({ type: "deleted-data" });
   }
 
-  listenNotifications(_key: EncryptionKey, auth: CloudSyncAuth): Observable<number> {
+  listenNotifications(_key: CloudSyncKey, auth: CloudSyncAuth): Observable<number> {
     const getFreshJwt = (): Promise<JWT> => auth.withAuth(jwt => Promise.resolve(jwt), "refresh");
     return this.api.listenNotifications(getFreshJwt, this.slug);
   }

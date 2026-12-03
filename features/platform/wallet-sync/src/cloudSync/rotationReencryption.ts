@@ -3,6 +3,7 @@ import type {
   KeyRingRotationHandler,
   KeyRingStream,
 } from "@features/platform-key-ring";
+import { streamCloudSyncKey } from "../internals/streamCloudSyncKey";
 import { reencryptOnRotation, type RotationSide } from "../internals/rotationReencryption";
 
 /**
@@ -63,5 +64,5 @@ export type RotationReencryptionConfig = Readonly<{
 
 // The key never reaches this package: the stream encrypts and authenticates.
 function streamSide(stream: KeyRingStream): RotationSide {
-  return { key: stream, auth: stream };
+  return { key: streamCloudSyncKey(stream), auth: stream };
 }

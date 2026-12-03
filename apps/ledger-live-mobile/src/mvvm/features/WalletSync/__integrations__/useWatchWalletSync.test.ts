@@ -35,8 +35,7 @@ jest.mock("@ledgerhq/live-wallet/accounts", () => {
 });
 
 const mockStream = {
-  id: simpleTrustChain.rootId,
-  path: simpleTrustChain.applicationPath,
+  ref: { treeId: simpleTrustChain.rootId, streamPath: simpleTrustChain.applicationPath },
   withAuth: jest.fn(),
   encrypt: jest.fn(),
   decrypt: jest.fn(),

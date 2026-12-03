@@ -26,7 +26,6 @@
     "@features/platform-key-ring": "workspace:^",
     "@shared/cloud-sync": "workspace:^",
     "@shared/cloud-sync-module": "workspace:^",
-    "@shared/key-store": "workspace:^",
     "zod": "catalog:"
   },
   "peerDependencies": {

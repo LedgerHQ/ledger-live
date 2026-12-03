@@ -26,11 +26,10 @@ const cipher = makeCipher<Doc>({
   decrypt: async data => data,
 });
 
-function fakeStream({ id, path } = { id: "root-id", path: "m/0'/16'/0'" }) {
+function fakeStream(ref = { treeId: "root-id", streamPath: "m/0'/16'/0'" }) {
   const stream: KeyRingStream = {
-    id,
-    path,
-    withAuth: jest.fn(async job => job({ accessToken: `token-${path}` })),
+    ref,
+    withAuth: jest.fn(async job => job({ accessToken: `token-${ref.streamPath}` })),
     encrypt: jest.fn(async data => data),
     decrypt: jest.fn(async data => data),
   };
@@ -210,8 +209,8 @@ describe("createRotationReencryption", () => {
         return HttpResponse.json({ status: "updated" });
       }),
     );
-    const previous = fakeStream({ id: "root-id", path: "old" });
-    const next = fakeStream({ id: "root-id", path: "new" });
+    const previous = fakeStream({ treeId: "root-id", streamPath: "old" });
+    const next = fakeStream({ treeId: "root-id", streamPath: "new" });
     const handler = createRotationReencryption({
       cloudSyncApiBaseUrl: API,
       getCurrentWSState: () => ({ data: { value: "current" }, version: 4 }),
@@ -246,8 +245,8 @@ describe("registerRotationReencryption", () => {
 
     expect(onKeyRotation).toHaveBeenCalledTimes(1);
     expect(unregistration).toBe(unregister);
-    const previous = fakeStream({ id: "root-id", path: "old" });
-    const next = fakeStream({ id: "root-id", path: "new" });
+    const previous = fakeStream({ treeId: "root-id", streamPath: "old" });
+    const next = fakeStream({ treeId: "root-id", streamPath: "new" });
     await (
       await onKeyRotation.mock.calls[0][0](previous)
     )(next);

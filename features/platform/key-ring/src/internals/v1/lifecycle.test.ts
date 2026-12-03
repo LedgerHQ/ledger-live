@@ -50,7 +50,7 @@ describe("v1Lifecycle", () => {
 
     await afterRotation(NEW_TREE);
     expect(calls).toEqual(["first:before", "second:before", "first:after", "second:after"]);
-    expect(seen.map(stream => stream.path)).toEqual([
+    expect(seen.map(stream => stream.ref.streamPath)).toEqual([
       "m/0'/16'/0'",
       "m/0'/16'/0'",
       "m/0'/16'/1'",

@@ -1,7 +1,7 @@
 import { reencryptOnRotation, type RotationSide } from "../internals/rotationReencryption";
 import {
   v1CloudSyncAuth,
-  v1EncryptionKey,
+  v1CloudSyncKey,
   type V1MemberCredentials,
   type V1Trustchain,
   type V1TrustchainSdk,
@@ -50,7 +50,7 @@ function trustchainSide(
   memberCredentials: V1MemberCredentials,
 ): RotationSide {
   return {
-    key: v1EncryptionKey(trustchainSdk, trustchain),
+    key: v1CloudSyncKey(trustchainSdk, trustchain),
     auth: v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials),
   };
 }

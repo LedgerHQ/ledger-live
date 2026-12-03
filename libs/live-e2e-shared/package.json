@@ -37,7 +37,6 @@
     "@shared/cloud-sync-module": "workspace:^",
     "@shared/env": "workspace:*",
     "@shared/feature-flags": "workspace:*",
-    "@shared/key-store": "workspace:^",
     "axios": "catalog:",
     "ethers": "catalog:",
     "expect": "catalog:",

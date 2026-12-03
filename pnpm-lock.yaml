@@ -3446,9 +3446,6 @@ importers:
       '@shared/env':
         specifier: workspace:*
         version: link:../../shared/env
-      '@shared/key-store':
-        specifier: workspace:*
-        version: link:../../shared/key-store
       '@shared/schema-primitives':
         specifier: workspace:^
         version: link:../../shared/schema-primitives
@@ -3692,9 +3689,6 @@ importers:
       '@shared/feature-flags':
         specifier: workspace:*
         version: link:../../shared/feature-flags
-      '@shared/key-store':
-        specifier: workspace:^
-        version: link:../../shared/key-store
       '@tanstack/react-table':
         specifier: 'catalog:'
         version: 8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -5106,9 +5100,6 @@ importers:
       '@shared/cloud-sync':
         specifier: workspace:^
         version: link:../../shared/cloud-sync
-      '@shared/key-store':
-        specifier: workspace:^
-        version: link:../../shared/key-store
     devDependencies:
       '@gorhom/bottom-sheet':
         specifier: 'catalog:'
@@ -18230,9 +18221,6 @@ importers:
       '@shared/cloud-sync-module':
         specifier: workspace:^
         version: link:../../../shared/cloud-sync-module
-      '@shared/key-store':
-        specifier: workspace:^
-        version: link:../../../shared/key-store
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -25537,9 +25525,6 @@ importers:
       '@shared/feature-flags':
         specifier: workspace:*
         version: link:../../shared/feature-flags
-      '@shared/key-store':
-        specifier: workspace:^
-        version: link:../../shared/key-store
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -27696,9 +27681,6 @@ importers:
 
   shared/cloud-sync:
     dependencies:
-      '@shared/key-store':
-        specifier: workspace:^
-        version: link:../key-store
       base64-js:
         specifier: '1'
         version: 1.5.1

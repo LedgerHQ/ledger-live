@@ -1,5 +1,10 @@
-import { getCloudSyncApi, makeCipher, type CloudSyncAuth, type JWT } from "@shared/cloud-sync";
-import type { EncryptionKey } from "@shared/key-store";
+import {
+  getCloudSyncApi,
+  makeCipher,
+  type CloudSyncAuth,
+  type CloudSyncKey,
+  type JWT,
+} from "@shared/cloud-sync";
 import { liveSlug } from "../cloudSync/liveSlug";
 
 /**
@@ -37,7 +42,7 @@ export type RotationReencryptionParams = Readonly<{
 }>;
 
 /** One side of a rotation: the key that locates and encrypts its data, the auth of its tree. */
-export type RotationSide = Readonly<{ key: EncryptionKey; auth: CloudSyncAuth }>;
+export type RotationSide = Readonly<{ key: CloudSyncKey; auth: CloudSyncAuth }>;
 
 function freshToken(auth: CloudSyncAuth): Promise<JWT> {
   return auth.withAuth(jwt => Promise.resolve(jwt), "refresh");

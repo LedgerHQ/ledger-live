@@ -11,21 +11,22 @@ export function streamRefOf(trustchain: Trustchain): KeyRingStreamRef {
   return { treeId: trustchain.rootId, streamPath: trustchain.applicationPath };
 }
 
-/**
- * A `KeyRingStream` on the v1 SDK, bound to `trustchain` as it is now: the trustchain root is the
- * key tree `id`, its application path the stream `path`.
- */
+/** A `KeyRingStream` on the v1 SDK, bound to `trustchain` as it is now. */
 export function v1Stream(
   sdk: TrustchainSDK,
   trustchain: Trustchain,
   memberCredentials: MemberCredentials,
 ): KeyRingStream {
   return {
-    id: trustchain.rootId,
-    path: trustchain.applicationPath,
-    withAuth: (job, policy) =>
-      withKeyRingErrors(() => sdk.withAuth(trustchain, memberCredentials, job, policy)),
-    encrypt: data => withKeyRingErrors(() => sdk.encryptUserData(trustchain, data)),
-    decrypt: data => withKeyRingErrors(() => sdk.decryptUserData(trustchain, data)),
+    ref: streamRefOf(trustchain),
+    withAuth(job, policy) {
+      return withKeyRingErrors(() => sdk.withAuth(trustchain, memberCredentials, job, policy));
+    },
+    encrypt(data) {
+      return withKeyRingErrors(() => sdk.encryptUserData(trustchain, data));
+    },
+    decrypt(data) {
+      return withKeyRingErrors(() => sdk.decryptUserData(trustchain, data));
+    },
   };
 }

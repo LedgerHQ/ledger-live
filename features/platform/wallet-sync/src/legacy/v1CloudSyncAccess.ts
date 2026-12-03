@@ -1,5 +1,4 @@
-import type { CloudSyncAuth, JWT, AuthCachePolicy } from "@shared/cloud-sync";
-import type { EncryptionKey } from "@shared/key-store";
+import type { CloudSyncAuth, CloudSyncKey, JWT, AuthCachePolicy } from "@shared/cloud-sync";
 
 /** The v1 trustchain, as the legacy callers hold it: the stream's location and its key. */
 export type V1Trustchain = Readonly<{
@@ -23,13 +22,13 @@ export type V1TrustchainSdk = Readonly<{
   decryptUserData: (trustchain: V1Trustchain, data: Uint8Array) => Promise<Uint8Array>;
 }>;
 
-/** The encryption key of a v1 trustchain: its root as `id`, its application path, its v1 encryption. */
-export function v1EncryptionKey(
+/** The Cloud Sync key of a v1 trustchain: its root and application path, its v1 encryption. */
+export function v1CloudSyncKey(
   trustchainSdk: V1TrustchainSdk,
   trustchain: V1Trustchain,
-): EncryptionKey {
+): CloudSyncKey {
   return {
-    id: trustchain.rootId,
+    rootId: trustchain.rootId,
     path: trustchain.applicationPath,
     encrypt: data => trustchainSdk.encryptUserData(trustchain, data),
     decrypt: data => trustchainSdk.decryptUserData(trustchain, data),

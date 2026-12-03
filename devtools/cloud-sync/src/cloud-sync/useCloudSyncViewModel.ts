@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CloudSyncSDK, type CloudSyncAuth, type UpdateEvent } from "@shared/cloud-sync";
-import type { EncryptionKey } from "@shared/key-store";
+import {
+  CloudSyncSDK,
+  type CloudSyncAuth,
+  type CloudSyncKey,
+  type UpdateEvent,
+} from "@shared/cloud-sync";
 import type { CloudSyncDevToolProps, TrustchainLiveState, TrustchainSDK } from "../types";
 
 const LIVE_SLUG = "live";
@@ -164,13 +168,13 @@ export type CloudSyncViewModel = ReturnType<typeof useCloudSyncViewModel>;
 function cloudSyncAccessOf(
   trustchainSdk: TrustchainSDK,
   liveState: TrustchainLiveState | null,
-): { key: EncryptionKey; auth: CloudSyncAuth } | null {
+): { key: CloudSyncKey; auth: CloudSyncAuth } | null {
   const trustchain = liveState?.trustchain;
   const memberCredentials = liveState?.memberCredentials;
   if (!trustchain || !memberCredentials) return null;
   return {
     key: {
-      id: trustchain.rootId,
+      rootId: trustchain.rootId,
       path: trustchain.applicationPath,
       encrypt: data => trustchainSdk.encryptUserData(trustchain, data),
       decrypt: data => trustchainSdk.decryptUserData(trustchain, data),

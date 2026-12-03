@@ -2,12 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { selectHasKeyRingMemberKey, selectIsKeyRingMember } from "@domain/entity-key-ring";
 import { selectKeyRingSession } from "@features/platform-key-ring";
 import type { LedgerSyncMembers, LedgerSyncMembersOptions } from "../types";
-import {
-  errorOf,
-  ledgerSyncEndpoints,
-  membersStreamRef,
-  selectLedgerSyncOnline,
-} from "../internals/api";
+import { errorOf, ledgerSyncEndpoints, selectLedgerSyncOnline } from "../internals/api";
 import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
 
 /**
@@ -30,7 +25,7 @@ export function useLedgerSyncMembers({
   const isMember = useLedgerSyncSelector(selectIsKeyRingMember);
   const hasMemberKey = useLedgerSyncSelector(selectHasKeyRingMemberKey);
   // Changes with the key of the key tree, so a rotation refetches the members.
-  const streamRef = useMemo(() => membersStreamRef(client.openStream(session)), [client, session]);
+  const streamRef = useMemo(() => client.openStream(session)?.ref ?? null, [client, session]);
   const arg = useMemo(() => ({ client, streamRef }), [client, streamRef]);
   const isOnline = useLedgerSyncSelector(selectLedgerSyncOnline);
   // Offline, the query waits for the network instead of failing.

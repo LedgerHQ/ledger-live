@@ -2,8 +2,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { CloudSyncHttpError } from "../api";
 import { CloudSyncSDK, type UpdateEvent } from "../sdk";
-import type { EncryptionKey } from "@shared/key-store";
-import type { AuthCachePolicy, CloudSyncAuth, JWT } from "../../cloud-sync-types";
+import type { AuthCachePolicy, CloudSyncAuth, CloudSyncKey, JWT } from "../../cloud-sync-types";
 
 // The requests the v1 call shape sent, `(trustchain, memberCredentials)` with the v1 SDK, recorded
 // before the port with the same fake encryption: the key and auth port must send the same ones.
@@ -114,8 +113,8 @@ type RecordedRequest = Readonly<{
 }>;
 
 // Encryption that reverses the bytes: deterministic, and visible in the payload.
-const REVERSING_KEY: EncryptionKey = {
-  id: "root-id",
+const REVERSING_KEY: CloudSyncKey = {
+  rootId: "root-id",
   path: "m/0'/16'/0'",
   encrypt: data => Promise.resolve(Uint8Array.from(data).reverse()),
   decrypt: data => Promise.resolve(Uint8Array.from(data).reverse()),
