@@ -1,4 +1,5 @@
 ---
+"@features/flow-settings": minor
 "live-mobile": minor
 ---
 
