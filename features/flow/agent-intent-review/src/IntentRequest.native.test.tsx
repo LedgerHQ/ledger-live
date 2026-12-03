@@ -122,7 +122,8 @@ describe("IntentRequest (Native)", () => {
     const user = userEvent.setup();
     renderRequest();
 
-    await user.press(await screen.findByText("Try again"));
+    expect(await screen.findByText("We could not load this request.")).toBeVisible();
+    await user.press(screen.getByText("Try again"));
 
     expect(await screen.findByText("1,643.31 USDC")).toBeVisible();
   });
