@@ -48,7 +48,7 @@ type Props = Readonly<{
 
 const COMPLETED_EVENTS = {
   add: "token_added",
-  edit: "token_limit_edited",
+  edit: "token_edited",
   delete: "token_removed",
 } as const;
 
@@ -120,8 +120,12 @@ export function useSignatureSteps({ action, account, token, transaction, status 
         });
         setExecutorInput({ intent, deviceInitializationInput });
       })
-      .catch(error => showError({ error: toError(error), isSigned: false }));
-  }, [account, showError, status, transaction]);
+      .catch(error => {
+        const signError = toError(error);
+        trackError("SIGNATURE", signError);
+        showError({ error: signError, isSigned: false });
+      });
+  }, [account, showError, status, trackError, transaction]);
 
   const onIntentJobComplete = useCallback(() => {
     const signedOperation = signedOperationRef.current;
@@ -141,17 +145,17 @@ export function useSignatureSteps({ action, account, token, transaction, status 
         setPhase("success");
         track(COMPLETED_EVENTS[action], { ...analyticsProperties, page: "step success" });
       })
-      .catch(rejection => {
-        const error = toBroadcastError(rejection);
-        trackError("BROADCAST", error);
-        showError({ error, isSigned: true });
+      .catch(error => {
+        const broadcastError = toBroadcastError(error);
+        trackError("BROADCAST", broadcastError);
+        showError({ error: broadcastError, isSigned: true });
       });
   }, [account, action, analyticsProperties, broadcast, dispatch, showError, trackError]);
 
   const onIntentJobStateChanged = useCallback(
     (jobState: SignTransactionIntentWithResultJobState) => {
       switch (jobState.type) {
-        case "pending":
+        case "device-signature-requested":
           trackPage({ category: "XRP token - step device review", props: analyticsProperties });
           return;
         case "cancelled":
@@ -160,7 +164,7 @@ export function useSignatureSteps({ action, account, token, transaction, status 
         case "error":
           trackError("SIGNATURE", jobState.error);
           return;
-        case "signed":
+        case "device-signature-granted":
           track("button_clicked", {
             ...analyticsProperties,
             button: "confirm on device",

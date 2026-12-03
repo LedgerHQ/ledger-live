@@ -336,7 +336,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       const { user } = renderSelectAsset();
 
       await user.press(await screen.findByTestId(`xrp-token-row-${xrpIouToken.id}`));
-      await screen.findByText("Review asset details");
+      await screen.findByTestId("xrp-review-continue");
 
       const clickEvents = jest
         .mocked(track)

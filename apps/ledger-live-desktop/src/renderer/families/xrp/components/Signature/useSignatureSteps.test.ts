@@ -3,7 +3,11 @@ import { DeviceModelId } from "@ledgerhq/types-devices";
 import { track, trackPage } from "@shared/analytics";
 import { XRP_ACCOUNT } from "../../__mocks__/account.mock";
 import { xrpIouToken } from "../../__mocks__/currency.mock";
-import { mockBroadcast, signedOperation } from "../../__mocks__/signing.mock";
+import {
+  buildDeviceInitializationInput,
+  mockBroadcast,
+  signedOperation,
+} from "../../__mocks__/signing.mock";
 import { makeStatus, optIn } from "../../__mocks__/transaction.mock";
 import { useSignatureSteps } from "./useSignatureSteps";
 
@@ -49,12 +53,12 @@ describe("useSignatureSteps tracking", () => {
     mockBroadcast.mockResolvedValue(signedOperation.operation);
   });
 
-  it("tracks the device review when the signature job starts", () => {
+  it("tracks the device review when the device shows the transaction", () => {
     const { result } = renderSignatureSteps();
 
     act(() => {
       result.current.onIntentJobStateChanged({
-        type: "pending",
+        type: "device-signature-requested",
         deviceModelId: DeviceModelId.nanoX,
       });
     });
@@ -113,22 +117,70 @@ describe("useSignatureSteps tracking", () => {
     expect(track).toHaveBeenCalledTimes(1);
   });
 
-  it("tracks the confirmation on the device", () => {
+  it("tracks a failure to prepare the device as a signing error", async () => {
+    buildDeviceInitializationInput.mockRejectedValueOnce(new Error("No device"));
     const { result } = renderSignatureSteps();
 
-    act(() => result.current.onIntentJobStateChanged({ type: "signed", signedOperation }));
+    act(() => result.current.onStart());
 
+    await waitFor(() => expect(result.current.phase).toBe("error"));
     expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith("button_clicked", {
+    expect(track).toHaveBeenCalledWith("error_displayed", {
+      ...analyticsProperties,
+      step: "SIGNATURE",
+      message_id: "Error",
+      message_type: "error",
+    });
+  });
+
+  it("tracks nothing while the transaction is prepared, before the device shows it", () => {
+    const { result } = renderSignatureSteps();
+
+    act(() => {
+      result.current.onIntentJobStateChanged({
+        type: "pending",
+        deviceModelId: DeviceModelId.nanoX,
+      });
+    });
+
+    expect(trackPage).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("tracks the confirmation on the device when the signature then fails to combine", () => {
+    const { result } = renderSignatureSteps();
+
+    act(() => {
+      result.current.onIntentJobStateChanged({
+        type: "device-signature-granted",
+        deviceModelId: DeviceModelId.nanoX,
+      });
+    });
+    act(() => {
+      result.current.onIntentJobStateChanged({
+        type: "error",
+        error: new Error("Combine failed"),
+        retry: jest.fn(),
+      });
+    });
+
+    expect(track).toHaveBeenCalledTimes(2);
+    expect(track).toHaveBeenNthCalledWith(1, "button_clicked", {
       ...analyticsProperties,
       button: "confirm on device",
       page: "step signature",
+    });
+    expect(track).toHaveBeenNthCalledWith(2, "error_displayed", {
+      ...analyticsProperties,
+      step: "SIGNATURE",
+      message_id: "Error",
+      message_type: "error",
     });
   });
 
   it.each([
     ["add", "token_added"],
-    ["edit", "token_limit_edited"],
+    ["edit", "token_edited"],
     ["delete", "token_removed"],
   ] as const)("tracks a broadcast %s as %s", async (action, event) => {
     const { result } = renderSignatureSteps(action);

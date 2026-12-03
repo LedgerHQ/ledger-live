@@ -482,10 +482,6 @@ describe("xrp EditAsset", () => {
   });
 
   describe("tracking", () => {
-    beforeEach(() => {
-      jest.clearAllMocks();
-    });
-
     it("tracks the settings", () => {
       renderEditAsset();
 

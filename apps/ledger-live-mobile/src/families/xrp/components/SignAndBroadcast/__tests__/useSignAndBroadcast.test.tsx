@@ -249,6 +249,22 @@ describe("useSignAndBroadcast", () => {
     },
   );
 
+  it("tracks a failure to prepare the device as a signing error", async () => {
+    jest.mocked(buildDeviceInitializationInput).mockRejectedValueOnce(new Error("No device"));
+    const { result } = renderSignAndBroadcast();
+
+    act(() => result.current.onSign());
+
+    await waitFor(() => expect(result.current.infoStep).toBe("error"));
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("error_displayed", {
+      ...ANALYTICS_PROPERTIES,
+      step: "SIGNATURE",
+      message_id: "Error",
+      message_type: "error",
+    });
+  });
+
   it("tracks the same signing error once across retries", () => {
     const { result } = renderSignAndBroadcast();
     const jobState = { type: "error", error: new Error("Device busy"), retry: jest.fn() } as const;
@@ -259,12 +275,12 @@ describe("useSignAndBroadcast", () => {
     expect(track).toHaveBeenCalledTimes(1);
   });
 
-  it("tracks the device review when the signature job starts", () => {
+  it("tracks the device review when the device shows the transaction", () => {
     const { result } = renderSignAndBroadcast();
 
     act(() => {
       result.current.onIntentJobStateChanged({
-        type: "pending",
+        type: "device-signature-requested",
         deviceModelId: DeviceModelId.nanoX,
       });
     });
@@ -289,24 +305,54 @@ describe("useSignAndBroadcast", () => {
     expect(track).not.toHaveBeenCalled();
   });
 
-  it("tracks the confirmation on the device", () => {
+  it("tracks nothing while the transaction is prepared, before the device shows it", () => {
     const { result } = renderSignAndBroadcast();
 
     act(() => {
-      result.current.onIntentJobStateChanged({ type: "signed", signedOperation: SIGNED_OPERATION });
+      result.current.onIntentJobStateChanged({
+        type: "pending",
+        deviceModelId: DeviceModelId.nanoX,
+      });
     });
 
-    expect(track).toHaveBeenCalledTimes(1);
-    expect(track).toHaveBeenCalledWith("button_clicked", {
+    expect(trackPage).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("tracks the confirmation on the device when the signature then fails to combine", () => {
+    const { result } = renderSignAndBroadcast();
+
+    act(() => {
+      result.current.onIntentJobStateChanged({
+        type: "device-signature-granted",
+        deviceModelId: DeviceModelId.nanoX,
+      });
+    });
+    act(() => {
+      result.current.onIntentJobStateChanged({
+        type: "error",
+        error: new Error("Combine failed"),
+        retry: jest.fn(),
+      });
+    });
+
+    expect(track).toHaveBeenCalledTimes(2);
+    expect(track).toHaveBeenNthCalledWith(1, "button_clicked", {
       ...ANALYTICS_PROPERTIES,
       button: "confirm on device",
       page: "step signature",
+    });
+    expect(track).toHaveBeenNthCalledWith(2, "error_displayed", {
+      ...ANALYTICS_PROPERTIES,
+      step: "SIGNATURE",
+      message_id: "Error",
+      message_type: "error",
     });
   });
 
   it.each([
     ["add", "token_added"],
-    ["edit", "token_limit_edited"],
+    ["edit", "token_edited"],
     ["delete", "token_removed"],
   ] as const)("tracks a broadcast %s as %s", async (action, event) => {
     const { result } = renderSignAndBroadcast(action);
