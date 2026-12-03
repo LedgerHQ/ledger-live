@@ -96,7 +96,7 @@ describe("Settings home", () => {
     renderSettings(true);
 
     expect(await screen.findByTestId("settings-home-about")).toBeVisible();
-    expect(screen.queryByText("Back to previous Settings")).toBeNull();
+    expect(screen.queryByTestId("settings-home-switch-to-legacy")).toBeNull();
   });
 });
 
