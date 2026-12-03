@@ -426,6 +426,13 @@ describe("getTronifyQuote", () => {
       () => checkEligibility.mockRejectedValue(new Error("ECONNRESET")),
     ],
     ["the check answers anything but allowed", () => checkEligibility.mockResolvedValue(undefined)],
+    [
+      "the check throws synchronously",
+      () =>
+        checkEligibility.mockImplementation(() => {
+          throw new Error("sync");
+        }),
+    ],
   ])("rejects with TRONIFY_BLOCKED, fail closed, when %s", async (_label, arrange) => {
     arrange();
 
@@ -563,6 +570,13 @@ describe("createTronifyRentRecord", () => {
       () => checkEligibility.mockRejectedValue(new Error("ECONNRESET")),
     ],
     ["the check answers anything but allowed", () => checkEligibility.mockResolvedValue(undefined)],
+    [
+      "the check throws synchronously",
+      () =>
+        checkEligibility.mockImplementation(() => {
+          throw new Error("sync");
+        }),
+    ],
   ])("rejects with TRONIFY_BLOCKED, fail closed, when %s", async (_label, arrange) => {
     arrange();
 
@@ -703,8 +717,42 @@ describe("createTronifyRentRecord", () => {
     await expect(createRecord(rentParams())).rejects.toMatchObject({
       cause: "TRONIFY_RENT_PENDING",
     });
-    expect(mockGetSponsoredCoinApi).not.toHaveBeenCalled();
+    expect(listFeeOptions).not.toHaveBeenCalled();
     expectNoOrder();
+  });
+
+  it("answers TRONIFY_BLOCKED, not RENT_PENDING, to a blocked user with a pending rent", async () => {
+    recordPendingRent(
+      {
+        mainAccountId: tronAccount.id,
+        orderId: "send-order",
+        payerAddress: TRON_ADDRESS,
+        paymentTxId: "cd34",
+        receiverAddress: TRON_ADDRESS,
+        energyNeeded: 64_285n,
+      },
+      Date.now() + 60_000,
+    );
+    checkEligibility.mockResolvedValue("blocked");
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({ cause: "TRONIFY_BLOCKED" });
+  });
+
+  it("does not displace the previous request when the new call is blocked", async () => {
+    let releaseFirst!: () => void;
+    buildEnergyRentRequest.mockImplementationOnce(
+      () => new Promise(resolve => (releaseFirst = () => resolve(REQUEST))),
+    );
+    const first = createRecord(rentParams({ amount: "1" }));
+    await new Promise(resolve => setImmediate(resolve));
+
+    checkEligibility.mockResolvedValue("blocked");
+    await expect(createRecord(rentParams({ amount: "2" }))).rejects.toMatchObject({
+      cause: "TRONIFY_BLOCKED",
+    });
+
+    releaseFirst();
+    await expect(first).resolves.toMatchObject({ orderId });
   });
 
   it("rejects with an explicit code when the Tronify module fails to load", async () => {

@@ -104,7 +104,13 @@ async function loadTronifySeam(payer: Account): Promise<SponsoredCoinApi> {
 
 /** Fail closed: any answer but "allowed" refuses. The provider's reply, a country included, is never kept. */
 async function assertTronifyEligible(seam: SponsoredCoinApi): Promise<void> {
-  const eligibility: unknown = await seam.checkEligibility().catch(() => undefined);
+  let eligibility: unknown;
+  try {
+    eligibility = await seam.checkEligibility();
+  } catch {
+    // A throw, synchronous or not, is a refusal too.
+    eligibility = undefined;
+  }
   if (eligibility !== "allowed") throw new ExchangeError(createTronifyBlocked());
 }
 
@@ -224,12 +230,18 @@ export function getTronifyRentOrder(orderId: string): TronifyRentOrder | undefin
   return rentOrders.get(orderId);
 }
 
-const latestRentRequestByAccount = new Map<string, object>();
+const latestRentRequestByAccount = new Map<string, number>();
+let rentRequestSeq = 0;
 
-function startRentRequest(mainAccountId: string): () => boolean {
-  const request = {};
-  latestRentRequestByAccount.set(mainAccountId, request);
-  return () => latestRentRequestByAccount.get(mainAccountId) === request;
+/** A call numbers itself on arrival, but only an eligible one claims the account (see `startRentRequest`). */
+const takeRentRequestTicket = () => ++rentRequestSeq;
+
+/** The highest ticket wins, so a slow eligibility check cannot let an older call replace a newer one. */
+function startRentRequest(mainAccountId: string, ticket: number): () => boolean {
+  if ((latestRentRequestByAccount.get(mainAccountId) ?? 0) < ticket) {
+    latestRentRequestByAccount.set(mainAccountId, ticket);
+  }
+  return () => latestRentRequestByAccount.get(mainAccountId) === ticket;
 }
 
 const replacedRentOrder = () =>
@@ -301,11 +313,14 @@ export async function createTronifyRentRecord(
   assertTronifyEnabled(getFeature);
 
   const sender = resolveTronSender(params.fromAccountId, accounts);
+  const ticket = takeRentRequestTicket();
+  const seam = await loadTronifySeam(sender.payer);
+  // First, so a blocked user hears TRONIFY_BLOCKED even with a rent pending, and a blocked call
+  // replaces no earlier request.
+  await assertTronifyEligible(seam);
   // A rent the Send flow paid has not landed yet: a second one would pay for the same energy.
   if (getPendingRent(sender.payer.id)) throw new ExchangeError(createTronifyRentPending());
-  const isLatestRentRequest = startRentRequest(sender.payer.id);
-  const seam = await loadTronifySeam(sender.payer);
-  await assertTronifyEligible(seam);
+  const isLatestRentRequest = startRentRequest(sender.payer.id, ticket);
 
   const { request, order, toSign, paymentTxId, signableUntilMs } = await orderRentPayment(
     seam,
