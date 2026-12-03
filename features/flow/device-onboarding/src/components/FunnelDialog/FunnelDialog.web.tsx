@@ -1,5 +1,6 @@
 import React from "react";
 import { Dialog, DialogContent } from "@ledgerhq/lumen-ui-react";
+import { closeOnDismiss } from "./closeOnDismiss";
 
 export type FunnelDialogProps = Readonly<{
   isOpen: boolean;
@@ -21,12 +22,8 @@ export function FunnelDialog({
   children,
   testID,
 }: FunnelDialogProps) {
-  const handleOpenChange = (open: boolean) => {
-    if (!open) onClose();
-  };
-
   return (
-    <Dialog open={isOpen && !suspended} onOpenChange={handleOpenChange}>
+    <Dialog open={isOpen && !suspended} onOpenChange={closeOnDismiss(onClose)}>
       <DialogContent
         aria-label={ariaLabel}
         aria-labelledby={undefined}
