@@ -21,7 +21,9 @@ export function SettingsSection({
       ) : null}
       <div
         className={
-          appearance === "plain" ? "flex flex-col" : "flex flex-col rounded-lg bg-surface p-8"
+          appearance === "plain"
+            ? "flex flex-col gap-8"
+            : "flex flex-col gap-8 rounded-lg bg-surface p-8"
         }
       >
         {children}
