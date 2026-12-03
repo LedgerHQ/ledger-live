@@ -1,8 +1,6 @@
 import { filter, firstValueFrom } from "rxjs";
-import { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import {
   DmkSignerEth,
-  LegacySignerEth,
   type EvmAddress,
   type EvmSignature,
   type EvmSigner,
@@ -15,6 +13,8 @@ import type { DomainServiceResolution } from "@ledgerhq/types-live";
 import resolver from "./getAddress";
 import { CreateSigner, executeWithSigner } from "../../bridge/setup";
 import type { CoinFrameworkSigner } from "../../bridge/generic-coin-framework/types";
+import { DmkTransportRequired } from "../../errors";
+import { isDmkTransport } from "../../hw/dmkUtils";
 
 export type Signer = {
   getAddress: (
@@ -26,23 +26,12 @@ export type Signer = {
   signTransaction: (path: string, tx: string, domain?: DomainServiceResolution) => Promise<string>;
 };
 
-const isDmkTransport = (
-  transport: Transport,
-): transport is Transport & { dmk: DeviceManagementKit; sessionId: string } => {
-  return (
-    "dmk" in transport &&
-    transport.dmk !== undefined &&
-    "sessionId" in transport &&
-    transport.sessionId !== undefined
-  );
-};
-
 const createLiveSigner: CreateSigner<EvmSigner> = (transport: Transport) => {
-  if (isDmkTransport(transport)) {
-    return new DmkSignerEth(transport.dmk, transport.sessionId);
+  if (!isDmkTransport(transport)) {
+    throw new DmkTransportRequired();
   }
 
-  return new LegacySignerEth(transport);
+  return new DmkSignerEth(transport.dmk, transport.sessionId);
 };
 
 export const createSigner: CreateSigner<Signer> = (transport: Transport) => {
