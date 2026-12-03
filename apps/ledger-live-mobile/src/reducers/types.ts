@@ -267,7 +267,6 @@ export type MockServerSettings = {
 
 export type SettingsState = {
   counterValue: string;
-  counterValueExchange: string | null | undefined;
   reportErrorsEnabled: boolean;
   analyticsEnabled: boolean;
   personalizedRecommendationsEnabled: boolean;
@@ -285,7 +284,6 @@ export type SettingsState = {
   hasInstalledAnyApp: boolean;
   readOnlyModeEnabled: boolean;
   hasOrderedNano: boolean;
-  countervalueFirst: boolean;
   graphCountervalueFirst: boolean;
   hideEmptyTokenAccounts: boolean;
   /** Developer toggle: the app acts as if it ran on an Apollo device, until Device XP tells. */
@@ -294,7 +292,6 @@ export type SettingsState = {
   hideSmallValueTokenOperations: boolean;
   blacklistedTokenIds: string[];
   dismissedBanners: string[];
-  hasAvailableUpdate: boolean;
   theme: Theme;
   osTheme: string | null | undefined;
   dismissedDynamicCards: string[];
@@ -303,11 +300,6 @@ export type SettingsState = {
   language: string;
   languageIsSetByUser: boolean;
   locale: string;
-  swap: {
-    hasAcceptedIPSharing: false;
-    acceptedProviders: string[];
-    selectableCurrencies: string[];
-  };
   seenDevices: DeviceModelInfo[];
   knownDeviceModelIds: Record<DeviceModelId, boolean>;
   lastConnectedDevice: Device | null;
@@ -323,7 +315,6 @@ export type SettingsState = {
   };
   notifications: NotificationsSettings;
   /** True if user never clicked on the AllowNotifications button in the notifications settings */
-  neverClickedOnAllowNotificationsButton: boolean;
   debugAppLevelDrawerOpened: boolean;
   dateFormat: string;
   /* NB: Protect is the former codename for Ledger Recover */
