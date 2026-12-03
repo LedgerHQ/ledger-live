@@ -1,6 +1,6 @@
 import type { AgentIntentId } from "@domain/entity-agent-intent";
-import type { AssetAmount } from "../../logic/intentSummary";
-import type { SwapProviderDisplay } from "../../logic/providers";
+import type { AssetAmount } from "@features/platform-agent-intent";
+import type { SwapProviderDisplay } from "./providers";
 
 export type IntentRequestProps = Readonly<{
   intentId: AgentIntentId;
