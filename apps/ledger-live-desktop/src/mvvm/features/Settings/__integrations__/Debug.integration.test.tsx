@@ -130,16 +130,12 @@ describe("Debug hub with newSettings on", () => {
   });
 
   it("opens the custom lock-screen tool and returns to Features and flows", async () => {
-    const { user } = renderDebug({
-      route: "/settings/debug/featuresAndFlows",
-      legacySettings: (
-        <Routes>
-          <Route path="developer/*" element={<SectionDeveloper />} />
-        </Routes>
-      ),
-    });
+    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
     await user.click(screen.getByTestId("settings-debug-entry-customLockScreen"));
+    expect(screen.getByTestId("current-path")).toHaveTextContent(
+      /^\/settings\/debug\/customLockScreen$/,
+    );
     expect(screen.getByText("Ledger Stax")).toBeVisible();
     expect(screen.getByRole("button", { name: "Test lock screen" })).toBeVisible();
     expect(screen.getByText("Graphical assets")).toBeVisible();
@@ -147,6 +143,22 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.getByTestId("current-path")).toHaveTextContent(
       "/settings/debug/featuresAndFlows",
     );
+  });
+
+  it("redirects the old custom lock-screen address to the Debug tool", () => {
+    renderDebug({
+      route: "/settings/developer/custom-lock-screen-qa",
+      legacySettings: (
+        <Routes>
+          <Route path="developer/*" element={<SectionDeveloper />} />
+        </Routes>
+      ),
+    });
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent(
+      /^\/settings\/debug\/customLockScreen$/,
+    );
+    expect(screen.getByRole("button", { name: "Test lock screen" })).toBeVisible();
   });
 
   it("opens a section at its own address", async () => {
@@ -164,6 +176,7 @@ describe("Debug hub with newSettings on", () => {
   it("lists the desktop tools of Features and flows", () => {
     renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
+    expect(screen.getByText("(12)")).toBeVisible();
     [
       "Product and release tours",
       "Post-onboarding",
@@ -197,6 +210,7 @@ describe("Debug hub with newSettings on", () => {
 
     expect(mockAccounts.getByText("Generate mock accounts")).toBeVisible();
     expect(mockAccounts.getByText("Load app.json")).toBeVisible();
+    expect(screen.getByText("(2)")).toBeVisible();
   });
 
   it("does not offer Load app.json in the hub nor in the other sections", () => {

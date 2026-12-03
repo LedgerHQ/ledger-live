@@ -20,9 +20,7 @@ export const DESKTOP_DEBUG_SCREEN_ROUTES = {
   featureFlags: "/devtools?tool=feature-flags",
   env: "/devtools?tool=env",
   coinConfig: "/devtools?tool=coin-config",
-  customLockScreen: "/settings/developer/custom-lock-screen-qa",
   moreConfiguration: "/settings/developer",
-  mockAccounts: "/settings/developer/mock-accounts-qa",
 } as const satisfies Record<
   Exclude<DebugScreenId<"desktop">, DesktopDebugPageId | DesktopDebugModalScreen>,
   string

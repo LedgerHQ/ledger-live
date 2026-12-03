@@ -14,6 +14,8 @@ import { useDeviceSimulationDevToolViewModel } from "~/renderer/screens/settings
 import { ReleaseToursDevToolContent } from "~/renderer/screens/settings/sections/Developer/FeaturesAndFlowsDevTool/ReleaseToursDevToolContent";
 import GenericAwarenessModalDevScreen from "~/renderer/screens/settings/sections/Developer/GenericAwarenessModalDevTool/screens/GenericAwarenessModalDevScreen";
 import InfoStateDevScreen from "~/renderer/screens/settings/sections/Developer/InfoStateDevTool/screens/InfoStateDevScreen";
+import { CustomLockScreenToolScreen } from "./CustomLockScreenToolScreen";
+import { MockAccountsToolScreen } from "./mockAccountsTool/MockAccountsToolScreen";
 import { usePostOnboardingToolAdapter } from "./postOnboardingTool/usePostOnboardingToolAdapter";
 
 export const LOTTIE_DEVICE_MODELS = [
@@ -35,6 +37,8 @@ function ExpandedDeviceSimulation() {
 
 /** The content of each tool the Debug section shows at `/settings/debug/<tool>`, below its `DebugToolPage` header. */
 export const DESKTOP_DEBUG_PAGES = {
+  mockAccounts: <MockAccountsToolScreen />,
+  customLockScreen: <CustomLockScreenToolScreen />,
   startTour: <ReleaseToursDevToolContent expanded />,
   lottie: (
     <LottieDebugger
