@@ -2,9 +2,11 @@ import { useEffect, useMemo } from "react";
 import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
 import type { AgentProfileRecord } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
-import { parseAgentIconRef } from "../../logic/agentAvatar";
-import { agentSourceLabel } from "../../logic/agentDisplay";
-import { formatShortDate } from "../../logic/formatDate";
+import {
+  parseAgentIconRef,
+  agentSourceLabel,
+  formatShortDate,
+} from "@features/platform-agent-intent";
 import type { AgentCardData, AgentsProps, AgentsViewProps } from "./Agents.types";
 
 function toAgentCard({ agentPubkey, profile, createdAt }: AgentProfileRecord): AgentCardData {

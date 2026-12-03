@@ -6,3 +6,6 @@ export * from "./identity/createIdentityStore";
 export * from "./identity/resolveApp18Identity";
 export type * from "./ports/identityStore";
 export type * from "./ports/trustchain";
+export * from "./display/agentAvatar";
+export * from "./display/agentDisplay";
+export * from "./display/formatDate";

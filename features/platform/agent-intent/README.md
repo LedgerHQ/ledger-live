@@ -5,8 +5,16 @@
 
 Headless Agent Intent logic shared by Ledger Wallet Desktop and Mobile. It starts with the App-18
 identity of this instance; enrollment, recovery and removal of agents come next, each with the ports
-it needs. It holds no UI: each app implements the ports. The identity itself and its slice live in
+it needs. Each app implements the ports. The identity itself and its slice live in
 `@domain/entity-agent-intent-identity`.
+
+The Agent Intent flows also share its display logic and React Native UI:
+
+- `@features/platform-agent-intent`: headless display logic: agent names and avatars.
+- `@features/platform-agent-intent/native`: React Native components: agent avatar, loading and error states.
+- `@features/platform-agent-intent/testing`: `renderWithProviders` for the flows' tests.
+
+An agent is drawn with the agent mark of agent-intent-frontend, read from its profile's `iconRef`.
 
 ## App-18 identity
 

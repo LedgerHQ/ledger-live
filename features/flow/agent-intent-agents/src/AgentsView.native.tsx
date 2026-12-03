@@ -4,9 +4,7 @@ import type { AgentPubkey } from "@domain/entity-agent-intent";
 import { Banner, Box, Button, IconButton, RadialGradient, Text } from "@ledgerhq/lumen-ui-rnative";
 import { Copy } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useTranslation } from "@shared/i18n";
-import { AgentAvatar } from "../../components/AgentAvatar";
-import { ErrorState } from "../../components/ErrorState";
-import { LoadingState } from "../../components/LoadingState";
+import { AgentAvatar, ErrorState, LoadingState } from "@features/platform-agent-intent/native";
 import type { AgentCardData, AgentsViewProps } from "./Agents.types";
 
 function EmptyAgents({

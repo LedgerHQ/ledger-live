@@ -1,8 +1,8 @@
 {
-  "name": "@features/flow-agent-intent-hub",
+  "name": "@features/flow-agent-intent-agents",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent Intent hub: agents list, agent detail and intent request screens",
+  "description": "Agent Intent agents list and its empty state",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
@@ -21,15 +21,13 @@
   "dependencies": {
     "@domain/api-agent-intent": "workspace:*",
     "@domain/entity-agent-intent": "workspace:*",
+    "@features/platform-agent-intent": "workspace:*",
     "@shared/i18n": "workspace:*"
   },
   "devDependencies": {
     "@ledgerhq/lumen-design-core": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
-    "@reduxjs/toolkit": "catalog:",
-    "@shared/api-services": "workspace:*",
-    "@shared/auth": "workspace:*",
     "@support/jest": "workspace:*",
     "@support/lint": "workspace:*",
     "@swc/core": "catalog:",
@@ -44,7 +42,6 @@
     "oxlint": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
-    "react-redux": "catalog:",
     "react-test-renderer": "catalog:",
     "typescript": "catalog:"
   },

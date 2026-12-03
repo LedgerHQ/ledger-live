@@ -2,8 +2,8 @@ import React from "react";
 import { View } from "react-native";
 import { Skeleton } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
-import type { AgentAvatar as AgentAvatarValue } from "../logic/agentAvatar";
-import { AGENT_MARK_PALETTES, AGENT_MARK_SHAPES } from "../logic/agentMarkDesign";
+import type { AgentAvatar as AgentAvatarValue } from "../display/agentAvatar";
+import { AGENT_MARK_PALETTES, AGENT_MARK_SHAPES } from "../display/agentMarkDesign";
 
 const MARK_BOX = 48;
 const CIRCLE_RADIUS = 8;
