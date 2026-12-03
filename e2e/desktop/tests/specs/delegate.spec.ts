@@ -47,7 +47,6 @@ function useDelegateFixtures(
   }: { cliCommands: CliCommand[]; featureFlags?: PartialFeatures; disableBroadcast?: boolean },
 ) {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: currency.speculosApp,
     cliCommands,
     featureFlags,

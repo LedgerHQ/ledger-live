@@ -12,6 +12,7 @@ test.describe(`Onboarding a new Nano (mock server)`, () => {
       ...FF_DEVICE_ONBOARDING,
       lwdOnboardingCounterfeitWarning: { enabled: true },
     },
+    freshInstall: true,
     settings: FRESH_INSTALL_SETTINGS,
     mockDeviceParams: { onboarded: false },
   });

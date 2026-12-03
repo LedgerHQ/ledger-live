@@ -2,8 +2,8 @@ import { test } from "tests/fixtures/common";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
-import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
+import { liveDataOnEachApp } from "tests/utils/cliFixtureUtils";
 import {
   EMPTY_STATE_CRYPTOS,
   EMPTY_STATE_STABLECOINS,
@@ -25,7 +25,6 @@ test.describe("Wallet assets", () => {
 
   test.describe("Empty state", () => {
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: Currency.BTC.speculosApp,
     });
 
@@ -72,7 +71,9 @@ test.describe("Wallet assets", () => {
   });
 
   test.describe("Fewer than 6 assets", () => {
-    test.use({ userdata: "1AccountBTC1AccountETH" });
+    test.use({
+      cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1, Account.ETH_1]),
+    });
 
     test(
       `[${EXPECTED_CRYPTOS.map(c => c.testLabel).join("-")}] - Wallet assets section with fewer than 6 cryptos and stablecoins`,
@@ -96,24 +97,18 @@ test.describe("Wallet assets", () => {
   });
 
   test.describe("Capped display", () => {
-    const seededAccounts = [
-      Account.BTC_NATIVE_SEGWIT_1,
-      Account.ETH_1,
-      Account.SOL_1,
-      Account.XTZ_1,
-      Account.XLM_1,
-      Account.ALGO_1,
-      Account.XRP_1,
-    ];
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
-      cliCommandsOnApp: [
-        seededAccounts.map(account => ({
-          app: account.currency.speculosApp,
-          cmd: liveDataCommand(account),
-        })),
-        { scope: "test" },
-      ],
+      cliCommandsOnApp: liveDataOnEachApp([
+        Account.BTC_NATIVE_SEGWIT_1,
+        Account.ETH_1,
+        Account.SOL_1,
+        Account.XTZ_1,
+        Account.XLM_1,
+        Account.ALGO_1,
+        Account.XRP_1,
+        // Its BUSD is the 7th stablecoin, past the 6 that ETH_1 holds.
+        Account.BSC_1,
+      ]),
     });
 
     test(

@@ -3,11 +3,13 @@ import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { getModularSelector } from "tests/utils/modularSelectorUtils";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
+import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
+import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { liveDataOnEachApp } from "tests/utils/cliFixtureUtils";
 
 test.describe("Portfolio", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
   });
 
   test(
@@ -71,7 +73,7 @@ test.describe("Portfolio", () => {
 test.describe("Portfolio", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountBTC1AccountETH",
+    cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1, Account.ETH_1]),
   });
 
   test(
@@ -95,7 +97,7 @@ test.describe("Portfolio", () => {
 test.describe("Portfolio", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding",
+    settings: NO_LAST_SEEN_DEVICE_SETTINGS,
   });
 
   test(

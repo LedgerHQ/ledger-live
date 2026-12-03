@@ -7,7 +7,6 @@ import { buildTags } from "tests/utils/tagsUtils";
 test.describe("Operations history", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
     cliCommands: [liveDataCommand(Account.ETH_1)],
     speculosApp: Account.ETH_1.currency.speculosApp,
     speculosForSetupOnly: true,

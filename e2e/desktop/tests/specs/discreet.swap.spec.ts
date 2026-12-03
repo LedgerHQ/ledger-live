@@ -20,7 +20,6 @@ test.describe("Swap - discreet mode", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     settings: { discreetMode: true },
 
     cliCommandsOnApp: [

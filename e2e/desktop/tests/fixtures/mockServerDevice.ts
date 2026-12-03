@@ -34,10 +34,10 @@ export const test = base.extend<MockServerFixtures>({
   osUpdateAvailable: [false, { option: true }],
   catalogProvider: [1, { option: true }],
 
-  mockDevice: async ({ mockDeviceParams, osUpdateAvailable, userdataOriginalFile }, use) => {
+  mockDevice: async ({ mockDeviceParams, osUpdateAvailable, userdataFile }, use) => {
     const device = { ...deviceUnderTest(), ...mockDeviceParams };
     if (osUpdateAvailable) {
-      const userId = await getUserdataUserId(userdataOriginalFile);
+      const userId = await getUserdataUserId(userdataFile);
       device.firmware_version = await getPreviousFirmwareVersion(device.modelId, userId);
     }
     await use(device);
