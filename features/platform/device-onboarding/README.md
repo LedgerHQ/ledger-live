@@ -211,8 +211,10 @@ How each host wires it:
   `useFirmwareUpdateHandover` to `useGetLatestAvailableFirmware`, the `FirmwareUpdate` screen and
   `useFocusEffect`. `DeviceOnboardingProvider` shares the session with the screens, and the funnel
   reads the machine through the helpers of this package (`asChecksState`, `isFirmwareUpdateDelegated`).
-- **Desktop**: only the devtool host (`DevTools/DeviceOnboarding`) drives the machine. It keeps its
-  own `useDeviceOnboarding` and `useFirmwareUpdateHandover`, which do not use the run hooks yet.
+- **Desktop** (`LLD/features/DeviceOnboarding`): the QA screen and the devtool (`DevTools/DeviceOnboarding`)
+  call `useDeviceOnboardingRun` with a connector (`utils/deviceConnector.ts`, on `live-dmk-desktop`) and a
+  ports factory (`utils/ports.ts`). `hooks/useFirmwareUpdateHandoverAdapter.ts` adapts
+  `useFirmwareUpdateHandover` to `useGetLatestAvailableFirmware` and the `UpdateFirmwareModal` drawer.
 
 ## Validation
 
