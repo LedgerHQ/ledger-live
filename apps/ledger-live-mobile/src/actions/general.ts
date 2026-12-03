@@ -1,5 +1,4 @@
 import { useMemo, useCallback, useEffect, useState } from "react";
-import { InteractionManager } from "react-native";
 import { useSelector, useDispatch } from "~/context/hooks";
 import {
   flattenSortAccounts,
@@ -23,6 +22,7 @@ import { flushAll } from "../components/DBSave";
 import { walletSelector } from "~/reducers/wallet";
 import { trackingPairsSelector } from "~/reducers/countervalues";
 import { extraSessionTrackingPairsSelector } from "~/reducers/countervaluesExtraSessionTracking";
+import { runWhenIdle } from "~/logic/runWhenIdle";
 
 export function useDistribution(opts: DistributionOpts = {}): DistributionResult {
   const accounts = useSelector(accountsSelector);
@@ -74,16 +74,10 @@ export function useRefreshAccountsOrdering() {
     setIsRefreshing(true);
   }, []);
 }
-export function useRefreshAccountsOrderingAfterInteractions() {
+export function useRefreshAccountsOrderingWhenIdle() {
   const refreshAccountsOrdering = useRefreshAccountsOrdering();
 
-  return useCallback(() => {
-    const interactionTask = InteractionManager.runAfterInteractions(refreshAccountsOrdering);
-
-    return () => {
-      interactionTask.cancel();
-    };
-  }, [refreshAccountsOrdering]);
+  return useCallback(() => runWhenIdle(refreshAccountsOrdering), [refreshAccountsOrdering]);
 }
 export function useRefreshAccountsOrderingEffect({
   onMount = false,
