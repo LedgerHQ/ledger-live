@@ -10,7 +10,8 @@ import { mockStocksResponse } from "@domain/api-aggregated-assets/mock/stocks";
 import { HttpResponse, http, server } from "tests/server";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
-const TOOL_ROUTE = "/settings/developer/mock-accounts-qa";
+const TOOL_ROUTE = "/settings/debug/mockAccounts";
+const LEGACY_TOOL_ROUTE = "/settings/developer/mock-accounts-qa";
 const EXISTING_ACCOUNT = genAccount("existing", { currency: getCryptoCurrencyById("dogecoin") });
 
 const stockToken = (slug: string, ticker: string) => ({
@@ -79,7 +80,7 @@ function renderTool(initialRoute = TOOL_ROUTE, isNewSettingsEnabled = true) {
 }
 
 describe("Mock accounts tool", () => {
-  it("opens from Mock accounts of the Debug hub, and goes back to it", async () => {
+  it("opens from Generators and goes back to it", async () => {
     const { click, user } = renderTool("/settings/debug/generators");
 
     await click("settings-debug-entry-mockAccounts");
@@ -87,6 +88,19 @@ describe("Mock accounts tool", () => {
 
     await user.click(screen.getByLabelText("Back"));
     expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
+  });
+
+  it("redirects the legacy tool URL to the Debug page", () => {
+    renderTool(LEGACY_TOOL_ROUTE);
+    expect(screen.getByTestId("current-path")).toHaveTextContent(TOOL_ROUTE);
+    expect(screen.getByTestId("settings-debug-tool-mockAccounts")).toBeVisible();
+  });
+
+  it("opens the legacy tool URL with new Settings off", async () => {
+    const { user } = renderTool(LEGACY_TOOL_ROUTE, false);
+    expect(screen.getByTestId("settings-debug-mock-accounts-preset-empty")).toBeVisible();
+    await user.click(screen.getByLabelText("Back"));
+    expect(screen.getByTestId("current-path")).toHaveTextContent(/^\/settings\/developer$/);
   });
 
   it.each([

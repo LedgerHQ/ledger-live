@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { SettingsRowProps } from "@features/flow-settings";
+import type { DebugSubheaderProps } from "../DebugSubheader.types";
 import type { DebugIconKey } from "../../model/debugCatalog";
 import type { DebugMenuLayout } from "../../model/debugVocabulary";
 
@@ -13,12 +14,6 @@ export type DebugMenuTileViewProps = Readonly<{
   title: string;
   onSelect: () => void;
   testID: string;
-}>;
-
-export type DebugMenuHeaderViewProps = Readonly<{
-  title: string;
-  backLabel: string;
-  onBack: () => void;
 }>;
 
 export type DebugMenuSearchViewProps = Readonly<{
@@ -39,7 +34,7 @@ export type DebugMenuViewProps = Readonly<{
   rows: readonly DebugMenuRowViewProps[];
   tiles?: readonly DebugMenuTileViewProps[];
   /** @platform web Native shows the title in the navigation header. */
-  header?: DebugMenuHeaderViewProps;
+  header?: DebugSubheaderProps;
   search?: DebugMenuSearchViewProps;
   /** @platform web Only desktop offers the choice between tiles and rows. */
   layout?: DebugMenuLayoutViewProps;

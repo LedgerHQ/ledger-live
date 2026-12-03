@@ -49,10 +49,10 @@ import {
   Warning,
   Wifi,
 } from "@ledgerhq/lumen-ui-react/symbols";
-import { SettingsRow, SettingsSection } from "@features/flow-settings";
+import { SettingsRow } from "@features/flow-settings";
 import type { DebugIconKey } from "../../model/debugCatalog";
 import { isDebugMenuLayout } from "../../model/debugVocabulary";
-import { DebugNavBar } from "../DebugNavBar";
+import { DebugSubheader } from "../DebugSubheader";
 import { DEBUG_TEST_IDS } from "./debugTestIds";
 import type { DebugMenuViewProps } from "./DebugMenuView.types";
 
@@ -106,9 +106,8 @@ export function DebugMenuView({
   children,
   testID,
 }: DebugMenuViewProps) {
-  return (
-    <SettingsSection testID={testID}>
-      {header && <DebugNavBar {...header} />}
+  const menu = (
+    <div className="flex flex-col">
       {search && (
         <div className="flex items-center gap-8 pb-12">
           <div className="min-w-0 grow">
@@ -169,6 +168,15 @@ export function DebugMenuView({
         return <SettingsRow key={id} icon={<Icon size={24} />} {...row} />;
       })}
       {children}
-    </SettingsSection>
+    </div>
+  );
+
+  return (
+    <div data-scrollable-menu className="flex min-h-0 flex-col gap-8 pb-32">
+      {header && <DebugSubheader {...header} />}
+      <section className="flex min-h-0 flex-col rounded-lg bg-surface p-8" data-testid={testID}>
+        <div className="scrollbar-custom min-h-0 overflow-y-auto">{menu}</div>
+      </section>
+    </div>
   );
 }

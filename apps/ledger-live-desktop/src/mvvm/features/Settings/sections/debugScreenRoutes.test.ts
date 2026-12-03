@@ -18,9 +18,7 @@ describe("the desktop Debug screen routes", () => {
       featureFlags: "/devtools?tool=feature-flags",
       env: "/devtools?tool=env",
       coinConfig: "/devtools?tool=coin-config",
-      customLockScreen: "/settings/developer/custom-lock-screen-qa",
       moreConfiguration: "/settings/developer",
-      mockAccounts: "/settings/developer/mock-accounts-qa",
     });
   });
 
