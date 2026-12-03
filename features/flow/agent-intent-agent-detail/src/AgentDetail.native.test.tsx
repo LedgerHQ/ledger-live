@@ -235,7 +235,8 @@ describe("AgentDetail (Native)", () => {
     const user = userEvent.setup();
     renderDetail();
 
-    await user.press(await screen.findByText("Try again"));
+    expect(await screen.findByText("We could not load this agent.")).toBeVisible();
+    await user.press(screen.getByText("Try again"));
 
     expect(await screen.findByText("Send SOL")).toBeVisible();
   });

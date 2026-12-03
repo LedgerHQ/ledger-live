@@ -165,7 +165,8 @@ describe("Agents (Native)", () => {
     const user = userEvent.setup();
     renderAgents();
 
-    await user.press(await screen.findByText("Try again"));
+    expect(await screen.findByText("We could not load your agents.")).toBeVisible();
+    await user.press(screen.getByText("Try again"));
 
     expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
     expect(listProfiles).toHaveBeenCalledTimes(2);
