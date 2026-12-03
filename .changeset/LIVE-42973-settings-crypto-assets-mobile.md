@@ -1,5 +1,6 @@
 ---
 "@features/flow-settings": minor
+"@features/flow-settings-asset-management": minor
 "live-mobile": minor
 ---
 

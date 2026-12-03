@@ -1,7 +1,9 @@
 import { useCallback, useMemo } from "react";
-import type { CryptoCurrency } from "@domain/entity-currency-crypto";
-import type { Unit } from "@domain/entity-currency-unit";
-import type { CryptoAsset, CryptoAssetsPort } from "@features/flow-settings-asset-management";
+import {
+  findCryptoAssetUnit,
+  toCryptoAsset,
+  type CryptoAssetsPort,
+} from "@features/flow-settings-asset-management";
 import { updateCurrencySettings } from "~/actions/settings";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { currencySettingsDefaults } from "~/helpers/CurrencySettingsDefaults";
@@ -9,30 +11,7 @@ import { cryptoCurrenciesSelector } from "~/reducers/accounts";
 import { currencySettingsSelector } from "~/reducers/settings";
 import type { State } from "~/reducers/types";
 
-/** The unit id the section works with: its magnitude, unique among the units of a currency. */
-const unitId = (unit: Unit): string => String(unit.magnitude);
-
 const settingsSelector = (state: State) => state.settings;
-
-function toCryptoAsset(
-  currency: CryptoCurrency,
-  settings: ReturnType<typeof currencySettingsSelector>,
-): CryptoAsset | null {
-  const { confirmationsNb } = currencySettingsDefaults(currency);
-  if (!confirmationsNb) return null;
-  return {
-    id: currency.id,
-    name: currency.name,
-    ticker: currency.ticker,
-    confirmations: {
-      value: settings.confirmationsNb,
-      min: confirmationsNb.min,
-      max: confirmationsNb.max,
-    },
-    units: currency.units.map(unit => ({ id: unitId(unit), code: unit.code })),
-    unitId: unitId(settings.unit),
-  };
-}
 
 /**
  * The crypto assets of the user's accounts that have a confirmations setting, as the legacy
@@ -48,8 +27,15 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
   const assets = useMemo(
     () =>
       currencies.flatMap(currency => {
-        const asset = toCryptoAsset(currency, currencySettingsSelector(settings, { currency }));
-        return asset ? [asset] : [];
+        const { confirmationsNb } = currencySettingsDefaults(currency);
+        if (!confirmationsNb) return [];
+        return [
+          toCryptoAsset(
+            currency,
+            currencySettingsSelector(settings, { currency }),
+            confirmationsNb,
+          ),
+        ];
       }),
     [currencies, settings],
   );
@@ -68,7 +54,7 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
   const setUnit = useCallback(
     (assetId: string, id: string) => {
       const currency = currencies.find(candidate => candidate.id === assetId);
-      const unit = currency?.units.find(candidate => unitId(candidate) === id);
+      const unit = currency && findCryptoAssetUnit(currency, id);
       if (!currency || !unit) return;
       const { confirmationsNb } = currencySettingsSelector(settings, { currency });
       dispatch(
