@@ -24,7 +24,7 @@ describe("summarizeIntent", () => {
     expect(summary.kind === "send" && displayAmount(summary.asset)).toBe("30 SOL");
   });
 
-  it("should show a token send in raw units", () => {
+  it("should report a token send as unknown while its decimals are not resolved", () => {
     const summary = summarizeIntent(
       mockAgentIntentRecord({
         intent: mockEvmSendOperation({
@@ -34,7 +34,7 @@ describe("summarizeIntent", () => {
       }),
     );
 
-    expect(summary.kind === "send" && displayAmount(summary.asset)).toBe("2,500,000 token");
+    expect(summary.kind).toBe("unknown");
   });
 
   it("should summarize a swap by its signed assets", () => {
