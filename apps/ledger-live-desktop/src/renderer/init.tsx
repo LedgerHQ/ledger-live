@@ -64,6 +64,7 @@ import {
   filterTokenOperationsZeroAmountSelector,
 } from "~/renderer/reducers/settings";
 import { upgradeSavedSettings } from "LLD/features/Settings/persistence/savedSettingsUpgrades";
+import { splitSavedSettings } from "LLD/features/Settings/persistence/savedSettingsSections";
 import { liveBlindSigningReporter, syncFirmwareDistributionSalt } from "@ledgerhq/live-dmk-shared";
 import { evmAddressBookProvider } from "@ledgerhq/live-signer-evm";
 import { tronAddressBookProvider } from "@ledgerhq/live-signer-tron";
@@ -279,7 +280,9 @@ async function init() {
   evmAddressBookProvider.setSource(() => toEvmAddressBook(selectContacts(store.getState())));
   tronAddressBookProvider.setSource(() => toTronAddressBook(selectContacts(store.getState())));
 
-  const settingsToLoad = upgradeSavedSettings(initialSettings);
+  const { legacy: settingsToLoad, restoreActions: restoreSettingsSections } = splitSavedSettings(
+    upgradeSavedSettings(initialSettings),
+  );
 
   if (deepLinkUrl) {
     settingsToLoad.deepLinkUrl = deepLinkUrl;
@@ -299,6 +302,7 @@ async function init() {
     );
   }
 
+  restoreSettingsSections.forEach(restoreSection => store.dispatch(restoreSection));
   fetchSettings(settingsToLoad)(store.dispatch);
   startAnalytics(store);
   const state = store.getState();
