@@ -11,7 +11,7 @@ import {
   mockEvmSendOperation,
   mockSwapOperation,
 } from "@domain/entity-agent-intent/schema.mock";
-import { renderWithProviders } from "../../testing/renderWithProviders";
+import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { IntentRequest } from "./IntentRequest";
 
 const swap = mockAgentIntentRecord({

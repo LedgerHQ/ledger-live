@@ -1,5 +1,5 @@
 import React from "react";
-import { IntentRequest } from "@features/flow-agent-intent-hub";
+import { IntentRequest } from "@features/flow-agent-intent-review";
 import SafeAreaView from "~/components/SafeAreaView";
 import { useAgentIntentRequestScreenViewModel } from "./useAgentIntentRequestScreenViewModel";
 

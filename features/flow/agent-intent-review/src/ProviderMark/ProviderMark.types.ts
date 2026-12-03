@@ -1,4 +1,4 @@
-import type { SwapProviderDisplay } from "../../logic/providers";
+import type { SwapProviderDisplay } from "../providers";
 
 export type ProviderMarkProps = Readonly<{ provider: SwapProviderDisplay }>;
 
