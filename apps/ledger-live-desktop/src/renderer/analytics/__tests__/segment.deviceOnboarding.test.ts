@@ -73,12 +73,14 @@ describe("segment deviceOnboarding traits", () => {
 
     expect(lastIdentifyTraits()).toEqual(
       expect.objectContaining({
-        deviceOnboarding: true,
-        offerLedgerSync: true,
-        connectSeededDevice: true,
-        connectUnseededDevice: false,
-        unifiedEntryPoints: false,
-        recover: true,
+        deviceOnboarding: {
+          enabled: true,
+          offerLedgerSync: true,
+          connectSeededDevice: true,
+          connectUnseededDevice: false,
+          unifiedEntryPoints: false,
+          recover: true,
+        },
       }),
     );
   });
@@ -90,12 +92,14 @@ describe("segment deviceOnboarding traits", () => {
 
     expect(lastIdentifyTraits()).toEqual(
       expect.objectContaining({
-        deviceOnboarding: false,
-        offerLedgerSync: false,
-        connectSeededDevice: false,
-        connectUnseededDevice: false,
-        unifiedEntryPoints: false,
-        recover: false,
+        deviceOnboarding: {
+          enabled: false,
+          offerLedgerSync: false,
+          connectSeededDevice: false,
+          connectUnseededDevice: false,
+          unifiedEntryPoints: false,
+          recover: false,
+        },
       }),
     );
   });
