@@ -174,3 +174,14 @@ describe("Mock accounts tool", () => {
     expect(currencyIds()).toEqual(["ethereum"]);
   });
 });
+
+describe("Remove all accounts", () => {
+  it("removes every account from Mock accounts of the Debug hub once confirmed", async () => {
+    const { click, clickRow, currencyIds } = renderTool("/settings/debug/generators");
+
+    await clickRow("settings-debug-remove-all-accounts");
+    await click("settings-debug-remove-all-accounts-confirm-remove");
+
+    expect(currencyIds()).toEqual([]);
+  });
+});

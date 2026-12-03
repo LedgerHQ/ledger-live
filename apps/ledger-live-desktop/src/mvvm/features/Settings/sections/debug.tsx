@@ -5,6 +5,7 @@ import {
   DebugHub,
   DebugSectionMenu,
   parseDebugPath,
+  RemoveAllAccountsRow,
   toDebugPath,
   type DebugNavigationPort,
   type SettingsDebugPort,
@@ -15,6 +16,7 @@ import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { initAccounts } from "~/renderer/actions/accounts";
 import { openModal } from "~/renderer/actions/modals";
 import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { importAppJsonFile } from "~/renderer/screens/settings/sections/Developer/AppJsonImporter/importAppJsonFile";
@@ -105,6 +107,7 @@ export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
     (content: string) => importAppJsonFile(content, dispatch, t),
     [dispatch, t],
   );
+  const removeAllAccounts = useCallback(() => dispatch(initAccounts([])), [dispatch]);
 
   if (page) {
     return (
@@ -125,7 +128,10 @@ export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
     return (
       <DebugSectionMenu section={destination.section} platform="desktop" port={port}>
         {destination.section === "generators" && (
-          <AppJsonImporter importAppJson={importAppJson} testID="settings-debug-app-json" />
+          <>
+            <AppJsonImporter importAppJson={importAppJson} testID="settings-debug-app-json" />
+            <RemoveAllAccountsRow removeAllAccounts={removeAllAccounts} />
+          </>
         )}
       </DebugSectionMenu>
     );
