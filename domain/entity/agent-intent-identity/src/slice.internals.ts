@@ -1,5 +1,9 @@
 import { isPlainObject } from "./internals";
-import { AGENT_INTENT_ENVIRONMENTS, AgentIntentIdentityRecordSchema } from "./schema";
+import {
+  AGENT_INTENT_ENVIRONMENTS,
+  AgentIntentEnvironmentSchema,
+  AgentIntentIdentityRecordSchema,
+} from "./schema";
 import type {
   AgentIntentEnvironment,
   AgentIntentIdentityRecord,
@@ -9,7 +13,7 @@ import type {
 type ParsedRecords = Pick<AgentIntentIdentityState, "records" | "corrupt" | "preserved">;
 
 function isEnvironment(key: string): key is AgentIntentEnvironment {
-  return AGENT_INTENT_ENVIRONMENTS.some(environment => environment === key);
+  return AgentIntentEnvironmentSchema.safeParse(key).success;
 }
 
 export function parsePersistedIdentityRecords(value: unknown): ParsedRecords {

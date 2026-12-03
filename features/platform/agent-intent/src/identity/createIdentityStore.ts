@@ -25,7 +25,7 @@ export type IdentityStoreHost = {
 };
 
 function rejectOnThrow<T>(run: () => T): Promise<T> {
-  return new Promise<T>(resolve => resolve(run()));
+  return Promise.resolve().then(run);
 }
 
 function readableRecord(record: AgentIntentIdentityRecord): AgentIntentIdentityRecord {
