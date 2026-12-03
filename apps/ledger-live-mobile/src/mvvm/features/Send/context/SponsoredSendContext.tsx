@@ -123,10 +123,11 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   });
 
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
+  // From the session, not the quote: the quote sees no seam while a rent is arriving.
+  const eligibilityPending = seam != null && eligibility === "pending";
   const seamForNewRent = rentArriving ? null : seam;
   const {
     available,
-    eligibilityPending,
     quote,
     savingsFiat,
     standardFeeFiat,
