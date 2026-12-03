@@ -4,6 +4,8 @@ describe("assetTicker", () => {
   it.each([
     ["ethereum", "ETH"],
     ["ethereum/native", "ETH"],
+    ["ethereum_sepolia", "ETH"],
+    ["arc_testnet", "USDC"],
     ["solana", "SOL"],
     ["ethereum/erc20/usd__coin", "USDC"],
     ["ethereum/erc20/some_token", "SOME_TOKEN"],
@@ -15,10 +17,14 @@ describe("assetTicker", () => {
 
 describe("nativeAsset", () => {
   it("should use 9 decimals for Solana networks", () => {
-    expect(nativeAsset("solana-devnet")).toEqual({ ticker: "SOL", decimals: 9 });
+    expect(nativeAsset("solana_devnet")).toEqual({ ticker: "SOL", decimals: 9 });
   });
 
-  it("should use 18 decimals for an EVM network", () => {
-    expect(nativeAsset("ethereum")).toEqual({ ticker: "ETH", decimals: 18 });
+  it.each([
+    ["ethereum", "ETH"],
+    ["ethereum_sepolia", "ETH"],
+    ["arc_testnet", "USDC"],
+  ])("should use 18 decimals for the EVM network %s", (network, ticker) => {
+    expect(nativeAsset(network)).toEqual({ ticker, decimals: 18 });
   });
 });

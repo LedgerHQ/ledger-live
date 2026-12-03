@@ -1,11 +1,8 @@
 const NATIVE_TICKERS: Readonly<Record<string, string>> = {
   ethereum: "ETH",
+  ethereum_sepolia: "ETH",
+  arc_testnet: "USDC",
   solana: "SOL",
-  polygon: "POL",
-  bsc: "BNB",
-  arbitrum: "ETH",
-  optimism: "ETH",
-  base: "ETH",
 };
 
 const TOKEN_TICKERS: Readonly<Record<string, string>> = {
