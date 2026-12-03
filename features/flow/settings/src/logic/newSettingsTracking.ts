@@ -4,7 +4,7 @@ import { getApolloHiddenSettings, type ApolloHiddenSettingsFlag } from "./apollo
 /** The `newSettings` user and event property of the Settings tracking plan. */
 export type NewSettingsTrackingValue = Readonly<{
   enabled: boolean;
-  params: Readonly<{ hiddenSettings: readonly SettingId[] }>;
+  params: Readonly<{ hiddenSettings: SettingId[] }>;
 }>;
 
 /** `hiddenSettings` lists the rows the flag params hide, whatever the device. */
