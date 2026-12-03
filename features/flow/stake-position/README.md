@@ -58,8 +58,8 @@ An id that is no longer the shown request is ignored, and a request answers once
 
 - The rules: `getExitAction`, `getExitAmount`, `toChainExit` and `isPositionDataStale`.
 - The steps of a surface: `useStakePositionSteps`.
-- The universal views: `StakePositionSurface` (the title; for a confirmation or a result, a header with the close button alone; no back button; no way to close once signed, nor an Android back while the app locks its sheets), `StakePositionDetails`, `StakePositionConfirm`, `StakePositionResult` and `StakePositionUnavailable`. A result has no close button of its own: keep its surface dismissible, and reopen a failed signed request so that the header closes it. (planned: `StakePositionDetails` and `StakePositionUnavailable` land in #25973, the others in #25974)
-- The `stakePosition.*` wording keys, which each consuming app adds to its English catalog. `stakePosition.details.initialDeposit` is web only. (planned, #25973)
+- The universal views: `StakePositionSurface` (the title; for a confirmation or a result, a header with the close button alone; no back button; no way to close once signed, nor an Android back while the app locks its sheets), `StakePositionDetails`, `StakePositionConfirm`, `StakePositionResult` and `StakePositionUnavailable`. A result has no close button of its own: keep its surface dismissible, and reopen a failed signed request so that the header closes it. (planned: `StakePositionConfirm`, `StakePositionResult` and `StakePositionSurface` land in #25974)
+- The `stakePosition.*` wording keys, which each consuming app adds to its English catalog. `stakePosition.details.initialDeposit` is web only.
 - `useStakePositionTracking`: page and button events with `source` set to `earn` or `account`, and no address, amount or validator. The transaction is the host's to report, through its lifecycle seam.
 
 ## Defaults the product has not confirmed

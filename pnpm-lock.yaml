@@ -15803,6 +15803,9 @@ importers:
       '@shared/analytics':
         specifier: workspace:*
         version: link:../../../shared/analytics
+      '@shared/i18n':
+        specifier: workspace:*
+        version: link:../../../shared/i18n
       '@shared/ui-queued-bottom-sheet':
         specifier: workspace:*
         version: link:../../../shared/ui-queued-bottom-sheet
