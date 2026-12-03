@@ -5,6 +5,7 @@ import { useDispatch } from "LLD/hooks/redux";
 import { openModal } from "~/renderer/actions/modals";
 import IconCoins from "~/renderer/icons/Coins";
 import { SolanaFamily } from "./types";
+import { useSolanaEarnEntry } from "./useSolanaEarnEntry";
 import { useGetStakeLabelLocaleBased } from "~/renderer/hooks/useGetStakeLabelLocaleBased";
 
 const AccountHeaderActions: SolanaFamily["accountHeaderManageActions"] = ({
@@ -17,6 +18,7 @@ const AccountHeaderActions: SolanaFamily["accountHeaderManageActions"] = ({
   const label = useGetStakeLabelLocaleBased();
   const mainAccount = getMainAccount(account, parentAccount);
   const { stakingResources } = mainAccount;
+  const startEarning = useSolanaEarnEntry(mainAccount);
 
   const onClick = useCallback(() => {
     if (bridge.isAccountEmpty(account)) {
@@ -25,6 +27,8 @@ const AccountHeaderActions: SolanaFamily["accountHeaderManageActions"] = ({
           account,
         }),
       );
+    } else if (startEarning) {
+      startEarning();
     } else {
       dispatch(
         openModal(
@@ -39,7 +43,7 @@ const AccountHeaderActions: SolanaFamily["accountHeaderManageActions"] = ({
         ),
       );
     }
-  }, [account, bridge, dispatch, source, stakingResources, mainAccount]);
+  }, [account, bridge, dispatch, source, stakingResources, mainAccount, startEarning]);
 
   if (account.type === "TokenAccount") {
     return null;
