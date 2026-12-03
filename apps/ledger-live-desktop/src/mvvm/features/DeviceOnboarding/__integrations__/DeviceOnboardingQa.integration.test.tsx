@@ -1,4 +1,5 @@
 import React from "react";
+import { useLocation } from "react-router";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { DeviceModelInfo } from "@ledgerhq/types-live";
 import { act, fireEvent, render, screen, waitFor, withFlagOverrides } from "tests/testSetup";
@@ -14,11 +15,21 @@ jest.mock("@ledgerhq/live-dmk-desktop", () => ({
   webHidTransportIdentifier: "web-hid",
 }));
 
+function CurrentPath() {
+  return <span data-testid="current-path">{useLocation().pathname}</span>;
+}
+
 function renderQa(options: Parameters<typeof render>[1] = {}) {
-  return render(<DeviceOnboardingQa />, {
-    initialRoute: "/settings/developer/device-onboarding-qa",
-    ...options,
-  });
+  return render(
+    <>
+      <DeviceOnboardingQa />
+      <CurrentPath />
+    </>,
+    {
+      initialRoute: "/settings/developer/device-onboarding-qa",
+      ...options,
+    },
+  );
 }
 
 describe("DeviceOnboardingQa", () => {
@@ -90,5 +101,13 @@ describe("DeviceOnboardingQa", () => {
 
     await waitFor(() => expect(screen.getByRole("button", { name: "Connect" })).toBeVisible());
     expect(screen.getByTestId("device-onboarding-qa-exit")).toHaveTextContent("No exit yet");
+  });
+
+  it("should go back to the developer settings with the back button", () => {
+    renderQa();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/developer");
   });
 });

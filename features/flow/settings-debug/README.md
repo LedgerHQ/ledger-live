@@ -141,6 +141,17 @@ store. The sheet stays open, both actions disabled, until it settles.
 `MockAccountsTool` is the mock accounts tool above, with its `MockAccountsToolProps` (`port`,
 `onBack`).
 
+`DeviceOnboardingQaTool` is the device onboarding QA panel: the switches that feed the onboarding
+machine, the Connect button, the last exit and the funnel slot. It runs `useDeviceOnboardingRun`
+from `@features/platform-device-onboarding`. Its props are `port`, `renderFunnel(funnel)` (the app
+mounts the funnel, `funnel` being a `DeviceOnboardingQaFunnelProps`) and the optional `onBack` and
+`testID`. Its `DeviceOnboardingQaToolPort`, generic over the device type:
+
+- `dmk`, `connector`, `createPorts`: the Device Management Kit, the device connector and the ports
+  factory the run needs. The app owns them because they depend on its device stack.
+- `initialMachineInputs`: the starting state of the three machine switches.
+- `isReadOnly`: whether no device was onboarded yet, reported to the funnel at entry.
+
 `AppJsonImporter` is the "Load app.json" row. The desktop app passes it as a child of the Mock accounts
 `DebugSectionMenu`, which shows the children of a section after its catalog rows, in the same
 container. It is not part of the catalog, so mobile has no such capability. Props: `importAppJson(content)`, which takes the text of the file, resolves with

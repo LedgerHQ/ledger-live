@@ -6049,6 +6049,26 @@
         "title": "Mock server transport",
         "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."
       },
+      "deviceOnboardingQa": {
+        "title": "Device onboarding (QA)",
+        "connect": "Connect",
+        "machineInputs": {
+          "offerSync": "Offer Ledger Sync",
+          "connectSeededDevice": "Connect a seeded device",
+          "connectUnseededDevice": "Connect an unseeded device"
+        },
+        "applyExits": {
+          "label": "Apply exits",
+          "hint": "Off: the exit is only shown. On: the exit is applied by the host."
+        },
+        "exit": {
+          "title": "Last exit",
+          "none": "No exit yet",
+          "reason": "Reason",
+          "model": "Model",
+          "session": "Session"
+        }
+      },
       "postOnboarding": {
         "devices": {
           "stax": "Stax",

@@ -15172,6 +15172,9 @@ importers:
       '@features/flow-settings':
         specifier: workspace:*
         version: link:../settings
+      '@features/platform-device-onboarding':
+        specifier: workspace:*
+        version: link:../../platform/device-onboarding
       '@shared/clipboard':
         specifier: workspace:*
         version: link:../../../shared/clipboard
