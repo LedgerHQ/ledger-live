@@ -13,6 +13,14 @@ describe("agentStats", () => {
     expect(hasLowAcceptance({ total: 30, approved: 1, rejected: 20 })).toBe(true);
   });
 
+  it("should flag a rate that only rounds up to the threshold", () => {
+    expect(hasLowAcceptance({ total: 1000, approved: 499, rejected: 501 })).toBe(true);
+  });
+
+  it("should not flag a rate at the threshold", () => {
+    expect(hasLowAcceptance({ total: 1000, approved: 500, rejected: 500 })).toBe(false);
+  });
+
   it("should not flag an agent without intents", () => {
     expect(hasLowAcceptance({ total: 0, approved: 0, rejected: 0 })).toBe(false);
   });

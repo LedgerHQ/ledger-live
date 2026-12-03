@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView } from "react-native";
 import {
+  Banner,
   Box,
   Button,
   Card,
@@ -18,7 +19,7 @@ import { AgentSourceLogo } from "../../components/AgentSourceLogo";
 import { ErrorState } from "../../components/ErrorState";
 import { IntentRow } from "../../components/IntentRow";
 import { LoadingState } from "../../components/LoadingState";
-import type { AgentDetailViewProps } from "./AgentDetail.types";
+import type { AgentDetailViewProps, MoreProposals } from "./AgentDetail.types";
 
 type ReadyProps = Extract<AgentDetailViewProps, { status: "ready" }>;
 
@@ -82,6 +83,27 @@ function AcceptanceCard({ stats }: Readonly<{ stats: ReadyProps["stats"] }>) {
   );
 }
 
+function MoreProposalsFooter({ isLoading, hasFailed, onLoad }: MoreProposals) {
+  const { t } = useTranslation();
+  if (hasFailed) {
+    return (
+      <Box lx={{ alignItems: "center", gap: "s8" }} testID="agent-intent-more-proposals-failed">
+        <Text typography="body3" lx={{ color: "error" }}>
+          {t("agentIntent.detail.moreProposalsFailed")}
+        </Text>
+        <Button appearance="gray" size="sm" onPress={onLoad}>
+          {t("agentIntent.error.retry")}
+        </Button>
+      </Box>
+    );
+  }
+  return (
+    <Button appearance="gray" size="md" loading={isLoading} onPress={onLoad}>
+      {t("agentIntent.detail.moreProposals")}
+    </Button>
+  );
+}
+
 function ReadyDetail({
   name,
   avatar,
@@ -92,6 +114,8 @@ function ReadyDetail({
   stats,
   showTips,
   proposals,
+  unavailableProposalCount,
+  moreProposals,
   onOpenIntent,
   onOpenTips,
   onEditDescription,
@@ -164,7 +188,15 @@ function ReadyDetail({
             {t("agentIntent.detail.viewHistory")}
           </Button>
         </Box>
-        {proposals.length === 0 ? (
+        {unavailableProposalCount > 0 ? (
+          <Banner
+            appearance="warning"
+            title={t("agentIntent.detail.unavailableProposals", {
+              count: unavailableProposalCount,
+            })}
+          />
+        ) : null}
+        {proposals.length === 0 && unavailableProposalCount === 0 && !moreProposals ? (
           <Text typography="body2" lx={{ color: "muted" }} testID="agent-intent-no-proposals">
             {t("agentIntent.detail.noProposals")}
           </Text>
@@ -179,6 +211,7 @@ function ReadyDetail({
             />
           ))
         )}
+        {moreProposals ? <MoreProposalsFooter {...moreProposals} /> : null}
       </Box>
     </ScrollView>
   );

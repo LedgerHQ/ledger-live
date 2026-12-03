@@ -17,6 +17,12 @@ export type ProposalData = Readonly<{
   summary: Exclude<IntentSummary, { kind: "unknown" }>;
 }>;
 
+export type MoreProposals = Readonly<{
+  isLoading: boolean;
+  hasFailed: boolean;
+  onLoad: () => void;
+}>;
+
 export type AgentDetailViewProps =
   | Readonly<{ status: "loading" }>
   | Readonly<{ status: "error"; onRetry: () => void }>
@@ -37,6 +43,8 @@ export type AgentDetailViewProps =
       }>;
       showTips: boolean;
       proposals: readonly ProposalData[];
+      unavailableProposalCount: number;
+      moreProposals: MoreProposals | undefined;
       onOpenIntent: (intentId: AgentIntentId) => void;
       onOpenTips: () => void;
       onEditDescription: () => void;
