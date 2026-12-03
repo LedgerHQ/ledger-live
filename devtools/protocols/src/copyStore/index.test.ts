@@ -136,3 +136,57 @@ describe("createCopyStoreProtocol", () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+function setupWithShouldRelay() {
+  const store = createMockStore({ count: 1 });
+  const send = jest.fn();
+  const transport = { send } as unknown as Transport<CopyStoreMessages>;
+  const protocol = createCopyStoreProtocol({
+    role: "host",
+    dispatch: store.dispatch,
+    setStoreState: store.setStoreState,
+    getSnapshot: store.getSnapshot,
+    listener: store.listener,
+    shouldRelay: action => (action as { type: string }).type !== "secret/set",
+  });
+  protocol.onOpen?.(transport);
+  send.mockClear();
+  return { protocol, send, store };
+}
+
+describe("createCopyStoreProtocol with shouldRelay", () => {
+  const env = {} as never;
+
+  it("should not relay a local action it refuses", () => {
+    const { send, store } = setupWithShouldRelay();
+
+    store.dispatch({ type: "secret/set" });
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("should relay a local action it accepts", () => {
+    const { send, store } = setupWithShouldRelay();
+
+    store.dispatch({ type: "local/action" });
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("action", { type: "local/action" });
+  });
+
+  it("should not dispatch a received action it refuses", () => {
+    const { protocol, store } = setupWithShouldRelay();
+
+    protocol.onReceive("action", { type: "secret/set" }, env);
+
+    expect(store.getState()).toEqual({ count: 1 });
+  });
+
+  it("should dispatch a received action it accepts", () => {
+    const { protocol, store } = setupWithShouldRelay();
+
+    protocol.onReceive("action", { type: "remote/action" }, env);
+
+    expect(store.getState().lastAction).toBe("remote/action");
+  });
+});

@@ -22,6 +22,13 @@ import {
   persistedCALContentEqual,
   type PersistedCAL,
 } from "@domain/api-currency-token";
+import {
+  agentIntentIdentityInitialState,
+  importAgentIntentIdentity,
+  setAgentIntentIdentityRecord,
+} from "@domain/entity-agent-intent-identity";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import { mockAgentIntentIdentityState } from "@domain/entity-agent-intent-identity/slice.mock";
 import { usdcToken } from "LLD/features/__mocks__/useSelectAssetFlow.mock";
 import { setKey } from "~/renderer/storage";
 import type { State } from "../../reducers";
@@ -163,6 +170,7 @@ type FakeState = {
     hasReadCardAccount: boolean;
   };
   trustchain?: unknown;
+  agentIntentIdentity: unknown;
 };
 
 const baseState = (): FakeState => ({
@@ -180,6 +188,7 @@ const baseState = (): FakeState => ({
   history: {},
   featureFlags: { overrides: {}, bannerVisible: false },
   liveConfigOverrides: { overrides: {} },
+  agentIntentIdentity: agentIntentIdentityInitialState,
   largeScreenUpsellModal: { retriesModal: 0, lastSeenAt: null },
   payCardBalance: { balanceFilter: "all" },
   payCardFeatureTour: { hasSeenFeatureTour: false },
@@ -478,6 +487,61 @@ describe("DBMiddleware - trustchain branch", () => {
     };
 
     runMiddleware([state, state], { type: "TRUSTCHAIN_STORE_IMPORT_STATE" });
+
+    expect(mockedSetKey).not.toHaveBeenCalled();
+  });
+});
+
+describe("DBMiddleware - agent intent identity branch", () => {
+  const records = { production: mockAgentIntentIdentityRecord({ trustchain: null }) };
+  const write = setAgentIntentIdentityRecord({
+    environment: "production",
+    record: records.production,
+  });
+  const persisted = { staging: "unreadable", ...records };
+  const hydratedState = (): FakeState => ({
+    ...baseState(),
+    agentIntentIdentity: mockAgentIntentIdentityState({
+      records,
+      corrupt: { staging: true },
+      preserved: { staging: "unreadable" },
+    }),
+  });
+
+  beforeEach(() => {
+    mockedSetKey.mockReset();
+  });
+
+  it("should persist the records and the unreadable entries once the identity was read", () => {
+    const state = hydratedState();
+
+    runMiddleware([state, state], write);
+
+    expect(mockedSetKey).toHaveBeenCalledTimes(1);
+    expect(mockedSetKey).toHaveBeenCalledWith("app", "agentIntentIdentity", persisted);
+  });
+
+  it("should persist during an auto-lock, as main still holds the encryption key", () => {
+    const state: FakeState = { ...hydratedState(), application: { isLocked: true } };
+
+    runMiddleware([state, state], write);
+
+    expect(mockedSetKey).toHaveBeenCalledTimes(1);
+    expect(mockedSetKey).toHaveBeenCalledWith("app", "agentIntentIdentity", persisted);
+  });
+
+  it("should not persist on the import, which only reads", () => {
+    const state = hydratedState();
+
+    runMiddleware([state, state], importAgentIntentIdentity(undefined));
+
+    expect(mockedSetKey).not.toHaveBeenCalled();
+  });
+
+  it("should not persist before the identity was read, as that would overwrite the stored one", () => {
+    const state = baseState();
+
+    runMiddleware([state, state], write);
 
     expect(mockedSetKey).not.toHaveBeenCalled();
   });

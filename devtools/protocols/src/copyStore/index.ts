@@ -99,6 +99,7 @@ export type CopyStoreOptions = {
    * applying peer-originated actions (no echo loop), and stops on disconnect.
    */
   listener: StoreActionListener;
+  shouldRelay?: (action: unknown) => boolean;
 };
 
 /**
@@ -109,7 +110,14 @@ export type CopyStoreOptions = {
 export function createCopyStoreProtocol(
   options: CopyStoreOptions,
 ): TransportProtocol<CopyStoreMessages> {
-  const { role, dispatch, setStoreState, getSnapshot, listener } = options;
+  const {
+    role,
+    dispatch,
+    setStoreState,
+    getSnapshot,
+    listener,
+    shouldRelay = () => true,
+  } = options;
   let transport: Transport<CopyStoreMessages> | undefined;
   let unsubscribe: (() => void) | undefined;
 
@@ -132,14 +140,16 @@ export function createCopyStoreProtocol(
       else t.send("requestSnapshot", null);
       unsubscribe = listener.startListening({
         predicate: () => !applyingRemote,
-        effect: action => t.send("action", action),
+        effect: action => {
+          if (shouldRelay(action)) t.send("action", action);
+        },
       });
     },
 
     onReceive(kind, payload) {
       switch (kind) {
         case "action":
-          applyRemote(() => dispatch(payload));
+          if (shouldRelay(payload)) applyRemote(() => dispatch(payload));
           break;
         case "snapshot":
           applyRemote(() => setStoreState(payload));

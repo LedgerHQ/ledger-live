@@ -4,15 +4,7 @@ import { getEnv } from "@shared/env";
 import { createAppConfigMiddleware } from "@shared/app-config";
 import { createLiveConfigOverridesMiddleware } from "@shared/live-config-overrides";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import {
-  cardApi,
-  redactCardApiAction,
-  redactCardApiState,
-  redactEarnApiAction,
-  redactEarnApiState,
-  redactPortfolioApiAction,
-  redactPortfolioApiState,
-} from "@shared/api-services";
+import { cardApi } from "@shared/api-services";
 import { configureCardSessionRenewal } from "@features/platform-card";
 import { setSignedIn } from "@features/flow-pay-card-auth/state";
 import {
@@ -27,6 +19,7 @@ import { accountDataExtra } from "@domain/api-account-data";
 import { accountDataSources, accountDataTaps } from "~/config/account-data-setup";
 import { canPushDeviceIdsSelector } from "~/renderer/reducers/settings";
 import { loadAppConfig } from "~/setup";
+import { sanitizeDevToolsAction, sanitizeDevToolsState } from "./devToolsSanitizers";
 import { sleepingListener } from "./sleepingListener";
 import {
   createDesktopFeatureFlagsMiddleware,
@@ -106,12 +99,7 @@ const customCreateStore = ({
         .concat(createDesktopCountervaluesMiddleware(countervalues))
         .concat(accountDataTaps.middleware),
     devTools: __DEV__
-      ? {
-          actionSanitizer: action =>
-            redactEarnApiAction(redactPortfolioApiAction(redactCardApiAction(action))),
-          stateSanitizer: state =>
-            redactEarnApiState(redactPortfolioApiState(redactCardApiState(state))),
-        }
+      ? { actionSanitizer: sanitizeDevToolsAction, stateSanitizer: sanitizeDevToolsState }
       : false,
   });
 
