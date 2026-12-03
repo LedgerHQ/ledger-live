@@ -1,6 +1,9 @@
 import React, { type ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
-import { createFakeSettingsDeveloperPort } from "./__tests__/fakeSettingsDeveloperPort";
+import {
+  createFakeScreenSettingsDeveloperPort,
+  createFakeSettingsDeveloperPort,
+} from "./__tests__/fakeSettingsDeveloperPort";
 import { I18nWrapper } from "./__tests__/i18nWrapper";
 import type { SettingsDeveloperPort } from "./ports";
 import { useSettingsDeveloperViewModel } from "./useSettingsDeveloperViewModel";
@@ -426,6 +429,62 @@ describe("useSettingsDeveloperViewModel", () => {
       expect(port.openLocalApp).toHaveBeenCalledWith("other-app");
       expect(port.exportLocalApp).toHaveBeenCalledWith("other-app");
       expect(port.removeLocalApp).toHaveBeenCalledWith("other-app");
+    });
+  });
+
+  describe("with local apps and the CAL reference in screens of the app", () => {
+    it("lists the mobile rows: no platform dev tools, one add row and the CAL reference", () => {
+      const { result } = renderViewModel(createFakeScreenSettingsDeveloperPort());
+
+      expect(result.current.rows.map(({ id, title }) => ({ id, title }))).toEqual([
+        { id: "developerMode", title: "Developer mode" },
+        { id: "allowDebugApps", title: "Allow debug apps" },
+        { id: "allowExperimentalApps", title: "Allow experimental apps" },
+        { id: "mockAppUpdate", title: "Mock app update" },
+        { id: "catalogProvider", title: "Set the catalog apps provider" },
+        { id: "addLocalApp", title: "Add a local app" },
+        { id: "calReference", title: "Custom CAL reference" },
+        { id: "exchangeDevMode", title: "Exchange dev mode" },
+        { id: "exchangeTestPartnerMode", title: "Exchange in Test Partner Mode" },
+      ]);
+    });
+
+    it("opens the local apps screen from the add row, whose description mentions the manifest", () => {
+      const port = createFakeScreenSettingsDeveloperPort();
+      const { result } = renderViewModel(port);
+
+      const row = getRow(result.current.rows, "addLocalApp");
+      expect(row?.description).toContain("manifest");
+      if (row?.trailing?.type !== "chevron") throw new Error("the add row has no chevron");
+      row.trailing.onSelect();
+
+      expect(port.openLocalApps).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the CAL reference screen from its row", () => {
+      const port = createFakeScreenSettingsDeveloperPort();
+      const { result } = renderViewModel(port);
+
+      const trailing = getRow(result.current.rows, "calReference")?.trailing;
+      if (trailing?.type !== "chevron") throw new Error("the CAL reference row has no chevron");
+      trailing.onSelect();
+
+      expect(port.openCalReference).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves out the CAL reference row when the app has no such screen", () => {
+      const { openCalReference: _omitted, ...port } = createFakeScreenSettingsDeveloperPort();
+      const { result } = renderViewModel(port);
+
+      expect(getRow(result.current.rows, "calReference")).toBeUndefined();
+    });
+
+    it("shows the platform dev tools row once the app gives its value", () => {
+      const { result } = renderViewModel(
+        createFakeScreenSettingsDeveloperPort({ enablePlatformDevTools: true }),
+      );
+
+      expect(getRow(result.current.rows, "enablePlatformDevTools")).toBeDefined();
     });
   });
 });

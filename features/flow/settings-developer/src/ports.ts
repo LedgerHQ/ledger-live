@@ -11,12 +11,12 @@ export type SettingsDeveloperValues = Readonly<{
   allowDebugApps: boolean;
   allowExperimentalApps: boolean;
   mockAppUpdate: boolean;
-  /** Whether the apps can open their dev tools window. */
-  enablePlatformDevTools: boolean;
+  /** Whether the apps can open their dev tools window. Left out by an app without that window. */
+  enablePlatformDevTools?: boolean;
   /** Where the live apps catalog comes from: "production", or the URL of a custom provider. */
   catalogProvider: string;
-  /** Apps added from a local manifest, opened from the Developer section. */
-  localApps: readonly LocalApp[];
+  /** Apps added from a local manifest, listed by an app that implements `LocalAppsListPort`. */
+  localApps?: readonly LocalApp[];
   exchangeDevMode: boolean;
   /** Whether the exchange flows use the partner stage public key. */
   exchangeTestPartnerMode: boolean;
@@ -24,8 +24,25 @@ export type SettingsDeveloperValues = Readonly<{
 
 /** The settings the section can change. */
 export type SettingsDeveloperUpdate = UpdateOf<
-  Omit<SettingsDeveloperValues, "developerModeReadOnly" | "localApps">
+  Required<Omit<SettingsDeveloperValues, "developerModeReadOnly" | "localApps">>
 >;
+
+/** Local apps listed in the section, each with its own actions. */
+export type LocalAppsListPort = Readonly<{
+  /** Lets the developer pick a manifest file and adds the apps it declares. */
+  importLocalApps(): void;
+  /** Opens the form that creates a local app manifest. */
+  createLocalApp(): void;
+  openLocalApp(id: string): void;
+  /** Saves the manifest of the local app to a file. */
+  exportLocalApp(id: string): void;
+  removeLocalApp(id: string): void;
+}>;
+
+/** Local apps managed in a screen of the app, opened from one row. */
+export type LocalAppsScreenPort = Readonly<{
+  openLocalApps(): void;
+}>;
 
 /** The port the app provides to the Developer section. */
 export type SettingsDeveloperPort = SettingsPort<SettingsDeveloperValues, SettingsDeveloperUpdate> &
@@ -34,12 +51,7 @@ export type SettingsDeveloperPort = SettingsPort<SettingsDeveloperValues, Settin
     applyExchangeProviderInfo(info: string): void;
     /** Tells whether the URL serves a catalog with at least one live app. Never rejects. */
     checkCatalogProvider(url: string): Promise<boolean>;
-    /** Lets the developer pick a manifest file and adds the apps it declares. */
-    importLocalApps(): void;
-    /** Opens the form that creates a local app manifest. */
-    createLocalApp(): void;
-    openLocalApp(id: string): void;
-    /** Saves the manifest of the local app to a file. */
-    exportLocalApp(id: string): void;
-    removeLocalApp(id: string): void;
-  }>;
+    /** Opens the screen that sets a custom CAL reference. Left out by an app without that screen. */
+    openCalReference?(): void;
+  }> &
+  (LocalAppsListPort | LocalAppsScreenPort);
