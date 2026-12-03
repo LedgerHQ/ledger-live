@@ -7,6 +7,7 @@ import { getEnv, setEnv } from "@shared/env";
 import { act, fireEvent, render, screen, within, withFlagOverrides } from "@tests/test-renderer";
 import type { DebugSectionId } from "@features/flow-settings-debug";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
+import { hasCompletedOnboardingSelector, readOnlyModeEnabledSelector } from "~/reducers/settings";
 
 jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
@@ -191,6 +192,34 @@ describe("Settings Debug section", () => {
     expect(screen.getByText("Display a floating overlay to quickly switch themes.")).toBeVisible();
     expect(getEnv("ANALYTICS_CONSOLE")).toBe(false);
     expect(getEnv("DEBUG_THEME")).toBe(false);
+  });
+
+  it("shows the onboarding state rows in Configuration, reset tagged as erasing data", async () => {
+    await openDebugSection("configuration");
+
+    const reset = within(screen.getByTestId("settings-debug-reset-onboarding-state"));
+    expect(reset.getByText("Reset onboarding state")).toBeVisible();
+    expect(reset.getByText("Erases data")).toBeVisible();
+    expect(screen.getByText("Skip onboarding")).toBeVisible();
+  });
+
+  it("skips the onboarding from Configuration", async () => {
+    const { user, store } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId("settings-debug-skip-onboarding"));
+
+    expect(hasCompletedOnboardingSelector(store.getState())).toBe(true);
+    expect(readOnlyModeEnabledSelector(store.getState())).toBe(false);
+  });
+
+  it("resets the onboarding state from Configuration", async () => {
+    const { user, store } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId("settings-debug-skip-onboarding"));
+    await user.press(screen.getByTestId("settings-debug-reset-onboarding-state"));
+
+    expect(hasCompletedOnboardingSelector(store.getState())).toBe(false);
+    expect(readOnlyModeEnabledSelector(store.getState())).toBe(true);
   });
 
   it("opens DevTools on Feature flags from its row of Configuration", async () => {

@@ -21,6 +21,7 @@ export function useSettingsDebugRows(
     mockServerTransport,
     jsThreadMonitor,
   } = port.values;
+  const { resetOnboardingState, skipOnboarding } = port;
   const labels = useSettingsDebugLabels();
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -78,6 +79,29 @@ export function useSettingsDebugRows(
             title: labels.jsEngine,
             trailing: { type: "value" as const, text: jsEngine },
             testID: "settings-debug-js-engine",
+          },
+        ]
+      : []),
+    ...(resetOnboardingState
+      ? [
+          {
+            id: "resetOnboardingState" as const,
+            title: labels.resetOnboardingState.title,
+            description: labels.resetOnboardingState.description,
+            tag: { label: labels.resetOnboardingState.tag, appearance: "warning" as const },
+            onSelect: resetOnboardingState,
+            testID: "settings-debug-reset-onboarding-state",
+          },
+        ]
+      : []),
+    ...(skipOnboarding
+      ? [
+          {
+            id: "skipOnboarding" as const,
+            title: labels.skipOnboarding.title,
+            description: labels.skipOnboarding.description,
+            onSelect: skipOnboarding,
+            testID: "settings-debug-skip-onboarding",
           },
         ]
       : []),

@@ -11,6 +11,8 @@ const texts = {
     { id: "recoverDeeplinks", title: "Ledger Recover deeplinks environment" },
     { id: "mockServerTransport", title: "Mock server transport" },
     { id: "jsThreadMonitor", title: "JS thread monitor" },
+    { id: "resetOnboardingState", title: "Reset onboarding state" },
+    { id: "skipOnboarding", title: "Skip onboarding" },
   ] satisfies readonly { id: SettingsDebugRowId; title: string }[],
 };
 
@@ -45,6 +47,11 @@ describe("searchDebug", () => {
   it("finds the JS thread monitor in Performance on mobile, not on desktop", () => {
     expect(search("thread monitor")).toEqual(["row:jsThreadMonitor"]);
     expect(search("thread monitor", "desktop")).toEqual([]);
+  });
+
+  it("finds the onboarding state rows in Configuration", () => {
+    expect(search("onboarding state")).toEqual(["row:resetOnboardingState"]);
+    expect(search("skip onboarding")).toEqual(["row:skipOnboarding"]);
   });
 
   it("finds a tool by its title", () => {

@@ -5,6 +5,7 @@ import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
 import { useSelector } from "~/context/hooks";
 import { useMobileRecoverDeeplinks } from "./useMobileRecoverDeeplinks";
+import { useOnboardingStateActions } from "./useOnboardingStateActions";
 
 export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const userId = useSelector(userIdSelector);
@@ -12,6 +13,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const themeToggle = useEnv("DEBUG_THEME");
   const jsThreadMonitor = useEnv("JS_THREAD_MONITOR");
   const { recoverDeeplinks, setProdDeeplinks } = useMobileRecoverDeeplinks();
+  const { resetOnboardingState, skipOnboarding } = useOnboardingStateActions();
   const values = useMemo<SettingsDebugPort["values"]>(
     () => ({
       userId,
@@ -42,5 +44,8 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
     },
     [setProdDeeplinks],
   );
-  return useMemo(() => ({ values, setValue }), [values, setValue]);
+  return useMemo(
+    () => ({ values, setValue, resetOnboardingState, skipOnboarding }),
+    [values, setValue, resetOnboardingState, skipOnboarding],
+  );
 }

@@ -36,6 +36,8 @@ const MOBILE_ONLY = ["mobile"] as const satisfies readonly DebugPlatform[];
 export const SETTINGS_DEBUG_ROWS = {
   userId: { section: "information", icon: "IdCard", platforms: DEBUG_PLATFORMS },
   jsEngine: { section: "information", icon: "Code", platforms: DEBUG_PLATFORMS },
+  resetOnboardingState: { section: "configuration", icon: "Refresh", platforms: MOBILE_ONLY },
+  skipOnboarding: { section: "configuration", icon: "Compass", platforms: MOBILE_ONLY },
   analyticsConsole: { section: "configuration", icon: "Chart1", platforms: DEBUG_PLATFORMS },
   themeToggle: { section: "configuration", icon: "Theme", platforms: DEBUG_PLATFORMS },
   recoverDeeplinks: { section: "configuration", icon: "ShieldCheck", platforms: DEBUG_PLATFORMS },
