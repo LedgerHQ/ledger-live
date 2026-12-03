@@ -1,6 +1,6 @@
 import Base64 from "base64-js";
 import pako from "pako";
-import type { CloudSyncKey } from "../cloud-sync-types";
+import type { EncryptionKey } from "@shared/key-store";
 
 /** Encrypts a document to the Cloud Sync payload and back, with one stream's key. */
 export type Cipher<Data> = Readonly<{
@@ -9,7 +9,7 @@ export type Cipher<Data> = Readonly<{
 }>;
 
 /** The cipher of `key`: JSON, gzip, then the key's encryption, then base64. */
-export function makeCipher<Data>(key: Pick<CloudSyncKey, "encrypt" | "decrypt">): Cipher<Data> {
+export function makeCipher<Data>(key: Pick<EncryptionKey, "encrypt" | "decrypt">): Cipher<Data> {
   return {
     decrypt: async (base64payload: string): Promise<Data> => {
       const decrypted = await key.decrypt(Base64.toByteArray(base64payload));

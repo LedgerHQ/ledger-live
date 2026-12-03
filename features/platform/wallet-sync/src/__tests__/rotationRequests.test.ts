@@ -101,7 +101,8 @@ const V1_SDK = {
 
 function streamOf(tree: typeof OLD_TREE): KeyRingStream {
   return {
-    ref: { treeId: tree.rootId, streamPath: tree.applicationPath },
+    id: tree.rootId,
+    path: tree.applicationPath,
     withAuth: (job, policy) => job({ accessToken: `token-${tree.rootId}-${policy ?? "default"}` }),
     encrypt: async data => reverse(data),
     decrypt: async data => reverse(data),

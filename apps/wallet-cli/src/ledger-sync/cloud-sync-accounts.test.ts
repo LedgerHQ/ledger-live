@@ -6,7 +6,8 @@ import type {
   Trustchain,
   TrustchainSDK,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
-import type { CloudSyncAuth, CloudSyncKey, JWT } from "@shared/cloud-sync";
+import type { CloudSyncAuth, JWT } from "@shared/cloud-sync";
+import type { EncryptionKey } from "@shared/key-store";
 import {
   importSupport,
   ledgerSyncSupport,
@@ -448,7 +449,7 @@ describe("pullSyncedAccounts", () => {
   /** A fake CloudSyncSDK whose pull() replays `events` through saveNewUpdate, then optionally throws. */
   function fakeSdk(events: unknown[], thenThrow?: Error) {
     const created: SdkOptions[] = [];
-    const pulled: [CloudSyncKey, CloudSyncAuth][] = [];
+    const pulled: [EncryptionKey, CloudSyncAuth][] = [];
     const createSdk: CreateCloudSyncSdk = options => {
       created.push(options);
       return {
@@ -608,7 +609,7 @@ describe("pullSyncedAccounts", () => {
 
     expect(created[0]?.getCurrentVersion()).toBe(42);
     expect(created[0]?.slug).toBe("live");
-    expect(pulled[0]?.[0]).toMatchObject({ rootId: "root-abc" });
+    expect(pulled[0]?.[0]).toMatchObject({ id: "root-abc" });
   });
 
   it("pulls with the trustchain's key and an auth through the trustchain SDK", async () => {

@@ -76,6 +76,7 @@
     "@shared/cloud-sync-module": "workspace:*",
     "@shared/env": "workspace:*",
     "@shared/feature-flags": "workspace:*",
+    "@shared/key-store": "workspace:^",
     "@tanstack/react-table": "catalog:",
     "@tanstack/react-virtual": "catalog:",
     "@uiw/react-codemirror": "^4.25.4",

@@ -51,7 +51,7 @@ describe("useDestroyLedgerSync", () => {
     await act(() => result.current.destroy());
 
     expect(cloudSync.destroy).toHaveBeenCalledWith(
-      expect.objectContaining({ ref: fakeStream().ref }),
+      expect.objectContaining({ id: fakeStream().id, path: fakeStream().path }),
     );
     expect(client.destroy).toHaveBeenCalledWith(session);
     expect(sequence).toEqual([

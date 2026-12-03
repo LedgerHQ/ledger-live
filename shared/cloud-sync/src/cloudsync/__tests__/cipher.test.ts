@@ -1,10 +1,10 @@
 import pako from "pako";
 import { makeCipher } from "../cipher";
-import type { CloudSyncKey } from "../../cloud-sync-types";
+import type { EncryptionKey } from "@shared/key-store";
 
-function makeReversingKey(): CloudSyncKey {
+function makeReversingKey(): EncryptionKey {
   return {
-    rootId: "root",
+    id: "root",
     path: "0'/16'/0'",
     encrypt: jest.fn(async (data: Uint8Array) => Uint8Array.from(data).reverse()),
     decrypt: jest.fn(async (data: Uint8Array) => Uint8Array.from(data).reverse()),

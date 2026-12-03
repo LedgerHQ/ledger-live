@@ -5,7 +5,7 @@ import { runWatchLoop } from "../internals/watchLoop";
 import type { VisualConfig, WatchConfig, WatchLoopHandle } from "../watchLoop/types";
 import {
   v1CloudSyncAuth,
-  v1CloudSyncKey,
+  v1EncryptionKey,
   type V1MemberCredentials,
   type V1Trustchain,
   type V1TrustchainSdk,
@@ -50,7 +50,7 @@ export function createWalletSyncWatchLoop<UserState, LocalState, Update, Schema 
   onTrustchainRefreshNeeded,
   ...rest
 }: CreateWalletSyncWatchLoopParams<UserState, LocalState, Update, Schema>): WatchLoopHandle {
-  const key = v1CloudSyncKey(trustchainSdk, trustchain);
+  const key = v1EncryptionKey(trustchainSdk, trustchain);
   const auth = v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials);
   return runWatchLoop({
     ...rest,

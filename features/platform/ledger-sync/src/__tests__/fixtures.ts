@@ -23,9 +23,10 @@ export function member(id: string, name = `Instance ${id}`): KeyRingMember {
 }
 
 /** A key tree stream whose operations the hooks under test never call. */
-export function fakeStream(treeId = "mock-root-id", streamPath = "m/0'/16'/0'"): KeyRingStream {
+export function fakeStream(id = "mock-root-id", path = "m/0'/16'/0'"): KeyRingStream {
   return {
-    ref: { treeId, streamPath },
+    id,
+    path,
     withAuth: () => Promise.reject(new Error("withAuth not used")),
     encrypt: () => Promise.reject(new Error("encrypt not used")),
     decrypt: () => Promise.reject(new Error("decrypt not used")),

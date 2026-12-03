@@ -5,11 +5,11 @@
 
 Generic cloud sync networking layer for Ledger Live wallet synchronisation.
 
-Provides `CloudSyncSDK` — a protocol-agnostic client that fetches, uploads and deletes encrypted wallet state on the WalletSync atomic API, and listens for real-time push notifications via WebSocket. Each call takes the stream's `CloudSyncKey` (its `rootId` and `path`, and its `encrypt` and `decrypt`) and a `CloudSyncAuth` (`withAuth`, which hands a token and renews an expired one): compress → encrypt → base64 on write, the reverse on read. The package knows no trust protocol.
+Provides `CloudSyncSDK` — a protocol-agnostic client that fetches, uploads and deletes encrypted wallet state on the WalletSync atomic API, and listens for real-time push notifications via WebSocket. Each call takes the stream's `EncryptionKey` of `@shared/key-store` (its `id` and `path`, and its `encrypt` and `decrypt`) and a `CloudSyncAuth` (`withAuth`, which hands a token and renews an expired one): compress → encrypt → base64 on write, the reverse on read. The package knows no trust protocol.
 
 Also exports `getCloudSyncApi` (low-level fetch wrapper) and `makeCipher` (standalone encrypt/decrypt helper) for callers that need finer control.
 
-`CloudSyncKey` and `CloudSyncAuth` are the whole contract with the trust layer. A key ring stream (`KeyRingStream` of `@features/platform-key-ring`) is a `CloudSyncAuth` as is. It is not a `CloudSyncKey`: its location is under `ref.treeId` and `ref.streamPath`, so it becomes one only through `streamCloudSyncKey` of `@features/platform-wallet-sync`, which maps `ref.treeId` to `rootId` and `ref.streamPath` to `path` and forwards `encrypt` and `decrypt`. Each v1 caller maps its trustchain and SDK to a key and an auth itself.
+`EncryptionKey` and `CloudSyncAuth` are the whole contract with the trust layer. `CloudSyncAuth` is declared here, structurally, so this package imports no trust package; it is provisional and may change with LKRP v2. A key ring stream (`KeyRingStream` of `@features/platform-key-ring`, `EncryptionKey & KeyRingAuth`) is both as is. Each v1 caller maps its trustchain and SDK to a key (`rootId` to `id`) and an auth itself.
 
 ## Related documentation
 

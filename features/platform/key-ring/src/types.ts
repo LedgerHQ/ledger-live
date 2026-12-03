@@ -1,4 +1,5 @@
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
+import type { EncryptionKey } from "@shared/key-store";
 import type { z } from "zod";
 import type {
   KeyRingAccessTokenSchema,
@@ -135,26 +136,27 @@ export type KeyRingDeviceCallbacks = Readonly<{
 }>;
 
 /**
- * Encryption and authentication on one stream of the key tree, bound to this instance's key.
- * Get one with `KeyRingClient.openStream`, or from a `KeyRingRotationHandler`. It is bound to the
- * key it was opened with: open a new one after a rotation.
+ * Authenticated calls to the key ring backends for one stream. Provisional: the auth may change
+ * with Ledger Key Ring Protocol v2.
  */
-export interface KeyRingStream {
-  /** Where the stream's data lives on the backend. */
-  readonly ref: KeyRingStreamRef;
+export type KeyRingAuth = Readonly<{
   /**
    * Runs `job` with an access token for this stream. `policy` defaults to `cache`. Throws
    * `not-allowed` or `outdated` when the token does not grant this stream.
    */
-  withAuth<T>(
+  withAuth: <T>(
     job: (token: KeyRingAccessToken) => Promise<T>,
     policy?: KeyRingAuthPolicy,
-  ): Promise<T>;
-  /** Encrypts `data` with the key of the stream. */
-  encrypt(data: Uint8Array): Promise<Uint8Array>;
-  /** Decrypts `data` encrypted with the key of the stream. */
-  decrypt(data: Uint8Array): Promise<Uint8Array>;
-}
+  ) => Promise<T>;
+}>;
+
+/**
+ * Encryption and authentication on one stream of the key tree, bound to this instance's key:
+ * `id` is the key tree, `path` the stream. Get one with `KeyRingClient.openStream`, or from a
+ * `KeyRingRotationHandler`. It is bound to the key it was opened with: open a new one after a
+ * rotation.
+ */
+export type KeyRingStream = EncryptionKey & KeyRingAuth;
 
 /**
  * Runs while the key rotates: gets the stream about to close, returns what to run on the new
@@ -278,7 +280,7 @@ export type KeyRingJoinPairingOptions = Readonly<{
  * const stream = client.openStream(selectKeyRingSession(store.getState()));
  * if (stream) {
  *   const encrypted = await stream.encrypt(payload);
- *   await stream.withAuth(({ accessToken }) => upload(stream.ref, encrypted, accessToken));
+ *   await stream.withAuth(({ accessToken }) => upload(stream.id, stream.path, encrypted, accessToken));
  * }
  * ```
  */

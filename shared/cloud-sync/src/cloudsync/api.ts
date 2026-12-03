@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { Observable } from "rxjs";
-import type { CloudSyncKey, JWT } from "../cloud-sync-types";
+import type { EncryptionKey } from "@shared/key-store";
+import type { JWT } from "../cloud-sync-types";
 
 /** Where a stream lives on the Cloud Sync backend: the part of its key the HTTP calls send. */
-export type CloudSyncLocation = Pick<CloudSyncKey, "rootId" | "path">;
+export type CloudSyncLocation = Pick<EncryptionKey, "id" | "path">;
 
 const schemaAtomicGetNoData = z.object({ status: z.literal("no-data") });
 const schemaAtomicGetUpToDate = z.object({ status: z.literal("up-to-date") });
@@ -107,7 +108,7 @@ export function getCloudSyncApi(apiBaseURL: string) {
   ): Promise<APISyncResponse> {
     const params = new URLSearchParams({
       path: location.path,
-      id: location.rootId,
+      id: location.id,
     });
     if (version !== undefined) params.set("version", String(version));
     const data = await apiFetch<unknown>(
@@ -127,7 +128,7 @@ export function getCloudSyncApi(apiBaseURL: string) {
     const params = new URLSearchParams({
       version: String(version),
       path: location.path,
-      id: location.rootId,
+      id: location.id,
     });
     const data = await apiFetch<unknown>(
       `${apiBaseURL}/atomic/v1/${datatype}?${params.toString()}`,
@@ -150,7 +151,7 @@ export function getCloudSyncApi(apiBaseURL: string) {
   ): Promise<void> {
     const params = new URLSearchParams({
       path: location.path,
-      id: location.rootId,
+      id: location.id,
     });
     const url = `${apiBaseURL}/atomic/v1/${datatype}?${params.toString()}`;
     const res = await fetch(url, {

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { CloudSyncAuth, CloudSyncKey } from "@shared/cloud-sync";
+import type { CloudSyncAuth } from "@shared/cloud-sync";
+import type { EncryptionKey } from "@shared/key-store";
 import { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import { createWalletSyncWatchLoop } from "../legacy/createWalletSyncWatchLoop";
 import type { CreateWalletSyncWatchLoopParams } from "../legacy/createWalletSyncWatchLoop";
@@ -24,7 +25,7 @@ const trustchainSdk = {
   decryptUserData: jest.fn(async (_trustchain: unknown, data: Uint8Array) => data),
 };
 // What the loop hands Cloud Sync for the v1 trustchain: its key, and an auth on the member.
-const key = expect.objectContaining({ rootId: "root", path: "path" });
+const key = expect.objectContaining({ id: "root", path: "path" });
 const auth = expect.objectContaining({ withAuth: expect.any(Function) });
 
 function makeModule(
@@ -59,7 +60,7 @@ function makeNotifications() {
 
 function makeSdk(overrides: Record<string, unknown> = {}) {
   return {
-    pull: jest.fn(async (_key: CloudSyncKey, _auth: CloudSyncAuth) => {}),
+    pull: jest.fn(async (_key: EncryptionKey, _auth: CloudSyncAuth) => {}),
     push: jest.fn(async () => {}),
     destroy: jest.fn(async () => {}),
     listenNotifications: jest.fn(() => makeNotifications()),

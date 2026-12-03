@@ -13,11 +13,15 @@ the switch point to a secure one.
 - `KeyStore`: what every store does whatever its keys are for: `deleteKey`.
 - `Signer`: the signing capability. `SigningKeyHandle` adds the `signingAlgorithm` to the handle;
   `findSigningKey`, `generateSigningKey`, `getPublicKey`, `sign`.
+- `EncryptionKey`: the key of one encrypted data stream, `id` (key tree) and `path` (stream) with
+  `encrypt` and `decrypt`; whoever implements them holds the key. Cloud Sync takes one, and a key
+  ring stream is one. A secret handle of the store could back `encrypt` and `decrypt` later.
 - A consumer asks for the capabilities it uses, composed: `KeyStore & Signer`. A new capability
   comes as its own interface when a consumer needs it.
 - `@shared/key-store/testing`: `describeKeyStoreContract(name, setup)`, the contract every
   implementation runs, and `createInMemoryKeyStore()`, a store for tests in Node (`ecdsa-p256`
   keys, Web Crypto, private keys not extractable).
 
-Consumer: `@features/platform-key-ring`, whose v1 key store keeps the member key in the key ring
-slice and passes the contract.
+Consumers: `@features/platform-key-ring`, whose v1 key store keeps the member key in the key ring
+slice and passes the contract, and whose streams are `EncryptionKey`s; `@shared/cloud-sync`, which
+takes an `EncryptionKey` for each call.

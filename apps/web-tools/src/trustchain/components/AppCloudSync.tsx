@@ -2,12 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@ledgerhq/lumen-ui-react";
 import { MemberCredentials, Trustchain } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { useTrustchainSDK } from "../context";
-import {
-  CloudSyncSDK,
-  type CloudSyncAuth,
-  type CloudSyncKey,
-  UpdateEvent,
-} from "@shared/cloud-sync";
+import { CloudSyncSDK, type CloudSyncAuth, UpdateEvent } from "@shared/cloud-sync";
+import type { EncryptionKey } from "@shared/key-store";
 import { liveSchema, liveSlug } from "./walletSync";
 import type { DistantDocument } from "@shared/cloud-sync-module";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -111,9 +107,9 @@ export function AppWalletSync({
 
   // The v1 trustchain and member as Cloud Sync's key and auth, through the v1 SDK.
   const { key, auth } = useMemo(
-    (): { key: CloudSyncKey; auth: CloudSyncAuth } => ({
+    (): { key: EncryptionKey; auth: CloudSyncAuth } => ({
       key: {
-        rootId: trustchain.rootId,
+        id: trustchain.rootId,
         path: trustchain.applicationPath,
         encrypt: data => trustchainSdk.encryptUserData(trustchain, data),
         decrypt: data => trustchainSdk.decryptUserData(trustchain, data),

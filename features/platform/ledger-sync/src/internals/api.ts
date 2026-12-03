@@ -8,6 +8,7 @@ import {
   type KeyRingMember,
   type KeyRingServiceStatus,
   type KeyRingSession,
+  type KeyRingStream,
   type KeyRingStreamRef,
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
@@ -116,6 +117,14 @@ export type LedgerSyncMembersArg = Readonly<{
   client: KeyRingClient;
   streamRef: KeyRingStreamRef | null;
 }>;
+
+/**
+ * The members key of `stream`: its tree and path, in the shape the members error message has
+ * always printed (`treeId`, `streamPath`).
+ */
+export function membersStreamRef(stream: KeyRingStream | null): KeyRingStreamRef | null {
+  return stream ? { treeId: stream.id, streamPath: stream.path } : null;
+}
 
 /** The query key of the members list, as the members error message shows it. */
 export function membersQueryKey(streamRef: KeyRingStreamRef | null): readonly unknown[] {

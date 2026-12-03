@@ -218,7 +218,8 @@ const streamClient = createKeyRingClient({
 
 // The stream a session opens names its key tree: the public view of what the session holds.
 function treeOf(session: KeyRingSession) {
-  return streamClient.openStream(session)?.ref ?? null;
+  const stream = streamClient.openStream(session);
+  return stream ? { id: stream.id, path: stream.path } : null;
 }
 
 const MEMBER_CREDENTIALS = { privatekey: "privatekey", pubkey: "pubkey" };
@@ -674,8 +675,8 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
 
       await screen.findByText(loadingScreen(false));
       expect(treeOf(mockActivate.mock.calls[0][0])).toEqual({
-        treeId: TRUSTCHAIN.rootId,
-        streamPath: TRUSTCHAIN.applicationPath,
+        id: TRUSTCHAIN.rootId,
+        path: TRUSTCHAIN.applicationPath,
       });
     });
 
@@ -989,8 +990,8 @@ describe("Ledger Sync device steps on DIE, opened over the entry screen", () => 
         expect.objectContaining({ member: MEMBER }),
       );
       expect(treeOf(mockRemoveMember.mock.calls[0][0])).toEqual({
-        treeId: TRUSTCHAIN.rootId,
-        streamPath: TRUSTCHAIN.applicationPath,
+        id: TRUSTCHAIN.rootId,
+        path: TRUSTCHAIN.applicationPath,
       });
     });
 

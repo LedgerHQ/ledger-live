@@ -65,7 +65,8 @@ function memberState() {
 
 function fakeStream(): KeyRingStream {
   return {
-    ref: { treeId: "root-id", streamPath: "m/0'/16'/0'" },
+    id: "root-id",
+    path: "m/0'/16'/0'",
     withAuth: async job => job({ accessToken: "token" }),
     encrypt: async data => data,
     decrypt: async data => data,

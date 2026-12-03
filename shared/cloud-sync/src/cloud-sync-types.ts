@@ -7,19 +7,10 @@ export type JWT = {
 export type AuthCachePolicy = "no-cache" | "refresh" | "cache";
 
 /**
- * The key of one synced data stream: where the stream lives on the Cloud Sync backend (`rootId`,
- * `path`) and how its data is encrypted. Cloud Sync never sees the key material.
- */
-export type CloudSyncKey = Readonly<{
-  rootId: string;
-  path: string;
-  encrypt: (data: Uint8Array) => Promise<Uint8Array>;
-  decrypt: (data: Uint8Array) => Promise<Uint8Array>;
-}>;
-
-/**
  * Runs Cloud Sync calls with an access token for the stream. `policy` defaults to `cache`; an
- * implementation retries `job` with a fresh token when the token it gave has expired.
+ * implementation retries `job` with a fresh token when the token it gave has expired. Declared
+ * here, structurally, so Cloud Sync imports no trust package: a key ring stream fits it as is.
+ * Provisional: the auth may change with Ledger Key Ring Protocol v2.
  */
 export type CloudSyncAuth = Readonly<{
   withAuth: <T>(job: (jwt: JWT) => Promise<T>, policy?: AuthCachePolicy) => Promise<T>;

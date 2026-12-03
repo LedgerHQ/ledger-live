@@ -31,7 +31,7 @@ function makeTrustchainSdk() {
 
 // The Cloud Sync key of a trustchain: its root id, for the API and the cipher.
 function keyOf(trustchain: { rootId: string }) {
-  return expect.objectContaining({ rootId: trustchain.rootId });
+  return expect.objectContaining({ id: trustchain.rootId });
 }
 
 function setup(wsState: { data: unknown; version: number }) {

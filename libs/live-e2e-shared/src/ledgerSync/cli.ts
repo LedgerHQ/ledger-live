@@ -5,12 +5,8 @@ import type {
   Trustchain,
   TrustchainSDK,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
-import {
-  CloudSyncSDK,
-  type CloudSyncAuth,
-  type CloudSyncKey,
-  type UpdateEvent,
-} from "@shared/cloud-sync";
+import { CloudSyncSDK, type CloudSyncAuth, type UpdateEvent } from "@shared/cloud-sync";
+import type { EncryptionKey } from "@shared/key-store";
 import { liveSlug } from "@features/platform-wallet-sync/slug";
 import { isDistantDocument, type DistantDocument } from "@shared/cloud-sync-module";
 import type { LedgerKeyRingProtocolOpts, LedgerSyncOpts } from "../runCli";
@@ -179,10 +175,10 @@ export function cloudSyncAccessOf(
   sdk: Pick<TrustchainSDK, "withAuth" | "encryptUserData" | "decryptUserData">,
   trustchain: Trustchain,
   memberCredentials: MemberCredentials,
-): { key: CloudSyncKey; auth: CloudSyncAuth } {
+): { key: EncryptionKey; auth: CloudSyncAuth } {
   return {
     key: {
-      rootId: trustchain.rootId,
+      id: trustchain.rootId,
       path: trustchain.applicationPath,
       encrypt: data => sdk.encryptUserData(trustchain, data),
       decrypt: data => sdk.decryptUserData(trustchain, data),

@@ -1,7 +1,6 @@
 import type { Observable } from "rxjs";
 import { CloudSyncSDK, type UpdateEvent } from "@shared/cloud-sync";
 import type { KeyRingStream } from "@features/platform-key-ring";
-import { streamCloudSyncKey } from "../internals/streamCloudSyncKey";
 
 /**
  * Creates a Cloud Sync client that runs on key ring streams: the stream authenticates and
@@ -31,19 +30,19 @@ export function createKeyRingCloudSync<Data extends Record<string, unknown>>({
     getCurrentVersion,
     saveNewUpdate,
   });
-  // Each stream is both the Cloud Sync key, through its tree and path, and the auth.
+  // Each stream is both the Cloud Sync key and the auth.
   return {
     push(stream, data) {
-      return sdk.push(streamCloudSyncKey(stream), stream, data);
+      return sdk.push(stream, stream, data);
     },
     pull(stream) {
-      return sdk.pull(streamCloudSyncKey(stream), stream);
+      return sdk.pull(stream, stream);
     },
     destroy(stream) {
-      return sdk.destroy(streamCloudSyncKey(stream), stream);
+      return sdk.destroy(stream, stream);
     },
     listenNotifications(stream) {
-      return sdk.listenNotifications(streamCloudSyncKey(stream), stream);
+      return sdk.listenNotifications(stream, stream);
     },
   };
 }

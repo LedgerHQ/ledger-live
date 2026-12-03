@@ -28,7 +28,8 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@shared/cloud-sync": "workspace:^"
+    "@shared/cloud-sync": "workspace:^",
+    "@shared/key-store": "workspace:^"
   },
   "devDependencies": {
     "@gorhom/bottom-sheet": "catalog:",

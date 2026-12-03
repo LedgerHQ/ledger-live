@@ -251,7 +251,7 @@ describe("createV1Client", () => {
     const stream = client.openStream(session);
     if (!stream) throw new Error("expected a stream");
 
-    expect(stream.ref).toEqual({ treeId: TREE.rootId, streamPath: TREE.applicationPath });
+    expect(stream).toMatchObject({ id: TREE.rootId, path: TREE.applicationPath });
     expect(await stream.withAuth(async token => token.accessToken, "refresh")).toBe("token");
     expect(withAuth).toHaveBeenCalledWith(TREE, MEMBER_KEY, expect.any(Function), "refresh");
     await stream.encrypt(new Uint8Array([0]));

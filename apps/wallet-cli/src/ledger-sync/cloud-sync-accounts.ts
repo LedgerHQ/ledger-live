@@ -7,12 +7,8 @@ import type {
   Trustchain,
   TrustchainSDK,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
-import {
-  CloudSyncSDK,
-  type CloudSyncAuth,
-  type CloudSyncKey,
-  type UpdateEvent,
-} from "@shared/cloud-sync";
+import { CloudSyncSDK, type CloudSyncAuth, type UpdateEvent } from "@shared/cloud-sync";
+import type { EncryptionKey } from "@shared/key-store";
 import { errMessage } from "../shared/error-message";
 import type { AgentIntentEnvironment } from "@ledgerhq/agent-intent-sdk";
 import { CLOUD_SYNC_API_URLS } from "../key-ring/constants";
@@ -45,7 +41,7 @@ type CloudSyncSdkOptions = ConstructorParameters<typeof CloudSyncSDK<Record<stri
 
 /** The part of `CloudSyncSDK` a pull needs; injectable so the pull logic is testable offline. */
 export type CreateCloudSyncSdk = (options: CloudSyncSdkOptions) => {
-  pull: (key: CloudSyncKey, auth: CloudSyncAuth) => Promise<unknown>;
+  pull: (key: EncryptionKey, auth: CloudSyncAuth) => Promise<unknown>;
 };
 
 const createCloudSyncSdk: CreateCloudSyncSdk = options => new CloudSyncSDK(options);
@@ -99,7 +95,7 @@ export async function pullSyncedAccounts(
   try {
     await sdk.pull(
       {
-        rootId: trustchain.rootId,
+        id: trustchain.rootId,
         path: trustchain.applicationPath,
         encrypt: data => trustchainSdk.encryptUserData(trustchain, data),
         decrypt: data => trustchainSdk.decryptUserData(trustchain, data),

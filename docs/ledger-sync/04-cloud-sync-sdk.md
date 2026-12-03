@@ -10,16 +10,16 @@ notifications stream:
 
 ```ts
 interface CloudSyncSDKInterface<Data> {
-  pull(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void>;
-  push(key: CloudSyncKey, auth: CloudSyncAuth, data: Data): Promise<void>;
-  destroy(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void>;
-  listenNotifications(key: CloudSyncKey, auth: CloudSyncAuth): Observable<number>;
+  pull(key: EncryptionKey, auth: CloudSyncAuth): Promise<void>;
+  push(key: EncryptionKey, auth: CloudSyncAuth, data: Data): Promise<void>;
+  destroy(key: EncryptionKey, auth: CloudSyncAuth): Promise<void>;
+  listenNotifications(key: EncryptionKey, auth: CloudSyncAuth): Observable<number>;
 }
 
-// The stream's location and its encryption: Cloud Sync never sees the key material.
-type CloudSyncKey = { rootId: string; path: string; encrypt(data): Promise<Uint8Array>; decrypt(data): Promise<Uint8Array> };
-// Runs a call with an access token, renewed when it has expired.
-type CloudSyncAuth = { withAuth<T>(job: (jwt: JWT) => Promise<T>, policy?: AuthCachePolicy): Promise<T> };
+// @shared/key-store: the stream's location and its encryption. Cloud Sync never sees the key material.
+type EncryptionKey = { id: string; path: string; encrypt: (data) => Promise<Uint8Array>; decrypt: (data) => Promise<Uint8Array> };
+// @shared/cloud-sync, structural: runs a call with an access token, renewed when it has expired.
+type CloudSyncAuth = { withAuth: <T>(job: (jwt: JWT) => Promise<T>, policy?: AuthCachePolicy) => Promise<T> };
 ```
 
 It is constructed with a `slug` (e.g. `"live"`), the Zod `schema` for `Data`,
@@ -27,11 +27,10 @@ a `getCurrentVersion()` accessor and a `saveNewUpdate` callback — the callback
 generic SDK hands results back to the [wallet-sync layer](./05-wallet-sync-data-manager.md).
 
 It takes no trust SDK: each call gets the stream's key (location and encryption) and its auth.
-Ledger Wallet uses a `KeyRingStream` from the key ring client: the stream is the auth as is, and
-`createKeyRingCloudSync` in `@features/platform-wallet-sync` turns it into the key with
-`streamCloudSyncKey` (`ref.treeId` to `rootId`, `ref.streamPath` to `path`, `encrypt` and `decrypt`
-forwarded), since the stream keeps its location under `ref`. The member key and the Ledger Sync
-key never reach the Cloud Sync code. The v1 callers (web-tools, the e2e CLI, Wallet CLI, the Cloud
+Ledger Wallet uses a `KeyRingStream` from the key ring client, which is `EncryptionKey & KeyRingAuth`:
+`createKeyRingCloudSync` in `@features/platform-wallet-sync` passes the stream as the key and as
+the auth, with no mapping. The auth is provisional: it may change with LKRP v2. The member key and
+the Ledger Sync key never reach the Cloud Sync code. The v1 callers (web-tools, the e2e CLI, Wallet CLI, the Cloud
 Sync DevTool) map their v1 trustchain and SDK to a key and an auth themselves.
 
 > [!IMPORTANT]

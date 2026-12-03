@@ -3,7 +3,8 @@ import { setupServer } from "msw/node";
 import WebSocket from "ws";
 import { CloudSyncInvalidPayload, CloudSyncSDK, UpdateEvent } from "../sdk";
 import { TrustchainOutdated } from "../../cloud-sync-types";
-import type { CloudSyncAuth, CloudSyncKey } from "../../cloud-sync-types";
+import type { EncryptionKey } from "@shared/key-store";
+import type { CloudSyncAuth } from "../../cloud-sync-types";
 
 describe("CloudSyncSDK", () => {
   const port = 54036;
@@ -58,7 +59,7 @@ describe("CloudSyncSDK", () => {
 
   let version = 0;
   let data: Data | null = null;
-  let key: CloudSyncKey;
+  let key: EncryptionKey;
   let auth: CloudSyncAuth;
   let sdk: CloudSyncSDK<Data>;
 
@@ -244,9 +245,9 @@ function createWsServer() {
   };
 }
 
-function makeKey(): CloudSyncKey {
+function makeKey(): EncryptionKey {
   return {
-    rootId: "root-id",
+    id: "root-id",
     path: "0'/16'/0'",
     encrypt: jest.fn(async (payload: Uint8Array) => payload),
     decrypt: jest.fn(async (payload: Uint8Array) => payload),

@@ -8,13 +8,13 @@ import type { CloudSyncLocation } from "../api";
 describe("getCloudSyncApi", () => {
   const port = 54035;
   const base = `http://localhost:${port}`;
-  const location: CloudSyncLocation = { rootId: "root-id", path: "0'/16'/0'" };
+  const location: CloudSyncLocation = { id: "root-id", path: "0'/16'/0'" };
   const jwt = { accessToken: "mock-jwt" };
 
   const server = setupServer(
     http.get(`${base}/atomic/v1/:slug`, ({ request }) => {
       const params = new URL(request.url).searchParams;
-      if (params.get("id") !== location.rootId) {
+      if (params.get("id") !== location.id) {
         return HttpResponse.json({}, { status: 400 });
       }
       const version = params.get("version");
