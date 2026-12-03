@@ -7,6 +7,7 @@ import { sanitizeAssetNameForTestId } from "@features/platform-assets-table";
 import type { Account, AccountLike } from "@ledgerhq/types-live";
 import { render, screen, within, withFlagOverrides } from "tests/testSetup";
 import { importLLDCoinFamily } from "~/renderer/families";
+import { clearLLDCoinFamilyCache } from "~/renderer/families/registry";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
 
@@ -22,6 +23,7 @@ const mockFamilyRules = {
   getAssetTagI18nKey: (acc: AccountLike) =>
     acc.id === lockedToken.id ? "operation.type.LOCK" : undefined,
 };
+let mockFamilyGate = Promise.resolve();
 
 jest.mock("~/renderer/families/loaders", () => {
   const actual = jest.requireActual<typeof import("~/renderer/families/loaders")>(
@@ -34,9 +36,11 @@ jest.mock("~/renderer/families/loaders", () => {
       return {
         ...loader,
         importFamily: () =>
-          loader.importFamily().then(module => ({
-            default: { ...module.default, ...mockFamilyRules },
-          })),
+          mockFamilyGate
+            .then(() => loader.importFamily())
+            .then(module => ({
+              default: { ...module.default, ...mockFamilyRules },
+            })),
       };
     }),
   };
@@ -59,6 +63,10 @@ function renderAccountPage() {
 
 beforeAll(async () => {
   await importLLDCoinFamily(account.currency.family);
+});
+
+afterEach(() => {
+  mockFamilyGate = Promise.resolve();
 });
 
 describe("AccountDetail family contract", () => {
@@ -89,5 +97,21 @@ describe("AccountDetail family contract", () => {
     const maticRowId = sanitizeAssetNameForTestId(`${maticEth.name}-${maticEth.id}`);
     expect(tag).toHaveTextContent("Locked");
     expect(within(assets).getByTestId(`w40-asset-row-${maticRowId}`)).toContainElement(tag);
+  });
+
+  it("shows the assets while the family loads, then tags them", async () => {
+    let releaseFamily!: () => void;
+    mockFamilyGate = new Promise(resolve => {
+      releaseFamily = resolve;
+    });
+    clearLLDCoinFamilyCache(account.currency.family);
+    renderAccountPage();
+
+    const assets = await screen.findByTestId("account-detail-assets");
+    expect(within(assets).queryByTestId(/^w40-asset-row-tag-/)).not.toBeInTheDocument();
+
+    releaseFamily();
+
+    expect(await screen.findByTestId(/^w40-asset-row-tag-/)).toHaveTextContent("Locked");
   });
 });
