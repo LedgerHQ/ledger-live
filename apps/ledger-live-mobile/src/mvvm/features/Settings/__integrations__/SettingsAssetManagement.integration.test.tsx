@@ -98,12 +98,12 @@ afterEach(() => {
 });
 
 describe("Settings Asset management section (mobile)", () => {
-  it("shows the two toggles and the hidden tokens", async () => {
+  it("shows the two toggles and the hidden assets", async () => {
     await openAssetManagement();
 
-    expect(screen.getByText("Hide empty token accounts")).toBeVisible();
-    expect(screen.getByText("Hide token transactions when value is 0")).toBeVisible();
-    expect(screen.getByText("Hidden tokens")).toBeVisible();
+    expect(screen.getByText("Hide empty accounts")).toBeVisible();
+    expect(screen.getByText("Hide transactions if value is 0")).toBeVisible();
+    expect(screen.getByText("Hidden assets")).toBeVisible();
     expect(screen.getByText("Manage")).toBeVisible();
   });
 
@@ -128,7 +128,7 @@ describe("Settings Asset management section (mobile)", () => {
     expect(screen.getByTestId(HIDE_EMPTY_TOGGLE)).toBeChecked();
   });
 
-  it("lists the hidden tokens under their network and shows one again", async () => {
+  it("lists the hidden assets and shows one again", async () => {
     const { user, store } = await openAssetManagement();
     act(() => {
       store.dispatch(blacklistToken(USDT_ID));
@@ -137,12 +137,11 @@ describe("Settings Asset management section (mobile)", () => {
     await user.press(screen.getByText("Manage"));
 
     expect(await screen.findByText("Tether USD")).toBeVisible();
-    expect(screen.getByText("Ethereum")).toBeVisible();
 
     await user.press(screen.getByLabelText("Show Tether USD"));
 
     expect(blacklistedTokenIdsSelector(store.getState())).not.toContain(USDT_ID);
-    expect(await screen.findByText("You have no hidden tokens.")).toBeVisible();
+    expect(await screen.findByText("You have no hidden assets.")).toBeVisible();
   });
 
   describe("crypto assets", () => {
