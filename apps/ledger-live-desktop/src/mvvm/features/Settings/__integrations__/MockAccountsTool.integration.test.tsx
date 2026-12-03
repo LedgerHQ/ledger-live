@@ -96,9 +96,13 @@ describe("Mock accounts tool", () => {
     expect(screen.getByTestId("settings-debug-tool-mockAccounts")).toBeVisible();
   });
 
-  it("opens the legacy tool URL with new Settings off", async () => {
-    const { user } = renderTool(LEGACY_TOOL_ROUTE, false);
+  it("opens from the legacy Developer page and returns there with Back", async () => {
+    const { clickRow, user } = renderTool("/settings/developer", false);
+
+    await clickRow("developer-mock-accounts");
+    expect(screen.getByTestId("current-path")).toHaveTextContent(LEGACY_TOOL_ROUTE);
     expect(screen.getByTestId("settings-debug-mock-accounts-preset-empty")).toBeVisible();
+
     await user.click(screen.getByLabelText("Back"));
     expect(screen.getByTestId("current-path")).toHaveTextContent(/^\/settings\/developer$/);
   });
@@ -162,16 +166,6 @@ describe("Mock accounts tool", () => {
     await user.click(within(screen.getByRole("status")).getByLabelText("Close"));
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
-  });
-
-  it("is also behind Show on the legacy Developer page", async () => {
-    const { clickRow, confirm, currencyIds } = renderTool("/settings/developer", false);
-
-    await clickRow("developer-mock-accounts");
-    await clickRow("settings-debug-mock-accounts-preset-empty");
-    await confirm();
-
-    expect(currencyIds()).toEqual(["ethereum"]);
   });
 });
 

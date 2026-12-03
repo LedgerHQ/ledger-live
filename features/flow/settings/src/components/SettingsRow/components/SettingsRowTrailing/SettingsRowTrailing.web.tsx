@@ -79,7 +79,7 @@ export function SettingsRowTrailing({
             data-testid={testID && `${testID}-input`}
           />
           <Button
-            appearance="accent"
+            appearance={trailing.submit.appearance ?? "accent"}
             size="sm"
             onClick={trailing.submit.onSelect}
             disabled={disabled || trailing.submit.disabled}

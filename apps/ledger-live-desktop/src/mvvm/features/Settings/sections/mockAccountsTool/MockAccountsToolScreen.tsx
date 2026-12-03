@@ -1,11 +1,11 @@
 import React from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useFeature } from "@features/platform-feature-flags";
-import { MockAccountsTool } from "@features/flow-settings-debug/web";
+import { DebugToolPage, MockAccountsTool } from "@features/flow-settings-debug/web";
 import { useMockAccountsToolAdapter } from "./useMockAccountsToolAdapter";
 
-export function MockAccountsToolScreen({ onBack }: Readonly<{ onBack?: () => void }>) {
-  return <MockAccountsTool port={useMockAccountsToolAdapter()} onBack={onBack} />;
+export function MockAccountsToolScreen() {
+  return <MockAccountsTool port={useMockAccountsToolAdapter()} />;
 }
 
 export function LegacyMockAccountsToolRoute() {
@@ -15,8 +15,8 @@ export function LegacyMockAccountsToolRoute() {
   if (newSettings?.enabled) return <Navigate to="/settings/debug/mockAccounts" replace />;
 
   return (
-    <div className="p-24">
-      <MockAccountsToolScreen onBack={() => navigate("/settings/developer")} />
-    </div>
+    <DebugToolPage tool="mockAccounts" navigation={{ open: () => navigate("/settings/developer") }}>
+      <MockAccountsToolScreen />
+    </DebugToolPage>
   );
 }

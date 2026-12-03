@@ -70,7 +70,12 @@ export type SettingsRowTrailing =
       value: string;
       placeholder: string;
       onValueChange: (value: string) => void;
-      submit: Readonly<{ label: string; onSelect: () => void; disabled?: boolean }>;
+      submit: Readonly<{
+        label: string;
+        onSelect: () => void;
+        disabled?: boolean;
+        appearance?: SettingsRowAction["appearance"];
+      }>;
     }>
   | Readonly<{
       type: "segmented";
