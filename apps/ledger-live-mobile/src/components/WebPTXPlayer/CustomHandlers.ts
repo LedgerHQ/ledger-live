@@ -54,6 +54,7 @@ import {
 } from "~/reducers/settings";
 import { ExchangeSwap } from "@ledgerhq/live-common/exchange/swap/types";
 import { useWalletFeaturesConfig, useFeatureFlags } from "@features/platform-feature-flags";
+import { useStakeDepositEstimateHandlers } from "LLM/hooks/useStake/useStakeDepositEstimateHandlers";
 import { DrawerClosedError, exchangeDeviceSession } from "LLM/features/WalletApiExchange/session";
 import { useDeviceIntentExchangeEnabled } from "LLM/features/WalletApiExchange/hooks/useDeviceIntentExchangeEnabled";
 import type { Feature, FeatureId } from "@shared/feature-flags";
@@ -119,6 +120,7 @@ export function useCustomExchangeHandlers({
     (id: FeatureId): Feature | null => featureFlagsMap[id] ?? null,
     [featureFlagsMap],
   );
+  const stakeDepositEstimateHandlers = useStakeDepositEstimateHandlers(accounts);
   const locale = useSelector(localeSelector);
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
   const lastSeenDevice = useSelector(lastSeenDeviceSelector);
@@ -336,6 +338,7 @@ export function useCustomExchangeHandlers({
       "custom.bottomSheet.info": createOpenInfoBottomSheetHandler(dispatch),
       "custom.bottomSheet.menu": createOpenMenuBottomSheetHandler(dispatch),
       "custom.dialog.confirmation": createOpenActionDialogHandler(dispatch),
+      ...stakeDepositEstimateHandlers,
     };
 
     return {
@@ -616,6 +619,7 @@ export function useCustomExchangeHandlers({
     handleLoaderDrawer,
     flags,
     getFeature,
+    stakeDepositEstimateHandlers,
     locale,
     counterValueCurrency,
     lastSeenDevice,
