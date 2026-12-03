@@ -4,11 +4,14 @@ import {
   encodeTokenAccountId,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
+import { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { Operation } from "@ledgerhq/types-live";
 import { Address } from "@ton/core";
 import BigNumber from "bignumber.js";
+import { failedSendRecipients } from "../../logic/failedSend";
 import { forwardFees } from "../../logic/forwardFees";
 import { decodeForwardPayload } from "../../logic/forwardPayload";
+import type { RejectedJettonTransfer } from "../../logic/traces";
 import { TonOperation } from "../../types";
 import { addressesAreEqual, isAddressValid } from "../../utils";
 import { fetchJettonTransactions, fetchTransactions } from "./api";
@@ -115,8 +118,31 @@ export function mapTxToOps(
 
     const date = new Date(tx.now * 1000); // now is defined in seconds
     const hash = tx.in_msg?.hash ?? tx.hash; // this is the hash we know in signature time
-    const hasFailed =
-      tx.description.compute_ph.success === false && tx.description.compute_ph.exit_code !== 0;
+
+    const failedSendTo = failedSendRecipients(tx);
+    if (failedSendTo) {
+      return [
+        {
+          id: encodeOperationId(accountId, hash, "FEES"),
+          hash,
+          type: "FEES",
+          value: BigNumber(tx.total_fees),
+          fee: BigNumber(tx.total_fees),
+          blockHeight: tx.mc_block_seqno ?? 1,
+          blockHash: null,
+          hasFailed: true,
+          accountId,
+          senders: [accountAddr],
+          recipients: failedSendTo,
+          date,
+          extra: {
+            lt: tx.lt,
+            explorerHash: tx.hash,
+            comment: { isEncrypted: false, text: "" },
+          },
+        },
+      ];
+    }
 
     if (isReceiving) {
       let subOperations: Operation[] | undefined;
@@ -132,7 +158,7 @@ export function mapTxToOps(
             fee: BigNumber(0),
             blockHeight: tx.mc_block_seqno ?? 1,
             blockHash: null,
-            hasFailed,
+            hasFailed: false,
             accountId,
             senders: [accountAddr],
             recipients: [],
@@ -156,7 +182,7 @@ export function mapTxToOps(
         fee: BigNumber(tx.total_fees),
         blockHeight: tx.mc_block_seqno ?? 1,
         blockHash: null,
-        hasFailed,
+        hasFailed: false,
         accountId,
         senders: getFriendlyAddress(addressBook, tx.in_msg?.source),
         recipients: [accountAddr],
@@ -198,7 +224,7 @@ export function mapTxToOps(
         fee: BigNumber(tx.total_fees).plus(forwardFees(tx).toString()),
         blockHeight: tx.mc_block_seqno ?? 1,
         blockHash: null,
-        hasFailed,
+        hasFailed: false,
         accountId,
         senders: [accountAddr],
         recipients,
@@ -221,24 +247,29 @@ export function mapTxToOps(
   };
 }
 
+export type JettonDeliveryFailed = (transferTxHash: string) => boolean;
+
+function findJetton(master: string, accountId: string): Promise<TokenCurrency | undefined> {
+  const masterAddr = Address.parse(master).toString({ urlSafe: true, bounceable: true });
+  return getCryptoAssetsStore().findTokenByAddressInCurrency(
+    masterAddr.toLowerCase(),
+    decodeAccountId(accountId).currencyId,
+  );
+}
+
+/** A rejected delivery fails the send, which keeps its amount, and leaves no receipt. */
 export function mapJettonTxToOps(
   accountId: string,
   addr: string,
   addressBook: TonAddressBook,
   jettonTxMessageHashesMap?: Map<string, string>,
+  deliveryFailed: JettonDeliveryFailed = () => false,
 ): (tx: TonJettonTransfer) => Promise<TonOperation[]> {
   return async (tx: TonJettonTransfer): Promise<TonOperation[]> => {
     const accountAddr = Address.parse(addr).toString({ urlSafe: true, bounceable: false });
     if (accountAddr !== addr) throw Error(`[ton] unexpected address ${accountAddr} ${addr}`);
 
-    const jettonMasterAddr = Address.parse(tx.jetton_master).toString({
-      urlSafe: true,
-      bounceable: true,
-    });
-    const tokenCurrency = await getCryptoAssetsStore().findTokenByAddressInCurrency(
-      jettonMasterAddr.toLowerCase(),
-      decodeAccountId(accountId).currencyId,
-    );
+    const tokenCurrency = await findJetton(tx.jetton_master, accountId);
     if (!tokenCurrency) return [];
     const tokenAccountId = encodeTokenAccountId(accountId, tokenCurrency);
 
@@ -256,7 +287,7 @@ export function mapJettonTxToOps(
     const date = new Date(tx.transaction_now * 1000); // now is defined in seconds
     const hash = tx.transaction_hash;
 
-    if (isReceiving) {
+    if (isReceiving && !deliveryFailed(hash)) {
       ops.push({
         id: encodeOperationId(tokenAccountId, hash, "IN"),
         hash,
@@ -294,7 +325,7 @@ export function mapJettonTxToOps(
         fee: BigNumber(0),
         blockHeight: 1, // we don't have block info
         blockHash: null,
-        hasFailed: false,
+        hasFailed: deliveryFailed(hash),
         accountId: tokenAccountId,
         senders: [accountAddr],
         recipients: getFriendlyAddress(addressBook, tx.destination),
@@ -310,5 +341,47 @@ export function mapJettonTxToOps(
       });
     }
     return ops;
+  };
+}
+
+export type RejectedJettonSend = {
+  tx: TonTransaction;
+  master: string;
+  transfer: RejectedJettonTransfer;
+};
+
+/** A send the owner's jetton wallet rejected, under the id and date of the send it signed. */
+export function mapRejectedJettonSendToOps(
+  accountId: string,
+  addr: string,
+  addressBook: TonAddressBook,
+): (send: RejectedJettonSend) => Promise<TonOperation[]> {
+  return async ({ tx, master, transfer }: RejectedJettonSend) => {
+    const tokenCurrency = await findJetton(master, accountId);
+    if (!tokenCurrency) return [];
+    const tokenAccountId = encodeTokenAccountId(accountId, tokenCurrency);
+    const { rejection } = transfer;
+
+    return [
+      {
+        id: encodeOperationId(tokenAccountId, tx.in_msg?.hash ?? tx.hash, "OUT"),
+        hash: rejection.hash,
+        type: "OUT",
+        value: BigNumber(transfer.amount.toString()),
+        fee: BigNumber(0),
+        blockHeight: 1,
+        blockHash: null,
+        hasFailed: true,
+        accountId: tokenAccountId,
+        senders: [addr],
+        recipients: getFriendlyAddress(addressBook, transfer.destination),
+        date: new Date(tx.now * 1000),
+        extra: {
+          lt: rejection.lt,
+          explorerHash: rejection.hash,
+          comment: { isEncrypted: false, text: transfer.comment },
+        },
+      },
+    ];
   };
 }

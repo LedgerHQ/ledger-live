@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-signer-solana",
-  "version": "0.23.2",
+  "version": "0.23.3",
   "private": true,
   "description": "Ledger Hardware Wallet Solana Application API",
   "keywords": [
@@ -31,7 +31,6 @@
     "@ledgerhq/hw-bolos": "workspace:^",
     "@ledgerhq/hw-transport": "catalog:",
     "@ledgerhq/ledger-cal-service": "workspace:^",
-    "@ledgerhq/ledger-wallet-framework": "workspace:^",
     "@ledgerhq/ledger-trust-service": "workspace:^",
     "bs58": "catalog:",
     "rxjs": "catalog:",
@@ -45,7 +44,6 @@
   "devDependencies": {
     "@ledgerhq/disable-network-setup": "workspace:^",
     "@ledgerhq/test-quarantine": "workspace:*",
-    "@ledgerhq/types-live": "workspace:^",
     "@shared/env": "workspace:*",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",

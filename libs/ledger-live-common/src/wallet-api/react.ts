@@ -22,20 +22,13 @@ import {
   currencyToWalletAPICurrency,
   getAccountIdFromWalletAccountId,
   setWalletApiIdForAccountId,
-  resolveWalletApiSpendableBalance,
   resolveWalletApiMaxSpendable,
 } from "./converters";
 import { selectMaxSpendableRows } from "@ledgerhq/ledger-wallet-framework/account/balances";
 import { toMaxSpendableFilters } from "./maxSpendableFilters";
 import { AccountPublicKeyUnavailable, SignPsbtAppNotAllowed } from "../errors";
 import { isBitcoinSignPsbtOptionsAllowed, isWalletAPISupportedCurrency } from "./helpers";
-import {
-  WalletAPICurrency,
-  AppManifest,
-  WalletAPIAccount,
-  WalletAPICustomHandlers,
-  DiscoverDB,
-} from "./types";
+import { WalletAPICurrency, AppManifest, WalletAPICustomHandlers, DiscoverDB } from "./types";
 import { getMainAccount, getParentAccount } from "../account";
 import { listSupportedCurrencies } from "../currencies";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
@@ -59,6 +52,7 @@ import {
   protectStorageLogic,
 } from "./logic";
 import { handlers as featureFlagsHandlers } from "./FeatureFlags";
+import { getSignatureRequestGroupId } from "@features/platform-wallet-api-signature-cancel";
 import { getAccountBridge } from "../bridge";
 
 import openTransportAsSubject, { BidirectionalEvent } from "../hw/openTransportAsSubject";
@@ -127,6 +121,8 @@ export interface UiHook {
     account: AccountLike;
     message: AnyMessage;
     options: Parameters<WalletHandlers["message.sign"]>[0]["options"];
+    /** Lets the Live App cancel the request through `custom.signature.cancel`. */
+    requestGroupId?: string;
     onSuccess: (signature: string) => void;
     onError: (error: Error) => void;
     onCancel: () => void;
@@ -139,6 +135,8 @@ export interface UiHook {
     transaction: string;
     broadcast?: boolean;
     options: Parameters<WalletHandlers["transaction.sign"]>[0]["options"];
+    /** Lets the Live App cancel the request through `custom.signature.cancel`. */
+    requestGroupId?: string;
     onSuccess: (signedOperation: SignedOperation) => void;
     onError: (error: Error) => void;
   }) => void;
@@ -151,6 +149,8 @@ export interface UiHook {
       liveTx: Partial<Transaction>;
     };
     options: Parameters<WalletHandlers["transaction.sign"]>[0]["options"];
+    /** Lets the Live App cancel the request through `custom.signature.cancel`. */
+    requestGroupId?: string;
     onSuccess: (signedOperation: SignedOperation) => void;
     onError: (error: Error) => void;
   }) => void | Promise<void>;
@@ -596,7 +596,7 @@ export function useWalletAPIServer({
   }, [accountNames, manifest, server, tracking, dispatch, deactivatedCurrencyIds]);
 
   useEffect(() => {
-    server.setHandler("account.list", async ({ currencyIds }) => {
+    server.setHandler("account.list", ({ currencyIds }) => {
       // 1. Parse manifest currency patterns to determine what to include
       const manifestCurrencyIds = manifest.currencies === "*" ? ["**"] : manifest.currencies;
 
@@ -657,19 +657,9 @@ export function useWalletAPIServer({
         );
       });
 
-      const wapiAccounts = await Promise.all(
-        filteredAccounts.map(async (account): Promise<WalletAPIAccount> => {
-          const parentAccount = getParentAccount(account, accounts);
-          const spendableBalance = await resolveWalletApiSpendableBalance(account, parentAccount);
-
-          return {
-            ...accountToWalletAPIAccount(accountNames, account, parentAccount),
-            spendableBalance,
-          };
-        }),
+      return filteredAccounts.map(account =>
+        accountToWalletAPIAccount(accountNames, account, getParentAccount(account, accounts)),
       );
-
-      return wapiAccounts;
     });
   }, [accountNames, manifest, server, accounts]);
 
@@ -689,20 +679,12 @@ export function useWalletAPIServer({
               areCurrenciesFiltered,
               useCase,
               uiUseCase,
-              onSuccess: async (account: AccountLike, parentAccount: Account | undefined) => {
+              onSuccess: (account: AccountLike, parentAccount: Account | undefined) => {
                 if (done) return;
                 done = true;
                 try {
-                  const spendableBalance = await resolveWalletApiSpendableBalance(
-                    account,
-                    parentAccount,
-                  );
-
                   tracking.requestAccountSuccess(manifest);
-                  resolve({
-                    ...accountToWalletAPIAccount(accountNames, account, parentAccount),
-                    spendableBalance,
-                  });
+                  resolve(accountToWalletAPIAccount(accountNames, account, parentAccount));
                 } catch (error) {
                   tracking.requestAccountFail(manifest);
                   reject(error);
@@ -767,7 +749,7 @@ export function useWalletAPIServer({
   useEffect(() => {
     if (!uiMessageSign) return;
 
-    server.setHandler("message.sign", ({ accountId, message, options }) =>
+    server.setHandler("message.sign", ({ accountId, message, options, meta }) =>
       signMessageLogic(
         { manifest, accounts, tracking },
         accountId,
@@ -779,6 +761,7 @@ export function useWalletAPIServer({
               account,
               message,
               options,
+              requestGroupId: getSignatureRequestGroupId(meta),
               onSuccess: signature => {
                 if (done) return;
                 done = true;
@@ -823,7 +806,7 @@ export function useWalletAPIServer({
   useEffect(() => {
     if (!uiTxSignRaw) return;
 
-    server.setHandler("bitcoin.signPsbt", async ({ accountId, psbt, broadcast, options }) => {
+    server.setHandler("bitcoin.signPsbt", async ({ accountId, psbt, broadcast, options, meta }) => {
       const signedOperation = await signRawTransactionLogic(
         { manifest, accounts, tracking },
         accountId,
@@ -847,6 +830,7 @@ export function useWalletAPIServer({
               transaction: tx,
               broadcast,
               options,
+              requestGroupId: getSignatureRequestGroupId(meta),
               onSuccess: signedOperation => {
                 if (done) return;
                 done = true;
@@ -935,7 +919,7 @@ export function useWalletAPIServer({
 
     server.setHandler(
       "transaction.sign",
-      async ({ accountId, tokenCurrency, transaction, options }) => {
+      async ({ accountId, tokenCurrency, transaction, options, meta }) => {
         let family: string | undefined;
         const signedOperation = await signTransactionLogic(
           { manifest, accounts, tracking },
@@ -950,6 +934,7 @@ export function useWalletAPIServer({
                 parentAccount,
                 signFlowInfos,
                 options,
+                requestGroupId: getSignatureRequestGroupId(meta),
                 onSuccess: signedOperation => {
                   if (done) return;
                   done = true;
@@ -980,7 +965,7 @@ export function useWalletAPIServer({
 
     server.setHandler(
       "transaction.signRaw",
-      async ({ accountId, transaction, broadcast, options }) => {
+      async ({ accountId, transaction, broadcast, options, meta }) => {
         let family: string | undefined;
         const signedOperation = await signRawTransactionLogic(
           { manifest, accounts, tracking },
@@ -996,6 +981,7 @@ export function useWalletAPIServer({
                 transaction: tx,
                 broadcast,
                 options,
+                requestGroupId: getSignatureRequestGroupId(meta),
                 onSuccess: signedOperation => {
                   if (done) return;
                   done = true;
@@ -1107,6 +1093,7 @@ export function useWalletAPIServer({
                 parentAccount,
                 signFlowInfos,
                 options,
+                requestGroupId: getSignatureRequestGroupId(meta),
                 onSuccess: signedOperation => {
                   if (done) return;
                   done = true;

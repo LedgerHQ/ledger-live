@@ -3,9 +3,11 @@ import { track } from "@shared/analytics";
 import { useTranslation } from "@shared/i18n";
 import type { AddressDisplayedProps } from "./AddressDisplayed.types";
 import type { AddressDisplayedViewProps } from "./AddressDisplayedView.types";
+import { RECEIVE_PAGES, receiveEventProps } from "../../tracking";
 
 export function useAddressDisplayedViewModel({
   onGotIt,
+  tracking,
 }: AddressDisplayedProps): AddressDisplayedViewProps {
   const { t } = useTranslation();
 
@@ -13,12 +15,11 @@ export function useAddressDisplayedViewModel({
     function trackAndGoBack() {
       track("button_clicked", {
         button: "Got it",
-        page: "Receive Address Verification",
-        flow: "receive",
+        ...receiveEventProps(RECEIVE_PAGES.verifyAddress, tracking),
       });
       onGotIt();
     },
-    [onGotIt],
+    [onGotIt, tracking],
   );
 
   return {

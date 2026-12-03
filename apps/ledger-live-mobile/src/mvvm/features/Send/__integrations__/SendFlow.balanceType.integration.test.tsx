@@ -1,6 +1,8 @@
 import * as React from "react";
+import { Pressable, Text, View } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import BigNumber from "bignumber.js";
+import { UserLock } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { sendFeatures } from "@ledgerhq/live-common/bridge/descriptor/send/features";
@@ -17,7 +19,7 @@ import {
 import type { StepRegistry } from "@ledgerhq/live-common/flows/wizard/types";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { Account } from "@ledgerhq/types-live";
-import { act, renderWithReactQuery, screen } from "@tests/test-renderer";
+import { act, renderWithReactQuery, screen, within } from "@tests/test-renderer";
 import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import { SendFlowOrchestrator } from "../SendFlowOrchestrator";
@@ -29,6 +31,13 @@ import { CustomFeesScreen } from "../screens/CustomFees";
 import { CoinControlScreen } from "../screens/CoinControl";
 import { ConfirmationScreen } from "../screens/Confirmation";
 import { PaySuccessScreen } from "../screens/PaySuccess";
+import type { SendBalanceTypeSync, SendBalanceTypeSyncProps } from "../utils/familySendSlots";
+
+jest.mock("~/generated/SendBalanceTypeSync", () => ({ __esModule: true, default: {} }));
+
+const familySyncSlots: Record<string, SendBalanceTypeSync> = jest.requireMock(
+  "~/generated/SendBalanceTypeSync",
+).default;
 
 jest.mock("LLM/features/Contacts/hooks/useContactsAddressValidationAdapter", () => ({
   useContactsAddressValidationAdapter: () => {
@@ -93,6 +102,27 @@ const HostStack = createNativeStackNavigator();
 
 function isPoolCurrency(currency: CryptoOrTokenCurrency | undefined) {
   return currency?.id === ethereum.id;
+}
+
+function TestBalanceTypeSync({
+  account,
+  transaction,
+  onComplete,
+  onClose,
+}: SendBalanceTypeSyncProps) {
+  const pool = (transaction as PoolTransaction).balancePool;
+
+  return (
+    <View>
+      <Text>{`Syncing ${account.id} for the ${pool} pool`}</Text>
+      <Pressable onPress={onComplete}>
+        <Text>Finish sync</Text>
+      </Pressable>
+      <Pressable onPress={onClose}>
+        <Text>Cancel sync</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 function SendPage({ initParams }: { initParams: SendFlowInitParams }) {
@@ -274,5 +304,223 @@ describe("Send flow balance type step", () => {
     expect(await screen.findByPlaceholderText(/^Enter address/)).toBeVisible();
     expect(screen.queryByText("Select balance")).not.toBeOnTheScreen();
     expect(screen.queryByLabelText("Back")).not.toBeOnTheScreen();
+  });
+
+  describe("with a family balance type sync", () => {
+    const isSyncRequired = jest.fn(({ transaction }: { transaction: object }) => {
+      return (transaction as PoolTransaction).balancePool === "private";
+    });
+
+    beforeEach(() => {
+      isSyncRequired.mockClear();
+      familySyncSlots.evm = { isRequired: isSyncRequired, Component: TestBalanceTypeSync };
+    });
+
+    afterEach(() => {
+      delete familySyncSlots.evm;
+    });
+
+    it("should show the family sync with the account and the picked pool before the recipient step", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Private pool"));
+
+      expect(
+        await screen.findByText(`Syncing ${poolAccount.id} for the private pool`),
+      ).toBeVisible();
+      expect(screen.queryByPlaceholderText(/^Enter address/)).not.toBeOnTheScreen();
+      expect(isSyncRequired).toHaveBeenCalledTimes(1);
+      expect(isSyncRequired).toHaveBeenCalledWith({
+        account: poolAccount,
+        transaction: expect.objectContaining({ balancePool: "private" }),
+      });
+    });
+
+    it("should continue to the recipient step and go back to the balance type step when the sync completes", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Private pool"));
+      await user.press(await screen.findByText("Finish sync"));
+
+      expect(await screen.findByPlaceholderText(/^Enter address/)).toBeVisible();
+
+      await user.press(screen.getByLabelText("Back"));
+
+      expect(await screen.findByText("Select balance")).toBeVisible();
+      expect(screen.queryByText("Finish sync")).not.toBeOnTheScreen();
+    });
+
+    it("should stay on the balance type step when the sync closes", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Private pool"));
+      await user.press(await screen.findByText("Cancel sync"));
+
+      expect(screen.queryByText("Cancel sync")).not.toBeOnTheScreen();
+      expect(screen.getByText("Select balance")).toBeVisible();
+      expect(screen.queryByPlaceholderText(/^Enter address/)).not.toBeOnTheScreen();
+    });
+
+    it("should go straight to the recipient step when the family needs no sync for the pick", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Public pool"));
+
+      expect(await screen.findByPlaceholderText(/^Enter address/)).toBeVisible();
+      expect(isSyncRequired).toHaveBeenCalledTimes(1);
+      expect(isSyncRequired).toHaveBeenCalledWith({
+        account: poolAccount,
+        transaction: expect.not.objectContaining({ balancePool: "private" }),
+      });
+      expect(screen.queryByText("Finish sync")).not.toBeOnTheScreen();
+    });
+  });
+
+  describe("with a self-transfer target", () => {
+    const buildSelfTransferPatch = jest.fn(({ isSelfTransfer }: { isSelfTransfer: boolean }) => ({
+      selfTransfer: isSelfTransfer,
+    }));
+
+    beforeEach(() => {
+      buildSelfTransferPatch.mockClear();
+      jest.mocked(sendFeatures.getBalanceTypeConfig).mockImplementation(currency => {
+        if (!isPoolCurrency(currency)) return null;
+        return {
+          ...mockBalanceTypeConfig,
+          getSelfTransferTarget: () => ({
+            address: poolAccount.freshAddress,
+            translationKey: "recipient.selfTransfer.toPrivate",
+            isDestinationPublic: false,
+          }),
+          buildSelfTransferPatch,
+        };
+      });
+    });
+
+    it("should send to the other pool from the self transfer row and show it on the amount step", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Public pool"));
+      expect(await screen.findByText("Self transfer")).toBeVisible();
+      expect(
+        within(screen.getByTestId("self-transfer-section")).UNSAFE_getByType(UserLock),
+      ).toBeTruthy();
+      await user.press(screen.getByText("Send to private balance"));
+
+      expect(await screen.findByText("Review")).toBeVisible();
+      expect(screen.getByDisplayValue("Private balance")).toBeVisible();
+      expect(buildSelfTransferPatch).toHaveBeenCalledWith(
+        expect.objectContaining({ isSelfTransfer: true }),
+      );
+    });
+
+    describe("when the target needs a memo", () => {
+      beforeEach(() => {
+        jest.spyOn(sendFeatures, "hasMemoForRecipient").mockImplementation(isPoolCurrency);
+      });
+
+      afterEach(() => {
+        jest.mocked(sendFeatures.hasMemoForRecipient).mockRestore();
+      });
+
+      it("should ask to skip the memo from the self transfer row like a typed address", async () => {
+        const { user } = renderSend(poolAccount);
+
+        await user.press(await screen.findByText("Public pool"));
+        await user.press(await screen.findByText("Send to private balance"));
+
+        expect(await screen.findByText(/^Do you want to send without a/)).toBeVisible();
+        expect(screen.queryByText("Review")).not.toBeOnTheScreen();
+      });
+    });
+
+    it("should flag a typed own pool address as a self transfer", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Public pool"));
+      await user.paste(
+        await screen.findByPlaceholderText(/^Enter address/),
+        poolAccount.freshAddress,
+      );
+      await flushTimers();
+      await user.press(await screen.findByTestId("new-send-flow-address-confirm"));
+
+      expect(await screen.findByText("Review")).toBeVisible();
+      expect(screen.getByDisplayValue("Private balance")).toBeVisible();
+      expect(buildSelfTransferPatch).toHaveBeenCalledWith(
+        expect.objectContaining({ isSelfTransfer: true }),
+      );
+    });
+
+    it("should keep the self transfer row next to a typed address that matches", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Public pool"));
+      await user.paste(await screen.findByPlaceholderText(/^Enter address/), RECIPIENT);
+      await flushTimers();
+
+      expect(await screen.findByTestId("new-send-flow-address-confirm")).toBeVisible();
+      expect(screen.getByTestId("self-transfer-button")).toBeVisible();
+    });
+
+    it("should send to the other pool from the self transfer row after an address was typed", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Public pool"));
+      await user.paste(await screen.findByPlaceholderText(/^Enter address/), RECIPIENT);
+      await flushTimers();
+      await screen.findByTestId("new-send-flow-address-confirm");
+      await user.press(screen.getByTestId("self-transfer-button"));
+
+      expect(await screen.findByText("Review")).toBeVisible();
+      expect(screen.getByDisplayValue("Private balance")).toBeVisible();
+      expect(buildSelfTransferPatch).toHaveBeenCalledWith(
+        expect.objectContaining({ isSelfTransfer: true }),
+      );
+    });
+
+    it("should keep the self transfer row next to an invalid address error", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Public pool"));
+      await user.paste(await screen.findByPlaceholderText(/^Enter address/), "not-an-address");
+      await flushTimers();
+
+      expect(screen.getByTestId("self-transfer-button")).toBeVisible();
+      expect(screen.queryByTestId("new-send-flow-address-confirm")).not.toBeOnTheScreen();
+    });
+
+    it("should clear the self transfer when another address is chosen", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Public pool"));
+      await user.press(await screen.findByText("Send to private balance"));
+      await screen.findByText("Review");
+
+      await user.press(screen.getByLabelText("Back"));
+      const addressInput = await screen.findByDisplayValue(poolAccount.freshAddress);
+      await user.clear(addressInput);
+      await user.paste(addressInput, RECIPIENT);
+      await flushTimers();
+      const sendToRecipient = await screen.findByTestId("new-send-flow-address-confirm");
+      buildSelfTransferPatch.mockClear();
+      await user.press(sendToRecipient);
+
+      expect(await screen.findByText("Review")).toBeVisible();
+      expect(screen.queryByDisplayValue("Private balance")).not.toBeOnTheScreen();
+      expect(buildSelfTransferPatch).toHaveBeenCalledWith(
+        expect.objectContaining({ isSelfTransfer: false }),
+      );
+      expect(buildSelfTransferPatch).not.toHaveBeenCalledWith(
+        expect.objectContaining({ isSelfTransfer: true }),
+      );
+    });
+
+    it("should not offer a self transfer for a coin without balance pools", async () => {
+      renderSend(bitcoinAccount);
+
+      expect(await screen.findByPlaceholderText(/^Enter address/)).toBeVisible();
+      expect(screen.queryByText("Self transfer")).not.toBeOnTheScreen();
+    });
   });
 });

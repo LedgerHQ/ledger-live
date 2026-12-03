@@ -2,6 +2,17 @@ name: "[Mobile] E2E Lint & Typecheck - Called"
 
 on:
   workflow_call:
+    inputs:
+      project:
+        description: "Nx project to install, lint and typecheck"
+        type: string
+        required: false
+        default: ledger-live-mobile-e2e-tests
+      check-test-names:
+        description: "Run the lint:test-names target of the project"
+        type: boolean
+        required: false
+        default: true
 
     secrets:
       AWS_ACCOUNT_ID_PROD:
@@ -27,9 +38,10 @@ jobs:
     timeout-minutes: 4
     env:
       NODE_OPTIONS: "--max-old-space-size=7168"
+      MOBILE_E2E_PROJECT: ${{ inputs.project }}
       FORCE_COLOR: 3
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
@@ -52,11 +64,15 @@ jobs:
           registry: ${{ vars.ARTIFACTORY_URL }}
 
       - name: Install dependencies
-        run: pnpm i --filter="ledger-live-mobile-e2e-tests..." --frozen-lockfile --unsafe-perm
+        run: pnpm i --filter="${MOBILE_E2E_PROJECT}..." --frozen-lockfile --unsafe-perm
 
       - name: Run format check
         if: github.base_ref == 'develop' || github.ref == 'refs/heads/develop' || github.event_name == 'merge_group'
-        run: pnpm exec nx run ledger-live-mobile-e2e-tests:format:check
+        run: pnpm exec nx run-many -t format:check --projects="$MOBILE_E2E_PROJECT"
 
       - name: Run lint and typecheck
-        run: pnpm exec nx run-many -t lint,typecheck,lint:test-names --projects=ledger-live-mobile-e2e-tests
+        run: pnpm exec nx run-many -t lint,typecheck --projects="$MOBILE_E2E_PROJECT"
+
+      - name: Check test names
+        if: inputs.check-test-names
+        run: pnpm exec nx run "$MOBILE_E2E_PROJECT:lint:test-names"

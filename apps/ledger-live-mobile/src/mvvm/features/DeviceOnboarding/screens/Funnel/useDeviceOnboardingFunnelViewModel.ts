@@ -12,7 +12,19 @@ import {
 } from "@react-navigation/native";
 import { getDeviceModel } from "@ledgerhq/devices";
 import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
-import type { ReconnectSheetProps } from "@features/flow-device-onboarding-reconnect";
+import {
+  type ChecksTracking,
+  type ReconnectSheetProps,
+  checksScreenForPhase,
+  deviceLockedState,
+  isDeviceOffDuringChecks,
+  lastSavedStepName,
+  phaseOf,
+  toChecksError,
+  toDeviceUnlockSheetProps,
+  toFirmwareUpdate,
+  unseededChecksTracking,
+} from "@features/flow-device-onboarding";
 import {
   deviceReportsRecoveryKey,
   finishesSetupOnQuit,
@@ -37,23 +49,18 @@ import type {
   ChecksScreenProps,
   DeviceUnlockSheetProps,
 } from "LLM/features/DeviceOnboarding/types";
-import { lastSavedStepName } from "LLM/features/DeviceOnboarding/components/QuitConfirmation/lastSavedStep";
 import {
   useDeviceOnboardingHost,
   useDeviceOnboardingSession,
 } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import { useAfterDelay } from "LLM/features/DeviceOnboarding/hooks/useAfterDelay";
-import { useFirmwareUpdateHandover } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandover";
+import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
 import { useReconnectWhileDeviceOff } from "LLM/features/DeviceOnboarding/hooks/useReconnectWhileDeviceOff";
 import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup/types";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
 import { useSeededFunnelTracking } from "LLM/features/DeviceOnboarding/analytics/useSeededFunnelTracking";
-import {
-  unseededChecksTracking,
-  type ChecksTracking,
-} from "LLM/features/DeviceOnboarding/analytics/checksTracking";
 import {
   useUnseededFunnelTracking,
   type UnseededFunnel,
@@ -66,18 +73,11 @@ import type { RecoverRestoreScreenProps } from "LLM/features/DeviceOnboarding/sc
 import type { SuccessKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/SuccessKaraoke";
 import { completeSeededOnboarding } from "LLM/features/DeviceOnboarding/hooks/useCompleteSeededOnboarding";
 import { resetToPortfolio } from "LLM/features/DeviceOnboarding/utils/exitActions";
-import { toChecksError, toFirmwareUpdate } from "LLM/features/DeviceOnboarding/utils/checksPhase";
 import {
   canRetryWithoutUser,
   giveUpAfterPowerOnMs,
-  isDeviceOffDuringChecks,
   powerOnAfterUpdateDelayMs,
 } from "LLM/features/DeviceOnboarding/utils/deviceOff";
-import { checksScreenForPhase, phaseOf } from "LLM/features/DeviceOnboarding/utils/funnelPhase";
-import {
-  deviceLockedState,
-  toDeviceUnlockSheetProps,
-} from "LLM/features/DeviceOnboarding/utils/deviceLocked";
 import { selectPairedKnownDevices } from "LLM/features/DeviceOnboarding/utils/pairedDevice";
 import {
   useRestoreDismissal,
@@ -769,7 +769,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     send({ type: "QUIT" });
   }, [send]);
 
-  const { close: closeFirmwareHandover, returnsWithoutUpdate } = useFirmwareUpdateHandover({
+  const { close: closeFirmwareHandover } = useFirmwareUpdateHandoverAdapter({
     device: onboarding.liveDevice,
     isDeviceOnboarded: onboarding.context?.isOnboarded ?? false,
     machineState: onboarding.state,
@@ -1048,7 +1048,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     firmwareVersion: readString(onboarding.context?.firmwareVersion),
     availableFirmwareVersion: readString(onboarding.context?.availableFirmwareVersion),
     firmwareDeclined: onboarding.snapshot?.context.firmware?.kind === "declined",
-    returnsWithoutUpdate,
+    skipNeedsConfirmation: onboarding.snapshot?.context.skipNeedsConfirmation === true,
     reportsRecoveryKey: deviceReportsRecoveryKey(
       onboarding.context?.deviceModelId,
       readString(onboarding.context?.firmwareVersion) ?? "",

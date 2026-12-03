@@ -143,6 +143,13 @@ export class NativeHandle implements ElementHandle {
     await withHardTimeout(this.raw.tap());
   }
 
+  /** Waits for visibility, then taps `point` in iOS points from the top-left corner, the centre on Android. */
+  async tapAt(point: { x: number; y: number }, timeout = TIMEOUT.xxlarge): Promise<void> {
+    await this.waitVisible(timeout);
+    const isIos = device.getPlatform() === "ios";
+    await withHardTimeout(isIos ? this.raw.tap(point) : this.raw.tap());
+  }
+
   /**
    * Waits until the element exists, then taps, leaving the visibility check to Detox's tap. Only for a
    * control `waitVisible` never accepts although it is on screen (e.g. its parent's layout box clips it
@@ -539,16 +546,5 @@ export const byTextWithAncestorId = (options: IdAndTextOptions): NativeHandle =>
   return new NativeHandle({
     createMatcher: () => by.text(text).withAncestor(by.id(id)),
     description: `"${text}" inside #${id}`,
-  });
-};
-
-type TextInRowWithTextOptions = IdAndTextOptions & { rowText: string | RegExp };
-
-/** Matches a text inside the `testID` row that also shows `rowText`. */
-export const byTextInRowWithText = (options: TextInRowWithTextOptions): NativeHandle => {
-  const { id, text, rowText } = options;
-  return new NativeHandle({
-    createMatcher: () => by.text(text).withAncestor(by.id(id).withDescendant(by.text(rowText))),
-    description: `"${text}" inside #${id} containing "${rowText}"`,
   });
 };

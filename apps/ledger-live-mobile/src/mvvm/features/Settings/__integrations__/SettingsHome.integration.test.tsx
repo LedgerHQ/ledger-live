@@ -92,16 +92,11 @@ describe("Settings home", () => {
     expect(getNavBarTitle()).toHaveTextContent("Settings");
   });
 
-  it("switches back to the legacy home without the Debug menu", async () => {
-    const { user, store } = renderSettings(true);
+  it("offers no row back to the legacy home: only the flag switches", async () => {
+    renderSettings(true);
 
-    await user.press(await screen.findByTestId("settings-home-switch-to-legacy"));
-
-    expect(await screen.findByText(LEGACY_GENERAL_CARD)).toBeVisible();
-    expect(screen.queryByTestId("settings-home")).toBeNull();
-    expect(store.getState().featureFlags.overrides.newSettings).toEqual(
-      expect.objectContaining({ enabled: false }),
-    );
+    expect(await screen.findByTestId("settings-home-about")).toBeVisible();
+    expect(screen.queryByTestId("settings-home-switch-to-legacy")).toBeNull();
   });
 });
 
@@ -149,11 +144,12 @@ describe("Settings home developer tools", () => {
     expect(screen.getByTestId("settings-home-debug")).toBeVisible();
   });
 
-  it("opens the Developer screen from its row", async () => {
+  it("opens the new Developer section from its row", async () => {
     const { user } = renderSettingsHome({ isDebugUnlocked: false });
 
     await user.press(await screen.findByTestId("settings-home-developer"));
 
-    expect(await screen.findByText("Custom CAL reference")).toBeVisible();
+    expect(await screen.findByTestId("settings-developer")).toBeVisible();
+    expect(getNavBarTitle()).toHaveTextContent("Developer");
   });
 });

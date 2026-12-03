@@ -1,5 +1,6 @@
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
+import { track, trackPage } from "@shared/analytics";
 import { act, render, screen, withFlagOverrides } from "tests/testSetup";
 import { SettingsRoute } from "LLD/features/Settings";
 import { setHasPassword } from "~/renderer/actions/application";
@@ -98,6 +99,31 @@ describe("SettingsRoute", () => {
   );
 });
 
+describe("SettingsRoute, legacy addresses", () => {
+  it.each([
+    ["/settings/display", "general", "/settings/general"],
+    ["/settings/accounts", "assetManagement", "/settings/assetManagement"],
+  ])("opens %s on its new section and replaces the address", (route, section, newRoute) => {
+    renderSettings(route, true);
+
+    expectSelectedTab(section);
+    expect(screen.getByTestId("location")).toHaveTextContent(newRoute);
+  });
+
+  it("shows the Asset management content for the accounts address", () => {
+    renderSettings("/settings/accounts", true);
+
+    expect(screen.getByTestId("settings-asset-management")).toBeVisible();
+  });
+
+  it("keeps the legacy Settings on the accounts address when the flag is off", () => {
+    renderSettings("/settings/accounts", false);
+
+    expect(screen.getByText("Legacy settings")).toBeVisible();
+    expect(screen.getByTestId("location")).toHaveTextContent("/settings/accounts");
+  });
+});
+
 describe("SettingsRoute, Help page", () => {
   it("shows the Help page at /settings/help when the flag is on", () => {
     renderSettings("/settings/help", true);
@@ -134,7 +160,72 @@ describe("SettingsRoute, Help page", () => {
   });
 });
 
+const LEGACY_SECURITY_EVENTS = [
+  "button_clicked",
+  "PasswordEnabled",
+  "PasswordDisabled",
+  "mev_activated",
+  "mev_disactivated",
+];
+
 describe("SettingsRoute, Security section", () => {
+  beforeEach(() => {
+    jest.mocked(track).mockClear();
+    jest.mocked(trackPage).mockClear();
+  });
+
+  it("tracks the Security page", () => {
+    renderSettings("/settings/security", true);
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings", name: "Security" }),
+      expect.anything(),
+    );
+  });
+
+  it("sends the tracking plan toggles, MEV protection mandatory", async () => {
+    const { user } = renderSettings("/settings/security", true);
+
+    await user.click(screen.getByTestId("setting-hideBalance-toggle"));
+    await user.click(screen.getByTestId("setting-appLock-toggle"));
+    await user.click(screen.getByTestId("setting-mevProtection-toggle"));
+
+    const page = "Page Settings Security";
+    expect(track).toHaveBeenCalledWith(
+      "toggle_clicked",
+      { toggle: "hide balance", enabled: true, page },
+      { mandatory: false },
+    );
+    expect(track).toHaveBeenCalledWith(
+      "toggle_clicked",
+      { toggle: "app lock", enabled: true, page },
+      { mandatory: false },
+    );
+    expect(track).toHaveBeenCalledWith(
+      "toggle_clicked",
+      { toggle: "mev protection", enabled: false, page },
+      { mandatory: true },
+    );
+  });
+
+  it("sends none of the legacy discreet mode, password and MEV events", async () => {
+    const { user, store } = renderSettings("/settings/security", true);
+
+    await user.click(screen.getByTestId("setting-hideBalance-toggle"));
+    await user.click(screen.getByTestId("setting-mevProtection-toggle"));
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+
+    const events = jest.mocked(track).mock.calls.map(([event]) => event);
+    expect(events.filter(event => LEGACY_SECURITY_EVENTS.includes(event))).toEqual([]);
+    expect(track).not.toHaveBeenCalledWith(
+      "toggle_clicked",
+      expect.objectContaining({ toggle: "MEV" }),
+      expect.anything(),
+    );
+  });
+
   it("shows hide balance, App lock and MEV protection", () => {
     renderSettings("/settings/security", true);
 

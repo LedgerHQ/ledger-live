@@ -1,9 +1,8 @@
 import BigNumber from "bignumber.js";
 import { firstValueFrom, toArray } from "rxjs";
 import type { TransactionInfo } from "@ledgerhq/wallet-btc/index";
-import type { BitcoinCreateTransactionLike } from "@ledgerhq/live-signer-zcash";
 import type { Transaction, ZcashAccount } from "../types/bridge";
-import type { BitcoinSigner, SignerContext } from "../types/signer";
+import type { BitcoinCreateTransactionLike, BitcoinSigner, SignerContext } from "../types/signer";
 import { testContext } from "../test/coinConfig";
 import { LEGACY_MARGINAL_FEE } from "../logic/coin-selection";
 import { buildLegacySignOperation, buildPreparedLegacySignOperation } from "./signOperation";

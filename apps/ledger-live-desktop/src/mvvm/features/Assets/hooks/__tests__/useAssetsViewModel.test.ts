@@ -4,6 +4,7 @@ import { useAssetsViewModel } from "../useAssetsViewModel";
 import { padItems } from "../../utils/assetTableHelpers";
 import { parseMarketRef, toMarketId } from "@domain/api-aggregated-assets";
 import { AggregatedAssetIdSchema, type AggregatedAssetId } from "@domain/entity-aggregated-asset";
+import { mockCryptoAssetMeta } from "@domain/entity-aggregated-asset/schema.mock";
 import {
   createMockCategorizedAssets,
   BITCOIN_ASSET,
@@ -136,12 +137,12 @@ function buildMockAssetsData(
   for (const c of cryptos) {
     const metaId = AggregatedAssetIdSchema.parse(c.id);
     metaCurrencyIds.push(metaId);
-    cryptoAssets[metaId] = {
+    cryptoAssets[metaId] = mockCryptoAssetMeta({
       id: metaId,
       ticker: c.ticker,
       name: c.currencyObj.name,
       assetsIds: { [c.id]: c.id },
-    };
+    });
     cryptoOrTokenCurrencies[c.id] = c.currencyObj;
     markets[c.id] = { id: c.id, price: 100 };
   }

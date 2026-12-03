@@ -21,6 +21,8 @@ import {
   governanceIdlFactory,
   ledgerIdlFactory,
 } from "../network/candid";
+import { icpParams } from "../fixtures/config";
+import { DEFAULT_BROADCAST_RETRIES, DEFAULT_BROADCAST_RETRY_DELAY_MS } from "../tuning";
 import { broadcast } from "./broadcast";
 import { getNeuronStakeSubAccountIdentifier } from "./buildNeuronTransaction";
 import { createUnsignedTransfer, type TransferRawRequest } from "./buildTransaction";
@@ -51,18 +53,22 @@ const PUBKEY =
 const SENDER = deriveAddressFromPubkey(PUBKEY);
 const RECIPIENT = "e8a1474afbed438be8b019c4293b9e01b33075d72757ac715183ae7c7ba77e37";
 const NOW = 1_750_760_220_000;
+const POLL = { retries: DEFAULT_BROADCAST_RETRIES, retryDelayMs: DEFAULT_BROADCAST_RETRY_DELAY_MS };
 
 const signedTransfer = () => {
-  const { transaction } = craftTransaction({
-    intentType: "transaction",
-    type: "send",
-    sender: SENDER,
-    senderPublicKey: PUBKEY,
-    recipient: RECIPIENT,
-    amount: 100_000_000n,
-    asset: { type: "native" },
-    memo: { type: "string", kind: "memo", value: "7" },
-  });
+  const { transaction } = craftTransaction(
+    {
+      intentType: "transaction",
+      type: "send",
+      sender: SENDER,
+      senderPublicKey: PUBKEY,
+      recipient: RECIPIENT,
+      amount: 100_000_000n,
+      asset: { type: "native" },
+      memo: { type: "string", kind: "memo", value: "7" },
+    },
+    icpParams,
+  );
   return combine(transaction, ["ab".repeat(64)], PUBKEY);
 };
 
@@ -93,7 +99,7 @@ describe("broadcast", () => {
   it("submits the envelope and returns the hash listOperations reports", async () => {
     const tx = signedTransfer();
 
-    const hash = await broadcast(LOCAL_NODE, tx);
+    const hash = await broadcast(LOCAL_NODE, tx, POLL);
 
     expect(hash).toBe(
       hashTransaction({
@@ -116,6 +122,7 @@ describe("broadcast", () => {
     const { unsignedTransaction } = createUnsignedTransfer(
       { recipient: RECIPIENT, amount: 100_000_000n, memo: 7n },
       PUBKEY,
+      icpParams.transferFee,
     );
     expect(mockReadTransferOutcome).toHaveBeenCalledWith(
       LOCAL_NODE,
@@ -128,9 +135,9 @@ describe("broadcast", () => {
     ["from a subaccount", { from_subaccount: [new Uint8Array(32)] }, /subaccount/],
     ["without created_at_time", { created_at_time: [] }, /no created_at_time/],
   ])("refuses a transfer %s without submitting it", async (_, overrides, error) => {
-    await expect(broadcast(LOCAL_NODE, withTransfer(signedTransfer(), overrides))).rejects.toThrow(
-      error,
-    );
+    await expect(
+      broadcast(LOCAL_NODE, withTransfer(signedTransfer(), overrides), POLL),
+    ).rejects.toThrow(error);
     expect(mockBroadcastTxn).not.toHaveBeenCalled();
   });
 
@@ -138,14 +145,14 @@ describe("broadcast", () => {
     const tx = signedTransfer();
     jest.setSystemTime(NOW + 5 * 60 * 1000);
 
-    await expect(broadcast(LOCAL_NODE, tx)).rejects.toThrow(ICPTransactionExpired);
+    await expect(broadcast(LOCAL_NODE, tx, POLL)).rejects.toThrow(ICPTransactionExpired);
     expect(mockBroadcastTxn).not.toHaveBeenCalled();
   });
 
   it("fails when the node returns no certificate", async () => {
     mockBroadcastTxn.mockResolvedValue(null);
 
-    await expect(broadcast(LOCAL_NODE, signedTransfer())).rejects.toThrow(/no certificate/);
+    await expect(broadcast(LOCAL_NODE, signedTransfer(), POLL)).rejects.toThrow(/no certificate/);
   });
 
   it("fails with the ledger's reason when it refuses the transfer", async () => {
@@ -153,7 +160,9 @@ describe("broadcast", () => {
       Err: { InsufficientFunds: { balance: { e8s: 0n } } },
     });
 
-    await expect(broadcast(LOCAL_NODE, signedTransfer())).rejects.toThrow(/InsufficientFunds/);
+    await expect(broadcast(LOCAL_NODE, signedTransfer(), POLL)).rejects.toThrow(
+      /InsufficientFunds/,
+    );
   });
 
   it("refuses a call that is not a ledger transfer", async () => {
@@ -165,7 +174,7 @@ describe("broadcast", () => {
       Cbor.encode({ ...envelope, content: { ...envelope.content, canister_id: governance } }),
     ).toString("hex");
 
-    await expect(broadcast(LOCAL_NODE, tx)).rejects.toThrow(/Not a ledger transfer/);
+    await expect(broadcast(LOCAL_NODE, tx, POLL)).rejects.toThrow(/Not a ledger transfer/);
     expect(mockBroadcastTxn).not.toHaveBeenCalled();
   });
 });
@@ -185,17 +194,20 @@ describe("broadcast a neuron command", () => {
   };
 
   const signedCommand = () => {
-    const { transaction } = craftNeuronCommand({
-      intentType: "staking",
-      type: "start_dissolving",
-      mode: "delegate",
-      valAddress: "123",
-      sender: SENDER,
-      senderPublicKey: PUBKEY,
-      recipient: "",
-      amount: 0n,
-      asset: { type: "native" },
-    });
+    const { transaction } = craftNeuronCommand(
+      {
+        intentType: "staking",
+        type: "start_dissolving",
+        mode: "delegate",
+        valAddress: "123",
+        sender: SENDER,
+        senderPublicKey: PUBKEY,
+        recipient: "",
+        amount: 0n,
+        asset: { type: "native" },
+      },
+      icpParams,
+    );
     return combine(transaction, ["ab".repeat(64) + "cd".repeat(64)], PUBKEY);
   };
 
@@ -211,7 +223,7 @@ describe("broadcast a neuron command", () => {
     const tx = signedCommand();
     const { call, read_state } = decodeSigned(tx);
 
-    await expect(broadcast(LOCAL_NODE, tx)).resolves.toBe(requestIdHex(tx));
+    await expect(broadcast(LOCAL_NODE, tx, POLL)).resolves.toBe(requestIdHex(tx));
     const [host, callBlob, readStateBlob, canisterId, requestId] =
       mockReadReplyFromCanister.mock.calls[0];
     expect(host).toBe(LOCAL_NODE);
@@ -232,7 +244,7 @@ describe("broadcast a neuron command", () => {
       }),
     );
 
-    const error = await broadcast(LOCAL_NODE, signedCommand()).catch((e: unknown) => e);
+    const error = await broadcast(LOCAL_NODE, signedCommand(), POLL).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ICPGovernanceRejected);
     expect(error).toMatchObject({ reason: "Neuron is already dissolving" });
   });
@@ -240,7 +252,7 @@ describe("broadcast a neuron command", () => {
   it("keeps the replica's rejection: the command never ran", async () => {
     mockReadReplyFromCanister.mockRejectedValue(new ICPCallRejected());
 
-    await expect(broadcast(LOCAL_NODE, signedCommand())).rejects.toThrow(ICPCallRejected);
+    await expect(broadcast(LOCAL_NODE, signedCommand(), POLL)).rejects.toThrow(ICPCallRejected);
   });
 
   it.each([
@@ -265,7 +277,7 @@ describe("broadcast a neuron command", () => {
     arrange();
     const tx = signedCommand();
 
-    const error = await broadcast(LOCAL_NODE, tx).catch((e: unknown) => e);
+    const error = await broadcast(LOCAL_NODE, tx, POLL).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ICPCallUnconfirmed);
     expect(error).toMatchObject({ requestId: requestIdHex(tx) });
   });
@@ -274,7 +286,7 @@ describe("broadcast a neuron command", () => {
     const tx = signedCommand();
     jest.setSystemTime(NOW + 5 * 60 * 1000);
 
-    await expect(broadcast(LOCAL_NODE, tx)).rejects.toThrow(ICPTransactionExpired);
+    await expect(broadcast(LOCAL_NODE, tx, POLL)).rejects.toThrow(ICPTransactionExpired);
     expect(mockReadReplyFromCanister).not.toHaveBeenCalled();
   });
 
@@ -293,7 +305,7 @@ describe("broadcast a neuron command", () => {
       }),
     ).toString("hex");
 
-    await expect(broadcast(LOCAL_NODE, tx)).rejects.toThrow(/does not poll this call/);
+    await expect(broadcast(LOCAL_NODE, tx, POLL)).rejects.toThrow(/does not poll this call/);
     expect(mockReadReplyFromCanister).not.toHaveBeenCalled();
   });
 
@@ -306,7 +318,7 @@ describe("broadcast a neuron command", () => {
       }),
     ).toString("hex");
 
-    await expect(broadcast(LOCAL_NODE, tx)).rejects.toThrow(/Not a neuron command/);
+    await expect(broadcast(LOCAL_NODE, tx, POLL)).rejects.toThrow(/Not a neuron command/);
     expect(mockReadReplyFromCanister).not.toHaveBeenCalled();
   });
 });
@@ -336,7 +348,7 @@ describe("broadcast a stake transfer", () => {
       asset: { type: "native" },
       data: { type: "neuron", stakeNonce: String(NONCE) },
     };
-    return combine(craftTransaction(intent).transaction, ["ab".repeat(64)], PUBKEY);
+    return combine(craftTransaction(intent, icpParams).transaction, ["ab".repeat(64)], PUBKEY);
   };
 
   const HASH = hashTransaction({
@@ -355,21 +367,23 @@ describe("broadcast a stake transfer", () => {
     const tx = signedStake();
     const { transfer } = Cbor.decode<{ transfer: unknown }>(Buffer.from(tx, "hex"));
 
-    await expect(broadcast(LOCAL_NODE, tx)).resolves.toBe(HASH);
+    await expect(broadcast(LOCAL_NODE, tx, POLL)).resolves.toBe(HASH);
     expect(mockBroadcastTxn).toHaveBeenCalledWith(
       LOCAL_NODE,
       Buffer.from(Cbor.encode(transfer)),
       "ryjl3-tyaaa-aaaaa-aaaba-cai",
       "call",
     );
-    expect(mockClaim).toHaveBeenCalledWith(LOCAL_NODE, CONTROLLER, NONCE);
+    expect(mockClaim).toHaveBeenCalledWith(LOCAL_NODE, CONTROLLER, NONCE, POLL);
   });
 
   it.each([
     ["another account", String(NONCE + 1n), /does not name/],
     ["no Nat64", "x", /Not a stake nonce/],
   ])("refuses a nonce that names %s without submitting it", async (_, nonce, error) => {
-    await expect(broadcast(LOCAL_NODE, withNonce(signedStake(), nonce))).rejects.toThrow(error);
+    await expect(broadcast(LOCAL_NODE, withNonce(signedStake(), nonce), POLL)).rejects.toThrow(
+      error,
+    );
     expect(mockBroadcastTxn).not.toHaveBeenCalled();
   });
 
@@ -378,7 +392,7 @@ describe("broadcast a stake transfer", () => {
       Err: { InsufficientFunds: { balance: { e8s: 1n } } },
     });
 
-    await expect(broadcast(LOCAL_NODE, signedStake())).rejects.toThrow(/InsufficientFunds/);
+    await expect(broadcast(LOCAL_NODE, signedStake(), POLL)).rejects.toThrow(/InsufficientFunds/);
     expect(mockClaim).not.toHaveBeenCalled();
   });
 
@@ -386,14 +400,16 @@ describe("broadcast a stake transfer", () => {
   it("claims the neuron of a transfer the ledger already holds", async () => {
     mockReadTransferOutcome.mockResolvedValue({ Err: { TxDuplicate: { duplicate_of: 1n } } });
 
-    await expect(broadcast(LOCAL_NODE, signedStake())).resolves.toBe(HASH);
-    expect(mockClaim).toHaveBeenCalledWith(LOCAL_NODE, CONTROLLER, NONCE);
+    await expect(broadcast(LOCAL_NODE, signedStake(), POLL)).resolves.toBe(HASH);
+    expect(mockClaim).toHaveBeenCalledWith(LOCAL_NODE, CONTROLLER, NONCE, POLL);
   });
 
   it("keeps the replica's rejection: the transfer never ran", async () => {
     mockReadTransferOutcome.mockRejectedValue(new ICPCallRejected());
 
-    await expect(broadcast(LOCAL_NODE, signedStake())).rejects.toBeInstanceOf(ICPCallRejected);
+    await expect(broadcast(LOCAL_NODE, signedStake(), POLL)).rejects.toBeInstanceOf(
+      ICPCallRejected,
+    );
     expect(mockClaim).not.toHaveBeenCalled();
   });
 
@@ -406,7 +422,7 @@ describe("broadcast a stake transfer", () => {
   ])("reports a transfer with %s as unconfirmed, with its hash", async (_, arrange) => {
     arrange();
 
-    const error = await broadcast(LOCAL_NODE, signedStake()).catch(e => e);
+    const error = await broadcast(LOCAL_NODE, signedStake(), POLL).catch(e => e);
 
     expect(error).toBeInstanceOf(ICPCallUnconfirmed);
     expect(error).toMatchObject(SETTLED);
@@ -416,7 +432,7 @@ describe("broadcast a stake transfer", () => {
   it("reports a refused claim with the settled transfer", async () => {
     mockClaim.mockRejectedValue(new ICPStakeNotRefreshed("refused", { reason: "refused" }));
 
-    const error = await broadcast(LOCAL_NODE, signedStake()).catch(e => e);
+    const error = await broadcast(LOCAL_NODE, signedStake(), POLL).catch(e => e);
 
     expect(error).toBeInstanceOf(ICPStakeNotRefreshed);
     expect(error).toMatchObject({ ...SETTLED, reason: "refused" });
@@ -428,7 +444,7 @@ describe("broadcast a stake transfer", () => {
   ])("reports a claim that %s as unconfirmed, with the settled transfer", async (_, arrange) => {
     arrange();
 
-    const error = await broadcast(LOCAL_NODE, signedStake()).catch(e => e);
+    const error = await broadcast(LOCAL_NODE, signedStake(), POLL).catch(e => e);
 
     expect(error).toBeInstanceOf(ICPCallUnconfirmed);
     expect(error).toMatchObject(SETTLED);
@@ -439,7 +455,7 @@ describe("broadcast a stake transfer", () => {
     const tx = signedStake();
     jest.setSystemTime(NOW + 10 * 60 * 1000);
 
-    const error = await broadcast(LOCAL_NODE, tx).catch(e => e);
+    const error = await broadcast(LOCAL_NODE, tx, POLL).catch(e => e);
 
     expect(error).toBeInstanceOf(ICPTransactionExpired);
     expect(error).toMatchObject(SETTLED);

@@ -1,28 +1,27 @@
 import { electionABI } from "@celo/abis";
-import { getEnv } from "@ledgerhq/live-env";
 import network from "@ledgerhq/live-network/network";
 import BigNumber from "bignumber.js";
-import { isDefaultValidatorGroup } from "../logic";
+import type { CeloCoinConfig } from "../config";
+import { isLedgerByFigmentGroupAddress } from "../logic";
+import { getIndexerUrl } from "../tuning";
 import { CeloValidatorGroup } from "../types/types";
 import { getCeloClient } from "./client";
 import { getRegistryAddressFor } from "./registry";
 
-const getUrl = (route: string): string => `${getEnv("API_CELO_INDEXER")}${route || ""}`;
-
-const fetchValidatorGroups = async () => {
+const fetchValidatorGroups = async (config: CeloCoinConfig) => {
   const { data } = await network({
     method: "GET",
-    url: getUrl(`/validator_groups`),
+    url: `${getIndexerUrl(config)}/validator_groups`,
   });
   return data.items;
 };
 
-export const getValidatorGroups = async (): Promise<CeloValidatorGroup[]> => {
-  const client = getCeloClient();
-  const electionAddress = await getRegistryAddressFor("Election");
+export const getValidatorGroups = async (config: CeloCoinConfig): Promise<CeloValidatorGroup[]> => {
+  const client = getCeloClient(config);
+  const electionAddress = await getRegistryAddressFor(config, "Election");
 
   const [rawGroups, eligibleGroups] = await Promise.all([
-    fetchValidatorGroups(),
+    fetchValidatorGroups(config),
     client.readContract({
       address: electionAddress,
       abi: electionABI,
@@ -85,5 +84,5 @@ export const getValidatorGroups = async (): Promise<CeloValidatorGroup[]> => {
 
 const customValidatorGroupsOrder = (validatorGroups: CeloValidatorGroup[]): CeloValidatorGroup[] =>
   [...validatorGroups]
-    .filter(group => !isDefaultValidatorGroup(group)) // Excludes the deprecated "Ledger by Figment"
+    .filter(group => !isLedgerByFigmentGroupAddress(group.address))
     .sort((a, b) => b.votes.comparedTo(a.votes));

@@ -1,6 +1,12 @@
 import { useCallback, useMemo } from "react";
 import type { SettingsPort } from "@features/flow-settings";
 import {
+  isAssetManagementUpdate,
+  type AssetManagementSettingsPort,
+  type AssetManagementSettingsValues,
+  type AssetManagementUpdate,
+} from "@features/flow-settings-asset-management";
+import {
   isRegionUpdate,
   type GeneralSettingsPort,
   type GeneralSettingsValues,
@@ -19,19 +25,33 @@ import {
   type SecuritySettingsValues,
   type SecurityUpdate,
 } from "@features/flow-settings-security";
+import { useAssetManagementSettingsAdapter } from "./sections/assetManagement/useAssetManagementSettingsAdapter";
 import { useGeneralSettingsAdapter } from "./sections/general/useGeneralSettingsAdapter";
 import { useRegionSettingsAdapter } from "./sections/general/useRegionSettingsAdapter";
 import { usePrivacySettingsAdapter } from "./sections/privacy";
 import { useSecuritySettingsAdapter } from "./sections/security";
 
-type DesktopSettingsUpdate = GeneralSettingUpdate | RegionUpdate | SecurityUpdate | PrivacyUpdate;
+type DesktopSettingsUpdate =
+  | GeneralSettingUpdate
+  | RegionUpdate
+  | AssetManagementUpdate
+  | SecurityUpdate
+  | PrivacyUpdate;
 
 /** The port of Ledger Wallet Desktop: the values and changes of every section, and their actions. */
 export type DesktopSettingsPort = SettingsPort<
-  GeneralSettingsValues & RegionSettingsValues & SecuritySettingsValues & PrivacySettingsValues,
+  GeneralSettingsValues &
+    RegionSettingsValues &
+    AssetManagementSettingsValues &
+    SecuritySettingsValues &
+    PrivacySettingsValues,
   DesktopSettingsUpdate
 > &
   Pick<GeneralSettingsPort, "languages" | "currencies" | "ledgerSync"> &
+  Pick<
+    AssetManagementSettingsPort,
+    "hiddenTokens" | "showToken" | "onHiddenTokensClosed" | "cryptoAssets"
+  > &
   Pick<SecuritySettingsPort, "requestAppLock">;
 
 /**
@@ -42,12 +62,19 @@ export type DesktopSettingsPort = SettingsPort<
 export function useDesktopSettingsPort(): DesktopSettingsPort {
   const general = useGeneralSettingsAdapter();
   const region = useRegionSettingsAdapter();
+  const assetManagement = useAssetManagementSettingsAdapter();
   const security = useSecuritySettingsAdapter();
   const privacy = usePrivacySettingsAdapter();
 
   const values = useMemo(
-    () => ({ ...general.values, ...region.values, ...security.values, ...privacy.values }),
-    [general.values, region.values, security.values, privacy.values],
+    () => ({
+      ...general.values,
+      ...region.values,
+      ...assetManagement.values,
+      ...security.values,
+      ...privacy.values,
+    }),
+    [general.values, region.values, assetManagement.values, security.values, privacy.values],
   );
 
   const setValue = useCallback(
@@ -56,20 +83,45 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
         security.setValue(update);
       } else if (isPrivacyUpdate(update)) {
         privacy.setValue(update);
+      } else if (isAssetManagementUpdate(update)) {
+        assetManagement.setValue(update);
       } else if (isRegionUpdate(update)) {
         region.setValue(update);
       } else {
         general.setValue(update);
       }
     },
-    [general, region, security, privacy],
+    [general, region, assetManagement, security, privacy],
   );
 
   const { languages, currencies, ledgerSync } = general;
+  const { hiddenTokens, showToken, onHiddenTokensClosed, cryptoAssets } = assetManagement;
   const { requestAppLock } = security;
 
   return useMemo(
-    () => ({ values, setValue, languages, currencies, ledgerSync, requestAppLock }),
-    [values, setValue, languages, currencies, ledgerSync, requestAppLock],
+    () => ({
+      values,
+      setValue,
+      languages,
+      currencies,
+      ledgerSync,
+      hiddenTokens,
+      showToken,
+      onHiddenTokensClosed,
+      cryptoAssets,
+      requestAppLock,
+    }),
+    [
+      values,
+      setValue,
+      languages,
+      currencies,
+      ledgerSync,
+      hiddenTokens,
+      showToken,
+      onHiddenTokensClosed,
+      cryptoAssets,
+      requestAppLock,
+    ],
   );
 }

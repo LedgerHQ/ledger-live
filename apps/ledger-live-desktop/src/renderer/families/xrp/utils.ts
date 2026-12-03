@@ -7,6 +7,7 @@ import type { XrpTokenAccount, XrpTokenResources } from "@ledgerhq/live-common/f
 const REMOVE_BLOCKER_KEYS = {
   pending: "xrp.removeToken.pending",
   frozen: "xrp.removeToken.frozen",
+  notAuthorized: "xrp.removeToken.notAuthorized",
 } as const;
 
 export const hasTokenStandardEnabled = (account: Account): boolean => {

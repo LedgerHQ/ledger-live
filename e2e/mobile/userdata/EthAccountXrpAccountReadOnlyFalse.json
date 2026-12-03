@@ -14,7 +14,6 @@
       "theme": null,
       "region": null,
       "orderAccounts": "balance|desc",
-      "countervalueFirst": false,
       "autoLockTimeout": 10,
       "selectedTimeRange": "all",
       "currenciesSettings": {},
@@ -80,12 +79,6 @@
       "allowExperimentalApps": false,
       "enablePlatformDevTools": false,
       "catalogProvider": "production",
-      "enableLearnPageStagingUrl": false,
-      "swap": {
-        "hasAcceptedIPSharing": false,
-        "acceptedProviders": [],
-        "selectableCurrencies": []
-      },
       "vaultSigner": {
         "enabled": false,
         "host": "",
@@ -106,6 +99,9 @@
     },
     "user": {
       "id": "08cf3393-c5eb-4ea7-92de-0deea22e3971"
+    },
+    "receiveVerifyHint": {
+      "hasSeenReceiveVerifyHint": true
     },
     "accounts": [
       {

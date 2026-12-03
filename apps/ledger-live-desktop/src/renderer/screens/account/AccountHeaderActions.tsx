@@ -351,6 +351,14 @@ const AccountHeaderActions = ({ account, parentAccount }: Props) => {
     track("button_clicked2", {
       button: "receive",
       ...buttonSharedTrackingFields,
+      flow: "receive",
+      source: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
+    });
+    track("button_clicked", {
+      button: "receive",
+      page: "Account",
+      flow: "receive",
+      source: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
     });
     openReceiveFlow({
       parentAccount,

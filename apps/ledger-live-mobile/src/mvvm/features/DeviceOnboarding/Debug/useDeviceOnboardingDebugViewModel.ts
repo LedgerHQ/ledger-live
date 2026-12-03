@@ -1,11 +1,8 @@
 import { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import type {
-  ChecksScreenProps,
-  ChecksScreenState,
-  GenuineErrorKind,
-} from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenState, GenuineErrorKind } from "@features/flow-device-onboarding";
 
 const screenPreviews = new Set<string>([
   "offer",

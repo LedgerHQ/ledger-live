@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { useFeature } from "@features/platform-feature-flags";
 import {
@@ -46,7 +45,6 @@ function handleReload() {
 }
 
 export function useLargeScreenUpsellQaViewModel() {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   const feature = useFeature(FLAG_KEY);
   const overrides = useSelector(featureFlagsOverridesSelector);
@@ -218,10 +216,6 @@ export function useLargeScreenUpsellQaViewModel() {
 
   function overrideFeature(next: NonNullable<typeof feature>) {
     dispatch(setOverride({ key: FLAG_KEY, value: next }));
-  }
-
-  function handleBack() {
-    navigate("/settings/developer");
   }
 
   function handleToggleFeature(enabled: boolean) {
@@ -513,7 +507,6 @@ export function useLargeScreenUpsellQaViewModel() {
     cadenceDaysOverridden: cadenceDaysBaseline.isOverridden,
     hasLocalOverride,
     canEditFlagParams: Boolean(feature && params),
-    handleBack,
     handleReload,
     handleToggleFeature,
     handleTogglePersonalizedRecommendations,

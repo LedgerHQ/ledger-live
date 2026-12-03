@@ -26,10 +26,23 @@ outputs:
 runs:
   using: "composite"
   steps:
+    - name: Provide Corepack
+      shell: bash
+      run: |
+        set -euo pipefail
+        if corepack --version > /dev/null 2>&1; then
+          exit 0
+        fi
+        npm install --global --prefix "$RUNNER_TEMP/corepack" corepack@0.36.0
+        mkdir -p "$RUNNER_TEMP/corepack-bin"
+        ln -s "$RUNNER_TEMP/corepack/bin/corepack" "$RUNNER_TEMP/corepack-bin/corepack"
+
     - name: Build
       shell: bash
       run: |
         set -euo pipefail
+        # Scoped to this step: `corepack enable pnpm` drops a pnpm shim there that would shadow mise's pnpm.
+        export PATH="$RUNNER_TEMP/corepack-bin:$PATH"
         if [ "${INPUTS_PRODUCTION}" = "true" ]; then
           npx vercel pull --yes --environment=production --token=$VERCEL_TOKEN
           npx vercel build --prod --token=$VERCEL_TOKEN

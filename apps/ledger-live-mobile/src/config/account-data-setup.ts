@@ -1,4 +1,6 @@
 import type { AccountDataSource } from "@domain/api-account-data";
+import { computeAccountUUID } from "@domain/entity-account/descriptor";
+import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { withCountervalues, type CountervaluesHost } from "@domain/api-market-countervalues";
 import {
@@ -6,11 +8,17 @@ import {
   connectAccountsStore,
   type AccountsReduxStore,
 } from "@domain/entity-account";
+import {
+  addDiscoveredAccounts as storeDiscoveredAccounts,
+  type DiscoveredAccountToAdd,
+} from "@features/platform-account-add";
 import { createCoinModuleSource } from "@features/platform-account-source-coin-module";
 import { countervaluesStateSelector } from "@features/platform-market-countervalues";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import { addAccountsAction, sameAccountIdentity } from "@ledgerhq/live-common/account/addAccounts";
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
 import { createCoinModuleHost } from "@ledgerhq/live-common/account-data/coin-module/createCoinModuleHost";
+import { syncDetached } from "@ledgerhq/live-common/account-data/full-sync/syncDetached";
 import {
   createFullSyncSource,
   type FullSyncHost,
@@ -19,7 +27,10 @@ import { DdRum, ErrorSource } from "@datadog/mobile-react-native";
 import { updateAccountWithUpdater } from "~/actions/accounts";
 import { prepareCurrency } from "~/bridge/cache";
 import { accountsSelector } from "~/reducers/accounts";
-import { blacklistedTokenIdsSelector } from "~/reducers/settings";
+import {
+  blacklistedTokenIdsSelector,
+  confirmationsNbForCurrencySelector,
+} from "~/reducers/settings";
 import type { State } from "~/reducers/types";
 
 const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
@@ -47,6 +58,7 @@ export function accountDataSources(
     updateAccountWithUpdater: (accountId, updater) =>
       dispatch(updateAccountWithUpdater({ accountId, updater })),
     blacklistedTokenIds,
+    confirmationsNb: currency => confirmationsNbForCurrencySelector(getState(), { currency }),
   };
   return [
     withCountervalues(
@@ -55,6 +67,38 @@ export function accountDataSources(
     ),
     withCountervalues(createFullSyncSource(fullSyncHost), countervalues),
   ];
+}
+
+/** Syncs each discovered account with its context, adds those the store does not hold yet, then throws if any sync failed. */
+export function addDiscoveredAccounts(
+  accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],
+  getState: () => State,
+  dispatch: (action: { type: string }) => unknown,
+): Promise<void> {
+  const syncOptions = {
+    prepareCurrency,
+    blacklistedTokenIds: blacklistedTokenIdsSelector(getState()),
+  };
+  return storeDiscoveredAccounts(accounts, {
+    sync: ({ descriptor, context }) => syncDetached(descriptor, syncOptions, undefined, context),
+    isHeld: (account, descriptor) => {
+      const state = getState();
+      return (
+        selectAccountEntry(state, computeAccountUUID(descriptor)) !== undefined ||
+        accountsSelector(state).some(existing => sameAccountIdentity(existing, account))
+      );
+    },
+    add: scannedAccounts => {
+      dispatch(
+        addAccountsAction({
+          existingAccounts: accountsSelector(getState()),
+          scannedAccounts: [...scannedAccounts],
+          selectedIds: scannedAccounts.map(({ id }) => id),
+          renamings: {},
+        }),
+      );
+    },
+  });
 }
 
 /** Keeps `accountEntries` in step with the legacy accounts. */

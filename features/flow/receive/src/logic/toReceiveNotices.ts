@@ -9,6 +9,8 @@ export type ReceiveNotice = Readonly<{
   id: ReceiveNoticeKind;
   tone: ReceiveNoticeTone;
   learnMoreUrl?: string;
+  /** The notice has a button that runs the family's gate action. */
+  hasGateAction?: boolean;
 }>;
 
 const NOTICES: Readonly<Record<ReceiveNoticeKind, Omit<ReceiveNotice, "id">>> = {
@@ -18,6 +20,11 @@ const NOTICES: Readonly<Record<ReceiveNoticeKind, Omit<ReceiveNotice, "id">>> = 
   tronInactiveAccount: { tone: "warning", learnMoreUrl: RECEIVE_URLS.tronInactiveAccount },
   tezosDelegation: { tone: "info" },
   zcashPrivateNotEnabled: { tone: "info" },
+  hederaTokenAssociation: {
+    tone: "info",
+    learnMoreUrl: RECEIVE_URLS.hederaTokenAssociation,
+    hasGateAction: true,
+  },
   unverifiableAddress: { tone: "info" },
 };
 

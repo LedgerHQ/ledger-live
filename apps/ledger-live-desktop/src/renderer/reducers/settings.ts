@@ -78,9 +78,6 @@ export type SettingsState = {
   currenciesSettings: {
     [currencyId: string]: CurrencySettings;
   };
-  pairExchanges: {
-    [pair: string]: string | undefined | null;
-  };
   developerMode: boolean;
   shareAnalytics: boolean;
   sharePersonalizedRecommandations: boolean;
@@ -89,7 +86,6 @@ export type SettingsState = {
   lastUsedVersion: string;
   dismissedBanners: string[];
   accountsViewMode: "card" | "list";
-  showAccountsHelperBanner: boolean;
   mevProtection: boolean;
   hideEmptyTokenAccounts: boolean;
   filterTokenOperationsZeroAmount: boolean;
@@ -102,7 +98,6 @@ export type SettingsState = {
     size: number;
     hash: string;
   };
-  firstTimeLend: boolean;
   showClearCacheBanner: boolean;
   // developer settings
   allowDebugApps: boolean;
@@ -112,7 +107,6 @@ export type SettingsState = {
   hideNightlyLayer: boolean;
   catalogProvider: string;
   USBTroubleshootingIndex?: number;
-  enableLearnPageStagingUrl?: boolean;
   swap: {
     hasAcceptedIPSharing: boolean;
     selectableCurrencies: string[];
@@ -175,7 +169,6 @@ export const INITIAL_STATE: SettingsState = {
   autoLockTimeout: 10,
   selectedTimeRange: "day",
   currenciesSettings: {},
-  pairExchanges: {},
   developerMode: !!process.env.__DEV__,
   loaded: false,
   shareAnalytics: false,
@@ -189,7 +182,6 @@ export const INITIAL_STATE: SettingsState = {
   lastUsedVersion: __APP_VERSION__,
   dismissedBanners: [],
   accountsViewMode: "list",
-  showAccountsHelperBanner: true,
   hideEmptyTokenAccounts: getEnv("HIDE_EMPTY_TOKEN_ACCOUNTS"),
   filterTokenOperationsZeroAmount: getEnv("FILTER_ZERO_AMOUNT_ERC20_EVENTS"),
   hideSmallValueTokenOperations: false,
@@ -207,7 +199,6 @@ export const INITIAL_STATE: SettingsState = {
   latestFirmware: null,
   blacklistedTokenIds: [],
   deepLinkUrl: null,
-  firstTimeLend: false,
   showClearCacheBanner: false,
   // developer settings
   allowDebugApps: false,
@@ -216,7 +207,6 @@ export const INITIAL_STATE: SettingsState = {
   enablePlatformDevTools: false,
   hideNightlyLayer: false,
   catalogProvider: "production",
-  enableLearnPageStagingUrl: false,
   USBTroubleshootingIndex: undefined,
   swap: {
     hasAcceptedIPSharing: false,
@@ -819,8 +809,6 @@ export const enablePlatformDevToolsSelector = (state: State) =>
   state.settings.enablePlatformDevTools;
 export const hideNightlyLayerSelector = (state: State) => state.settings.hideNightlyLayer;
 export const catalogProviderSelector = (state: State) => state.settings.catalogProvider;
-export const enableLearnPageStagingUrlSelector = (state: State) =>
-  state.settings.enableLearnPageStagingUrl;
 export const blacklistedTokenIdsSelector = (state: State) => state.settings.blacklistedTokenIds;
 export const hasCompletedOnboardingSelector = (state: State) =>
   state.settings.hasCompletedOnboarding || getEnv("SKIP_ONBOARDING");

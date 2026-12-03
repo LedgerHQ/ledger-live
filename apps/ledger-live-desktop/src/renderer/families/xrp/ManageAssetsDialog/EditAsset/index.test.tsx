@@ -91,9 +91,13 @@ function getLimitConfirm() {
   return screen.getByTestId("xrp-trust-limit-confirm");
 }
 
+function getSetMax() {
+  return screen.getByRole("button", { name: "Set to maximum" });
+}
+
 async function activateRippling(user: UserEvent) {
   await user.click(getRipplingRow());
-  await user.click(await screen.findByRole("menuitemradio", { name: "Activated" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Enabled" }));
 }
 
 async function typeLimit(user: UserEvent, text: string) {
@@ -117,7 +121,7 @@ describe("xrp EditAsset", () => {
 
       expect(screen.getByRole("dialog", { name: "Edit details" })).toBeVisible();
       expect(getLimitRow()).toHaveTextContent("1,000 RLUSD");
-      expect(getRipplingRow()).toHaveTextContent("Deactivated");
+      expect(getRipplingRow()).toHaveTextContent("Disabled");
       expect(getContinue()).toBeDisabled();
     });
 
@@ -125,7 +129,7 @@ describe("xrp EditAsset", () => {
       renderEditAsset();
 
       expect(getLimitRow()).toHaveAccessibleName(/^Balance limit: 1,000\sRLUSD$/);
-      expect(getRipplingRow()).toHaveAccessibleName("Rippling: Deactivated");
+      expect(getRipplingRow()).toHaveAccessibleName("Rippling: Disabled");
     });
 
     it("shows a failed status load, which keeps retrying, and keeps Continue off", () => {
@@ -148,7 +152,7 @@ describe("xrp EditAsset", () => {
       });
 
       expect(getLimitRow()).toHaveTextContent("Maximum");
-      expect(getRipplingRow()).toHaveTextContent("Activated");
+      expect(getRipplingRow()).toHaveTextContent("Enabled");
     });
 
     it("warns when the current limit is 0", () => {
@@ -182,6 +186,19 @@ describe("xrp EditAsset", () => {
       expect(getContinue()).toBeDisabled();
     });
 
+    it("shows the reason of a status error under its title, with its values", async () => {
+      mockStatus.errors = {
+        transaction: makeNamedError("XrpTransactionWouldFail", { code: "tecNO_LINE" }),
+      };
+      const { user } = renderEditAsset();
+
+      await activateRippling(user);
+
+      const banner = screen.getByTestId("xrp-edit-asset-error");
+      expect(banner).toHaveTextContent("This transaction would fail");
+      expect(banner).toHaveTextContent("The XRP Ledger rejected it with tecNO_LINE.");
+    });
+
     it("hides the unchanged-settings error while nothing changed", () => {
       mockStatus.errors = { transaction: makeNamedError("XrpTrustSetUnchanged") };
       renderEditAsset();
@@ -207,11 +224,11 @@ describe("xrp EditAsset", () => {
 
       await user.click(getRipplingRow());
 
-      expect(await screen.findByRole("menuitemradio", { name: "Deactivated" })).toHaveAttribute(
+      expect(await screen.findByRole("menuitemradio", { name: "Disabled" })).toHaveAttribute(
         "aria-checked",
         "true",
       );
-      expect(screen.getByRole("menuitemradio", { name: "Activated" })).toHaveAttribute(
+      expect(screen.getByRole("menuitemradio", { name: "Enabled" })).toHaveAttribute(
         "aria-checked",
         "false",
       );
@@ -223,7 +240,7 @@ describe("xrp EditAsset", () => {
       await activateRippling(user);
 
       expect(screen.queryByRole("menuitemradio")).not.toBeInTheDocument();
-      expect(getRipplingRow()).toHaveTextContent("Activated");
+      expect(getRipplingRow()).toHaveTextContent("Enabled");
       expect(getContinue()).toBeEnabled();
     });
   });
@@ -238,6 +255,36 @@ describe("xrp EditAsset", () => {
         "Select the maximum amount of this asset your account can hold.",
       );
       expect(getLimitInput()).toHaveValue("1000");
+    });
+
+    it("empties the limit from the clear button", async () => {
+      const { user } = renderEditAsset();
+
+      await typeLimit(user, "500");
+      await user.click(screen.getByRole("button", { name: /clear/i }));
+
+      expect(getLimitInput()).toHaveValue("");
+    });
+
+    it("opens empty at the protocol maximum, names it, and keeps it on Confirm", async () => {
+      const { user } = renderEditAsset({
+        ...tokenAccount,
+        xrpResources: {
+          isLocked: false,
+          limit: MAX_TRUST_LIMIT,
+          isRippling: false,
+        },
+      });
+
+      await user.click(getLimitRow());
+
+      expect(getLimitInput()).toHaveValue("");
+      expect(getLimitInput()).toHaveAttribute("placeholder", "Maximum");
+      expect(getLimitConfirm()).toBeEnabled();
+
+      await user.click(getLimitConfirm());
+
+      expect(getLimitRow()).toHaveTextContent("Maximum");
     });
 
     it("keeps a confirmed limit, which enables Continue", async () => {
@@ -260,13 +307,15 @@ describe("xrp EditAsset", () => {
       expect(getContinue()).toBeDisabled();
     });
 
-    it("sets the protocol maximum, shown as Maximum", async () => {
+    it("sets the protocol maximum, shown as Maximum, and turns the max button off", async () => {
       const { user } = renderEditAsset();
 
       await user.click(getLimitRow());
-      await user.click(screen.getByRole("button", { name: "Set to maximum" }));
+      await user.click(getSetMax());
 
-      expect(getLimitInput()).toHaveValue(MAX_TRUST_LIMIT.shiftedBy(-38).toFixed());
+      expect(getLimitInput()).toHaveValue("");
+      expect(getLimitInput()).toHaveAttribute("placeholder", "Maximum");
+      expect(getSetMax()).toBeDisabled();
 
       await user.click(getLimitConfirm());
 
@@ -292,6 +341,15 @@ describe("xrp EditAsset", () => {
       expect(getLimitConfirm()).toBeDisabled();
     });
 
+    it("explains a limit error under the field", async () => {
+      mockStatus.errors = { amount: makeNamedError("XrpTrustLimitZero") };
+      const { user } = renderEditAsset();
+
+      await typeLimit(user, "0");
+
+      expect(screen.getByText("To stop holding this token, remove it instead.")).toBeVisible();
+    });
+
     it("hides a limit error of the previous limit while the new status loads", async () => {
       mockStatus.errors = { amount: makeNamedError("XrpTrustLimitZero") };
       mockBridge.pending = true;
@@ -301,6 +359,16 @@ describe("xrp EditAsset", () => {
 
       expect(screen.queryByText("The limit must be above 0")).not.toBeInTheDocument();
       expect(getLimitConfirm()).toBeDisabled();
+    });
+
+    it("shows Continue loading while the status of a change loads", async () => {
+      mockBridge.pending = true;
+      const { user } = renderEditAsset();
+
+      await activateRippling(user);
+
+      expect(getContinue()).toBeDisabled();
+      expect(within(getContinue()).getByRole("img", { name: /loading/i })).toBeVisible();
     });
 
     it("shows Confirm loading while the new status loads", async () => {
@@ -323,13 +391,26 @@ describe("xrp EditAsset", () => {
       expect(getLimitConfirm()).toBeDisabled();
     });
 
-    it("blocks Confirm for a limit below the balance, with its error", async () => {
+    it("warns about a limit below the balance, without blocking Confirm", async () => {
       const { user } = renderEditAsset();
 
       await typeLimit(user, "5");
 
-      expect(screen.getByText(/Your balance \(10 RLUSD\) is above this limit/)).toBeVisible();
-      expect(getLimitConfirm()).toBeDisabled();
+      expect(screen.getByTestId("xrp-trust-limit-warning")).toHaveTextContent(
+        "Your balance (10 RLUSD) is above this limit. You won't be able to receive more of this asset.",
+      );
+      expect(getLimitInput()).not.toHaveAttribute("aria-invalid", "true");
+      expect(getLimitConfirm()).toBeEnabled();
+    });
+
+    it("shows every digit of the balance in the below-limit warning", async () => {
+      const { user } = renderEditAsset({ ...tokenAccount, balance: ONE_RLUSD.times(1049.000001) });
+
+      await typeLimit(user, "1000");
+
+      expect(screen.getByTestId("xrp-trust-limit-warning")).toHaveTextContent(
+        "Your balance (1,049.000001 RLUSD)",
+      );
     });
   });
 
@@ -361,11 +442,11 @@ describe("xrp EditAsset", () => {
       await user.click(getContinue());
       await user.click(await screen.findByRole("button", { name: "Cancel on device" }));
 
-      expect(getRipplingRow()).toHaveTextContent("Activated");
+      expect(getRipplingRow()).toHaveTextContent("Enabled");
       expect(getContinue()).toBeEnabled();
     });
 
-    it("shows success, links the operation, and closes on Got it", async () => {
+    it("shows success without an operation link, and closes on Got it", async () => {
       mockBroadcast.mockResolvedValue(signedOperation.operation);
       const { user, onClose } = renderEditAsset();
 
@@ -373,8 +454,8 @@ describe("xrp EditAsset", () => {
       await user.click(getContinue());
       await user.click(await screen.findByRole("button", { name: "Sign on device" }));
 
-      expect(await screen.findByText("Token settings updated")).toBeVisible();
-      expect(screen.getByTestId("xrp-signature-view-details")).toBeVisible();
+      expect(await screen.findByText("Asset updated")).toBeVisible();
+      expect(screen.queryByTestId("xrp-signature-view-details")).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Got it" }));
 
@@ -395,7 +476,7 @@ describe("xrp EditAsset", () => {
 
       await user.click(screen.getByTestId("xrp-signature-retry"));
 
-      expect(getRipplingRow()).toHaveTextContent("Activated");
+      expect(getRipplingRow()).toHaveTextContent("Enabled");
     });
   });
 });

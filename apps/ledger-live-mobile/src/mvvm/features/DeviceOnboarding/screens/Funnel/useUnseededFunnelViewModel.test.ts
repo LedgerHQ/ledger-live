@@ -32,7 +32,7 @@ function input(
     firmwareVersion: "1.8.0",
     availableFirmwareVersion: null,
     firmwareDeclined: false,
-    returnsWithoutUpdate: 0,
+    skipNeedsConfirmation: false,
     reportsRecoveryKey: true,
     device,
     connectionError: null,

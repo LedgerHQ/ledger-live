@@ -34,7 +34,7 @@ test.describe("Perps", () => {
   test(
     "Open Perps home - account selected",
     {
-      tag: buildTags({ currencyId: account.currency.id, skipLNS: true, extraTags: ["@smoke"] }),
+      tag: buildTags({ currencyId: account.currency.id, skipLNS: true }),
       annotation: { type: "TMS", description: xrayTicket },
     },
     async ({ app }) => {

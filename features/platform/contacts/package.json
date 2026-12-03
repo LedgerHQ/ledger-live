@@ -1,12 +1,13 @@
 {
   "name": "@features/platform-contacts",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "private": true,
   "description": "Contacts domain selectors for flow packages",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./feature-flags": "./src/featureFlags.ts",
     "./web": "./src/web/index.web.ts",
     "./device": "./src/device/index.ts",
     "./device/intents": "./src/device/intents/index.ts",

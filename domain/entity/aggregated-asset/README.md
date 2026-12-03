@@ -10,6 +10,10 @@ currencies under one logical asset.
 | --- | --- |
 | `CryptoAssetMeta` | The aggregated asset: id, ticker, name, and `assetsIds` mapping each network to its currency id |
 
+`assetsIds` values are branded crypto-or-token currency ids. Its keys, network ids, stay plain
+strings: branding them would make every `Object.keys(assetsIds)` caller re-brand, and the brand
+should come from `@domain/entity-currency-crypto` once network ids resolve there.
+
 This resolves more than the lower-level currency / token / fiat types, which is what earns it its
 own entity: it is grouped by network rather than being a single currency.
 

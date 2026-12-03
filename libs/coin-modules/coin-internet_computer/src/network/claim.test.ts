@@ -2,7 +2,7 @@ import { Cbor, requestIdOf } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { ICP_NETWORK_URL } from "../consts";
+import { GATEWAY_URL } from "../fixtures/config";
 import { ICPStakeNotRefreshed } from "../errors";
 import { claimOrRefreshNeuronFromAccount } from "./api";
 
@@ -42,7 +42,10 @@ describe("claimOrRefreshNeuronFromAccount request id", () => {
 
     for (const _ of [1, 2]) {
       await expect(
-        claimOrRefreshNeuronFromAccount(ICP_NETWORK_URL, controller, 5n),
+        claimOrRefreshNeuronFromAccount(GATEWAY_URL, controller, 5n, {
+          retries: 1,
+          retryDelayMs: 0,
+        }),
       ).rejects.toThrow(ICPStakeNotRefreshed);
     }
 

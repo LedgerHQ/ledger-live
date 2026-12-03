@@ -14,7 +14,6 @@ import CustomLockScreenAssets from "./CustomLockScreenAssets";
 import RunLocalAppButton from "./RunLocalAppButton";
 import FeatureFlagsSettings from "./FeatureFlagsSettings";
 import CoinConfigSettings from "./CoinConfigSettings";
-import EnableLearnPageStagingUrlToggle from "./EnableLearnPageStagingUrlToggle";
 import EnableCountervaluesStagingToggle from "./EnableCountervaluesStagingToggle";
 import EnableMockServerTransportToggle from "./EnableMockServerTransportToggle";
 import OnboardingAppInstallDebugButton from "./OnboardingAppInstallDebug";
@@ -23,8 +22,6 @@ import ExchangeTestPartnerMode from "./ExchangeTestPartnerMode";
 import LottieTester from "./LottieTester";
 import PostOnboardingHubTester from "./PostOnboardingHubTester";
 import AllowDebugReactQueryToggle from "./AllowDebugReactQueryToggle";
-import { FeatureToggle } from "@features/platform-feature-flags";
-import WalletSyncTester from "./WalletSync/WalletSyncTester";
 import MockAppUpdate from "./MockAppUpdate";
 import EnableAnalyticsConsole from "./EnableAnalyticsConsole";
 import EnableThemeConsole from "./EnableThemeConsole";
@@ -32,13 +29,9 @@ import BrazeTools from "./BrazeTools";
 import { RecoverUpsellRow } from "./RecoverUpsellRow";
 import CustomCALRefInput from "./CustomCALRefInput";
 import EnvVariableOverride from "./EnvVariableOverride";
-import ModularDrawerDevTool from "./ModularDrawer";
-import CryptoAssetsListDevTool from "./CryptoAssetsList";
 import { MockAccountGeneratorSection } from "./GenerateMockAccounts";
 import AppJsonImporter from "./AppJsonImporter";
 import CustomLockScreenTester from "./CustomLockScreenTester";
-import WalletFeaturesDevTool from "./WalletFeaturesDevTool";
-import ContactsDevTool from "./ContactsDevTool";
 import FeaturesAndFlowsDevTool from "./FeaturesAndFlowsDevTool";
 import AnalyticsConsentOptInDevTool from "./AnalyticsConsentOptInDevTool";
 import { AnalyticsConsentOptInDevScreen } from "./AnalyticsConsentOptInDevTool/AnalyticsConsentOptInDevScreen";
@@ -54,6 +47,9 @@ import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
+import { LegacyCustomLockScreenToolRoute } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
+import { LegacyMockAccountsToolRoute } from "LLD/features/Settings/sections/mockAccountsTool/MockAccountsToolScreen";
+import { DeveloperQaScreen } from "./components/DeveloperQaScreen";
 
 const Default = () => {
   const { t } = useTranslation();
@@ -118,12 +114,6 @@ const Default = () => {
       <CoinConfigSettings />
       {__DEV__ && <EnvVariableOverride />}
       <Row
-        title={t("settings.developer.enableLearnStagingUrl")}
-        desc={t("settings.developer.enableLearnStagingUrlDesc")}
-      >
-        <EnableLearnPageStagingUrlToggle />
-      </Row>
-      <Row
         title={t("settings.developer.enableCountervaluesStaging")}
         desc={t("settings.developer.enableCountervaluesStagingDesc")}
       >
@@ -147,9 +137,6 @@ const Default = () => {
       <PostOnboardingHubTester />
       <ExchangeDeveloperMode />
       <ExchangeTestPartnerMode />
-      <FeatureToggle featureId="lldWalletSync">
-        <WalletSyncTester />
-      </FeatureToggle>
 
       <BrazeTools />
 
@@ -162,8 +149,6 @@ const Default = () => {
         </Row>
       )}
       <OpenDevToolsRow />
-      <WalletFeaturesDevTool />
-      <ContactsDevTool />
       <FeaturesAndFlowsDevTool />
       <AnalyticsConsentOptInDevTool />
       <GenericAwarenessModalDevTool />
@@ -172,8 +157,6 @@ const Default = () => {
       <InfoStateDevTool />
       <DeviceActionContentDevTool />
       <DeviceIntentExecutorDevTool />
-      <ModularDrawerDevTool />
-      <CryptoAssetsListDevTool />
       <MockAccountGeneratorSection />
       <AppJsonImporter />
     </Body>
@@ -184,12 +167,62 @@ const SectionDeveloper = () => (
     <TrackScreen category="Settings" name="Developer" />
     <Routes>
       <Route path="custom-locksscreen-assets" element={<CustomLockScreenAssets />} />
-      <Route path="analytics-consent-opt-in-qa" element={<AnalyticsConsentOptInDevScreen />} />
-      <Route path="generic-awareness-modal-qa" element={<GenericAwarenessModalDevScreen />} />
-      <Route path="large-screen-upsell-qa" element={<LargeScreenUpsellQa />} />
-      <Route path="info-state-qa" element={<InfoStateDevScreen />} />
-      <Route path="device-action-content-qa" element={<DeviceActionContentDevScreen />} />
-      <Route path="device-intent-executor-qa" element={<DeviceIntentExecutorDevScreen />} />
+      <Route
+        path="analytics-consent-opt-in-qa"
+        element={
+          <DeveloperQaScreen title="Analytics consent QA">
+            <AnalyticsConsentOptInDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route
+        path="generic-awareness-modal-qa"
+        element={
+          <DeveloperQaScreen title="Generic awareness modal — QA">
+            <GenericAwarenessModalDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route
+        path="large-screen-upsell-qa"
+        element={
+          <DeveloperQaScreen title="Large-screen upsell">
+            <LargeScreenUpsellQa />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route path="custom-lock-screen-qa" element={<LegacyCustomLockScreenToolRoute />} />
+      <Route path="mock-accounts-qa" element={<LegacyMockAccountsToolRoute />} />
+      <Route
+        path="info-state-qa"
+        element={
+          <DeveloperQaScreen title="InfoState playground" testId="info-state-dev-screen">
+            <InfoStateDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route
+        path="device-action-content-qa"
+        element={
+          <DeveloperQaScreen
+            title="DeviceActionContent playground"
+            testId="device-action-content-dev-screen"
+          >
+            <DeviceActionContentDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route
+        path="device-intent-executor-qa"
+        element={
+          <DeveloperQaScreen
+            title="Device Intent Executor playground"
+            testId="device-intent-executor-dev-screen"
+          >
+            <DeviceIntentExecutorDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
       <Route path="*" element={<Default />} />
     </Routes>
   </>

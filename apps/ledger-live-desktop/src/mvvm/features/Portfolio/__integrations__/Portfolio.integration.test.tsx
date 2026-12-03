@@ -170,7 +170,6 @@ describe("PortfolioView", () => {
     shouldDisplayPerpsEntryPoint: true,
     shouldDisplayServicesEntryPoints: false,
     shouldDisplayBrazePlacement: false,
-    isClearCacheBannerVisible: false,
     t: i18next.t,
   };
 

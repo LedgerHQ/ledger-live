@@ -7,7 +7,8 @@ import {
   tokenTransactionWithUsdcFeeFixture,
   usdcTokenAccount,
 } from "../../bridge/fixtures";
-import prepareTransaction from "../../bridge/prepareTransaction";
+import { makePrepareTransaction } from "../../bridge/prepareTransaction";
+import { createMockContext } from "../../fixtures/config";
 
 jest.mock("../../network/client", () => ({
   celoGasPrice: jest.fn(async () => BigInt(2)),
@@ -27,7 +28,9 @@ jest.mock("../../network/client", () => ({
 }));
 
 jest.mock("../../network/registry", () => ({
-  getRegistryAddressFor: jest.fn(async () => "0x0000000000000000000000000000000000001d00"),
+  getRegistryAddressFor: jest.fn(
+    async (_config: unknown, _name: string) => "0x0000000000000000000000000000000000001d00",
+  ),
 }));
 
 jest.mock("../../network/sdk", () => ({
@@ -35,6 +38,8 @@ jest.mock("../../network/sdk", () => ({
 }));
 
 describe("prepareTransaction", () => {
+  const prepareTransaction = makePrepareTransaction(createMockContext());
+
   it("should return the transaction if the address is invalid", async () => {
     const transaction = await prepareTransaction(accountFixture, transactionFixture);
     expect(transaction).toMatchObject({

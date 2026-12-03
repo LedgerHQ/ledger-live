@@ -1,4 +1,5 @@
-import { type SuiCoinConfig, type SuiTransport, suiDefaults } from "../config";
+import { type SuiResolvedContext, type SuiTransport, suiDefaults } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { STAKE_DELEGATOR } from "../test/fixtures";
 import {
   getAllBalancesCached,
@@ -27,12 +28,14 @@ import { fromSystemStateJson, isU64Numeric, poolRefsFromSystemState } from "./st
 // are asserted; amounts drift between calls.
 const ACCOUNT = "0x33444cf803c690db96527cec67e3c9ab512596f4ba2d4eace43f0b4f716e0164";
 
-/** Config is injected per call (ADR-019), so each assertion names the arm it exercises. */
-const configFor = (transport: SuiTransport): SuiCoinConfig => ({
-  ...suiDefaults.sui,
-  status: { type: "active" },
-  features: { transport },
-});
+/** Config is injected per call, so each assertion names the arm it exercises. */
+const configFor = (transport: SuiTransport): SuiResolvedContext =>
+  makeResolvedContext({
+    ...suiDefaults.sui,
+    status: { type: "active" },
+    features: { transport },
+    ledgerClientVersion: "lld/2.124.0-dev",
+  });
 
 const graphqlConfig = configFor("graphql");
 const grpcConfig = configFor("grpc");

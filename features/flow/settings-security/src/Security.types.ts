@@ -10,12 +10,8 @@ export type SecurityRowViewProps = Readonly<
   }
 >;
 
-/** An event the section sends each time its state changes. `id` keeps the event across renders. */
-export type SecurityStateEvent = Readonly<{ id: string; event: string }>;
-
 export type SecurityViewProps = Readonly<{
   rows: readonly SecurityRowViewProps[];
-  stateEvents: readonly SecurityStateEvent[];
   testID?: string;
 }>;
 

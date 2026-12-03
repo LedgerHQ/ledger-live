@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-rnative";
 import { Karaoke } from "@shared/ui-karaoke/native";
-import { unseededSuccessKaraokeTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { unseededSuccessKaraokeTestIds } from "@features/flow-device-onboarding/testing";
 import type { UnseededSuccessKaraokeViewProps } from "./useUnseededSuccessKaraokeViewModel";
 
 export function UnseededSuccessKaraokeView({

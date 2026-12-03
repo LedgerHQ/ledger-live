@@ -1,6 +1,6 @@
 import { buildAssetDistribution } from "../buildAssetDistribution";
 import type { AssetsDataLike, BuildAssetDistributionOpts } from "../types";
-import { AggregatedAssetIdSchema } from "@domain/entity-aggregated-asset";
+import { AggregatedAssetIdSchema, CryptoAssetMetaSchema } from "@domain/entity-aggregated-asset";
 import type { Account } from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import BigNumber from "bignumber.js";
@@ -8,7 +8,10 @@ import { resetRateLookup, setRateLookup } from "../../rateLookup";
 
 const mockFindCryptoCurrencyById = jest.fn();
 
+const assetsIds = (ids: Record<string, string>) => CryptoAssetMetaSchema.shape.assetsIds.parse(ids);
+
 jest.mock("@domain/entity-currency-crypto", () => ({
+  ...jest.requireActual("@domain/entity-currency-crypto"),
   findCryptoCurrencyById: (...args: unknown[]) => mockFindCryptoCurrencyById(...args),
 }));
 
@@ -62,16 +65,16 @@ describe("buildAssetDistribution", () => {
     cryptoAssets: {
       "urn:crypto:meta-currency:ethereum": {
         id: AggregatedAssetIdSchema.parse("urn:crypto:meta-currency:ethereum"),
-        assetsIds: {
+        assetsIds: assetsIds({
           ethereum: "ethereum",
           arbitrum: "arbitrum",
           base: "base",
           optimism: "optimism",
-        },
+        }),
       },
       "urn:crypto:meta-currency:bitcoin": {
         id: AggregatedAssetIdSchema.parse("urn:crypto:meta-currency:bitcoin"),
-        assetsIds: { bitcoin: "bitcoin" },
+        assetsIds: assetsIds({ bitcoin: "bitcoin" }),
       },
     },
     markets: {
@@ -136,7 +139,7 @@ describe("buildAssetDistribution", () => {
         ...assetsData.cryptoAssets,
         "urn:crypto:meta-currency:ethereum": {
           id: AggregatedAssetIdSchema.parse("urn:crypto:meta-currency:ethereum"),
-          assetsIds: { base: "base", optimism: "optimism" },
+          assetsIds: assetsIds({ base: "base", optimism: "optimism" }),
         },
       },
       markets: {
@@ -256,10 +259,10 @@ describe("buildAssetDistribution", () => {
         arbitrum: {
           id: AggregatedAssetIdSchema.parse("arbitrum"),
           ticker: "ARB",
-          assetsIds: {
+          assetsIds: assetsIds({
             ethereum: "ethereum/erc20/arbitrum",
             arbitrum: "arbitrum",
-          },
+          }),
         },
       },
       markets: {
@@ -288,10 +291,10 @@ describe("buildAssetDistribution", () => {
       cryptoAssets: {
         "urn:crypto:meta-currency:tether": {
           id: AggregatedAssetIdSchema.parse("urn:crypto:meta-currency:tether"),
-          assetsIds: {
+          assetsIds: assetsIds({
             ethereum: "ethereum/erc20/usd_tether__erc20_",
             bsc: "bsc/bep20/binance-peg_bsc-usd",
-          },
+          }),
         },
       },
       markets: {},

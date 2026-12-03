@@ -41,11 +41,12 @@ const voteActions = (vote: CeloVote): Array<{ key: ModalActions; label: React.Re
 };
 type Props = {
   account: Account;
+  ledgerValidator: string;
   vote: CeloVote;
   onManageAction: (vote: CeloVote, action: ModalActions) => void;
   onExternalLink: (vote: CeloVote) => void;
 };
-export const Row = ({ account, vote, onManageAction, onExternalLink }: Props) => {
+export const Row = ({ account, ledgerValidator, vote, onManageAction, onExternalLink }: Props) => {
   const onSelect = useCallback(
     (action: DropDownItemType) => {
       onManageAction(vote, action?.key as ModalActions);
@@ -77,7 +78,7 @@ export const Row = ({ account, vote, onManageAction, onExternalLink }: Props) =>
       <S.Column strong clickable onClick={onExternalLinkClick}>
         <Box mr={1}>
           <IconContainer isSR>
-            {isDefaultValidatorGroup(validatorGroup) ? (
+            {isDefaultValidatorGroup(validatorGroup, ledgerValidator) ? (
               <Logo size={16} />
             ) : (
               <FirstLetterIcon label={validatorGroup.name} />

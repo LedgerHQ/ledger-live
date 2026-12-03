@@ -54,9 +54,10 @@ so the unlock lasts until the app is killed.
 
 The app tracks the screen: desktop sends `Settings` / `About`, mobile does too.
 
-Row tracking is the app's job: `onRowSelect` reports each selected row, and mobile maps the version
-and terms rows to the legacy `AppVersionRow` and `TermsConditionsRow` events. The feedback row
-tracks itself through the ratings flow.
+Row tracking is the app's job: `onRowSelect` reports each selected row. Mobile passes
+`trackAboutRowSelect`, which sends `button_clicked` with `page: "Page Settings About"` and `button`
+set to `terms and conditions`, `give us feedback`, `follow us on x` or `review our github`. The other
+rows send nothing. The feedback flow also sends its own ratings events.
 
 ## Consumers
 

@@ -66,10 +66,10 @@ export function RecipientQrScanner({ onPick, onErrorShown }: RecipientQrScannerP
                   className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
                   style={targetStyle}
                 >
-                  <div className="absolute top-0 left-0 size-24 rounded-tl-xs border-t-2 border-l-2 border-white" />
-                  <div className="absolute top-0 right-0 size-24 rounded-tr-xs border-t-2 border-r-2 border-white" />
-                  <div className="absolute bottom-0 left-0 size-24 rounded-bl-xs border-b-2 border-l-2 border-white" />
-                  <div className="absolute right-0 bottom-0 size-24 rounded-br-xs border-r-2 border-b-2 border-white" />
+                  <div className="absolute top-0 start-0 size-24 rounded-ss-xs border-t-2 border-s-2 border-white" />
+                  <div className="absolute top-0 end-0 size-24 rounded-se-xs border-t-2 border-e-2 border-white" />
+                  <div className="absolute bottom-0 start-0 size-24 rounded-es-xs border-b-2 border-s-2 border-white" />
+                  <div className="absolute end-0 bottom-0 size-24 rounded-ee-xs border-e-2 border-b-2 border-white" />
                 </div>
               </>
             )}

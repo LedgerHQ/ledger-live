@@ -4,31 +4,38 @@ import type {
   Page,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { BlockNotFoundError, InvalidParameterError } from "@ledgerhq/coin-module-framework/errors";
-import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import { Address } from "@ton/core";
-import chunk from "lodash/chunk";
 import type { TonConfig, TonContext } from "../config";
 import {
   fetchJettonTransfers,
+  fetchJettonWallets,
   fetchMasterchainBlock,
   fetchMasterchainInfo,
-  fetchTraces,
   fetchTransactions,
 } from "../network";
 import type {
   TonAddressBook,
   TonHistoryWindow,
-  TonJettonTransferRow,
+  TonJettonTransfer,
   TonMasterchainBlock,
   TonTrace,
-  TonTraceNode,
   TonTransaction,
 } from "../network/types";
 import type { TonComment, TonOperationExtra } from "../types";
 import { toFriendly, toJettonAsset, toOwnFriendly } from "./address";
 import { type HistoryOrder, cutPage, parseCursor } from "./cursor";
+import { failedSendRecipients, mergeFailedAttempts } from "./failedSend";
 import { forwardFees } from "./forwardFees";
 import { decodeForwardPayload } from "./forwardPayload";
+import {
+  type RejectedJettonTransfer,
+  type TransferOrder,
+  fetchTracesById,
+  findParent,
+  jettonDeliveryFailed,
+  jettonTransferOrders,
+  rejectedJettonTransfer,
+} from "./traces";
 
 const DEFAULT_LIMIT = 256;
 const MAX_LIMIT = 1000;
@@ -38,8 +45,6 @@ const MIN_QUERY_LIMIT = 20;
 // A transaction reaches its masterchain block after its own `utime`: 28 s at worst over 5000
 // transactions sampled in 2024-2026. The window opens about ten times earlier than that.
 const COMMIT_LAG_MARGIN_SECONDS = 300;
-const TRACES_PER_REQUEST = 20;
-const TRACE_REQUESTS_IN_FLIGHT = 3;
 
 type TonMessage = NonNullable<TonTransaction["in_msg"]>;
 
@@ -49,6 +54,9 @@ type TonMessage = NonNullable<TonTransaction["in_msg"]>;
  * Neither endpoint filters by masterchain height, so `minHeight` opens the window at its block's
  * time minus the commit lag, and each row is then kept on its own masterchain block. A jetton row's
  * block is the one of the transaction that moved the jetton, read from its trace.
+ *
+ * A jetton outcome read from a trace that has yet to run is never published: the page fails, as an
+ * operation stored below the next `minHeight` is not read again.
  */
 export async function listOperations(
   context: TonContext,
@@ -69,10 +77,23 @@ export async function listOperations(
     sort: order,
   });
 
-  const traces = await fetchTracesOf(config, transfers);
+  const transferOrders = jettonTransferOrders(transactions);
+  const traces = await fetchTracesById(config, [
+    ...transfers.map(row => row.trace_id),
+    ...transferOrders.flatMap(({ traceId }) => (traceId ? [traceId] : [])),
+  ]);
+  const rejected = await rejectedJettonOperations(
+    config,
+    transferOrders,
+    traces,
+    owner,
+    address,
+    addressBook,
+  );
   const items = [
-    ...transactions.flatMap(tx => nativeOperations(tx, owner, addressBook)),
+    ...mergeFailedAttempts(transactions).flatMap(tx => nativeOperations(tx, owner, addressBook)),
     ...transfers.flatMap(row => jettonOperations(row, traces, owner, address, addressBook)),
+    ...rejected,
   ]
     .filter(op => op.tx.block.height >= minHeight)
     .sort((a, b) =>
@@ -86,7 +107,7 @@ export async function listOperations(
 
 type HistorySlice = {
   transactions: TonTransaction[];
-  transfers: TonJettonTransferRow[];
+  transfers: TonJettonTransfer[];
   addressBook: TonAddressBook;
 };
 
@@ -165,17 +186,6 @@ async function tipBelow(config: TonConfig, minHeight: number): Promise<TonMaster
   return block;
 }
 
-async function fetchTracesOf(
-  config: TonConfig,
-  transfers: TonJettonTransferRow[],
-): Promise<Map<string, TonTrace>> {
-  const batches = chunk([...new Set(transfers.map(row => row.trace_id))], TRACES_PER_REQUEST);
-  const traces = await promiseAllBatched(TRACE_REQUESTS_IN_FLIGHT, batches, batch =>
-    fetchTraces(config, batch),
-  );
-  return new Map(traces.flat().map(trace => [trace.trace_id, trace]));
-}
-
 function details(comment: TonComment, lt: string, explorerHash: string): Record<string, unknown> {
   const familyExtra: TonOperationExtra = { comment, lt, explorerHash };
   return { ...(comment.text ? { memo: comment.text } : {}), familyExtra };
@@ -191,7 +201,11 @@ function messageComment(message: TonMessage | null | undefined): TonComment {
 
 const hasValue = (message: TonMessage): boolean => !!message.value && message.value !== "0";
 
-/** The OUT value excludes the fee; the generic adapter adds it. */
+/**
+ * The OUT value excludes the fee; the generic adapter adds it. A received value stays credited
+ * when the transaction aborts, and a sent message did leave: only a send the wallet accepted but
+ * sent nothing of fails, as a fee-only operation.
+ */
 function nativeOperations(
   tx: TonTransaction,
   owner: Address,
@@ -203,7 +217,7 @@ function nativeOperations(
   const date = new Date(tx.now * 1000);
   const ownAddress = toOwnFriendly(owner);
   const operation = (
-    type: "IN" | "OUT",
+    type: "IN" | "OUT" | "FEES",
     value: bigint,
     senders: string[],
     recipients: string[],
@@ -221,10 +235,14 @@ function nativeOperations(
       block: { height, hash: "", time: date },
       fees: BigInt(tx.total_fees) + (type === "OUT" ? forwardFees(tx) : 0n),
       date,
-      failed:
-        tx.description.compute_ph.success === false && tx.description.compute_ph.exit_code !== 0,
+      failed: type === "FEES",
     },
   });
+
+  const failedSendTo = failedSendRecipients(tx);
+  if (failedSendTo) {
+    return [operation("FEES", 0n, [ownAddress], failedSendTo, messageComment(null))];
+  }
 
   const operations: Operation[] = [];
   const inMessage = tx.in_msg;
@@ -265,16 +283,29 @@ function nativeOperations(
 /**
  * The jetton leg of a transfer: no fee of its own (the TON leg is the native row), and an
  * outgoing one carries the inbound message hash of the owner's wallet transaction, as the TON leg
- * does, so the two group together.
+ * does, so the two group together. A leg whose delivery was rejected keeps the amount it attempted.
  */
 function jettonOperations(
-  row: TonJettonTransferRow,
+  row: TonJettonTransfer,
   traces: Map<string, TonTrace>,
   owner: Address,
   holder: string,
   addressBook: TonAddressBook,
 ): Operation[] {
-  const { height, ownerMessageHash } = locateInTrace(row, traces.get(row.trace_id), owner);
+  const trace = traces.get(row.trace_id);
+  const height = trace?.transactions[row.transaction_hash]?.mc_block_seqno;
+  if (!trace || height === undefined || height === null) {
+    throw new Error(
+      `TON trace ${row.trace_id} does not hold the committed transaction ${row.transaction_hash}`,
+    );
+  }
+  const failed = jettonDeliveryFailed(trace, row.transaction_hash);
+  if (failed === undefined) {
+    throw new Error(
+      `TON trace ${row.trace_id} has yet to deliver the jetton transfer ${row.transaction_hash}`,
+    );
+  }
+  const ownerMessageHash = ownerMessageHashOf(trace, row.transaction_hash, owner);
   const date = new Date(row.transaction_now * 1000);
   const ownAddress = toOwnFriendly(owner);
   const operation = (
@@ -299,7 +330,7 @@ function jettonOperations(
       block: { height, hash: "", time: date },
       fees: 0n,
       date,
-      failed: row.transaction_aborted,
+      failed,
     },
   });
 
@@ -322,35 +353,75 @@ function jettonOperations(
   return operations;
 }
 
-function locateInTrace(
-  row: TonJettonTransferRow,
-  trace: TonTrace | undefined,
-  owner: Address,
-): { height: number; ownerMessageHash: string | undefined } {
-  const event = trace?.transactions[row.transaction_hash];
-  if (!trace || event?.mc_block_seqno === undefined || event.mc_block_seqno === null) {
-    throw new Error(
-      `TON trace ${row.trace_id} does not hold the committed transaction ${row.transaction_hash}`,
-    );
-  }
-  const parent = findParent(trace.trace, row.transaction_hash);
+function ownerMessageHashOf(trace: TonTrace, txHash: string, owner: Address): string | undefined {
+  const parent = findParent(trace.trace, txHash);
   const parentAccount = parent && trace.transactions[parent.tx_hash]?.account;
-  return {
-    height: event.mc_block_seqno,
-    ownerMessageHash:
-      parent && parentAccount && Address.parse(parentAccount).equals(owner)
-        ? parent.in_msg_hash
-        : undefined,
-  };
+  return parent && parentAccount && Address.parse(parentAccount).equals(owner)
+    ? parent.in_msg_hash
+    : undefined;
 }
 
-function findParent(root: TonTraceNode, txHash: string): TonTraceNode | undefined {
-  const stack = [root];
-  for (let node = stack.pop(); node; node = stack.pop()) {
-    for (const child of node.children ?? []) {
-      if (child.tx_hash === txHash) return node;
-      stack.push(child);
+/**
+ * The jetton sends the owner's own jetton wallet rejected, which the indexer never lists: failed,
+ * with the amount attempted, under the hash of the owner's message as a listed send, and on the
+ * block and date of the owner's transaction, which places it in a page. Only a wallet the indexer
+ * pairs with the owner names the token.
+ */
+async function rejectedJettonOperations(
+  config: TonConfig,
+  orders: TransferOrder[],
+  traces: Map<string, TonTrace>,
+  owner: Address,
+  holder: string,
+  addressBook: TonAddressBook,
+): Promise<Operation[]> {
+  const rejected = orders.flatMap(({ tx, traceId }) => {
+    const trace = traceId ? traces.get(traceId) : undefined;
+    if (!trace) throw new Error(`TON trace of transaction ${tx.hash} is not indexed`);
+    const transfer = rejectedJettonTransfer(tx, trace);
+    if (transfer === undefined) {
+      throw new Error(`TON trace ${traceId} has yet to run the jetton transfer of ${tx.hash}`);
     }
-  }
-  return undefined;
+    return transfer ? [{ tx, transfer }] : [];
+  });
+  if (rejected.length === 0) return [];
+
+  const wallets = await fetchJettonWallets(config, owner.toRawString());
+  return rejected.flatMap(({ tx, transfer }) => {
+    const wallet = wallets.find(candidate =>
+      Address.parse(candidate.address).equals(Address.parse(transfer.jettonWallet)),
+    );
+    return wallet
+      ? [rejectedJettonOperation(tx, transfer, wallet.jetton, owner, holder, addressBook)]
+      : [];
+  });
+}
+
+function rejectedJettonOperation(
+  tx: TonTransaction,
+  { rejection, amount, destination, comment }: RejectedJettonTransfer,
+  master: string,
+  owner: Address,
+  holder: string,
+  addressBook: TonAddressBook,
+): Operation {
+  const height = tx.mc_block_seqno;
+  if (height === null) throw new Error(`TON transaction ${tx.hash} has no masterchain block`);
+  const date = new Date(tx.now * 1000);
+  return {
+    id: `${rejection.hash}-OUT`,
+    type: "OUT",
+    senders: [toOwnFriendly(owner)],
+    recipients: [toFriendly(destination, addressBook)],
+    value: amount,
+    asset: toJettonAsset(master, holder),
+    details: details({ isEncrypted: false, text: comment }, rejection.lt, rejection.hash),
+    tx: {
+      hash: tx.in_msg?.hash ?? tx.hash,
+      block: { height, hash: "", time: date },
+      fees: 0n,
+      date,
+      failed: true,
+    },
+  };
 }

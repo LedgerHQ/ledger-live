@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overlay: {
-    ...StyleSheet.flatten(StyleSheet.absoluteFill),
+    ...StyleSheet.absoluteFill,
     paddingTop: 16,
   },
   contentContainer: {

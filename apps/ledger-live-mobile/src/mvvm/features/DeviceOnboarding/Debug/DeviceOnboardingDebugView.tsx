@@ -10,11 +10,8 @@ import { UnseededSuccessKaraokeView } from "LLM/features/DeviceOnboarding/screen
 import { useTranslation } from "~/context/Locale";
 import { RecoverKaraokePreview } from "./RecoverKaraokePreview";
 import type { SyncOfferScreenProps } from "LLM/features/DeviceOnboarding/screens/SyncOffer/useSyncOfferScreenViewModel";
-import type {
-  ChecksScreenProps,
-  ChecksScreenState,
-  GenuineErrorKind,
-} from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenState, GenuineErrorKind } from "@features/flow-device-onboarding";
 
 const checkPreviews: readonly ChecksScreenState[] = [
   "synchronizing",

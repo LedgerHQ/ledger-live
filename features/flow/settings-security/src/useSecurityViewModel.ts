@@ -5,7 +5,6 @@ import { getSecurityRows } from "./logic/securityRows";
 import { SECURITY_PLATFORM } from "./platform";
 import type { SecurityProps, SecurityViewProps } from "./Security.types";
 import { toSecurityRowViewProps } from "./securityRowViewProps";
-import { getSecurityStateEvents } from "./tracking";
 import { SECURITY_URLS } from "./urls";
 import { useSecuritySettingsPort } from "./useSecuritySettingsPort";
 
@@ -27,11 +26,6 @@ export function useSecurityViewModel({ testID }: SecurityProps): SecurityViewPro
       ),
     [values, port, labels, openMevProtectionInfo],
   );
-  const { passwordSet, mevProtection } = values;
-  const stateEvents = useMemo(
-    () => getSecurityStateEvents({ passwordSet, mevProtection }, SECURITY_PLATFORM),
-    [passwordSet, mevProtection],
-  );
 
-  return { rows, stateEvents, testID };
+  return { rows, testID };
 }

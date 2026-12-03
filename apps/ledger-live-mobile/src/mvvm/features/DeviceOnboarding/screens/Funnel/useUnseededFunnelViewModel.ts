@@ -9,15 +9,14 @@ import {
   type HostOnboardingEvent,
 } from "@features/platform-device-onboarding";
 import {
+  deviceLockedState,
   toChecksError,
   toChecksScreenState,
   toFirmwareUpdate,
-} from "LLM/features/DeviceOnboarding/utils/checksPhase";
-import { useSessionReconnect } from "@features/flow-device-onboarding-reconnect";
-import { useConfirmSkipAfterUpdateScreen } from "@features/flow-device-onboarding-update-offer";
-import { deviceLockedState } from "LLM/features/DeviceOnboarding/utils/deviceLocked";
-import { toSetupStage } from "@features/flow-device-onboarding-setup-stage";
-import { toSetupInfoCard } from "@features/flow-device-onboarding-setup-info";
+  toSetupInfoCard,
+  toSetupStage,
+  useSessionReconnect,
+} from "@features/flow-device-onboarding";
 import type { SetupChecksProps, SetupScreenProps, SetupScreenStage } from "../Setup/types";
 
 const checksSucceededState = "checks.checksSucceeded";
@@ -28,23 +27,6 @@ const droppedState = "awaitingSession";
 const statesThatKeepTheStage = new Set([deviceLockedState, "readingState", droppedState]);
 /** The device reboots after the held-back OS update: the OS check stays the shown step. */
 const statesAfterHeldBackUpdate = new Set(["awaitingSessionAfterFirmwareUpdate", "routing"]);
-const statesThatAnswerTheUpdate = new Set([
-  "checks.firmwareUpdateDelegated",
-  "checks.checksDone",
-  "checks.leavingEarlyCheckScreen",
-  checksSucceededState,
-]);
-
-function rechecksTheUpdate(rawLiveMachineState: string | null) {
-  const liveMachineState = asChecksState(rawLiveMachineState);
-  if (liveMachineState === null || statesThatAnswerTheUpdate.has(liveMachineState)) return false;
-  return (
-    liveMachineState.startsWith("checks.") ||
-    liveMachineState === "routing" ||
-    statesThatKeepTheStage.has(liveMachineState)
-  );
-}
-
 const doneState = "done";
 const setupExitState = "setupExit";
 
@@ -105,8 +87,8 @@ export type UnseededFunnelInput = {
   firmwareVersion: string | null;
   availableFirmwareVersion: string | null;
   firmwareDeclined: boolean;
-  /** How many times the user came back from the update screen without updating. */
-  returnsWithoutUpdate: number;
+  /** The machine's `skipNeedsConfirmation`: the user left the update screen without updating. */
+  skipNeedsConfirmation: boolean;
   reportsRecoveryKey: boolean;
   device: Device | null;
   /** Set for a tracked unseeded funnel: the setup screen sends its sheet events with these. */
@@ -151,10 +133,6 @@ export function useUnseededFunnelViewModel(input: UnseededFunnelInput): Unseeded
     connect: input.reconnect,
   });
   useContinueChecks(unseeded, liveMachineState, send);
-  const confirmSkipUpdate = useConfirmSkipAfterUpdateScreen({
-    returnsWithoutUpdate: input.returnsWithoutUpdate,
-    recheckingUpdate: unseeded && rechecksTheUpdate(liveMachineState),
-  });
 
   if (unseeded && machineState === doneState) return toDoneModel(input);
   if (unseeded && visibleState === restoreRecoverState) {
@@ -171,7 +149,7 @@ export function useUnseededFunnelViewModel(input: UnseededFunnelInput): Unseeded
       reportsRecoveryKey: input.reportsRecoveryKey,
       connection,
       firmwareDeclined: input.firmwareDeclined,
-      checks: toChecks(input, machineState, confirmSkipUpdate, osCheck),
+      checks: toChecks(input, machineState, osCheck),
       funnelProps: input.funnelProps ?? null,
       onQuit: input.onQuit,
     },
@@ -280,7 +258,6 @@ function toDoneModel(
 function toChecks(
   input: UnseededFunnelInput,
   rawMachineState: string,
-  confirmSkipUpdate: boolean,
   osCheck: boolean,
 ): SetupChecksProps | null {
   const machineState = asChecksState(rawMachineState) ?? rawMachineState;
@@ -294,7 +271,7 @@ function toChecks(
     error: toChecksError(machineState, input.genuineFailureKind),
     deviceNotGenuine: input.deviceNotGenuine,
     update: toFirmwareUpdate(input.firmwareVersion, input.availableFirmwareVersion),
-    confirmSkipUpdate,
+    confirmSkipUpdate: input.skipNeedsConfirmation,
     onStart: () => send({ type: machineState === "checks.checksIdle" ? "RETRY" : "CONTINUE" }),
     onRetry: () => send({ type: "RETRY" }),
     onCloseSheet: () => send({ type: "CLOSE" }),

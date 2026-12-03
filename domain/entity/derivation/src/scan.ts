@@ -1,5 +1,6 @@
 import { networkFromCurrencyId } from "@domain/entity-network";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
+import type { DerivationPath } from "./derivationPath";
 import {
   CREATABLE_MODES_BY_FAMILY,
   DERIVATION_MODES,
@@ -13,6 +14,7 @@ import { AccountCandidateSchema, type AccountCandidate, type DerivationMode } fr
 import {
   accountPathOf,
   addressPathOf,
+  matchScheme,
   standardScheme,
   type DerivationScheme,
 } from "./scheme.internals";
@@ -109,4 +111,39 @@ export function candidateOf(
     accountPath: accountPathOf(scheme, currency.coinType, index),
     addressPath: addressPathOf(scheme, currency.coinType, index),
   });
+}
+
+export type PathDerivation = {
+  readonly derivationMode: DerivationMode;
+  readonly index: number | null;
+};
+
+/** The derivation mode and account index (null when the scheme has no `<account>` segment) matching a descriptor path. */
+export function derivationFromPath(
+  currency: CryptoCurrency,
+  path: DerivationPath,
+  rules: ScanRules = {},
+): PathDerivation | null {
+  for (const derivationMode of derivationModesOf(currency, rules)) {
+    const match = matchScheme(
+      derivationSchemeOf(currency, derivationMode),
+      currency.coinType,
+      path,
+    );
+    if (!match) continue;
+    const scan = scanOf(currency, derivationMode, rules);
+    const effectiveIndex = match.index ?? 0;
+    if (effectiveIndex < scan.startsAt || !scan.supportsIndex(effectiveIndex)) continue;
+    return { derivationMode, index: match.index };
+  }
+  return null;
+}
+
+/** The derivation mode of a currency matching a descriptor path, or null when none does. */
+export function derivationModeFromPath(
+  currency: CryptoCurrency,
+  path: DerivationPath,
+  rules: ScanRules = {},
+): DerivationMode | null {
+  return derivationFromPath(currency, path, rules)?.derivationMode ?? null;
 }

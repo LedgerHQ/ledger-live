@@ -3,6 +3,7 @@ import type { ReceiveAddressCopy } from "../../copy/useReceiveAddressCopy";
 import { canVerifyOnDevice } from "../../logic/canVerifyOnDevice";
 import type { ReceiveAddressOption } from "../../logic/toReceiveAddressOptions";
 import { toReceiveNotices } from "../../logic/toReceiveNotices";
+import type { ReceiveTracking } from "../../tracking";
 import type { ReceiveFamilyConfig } from "../../types";
 import type { ReceiveNoticeView } from "./ReceiveAddressView.types";
 
@@ -11,6 +12,9 @@ type Params = Readonly<{
   selected: ReceiveAddressOption | undefined;
   copy: ReceiveAddressCopy;
   onOpenUrl: (url: string) => void;
+  onResolveGate?: (refreshGate: () => void) => void;
+  refreshGate: () => void;
+  tracking: ReceiveTracking;
 }>;
 
 export function useReceiveAddressNotices({
@@ -18,6 +22,9 @@ export function useReceiveAddressNotices({
   selected,
   copy,
   onOpenUrl,
+  onResolveGate,
+  refreshGate,
+  tracking,
 }: Params): readonly ReceiveNoticeView[] {
   const familyNotices = familyConfig?.notices;
 
@@ -27,15 +34,25 @@ export function useReceiveAddressNotices({
         ? toReceiveNotices({
             familyNotices: familyNotices ?? [],
             canVerifyOnDevice: canVerifyOnDevice(selected.verification),
-          }).map(({ id, tone, learnMoreUrl }) => ({
+          }).map(({ id, tone, learnMoreUrl, hasGateAction }) => ({
             id,
             tone,
             text: copy.noticeTexts[id],
+            action:
+              hasGateAction && onResolveGate
+                ? {
+                    label: copy.associateTokenLabel,
+                    onPress: () => {
+                      tracking.trackButton("activate asset");
+                      onResolveGate(refreshGate);
+                    },
+                  }
+                : undefined,
             learnMore: learnMoreUrl
               ? { label: copy.learnMoreLabel, onPress: () => onOpenUrl(learnMoreUrl) }
               : undefined,
           }))
         : [],
-    [selected, familyNotices, copy, onOpenUrl],
+    [selected, familyNotices, copy, onOpenUrl, onResolveGate, refreshGate, tracking],
   );
 }

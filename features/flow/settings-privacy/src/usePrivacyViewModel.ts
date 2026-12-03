@@ -5,7 +5,7 @@ import { getPrivacyRowIds } from "./logic/privacyRows";
 import { PRIVACY_PLATFORM } from "./platform";
 import type { PrivacyProps, PrivacyViewProps } from "./Privacy.types";
 import { toPrivacyRowViewProps } from "./privacyRowViewProps";
-import { getPrivacyStateEvents } from "./tracking";
+import { getPrivacyStateEvents, trackPrivacyPolicyOpen } from "./tracking";
 import { PRIVACY_URLS } from "./urls";
 import { usePrivacySettingsPort } from "./usePrivacySettingsPort";
 
@@ -15,10 +15,10 @@ export function usePrivacyViewModel({ testID }: PrivacyProps): PrivacyViewProps 
   const labels = usePrivacySettingsLabels();
   const openLink = useOpenLink();
   const privacyPolicyUrl = useLocalizedUrl(PRIVACY_URLS.privacyPolicy[PRIVACY_PLATFORM]);
-  const openPrivacyPolicy = useCallback(
-    () => openLink(privacyPolicyUrl),
-    [openLink, privacyPolicyUrl],
-  );
+  const openPrivacyPolicy = useCallback(() => {
+    trackPrivacyPolicyOpen();
+    openLink(privacyPolicyUrl);
+  }, [openLink, privacyPolicyUrl]);
 
   const rows = useMemo(
     () =>
@@ -26,13 +26,12 @@ export function usePrivacyViewModel({ testID }: PrivacyProps): PrivacyViewProps 
         toPrivacyRowViewProps(id, {
           port,
           labels,
-          platform: PRIVACY_PLATFORM,
           openPrivacyPolicy,
         }),
       ),
     [values, port, labels, openPrivacyPolicy],
   );
-  const stateEvents = useMemo(() => getPrivacyStateEvents(values, PRIVACY_PLATFORM), [values]);
+  const stateEvents = useMemo(() => getPrivacyStateEvents(values), [values]);
 
   return { rows, stateEvents, testID };
 }

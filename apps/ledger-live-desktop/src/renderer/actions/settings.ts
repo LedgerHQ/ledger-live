@@ -42,10 +42,6 @@ export const setCountervalueFirst = (countervalueFirst: boolean) =>
   saveSettings({
     countervalueFirst,
   });
-export const setAccountsViewMode = (accountsViewMode: "list" | "card" | undefined) =>
-  saveSettings({
-    accountsViewMode,
-  });
 export const setSelectedTimeRange = (selectedTimeRange: PortfolioRange) =>
   saveSettings({
     selectedTimeRange,
@@ -107,14 +103,9 @@ export const setEnablePlatformDevTools = (enablePlatformDevTools: boolean) =>
   saveSettings({
     enablePlatformDevTools,
   });
-export const setEnableLearnPageStagingUrl = (enableLearnPageStagingUrl: boolean) =>
-  saveSettings({
-    enableLearnPageStagingUrl,
-  });
 export const setCounterValue = (counterValue: string) =>
   saveSettings({
     counterValue,
-    pairExchanges: {},
   });
 export const setLanguage = (language?: Language | null) =>
   saveSettings({

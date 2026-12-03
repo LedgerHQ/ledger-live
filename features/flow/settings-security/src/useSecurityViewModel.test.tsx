@@ -66,7 +66,7 @@ describe("useSecurityViewModel", () => {
     expect(row("autoLock")?.trailing).toMatchObject({ type: "select", value: "30" });
   });
 
-  it("changes hide balance and tracks the discreet mode toggle", () => {
+  it("changes hide balance and sends its tracking plan toggle", () => {
     const { row, updates } = renderViewModel();
 
     act(() => {
@@ -75,13 +75,16 @@ describe("useSecurityViewModel", () => {
     });
 
     expect(updates).toEqual([{ key: "hideBalance", value: true }]);
-    expect(track).toHaveBeenCalledWith("button_clicked", {
-      button: "Discreet mode",
-      toggle: "ON",
-    });
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        "toggle_clicked",
+        { toggle: "hide balance", enabled: true, page: "Page Settings Security" },
+        { mandatory: false },
+      ],
+    ]);
   });
 
-  it("changes MEV protection and tracks it as a mandatory toggle", () => {
+  it("changes MEV protection and sends its toggle, mandatory and without toggleAction", () => {
     const { row, updates } = renderViewModel({ mevProtection: true });
 
     act(() => {
@@ -90,11 +93,13 @@ describe("useSecurityViewModel", () => {
     });
 
     expect(updates).toEqual([{ key: "mevProtection", value: false }]);
-    expect(track).toHaveBeenCalledWith(
-      "toggle_clicked",
-      { toggleAction: "OFF", toggle: "MEV", page: "Page Settings General" },
-      { mandatory: true },
-    );
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        "toggle_clicked",
+        { toggle: "mev protection", enabled: false, page: "Page Settings Security" },
+        { mandatory: true },
+      ],
+    ]);
   });
 
   it("opens the MEV protection page from the link", () => {
@@ -113,6 +118,27 @@ describe("useSecurityViewModel", () => {
 
     expect(requestAppLock.mock.calls).toEqual([["set"]]);
   });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "sends the app lock toggle with the new state when a password is set: %s",
+    (passwordSet, enabled) => {
+      const { row } = renderViewModel({ passwordSet });
+
+      const trailing = row("appLock")?.trailing;
+      if (trailing?.type === "toggle") trailing.onToggle(enabled);
+
+      expect(jest.mocked(track).mock.calls).toEqual([
+        [
+          "toggle_clicked",
+          { toggle: "app lock", enabled, page: "Page Settings Security" },
+          { mandatory: false },
+        ],
+      ]);
+    },
+  );
 
   it("asks the app to remove the password when App lock is turned off", () => {
     const { row, requestAppLock } = renderViewModel({ passwordSet: true });
@@ -142,14 +168,5 @@ describe("useSecurityViewModel", () => {
     }
 
     expect(updates).toEqual([{ key: "autoLockTimeout", value: 60 }]);
-  });
-
-  it("names the state events after the password and MEV protection states", () => {
-    const { result } = renderViewModel({ passwordSet: true, mevProtection: false });
-
-    expect(result.current.stateEvents).toEqual([
-      { id: "appLock", event: "PasswordEnabled" },
-      { id: "mevProtection", event: "mev_disactivated" },
-    ]);
   });
 });

@@ -26,6 +26,7 @@ src/
 ├── hooks/                  # device verification flow, executor view model and tracking
 ├── logic/                  # no React: verify guard, device request wiring, executor preparation
 ├── state/                  # verify hint slice, registered and persisted by the apps
+├── tracking/               # the receive pages, sources and the properties every event carries
 ├── types.ts                # public contract
 ├── index.ts                # web barrel
 └── index.native.ts         # native barrel
@@ -39,7 +40,7 @@ Each screen follows MVVM: `useXViewModel.ts` plus `XView.web.tsx` and `XView.nat
   condition. It holds the receive family contract: each app's coin family implements
   `GetReceiveFamilyConfig` only where it differs from the defaults (notices, support, device models
   that cannot verify), and `resolveReceiveFamilyConfig` merges it and applies the
-  `newReceiveFlow` excluded families.
+  `newReceiveFlow` excluded currency ids.
 - `toReceiveTarget(accounts, legacyAccountId, assetId)`: the `ReceiveTarget` (`accountUUID`,
   `assetId`) behind the legacy id of a main account, from the `accounts` slice state, for the
   entry points that still hold a legacy account. The caller gives the asset to receive.
@@ -65,19 +66,28 @@ displayed" asks the user to compare it with the address once pasted or shared, a
 (or closing) goes back to the address screen to copy it. If the user approves on the device first
 and it returns another address, `AddressMismatch` warns them off it instead.
 
-| Ending                                                   | Outcome       | Event                              |
-| -------------------------------------------------------- | ------------- | ---------------------------------- |
-| Address shown on the device, then **Got it** or closed   | `displayed`   | `button_clicked` `Got it` on Got it |
-| Device returned another address, mismatch screen closed  | `mismatch`    | the screen's `button_clicked`      |
-| Unsupported, before or by the device                     | `unsupported` | `receive_verification_unsupported` |
-| Job error, or a failing executor error screen closed     | `failed`      | none                               |
-| Preparation failed (account, token, init input)          | `failed`      | none                               |
-| Left before the address was shown, or on a fixable error | `dismissed`   | `receive_verification_dismiss`     |
+| Ending                                                   | Outcome       | Event                               | Operation                        |
+| -------------------------------------------------------- | ------------- | ----------------------------------- | -------------------------------- |
+| Address shown on the device, then **Got it** or closed   | `displayed`   | `button_clicked` `Got it` on Got it | succeeds                         |
+| Same, after the user approved it on the device           | `verified`    | `addressverification_completed`     | succeeds                         |
+| Device returned another address, mismatch screen closed  | `mismatch`    | the screen's `button_clicked`       | `ERROR`, `outcome: mismatch`     |
+| Unsupported, before or by the device                     | `unsupported` | `receive_verification_unsupported`  | succeeds, `outcome: unsupported` |
+| Job error, or a failing executor error screen closed     | `failed`      | none                                | `ERROR`, with the job error      |
+| Preparation failed (account, token, init input)          | `failed`      | none                                | `ERROR`, with its error          |
+| Left before the address was shown, or on a fixable error | `dismissed`   | `receive_verification_dismiss`      | `ABANDONED`                      |
 
-Every ending goes back to the address screen. Approved and refused on the device are neither shown
-nor tracked, and no answer event is sent: the user usually goes back before answering on the device.
-A terminal result wins over a later error screen. Each attempt forgets the previous refusal, job
-error and shown address.
+Every ending goes back to the address screen, which sends its `Receive - Confirmation` page again,
+with `isVerified` once the user approved the address on the device. The verification sends the
+`Receive - Verify Address Confirmation` page once the device step is ready. Its events, the intent
+screens' buttons included (they get it as the intent's `extraProps`), carry `page`, `flow: receive`,
+`asset` (the currency id), `network` and the flow's `source`. A terminal result wins over a later
+error screen. Each attempt forgets the previous refusal, job error and shown address.
+
+Two Datadog RUM operations follow the flow, through `@shared/observability-operations`:
+`receive_address`, derived from the address screen's state until an address, a gate or a
+sanctioned address shows (a read error fails it, a Retry starts the next attempt, leaving first
+abandons it), and `receive_verify_address`, from **Verify** to the endings above. A refusal on the
+device then leaving ends it as `ABANDONED` with `outcome: refused`.
 
 The executor stays locked while the address is requested (`verifying`), then lets the user leave.
 

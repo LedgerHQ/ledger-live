@@ -1,7 +1,11 @@
 import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { v4 as uuidv4 } from "uuid";
-import { SettingsAbout, type SettingsAboutPort } from "@features/flow-settings-about";
+import {
+  SettingsAbout,
+  trackAboutRowSelect,
+  type SettingsAboutPort,
+} from "@features/flow-settings-about";
 import { useToasts } from "@ledgerhq/live-common/notifications/ToastProvider/index";
 import { TrackScreen } from "@shared/analytics-react";
 import { getEnv } from "@shared/env";
@@ -35,6 +39,7 @@ function useDesktopAboutPort(): SettingsAboutPort {
       version: getEnv("PLAYWRIGHT_RUN") ? "0.0.0" : __APP_VERSION__,
       termsUrl,
       unlockDeveloperTools,
+      onRowSelect: trackAboutRowSelect,
     }),
     [termsUrl, unlockDeveloperTools],
   );

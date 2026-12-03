@@ -397,7 +397,7 @@ describe("Sponsored send flow integration tests", () => {
 
     await reviewHalfTheBalance(user);
     await screen.findByTestId("device-intent-executor-rent");
-    expect(executor("rent").intentComponentExtraProps).toMatchObject({
+    expect(executor("rent").intentComponentExtraProps).toEqual({
       providerName: "Tronify",
       termsUrl: "https://tronify.example/terms",
     });

@@ -27,6 +27,7 @@ import NightlyLayer from "LLD/components/NightlyLayer";
 import { isFullscreenOverlayRoute, isWallet40Page } from "LLD/components/Page/utils";
 import { useIsAccountDetailPage } from "LLD/features/AccountDetail/hooks/useIsAccountDetailPage";
 import { useIsNewSettingsPage } from "LLD/features/Settings/hooks/useIsNewSettingsPage";
+import { useNewSettingsIdentify } from "LLD/features/Settings/hooks/useNewSettingsIdentify";
 import AnalyticsConsole from "~/renderer/components/AnalyticsConsole";
 import ThemeConsole from "~/renderer/components/ThemeConsole";
 import DebugMock from "~/renderer/components/debug/DebugMock";
@@ -86,7 +87,6 @@ import { SETTINGS_ROUTE_PATH } from "LLD/features/Settings/routes";
 const PlatformCatalog = lazy(() => import("~/renderer/screens/platform"));
 const PortfolioPage = lazy(() => import("LLD/features/Portfolio/screens/PortfolioPage"));
 const Settings = lazy(() => import("~/renderer/screens/settings"));
-const Accounts = lazy(() => import("~/renderer/screens/accounts"));
 const DevToolsScreen = lazy(() => import("LLD/features/DevTools/screens/DevToolsScreen"));
 const Card = lazy(() => import("~/renderer/screens/card"));
 const Manager = lazy(() => import("~/renderer/screens/manager"));
@@ -221,7 +221,7 @@ function MainAppContent() {
                 element={<SettingsRoute legacySettings={withSuspense(Settings)({})} />}
               />
               <Route path="/devtools" element={withSuspense(DevToolsScreen)({})} />
-              <Route path="/accounts" element={withSuspense(Accounts)({})} />
+              <Route path="/accounts" element={<Navigate to="/cryptos" replace />} />
               <Route path="/cryptos" element={withSuspense(CryptoAddresses)({})} />
               <Route path="/assets" element={withSuspense(CryptoAssets)({})} />
               <Route path="/card-new-wallet" element={withSuspense(CardW40)({})} />
@@ -344,6 +344,7 @@ export default function Default() {
   const checkAccountsWithFunds = useCheckAccountWithFunds();
 
   useAccountsWithFundsListener(accounts, updateIdentify, checkAccountsWithFunds);
+  useNewSettingsIdentify();
   useTrackFundsReceived();
   useListenToHidDevices();
   useDeeplink();

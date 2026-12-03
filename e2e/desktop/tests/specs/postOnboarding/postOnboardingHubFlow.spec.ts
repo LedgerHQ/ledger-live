@@ -44,8 +44,7 @@ test.describe("Post-onboarding hub", () => {
 
         if (isLast) break;
 
-        await app.postOnboarding.expectWidgetVisible();
-        await app.postOnboarding.openDialogFromWidget();
+        await app.postOnboarding.expectDialogVisible();
         await app.postOnboarding.expectActionCompleted(actionId);
       }
 

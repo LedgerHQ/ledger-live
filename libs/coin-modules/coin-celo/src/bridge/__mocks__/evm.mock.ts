@@ -7,24 +7,6 @@ jest.mock("../getTokenFromAsset", () => {
   };
 });
 
-export const mockCoinConfig = jest.fn();
-jest.mock("../../config", () => {
-  return {
-    ...jest.requireActual("../../config"),
-    getCoinConfig: () => mockCoinConfig(),
-  };
-});
-
-mockCoinConfig.mockResolvedValue({
-  info: {
-    status: { type: "active" },
-    name: "Celo",
-    unit: { name: "CELO", code: "CELO", magnitude: 18 },
-    node: { type: "external", uri: "https://celo.coin.ledger.com/archive" },
-    explorer: { type: "blockscout", uri: "https://celo.blockscout.com/api" },
-  },
-});
-
 const getSyncHash = jest.fn();
 const createSwapHistoryMap = jest.fn();
 jest.mock("../syncHelpers", () => {

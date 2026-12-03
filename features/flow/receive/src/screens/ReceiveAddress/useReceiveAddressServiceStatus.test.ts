@@ -1,9 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
-import { trackPage } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import type { ReceiveServiceIncident } from "../../types";
 import { useReceiveAddressServiceStatus } from "./useReceiveAddressServiceStatus";
+import { createReceiveTracking } from "../../tracking";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
+
+const tracking = createReceiveTracking({ asset: "ethereum", network: "ethereum" });
 
 const renderServiceStatus = (
   initialIncidents: readonly ReceiveServiceIncident[] | undefined,
@@ -15,6 +18,7 @@ const renderServiceStatus = (
         serviceIncidents: incidents,
         continueLabel: "Continue",
         onOpenUrl,
+        tracking,
       }),
     { initialProps: { incidents: initialIncidents } },
   );
@@ -37,12 +41,34 @@ describe("useReceiveAddressServiceStatus", () => {
     );
     expect(trackPage).toHaveBeenCalledWith({
       category: "Receive - Infra Warning",
-      props: { warning: "service incident", page: "Receive - Confirmation", flow: "receive" },
+      props: {
+        warning: "service incident",
+        asset: "ethereum",
+        network: "ethereum",
+        page: "Receive - Infra Warning",
+        flow: "receive",
+      },
     });
 
     act(() => result.current?.onContinue());
 
     expect(result.current).toBeUndefined();
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "continue",
+      asset: "ethereum",
+      network: "ethereum",
+      page: "Receive - Infra Warning",
+      flow: "receive",
+    });
+  });
+
+  it("lets the user leave the warning without the Continue event", () => {
+    const { result } = renderServiceStatus([{ title: "Stellar degraded" }]);
+
+    act(() => result.current?.onDismiss());
+
+    expect(result.current).toBeUndefined();
+    expect(track).not.toHaveBeenCalled();
   });
 
   it("opens the links of the incident's text", () => {
