@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { userIdSelector } from "@domain/entity-client-identity";
 import {
@@ -27,6 +28,7 @@ import { useDesktopRecoverDeeplinks } from "./useDesktopRecoverDeeplinks";
 
 /** The Debug section's port on desktop: the user id from the store, the debug env toggles and the Recover deeplinks environment. */
 function useDesktopDebugSettingsPort(): SettingsDebugPort {
+  const navigate = useNavigate();
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
@@ -62,15 +64,16 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
       values,
       setValue,
       restoreSettings: () => {
-        if (window.confirm(t("settings.debug.confirmRestoreSettings")))
-          dispatch(restoreDebugSettings());
+        if (!window.confirm(t("settings.debug.confirmRestoreSettings"))) return;
+        flushSync(() => dispatch(restoreDebugSettings()));
+        navigate("/onboarding", { replace: true });
       },
       forgetDevices: () => {
         if (window.confirm(t("settings.debug.confirmForgetDevices")))
           dispatch(forgetDebugDevices());
       },
     }),
-    [values, setValue, dispatch, t],
+    [values, setValue, dispatch, navigate, t],
   );
 }
 

@@ -14,6 +14,7 @@ import {
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { setDiscreetMode } from "~/renderer/actions/settings";
 import { seedMockServerKnownDevice } from "~/renderer/reducers/knownDevices";
+import { Welcome } from "LLD/features/Onboarding/screens/Welcome";
 import SectionDeveloper from "~/renderer/screens/settings/sections/Developer";
 import { within } from "@testing-library/react";
 import { fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
@@ -55,13 +56,14 @@ function renderDebug({
           </>
         }
       />
+      <Route path="/onboarding" element={<Welcome />} />
       <Route path="/devtools" element={<span>DevTools screen</span>} />
     </Routes>,
     {
       initialRoute: route,
       initialState: {
         ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled }, ...flagOverrides }),
-        settings: { ...SETTINGS_INITIAL_STATE, developerMode },
+        settings: { ...SETTINGS_INITIAL_STATE, developerMode, hasCompletedOnboarding: true },
       },
     },
   );
@@ -145,7 +147,7 @@ describe("Debug hub with newSettings on", () => {
     }
   });
 
-  it("restores the default settings only after confirmation", async () => {
+  it("opens the onboarding welcome screen only after confirming the settings reset", async () => {
     const confirm = jest
       .spyOn(window, "confirm")
       .mockReturnValueOnce(false)
@@ -156,8 +158,11 @@ describe("Debug hub with newSettings on", () => {
       const row = screen.getByText("Restore all settings to their default values");
       await user.click(row);
       expect(store.getState().settings.discreetMode).toBe(!SETTINGS_INITIAL_STATE.discreetMode);
+      expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/debugging");
       await user.click(row);
       expect(store.getState().settings.discreetMode).toBe(SETTINGS_INITIAL_STATE.discreetMode);
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(screen.getByRole("button", { name: /get started/i })).toBeVisible();
     } finally {
       confirm.mockRestore();
     }
