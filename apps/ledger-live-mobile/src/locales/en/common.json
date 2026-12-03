@@ -12549,7 +12549,11 @@
       "editDescription": "Edit description",
       "proposals": "Proposals",
       "viewHistory": "View history",
-      "noProposals": "No pending proposals"
+      "noProposals": "No pending proposals",
+      "unavailableProposals_one": "{{count}} proposal could not be displayed.",
+      "unavailableProposals_other": "{{count}} proposals could not be displayed.",
+      "moreProposals": "Show more",
+      "moreProposalsFailed": "Could not load more proposals."
     },
     "intent": {
       "send": "Send {{ticker}}",
