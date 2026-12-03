@@ -3,6 +3,7 @@ import { Text } from "react-native";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
+import { syncRemoteConfig } from "@shared/feature-flags";
 import { getEnv, setEnv } from "@shared/env";
 import { act, fireEvent, render, screen, within, withFlagOverrides } from "@tests/test-renderer";
 import type { DebugSectionId } from "@features/flow-settings-debug";
@@ -265,6 +266,28 @@ describe("Settings Debug section", () => {
 
       await turn(recoverToggle, false);
       expect(currentEnv("protect-simu")).toBeVisible();
+    });
+
+    it("switches off production deeplinks when production comes from remote config", async () => {
+      const { store } = await openDebugSection("configuration");
+      const action = syncRemoteConfig();
+      const remoteFeature = { enabled: true, params: { protectId: "protect-prod" } };
+      act(() => {
+        store.dispatch({
+          ...action,
+          meta: { ...action.meta, remoteFlags: { protectServicesMobile: remoteFeature } },
+        });
+      });
+      expect(screen.getByTestId(recoverToggle)).toBeChecked();
+
+      await turn(recoverToggle, false);
+
+      expect(screen.getByTestId(recoverToggle)).not.toBeChecked();
+      expect(currentEnv("protect-simu")).toBeVisible();
+      expect(store.getState().featureFlags.overrides.protectServicesMobile).toEqual({
+        enabled: true,
+        params: { protectId: "protect-simu" },
+      });
     });
 
     it("finds the row from the search and keeps it usable", async () => {

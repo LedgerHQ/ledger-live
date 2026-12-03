@@ -1,13 +1,13 @@
 import { useCallback, useMemo } from "react";
 import type { SettingsDebugValues } from "@features/flow-settings-debug";
 import { useFeature } from "@features/platform-feature-flags";
-import { setOverride } from "@shared/feature-flags";
-import { useDispatch } from "~/context/hooks";
+import { FEATURE_FLAGS_DEFAULTS, selectFeature, setOverride } from "@shared/feature-flags";
+import { useStore } from "~/context/hooks";
 
 const PROTECT_PROD_ID = "protect-prod";
 
 export function useMobileRecoverDeeplinks() {
-  const dispatch = useDispatch();
+  const store = useStore();
   const protectFeature = useFeature("protectServicesMobile");
 
   const recoverDeeplinks = useMemo<SettingsDebugValues["recoverDeeplinks"]>(() => {
@@ -18,13 +18,19 @@ export function useMobileRecoverDeeplinks() {
 
   const setProdDeeplinks = useCallback(
     (enabled: boolean) => {
-      if (!protectFeature) return;
-      const value = enabled
-        ? { ...protectFeature, params: { ...protectFeature.params, protectId: PROTECT_PROD_ID } }
-        : undefined;
-      dispatch(setOverride({ key: "protectServicesMobile", value }));
+      const key = "protectServicesMobile";
+      if (!enabled && store.getState().featureFlags.overrides[key]) {
+        store.dispatch(setOverride({ key, value: undefined }));
+      }
+      const feature = selectFeature(store.getState(), key);
+      if (!feature || (feature.params?.protectId === PROTECT_PROD_ID) === enabled) return;
+
+      const protectId = enabled ? PROTECT_PROD_ID : FEATURE_FLAGS_DEFAULTS[key].params?.protectId;
+      store.dispatch(
+        setOverride({ key, value: { ...feature, params: { ...feature.params, protectId } } }),
+      );
     },
-    [dispatch, protectFeature],
+    [store],
   );
 
   return { recoverDeeplinks, setProdDeeplinks };
