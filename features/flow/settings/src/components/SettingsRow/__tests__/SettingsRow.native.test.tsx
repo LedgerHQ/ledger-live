@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { View } from "react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { HiddenSettingsProvider } from "../../HiddenSettingsProvider/HiddenSettingsProvider";
 import { matchesSettingsOption } from "../../../logic/settingsOptionSearch";
 import { SettingsRow } from "../SettingsRow";
@@ -352,6 +353,35 @@ describe("SettingsRow", () => {
     render(content.props.renderItem({ value: "BTC", label: "Bitcoin", description: "BTC" }));
     expect(screen.getByText("Bitcoin")).toBeVisible();
     expect(screen.getByText("BTC")).toBeVisible();
+  });
+
+  it("shows the visual of each option, and of the selected one on the select", async () => {
+    const user = userEvent.setup();
+    render(
+      <SettingsRow
+        title="Crypto assets"
+        trailing={{
+          type: "select",
+          value: "bitcoin",
+          options: [
+            { value: "bitcoin", label: "Bitcoin", leading: <View testID="bitcoin-icon" /> },
+            { value: "ethereum", label: "Ethereum", leading: <View testID="ethereum-icon" /> },
+          ],
+          onSelectOption: jest.fn(),
+        }}
+      />,
+    );
+
+    const trigger = screen.getByLabelText("Crypto assets");
+    expect(within(trigger).getByTestId("bitcoin-icon")).toBeVisible();
+
+    await user.press(trigger);
+    const [content] = screen.UNSAFE_root.findAll(
+      (node: Readonly<{ props: Readonly<{ renderItem?: unknown }> }>) =>
+        typeof node.props.renderItem === "function",
+    );
+    render(content.props.renderItem({ value: "ethereum", label: "Ethereum" }));
+    expect(screen.getByTestId("ethereum-icon")).toBeVisible();
   });
 
   it("runs the button action", async () => {

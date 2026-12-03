@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HiddenSettingsProvider } from "../../HiddenSettingsProvider/HiddenSettingsProvider";
 import { SettingsRow } from "../SettingsRow";
@@ -135,6 +135,27 @@ describe("SettingsRow", () => {
     expect(screen.getByRole("option", { name: "Dark" })).toHaveAttribute("aria-selected", "true");
     await user.click(screen.getByRole("option", { name: "Light" }));
     expect(onSelectOption).toHaveBeenCalledWith("light");
+  });
+
+  it("shows the visual of each option in the list", () => {
+    render(
+      <SettingsRow
+        title="Crypto assets"
+        trailing={{
+          type: "select",
+          value: "bitcoin",
+          options: [
+            { value: "bitcoin", label: "Bitcoin", leading: <span data-testid="bitcoin-icon" /> },
+            { value: "ethereum", label: "Ethereum", leading: <span data-testid="ethereum-icon" /> },
+          ],
+          onSelectOption: jest.fn(),
+        }}
+      />,
+    );
+
+    expect(
+      within(screen.getByRole("option", { name: "Ethereum" })).getByTestId("ethereum-icon"),
+    ).toBeVisible();
   });
 
   it("shows the placeholder of a select while nothing is selected", () => {
