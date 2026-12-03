@@ -762,7 +762,7 @@ describe("createTronifyRentRecord", () => {
     await expect(createRecord(rentParams())).rejects.toMatchObject({ cause: "TRONIFY_BLOCKED" });
   });
 
-  it("makes a blocked call replace the older request too, so one signable order is left", async () => {
+  it("lets the newest call win even when it is blocked, leaving at most one signable order", async () => {
     let releaseFirst!: () => void;
     buildEnergyRentRequest.mockImplementationOnce(
       () => new Promise(resolve => (releaseFirst = () => resolve(REQUEST))),
