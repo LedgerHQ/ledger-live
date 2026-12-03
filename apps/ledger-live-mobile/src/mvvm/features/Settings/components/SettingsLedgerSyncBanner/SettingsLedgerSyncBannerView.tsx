@@ -6,7 +6,7 @@ import type { SettingsLedgerSyncBannerViewModel } from "./useSettingsLedgerSyncB
 export function SettingsLedgerSyncBannerView({
   isVisible,
   isActivationDrawerOpen,
-  onPress,
+  onActivateLedgerSync,
   onCloseActivationDrawer,
 }: SettingsLedgerSyncBannerViewModel) {
   const staysMountedUntilFlowEnds = isVisible || isActivationDrawerOpen;
@@ -14,7 +14,10 @@ export function SettingsLedgerSyncBannerView({
   return (
     <>
       {isVisible && (
-        <SettingsLedgerSyncBanner onPress={onPress} testID="settings-ledger-sync-banner" />
+        <SettingsLedgerSyncBanner
+          onActivateLedgerSync={onActivateLedgerSync}
+          testID="settings-ledger-sync-banner"
+        />
       )}
       {staysMountedUntilFlowEnds && (
         <LedgerSyncActivationDrawerView

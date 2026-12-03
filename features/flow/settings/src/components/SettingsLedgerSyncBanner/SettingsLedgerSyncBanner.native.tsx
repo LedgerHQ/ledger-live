@@ -4,7 +4,10 @@ import { useTranslation } from "@shared/i18n";
 import type { SettingsLedgerSyncBannerProps } from "./SettingsLedgerSyncBanner.types";
 
 /** Ledger Sync activation banner, with the look and wording of the Wallet 4.0 one. */
-export function SettingsLedgerSyncBanner({ onPress, testID }: SettingsLedgerSyncBannerProps) {
+export function SettingsLedgerSyncBanner({
+  onActivateLedgerSync,
+  testID,
+}: SettingsLedgerSyncBannerProps) {
   const { t } = useTranslation();
 
   return (
@@ -14,7 +17,7 @@ export function SettingsLedgerSyncBanner({ onPress, testID }: SettingsLedgerSync
         title={t("walletSync.banner.title")}
         description={t("walletSync.banner.description")}
         primaryAction={
-          <Button appearance="base" size="sm" onPress={onPress}>
+          <Button appearance="base" size="sm" onPress={onActivateLedgerSync}>
             {t("walletSync.banner.cta")}
           </Button>
         }

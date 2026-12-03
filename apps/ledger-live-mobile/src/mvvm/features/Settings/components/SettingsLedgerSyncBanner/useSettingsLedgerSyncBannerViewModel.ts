@@ -6,7 +6,7 @@ const TRACKING_PAGE = "Settings";
 export type SettingsLedgerSyncBannerViewModel = Readonly<{
   isVisible: boolean;
   isActivationDrawerOpen: boolean;
-  onPress: () => void;
+  onActivateLedgerSync: () => void;
   onCloseActivationDrawer: () => void;
 }>;
 
@@ -20,7 +20,7 @@ export function useSettingsLedgerSyncBannerViewModel(): SettingsLedgerSyncBanner
     closeActivationDrawer,
   } = useLedgerSyncEntryPointViewModel({ entryPoint: EntryPoint.settings, page: TRACKING_PAGE });
 
-  const onPress = () => {
+  const onActivateLedgerSync = () => {
     onClickEntryPoint({ page: TRACKING_PAGE });
     openActivationDrawer();
   };
@@ -28,7 +28,7 @@ export function useSettingsLedgerSyncBannerViewModel(): SettingsLedgerSyncBanner
   return {
     isVisible: shouldDisplayEntryPoint,
     isActivationDrawerOpen: isActivationDrawerVisible,
-    onPress,
+    onActivateLedgerSync,
     onCloseActivationDrawer: closeActivationDrawer,
   };
 }

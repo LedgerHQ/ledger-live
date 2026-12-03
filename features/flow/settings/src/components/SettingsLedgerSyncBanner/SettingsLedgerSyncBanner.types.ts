@@ -1,1 +1,4 @@
-export type SettingsLedgerSyncBannerProps = Readonly<{ onPress: () => void; testID?: string }>;
+export type SettingsLedgerSyncBannerProps = Readonly<{
+  onActivateLedgerSync: () => void;
+  testID?: string;
+}>;

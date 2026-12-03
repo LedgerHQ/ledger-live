@@ -4,12 +4,15 @@ import { I18nWrapper } from "../../__tests__/i18nWrapper";
 import { SettingsLedgerSyncBanner } from "./SettingsLedgerSyncBanner";
 
 describe("SettingsLedgerSyncBanner (native)", () => {
-  it("shows the Ledger Sync wording and calls onPress from its button", async () => {
+  it("shows the Ledger Sync wording and asks to activate Ledger Sync from its button", async () => {
     const user = userEvent.setup();
-    const onPress = jest.fn();
-    render(<SettingsLedgerSyncBanner onPress={onPress} testID="banner" />, {
-      wrapper: I18nWrapper,
-    });
+    const onActivateLedgerSync = jest.fn();
+    render(
+      <SettingsLedgerSyncBanner onActivateLedgerSync={onActivateLedgerSync} testID="banner" />,
+      {
+        wrapper: I18nWrapper,
+      },
+    );
 
     expect(screen.getByTestId("banner")).toBeVisible();
     expect(screen.getByText("Your wallet isn't synced")).toBeVisible();
@@ -17,6 +20,6 @@ describe("SettingsLedgerSyncBanner (native)", () => {
 
     await user.press(screen.getByText("Sync my wallet"));
 
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onActivateLedgerSync).toHaveBeenCalledTimes(1);
   });
 });

@@ -4,8 +4,11 @@ import { useSettingsLedgerSyncBannerViewModel } from "./useSettingsLedgerSyncBan
 
 /** Ledger Sync activation banner at the top of the General page, until sync is active. */
 export function SettingsLedgerSyncBanner() {
-  const { isVisible, onPress } = useSettingsLedgerSyncBannerViewModel();
+  const { isVisible, onActivateLedgerSync } = useSettingsLedgerSyncBannerViewModel();
   return isVisible ? (
-    <SettingsLedgerSyncBannerView onPress={onPress} testID="settings-ledger-sync-banner" />
+    <SettingsLedgerSyncBannerView
+      onActivateLedgerSync={onActivateLedgerSync}
+      testID="settings-ledger-sync-banner"
+    />
   ) : null;
 }

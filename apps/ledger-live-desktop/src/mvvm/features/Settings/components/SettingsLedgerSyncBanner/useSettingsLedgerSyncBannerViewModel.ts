@@ -3,7 +3,7 @@ import { EntryPoint } from "LLD/features/LedgerSyncEntryPoints/types";
 
 export type SettingsLedgerSyncBannerViewModel = Readonly<{
   isVisible: boolean;
-  onPress: () => void;
+  onActivateLedgerSync: () => void;
 }>;
 
 /** Same visibility rule, event and activation drawer as the Ledger Sync banner of the legacy Settings. */
@@ -11,10 +11,10 @@ export function useSettingsLedgerSyncBannerViewModel(): SettingsLedgerSyncBanner
   const { shouldDisplayEntryPoint, onClickEntryPoint, openDrawer } =
     useLedgerSyncEntryPointViewModel({ entryPoint: EntryPoint.settings });
 
-  const onPress = () => {
+  const onActivateLedgerSync = () => {
     onClickEntryPoint();
     openDrawer();
   };
 
-  return { isVisible: shouldDisplayEntryPoint, onPress };
+  return { isVisible: shouldDisplayEntryPoint, onActivateLedgerSync };
 }
