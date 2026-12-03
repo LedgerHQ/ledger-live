@@ -85,6 +85,7 @@ test.describe("Swap - default currency and rejection", () => {
 
       await performSwapUntilQuoteSelectionStep({ app, swap, minAmount });
       const provider = await app.swap.selectExchangeWithoutKyc();
+      await app.swap.checkQuoteCardCtaPresence(provider.uiName);
       await app.swap.clickExchangeButton(provider.name);
       await app.speculos.verifyAmountsAndRejectSwap(swap, minAmount);
       await app.swapDrawer.verifyExchangeErrorTextContent("Operation denied on device");
