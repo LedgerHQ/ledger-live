@@ -100,7 +100,11 @@ export interface V1KeyStore extends KeyStore, Signer {
 
 // The v1 store computes synchronously; a throw still reaches the caller as a rejection.
 function asPromise<T>(compute: () => T): Promise<T> {
-  return new Promise(resolve => resolve(compute()));
+  try {
+    return Promise.resolve(compute());
+  } catch (error) {
+    return Promise.reject(error);
+  }
 }
 
 const V1_ALGORITHM: SigningAlgorithm = "ecdsa-secp256k1";
