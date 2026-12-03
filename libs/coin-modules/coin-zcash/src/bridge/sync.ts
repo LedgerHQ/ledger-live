@@ -538,12 +538,15 @@ export async function performTransparentSync(
     mergeOps(oldOperations, newUniqueOperations) as BtcOperation[],
   );
   const operations = removeReplaced(_operations as BtcOperation[]);
-  const balanceOperations = removeReplaced(_operations as BtcOperation[], Date.now(), true);
+  const mergedOperationIds = new Set(_operations.map(op => op.id));
+  const balanceCandidates: BtcOperation[] = [
+    ...(_operations as BtcOperation[]),
+    ...newUniqueOperations.filter(op => !mergedOperationIds.has(op.id)),
+  ];
+  const balanceOperations = removeReplaced(balanceCandidates, Date.now(), true);
   const keptOperationHashes = new Set(balanceOperations.map(op => op.hash));
   const removedOperationHashes = new Set(
-    (_operations as BtcOperation[])
-      .filter(op => !keptOperationHashes.has(op.hash))
-      .map(op => op.hash),
+    balanceCandidates.filter(op => !keptOperationHashes.has(op.hash)).map(op => op.hash),
   );
 
   const rawUtxos = await wallet.getAccountUnspentUtxos(walletAccount);
