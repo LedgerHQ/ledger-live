@@ -3,10 +3,9 @@
 > [!CAUTION]
 > **Status: UNSTABLE**. New package, in active development.
 
-Headless Agent Intent logic shared by Ledger Wallet Desktop and Mobile. It starts with the App-18
-identity of this instance; enrollment, recovery and removal of agents come next, each with the ports
-it needs. It holds no UI: each app implements the ports. The identity itself and its slice live in
-`@domain/entity-agent-intent-identity`.
+Headless Agent Intent logic shared by Ledger Wallet Desktop and Mobile: the App-18 identity of this
+instance, and the enrollment, recovery and removal of agents. It holds no UI: each app implements
+the ports. The identity itself and its slice live in `@domain/entity-agent-intent-identity`.
 
 ## App-18 identity
 
@@ -44,3 +43,41 @@ before the device step adds them. `clear` takes the record the caller read and r
 unless the store still holds those credentials. The store holds the member private key and
 the application encryption key: keep them encrypted at rest where the app can, out of dumps and out
 of Ledger Sync.
+
+## Agents
+
+An agent sends a signed link; the wallet adds it to its own App-18 stream and answers over an
+encrypted relay. With the identity `ready`:
+
+1. `validateAgentLink(search, environment)`: an enrollment (v2) or recovery (v3) link with a relay
+   channel, for this environment.
+2. `createAgentEnrollment(dependencies, request)`, then in order:
+   - `connect()` before any device work, so an unreachable agent stops the flow early;
+   - `runDeviceSteps(session, { identity, environment, ledgerSync })` in one Device Intent session:
+     the agent's App-18 stream, then, for an enrollment the user shares accounts with, its Ledger
+     Sync access. A retry skips the steps already done;
+   - `saveProfile({ iconRef })`: creates the BFF profile, or updates it for a recovery (and creates
+     it when it was deleted). Its failure never undoes the device steps;
+   - `deliver()`: the completion, with account access or without it. It waits for a Ledger Sync
+     access step that failed and may have committed.
+
+   `reject({ app18 })` is refused once a device step may have committed the agent, and, for an
+   enrollment, while the agent's App-18 access is present or unknown.
+3. Removal: `removeAgentAccess` checks the App-18 side, takes the Ledger Sync access away, then
+   closes the agent's App-18 streams; the profile is deleted on its own with
+   `AgentProfilePort.delete`.
+
+`agentRestoreOffer` says which access the agent screen can restore, `agentFingerprint` the code the
+agent shows for its key, and `findSenderAccount` the wallet account an intent is sent from.
+
+What the app provides:
+- `AgentDeviceSession`: the App-18 SDK `createApp18Sdk` builds on the Device Intent session, with
+  the Ledger Sync app at `AGENT_LEDGER_SYNC_MIN_VERSION` or later
+  (`buildEnsureAppReadyInput({ minVersion })`).
+- `relayBaseUrl`: the Trustchain API of the link's environment.
+- `AgentProfilePort` over the BFF profile endpoints, `PossibleCommitStorePort` kept across app
+  restarts, and `App16MembershipPort` over the wallet's Ledger Sync.
+
+The link validation, the relay, the stream paths, the member name and the fingerprint are a
+temporary copy of `@ledgerhq/agent-intent-sdk` in `src/internals/agentIntentSdk`, until the wallet
+depends on the SDK.
