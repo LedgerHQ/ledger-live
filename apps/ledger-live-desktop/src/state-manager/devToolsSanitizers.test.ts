@@ -6,6 +6,8 @@ import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-ident
 import { mockAgentIntentIdentityState } from "@domain/entity-agent-intent-identity/slice.mock";
 import { sanitizeDevToolsAction, sanitizeDevToolsState } from "./devToolsSanitizers";
 
+const SECRET = "secret-value";
+
 describe("sanitizeDevToolsAction", () => {
   it("should hide the payload of an Agent Intent identity action", () => {
     const action = setAgentIntentIdentityRecord({
@@ -18,14 +20,24 @@ describe("sanitizeDevToolsAction", () => {
 
   it("should hide the identity in an action that carries a copy of the state", () => {
     const action = {
-      type: "COPY_STORE_REPLACE",
+      type: "relay/stateCopy",
       payload: { settings: {}, [AGENT_INTENT_IDENTITY_KEY]: mockAgentIntentIdentityState() },
     };
 
     expect(sanitizeDevToolsAction(action)).toEqual({
-      type: "COPY_STORE_REPLACE",
+      type: "relay/stateCopy",
       payload: { settings: {}, [AGENT_INTENT_IDENTITY_KEY]: "[redacted]" },
     });
+  });
+
+  it.each([
+    ["Card", "cardApi/executeMutation/pending"],
+    ["Portfolio", "portfolioApi/executeQuery/pending"],
+    ["Earn", "earnApi/executeQuery/pending"],
+  ])("should hide the arguments of a %s API action", (_label, type) => {
+    const action = { type, meta: { arg: { originalArgs: { code: SECRET } } } };
+
+    expect(JSON.stringify(sanitizeDevToolsAction(action))).not.toContain(SECRET);
   });
 
   it("should leave another action untouched", () => {
@@ -43,5 +55,22 @@ describe("sanitizeDevToolsState", () => {
       settings: {},
       [AGENT_INTENT_IDENTITY_KEY]: "[redacted]",
     });
+  });
+
+  it.each([
+    [
+      "Card",
+      {
+        cardApi: {
+          mutations: {
+            grant: { endpointName: "exchangeAuthorizationCode", originalArgs: { code: SECRET } },
+          },
+        },
+      },
+    ],
+    ["Portfolio", { portfolioApi: { queries: { balances: { originalArgs: SECRET } } } }],
+    ["Earn", { earnApi: { queries: { positions: { originalArgs: SECRET } } } }],
+  ])("should hide the %s API secrets", (_label, state) => {
+    expect(JSON.stringify(sanitizeDevToolsState(state))).not.toContain(SECRET);
   });
 });
