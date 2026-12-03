@@ -586,17 +586,17 @@ export async function performTransparentSync(
     if (!existing || isBetterCandidate(op, existing)) bestOpByInputsKey.set(key, op);
   }
 
-  const finalOperationsOfUtxos = operationsOfUtxos.filter(op => {
-    const key = getInputsKey(op);
-    if (!key) return true;
-    return bestOpByInputsKey.get(key)?.hash === op.hash;
-  });
-
-  const finalOperationHashes = new Set(finalOperationsOfUtxos.map(op => op.hash));
-  const finalUtxos =
-    finalOperationHashes.size > 0
-      ? utxos.filter(utxo => finalOperationHashes.has(utxo.hash))
-      : utxos;
+  const supersededOperationHashes = new Set(
+    operationsOfUtxos
+      .filter(op => {
+        const key = getInputsKey(op);
+        return key !== null && bestOpByInputsKey.get(key)?.hash !== op.hash;
+      })
+      .map(op => op.hash),
+  );
+  const finalUtxos = utxos.filter(
+    utxo => !removedOperationHashes.has(utxo.hash) && !supersededOperationHashes.has(utxo.hash),
+  );
 
   const transparentBalance = finalUtxos.reduce(
     (total, utxo) => total.plus(utxo.value),
