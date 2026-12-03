@@ -25,8 +25,7 @@ import type { SponsoredSendActions } from "./useSponsoredSendOrchestration";
 const SEAM_KIND = "local";
 const LOG_TYPE = "sponsored-send";
 
-// The asset the user sends. The reference is the contract address, which is how a TRC20 is keyed; the
-// bridge keys a TRC10 by its tokenIdentifier, so for that type only the type is meaningful here.
+// A TRC10 never matches the pay asset, so only its type matters here.
 function sentAsset(account: AccountLike | null | undefined): AssetInfo | null {
   if (!account) return null;
   return account.type === "TokenAccount"
@@ -34,12 +33,19 @@ function sentAsset(account: AccountLike | null | undefined): AssetInfo | null {
     : { type: "native" };
 }
 
-// Only the class name and numeric status are safe to log: a refusal's message can name the user's country.
-function failureCategory(error: unknown): { errorName: string; status?: number } {
-  const status = (error as { status?: unknown } | null)?.status;
+// A refusal's message can name the user's country, so only these plain fields are logged.
+function failureCategory(error: unknown): {
+  errorName: string;
+  status?: number;
+  rule?: string;
+  resCode?: string | number;
+} {
+  const { status, rule, resCode } = (error ?? {}) as Record<string, unknown>;
   return {
     errorName: error instanceof Error ? error.name : typeof error,
     ...(typeof status === "number" ? { status } : {}),
+    ...(typeof rule === "string" ? { rule } : {}),
+    ...(typeof resCode === "string" || typeof resCode === "number" ? { resCode } : {}),
   };
 }
 

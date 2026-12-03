@@ -544,6 +544,40 @@ describe("useSponsoredSendSession", () => {
       expect(JSON.stringify(mockLog.mock.calls)).not.toContain("Country FR");
     });
 
+    it("logs the rule and resCode of a coin-tron refusal", async () => {
+      const refusal = Object.assign(new Error("Country FR"), {
+        name: "TronifyRefused",
+        rule: "geo",
+        resCode: 403,
+      });
+      seam.checkEligibility.mockRejectedValueOnce(refusal);
+      const { result } = renderSession();
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+
+      expect(mockLog).toHaveBeenCalledWith("sponsored-send", "sponsored eligibility check failed", {
+        network: "tron",
+        provider: "Provider",
+        errorName: "TronifyRefused",
+        rule: "geo",
+        resCode: 403,
+      });
+      expect(JSON.stringify(mockLog.mock.calls)).not.toContain("Country FR");
+    });
+
+    it("logs no rule or resCode that is not a string or a number", async () => {
+      seam.checkEligibility.mockRejectedValueOnce(
+        Object.assign(new Error("x"), { rule: { text: "Country FR" }, resCode: ["Country FR"] }),
+      );
+      const { result } = renderSession();
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+
+      expect(mockLog).toHaveBeenCalledWith("sponsored-send", "sponsored eligibility check failed", {
+        network: "tron",
+        provider: "Provider",
+        errorName: "Error",
+      });
+    });
+
     it("fails closed on an answer that is neither allowed nor blocked", async () => {
       seam.checkEligibility.mockResolvedValue(undefined);
       const { result } = renderSession();
@@ -602,7 +636,7 @@ describe("useSponsoredSendSession", () => {
       const trc10 = {
         type: "TokenAccount",
         id: "trc10",
-        token: { contractAddress: "TIssuer", tokenIdentifier: "1002000", tokenType: "trc10" },
+        token: { contractAddress: "TIssuer", tokenType: "trc10" },
       } as unknown as TokenAccount;
 
       it.each([
