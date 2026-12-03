@@ -34,15 +34,6 @@ apps/ledger-live-desktop/src/renderer/logger/            @ledgerhq/platform
 apps/ledger-live-desktop/tools/                          @ledgerhq/platform
 apps/ledger-live-desktop/scripts/                        @ledgerhq/platform
 
-# Platform — domain
-/domain/                                                 @ledgerhq/platform
-
-# Platform — features
-/features/                                               @ledgerhq/platform
-
-# Platform — shared
-/shared/                                                 @ledgerhq/platform
-
 # Platform — shared (explicit overrides)
 /shared/analytics/                                       @ledgerhq/platform
 /shared/analytics-react/                                 @ledgerhq/platform
