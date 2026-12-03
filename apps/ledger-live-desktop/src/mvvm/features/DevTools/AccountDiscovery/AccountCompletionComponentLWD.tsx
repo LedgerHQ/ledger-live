@@ -1,5 +1,6 @@
 import React from "react";
 import type { AccountCompletionJobState } from "@devtools/bindings";
+import { completeAccountsView } from "@features/platform-intent-complete-accounts";
 import { LoadingContent } from "LLD/components/DeviceIntentExecutor/components/DeviceGenericStates/LoadingContent";
 import { DeviceBlocker } from "~/renderer/components/DeviceAction/DeviceBlocker";
 
@@ -10,17 +11,12 @@ type AccountCompletionComponentLWDProps = Readonly<{
 }>;
 
 export function AccountCompletionComponentLWD({ jobState }: AccountCompletionComponentLWDProps) {
-  const items = jobState?.items ?? [];
-  const approving =
-    jobState?.type === "scanning" && items.at(-1)?.state.type === "awaiting-approval";
+  const view = completeAccountsView(jobState);
   return (
     <>
       {/* Closing now would leave the device call running and its approval pending. */}
-      {approving ? <DeviceBlocker /> : null}
-      <LoadingContent
-        title={approving ? "Approve on your device…" : "Completing accounts…"}
-        testID={`account-completion-${jobState?.type ?? "pending"}`}
-      />
+      {view.lockWhileApproving ? <DeviceBlocker /> : null}
+      <LoadingContent title={view.title} testID={view.testID} />
     </>
   );
 }
