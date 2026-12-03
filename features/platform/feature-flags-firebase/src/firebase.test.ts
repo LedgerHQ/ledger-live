@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
+import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import type { FeatureMap } from "@shared/feature-flags";
 import {
   formatDefaultFeatures,
@@ -87,5 +88,45 @@ describe("parseFirebaseFeatures", () => {
         feature_lwd_wallet_40: value("not json"),
       }),
     ).toEqual({ counterValue: { enabled: true } });
+  });
+});
+
+const remote = (raw: string) => ({ asString: () => raw, getSource: () => "remote" });
+
+describe("ptxEarnSolStaking", () => {
+  const FIREBASE_KEY = "feature_ptx_earn_sol_staking";
+  const flagValue = {
+    enabled: true,
+    params: {
+      accountPage: true,
+      validators: [
+        { voteAccount: "ExampleVoteAccountA11111111111111111111111", provider: "Provider A" },
+      ],
+    },
+  };
+
+  it("is stored under the key that the Firebase owner edits", () => {
+    expect(formatToFirebaseFeatureId("ptxEarnSolStaking")).toBe(FIREBASE_KEY);
+  });
+
+  it("maps that key back to the flag id with its params", () => {
+    expect(parseFirebaseFeatures({ [FIREBASE_KEY]: remote(JSON.stringify(flagValue)) })).toEqual({
+      ptxEarnSolStaking: flagValue,
+    });
+  });
+
+  it.each([
+    "feature_ptx_earn_sol_stake",
+    "feature_ptx_earn_solana_staking",
+    "feature_earn_sol_staking",
+    "feature_ptx_sol_staking",
+  ])("does not read the near-miss key %s", key => {
+    expect(parseFirebaseFeatures({ [key]: remote(JSON.stringify(flagValue)) })).toEqual({});
+  });
+
+  it("is seeded disabled, without params, in the Firebase defaults", () => {
+    expect(formatDefaultFeatures(FEATURE_FLAGS_DEFAULTS)[FIREBASE_KEY]).toBe(
+      JSON.stringify({ enabled: false }),
+    );
   });
 });
