@@ -61,7 +61,7 @@ describe("useDebugSectionMenuViewModel", () => {
       "analyticsConsentQa",
       "contentCards",
       "customLockScreen",
-      "deviceIntentExecutor",
+      "deviceActionContent",
     ]);
     expect(titles.slice(-3)).toEqual(["transactionsAlerts", "videos", "moreFeatures"]);
   });
@@ -82,7 +82,6 @@ describe("useDebugSectionMenuViewModel", () => {
       "analyticsConsole",
       "themeToggle",
       "recoverDeeplinks",
-      "deviceSimulation",
       "moreConfiguration",
     ]);
   });

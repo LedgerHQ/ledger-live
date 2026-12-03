@@ -47,6 +47,32 @@ describe("isSortedByTitle", () => {
       "featuresAndFlows",
     ]);
   });
+
+  it("lists the desktop tools of Features and flows", () => {
+    expect(getEntriesOfSection("featuresAndFlows", "desktop").map(({ id }) => id)).toEqual([
+      "startTour",
+      "lottie",
+      "deviceIntentExecutor",
+      "infoState",
+      "deviceActionContent",
+      "largeScreenUpsell",
+      "customLockScreen",
+      "postOnboarding",
+      "deviceSimulation",
+      "contentCards",
+      "genericAwarenessModal",
+      "analyticsConsentQa",
+    ]);
+  });
+
+  it("leaves the DevTools shortcuts and the legacy menu as the tools of Configuration", () => {
+    expect(getEntriesOfSection("configuration", "mobile").map(({ id }) => id)).toEqual([
+      "featureFlags",
+      "env",
+      "coinConfig",
+      "moreConfiguration",
+    ]);
+  });
 });
 
 describe("getVisibleSections", () => {
@@ -98,6 +124,15 @@ describe("isAvailableOn", () => {
     expect(isAvailableOn(logs, "mobile")).toBe(true);
     expect(isAvailableOn(logs, "desktop")).toBe(false);
     expect(isAvailableOn(devTools, "desktop")).toBe(true);
+  });
+
+  it("keeps a desktop tool off mobile", () => {
+    const genericAwarenessModal = findDebugNode("genericAwarenessModal");
+
+    if (genericAwarenessModal?.kind !== "entry") throw new Error("missing entry");
+
+    expect(isAvailableOn(genericAwarenessModal, "desktop")).toBe(true);
+    expect(isAvailableOn(genericAwarenessModal, "mobile")).toBe(false);
   });
 });
 

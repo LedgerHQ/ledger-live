@@ -7,9 +7,12 @@ import { onboardingDateSelector } from "@ledgerhq/live-common/postOnboarding/red
 import type {
   PostOnboardingToolDevice,
   PostOnboardingToolPort,
+  PostOnboardingToolRecoverState,
 } from "@features/flow-settings-debug";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { useNavigateToPostOnboardingHubCallback } from "~/renderer/components/PostOnboardingHub/logic/useNavigateToPostOnboardingHubCallback";
+import { LedgerRecoverSubscriptionStateEnum } from "~/types/recoverSubscriptionState";
+import { useRecoverSubscriptionState } from "./useRecoverSubscriptionState";
 
 const DEVICE_MODEL_IDS: Record<PostOnboardingToolDevice, DeviceModelId> = {
   stax: DeviceModelId.stax,
@@ -17,13 +20,23 @@ const DEVICE_MODEL_IDS: Record<PostOnboardingToolDevice, DeviceModelId> = {
   apex: DeviceModelId.apex,
 };
 
+const RECOVER_SUBSCRIPTION_STATES: Record<
+  PostOnboardingToolRecoverState,
+  LedgerRecoverSubscriptionStateEnum
+> = {
+  noSubscription: LedgerRecoverSubscriptionStateEnum.NO_SUBSCRIPTION,
+  inProgress: LedgerRecoverSubscriptionStateEnum.BACKUP_VERIFY_IDENTITY,
+  complete: LedgerRecoverSubscriptionStateEnum.BACKUP_DONE,
+};
+
 /** The post-onboarding tool's port on desktop, on the live-common post onboarding store and hub. */
-export function usePostOnboardingToolAdapter(): PostOnboardingToolPort {
+export function usePostOnboardingToolAdapter(): Required<PostOnboardingToolPort> {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const onboardingDate = useSelector(onboardingDateSelector);
   const startPostOnboardingForDevice = useStartPostOnboardingCallback();
   const navigateToPostOnboardingHub = useNavigateToPostOnboardingHubCallback();
+  const { setSubscriptionState } = useRecoverSubscriptionState();
 
   const startPostOnboarding = useCallback<PostOnboardingToolPort["startPostOnboarding"]>(
     ({ device, mock }) =>
@@ -43,8 +56,14 @@ export function usePostOnboardingToolAdapter(): PostOnboardingToolPort {
 
   const openHub = useCallback(() => navigateToPostOnboardingHub(), [navigateToPostOnboardingHub]);
 
+  const setRecoverState = useCallback(
+    (state: PostOnboardingToolRecoverState) =>
+      setSubscriptionState(RECOVER_SUBSCRIPTION_STATES[state]),
+    [setSubscriptionState],
+  );
+
   return useMemo(
-    () => ({ onboardingDate, startPostOnboarding, setOnboardingDate, openHub }),
-    [onboardingDate, startPostOnboarding, setOnboardingDate, openHub],
+    () => ({ onboardingDate, startPostOnboarding, setOnboardingDate, openHub, setRecoverState }),
+    [onboardingDate, startPostOnboarding, setOnboardingDate, openHub, setRecoverState],
   );
 }

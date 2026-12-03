@@ -15,10 +15,11 @@ import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { openModal } from "~/renderer/actions/modals";
 import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { importAppJsonFile } from "~/renderer/screens/settings/sections/Developer/AppJsonImporter/importAppJsonFile";
 import { DESKTOP_DEBUG_PAGES, isDesktopDebugPage } from "./debugPages";
-import { getDesktopDebugRoute } from "./debugScreenRoutes";
+import { getDesktopDebugModal, getDesktopDebugRoute } from "./debugScreenRoutes";
 import { useDesktopRecoverDeeplinks } from "./useDesktopRecoverDeeplinks";
 
 /** The Debug section's port on desktop: the user id from the store, the debug env toggles and the Recover deeplinks environment. */
@@ -64,6 +65,7 @@ const openedFrom = (state: unknown) =>
 /** Goes back in history to the page it came from, so the arrows of a menu and a tool never loop. */
 function useDesktopDebugNavigation(isOnToolPage: boolean): DebugNavigationPort {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const { pathname, state } = useLocation();
 
   return useMemo(() => {
@@ -76,8 +78,10 @@ function useDesktopDebugNavigation(isOnToolPage: boolean): DebugNavigationPort {
     return {
       open: destination => {
         if (destination.kind === "screen") {
+          const modal = getDesktopDebugModal(destination.screen);
           const route = getDesktopDebugRoute(destination.screen);
-          if (route) goForward(route);
+          if (modal) dispatch(openModal(modal, undefined));
+          else if (route) goForward(route);
           return;
         }
         const path = `/settings/${toDebugPath(destination)}`;
@@ -85,7 +89,7 @@ function useDesktopDebugNavigation(isOnToolPage: boolean): DebugNavigationPort {
         else goBackTo(path);
       },
     };
-  }, [navigate, pathname, state, isOnToolPage]);
+  }, [navigate, dispatch, pathname, state, isOnToolPage]);
 }
 
 /** The Debug section of the new Settings on desktop, shown in developer mode behind newSettings. */

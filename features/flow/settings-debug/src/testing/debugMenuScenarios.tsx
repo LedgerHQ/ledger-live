@@ -176,6 +176,7 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
       expect(queries.getByText("deviceIntentExecutor")).toBeTruthy();
       expect(queries.queryByText("logs")).toBeNull();
       expect(Boolean(queries.queryByText("swap"))).toBe(platform === "mobile");
+      expect(Boolean(queries.queryByText("genericAwarenessModal"))).toBe(platform === "desktop");
     });
 
     it("opens the screen of the selected tool", async () => {

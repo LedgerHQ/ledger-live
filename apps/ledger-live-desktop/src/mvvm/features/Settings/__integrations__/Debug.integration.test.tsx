@@ -161,6 +161,36 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.queryByText("Swap")).not.toBeInTheDocument();
   });
 
+  it("lists the desktop tools of Features and flows", () => {
+    renderDebug({ route: "/settings/debug/featuresAndFlows" });
+
+    [
+      "Product and release tours",
+      "Post-onboarding",
+      "Lotties",
+      "Device Intent Executor",
+      "Info state playground",
+      "Device action content playground",
+      "Large-screen upsell",
+      "Device simulation",
+      "Braze content cards",
+      "Generic awareness modal",
+      "Analytics consent QA",
+    ].forEach(title => expect(screen.getByText(title)).toBeVisible());
+  });
+
+  it("opens the Braze tools modal from Braze content cards and stays on the section", async () => {
+    const { user, store } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+
+    await user.click(screen.getByTestId("settings-debug-entry-contentCards"));
+
+    expect(store.getState().modals.MODAL_BRAZE_TOOLS?.isOpened).toBe(true);
+    expect(screen.getByTestId("current-path")).toHaveTextContent(
+      "/settings/debug/featuresAndFlows",
+    );
+    expect(screen.queryByTestId("settings-debug-page")).not.toBeInTheDocument();
+  });
+
   it("offers Load app.json in the same container as Generate mock accounts", () => {
     renderDebug({ route: "/settings/debug/generators" });
     const mockAccounts = within(screen.getByTestId("settings-debug-generators"));
@@ -179,22 +209,31 @@ describe("Debug hub with newSettings on", () => {
   });
 
   it.each([
-    ["lottie", "Lotties"],
-    ["deviceIntentExecutor", "Device Intent Executor"],
-    ["largeScreenUpsell", "Large-screen upsell"],
-    ["analyticsConsentQa", "Analytics consent"],
-    ["postOnboarding", "Post-onboarding"],
-  ])("opens %s in a page of the new Settings framed with its title", async (tool, title) => {
-    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+    ["startTour", "Product and release tours", "Q2 Tour"],
+    ["lottie", "Lotties", "Showing 'enterPinCode'"],
+    ["deviceIntentExecutor", "Device Intent Executor", "Orchestration mode"],
+    ["infoState", "Info state playground", "Open tone cycle preview"],
+    ["deviceActionContent", "Device action content playground", "Device tag: On"],
+    ["largeScreenUpsell", "Large-screen upsell", "Will it show?"],
+    ["deviceSimulation", "Device simulation", "Reset device history"],
+    ["genericAwarenessModal", "Generic awareness modal", "Saved QA content cards"],
+    ["analyticsConsentQa", "Analytics consent", "What happens now?"],
+    ["postOnboarding", "Post-onboarding", "Open post onboarding hub"],
+  ])(
+    "opens %s in a page of the new Settings framed with its title",
+    async (tool, title, content) => {
+      const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    await user.click(screen.getByTestId(`settings-debug-entry-${tool}`));
+      await user.click(screen.getByTestId(`settings-debug-entry-${tool}`));
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent(`/settings/debug/${tool}`);
-    const toolPage = screen.getByTestId(`settings-debug-tool-${tool}`);
-    expect(screen.getByTestId("settings-debug-page")).toContainElement(toolPage);
-    expect(toolPage).toHaveTextContent(title);
-    expect(screen.getAllByLabelText("Back")).toHaveLength(1);
-  });
+      expect(screen.getByTestId("current-path")).toHaveTextContent(`/settings/debug/${tool}`);
+      const toolPage = screen.getByTestId(`settings-debug-tool-${tool}`);
+      expect(screen.getByTestId("settings-debug-page")).toContainElement(toolPage);
+      expect(toolPage).toHaveTextContent(title);
+      expect(toolPage).toHaveTextContent(content);
+      expect(screen.getAllByLabelText("Back")).toHaveLength(1);
+    },
+  );
 
   it("previews the desktop animations of the selected device model", async () => {
     const { user } = renderDebug({ route: "/settings/debug/lottie" });
