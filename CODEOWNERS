@@ -177,6 +177,7 @@ features/platform/assets-table/                          @ledgerhq/wallet-xp
 features/flow/agent-intent-entry-points/                 @ledgerhq/wallet-xp
 
 # Wallet — Intents
+features/platform/device-intent-session/                 @ledgerhq/wallet-xp
 features/platform/intent-scan-accounts/                  @ledgerhq/wallet-xp
 features/platform/intent-verify-address/                 @ledgerhq/wallet-xp
 features/platform/intent-wallet-sync/                    @ledgerhq/wallet-xp
@@ -370,6 +371,7 @@ libs/live-signer-icp/                                                    @ledger
 libs/transaction-observability/                                           @ledgerhq/ptx
 features/flow/pay-card-auth/                                             @ledgerhq/ptx
 features/flow/predictions/                                               @ledgerhq/ptx
+features/flow/stake-position/                                            @ledgerhq/ptx
 domain/entity/earn-position/                                             @ledgerhq/ptx
 domain/api/earn-positions/                                               @ledgerhq/ptx
 features/platform/card/                                                  @ledgerhq/ptx
@@ -631,7 +633,6 @@ apps/ledger-live-mobile/src/mvvm/features/DynamicContent/                       
 apps/ledger-live-mobile/src/mvvm/contexts/InViewContext/                                       @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/features/LandingPages/                                        @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/components/Swiper/                                        @ledgerhq/engagement
-apps/ledger-live-mobile/src/screens/Settings/Debug/Features/SwiperScreenDebug/              @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/features/NotificationsPrompt/                                 @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/features/AnalyticsConsentDrawer/                              @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/features/ProductTour/                                         @ledgerhq/engagement

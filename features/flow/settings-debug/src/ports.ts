@@ -1,6 +1,7 @@
 import type { UserId } from "@domain/entity-client-identity";
 import type { SettingsPort, UpdateOf } from "@features/flow-settings";
 import type { DebugResolvedDestination } from "./logic/resolveDestination";
+import type { MockAccountsCurrency, MockAccountsRequest } from "./model/mockAccountsToolVocabulary";
 import type {
   PostOnboardingToolDevice,
   PostOnboardingToolRecoverState,
@@ -21,12 +22,18 @@ export type SettingsDebugValues = Readonly<{
   themeToggle: boolean;
   /** Undefined when the app has no Recover feature flag: the row is hidden. */
   recoverDeeplinks: RecoverDeeplinksEnvironment | undefined;
+  /** Whether the device mock server transport is on. Undefined when the app has none: the row is hidden. */
+  mockServerTransport?: boolean;
+  /** Whether the JS thread monitor overlay is shown. Undefined when the app has none: the row is hidden. */
+  jsThreadMonitor?: boolean;
 }>;
 
 export type SettingsDebugUpdate = UpdateOf<{
   analyticsConsole: boolean;
   themeToggle: boolean;
   recoverDeeplinks: boolean;
+  mockServerTransport: boolean;
+  jsThreadMonitor: boolean;
 }>;
 
 /** The port the app provides to the Debug section. */
@@ -51,4 +58,14 @@ export type PostOnboardingToolPort = Readonly<{
   setOnboardingDate: (onboardingDate: Date | null) => void;
   openHub?: () => void;
   setRecoverState?: (state: PostOnboardingToolRecoverState) => void;
+}>;
+
+/** What the app provides to the mock accounts tool, desktop only. */
+export type MockAccountsToolPort = Readonly<{
+  /** The currencies the custom generation offers, in display order. */
+  currencies: readonly MockAccountsCurrency[];
+  stablecoinAccountsCount: number;
+  stockAccounts: Readonly<{ count: number; isLoading: boolean }>;
+  /** Replaces the accounts of the wallet and resolves with how many it generated. */
+  generate: (request: MockAccountsRequest) => Promise<number>;
 }>;

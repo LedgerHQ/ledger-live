@@ -10,24 +10,28 @@ import {
   type SettingsDebugPort,
   type SettingsDebugUpdate,
 } from "@features/flow-settings-debug";
-import { AppJsonImporter } from "@features/flow-settings-debug/web";
+import { AppJsonImporter, DebugToolPage } from "@features/flow-settings-debug/web";
 import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { openModal } from "~/renderer/actions/modals";
+import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { importAppJsonFile } from "~/renderer/screens/settings/sections/Developer/AppJsonImporter/importAppJsonFile";
-import { getDesktopDebugRoute } from "./debugScreenRoutes";
+import { DESKTOP_DEBUG_PAGES, isDesktopDebugPage } from "./debugPages";
+import { getDesktopDebugModal, getDesktopDebugRoute } from "./debugScreenRoutes";
 import { useDesktopRecoverDeeplinks } from "./useDesktopRecoverDeeplinks";
 
-/** The Debug section's port on desktop: the user id from the store, the two debug env toggles and the Recover deeplinks environment. */
+/** The Debug section's port on desktop: the user id from the store, the debug env toggles and the Recover deeplinks environment. */
 function useDesktopDebugSettingsPort(): SettingsDebugPort {
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
+  const mockServerTransport = useEnv("MOCK_SERVER_TRANSPORT");
   const { recoverDeeplinks, setProdDeeplinks } = useDesktopRecoverDeeplinks();
   const values = useMemo(
-    () => ({ userId, analyticsConsole, themeToggle, recoverDeeplinks }),
-    [userId, analyticsConsole, themeToggle, recoverDeeplinks],
+    () => ({ userId, analyticsConsole, themeToggle, recoverDeeplinks, mockServerTransport }),
+    [userId, analyticsConsole, themeToggle, recoverDeeplinks, mockServerTransport],
   );
   const setValue = useCallback(
     (update: SettingsDebugUpdate) => {
@@ -41,6 +45,9 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
         case "recoverDeeplinks":
           setProdDeeplinks(update.value);
           return;
+        case "mockServerTransport":
+          setMockServerTransportEnabled(update.value);
+          return;
       }
     },
     [setProdDeeplinks],
@@ -50,40 +57,48 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
 
 type DesktopDebugSectionProps = Readonly<{ subPath: string }>;
 
-const OPENED_FROM_HUB = { openedFromHub: true };
+const openedFrom = (state: unknown) =>
+  typeof state === "object" && state !== null && "openedFrom" in state
+    ? state.openedFrom
+    : undefined;
 
-const isOpenedFromHub = (state: unknown) =>
-  typeof state === "object" && state !== null && "openedFromHub" in state;
-
-function useDesktopDebugNavigation(): DebugNavigationPort {
+/** Goes back in history to the page it came from, so the arrows of a menu and a tool never loop. */
+function useDesktopDebugNavigation(isOnToolPage: boolean): DebugNavigationPort {
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const dispatch = useDispatch();
+  const { pathname, state } = useLocation();
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const goForward = (path: string) => navigate(path, { state: { openedFrom: pathname } });
+    const goBackTo = (path: string) => {
+      if (openedFrom(state) === path) navigate(-1);
+      else navigate(path, { replace: true });
+    };
+
+    return {
       open: destination => {
         if (destination.kind === "screen") {
+          const modal = getDesktopDebugModal(destination.screen);
           const route = getDesktopDebugRoute(destination.screen);
-          if (route) navigate(route);
-        } else if (destination.kind === "menu") {
-          navigate(`/settings/${toDebugPath(destination)}`, { state: OPENED_FROM_HUB });
-        } else if (isOpenedFromHub(state)) {
-          navigate(-1);
-        } else {
-          navigate(`/settings/${toDebugPath(destination)}`, { replace: true });
+          if (modal) dispatch(openModal(modal, undefined));
+          else if (route) goForward(route);
+          return;
         }
+        const path = `/settings/${toDebugPath(destination)}`;
+        if (destination.kind === "menu" && !isOnToolPage) goForward(path);
+        else goBackTo(path);
       },
-    }),
-    [navigate, state],
-  );
+    };
+  }, [navigate, dispatch, pathname, state, isOnToolPage]);
 }
 
 /** The Debug section of the new Settings on desktop, shown in developer mode behind newSettings. */
 export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
+  const [, address = ""] = subPath.split("/");
+  const page = isDesktopDebugPage(address) ? address : undefined;
   const settings = useDesktopDebugSettingsPort();
-  const navigation = useDesktopDebugNavigation();
+  const navigation = useDesktopDebugNavigation(page !== undefined);
   const port = useMemo(() => ({ settings, navigation }), [settings, navigation]);
-  const destination = parseDebugPath(subPath, "desktop");
   const dispatch = useDispatch();
   const { t } = useTranslation();
   const importAppJson = useCallback(
@@ -91,14 +106,28 @@ export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
     [dispatch, t],
   );
 
+  if (page) {
+    return (
+      <div
+        className="flex min-h-0 flex-1 flex-col rounded-xl bg-canvas"
+        data-testid="settings-debug-page"
+      >
+        <DebugToolPage tool={page} navigation={navigation}>
+          {DESKTOP_DEBUG_PAGES[page]}
+        </DebugToolPage>
+      </div>
+    );
+  }
+
+  const destination = parseDebugPath(subPath, "desktop");
+
   if (destination.kind === "menu") {
     return (
-      <>
-        <DebugSectionMenu section={destination.section} platform="desktop" port={port} />
+      <DebugSectionMenu section={destination.section} platform="desktop" port={port}>
         {destination.section === "generators" && (
           <AppJsonImporter importAppJson={importAppJson} testID="settings-debug-app-json" />
         )}
-      </>
+      </DebugSectionMenu>
     );
   }
 

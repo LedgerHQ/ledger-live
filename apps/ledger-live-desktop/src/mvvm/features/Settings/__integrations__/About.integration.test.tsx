@@ -1,5 +1,6 @@
 import React from "react";
 import { Route, Routes } from "react-router";
+import { track, trackPage } from "@shared/analytics";
 import { LinkingProvider } from "@shared/linking";
 import { SettingsRoute } from "LLD/features/Settings";
 import { urls } from "~/config/urls";
@@ -43,6 +44,8 @@ async function tapVersion(user: ReturnType<typeof renderAbout>["user"], times: n
 
 beforeEach(() => {
   mockPushToast.mockClear();
+  jest.mocked(track).mockClear();
+  jest.mocked(trackPage).mockClear();
 });
 
 describe("About section with newSettings on", () => {
@@ -68,6 +71,31 @@ describe("About section with newSettings on", () => {
       ["https://twitter.com/Ledger"],
       ["https://www.instagram.com/ledger/"],
       ["https://github.com/LedgerHQ/ledger-live"],
+    ]);
+  });
+
+  it("sends the About page view", () => {
+    renderAbout();
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings", name: "About" }),
+      expect.anything(),
+    );
+  });
+
+  it("sends button_clicked for the terms, X and GitHub rows only", async () => {
+    const { user } = renderAbout();
+
+    await user.click(screen.getByTestId("settings-about-terms"));
+    await user.click(screen.getByTestId("settings-about-x"));
+    await user.click(screen.getByTestId("settings-about-instagram"));
+    await user.click(screen.getByTestId("settings-about-github"));
+    await user.click(screen.getByTestId("settings-about-version"));
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", { button: "terms and conditions", page: "Page Settings About" }],
+      ["button_clicked", { button: "follow us on x", page: "Page Settings About" }],
+      ["button_clicked", { button: "review our github", page: "Page Settings About" }],
     ]);
   });
 

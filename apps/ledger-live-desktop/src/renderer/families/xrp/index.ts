@@ -33,6 +33,8 @@ const family: XrpFamily = {
   AccountSubHeader,
   accountActions,
   isTransferDisabled: isFrozenToken,
+  getAssetTagI18nKey: (account, parentAccount) =>
+    isFrozenToken(account, parentAccount) ? "xrp.manageAssets.frozen" : undefined,
   accountHeaderManageActions,
   AccountDialog: AccountDialogs,
   StepReceiveAccountCustomAlert,

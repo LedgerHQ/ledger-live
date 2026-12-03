@@ -1,6 +1,5 @@
 import type { SettingsRowProps } from "@features/flow-settings";
 import type { AssetManagementRowId } from "./logic/assetManagementRows";
-import type { AssetManagementStateEvent } from "./tracking";
 import type { HiddenToken, HiddenTokenGroup } from "./types";
 
 export type AssetManagementRowViewProps = Readonly<
@@ -27,7 +26,6 @@ export type HiddenTokensSheetViewProps = Readonly<{
 export type AssetManagementViewProps = Readonly<{
   rows: readonly AssetManagementRowViewProps[];
   hiddenTokens: HiddenTokensSheetViewProps;
-  stateEvents: readonly AssetManagementStateEvent[];
   testID?: string;
 }>;
 

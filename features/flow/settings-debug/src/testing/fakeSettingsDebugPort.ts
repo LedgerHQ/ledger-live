@@ -1,6 +1,7 @@
 import { UserId } from "@domain/entity-client-identity";
 import type {
   DebugPort,
+  MockAccountsToolPort,
   PostOnboardingToolPort,
   SettingsDebugPort,
   SettingsDebugValues,
@@ -17,6 +18,7 @@ export function createFakeSettingsDebugPort(
       analyticsConsole: false,
       themeToggle: false,
       recoverDeeplinks: { id: "protect-simu", isProd: false },
+      mockServerTransport: false,
       ...overrides,
     },
     setValue: jest.fn(),
@@ -39,6 +41,24 @@ export function createFakePostOnboardingToolPort(
     setOnboardingDate: jest.fn(),
     openHub: jest.fn(),
     setRecoverState: jest.fn(),
+    ...overrides,
+  };
+}
+
+export const FAKE_MOCK_ACCOUNTS_CURRENCIES = [
+  { id: "bitcoin", name: "Bitcoin", ticker: "BTC" },
+  { id: "ethereum", name: "Ethereum", ticker: "ETH" },
+  { id: "solana", name: "Solana", ticker: "SOL" },
+];
+
+export function createFakeMockAccountsToolPort(
+  overrides: Partial<MockAccountsToolPort> = {},
+): MockAccountsToolPort {
+  return {
+    currencies: FAKE_MOCK_ACCOUNTS_CURRENCIES,
+    stablecoinAccountsCount: 7,
+    stockAccounts: { count: 3, isLoading: false },
+    generate: jest.fn().mockResolvedValue(1),
     ...overrides,
   };
 }

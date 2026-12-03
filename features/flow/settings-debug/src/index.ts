@@ -6,3 +6,5 @@ export type * from "./screens/DebugSectionMenu/DebugSectionMenu.types";
 export * from "./screens/DebugSectionMenu/DebugSectionMenu";
 export type * from "./screens/PostOnboardingTool/PostOnboardingTool.types";
 export * from "./screens/PostOnboardingTool/PostOnboardingTool";
+export * from "./screens/CustomLockScreenTool/CustomLockScreenTool";
+export type * from "./screens/CustomLockScreenTool/CustomLockScreenTool.types";

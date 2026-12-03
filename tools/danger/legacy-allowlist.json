@@ -289,9 +289,15 @@
   },
   {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugScreenRoutes.ts",
-    "reason": "Maps each Debug tool to a desktop route until the tools move into the package",
+    "reason": "Maps each Debug tool to a desktop route or modal until the tools move into the package",
     "target": "features/flow/settings-debug",
     "ticket": "LIVE-42774"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugPages.tsx",
+    "reason": "Maps each Debug tool shown inside the Debug section to its desktop content until the tools move into the package",
+    "target": "features/flow/settings-debug",
+    "ticket": "LIVE-42798"
   },
   {
     "path": "apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/",

@@ -1,4 +1,5 @@
 import React from "react";
+import { Text } from "react-native";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
@@ -11,6 +12,14 @@ jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
 }));
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
+jest.mock("LLM/features/DevTools/screens/DevToolsScreen", () => ({
+  __esModule: true,
+  default: MockDevToolsScreen,
+}));
+
+function MockDevToolsScreen({ route }: { route: { params?: { toolId?: string } } }) {
+  return <Text testID="devtools-screen">{route.params?.toolId}</Text>;
+}
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
@@ -58,6 +67,7 @@ beforeEach(() => {
 afterEach(() => {
   setEnv("ANALYTICS_CONSOLE", false);
   setEnv("DEBUG_THEME", false);
+  setEnv("JS_THREAD_MONITOR", false);
 });
 
 describe("Settings Debug section", () => {
@@ -72,8 +82,17 @@ describe("Settings Debug section", () => {
       "Debugging",
       "Information",
       "Performance",
-      "Generators and destructors",
+      "Mock accounts",
     ].forEach(title => expect(screen.getByText(title)).toBeVisible());
+  });
+
+  it("opens the custom lock-screen tester and graphical assets together", async () => {
+    const { user } = await openDebugSection("featuresAndFlows");
+    await user.press(screen.getByTestId("settings-debug-entry-customLockScreen"));
+
+    expect(await screen.findByText("Ledger Stax")).toBeVisible();
+    expect(screen.getByText("Test lock screen")).toBeVisible();
+    expect(screen.getByText("Show all assets")).toBeVisible();
   });
 
   it("finds a tool from the search and keeps it usable", async () => {
@@ -110,11 +129,11 @@ describe("Settings Debug section", () => {
     expect(await screen.findByTestId("settings-debug")).toBeVisible();
   });
 
-  it("shows a Destructive tag on the tools that change real data", async () => {
+  it("tags the tools that erase data", async () => {
     await openDebugSection("generators");
 
     expect(
-      within(screen.getByTestId("settings-debug-entry-mockAccounts")).getByText("Destructive"),
+      within(screen.getByTestId("settings-debug-entry-mockAccounts")).getByText("Erases data"),
     ).toBeVisible();
   });
 
@@ -124,6 +143,26 @@ describe("Settings Debug section", () => {
     const row = within(screen.getByTestId("settings-debug-js-engine"));
     expect(row.getByText("JS Engine")).toBeVisible();
     expect(row.getByText(global.HermesInternal ? "Hermes" : "Jsc")).toBeVisible();
+  });
+
+  it("lists the playgrounds and QA tools of Features and flows, without the desktop ones", async () => {
+    await openDebugSection("featuresAndFlows");
+
+    [
+      "Product and release tours",
+      "Post-onboarding",
+      "Info state playground",
+      "Device action content playground",
+      "Device simulation",
+      "Braze content cards",
+    ].forEach(title => expect(screen.getByText(title)).toBeVisible());
+    expect(screen.queryByText("Generic awareness modal")).toBeNull();
+  });
+
+  it("leaves Device simulation out of Configuration", async () => {
+    await openDebugSection("configuration");
+
+    expect(screen.queryByText("Device simulation")).toBeNull();
   });
 
   it("shows the user id in the Information section", async () => {
@@ -154,6 +193,14 @@ describe("Settings Debug section", () => {
     expect(getEnv("DEBUG_THEME")).toBe(false);
   });
 
+  it("opens DevTools on Feature flags from its row of Configuration", async () => {
+    const { user } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId("settings-debug-entry-featureFlags"));
+
+    expect(await screen.findByTestId("devtools-screen")).toHaveTextContent("feature-flags");
+  });
+
   it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {
     await openDebugSection("configuration");
 
@@ -168,6 +215,21 @@ describe("Settings Debug section", () => {
     await turn("settings-debug-theme-toggle-toggle", true);
 
     expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("shows the JS thread monitor in Performance, off by default", async () => {
+    await openDebugSection("performance");
+
+    expect(screen.getByText("JS thread monitor")).toBeVisible();
+    expect(getEnv("JS_THREAD_MONITOR")).toBe(false);
+  });
+
+  it("turns the JS thread monitor on, and stores it in JS_THREAD_MONITOR", async () => {
+    await openDebugSection("performance");
+
+    await turn("settings-debug-js-thread-monitor-toggle", true);
+
+    expect(getEnv("JS_THREAD_MONITOR")).toBe(true);
   });
 
   it("tracks the Settings home but no Debug page", async () => {

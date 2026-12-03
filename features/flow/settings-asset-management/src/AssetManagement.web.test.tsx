@@ -1,13 +1,20 @@
 import React from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { track } from "@shared/analytics";
+import { TrackScreen } from "@shared/analytics-react";
 import { SettingsPortProvider } from "@features/flow-settings";
-import { createFakeAssetManagementPort } from "./__tests__/fakeAssetManagementPort";
+import {
+  BITCOIN,
+  STELLAR,
+  createFakeAssetManagementPort,
+} from "./__tests__/fakeAssetManagementPort";
 import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { AssetManagement } from "./AssetManagement";
 import type { AssetManagementSettingsValues, HiddenTokenGroup } from "./types";
 
-jest.mock("@shared/analytics-react", () => ({ Track: () => null, TrackScreen: () => null }));
+jest.mock("@shared/analytics-react", () => ({ TrackScreen: jest.fn(() => null) }));
+jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 
 const HIDDEN_TOKENS: readonly HiddenTokenGroup[] = [
   {
@@ -23,8 +30,9 @@ const HIDDEN_TOKENS: readonly HiddenTokenGroup[] = [
 function renderSection(
   initial?: Partial<AssetManagementSettingsValues>,
   hiddenTokens?: readonly HiddenTokenGroup[],
+  options?: Parameters<typeof createFakeAssetManagementPort>[2],
 ) {
-  const fake = createFakeAssetManagementPort(initial, hiddenTokens);
+  const fake = createFakeAssetManagementPort(initial, hiddenTokens, options);
   render(
     <I18nWrapper>
       <SettingsPortProvider value={fake.port}>
@@ -40,7 +48,32 @@ async function openHiddenTokens(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByTestId("settings-asset-management-hidden-tokens");
 }
 
+beforeEach(() => jest.mocked(track).mockClear());
+
 describe("AssetManagement (web)", () => {
+  it("tracks the Asset Management page", () => {
+    renderSection();
+
+    expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
+      { category: "Settings", name: "Asset Management" },
+      undefined,
+    );
+  });
+
+  it("sends button_clicked when the hidden tokens list opens", async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    await openHiddenTokens(user);
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        "button_clicked",
+        { button: "manage hidden tokens", page: "Page Settings Asset Management" },
+      ],
+    ]);
+  });
+
   it("shows the three rows with their descriptions", () => {
     renderSection();
 
@@ -108,5 +141,24 @@ describe("AssetManagement (web)", () => {
 
     expect(onHiddenTokensClosed).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("settings-asset-management-hidden-tokens")).not.toBeInTheDocument();
+  });
+
+  it("edits the confirmations and the unit of the crypto asset the user picks", async () => {
+    const user = userEvent.setup();
+    const { setConfirmations, setUnit } = renderSection(undefined, undefined, {
+      cryptoAssets: [BITCOIN, STELLAR],
+    });
+
+    expect(screen.queryByText("Number of confirmations")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Crypto assets")).toHaveTextContent("Select crypto asset");
+    await user.click(screen.getByRole("option", { name: /Bitcoin/ }));
+
+    expect(screen.getByLabelText("Crypto assets")).toHaveTextContent("Bitcoin");
+    expect(screen.getByLabelText("Number of confirmations")).toHaveValue("2");
+    await user.click(screen.getByRole("button", { name: "Increase the number of confirmations" }));
+    await user.click(screen.getByRole("option", { name: "sat" }));
+
+    expect(setConfirmations.mock.calls).toEqual([["bitcoin", 3]]);
+    expect(setUnit.mock.calls).toEqual([["bitcoin", "0"]]);
   });
 });

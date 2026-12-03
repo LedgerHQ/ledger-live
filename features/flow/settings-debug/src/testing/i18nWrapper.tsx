@@ -37,14 +37,45 @@ const resources = {
               'Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is "{{environment}}")',
             noEnvironment: "not set",
           },
+          customLockScreen: {
+            device: "Device",
+            launch: "Test lock screen",
+            tester: "Custom lock-screen tester",
+            assets: "Graphical assets",
+          },
+          mockServerTransport: {
+            title: "Mock server transport",
+            description: "Connect to a device mock server instead of a physical device.",
+          },
+          jsThreadMonitor: {
+            title: "JS thread monitor",
+            description:
+              "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics.",
+          },
           postOnboarding: {
             start: { button: "Start" },
             onboardingDate: { setButton: "Set", resetButton: "Reset" },
             recover: { button: "Apply" },
           },
+          mockAccounts: {
+            presets: {
+              random: { button_other: "Generate {{count}} accounts" },
+              empty: { button: "Generate empty account" },
+              stablecoins: { button_other: "Generate {{count}} stablecoin accounts" },
+              stocks: { button_other: "Generate {{count}} stock accounts" },
+            },
+            result: {
+              success_one: "Generated {{count}} mock account.",
+              error: "Failed to generate mock accounts.",
+            },
+          },
+          lottie: {
+            summary: "Showing '{{animationKey}}' for {{deviceModel}}",
+            sameAnimationAs: "Same animation as {{animationKey}}",
+          },
           back: "Back",
           layout: { grid: "Grid", list: "List" },
-          tags: { destructive: "Destructive" },
+          tags: { destructive: "Erases data" },
           search: {
             placeholder: "Search debug tools",
             empty: "No debug tool matches your search",

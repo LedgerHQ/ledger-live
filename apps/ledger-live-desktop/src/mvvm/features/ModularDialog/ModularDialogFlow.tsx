@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { AccountSelector } from "./screens/AccountSelector";
 import AssetSelector from "./screens/AssetSelector";
 import { NetworkSelector } from "./screens/NetworkSelector";
@@ -82,11 +82,13 @@ export function ModularDialogFlow({
       case MODULAR_DIALOG_STEP.ACCOUNT_SELECTION:
         if (selectedAsset && selectedNetwork && onAccountSelected) {
           return (
-            <AccountSelector
-              asset={selectedAsset}
-              onAccountSelected={onAccountSelected}
-              uiUseCase={uiUseCase}
-            />
+            <Suspense fallback={<SkeletonList />}>
+              <AccountSelector
+                asset={selectedAsset}
+                onAccountSelected={onAccountSelected}
+                uiUseCase={uiUseCase}
+              />
+            </Suspense>
           );
         }
         return null;

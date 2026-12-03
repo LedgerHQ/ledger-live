@@ -2,7 +2,16 @@ export const DEBUG_PLATFORMS = ["mobile", "desktop"] as const;
 
 export type DebugPlatform = (typeof DEBUG_PLATFORMS)[number];
 
-export type DebugTag = "device" | "network" | "qa" | "destructive" | "storage" | "ui";
+export type DebugTag =
+  | "device"
+  | "network"
+  | "qa"
+  | "destructive"
+  | "storage"
+  | "ui"
+  | "tester"
+  | "assets"
+  | "graphics";
 
 export type DebugToolOrder = "catalog" | "alphabetical";
 
@@ -11,7 +20,9 @@ export type SettingsDebugRowId =
   | "jsEngine"
   | "analyticsConsole"
   | "themeToggle"
-  | "recoverDeeplinks";
+  | "recoverDeeplinks"
+  | "mockServerTransport"
+  | "jsThreadMonitor";
 
 export const DEBUG_MENU_LAYOUTS = ["grid", "list"] as const;
 

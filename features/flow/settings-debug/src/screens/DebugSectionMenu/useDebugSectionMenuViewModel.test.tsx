@@ -6,6 +6,7 @@ import {
 } from "../../testing/fakeSettingsDebugPort";
 import { I18nWrapper } from "../../testing/i18nWrapper";
 import type { DebugSectionId } from "../../model/debugCatalog";
+import type { DebugPlatform } from "../../model/debugVocabulary";
 import { useDebugSectionMenuViewModel } from "./useDebugSectionMenuViewModel";
 
 function renderSectionMenu(section: DebugSectionId) {
@@ -17,14 +18,20 @@ function renderSectionMenu(section: DebugSectionId) {
   return { viewModel: result.current, open };
 }
 
-const rowIdsWith = (recoverDeeplinks: SettingsDebugValues["recoverDeeplinks"]) => {
+const PROD_RECOVER = { id: "protect-prod", isProd: true } as const;
+
+const rowIdsOf = (
+  section: DebugSectionId,
+  values: Partial<Omit<SettingsDebugValues, "userId">>,
+  platform: DebugPlatform = "desktop",
+) => {
   const { port } = createFakeDebugPort();
-  const settings = createFakeSettingsDebugPort({ recoverDeeplinks });
+  const settings = createFakeSettingsDebugPort(values);
   const { result } = renderHook(
     () =>
       useDebugSectionMenuViewModel({
-        section: "configuration",
-        platform: "desktop",
+        section,
+        platform,
         port: { ...port, settings },
       }),
     { wrapper: I18nWrapper },
@@ -38,7 +45,7 @@ const tagOf = (section: DebugSectionId, entryId: string) =>
 describe("useDebugSectionMenuViewModel", () => {
   it("marks the destructive tools with a warning tag", () => {
     expect(tagOf("generators", "mockAccounts")).toEqual({
-      label: "Destructive",
+      label: "Erases data",
       appearance: "warning",
     });
   });
@@ -50,24 +57,59 @@ describe("useDebugSectionMenuViewModel", () => {
   it("lists the tools of Features and flows by title, More features last", () => {
     const titles = renderSectionMenu("featuresAndFlows").viewModel.rows.map(({ title }) => title);
 
-    expect(titles.slice(0, 3)).toEqual([
+    expect(titles.slice(0, 4)).toEqual([
       "analyticsConsentQa",
       "contentCards",
-      "deviceIntentExecutor",
+      "customLockScreen",
+      "deviceActionContent",
     ]);
     expect(titles.slice(-3)).toEqual(["transactionsAlerts", "videos", "moreFeatures"]);
   });
 
   it("keeps the catalog order in the other sections", () => {
     expect(renderSectionMenu("connectivity").viewModel.rows.map(({ id }) => id)).toEqual([
+      "mockServerTransport",
       "mockServer",
       "httpTransport",
     ]);
   });
 
+  it("lists the DevTools shortcuts first in Configuration, then the settings rows, and More configuration last", () => {
+    expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER }, "mobile")).toEqual([
+      "featureFlags",
+      "env",
+      "coinConfig",
+      "analyticsConsole",
+      "themeToggle",
+      "recoverDeeplinks",
+      "moreConfiguration",
+    ]);
+  });
+
   it("lists the Recover deeplinks row in Configuration only when the app has a Recover flag", () => {
-    expect(rowIdsWith({ id: "protect-prod", isProd: true })).toContain("recoverDeeplinks");
-    expect(rowIdsWith(undefined)).not.toContain("recoverDeeplinks");
+    expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER })).toContain(
+      "recoverDeeplinks",
+    );
+    expect(rowIdsOf("configuration", { recoverDeeplinks: undefined })).not.toContain(
+      "recoverDeeplinks",
+    );
+  });
+
+  it("lists the mock server transport row in Connectivity only when the app has the transport", () => {
+    expect(rowIdsOf("connectivity", { mockServerTransport: true })).toEqual([
+      "mockServerTransport",
+    ]);
+    expect(rowIdsOf("connectivity", { mockServerTransport: undefined })).toEqual([]);
+  });
+
+  it("lists the JS thread monitor row in Performance, before the startup tool, when the app has the monitor", () => {
+    expect(rowIdsOf("performance", { jsThreadMonitor: false }, "mobile")).toEqual([
+      "jsThreadMonitor",
+      "startupPerformance",
+    ]);
+    expect(rowIdsOf("performance", { jsThreadMonitor: undefined }, "mobile")).toEqual([
+      "startupPerformance",
+    ]);
   });
 
   it("goes back to the hub from the header", () => {

@@ -10,6 +10,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
+  const jsThreadMonitor = useEnv("JS_THREAD_MONITOR");
   const { recoverDeeplinks, setProdDeeplinks } = useMobileRecoverDeeplinks();
   const values = useMemo<SettingsDebugPort["values"]>(
     () => ({
@@ -18,8 +19,9 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
       analyticsConsole,
       themeToggle,
       recoverDeeplinks,
+      jsThreadMonitor,
     }),
-    [userId, analyticsConsole, themeToggle, recoverDeeplinks],
+    [userId, analyticsConsole, themeToggle, recoverDeeplinks, jsThreadMonitor],
   );
   const setValue = useCallback(
     (update: SettingsDebugUpdate) => {
@@ -32,6 +34,9 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
           return;
         case "recoverDeeplinks":
           setProdDeeplinks(update.value);
+          return;
+        case "jsThreadMonitor":
+          setEnv("JS_THREAD_MONITOR", update.value);
           return;
       }
     },

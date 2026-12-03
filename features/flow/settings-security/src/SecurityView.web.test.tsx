@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SettingsPortProvider } from "@features/flow-settings";
+import { TrackScreen } from "@shared/analytics-react";
 import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { createFakeLinking } from "./__tests__/fakeLinking";
 import { createFakeSecurityPort } from "./__tests__/fakeSecurityPort";
@@ -9,7 +10,7 @@ import { Security } from "./Security";
 import { SECURITY_URLS } from "./urls";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
-jest.mock("@shared/analytics-react", () => ({ Track: () => null }));
+jest.mock("@shared/analytics-react", () => ({ TrackScreen: jest.fn(() => null) }));
 
 function renderSecurity(initial?: Parameters<typeof createFakeSecurityPort>[0]) {
   const fake = createFakeSecurityPort(initial);
@@ -27,6 +28,15 @@ function renderSecurity(initial?: Parameters<typeof createFakeSecurityPort>[0]) 
 }
 
 describe("Security", () => {
+  it("tracks the Security page", () => {
+    renderSecurity();
+
+    expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
+      { category: "Settings", name: "Security" },
+      undefined,
+    );
+  });
+
   it("shows hide balance, App lock and MEV protection with their descriptions", () => {
     renderSecurity();
 

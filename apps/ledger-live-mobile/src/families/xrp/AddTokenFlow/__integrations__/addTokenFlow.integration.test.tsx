@@ -433,7 +433,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       renderReview(xrpMptToken);
       await waitForReview();
 
-      expect(screen.getByText("Multi-Purpose Token (MPT)")).toBeVisible();
+      expect(screen.getByText("Multi-Purpose Token")).toBeVisible();
       expect(screen.queryByText("Balance limit")).toBeNull();
       expect(screen.queryByText("Rippling")).toBeNull();
     });
@@ -659,7 +659,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       });
       const { user } = renderReview(xrpMptToken);
 
-      const notEnoughTitle = await screen.findByText("Not enough balance");
+      const notEnoughTitle = await screen.findByText("Insufficient balance");
       expect(notEnoughTitle).toBeVisible();
       expect(screen.getByText("You need at least 1.2 XRP to add this asset.")).toBeVisible();
       expect(getContinueButton()).toBeDisabled();
@@ -685,7 +685,7 @@ describe("XRP AddTokenFlow (integration)", () => {
         amount: makeNamedError("NotEnoughSpendableBalance", { minimumAmount: "1.2 XRP" }),
       });
       const { store } = renderReview(xrpMptToken);
-      await screen.findByText("Not enough balance");
+      await screen.findByText("Insufficient balance");
 
       mockStatus({});
       await act(async () => {

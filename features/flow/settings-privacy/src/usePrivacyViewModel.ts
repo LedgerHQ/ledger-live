@@ -16,7 +16,7 @@ export function usePrivacyViewModel({ testID }: PrivacyProps): PrivacyViewProps 
   const openLink = useOpenLink();
   const privacyPolicyUrl = useLocalizedUrl(PRIVACY_URLS.privacyPolicy[PRIVACY_PLATFORM]);
   const openPrivacyPolicy = useCallback(() => {
-    trackPrivacyPolicyOpen(PRIVACY_PLATFORM);
+    trackPrivacyPolicyOpen();
     openLink(privacyPolicyUrl);
   }, [openLink, privacyPolicyUrl]);
 
@@ -26,13 +26,12 @@ export function usePrivacyViewModel({ testID }: PrivacyProps): PrivacyViewProps 
         toPrivacyRowViewProps(id, {
           port,
           labels,
-          platform: PRIVACY_PLATFORM,
           openPrivacyPolicy,
         }),
       ),
     [values, port, labels, openPrivacyPolicy],
   );
-  const stateEvents = useMemo(() => getPrivacyStateEvents(values, PRIVACY_PLATFORM), [values]);
+  const stateEvents = useMemo(() => getPrivacyStateEvents(values), [values]);
 
   return { rows, stateEvents, testID };
 }

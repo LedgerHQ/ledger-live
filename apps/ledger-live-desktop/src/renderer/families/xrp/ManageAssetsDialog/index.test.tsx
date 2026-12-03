@@ -208,7 +208,7 @@ describe("xrp ManageAssetsDialog", () => {
     const card = getCard(xrpMptToken.id);
 
     expect(card.getByText("Test MPT")).toBeVisible();
-    expect(card.getByText("Multi-Purpose Token (MPT)")).toBeVisible();
+    expect(card.getByText("Multi-Purpose Token")).toBeVisible();
     expect(await card.findByText("0.3 XRP")).toBeVisible();
     expect(card.queryByText("Balance limit")).not.toBeInTheDocument();
     expect(card.queryByText("Rippling")).not.toBeInTheDocument();

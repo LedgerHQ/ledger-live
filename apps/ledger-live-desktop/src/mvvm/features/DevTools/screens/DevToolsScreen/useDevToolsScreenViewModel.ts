@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { accountsSelector, flattenAccountsSelector } from "~/renderer/reducers/accounts";
 import {
@@ -6,7 +6,7 @@ import {
   hasDismissedContactsFeatureIntroductionSelector,
 } from "~/renderer/reducers/settings";
 import { setHasDismissedContactsFeatureIntroduction } from "~/renderer/actions/settings";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol/index";
 import {
   setTrustchain,
@@ -69,6 +69,7 @@ const LIVE_APP_STORE: LiveAppStore = { get: getStoreValue, set: setStoreValue };
 
 export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const dispatch = useDispatch();
   const featureFlagsToolProps = useFeatureFlagsToolProps();
   const payCardToolProps = usePayCardToolProps();
@@ -253,11 +254,30 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
     ],
   );
 
+  const isRoute = onCloseOverride === undefined;
+  const requestedToolId = isRoute ? searchParams.get("tool") : null;
+  const [initialToolId, setInitialToolId] = useState(
+    () => config.find(tool => tool.id === requestedToolId)?.id,
+  );
+
+  useEffect(() => {
+    if (requestedToolId === null) return;
+    setInitialToolId(config.find(tool => tool.id === requestedToolId)?.id);
+    setSearchParams(
+      params => {
+        params.delete("tool");
+        return params;
+      },
+      { replace: true },
+    );
+  }, [config, requestedToolId, setSearchParams]);
+
   const navigateBack = useCallback(() => navigate(-1), [navigate]);
   const onClose = onCloseOverride ?? navigateBack;
 
   return {
     config,
+    initialToolId,
     onClose,
     transport: wire.transport,
     hubUrl: wireState.hubUrl,

@@ -39,6 +39,14 @@ describe("getSelectedOptionLabel", () => {
     expect(getSelectedOptionLabel(options, "system")).toBeUndefined();
   });
 
+  it("returns the placeholder when no option is selected", () => {
+    expect(getSelectedOptionLabel(options, "", "Pick a theme")).toBe("Pick a theme");
+  });
+
+  it("returns the selected label rather than the placeholder", () => {
+    expect(getSelectedOptionLabel(options, "light", "Pick a theme")).toBe("Light");
+  });
+
   it("returns the short label of the selected option when it has one", () => {
     expect(
       getSelectedOptionLabel([{ value: "EUR", label: "Euro", shortLabel: "EUR" }], "EUR"),

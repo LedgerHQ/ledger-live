@@ -34,6 +34,7 @@ export function initialContext(input: DeviceOnboardingInput): DeviceOnboardingCo
     successAcknowledgedOnSession: null,
     firmware: null,
     returningFromFirmwareUpdate: false,
+    skipNeedsConfirmation: false,
     updateAfterSetup: false,
     currentSetupStep: null,
     seedPath: null,
@@ -135,9 +136,21 @@ export const contextActions = {
   }),
   forgetGenuineFailure: update({ lastGenuineFailure: null }),
   // An answered update no longer waits for the setup, even when answered in the checks again.
-  rememberFirmwareUpToDate: update({ firmware: { kind: "upToDate" }, updateAfterSetup: false }),
-  rememberFirmwareDeclined: update({ firmware: { kind: "declined" }, updateAfterSetup: false }),
-  rememberFirmwareSkipped: update({ firmware: { kind: "skipped" }, updateAfterSetup: false }),
+  rememberFirmwareUpToDate: update({
+    firmware: { kind: "upToDate" },
+    updateAfterSetup: false,
+    skipNeedsConfirmation: false,
+  }),
+  rememberFirmwareDeclined: update({
+    firmware: { kind: "declined" },
+    updateAfterSetup: false,
+    skipNeedsConfirmation: false,
+  }),
+  rememberFirmwareSkipped: update({
+    firmware: { kind: "skipped" },
+    updateAfterSetup: false,
+    skipNeedsConfirmation: false,
+  }),
   deferUpdate: update({ firmware: { kind: "deferred" }, updateAfterSetup: true }),
   // The ready step reports the seed, but only DEVICE_STATE_READ set `isOnboarded` so far.
   rememberOnboarded: update(({ event }) => {
@@ -158,6 +171,17 @@ export const contextActions = {
     };
   }),
   forgetFirmwareCheck: update({ firmware: null }),
+  rememberUpdateFlowClosed: update(({ event }) =>
+    event.type === "FIRMWARE_UPDATE_FLOW_CLOSED"
+      ? { skipNeedsConfirmation: event.reason === "userClosed" }
+      : {},
+  ),
+  rememberUpdateReconnect: update(({ event }) =>
+    event.type === "FIRMWARE_UPDATE_RECONNECT_REQUIRED" && event.updated === false
+      ? { skipNeedsConfirmation: true }
+      : {},
+  ),
+  clearSkipNeedsConfirmation: update({ skipNeedsConfirmation: false }),
   startReturningFromFirmwareUpdate: update({ returningFromFirmwareUpdate: true }),
   finishReturningFromFirmwareUpdate: update({ returningFromFirmwareUpdate: false }),
   // Cleared before the rebooted session id is known, so a reused id still repeats the genuine check.

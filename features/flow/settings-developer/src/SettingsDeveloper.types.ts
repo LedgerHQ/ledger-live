@@ -6,7 +6,11 @@ export type SettingsDeveloperRowId =
   | "allowDebugApps"
   | "allowExperimentalApps"
   | "mockAppUpdate"
+  | "catalogProvider"
   | "enablePlatformDevTools"
+  | "addLocalApp"
+  | `localApp-${string}`
+  | "calReference"
   | "exchangeDevMode"
   | "exchangeProviderInfo"
   | "exchangeTestPartnerMode";

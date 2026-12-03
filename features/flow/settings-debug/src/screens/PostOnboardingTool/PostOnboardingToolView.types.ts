@@ -12,7 +12,5 @@ export type PostOnboardingToolGroupViewProps = Readonly<{
 
 export type PostOnboardingToolViewProps = Readonly<{
   groups: readonly PostOnboardingToolGroupViewProps[];
-  /** @platform web Native shows the title and the back arrow in the navigation header. */
-  header?: Readonly<{ title: string; backLabel: string; onBack: () => void }>;
   testID: string;
 }>;

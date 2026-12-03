@@ -7,10 +7,12 @@ import {
   Bug,
   Chart1,
   Code,
+  Coins,
   Compass,
   DatabaseLock,
   Devices,
   Download,
+  Experiment,
   Eye,
   File,
   Grid,
@@ -27,11 +29,15 @@ import {
   P2p,
   Play,
   Refresh,
+  Servers,
   Settings,
   ShieldCheck,
+  Slideshow,
   SpeedFast,
+  Switch,
   Theme,
   Tools,
+  Wallet,
   Warning,
   Wifi,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
@@ -46,10 +52,12 @@ const ICONS = {
   Bug,
   Chart1,
   Code,
+  Coins,
   Compass,
   DatabaseLock,
   Devices,
   Download,
+  Experiment,
   Eye,
   File,
   Grid,
@@ -66,18 +74,22 @@ const ICONS = {
   P2p,
   Play,
   Refresh,
+  Servers,
   Settings,
   ShieldCheck,
+  Slideshow,
   SpeedFast,
+  Switch,
   Theme,
   Tools,
+  Wallet,
   Warning,
   Wifi,
 } as const satisfies Record<DebugIconKey, unknown>;
 
 const SPACING = 12;
 
-export function DebugMenuView({ rows, tiles, search, testID }: DebugMenuViewProps) {
+export function DebugMenuView({ rows, tiles, search, children, testID }: DebugMenuViewProps) {
   return (
     <SettingsSection testID={testID}>
       {search && (
@@ -109,6 +121,7 @@ export function DebugMenuView({ rows, tiles, search, testID }: DebugMenuViewProp
         const Icon = ICONS[iconKey];
         return <SettingsRow key={id} icon={<Icon size={24} color="base" />} {...row} />;
       })}
+      {children}
     </SettingsSection>
   );
 }

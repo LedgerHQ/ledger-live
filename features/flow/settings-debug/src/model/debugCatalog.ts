@@ -1,5 +1,5 @@
 import { DEBUG_NODES } from "./debugNodes";
-import type { DebugPlatform, SettingsDebugRowId } from "./debugVocabulary";
+import { DEBUG_PLATFORMS, type DebugPlatform, type SettingsDebugRowId } from "./debugVocabulary";
 
 export type DebugNode = (typeof DEBUG_NODES)[number];
 export type DebugSectionNode = Extract<DebugNode, { kind: "section" }>;
@@ -31,13 +31,20 @@ export const LEGACY_MENU_ENTRIES: ReadonlySet<string> = new Set<DebugEntryId>([
   "moreGenerators",
 ]);
 
+const MOBILE_ONLY = ["mobile"] as const satisfies readonly DebugPlatform[];
+
 export const SETTINGS_DEBUG_ROWS = {
-  userId: { section: "information", icon: "IdCard" },
-  jsEngine: { section: "information", icon: "Code" },
-  analyticsConsole: { section: "configuration", icon: "Chart1" },
-  themeToggle: { section: "configuration", icon: "Theme" },
-  recoverDeeplinks: { section: "configuration", icon: "ShieldCheck" },
-} as const satisfies Record<SettingsDebugRowId, { section: DebugSectionId; icon: string }>;
+  userId: { section: "information", icon: "IdCard", platforms: DEBUG_PLATFORMS },
+  jsEngine: { section: "information", icon: "Code", platforms: DEBUG_PLATFORMS },
+  analyticsConsole: { section: "configuration", icon: "Chart1", platforms: DEBUG_PLATFORMS },
+  themeToggle: { section: "configuration", icon: "Theme", platforms: DEBUG_PLATFORMS },
+  recoverDeeplinks: { section: "configuration", icon: "ShieldCheck", platforms: DEBUG_PLATFORMS },
+  mockServerTransport: { section: "connectivity", icon: "Servers", platforms: DEBUG_PLATFORMS },
+  jsThreadMonitor: { section: "performance", icon: "SpeedFast", platforms: MOBILE_ONLY },
+} as const satisfies Record<
+  SettingsDebugRowId,
+  { section: DebugSectionId; icon: string; platforms: readonly DebugPlatform[] }
+>;
 
 export type DebugIconKey =
   | DebugNode["icon"]

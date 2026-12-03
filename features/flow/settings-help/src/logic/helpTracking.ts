@@ -10,23 +10,18 @@ export type HelpTrackingEvent = Readonly<{
 export type HelpScreen = Readonly<{ category: string; name: string }>;
 
 /**
- * Which events the page sends: the desktop ones, the My Wallet Help ones (mobile, `newSettings`
- * off), or the new Settings ones of the tracking plan (mobile, `newSettings` on).
+ * Which events the page sends: the My Wallet Help ones (mobile, `newSettings` off), or the new
+ * Settings ones of the tracking plan (desktop, and mobile with `newSettings` on).
  */
-export type HelpTrackingScheme = "desktop" | "myWallet" | "settings";
+export type HelpTrackingScheme = "myWallet" | "settings";
 
 export function getHelpTrackingScheme(port: HelpPort): HelpTrackingScheme {
-  if (port.platform === "desktop") return "desktop";
+  if (port.platform === "desktop") return "settings";
   return port.isNewSettings ? "settings" : "myWallet";
 }
 
-/** The events of the legacy desktop Help buttons. */
-const DESKTOP_ITEM_EVENTS: Readonly<Partial<Record<HelpItemId, string>>> = {
-  clearCache: "ClearCacheIntent",
-  viewUserData: "View user data",
-  resetApp: "HardResetIntent",
-  launchOnboarding: "Launch Onboarding from Settings",
-};
+/** The tracking plan has no event for this desktop row, so it keeps its own. */
+const LAUNCH_ONBOARDING_EVENT = "Launch Onboarding from Settings";
 
 /** The `button` of the `button_clicked` events of My Wallet Help. */
 const MY_WALLET_ITEM_BUTTONS: Readonly<Record<SharedHelpItemId, string>> = {
@@ -59,6 +54,7 @@ export function getHelpItemEvent(
 ): HelpTrackingEvent | null {
   switch (scheme) {
     case "settings": {
+      if (id === "launchOnboarding") return { event: LAUNCH_ONBOARDING_EVENT };
       const button = SETTINGS_ITEM_BUTTONS[id];
       return button
         ? { event: "button_clicked", properties: { button, page: SETTINGS_TRACKING_PAGES.help } }
@@ -71,15 +67,10 @@ export function getHelpItemEvent(
             properties: { button: MY_WALLET_ITEM_BUTTONS[id], page: MY_WALLET_TRACKING_PAGE },
           }
         : null;
-    case "desktop": {
-      const event = DESKTOP_ITEM_EVENTS[id];
-      return event ? { event } : null;
-    }
   }
 }
 
 export const HELP_SCREENS: Readonly<Record<HelpTrackingScheme, HelpScreen>> = {
-  desktop: { category: "Settings", name: "Help" },
   myWallet: { category: "My Wallet", name: "Help" },
   settings: { category: "Settings", name: "Help" },
 };
@@ -87,7 +78,6 @@ export const HELP_SCREENS: Readonly<Record<HelpTrackingScheme, HelpScreen>> = {
 const CONFIRMATION_SCREENS: Readonly<
   Partial<Record<HelpTrackingScheme, Readonly<Record<HelpConfirmedItemId, string>>>>
 > = {
-  desktop: { clearCache: "CleanCache", resetApp: "HardReset" },
   settings: { clearCache: "Clear Cache", resetApp: "Reset Ledger Wallet" },
 };
 

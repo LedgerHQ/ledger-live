@@ -64,11 +64,14 @@ app store.
 
 ## Tracking
 
-Desktop keeps the events of the legacy buttons, sent when the button is pressed:
-`ClearCacheIntent`, `View user data`, `HardResetIntent`, and `Launch Onboarding from Settings`.
-The screens
-`Settings Help`, and `Modal CleanCache` or `Modal HardReset` while a confirmation is open, are
-tracked too. `ExportLogs` is sent by the app, which renders that row.
+Desktop sends the events of the Settings tracking plan. The screen `Settings Help`,
+`button_clicked` with `page: "Page Settings Help"` and `button` set to `ledger support`,
+`ledger academy`, `ledger status`, `clear cache`, `view user data` or `reset ledger wallet`, the
+screen `Modal Clear Cache` or `Modal Reset Ledger Wallet` while a confirmation is open, and
+`button_clicked` with that modal as `page` and `confirm clear cache`, `cancel clear cache`,
+`confirm reset` or `cancel reset`. The device setup row keeps `Launch Onboarding from Settings`,
+which the plan does not replace. The app sends `save logs` and `repair your device`, as it renders
+those rows.
 
 On mobile, `isNewSettings` in the port picks the events:
 

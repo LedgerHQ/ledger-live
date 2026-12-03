@@ -46,7 +46,20 @@ const componentCache = new Map();
 function makeComponent(prop) {
   return ({ children, onPress, ...props }) => {
     if (onPress !== undefined) {
-      return React.createElement("Pressable", { onPress, ...props }, wrapTextChildren(children));
+      // A Lumen `Button` is a button for the role and disabled queries of RNTL.
+      const semantics =
+        prop === "Button"
+          ? {
+              accessible: true,
+              accessibilityRole: "button",
+              accessibilityState: { disabled: Boolean(props.disabled) },
+            }
+          : undefined;
+      return React.createElement(
+        "Pressable",
+        { onPress, ...semantics, ...props },
+        wrapTextChildren(children),
+      );
     }
     return React.createElement(prop, props, wrapTextChildren(children));
   };

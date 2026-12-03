@@ -15,14 +15,14 @@ import { getSelectedOptionLabel } from "../../../../logic/settingsRowTrailing";
 import type { SettingsRowSelectProps } from "./SettingsRowSelect.types";
 
 export function SettingsRowSelect({ trailing, rowTitle, disabled }: SettingsRowSelectProps) {
-  const { value, options, onSelectOption, search } = trailing;
+  const { value, options, onSelectOption, search, placeholder } = trailing;
   const onValueChange = useCallback(
     (selected: string | null) => {
       if (selected !== null) onSelectOption(selected);
     },
     [onSelectOption],
   );
-  const selectedLabel = getSelectedOptionLabel(options, value);
+  const selectedLabel = getSelectedOptionLabel(options, value, placeholder);
 
   return (
     <Select

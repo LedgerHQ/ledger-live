@@ -1,4 +1,6 @@
 import { createEntityAdapter, createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { derivationModeFromPath, type DerivationMode } from "@domain/entity-derivation";
 import type { AccountId } from "./legacy/schema";
 import {
   initialAccountsState,
@@ -54,6 +56,14 @@ export const accountsSlice = createSlice({
     /** The account behind a legacy account id, for the boundary with legacy screens. */
     selectAccountUUIDByLegacyId: (state, legacyId: AccountId): AccountUUID | undefined =>
       state.byLegacyId[legacyId],
+    /** The legacy derivation mode matching the account's descriptor path, or null when none does. */
+    selectAccountDerivationMode: (state, accountUUID: AccountUUID): DerivationMode | null => {
+      const descriptor = state.entities[accountUUID]?.descriptor;
+      if (!descriptor) return null;
+      const currency = findCryptoCurrencyById(descriptor.network);
+      if (!currency) return null;
+      return derivationModeFromPath(currency, descriptor.path);
+    },
   },
 });
 

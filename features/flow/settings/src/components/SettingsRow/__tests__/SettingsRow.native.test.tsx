@@ -1,8 +1,32 @@
-import React from "react";
+import React, { useState } from "react";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { HiddenSettingsProvider } from "../../HiddenSettingsProvider/HiddenSettingsProvider";
 import { matchesSettingsOption } from "../../../logic/settingsOptionSearch";
 import { SettingsRow } from "../SettingsRow";
+
+function ControlledStepper({
+  onValueChange,
+}: Readonly<{ onValueChange: (value: number) => void }>) {
+  const [value, setValue] = useState(2);
+  return (
+    <SettingsRow
+      title="Number of confirmations"
+      trailing={{
+        type: "stepper",
+        value,
+        min: 1,
+        max: 6,
+        onValueChange: next => {
+          onValueChange(next);
+          setValue(next);
+        },
+        decrementLabel: "Decrease",
+        incrementLabel: "Increase",
+      }}
+      testID="row"
+    />
+  );
+}
 
 describe("SettingsRow", () => {
   it("shows the title and the description", () => {
@@ -43,6 +67,44 @@ describe("SettingsRow", () => {
     await user.press(screen.getByTestId("row"));
 
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("steps the value of a stepper and reports the typed one in bounds", async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    render(
+      <SettingsRow
+        title="Number of confirmations"
+        trailing={{
+          type: "stepper",
+          value: 2,
+          min: 1,
+          max: 6,
+          onValueChange,
+          decrementLabel: "Decrease",
+          incrementLabel: "Increase",
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.press(screen.getByTestId("row-increment"));
+    await user.clear(screen.getByTestId("row-input"));
+    await user.type(screen.getByTestId("row-input"), "42", { submitEditing: true });
+
+    expect(onValueChange.mock.calls).toEqual([[3], [6]]);
+  });
+
+  it("steps from the typed value when a button is pressed while the field keeps focus", async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    render(<ControlledStepper onValueChange={onValueChange} />);
+
+    await user.type(screen.getByTestId("row-input"), "4", { skipBlur: true });
+    await user.press(screen.getByTestId("row-decrement"));
+
+    expect(onValueChange.mock.calls).toEqual([[5]]);
+    expect(screen.getByTestId("row-input")).toHaveDisplayValue("5");
   });
 
   it("reports what is typed in the text input and submits it", async () => {
@@ -86,6 +148,78 @@ describe("SettingsRow", () => {
       />,
     );
 
+    expect(screen.getByTestId("row-submit")).toHaveProp("disabled", true);
+  });
+
+  it("shows the segments, names them after the row and reports the chosen one", () => {
+    const onSelectOption = jest.fn();
+    render(
+      <SettingsRow
+        title="Catalog provider"
+        trailing={{
+          type: "segmented",
+          value: "production",
+          options: [
+            { value: "production", label: "Production" },
+            { value: "custom", label: "Custom" },
+          ],
+          onSelectOption,
+        }}
+        testID="row"
+      />,
+    );
+
+    const control = screen.UNSAFE_getByProps({ selectedValue: "production" });
+    expect(control.props.accessibilityLabel).toBe("Catalog provider");
+    expect(screen.getByTestId("row-segment-production")).toHaveTextContent("Production");
+    expect(screen.getByTestId("row-segment-custom")).toHaveTextContent("Custom");
+
+    control.props.onSelectedChange("custom");
+    expect(onSelectOption).toHaveBeenCalledWith("custom");
+  });
+
+  it("reports what is typed in the field under the row and submits it", async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    const onSubmit = jest.fn();
+    render(
+      <SettingsRow
+        title="Catalog provider"
+        field={{
+          value: "",
+          placeholder: "https://…",
+          onValueChange,
+          submit: { label: "Apply", onSelect: onSubmit },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.type(screen.getByTestId("row-input"), "a");
+    await user.press(screen.getByTestId("row-submit"));
+
+    expect(onValueChange).toHaveBeenCalledWith("a");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the message of the field and its busy button", () => {
+    render(
+      <SettingsRow
+        title="Catalog provider"
+        field={{
+          value: "https://example.com",
+          placeholder: "https://…",
+          onValueChange: jest.fn(),
+          helper: { text: "No apps found at this URL", status: "error" },
+          submit: { label: "Apply", onSelect: jest.fn(), disabled: true, loading: true },
+        }}
+        testID="row"
+      />,
+    );
+
+    expect(screen.getByTestId("row-input")).toHaveProp("helperText", "No apps found at this URL");
+    expect(screen.getByTestId("row-input")).toHaveProp("status", "error");
+    expect(screen.getByTestId("row-submit")).toHaveProp("loading", true);
     expect(screen.getByTestId("row-submit")).toHaveProp("disabled", true);
   });
 
@@ -246,5 +380,45 @@ describe("SettingsRow", () => {
     await user.press(screen.getByTestId("support"));
 
     expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the action buttons and the items of the more menu sheet", async () => {
+    const user = userEvent.setup();
+    const onOpen = jest.fn();
+    const onDelete = jest.fn();
+    render(
+      <SettingsRow
+        title="My dapp"
+        trailing={{
+          type: "actions",
+          buttons: [{ label: "Open", onSelect: onOpen, appearance: "accent" }],
+          menu: {
+            label: "More actions",
+            items: [
+              { label: "Export", onSelect: jest.fn(), testID: "row-export" },
+              { label: "Delete", onSelect: onDelete, appearance: "red", testID: "row-delete" },
+            ],
+          },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.press(screen.getByText("Open"));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    const menuButton = screen.getByTestId("row-menu");
+    expect(menuButton).toHaveProp("accessibilityLabel", "More actions");
+    await user.press(menuButton);
+    expect(screen.getByTestId("row-menu-sheet")).toHaveProp("accessibilityState", {
+      expanded: true,
+    });
+    expect(screen.getByTestId("row-delete")).toHaveProp("appearance", "red");
+
+    await user.press(screen.getByTestId("row-delete"));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("row-menu-sheet")).toHaveProp("accessibilityState", {
+      expanded: false,
+    });
   });
 });

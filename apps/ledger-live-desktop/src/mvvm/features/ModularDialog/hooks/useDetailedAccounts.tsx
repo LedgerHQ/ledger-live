@@ -18,8 +18,12 @@ import { ModularDrawerLocation } from "@ledgerhq/live-common/modularDrawer/enums
 import { Account, AccountLike } from "@ledgerhq/types-live";
 import { useBatchMaybeAccountName } from "~/renderer/reducers/wallet";
 import orderBy from "lodash/orderBy";
-import { modularDialogSourceSelector } from "~/renderer/reducers/modularDialog";
+import {
+  modularDialogFlowSelector,
+  modularDialogSourceSelector,
+} from "~/renderer/reducers/modularDialog";
 import { setDrawer } from "~/renderer/drawers/Provider";
+import { useLLDCoinFamily } from "~/renderer/families";
 
 export const useDetailedAccounts = (
   asset: CryptoOrTokenCurrency,
@@ -29,10 +33,22 @@ export const useDetailedAccounts = (
   const counterValuesState = useCountervaluesCache();
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
   const source = useSelector(modularDialogSourceSelector);
+  const flow = useSelector(modularDialogFlowSelector);
+  const nestedAccounts = useSelector(accountsSelector);
   const { openAddAccountFlow } = useOpenAssetFlow(
     { location: ModularDrawerLocation.ADD_ACCOUNT },
     source,
   );
+
+  const currencyTuples = useMemo(
+    () => getAccountTuplesForCurrency(asset, nestedAccounts),
+    [asset, nestedAccounts],
+  );
+
+  // Every tuple holds an account of the same currency, so any of them gives the family
+  const family = currencyTuples[0]?.account.currency.family;
+  // Only the send flow loads the family, so other flows never suspend
+  const { isTransferDisabled } = useLLDCoinFamily(flow === "send" ? family : undefined);
 
   // Wrapper to close the drawer after account selection (from Dialog)
   const wrappedOnAccountSelected = useCallback(
@@ -45,14 +61,15 @@ export const useDetailedAccounts = (
     [onAccountSelected],
   );
 
-  const nestedAccounts = useSelector(accountsSelector);
-
   const isATokenCurrency = useMemo(() => isTokenCurrency(asset), [asset]);
 
   const accounts = useMemo(() => {
-    const accountTuples = getAccountTuplesForCurrency(asset, nestedAccounts);
+    const accountTuples = currencyTuples.filter(({ account, subAccount }) => {
+      if (!subAccount) return !isTransferDisabled?.(account, null);
+      return !isTransferDisabled?.(subAccount, account);
+    });
     return orderBy(accountTuples, [(tuple: AccountTuple) => tuple.account.balance], ["desc"]);
-  }, [asset, nestedAccounts]);
+  }, [currencyTuples, isTransferDisabled]);
 
   const overridedAccountName = useBatchMaybeAccountName(accounts.map(({ account }) => account));
 

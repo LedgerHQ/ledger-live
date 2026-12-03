@@ -29,7 +29,11 @@ export function useMobileDebugNavigation(): DebugNavigationPort {
             return;
           case "screen": {
             const route = getMobileDebugRoute(destination.screen);
-            if (route) navigation.dispatch(CommonActions.navigate({ name: route }));
+            if (route) {
+              navigation.dispatch(
+                CommonActions.navigate(typeof route === "string" ? { name: route } : route),
+              );
+            }
           }
         }
       },

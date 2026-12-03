@@ -15,20 +15,27 @@ display order. Everything else derives from it: the ids, the platform-specific s
 (`DebugScreenId<"mobile">`), the icon keys, the i18n keys, the search and the hub.
 
 - A **category** has a menu, or redirects to one of its tools (Devtools opens DevTools directly).
-- A **tool** is `mobileTool(...)` or `sharedTool(...)` (mobile and desktop), with optional tags.
+- A **tool** is `mobileTool(...)`, `desktopTool(...)` or `sharedTool(...)` (mobile and desktop),
+  with optional tags.
+- A **leading tool** is `leadingSharedTool(...)`: its menu lists it before the settings rows of the
+  category, the other tools after them.
 
 `resolveDestination(node, platform)` follows redirects and returns what the app opens: `hub`,
 `menu` or `screen`. The package never navigates: the app provides `DebugNavigationPort.open`, and
-maps each `screen` to a route or an address. Both maps are typed on the screens of their platform,
-so a tool without a route does not compile.
+maps each `screen` to a route or an address, or on desktop to a modal that takes no data. Both maps
+are typed on the screens of their platform, so a tool without a target does not compile.
+
+The leading tools of Configuration (Feature flags, Environment variables, Coin config) are
+shortcuts: each opens DevTools on one of its tools. The package knows only their screen ids; the
+app maps each one to DevTools and the id of the tool to open.
 
 The "More ..." tools open the legacy menu of a category, for the rows that have no screen of their
 own. Moving a tool into this package means changing its target in the app.
 
 A category lists its tools in the order of the catalog, unless it is an `alphabeticalMenuSection`
 (Features and flows): its menu then sorts the rows by title in the user's language, so a new tool can
-go anywhere in its list. The "More ..." tools, listed in `LEGACY_MENU_ENTRIES` of
-`src/model/debugCatalog.ts`, stay last.
+go anywhere in its list, and a leading tool cannot go there. The "More ..." tools, listed in
+`LEGACY_MENU_ENTRIES` of `src/model/debugCatalog.ts`, stay last.
 
 ## Search
 
@@ -44,8 +51,9 @@ Analytics Console, Theme Toggle) are found too and stay usable in the results.
 - `settings`, a `SettingsDebugPort`: `values.userId` (a redacted `UserId`, exported only by
   `hooks/useSettingsDebugRows.ts`, the file allowed in
   `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
-  `values.themeToggle`, `values.recoverDeeplinks`, and `setValue({ key, value })`, which the app
-  stores.
+  `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`,
+  `values.jsThreadMonitor`, and
+  `setValue({ key, value })`, which the app stores.
 
 The user id shows in Information, the two toggles and the Recover deeplinks environment in
 Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover feature flag
@@ -53,10 +61,23 @@ Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover
 turns the production deeplinks on with a flag override, and off by removing it. The row is hidden
 when the app has no such flag.
 
+`values.mockServerTransport` is the Mock server transport toggle of Connectivity. The app turns the
+device mock server transport on or off, and restarts if it needs to. The row is hidden when the app
+leaves it undefined, as mobile does. Connectivity shows on desktop because the catalog lists this row
+in it (`SETTINGS_DEBUG_ROWS`), even when the row is hidden.
+
+`values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
+JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
+
+Each row of `SETTINGS_DEBUG_ROWS` lists its `platforms`, like a tool. A section shows on a platform
+when it has a tool or a settings row of that platform: the JS thread monitor is mobile only, so
+desktop has no Performance section.
+
 ## Tools in this package
 
-A tool whose screen lives here still has an app route, which renders the package screen with a port
-built from the app's own code. The package never imports `libs/`.
+A tool whose screen lives here gets its port from the app's own code. Mobile renders it on a route of
+its own, desktop as a page of the Debug section inside `DebugToolPage`. The package never imports
+`libs/`.
 
 `PostOnboardingTool` (Features and flows, both platforms) replaces the two legacy post-onboarding
 testers, which stay in the apps until the flag reaches 100%. Its `PostOnboardingToolPort`:
@@ -67,7 +88,23 @@ testers, which stay in the apps until the flag reaches 100%. Its `PostOnboarding
 - `openHub?()`, `setRecoverState?(state)`: optional. Their rows are hidden when the app does not
   provide them; only mobile has a local Recover state.
 
-`onBack` is for desktop, which has no navigation header.
+The tool has no header: the navigation header shows its title on mobile, `DebugToolPage` on desktop.
+
+`CustomLockScreenTool` shares one device picker between the tester and graphical assets.
+Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
+to preview the production graphics for the selected device.
+
+`MockAccountsTool` (Mock accounts section, desktop only, from `./web`) is also what the legacy
+"Generate mock accounts" row of the desktop Developer page shows, with the same port, until the flag
+reaches 100%. Mobile keeps its own Mock accounts screen. Every generation replaces the accounts of the wallet,
+after a confirmation. Its `MockAccountsToolPort`:
+
+- `currencies`: the currencies the custom generation offers, in display order.
+- `stablecoinAccountsCount`, `stockAccounts` (`{ count, isLoading }`): the counts of the presets.
+  The stocks preset is disabled while loading or when there is no stock.
+- `generate(request)`: generates the accounts of a `MockAccountsRequest` (`custom`, `random`,
+  `empty`, `stablecoins` or `stocks`), replaces the wallet's accounts and resolves with how many it
+  generated. A rejection shows an error.
 
 ## Exports
 
@@ -76,20 +113,45 @@ testers, which stay in the apps until the flag reaches 100%. Its `PostOnboarding
 | `DebugHub`, `DebugSectionMenu`                               | The hub and one category             |
 | `PostOnboardingTool`                                         | The post-onboarding tool             |
 | `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
+| `MockAccountsToolPort`, `MockAccountsRequest`                | What the mock accounts tool needs    |
 | `resolveDestination`, `toDebugPath`, `parseDebugPath`        | Destination and address of a node    |
 | `isOpenableMenu`, `DebugScreenId`, `DebugSectionId`, `DebugEntryId` | Route guards and catalog ids  |
 
 ## Desktop only: `@features/flow-settings-debug/web`
 
-`AppJsonImporter` is the "Load app.json" row. The desktop app shows it in a section of its own, below
-the menu of Generators and destructors. It is not part of the catalog, so mobile has no such
-capability. Props: `importAppJson(content)`, which takes the text of the file, resolves with
+`MockAccountsTool` is the mock accounts tool above, with its `MockAccountsToolProps` (`port`,
+`onBack`).
+
+`AppJsonImporter` is the "Load app.json" row. The desktop app passes it as a child of the Mock accounts
+`DebugSectionMenu`, which shows the children of a section after its catalog rows, in the same
+container. It is not part of the catalog, so mobile has no such capability. Props: `importAppJson(content)`, which takes the text of the file, resolves with
 `{ importedCount, failedCount }` and rejects with an Error whose message the row shows. The app owns
 the parsing and the store updates.
+
+`DebugToolPage` frames a tool the desktop app shows inside the new Settings, at
+`/settings/debug/<tool>`: the title of the tool in the catalog, a back arrow that opens the menu of
+its category through `DebugNavigationPort.open`, then the tool as `children`. Props: `tool` (a
+`DebugScreenId<"desktop">`), `navigation` and `children`. The app maps each such tool to its content
+in `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugPages.tsx`; the content has no
+header of its own.
+
+`LottieDebugger` previews the device animations: a device model select, an animation select over
+`LOTTIE_ANIMATION_KEYS`, and the animation in light and dark, with a hint when two keys share one
+animation. The package knows neither the devices nor the animation files, so the app injects them:
+
+- `deviceModels`: `{ id, name }` of each model, in the order of the select, and
+  `initialDeviceModelId`.
+- `getAnimation(modelId, theme, key)`: the animation of a model, `light` or `dark`, or null.
+- `AnimationPlayer`: the component that plays what `getAnimation` returns, as `animation`.
+
+The component is generic over the model id and the animation type, so the app passes its own
+lookup and player unchanged, and a key of `LOTTIE_ANIMATION_KEYS` the app does not have does not
+compile.
 
 ## Consumers
 
 - Mobile: `apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/`, from the Debug row
   of the Settings home.
 - Desktop: `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debug.tsx`, in the Debug
-  tab, in developer mode.
+  tab, in developer mode. `sections/mockAccountsTool/` holds the mock account generators and their
+  `MockAccountsToolPort` adapter.

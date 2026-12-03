@@ -61,6 +61,10 @@ EventEmitter.defaultMaxListeners = 0;
 jest.useFakeTimers();
 jest.runAllTimers();
 
+global.requestIdleCallback = callback =>
+  setTimeout(() => callback({ didTimeout: false, timeRemaining: () => 0 }), 0);
+global.cancelIdleCallback = handle => clearTimeout(handle);
+
 beforeAll(() =>
   server.listen({
     onUnhandledRequest: "bypass",

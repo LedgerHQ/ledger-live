@@ -9,6 +9,8 @@ const texts = {
     { id: "analyticsConsole", title: "Allow Analytics Console" },
     { id: "themeToggle", title: "Theme Toggle" },
     { id: "recoverDeeplinks", title: "Ledger Recover deeplinks environment" },
+    { id: "mockServerTransport", title: "Mock server transport" },
+    { id: "jsThreadMonitor", title: "JS thread monitor" },
   ] satisfies readonly { id: SettingsDebugRowId; title: string }[],
 };
 
@@ -36,12 +38,26 @@ describe("searchDebug", () => {
       "section:connectivity",
       "entry:mockServer",
       "entry:httpTransport",
+      "row:mockServerTransport",
     ]);
+  });
+
+  it("finds the JS thread monitor in Performance on mobile, not on desktop", () => {
+    expect(search("thread monitor")).toEqual(["row:jsThreadMonitor"]);
+    expect(search("thread monitor", "desktop")).toEqual([]);
   });
 
   it("finds a tool by its title", () => {
     expect(search("mockaccountsbytype")).toEqual(["entry:mockAccountsByType"]);
   });
+
+  it.each(["tester", "assets", "graphics"])(
+    "finds the same lock-screen tool by %s on both platforms",
+    tag => {
+      expect(search(tag, "desktop")).toEqual(["entry:customLockScreen"]);
+      expect(search(tag, "mobile")).toEqual(["entry:customLockScreen"]);
+    },
+  );
 
   it("finds a tool by a tag", () => {
     const hits = search("destructive");
@@ -60,6 +76,7 @@ describe("searchDebug", () => {
     expect(search("theme toggle")).toEqual(["row:themeToggle"]);
     expect(search("analytics console")).toEqual(["row:analyticsConsole"]);
     expect(search("recover deeplinks")).toEqual(["row:recoverDeeplinks"]);
+    expect(search("mock server transport")).toEqual(["row:mockServerTransport"]);
     expect(search("user id")).toEqual(["row:userId"]);
   });
 
@@ -83,5 +100,17 @@ describe("searchDebug", () => {
   it("leaves out what the platform does not have", () => {
     expect(search("logs", "desktop")).toEqual([]);
     expect(search("debugging", "desktop")).toEqual([]);
+    expect(search("genericawarenessmodal", "mobile")).toEqual([]);
+  });
+
+  it("finds a desktop tool on desktop", () => {
+    expect(search("genericawarenessmodal", "desktop")).toEqual(["entry:genericAwarenessModal"]);
+  });
+
+  it("shows Connectivity on desktop with its settings row alone", () => {
+    expect(search("connectivity", "desktop")).toEqual([
+      "section:connectivity",
+      "row:mockServerTransport",
+    ]);
   });
 });

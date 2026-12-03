@@ -7,6 +7,7 @@ export function useSettingsRowSelectSheet({
   value,
   options,
   onSelectOption,
+  placeholder,
 }: SettingsRowSelectProps["trailing"]) {
   const [isOpen, setIsOpen] = useState(false);
   const items = useMemo(
@@ -34,6 +35,6 @@ export function useSettingsRowSelectSheet({
     close,
     items,
     onValueChange,
-    selectedLabel: getSelectedOptionLabel(options, value),
+    selectedLabel: getSelectedOptionLabel(options, value, placeholder),
   };
 }

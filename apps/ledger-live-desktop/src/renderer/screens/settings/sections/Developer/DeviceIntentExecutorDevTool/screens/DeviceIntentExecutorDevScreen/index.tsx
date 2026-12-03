@@ -1,5 +1,4 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
 import {
   createIntent,
   type DeviceConnectionParams,
@@ -14,7 +13,6 @@ import type {
 } from "@features/platform-contacts/device/intents";
 import { registerExternalAddressIntentLWDDefinition } from "LLD/features/Contacts/deviceIntents/registerExternalAddressIntent/intentLWDDefinition";
 import { Button } from "@ledgerhq/lumen-ui-react";
-import { ArrowLeft } from "@ledgerhq/lumen-ui-react/symbols";
 import {
   DeviceIntentExecutor,
   type InitializationInput,
@@ -70,66 +68,43 @@ const contactsValidationIntent = createIntent(
 );
 
 export default function DeviceIntentExecutorDevScreen() {
-  const navigate = useNavigate();
   const [mode, setMode] = useState<PlaygroundMode>("orchestration");
 
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col p-8 pb-16"
-      data-testid="device-intent-executor-dev-screen"
-    >
-      <header className="mb-14 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 py-6">
-        <div className="flex min-w-0 justify-start">
-          <Button
-            size="sm"
-            appearance="no-background"
-            onClick={() => navigate("/settings/developer")}
-            icon={ArrowLeft}
-          >
-            Back
-          </Button>
-        </div>
-        <span className="heading-2-semi-bold max-w-[min(100vw-8rem,34rem)] text-center text-base">
-          Device Intent Executor playground
-        </span>
-        <div aria-hidden className="min-w-0" />
-      </header>
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-16 px-4">
+      <p className="body-2 text-muted">
+        Exercises the desktop Device Intent Executor dialog with real device connection,
+        initialization, and intent jobs.
+      </p>
 
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-16 px-4">
-        <p className="body-2 text-muted">
-          Exercises the desktop Device Intent Executor dialog with real device connection,
-          initialization, and intent jobs.
-        </p>
+      <section className="flex w-full flex-col gap-16 rounded-lg bg-surface p-16">
+        <SettingSection title="Mode">
+          <ChoiceButton
+            label="Orchestration"
+            selected={mode === "orchestration"}
+            onPress={() => setMode("orchestration")}
+          />
+          <ChoiceButton
+            label="Initialization"
+            selected={mode === "initialization"}
+            onPress={() => setMode("initialization")}
+          />
+          <ChoiceButton
+            label="Contacts validation"
+            selected={mode === "contacts"}
+            onPress={() => setMode("contacts")}
+          />
+        </SettingSection>
+      </section>
 
-        <section className="flex w-full flex-col gap-16 rounded-lg bg-surface p-16">
-          <SettingSection title="Mode">
-            <ChoiceButton
-              label="Orchestration"
-              selected={mode === "orchestration"}
-              onPress={() => setMode("orchestration")}
-            />
-            <ChoiceButton
-              label="Initialization"
-              selected={mode === "initialization"}
-              onPress={() => setMode("initialization")}
-            />
-            <ChoiceButton
-              label="Contacts validation"
-              selected={mode === "contacts"}
-              onPress={() => setMode("contacts")}
-            />
-          </SettingSection>
-        </section>
-
-        {mode === "orchestration" ? (
-          <OrchestrationMode />
-        ) : mode === "initialization" ? (
-          <InitializationMode />
-        ) : (
-          <ContactsValidationMode />
-        )}
-      </main>
-    </div>
+      {mode === "orchestration" ? (
+        <OrchestrationMode />
+      ) : mode === "initialization" ? (
+        <InitializationMode />
+      ) : (
+        <ContactsValidationMode />
+      )}
+    </main>
   );
 }
 
