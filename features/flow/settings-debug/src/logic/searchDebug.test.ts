@@ -69,13 +69,7 @@ describe("searchDebug", () => {
   it("finds a tool by a tag", () => {
     const hits = search("destructive");
 
-    expect(hits).toEqual(
-      expect.arrayContaining([
-        "entry:mockAccounts",
-        "entry:moreGenerators",
-        "entry:storageMigration",
-      ]),
-    );
+    expect(hits).toEqual(expect.arrayContaining(["entry:mockAccounts", "entry:storageMigration"]));
     expect(hits).not.toContain("entry:logs");
   });
 

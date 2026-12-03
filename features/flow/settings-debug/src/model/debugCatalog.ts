@@ -28,7 +28,6 @@ export const DEBUG_ENTRIES: readonly DebugEntryNode[] = DEBUG_NODES.filter(
 export const LEGACY_MENU_ENTRIES: ReadonlySet<string> = new Set<DebugEntryId>([
   "moreFeatures",
   "moreConfiguration",
-  "moreGenerators",
 ]);
 
 const MOBILE_ONLY = ["mobile"] as const satisfies readonly DebugPlatform[];
