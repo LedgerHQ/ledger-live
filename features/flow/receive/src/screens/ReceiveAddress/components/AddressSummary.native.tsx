@@ -75,7 +75,11 @@ export function AddressSummary({
         accessibilityRole={onPressAddress ? "button" : undefined}
         testID="receive-address-text"
       >
-        <Text typography="body2" lx={{ color: "muted", textAlign: "center" }}>
+        <Text
+          typography="body2"
+          lx={{ color: "muted", textAlign: "center" }}
+          testID="receive-address-value"
+        >
           <Text typography="body2" lx={{ color: "base" }}>
             {start}
           </Text>

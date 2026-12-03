@@ -59,7 +59,11 @@ export function AddressActions({ actions }: AddressActionsProps) {
               {verifyHint.message}
             </Text>
             <Box lx={{ alignItems: "flex-end" }}>
-              <Button size="sm" onPress={verifyHint.onGotIt}>
+              <Button
+                size="sm"
+                onPress={verifyHint.onGotIt}
+                testID="receive-address-verify-hint-got-it"
+              >
                 {verifyHint.gotItLabel}
               </Button>
             </Box>

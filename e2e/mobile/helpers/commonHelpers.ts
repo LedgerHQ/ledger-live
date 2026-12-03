@@ -8,6 +8,7 @@ import { isCurrencyUnsupportedOnLNS } from "@ledgerhq/live-e2e-shared/nanoSSuppo
 import { readFile } from "fs/promises";
 import { NANO_APP_CATALOG_PATH } from "@e2e/utils/constants";
 import { INTERVAL } from "@e2e/utils/timeouts";
+import { isNewReceiveFlowPreset } from "@e2e/utils/featureFlagUtils";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { ledgerSyncEnvironment } from "@ledgerhq/live-e2e-shared/ledgerSync/environment";
 import { FAKE_TRONIFY_PORT } from "@ledgerhq/live-e2e-shared/tronify/constants";
@@ -43,6 +44,14 @@ export const describeIfNanoS = (...args: Parameters<typeof describe>) =>
   process.env.SPECULOS_DEVICE === Device.LNS.name
     ? describe(...args)
     : describe.skip("[LNS only] " + args[0], args[1]);
+
+type DescribeFn = (...args: Parameters<typeof describe>) => void;
+
+/** Skips `describeFn` when the run uses the new receive flow: QA covers the cases that need the legacy screens. */
+export const legacyReceiveDescribe = (describeFn: DescribeFn = describe): DescribeFn =>
+  isNewReceiveFlowPreset()
+    ? (...args) => describe.skip("[legacy receive only] " + args[0], args[1])
+    : describeFn;
 
 /** `describeIfNotNanoS` when one of the currencies is not supported on LNS, `describe` otherwise. */
 export const describeIfNanoSSupports = (...currencyIds: string[]) =>

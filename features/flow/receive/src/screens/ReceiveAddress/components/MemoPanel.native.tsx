@@ -18,7 +18,11 @@ function MemoPanelContent({ memoPanel }: MemoPanelProps) {
         size="hug"
         title={memoPanel.title}
         description={memoPanel.description}
-        primaryCta={{ label: memoPanel.gotItLabel, onPress: memoPanel.onClose }}
+        primaryCta={{
+          label: memoPanel.gotItLabel,
+          onPress: memoPanel.onClose,
+          testID: "receive-address-memo-got-it",
+        }}
         secondaryCta={{
           label: memoPanel.learnMore.label,
           icon: ExternalLink,
