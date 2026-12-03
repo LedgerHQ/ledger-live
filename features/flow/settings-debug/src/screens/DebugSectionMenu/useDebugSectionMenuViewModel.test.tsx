@@ -104,7 +104,7 @@ describe("useDebugSectionMenuViewModel", () => {
       { wrapper: I18nWrapper },
     );
 
-    expect(result.current.rows.map(({ id }) => id).slice(3, 6)).toEqual([
+    expect(result.current.rows.map(({ id }) => id).slice(4, 7)).toEqual([
       "resetOnboardingState",
       "skipOnboarding",
       "analyticsConsole",
