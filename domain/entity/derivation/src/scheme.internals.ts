@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
+import type { DerivationPath } from "./derivationPath";
 import { AccountPathSchema, AddressPathSchema, type AccountPath, type AddressPath } from "./paths";
 
 type Placeholder = "coin_type" | "account" | "node" | "address";
@@ -69,4 +70,46 @@ export function accountPathOf(
     segments.pop();
   }
   return AccountPathSchema.parse(`m/${segments.join("/")}`);
+}
+
+const stripHardened = (segment: string, marker: string) =>
+  segment.endsWith(marker) ? segment.slice(0, -1) : segment;
+
+export function matchScheme(
+  scheme: DerivationScheme,
+  coinType: number,
+  path: DerivationPath,
+): { index: number | null } | null {
+  const schemeSegments = scheme.split("/");
+  const pathSegments = path.slice("m/".length).split("/");
+
+  let accountLength = schemeSegments.length;
+  while (accountLength > 0 && /<(node|address)>/.test(schemeSegments[accountLength - 1])) {
+    accountLength--;
+  }
+
+  if (pathSegments.length !== schemeSegments.length && pathSegments.length !== accountLength) {
+    return null;
+  }
+
+  let accountIndex: number | null = null;
+  for (const [i, pathSegment] of pathSegments.entries()) {
+    const schemeSegment = schemeSegments[i];
+    const schemeHardened = schemeSegment.endsWith("'");
+    const pathHardened = pathSegment.endsWith("h");
+    if (schemeHardened !== pathHardened) return null;
+
+    const schemeBase = stripHardened(schemeSegment, "'");
+    const pathBase = stripHardened(pathSegment, "h");
+
+    if (schemeBase === "<coin_type>") {
+      if (Number.parseInt(pathBase, 10) !== coinType) return null;
+    } else if (schemeBase === "<account>") {
+      accountIndex = Number.parseInt(pathBase, 10);
+    } else if (schemeBase !== "<node>" && schemeBase !== "<address>" && schemeBase !== pathBase) {
+      return null;
+    }
+  }
+
+  return { index: accountIndex };
 }
