@@ -93,7 +93,7 @@ async function getAccountShapeWith(
     derivationMode,
   });
 
-  logger("ton", `Generation account shape for ${address}`);
+  logger("ton", `Generating account shape for ${address}`);
   const syncHash = await getSyncHash(currency.id, blacklistedTokenIds);
   const shouldSyncFromScratch = syncHash !== initialAccount?.syncHash;
 
