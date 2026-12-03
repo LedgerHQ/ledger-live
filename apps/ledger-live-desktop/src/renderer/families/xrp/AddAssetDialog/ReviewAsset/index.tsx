@@ -81,6 +81,7 @@ function LockedAmount({ account }: Readonly<{ account: Account }>) {
         currency={account.currency}
         value={new BigNumber(reserves.data.increment)}
         size="md"
+        showAllDigits
       />
     );
   }
@@ -229,7 +230,12 @@ export function ReviewAsset({ account, token, onBack, onClose }: Props) {
           {viewModel.bridgePending ? (
             <ValueSkeleton testID="xrp-add-asset-network-fee-loading" />
           ) : (
-            <XrpAmount currency={account.currency} value={viewModel.networkFee} size="md" />
+            <XrpAmount
+              currency={account.currency}
+              value={viewModel.networkFee}
+              size="md"
+              showAllDigits
+            />
           )}
         </Row>
         <Row

@@ -104,7 +104,12 @@ function LockedAmount({ currency }: Readonly<{ currency: CryptoCurrency }>) {
 
   if (reserves.data) {
     return (
-      <XrpAmount currency={currency} value={new BigNumber(reserves.data.increment)} size="sm" />
+      <XrpAmount
+        currency={currency}
+        value={new BigNumber(reserves.data.increment)}
+        size="sm"
+        showAllDigits
+      />
     );
   }
 

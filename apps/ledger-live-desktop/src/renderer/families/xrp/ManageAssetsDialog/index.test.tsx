@@ -102,7 +102,7 @@ describe("xrp ManageAssetsDialog", () => {
     expect(card.getByText(formatAddress(xrpRlusdToken.contractAddress))).toBeVisible();
     expect(card.getByText("Trust Line")).toBeVisible();
     expect(await card.findByText("0%")).toBeVisible();
-    expect(await card.findByText("0.3 XRP")).toBeVisible();
+    expect(await card.findByText("0.300000 XRP")).toBeVisible();
     expect(card.getByText("1,000 RLUSD")).toBeVisible();
     expect(card.getByText("Enabled")).toBeVisible();
     expect(card.getByTestId("xrp-manage-assets-edit")).toBeEnabled();
@@ -209,7 +209,7 @@ describe("xrp ManageAssetsDialog", () => {
 
     expect(card.getByText("Test MPT")).toBeVisible();
     expect(card.getByText("Multi-Purpose Token")).toBeVisible();
-    expect(await card.findByText("0.3 XRP")).toBeVisible();
+    expect(await card.findByText("0.300000 XRP")).toBeVisible();
     expect(card.queryByText("Balance limit")).not.toBeInTheDocument();
     expect(card.queryByText("Rippling")).not.toBeInTheDocument();
     expect(card.queryByTestId("xrp-manage-assets-edit")).not.toBeInTheDocument();
@@ -329,7 +329,7 @@ describe("xrp ManageAssetsDialog", () => {
     const card = getCard(xrpRlusdToken.id);
 
     expect(card.getByTestId("xrp-manage-assets-locked-amount-loading")).toBeInTheDocument();
-    expect(await card.findByText("0.3 XRP")).toBeVisible();
+    expect(await card.findByText("0.300000 XRP")).toBeVisible();
     expect(card.queryByTestId("xrp-manage-assets-locked-amount-loading")).not.toBeInTheDocument();
   });
 
@@ -347,7 +347,7 @@ describe("xrp ManageAssetsDialog", () => {
     const card = getCard(xrpRlusdToken.id);
 
     expect(await card.findByText("Couldn't load")).toBeVisible();
-    expect(await card.findByText("0.3 XRP")).toBeVisible();
+    expect(await card.findByText("0.300000 XRP")).toBeVisible();
   });
 
   it("hides a long balance limit in discreet mode", () => {
