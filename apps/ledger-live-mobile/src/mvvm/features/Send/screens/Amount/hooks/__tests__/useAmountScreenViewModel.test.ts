@@ -240,6 +240,12 @@ describe("useAmountScreenViewModel", () => {
         });
       });
 
+      it("is absent for a send the provider takes no payment for, check pending or not", () => {
+        mockSponsored({ available: false, eligibilityPending: false });
+
+        expect(renderReady().sponsoredFee).toBeNull();
+      });
+
       it("keeps a committed pick over a pending check", () => {
         mockSponsored({
           available: false,

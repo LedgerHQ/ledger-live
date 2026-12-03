@@ -406,6 +406,14 @@ describe("NetworkFeesRow sponsored fee entry", () => {
     });
   });
 
+  it("renders a send the provider takes no payment for like any other: no spinner, no entry", () => {
+    render(<NetworkFeesRow viewModel={baseViewModel} sponsored={null} />);
+
+    expect(screen.queryByTestId("send-fee-payment-pending-spinner")).toBeNull();
+    expect(screen.queryByTestId("send-fee-payment-entry")).toBeNull();
+    expect(screen.getByTestId("send-network-fees-value")).toHaveTextContent("0 TRX");
+  });
+
   it("renders no fee payment entry or sheet without a sponsored option", () => {
     render(<NetworkFeesRow viewModel={editableViewModel} sponsored={null} />);
 
