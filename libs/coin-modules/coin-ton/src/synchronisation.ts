@@ -126,21 +126,7 @@ async function getAccountShapeWith(
     }
   }
 
-  // Get origin hash_message for each jetton tranfer
-  for (const tx of newJettonTxs) {
-    const hash = tx.transaction_hash;
-    try {
-      if (!jettonTxMessageHashesMap.has(hash)) {
-        const res = await fetchAdjacentTransactions(config, hash);
-        const hash_message = res.transactions.at(0)?.in_msg?.hash;
-        if (hash_message) {
-          jettonTxMessageHashesMap.set(hash, hash_message);
-        }
-      }
-    } catch (error) {
-      logger("ton", `Error processing ton jetton hash ${hash}: ${String(error)}`);
-    }
-  }
+  await fetchJettonMessageHashes(config, logger, newJettonTxs, jettonTxMessageHashesMap);
 
   const { deliveryFailed, rejectedSends } = await readJettonOutcomes(
     address,
@@ -190,6 +176,25 @@ async function getAccountShapeWith(
     lastSyncDate: new Date(),
   } as Partial<TonAccount>;
   return toReturn;
+}
+
+/** Caches the hash of the message that started each jetton transfer. */
+async function fetchJettonMessageHashes(
+  config: TonCoinConfig,
+  logger: TonContext["logger"],
+  transfers: TonJettonTransfer[],
+  messageHashes: Map<string, string>,
+): Promise<void> {
+  for (const { transaction_hash: hash } of transfers) {
+    if (messageHashes.has(hash)) continue;
+    try {
+      const res = await fetchAdjacentTransactions(config, hash);
+      const messageHash = res.transactions.at(0)?.in_msg?.hash;
+      if (messageHash) messageHashes.set(hash, messageHash);
+    } catch (error) {
+      logger("ton", `Error processing ton jetton hash ${hash}: ${String(error)}`);
+    }
+  }
 }
 
 const getSubAccountShape = async (

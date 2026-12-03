@@ -51,7 +51,9 @@ export const getNodeUrl = (config: TonCoinConfig): string => {
   if (parsed.protocol !== "https:" && !isLoopbackHttp) {
     return invalid("node.url", expected, raw);
   }
-  return parsed.href.replace(/\/+$/, "");
+  let href = parsed.href;
+  while (href.endsWith("/")) href = href.slice(0, -1);
+  return href;
 };
 
 export const getMaxTxQuery = (config: TonCoinConfig): number =>
