@@ -83,6 +83,21 @@ describe("useCryptoAssetsSettings", () => {
     );
   });
 
+  it("keeps a confirmations change made just before the unit change", () => {
+    const { result, store } = renderCryptoAssets();
+    const otherUnit = BITCOIN.units[1];
+
+    act(() => {
+      result.current.setConfirmations("bitcoin", 5);
+      result.current.setUnit("bitcoin", String(otherUnit.magnitude));
+    });
+
+    expect(bitcoinSettings(store.getState())).toMatchObject({
+      confirmationsNb: 5,
+      unit: otherUnit,
+    });
+  });
+
   it("saves the confirmations and the unit of an asset under its ticker", () => {
     const { result, store } = renderCryptoAssets();
     const otherUnit = BITCOIN.units[1];

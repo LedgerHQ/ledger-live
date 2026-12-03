@@ -5,7 +5,7 @@ import {
   type CryptoAssetsPort,
 } from "@features/flow-settings-asset-management";
 import { updateCurrencySettings } from "~/actions/settings";
-import { useDispatch, useSelector } from "~/context/hooks";
+import { useDispatch, useSelector, useStore } from "~/context/hooks";
 import { currencySettingsDefaults } from "~/helpers/CurrencySettingsDefaults";
 import { cryptoCurrenciesSelector } from "~/reducers/accounts";
 import { currencySettingsSelector } from "~/reducers/settings";
@@ -17,10 +17,11 @@ const settingsSelector = (state: State) => state.settings;
  * The crypto assets of the user's accounts that have a confirmations setting, as the legacy
  * Crypto assets list shows them, with their settings from the legacy store. Changes are saved per
  * ticker, as the legacy currency settings screen does. A unit change also saves the confirmations
- * shown, since the sync reads no default once the ticker has an entry.
+ * of the store at that moment, since the sync reads no default once the ticker has an entry.
  */
 export function useCryptoAssetsSettings(): CryptoAssetsPort {
   const dispatch = useDispatch();
+  const store = useStore();
   const currencies = useSelector(cryptoCurrenciesSelector);
   const settings = useSelector(settingsSelector);
 
@@ -56,12 +57,14 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
       const currency = currencies.find(candidate => candidate.id === assetId);
       const unit = currency && findCryptoAssetUnit(currency, id);
       if (!currency || !unit) return;
-      const { confirmationsNb } = currencySettingsSelector(settings, { currency });
+      const { confirmationsNb } = currencySettingsSelector(store.getState().settings, {
+        currency,
+      });
       dispatch(
         updateCurrencySettings({ ticker: currency.ticker, patch: { unit, confirmationsNb } }),
       );
     },
-    [currencies, settings, dispatch],
+    [currencies, store, dispatch],
   );
 
   return useMemo(
