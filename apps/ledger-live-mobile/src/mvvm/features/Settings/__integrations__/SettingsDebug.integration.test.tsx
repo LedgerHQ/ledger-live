@@ -4,8 +4,18 @@ import { userIdSelector } from "@domain/entity-client-identity";
 import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
-import { act, fireEvent, render, screen, within, withFlagOverrides } from "@tests/test-renderer";
+import { genAccount } from "@ledgerhq/live-common/mock/account";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+  withFlagOverrides,
+} from "@tests/test-renderer";
 import type { DebugSectionId } from "@features/flow-settings-debug";
+import { replaceAccounts } from "~/actions/accounts";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
 import { hasCompletedOnboardingSelector, readOnlyModeEnabledSelector } from "~/reducers/settings";
 
@@ -136,6 +146,22 @@ describe("Settings Debug section", () => {
     expect(
       within(screen.getByTestId("settings-debug-entry-mockAccounts")).getByText("Erases data"),
     ).toBeVisible();
+  });
+
+  it("removes every account from Mock accounts once confirmed", async () => {
+    const { user, store } = await openDebugSection("generators");
+    act(() => {
+      store.dispatch(replaceAccounts([genAccount("remove-all")]));
+    });
+
+    await user.press(
+      within(screen.getByTestId("settings-debug-remove-all-accounts")).getByText("Remove"),
+    );
+    await user.press(
+      await screen.findByTestId("settings-debug-remove-all-accounts-confirm-remove"),
+    );
+
+    await waitFor(() => expect(store.getState().accounts.active).toEqual([]));
   });
 
   it("shows the running JS engine directly in the Information section", async () => {
