@@ -5,7 +5,7 @@ import { leaveAppFor } from "LLM/features/AppLock/adapters/appVisibility";
 // The live app cannot download its logs itself: react-native-webview ignores blob: downloads.
 export async function exportLogs({ params }: { params?: { logs?: unknown } }) {
   if (typeof params?.logs !== "string") {
-    throw new Error("custom.exportLogs expects a logs string");
+    throw new TypeError("custom.exportLogs expects a logs string");
   }
 
   const date = new Date().toISOString().split("T")[0];
