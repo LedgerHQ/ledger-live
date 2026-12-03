@@ -7,4 +7,6 @@ export * from "./nativeStakePositionInput";
 export * from "./server";
 export * from "./stakePositionRequestStore";
 export * from "./stakePositionTransactions";
+export type * from "./state/stakePositionStepReducer";
+export * from "./state/useStakePositionSteps";
 export type * from "./types";
