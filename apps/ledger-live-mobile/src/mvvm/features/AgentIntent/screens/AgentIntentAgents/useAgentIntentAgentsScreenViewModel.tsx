@@ -1,9 +1,10 @@
 import React, { useCallback } from "react";
+import { Linking } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { AgentsProps } from "@features/flow-agent-intent-hub";
 import { copyToClipboard } from "@shared/clipboard";
-import { useFormatDate } from "~/hooks/useDateFormatter";
+import { urls } from "~/utils/urls";
 import { AddAgentHeaderButton } from "../../components/AddAgentHeaderButton";
 import type { AgentIntentNavigatorParamList } from "../../types";
 
@@ -12,10 +13,12 @@ const renderAddAgentButton = () => <AddAgentHeaderButton />;
 
 export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
   const navigation = useNavigation<NativeStackNavigationProp<AgentIntentNavigatorParamList>>();
-  const formatDate = useFormatDate();
 
   const onCopyPrompt = useCallback((prompt: string) => {
     void copyToClipboard(prompt);
+  }, []);
+  const onHowItWorks = useCallback(() => {
+    void Linking.openURL(urls.agentIntentSetup);
   }, []);
   const onAddAgentAvailabilityChange = useCallback(
     (isAvailable: boolean) =>
@@ -24,10 +27,9 @@ export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
   );
 
   return {
-    formatDate,
     onOpenAgent: doNothing,
     onCopyPrompt,
-    onHowItWorks: doNothing,
+    onHowItWorks,
     onAddAgentAvailabilityChange,
   };
 }
