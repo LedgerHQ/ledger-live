@@ -52,6 +52,7 @@ export default class NewSendFlowPage {
   private readonly sponsoredFeeErrorShowing = (text: string) =>
     byIdAndText({ id: "send-sponsored-fee-error", text: wholeTextContaining(text) });
   private readonly feePaymentEntry = byId("send-fee-payment-entry");
+  private readonly feePaymentPendingSpinner = byId("send-fee-payment-pending-spinner");
   private readonly networkFeesValue = byId("send-network-fees-value");
   private readonly networkFeesSecondaryValue = byId("send-network-fees-secondary-value");
   private readonly sponsoredRentArriving = byId("send-sponsored-rent-arriving");
@@ -179,6 +180,8 @@ export default class NewSendFlowPage {
 
   @Step("Open the fee payment options")
   async openFeePayment() {
+    // The entry shows, disabled, while the eligibility check is out: a tap then opens nothing.
+    await this.feePaymentPendingSpinner.waitNotVisible();
     await this.feePaymentEntry.tap();
     await this.feePaymentOptionsContent.waitFullyVisible();
   }

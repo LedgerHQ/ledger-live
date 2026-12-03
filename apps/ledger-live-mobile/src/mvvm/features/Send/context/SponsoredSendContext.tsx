@@ -63,7 +63,6 @@ type SponsoredSendContextValue = Readonly<{
   selectSponsored: () => void;
   selectStandard: () => void;
   available: boolean;
-  /** The eligibility check is still out: the fee row shows a spinner, not the sponsored option. */
   eligibilityPending: boolean;
   sponsoredFeeAmounts: SponsoredFeeAmounts | null;
   savingsFiatFormatted: string | null;
