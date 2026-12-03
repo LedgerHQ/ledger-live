@@ -19,7 +19,7 @@ type UseFirmwareUpdateHandoverInput = {
   machineState: string | null;
   currentSessionId: string | null;
   send: (event: HostOnboardingEvent) => void;
-  onReconnectRequired: (result: { updated: boolean }) => void;
+  onReconnectRequired: (result: { updated?: boolean }) => void;
 };
 
 type FirmwareAvailable = ReturnType<typeof useGetLatestAvailableFirmware>["state"];

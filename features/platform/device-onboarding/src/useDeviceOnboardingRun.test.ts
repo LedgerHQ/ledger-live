@@ -313,6 +313,24 @@ describe("useDeviceOnboardingRun", () => {
     expect(result.current.device?.sessionId).toBe("session-2");
   });
 
+  it("leaves the machine waiting for the host's SESSION_READY when the same Ledger comes back after the transport was lost", async () => {
+    const { result, connection, connectionTo } = createHarness();
+    act(() => result.current.adopt(connection));
+    await act(() => settle());
+    act(() => {
+      result.current.send({ type: "TRANSPORT_LOST" });
+    });
+    await act(() => settle());
+    expect(result.current.state).toBe("awaitingSession");
+
+    act(() => result.current.adopt(connectionTo("session-2")));
+    await act(() => settle());
+
+    expect(result.current.state).toBe("awaitingSession");
+    expect(result.current.device?.sessionId).toBe("session-2");
+    expect(result.current.sendableEvents).toContainEqual({ event: { type: "SESSION_READY" } });
+  });
+
   it("keeps the machine when the same Ledger comes back on a new session", async () => {
     const { result, connection, connectionTo } = createHarness();
     act(() => result.current.adopt(connection));
@@ -381,6 +399,21 @@ describe("useDeviceOnboardingRun", () => {
       expect(result.current.device?.sessionId).toBe("session-2");
       expect(result.current.state).not.toBe("awaitingSessionAfterFirmwareUpdate");
       expect(result.current.status).toBe("running");
+    });
+
+    it("keeps the run when the rebooted device later reconnects as an ordinary reconnection", async () => {
+      const { result, emit, connectionTo } = await handedOver();
+      const rebooted = { ...stax, deviceId: "new-ble", deviceName: "1A2B" };
+      act(() => result.current.reconnectAfterUpdate());
+      await act(() => settle());
+      await emit({ type: "connected", connection: connectionTo("session-2", rebooted) });
+      const actor = result.current.actorRef.current;
+
+      act(() => result.current.adopt(connectionTo("session-3", rebooted)));
+      await act(() => settle());
+
+      expect(result.current.actorRef.current).toBe(actor);
+      expect(result.current.device?.sessionId).toBe("session-3");
     });
 
     it("refuses the old session when it comes back", async () => {

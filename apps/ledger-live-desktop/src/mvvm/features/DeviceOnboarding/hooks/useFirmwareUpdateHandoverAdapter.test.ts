@@ -201,7 +201,7 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     firmwareLookup.status = "error";
     rerender(undefined);
 
-    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
+    expect(onReconnectRequired).toHaveBeenCalledWith({});
     expect(send).not.toHaveBeenCalled();
     expect(setDrawer).not.toHaveBeenCalled();
   });

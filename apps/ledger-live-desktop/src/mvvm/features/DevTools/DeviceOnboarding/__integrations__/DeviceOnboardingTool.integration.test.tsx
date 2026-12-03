@@ -189,6 +189,26 @@ describe("the desktop onboarding session", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("resumes the machine when the same Ledger is plugged back in after a disconnect", async () => {
+    const { result } = renderHook(() => useSession());
+    act(() => result.current.connect());
+    await waitFor(() => expect(result.current.state).toBe("readingState"));
+    const actor = result.current.actorRef.current;
+
+    act(() => {
+      mockSessionState.next({ deviceStatus: DeviceStatus.NOT_CONNECTED });
+    });
+    await waitFor(() => expect(result.current.state).toBe("awaitingSession"));
+
+    mockSessionState = new BehaviorSubject<SessionState>({ deviceStatus: DeviceStatus.CONNECTED });
+    openTransportTo("session-2");
+    act(() => result.current.connect());
+
+    await waitFor(() => expect(result.current.device?.sessionId).toBe("session-2"));
+    await waitFor(() => expect(result.current.state).toBe("readingState"));
+    expect(result.current.actorRef.current).toBe(actor);
+  });
+
   it("restarts the machine on the new identity when another Ledger replaces the lost one", async () => {
     const { result } = renderHook(() => useSession());
     act(() => result.current.connect());

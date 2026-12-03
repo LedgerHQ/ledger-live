@@ -149,7 +149,7 @@ describe("useFirmwareUpdateHandover", () => {
 
     change({ latestFirmware: { status: "unavailable" } });
 
-    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
+    expect(onReconnectRequired).toHaveBeenCalledWith({});
     expect(send).not.toHaveBeenCalled();
   });
 
