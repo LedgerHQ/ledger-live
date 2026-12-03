@@ -141,9 +141,9 @@ describe("Settings Asset management section", () => {
     renderAssetManagement();
 
     expect(screen.getByTestId("settings-asset-management")).toBeVisible();
-    expect(screen.getByText("Hide empty token accounts")).toBeVisible();
-    expect(screen.getByText("Hide token transactions when value is 0")).toBeVisible();
-    expect(screen.getByText("Hidden tokens")).toBeVisible();
+    expect(screen.getByText("Hide empty accounts")).toBeVisible();
+    expect(screen.getByText("Hide transactions if value is 0")).toBeVisible();
+    expect(screen.getByText("Hidden assets")).toBeVisible();
     expect(screen.getByRole("button", { name: "Manage" })).toBeVisible();
   });
 
@@ -230,7 +230,7 @@ describe("Settings Asset management section", () => {
     expect(screen.getByTestId("setting-filterTokenOperationsZeroAmount-toggle")).not.toBeChecked();
   });
 
-  it("lists the hidden tokens under their network and shows one again", async () => {
+  it("lists the hidden assets without network headers and shows one again", async () => {
     const { user, store } = renderAssetManagement();
     act(() => {
       store.dispatch(blacklistToken(USDT.id));
@@ -240,13 +240,13 @@ describe("Settings Asset management section", () => {
     const dialog = await screen.findByTestId("settings-asset-management-hidden-tokens");
 
     expect(await within(dialog).findByText("Tether USD")).toBeVisible();
-    expect(within(dialog).getByText("Ethereum")).toBeVisible();
+    expect(within(dialog).queryByText("Ethereum")).not.toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "Show Tether USD" }));
 
     expect(blacklistedTokenIdsSelector(store.getState())).not.toContain(USDT.id);
     await waitFor(() => {
-      expect(within(dialog).getByText("You have no hidden tokens.")).toBeVisible();
+      expect(within(dialog).getByText("You have no hidden assets.")).toBeVisible();
     });
   });
 

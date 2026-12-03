@@ -55,13 +55,13 @@ function selectAsset(row: ReturnType<typeof renderViewModel>["row"], assetId: st
 }
 
 describe("useAssetManagementViewModel", () => {
-  it("lists the two toggles then the hidden tokens, with their wording", () => {
+  it("lists the two toggles then the hidden assets, with their wording", () => {
     const { result } = renderViewModel();
 
     expect(result.current.rows.map(({ id, title }) => ({ id, title }))).toEqual([
-      { id: "hideEmptyTokenAccounts", title: "Hide empty token accounts" },
-      { id: "filterTokenOperationsZeroAmount", title: "Hide token transactions when value is 0" },
-      { id: "hiddenTokens", title: "Hidden tokens" },
+      { id: "hideEmptyTokenAccounts", title: "Hide empty accounts" },
+      { id: "filterTokenOperationsZeroAmount", title: "Hide transactions if value is 0" },
+      { id: "hiddenTokens", title: "Hidden assets" },
     ]);
     expect(result.current.testID).toBe("section");
   });
@@ -110,24 +110,23 @@ describe("useAssetManagementViewModel", () => {
 
     expect(result.current.hiddenTokens).toMatchObject({
       isOpen: true,
-      title: "Hidden tokens",
-      description: "Select a token to display it in Ledger Wallet",
-      emptyLabel: "You have no hidden tokens.",
+      title: "Hidden assets",
+      description: "Remove an asset to display it in Ledger Wallet.",
+      emptyLabel: "You have no hidden assets.",
     });
   });
 
-  it("groups the hidden tokens by network, each with its show action", () => {
+  it("lists the hidden assets of every network in one list, each with its show action", () => {
     const { result, showToken } = renderViewModel(undefined, HIDDEN_TOKENS);
-    const { groups } = result.current.hiddenTokens;
+    const { tokens } = result.current.hiddenTokens;
 
-    expect(
-      groups.map(({ network, tokens }) => [network.name, tokens.map(token => token.showLabel)]),
-    ).toEqual([
-      ["Ethereum", ["Show Tether USD", "Show Chainlink"]],
-      ["Polygon", ["Show USD Coin"]],
+    expect(tokens.map(({ name, showLabel }) => [name, showLabel])).toEqual([
+      ["Tether USD", "Show Tether USD"],
+      ["Chainlink", "Show Chainlink"],
+      ["USD Coin", "Show USD Coin"],
     ]);
 
-    act(() => groups[1].tokens[0].onShow());
+    act(() => tokens[2].onShow());
 
     expect(showToken.mock.calls).toEqual([["polygon/erc20/usd_coin"]]);
   });
