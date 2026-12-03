@@ -61,13 +61,26 @@ describe("Settings General", () => {
     });
   });
 
-  it("stores the region picked in the region dialog, and sends setting_changed", async () => {
+  it("names the Ledger Sync row Wallet sync", () => {
+    renderGeneral();
+    const ledgerSyncRow = screen.getByTestId("settings-general-ledgerSync");
+
+    expect(within(ledgerSyncRow).getByText("Wallet sync")).toBeVisible();
+    expect(within(ledgerSyncRow).getByText("Keep your wallet up to date")).toBeVisible();
+  });
+
+  it("stores the region searched and picked in the region select, and sends setting_changed", async () => {
     const { user, store } = renderGeneral();
 
-    await user.click(screen.getByRole("button", { name: /^Region, / }));
-    const picker = screen.getByTestId("settings-general-region-picker");
-    await user.type(within(picker).getByPlaceholderText("Search"), "France");
-    await user.click(within(picker).getByTestId("settings-general-region-fr-FR"));
+    await user.click(screen.getByRole("combobox", { name: "Region" }));
+    await user.type(await screen.findByPlaceholderText("Search"), "France");
+    const france = await screen.findByRole("option", { name: "France (French)" });
+    expect(screen.queryByRole("option", { name: "Germany (German)" })).not.toBeInTheDocument();
+    for (const _ of screen.getAllByRole("option")) {
+      if (france.hasAttribute("data-highlighted")) break;
+      await user.keyboard("{ArrowDown}");
+    }
+    await user.keyboard("{Enter}");
 
     expect(store.getState().settings.locale).toBe("fr-FR");
     expect(track).toHaveBeenCalledWith(
