@@ -21,9 +21,6 @@ jest.mock("../useSettleRecipientInputFocus");
 jest.mock("../../../../hooks/useSendFlowTrackingProperties", () => ({
   useSendFlowTrackingProperties: jest.fn(() => ({ currency: "bitcoin" })),
 }));
-jest.mock("~/logic/keyboardVisible", () => ({
-  shouldUseKeyboardAvoidance: jest.fn(() => true),
-}));
 jest.mock("@ledgerhq/live-common/bridge/descriptor/send/features", () => ({
   sendFeatures: {
     hasMemoForRecipient: jest.fn(),

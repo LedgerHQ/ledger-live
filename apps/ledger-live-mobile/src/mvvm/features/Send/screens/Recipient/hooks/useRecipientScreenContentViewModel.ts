@@ -8,9 +8,7 @@ import { SEND_FLOW_STEP } from "@ledgerhq/live-common/flows/send/types";
 import { isMemoValidationPending } from "@ledgerhq/live-common/flows/send/recipient/utils/isMemoValidationPending";
 import { useCallback, useEffect, useMemo } from "react";
 import type { KeyboardAvoidingViewProps } from "react-native";
-import { Platform } from "react-native";
 import { useSendFlowTrackingProperties } from "../../../hooks/useSendFlowTrackingProperties";
-import { shouldUseKeyboardAvoidance } from "~/logic/keyboardVisible";
 import { useMemoViewModel } from "../../../components/Memo/hooks/useMemoViewModel";
 import { useSendFlowTracking } from "../../../context/SendFlowTrackingContext";
 import { useSendFlowData } from "../../../context/SendFlowContext";
@@ -273,12 +271,7 @@ export function useRecipientScreenContentViewModel({
 
   useSettleRecipientInputFocus(hasContent);
 
-  const keyboardBehavior: KeyboardAvoidingViewProps["behavior"] = shouldUseKeyboardAvoidance(
-    Platform.OS,
-    Platform.Version,
-  )
-    ? "padding"
-    : undefined;
+  const keyboardBehavior: KeyboardAvoidingViewProps["behavior"] = "padding";
 
   return {
     recipient,
