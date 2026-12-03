@@ -56,14 +56,22 @@ async function post<Body extends object, Data>(
   });
 
   if (data.resCode !== TRONIFY_SUCCESS) {
-    // The eligibility message may name the user's country, so our code neither logs nor rethrows it.
-    // live-network's own interceptors log response data outside our control, with no per-request opt-out.
+    // The eligibility message may name the user's country; live-network's own logging is outside our reach.
     const message = redactMessage ? `Tronify error ${data.resCode}` : data.resMsg;
     logger("tronify-error", message, { endpoint, resCode: data.resCode });
     throw new TronifyApiError(message, { resCode: data.resCode });
   }
 
   return data.data;
+}
+
+/** Only a numeric HTTP status and an errno-style code: the server's text never leaves with them. */
+function safeTransportFields(error: unknown): { status?: number; code?: string } {
+  const { status, code } = (error ?? {}) as { status?: unknown; code?: unknown };
+  return {
+    ...(typeof status === "number" ? { status } : {}),
+    ...(typeof code === "string" && /^E[A-Z0-9_]+$/.test(code) ? { code } : {}),
+  };
 }
 
 const ELIGIBILITY_CONTRACT = {
@@ -75,13 +83,12 @@ const ELIGIBILITY_CONTRACT = {
     if (blocked === true) return "blocked";
     if (blocked === false) return "allowed";
     throw new TronifyApiError("Tronify returned an unreadable eligibility answer", {
-      rule: "eligibility",
+      rule: "eligibilityAnswer",
     });
   },
 } as const;
 
-// The request timeout only bounds socket idleness, so a body trickled byte by byte would outlive it.
-// The request itself is not cancelled: live-network 3.4.1 has no `signal`, so its late result is dropped.
+// The request timeout only bounds socket idleness; live-network cannot cancel, so a late result is dropped.
 function withEligibilityDeadline<T>(call: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -114,9 +121,11 @@ export async function checkEligibility(
     ),
     ELIGIBILITY_CONTRACT.timeoutMs,
   ).catch((error: unknown) => {
-    // Transport errors (live-network's LedgerAPI4xx/5xx) carry the server's body text: replace them.
     if (error instanceof TronifyApiError) throw error;
-    throw new TronifyApiError("Tronify eligibility request failed", { rule: "eligibility" });
+    throw new TronifyApiError("Tronify eligibility request failed", {
+      rule: "eligibilityTransport",
+      ...safeTransportFields(error),
+    });
   });
   return ELIGIBILITY_CONTRACT.toEligibility(data);
 }

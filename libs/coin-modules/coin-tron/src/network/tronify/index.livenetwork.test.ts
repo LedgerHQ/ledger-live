@@ -39,7 +39,11 @@ describe("checkEligibility over the real live-network", () => {
 
       const error = await checkEligibility(jest.fn(), config).catch((e: unknown) => e);
 
-      expect(error).toMatchObject({ name: "TronifyApiError", rule: "eligibility" });
+      expect(error).toMatchObject({
+        name: "TronifyApiError",
+        rule: "eligibilityTransport",
+        status,
+      });
       expect((error as Error).message).not.toContain("Country FR");
     },
   );

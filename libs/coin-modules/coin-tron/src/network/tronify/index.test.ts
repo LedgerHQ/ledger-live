@@ -229,9 +229,40 @@ describe("tronify network client", () => {
 
       const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
 
-      expect(error).toMatchObject({ name: "TronifyApiError", rule: "eligibility" });
+      expect(error).toMatchObject({ name: "TronifyApiError", rule: "eligibilityTransport" });
       expect((error as Error).message).not.toContain("Country FR");
       expect((error as Error).cause).toBeUndefined();
+    });
+
+    it("keeps only a numeric status and an errno-style code from a transport error", async () => {
+      mockedNetwork.mockRejectedValueOnce(
+        Object.assign(new Error("Country FR"), {
+          status: 503,
+          code: "ECONNRESET",
+          msg: "Country FR",
+        }),
+      );
+
+      const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({
+        rule: "eligibilityTransport",
+        status: 503,
+        code: "ECONNRESET",
+      });
+      expect(JSON.stringify(error)).not.toContain("Country FR");
+    });
+
+    it.each([
+      { status: "503", code: "Country FR" },
+      { status: undefined, code: 7 },
+    ])("drops a status or code that is not a number or an errno name (%o)", async fields => {
+      mockedNetwork.mockRejectedValueOnce(Object.assign(new Error("boom"), fields));
+
+      const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
+
+      expect(error).not.toHaveProperty("status");
+      expect(error).not.toHaveProperty("code");
     });
 
     describe("overall deadline (headers and body)", () => {
@@ -291,6 +322,7 @@ describe("tronify network client", () => {
 
         await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
           name: "TronifyApiError",
+          rule: "eligibilityAnswer",
         });
       },
     );
