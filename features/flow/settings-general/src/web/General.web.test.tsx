@@ -34,7 +34,7 @@ describe("General", () => {
   it("shows the five General rows", () => {
     renderSection();
 
-    for (const title of ["Ledger Sync", "Theme", "Language", "Region", "Currency"]) {
+    for (const title of ["Wallet sync", "Theme", "Language", "Region", "Currency"]) {
       expect(screen.getByText(title)).toBeVisible();
     }
   });

@@ -27,7 +27,7 @@ describe("General (native)", () => {
   it("shows each row with its current value", () => {
     renderSection({ theme: "dark", language: "fr", currency: "EUR", dateFormat: "MM/DD/YYYY" });
 
-    expect(screen.getByText("Ledger Sync")).toBeVisible();
+    expect(screen.getByText("Wallet sync")).toBeVisible();
     expect(screen.getByText("Dark")).toBeVisible();
     expect(screen.getByText("Français")).toBeVisible();
     expect(screen.getByText("Date format")).toBeVisible();
