@@ -10631,6 +10631,9 @@
     },
     "noDeviceTitle": "Your secure crypto wallet"
   },
+  "borrowAssetCta": {
+    "loanTitle": "Borrow {{ticker}}"
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
@@ -11677,9 +11680,6 @@
     "hiddenBanner": {
       "description": "This asset is hidden from your portfolio.",
       "showAsset": "Show asset"
-    },
-    "borrowCta": {
-      "loanTitle": "Borrow {{ticker}}"
     },
     "totalBalance": "Total balance",
     "marketPrice": "Market price",
