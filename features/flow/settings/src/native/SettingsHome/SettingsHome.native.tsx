@@ -8,8 +8,6 @@ export type SettingsHomeProps = Readonly<{
   onSelectSection: (section: SettingsHomeSectionId) => void;
   /** Rows to the developer tools, after the sections. */
   devTools?: SettingsHomeDevTools;
-  /** Last row, back to the legacy Settings. No row without it. */
-  onSwitchToLegacySettings?: () => void;
   testID?: string;
 }>;
 
@@ -17,12 +15,11 @@ export type SettingsHomeProps = Readonly<{
 export function SettingsHome({
   onSelectSection,
   devTools,
-  onSwitchToLegacySettings,
   testID,
 }: SettingsHomeProps) {
   return (
     <SettingsHomeView
-      {...useSettingsHomeViewModel({ onSelectSection, devTools, onSwitchToLegacySettings })}
+      {...useSettingsHomeViewModel({ onSelectSection, devTools })}
       testID={testID}
     />
   );

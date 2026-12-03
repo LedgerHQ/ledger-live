@@ -4623,7 +4623,6 @@
       "developer": "Developer",
       "debug": "Debug"
     },
-    "switchToLegacy": "Back to previous Settings",
     "assetManagement": {
       "hideEmptyTokenAccounts": {
         "title": "Hide empty token accounts",
