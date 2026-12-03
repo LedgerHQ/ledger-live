@@ -27610,6 +27610,8 @@ importers:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
 
+  shared/danger-spike-a: {}
+
   shared/device-locale:
     devDependencies:
       '@ledgerhq/test-quarantine':
