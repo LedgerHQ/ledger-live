@@ -1670,7 +1670,7 @@
     },
     "XrpTransactionWouldFail": {
       "title": "This transaction would fail",
-      "description": "The XRP Ledger rejected it with {{code}}."
+      "description": "The XRPL rejected it with {{code}}."
     },
     "XrpUnsupportedIntent": {
       "title": "This transaction is not supported"
@@ -1721,7 +1721,7 @@
     },
     "XrpOptOutIncomplete": {
       "title": "This token can't be removed",
-      "description": "The XRP Ledger would keep it on your account, with its locked XRP."
+      "description": "The XRPL would keep it on your account, with its locked XRP."
     },
     "XrpReserveRelease": {
       "title": "{{amount}} locked for this token will be released.",

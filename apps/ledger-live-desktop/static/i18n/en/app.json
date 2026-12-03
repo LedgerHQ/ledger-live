@@ -2082,7 +2082,7 @@
       "title": "Tokens",
       "cta": "Add",
       "placeholder": "You can add tokens to your {{currencyName}} account.",
-      "link": "Learn more about XRP Ledger tokens",
+      "link": "Learn more about XRPL tokens",
       "seeTokens": "Show tokens ({{tokenCount}})",
       "hideTokens": "Hide tokens ({{tokenCount}})"
     }
@@ -4374,7 +4374,7 @@
           "title": "Settings",
           "limit": "Trust limit",
           "max": "Max",
-          "limitInfo": "The trust limit is the most {{token}} your account accepts to hold. Turn on Max to use the highest limit the XRP Ledger allows.",
+          "limitInfo": "The trust limit is the most {{token}} your account accepts to hold. Turn on Max to use the highest limit the XRPL allows.",
           "maximum": "Maximum"
         },
         "review": {
@@ -4486,7 +4486,7 @@
           "send": "Send"
         },
         "connectDevice": {
-          "limitZero": "Your device will show a trust limit of 0. That's how the XRP Ledger removes a token."
+          "limitZero": "Your device will show a trust limit of 0. That's how the XRPL removes a token."
         },
         "confirmation": {
           "success": {
@@ -4516,7 +4516,7 @@
     },
     "receive": {
       "addToken": "Add token",
-      "addTokenFirst": "To receive a new XRP Ledger token, add it to your account first.",
+      "addTokenFirst": "To receive a new XRPL token, add it to your account first.",
       "tokenNotHeld": "Your account no longer holds {{token}}. Add it again before receiving it."
     }
   },
@@ -8638,7 +8638,7 @@
     },
     "XrpTransactionWouldFail": {
       "title": "This transaction would fail",
-      "description": "The XRP Ledger rejected it with {{code}}."
+      "description": "The XRPL rejected it with {{code}}."
     },
     "XrpUnsupportedIntent": {
       "title": "This transaction is not supported"
@@ -8689,7 +8689,7 @@
     },
     "XrpOptOutIncomplete": {
       "title": "This token can't be removed",
-      "description": "The XRP Ledger would keep it on your account, with its locked XRP."
+      "description": "The XRPL would keep it on your account, with its locked XRP."
     },
     "XrpReserveRelease": {
       "title": "{{amount}} locked for this token will be released.",
