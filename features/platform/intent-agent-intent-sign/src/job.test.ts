@@ -1,0 +1,329 @@
+import { DeviceModelId } from "@ledgerhq/device-management-kit";
+import type { AgentIntentCraft, AgentIntentErrorType } from "@domain/entity-agent-intent";
+import {
+  mockAgentIntentSignatureReceipt,
+  mockEvmAgentIntentCraft,
+  mockSolanaAgentIntentCraft,
+} from "@domain/entity-agent-intent/schema.mock";
+import { AgentIntentRequestError } from "./errors";
+import {
+  BROADCAST_POLL_ATTEMPTS,
+  BROADCAST_POLL_INTERVAL_MS,
+  SOLANA_CRAFT_LIFETIME_MS,
+  agentIntentSignIntentJob,
+} from "./job";
+import type {
+  AgentIntentSignIntentJobState,
+  AgentIntentSignIntentResult,
+  AgentIntentSignRequests,
+  AgentIntentTransactionSigner,
+  EvmTransactionSignature,
+} from "./types";
+
+const EVM_PATH = "44'/60'/0'/0/0";
+const EVM_SIGNATURE: EvmTransactionSignature = { r: "0x01", s: "0x02", v: 1 };
+const PADDED_R_AND_S = `${"0".repeat(63)}1${"0".repeat(63)}2`;
+const EVM_SUBMITTED_SIGNATURE = `0x${PADDED_R_AND_S}1c`;
+const SOLANA_SIGNATURE = new Uint8Array(64).fill(0xab);
+const SOLANA_SUBMITTED_SIGNATURE = "ab".repeat(64);
+const RECEIPT = mockAgentIntentSignatureReceipt();
+
+class UserRefusedOnDevice extends Error {
+  override name = "UserRefusedOnDevice";
+}
+
+const bffError = (type: AgentIntentErrorType, status = 409) =>
+  new AgentIntentRequestError({ kind: "http", status, type });
+
+function evmSigner(signTransaction = jest.fn().mockResolvedValue(EVM_SIGNATURE)) {
+  return { family: "evm", signTransaction } as const;
+}
+
+function solanaSigner(signTransaction = jest.fn().mockResolvedValue(SOLANA_SIGNATURE)) {
+  return { family: "solana", signTransaction } as const;
+}
+
+function requestsMock(overrides: Partial<Record<keyof AgentIntentSignRequests, jest.Mock>> = {}) {
+  return {
+    craft: jest.fn<Promise<AgentIntentCraft>, []>().mockResolvedValue(mockEvmAgentIntentCraft()),
+    submit: jest.fn().mockResolvedValue(RECEIPT),
+    readStatus: jest.fn().mockResolvedValue("success"),
+    ...overrides,
+  };
+}
+
+function startJob(signer: AgentIntentTransactionSigner, requests: AgentIntentSignRequests) {
+  const states: AgentIntentSignIntentJobState[] = [];
+  const results: AgentIntentSignIntentResult[] = [];
+  let error: unknown;
+  let isCompleted = false;
+
+  const subscription = agentIntentSignIntentJob({
+    deviceConnectionResult: {
+      dmk: {} as never,
+      sessionId: "session-1",
+      connectedDevice: { modelId: DeviceModelId.FLEX } as never,
+      compatDeviceId: "compat-1",
+      compatDeviceName: "Ledger Flex",
+      compatDeviceWired: true,
+    },
+    deviceExtractedContext: {} as never,
+    input: { derivationPath: EVM_PATH, signer, requests },
+    onResult: result => results.push(result),
+  }).subscribe({
+    next: state => states.push(state),
+    error: e => {
+      error = e;
+    },
+    complete: () => {
+      isCompleted = true;
+    },
+  });
+
+  return {
+    states,
+    results,
+    subscription,
+    isCompleted: () => isCompleted,
+    getError: () => error,
+  };
+}
+
+async function runPendingWork() {
+  for (let i = 0; i <= BROADCAST_POLL_ATTEMPTS; i++) {
+    await jest.advanceTimersByTimeAsync(BROADCAST_POLL_INTERVAL_MS);
+  }
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+describe("agentIntentSignIntentJob", () => {
+  it("should sign the crafted bytes, submit with the craft revision and follow the broadcast", async () => {
+    const signer = evmSigner();
+    const requests = requestsMock({
+      readStatus: jest.fn().mockResolvedValueOnce("broadcast").mockResolvedValue("success"),
+    });
+
+    const job = startJob(signer, requests);
+    await runPendingWork();
+
+    expect(job.states).toEqual([
+      { type: "crafting" },
+      { type: "signing", deviceModelId: DeviceModelId.FLEX, deviceName: "Ledger Flex" },
+      { type: "submitting" },
+      { type: "submitted", outcome: "pending" },
+      { type: "submitted", outcome: "success" },
+    ]);
+    const [, path, transaction] = signer.signTransaction.mock.calls[0];
+    expect(path).toBe(EVM_PATH);
+    expect(`0x${Buffer.from(transaction).toString("hex")}`).toBe(
+      mockEvmAgentIntentCraft().rawTransaction,
+    );
+    expect(requests.submit).toHaveBeenCalledWith(EVM_SUBMITTED_SIGNATURE, 1);
+    expect(requests.readStatus).toHaveBeenCalledTimes(2);
+    expect(job.results).toEqual([
+      { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "success" },
+    ]);
+    expect(job.isCompleted()).toBe(true);
+  });
+
+  it("should report a pending outcome when the broadcast does not settle while polling", async () => {
+    const requests = requestsMock({ readStatus: jest.fn().mockResolvedValue("broadcast") });
+
+    const job = startJob(evmSigner(), requests);
+    await runPendingWork();
+
+    expect(requests.readStatus).toHaveBeenCalledTimes(BROADCAST_POLL_ATTEMPTS);
+    expect(job.results).toEqual([
+      { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "pending" },
+    ]);
+  });
+
+  it("should keep polling when reading the status fails", async () => {
+    const requests = requestsMock({
+      readStatus: jest
+        .fn()
+        .mockRejectedValueOnce(new AgentIntentRequestError({ kind: "network" }))
+        .mockResolvedValue("failed"),
+    });
+
+    const job = startJob(evmSigner(), requests);
+    await runPendingWork();
+
+    expect(job.results).toEqual([
+      { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "failed" },
+    ]);
+  });
+
+  it("should sign a Solana craft and submit the signature as hex", async () => {
+    const signer = solanaSigner();
+    const craft = mockSolanaAgentIntentCraft();
+    const requests = requestsMock({ craft: jest.fn().mockResolvedValue(craft) });
+
+    startJob(signer, requests);
+    await runPendingWork();
+
+    const [, , transaction] = signer.signTransaction.mock.calls[0];
+    expect(Buffer.from(transaction).toString("base64")).toBe(craft.rawTransaction);
+    expect(requests.submit).toHaveBeenCalledWith(SOLANA_SUBMITTED_SIGNATURE, 1);
+  });
+
+  it("should craft and sign again once when the Solana blockhash may have expired", async () => {
+    const signer = solanaSigner(
+      jest
+        .fn()
+        .mockImplementationOnce(async () => {
+          jest.setSystemTime(Date.now() + SOLANA_CRAFT_LIFETIME_MS + 1);
+          return SOLANA_SIGNATURE;
+        })
+        .mockResolvedValue(SOLANA_SIGNATURE),
+    );
+    const requests = requestsMock({
+      craft: jest
+        .fn()
+        .mockResolvedValueOnce(mockSolanaAgentIntentCraft())
+        .mockResolvedValue(mockSolanaAgentIntentCraft({ revision: 2 })),
+    });
+
+    startJob(signer, requests);
+    await runPendingWork();
+
+    expect(requests.craft).toHaveBeenCalledTimes(2);
+    expect(signer.signTransaction).toHaveBeenCalledTimes(2);
+    expect(requests.submit).toHaveBeenCalledTimes(1);
+    expect(requests.submit).toHaveBeenCalledWith(SOLANA_SUBMITTED_SIGNATURE, 2);
+  });
+
+  it.each<AgentIntentErrorType>(["stale_revision", "duplicate_event"])(
+    "should craft again once when crafting answers %s",
+    async type => {
+      const requests = requestsMock({
+        craft: jest
+          .fn()
+          .mockRejectedValueOnce(bffError(type))
+          .mockResolvedValue(mockEvmAgentIntentCraft()),
+      });
+
+      const job = startJob(evmSigner(), requests);
+      await runPendingWork();
+
+      expect(requests.craft).toHaveBeenCalledTimes(2);
+      expect(job.results[0]?.type).toBe("submitted");
+    },
+  );
+
+  it("should craft, sign and submit again once when the submit answers stale_revision", async () => {
+    const signer = evmSigner();
+    const requests = requestsMock({
+      craft: jest
+        .fn()
+        .mockResolvedValueOnce(mockEvmAgentIntentCraft())
+        .mockResolvedValue(mockEvmAgentIntentCraft({ revision: 2 })),
+      submit: jest
+        .fn()
+        .mockRejectedValueOnce(bffError("stale_revision"))
+        .mockResolvedValue(RECEIPT),
+    });
+
+    const job = startJob(signer, requests);
+    await runPendingWork();
+
+    expect(signer.signTransaction).toHaveBeenCalledTimes(2);
+    expect(requests.submit).toHaveBeenLastCalledWith(EVM_SUBMITTED_SIGNATURE, 2);
+    expect(job.results[0]?.type).toBe("submitted");
+  });
+
+  it("should fail when the submit answers stale_revision twice", async () => {
+    const error = bffError("stale_revision");
+    const requests = requestsMock({ submit: jest.fn().mockRejectedValue(error) });
+
+    const job = startJob(evmSigner(), requests);
+    await runPendingWork();
+
+    expect(requests.submit).toHaveBeenCalledTimes(2);
+    expect(job.results).toEqual([{ type: "failed", error }]);
+    expect(job.states.at(-1)).toEqual({ type: "error", error });
+    expect(job.isCompleted()).toBe(true);
+  });
+
+  it("should fail without retrying when the network refuses the broadcast", async () => {
+    const error = bffError("broadcast_rejected", 400);
+    const requests = requestsMock({ submit: jest.fn().mockRejectedValue(error) });
+
+    const job = startJob(evmSigner(), requests);
+    await runPendingWork();
+
+    expect(requests.craft).toHaveBeenCalledTimes(1);
+    expect(job.results).toEqual([{ type: "failed", error }]);
+  });
+
+  it("should report a refusal on the device without submitting", async () => {
+    const refusal = new UserRefusedOnDevice("refused");
+    const requests = requestsMock();
+
+    const job = startJob(evmSigner(jest.fn().mockRejectedValue(refusal)), requests);
+    await runPendingWork();
+
+    expect(requests.submit).not.toHaveBeenCalled();
+    expect(job.results).toEqual([{ type: "refused", error: refusal }]);
+    expect(job.states.at(-1)).toEqual({ type: "refused" });
+    expect(job.isCompleted()).toBe(true);
+  });
+
+  it("should turn a DMK error object into an Error named by its tag", async () => {
+    const job = startJob(
+      evmSigner(jest.fn().mockRejectedValue({ _tag: "EthAppCommandError" })),
+      requestsMock(),
+    );
+    await runPendingWork();
+
+    expect(job.results).toEqual([{ type: "failed", error: new Error("EthAppCommandError") }]);
+  });
+
+  it("should fail without signing when the craft is not for the signer's network", async () => {
+    const signer = solanaSigner();
+
+    const job = startJob(signer, requestsMock());
+    await runPendingWork();
+
+    expect(signer.signTransaction).not.toHaveBeenCalled();
+    expect(job.results[0]?.type).toBe("failed");
+  });
+
+  it("should error the observable on a disconnection so the executor reconnects", async () => {
+    const disconnection = { _tag: "DeviceDisconnectedWhileSendingError" };
+
+    const job = startJob(evmSigner(jest.fn().mockRejectedValue(disconnection)), requestsMock());
+    await runPendingWork();
+
+    expect(job.getError()).toBe(disconnection);
+    expect(job.results).toEqual([]);
+  });
+
+  it("should abort the signer and submit nothing when the job is torn down", async () => {
+    let signal: AbortSignal | undefined;
+    const requests = requestsMock();
+    const job = startJob(
+      evmSigner(
+        jest.fn((_session, _path, _transaction, abortSignal: AbortSignal) => {
+          signal = abortSignal;
+          return new Promise(() => {});
+        }),
+      ),
+      requests,
+    );
+    await runPendingWork();
+
+    job.subscription.unsubscribe();
+
+    expect(signal?.aborted).toBe(true);
+    expect(requests.submit).not.toHaveBeenCalled();
+    expect(job.results).toEqual([]);
+  });
+});
