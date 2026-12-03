@@ -109,7 +109,7 @@ export function DebugMenuView({
   const menu = (
     <div className="flex flex-col">
       {search && (
-        <div className="flex items-center gap-8 pb-12">
+        <div className="flex items-center gap-8 px-8 pt-8 pb-12">
           <div className="min-w-0 grow">
             <SearchInput
               placeholder={search.placeholder}
