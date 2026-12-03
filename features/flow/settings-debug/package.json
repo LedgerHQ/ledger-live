@@ -11,6 +11,7 @@
       "react-native": "./src/index.native.ts",
       "default": "./src/index.ts"
     },
+    "./native": "./src/nativeExports.native.ts",
     "./web": "./src/webExports.web.ts",
     "./package.json": "./package.json"
   },

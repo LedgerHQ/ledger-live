@@ -5221,6 +5221,14 @@
         "empty": "No debug tool matches your search",
         "category": "Category"
       },
+      "startupTiming": {
+        "title": "App startup time",
+        "process": "Time from the app process start to being interactive to the user",
+        "js": "Time from the JS start to being interactive to the user (the native initialization time is not available)",
+        "development": "Time from the JS start to being interactive to the user (dev builds leave out the native initialization time)",
+        "duration": "{{time}} ms",
+        "event": "{{event}} (x{{count}})"
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",
