@@ -23,17 +23,38 @@ const RESULT_OUTCOMES: Partial<Record<JobResult, Outcome>> = {
   mismatch: "mismatch",
 };
 
-function makeIntent(uuid: string, onResult?: (result: JobResult) => void): TestIntent {
+function makeIntent(
+  uuid: string,
+  onResult?: (result: JobResult) => void,
+  job: TestIntent["job"] = () => EMPTY,
+): TestIntent {
   return {
     label: "test-intent",
     requiresConnectedDevice: true,
     delegateDeviceLockStateHandlingToExecutor: true,
-    job: () => EMPTY,
+    job,
     component: () => null,
     uuid,
     input: undefined,
     onResult,
   };
+}
+
+function intentReportingTo(onResult?: (result: JobResult) => void) {
+  const reportedByAttempt: Array<(result: JobResult) => void> = [];
+  return {
+    intent: makeIntent("test-intent-uuid", onResult, params => {
+      reportedByAttempt.push(params.onResult);
+      return EMPTY;
+    }),
+    reportedByAttempt,
+  };
+}
+
+function resultFrom(reportedByAttempt: Array<(result: JobResult) => void>, attempt: number) {
+  const reportResult = reportedByAttempt[attempt];
+  if (reportResult === undefined) throw new Error(`attempt ${attempt} received no result callback`);
+  return reportResult;
 }
 
 const intent = makeIntent("test-intent-uuid");
@@ -179,6 +200,62 @@ describe("useDeviceIntentSession", () => {
 
     expect(onExit).toHaveBeenCalledTimes(1);
     expect(onExit).toHaveBeenCalledWith("verified");
+  });
+
+  it("keeps the session open when a later result callback throws", async () => {
+    let callbackCount = 0;
+    const onResult = jest.fn<void, [JobResult]>(() => {
+      callbackCount += 1;
+      if (callbackCount === 2) throw new Error("host failed");
+    });
+    const { intent: hostIntent, reportedByAttempt } = intentReportingTo(onResult);
+    const { result, onExit } = await renderReady({ intent: hostIntent });
+
+    startJob(result);
+    const reportResult = resultFrom(reportedByAttempt, 0);
+    act(() => reportResult("verified"));
+    expect(() => reportResult("mismatch")).toThrow("host failed");
+    act(() => executorProps(result).onIntentJobComplete?.());
+
+    expect(onResult).toHaveBeenCalledTimes(2);
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session open when a previous attempt reports after the job restarts", async () => {
+    const onResult = jest.fn<void, [JobResult]>();
+    const { intent: hostIntent, reportedByAttempt } = intentReportingTo(onResult);
+    const { result, onExit } = await renderReady({ intent: hostIntent });
+
+    startJob(result);
+    const reportPreviousAttempt = resultFrom(reportedByAttempt, 0);
+    act(() => reportPreviousAttempt("verified"));
+    startJob(result);
+    act(() => reportPreviousAttempt("verified"));
+    act(() => executorProps(result).onIntentJobComplete?.());
+
+    expect(onResult).toHaveBeenCalledTimes(2);
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it("exits with the current attempt's result when a previous attempt reports again", async () => {
+    const onResult = jest.fn<void, [JobResult]>();
+    const { intent: hostIntent, reportedByAttempt } = intentReportingTo(onResult);
+    const { result, onExit } = await renderReady({ intent: hostIntent });
+
+    startJob(result);
+    const reportPreviousAttempt = resultFrom(reportedByAttempt, 0);
+    act(() => reportPreviousAttempt("verified"));
+    startJob(result);
+    const reportCurrentAttempt = resultFrom(reportedByAttempt, 1);
+    act(() => reportCurrentAttempt("mismatch"));
+    act(() => reportPreviousAttempt("verified"));
+    act(() => executorProps(result).onIntentJobComplete?.());
+
+    expect(onResult).toHaveBeenNthCalledWith(1, "verified");
+    expect(onResult).toHaveBeenNthCalledWith(2, "mismatch");
+    expect(onResult).toHaveBeenNthCalledWith(3, "verified");
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onExit).toHaveBeenCalledWith("mismatch");
   });
 
   it("keeps the session open when the intent's onResult throws and the job then completes", async () => {

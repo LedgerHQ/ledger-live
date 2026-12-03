@@ -93,17 +93,33 @@ export function useDeviceIntentSession<JobState, Input, ExtraProps, SetupInput, 
     buildSetupInput()
       .then(setupInput => {
         if (isStale) return;
-        const job: typeof intent.job = jobParams => {
+        let currentAttempt = 0;
+        const captureResult = (attempt: number, result: Result) => {
+          if (attempt !== currentAttempt) {
+            intent.onResult?.(result);
+            return;
+          }
           resultOutcomeRef.current = undefined;
-          return intent.job(jobParams);
+          intent.onResult?.(result);
+          if (hasExitedRef.current || attempt !== currentAttempt) return;
+          resultOutcomeRef.current = latestParamsRef.current.outcomes.fromResult(result);
+        };
+        let reportResult = (result: Result) => {
+          captureResult(currentAttempt, result);
+        };
+        const job: typeof intent.job = jobParams => {
+          const attempt = ++currentAttempt;
+          resultOutcomeRef.current = undefined;
+          reportResult = (result: Result) => {
+            captureResult(attempt, result);
+          };
+          return intent.job({ ...jobParams, onResult: reportResult });
         };
         const trackedIntent = {
           ...intent,
           job,
           onResult: (result: Result) => {
-            intent.onResult?.(result);
-            if (hasExitedRef.current) return;
-            resultOutcomeRef.current = latestParamsRef.current.outcomes.fromResult(result);
+            reportResult(result);
           },
         };
         setSession({ setupInput, intent: trackedIntent });
