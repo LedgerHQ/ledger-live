@@ -37,7 +37,8 @@ function toCryptoAsset(
 /**
  * The crypto assets of the user's accounts that have a confirmations setting, as the legacy
  * Crypto assets list shows them, with their settings from the legacy store. Changes are saved per
- * ticker, as the legacy currency settings screen does.
+ * ticker, as the legacy currency settings screen does. A unit change also saves the confirmations
+ * shown, since the sync reads no default once the ticker has an entry.
  */
 export function useCryptoAssetsSettings(): CryptoAssetsPort {
   const dispatch = useDispatch();
@@ -69,9 +70,12 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
       const currency = currencies.find(candidate => candidate.id === assetId);
       const unit = currency?.units.find(candidate => unitId(candidate) === id);
       if (!currency || !unit) return;
-      dispatch(updateCurrencySettings({ ticker: currency.ticker, patch: { unit } }));
+      const { confirmationsNb } = currencySettingsSelector(settings, { currency });
+      dispatch(
+        updateCurrencySettings({ ticker: currency.ticker, patch: { unit, confirmationsNb } }),
+      );
     },
-    [currencies, dispatch],
+    [currencies, settings, dispatch],
   );
 
   return useMemo(

@@ -4,7 +4,7 @@ import type { Account } from "@ledgerhq/types-live";
 import { act, renderHook } from "@tests/test-renderer";
 import { updateCurrencySettings } from "~/actions/settings";
 import { currencySettingsDefaults } from "~/helpers/CurrencySettingsDefaults";
-import { currencySettingsSelector } from "~/reducers/settings";
+import { confirmationsNbForCurrencySelector, currencySettingsSelector } from "~/reducers/settings";
 import type { State } from "~/reducers/types";
 import { useCryptoAssetsSettings } from "./useCryptoAssetsSettings";
 
@@ -68,6 +68,19 @@ describe("useCryptoAssetsSettings", () => {
 
     expect(result.current.assets[0].confirmations?.value).toBe(4);
     expect(result.current.assets[0].unitId).toBe(String(BITCOIN.units[1].magnitude));
+  });
+
+  it("keeps the confirmations the sync reads when the unit changes first", () => {
+    const { result, store } = renderCryptoAssets();
+    const { confirmationsNb } = currencySettingsDefaults(BITCOIN);
+
+    act(() => {
+      result.current.setUnit("bitcoin", String(BITCOIN.units[1].magnitude));
+    });
+
+    expect(confirmationsNbForCurrencySelector(store.getState(), { currency: BITCOIN })).toBe(
+      confirmationsNb?.def,
+    );
   });
 
   it("saves the confirmations and the unit of an asset under its ticker", () => {
