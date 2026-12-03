@@ -107,8 +107,12 @@ async function assertTronifyEligible(seam: SponsoredCoinApi): Promise<void> {
   let eligibility: unknown;
   try {
     eligibility = await seam.checkEligibility();
-  } catch {
-    // A throw, synchronous or not, is a refusal too.
+  } catch (error) {
+    // No provider settings is the integration missing, not the user blocked: Swap tells them apart.
+    if (error instanceof Error && error.name === "EnergyRentProviderNotConfigured") {
+      throw new ExchangeError(createTronifyUnavailable());
+    }
+    // Any other throw, synchronous or not, is a refusal too.
     eligibility = undefined;
   }
   if (eligibility !== "allowed") throw new ExchangeError(createTronifyBlocked());

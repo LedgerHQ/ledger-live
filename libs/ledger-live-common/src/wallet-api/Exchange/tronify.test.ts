@@ -443,6 +443,19 @@ describe("getTronifyQuote", () => {
     expectNoQuote();
   });
 
+  it("answers TRONIFY_UNAVAILABLE, not BLOCKED, when the provider is not configured", async () => {
+    const notConfigured = new Error("no tronify settings");
+    notConfigured.name = "EnergyRentProviderNotConfigured";
+    checkEligibility.mockRejectedValue(notConfigured);
+
+    await expect(quote(quoteParams())).rejects.toMatchObject({
+      name: "ExchangeError",
+      cause: "TRONIFY_UNAVAILABLE",
+    });
+    expect(mockBuildIntent).not.toHaveBeenCalled();
+    expectNoQuote();
+  });
+
   it("keeps the blocked code across the wallet API wire", async () => {
     checkEligibility.mockResolvedValue("blocked");
     const error = await quote(quoteParams()).catch(e => e);
@@ -583,6 +596,20 @@ describe("createTronifyRentRecord", () => {
     const error = await createRecord(rentParams()).catch(e => e);
 
     expect(error).toMatchObject({ name: "ExchangeError", cause: "TRONIFY_BLOCKED" });
+    expect(listFeeOptions).not.toHaveBeenCalled();
+    expect(buildEnergyRentRequest).not.toHaveBeenCalled();
+    expectNoOrder();
+  });
+
+  it("answers TRONIFY_UNAVAILABLE, not BLOCKED, when the provider is not configured", async () => {
+    const notConfigured = new Error("no tronify settings");
+    notConfigured.name = "EnergyRentProviderNotConfigured";
+    checkEligibility.mockRejectedValue(notConfigured);
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({
+      name: "ExchangeError",
+      cause: "TRONIFY_UNAVAILABLE",
+    });
     expect(listFeeOptions).not.toHaveBeenCalled();
     expect(buildEnergyRentRequest).not.toHaveBeenCalled();
     expectNoOrder();
