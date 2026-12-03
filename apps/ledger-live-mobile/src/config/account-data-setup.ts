@@ -69,14 +69,6 @@ export function accountDataSources(
   ];
 }
 
-/** Account discovery on the Device Intent session, with the legacy scan rules: UI reaches account data only through this file. */
-export { deriveOnSession } from "@ledgerhq/live-common/account-data/discovery/deriveOnSession";
-export { legacyScanRules } from "@ledgerhq/live-common/account-data/discovery/legacyScanRules";
-export {
-  completeOnSession,
-  needsCompletion,
-} from "@ledgerhq/live-common/account-data/discovery/completeOnSession";
-
 /** Syncs each discovered account with its context, adds those the store does not hold yet, then throws if any sync failed. */
 export function addDiscoveredAccounts(
   accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],
