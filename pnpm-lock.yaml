@@ -2760,7 +2760,7 @@ importers:
         version: link:../../shared/observability-operations-react
       '@shared/scroll-compaction':
         specifier: workspace:*
-        version: link:../../shared/scroll-compaction
+        version: link:../../shared/scroll-compaction-moved
       '@shared/share-sheet':
         specifier: workspace:*
         version: link:../../shared/share-sheet
@@ -28232,7 +28232,7 @@ importers:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
 
-  shared/scroll-compaction:
+  shared/scroll-compaction-moved:
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
