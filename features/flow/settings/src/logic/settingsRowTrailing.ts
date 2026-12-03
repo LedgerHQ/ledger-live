@@ -11,11 +11,18 @@ export function isPressableTrailing(
   return trailing?.type === "chevron" || trailing?.type === "externalLink";
 }
 
+export function getSelectedOption(
+  options: readonly SettingsRowSelectOption[],
+  value: string,
+): SettingsRowSelectOption | undefined {
+  return options.find(option => option.value === value);
+}
+
 export function getSelectedOptionLabel(
   options: readonly SettingsRowSelectOption[],
   value: string,
   placeholder?: string,
 ): string | undefined {
-  const selected = options.find(option => option.value === value);
+  const selected = getSelectedOption(options, value);
   return selected?.shortLabel ?? selected?.label ?? placeholder;
 }

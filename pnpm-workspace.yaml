@@ -261,7 +261,7 @@ catalog:
   rimraf: 4.4.1
   zx: 8.8.5
   # Modules published by coin-modules
-  "@ledgerhq/coin-evm": 19.1.0
+  "@ledgerhq/coin-evm": 19.1.1
   "@ledgerhq/coin-hypercore": 4.2.2
   "@ledgerhq/coin-module-framework": 13.4.0
   "@ledgerhq/coin-stellar": 12.3.5
@@ -384,8 +384,10 @@ allowBuilds:
   "core-js-pure": true
   "detox": true
   "dtrace-provider": true
+  edgedriver: false
   "electron": true
   "esbuild": true
+  geckodriver: false
   "keccak": true
   "msw": true
   "nx": true

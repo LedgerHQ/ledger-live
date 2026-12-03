@@ -3,13 +3,14 @@ import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currenc
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { Transaction } from "@mysten/sui/transactions";
 import BigNumber from "bignumber.js";
-import coinConfig from "../config";
 import type { SuiCoinConfig, SuiTransport } from "../config";
 import { createTransaction, getAccountBalances } from "../network";
 import type { SuiAccount, Transaction as SuiTransaction } from "../types";
 import createBridgeTransaction from "./createTransaction";
 import { getTransactionStatus } from "./getTransactionStatus";
-import { prepareTransaction } from "./prepareTransaction";
+import { makeGetFeesForTransaction } from "./getFeesForTransaction";
+import { makePrepareTransaction } from "./prepareTransaction";
+import { makeResolvedContext, makeSuiContext } from "../test/context";
 import {
   HBTC_COIN_TYPE,
   HBTC_DEPOSIT,
@@ -18,7 +19,7 @@ import {
   STAKE_DELEGATOR,
 } from "../test/fixtures";
 import { toLongStructTag, toShortStructTag } from "../utils";
-import { getAccountShape } from "./synchronisation";
+import { makeGetAccountShape } from "./synchronisation";
 
 // hBTC reaches the holder through the SIP-58 address balance, never as a coin object, so every
 // assertion below runs through the address-balance branches. Each transport implements those
@@ -31,6 +32,7 @@ const configFor = (transport: SuiTransport): SuiCoinConfig => ({
     grpcUrl: "https://sui.coin.ledger.com",
   },
   features: { transport },
+  ledgerClientVersion: "lld/2.124.0-dev",
   name: "Sui",
   unit: { name: "Sui", code: "SUI", magnitude: 9 },
 });
@@ -61,13 +63,12 @@ describe.each<SuiTransport>(["grpc", "graphql"])(
   transport => {
     const config = configFor(transport);
 
-    beforeAll(() => {
-      // The bridge reads its config from the module store rather than from an argument.
-      coinConfig.setCoinConfig(() => config);
-    });
+    const suiContext = makeSuiContext(config);
+    const getAccountShape = makeGetAccountShape(suiContext);
+    const prepareTransaction = makePrepareTransaction(makeGetFeesForTransaction(suiContext));
 
     it("reports a non-zero hBTC balance held entirely in the address balance", async () => {
-      const balances = await getAccountBalances(config, HBTC_HOLDER);
+      const balances = await getAccountBalances(makeResolvedContext(config), HBTC_HOLDER);
 
       const hbtc = balances.find(b => b.coinType === toShortStructTag(HBTC_COIN_TYPE));
       assert(hbtc, "no hBTC balance");
@@ -92,7 +93,7 @@ describe.each<SuiTransport>(["grpc", "graphql"])(
     }, 240_000);
 
     it("crafts an hBTC transfer that withdraws from the address balance", async () => {
-      const { unsigned } = await createTransaction(config, HBTC_HOLDER, {
+      const { unsigned } = await createTransaction(makeResolvedContext(config), HBTC_HOLDER, {
         mode: "token.send",
         coinType: HBTC_COIN_TYPE,
         amount: new BigNumber(1000),

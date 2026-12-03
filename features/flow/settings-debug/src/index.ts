@@ -8,3 +8,5 @@ export type * from "./screens/PostOnboardingTool/PostOnboardingTool.types";
 export * from "./screens/PostOnboardingTool/PostOnboardingTool";
 export * from "./screens/CustomLockScreenTool/CustomLockScreenTool";
 export type * from "./screens/CustomLockScreenTool/CustomLockScreenTool.types";
+export * from "./components/RemoveAllAccountsRow/RemoveAllAccountsRow";
+export type * from "./components/RemoveAllAccountsRow/RemoveAllAccountsRow.types";

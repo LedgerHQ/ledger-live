@@ -19,6 +19,17 @@ describe("resolveDestination", () => {
     });
   });
 
+  it("opens the mobile Performance menu and its Startup performance entry", () => {
+    expect(resolveDestination("performance", "mobile")).toEqual({
+      kind: "menu",
+      section: "performance",
+    });
+    expect(resolveDestination("startupPerformance", "mobile")).toEqual({
+      kind: "screen",
+      screen: "startupPerformance",
+    });
+  });
+
   it("opens the screen of an entry available on the platform", () => {
     expect(resolveDestination("logs", "mobile")).toEqual({ kind: "screen", screen: "logs" });
   });

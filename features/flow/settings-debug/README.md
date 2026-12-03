@@ -25,7 +25,7 @@ display order. Everything else derives from it: the ids, the platform-specific s
 maps each `screen` to a route or an address, or on desktop to a modal that takes no data. Both maps
 are typed on the screens of their platform, so a tool without a target does not compile.
 
-The leading tools of Configuration (Feature flags, Environment variables, Coin config) are
+The leading tools of Configuration (Feature flags, App toggles, Environment variables, Coin config) are
 shortcuts: each opens DevTools on one of its tools. The package knows only their screen ids; the
 app maps each one to DevTools and the id of the tool to open.
 
@@ -51,8 +51,10 @@ Analytics Console, Theme Toggle) are found too and stay usable in the results.
 - `settings`, a `SettingsDebugPort`: `values.userId` (a redacted `UserId`, exported only by
   `hooks/useSettingsDebugRows.ts`, the file allowed in
   `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
-  `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`, and
+  `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`,
+  `values.jsThreadMonitor`, and
   `setValue({ key, value })`, which the app stores.
+- `resetOnboardingState?()`, `skipOnboarding?()`: optional actions of Configuration.
 
 The user id shows in Information, the two toggles and the Recover deeplinks environment in
 Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover feature flag
@@ -60,10 +62,21 @@ Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover
 turns the production deeplinks on with a flag override, and off by removing it. The row is hidden
 when the app has no such flag.
 
+`resetOnboardingState` and `skipOnboarding` are optional actions: the Configuration rows of the same
+name run them, and are hidden when the app does not provide them, as desktop does. The app sets the
+onboarding as never completed or as completed, then restarts. Reset is tagged as erasing data.
+
 `values.mockServerTransport` is the Mock server transport toggle of Connectivity. The app turns the
 device mock server transport on or off, and restarts if it needs to. The row is hidden when the app
 leaves it undefined, as mobile does. Connectivity shows on desktop because the catalog lists this row
 in it (`SETTINGS_DEBUG_ROWS`), even when the row is hidden.
+
+`values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
+JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
+
+Each row of `SETTINGS_DEBUG_ROWS` lists its `platforms`, like a tool. A section shows on a platform
+when it has a tool or a settings row of that platform: the JS thread monitor is mobile only, so
+desktop has no Performance section. Reset and Skip onboarding are mobile only too.
 
 ## Tools in this package
 
@@ -98,12 +111,18 @@ after a confirmation. Its `MockAccountsToolPort`:
   `empty`, `stablecoins` or `stocks`), replaces the wallet's accounts and resolves with how many it
   generated. A rejection shows an error.
 
+`RemoveAllAccountsRow` (Mock accounts section, both platforms) is the "Remove all accounts" row:
+both apps pass it as a child of the Mock accounts `DebugSectionMenu`, after a destructive
+confirmation. Props: `removeAllAccounts()`, which the app implements by clearing the accounts of its
+store. The sheet stays open, both actions disabled, until it settles.
+
 ## Exports
 
 | Export                                                       | Purpose                              |
 | ------------------------------------------------------------ | ------------------------------------ |
 | `DebugHub`, `DebugSectionMenu`                               | The hub and one category             |
 | `PostOnboardingTool`                                         | The post-onboarding tool             |
+| `RemoveAllAccountsRow`, `RemoveAllAccountsRowProps`          | The "Remove all accounts" row        |
 | `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
 | `MockAccountsToolPort`, `MockAccountsRequest`                | What the mock accounts tool needs    |
 | `resolveDestination`, `toDebugPath`, `parseDebugPath`        | Destination and address of a node    |

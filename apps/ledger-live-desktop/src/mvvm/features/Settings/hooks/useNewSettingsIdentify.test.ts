@@ -32,4 +32,22 @@ describe("useNewSettingsIdentify", () => {
 
     expect(updateIdentify).toHaveBeenCalledTimes(2);
   });
+
+  it("identifies again when the params change the hidden settings", () => {
+    const { store } = renderWithNewSettings(true);
+
+    act(() => {
+      store.dispatch(
+        setOverride({
+          key: "newSettings",
+          value: {
+            enabled: true,
+            params: { hideMyLedgerProvider: true, hideMockAppUpdate: false },
+          },
+        }),
+      );
+    });
+
+    expect(updateIdentify).toHaveBeenCalledTimes(1);
+  });
 });

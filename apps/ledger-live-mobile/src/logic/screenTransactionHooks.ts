@@ -2,7 +2,7 @@ import invariant from "invariant";
 import { concat, of, from, Subscription } from "rxjs";
 import { concatMap, filter } from "rxjs/operators";
 import { useState, useCallback, useEffect, useRef } from "react";
-import { InteractionManager, Platform } from "react-native";
+import { Platform } from "react-native";
 import { log } from "@ledgerhq/logs";
 import { useRoute, useNavigation, type RouteProp } from "@react-navigation/native";
 import type {
@@ -45,6 +45,7 @@ import type { StellarAddAssetFlowParamList } from "~/families/stellar/AddAssetFl
 import { mevProtectionSelector } from "~/reducers/settings";
 import { useNewSendFlowFeature } from "LLM/features/Send/hooks/useNewSendFlowFeature";
 import type { AppDispatch } from "~/state-manager/configureStore";
+import { runWhenIdle } from "./runWhenIdle";
 
 type Navigation =
   | StackNavigatorNavigation<SendFundsNavigatorStackParamList, ScreenName.SendSummary>
@@ -86,7 +87,7 @@ const completeSignBroadcast = ({
     ...routeParams,
     result: operation,
   });
-  InteractionManager.runAfterInteractions(() => {
+  runWhenIdle(() => {
     updateAccountWithUpdater(mainAccount.id, account => addPendingOperation(account, operation));
   });
 };
@@ -108,7 +109,7 @@ const completeSignedTxBroadcast = ({
     ...route.params,
     result: operation,
   });
-  InteractionManager.runAfterInteractions(() => {
+  runWhenIdle(() => {
     dispatch(
       updateAccountWithUpdater({
         accountId: mainAccount.id,

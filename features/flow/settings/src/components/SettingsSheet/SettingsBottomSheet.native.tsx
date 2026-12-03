@@ -18,6 +18,7 @@ function SettingsBottomSheetContent({ children }: Readonly<{ children: ReactNode
     <BottomSheetScrollView
       contentContainerStyle={{ paddingBottom: bottomInset + CONTENT_BOTTOM_SPACING }}
       showsVerticalScrollIndicator={false}
+      alwaysBounceVertical={false}
     >
       {children}
     </BottomSheetScrollView>
@@ -49,6 +50,7 @@ export function SettingsBottomSheet({
       preventBackdropClick={!canClose}
       enablePanDownToClose={canClose}
       enableDynamicSizing
+      maxDynamicContentSize="fullWithOffset"
       contentHasBottomSpace
       testID={testID}
     >

@@ -5,12 +5,17 @@ import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
 import { useSelector } from "~/context/hooks";
 import { useMobileRecoverDeeplinks } from "./useMobileRecoverDeeplinks";
+import { useOnboardingStateActions } from "./useOnboardingStateActions";
+import { useMobileDebugResetActions } from "./useMobileDebugResetActions";
 
 export function useMobileDebugSettingsPort(): SettingsDebugPort {
+  const actions = useMobileDebugResetActions();
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
+  const jsThreadMonitor = useEnv("JS_THREAD_MONITOR");
   const { recoverDeeplinks, setProdDeeplinks } = useMobileRecoverDeeplinks();
+  const { resetOnboardingState, skipOnboarding } = useOnboardingStateActions();
   const values = useMemo<SettingsDebugPort["values"]>(
     () => ({
       userId,
@@ -18,8 +23,9 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
       analyticsConsole,
       themeToggle,
       recoverDeeplinks,
+      jsThreadMonitor,
     }),
-    [userId, analyticsConsole, themeToggle, recoverDeeplinks],
+    [userId, analyticsConsole, themeToggle, recoverDeeplinks, jsThreadMonitor],
   );
   const setValue = useCallback(
     (update: SettingsDebugUpdate) => {
@@ -33,9 +39,15 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
         case "recoverDeeplinks":
           setProdDeeplinks(update.value);
           return;
+        case "jsThreadMonitor":
+          setEnv("JS_THREAD_MONITOR", update.value);
+          return;
       }
     },
     [setProdDeeplinks],
   );
-  return useMemo(() => ({ values, setValue }), [values, setValue]);
+  return useMemo(
+    () => ({ values, setValue, ...actions, resetOnboardingState, skipOnboarding }),
+    [values, setValue, actions, resetOnboardingState, skipOnboarding],
+  );
 }

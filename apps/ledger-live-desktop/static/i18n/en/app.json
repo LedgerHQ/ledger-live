@@ -5981,6 +5981,25 @@
         "failed_one": "{{count}} account could not be loaded.",
         "failed_other": "{{count}} accounts could not be loaded."
       },
+      "resetOnboardingState": {
+        "title": "Reset onboarding state",
+        "description": "Sets the app as if the onboarding was never completed"
+      },
+      "skipOnboarding": {
+        "title": "Skip onboarding",
+        "description": "Sets the app as if the onboarding has been completed"
+      },
+      "removeAllAccounts": {
+        "title": "Remove all accounts",
+        "description": "Removes every account from the wallet.",
+        "button": "Remove",
+        "confirm": {
+          "title": "Remove all accounts?",
+          "description": "All accounts will be erased. There is no coming back from this.",
+          "confirm": "Remove",
+          "cancel": "Cancel"
+        }
+      },
       "recoverDeeplinks": {
         "title": "Ledger Recover deeplinks environment",
         "description": "Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is \"{{environment}}\")",
@@ -5992,6 +6011,14 @@
         "launch": "Test lock screen",
         "assets": "Graphical assets"
       },
+      "jsThreadMonitor": {
+        "title": "JS thread monitor",
+        "description": "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics."
+      },
+      "confirmRestoreSettings": "Restore all settings to their default values? This cannot be undone.",
+      "confirmForgetDevices": "Forget all seed devices? This cannot be undone.",
+      "restoreSettings": "Restore all settings to their default values",
+      "forgetDevices": "Forget all seed devices",
       "mockServerTransport": {
         "title": "Mock server transport",
         "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."
@@ -6045,46 +6072,46 @@
         }
       },
       "mockAccounts": {
-        "description": "Generate mock accounts for testing purposes. These tools allow you to create test accounts with various currencies and configurations.",
+        "description": "Choose currencies or use a preset. Generating mock accounts replaces the accounts in this wallet.",
         "groups": {
           "custom": "Custom generation",
           "presets": "Presets"
         },
         "currencies": {
           "title": "Currencies",
-          "description": "Select currencies and add tokens",
+          "description": "Create one account per selected currency.",
           "placeholder": "Choose currencies...",
           "selectedCount_one": "{{count}} currency selected",
           "selectedCount_other": "{{count}} currencies selected"
         },
         "tokenIds": {
           "title": "Token IDs (optional)",
-          "description": "Comma-separated token IDs added to each generated account",
+          "description": "Separate token IDs with commas to include them in each account.",
           "placeholder": "token1, token2, token3",
           "generate_one": "Generate {{count}} account",
           "generate_other": "Generate {{count}} accounts"
         },
         "presets": {
           "random": {
-            "title": "Quick generation",
-            "description": "Generate {{accounts}} random accounts with random currencies",
+            "title": "Random currencies",
+            "description": "Create {{accounts}} accounts using randomly selected currencies.",
             "button_one": "Generate {{count}} account",
             "button_other": "Generate {{count}} accounts"
           },
           "empty": {
-            "title": "Empty generation",
-            "description": "Generate an empty account",
+            "title": "Empty account",
+            "description": "One Ethereum account with a zero balance and no transactions.",
             "button": "Generate empty account"
           },
           "stablecoins": {
-            "title": "Stablecoin preset",
-            "description": "Generate Ethereum, Arbitrum, Optimism, Base, Solana, Tron and Algorand accounts with top stablecoins (max 5 per network)",
+            "title": "Stablecoins",
+            "description": "Up to five stablecoins per network on Ethereum, Arbitrum, Optimism, Base, Solana, Tron and Algorand.",
             "button_one": "Generate {{count}} stablecoin account",
             "button_other": "Generate {{count}} stablecoin accounts"
           },
           "stocks": {
-            "title": "Stocks preset",
-            "description": "Generate accounts with the top tokenized stocks from DADA (category=stocks) as sub-accounts under their network",
+            "title": "Tokenized stocks",
+            "description": "One account per network, with its top tokenized stocks as subaccounts.",
             "button_one": "Generate {{count}} stock account",
             "button_other": "Generate {{count}} stock accounts",
             "loading": "Loading stock data…"
@@ -6151,7 +6178,6 @@
         "startTour": "Product and release tours",
         "lottie": "Lotties",
         "videos": "Videos",
-        "swiper": "Swiper",
         "queuedDrawers": "Successive drawers",
         "payContactSuccess": "Pay contact success",
         "sendSuccess": "Send success",
@@ -6174,6 +6200,7 @@
         "playground": "Playground",
         "moreFeatures": "More features",
         "featureFlags": "Feature flags",
+        "appToggles": "App toggles",
         "env": "Environment variables",
         "coinConfig": "Coin config",
         "moreConfiguration": "More configuration",

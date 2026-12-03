@@ -47,8 +47,8 @@ import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
-import { CustomLockScreenToolScreen } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
-import { MockAccountsToolScreen } from "LLD/features/Settings/sections/mockAccountsTool/MockAccountsToolScreen";
+import { LegacyCustomLockScreenToolRoute } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
+import { LegacyMockAccountsToolRoute } from "LLD/features/Settings/sections/mockAccountsTool/MockAccountsToolScreen";
 import { DeveloperQaScreen } from "./components/DeveloperQaScreen";
 import OsUpdatesDebugHub from "LLD/features/OsUpdate/Debug/OsUpdatesDebugHub";
 import OsUpdateGallery from "LLD/features/OsUpdate/Debug/Gallery";
@@ -194,8 +194,8 @@ const SectionDeveloper = () => (
           </DeveloperQaScreen>
         }
       />
-      <Route path="custom-lock-screen-qa" element={<CustomLockScreenToolScreen />} />
-      <Route path="mock-accounts-qa" element={<MockAccountsToolScreen />} />
+      <Route path="custom-lock-screen-qa" element={<LegacyCustomLockScreenToolRoute />} />
+      <Route path="mock-accounts-qa" element={<LegacyMockAccountsToolRoute />} />
       <Route
         path="info-state-qa"
         element={

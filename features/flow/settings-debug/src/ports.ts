@@ -24,6 +24,8 @@ export type SettingsDebugValues = Readonly<{
   recoverDeeplinks: RecoverDeeplinksEnvironment | undefined;
   /** Whether the device mock server transport is on. Undefined when the app has none: the row is hidden. */
   mockServerTransport?: boolean;
+  /** Whether the JS thread monitor overlay is shown. Undefined when the app has none: the row is hidden. */
+  jsThreadMonitor?: boolean;
 }>;
 
 export type SettingsDebugUpdate = UpdateOf<{
@@ -31,10 +33,19 @@ export type SettingsDebugUpdate = UpdateOf<{
   themeToggle: boolean;
   recoverDeeplinks: boolean;
   mockServerTransport: boolean;
+  jsThreadMonitor: boolean;
 }>;
 
-/** The port the app provides to the Debug section. */
-export type SettingsDebugPort = SettingsPort<SettingsDebugValues, SettingsDebugUpdate>;
+/** The port the app provides to the Debug section. A missing action hides its row. */
+export type SettingsDebugPort = SettingsPort<SettingsDebugValues, SettingsDebugUpdate> &
+  Readonly<{
+    /** Sets the app as if the onboarding was never completed, then restarts it. */
+    resetOnboardingState?: () => void;
+    /** Sets the app as if the onboarding was completed, then restarts it. */
+    skipOnboarding?: () => void;
+    restoreSettings: () => void;
+    forgetDevices: () => void;
+  }>;
 
 /** The app opens a destination its own way: a route on mobile, an address on desktop. */
 export type DebugNavigationPort = Readonly<{

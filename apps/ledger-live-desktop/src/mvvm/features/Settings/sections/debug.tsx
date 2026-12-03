@@ -1,10 +1,12 @@
 import React, { useCallback, useMemo } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { userIdSelector } from "@domain/entity-client-identity";
 import {
   DebugHub,
   DebugSectionMenu,
   parseDebugPath,
+  RemoveAllAccountsRow,
   toDebugPath,
   type DebugNavigationPort,
   type SettingsDebugPort,
@@ -15,15 +17,18 @@ import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { initAccounts } from "~/renderer/actions/accounts";
 import { openModal } from "~/renderer/actions/modals";
 import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { importAppJsonFile } from "~/renderer/screens/settings/sections/Developer/AppJsonImporter/importAppJsonFile";
+import { restoreDebugSettings, forgetDebugDevices } from "~/renderer/actions/debugSettings";
 import { DESKTOP_DEBUG_PAGES, isDesktopDebugPage } from "./debugPages";
 import { getDesktopDebugModal, getDesktopDebugRoute } from "./debugScreenRoutes";
 import { useDesktopRecoverDeeplinks } from "./useDesktopRecoverDeeplinks";
 
 /** The Debug section's port on desktop: the user id from the store, the debug env toggles and the Recover deeplinks environment. */
 function useDesktopDebugSettingsPort(): SettingsDebugPort {
+  const navigate = useNavigate();
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
@@ -52,7 +57,24 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
     },
     [setProdDeeplinks],
   );
-  return useMemo(() => ({ values, setValue }), [values, setValue]);
+  const dispatch = useDispatch();
+  const { t } = useTranslation();
+  return useMemo(
+    () => ({
+      values,
+      setValue,
+      restoreSettings: () => {
+        if (!window.confirm(t("settings.debug.confirmRestoreSettings"))) return;
+        flushSync(() => dispatch(restoreDebugSettings()));
+        navigate("/onboarding", { replace: true });
+      },
+      forgetDevices: () => {
+        if (window.confirm(t("settings.debug.confirmForgetDevices")))
+          dispatch(forgetDebugDevices());
+      },
+    }),
+    [values, setValue, dispatch, navigate, t],
+  );
 }
 
 type DesktopDebugSectionProps = Readonly<{ subPath: string }>;
@@ -105,6 +127,7 @@ export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
     (content: string) => importAppJsonFile(content, dispatch, t),
     [dispatch, t],
   );
+  const removeAllAccounts = useCallback(() => dispatch(initAccounts([])), [dispatch]);
 
   if (page) {
     return (
@@ -125,7 +148,10 @@ export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
     return (
       <DebugSectionMenu section={destination.section} platform="desktop" port={port}>
         {destination.section === "generators" && (
-          <AppJsonImporter importAppJson={importAppJson} testID="settings-debug-app-json" />
+          <>
+            <AppJsonImporter importAppJson={importAppJson} testID="settings-debug-app-json" />
+            <RemoveAllAccountsRow removeAllAccounts={removeAllAccounts} />
+          </>
         )}
       </DebugSectionMenu>
     );

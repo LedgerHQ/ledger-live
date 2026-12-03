@@ -43,9 +43,24 @@ const resources = {
             tester: "Custom lock-screen tester",
             assets: "Graphical assets",
           },
+          resetOnboardingState: {
+            title: "Reset onboarding state",
+            description: "Sets the app as if the onboarding was never completed",
+          },
+          skipOnboarding: {
+            title: "Skip onboarding",
+            description: "Sets the app as if the onboarding has been completed",
+          },
+          restoreSettings: "Restore all settings to their default values",
+          forgetDevices: "Forget all seed devices",
           mockServerTransport: {
             title: "Mock server transport",
             description: "Connect to a device mock server instead of a physical device.",
+          },
+          jsThreadMonitor: {
+            title: "JS thread monitor",
+            description:
+              "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics.",
           },
           postOnboarding: {
             start: { button: "Start" },
@@ -67,6 +82,17 @@ const resources = {
           lottie: {
             summary: "Showing '{{animationKey}}' for {{deviceModel}}",
             sameAnimationAs: "Same animation as {{animationKey}}",
+          },
+          removeAllAccounts: {
+            title: "Remove all accounts",
+            description: "Removes every account from the wallet.",
+            button: "Remove",
+            confirm: {
+              title: "Remove all accounts?",
+              description: "All accounts will be erased. There is no coming back from this.",
+              confirm: "Remove",
+              cancel: "Cancel",
+            },
           },
           back: "Back",
           layout: { grid: "Grid", list: "List" },

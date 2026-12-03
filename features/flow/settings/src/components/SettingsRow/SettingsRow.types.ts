@@ -8,6 +8,8 @@ export type SettingsRowSelectOption = Readonly<{
   description?: string;
   /** Shorter text the closed select shows instead of `label`, e.g. a currency ticker. */
   shortLabel?: string;
+  /** Visual before the option, in the list and on the closed select, e.g. a crypto icon. */
+  leading?: ReactNode;
 }>;
 
 export type SettingsRowSegment = Readonly<{ value: string; label: string }>;
@@ -68,7 +70,12 @@ export type SettingsRowTrailing =
       value: string;
       placeholder: string;
       onValueChange: (value: string) => void;
-      submit: Readonly<{ label: string; onSelect: () => void; disabled?: boolean }>;
+      submit: Readonly<{
+        label: string;
+        onSelect: () => void;
+        disabled?: boolean;
+        appearance?: SettingsRowAction["appearance"];
+      }>;
     }>
   | Readonly<{
       type: "segmented";

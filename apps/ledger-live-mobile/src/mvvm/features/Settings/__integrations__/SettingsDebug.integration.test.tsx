@@ -1,12 +1,27 @@
 import React from "react";
-import { Text } from "react-native";
+import { Alert, Text } from "react-native";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
+import { syncRemoteConfig } from "@shared/feature-flags";
 import { getEnv, setEnv } from "@shared/env";
-import { act, fireEvent, render, screen, within, withFlagOverrides } from "@tests/test-renderer";
+import { genAccount } from "@ledgerhq/live-common/mock/account";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+  withFlagOverrides,
+} from "@tests/test-renderer";
 import type { DebugSectionId } from "@features/flow-settings-debug";
+import { replaceAccounts } from "~/actions/accounts";
+import { DeviceModelId } from "@ledgerhq/types-devices";
+import { addKnownBleDevice } from "~/actions/ble";
+import { addKnownDevice, mapBleDeviceToKnownDevice } from "~/reducers/knownDevices";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
+import { hasCompletedOnboardingSelector, readOnlyModeEnabledSelector } from "~/reducers/settings";
 
 jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
@@ -67,9 +82,39 @@ beforeEach(() => {
 afterEach(() => {
   setEnv("ANALYTICS_CONSOLE", false);
   setEnv("DEBUG_THEME", false);
+  setEnv("JS_THREAD_MONITOR", false);
 });
 
 describe("Settings Debug section", () => {
+  it.each(["cancel", "destructive"] as const)(
+    "forgets devices only on confirmation (%s)",
+    async choice => {
+      const { user, store } = await openDebugSection("debugging");
+      const device = { id: "ble-id", name: "Nano X", modelId: DeviceModelId.nanoX };
+      const knownDevice = mapBleDeviceToKnownDevice(device);
+      act(() => {
+        store.dispatch(addKnownBleDevice(device));
+        store.dispatch(addKnownDevice(knownDevice));
+      });
+
+      const alert = jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
+        const button = buttons?.find(item => item.style === choice);
+        if (!button) throw new Error("Missing confirmation button");
+        button.onPress?.();
+      });
+      try {
+        await user.press(screen.getByTestId("settings-debug-forget-devices"));
+        expect(alert).toHaveBeenCalledTimes(1);
+        expect(store.getState().ble.knownDevices).toEqual(choice === "cancel" ? [device] : []);
+        expect(store.getState().knownDevices.knownDevices).toEqual(
+          choice === "cancel" ? [knownDevice] : [],
+        );
+      } finally {
+        alert.mockRestore();
+      }
+    },
+  );
+
   it("lists the eight sections in the hub", async () => {
     await openDebug();
 
@@ -136,6 +181,22 @@ describe("Settings Debug section", () => {
     ).toBeVisible();
   });
 
+  it("removes every account from Mock accounts once confirmed", async () => {
+    const { user, store } = await openDebugSection("generators");
+    act(() => {
+      store.dispatch(replaceAccounts([genAccount("remove-all")]));
+    });
+
+    await user.press(
+      within(screen.getByTestId("settings-debug-remove-all-accounts")).getByText("Remove"),
+    );
+    await user.press(
+      await screen.findByTestId("settings-debug-remove-all-accounts-confirm-remove"),
+    );
+
+    await waitFor(() => expect(store.getState().accounts.active).toEqual([]));
+  });
+
   it("shows the running JS engine directly in the Information section", async () => {
     await openDebugSection("information");
 
@@ -192,12 +253,43 @@ describe("Settings Debug section", () => {
     expect(getEnv("DEBUG_THEME")).toBe(false);
   });
 
-  it("opens DevTools on Feature flags from its row of Configuration", async () => {
+  it("shows the onboarding state rows in Configuration, reset tagged as erasing data", async () => {
+    await openDebugSection("configuration");
+
+    const reset = within(screen.getByTestId("settings-debug-reset-onboarding-state"));
+    expect(reset.getByText("Reset onboarding state")).toBeVisible();
+    expect(reset.getByText("Erases data")).toBeVisible();
+    expect(screen.getByText("Skip onboarding")).toBeVisible();
+  });
+
+  it("skips the onboarding from Configuration", async () => {
+    const { user, store } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId("settings-debug-skip-onboarding"));
+
+    expect(hasCompletedOnboardingSelector(store.getState())).toBe(true);
+    expect(readOnlyModeEnabledSelector(store.getState())).toBe(false);
+  });
+
+  it("resets the onboarding state from Configuration", async () => {
+    const { user, store } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId("settings-debug-skip-onboarding"));
+    await user.press(screen.getByTestId("settings-debug-reset-onboarding-state"));
+
+    expect(hasCompletedOnboardingSelector(store.getState())).toBe(false);
+    expect(readOnlyModeEnabledSelector(store.getState())).toBe(true);
+  });
+
+  it.each([
+    ["featureFlags", "feature-flags"],
+    ["appToggles", "app-toggles"],
+  ])("opens DevTools on %s from Configuration", async (entry, tool) => {
     const { user } = await openDebugSection("configuration");
 
-    await user.press(screen.getByTestId("settings-debug-entry-featureFlags"));
+    await user.press(screen.getByTestId(`settings-debug-entry-${entry}`));
 
-    expect(await screen.findByTestId("devtools-screen")).toHaveTextContent("feature-flags");
+    expect(await screen.findByTestId("devtools-screen")).toHaveTextContent(tool);
   });
 
   it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {
@@ -214,6 +306,21 @@ describe("Settings Debug section", () => {
     await turn("settings-debug-theme-toggle-toggle", true);
 
     expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("shows the JS thread monitor in Performance, off by default", async () => {
+    await openDebugSection("performance");
+
+    expect(screen.getByText("JS thread monitor")).toBeVisible();
+    expect(getEnv("JS_THREAD_MONITOR")).toBe(false);
+  });
+
+  it("turns the JS thread monitor on, and stores it in JS_THREAD_MONITOR", async () => {
+    await openDebugSection("performance");
+
+    await turn("settings-debug-js-thread-monitor-toggle", true);
+
+    expect(getEnv("JS_THREAD_MONITOR")).toBe(true);
   });
 
   it("tracks the Settings home but no Debug page", async () => {
@@ -249,6 +356,28 @@ describe("Settings Debug section", () => {
 
       await turn(recoverToggle, false);
       expect(currentEnv("protect-simu")).toBeVisible();
+    });
+
+    it("switches off production deeplinks when production comes from remote config", async () => {
+      const { store } = await openDebugSection("configuration");
+      const action = syncRemoteConfig();
+      const remoteFeature = { enabled: true, params: { protectId: "protect-prod" } };
+      act(() => {
+        store.dispatch({
+          ...action,
+          meta: { ...action.meta, remoteFlags: { protectServicesMobile: remoteFeature } },
+        });
+      });
+      expect(screen.getByTestId(recoverToggle)).toBeChecked();
+
+      await turn(recoverToggle, false);
+
+      expect(screen.getByTestId(recoverToggle)).not.toBeChecked();
+      expect(currentEnv("protect-simu")).toBeVisible();
+      expect(store.getState().featureFlags.overrides.protectServicesMobile).toEqual({
+        enabled: true,
+        params: { protectId: "protect-simu" },
+      });
     });
 
     it("finds the row from the search and keeps it usable", async () => {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { describeDebugSectionMenu } from "../../testing/debugMenuScenarios";
@@ -18,9 +18,11 @@ describe("DebugSectionMenu header on desktop", () => {
       </I18nWrapper>,
     );
 
-    await userEvent.click(screen.getByLabelText("Back"));
+    const toolList = within(screen.getByTestId("settings-debug-featuresAndFlows"));
+    expect(screen.getByText("featuresAndFlows")).toBeVisible();
+    expect(toolList.queryByText("featuresAndFlows")).toBeNull();
 
-    expect(screen.getByText("featuresAndFlows")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(open).toHaveBeenCalledWith({ kind: "hub" });
   });
 });

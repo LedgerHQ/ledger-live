@@ -21,6 +21,8 @@ export function createFakeSettingsDebugPort(
       mockServerTransport: false,
       ...overrides,
     },
+    restoreSettings: jest.fn(),
+    forgetDevices: jest.fn(),
     setValue: jest.fn(),
   };
 }

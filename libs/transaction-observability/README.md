@@ -53,7 +53,7 @@ operation. That asymmetry drives the whole design:
 
 | | sign | broadcast |
 |---|---|---|
-| action wording | the family's own `mode` / `model.kind` | an `OperationType` |
+| action wording | the family's own `mode` / `model.kind` (a Solana `mode` too) | an `OperationType` |
 | delegation target | read from the transaction | only if the family copies it into `Operation.extra` |
 | originating route | not known (no `broadcastConfig`) | attributed from `broadcastConfig.source` |
 

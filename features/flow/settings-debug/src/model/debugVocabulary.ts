@@ -18,10 +18,15 @@ export type DebugToolOrder = "catalog" | "alphabetical";
 export type SettingsDebugRowId =
   | "userId"
   | "jsEngine"
+  | "resetOnboardingState"
+  | "skipOnboarding"
   | "analyticsConsole"
   | "themeToggle"
   | "recoverDeeplinks"
-  | "mockServerTransport";
+  | "restoreSettings"
+  | "forgetDevices"
+  | "mockServerTransport"
+  | "jsThreadMonitor";
 
 export const DEBUG_MENU_LAYOUTS = ["grid", "list"] as const;
 
