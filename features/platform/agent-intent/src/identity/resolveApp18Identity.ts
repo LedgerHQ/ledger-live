@@ -86,12 +86,16 @@ async function loadRecoveredIdentity(
     return { recovered: await store.load() };
   } catch (error) {
     if (!isCorruptStoreError(error)) throw error;
-    try {
-      await store.clear();
-    } catch (cleanupCause) {
-      throw new App18IdentityCleanupError(error, cleanupCause);
-    }
+    await clearCorruptRecord(store, error);
     return { discarded: "corrupt" };
+  }
+}
+
+async function clearCorruptRecord(store: IdentityStorePort, corruption: unknown): Promise<void> {
+  try {
+    await store.clear();
+  } catch (error) {
+    throw new App18IdentityCleanupError(corruption, error);
   }
 }
 
