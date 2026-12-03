@@ -3844,7 +3844,7 @@ importers:
         specifier: 'catalog:'
         version: 0.79.0
       postcss:
-        specifier: ^8.5.6
+        specifier: 8.5.34
         version: 8.5.34
       tailwindcss:
         specifier: 'catalog:'
@@ -10025,7 +10025,7 @@ importers:
         specifier: 10.2.0
         version: 10.2.0(@types/node@24.12.4)(bufferutil@4.1.0)(expect-webdriverio@8.1.0(@wdio/types@10.2.0)(webdriverio@10.2.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)))(utf-8-validate@6.0.6)
       '@wdio/config':
-        specifier: ^10.2.0
+        specifier: 10.2.0
         version: 10.2.0
       '@wdio/globals':
         specifier: 10.2.0
