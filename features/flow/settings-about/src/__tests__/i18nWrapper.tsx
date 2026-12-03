@@ -18,7 +18,7 @@ const resources = {
             title: "Connect with us",
             x: "Follow us on X",
             instagram: "Follow us on Instagram",
-            github: "Review our Github",
+            github: "Follow us on GitHub",
           },
         },
       },

@@ -38,7 +38,7 @@ describe("SettingsAbout on desktop", () => {
     expect(screen.getByText("Connect with us")).toBeInTheDocument();
     expect(screen.getByText("Follow us on X")).toBeInTheDocument();
     expect(screen.getByText("Follow us on Instagram")).toBeInTheDocument();
-    expect(screen.getByText("Review our Github")).toBeInTheDocument();
+    expect(screen.getByText("Follow us on GitHub")).toBeInTheDocument();
   });
 
   it("opens the social and terms links", async () => {

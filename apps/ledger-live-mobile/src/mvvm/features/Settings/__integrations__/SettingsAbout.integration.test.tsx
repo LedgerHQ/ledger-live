@@ -51,7 +51,7 @@ describe("Settings About section", () => {
     expect(screen.getByText("Rate us on App Store")).toBeVisible();
     expect(screen.getByText("Follow us on X")).toBeVisible();
     expect(screen.getByText("Follow us on Instagram")).toBeVisible();
-    expect(screen.getByText("Review our Github")).toBeVisible();
+    expect(screen.getByText("Follow us on GitHub")).toBeVisible();
   });
 
   it("hides the feedback and rate rows when the ratings prompt is off", async () => {
