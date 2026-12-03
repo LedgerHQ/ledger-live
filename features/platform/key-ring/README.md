@@ -16,7 +16,7 @@ kit will replace it without changing the callers.
 |---|---|
 | `KeyRingClient` | The port: activate (create or join), restore, list, add (QR pairing) and remove members, destroy, Cloud Sync streams, lifecycle, service status |
 | `createKeyRingClient(config)` | Builds the app's client at the composition root, on the store's runtime; `client.forDeviceSession` binds it to one DIE device session |
-| `keyRingRuntimeExtra`, `readKeyRingRuntime`, `KeyRingRuntimeMissingError` | The key ring runtime (the keypair store of the member key) in the store's thunk `extraArgument`, built once per store |
+| `keyRingRuntimeExtra`, `readKeyRingRuntime`, `KeyRingRuntimeMissingError` | The key ring runtime (the key store of the member key) in the store's thunk `extraArgument`, built once per store |
 | `selectKeyRingSession` | The opaque session of this instance, passed to every client operation |
 | `commitKeyRingTree`, `commitKeyRingMemberKey`, `importPersistedKeyRingState`, `resetKeyRingState`, `selectPersistedKeyRingState` | Store the opaque results, load and save the persisted state (opaque `KeyRingPersistedState`, same JSON as v1) |
 | `KeyRingStream` | Authentication and encryption on one key tree stream, for Cloud Sync |
@@ -46,22 +46,25 @@ Subpaths:
 | `device/` | The device requirement |
 | `debug/` | The debug tools of the `devtools` subpath |
 | `intents/` | The add and remove member device intents and their job states |
-| `internals/` | Private: opaque handles, the runtime, the `KeypairStore` port, the lifecycle hub, the v1 adapter |
+| `internals/` | Private: opaque handles, the runtime, the v1 key store, the lifecycle hub, the v1 adapter |
 | `store.ts`, `v1.ts`, `devtools.ts`, `testing.ts` | Subpath entries |
 
 ## Rules
 
 - Key material never leaves this package. The member key and the Ledger Sync key sit in the
   `trustchain` slice of `@domain/entity-key-ring` (v1 storage), read only here through
-  `selectKeyRingSecrets` and the internal `KeypairStore` port. Results that change the key tree are
-  opaque values the app stores with `commitKeyRingTree`.
+  `selectKeyRingSecrets` and the v1 key store. Results that change the key tree are opaque values
+  the app stores with `commitKeyRingTree`.
 - Every operation fails with `KeyRingError`s that keep the protocol message. Callers branch on
   `classifyKeyRingError`; error screens show `keyRingErrorForDisplay(error)`, which keeps the
   existing translations (both apps translate key ring errors by their v1 names).
-- The member key lives behind the internal `KeypairStore` port (handles, async, no export), held by the
-  key ring runtime of the store. The thunks, the identity provider and the client reach it through
-  that runtime, so a secure key storage replaces the v1 one without changing their signatures. The
-  v1 runtime answers at once, so a boot import or a reset still stores the new key within its
-  dispatch. The v1 SDK signs with the raw key, so the v1 adapter reads it inside `internals/v1`
-  only.
+- The member key lives behind a `KeyStore & Signer` of `@shared/key-store` (handles, async, no
+  private key out), held by the key ring runtime of the store. The thunks, the identity provider and
+  the client reach it through that runtime, so a secure key storage replaces the v1 one without
+  changing their signatures. The v1 key store (`internals/v1/sliceKeyStore.ts`) keeps the key in
+  the slice and passes the `@shared/key-store/testing` contract. The v1 runtime answers at once, so
+  a boot import or a reset still stores the new key within its dispatch.
+- One exception, v1 only: the v1 SDK signs with the raw member key, so the v1 identity provider and
+  the SDK calls of the v1 client read it from the v1 key store (`memberCredentials()`), inside
+  `internals/v1` only.
 - Both apps ban the v1 packages; this package is the only one that depends on them.

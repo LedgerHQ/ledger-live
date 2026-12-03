@@ -29,6 +29,7 @@
     "@ledgerhq/auth": "catalog:",
     "@ledgerhq/hw-ledger-key-ring-protocol": "catalog:",
     "@ledgerhq/ledger-key-ring-protocol": "catalog:",
+    "@shared/key-store": "workspace:^",
     "zod": "catalog:"
   },
   "peerDependencies": {

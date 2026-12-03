@@ -36,11 +36,7 @@ import { LEDGER_SYNC_APPLICATION_ID } from "./constants";
 import type { V1DeviceBridge } from "./deviceBridge";
 import { v1Lifecycle } from "./lifecycle";
 import { fetchV1ServiceStatus } from "./serviceStatus";
-import {
-  createSliceKeypairStore,
-  generateMemberKeyRecord,
-  type V1KeypairStore,
-} from "./sliceKeypairStore";
+import { createSliceKeyStore, generateMemberKeyRecord, type V1KeyStore } from "./sliceKeyStore";
 import { v1Stream } from "./stream";
 import { withKeyRingErrors } from "./withKeyRingErrors";
 
@@ -76,8 +72,8 @@ export type V1ClientSetup = Readonly<{
   /** The e2e mock environment, whose SDK hands out its own mock member keys. */
   mock: boolean;
   apiBaseUrl: string;
-  /** The keypair store of the app's runtime, which generates member keys. */
-  keypairStore: V1KeypairStore;
+  /** The key store of the app's runtime, which generates member keys. */
+  keyStore: V1KeyStore;
   deviceBridge: V1DeviceBridge;
   lifecycleHub: LifecycleHub;
   createSdk: (deviceAccess: WithDevice) => TrustchainSDK;
@@ -115,7 +111,7 @@ class V1KeyRingClient implements KeyRingClient {
         // The mock SDK only accepts the mock keys it generates itself.
         this.#setup.mock
           ? await this.#sdk.initMemberCredentials()
-          : await generateMemberKeyRecord(this.#setup.keypairStore),
+          : await generateMemberKeyRecord(this.#setup.keyStore),
       ),
     );
   }
@@ -269,7 +265,7 @@ function sessionDeviceAccess(
 }
 
 function memberKeyOf(session: KeyRingSession): KeyRingMemberKeyRecord | null {
-  return createSliceKeypairStore(() => stateOf(session)).memberCredentials();
+  return createSliceKeyStore(() => stateOf(session)).memberCredentials();
 }
 
 function requireMemberKey(session: KeyRingSession): KeyRingMemberKeyRecord {

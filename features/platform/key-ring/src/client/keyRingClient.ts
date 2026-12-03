@@ -29,7 +29,7 @@ export function createKeyRingClient(config: KeyRingClientConfig): KeyRingClient 
     mock: config.mock,
     apiBaseUrl: config.apiBaseUrl,
     deviceBridge: v1BridgeOf(config.deviceBridge),
-    keypairStore: runtimePartsOf(config.runtime).keypairStore,
+    keyStore: runtimePartsOf(config.runtime).keyStore,
     lifecycleHub,
     createSdk: v1SdkFactory({
       mock: config.mock,
@@ -51,7 +51,7 @@ export type KeyRingClientConfig = Readonly<{
   /** How the protocol adapter reaches devices. */
   deviceBridge: KeyRingDeviceBridge;
   /**
-   * The runtime of the app store's thunk `extraArgument`: its keypair store generates member
+   * The runtime of the app store's thunk `extraArgument`: its key store generates member
    * keys.
    */
   runtime: KeyRingRuntime;

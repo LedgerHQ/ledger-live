@@ -5,7 +5,7 @@ import { createV1IdentityProvider } from "../internals/v1/identityProvider";
 
 /**
  * The identity provider of `@ledgerhq/auth`: signs the Keycloak challenge with this instance's
- * member key, held by the keypair store of `runtime`, and attests the key tree it belongs to. Reads
+ * member key, held by the key store of `runtime`, and attests the key tree it belongs to. Reads
  * the session at each authentication, so build it once with a reader over the store and the
  * runtime of that store's thunk `extraArgument`.
  *
@@ -25,5 +25,5 @@ export function createKeyRingIdentityProvider(
   runtime: KeyRingRuntime,
   readSession: () => KeyRingSession,
 ): IdentityProvider {
-  return createV1IdentityProvider(runtimePartsOf(runtime).keypairStore, readSession);
+  return createV1IdentityProvider(runtimePartsOf(runtime).keyStore, readSession);
 }

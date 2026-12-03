@@ -1,5 +1,5 @@
 import type { KeyRingAction, KeyRingRuntime } from "../types";
-import type { V1KeypairStore } from "./v1/sliceKeypairStore";
+import type { V1KeyStore } from "./v1/sliceKeyStore";
 
 /** Wraps `parts` in the opaque value the store extra, the identity provider and the client take. */
 export function toRuntime(parts: RuntimeParts): KeyRingRuntime {
@@ -42,10 +42,10 @@ export function dispatchAnswer(
 /** A value a runtime returns at once, or later for a storage that answers asynchronously. */
 export type RuntimeAnswer<T> = T | Promise<T>;
 
-/** The keypair store of this instance and the state transitions the key ring thunks dispatch. */
+/** The key store of this instance and the state transitions the key ring thunks dispatch. */
 export type RuntimeParts = Readonly<{
   /** The v1 adapter signs with the raw key, so it needs the v1 store's escape hatch. */
-  keypairStore: V1KeypairStore;
+  keyStore: V1KeyStore;
   /** The action that loads the persisted state at boot, with a new member key when needed. */
   importState(persisted: unknown): RuntimeAnswer<KeyRingAction>;
   /** The action that leaves the key tree and keeps a new member key only. */

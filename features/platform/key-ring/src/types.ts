@@ -92,7 +92,7 @@ export type KeyRingDeviceSession = Readonly<{
 export type KeyRingAction = Readonly<{ type: string; payload: unknown }>;
 
 /**
- * A key ring state change that needs the keypair store, such as generating a member key. Dispatch
+ * A key ring state change that needs the key store, such as generating a member key. Dispatch
  * it with the app's dispatch, on a store whose thunk `extraArgument` holds `keyRingRuntimeExtra`;
  * the returned promise settles once the state is stored.
  */
@@ -291,7 +291,7 @@ export interface KeyRingClient {
    */
   forDeviceSession(deviceSession: KeyRingDeviceSession): KeyRingClient;
   /**
-   * Generates a member key for this instance in the keypair store of the runtime, without joining
+   * Generates a member key for this instance in the key store of the runtime, without joining
    * any key tree. Store it with `commitKeyRingMemberKey`.
    */
   createMemberKey(): Promise<KeyRingMemberKeyUpdate>;

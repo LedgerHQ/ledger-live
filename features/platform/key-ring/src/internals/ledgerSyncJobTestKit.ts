@@ -17,7 +17,7 @@ import type { KeyRingClient } from "../types";
 import { createLifecycleHub } from "./lifecycleHub";
 import { keyRingInitialState } from "@domain/entity-key-ring";
 import { createV1Client } from "./v1/client";
-import { createSliceKeypairStore } from "./v1/sliceKeypairStore";
+import { createSliceKeyStore } from "./v1/sliceKeyStore";
 
 /** A v1 SDK whose every method throws unless the test stubs it with its own signature. */
 export function fakeTrustchainSdk(stubs: Partial<TrustchainSDK>): TrustchainSDK {
@@ -43,7 +43,7 @@ export function fakeAppClient(stubs: Partial<TrustchainSDK>): KeyRingClient {
   return createV1Client({
     mock: false,
     apiBaseUrl: "https://trustchain.test",
-    keypairStore: createSliceKeypairStore(() => keyRingInitialState),
+    keyStore: createSliceKeyStore(() => keyRingInitialState),
     deviceBridge: {
       withDevice: () => () => {
         throw new Error("the app device access must not be used");

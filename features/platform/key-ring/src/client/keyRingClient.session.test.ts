@@ -10,7 +10,7 @@ import { createKeyRingV1DeviceBridge } from "../v1";
 import { selectKeyRingSession } from "../state/session";
 import { commitKeyRingTree, importPersistedKeyRingState } from "../state/actions";
 import { keyRingRuntimeExtra } from "../state/runtime";
-import { generateV1MemberKey } from "../internals/v1/sliceKeypairStore";
+import { generateV1MemberKey } from "../internals/v1/sliceKeyStore";
 import { keyRingAuthChallengeFixture } from "../testing";
 
 const APP_URL = "https://trustchain.app.test";

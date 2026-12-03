@@ -1,7 +1,7 @@
 import { keyRingReset, keyRingStateImported, type KeyRingState } from "@domain/entity-key-ring";
 import type { RuntimeParts } from "../runtime";
 import { v1ImportedState } from "./persistence";
-import { createSliceKeypairStore, generateV1MemberKey } from "./sliceKeypairStore";
+import { createSliceKeyStore, generateV1MemberKey } from "./sliceKeyStore";
 
 /**
  * The v1 runtime on the slice state `readState` returns, read at each call. It answers at once, so
@@ -9,7 +9,7 @@ import { createSliceKeypairStore, generateV1MemberKey } from "./sliceKeypairStor
  */
 export function createV1Runtime(readState: () => KeyRingState): RuntimeParts {
   return {
-    keypairStore: createSliceKeypairStore(readState),
+    keyStore: createSliceKeyStore(readState),
     importState(persisted) {
       return keyRingStateImported(v1ImportedState(persisted));
     },
