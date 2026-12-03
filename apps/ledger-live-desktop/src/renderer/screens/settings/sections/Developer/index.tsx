@@ -49,6 +49,7 @@ import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
 import { CustomLockScreenToolScreen } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
 import { PostOnboardingToolScreen } from "LLD/features/Settings/sections/postOnboardingTool/PostOnboardingToolScreen";
+import { MockAccountsToolScreen } from "LLD/features/Settings/sections/mockAccountsTool/MockAccountsToolScreen";
 
 const Default = () => {
   const { t } = useTranslation();
@@ -171,6 +172,7 @@ const SectionDeveloper = () => (
       <Route path="large-screen-upsell-qa" element={<LargeScreenUpsellQa />} />
       <Route path="custom-lock-screen-qa" element={<CustomLockScreenToolScreen />} />
       <Route path="post-onboarding-qa" element={<PostOnboardingToolScreen />} />
+      <Route path="mock-accounts-qa" element={<MockAccountsToolScreen />} />
       <Route path="info-state-qa" element={<InfoStateDevScreen />} />
       <Route path="device-action-content-qa" element={<DeviceActionContentDevScreen />} />
       <Route path="device-intent-executor-qa" element={<DeviceIntentExecutorDevScreen />} />

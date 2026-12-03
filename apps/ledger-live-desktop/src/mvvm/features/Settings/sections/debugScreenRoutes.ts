@@ -11,7 +11,7 @@ export const DESKTOP_DEBUG_SCREEN_ROUTES = {
   postOnboarding: "/settings/developer/post-onboarding-qa",
   analyticsConsentQa: "/settings/developer/analytics-consent-opt-in-qa",
   moreConfiguration: "/settings/developer",
-  moreGenerators: "/settings/developer",
+  mockAccounts: "/settings/developer/mock-accounts-qa",
 } as const satisfies Record<DebugScreenId<"desktop">, string>;
 
 export function getDesktopDebugRoute(screen: DebugScreenId): string | undefined {

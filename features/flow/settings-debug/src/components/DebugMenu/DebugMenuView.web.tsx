@@ -22,6 +22,7 @@ import {
   DatabaseLock,
   Devices,
   Download,
+  Experiment,
   Eye,
   File,
   Grid,
@@ -46,6 +47,7 @@ import {
   Switch,
   Theme,
   Tools,
+  Wallet,
   Warning,
   Wifi,
 } from "@ledgerhq/lumen-ui-react/symbols";
@@ -66,6 +68,7 @@ const ICONS = {
   DatabaseLock,
   Devices,
   Download,
+  Experiment,
   Eye,
   File,
   Grid,
@@ -89,11 +92,20 @@ const ICONS = {
   Switch,
   Theme,
   Tools,
+  Wallet,
   Warning,
   Wifi,
 } as const satisfies Record<DebugIconKey, unknown>;
 
-export function DebugMenuView({ rows, tiles, header, search, layout, testID }: DebugMenuViewProps) {
+export function DebugMenuView({
+  rows,
+  tiles,
+  header,
+  search,
+  layout,
+  children,
+  testID,
+}: DebugMenuViewProps) {
   return (
     <SettingsSection testID={testID}>
       {header && (
@@ -161,6 +173,7 @@ export function DebugMenuView({ rows, tiles, header, search, layout, testID }: D
         const Icon = ICONS[iconKey];
         return <SettingsRow key={id} icon={<Icon size={24} />} {...row} />;
       })}
+      {children}
     </SettingsSection>
   );
 }

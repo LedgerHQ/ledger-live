@@ -6011,13 +6011,78 @@
           "button": "Apply"
         }
       },
+      "mockAccounts": {
+        "description": "Generate mock accounts for testing purposes. These tools allow you to create test accounts with various currencies and configurations.",
+        "groups": {
+          "custom": "Custom generation",
+          "presets": "Presets"
+        },
+        "currencies": {
+          "title": "Currencies",
+          "description": "Select currencies and add tokens",
+          "placeholder": "Choose currencies...",
+          "selectedCount_one": "{{count}} currency selected",
+          "selectedCount_other": "{{count}} currencies selected"
+        },
+        "tokenIds": {
+          "title": "Token IDs (optional)",
+          "description": "Comma-separated token IDs added to each generated account",
+          "placeholder": "token1, token2, token3",
+          "generate_one": "Generate {{count}} account",
+          "generate_other": "Generate {{count}} accounts"
+        },
+        "presets": {
+          "random": {
+            "title": "Quick generation",
+            "description": "Generate {{accounts}} random accounts with random currencies",
+            "button_one": "Generate {{count}} account",
+            "button_other": "Generate {{count}} accounts"
+          },
+          "empty": {
+            "title": "Empty generation",
+            "description": "Generate an empty account",
+            "button": "Generate empty account"
+          },
+          "stablecoins": {
+            "title": "Stablecoin preset",
+            "description": "Generate Ethereum, Arbitrum, Optimism, Base, Solana, Tron and Algorand accounts with top stablecoins (max 5 per network)",
+            "button_one": "Generate {{count}} stablecoin account",
+            "button_other": "Generate {{count}} stablecoin accounts"
+          },
+          "stocks": {
+            "title": "Stocks preset",
+            "description": "Generate accounts with the top tokenized stocks from DADA (category=stocks) as sub-accounts under their network",
+            "button_one": "Generate {{count}} stock account",
+            "button_other": "Generate {{count}} stock accounts",
+            "loading": "Loading stock data…"
+          }
+        },
+        "picker": {
+          "title": "Choose currencies",
+          "searchPlaceholder": "Search currencies",
+          "empty": "No currencies found",
+          "done": "Done"
+        },
+        "confirm": {
+          "title": "Replace your accounts?",
+          "description": "Existing accounts will be erased and replaced by the generated mock accounts.",
+          "confirm": "Generate",
+          "cancel": "Cancel"
+        },
+        "result": {
+          "success_one": "Generated {{count}} mock account.",
+          "success_other": "Generated {{count}} mock accounts.",
+          "error": "Failed to generate mock accounts. Please try again.",
+          "close": "Close"
+        }
+      },
       "back": "Back",
       "layout": {
         "grid": "Grid",
         "list": "List"
       },
       "tags": {
-        "destructive": "Destructive"
+        "destructive": "Erases data"
       },
       "search": {
         "placeholder": "Search debug tools",
@@ -6032,7 +6097,7 @@
         "debugging": "Debugging",
         "information": "Information",
         "performance": "Performance",
-        "generators": "Generators and destructors"
+        "generators": "Mock accounts"
       },
       "entries": {
         "devTools": "DevTools",
@@ -6077,9 +6142,9 @@
         "bluetoothAndLocation": "Bluetooth and location",
         "cameraPermission": "Camera permission",
         "startupPerformance": "Startup performance",
-        "mockAccounts": "Mock accounts",
+        "mockAccounts": "Generate mock accounts",
         "mockAccountsByType": "Mock accounts by type",
-        "moreGenerators": "More generators and destructors"
+        "moreGenerators": "More mock tools"
       }
     },
     "developer": {
@@ -6199,55 +6264,7 @@
       },
       "mockAccounts": {
         "title": "Generate mock accounts",
-        "description": "Generate mock accounts for testing purposes. These tools allow you to create test accounts with various currencies and configurations.",
-        "customGenerate": {
-          "title": "Custom generation",
-          "desc": "Select currencies and add tokens"
-        },
-        "quickGenerate": {
-          "title": "Quick generation",
-          "desc": "Generate 10 random accounts with random currencies"
-        },
-        "emptyGenerate": {
-          "title": "Empty generation",
-          "desc": "Generate an empty account"
-        },
-        "stablecoinGenerate": {
-          "title": "Stablecoin preset",
-          "desc": "Generate Ethereum, Arbitrum, Optimism, Base, Solana, Tron and Algorand accounts with top stablecoins (max 5 per network)"
-        },
-        "stocksGenerate": {
-          "title": "Stocks preset",
-          "desc": "Generate accounts with the top tokenized stocks from DADA (category=stocks) as sub-accounts under their network"
-        },
-        "currencySelector": {
-          "placeholder": "Choose currencies...",
-          "searchPlaceholder": "Search",
-          "noCurrenciesFound": "No currencies found",
-          "noCurrenciesAvailable": "No currencies available",
-          "selectedCount": "{{count}} currency selected",
-          "selectedCount_other": "{{count}} currencies selected"
-        },
-        "tokenIds": {
-          "label": "Token IDs (optional)",
-          "placeholder": "token1, token2, token3"
-        },
-        "buttons": {
-          "generateAccounts": "Generate {{count}} account",
-          "generateAccounts_other": "Generate {{count}} accounts",
-          "generateAccountsQuick": "Generate {{count}} accounts",
-          "generateEmptyAccount": "Generate empty account",
-          "generateStablecoinAccounts": "Generate {{count}} stablecoin account",
-          "generateStablecoinAccounts_other": "Generate {{count}} stablecoin accounts",
-          "generateStockAccounts": "Generate {{count}} stock account",
-          "generateStockAccounts_other": "Generate {{count}} stock accounts",
-          "loadingStocks": "Loading stock data…"
-        },
-        "alerts": {
-          "selectCurrency": "Please select at least one currency",
-          "confirmErase": "Existing accounts will be erased. Continue?",
-          "generateError": "Failed to generate mock accounts. Please try again."
-        }
+        "description": "Generate mock accounts for testing purposes. These tools allow you to create test accounts with various currencies and configurations."
       },
       "featuresAndFlowsDevTool": {
         "title": "Features & Flows",

@@ -84,6 +84,18 @@ testers, which stay in the apps until the flag reaches 100%. Its `PostOnboarding
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
 to preview the production graphics for the selected device.
 
+`MockAccountsTool` (Mock accounts section, desktop only, from `./web`) is also what the legacy
+"Generate mock accounts" row of the desktop Developer page shows, with the same port, until the flag
+reaches 100%. Mobile keeps its own Mock accounts screen. Every generation replaces the accounts of the wallet,
+after a confirmation. Its `MockAccountsToolPort`:
+
+- `currencies`: the currencies the custom generation offers, in display order.
+- `stablecoinAccountsCount`, `stockAccounts` (`{ count, isLoading }`): the counts of the presets.
+  The stocks preset is disabled while loading or when there is no stock.
+- `generate(request)`: generates the accounts of a `MockAccountsRequest` (`custom`, `random`,
+  `empty`, `stablecoins` or `stocks`), replaces the wallet's accounts and resolves with how many it
+  generated. A rejection shows an error.
+
 ## Exports
 
 | Export                                                       | Purpose                              |
@@ -91,14 +103,18 @@ to preview the production graphics for the selected device.
 | `DebugHub`, `DebugSectionMenu`                               | The hub and one category             |
 | `PostOnboardingTool`                                         | The post-onboarding tool             |
 | `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
+| `MockAccountsToolPort`, `MockAccountsRequest`                | What the mock accounts tool needs    |
 | `resolveDestination`, `toDebugPath`, `parseDebugPath`        | Destination and address of a node    |
 | `isOpenableMenu`, `DebugScreenId`, `DebugSectionId`, `DebugEntryId` | Route guards and catalog ids  |
 
 ## Desktop only: `@features/flow-settings-debug/web`
 
-`AppJsonImporter` is the "Load app.json" row. The desktop app shows it in a section of its own, below
-the menu of Generators and destructors. It is not part of the catalog, so mobile has no such
-capability. Props: `importAppJson(content)`, which takes the text of the file, resolves with
+`MockAccountsTool` is the mock accounts tool above, with its `MockAccountsToolProps` (`port`,
+`onBack`).
+
+`AppJsonImporter` is the "Load app.json" row. The desktop app passes it as a child of the Mock accounts
+`DebugSectionMenu`, which shows the children of a section after its catalog rows, in the same
+container. It is not part of the catalog, so mobile has no such capability. Props: `importAppJson(content)`, which takes the text of the file, resolves with
 `{ importedCount, failedCount }` and rejects with an Error whose message the row shows. The app owns
 the parsing and the store updates.
 
@@ -107,4 +123,5 @@ the parsing and the store updates.
 - Mobile: `apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/`, from the Debug row
   of the Settings home.
 - Desktop: `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debug.tsx`, in the Debug
-  tab, in developer mode.
+  tab, in developer mode. `sections/mockAccountsTool/` holds the mock account generators and their
+  `MockAccountsToolPort` adapter.

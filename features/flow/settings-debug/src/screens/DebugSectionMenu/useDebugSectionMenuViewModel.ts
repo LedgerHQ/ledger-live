@@ -23,6 +23,7 @@ export function useDebugSectionMenuViewModel({
   section,
   platform,
   port,
+  children,
   testID = DEBUG_TEST_IDS.sectionMenu(section),
 }: DebugSectionMenuProps): DebugMenuViewProps {
   const { entryTitle, sectionTitle, back, destructive } = useDebugLabels();
@@ -54,6 +55,7 @@ export function useDebugSectionMenuViewModel({
       backLabel: back,
       onBack: () => port.navigation.open(HUB_DESTINATION),
     },
+    children,
     testID,
   };
 }

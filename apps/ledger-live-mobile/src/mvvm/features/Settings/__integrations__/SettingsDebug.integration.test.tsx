@@ -81,7 +81,7 @@ describe("Settings Debug section", () => {
       "Debugging",
       "Information",
       "Performance",
-      "Generators and destructors",
+      "Mock accounts",
     ].forEach(title => expect(screen.getByText(title)).toBeVisible());
   });
 
@@ -128,11 +128,11 @@ describe("Settings Debug section", () => {
     expect(await screen.findByTestId("settings-debug")).toBeVisible();
   });
 
-  it("shows a Destructive tag on the tools that change real data", async () => {
+  it("tags the tools that erase data", async () => {
     await openDebugSection("generators");
 
     expect(
-      within(screen.getByTestId("settings-debug-entry-mockAccounts")).getByText("Destructive"),
+      within(screen.getByTestId("settings-debug-entry-mockAccounts")).getByText("Erases data"),
     ).toBeVisible();
   });
 

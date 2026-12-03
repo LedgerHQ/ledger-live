@@ -5178,7 +5178,7 @@
         "list": "List"
       },
       "tags": {
-        "destructive": "Destructive"
+        "destructive": "Erases data"
       },
       "search": {
         "placeholder": "Search debug tools",
@@ -5193,7 +5193,7 @@
         "debugging": "Debugging",
         "information": "Information",
         "performance": "Performance",
-        "generators": "Generators and destructors"
+        "generators": "Mock accounts"
       },
       "entries": {
         "devTools": "DevTools",
@@ -5238,9 +5238,9 @@
         "bluetoothAndLocation": "Bluetooth and location",
         "cameraPermission": "Camera permission",
         "startupPerformance": "Startup performance",
-        "mockAccounts": "Mock accounts",
+        "mockAccounts": "Generate mock accounts",
         "mockAccountsByType": "Mock accounts by type",
-        "moreGenerators": "More generators and destructors"
+        "moreGenerators": "More mock tools"
       },
       "featureFlagsTitle": "Defined feature flags used in Ledger Wallet",
       "featureFlagsDesc": "Overridden values will be reset if the app is relaunched. Only valid JSON strings will be accepted.",
