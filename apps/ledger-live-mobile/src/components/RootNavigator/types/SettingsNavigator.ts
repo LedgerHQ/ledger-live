@@ -112,7 +112,6 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugQueuedDrawerScreen1]: undefined;
   [ScreenName.DebugQueuedDrawerScreen2]: undefined;
   [ScreenName.LargeMoverLandingPage]: LargeMoverLandingPageParams;
-  [ScreenName.DebugSwipe]: undefined;
   [ScreenName.DebugTooltip]: undefined;
   [ScreenName.DebugProductTour]: undefined;
   [ScreenName.DebugQ2WalletV4Tour]: undefined;

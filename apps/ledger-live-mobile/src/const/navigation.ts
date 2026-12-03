@@ -104,7 +104,6 @@ export enum ScreenName {
   DebugSettings = "DebugSettings",
   DebugSnackbars = "DebugSnackbars",
   DebugTransactionsAlerts = "DebugTransactionsAlerts",
-  DebugSwipe = "DebugSwipe",
   DebugStore = "DebugStore",
   DebugSwap = "DebugSwap",
   DebugCameraPermissions = "DebugCameraPermissions",

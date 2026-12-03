@@ -180,13 +180,6 @@ export default function Features() {
         iconLeft={<Icons.Dollar />}
         onPress={navigateToLargeMover}
       />
-
-      <SettingsRow
-        title="Swiper"
-        desc="Swipe cards"
-        iconLeft={<Icons.CreditCard />}
-        onPress={() => navigation.navigate(ScreenName.DebugSwipe)}
-      />
       <InfoModal
         isOpened={showBaseModalDemo}
         onClose={() => setShowBaseModalDemo(false)}

@@ -28,7 +28,6 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   startTour: ScreenName.DebugStartTour,
   lottie: ScreenName.DebugLottie,
   videos: ScreenName.DebugVideos,
-  swiper: ScreenName.DebugSwipe,
   queuedDrawers: ScreenName.DebugQueuedDrawers,
   payContactSuccess: ScreenName.DebugPayContactSuccess,
   sendSuccess: ScreenName.DebugSendSuccess,

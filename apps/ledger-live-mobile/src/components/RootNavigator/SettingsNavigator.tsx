@@ -101,7 +101,6 @@ import {
   TestScreenWithDrawerRequestingToBeOpened,
 } from "LLM/components/QueuedDrawer/TestScreens";
 import { LargeMoverLandingPage } from "LLM/features/LandingPages/screens/LargeMoverLandingPage";
-import SwiperScreenDebug from "~/screens/Settings/Debug/Features/SwiperScreenDebug";
 import { DebugStorageMigration } from "~/screens/Settings/Debug/Debugging/StorageMigration";
 import CustomCALRefInput from "~/screens/Settings/Developer/CustomCALRefInput";
 import ProductTourScreenDebug from "LLM/features/ProductTour/Debug";
@@ -767,13 +766,6 @@ export default function SettingsNavigator() {
         component={LargeMoverLandingPage}
         options={{
           headerShown: false,
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.DebugSwipe}
-        component={SwiperScreenDebug}
-        options={{
-          title: "Swiper Screen Debug",
         }}
       />
 
