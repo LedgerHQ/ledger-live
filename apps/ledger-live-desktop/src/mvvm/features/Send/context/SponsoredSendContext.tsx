@@ -16,7 +16,6 @@ import { useSponsoredFeeQuote } from "@ledgerhq/live-common/flows/send/sponsored
 import { useSponsoredSendFunnelTracking } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendFunnelTracking";
 import {
   SPONSORED_PHASE,
-  type SponsoredEligibility,
   type SponsoredState,
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import type { SponsoredFeeQuote } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
@@ -68,8 +67,6 @@ type SponsoredSendContextValue = Readonly<{
   sponsoredUnaffordable: boolean;
   /** A rent paid outside this flow hasn't landed: the sponsored option stays off until it does. */
   rentArriving: boolean;
-  /** The provider's verdict; `blocked` also covers a failed check, `pending` until a loaded seam answers. */
-  eligibility: SponsoredEligibility;
   /** The check is still out: the network fees row shows a spinner and stays closed. */
   eligibilityPending: boolean;
 }>;
@@ -216,7 +213,6 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       feeCurrencyTicker,
       feeTokenAccount,
       rentArriving,
-      eligibility,
       eligibilityPending,
     }),
     [
@@ -236,7 +232,6 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       feeCurrencyTicker,
       feeTokenAccount,
       rentArriving,
-      eligibility,
       eligibilityPending,
     ],
   );

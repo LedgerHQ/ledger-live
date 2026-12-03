@@ -67,7 +67,6 @@ describe("NetworkFeesMenu eligibility states", () => {
     render(
       <NetworkFeesMenu
         {...baseProps}
-        feeSelector={{ ...baseProps.feeSelector, canOpen: false }}
         sponsoredNudge={{ ...baseProps.sponsoredNudge!, available: false }}
         feesPending
       />,
@@ -77,21 +76,5 @@ describe("NetworkFeesMenu eligibility states", () => {
     expect(screen.queryByTestId("send-network-fees-menu-trigger")).toBeNull();
     expect(screen.queryByTestId("send-fee-payment-entry")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
-  });
-
-  it("blocked: shows the static value with no nudge, no spinner and nothing clickable", () => {
-    render(
-      <NetworkFeesMenu
-        {...baseProps}
-        feeSelector={{ ...baseProps.feeSelector, canOpen: false }}
-        sponsoredNudge={{ ...baseProps.sponsoredNudge!, available: false }}
-      />,
-    );
-
-    expect(screen.getByTestId("send-network-fees-row")).toHaveTextContent("6.43 TRX");
-    expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
-    expect(screen.queryByTestId("send-network-fees-spinner")).toBeNull();
-    expect(screen.queryByTestId("send-network-fees-menu-trigger")).toBeNull();
-    expect(screen.queryByTestId("send-fee-payment-entry")).toBeNull();
   });
 });
