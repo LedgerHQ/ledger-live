@@ -52,19 +52,19 @@ describe("BorrowAssetCtaView", () => {
     expect(screen.getByText("Borrow USDC")).toBeVisible();
   });
 
-  it("should call onPress once when Explore is pressed", async () => {
+  it("should call onPress once when the card is pressed", async () => {
     const { user } = render(<BorrowAssetCtaView {...viewModel} />);
 
-    await user.press(screen.getByTestId(BORROW_ASSET_CTA_TEST_IDS.button));
+    await user.press(screen.getByRole("button"));
 
     expect(viewModel.onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("should expose the Explore button as the only action of the card", () => {
+  it("should expose the card as its only action", () => {
     render(<BorrowAssetCtaView {...viewModel} />);
 
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Explore" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: /Explore/ })).toBeOnTheScreen();
   });
 
   it("should track one impression with the target", () => {

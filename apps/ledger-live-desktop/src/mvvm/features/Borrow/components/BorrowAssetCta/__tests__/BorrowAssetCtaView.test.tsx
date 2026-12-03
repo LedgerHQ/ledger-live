@@ -51,15 +51,15 @@ describe("BorrowAssetCtaView", () => {
     expect(screen.getByText("Borrow USDC")).toBeVisible();
   });
 
-  it("should call onClick once when Explore is clicked", async () => {
+  it("should call onClick once when the card is clicked", async () => {
     const { user } = render(<BorrowAssetCtaView {...viewModel} />);
 
-    await user.click(screen.getByRole("button", { name: "Explore" }));
+    await user.click(screen.getByText("Explore"));
 
     expect(viewModel.onClick).toHaveBeenCalledTimes(1);
   });
 
-  it("should expose the Explore button as the only action of the card", () => {
+  it("should expose the card as its only action", () => {
     render(<BorrowAssetCtaView {...viewModel} />);
 
     expect(

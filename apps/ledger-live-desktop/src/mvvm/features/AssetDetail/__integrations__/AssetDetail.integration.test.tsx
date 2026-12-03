@@ -1253,7 +1253,7 @@ describe("AssetDetail integration", () => {
       expect(within(cta).getByText("Crypto loans")).toBeVisible();
       expect(within(cta).getByText("Borrow stablecoins")).toBeVisible();
       expect(within(cta).getByText("Borrow at competitive rates")).toBeVisible();
-      expect(within(cta).getByRole("button", { name: "Explore" })).toBeVisible();
+      expect(within(cta).getByRole("button", { name: /Explore/ })).toBeVisible();
       expect(within(cta).getAllByRole("button")).toHaveLength(1);
     });
 
@@ -1321,7 +1321,7 @@ describe("AssetDetail integration", () => {
         { mandatory: undefined },
       );
 
-      await user.click(within(cta).getByRole("button", { name: "Explore" }));
+      await user.click(within(cta).getByRole("button", { name: /Explore/ }));
 
       expect(track).toHaveBeenCalledWith("button_clicked", {
         button: "borrow_asset_cta",
