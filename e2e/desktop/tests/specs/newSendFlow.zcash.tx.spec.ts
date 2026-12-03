@@ -26,8 +26,7 @@ const account = Account.ZEC_1;
 const currency = account.currency;
 const amount = "0.001";
 const birthdayHeight = "2026-08-01";
-// The private balance syncs from its birthday after activation, which outlasts the default budget.
-const PRIVATE_BALANCE_TEST_TIMEOUT = 20 * 60 * 1000;
+const PRIVATE_BALANCE_SYNC_TIMEOUT = 15 * 60 * 1000;
 
 const featureFlags = {
   ...FF_NEW_SEND_FLOW_FIRST_INTERACTION_BANNER_ENABLED,
@@ -93,7 +92,7 @@ async function reachRecipientStep(app: Application, tx: Transaction, entry: Zcas
   await activatePrivateBalance(app);
   await app.layout.syncAccounts();
   if (entry.balanceType === "private") {
-    await app.account.waitForPrivateBalanceUpToDate();
+    await app.account.waitForPrivateBalanceUpToDate(PRIVATE_BALANCE_SYNC_TIMEOUT);
   }
   await openNewSendFromAccount(app, tx);
   if (entry.balanceType === "private") {
@@ -162,7 +161,6 @@ for (const entry of zcashSends) {
       : Addresses.ZEC_1_SHIELDED_ADDRESS;
 
   test.describe("Send - new flow - Zcash shielded", { lock: sendLock.names, ...owner }, () => {
-    test.setTimeout(PRIVATE_BALANCE_TEST_TIMEOUT);
     test.use({
       userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: currency.speculosApp,
@@ -179,6 +177,9 @@ for (const entry of zcashSends) {
       `[${currency.testLabel}] - Send - ${entry.label}`,
       { tag: tags, annotation: { type: "TMS", description: entry.xrayTicket } },
       async ({ app }) => {
+        if (entry.balanceType === "private") {
+          test.setTimeout(test.info().timeout + PRIVATE_BALANCE_SYNC_TIMEOUT);
+        }
         if (signsTransparentSend) {
           await reachAmountStep(app, tx, entry.balanceType);
         } else {

@@ -71,8 +71,8 @@ export class AccountPage extends AppPage {
   }
 
   @step("Wait for the private balance sync to complete")
-  async waitForPrivateBalanceUpToDate() {
-    await expect(this.privateBalanceUpToDateButton).toBeVisible({ timeout: TIMEOUT.xxxxlarge });
+  async waitForPrivateBalanceUpToDate(timeout: number = TIMEOUT.xxxxlarge) {
+    await expect(this.privateBalanceUpToDateButton).toBeVisible({ timeout });
   }
 
   @step("Click on add token button")
