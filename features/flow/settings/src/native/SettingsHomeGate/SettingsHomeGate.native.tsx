@@ -34,11 +34,7 @@ export function SettingsHomeGate({
     <HiddenSettingsProvider rowsToHide={rowsToHide}>
       <TrackScreen category="Settings" />
       <SettingsScrollView>
-        <SettingsHome
-          onSelectSection={onSelectSection}
-          devTools={devTools}
-          testID={testID}
-        />
+        <SettingsHome onSelectSection={onSelectSection} devTools={devTools} testID={testID} />
       </SettingsScrollView>
     </HiddenSettingsProvider>
   );

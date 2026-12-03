@@ -12,11 +12,7 @@ export type SettingsHomeProps = Readonly<{
 }>;
 
 /** Mobile Settings home: one row per section, each opening its screen. */
-export function SettingsHome({
-  onSelectSection,
-  devTools,
-  testID,
-}: SettingsHomeProps) {
+export function SettingsHome({ onSelectSection, devTools, testID }: SettingsHomeProps) {
   return (
     <SettingsHomeView
       {...useSettingsHomeViewModel({ onSelectSection, devTools })}
