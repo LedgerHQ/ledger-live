@@ -11,7 +11,7 @@ export type ReceiveNotice = Readonly<{
   id: ReceiveNoticeKind;
   tone: ReceiveNoticeTone;
   learnMoreUrl?: string;
-  /** The notice has a button, with this label, that runs the family's gate action. */
+  /** The notice has a button that runs the family's gate action. */
   gateAction?: ReceiveGateActionId;
 }>;
 

@@ -1,8 +1,8 @@
-import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
 import type { GetReceiveFamilyConfig } from "@features/flow-receive";
+import { hasTokenStandardEnabled } from "./utils";
 
 const receiveAddressConfig: GetReceiveFamilyConfig = ({ asset }) => {
-  if (asset.type === "CryptoCurrency" && getXrpEnabledTokenStandards(asset.id).length > 0) {
+  if (asset.type === "CryptoCurrency" && hasTokenStandardEnabled(asset.id)) {
     return { notices: ["xrpAddToken"] };
   }
 

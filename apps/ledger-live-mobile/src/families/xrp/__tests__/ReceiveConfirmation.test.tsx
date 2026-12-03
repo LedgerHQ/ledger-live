@@ -77,6 +77,7 @@ describe("XRP ReceiveConfirmation", () => {
       screen: ScreenName.XrpAddTokenReview,
       params: { accountId: XRP_ACCOUNT.id, token: xrpIouToken },
     });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
   });
 
   it("asks again for a removed token", async () => {
@@ -114,6 +115,7 @@ describe("XRP ReceiveConfirmation", () => {
       screen: ScreenName.XrpAddTokenSelectToken,
       params: { accountId: XRP_ACCOUNT.id },
     });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
   });
 
   it("shows no alert when receiving XRP with every token standard off", async () => {
