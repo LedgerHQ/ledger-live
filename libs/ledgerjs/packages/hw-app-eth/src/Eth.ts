@@ -8,6 +8,7 @@ import { LedgerEthTransactionResolution, LoadConfig, ResolutionConfig } from "./
 import {
   EthAppNftNotSupported,
   EthAppPleaseEnableContractData,
+  EthAppTransactionSigningFailed,
   CeloAppPleaseEnableContractData,
 } from "./errors";
 import { signEIP712HashedMessage, signEIP712Message } from "./modules/EIP712";
@@ -35,19 +36,17 @@ const starkQuantizationTypeMap = {
   erc721mintable: 5,
 };
 
-const remapTransactionRelatedErrors = (e: any, chainId: BigNumber) => {
-  if (e && e.statusCode === 0x6a80) {
-    if (chainId.toNumber() === 42220) {
-      return new CeloAppPleaseEnableContractData();
-    }
+const APP_CONFIGURATION_DATA_LENGTH = 4;
+const APP_CONFIGURATION_TIMEOUT_MS = 3000;
+const STATUS_WORD_LENGTH = 2;
+const ARBITRARY_DATA_ENABLED_FLAG = 0x01;
 
-    return new EthAppPleaseEnableContractData(
-      "Please enable Blind signing or Contract data in the Ethereum app Settings",
-    );
-  }
+const hexStatusCode = (statusCode: number) => `0x${statusCode.toString(16)}`;
 
-  return e;
-};
+function describeBlindSigning(blindSigningEnabled: boolean | undefined): string {
+  if (blindSigningEnabled === undefined) return "unknown";
+  return blindSigningEnabled ? "on" : "off";
+}
 
 /**
  * Ethereum API
@@ -277,8 +276,8 @@ export default class Eth {
           APDU_FIELDS.P2,
           chunk,
         )
-        .catch(e => {
-          throw remapTransactionRelatedErrors(e, chainId);
+        .catch(async e => {
+          throw await this.remapTransactionRelatedErrors(e, chainId);
         });
     }
 
@@ -333,13 +332,53 @@ export default class Eth {
   }> {
     return this.transport.send(0xe0, 0x06, 0x00, 0x00).then(response => {
       return {
-        arbitraryDataEnabled: response[0] & 0x01,
+        arbitraryDataEnabled: response[0] & ARBITRARY_DATA_ENABLED_FLAG,
         erc20ProvisioningNecessary: response[0] & 0x02,
         starkEnabled: response[0] & 0x04,
         starkv2Supported: response[0] & 0x08,
         version: "" + response[1] + "." + response[2] + "." + response[3],
       };
     });
+  }
+
+  // Undecorated: it runs inside signTransaction, which already holds the transport lock.
+  private async readBlindSigningEnabled(): Promise<boolean | undefined> {
+    try {
+      const response = await this.transport.send(0xe0, 0x06, 0x00, 0x00, undefined, undefined, {
+        abortTimeoutMs: APP_CONFIGURATION_TIMEOUT_MS,
+      });
+      if (response.length < APP_CONFIGURATION_DATA_LENGTH + STATUS_WORD_LENGTH) {
+        return undefined;
+      }
+      return (response[0] & ARBITRARY_DATA_ENABLED_FLAG) !== 0;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async remapTransactionRelatedErrors(e: any, chainId: BigNumber): Promise<any> {
+    if (e?.statusCode !== 0x6a80) {
+      return e;
+    }
+
+    if (chainId.toNumber() === 42220) {
+      return new CeloAppPleaseEnableContractData();
+    }
+
+    const blindSigningEnabled = await this.readBlindSigningEnabled();
+    const diagnostics = `(code: ${hexStatusCode(e.statusCode)}, blind signing: ${describeBlindSigning(blindSigningEnabled)})`;
+
+    if (blindSigningEnabled === false) {
+      return new EthAppPleaseEnableContractData(
+        `Please enable Blind signing or Contract data in the Ethereum app Settings ${diagnostics}`,
+        e,
+      );
+    }
+
+    return new EthAppTransactionSigningFailed(
+      `The Ethereum app couldn't sign this transaction ${diagnostics}`,
+      { statusWord: e.statusCode, blindSigningEnabled, cause: e },
+    );
   }
 
   /**

@@ -1,4 +1,4 @@
-import { lastValueFrom, Observable } from "rxjs";
+import { concatMap, defer, from, lastValueFrom, Observable, throwError } from "rxjs";
 import {
   GetAddressDAError,
   SignerEth,
@@ -19,12 +19,18 @@ import {
 import { ContextModuleBuilder, ContextModuleChainID } from "@ledgerhq/context-module";
 import { EIP712Message } from "@ledgerhq/types-live";
 import { getEnv } from "@ledgerhq/live-env";
-import { EthAppPleaseEnableContractData } from "./errors";
+import { EthAppPleaseEnableContractData, EthAppTransactionSigningFailed } from "./errors";
+import { readBlindSigningEnabled } from "./readBlindSigningEnabled";
 import { LockedDeviceError, UserRefusedOnDevice } from "@ledgerhq/hw-transport/errors";
 import type { EvmAddress, EvmSigner, EvmSignerEvent } from "./types";
 import type { LoadConfig, ResolutionConfig } from "@ledgerhq/hw-app-eth/services/types";
 import { buildDefaultHttpSignReporter, liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
 import { evmAddressBookProvider } from "./addressBook/evmAddressBookProvider";
+
+function describeBlindSigning(blindSigningEnabled: boolean | undefined): string {
+  if (blindSigningEnabled === undefined) return "unknown";
+  return blindSigningEnabled ? "on" : "off";
+}
 
 export type DAError =
   | GetAddressDAError
@@ -85,10 +91,46 @@ export class DmkSignerEth implements EvmSigner {
       case "6a80":
         return new EthAppPleaseEnableContractData(
           "Please enable Blind signing or Contract data in the Ethereum app Settings",
+          error,
         );
       default:
         return new Error(error._tag);
     }
+  }
+
+  private _failSignTransaction(
+    error: SignTransactionDAError,
+    signingReached: boolean,
+  ): Observable<never> {
+    const isDataRejection = "errorCode" in error && error.errorCode === "6a80";
+    if (!isDataRejection) {
+      return throwError(() => this._mapError<SignTransactionDAError>(error));
+    }
+    if (!signingReached) {
+      return throwError(() => this._mapDataRejection(error, undefined));
+    }
+    return from(readBlindSigningEnabled(this.dmk, this.sessionId)).pipe(
+      concatMap(blindSigningEnabled =>
+        throwError(() => this._mapDataRejection(error, blindSigningEnabled)),
+      ),
+    );
+  }
+
+  private _mapDataRejection(
+    error: SignTransactionDAError,
+    blindSigningEnabled: boolean | undefined,
+  ): Error {
+    const diagnostics = `(code: 0x6a80, blind signing: ${describeBlindSigning(blindSigningEnabled)})`;
+    if (blindSigningEnabled === false) {
+      return new EthAppPleaseEnableContractData(
+        `Please enable Blind signing or Contract data in the Ethereum app Settings ${diagnostics}`,
+        error,
+      );
+    }
+    return new EthAppTransactionSigningFailed(
+      `The Ethereum app couldn't sign this transaction ${diagnostics}`,
+      { statusWord: 0x6a80, blindSigningEnabled, cause: error },
+    );
   }
 
   private _mapResult<T, E extends DAError>(actionState: DeviceActionState<T, E, unknown>): T {
@@ -185,48 +227,50 @@ export class DmkSignerEth implements EvmSigner {
       throw new Error("Invalid transaction");
     }
 
-    return new Observable(observer => {
-      this.signer
+    return defer(() => {
+      let signingReached = false;
+      return this.signer
         .signTransaction(path, buffer, {
           skipOpenApp: true,
         })
-        .observable.subscribe({
-          next: result => {
+        .observable.pipe(
+          concatMap((result): Observable<EvmSignerEvent> => {
             if (result.status === DeviceActionStatus.Error) {
-              observer.error(this._mapError<SignTransactionDAError>(result.error));
+              return this._failSignTransaction(result.error, signingReached);
             }
+            const events: EvmSignerEvent[] = [];
             if (result.status === DeviceActionStatus.Pending) {
               if (result.intermediateValue.step === SignTransactionDAStep.SIGN_TRANSACTION) {
-                observer.next({ type: "signer.evm.signing" });
+                signingReached = true;
+                events.push({ type: "signer.evm.signing" });
               }
               if (result.intermediateValue.step === SignTransactionDAStep.BUILD_CONTEXTS) {
-                observer.next({ type: "signer.evm.loading-context" });
+                events.push({ type: "signer.evm.loading-context" });
               }
               if (result.intermediateValue.step === SignTransactionDAStep.WEB3_CHECKS_OPT_IN) {
-                observer.next({ type: "signer.evm.transaction-checks-opt-in-triggered" });
+                events.push({ type: "signer.evm.transaction-checks-opt-in-triggered" });
               }
               if (
                 result.intermediateValue.step === SignTransactionDAStep.WEB3_CHECKS_OPT_IN_RESULT &&
                 result.intermediateValue.result === true
               ) {
-                observer.next({ type: "signer.evm.transaction-checks-opt-in" });
+                events.push({ type: "signer.evm.transaction-checks-opt-in" });
               }
               if (
                 result.intermediateValue.step === SignTransactionDAStep.WEB3_CHECKS_OPT_IN_RESULT &&
                 result.intermediateValue.result === false
               ) {
-                observer.next({ type: "signer.evm.transaction-checks-opt-out" });
+                events.push({ type: "signer.evm.transaction-checks-opt-out" });
               }
             } else if (result.status === DeviceActionStatus.Completed) {
-              observer.next({
+              events.push({
                 type: "signer.evm.signed",
                 value: this._formatSignature(result.output),
               });
             }
-          },
-          error: error => observer.error(error),
-          complete: () => observer.complete(),
-        });
+            return from(events);
+          }),
+        );
     });
   }
 

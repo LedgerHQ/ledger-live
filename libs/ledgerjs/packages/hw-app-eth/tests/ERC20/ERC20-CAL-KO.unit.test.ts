@@ -2,9 +2,10 @@ import path from "path";
 import axios from "axios";
 import fs from "fs/promises";
 import { BigNumber } from "@ethersproject/bignumber";
+import Transport from "@ledgerhq/hw-transport";
 import { openTransportReplayer, RecordStore } from "@ledgerhq/hw-transport-mocker";
 import { serialize as serializeTransaction, type Transaction } from "@ethersproject/transactions";
-import { EthAppPleaseEnableContractData } from "../../src/errors";
+import { EthAppPleaseEnableContractData, EthAppTransactionSigningFailed } from "../../src/errors";
 import SignatureCALEth from "../fixtures/SignatureCALEth";
 import ledgerService from "../../src/services/ledger";
 import Eth from "../../src/Eth";
@@ -42,16 +43,12 @@ describe("ERC20 dynamic cal", () => {
 
       const eth = new Eth(transport);
 
-      try {
-        await eth.signTransaction("44'/60'/0'/0/0", txHex, resolution);
-        fail();
-      } catch (e) {
-        expect(e).toStrictEqual(
-          new EthAppPleaseEnableContractData(
-            "Please enable Blind signing or Contract data in the Ethereum app Settings",
-          ),
-        );
-      }
+      const error = await eth.signTransaction("44'/60'/0'/0/0", txHex, resolution).catch(e => e);
+      expect(error).toBeInstanceOf(EthAppPleaseEnableContractData);
+      expect(error.name).toBe("EthAppPleaseEnableContractData");
+      expect(error.message).toBe(
+        "Please enable Blind signing or Contract data in the Ethereum app Settings (code: 0x6a80, blind signing: off)",
+      );
     });
 
     it("should ask for blind sign if not in dynamic & local CAL", async () => {
@@ -69,16 +66,101 @@ describe("ERC20 dynamic cal", () => {
 
       const eth = new Eth(transport);
 
-      try {
-        await eth.signTransaction("44'/60'/0'/0/0", txHex, resolution);
-        fail();
-      } catch (e) {
-        expect(e).toStrictEqual(
-          new EthAppPleaseEnableContractData(
-            "Please enable Blind signing or Contract data in the Ethereum app Settings",
-          ),
+      const error = await eth.signTransaction("44'/60'/0'/0/0", txHex, resolution).catch(e => e);
+      expect(error).toBeInstanceOf(EthAppPleaseEnableContractData);
+      expect(error.name).toBe("EthAppPleaseEnableContractData");
+      expect(error.message).toBe(
+        "Please enable Blind signing or Contract data in the Ethereum app Settings (code: 0x6a80, blind signing: off)",
+      );
+      expect(error.cause).toMatchObject({ statusCode: 0x6a80 });
+      expect(error.statusCode).toBeUndefined();
+    });
+
+    describe("when the device answers 0x6a80 with blind signing already on or unknown", () => {
+      const signWithFixture = async (fixture: string) => {
+        const apdusBuffer = await fs.readFile(
+          path.resolve(`./tests/fixtures/apdus/${fixture}`),
+          "utf-8",
         );
-      }
+        const transport = await openTransportReplayer(RecordStore.fromString(apdusBuffer));
+        const resolution = await ledgerService.resolveTransaction(
+          txHex,
+          { cryptoassetsBaseURL: "notworking" },
+          { erc20: true },
+        );
+        const eth = new Eth(transport);
+        return eth.signTransaction("44'/60'/0'/0/0", txHex, resolution).catch(e => e);
+      };
+
+      it("doesn't point to the setting when blind signing is on", async () => {
+        const error = await signWithFixture("ERC20-KO-blind-signing-on.apdus");
+
+        expect(error).toBeInstanceOf(EthAppTransactionSigningFailed);
+        expect(error.name).toBe("EthAppTransactionSigningFailed");
+        expect(error).not.toBeInstanceOf(EthAppPleaseEnableContractData);
+        expect(error.statusWord).toBe(0x6a80);
+        expect(error.statusCode).toBeUndefined();
+        expect(error.blindSigningEnabled).toBe(true);
+        expect(error.message).toBe(
+          "The Ethereum app couldn't sign this transaction (code: 0x6a80, blind signing: on)",
+        );
+        expect(error.cause).toMatchObject({ statusCode: 0x6a80 });
+      });
+
+      it("doesn't point to the setting when the configuration can't be read", async () => {
+        const error = await signWithFixture("ERC20-KO-config-unreadable.apdus");
+
+        expect(error).toBeInstanceOf(EthAppTransactionSigningFailed);
+        expect(error.name).toBe("EthAppTransactionSigningFailed");
+        expect(error.blindSigningEnabled).toBeUndefined();
+        expect(error.message).toBe(
+          "The Ethereum app couldn't sign this transaction (code: 0x6a80, blind signing: unknown)",
+        );
+        expect(error.cause).toMatchObject({ statusCode: 0x6a80 });
+      });
+
+      it.each([
+        ["without configuration bytes", "ERC20-KO-config-short.apdus"],
+        ["with a three-byte configuration", "ERC20-KO-config-3-bytes.apdus"],
+      ])("doesn't read the setting from a response %s", async (_name, fixture) => {
+        const error = await signWithFixture(fixture);
+
+        expect(error).toBeInstanceOf(EthAppTransactionSigningFailed);
+        expect(error.name).toBe("EthAppTransactionSigningFailed");
+        expect(error.blindSigningEnabled).toBeUndefined();
+      });
+
+      it("gives up on a configuration request the device never answers", async () => {
+        class SilentOnConfiguration extends Transport {
+          override exchange(apdu: Buffer, { abortTimeoutMs }: { abortTimeoutMs?: number } = {}) {
+            if (apdu[1] === 0x04) return Promise.resolve(Buffer.from("6a80", "hex"));
+            return new Promise<Buffer>((_resolve, reject) => {
+              if (abortTimeoutMs) setTimeout(() => reject(new Error("aborted")), abortTimeoutMs);
+            });
+          }
+        }
+        jest.useFakeTimers();
+        try {
+          const eth = new Eth(new SilentOnConfiguration());
+          let error: any;
+          let settled = false;
+          void eth
+            .signTransaction("44'/60'/0'/0/0", txHex, null)
+            .catch(e => e)
+            .then(result => {
+              error = result;
+              settled = true;
+            });
+
+          await jest.advanceTimersByTimeAsync(3000);
+
+          expect(settled).toBe(true);
+          expect(error).toBeInstanceOf(EthAppTransactionSigningFailed);
+          expect(error.blindSigningEnabled).toBeUndefined();
+        } finally {
+          jest.useRealTimers();
+        }
+      });
     });
 
     it("should be successfully signin transaction from dynamic CAL", async () => {
