@@ -7,7 +7,7 @@ type CurrencyMarket = { readonly id: string; readonly name: string };
 
 type CurrencyOptions = {
   name: string;
-  accountNamePrefix?: string;
+  accountNameOverride?: string;
   ticker: string;
   id: string;
   speculosApp: AppInfos;
@@ -23,7 +23,7 @@ const TETHER_META_ID = "urn:crypto:meta-currency:tether";
 
 export class Currency {
   public readonly name: string;
-  public readonly accountNamePrefix: string;
+  public readonly accountNameOverride?: string;
   public readonly ticker: string;
   public readonly id: string;
   public readonly speculosApp: AppInfos;
@@ -35,7 +35,7 @@ export class Currency {
 
   constructor(options: CurrencyOptions) {
     this.name = options.name;
-    this.accountNamePrefix = options.accountNamePrefix ?? options.name;
+    this.accountNameOverride = options.accountNameOverride;
     this.ticker = options.ticker;
     this.id = options.id;
     this.speculosApp = options.speculosApp;
@@ -181,7 +181,7 @@ export class Currency {
   });
   static readonly XRP = new Currency({
     name: "XRP",
-    accountNamePrefix: "XRPL",
+    accountNameOverride: "XRPL",
     ticker: "XRP",
     id: "ripple",
     speculosApp: AppInfos.RIPPLE,

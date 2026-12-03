@@ -1,9 +1,15 @@
 export const MAX_ACCOUNT_NAME_LENGTH = 50;
 
+const ACCOUNT_NAME_PREFIX_BY_CURRENCY_ID = new Map([
+  ["ripple", "XRPL"],
+  ["ripple_testnet", "XRPL (Testnet)"],
+  ["ripple_devnet", "XRPL (Devnet)"],
+]);
+
 export type AccountForName = {
   id: string;
   type: string;
-  currency?: { name: string; accountNamePrefix?: string };
+  currency?: { id?: string; name: string };
   index?: number;
   token?: { name: string };
 };
@@ -15,9 +21,12 @@ export const getDefaultAccountNameForCurrencyIndex = ({
   currency,
   index,
 }: {
-  currency: { name: string; accountNamePrefix?: string };
+  currency: { id?: string; name: string };
   index: number;
-}): string => `${currency.accountNamePrefix ?? currency.name} ${index + 1}`;
+}): string => {
+  const prefix = currency.id ? ACCOUNT_NAME_PREFIX_BY_CURRENCY_ID.get(currency.id) : undefined;
+  return `${prefix ?? currency.name} ${index + 1}`;
+};
 
 export const getDefaultAccountName = (account: AccountForName): string => {
   if (account.type === "Account" && account.currency && account.index !== undefined) {

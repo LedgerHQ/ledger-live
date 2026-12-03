@@ -5,7 +5,6 @@ export const ripple = currency({
   id: "ripple",
   coinType: 144,
   name: "XRP",
-  accountNamePrefix: "XRPL",
   managerAppName: "XRP",
   ticker: "XRP",
   scheme: "ripple",

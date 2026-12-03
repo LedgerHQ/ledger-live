@@ -31,7 +31,7 @@ async function handleAssetSwap(asset: Account, hasAccount: boolean) {
   } else {
     await app.modularDrawer.tapAddNewOrExistingAccountButtonMAD();
     await app.addAccount.addAccountAtIndex({
-      currencyName: `${asset.currency.accountNamePrefix} 1`,
+      currencyName: `${asset.currency.name} 1`,
       currencyId: asset.currency.id,
       index: 0,
     });

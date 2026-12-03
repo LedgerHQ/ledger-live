@@ -5,7 +5,6 @@ export const ripple_testnet = currency({
   id: "ripple_testnet",
   coinType: 144,
   name: "XRP (Testnet)",
-  accountNamePrefix: "XRPL (Testnet)",
   managerAppName: "XRP",
   ticker: "XRP",
   scheme: "ripple_testnet",

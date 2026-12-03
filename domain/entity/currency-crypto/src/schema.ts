@@ -21,8 +21,6 @@ export const CryptoCurrencySchema = z.object({
   id: CryptoCurrencyIdSchema,
   /** Human-readable display name (e.g. `"Bitcoin"`). */
   name: z.string(),
-  /** Replaces `name` in default account names (e.g. `"XRPL"` gives `"XRPL 1"`). */
-  accountNamePrefix: z.string().optional(),
   /** Ticker used in exchanges and countervalue APIs (e.g. `"BTC"`). */
   ticker: z.string(),
   /**
