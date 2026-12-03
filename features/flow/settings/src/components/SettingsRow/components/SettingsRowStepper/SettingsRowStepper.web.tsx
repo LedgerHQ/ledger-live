@@ -4,7 +4,12 @@ import { Minus, Plus } from "@ledgerhq/lumen-ui-react/symbols";
 import type { SettingsRowStepperProps } from "./SettingsRowStepper.types";
 import { useSettingsRowStepper } from "./useSettingsRowStepper";
 
-export function SettingsRowStepper({ trailing, rowTitle, disabled, testID }: SettingsRowStepperProps) {
+export function SettingsRowStepper({
+  trailing,
+  rowTitle,
+  disabled,
+  testID,
+}: SettingsRowStepperProps) {
   const { text, onTextChange, commitDraft, decrement, increment, canDecrement, canIncrement } =
     useSettingsRowStepper(trailing);
 
