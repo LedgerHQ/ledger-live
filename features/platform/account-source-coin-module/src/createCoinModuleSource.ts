@@ -3,10 +3,11 @@ import {
   AccountDataNotServedError,
   type AccountDataReader,
   type AccountDataSource,
+  type AccountTarget,
 } from "@domain/api-account-data";
 import { AccountDataSourceIdSchema, type AccountDataKind } from "@domain/entity-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { AccountStatus } from "@domain/entity-account-status";
+import type { AccountGate, AccountStatus } from "@domain/entity-account-status";
 import { currencyIdFromNetwork } from "@domain/entity-network";
 import type { Stake } from "@ledgerhq/coin-module-framework/api/types";
 import type { CoinModuleHost } from "./host";
@@ -65,22 +66,37 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
     });
   };
 
-  const readAccountStatus: AccountDataReader<"accountStatus"> = async ({
-    descriptor,
-    signal,
-  }): Promise<AccountStatus> => {
+  const getAccountStatus = async ({ descriptor, signal }: AccountTarget) => {
     const currencyId = currencyIdFromNetwork(descriptor.network);
     const api = await host.getAccountStatusApi?.(currencyId);
     if (signal?.aborted) throw abortReason(signal);
     if (!api) {
       throw new AccountDataNotServedError(`No account status in the ${currencyId} coin module`);
     }
-    const { activated, used } = await api.getAccountStatus(descriptor.key, signal);
+    const status = await api.getAccountStatus(descriptor.key, signal);
     if (signal?.aborted) throw abortReason(signal);
+    return { currencyId, ...status };
+  };
+
+  const gateOf = (activated: boolean | undefined): AccountGate | null =>
+    activated === false ? { type: "onboarding" } : null;
+
+  const readAccountStatus: AccountDataReader<"accountStatus"> = async (
+    target,
+  ): Promise<AccountStatus> => {
+    const { currencyId, activated, used } = await getAccountStatus(target);
     if (used === undefined) {
       throw new AccountDataNotServedError(`No used flag in the ${currencyId} account status`);
     }
-    return { used, gate: activated === false ? { type: "onboarding" } : null };
+    return { used, gate: gateOf(activated) };
+  };
+
+  const readAccountGate: AccountDataReader<"accountGate"> = async target => {
+    const { currencyId, activated } = await getAccountStatus(target);
+    if (activated === undefined) {
+      throw new AccountDataNotServedError(`No activated flag in the ${currencyId} account status`);
+    }
+    return { gate: gateOf(activated) };
   };
 
   const readStaking: AccountDataReader<"staking"> = async ({ descriptor, signal }) => {
@@ -124,6 +140,7 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
       balance: readBalance,
       operations: readOperations,
       accountStatus: readAccountStatus,
+      accountGate: readAccountGate,
       staking: readStaking,
     },
   };

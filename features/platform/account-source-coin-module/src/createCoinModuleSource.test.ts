@@ -708,6 +708,73 @@ describe("accountStatus", () => {
   );
 });
 
+describe("accountGate", () => {
+  const target = { accountUUID: computeAccountUUID(ethereum), descriptor: ethereum };
+
+  it.each([
+    [false, { type: "onboarding" }],
+    [true, null],
+  ])(
+    "makes an activated %p account's gate %p, with no used flag needed",
+    async (activated, gate) => {
+      const getAccountStatus = jest.fn(async () => ({ activated }));
+      const source = createCoinModuleSource({
+        isCurrencySupported: () => true,
+        getApi: async () => undefined,
+        getAccountStatusApi: async () => ({ getAccountStatus }),
+      });
+      await expect(source.read?.accountGate?.(target, undefined)).resolves.toEqual({ gate });
+      expect(getAccountStatus).toHaveBeenCalledWith("0xabc", undefined);
+    },
+  );
+
+  it("rejects once the read aborted during the coin module read", async () => {
+    const controller = new AbortController();
+    const source = createCoinModuleSource({
+      isCurrencySupported: () => true,
+      getApi: async () => undefined,
+      getAccountStatusApi: async () => ({
+        getAccountStatus: async () => {
+          controller.abort();
+          return { activated: true };
+        },
+      }),
+    });
+    await expect(
+      source.read?.accountGate?.({ ...target, signal: controller.signal }, undefined),
+    ).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it.each([
+    ["has no getAccountStatus", async () => undefined],
+    [
+      "does not know whether it is activated",
+      async () => ({ getAccountStatus: async () => ({ used: true }) }),
+    ],
+  ])(
+    "hands the account to the next source when the coin module %s",
+    async (_, getAccountStatusApi) => {
+      const gateFallback: AccountDataSource = {
+        id: AccountDataSourceIdSchema.parse("full-sync"),
+        supports: () => true,
+        read: { accountGate: async () => ({ gate: null }) },
+      };
+      const router = createAccountDataRouter([
+        createCoinModuleSource({
+          isCurrencySupported: () => true,
+          getApi: async () => undefined,
+          getAccountStatusApi,
+        }),
+        gateFallback,
+      ]);
+      await expect(router.read("accountGate", ethereum)).resolves.toEqual({
+        data: { gate: null },
+        sourceId: gateFallback.id,
+      });
+    },
+  );
+});
+
 describe("staking", () => {
   it("reads paginated staking positions from getStakes and normalizes finalizable positions", async () => {
     const getStakes = jest

@@ -3,7 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
 import { setOperationSink } from "@shared/observability-operations";
-import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
+import type { AccountStatus } from "@domain/entity-account-status";
+import { mockAccountGateStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { track, trackPage } from "@shared/analytics";
 import {
@@ -331,12 +332,21 @@ describe("ReceiveAddress (Web)", () => {
     expect(screen.getByTestId("receive-address-summary")).toBeVisible();
   });
 
+  it("shows the address while the account status is still read", async () => {
+    renderScreen(
+      jest.fn(),
+      makeReceiveTestStore({ accountStatus: () => new Promise<AccountStatus>(() => {}) }),
+    );
+
+    expect(await screen.findByTestId("receive-address-summary")).toBeVisible();
+  });
+
   it("asks to onboard the account in place of the address, then opens the app's flow", async () => {
     const onResolveGate = jest.fn();
     renderScreen(
       jest.fn(),
       makeReceiveTestStore({
-        accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+        accountGate: async () => mockAccountGateStatus({ gate: { type: "onboarding" } }),
       }),
       { onResolveGate },
     );

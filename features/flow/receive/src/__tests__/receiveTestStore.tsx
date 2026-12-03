@@ -15,7 +15,11 @@ import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
 import { accountStatusSlice } from "@domain/entity-account-status";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import { receiveVerifyHintSlice } from "../state";
-import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
+import {
+  mockAccountGateStatus,
+  mockAccountStatus,
+  mockAssetStatus,
+} from "@domain/entity-account-status/schema.mock";
 import { calApiExtra } from "@shared/api-services";
 import { I18nTestProvider } from "@shared/i18n/testing";
 import { LinkingProvider, type LinkingConfig } from "@shared/linking";
@@ -26,12 +30,12 @@ export const testReceive = mockAccountReceive();
 
 type ReceiveReads = Pick<
   Required<NonNullable<AccountDataSource["read"]>>,
-  "receive" | "accountStatus" | "assetStatus"
+  "receive" | "accountGate" | "accountStatus" | "assetStatus"
 >;
 
 /**
  * A store holding the account data the receive screens read, for the mock address account, with a
- * source answering `reads`: the mock receive, a used account and no asset gate by default.
+ * source answering `reads`: the mock receive, an ungated used account and no asset gate by default.
  */
 export function makeReceiveTestStore(reads: Partial<ReceiveReads> = {}) {
   const source: AccountDataSource = {
@@ -39,6 +43,7 @@ export function makeReceiveTestStore(reads: Partial<ReceiveReads> = {}) {
     supports: () => true,
     read: {
       receive: async () => testReceive,
+      accountGate: async () => mockAccountGateStatus(),
       accountStatus: async () => mockAccountStatus(),
       assetStatus: async (_target, query) => ({
         assetId: query!.assetId,

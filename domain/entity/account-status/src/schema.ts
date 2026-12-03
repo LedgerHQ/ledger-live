@@ -13,11 +13,15 @@ export const AccountGateSchema = z.discriminatedUnion("type", [
 
 export type AccountGate = z.infer<typeof AccountGateSchema>;
 
+/** What the account must do first to transact, whatever the asset, read without `used`, which may take a sync. */
+export const AccountGateStatusSchema = z.object({ gate: AccountGateSchema.nullable() });
+
+export type AccountGateStatus = z.infer<typeof AccountGateStatusSchema>;
+
 /** Whether the account was ever used, and what it must do first to transact, whatever the asset. */
-export const AccountStatusSchema = z.object({
+export const AccountStatusSchema = AccountGateStatusSchema.extend({
   /** Ever used: it has a transaction, or a balance of any asset, as the legacy scan's `Account.used`. */
   used: z.boolean(),
-  gate: AccountGateSchema.nullable(),
 });
 
 export type AccountStatus = z.infer<typeof AccountStatusSchema>;
@@ -53,6 +57,13 @@ export const AccountStatusEntrySchema = z.object({
 
 export type AccountStatusEntry = z.infer<typeof AccountStatusEntrySchema>;
 
+export const AccountGateEntrySchema = z.object({
+  revision: z.number(),
+  status: AccountGateStatusSchema,
+});
+
+export type AccountGateEntry = z.infer<typeof AccountGateEntrySchema>;
+
 export const AssetStatusEntrySchema = z.object({
   revision: z.number(),
   status: AssetStatusSchema,
@@ -60,9 +71,10 @@ export const AssetStatusEntrySchema = z.object({
 
 export type AssetStatusEntry = z.infer<typeof AssetStatusEntrySchema>;
 
-/** Each answer with the `revision` it comes from: the account read, then one entry per asset read. */
+/** Each answer with the `revision` it comes from: the account read, its gate read, then one entry per asset read. */
 export const AccountStatusesSchema = z.object({
   account: AccountStatusEntrySchema.optional(),
+  gate: AccountGateEntrySchema.optional(),
   assets: z.partialRecord(CryptoOrTokenCurrencyIdSchema, AssetStatusEntrySchema),
 });
 
@@ -77,6 +89,7 @@ export const initialAccountStatusState: AccountStatusState = {};
 declare module "@domain/entity-account-data" {
   interface AccountDataRegistry {
     accountStatus: { query: undefined; result: AccountStatus };
+    accountGate: { query: undefined; result: AccountGateStatus };
     /** The result names its asset, which the slice keys the status by. */
     assetStatus: { query: AssetStatusQuery; result: AccountAssetStatus };
   }

@@ -4,6 +4,7 @@ import type { CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import type { AccountUUID } from "@domain/entity-account";
 import {
   initialAccountStatusState,
+  type AccountGateStatus,
   type AccountStatus,
   type AccountStatuses,
   type AssetStatus,
@@ -24,6 +25,8 @@ export const accountStatusSlice = createSlice({
   selectors: {
     selectAccountStatus: (state, accountUUID: AccountUUID): AccountStatus | undefined =>
       entry(state, accountUUID)?.account?.status,
+    selectAccountGate: (state, accountUUID: AccountUUID): AccountGateStatus | undefined =>
+      entry(state, accountUUID)?.gate?.status,
     selectAssetStatus: (
       state,
       accountUUID: AccountUUID,
@@ -42,6 +45,13 @@ export const accountStatusSlice = createSlice({
         if (statuses.account && statuses.account.revision > revision) return;
         state[accountUUID] = { ...statuses, account: { revision, status: data } };
       })
+      .addMatcher(isAccountDataReceived("accountGate"), (state, { payload }) => {
+        const { accountUUID, data, revision } = payload;
+        if (isInheritedKey(accountUUID)) return;
+        const statuses = state[accountUUID] ?? empty();
+        if (statuses.gate && statuses.gate.revision > revision) return;
+        state[accountUUID] = { ...statuses, gate: { revision, status: data } };
+      })
       .addMatcher(isAccountDataReceived("assetStatus"), (state, { payload }) => {
         const { accountUUID, data, revision } = payload;
         if (isInheritedKey(accountUUID) || isInheritedKey(data.assetId)) return;
@@ -57,6 +67,7 @@ export const accountStatusSlice = createSlice({
   },
 });
 
-export const { selectAccountStatus, selectAssetStatus } = accountStatusSlice.selectors;
+export const { selectAccountStatus, selectAccountGate, selectAssetStatus } =
+  accountStatusSlice.selectors;
 
 export default accountStatusSlice.reducer;

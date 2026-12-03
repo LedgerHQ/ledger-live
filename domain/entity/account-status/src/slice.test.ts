@@ -7,13 +7,19 @@ import {
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import {
   initialAccountStatusState,
+  type AccountGateStatus,
   type AccountStatus,
   type AccountStatusState,
   type AssetStatus,
 } from "./schema";
-import { mockAccountStatus, mockAssetStatus } from "./schema.mock";
+import { mockAccountGateStatus, mockAccountStatus, mockAssetStatus } from "./schema.mock";
 import { mockAccountStatusState } from "./slice.mock";
-import reducer, { accountStatusSlice, selectAccountStatus, selectAssetStatus } from "./slice";
+import reducer, {
+  accountStatusSlice,
+  selectAccountGate,
+  selectAccountStatus,
+  selectAssetStatus,
+} from "./slice";
 
 declare module "@domain/entity-account-data" {
   interface AccountDataRegistry {
@@ -32,6 +38,8 @@ const onboarding = mockAccountStatus({ used: false, gate: { type: "onboarding" }
 const ready = mockAccountStatus();
 const held = mockAssetStatus();
 const toActivate = mockAssetStatus({ gate: { type: "activation" } });
+const ungated = mockAccountGateStatus();
+const onboardingGate = mockAccountGateStatus({ gate: { type: "onboarding" } });
 
 const reduce = (...actions: Parameters<typeof accountStatusSlice.reducer>[1][]) =>
   actions.reduce<AccountStatusState>(accountStatusSlice.reducer, initialAccountStatusState);
@@ -43,6 +51,15 @@ const accountRead = (status: AccountStatus, { uuid = accountUUID, revision = 0 }
     ...common,
     kind: "accountStatus",
     accountUUID: uuid,
+    data: status,
+    revision,
+  });
+
+const gateRead = (status: AccountGateStatus, { revision = 0 } = {}) =>
+  accountDataReceived({
+    ...common,
+    kind: "accountGate",
+    accountUUID,
     data: status,
     revision,
   });
@@ -137,6 +154,7 @@ describe("accountStatusSlice", () => {
     },
     { kind: "assetStatus", accountUUID, data: { assetId: "__proto__", status: held } },
     { kind: "accountStatus", accountUUID: "toString", data: ready },
+    { kind: "accountGate", accountUUID: "__proto__", data: ungated },
     { kind: "assetStatus", accountUUID, data: { assetId: "hasOwnProperty", status: held } },
   ])("should skip an answer keyed by an inherited key: %o", payload => {
     const state = reducer(initialAccountStatusState, {
@@ -145,6 +163,31 @@ describe("accountStatusSlice", () => {
     });
     expect(state).toEqual({});
     expect(Object.prototype).not.toHaveProperty("account");
+  });
+
+  it("should store the account gate apart from the account status", () => {
+    const state = reduce(accountRead(ready), gateRead(ungated));
+    expect(state[accountUUID]).toEqual({
+      account: { revision: 0, status: ready },
+      gate: { revision: 0, status: ungated },
+      assets: {},
+    });
+  });
+
+  it("should keep the account gate when a newer account status arrives", () => {
+    const state = reduce(
+      gateRead(onboardingGate, { revision: 1 }),
+      accountRead(ready, { revision: 2 }),
+    );
+    expect(state[accountUUID]?.gate).toEqual({ revision: 1, status: onboardingGate });
+  });
+
+  it("should keep the newer account gate when an older answer arrives", () => {
+    const state = reduce(
+      gateRead(ungated, { revision: 2 }),
+      gateRead(onboardingGate, { revision: 1 }),
+    );
+    expect(state[accountUUID]?.gate).toEqual({ revision: 2, status: ungated });
   });
 
   it("should keep the stored statuses when another kind is received", () => {
@@ -176,6 +219,17 @@ describe("selectAccountStatus", () => {
 
   it("should return undefined when the account has no stored status", () => {
     expect(selectAccountStatus(rootState, otherAccountUUID)).toBeUndefined();
+  });
+});
+
+describe("selectAccountGate", () => {
+  it("should return the stored gate of the account, not the gate of its status", () => {
+    const state = { accountStatus: reduce(accountRead(onboarding), gateRead(ungated)) };
+    expect(selectAccountGate(state, accountUUID)).toEqual(ungated);
+  });
+
+  it("should return undefined when only the account status was read", () => {
+    expect(selectAccountGate(rootState, accountUUID)).toBeUndefined();
   });
 });
 

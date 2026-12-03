@@ -461,6 +461,14 @@ describe("mockSource status", () => {
     }
   });
 
+  it("answers no account gate", async () => {
+    const [account] = mockDescriptors("ethereum", 1, []);
+    const read = mockSource.read?.accountGate;
+    if (!read) throw new Error("no accountGate reader");
+    const target = { accountUUID: computeAccountUUID(account), descriptor: account };
+    await expect(read(target, undefined)).resolves.toEqual({ gate: null });
+  });
+
   it("answers no gate for an asset, and fails without one", async () => {
     const [account] = mockDescriptors("ethereum", 1, []);
     const read = mockSource.read?.assetStatus;

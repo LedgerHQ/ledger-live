@@ -28,10 +28,10 @@ export type ReceiveScreenData =
 
 export type UseReceiveScreenDataResult = Readonly<{
   data: ReceiveScreenData;
-  /** Absent until it is read. */
+  /** Absent until it is read: the screen never waits for it, `used` may take a sync. */
   accountStatus: AccountStatus | undefined;
   /**
-   * Reads the account's receive and statuses again, once the user may have onboarded or activated,
+   * Reads the account's receive and gates again, once the user may have onboarded or activated,
    * then again while the gate stays: the chain or the sync cache may not show it yet.
    */
   refreshGate: () => void;
@@ -43,7 +43,7 @@ const GATE_FOLLOW_UPS = 6;
 const { selectAccountEntry } = accountsSlice.getSelectors(
   (state: ReceiveScreenRootState) => state.accountEntries,
 );
-const { selectAccountStatus, selectAssetStatus } = accountStatusSlice.selectors;
+const { selectAccountStatus, selectAccountGate, selectAssetStatus } = accountStatusSlice.selectors;
 
 function useKindRead<T>(
   data: T | undefined,
@@ -73,13 +73,17 @@ export function useReceiveScreenData(
   const assetQuery = useMemo(() => ({ assetId }), [assetId]);
 
   const receiveRead = useAccountData("receive", accountUUID);
-  const accountStatusRead = useAccountData("accountStatus", accountUUID);
+  const accountGateRead = useAccountData("accountGate", accountUUID);
+  useAccountData("accountStatus", accountUUID);
   const assetStatusRead = useAccountData("assetStatus", accountUUID, {
     query: assetQuery,
   });
 
   const receive = useSelector((state: ReceiveScreenRootState) =>
     selectAccountReceive(state, accountUUID),
+  );
+  const accountGate = useSelector((state: ReceiveScreenRootState) =>
+    selectAccountGate(state, accountUUID),
   );
   const accountStatus = useSelector((state: ReceiveScreenRootState) =>
     selectAccountStatus(state, accountUUID),
@@ -90,7 +94,7 @@ export function useReceiveScreenData(
 
   const reads = {
     receive: useKindRead(receive, receiveRead, accountUUID),
-    accountStatus: useKindRead(accountStatus, accountStatusRead, accountUUID),
+    accountGate: useKindRead(accountGate, accountGateRead, accountUUID),
     assetStatus: useKindRead(assetStatus, assetStatusRead, `${accountUUID}/${assetId}`),
   };
   const accountNotFound = useMemo(
@@ -102,29 +106,29 @@ export function useReceiveScreenData(
     : toReceiveScreenState(reads);
 
   const isReceiveFailed = reads.receive.error !== undefined;
-  const isAccountStatusFailed = reads.accountStatus.error !== undefined;
+  const isAccountGateFailed = reads.accountGate.error !== undefined;
   const isAssetStatusFailed = reads.assetStatus.error !== undefined;
   const { refresh: refreshReceive } = receiveRead;
-  const { refresh: refreshAccountStatus } = accountStatusRead;
+  const { refresh: refreshAccountGate } = accountGateRead;
   const { refresh: refreshAssetStatus } = assetStatusRead;
   const retry = useCallback(() => {
     if (isReceiveFailed) void refreshReceive();
-    if (isAccountStatusFailed) void refreshAccountStatus();
+    if (isAccountGateFailed) void refreshAccountGate();
     if (isAssetStatusFailed) void refreshAssetStatus();
   }, [
     isReceiveFailed,
-    isAccountStatusFailed,
+    isAccountGateFailed,
     isAssetStatusFailed,
     refreshReceive,
-    refreshAccountStatus,
+    refreshAccountGate,
     refreshAssetStatus,
   ]);
 
   const readGateAgain = useCallback(() => {
     void refreshReceive();
-    void refreshAccountStatus();
+    void refreshAccountGate();
     void refreshAssetStatus();
-  }, [refreshReceive, refreshAccountStatus, refreshAssetStatus]);
+  }, [refreshReceive, refreshAccountGate, refreshAssetStatus]);
 
   const [followUps, setFollowUps] = useState(0);
   const refreshGate = useCallback(() => {

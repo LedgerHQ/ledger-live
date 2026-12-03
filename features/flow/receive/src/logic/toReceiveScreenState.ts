@@ -1,5 +1,9 @@
 import type { AccountReceive } from "@domain/entity-account-receive";
-import { receiveGate, type AccountStatus, type AssetStatus } from "@domain/entity-account-status";
+import {
+  receiveGate,
+  type AccountGateStatus,
+  type AssetStatus,
+} from "@domain/entity-account-status";
 
 /** What the address screen shows, from the account data kinds it reads. */
 export type ReceiveScreenState =
@@ -24,29 +28,29 @@ export type ReceiveKindRead<T> = Readonly<{
 const LOADING: ReceiveScreenState = { type: "loading" };
 
 /**
- * The screen state, from the account's `receive` and `accountStatus` and the asset's
+ * The screen state, from the account's `receive` and `accountGate` and the asset's
  * `assetStatus`. Onboarding wins, and an error waits for every read in flight: an account to
- * onboard has no address yet, and its `receive` read may fail before `accountStatus` answers.
+ * onboard has no address yet, and its `receive` read may fail before `accountGate` answers.
  * Stored data shows right away. On `error`, the first failed kind's error, `receive` first.
  */
 export function toReceiveScreenState({
   receive,
-  accountStatus,
+  accountGate,
   assetStatus,
 }: Readonly<{
   receive: ReceiveKindRead<AccountReceive>;
-  accountStatus: ReceiveKindRead<AccountStatus>;
+  accountGate: ReceiveKindRead<AccountGateStatus>;
   assetStatus: ReceiveKindRead<AssetStatus>;
 }>): ReceiveScreenState {
-  if (accountStatus.data?.gate?.type === "onboarding") return { type: "onboardingRequired" };
-  const reads = [receive, accountStatus, assetStatus];
+  if (accountGate.data?.gate?.type === "onboarding") return { type: "onboardingRequired" };
+  const reads = [receive, accountGate, assetStatus];
   const failed = reads.find(read => read.error !== undefined);
   if (failed) {
     return reads.some(read => read.pending) ? LOADING : { type: "error", error: failed.error };
   }
-  if (!accountStatus.data || !assetStatus.data) return LOADING;
+  if (!accountGate.data || !assetStatus.data) return LOADING;
 
-  const gate = receiveGate(accountStatus.data, assetStatus.data);
+  const gate = receiveGate(accountGate.data, assetStatus.data);
   if (gate?.type === "activation") return { type: "activationRequired" };
   return receive.data ? { type: "ready", receive: receive.data } : LOADING;
 }

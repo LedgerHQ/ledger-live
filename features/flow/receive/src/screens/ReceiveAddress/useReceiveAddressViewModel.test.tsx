@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
+import { mockAccountGateStatus } from "@domain/entity-account-status/schema.mock";
 import { track, trackPage } from "@shared/analytics";
 import { setOperationSink } from "@shared/observability-operations";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
@@ -94,7 +94,7 @@ describe("useReceiveAddressViewModel", () => {
       {
         wrapper: receiveTestWrapper(
           makeReceiveTestStore({
-            accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+            accountGate: async () => mockAccountGateStatus({ gate: { type: "onboarding" } }),
           }),
         ),
       },
@@ -207,7 +207,7 @@ describe("useReceiveAddressViewModel", () => {
       {
         wrapper: receiveTestWrapper(
           makeReceiveTestStore({
-            accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+            accountGate: async () => mockAccountGateStatus({ gate: { type: "onboarding" } }),
           }),
         ),
       },
@@ -280,7 +280,7 @@ describe("useReceiveAddressViewModel", () => {
     it("should succeed as onboarding required once the gate shows", async () => {
       const { result } = renderViewModel(
         makeReceiveTestStore({
-          accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+          accountGate: async () => mockAccountGateStatus({ gate: { type: "onboarding" } }),
         }),
       );
 
