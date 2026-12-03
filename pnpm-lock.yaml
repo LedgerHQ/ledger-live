@@ -17798,9 +17798,6 @@ importers:
       '@shared/api-services':
         specifier: workspace:^
         version: link:../../../shared/api-services
-      '@shared/cloud-sync':
-        specifier: workspace:^
-        version: link:../../../shared/cloud-sync
       zod:
         specifier: 'catalog:'
         version: 4.6.7

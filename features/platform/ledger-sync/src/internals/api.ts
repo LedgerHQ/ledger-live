@@ -11,8 +11,11 @@ import {
   type KeyRingStreamRef,
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
+import {
+  fetchCloudSyncServiceStatus,
+  type CloudSyncServiceStatus,
+} from "@features/platform-wallet-sync";
 import { ledgerSyncApi } from "@shared/api-services";
-import { getCloudSyncApi, type StatusAPIResponse } from "@shared/cloud-sync";
 import { LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncCloudSyncPort } from "../types";
 import type { LedgerSyncRootState } from "./store";
@@ -57,9 +60,9 @@ export const ledgerSyncEndpoints = ledgerSyncApi
         serializeQueryArgs: ({ endpointName }) => endpointName,
         keepUnusedDataFor: UNUSED_DATA_LIFETIME_SECONDS,
       }),
-      getCloudSyncServiceStatus: build.query<StatusAPIResponse, string>({
+      getCloudSyncServiceStatus: build.query<CloudSyncServiceStatus, string>({
         queryFn: cloudSyncApiBaseUrl =>
-          settleWithRetries(() => getCloudSyncApi(cloudSyncApiBaseUrl).fetchStatus()),
+          settleWithRetries(() => fetchCloudSyncServiceStatus(cloudSyncApiBaseUrl)),
         serializeQueryArgs: ({ endpointName }) => endpointName,
         keepUnusedDataFor: UNUSED_DATA_LIFETIME_SECONDS,
       }),

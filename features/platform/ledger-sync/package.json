@@ -26,7 +26,6 @@
     "@ledgerhq/logs": "catalog:",
     "@shared/analytics": "workspace:^",
     "@shared/api-services": "workspace:^",
-    "@shared/cloud-sync": "workspace:^",
     "zod": "catalog:"
   },
   "peerDependencies": {
