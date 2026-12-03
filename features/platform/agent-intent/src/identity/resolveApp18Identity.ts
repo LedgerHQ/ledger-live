@@ -17,47 +17,36 @@ export type App18IdentityDependencies = {
 };
 
 export type ResolveApp18IdentityOptions = {
-  /**
-   * The root of the connected seed's Ledger Sync trustchain, when the app knows it. App-16 and
-   * App-18 share one backend, so the same seed has the same root in both.
-   */
+  /** The connected seed's Ledger Sync root, only when Ledger Sync runs on the same environment. */
   readonly ledgerSyncRootId?: string;
 };
 
-/**
- * Why a stored identity was thrown away: its record was unreadable, it is another seed's, or its
- * member was removed from the trustchain.
- */
 export type DiscardedApp18Identity = "corrupt" | "other-seed" | "removed";
 
-/**
- * `ready`: the stored identity still works, no device needed.
- * `device-step`: run the get-or-create device step with these credentials, then
- * `completeApp18Identity`. `discarded` is set when this call threw a stored identity away.
- */
+export type App18DeviceStep = {
+  readonly type: "device-step";
+  readonly memberCredentials: MemberCredentials;
+  readonly ledgerSyncRootId?: string;
+  readonly discarded?: DiscardedApp18Identity;
+};
+
 export type ResolvedApp18Identity =
   | { readonly type: "ready"; readonly identity: App18Identity }
-  | {
-      readonly type: "device-step";
-      readonly memberCredentials: MemberCredentials;
-      readonly discarded?: DiscardedApp18Identity;
-    };
+  | App18DeviceStep;
 
-/**
- * Runs one at a time with the device step and `completeApp18Identity`: a resolve during the device
- * step returns the same pending credentials and starts a second approval on the device.
- */
 export async function resolveApp18Identity(
   dependencies: App18IdentityDependencies,
   options: ResolveApp18IdentityOptions = {},
 ): Promise<ResolvedApp18Identity> {
   const { store, trustchain } = dependencies;
+  const { ledgerSyncRootId } = options;
+  const ledgerSync = ledgerSyncRootId !== undefined && { ledgerSyncRootId };
   let { recovered, discarded } = await loadRecoveredIdentity(store);
 
   if (
     recovered?.status === "unverified" &&
-    options.ledgerSyncRootId !== undefined &&
-    !sameId(recovered.identity.trustchain.rootId, options.ledgerSyncRootId)
+    ledgerSyncRootId !== undefined &&
+    !sameId(recovered.identity.trustchain.rootId, ledgerSyncRootId)
   ) {
     await store.clear();
     recovered = undefined;
@@ -73,7 +62,7 @@ export async function resolveApp18Identity(
     discarded = "removed";
   }
   if (recovered?.status === "pending") {
-    return { type: "device-step", memberCredentials: recovered.memberCredentials };
+    return { type: "device-step", memberCredentials: recovered.memberCredentials, ...ledgerSync };
   }
 
   const memberCredentials = await trustchain.initMemberCredentials();
@@ -81,6 +70,7 @@ export async function resolveApp18Identity(
   return {
     type: "device-step",
     memberCredentials,
+    ...ledgerSync,
     ...(discarded !== undefined && { discarded }),
   };
 }
@@ -105,7 +95,7 @@ async function loadRecoveredIdentity(
   }
 }
 
-/** The refreshed identity, or undefined when its member was removed from the trustchain. */
+/** Undefined when the member was removed from the trustchain. */
 async function restoreStoredIdentity(
   { store, trustchain }: App18IdentityDependencies,
   identity: App18Identity,
@@ -125,10 +115,8 @@ async function restoreStoredIdentity(
     memberCredentials: identity.memberCredentials,
     trustchain: restored,
   };
-  if (!isSameTrustchain(identity.trustchain, restored)) {
-    await assertStoredFor(store, identity.memberCredentials);
-    await store.saveComplete(refreshed);
-  }
+  await assertStoredFor(store, identity.memberCredentials);
+  if (!isSameTrustchain(identity.trustchain, restored)) await store.saveComplete(refreshed);
   return refreshed;
 }
 

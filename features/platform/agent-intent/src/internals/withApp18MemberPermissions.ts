@@ -6,17 +6,12 @@ import { APP_18_MEMBER_PERMISSIONS } from "./constants";
 
 type GetOrCreateTrustchain = TrustchainSDK["getOrCreateTrustchain"];
 
-// Remove once the wallet pins the LKRP that declares the option (ts-libs#205): the pinned one
-// neither declares it nor honours it.
+// Remove once the wallet pins the LKRP of ts-libs#205: the pinned one ignores this option.
 type CallbacksWithPermissions = GetOrCreateTrustchainCallbacks & {
   softwareMemberPermissions: number;
 };
 
-/**
- * Wraps an SDK so that `getOrCreateTrustchain` always adds this app's member with
- * `APP_18_MEMBER_PERMISSIONS`, whatever the caller passes. Every other method runs on the wrapped
- * SDK itself, so the two share their state (the cached logins).
- */
+// Other methods run bound to the wrapped SDK, so both share its cached logins.
 export function withApp18MemberPermissions<
   Sdk extends Pick<TrustchainSDK, "getOrCreateTrustchain">,
 >(sdk: Sdk): Sdk {

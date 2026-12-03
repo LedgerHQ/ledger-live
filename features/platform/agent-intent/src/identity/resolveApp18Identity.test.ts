@@ -60,7 +60,7 @@ describe("resolveApp18Identity", () => {
       expect(harness.store.savePending).toHaveBeenCalledWith(generated);
     });
 
-    it("should reuse pending credentials whatever the Ledger Sync trustchain", async () => {
+    it("should reuse pending credentials whatever the Ledger Sync trustchain and carry its root to the device step", async () => {
       const harness = createDependencies();
       const memberCredentials = buildCredentials({ pubkey: OTHER_PUBKEY });
       harness.store.load.mockResolvedValue({ status: "pending", memberCredentials });
@@ -69,7 +69,11 @@ describe("resolveApp18Identity", () => {
         ledgerSyncRootId: "other",
       });
 
-      expect(resolved).toEqual({ type: "device-step", memberCredentials });
+      expect(resolved).toEqual({
+        type: "device-step",
+        memberCredentials,
+        ledgerSyncRootId: "other",
+      });
       expect(harness.trustchain.initMemberCredentials).not.toHaveBeenCalled();
       expectStoreUntouched(harness);
     });
@@ -165,23 +169,27 @@ describe("resolveApp18Identity", () => {
       expect(harness.store.saveComplete).toHaveBeenCalledWith(refreshed);
     });
 
-    it("should not save when the store changed while restoring", async () => {
-      const harness = createDependencies();
-      harness.store.load.mockResolvedValueOnce({
-        status: "unverified",
-        identity: mockApp18Identity(),
-      });
-      harness.store.load.mockResolvedValueOnce(undefined);
-      harness.trustchain.restoreTrustchain.mockResolvedValue(
-        mockApp18Trustchain({ applicationPath: "m/0'/18'/1'" }),
-      );
+    it.each([
+      ["a changed", mockApp18Trustchain({ applicationPath: "m/0'/18'/1'" })],
+      ["an unchanged", mockApp18Trustchain()],
+    ])(
+      "should reject as stale without saving when the store changed while restoring %s trustchain",
+      async (_label, restored) => {
+        const harness = createDependencies();
+        harness.store.load.mockResolvedValueOnce({
+          status: "unverified",
+          identity: mockApp18Identity(),
+        });
+        harness.store.load.mockResolvedValueOnce(undefined);
+        harness.trustchain.restoreTrustchain.mockResolvedValue(restored);
 
-      await expect(resolveApp18Identity(harness.dependencies)).rejects.toBeInstanceOf(
-        App18IdentityStaleError,
-      );
+        await expect(resolveApp18Identity(harness.dependencies)).rejects.toBeInstanceOf(
+          App18IdentityStaleError,
+        );
 
-      expect(harness.store.saveComplete).not.toHaveBeenCalled();
-    });
+        expect(harness.store.saveComplete).not.toHaveBeenCalled();
+      },
+    );
 
     it("should check this member in the restored trustchain without the login's permission check", async () => {
       const harness = createDependencies();
@@ -244,6 +252,7 @@ describe("resolveApp18Identity", () => {
       expect(resolved).toEqual({
         type: "device-step",
         memberCredentials: generated,
+        ledgerSyncRootId: "root-2",
         discarded: "other-seed",
       });
     });
@@ -257,7 +266,11 @@ describe("resolveApp18Identity", () => {
       });
     });
 
-    it.each([namedError("TrustchainEjected"), new Error("You are not member of this trustchain")])(
+    it.each([
+      namedError("TrustchainEjected"),
+      namedError("TrustchainNotAllowed"),
+      new Error("You are not member of this trustchain"),
+    ])(
       "should clear a removed member and ask for the device step with new credentials when restoring fails with %p",
       async failure => {
         const harness = createDependencies();

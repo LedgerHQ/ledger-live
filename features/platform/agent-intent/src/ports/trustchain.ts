@@ -11,10 +11,6 @@ export type TrustchainStreamView = {
   readonly closed: boolean;
 };
 
-/**
- * The software operations of an App-18 SDK, signed with the member credentials: none needs the
- * device.
- */
 export interface TrustchainPort {
   initMemberCredentials(): Promise<MemberCredentials>;
   restoreTrustchain(
