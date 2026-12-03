@@ -106,7 +106,6 @@ export const setEnablePlatformDevTools = (enablePlatformDevTools: boolean) =>
 export const setCounterValue = (counterValue: string) =>
   saveSettings({
     counterValue,
-    pairExchanges: {},
   });
 export const setLanguage = (language?: Language | null) =>
   saveSettings({
