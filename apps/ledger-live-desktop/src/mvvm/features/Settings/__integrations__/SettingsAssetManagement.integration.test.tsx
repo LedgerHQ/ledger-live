@@ -1,13 +1,15 @@
 import React from "react";
 import { Route, Routes } from "react-router";
 import { act, render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
-import { CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { CryptoCurrencyIdSchema, getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { type TokenCurrency, TokenCurrencyIdSchema } from "@domain/entity-currency-token";
 import { track, trackPage } from "@shared/analytics";
 import { SettingsRoute } from "LLD/features/Settings";
-import { blacklistToken, saveSettings } from "~/renderer/actions/settings";
+import { blacklistToken, saveSettings, setCurrencySettings } from "~/renderer/actions/settings";
 import {
   blacklistedTokenIdsSelector,
+  currencySettingsLocaleSelector,
   filterTokenOperationsZeroAmountSelector,
   hideEmptyTokenAccountsSelector,
 } from "~/renderer/reducers/settings";
@@ -66,7 +68,16 @@ const SYNC_AFTER_SHOWING_TOKENS = {
   reason: "tokens-ignore-list-change",
 };
 
-function renderAssetManagement(isFlagEnabled = true, initialRoute = "/settings/assetManagement") {
+const BITCOIN = getCryptoCurrencyById("bitcoin");
+const STELLAR = getCryptoCurrencyById("stellar");
+const BITCOIN_ACCOUNT = genAccount("btc-1", { currency: BITCOIN });
+const STELLAR_ACCOUNT = genAccount("xlm-1", { currency: STELLAR });
+
+function renderAssetManagement(
+  isFlagEnabled = true,
+  initialRoute = "/settings/assetManagement",
+  accounts = [BITCOIN_ACCOUNT, STELLAR_ACCOUNT],
+) {
   return render(
     <Routes>
       <Route
@@ -76,7 +87,10 @@ function renderAssetManagement(isFlagEnabled = true, initialRoute = "/settings/a
     </Routes>,
     {
       initialRoute,
-      initialState: withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
+      initialState: {
+        ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
+        accounts,
+      },
     },
   );
 }
@@ -91,6 +105,24 @@ async function openHiddenTokensWithUsdt() {
   await within(dialog).findByText("Tether USD");
   return { ...rendered, dialog };
 }
+
+/** Picks an option with the keyboard, the way the base select takes a choice under jsdom. */
+async function pick(
+  user: ReturnType<typeof renderAssetManagement>["user"],
+  select: string,
+  option: RegExp,
+) {
+  await user.click(screen.getByRole("combobox", { name: select }));
+  const target = await screen.findByRole("option", { name: option });
+  for (const _ of screen.getAllByRole("option")) {
+    if (target.hasAttribute("data-highlighted")) break;
+    await user.keyboard("{ArrowDown}");
+  }
+  await user.keyboard("{Enter}");
+}
+
+const bitcoinSettings = (state: Parameters<typeof currencySettingsLocaleSelector>[0]) =>
+  currencySettingsLocaleSelector(state, BITCOIN);
 
 describe("Settings Asset management section", () => {
   beforeEach(() => {
@@ -262,5 +294,65 @@ describe("Settings Asset management section", () => {
     await act(async () => {});
 
     expect(mockFindTokenById).not.toHaveBeenCalled();
+  });
+
+  describe("crypto assets", () => {
+    it("hides the crypto assets without account", () => {
+      renderAssetManagement(true, "/settings/assetManagement", []);
+
+      expect(screen.queryByText("Crypto assets")).not.toBeInTheDocument();
+    });
+
+    it("saves the confirmations and the unit of the picked asset in the app store", async () => {
+      const { user, store } = renderAssetManagement();
+      const { confirmationsNb } = bitcoinSettings(store.getState().settings);
+      const otherUnit = BITCOIN.units[1];
+
+      await pick(user, "Crypto assets", /Bitcoin/);
+      await user.click(
+        screen.getByRole("button", { name: "Increase the number of confirmations" }),
+      );
+      await pick(user, "Unit", new RegExp(`^${otherUnit.code}$`));
+
+      expect(bitcoinSettings(store.getState().settings)).toEqual({
+        confirmationsNb: confirmationsNb + 1,
+        unit: otherUnit,
+      });
+      expect(screen.getByLabelText("Number of confirmations")).toHaveValue(
+        String(confirmationsNb + 1),
+      );
+      expect(screen.getByRole("combobox", { name: "Unit" })).toHaveTextContent(otherUnit.code);
+      expect(track).toHaveBeenCalledWith("setting_changed", {
+        setting: "number of confirmations",
+        value: String(confirmationsNb + 1),
+        previousValue: String(confirmationsNb),
+        page: ASSET_MANAGEMENT_PAGE,
+      });
+    });
+
+    it("says an asset without confirmations has no settings", async () => {
+      const { user } = renderAssetManagement();
+
+      await pick(user, "Crypto assets", /Stellar/);
+
+      expect(screen.getByText("No settings for this asset")).toBeVisible();
+      expect(screen.getByRole("combobox", { name: "Unit" })).toBeVisible();
+    });
+
+    it("shows a change made elsewhere in the app", async () => {
+      const { user, store } = renderAssetManagement();
+      await pick(user, "Crypto assets", /Bitcoin/);
+
+      act(() => {
+        store.dispatch(
+          setCurrencySettings({
+            key: BITCOIN.ticker,
+            value: { confirmationsNb: 5, unit: BITCOIN.units[0] },
+          }),
+        );
+      });
+
+      expect(screen.getByLabelText("Number of confirmations")).toHaveValue("5");
+    });
   });
 });

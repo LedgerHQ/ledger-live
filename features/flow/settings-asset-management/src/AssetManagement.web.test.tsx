@@ -4,7 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { track } from "@shared/analytics";
 import { TrackScreen } from "@shared/analytics-react";
 import { SettingsPortProvider } from "@features/flow-settings";
-import { createFakeAssetManagementPort } from "./__tests__/fakeAssetManagementPort";
+import {
+  BITCOIN,
+  STELLAR,
+  createFakeAssetManagementPort,
+} from "./__tests__/fakeAssetManagementPort";
 import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { AssetManagement } from "./AssetManagement";
 import type { AssetManagementSettingsValues, HiddenTokenGroup } from "./types";
@@ -26,8 +30,9 @@ const HIDDEN_TOKENS: readonly HiddenTokenGroup[] = [
 function renderSection(
   initial?: Partial<AssetManagementSettingsValues>,
   hiddenTokens?: readonly HiddenTokenGroup[],
+  options?: Parameters<typeof createFakeAssetManagementPort>[2],
 ) {
-  const fake = createFakeAssetManagementPort(initial, hiddenTokens);
+  const fake = createFakeAssetManagementPort(initial, hiddenTokens, options);
   render(
     <I18nWrapper>
       <SettingsPortProvider value={fake.port}>
@@ -136,5 +141,24 @@ describe("AssetManagement (web)", () => {
 
     expect(onHiddenTokensClosed).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("settings-asset-management-hidden-tokens")).not.toBeInTheDocument();
+  });
+
+  it("edits the confirmations and the unit of the crypto asset the user picks", async () => {
+    const user = userEvent.setup();
+    const { setConfirmations, setUnit } = renderSection(undefined, undefined, {
+      cryptoAssets: [BITCOIN, STELLAR],
+    });
+
+    expect(screen.queryByText("Number of confirmations")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Crypto assets")).toHaveTextContent("Select crypto asset");
+    await user.click(screen.getByRole("option", { name: /Bitcoin/ }));
+
+    expect(screen.getByLabelText("Crypto assets")).toHaveTextContent("Bitcoin");
+    expect(screen.getByLabelText("Number of confirmations")).toHaveValue("2");
+    await user.click(screen.getByRole("button", { name: "Increase the number of confirmations" }));
+    await user.click(screen.getByRole("option", { name: "sat" }));
+
+    expect(setConfirmations.mock.calls).toEqual([["bitcoin", 3]]);
+    expect(setUnit.mock.calls).toEqual([["bitcoin", "0"]]);
   });
 });

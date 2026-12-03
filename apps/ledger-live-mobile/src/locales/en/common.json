@@ -4641,6 +4641,24 @@
         "sheetDescription": "Select a token to display it in Ledger Wallet",
         "empty": "You have no hidden tokens.",
         "showToken": "Show {{token}}"
+      },
+      "cryptoAssets": {
+        "title": "Crypto assets",
+        "description": "Select a crypto asset to edit its settings.",
+        "placeholder": "Select crypto asset",
+        "searchPlaceholder": "Search crypto assets",
+        "empty": "No crypto asset found",
+        "noSettings": "No settings for this asset"
+      },
+      "cryptoAssetConfirmations": {
+        "title": "Number of confirmations",
+        "description": "Set the number of network confirmations for a transaction to be marked as confirmed.",
+        "decrease": "Decrease the number of confirmations",
+        "increase": "Increase the number of confirmations"
+      },
+      "cryptoAssetUnit": {
+        "title": "Unit",
+        "description": "Choose the unit to be used"
       }
     },
     "security": {

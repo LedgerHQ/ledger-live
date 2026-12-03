@@ -1,5 +1,6 @@
 import {
   SETTINGS_TRACKING_PAGES,
+  trackSettingChanged,
   trackSettingsButton,
   trackSettingsToggle,
 } from "@features/flow-settings";
@@ -26,6 +27,25 @@ export function trackAssetManagementToggle(
 export function trackManageHiddenTokens(): void {
   trackSettingsButton({
     button: "manage hidden tokens",
+    page: SETTINGS_TRACKING_PAGES.assetManagement,
+  });
+}
+
+const CRYPTO_ASSET_SETTINGS = {
+  confirmations: "number of confirmations",
+  unit: "unit",
+} as const;
+
+/** The `setting_changed` of a crypto asset setting. */
+export function trackCryptoAssetSettingChanged(
+  setting: keyof typeof CRYPTO_ASSET_SETTINGS,
+  value: string,
+  previousValue: string,
+): void {
+  trackSettingChanged({
+    setting: CRYPTO_ASSET_SETTINGS[setting],
+    value,
+    previousValue,
     page: SETTINGS_TRACKING_PAGES.assetManagement,
   });
 }
