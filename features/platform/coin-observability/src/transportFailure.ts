@@ -29,6 +29,7 @@ const TIMEOUT_MESSAGE = /\btimeout\b.*\bexceeded\b/i;
  */
 const NO_RESPONSE_MESSAGE =
   /(?:^|:\s*)(?:network error|failed to fetch|load failed|fetch failed|network request failed)$/i;
+const SYMBOLIC_ERROR_CODE = /^[A-Z][A-Z0-9_]{1,47}$/;
 
 type HttpErrorShape = {
   status?: unknown;
@@ -36,9 +37,33 @@ type HttpErrorShape = {
   response?: { status?: unknown };
 };
 
+export type TransportErrorDetails = {
+  httpStatus?: number;
+  errorCode?: string;
+};
+
 function httpStatusOf(error: HttpErrorShape): number | undefined {
   const status = error.status ?? error.response?.status;
-  return typeof status === "number" ? status : undefined;
+  return typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599
+    ? status
+    : undefined;
+}
+
+function errorCodeOf(error: HttpErrorShape): string | undefined {
+  const { code } = error;
+  if (typeof code === "number" && Number.isInteger(code)) return String(code);
+  if (typeof code === "string" && SYMBOLIC_ERROR_CODE.test(code)) return code;
+  return undefined;
+}
+
+export function extractTransportErrorDetails(error: Error): TransportErrorDetails {
+  const shape = error as HttpErrorShape;
+  const httpStatus = httpStatusOf(shape);
+  const errorCode = errorCodeOf(shape);
+  return {
+    ...(httpStatus !== undefined ? { httpStatus } : {}),
+    ...(errorCode !== undefined ? { errorCode } : {}),
+  };
 }
 
 /**

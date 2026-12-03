@@ -244,4 +244,24 @@ describe("withMetrics", () => {
       nowSpy.mockRestore();
     }
   });
+
+  it("forwards httpStatus and errorCode when a transport failure carries them", async () => {
+    const error = Object.assign(new Error("Bad Gateway"), {
+      name: "AxiosError",
+      code: "ERR_BAD_RESPONSE",
+      response: { status: 502 },
+    });
+    const api = withMetrics(makeApi({ lastBlock: jest.fn().mockRejectedValue(error) }), labels);
+
+    await expect(api.lastBlock({})).rejects.toBe(error);
+
+    expect(events).toEqual([
+      expect.objectContaining({
+        status: "failure",
+        errorCategory: "server_error",
+        httpStatus: 502,
+        errorCode: "ERR_BAD_RESPONSE",
+      }),
+    ]);
+  });
 });
