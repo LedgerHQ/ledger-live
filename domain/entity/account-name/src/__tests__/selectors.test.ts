@@ -147,11 +147,21 @@ describe("selectAccountDisplayNameByUUID", () => {
     const hederaNetwork = "hedera" as typeof baseDescriptor.network;
     const first = mockAccountEntry({
       legacyId: undefined,
-      descriptor: { ...baseDescriptor, network: hederaNetwork, key: "0.0.123", path: hederaPath },
+      descriptor: {
+        ...baseDescriptor,
+        network: hederaNetwork,
+        key: "0.0.123" as typeof baseDescriptor.key,
+        path: hederaPath,
+      },
     });
     const second = mockAccountEntry({
       legacyId: undefined,
-      descriptor: { ...baseDescriptor, network: hederaNetwork, key: "0.0.456", path: hederaPath },
+      descriptor: {
+        ...baseDescriptor,
+        network: hederaNetwork,
+        key: "0.0.456" as typeof baseDescriptor.key,
+        path: hederaPath,
+      },
     });
     const store = configureStore({
       reducer: {
