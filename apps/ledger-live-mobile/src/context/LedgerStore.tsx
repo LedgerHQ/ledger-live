@@ -52,6 +52,7 @@ import { importBle } from "~/actions/ble";
 import { importKnownDevices } from "~/reducers/knownDevices";
 import { updateProtectData, updateProtectStatus } from "~/actions/protect";
 import { upgradeSavedSettings } from "LLM/features/Settings/persistence/savedSettingsUpgrades";
+import { splitSavedSettings } from "LLM/features/Settings/persistence/savedSettingsSections";
 import { listCachedCurrencyIds, hydrateCurrency } from "~/bridge/cache";
 import { importMarket } from "~/actions/market";
 import { importMarketListConfig } from "~/reducers/market";
@@ -211,7 +212,10 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
         store.dispatch(importKnownDevices(persistedKnownDevices));
       }
 
-      store.dispatch(importSettings(upgradeSavedSettings(settingsData)));
+      const { legacy: legacySettings, restoreActions: restoreSettingsSections } =
+        splitSavedSettings(upgradeSavedSettings(settingsData));
+      restoreSettingsSections.forEach(restoreSection => store.dispatch(restoreSection));
+      store.dispatch(importSettings(legacySettings));
 
       const liveConfigOverrides = sanitizePersistedOverrides(
         persistedLiveConfigOverrides?.overrides,
