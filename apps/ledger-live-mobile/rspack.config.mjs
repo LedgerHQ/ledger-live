@@ -223,7 +223,7 @@ export default withRozeniteUrlFix(
         optimization: {
           minimizer: [
             new rspack.SwcJsMinimizerRspackPlugin({
-              test: /\.(js)?bundle(\?.*)?$/i,
+              test: /\.(js|(js)?bundle)(\?.*)?$/i,
               extractComments: false,
               minimizerOptions: {
                 format: {
