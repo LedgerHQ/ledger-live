@@ -297,6 +297,9 @@ catalogs:
     '@ledgerhq/device-signer-kit-xrp':
       specifier: 0.4.0
       version: 0.4.0
+    '@ledgerhq/device-signer-kit-zcash':
+      specifier: 0.11.0
+      version: 0.11.0
     '@ledgerhq/device-transport-kit-mockserver':
       specifier: 1.1.3
       version: 1.1.3
@@ -20338,6 +20341,9 @@ importers:
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.4.0
+      '@ledgerhq/device-signer-kit-zcash':
+        specifier: 'catalog:'
+        version: 0.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/devices':
         specifier: 8.19.0
         version: 8.19.0
@@ -20350,9 +20356,6 @@ importers:
       '@ledgerhq/live-env':
         specifier: 'catalog:'
         version: 4.2.0
-      '@ledgerhq/live-signer-zcash':
-        specifier: workspace:^
-        version: link:../../live-signer-zcash
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -25915,7 +25918,7 @@ importers:
         specifier: 'catalog:'
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/device-signer-kit-zcash':
-        specifier: 0.11.0
+        specifier: 'catalog:'
         version: 0.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       rxjs:
         specifier: 'catalog:'
