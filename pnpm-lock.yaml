@@ -24817,9 +24817,6 @@ importers:
       '@ledgerhq/hw-transport':
         specifier: 6.37.0
         version: 6.37.0
-      '@ledgerhq/live-common':
-        specifier: workspace:^
-        version: link:../ledger-live-common
       '@ledgerhq/live-dmk-shared':
         specifier: workspace:^
         version: link:../live-dmk-shared
@@ -24932,9 +24929,6 @@ importers:
       '@ledgerhq/types-devices':
         specifier: workspace:^
         version: link:../types-devices
-      '@shared/env':
-        specifier: workspace:*
-        version: link:../../shared/env
       purify-ts:
         specifier: ^2.1.0
         version: 2.1.0
@@ -25690,9 +25684,6 @@ importers:
       '@ledgerhq/hw-transport':
         specifier: 6.37.0
         version: 6.37.0
-      '@ledgerhq/ledger-wallet-framework':
-        specifier: workspace:^
-        version: link:../ledger-wallet-framework
       '@ledgerhq/live-dmk-shared':
         specifier: workspace:^
         version: link:../live-dmk-shared
@@ -25943,9 +25934,6 @@ importers:
       '@ledgerhq/ledger-trust-service':
         specifier: workspace:^
         version: link:../ledger-services/trust
-      '@ledgerhq/ledger-wallet-framework':
-        specifier: workspace:^
-        version: link:../ledger-wallet-framework
       '@ledgerhq/live-env':
         specifier: 'catalog:'
         version: 4.2.0
@@ -25965,9 +25953,6 @@ importers:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
-      '@ledgerhq/types-live':
-        specifier: workspace:^
-        version: link:../types-live
       '@shared/env':
         specifier: workspace:*
         version: link:../../shared/env
