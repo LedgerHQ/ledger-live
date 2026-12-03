@@ -6,8 +6,6 @@ import {
   type EvmSigner,
 } from "@ledgerhq/live-signer-evm";
 import Transport from "@ledgerhq/hw-transport";
-import { getEnv } from "@shared/env";
-import { ResolutionConfig, LoadConfig } from "@ledgerhq/hw-app-eth/services/types";
 import { Signature } from "ethers";
 import type { DomainServiceResolution } from "@ledgerhq/types-live";
 import resolver from "./getAddress";
@@ -49,24 +47,8 @@ export const createSigner: CreateSigner<Signer> = (transport: Transport) => {
         ? signer.getAddress(path, display)
         : signer.getAddress(path, display, boolChaincode, chainId);
     },
-    signTransaction: async (path, tx, domain) => {
-      // Configure type of resolutions necessary for the clear signing
-      const resolutionConfig: ResolutionConfig = {
-        externalPlugins: true,
-        erc20: true,
-        nft: false,
-        uniswapV3: true,
-        domains: domain && [domain],
-      };
-      const loadConfig: LoadConfig = {
-        calServiceURL: getEnv("CAL_SERVICE_URL"),
-        cryptoassetsBaseURL: getEnv("DYNAMIC_CAL_BASE_URL"),
-        nftExplorerBaseURL: getEnv("NFT_METADATA_SERVICE") + "/v1/ethereum",
-      };
-
-      signer.setLoadConfig(loadConfig);
-
-      const observable = signer.clearSignTransaction(path, tx.substring(2), resolutionConfig, true);
+    signTransaction: async (path, tx) => {
+      const observable = signer.signTransaction(path, tx.substring(2));
       const event = observable.pipe(
         filter((event): event is { type: "signer.evm.signed"; value: EvmSignature } => {
           return event.type === "signer.evm.signed";

@@ -22,7 +22,6 @@ import { getEnv } from "@ledgerhq/live-env";
 import { EthAppPleaseEnableContractData } from "./errors";
 import { LockedDeviceError, UserRefusedOnDevice } from "@ledgerhq/hw-transport/errors";
 import type { EvmAddress, EvmSigner, EvmSignerEvent } from "./types";
-import type { LoadConfig, ResolutionConfig } from "@ledgerhq/hw-app-eth/services/types";
 import { buildDefaultHttpSignReporter, liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
 import { evmAddressBookProvider } from "./addressBook/evmAddressBookProvider";
 
@@ -174,11 +173,7 @@ export class DmkSignerEth implements EvmSigner {
       chainCode: result.chainCode,
     };
   }
-  signTransaction(
-    path: string,
-    rawTxHex: string,
-    _resolution?: ResolutionConfig,
-  ): Observable<EvmSignerEvent> {
+  signTransaction(path: string, rawTxHex: string): Observable<EvmSignerEvent> {
     const buffer = hexaStringToBuffer(rawTxHex);
 
     if (!buffer) {
@@ -262,19 +257,6 @@ export class DmkSignerEth implements EvmSigner {
         complete: () => observer.complete(),
       });
     });
-  }
-
-  setLoadConfig(_config: LoadConfig) {
-    // not implemented
-  }
-
-  clearSignTransaction(
-    path: string,
-    rawTxHex: string,
-    resolutionConfig: ResolutionConfig,
-    _throwOnError: boolean,
-  ) {
-    return this.signTransaction(path, rawTxHex, resolutionConfig);
   }
 
   signEIP712HashedMessage(

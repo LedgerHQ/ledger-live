@@ -38,8 +38,6 @@ describe("createSigner (EVM)", () => {
         () =>
           ({
             getAddress: mockGetAddress,
-            setLoadConfig: jest.fn(),
-            clearSignTransaction: jest.fn(),
           }) as unknown as DmkSignerEth,
       );
     });
