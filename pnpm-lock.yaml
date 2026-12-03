@@ -15794,6 +15794,12 @@ importers:
       '@domain/entity-earn-position':
         specifier: workspace:*
         version: link:../../../domain/entity/earn-position
+      '@ledgerhq/wallet-api-server':
+        specifier: 'catalog:'
+        version: 3.8.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+      '@shared/analytics':
+        specifier: workspace:*
+        version: link:../../../shared/analytics
       '@shared/ui-queued-bottom-sheet':
         specifier: workspace:*
         version: link:../../../shared/ui-queued-bottom-sheet
