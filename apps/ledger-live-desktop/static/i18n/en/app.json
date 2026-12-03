@@ -1786,7 +1786,8 @@
   },
   "banners": {
     "cleanCache": {
-      "title": "Modification of experimental settings require a clear cache",
+      "title": "Clear the cache to apply your changes",
+      "description": "You changed experimental settings. Clearing the cache reloads your accounts, which can take a moment.",
       "cta": "Clear cache"
     },
     "migrate": "Ledger Wallet accounts update available",

@@ -162,7 +162,6 @@
     "apps/ledger-live-desktop/src/renderer/components/Chart/index.tsx",
     "apps/ledger-live-desktop/src/renderer/components/CheckBox.tsx",
     "apps/ledger-live-desktop/src/renderer/components/CircleWrapper.tsx",
-    "apps/ledger-live-desktop/src/renderer/components/ClearCacheBanner.tsx",
     "apps/ledger-live-desktop/src/renderer/components/CollapsibleCard.tsx",
     "apps/ledger-live-desktop/src/renderer/components/ConnectTroubleshooting.tsx",
     "apps/ledger-live-desktop/src/renderer/components/ConnectTroubleshootingHelpButton.tsx",
