@@ -19,6 +19,13 @@ const resources = {
         developer: { title: "Developer" },
         debug: { title: "Debug" },
       },
+      walletSync: {
+        banner: {
+          title: "Your wallet isn't synced",
+          description: "Keep your portfolio up to date",
+          cta: "Sync my wallet",
+        },
+      },
     },
   },
 };

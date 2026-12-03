@@ -7,3 +7,5 @@ export * from "./components/SettingsSheet/SettingsSheet";
 export type * from "./components/SettingsSheet/SettingsSheet.types";
 export * from "./components/SettingsConfirmSheet/SettingsConfirmSheet";
 export type * from "./components/SettingsConfirmSheet/SettingsConfirmSheet.types";
+export * from "./components/SettingsLedgerSyncBanner/SettingsLedgerSyncBanner";
+export type * from "./components/SettingsLedgerSyncBanner/SettingsLedgerSyncBanner.types";
