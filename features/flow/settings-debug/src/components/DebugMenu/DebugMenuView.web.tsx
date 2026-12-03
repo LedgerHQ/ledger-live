@@ -145,7 +145,7 @@ export function DebugMenuView({
         </div>
       )}
       {search?.emptyLabel && (
-        <span className="body-2 text-muted" data-testid={DEBUG_TEST_IDS.searchEmpty}>
+        <span className="body-2 px-8 text-muted" data-testid={DEBUG_TEST_IDS.searchEmpty}>
           {search.emptyLabel}
         </span>
       )}
