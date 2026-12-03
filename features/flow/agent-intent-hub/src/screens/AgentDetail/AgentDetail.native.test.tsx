@@ -1,6 +1,7 @@
 import React from "react";
-import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
+import { AGENT_INTENT_REFRESH_INTERVAL_MS } from "@domain/api-agent-intent";
 import {
   AGENT_INTENT_STATS_URL,
   AGENT_INTENTS_URL,
@@ -131,6 +132,65 @@ describe("AgentDetail (Native)", () => {
     const { searchParams } = new URL(listIntents.mock.calls[0][0].request.url);
     expect(searchParams.get("agentPubkey")).toBe(profile.agentPubkey);
     expect(searchParams.get("status")).toBe("created,crafted");
+    expect(searchParams.get("pageSize")).toBe("50");
+  });
+
+  it("should load the next page of proposals on demand", async () => {
+    listIntents.mockImplementation(({ request }) =>
+      new URL(request.url).searchParams.get("cursor") === "page-2"
+        ? HttpResponse.json([swap])
+        : HttpResponse.json([sendSol], { headers: { "X-Ledger-Next": "page-2" } }),
+    );
+    const user = userEvent.setup();
+    renderDetail();
+
+    await user.press(await screen.findByText("Show more"));
+
+    expect(await screen.findByText("Swap ETH / USDC")).toBeVisible();
+    expect(screen.getByText("Send SOL")).toBeVisible();
+    expect(screen.queryByText("Show more")).toBeNull();
+  });
+
+  it("should offer to retry when the next page of proposals fails", async () => {
+    listIntents.mockImplementation(({ request }) =>
+      new URL(request.url).searchParams.get("cursor") === "page-2"
+        ? agentIntentErrorResponse(500, "Boom")
+        : HttpResponse.json([sendSol], { headers: { "X-Ledger-Next": "page-2" } }),
+    );
+    const user = userEvent.setup();
+    renderDetail();
+
+    await user.press(await screen.findByText("Show more"));
+
+    expect(await screen.findByText("Could not load more proposals.")).toBeVisible();
+    expect(screen.getByText("Send SOL")).toBeVisible();
+  });
+
+  it("should warn about pending proposals it cannot display", async () => {
+    listIntents.mockImplementation(() =>
+      HttpResponse.json([{ ...swap, intent: { type: "mint" } }, { id: "broken" }]),
+    );
+    renderDetail();
+
+    expect(await screen.findByText("2 proposals could not be displayed.")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-no-proposals")).toBeNull();
+  });
+
+  it("should refresh the counts with the pending proposals", async () => {
+    jest.useFakeTimers();
+    try {
+      renderDetail();
+      await screen.findByText("Send SOL");
+      const statsCalls = getStats.mock.calls.length;
+      const listCalls = listIntents.mock.calls.length;
+
+      await act(() => jest.advanceTimersByTimeAsync(AGENT_INTENT_REFRESH_INTERVAL_MS));
+
+      await waitFor(() => expect(getStats.mock.calls.length).toBeGreaterThan(statsCalls));
+      expect(listIntents.mock.calls.length).toBeGreaterThan(listCalls);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("should list the pending proposals with their amount", async () => {
