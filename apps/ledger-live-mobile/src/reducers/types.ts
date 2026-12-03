@@ -27,6 +27,10 @@ import { ProtectStateNumberEnum } from "../components/ServicesWidget/types";
 import { ImageType } from "../components/CustomImage/types";
 import type { WalletState } from "./wallet";
 import type { TrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
+import type {
+  AGENT_INTENT_IDENTITY_KEY,
+  AgentIntentIdentityState,
+} from "@domain/entity-agent-intent-identity";
 import { Steps } from "LLM/features/WalletSync/types/Activation";
 import type { BorrowState } from "./borrow";
 import type { CountervaluesStoreState } from "@features/platform-market-countervalues";
@@ -513,6 +517,7 @@ export type State = LLMRTKApiState & {
   settings: SettingsState;
   toasts: ToastState;
   trustchain: TrustchainStore;
+  [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   wallet: WalletState;
   walletconnect: WalletConnectState;
   walletSync: WalletSyncState;
