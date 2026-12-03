@@ -189,9 +189,7 @@ describe("tronify network client", () => {
         url: expect.stringMatching(new RegExp(`^${TRONIFY_URL}/api/tronRent/`)),
         timeout: ELIGIBILITY_TIMEOUT_MS,
       });
-      expect(Object.keys(request.data as object)).not.toEqual(
-        expect.arrayContaining([expect.stringMatching(/address/i)]),
-      );
+      expect(request.data).toEqual({ sourceFlag: SOURCE_FLAG });
     });
 
     it("throws TronifyApiError carrying resCode on a non-100 response", async () => {
@@ -226,22 +224,14 @@ describe("tronify network client", () => {
       });
     });
 
-    it("rejects on a transport error", async () => {
-      mockedNetwork.mockRejectedValueOnce(new Error("Network Error"));
+    it("rejects on a transport error without echoing the original message", async () => {
+      mockedNetwork.mockRejectedValueOnce(new Error("Network Error: Country FR"));
 
-      await expect(checkEligibility(mockLogger, config)).rejects.toThrow("Network Error");
-    });
+      const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
 
-    it("rejects when the request times out", async () => {
-      mockedNetwork.mockRejectedValueOnce(
-        Object.assign(new Error(`timeout of ${ELIGIBILITY_TIMEOUT_MS}ms exceeded`), {
-          code: "ECONNABORTED",
-        }),
-      );
-
-      await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
-        code: "ECONNABORTED",
-      });
+      expect(error).toMatchObject({ name: "TronifyApiError", rule: "eligibility" });
+      expect((error as Error).message).not.toContain("Country FR");
+      expect((error as Error).cause).toBeUndefined();
     });
 
     describe("overall deadline (headers and body)", () => {

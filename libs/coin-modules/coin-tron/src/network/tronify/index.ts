@@ -56,7 +56,8 @@ async function post<Body extends object, Data>(
   });
 
   if (data.resCode !== TRONIFY_SUCCESS) {
-    // The eligibility endpoint's message may name the user's country, so it never reaches log or error.
+    // The eligibility message may name the user's country, so our code neither logs nor rethrows it.
+    // live-network's own interceptors log response data outside our control, with no per-request opt-out.
     const message = redactMessage ? `Tronify error ${data.resCode}` : data.resMsg;
     logger("tronify-error", message, { endpoint, resCode: data.resCode });
     throw new TronifyApiError(message, { resCode: data.resCode });
@@ -80,6 +81,7 @@ const ELIGIBILITY_CONTRACT = {
 } as const;
 
 // The request timeout only bounds socket idleness, so a body trickled byte by byte would outlive it.
+// The request itself is not cancelled: live-network 3.4.1 has no `signal`, so its late result is dropped.
 function withEligibilityDeadline<T>(call: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -111,7 +113,11 @@ export async function checkEligibility(
       { timeout: ELIGIBILITY_CONTRACT.timeoutMs, redactMessage: true },
     ),
     ELIGIBILITY_CONTRACT.timeoutMs,
-  );
+  ).catch((error: unknown) => {
+    // Transport errors (live-network's LedgerAPI4xx/5xx) carry the server's body text: replace them.
+    if (error instanceof TronifyApiError) throw error;
+    throw new TronifyApiError("Tronify eligibility request failed", { rule: "eligibility" });
+  });
   return ELIGIBILITY_CONTRACT.toEligibility(data);
 }
 
