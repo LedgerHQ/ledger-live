@@ -1,6 +1,5 @@
 import React from "react";
-import { Box } from "@ledgerhq/lumen-ui-rnative";
-import LedgerSyncBannerV4 from "LLM/features/LedgerSyncEntryPoint/components/LedgerSyncBannerV4";
+import { SettingsLedgerSyncBanner } from "@features/flow-settings";
 import { LedgerSyncActivationDrawerView } from "../LedgerSyncActivationDrawer/LedgerSyncActivationDrawerView";
 import type { SettingsLedgerSyncBannerViewModel } from "./useSettingsLedgerSyncBannerViewModel";
 
@@ -15,12 +14,7 @@ export function SettingsLedgerSyncBannerView({
   return (
     <>
       {isVisible && (
-        <Box
-          lx={{ paddingHorizontal: "s8", marginBottom: "s8" }}
-          testID="settings-ledger-sync-banner"
-        >
-          <LedgerSyncBannerV4 onPress={onPress} />
-        </Box>
+        <SettingsLedgerSyncBanner onPress={onPress} testID="settings-ledger-sync-banner" />
       )}
       {staysMountedUntilFlowEnds && (
         <LedgerSyncActivationDrawerView
