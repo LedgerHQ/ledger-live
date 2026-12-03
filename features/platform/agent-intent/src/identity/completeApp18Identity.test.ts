@@ -22,7 +22,7 @@ import { completeApp18Identity } from "./completeApp18Identity";
 type Harness = ReturnType<typeof createDependencies>;
 
 const memberCredentials = buildCredentials();
-const input = { memberCredentials, result: { trustchain: mockApp18Trustchain() } };
+const input = { deviceStep: { memberCredentials }, result: { trustchain: mockApp18Trustchain() } };
 
 function setup(): Harness {
   const harness = createDependencies();
@@ -53,7 +53,7 @@ describe("completeApp18Identity", () => {
     const fromDevice = mockApp18Trustchain({ rootId: "from-device" });
 
     await completeApp18Identity(harness.dependencies, {
-      memberCredentials,
+      deviceStep: { memberCredentials },
       result: { trustchain: fromDevice },
     });
 
@@ -156,7 +156,10 @@ describe("completeApp18Identity", () => {
     it("should save when the device joined the Ledger Sync trustchain, ignoring case", async () => {
       const harness = setup();
 
-      await completeApp18Identity(harness.dependencies, { ...input, ledgerSyncRootId: "ROOT-1" });
+      await completeApp18Identity(harness.dependencies, {
+        ...input,
+        deviceStep: { memberCredentials, ledgerSyncRootId: "ROOT-1" },
+      });
 
       expect(harness.store.saveComplete).toHaveBeenCalledTimes(1);
       expect(harness.store.saveComplete).toHaveBeenCalledWith({
@@ -171,9 +174,8 @@ describe("completeApp18Identity", () => {
 
       await expect(
         completeApp18Identity(harness.dependencies, {
-          memberCredentials,
+          deviceStep: { memberCredentials, ledgerSyncRootId: "root-1" },
           result: { trustchain: mockApp18Trustchain({ rootId: "seed-b" }) },
-          ledgerSyncRootId: "root-1",
         }),
       ).rejects.toBeInstanceOf(App18IdentitySeedMismatchError);
 
@@ -191,9 +193,8 @@ describe("completeApp18Identity", () => {
 
       await expect(
         completeApp18Identity(harness.dependencies, {
-          memberCredentials,
+          deviceStep: { memberCredentials, ledgerSyncRootId: "root-1" },
           result: { trustchain: mockApp18Trustchain({ rootId: "seed-b" }) },
-          ledgerSyncRootId: "root-1",
         }),
       ).rejects.toBeInstanceOf(App18IdentityStaleError);
 

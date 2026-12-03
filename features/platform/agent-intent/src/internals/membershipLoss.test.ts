@@ -2,8 +2,8 @@ import { namedError } from "../__tests__/identityTestKit";
 import { isDefinitiveMembershipLoss } from "./membershipLoss";
 
 describe("isDefinitiveMembershipLoss", () => {
-  it("should be true for TrustchainEjected", () => {
-    expect(isDefinitiveMembershipLoss(namedError("TrustchainEjected"))).toBe(true);
+  it.each(["TrustchainEjected", "TrustchainNotAllowed"])("should be true for %s", name => {
+    expect(isDefinitiveMembershipLoss(namedError(name))).toBe(true);
   });
 
   it.each([
@@ -17,7 +17,6 @@ describe("isDefinitiveMembershipLoss", () => {
 
   it.each([
     new Error("Network request failed"),
-    namedError("TrustchainNotAllowed"),
     namedError("TrustchainOutdated", "stream replaced"),
   ])("should be false for the transient or other error %p", error => {
     expect(isDefinitiveMembershipLoss(error)).toBe(false);

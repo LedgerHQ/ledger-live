@@ -40,9 +40,10 @@ function deviceStepOf(resolved: Awaited<ReturnType<typeof resolveApp18Identity>>
 describe("the App-18 identity over the slice", () => {
   it("should keep the identity across a restart", async () => {
     const first = startApp();
-    const { memberCredentials } = deviceStepOf(await resolveApp18Identity(first.dependencies));
+    const deviceStep = deviceStepOf(await resolveApp18Identity(first.dependencies));
+    const { memberCredentials } = deviceStep;
     await completeApp18Identity(first.dependencies, {
-      memberCredentials,
+      deviceStep,
       result: { trustchain: mockApp18Trustchain() },
     });
 
