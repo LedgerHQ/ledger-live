@@ -18,6 +18,7 @@ type DesktopDebugModalScreen = keyof typeof DESKTOP_DEBUG_SCREEN_MODALS;
 export const DESKTOP_DEBUG_SCREEN_ROUTES = {
   devTools: "/devtools",
   featureFlags: "/devtools?tool=feature-flags",
+  appToggles: "/devtools?tool=app-toggles",
   env: "/devtools?tool=env",
   coinConfig: "/devtools?tool=coin-config",
   moreConfiguration: "/settings/developer",

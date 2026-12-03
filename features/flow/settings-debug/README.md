@@ -25,7 +25,7 @@ display order. Everything else derives from it: the ids, the platform-specific s
 maps each `screen` to a route or an address, or on desktop to a modal that takes no data. Both maps
 are typed on the screens of their platform, so a tool without a target does not compile.
 
-The leading tools of Configuration (Feature flags, Environment variables, Coin config) are
+The leading tools of Configuration (Feature flags, App toggles, Environment variables, Coin config) are
 shortcuts: each opens DevTools on one of its tools. The package knows only their screen ids; the
 app maps each one to DevTools and the id of the tool to open.
 

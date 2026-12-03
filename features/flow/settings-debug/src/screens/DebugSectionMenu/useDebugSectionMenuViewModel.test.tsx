@@ -77,6 +77,7 @@ describe("useDebugSectionMenuViewModel", () => {
   it("lists the DevTools shortcuts first in Configuration, then the settings rows, and More configuration last", () => {
     expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER }, "mobile")).toEqual([
       "featureFlags",
+      "appToggles",
       "env",
       "coinConfig",
       "analyticsConsole",
@@ -103,7 +104,7 @@ describe("useDebugSectionMenuViewModel", () => {
       { wrapper: I18nWrapper },
     );
 
-    expect(result.current.rows.map(({ id }) => id).slice(3, 6)).toEqual([
+    expect(result.current.rows.map(({ id }) => id).slice(4, 7)).toEqual([
       "resetOnboardingState",
       "skipOnboarding",
       "analyticsConsole",
