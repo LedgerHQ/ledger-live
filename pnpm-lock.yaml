@@ -511,14 +511,14 @@ catalogs:
       specifier: 1.0.7
       version: 1.0.7
     '@rspack/cli':
-      specifier: 2.3.2
-      version: 2.3.2
+      specifier: 2.3.4
+      version: 2.3.4
     '@rspack/core':
-      specifier: 2.3.2
-      version: 2.3.2
+      specifier: 2.3.4
+      version: 2.3.4
     '@rspack/dev-server':
-      specifier: 2.2.2
-      version: 2.2.2
+      specifier: 2.2.3
+      version: 2.2.3
     '@rspack/plugin-react-refresh':
       specifier: 2.0.3
       version: 2.0.3
@@ -886,7 +886,7 @@ overrides:
 
 patchedDependencies:
   '@bunli/core@0.9.1': 9f2206355a37ee31169d7ee9c87e59a3e1cb4592b35c6f01ac33c8fe5c0105bf
-  '@callstack/repack@5.4.2': 5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c
+  '@callstack/repack@5.4.6': 5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c
   '@changesets/get-github-info@0.6.0': e4ccd9dc35d4ccf42e8e83fdf0dcd00efc4170407493e6e0a3d15e2991e7d2b9
   '@exodus/patch-broken-hermes-typed-arrays': 7deb6c5bd39ee007fca03da7609b2e0dee99dbb9962c3c8715edfd026da0a732
   '@taquito/http-utils': 74970a17ec07ec4fa7e3a168cec614cd9350646589f9b3dbffee742b2b15d90e
@@ -1922,19 +1922,19 @@ importers:
         version: 1.63.0
       '@rsdoctor/core':
         specifier: 'catalog:'
-        version: 2.0.3(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@types/node@24.12.4)
+        version: 2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@types/node@24.12.4)
       '@rspack/cli':
         specifier: 'catalog:'
-        version: 2.3.2(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@rspack/dev-server@2.2.2(@rspack/core@2.3.2(@swc/helpers@0.5.23)))
+        version: 2.3.4(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@rspack/dev-server@2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.23)))
       '@rspack/core':
         specifier: 'catalog:'
-        version: 2.3.2(@swc/helpers@0.5.23)
+        version: 2.3.4(@swc/helpers@0.5.23)
       '@rspack/dev-server':
         specifier: 'catalog:'
-        version: 2.2.2(@rspack/core@2.3.2(@swc/helpers@0.5.23))
+        version: 2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))
       '@rspack/plugin-react-refresh':
         specifier: 'catalog:'
-        version: 2.0.3(@rspack/core@2.3.2(@swc/helpers@0.5.23))(react-refresh@0.18.0)
+        version: 2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(react-refresh@0.18.0)
       '@support/lint':
         specifier: workspace:*
         version: link:../../support/lint
@@ -2069,7 +2069,7 @@ importers:
         version: 8.5.6
       postcss-loader:
         specifier: 8.2.0
-        version: 8.2.0(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@typescript/typescript6@6.0.2)(postcss@8.5.6)
+        version: 8.2.0(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@typescript/typescript6@6.0.2)(postcss@8.5.6)
       react-refresh:
         specifier: 'catalog:'
         version: 0.18.0
@@ -3081,14 +3081,14 @@ importers:
         specifier: 7.28.4
         version: 7.28.4
       '@callstack/repack':
-        specifier: 5.4.2
-        version: 5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
+        specifier: 5.4.6
+        version: 5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
       '@callstack/repack-plugin-expo-modules':
-        specifier: 5.4.2
-        version: 5.4.2(@callstack/repack@5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))
+        specifier: 5.4.6
+        version: 5.4.6(@callstack/repack@5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))
       '@callstack/repack-plugin-reanimated':
-        specifier: 5.4.2
-        version: 5.4.2(@babel/core@7.28.5)(@callstack/repack@5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))
+        specifier: 5.4.6
+        version: 5.4.6(@babel/core@7.28.5)(@callstack/repack@5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../../domain/entity/account-descriptor
@@ -3160,16 +3160,16 @@ importers:
         version: 2.4.0(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)(redux@5.0.1)
       '@rozenite/repack':
         specifier: 2.4.0
-        version: 2.4.0(@callstack/repack@5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))(@types/react@19.2.17)(bufferutil@4.1.0)(date-fns@2.30.0)(utf-8-validate@6.0.6)
+        version: 2.4.0(@callstack/repack@5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))(@types/react@19.2.17)(bufferutil@4.1.0)(date-fns@2.30.0)(utf-8-validate@6.0.6)
       '@rozenite/storage-plugin':
         specifier: 2.4.0
         version: 2.4.0(9c707cf6272a94c0ecea6f100f2453f6)
       '@rsdoctor/core':
         specifier: 'catalog:'
-        version: 2.0.3(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@types/node@24.12.4)
+        version: 2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@types/node@24.12.4)
       '@rspack/core':
         specifier: 'catalog:'
-        version: 2.3.2(@swc/helpers@0.5.23)
+        version: 2.3.4(@swc/helpers@0.5.23)
       '@support/lint':
         specifier: workspace:*
         version: link:../../support/lint
@@ -3779,13 +3779,13 @@ importers:
         version: 1.4.6(@rsbuild/core@2.3.2(core-js@3.47.0))
       '@rsbuild/plugin-react':
         specifier: 'catalog:'
-        version: 2.1.1(@rsbuild/core@2.3.2(core-js@3.47.0))(@rspack/core@2.3.2(@swc/helpers@0.5.23))
+        version: 2.1.1(@rsbuild/core@2.3.2(core-js@3.47.0))(@rspack/core@2.3.4(@swc/helpers@0.5.23))
       '@rsbuild/plugin-styled-components':
         specifier: 'catalog:'
         version: 1.7.0(@rsbuild/core@2.3.2(core-js@3.47.0))
       '@rspack/core':
         specifier: 'catalog:'
-        version: 2.3.2(@swc/helpers@0.5.23)
+        version: 2.3.4(@swc/helpers@0.5.23)
       '@support/jest':
         specifier: workspace:*
         version: link:../../support/jest
@@ -22584,10 +22584,10 @@ importers:
         version: link:../../support/test-quarantine
       '@rspack/cli':
         specifier: 'catalog:'
-        version: 2.3.2(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@rspack/dev-server@2.2.2(@rspack/core@2.3.2(@swc/helpers@0.5.23)))
+        version: 2.3.4(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@rspack/dev-server@2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.23)))
       '@rspack/core':
         specifier: 'catalog:'
-        version: 2.3.2(@swc/helpers@0.5.23)
+        version: 2.3.4(@swc/helpers@0.5.23)
       '@swc/core':
         specifier: 'catalog:'
         version: 1.15.11(@swc/helpers@0.5.23)
@@ -26563,7 +26563,7 @@ importers:
     devDependencies:
       '@rspack/core':
         specifier: 'catalog:'
-        version: 2.3.2(@swc/helpers@0.5.23)
+        version: 2.3.4(@swc/helpers@0.5.24)
       '@svgr/core':
         specifier: 8.1.0
         version: 8.1.0(@typescript/typescript6@6.0.2)
@@ -26835,7 +26835,7 @@ importers:
     devDependencies:
       '@rspack/core':
         specifier: 'catalog:'
-        version: 2.3.2(@swc/helpers@0.5.23)
+        version: 2.3.4(@swc/helpers@0.5.24)
       '@types/hoist-non-react-statics':
         specifier: 3.3.5
         version: 3.3.5
@@ -26910,7 +26910,7 @@ importers:
     devDependencies:
       '@rspack/core':
         specifier: 'catalog:'
-        version: 2.3.2(@swc/helpers@0.5.23)
+        version: 2.3.4(@swc/helpers@0.5.24)
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
@@ -29111,10 +29111,10 @@ importers:
     devDependencies:
       '@rspack/cli':
         specifier: 'catalog:'
-        version: 2.3.2(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@rspack/dev-server@2.2.2(@rspack/core@2.3.2(@swc/helpers@0.5.23)))
+        version: 2.3.4(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@rspack/dev-server@2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.24)))
       '@rspack/core':
         specifier: 'catalog:'
-        version: 2.3.2(@swc/helpers@0.5.23)
+        version: 2.3.4(@swc/helpers@0.5.24)
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -29172,10 +29172,10 @@ importers:
     devDependencies:
       '@rspack/cli':
         specifier: 'catalog:'
-        version: 2.3.2(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@rspack/dev-server@2.2.2(@rspack/core@2.3.2(@swc/helpers@0.5.23)))
+        version: 2.3.4(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@rspack/dev-server@2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.24)))
       '@rspack/core':
         specifier: 'catalog:'
-        version: 2.3.2(@swc/helpers@0.5.23)
+        version: 2.3.4(@swc/helpers@0.5.24)
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -30658,27 +30658,28 @@ packages:
     peerDependencies:
       bun: '>=1.3.11'
 
-  '@callstack/repack-dev-server@5.4.2':
-    resolution: {integrity: sha512-DZng00oUGIXstxsKdP2x7uoGJ2obTuxZcgcVexgri3gXKy/yK6m0goPBQl30FjWccrY4pTsVfxwIOTos6/dXPw==}
+  '@callstack/repack-dev-server@5.4.6':
+    resolution: {integrity: sha512-PKgtLEdlWBwLZTcXIIXmDeQV4PdD3CYw1pgWmWT+d0Hag2c55Ar7GvuDiHrrmp9ihPvg06/l6b4cEZY/QeTTxg==}
     engines: {node: '>=18'}
 
-  '@callstack/repack-plugin-expo-modules@5.4.2':
-    resolution: {integrity: sha512-nzAthjzBgzXf5LidNfXmRsJuoRfnXdUrS+qzJgwELDb5D4R6aVwH1cUib0DfGdwcSXpeexLj5w29S1tS7Y3R+w==}
+  '@callstack/repack-plugin-expo-modules@5.4.6':
+    resolution: {integrity: sha512-5IrjD21xeCqcGkhlyPiGgcLmf9SAuKTTj+OpSEgSAJqIRZvp41GeuSS292GqLhFq2czjYm21axlzwJrLhBSRLg==}
     engines: {node: '>=18'}
     peerDependencies:
-      '@callstack/repack': ^5.4.2
+      '@callstack/repack': ^5.4.6
 
-  '@callstack/repack-plugin-reanimated@5.4.2':
-    resolution: {integrity: sha512-hpkwvU7as1iVkgfyXItaPiwFmZyMSJNSFxoX7zfmhn9frI7ZYYOEjPYmQ1rARQnd/lllsuplRKTUeJHFOYhxxA==}
+  '@callstack/repack-plugin-reanimated@5.4.6':
+    resolution: {integrity: sha512-l+2/BOQei3SIwPnJOJWWQDaRtCuYSnfbajm6zKRPhHjUjN5htJ6XXn/QL/Nk2EQdrtpwZ0vxBhJVDHDloKSlcw==}
     engines: {node: '>=18'}
     peerDependencies:
       '@babel/core': ^7.20
-      '@callstack/repack': ^5.4.2
+      '@callstack/repack': ^5.4.6
 
-  '@callstack/repack@5.4.2':
-    resolution: {integrity: sha512-rR2nFVPQbnIlD0h22NICc2zQGw2hhrNm0SGqjyXwWESktj+QPysZ+Mivpowzd52zH1LfwGdr769OcqwoIRsu4g==}
+  '@callstack/repack@5.4.6':
+    resolution: {integrity: sha512-/GCghFR3SiTKU6/uknlU0nJFgsQD8DQsW4wT/qsPEbJiVRrCK2nOr4HZJIA1arUYM4EB2r/wMK8UZSOl4HY9FQ==}
     engines: {node: '>=18'}
     peerDependencies:
+      '@babel/core': ^7.20.0
       '@module-federation/enhanced': '>=0.6.10'
       '@rspack/core': '>=1'
       react-native: '>=0.74'
@@ -35238,88 +35239,88 @@ packages:
       typescript:
         optional: true
 
-  '@rspack/binding-darwin-arm64@2.3.2':
-    resolution: {integrity: sha512-6ouAc7766psf4i7E1jk4oE99GhHBYh3JwJhHkmortSig9dJzonPM7VIhP7yHdclw7iKNNrC+XMIw9HtcVTLxnw==}
+  '@rspack/binding-darwin-arm64@2.3.4':
+    resolution: {integrity: sha512-eBD71fbmoJKnxcHD03bukbAIOP5r7nD0Ehs+mUrUQlZ6N53EhuJsTeJ1oYdg5L4GoSeQ+KecCqME81Nm0COLrA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@rspack/binding-darwin-x64@2.3.2':
-    resolution: {integrity: sha512-C9dhmWDeuuXjmSos2hJ2OBOcafGLxB5HKbW9JprVcd0ZIBx3KSv2Wr4/BsQE1Gxx0JSTRYeeBs0Wpmqi2p24BQ==}
+  '@rspack/binding-darwin-x64@2.3.4':
+    resolution: {integrity: sha512-CqdfzTLPVFQCniOy/GDVWbg+rqg31qfdzbFf8NYCzdDkCQg+p15hU2HsckD/1sLsaNB8Y55EjGz4ZyGDny0cHg==}
     cpu: [x64]
     os: [darwin]
 
-  '@rspack/binding-linux-arm64-gnu@2.3.2':
-    resolution: {integrity: sha512-+W67rrYxpKv+7Owe3Yi+GNHmvipCVJ+BxJuGi6VBL6R9Y4MP4ur/U2xxULE3Fe29hUrsq5xaiXAFAssocI63AA==}
+  '@rspack/binding-linux-arm64-gnu@2.3.4':
+    resolution: {integrity: sha512-T/Y1FYiSegcNc+oHuDOLRGIcc+eSdBnfbS70d51EWQj4+0TG/tlfuqFKeAIL3mnKUV5lDLaTz3vsoD0Sws5Fxw==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-arm64-musl@2.3.2':
-    resolution: {integrity: sha512-A1c3WMnAGVCUyKvqded3bUf4WWnAU4qKWJXoU2AtTa9KSfURbi2svn3hFk5PT9M/QVDwHEGkz29TgfX2FSc/zw==}
+  '@rspack/binding-linux-arm64-musl@2.3.4':
+    resolution: {integrity: sha512-WZHCzZ532UfXFXNU8XyM8jb+I6wddegbs/7IXsyw7xiPwwZX1D/M6iKFVpBYdvKcupUM8bS8Uw2REirR/cERVw==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@rspack/binding-linux-ppc64-gnu@2.3.2':
-    resolution: {integrity: sha512-p+m1JbiKUN0l2Q0I2ielf+spuVv4OKW0dEJUZ6Pxm/KbFEENptAdwOvjrAmUwFFAiNJN6phEDY6/PAcP+DkmIQ==}
+  '@rspack/binding-linux-ppc64-gnu@2.3.4':
+    resolution: {integrity: sha512-WeizqeI6HIh7Ax9w2tlmpTtipJWxXcdgt3QqI3N9LOixymlMD5yMBMZNPqwZ6cHXT9gOQ69SvPcVgMwxsdmceQ==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-riscv64-gnu@2.3.2':
-    resolution: {integrity: sha512-3aPE11BZ0GxJfaAXS6OjpgUpUE2twRRPR+Lx5YfSMVcLw/m74m4U4bE8q39TsR4+LbaKSn7fhZ7xK06yA1o+kg==}
+  '@rspack/binding-linux-riscv64-gnu@2.3.4':
+    resolution: {integrity: sha512-h+001Vbq8LyGwPMNkeRWidPOVKwlAbwNPskY3CjNlSw3euHkVchfhM3uo6+1h0GyTtb3rzsWqsfm1kar7m/tiQ==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-riscv64-musl@2.3.2':
-    resolution: {integrity: sha512-mFRYh2zIuNmaTPIsgXMpZP1NYhysyDEsmheiG/Zr5XE1nQEMj/otxrGl3pj5EFuab4GnwWlBo5M8F0ppvsizYw==}
+  '@rspack/binding-linux-riscv64-musl@2.3.4':
+    resolution: {integrity: sha512-S1rlaCnNVG5s4WZ9odLsqN3ySh5TEdNTLXWapEK8x3iQl56aLtdvqXTfbJWHWnYLJuS7M1WqnQGdJNdjy2NDsA==}
     cpu: [riscv64]
     os: [linux]
     libc: [musl]
 
-  '@rspack/binding-linux-s390x-gnu@2.3.2':
-    resolution: {integrity: sha512-c6aamcvr9vFdccsOX4cPecG1G06aZxsmMWKzQRkcvbrNYR+RwNTGa5iM13KkopktCZgZX7MJo1UNYEN+UK3JHw==}
+  '@rspack/binding-linux-s390x-gnu@2.3.4':
+    resolution: {integrity: sha512-0SkgGrgulVMam3xel5dMNKQ+U7BEpCczhF1avGT1DzDVIbMfIOsbb32gApQNSz0E7RfAQ/Pa5eWiA9oyRq7ZMQ==}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-x64-gnu@2.3.2':
-    resolution: {integrity: sha512-l/WCW3RSfJn5eAcWciqZGazhLIj1d8KjfzTAic8XwDFj5JlVwT5i2BhrOSf9b42WNrKrxtsRPFw9UoCKAunDzg==}
+  '@rspack/binding-linux-x64-gnu@2.3.4':
+    resolution: {integrity: sha512-q7E6x3rJJ/9fJyLuRe5+KyEPi23BF/xkAU4xCM5VwLkTf+rVyOkDZfu0qOkxmILjrxllQPV+b/ojBL/ZaIeQPw==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-x64-musl@2.3.2':
-    resolution: {integrity: sha512-iHPYQWl6pwlzn1NNNvC+ag42uoAoQs0iPP1OEmBIYT2unXpWHnGhr4t8+uN7epD2fNYZ8HZQw1lPAgB6z7LNgA==}
+  '@rspack/binding-linux-x64-musl@2.3.4':
+    resolution: {integrity: sha512-rey4Tyasui/WeMn6KfhH5xyZGOMt+Ny+GDK7nGh9TSz/cb3/bisxqGzpbu6GJK8leDmTUDD5ZdpODexytA5rzQ==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@rspack/binding-wasm32-wasi@2.3.2':
-    resolution: {integrity: sha512-es9ts6uw29/JNd5lZcb5bviCZYgUf1W6TAnbZB1HQjJvh7+DPYtD+27tLKzpSjlkqkPfIWyzNnR4aM9NZWoFrA==}
+  '@rspack/binding-wasm32-wasi@2.3.4':
+    resolution: {integrity: sha512-sDt2MSXZrIaMBa6UaEqmXEqebwpTOPAXLdo9CYJ2Fa9FJWP4TCYbn30mbvV38ZC2n5YX411DRbjck+s97CceIg==}
     cpu: [wasm32]
 
-  '@rspack/binding-win32-arm64-msvc@2.3.2':
-    resolution: {integrity: sha512-nAzwd0tslZF8vUeYYUWrxrulfB+ZInCT+jsUNq3AoH3D4fQRRq327omaxOD0ngtHtiiX/mwdmobNlLBHNgZ+RA==}
+  '@rspack/binding-win32-arm64-msvc@2.3.4':
+    resolution: {integrity: sha512-24YC1YSodLAJ8VsMQJmJSHCNvHTqK9JP5hj50T50WE8lCHNsNl/rIYXO9V0VlCYT/HshE6EHHzAeKdahiEOtcw==}
     cpu: [arm64]
     os: [win32]
 
-  '@rspack/binding-win32-ia32-msvc@2.3.2':
-    resolution: {integrity: sha512-yihZFNqOHwZd0I/z3MphJy/l5iNvuYsG0Gv3VuuqIgxZX4yS2DokqpDaWf2DnrZxB3yGSBt+IqZWQg/qzITBoA==}
+  '@rspack/binding-win32-ia32-msvc@2.3.4':
+    resolution: {integrity: sha512-xmUNu6kgV9lLEkRP1Zb+t6i1Z1ZMEWXmLlMalPx8tHqndz2RflNMBBx6kjB2nAPQBIZgWufwm7dVGS0HKomCmw==}
     cpu: [ia32]
     os: [win32]
 
-  '@rspack/binding-win32-x64-msvc@2.3.2':
-    resolution: {integrity: sha512-I/aOF3eXODB+4zjiSSf5KXxQG4NeNoeyYOOmRyxQxdPU9/yjCSBKrKpcS6ZerK2DCYdl5V6+mwO50E25TvpVXg==}
+  '@rspack/binding-win32-x64-msvc@2.3.4':
+    resolution: {integrity: sha512-WY+AkJqpbLtLEZiG1fE7CVJZ54y0qHeCiVmLxGBsh4OOGIDCs6v2Ub5COcPrYVzGJFGyeHUS29dV7JAs93qIHw==}
     cpu: [x64]
     os: [win32]
 
-  '@rspack/binding@2.3.2':
-    resolution: {integrity: sha512-JlzyN4N6sRykZVwEFz3Kb8IsrTg8mlbNd/AqVmVyqr35Pg7OvxelTcYRL/Dpb2IMhmfpbzYbFigHyXS2CzibVQ==}
+  '@rspack/binding@2.3.4':
+    resolution: {integrity: sha512-wSOT16LVITL/IKeIiLXgN5Q5jZIDqnQ7Gmk+wzKOSZ6OHYNfEBXAKhSJuYtCBq8ovJuGl8cJjdqatAlHE5XKIA==}
 
-  '@rspack/cli@2.3.2':
-    resolution: {integrity: sha512-LtM2th2PuOi17YoTLfqKlVaqzjEjQ8N6a4O6u3D7Oe6LwL+HdYrx0R3D346DsQf5xFKZElcWQfUGneOOUppUCw==}
+  '@rspack/cli@2.3.4':
+    resolution: {integrity: sha512-K6TTCSCR/u96jLll0pp3efSrrDz0gDuD5Or4AEMFEG3mm7jFghoNGRQ26cX9gbsKNBD/hoeqrJdbPq1p4fpkVA==}
     hasBin: true
     peerDependencies:
       '@rspack/core': ^2.3.0-0
@@ -35328,8 +35329,8 @@ packages:
       '@rspack/dev-server':
         optional: true
 
-  '@rspack/core@2.3.2':
-    resolution: {integrity: sha512-1gnot46X+O6z1qtnMw7KAFSuNDTaybn+I5rc1o0czwmRu80wbXNTCtPRstwmeQOuUU6tp5gYFRTIPrFH1YUxaQ==}
+  '@rspack/core@2.3.4':
+    resolution: {integrity: sha512-T8HGkIjPVDlGlIN8st/ICe8Gfixq8te75g/8crSdNSf8F+6884sBcKNky0CRdfPxao1C5SXV+Vjv1XJTjyu83w==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@module-federation/runtime-tools': ^0.24.1 || ^2.0.0
@@ -35349,8 +35350,8 @@ packages:
       '@rspack/core':
         optional: true
 
-  '@rspack/dev-server@2.2.2':
-    resolution: {integrity: sha512-pK4V9YJW8dkfjy6WYJ2T6DrPkcIn2yjA1HiaU146141j8UCxHok5lsplyqudLzerOhvwqMrNFmnsuXLnFbfn4Q==}
+  '@rspack/dev-server@2.2.3':
+    resolution: {integrity: sha512-MGv34e1xJaTLUUNVMFv5t1jKAO91POds8Tr0dg65XEO7a3BT3Vyw4XqfQEV9JmwZSg/6kw0NzfcDZz+ZxtN/9Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@rspack/core': ^2.0.0
@@ -41648,9 +41649,9 @@ packages:
     resolution: {integrity: sha512-/8UvqAPU9DGTI9k4mxtf49U37Isfwr8Uts96+SBHIkFxPJnHS0Ew4f00sM4Scd8V8EjM0jUNtVDdv1kPdt35lg==}
     engines: {node: '>= 4'}
 
-  image-size@1.2.1:
-    resolution: {integrity: sha512-rH+46sQJ2dlwfjfhCyNx5thzrv+dtmBIhPHk0zgRUukHzZ/kRueTJXoYYsclBaKcSMBWuGbOFXtioLpzTb5euw==}
-    engines: {node: '>=16.x'}
+  image-size@2.3.0:
+    resolution: {integrity: sha512-OirTT5/ya5cES3zMK1MHMIZMI+ibRSbLLoggn6dKJxdGI257GjXjmTz2+a5DzCSXrItGJuJb9H4pWYVMtUQ5JQ==}
+    engines: {node: '>=22'}
     hasBin: true
 
   image-size@2.2.0:
@@ -44557,9 +44558,6 @@ packages:
 
   queue-tick@1.0.1:
     resolution: {integrity: sha512-kJt5qhMxoszgU/62PLP1CJytzd2NKetjSRnyuj31fDd3Rlcz3fzlFdFLD1SItunPwyqEOkca6GbV612BWfaBag==}
-
-  queue@6.0.2:
-    resolution: {integrity: sha512-iHZWu+q3IdFZFX36ro/lKBkSvfkztY5Y7HMiPlOUjhupPcG2JMfst2KKEpu5XndviX/3UhFbRngUPNKtgvtZiA==}
 
   quick-format-unescaped@4.0.4:
     resolution: {integrity: sha512-tYC1Q1hgyRuHgloV/YXs2w15unPVh8qfu/qCTfhTYamaw7fyhumKa2yGpdSo87vY32rIclj+4fWYQXUMs9EHvg==}
@@ -49469,7 +49467,7 @@ snapshots:
       '@standard-schema/utils': 0.3.0
       better-result: 2.8.2
 
-  '@callstack/repack-dev-server@5.4.2(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
+  '@callstack/repack-dev-server@5.4.6(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
     dependencies:
       '@babel/code-frame': 7.29.7
       '@fastify/middie': 9.3.6
@@ -49487,19 +49485,21 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@callstack/repack-plugin-expo-modules@5.4.2(@callstack/repack@5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))':
+  '@callstack/repack-plugin-expo-modules@5.4.6(@callstack/repack@5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))':
     dependencies:
-      '@callstack/repack': 5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
+      '@callstack/repack': 5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
 
-  '@callstack/repack-plugin-reanimated@5.4.2(@babel/core@7.28.5)(@callstack/repack@5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))':
+  '@callstack/repack-plugin-reanimated@5.4.6(@babel/core@7.28.5)(@callstack/repack@5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))':
     dependencies:
       '@babel/core': 7.28.5
-      '@callstack/repack': 5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
+      '@callstack/repack': 5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
       semver: 7.8.5
 
-  '@callstack/repack@5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)':
+  '@callstack/repack@5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)':
     dependencies:
-      '@callstack/repack-dev-server': 5.4.2(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      '@babel/core': 7.28.5
+      '@babel/plugin-syntax-typescript': 7.27.1(@babel/core@7.28.5)
+      '@callstack/repack-dev-server': 5.4.6(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@discoveryjs/json-ext': 0.5.7
       '@rspack/plugin-react-refresh': 1.0.0(react-refresh@0.14.2)
       babel-loader: 9.2.1(@babel/core@7.28.5)
@@ -49511,7 +49511,7 @@ snapshots:
       exit-hook: 4.0.0
       flow-remove-types: 2.301.0
       gradient-string: 2.0.2
-      image-size: 1.2.1
+      image-size: 2.3.0
       jsonwebtoken: 9.0.3
       memfs: 4.57.3(tslib@2.6.2)
       mime-types: 2.1.35
@@ -49526,9 +49526,8 @@ snapshots:
       throttleit: 2.1.0
       webpack-merge: 6.0.1
     optionalDependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.23)
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
     transitivePeerDependencies:
-      - '@babel/core'
       - '@swc/core'
       - bufferutil
       - esbuild
@@ -54864,9 +54863,9 @@ snapshots:
       - react-redux
       - redux
 
-  '@rozenite/repack@2.4.0(@callstack/repack@5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))(@types/react@19.2.17)(bufferutil@4.1.0)(date-fns@2.30.0)(utf-8-validate@6.0.6)':
+  '@rozenite/repack@2.4.0(@callstack/repack@5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))(@types/react@19.2.17)(bufferutil@4.1.0)(date-fns@2.30.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@callstack/repack': 5.4.2(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
+      '@callstack/repack': 5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6)
       '@rozenite/middleware': 2.4.0(@types/react@19.2.17)(bufferutil@4.1.0)(date-fns@2.30.0)(utf-8-validate@6.0.6)
       '@rozenite/tools': 2.4.0
       semver: 7.8.5
@@ -54937,7 +54936,7 @@ snapshots:
 
   '@rsbuild/core@2.3.2(core-js@3.47.0)':
     dependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.24)
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.24)
       '@swc/helpers': 0.5.24
     optionalDependencies:
       core-js: 3.47.0
@@ -54972,9 +54971,9 @@ snapshots:
     optionalDependencies:
       '@rsbuild/core': 2.3.2(core-js@3.47.0)
 
-  '@rsbuild/plugin-react@2.1.1(@rsbuild/core@2.3.2(core-js@3.47.0))(@rspack/core@2.3.2(@swc/helpers@0.5.23))':
+  '@rsbuild/plugin-react@2.1.1(@rsbuild/core@2.3.2(core-js@3.47.0))(@rspack/core@2.3.4(@swc/helpers@0.5.23))':
     dependencies:
-      '@rspack/plugin-react-refresh': 2.0.3(@rspack/core@2.3.2(@swc/helpers@0.5.23))(react-refresh@0.19.0)
+      '@rspack/plugin-react-refresh': 2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(react-refresh@0.19.0)
       react-refresh: 0.19.0
     optionalDependencies:
       '@rsbuild/core': 2.3.2(core-js@3.47.0)
@@ -54990,21 +54989,21 @@ snapshots:
 
   '@rsdoctor/client@2.0.3': {}
 
-  '@rsdoctor/core@2.0.3(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@types/node@24.12.4)':
+  '@rsdoctor/core@2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@types/node@24.12.4)':
     dependencies:
       '@rsdoctor/client': 2.0.3
-      '@rsdoctor/shared': 2.0.3(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@types/node@24.12.4)
+      '@rsdoctor/shared': 2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@types/node@24.12.4)
       '@swc-next/parser': 0.6.1
       caniuse-lite: 1.0.30001823
       sirv: 3.0.2
       source-map: 0.8.0
     optionalDependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.23)
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
     transitivePeerDependencies:
       - '@swc-next/parser-binding-wasm'
       - '@types/node'
 
-  '@rsdoctor/shared@2.0.3(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@types/node@24.12.4)':
+  '@rsdoctor/shared@2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@types/node@24.12.4)':
     dependencies:
       '@rspack/lite-tapable': 1.3.0
       '@streamparser/json': 0.0.26
@@ -55015,7 +55014,7 @@ snapshots:
       path-browserify: 1.0.1
       source-map: 0.8.0
     optionalDependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.23)
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
 
   '@rslib/core@1.0.7(@typescript/typescript6@6.0.2)(core-js@3.47.0)':
     dependencies:
@@ -55027,95 +55026,112 @@ snapshots:
       - '@module-federation/runtime-tools'
       - core-js
 
-  '@rspack/binding-darwin-arm64@2.3.2':
+  '@rspack/binding-darwin-arm64@2.3.4':
     optional: true
 
-  '@rspack/binding-darwin-x64@2.3.2':
+  '@rspack/binding-darwin-x64@2.3.4':
     optional: true
 
-  '@rspack/binding-linux-arm64-gnu@2.3.2':
+  '@rspack/binding-linux-arm64-gnu@2.3.4':
     optional: true
 
-  '@rspack/binding-linux-arm64-musl@2.3.2':
+  '@rspack/binding-linux-arm64-musl@2.3.4':
     optional: true
 
-  '@rspack/binding-linux-ppc64-gnu@2.3.2':
+  '@rspack/binding-linux-ppc64-gnu@2.3.4':
     optional: true
 
-  '@rspack/binding-linux-riscv64-gnu@2.3.2':
+  '@rspack/binding-linux-riscv64-gnu@2.3.4':
     optional: true
 
-  '@rspack/binding-linux-riscv64-musl@2.3.2':
+  '@rspack/binding-linux-riscv64-musl@2.3.4':
     optional: true
 
-  '@rspack/binding-linux-s390x-gnu@2.3.2':
+  '@rspack/binding-linux-s390x-gnu@2.3.4':
     optional: true
 
-  '@rspack/binding-linux-x64-gnu@2.3.2':
+  '@rspack/binding-linux-x64-gnu@2.3.4':
     optional: true
 
-  '@rspack/binding-linux-x64-musl@2.3.2':
+  '@rspack/binding-linux-x64-musl@2.3.4':
     optional: true
 
-  '@rspack/binding-wasm32-wasi@2.3.2':
+  '@rspack/binding-wasm32-wasi@2.3.4':
     dependencies:
       '@emnapi/core': 2.0.0-beta.3
       '@emnapi/runtime': 2.0.0-beta.3
       '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)
     optional: true
 
-  '@rspack/binding-win32-arm64-msvc@2.3.2':
+  '@rspack/binding-win32-arm64-msvc@2.3.4':
     optional: true
 
-  '@rspack/binding-win32-ia32-msvc@2.3.2':
+  '@rspack/binding-win32-ia32-msvc@2.3.4':
     optional: true
 
-  '@rspack/binding-win32-x64-msvc@2.3.2':
+  '@rspack/binding-win32-x64-msvc@2.3.4':
     optional: true
 
-  '@rspack/binding@2.3.2':
+  '@rspack/binding@2.3.4':
     optionalDependencies:
-      '@rspack/binding-darwin-arm64': 2.3.2
-      '@rspack/binding-darwin-x64': 2.3.2
-      '@rspack/binding-linux-arm64-gnu': 2.3.2
-      '@rspack/binding-linux-arm64-musl': 2.3.2
-      '@rspack/binding-linux-ppc64-gnu': 2.3.2
-      '@rspack/binding-linux-riscv64-gnu': 2.3.2
-      '@rspack/binding-linux-riscv64-musl': 2.3.2
-      '@rspack/binding-linux-s390x-gnu': 2.3.2
-      '@rspack/binding-linux-x64-gnu': 2.3.2
-      '@rspack/binding-linux-x64-musl': 2.3.2
-      '@rspack/binding-wasm32-wasi': 2.3.2
-      '@rspack/binding-win32-arm64-msvc': 2.3.2
-      '@rspack/binding-win32-ia32-msvc': 2.3.2
-      '@rspack/binding-win32-x64-msvc': 2.3.2
+      '@rspack/binding-darwin-arm64': 2.3.4
+      '@rspack/binding-darwin-x64': 2.3.4
+      '@rspack/binding-linux-arm64-gnu': 2.3.4
+      '@rspack/binding-linux-arm64-musl': 2.3.4
+      '@rspack/binding-linux-ppc64-gnu': 2.3.4
+      '@rspack/binding-linux-riscv64-gnu': 2.3.4
+      '@rspack/binding-linux-riscv64-musl': 2.3.4
+      '@rspack/binding-linux-s390x-gnu': 2.3.4
+      '@rspack/binding-linux-x64-gnu': 2.3.4
+      '@rspack/binding-linux-x64-musl': 2.3.4
+      '@rspack/binding-wasm32-wasi': 2.3.4
+      '@rspack/binding-win32-arm64-msvc': 2.3.4
+      '@rspack/binding-win32-ia32-msvc': 2.3.4
+      '@rspack/binding-win32-x64-msvc': 2.3.4
 
-  '@rspack/cli@2.3.2(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@rspack/dev-server@2.2.2(@rspack/core@2.3.2(@swc/helpers@0.5.23)))':
+  '@rspack/cli@2.3.4(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@rspack/dev-server@2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.23)))':
     dependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.23)
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
     optionalDependencies:
-      '@rspack/dev-server': 2.2.2(@rspack/core@2.3.2(@swc/helpers@0.5.23))
+      '@rspack/dev-server': 2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))
 
-  '@rspack/core@2.3.2(@swc/helpers@0.5.23)':
+  '@rspack/cli@2.3.4(@rspack/core@2.3.4(@swc/helpers@0.5.24))(@rspack/dev-server@2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.24)))':
     dependencies:
-      '@rspack/binding': 2.3.2
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.24)
+    optionalDependencies:
+      '@rspack/dev-server': 2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.24))
+
+  '@rspack/core@2.3.4(@swc/helpers@0.5.23)':
+    dependencies:
+      '@rspack/binding': 2.3.4
     optionalDependencies:
       '@swc/helpers': 0.5.23
 
-  '@rspack/core@2.3.2(@swc/helpers@0.5.24)':
+  '@rspack/core@2.3.4(@swc/helpers@0.5.24)':
     dependencies:
-      '@rspack/binding': 2.3.2
+      '@rspack/binding': 2.3.4
     optionalDependencies:
       '@swc/helpers': 0.5.24
 
-  '@rspack/dev-middleware@2.0.6(@rspack/core@2.3.2(@swc/helpers@0.5.23))':
+  '@rspack/dev-middleware@2.0.6(@rspack/core@2.3.4(@swc/helpers@0.5.23))':
     optionalDependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.23)
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
 
-  '@rspack/dev-server@2.2.2(@rspack/core@2.3.2(@swc/helpers@0.5.23))':
+  '@rspack/dev-middleware@2.0.6(@rspack/core@2.3.4(@swc/helpers@0.5.24))':
+    optionalDependencies:
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.24)
+    optional: true
+
+  '@rspack/dev-server@2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))':
     dependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.23)
-      '@rspack/dev-middleware': 2.0.6(@rspack/core@2.3.2(@swc/helpers@0.5.23))
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
+      '@rspack/dev-middleware': 2.0.6(@rspack/core@2.3.4(@swc/helpers@0.5.23))
+
+  '@rspack/dev-server@2.2.3(@rspack/core@2.3.4(@swc/helpers@0.5.24))':
+    dependencies:
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.24)
+      '@rspack/dev-middleware': 2.0.6(@rspack/core@2.3.4(@swc/helpers@0.5.24))
+    optional: true
 
   '@rspack/lite-tapable@1.3.0': {}
 
@@ -55126,17 +55142,17 @@ snapshots:
     optionalDependencies:
       react-refresh: 0.14.2
 
-  '@rspack/plugin-react-refresh@2.0.3(@rspack/core@2.3.2(@swc/helpers@0.5.23))(react-refresh@0.18.0)':
+  '@rspack/plugin-react-refresh@2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(react-refresh@0.18.0)':
     dependencies:
       react-refresh: 0.18.0
     optionalDependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.23)
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
 
-  '@rspack/plugin-react-refresh@2.0.3(@rspack/core@2.3.2(@swc/helpers@0.5.23))(react-refresh@0.19.0)':
+  '@rspack/plugin-react-refresh@2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(react-refresh@0.19.0)':
     dependencies:
       react-refresh: 0.19.0
     optionalDependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.23)
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
 
   '@sbaiahmed1/react-native-blur@4.5.5(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)':
     dependencies:
@@ -62745,9 +62761,7 @@ snapshots:
 
   ignore@7.0.12: {}
 
-  image-size@1.2.1:
-    dependencies:
-      queue: 6.0.2
+  image-size@2.3.0: {}
 
   image-size@2.2.0: {}
 
@@ -66056,14 +66070,14 @@ snapshots:
 
   possible-typed-array-names@1.0.0: {}
 
-  postcss-loader@8.2.0(@rspack/core@2.3.2(@swc/helpers@0.5.23))(@typescript/typescript6@6.0.2)(postcss@8.5.6):
+  postcss-loader@8.2.0(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@typescript/typescript6@6.0.2)(postcss@8.5.6):
     dependencies:
       cosmiconfig: 9.0.2(@typescript/typescript6@6.0.2)
       jiti: 2.7.0
       postcss: 8.5.6
       semver: 7.8.5
     optionalDependencies:
-      '@rspack/core': 2.3.2(@swc/helpers@0.5.23)
+      '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
     transitivePeerDependencies:
       - typescript
 
@@ -66340,10 +66354,6 @@ snapshots:
   queue-microtask@1.2.3: {}
 
   queue-tick@1.0.1: {}
-
-  queue@6.0.2:
-    dependencies:
-      inherits: 2.0.4
 
   quick-format-unescaped@4.0.4: {}
 
