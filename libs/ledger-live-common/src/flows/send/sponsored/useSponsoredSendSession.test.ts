@@ -605,6 +605,78 @@ describe("useSponsoredSendSession", () => {
         );
       });
 
+      it("is never pending on a send that does not pay the fee, even in the render that loads the seam", async () => {
+        const seen: { seam: unknown; eligibility: string }[] = [];
+        const { result } = renderHook(() => {
+          const session = useSponsoredSendSession({
+            enabled: true,
+            account: tronAccount,
+            parentAccount: tronAccount,
+            transaction: makeTransaction(),
+            reservePendingOperation: jest.fn(),
+          });
+          seen.push({ seam: session.seam, eligibility: session.eligibility });
+          return session;
+        });
+        await waitFor(() => expect(result.current.eligibility).toBe("notApplicable"));
+
+        expect(seen.filter(frame => frame.seam && frame.eligibility === "pending")).toEqual([]);
+      });
+
+      describe("the verdict belongs to the seam, not to the asset", () => {
+        const renderSwitching = () =>
+          renderHook(
+            ({ account }: { account: AccountLike }) =>
+              useSponsoredSendSession({
+                enabled: true,
+                account,
+                parentAccount: tronAccount,
+                transaction: makeTransaction(),
+                reservePendingOperation: jest.fn(),
+              }),
+            { initialProps: { account: usdtAccount as AccountLike } },
+          );
+
+        it("asks once across USDT, TRX and USDT again", async () => {
+          const { result, rerender } = renderSwitching();
+          await waitFor(() => expect(result.current.eligibility).toBe("allowed"));
+
+          rerender({ account: tronAccount });
+          expect(result.current.eligibility).toBe("notApplicable");
+          rerender({ account: usdtAccount });
+
+          expect(result.current.eligibility).toBe("allowed");
+          expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps a blocked verdict after switching away and back", async () => {
+          seam.checkEligibility.mockResolvedValue("blocked");
+          const { result, rerender } = renderSwitching();
+          await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+
+          rerender({ account: tronAccount });
+          rerender({ account: usdtAccount });
+
+          expect(result.current.eligibility).toBe("blocked");
+          expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps an answer that lands while another asset is selected", async () => {
+          const check = deferred<"allowed" | "blocked">();
+          seam.checkEligibility.mockReturnValue(check.promise);
+          const { result, rerender } = renderSwitching();
+          await waitFor(() => expect(seam.checkEligibility).toHaveBeenCalledTimes(1));
+
+          rerender({ account: tronAccount });
+          await act(async () => check.resolve("blocked"));
+          expect(result.current.eligibility).toBe("notApplicable");
+          rerender({ account: usdtAccount });
+
+          expect(result.current.eligibility).toBe("blocked");
+          expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+        });
+      });
+
       it("asks once the user switches to USDT, and not before", async () => {
         const { result, rerender } = renderHook(
           ({ account }: { account: AccountLike }) =>

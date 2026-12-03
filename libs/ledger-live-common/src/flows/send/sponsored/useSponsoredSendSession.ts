@@ -73,7 +73,7 @@ export type SponsoredSendSession = Readonly<{
   seam: SponsoredCoinApi | null;
   /** Null while it rebuilds after an edit, and when the builder rejects the transaction. */
   intent: SponsoredSendIntent | null;
-  /** Meaningful only with a seam; asked once per loaded seam, never per edit. */
+  /** Meaningful only with a seam; asked once per loaded seam, never per edit or asset switch. */
   eligibility: SponsoredEligibility;
   /** The builder rejected the current transaction, so no quote is coming until the next edit. */
   intentFailed: boolean;
@@ -122,35 +122,40 @@ export function useSponsoredSendSession({
   const asset = sentAsset(account);
   const paysFee = seam != null && asset != null && seam.paysFeeIn(asset);
 
-  const [eligibility, setEligibility] = useState<SponsoredEligibility>("pending");
+  // One question per loaded seam, asked when a send that pays the fee first appears. The verdict is
+  // keyed by its seam, so a re-created seam drops it and a late answer of the old one never shows.
+  const [verdict, setVerdict] = useState<{
+    seam: SponsoredCoinApi;
+    value: "allowed" | "blocked";
+  } | null>(null);
+  const askedSeamRef = useRef<SponsoredCoinApi | null>(null);
+  const currentSeamRef = useRef(seam);
   useEffect(() => {
-    let ignore = false;
-    if (!seam) {
-      setEligibility("pending");
-      return;
-    }
-    if (!paysFee) {
-      setEligibility("notApplicable");
-      return;
-    }
-    setEligibility("pending");
+    currentSeamRef.current = seam;
+  }, [seam]);
+  useEffect(() => {
+    if (!seam || !paysFee || askedSeamRef.current === seam) return;
+    askedSeamRef.current = seam;
+    const settle = (value: "allowed" | "blocked") => {
+      if (currentSeamRef.current === seam) setVerdict({ seam, value });
+    };
     seam.checkEligibility().then(
-      verdict => {
-        if (!ignore) setEligibility(verdict === "allowed" ? "allowed" : "blocked");
-      },
+      answer => settle(answer === "allowed" ? "allowed" : "blocked"),
       error => {
         log(LOG_TYPE, "sponsored eligibility check failed", {
           network,
           provider: seam.providerName,
           error,
         });
-        if (!ignore) setEligibility("blocked");
+        settle("blocked");
       },
     );
-    return () => {
-      ignore = true;
-    };
-  }, [seam, network, paysFee]);
+  }, [seam, paysFee, network]);
+
+  // Derived, so the first render of a send that doesn't pay the fee is already `notApplicable`.
+  let eligibility: SponsoredEligibility = "pending";
+  if (seam && !paysFee) eligibility = "notApplicable";
+  else if (seam && verdict?.seam === seam) eligibility = verdict.value;
 
   const [intentTransaction, setIntentTransaction] = useState(transaction);
   if (

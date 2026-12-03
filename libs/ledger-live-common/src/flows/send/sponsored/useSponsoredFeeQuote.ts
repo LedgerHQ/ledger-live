@@ -41,8 +41,6 @@ export type SponsoredFeeQuoteResult = Readonly<{
   savingsFiat: BigNumber | null;
   feeCurrencyTicker: string;
   loading: boolean;
-  /** A seam exists and its eligibility check is still out. */
-  eligibilityPending: boolean;
 }>;
 
 export function useSponsoredFeeQuote({
@@ -190,6 +188,5 @@ export function useSponsoredFeeQuote({
     savingsFiat,
     feeCurrencyTicker: feeAsset?.unit?.code ?? "",
     loading,
-    eligibilityPending: seam != null && eligibility === "pending",
   };
 }

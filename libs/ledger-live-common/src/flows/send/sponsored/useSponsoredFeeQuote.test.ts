@@ -270,22 +270,6 @@ describe("useSponsoredFeeQuote", () => {
       },
     );
 
-    it("flags the spinner only while pending with a seam", () => {
-      expect(render(makeSeam(), intent, false, "pending").result.current.eligibilityPending).toBe(
-        true,
-      );
-      expect(render(makeSeam(), intent, false, "blocked").result.current.eligibilityPending).toBe(
-        false,
-      );
-      expect(render(makeSeam(), intent, false, "allowed").result.current.eligibilityPending).toBe(
-        false,
-      );
-      expect(
-        render(makeSeam(), intent, false, "notApplicable").result.current.eligibilityPending,
-      ).toBe(false);
-      expect(render(null, intent, false, "pending").result.current.eligibilityPending).toBe(false);
-    });
-
     it("quotes as soon as the check allows", async () => {
       const seam = makeSeam();
       const { result, rerender } = render(seam, intent, false, "pending");
