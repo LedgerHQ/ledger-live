@@ -6,4 +6,5 @@ export * from "./logic/stakePositionDetails";
 export * from "./nativeStakePositionInput";
 export * from "./server";
 export * from "./stakePositionRequestStore";
+export * from "./stakePositionTransactions";
 export type * from "./types";
