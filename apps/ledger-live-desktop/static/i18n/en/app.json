@@ -5989,6 +5989,17 @@
         "title": "Skip onboarding",
         "description": "Sets the app as if the onboarding has been completed"
       },
+      "removeAllAccounts": {
+        "title": "Remove all accounts",
+        "description": "Removes every account from the wallet.",
+        "button": "Remove",
+        "confirm": {
+          "title": "Remove all accounts?",
+          "description": "All accounts will be erased. There is no coming back from this.",
+          "confirm": "Remove",
+          "cancel": "Cancel"
+        }
+      },
       "recoverDeeplinks": {
         "title": "Ledger Recover deeplinks environment",
         "description": "Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is \"{{environment}}\")",

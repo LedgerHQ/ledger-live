@@ -111,12 +111,18 @@ after a confirmation. Its `MockAccountsToolPort`:
   `empty`, `stablecoins` or `stocks`), replaces the wallet's accounts and resolves with how many it
   generated. A rejection shows an error.
 
+`RemoveAllAccountsRow` (Mock accounts section, both platforms) is the "Remove all accounts" row:
+both apps pass it as a child of the Mock accounts `DebugSectionMenu`, after a destructive
+confirmation. Props: `removeAllAccounts()`, which the app implements by clearing the accounts of its
+store. The sheet stays open, both actions disabled, until it settles.
+
 ## Exports
 
 | Export                                                       | Purpose                              |
 | ------------------------------------------------------------ | ------------------------------------ |
 | `DebugHub`, `DebugSectionMenu`                               | The hub and one category             |
 | `PostOnboardingTool`                                         | The post-onboarding tool             |
+| `RemoveAllAccountsRow`, `RemoveAllAccountsRowProps`          | The "Remove all accounts" row        |
 | `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
 | `MockAccountsToolPort`, `MockAccountsRequest`                | What the mock accounts tool needs    |
 | `resolveDestination`, `toDebugPath`, `parseDebugPath`        | Destination and address of a node    |

@@ -81,6 +81,17 @@ const resources = {
             summary: "Showing '{{animationKey}}' for {{deviceModel}}",
             sameAnimationAs: "Same animation as {{animationKey}}",
           },
+          removeAllAccounts: {
+            title: "Remove all accounts",
+            description: "Removes every account from the wallet.",
+            button: "Remove",
+            confirm: {
+              title: "Remove all accounts?",
+              description: "All accounts will be erased. There is no coming back from this.",
+              confirm: "Remove",
+              cancel: "Cancel",
+            },
+          },
           back: "Back",
           layout: { grid: "Grid", list: "List" },
           tags: { destructive: "Erases data" },
