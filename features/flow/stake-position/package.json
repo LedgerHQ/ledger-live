@@ -23,6 +23,7 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@domain/api-earn-positions": "workspace:*",
     "@domain/entity-earn-position": "workspace:*",
     "@ledgerhq/wallet-api-server": "catalog:",
     "@shared/analytics": "workspace:*",
