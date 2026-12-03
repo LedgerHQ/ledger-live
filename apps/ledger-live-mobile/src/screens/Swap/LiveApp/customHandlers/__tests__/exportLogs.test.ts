@@ -49,4 +49,12 @@ describe("exportLogs", () => {
 
     expect(logger.critical).toHaveBeenCalledWith(error);
   });
+
+  it("opens a single share sheet when exports overlap, and settles both calls with it", async () => {
+    const first = exportLogs({ params: { logs: "first" } });
+    const second = exportLogs({ params: { logs: "second" } });
+
+    await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
+    expect(Share.open).toHaveBeenCalledTimes(1);
+  });
 });
