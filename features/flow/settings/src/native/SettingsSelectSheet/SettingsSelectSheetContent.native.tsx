@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   BottomSheetHeader,
   BottomSheetScrollView,
@@ -35,10 +35,23 @@ export function SettingsSelectSheetContent({
 }: SettingsSelectSheetContentProps) {
   const bottomInset = useBottomSheetBottomInset();
   const contentContainerStyle = { paddingBottom: bottomInset + CONTENT_BOTTOM_SPACING };
+  const items = useMemo(
+    () =>
+      options.map(({ value: optionValue, label, description }) => ({
+        value: optionValue,
+        label,
+        description,
+      })),
+    [options],
+  );
+  const leadingByValue = useMemo(
+    () => new Map(options.map(option => [option.value, option.leading])),
+    [options],
+  );
 
   return (
     <SelectList
-      items={[...options]}
+      items={items}
       value={value}
       onValueChange={onValueChange}
       filter={matchesSettingsOption}
@@ -57,7 +70,7 @@ export function SettingsSelectSheetContent({
             keyboardDismissMode="on-drag"
           >
             <SelectListEmptyState title={search.emptyLabel} />
-            <SettingsSelectSheetOptions />
+            <SettingsSelectSheetOptions leadingByValue={leadingByValue} />
           </BottomSheetScrollView>
         </>
       ) : (
@@ -67,7 +80,7 @@ export function SettingsSelectSheetContent({
           alwaysBounceVertical={false}
         >
           <BottomSheetHeader density="expanded" title={title} />
-          <SettingsSelectSheetOptions />
+          <SettingsSelectSheetOptions leadingByValue={leadingByValue} />
         </BottomSheetScrollView>
       )}
     </SelectList>

@@ -9,7 +9,7 @@ import { useSettingsRowSelectSheet } from "./useSettingsRowSelectSheet";
 
 /** The current value opens a sheet listing the options, like the web select opens its list. */
 export function SettingsRowSelect({ trailing, rowTitle, disabled }: SettingsRowSelectProps) {
-  const { isOpen, open, close, items, onValueChange, selectedLabel } =
+  const { isOpen, open, close, items, onValueChange, selectedLabel, selectedLeading } =
     useSettingsRowSelectSheet(trailing);
 
   return (
@@ -21,6 +21,7 @@ export function SettingsRowSelect({ trailing, rowTitle, disabled }: SettingsRowS
         accessibilityLabel={rowTitle}
         lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}
       >
+        {selectedLeading}
         <Text typography="body2" lx={{ color: "muted" }}>
           {selectedLabel}
         </Text>
