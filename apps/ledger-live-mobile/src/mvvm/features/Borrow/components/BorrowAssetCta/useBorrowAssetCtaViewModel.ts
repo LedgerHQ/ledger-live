@@ -2,12 +2,14 @@ import { useCallback, useMemo } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
+  createBorrowOpenId,
   getBorrowAssetEntry,
   resolveBorrowAssetTarget,
   type BorrowAssetTarget,
 } from "@features/platform-borrow";
 import { useFeature } from "@features/platform-feature-flags";
 import { track } from "@shared/analytics";
+import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import type { DistributionItem } from "@ledgerhq/types-live";
 import { NavigatorName, ScreenName } from "~/const";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
@@ -44,6 +46,14 @@ export function useBorrowAssetCtaViewModel({
     return resolveBorrowAssetTarget({ markets, fundedCurrencyIds: getFundedCurrencyIds(accounts) });
   }, [isBorrowEnabled, markets, accounts]);
 
+  const ticker = useMemo(() => {
+    if (!target || !accounts) return "";
+    const targetCurrency = accounts
+      .map(account => getAccountCurrency(account))
+      .find(currency => currency.id === target.currencyId);
+    return targetCurrency?.ticker ?? "";
+  }, [accounts, target]);
+
   const onPress = useCallback(() => {
     if (!target) return;
     track("button_clicked", {
@@ -55,13 +65,13 @@ export function useBorrowAssetCtaViewModel({
     });
     navigation.navigate(NavigatorName.Borrow, {
       screen: ScreenName.Borrow,
-      params: { ...getBorrowAssetEntry(target), openId: String(Date.now()) },
+      params: { ...getBorrowAssetEntry(target), openId: createBorrowOpenId() },
     });
   }, [navigation, target, trackingPage]);
 
   return {
     target,
-    ticker: distributionItem?.currency.ticker ?? "",
+    ticker,
     trackingPage,
     onPress,
   };

@@ -51,7 +51,7 @@ export function BorrowAssetCtaView({
           <SubheaderTitle>{t("portfolio.borrowEntry.title")}</SubheaderTitle>
         </SubheaderRow>
       </Subheader>
-      <Card onClick={onClick}>
+      <Card type="info">
         <CardHeader>
           <CardLeading>
             <Spot icon={CoinsAddPlus} />
@@ -63,7 +63,12 @@ export function BorrowAssetCtaView({
             </CardContent>
           </CardLeading>
           <CardTrailing>
-            <Button appearance="base" size="sm" data-testid="asset-detail-borrow-cta-button">
+            <Button
+              appearance="base"
+              size="sm"
+              onClick={onClick}
+              data-testid="asset-detail-borrow-cta-button"
+            >
               {t("portfolio.borrowEntry.cta")}
             </Button>
           </CardTrailing>

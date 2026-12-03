@@ -1,12 +1,14 @@
 import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
 import {
+  createBorrowOpenId,
   getBorrowAssetEntry,
   resolveBorrowAssetTarget,
   type BorrowAssetTarget,
 } from "@features/platform-borrow";
 import { useFeature } from "@features/platform-feature-flags";
 import { track } from "@shared/analytics";
+import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import type { DistributionItem } from "@ledgerhq/types-live";
 import { useBorrowLiveConfig } from "LLD/features/Borrow/hooks/useBorrowLiveConfig";
 import { getFundedCurrencyIds } from "LLD/features/Borrow/utils/getFundedCurrencyIds";
@@ -42,6 +44,14 @@ export function useBorrowAssetCtaViewModel({
     return resolveBorrowAssetTarget({ markets, fundedCurrencyIds: getFundedCurrencyIds(accounts) });
   }, [isBorrowEnabled, markets, accounts]);
 
+  const ticker = useMemo(() => {
+    if (!target || !accounts) return "";
+    const targetCurrency = accounts
+      .map(account => getAccountCurrency(account))
+      .find(currency => currency.id === target.currencyId);
+    return targetCurrency?.ticker ?? "";
+  }, [accounts, target]);
+
   const onClick = useCallback(() => {
     if (!target) return;
     track("button_clicked", {
@@ -52,13 +62,13 @@ export function useBorrowAssetCtaViewModel({
       role: target.role,
     });
     navigate("/borrow", {
-      state: { ...getBorrowAssetEntry(target), returnTo: pathname, openId: String(Date.now()) },
+      state: { ...getBorrowAssetEntry(target), returnTo: pathname, openId: createBorrowOpenId() },
     });
   }, [navigate, pathname, target, trackingPage]);
 
   return {
     target,
-    ticker: distributionItem?.currency.ticker ?? "",
+    ticker,
     trackingPage,
     onClick,
   };

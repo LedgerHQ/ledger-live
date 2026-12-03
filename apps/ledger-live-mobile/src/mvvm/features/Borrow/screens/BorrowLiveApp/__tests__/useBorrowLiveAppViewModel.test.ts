@@ -1,4 +1,5 @@
-import { renderHook } from "@tests/test-renderer";
+import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
+import { act, renderHook } from "@tests/test-renderer";
 import { useNetworkState, type NetworkState } from "@shared/network-status";
 import {
   useRemoteLiveAppContext,
@@ -9,6 +10,8 @@ import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { useBorrowLiveConfig } from "LLM/features/Borrow/hooks/useBorrowLiveConfig";
 import { getCountryLocale } from "~/helpers/getStakeLabelLocaleBased";
 import { useBorrowLifecycleMonitoring } from "~/analytics/useBorrowLifecycleMonitoring";
+import { setInfoBottomSheet } from "~/reducers/borrow";
+import { createOpenBorrowErrorBottomSheetHandler } from "LLM/features/Borrow/handlers/borrowErrorBottomSheetStore";
 import { useBorrowLiveAppViewModel } from "../useBorrowLiveAppViewModel";
 
 jest.mock("~/components/Web3AppWebview/helpers", () => ({
@@ -182,9 +185,9 @@ describe("useBorrowLiveAppViewModel", () => {
   });
 
   describe("borrow entry inputs", () => {
-    const WBTC = "ethereum/erc20/wrapped_bitcoin";
+    const WBTC = CryptoOrTokenCurrencyIdSchema.parse("ethereum/erc20/wrapped_bitcoin");
 
-    it("should forward no entry param without route params", () => {
+    it("should forward no entry param without an entry", () => {
       const { result } = renderHook(() => useBorrowLiveAppViewModel());
 
       expect(result.current.webviewInputs).not.toHaveProperty("intent");
@@ -217,28 +220,41 @@ describe("useBorrowLiveAppViewModel", () => {
       );
     });
 
-    it("should not forward the dashboard intent", () => {
-      const { result } = renderHook(() =>
-        useBorrowLiveAppViewModel({ source: "deeplink", intent: "dashboard" }),
-      );
-
-      expect(result.current.webviewInputs).not.toHaveProperty("intent");
-    });
-
-    it("should not forward route params outside the deposit whitelist", () => {
-      const { result } = renderHook(() =>
-        useBorrowLiveAppViewModel({ source: "deeplink", intent: "deposit", action: "go-back" }),
-      );
-
-      expect(result.current.webviewInputs).not.toHaveProperty("action");
-    });
-
     it("should keep the host inputs over entry params of the same name", () => {
-      const { result } = renderHook(() =>
-        useBorrowLiveAppViewModel({ source: "deeplink", intent: "deposit", safeAreaTop: "999" }),
-      );
+      const entry = { source: "deeplink", intent: "deposit", safeAreaTop: "999" } as const;
+      const { result } = renderHook(() => useBorrowLiveAppViewModel(entry));
 
       expect(result.current.webviewInputs.safeAreaTop).toBe("0");
+    });
+  });
+
+  describe("session end", () => {
+    it("should close the info bottom sheet when the session ends", () => {
+      const { store, unmount } = renderHook(() => useBorrowLiveAppViewModel());
+      act(() => {
+        store.dispatch(setInfoBottomSheet({ title: "Info", message: "Details" }));
+      });
+
+      unmount();
+
+      expect(store.getState().borrow.infoBottomSheet).toBeUndefined();
+    });
+
+    it("should dismiss a pending error bottom sheet when the session ends", async () => {
+      const { store, unmount } = renderHook(() => useBorrowLiveAppViewModel());
+      const openErrorSheet = createOpenBorrowErrorBottomSheetHandler(store.dispatch);
+      let result: Promise<{ confirmed: boolean }> | undefined;
+      act(() => {
+        result = openErrorSheet({
+          params: { title: "Error", description: "Details", ctaLabel: "Retry" },
+        });
+      });
+      expect(store.getState().borrow.errorBottomSheet).toBeDefined();
+
+      unmount();
+
+      await expect(result).resolves.toEqual({ confirmed: false });
+      expect(store.getState().borrow.errorBottomSheet).toBeUndefined();
     });
   });
 

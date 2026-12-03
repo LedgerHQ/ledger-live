@@ -1,10 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import {
-  getBorrowWebviewInputs,
-  parseBorrowEntry,
-  type BorrowEntry,
-} from "@features/platform-borrow";
+import { getBorrowWebviewInputs } from "@features/platform-borrow";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import {
   useRemoteLiveAppContext,
@@ -19,8 +15,7 @@ import { enablePlatformDevToolsSelector } from "~/renderer/reducers/settings";
 import { useBorrowLiveConfig } from "LLD/features/Borrow/hooks/useBorrowLiveConfig";
 import { useBorrowLifecycleMonitoring } from "~/renderer/analytics/useBorrowLifecycleMonitoring";
 import type { BorrowSwapNavigationParams } from "@ledgerhq/live-common/wallet-api/Borrow/types";
-
-type BorrowLocationState = { returnTo?: string; openId?: string };
+import { nextBorrowAppSession } from "./borrowAppSession";
 
 const DEFAULT_MANIFEST_ID =
   process.env.DEFAULT_BORROW_MANIFEST_ID ||
@@ -46,32 +41,12 @@ export function useBorrowAppViewModel() {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const locationState = location.state as BorrowLocationState | null;
 
-  const incomingEntry = useMemo(() => parseBorrowEntry(location.state), [location.state]);
-  // In-webview navigations overwrite location.state without an entry: keep the last one.
-  const lastEntryRef = useRef<BorrowEntry | undefined>(undefined);
-  useEffect(() => {
-    if (incomingEntry) lastEntryRef.current = incomingEntry;
-  }, [incomingEntry]);
-  const entry = incomingEntry ?? lastEntryRef.current;
-  // Each external opening carries a new openId, which restarts the webview even for identical params.
-  const lastOpenIdRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (locationState?.openId) lastOpenIdRef.current = locationState.openId;
-  }, [locationState?.openId]);
-  const webviewKey = locationState?.openId ?? lastOpenIdRef.current;
+  const [session, setSession] = useState(() => nextBorrowAppSession(undefined, location.state));
+  const currentSession = nextBorrowAppSession(session, location.state);
+  if (currentSession !== session) setSession(currentSession);
+  const { entry, openId: webviewKey, returnTo } = currentSession;
   const inputs = useMemo(() => getBorrowWebviewInputs(entry, hostInputs), [entry, hostInputs]);
-  // Persist initial returnTo in a ref so it survives in-webview navigations that push
-  // new React Router locations and overwrite location.state.
-  const returnToRef = useRef<string | null>(null);
-  useEffect(() => {
-    const value = locationState?.returnTo;
-    if (returnToRef.current === null && value != null && value !== "") {
-      returnToRef.current = value;
-    }
-  }, [locationState?.returnTo]);
-  const returnTo = returnToRef.current ?? locationState?.returnTo ?? "/";
 
   const onBack = useCallback(() => {
     navigate(returnTo, { replace: true });

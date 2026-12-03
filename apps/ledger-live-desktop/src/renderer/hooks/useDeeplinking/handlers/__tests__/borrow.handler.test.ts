@@ -3,20 +3,27 @@ import { createMockContext } from "./test-utils";
 
 const WBTC = "ethereum/erc20/wrapped_bitcoin";
 
+const depositLink = {
+  type: "borrow" as const,
+  path: "",
+  query: { intent: "deposit", collateralCurrencyId: WBTC },
+  search: `?intent=deposit&collateralCurrencyId=${WBTC}`,
+};
+
 describe("borrow.handler", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   describe("borrowHandler", () => {
-    it("navigates to borrow with a deeplink entry when no query", () => {
+    it("opens borrow without openId for a link without query", () => {
       const context = createMockContext();
 
       borrowHandler({ type: "borrow", path: "", query: {}, search: "" }, context);
 
       expect(context.navigate).toHaveBeenCalledWith(
         "/borrow",
-        { source: "deeplink", returnTo: "/", openId: expect.any(String) },
+        { source: "deeplink", returnTo: "/", openId: undefined },
         "",
       );
     });
@@ -31,23 +38,27 @@ describe("borrow.handler", () => {
 
       expect(context.navigate).toHaveBeenCalledWith(
         "/borrow",
-        { source: "deeplink", returnTo: "/", openId: expect.any(String) },
+        { source: "deeplink", returnTo: "/", openId: undefined },
         "?action=open",
       );
     });
 
-    it("forwards the deposit params and returns to the current page", () => {
+    it("leaves returnTo and openId to the open session for a plain link", () => {
+      const context = createMockContext({ currentPathname: "/borrow" });
+
+      borrowHandler({ type: "borrow", path: "", query: {}, search: "" }, context);
+
+      expect(context.navigate).toHaveBeenCalledWith(
+        "/borrow",
+        { source: "deeplink", returnTo: undefined, openId: undefined },
+        "",
+      );
+    });
+
+    it("forwards the deposit params with an openId and returns to the current page", () => {
       const context = createMockContext({ currentPathname: "/asset/bitcoin" });
 
-      borrowHandler(
-        {
-          type: "borrow",
-          path: "",
-          query: { intent: "deposit", collateralCurrencyId: WBTC },
-          search: `?intent=deposit&collateralCurrencyId=${WBTC}`,
-        },
-        context,
-      );
+      borrowHandler(depositLink, context);
 
       expect(context.navigate).toHaveBeenCalledWith(
         "/borrow",
@@ -58,51 +69,33 @@ describe("borrow.handler", () => {
           returnTo: "/asset/bitcoin",
           openId: expect.any(String),
         },
-        `?intent=deposit&collateralCurrencyId=${WBTC}`,
+        depositLink.search,
       );
     });
 
-    it("keeps the previous returnTo when borrow is already open", () => {
-      const context = createMockContext({
-        currentPathname: "/borrow",
-        currentLocationState: { returnTo: "/accounts" },
-      });
+    it("leaves returnTo to the open session for a deposit link", () => {
+      const context = createMockContext({ currentPathname: "/borrow" });
 
-      borrowHandler(
-        { type: "borrow", path: "", query: { intent: "deposit" }, search: "?intent=deposit" },
-        context,
-      );
+      borrowHandler(depositLink, context);
 
       expect(context.navigate).toHaveBeenCalledWith(
         "/borrow",
-        {
-          source: "deeplink",
-          intent: "deposit",
-          returnTo: "/accounts",
-          openId: expect.any(String),
-        },
-        "?intent=deposit",
+        expect.objectContaining({ returnTo: undefined, openId: expect.any(String) }),
+        depositLink.search,
       );
     });
 
     it("gives each opening of the same deposit link its own openId", () => {
       const context = createMockContext();
-      const link = {
-        type: "borrow" as const,
-        path: "",
-        query: { intent: "deposit", collateralCurrencyId: WBTC },
-        search: "",
-      };
-      const now = jest.spyOn(Date, "now");
 
-      now.mockReturnValueOnce(1000);
-      borrowHandler(link, context);
-      now.mockReturnValueOnce(2000);
-      borrowHandler(link, context);
-      now.mockRestore();
+      borrowHandler(depositLink, context);
+      borrowHandler(depositLink, context);
 
-      const openIds = jest.mocked(context.navigate).mock.calls.map(([, state]) => state?.openId);
-      expect(openIds).toEqual(["1000", "2000"]);
+      const [first, second] = jest
+        .mocked(context.navigate)
+        .mock.calls.map(([, state]) => state?.openId);
+      expect(first).toEqual(expect.any(String));
+      expect(second).not.toBe(first);
     });
 
     it("never forwards params outside the deposit whitelist", () => {

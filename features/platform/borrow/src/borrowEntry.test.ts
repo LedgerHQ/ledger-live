@@ -1,3 +1,4 @@
+import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import {
   getBorrowAssetEntry,
   getBorrowDeeplinkEntry,
@@ -5,8 +6,11 @@ import {
   parseBorrowEntry,
 } from "./borrowEntry";
 
-const WBTC = "ethereum/erc20/wrapped_bitcoin";
-const USDC = "ethereum/erc20/usd__coin";
+const WBTC = CryptoOrTokenCurrencyIdSchema.parse("ethereum/erc20/wrapped_bitcoin");
+const USDC = CryptoOrTokenCurrencyIdSchema.parse("ethereum/erc20/usd__coin");
+const STELLAR_USDC = CryptoOrTokenCurrencyIdSchema.parse(
+  "stellar/asset/USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+);
 
 describe("getBorrowDeeplinkEntry", () => {
   it.each([undefined, {}, { action: "open" }])(
@@ -36,6 +40,23 @@ describe("getBorrowDeeplinkEntry", () => {
       source: "deeplink",
       intent: "deposit",
       loanCurrencyId,
+    });
+  });
+
+  it("accepts currency ids with colons", () => {
+    expect(
+      getBorrowDeeplinkEntry({ intent: "deposit", collateralCurrencyId: "sui/coin/0x2::a::B" }),
+    ).toEqual({
+      source: "deeplink",
+      intent: "deposit",
+      collateralCurrencyId: "sui/coin/0x2::a::B",
+    });
+  });
+
+  it("drops an empty currency id", () => {
+    expect(getBorrowDeeplinkEntry({ intent: "deposit", loanCurrencyId: "" })).toEqual({
+      source: "deeplink",
+      intent: "deposit",
     });
   });
 
@@ -100,6 +121,12 @@ describe("parseBorrowEntry", () => {
         returnTo: "/asset/usdc",
       }),
     ).toEqual({ source: "asset_page", intent: "deposit", loanCurrencyId: USDC });
+  });
+
+  it("reads back an asset page entry whose currency id has colons", () => {
+    expect(
+      parseBorrowEntry(getBorrowAssetEntry({ role: "loan", currencyId: STELLAR_USDC })),
+    ).toEqual({ source: "asset_page", intent: "deposit", loanCurrencyId: STELLAR_USDC });
   });
 
   it("reads back an entry without deposit intent", () => {
