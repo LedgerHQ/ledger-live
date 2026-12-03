@@ -15,10 +15,8 @@ export function MainTabBar({
   const { keyboardHeight } = useKeyboardVisible();
   const viewModel = useMainTabBarViewModel({ state, navigation, hideTabBar });
 
-  // On Android 35+ the keyboard overlaps the tab bar because it is absolutely
-  // positioned. Shift the whole bar upward by the keyboard height so it stays
-  // visible, matching the behaviour of the legacy CustomTabBar.
-  const bottomOffset = Platform.OS === "android" && Platform.Version >= 35 ? keyboardHeight : 0;
+  const keyboardOverlapsEdgeToEdgeTabBar = Platform.OS === "android";
+  const bottomOffset = keyboardOverlapsEdgeToEdgeTabBar ? keyboardHeight : 0;
 
   return (
     <MainTabBarView

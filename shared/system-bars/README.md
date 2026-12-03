@@ -11,33 +11,37 @@ On iOS every call does nothing: iOS has no navigation bar.
 
 ## Exports
 
-| Export                           | Description                                                                                                 |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `applyNavigationBarTheme`        | `({ isDark, backgroundColor, paintBackground? }) => void` — picks readable button colors and paints the bar |
-| `NavigationBarBackgroundPainter` | `(argbColor: number) => void` — app-provided native call that paints the bar                                |
-| `NavigationBarTheme`             | Type of the argument above                                                                                  |
+| Export                    | Description                                                         |
+| ------------------------- | ------------------------------------------------------------------- |
+| `applyNavigationBarTheme` | `({ isDark }) => void` — picks readable button colors for the theme |
+| `NavigationBarTheme`      | Type of the argument above                                          |
 
 ## Usage
 
 ```ts
 import { applyNavigationBarTheme } from "@shared/system-bars";
 
-applyNavigationBarTheme({ isDark, backgroundColor, paintBackground });
+applyNavigationBarTheme({ isDark });
 ```
 
 The native call is fire-and-forget: `expo-navigation-bar` does not return its Promise, so a native
 failure cannot be caught here.
 
-## Background color
+## Edge-to-edge
 
-`expo-navigation-bar` 57 (Expo SDK 57) has no background color API. The app injects
-`paintBackground`, which gets the color as an Android ARGB number; without it only the button color
-changes. Ledger Wallet Mobile passes its native `NavigationBarColorModule`, which paints only on
-Android 10–14, where the app is not edge-to-edge. Android 15+ always draws edge-to-edge, so the app
-canvas shows behind the bar. When the Activity resumes, the module repaints the last color and, on
-Android 10+, restores the button style from its luminance, so both survive Activity recreation. On
-Android 8–9 the library draws a translucent scrim that matches the button color; below Android 8
-nothing changes.
+Ledger Wallet Mobile is edge-to-edge on every Android version (`edgeToEdgeEnabled=true` in
+`android/gradle.properties`), so nothing paints the bar background. React Native's edge-to-edge
+sets the button colors from the OS theme; this package sets them from the in-app theme instead.
+
+- Android 10+: the bar is transparent and the app canvas shows behind it; in 3-button mode Android
+  adds its own contrast scrim.
+- Android 8–9: the bar gets a translucent scrim that `setStyle` matches to the button color.
+- Android 7.1: the button color cannot change, so React Native's dark scrim and light buttons stay.
+
+When a new Activity starts while JS is still running (a recreation, or a relaunch after Back),
+React Native resets the buttons (and, on Android 8–9, the scrim) from the OS theme and
+`expo-navigation-bar` skips a style it already set, so the app's `MainActivity` reapplies the last
+button style and, on Android 8–9, its scrim itself.
 
 ## Testing
 
