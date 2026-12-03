@@ -52,7 +52,7 @@ Analytics Console, Theme Toggle) are found too and stay usable in the results.
   `hooks/useSettingsDebugRows.ts`, the file allowed in
   `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
   `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`,
-  `values.jsThreadMonitor`, and
+  `values.jsThreadMonitor`, the env values of Configuration below, and
   `setValue({ key, value })`, which the app stores.
 - `resetOnboardingState?()`, `skipOnboarding?()`: optional actions of Configuration.
 
@@ -70,6 +70,13 @@ onboarding as never completed or as completed, then restarts. Reset is tagged as
 device mock server transport on or off, and restarts if it needs to. The row is hidden when the app
 leaves it undefined, as mobile does. Connectivity shows on desktop because the catalog lists this row
 in it (`SETTINGS_DEBUG_ROWS`), even when the row is hidden.
+
+Configuration also holds the env rows of the legacy Experimental settings, each bound to its env
+variable by the app: `extendedAccountSearch` (`SCAN_FOR_INVALID_PATHS`, hidden when undefined, as
+on mobile), `forceProvider` (`FORCE_PROVIDER`, a stepper; the app also sets the provider of the
+Device Management Kit), `eip1559MinimumFeesGate` (`EIP1559_MINIMUM_FEES_GATE`, shown as a
+"Deactivate" switch), `eip1559PriorityFeeLowerGate` (`EIP1559_PRIORITY_FEE_LOWER_GATE`, a ratio the
+row steps as a percentage) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
 
 `values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
 JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.

@@ -15,9 +15,11 @@ import {
 import { AppJsonImporter, DebugToolPage } from "@features/flow-settings-debug/web";
 import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
+import { getDeviceManagementKit } from "@ledgerhq/live-dmk-desktop";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { initAccounts } from "~/renderer/actions/accounts";
+import { setEnvOnAllThreads } from "~/helpers/env";
 import { openModal } from "~/renderer/actions/modals";
 import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { importAppJsonFile } from "~/renderer/screens/settings/sections/Developer/AppJsonImporter/importAppJsonFile";
@@ -33,10 +35,37 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
   const mockServerTransport = useEnv("MOCK_SERVER_TRANSPORT");
+  const extendedAccountSearch = useEnv("SCAN_FOR_INVALID_PATHS");
+  const forceProvider = useEnv("FORCE_PROVIDER");
+  const eip1559MinimumFeesGate = useEnv("EIP1559_MINIMUM_FEES_GATE");
+  const eip1559PriorityFeeLowerGate = useEnv("EIP1559_PRIORITY_FEE_LOWER_GATE");
+  const networkLogs = useEnv("ENABLE_NETWORK_LOGS");
   const { recoverDeeplinks, setProdDeeplinks } = useDesktopRecoverDeeplinks();
   const values = useMemo(
-    () => ({ userId, analyticsConsole, themeToggle, recoverDeeplinks, mockServerTransport }),
-    [userId, analyticsConsole, themeToggle, recoverDeeplinks, mockServerTransport],
+    () => ({
+      userId,
+      analyticsConsole,
+      themeToggle,
+      recoverDeeplinks,
+      mockServerTransport,
+      extendedAccountSearch,
+      forceProvider,
+      eip1559MinimumFeesGate,
+      eip1559PriorityFeeLowerGate,
+      networkLogs,
+    }),
+    [
+      userId,
+      analyticsConsole,
+      themeToggle,
+      recoverDeeplinks,
+      mockServerTransport,
+      extendedAccountSearch,
+      forceProvider,
+      eip1559MinimumFeesGate,
+      eip1559PriorityFeeLowerGate,
+      networkLogs,
+    ],
   );
   const setValue = useCallback(
     (update: SettingsDebugUpdate) => {
@@ -52,6 +81,22 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
           return;
         case "mockServerTransport":
           setMockServerTransportEnabled(update.value);
+          return;
+        case "extendedAccountSearch":
+          setEnvOnAllThreads("SCAN_FOR_INVALID_PATHS", update.value);
+          return;
+        case "forceProvider":
+          getDeviceManagementKit().setProvider(update.value);
+          setEnvOnAllThreads("FORCE_PROVIDER", update.value);
+          return;
+        case "eip1559MinimumFeesGate":
+          setEnvOnAllThreads("EIP1559_MINIMUM_FEES_GATE", update.value);
+          return;
+        case "eip1559PriorityFeeLowerGate":
+          setEnvOnAllThreads("EIP1559_PRIORITY_FEE_LOWER_GATE", update.value);
+          return;
+        case "networkLogs":
+          setEnvOnAllThreads("ENABLE_NETWORK_LOGS", update.value);
           return;
       }
     },

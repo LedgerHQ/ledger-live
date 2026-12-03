@@ -146,6 +146,20 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
         expect(queries.queryByText("mockServer")).toBeNull();
       });
 
+      it.each([
+        ["eip1559", ["Deactivate EIP1559 minimum priority fee gate"], "Enable network logs"],
+        ["provider", ["My Ledger provider"], "Custom priority fee gate"],
+        ["network logs", ["Enable network logs"], "My Ledger provider"],
+        ["priority fee", ["Custom priority fee gate"], "Enable network logs"],
+      ])("finds the %s rows moved from Experimental", async (query, found, notFound) => {
+        renderHub();
+
+        await search(query);
+
+        found.forEach(title => expect(queries.getByText(title)).toBeTruthy());
+        expect(queries.queryByText(notFound)).toBeNull();
+      });
+
       it("says when nothing matches", async () => {
         renderHub();
 
@@ -211,6 +225,15 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
       expect(queries.getByText("Theme toggle")).toBeTruthy();
       expect(queries.getByText("Ledger Recover deeplinks environment")).toBeTruthy();
       expect(queries.queryByText("User ID")).toBeNull();
+    });
+
+    it("shows the rows moved from Experimental in the Configuration section", () => {
+      renderSection("configuration");
+
+      expect(queries.getByText("My Ledger provider")).toBeTruthy();
+      expect(queries.getByText("Deactivate EIP1559 minimum priority fee gate")).toBeTruthy();
+      expect(queries.getByText("Custom priority fee gate")).toBeTruthy();
+      expect(queries.getByText("Enable network logs")).toBeTruthy();
     });
 
     it("shows the mock server transport toggle in the Connectivity section", () => {

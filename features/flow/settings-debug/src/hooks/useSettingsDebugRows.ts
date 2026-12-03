@@ -4,6 +4,7 @@ import { copyToClipboard } from "@shared/clipboard";
 import { useSettingsDebugLabels } from "../copy/useSettingsDebugLabels";
 import type { SettingsDebugRowId } from "../model/debugVocabulary";
 import type { SettingsDebugPort } from "../ports";
+import { useEnvDebugRows } from "./useEnvDebugRows";
 
 const COPIED_FEEDBACK_DURATION_MS = 2000;
 
@@ -23,6 +24,7 @@ export function useSettingsDebugRows(
   } = port.values;
   const { resetOnboardingState, skipOnboarding } = port;
   const labels = useSettingsDebugLabels();
+  const envRows = useEnvDebugRows(port, labels);
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -134,6 +136,7 @@ export function useSettingsDebugRows(
           },
         ]
       : []),
+    ...envRows,
     ...(mockServerTransport === undefined
       ? []
       : [

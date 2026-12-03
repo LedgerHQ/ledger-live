@@ -26,7 +26,12 @@ export type SettingsDebugRowId =
   | "restoreSettings"
   | "forgetDevices"
   | "mockServerTransport"
-  | "jsThreadMonitor";
+  | "jsThreadMonitor"
+  | "extendedAccountSearch"
+  | "forceProvider"
+  | "eip1559MinimumFeesGate"
+  | "eip1559PriorityFeeLowerGate"
+  | "networkLogs";
 
 export const DEBUG_MENU_LAYOUTS = ["grid", "list"] as const;
 

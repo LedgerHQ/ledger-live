@@ -83,6 +83,10 @@ afterEach(() => {
   setEnv("ANALYTICS_CONSOLE", false);
   setEnv("DEBUG_THEME", false);
   setEnv("JS_THREAD_MONITOR", false);
+  setEnv("FORCE_PROVIDER", 1);
+  setEnv("EIP1559_MINIMUM_FEES_GATE", true);
+  setEnv("EIP1559_PRIORITY_FEE_LOWER_GATE", 0.85);
+  setEnv("ENABLE_NETWORK_LOGS", false);
 });
 
 describe("Settings Debug section", () => {
@@ -306,6 +310,45 @@ describe("Settings Debug section", () => {
     await turn("settings-debug-theme-toggle-toggle", true);
 
     expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("shows the rows moved from Experimental in Configuration, without extended account search", async () => {
+    await openDebugSection("configuration");
+
+    [
+      "My Ledger provider",
+      "Deactivate EIP1559 minimum priority fee gate",
+      "Custom priority fee gate",
+      "Enable network logs",
+    ].forEach(title => expect(screen.getByText(title)).toBeVisible());
+    expect(screen.queryByText("Extended account search")).toBeNull();
+  });
+
+  it.each([
+    ["settings-debug-eip1559-minimum-fees-gate-toggle", "EIP1559_MINIMUM_FEES_GATE", false],
+    ["settings-debug-network-logs-toggle", "ENABLE_NETWORK_LOGS", true],
+  ] as const)("writes %s to %s", async (toggleTestId, envName, expected) => {
+    await openDebugSection("configuration");
+
+    await turn(toggleTestId, true);
+
+    expect(getEnv(envName)).toBe(expected);
+  });
+
+  it("steps the My Ledger provider up and stores it in FORCE_PROVIDER", async () => {
+    const { user } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId("settings-debug-force-provider-increment"));
+
+    expect(getEnv("FORCE_PROVIDER")).toBe(2);
+  });
+
+  it("stores the priority fee gate percentage as a ratio", async () => {
+    const { user } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId("settings-debug-eip1559-priority-fee-lower-gate-decrement"));
+
+    expect(getEnv("EIP1559_PRIORITY_FEE_LOWER_GATE")).toBe(0.84);
   });
 
   it("shows the JS thread monitor in Performance, off by default", async () => {

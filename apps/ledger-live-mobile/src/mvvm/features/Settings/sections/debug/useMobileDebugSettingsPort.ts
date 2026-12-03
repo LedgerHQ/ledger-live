@@ -3,6 +3,7 @@ import { userIdSelector } from "@domain/entity-client-identity";
 import type { SettingsDebugPort, SettingsDebugUpdate } from "@features/flow-settings-debug";
 import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
+import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
 import { useSelector } from "~/context/hooks";
 import { useMobileRecoverDeeplinks } from "./useMobileRecoverDeeplinks";
 import { useOnboardingStateActions } from "./useOnboardingStateActions";
@@ -14,6 +15,11 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
   const jsThreadMonitor = useEnv("JS_THREAD_MONITOR");
+  const forceProvider = useEnv("FORCE_PROVIDER");
+  const eip1559MinimumFeesGate = useEnv("EIP1559_MINIMUM_FEES_GATE");
+  const eip1559PriorityFeeLowerGate = useEnv("EIP1559_PRIORITY_FEE_LOWER_GATE");
+  const networkLogs = useEnv("ENABLE_NETWORK_LOGS");
+  const dmk = useDeviceManagementKit();
   const { recoverDeeplinks, setProdDeeplinks } = useMobileRecoverDeeplinks();
   const { resetOnboardingState, skipOnboarding } = useOnboardingStateActions();
   const values = useMemo<SettingsDebugPort["values"]>(
@@ -24,8 +30,22 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
       themeToggle,
       recoverDeeplinks,
       jsThreadMonitor,
+      forceProvider,
+      eip1559MinimumFeesGate,
+      eip1559PriorityFeeLowerGate,
+      networkLogs,
     }),
-    [userId, analyticsConsole, themeToggle, recoverDeeplinks, jsThreadMonitor],
+    [
+      userId,
+      analyticsConsole,
+      themeToggle,
+      recoverDeeplinks,
+      jsThreadMonitor,
+      forceProvider,
+      eip1559MinimumFeesGate,
+      eip1559PriorityFeeLowerGate,
+      networkLogs,
+    ],
   );
   const setValue = useCallback(
     (update: SettingsDebugUpdate) => {
@@ -42,9 +62,22 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
         case "jsThreadMonitor":
           setEnv("JS_THREAD_MONITOR", update.value);
           return;
+        case "forceProvider":
+          dmk?.setProvider(update.value);
+          setEnv("FORCE_PROVIDER", update.value);
+          return;
+        case "eip1559MinimumFeesGate":
+          setEnv("EIP1559_MINIMUM_FEES_GATE", update.value);
+          return;
+        case "eip1559PriorityFeeLowerGate":
+          setEnv("EIP1559_PRIORITY_FEE_LOWER_GATE", update.value);
+          return;
+        case "networkLogs":
+          setEnv("ENABLE_NETWORK_LOGS", update.value);
+          return;
       }
     },
-    [setProdDeeplinks],
+    [setProdDeeplinks, dmk],
   );
   return useMemo(
     () => ({ values, setValue, ...actions, resetOnboardingState, skipOnboarding }),
