@@ -241,9 +241,11 @@ function writeTsconfigs(tree: Tree, projectRoot: string, archetype: Archetype) {
 export default async function packageGenerator(tree: Tree, options: PackageGeneratorSchema) {
   const resolved = resolvePackage(options);
   const { projectRoot, packageName, shape } = resolved;
-  if (tree.exists(projectRoot)) {
+  if (tree.exists(`${projectRoot}/package.json`)) {
     throw new Error(`${projectRoot} already exists.`);
   }
+  const readmePath = `${projectRoot}/README.md`;
+  const ownershipReadme = tree.read(readmePath, "utf-8");
 
   const description = options.description?.trim() || DEFAULT_DESCRIPTION;
   const { propertyName, className } = names(options.name);
@@ -263,6 +265,7 @@ export default async function packageGenerator(tree: Tree, options: PackageGener
   if (options.platform === "dual") {
     generateFiles(tree, join(TEMPLATES, "files-dual"), projectRoot, substitutions);
   }
+  if (ownershipReadme !== null) tree.write(readmePath, ownershipReadme);
 
   writeJson(tree, `${projectRoot}/package.json`, packageJson(options, resolved, description));
   writeTsconfigs(tree, projectRoot, shape.tsconfig);
