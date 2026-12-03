@@ -15,7 +15,7 @@ Ledger Wallet's own view of one staking position: its details, then its full dea
 - The chain (the account state the app maps into a `StakePositionSnapshot`) builds, gates and signs the exit, and decides the exit button. The confirmation names the figure of the same chain snapshot as the prepared transaction (`getExitAmount`). It can differ from the backend balance of the details: an undelegation signs only the stake account, and a withdrawal includes the rent reserve.
 - A missing backend figure hides its row. Nothing falls back to the chain, the caller or another field: the initial deposit is never the balance minus the rewards.
 
-## Wallet API contract (planned, #25971)
+## Wallet API contract
 
 `handlers({ uiHooks })` returns the `custom.stake.position.open` handler to merge into a live app player's custom handlers. Its params are `{ accountId, positionId }`: the Wallet API account id and the position (a stake account address on Solana), each trimmed, from 1 to 128 characters. Unknown keys are dropped, so a caller still sending the former `rewards` or `validatorAddress` keeps working. Invalid params answer `INVALID_PARAMS`.
 
@@ -28,7 +28,7 @@ The host answers `StakePositionOpenResult`, `{ action, reason? }`:
 
 A host error keeps its name in the answer: `StakePositionAccountNotFound`, `StakePositionUnsupported` or `StakePositionBusy`. A host that registers the handler passes the live app input `NATIVE_STAKE_POSITION_INPUT_KEY` set to `NATIVE_STAKE_POSITION_INPUT_VALUE`.
 
-## Request store (planned, #25971)
+## Request store
 
 `useStakePositionRequester(origin)` returns the function the ui hook calls once the app has resolved the account; unmounting the player dismisses its open or signing request. `useStakePositionOpener(origin)` opens a position from a wallet screen: it waits for no answer, opens nothing while another position is being signed, and keeps its request when the screen unmounts. One request is shown at a time, and these functions move it:
 
@@ -60,7 +60,7 @@ An id that is no longer the shown request is ignored, and a request answers once
 - The steps of a surface: `useStakePositionSteps`. (planned, #25972)
 - The universal views: `StakePositionSurface` (the title; for a confirmation or a result, a header with the close button alone; no back button; no way to close once signed, nor an Android back while the app locks its sheets), `StakePositionDetails`, `StakePositionConfirm`, `StakePositionResult` and `StakePositionUnavailable`. A result has no close button of its own: keep its surface dismissible, and reopen a failed signed request so that the header closes it. (planned: `StakePositionDetails` and `StakePositionUnavailable` land in #25973, the others in #25974)
 - The `stakePosition.*` wording keys, which each consuming app adds to its English catalog. `stakePosition.details.initialDeposit` is web only. (planned, #25973)
-- `useStakePositionTracking`: page and button events with `source` set to `earn` or `account`, and no address, amount or validator. The transaction is the host's to report, through its lifecycle seam. (planned, #25971)
+- `useStakePositionTracking`: page and button events with `source` set to `earn` or `account`, and no address, amount or validator. The transaction is the host's to report, through its lifecycle seam.
 
 ## Defaults the product has not confirmed
 
