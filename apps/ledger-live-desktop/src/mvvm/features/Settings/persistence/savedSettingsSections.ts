@@ -1,6 +1,6 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import type { State } from "~/renderer/reducers";
-import { settingsStoreSelector } from "~/renderer/reducers/settings";
+import { settingsStoreSelector, type SettingsState } from "~/renderer/reducers/settings";
 
 type SavedSettings = Record<string, unknown>;
 
@@ -19,8 +19,8 @@ const pickKeys = (saved: SavedSettings, keys: readonly string[]): SavedSettings 
 export const composeSavedSettings = (
   state: State,
   sections: readonly SavedSettingsSection[] = SAVED_SETTINGS_SECTIONS,
-): SavedSettings =>
-  sections.reduce<SavedSettings>(
+): SettingsState =>
+  sections.reduce<SettingsState>(
     (saved, section) => ({ ...saved, ...pickKeys(section.selectSaved(state), section.keys) }),
     settingsStoreSelector(state),
   );
