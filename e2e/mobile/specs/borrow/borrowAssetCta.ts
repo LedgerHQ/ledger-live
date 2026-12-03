@@ -31,12 +31,10 @@ const borrowFeatureFlags = (
 async function initWithBorrowMarkets(featureFlags: ReturnType<typeof borrowFeatureFlags>) {
   await app.init({ userdata: WALLET_40_STABLECOINS_FIXTURE, featureFlags });
   await app.mainNavigation.waitForWallet40Ready();
-  await app.wallet40Drawers.closeWallet40BlockingDrawersIfVisible();
 }
 
 async function openUsdtAssetDetail() {
   await app.mainNavigation.tapWallet40Tab("home");
-  await app.wallet40Drawers.closeWallet40BlockingDrawersIfVisible();
   await app.portfolio.openStablecoinsListW40();
   await app.portfolio.openAssetDetailW40(USDT.name, { inStablecoinList: true });
   await app.assetDetail.expectAssetDetailPageForTicker(USDT.ticker);
