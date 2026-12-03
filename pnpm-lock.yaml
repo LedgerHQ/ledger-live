@@ -15791,6 +15791,9 @@ importers:
 
   features/flow/stake-position:
     dependencies:
+      '@domain/api-earn-positions':
+        specifier: workspace:*
+        version: link:../../../domain/api/earn-positions
       '@domain/entity-earn-position':
         specifier: workspace:*
         version: link:../../../domain/entity/earn-position
