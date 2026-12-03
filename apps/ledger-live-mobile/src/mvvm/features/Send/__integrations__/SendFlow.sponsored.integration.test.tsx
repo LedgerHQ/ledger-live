@@ -20,7 +20,13 @@ import {
 } from "@ledgerhq/live-common/flows/send/sponsored/pendingRents";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { act, renderWithReactQuery, screen, within, withFlagOverrides } from "@tests/test-renderer";
-import type { Account, Operation, SignedOperation, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  Operation,
+  SignedOperation,
+  TokenAccount,
+} from "@ledgerhq/types-live";
 import type { State } from "~/reducers/types";
 import { SendFlowOrchestrator } from "../SendFlowOrchestrator";
 import { SEND_FLOW_CONFIG } from "../constants";
@@ -317,15 +323,15 @@ describe("Sponsored send flow integration tests", () => {
     setEnv("MOCK", "");
   });
 
-  function SendPage({ usdt, parent }: Readonly<{ usdt: TokenAccount; parent: Account }>) {
+  function SendPage({ sent, parent }: Readonly<{ sent: AccountLike; parent: Account }>) {
     return (
       <HostStack.Navigator screenOptions={{ headerShown: false }}>
         <HostStack.Screen name="SendHost">
           {() => (
             <SendFlowOrchestrator
               initParams={{
-                account: usdt,
-                parentAccount: parent,
+                account: sent,
+                parentAccount: sent === parent ? undefined : parent,
                 recipient: RECIPIENT,
                 skipRecipientStep: true,
               }}
@@ -341,20 +347,24 @@ describe("Sponsored send flow integration tests", () => {
 
   function renderSponsoredSend(
     usdtBalance: number,
-    { beforeRender }: Readonly<{ beforeRender?: (account: Account) => void }> = {},
+    {
+      beforeRender,
+      sendNative = false,
+    }: Readonly<{ beforeRender?: (account: Account) => void; sendNative?: boolean }> = {},
   ) {
     account = makeTronAccount(`sponsored-sender-${usdtBalance}`, usdtBalance);
     seam = makeSeam(account);
     mockSeam = seam;
     beforeRender?.(account);
     const [usdt] = account.subAccounts as TokenAccount[];
+    const sent = sendNative ? account : usdt;
 
     const withAccount = (state: State): State => ({
       ...state,
       accounts: { ...state.accounts, active: [account] },
     });
 
-    return renderWithReactQuery(<SendPage usdt={usdt} parent={account} />, {
+    return renderWithReactQuery(<SendPage sent={sent} parent={account} />, {
       overrideInitialState: withFlagOverrides({ gasSponsorship: { enabled: true } }, withAccount),
     });
   }
@@ -679,6 +689,24 @@ describe("Sponsored send flow integration tests", () => {
         expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
       },
     );
+
+    it("should show no spinner and offer no Tronify for a send of another asset than USDT", async () => {
+      const { user } = renderSponsoredSend(100 * ONE_USDT, {
+        sendNative: true,
+        beforeRender: () => jest.mocked(seam.paysFeeIn).mockReturnValue(false),
+      });
+
+      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+      await user.press(await screen.findByText("50%"));
+      await flushTimers();
+
+      expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
+      expect(screen.getByTestId("send-network-fees-value")).toBeOnTheScreen();
+      expect(screen.queryByTestId("send-fee-payment-entry")).not.toBeOnTheScreen();
+      expect(screen.queryByTestId("send-sponsored-fee-nudge")).not.toBeOnTheScreen();
+      expect(seam.checkEligibility).not.toHaveBeenCalled();
+      expect(seam.estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+    });
 
     it("should keep the Tronify option and prompt when the user is allowed", async () => {
       const { user } = renderSponsoredSend(100 * ONE_USDT);
