@@ -2,7 +2,7 @@
   "name": "@features/platform-agent-intent",
   "version": "0.1.0",
   "private": true,
-  "description": "Headless Agent Intent logic shared by Ledger Wallet Desktop and Mobile, starting with the App-18 identity",
+  "description": "Headless Agent Intent logic shared by Ledger Wallet Desktop and Mobile: the App-18 identity and the enrollment, recovery and removal of agents",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
@@ -20,6 +20,9 @@
   },
   "dependencies": {
     "@domain/entity-agent-intent-identity": "workspace:*",
+    "@noble/ciphers": "catalog:",
+    "@noble/curves": "catalog:",
+    "@noble/hashes": "catalog:",
     "@reduxjs/toolkit": "catalog:"
   },
   "peerDependencies": {
@@ -32,6 +35,7 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
+    "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
