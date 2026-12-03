@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, Routes, Route } from "react-router";
+import { Routes, Route } from "react-router";
 import { useSelector } from "LLD/hooks/redux";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { TrackScreen } from "@shared/analytics-react";
@@ -47,6 +47,7 @@ import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
+import { LegacyCustomLockScreenToolRoute } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
 import { LegacyMockAccountsToolRoute } from "LLD/features/Settings/sections/mockAccountsTool/MockAccountsToolScreen";
 import { DeveloperQaScreen } from "./components/DeveloperQaScreen";
 
@@ -190,10 +191,7 @@ const SectionDeveloper = () => (
           </DeveloperQaScreen>
         }
       />
-      <Route
-        path="custom-lock-screen-qa"
-        element={<Navigate to="/settings/debug/customLockScreen" replace />}
-      />
+      <Route path="custom-lock-screen-qa" element={<LegacyCustomLockScreenToolRoute />} />
       <Route path="mock-accounts-qa" element={<LegacyMockAccountsToolRoute />} />
       <Route
         path="info-state-qa"

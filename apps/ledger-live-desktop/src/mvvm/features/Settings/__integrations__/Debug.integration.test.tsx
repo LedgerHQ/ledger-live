@@ -145,21 +145,28 @@ describe("Debug hub with newSettings on", () => {
     );
   });
 
-  it("redirects the old custom lock-screen address to the Debug tool", () => {
-    renderDebug({
-      route: "/settings/developer/custom-lock-screen-qa",
-      legacySettings: (
-        <Routes>
-          <Route path="developer/*" element={<SectionDeveloper />} />
-        </Routes>
-      ),
-    });
+  it.each([
+    [true, "/settings/debug/customLockScreen", "/settings/debug/featuresAndFlows"],
+    [false, "/settings/developer/custom-lock-screen-qa", "/settings/developer"],
+  ] as const)(
+    "opens the old custom lock-screen address and returns to its menu with newSettings=%s",
+    async (isFlagEnabled, toolPath, backPath) => {
+      const { user } = renderDebug({
+        isFlagEnabled,
+        route: "/settings/developer/custom-lock-screen-qa",
+        legacySettings: (
+          <Routes>
+            <Route path="developer/*" element={<SectionDeveloper />} />
+          </Routes>
+        ),
+      });
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent(
-      /^\/settings\/debug\/customLockScreen$/,
-    );
-    expect(screen.getByRole("button", { name: "Test lock screen" })).toBeVisible();
-  });
+      expect(screen.getByTestId("current-path").textContent).toBe(toolPath);
+      expect(screen.getByRole("button", { name: "Test lock screen" })).toBeVisible();
+      await user.click(screen.getByRole("button", { name: "Back" }));
+      expect(screen.getByTestId("current-path").textContent).toBe(backPath);
+    },
+  );
 
   it("opens a section at its own address", async () => {
     const { user } = renderDebug();
