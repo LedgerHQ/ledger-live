@@ -39,7 +39,7 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     setWasReadOnlyAtEntry(null);
   }, []);
 
-  const { connect, reset, status, actorRef, send, sendableEvents } = useDeviceOnboardingRun({
+  const { connect, reset, status, error, actorRef, send, sendableEvents } = useDeviceOnboardingRun({
     dmk,
     connector,
     createPorts,
@@ -62,13 +62,18 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
       connect();
       return;
     }
-    if (status === "exited") reset();
+    // A run left by a previous funnel (exited, or completed unseeded) is reset before connecting.
+    reset();
     startRequestedRef.current = true;
   }, [connect, isReadOnly, reset, status]);
 
   const onContinue = useCallback(() => {
     send({ type: "CONTINUE" });
   }, [send]);
+
+  const onRetry = useCallback(() => {
+    connect();
+  }, [connect]);
 
   const onCloseFunnel = useCallback(() => {
     if (actorRef.current) {
@@ -83,8 +88,26 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     () =>
       wasReadOnlyAtEntry === null
         ? null
-        : { wasReadOnlyAtEntry, status, canContinue, onContinue, onClose: onCloseFunnel },
-    [wasReadOnlyAtEntry, status, canContinue, onContinue, onCloseFunnel],
+        : {
+            wasReadOnlyAtEntry,
+            applyExits,
+            status,
+            error,
+            canContinue,
+            onContinue,
+            onRetry,
+            onClose: onCloseFunnel,
+          },
+    [
+      wasReadOnlyAtEntry,
+      applyExits,
+      status,
+      error,
+      canContinue,
+      onContinue,
+      onRetry,
+      onCloseFunnel,
+    ],
   );
 
   const machineInputRows = MACHINE_INPUT_KEYS.map(id => ({

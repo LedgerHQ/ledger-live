@@ -19,9 +19,14 @@ export type QaExit = Readonly<{
 /** What the funnel slot of the tool receives while a run is open. */
 export type DeviceOnboardingQaFunnelProps = Readonly<{
   wasReadOnlyAtEntry: boolean;
+  /** Whether the QA switch "Apply exits" is on. The host decides what to do with it. */
+  applyExits: boolean;
   status: DeviceOnboardingStatus;
+  /** Why the last connection attempt failed, while the run is idle after a failure. */
+  error: string | null;
   canContinue: boolean;
   onContinue: () => void;
+  onRetry: () => void;
   onClose: () => void;
 }>;
 

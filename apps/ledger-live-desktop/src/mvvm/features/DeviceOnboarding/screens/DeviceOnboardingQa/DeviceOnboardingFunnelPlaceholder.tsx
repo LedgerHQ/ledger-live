@@ -6,8 +6,10 @@ import { COPY } from "./copy";
 export function DeviceOnboardingFunnelPlaceholder({
   wasReadOnlyAtEntry,
   status,
+  error,
   canContinue,
   onContinue,
+  onRetry,
   onClose,
 }: DeviceOnboardingQaFunnelProps) {
   return (
@@ -20,6 +22,16 @@ export function DeviceOnboardingFunnelPlaceholder({
       <p className="body-2 text-base" data-testid="device-onboarding-qa-status">
         {COPY.status}: {status}
       </p>
+      {error ? (
+        <p className="body-2 text-base" data-testid="device-onboarding-qa-error">
+          {COPY.error}: {error}
+        </p>
+      ) : null}
+      {error ? (
+        <Button size="sm" appearance="base" onClick={onRetry}>
+          {COPY.retry}
+        </Button>
+      ) : null}
       {canContinue ? (
         <Button size="sm" appearance="accent" onClick={onContinue}>
           {COPY.continue}

@@ -26,6 +26,7 @@ const mockRun = {
   send: jest.fn(),
   actorRef: { current: null as object | null },
   status: "idle" as DeviceOnboardingStatus,
+  error: null as string | null,
   sendableEvents: [] as Array<{ event: { type: string } }>,
 };
 
@@ -34,6 +35,7 @@ let lastRunInput: { leaveOnboarding: DeviceOnboardingLeave; flags: unknown } | u
 beforeEach(() => {
   jest.clearAllMocks();
   mockRun.status = "idle";
+  mockRun.error = null;
   mockRun.actorRef.current = null;
   mockRun.sendableEvents = [];
   lastRunInput = undefined;
@@ -48,6 +50,9 @@ function renderFunnel(funnel: DeviceOnboardingQaFunnelProps) {
     <div>
       <p>Read-only at entry: {funnel.wasReadOnlyAtEntry ? "yes" : "no"}</p>
       <p>Status: {funnel.status}</p>
+      <p>Apply exits: {funnel.applyExits ? "on" : "off"}</p>
+      {funnel.error ? <p>Error: {funnel.error}</p> : null}
+      {funnel.error ? <button onClick={funnel.onRetry}>Retry</button> : null}
       {funnel.canContinue ? <button onClick={funnel.onContinue}>Continue</button> : null}
       <button onClick={funnel.onClose}>Close</button>
     </div>
@@ -172,12 +177,49 @@ describe("DeviceOnboardingQaTool", () => {
     expect(mockRun.connect).toHaveBeenCalledTimes(1);
   });
 
-  it("sends QUIT to a running funnel when it is closed", async () => {
+  it("resets a run left after an unseeded device completed before connecting again", async () => {
     mockRun.status = "running";
-    mockRun.actorRef.current = {};
+    mockRun.actorRef.current = null;
+    const { rerenderTool } = renderTool();
+
+    await clickConnect();
+
+    expect(mockRun.reset).toHaveBeenCalledTimes(1);
+    expect(mockRun.connect).not.toHaveBeenCalled();
+
+    mockRun.status = "idle";
+    rerenderTool();
+
+    expect(mockRun.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the apply exits switch to the funnel", () => {
+    const { result } = renderViewModel();
+
+    act(() => result.current.applyExits.onChange(true));
+    act(() => result.current.onStart());
+
+    expect(result.current.funnel?.applyExits).toBe(true);
+  });
+
+  it("shows the connection error in the funnel and retries the connection from it", async () => {
+    mockRun.error = "Unable to connect to the device";
     renderTool();
 
     await clickConnect();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(screen.getByText("Error: Unable to connect to the device")).toBeVisible();
+    expect(mockRun.connect).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends QUIT to a running funnel when it is closed", async () => {
+    const { rerenderTool } = renderTool();
+    await clickConnect();
+
+    mockRun.status = "running";
+    mockRun.actorRef.current = {};
+    rerenderTool();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(mockRun.send).toHaveBeenCalledWith({ type: "QUIT" });
@@ -185,10 +227,12 @@ describe("DeviceOnboardingQaTool", () => {
   });
 
   it("resets the run and returns to the panel when it is closed before a device is connected", async () => {
-    mockRun.status = "connecting";
-    renderTool();
-
+    const { rerenderTool } = renderTool();
     await clickConnect();
+
+    mockRun.status = "connecting";
+    mockRun.actorRef.current = null;
+    rerenderTool();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
     expect(mockRun.reset).toHaveBeenCalledTimes(1);

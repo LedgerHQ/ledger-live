@@ -6,9 +6,12 @@ import { DeviceOnboardingFunnelPlaceholder } from "./DeviceOnboardingFunnelPlace
 function renderPlaceholder(overrides: Partial<DeviceOnboardingQaFunnelProps> = {}) {
   const props: DeviceOnboardingQaFunnelProps = {
     wasReadOnlyAtEntry: true,
+    applyExits: false,
     status: "running",
+    error: null,
     canContinue: false,
     onContinue: jest.fn(),
+    onRetry: jest.fn(),
     onClose: jest.fn(),
     ...overrides,
   };
@@ -43,6 +46,26 @@ describe("DeviceOnboardingFunnelPlaceholder", () => {
     renderPlaceholder({ canContinue: false });
 
     expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
+  });
+
+  it("should show the connection error and retry the connection", () => {
+    const { onRetry } = renderPlaceholder({
+      status: "idle",
+      error: "Unable to connect to the device",
+    });
+
+    expect(screen.getByTestId("device-onboarding-qa-error")).toHaveTextContent(
+      "Error: Unable to connect to the device",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not offer a retry when there is no error", () => {
+    renderPlaceholder({ error: null });
+
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 
   it("should close the funnel", () => {
