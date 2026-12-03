@@ -2164,6 +2164,9 @@ importers:
       '@domain/api-account-data':
         specifier: workspace:*
         version: link:../../domain/api/account-data
+      '@domain/api-agent-intent':
+        specifier: workspace:*
+        version: link:../../domain/api/agent-intent
       '@domain/api-aggregated-assets':
         specifier: workspace:*
         version: link:../../domain/api/aggregated-assets
@@ -2257,6 +2260,9 @@ importers:
       '@domain/entity-currency-unit':
         specifier: workspace:^
         version: link:../../domain/entity/currency-unit
+      '@domain/entity-derivation-path':
+        specifier: workspace:*
+        version: link:../../domain/entity/derivation-path
       '@domain/entity-device-os-update':
         specifier: workspace:^
         version: link:../../domain/entity/device-os-update
@@ -2476,6 +2482,9 @@ importers:
       '@features/platform-account-analytics':
         specifier: workspace:^
         version: link:../../features/platform/account-analytics
+      '@features/platform-account-data':
+        specifier: workspace:*
+        version: link:../../features/platform/account-data
       '@features/platform-account-source-coin-module':
         specifier: workspace:^
         version: link:../../features/platform/account-source-coin-module
@@ -2530,6 +2539,9 @@ importers:
       '@features/platform-feature-flags-firebase':
         specifier: workspace:^
         version: link:../../features/platform/feature-flags-firebase
+      '@features/platform-intent-agent-intent-sign':
+        specifier: workspace:*
+        version: link:../../features/platform/intent-agent-intent-sign
       '@features/platform-intent-hyperliquid-sign':
         specifier: workspace:^
         version: link:../../features/platform/intent-hyperliquid-sign
@@ -3155,9 +3167,6 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../../domain/entity/account-descriptor
-      '@domain/entity-derivation-path':
-        specifier: workspace:*
-        version: link:../../domain/entity/derivation-path
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../domain/entity/network
