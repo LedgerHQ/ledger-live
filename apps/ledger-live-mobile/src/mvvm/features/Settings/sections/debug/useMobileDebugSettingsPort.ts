@@ -6,8 +6,10 @@ import { setEnv } from "@shared/env";
 import { useSelector } from "~/context/hooks";
 import { useMobileRecoverDeeplinks } from "./useMobileRecoverDeeplinks";
 import { useOnboardingStateActions } from "./useOnboardingStateActions";
+import { useMobileDebugResetActions } from "./useMobileDebugResetActions";
 
 export function useMobileDebugSettingsPort(): SettingsDebugPort {
+  const actions = useMobileDebugResetActions();
   const userId = useSelector(userIdSelector);
   const analyticsConsole = useEnv("ANALYTICS_CONSOLE");
   const themeToggle = useEnv("DEBUG_THEME");
@@ -45,7 +47,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
     [setProdDeeplinks],
   );
   return useMemo(
-    () => ({ values, setValue, resetOnboardingState, skipOnboarding }),
-    [values, setValue, resetOnboardingState, skipOnboarding],
+    () => ({ values, setValue, ...actions, resetOnboardingState, skipOnboarding }),
+    [values, setValue, actions, resetOnboardingState, skipOnboarding],
   );
 }

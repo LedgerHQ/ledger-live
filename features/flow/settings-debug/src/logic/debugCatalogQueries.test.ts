@@ -87,6 +87,7 @@ describe("getVisibleSections", () => {
       "featuresAndFlows",
       "configuration",
       "connectivity",
+      "debugging",
       "information",
       "generators",
     ]);
@@ -110,7 +111,7 @@ describe("isOpenableMenu", () => {
   });
 
   it("rejects a section the platform hides, a redirect section and anything else", () => {
-    expect(isOpenableMenu("debugging", "desktop")).toBe(false);
+    expect(isOpenableMenu("performance", "desktop")).toBe(false);
     expect(isOpenableMenu("devtools", "mobile")).toBe(false);
     expect(isOpenableMenu("unknown", "mobile")).toBe(false);
   });

@@ -1,3 +1,4 @@
+import { restoreDebugSettings, forgetDebugDevices } from "../actions/debugSettings";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { getBrazeCampaignCutoff } from "@ledgerhq/live-common/braze/anonymousUsers";
 import {
@@ -251,6 +252,8 @@ export const AFTER_ONBOARDING_STATE: SettingsState = {
 /* Handlers */
 
 type HandlersPayloads = {
+  [restoreDebugSettings.type]: undefined;
+  [forgetDebugDevices.type]: undefined;
   SAVE_SETTINGS: Partial<SettingsState>;
   /** Merges into `analyticsConsentInfo` and keeps `lastAnalyticsConsentDate` / `privacyPolicyVersion` in sync. */
   SAVE_ANALYTICS_CONSENT_INFO: Partial<AnalyticsConsentInfo>;
@@ -323,6 +326,13 @@ export function filterValidSettings(
 }
 
 const handlers: SettingsHandlers = {
+  [restoreDebugSettings.type]: state => ({ ...INITIAL_STATE, loaded: state.loaded }),
+  [forgetDebugDevices.type]: state => ({
+    ...state,
+    lastSeenDevice: null,
+    lastOnboardedDevice: null,
+    devicesModelList: [],
+  }),
   SAVE_SETTINGS: (state, { payload }) => {
     if (!payload) return state;
     const filteredPayload = filterValidSettings(payload);

@@ -23,6 +23,8 @@ export type SettingsDebugRowId =
   | "analyticsConsole"
   | "themeToggle"
   | "recoverDeeplinks"
+  | "restoreSettings"
+  | "forgetDevices"
   | "mockServerTransport"
   | "jsThreadMonitor";
 

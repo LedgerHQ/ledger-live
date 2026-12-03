@@ -106,7 +106,7 @@ describe("searchDebug", () => {
 
   it("leaves out what the platform does not have", () => {
     expect(search("logs", "desktop")).toEqual([]);
-    expect(search("debugging", "desktop")).toEqual([]);
+    expect(search("performance", "desktop")).toEqual([]);
     expect(search("genericawarenessmodal", "mobile")).toEqual([]);
   });
 

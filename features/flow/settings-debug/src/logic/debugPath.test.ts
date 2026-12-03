@@ -20,7 +20,7 @@ describe("parseDebugPath", () => {
   });
 
   it("falls back to the hub for a section the platform hides", () => {
-    expect(parseDebugPath("debug/debugging", "desktop")).toEqual({ kind: "hub" });
+    expect(parseDebugPath("debug/performance", "desktop")).toEqual({ kind: "hub" });
   });
 
   it("round-trips every menu", () => {

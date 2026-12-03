@@ -20,6 +20,7 @@ import { initAccounts } from "~/renderer/actions/accounts";
 import { openModal } from "~/renderer/actions/modals";
 import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { importAppJsonFile } from "~/renderer/screens/settings/sections/Developer/AppJsonImporter/importAppJsonFile";
+import { restoreDebugSettings, forgetDebugDevices } from "~/renderer/actions/debugSettings";
 import { DESKTOP_DEBUG_PAGES, isDesktopDebugPage } from "./debugPages";
 import { getDesktopDebugModal, getDesktopDebugRoute } from "./debugScreenRoutes";
 import { useDesktopRecoverDeeplinks } from "./useDesktopRecoverDeeplinks";
@@ -54,7 +55,23 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
     },
     [setProdDeeplinks],
   );
-  return useMemo(() => ({ values, setValue }), [values, setValue]);
+  const dispatch = useDispatch();
+  const { t } = useTranslation();
+  return useMemo(
+    () => ({
+      values,
+      setValue,
+      restoreSettings: () => {
+        if (window.confirm(t("settings.debug.confirmRestoreSettings")))
+          dispatch(restoreDebugSettings());
+      },
+      forgetDevices: () => {
+        if (window.confirm(t("settings.debug.confirmForgetDevices")))
+          dispatch(forgetDebugDevices());
+      },
+    }),
+    [values, setValue, dispatch, t],
+  );
 }
 
 type DesktopDebugSectionProps = Readonly<{ subPath: string }>;

@@ -3,6 +3,8 @@ import { useTranslation } from "@shared/i18n";
 
 export type SettingsDebugLabels = Readonly<{
   userId: Readonly<{ title: string; copied: string }>;
+  restoreSettings: string;
+  forgetDevices: string;
   jsEngine: string;
   resetOnboardingState: Readonly<{ title: string; description: string; tag: string }>;
   skipOnboarding: Readonly<{ title: string; description: string }>;
@@ -24,6 +26,8 @@ export function useSettingsDebugLabels(): SettingsDebugLabels {
         title: t("settings.debug.userId.title"),
         copied: t("settings.debug.userId.copied"),
       },
+      restoreSettings: t("settings.debug.restoreSettings"),
+      forgetDevices: t("settings.debug.forgetDevices"),
       jsEngine: t("settings.debug.jsEngine.title"),
       resetOnboardingState: {
         title: t("settings.debug.resetOnboardingState.title"),

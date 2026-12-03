@@ -43,6 +43,8 @@ export type SettingsDebugPort = SettingsPort<SettingsDebugValues, SettingsDebugU
     resetOnboardingState?: () => void;
     /** Sets the app as if the onboarding was completed, then restarts it. */
     skipOnboarding?: () => void;
+    restoreSettings: () => void;
+    forgetDevices: () => void;
   }>;
 
 /** The app opens a destination its own way: a route on mobile, an address on desktop. */
