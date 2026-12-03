@@ -102,13 +102,18 @@ async function reachRecipientStep(app: Application, tx: Transaction, entry: Zcas
   await app.newSendFlow.selectBalanceType(entry.balanceType);
 }
 
-async function passRecipientStep(app: Application, tx: Transaction, entry: ZcashSendEntry) {
+async function passRecipientStep(
+  app: Application,
+  tx: Transaction,
+  entry: ZcashSendEntry,
+  recipientAddress: string,
+) {
   if (entry.recipient === "transparent") {
-    await app.newSendFlow.typeAddress(requireRecipientAddress(tx));
+    await app.newSendFlow.typeAddress(recipientAddress);
     await app.newSendFlow.clickOnSendToButton(tx.accountToCredit);
     return;
   }
-  await app.newSendFlow.typeAddress(Addresses.ZEC_1_SHIELDED_ADDRESS);
+  await app.newSendFlow.typeAddress(recipientAddress);
   await app.newSendFlow.clickOnSendToButton();
   await app.newSendFlow.confirmSkipMemo();
 }
@@ -151,6 +156,10 @@ for (const entry of zcashSends) {
   });
   const sendLock = exclusiveLockFor({ broadcastAccounts: [account] });
   const signsTransparentSend = entry.balanceType === "public" && entry.recipient === "transparent";
+  const recipientAddress =
+    entry.recipient === "transparent"
+      ? requireRecipientAddress(tx)
+      : Addresses.ZEC_1_SHIELDED_ADDRESS;
 
   test.describe("Send - new flow - Zcash shielded", { lock: sendLock.names, ...owner }, () => {
     test.setTimeout(PRIVATE_BALANCE_TEST_TIMEOUT);
@@ -174,7 +183,7 @@ for (const entry of zcashSends) {
           await reachAmountStep(app, tx, entry.balanceType);
         } else {
           await reachRecipientStep(app, tx, entry);
-          await passRecipientStep(app, tx, entry);
+          await passRecipientStep(app, tx, entry, recipientAddress);
         }
 
         await app.newSendFlow.fillCryptoAmount(tx.amount);
@@ -183,7 +192,7 @@ for (const entry of zcashSends) {
         if (signsTransparentSend) {
           await app.speculos.signSendTransaction(tx);
         } else {
-          await app.speculos.signZcashShieldedSend(tx);
+          await app.speculos.signZcashShieldedSend(tx, recipientAddress);
         }
         await app.newSendFlow.waitForSuccessConfirmation();
 

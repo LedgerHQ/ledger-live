@@ -59,16 +59,20 @@ export const sendBTCBasedCoin = withDeviceController(
 
 export const sendZcashShielded = withDeviceController(
   ({ getButtonsController }) =>
-    async (tx: Transaction) => {
+    async (tx: Transaction, recipientAddress: string) => {
       const buttons = getButtonsController();
 
       await waitForSendReviewTransaction(tx);
 
+      const events = await pressUntilTextFound(
+        isTouchDevice() ? DeviceLabels.HOLD_TO_SIGN : DeviceLabels.SIGN_TRANSACTION,
+      );
+      expectSpeculosEventsContain({ substring: tx.amount, events });
+      expectSpeculosEventsContain({ substring: recipientAddress, events });
+
       if (isTouchDevice()) {
-        await pressUntilTextFound(DeviceLabels.HOLD_TO_SIGN);
         await longPressAndRelease(DeviceLabels.HOLD_TO_SIGN, 3);
       } else {
-        await pressUntilTextFound(DeviceLabels.SIGN_TRANSACTION);
         await buttons.both();
       }
     },

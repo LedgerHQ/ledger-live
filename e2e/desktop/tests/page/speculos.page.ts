@@ -84,8 +84,8 @@ export class SpeculosPage extends AppPage {
   }
 
   @step("Sign Zcash shielded Send Transaction")
-  async signZcashShieldedSend(tx: Transaction) {
-    await sendZcashShielded(tx);
+  async signZcashShieldedSend(tx: Transaction, recipientAddress: string) {
+    await sendZcashShielded(tx, recipientAddress);
   }
 
   @step("Wait for the device to show the transaction review")
