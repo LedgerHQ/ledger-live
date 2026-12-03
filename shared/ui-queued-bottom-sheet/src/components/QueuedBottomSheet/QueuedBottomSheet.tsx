@@ -40,9 +40,6 @@ const replaceStackBehavior = { stackBehavior: "replace" } as const;
  */
 const androidKeyboardInputMode = "adjustResize";
 
-/** `adjustResize` no longer shrinks the window for the keyboard from Android 15. */
-const ANDROID_EDGE_TO_EDGE_API_LEVEL = 35;
-
 export function QueuedBottomSheet({
   isRequestingToBeOpened = false,
   isForcingToBeOpened = false,
@@ -244,17 +241,11 @@ function OnscreenNavigationSafeArea() {
 function useContentBottomInset(hasFooter: boolean, enableDynamicSizing: boolean): number {
   const insets = useSafeAreaInsets();
   const spacerCoversInset = Platform.OS === "android" && !enableDynamicSizing;
-  const isContentLeftUnderKeyboard =
-    enableDynamicSizing && !hasFooter && isWindowLeftUnderKeyboard();
+  const isContentLeftUnderKeyboard = enableDynamicSizing && !hasFooter;
   const keyboardHeight = useKeyboardHeight(isContentLeftUnderKeyboard);
   if (hasFooter || spacerCoversInset) return 0;
 
   const keyboardCoversSafeArea = Platform.OS === "ios";
   const keyboardRoom = keyboardCoversSafeArea ? keyboardHeight : insets.bottom + keyboardHeight;
   return Math.max(insets.bottom, keyboardRoom);
-}
-
-function isWindowLeftUnderKeyboard(): boolean {
-  if (Platform.OS === "ios") return true;
-  return Platform.OS === "android" && Platform.Version >= ANDROID_EDGE_TO_EDGE_API_LEVEL;
 }

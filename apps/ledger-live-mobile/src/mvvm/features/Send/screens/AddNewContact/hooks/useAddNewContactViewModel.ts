@@ -113,7 +113,6 @@ export function useAddNewContactViewModel(): AddNewContactViewModel {
     isKeyboardVisible,
     keyboardHeight,
     platform: Platform.OS,
-    version: Platform.Version,
   });
   const [drawerOrigin, setDrawerOrigin] = useState<AddContactDrawerOrigin | null>(null);
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
