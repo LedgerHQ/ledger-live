@@ -287,6 +287,20 @@ describe("the options", () => {
     ).rejects.toThrow("shared/thing-box already exists.");
   });
 
+  it("refuses a folder holding files other than the README", async () => {
+    const tree = createTreeWithEmptyWorkspace();
+    tree.write("shared/thing-box/README.md", "# Thing box\n");
+    tree.write("shared/thing-box/src/index.ts", "export {};\n");
+    await expect(
+      packageGenerator(tree, {
+        name: "thing-box",
+        layer: "shared",
+        platform: "logic",
+        skipFormat: true,
+      }),
+    ).rejects.toThrow("shared/thing-box already exists.");
+  });
+
   it("generates into a folder holding only the ownership README and keeps it", async () => {
     const tree = createTreeWithEmptyWorkspace();
     tree.write("shared/thing-box/README.md", "# Thing box\n\nOwned first.\n");

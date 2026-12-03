@@ -50,9 +50,10 @@ async function validateCodeownersFirst() {
   );
   if (unowned.length) fail(unownedMessage(unowned));
 
-  if (!danger.git.modified_files.includes(CODEOWNERS_FILE)) return;
+  const modified: string[] = danger.git.modified_files;
+  if (!modified.includes(CODEOWNERS_FILE)) return;
   const added = addedRules(await danger.git.structuredDiffForFile(CODEOWNERS_FILE));
-  const violations = findOwnershipViolations(packages, created, added);
+  const violations = findOwnershipViolations(packages, [...created, ...modified], added);
   if (violations.length) fail(codeownersFirstMessage(violations));
 }
 

@@ -241,7 +241,7 @@ function writeTsconfigs(tree: Tree, projectRoot: string, archetype: Archetype) {
 export default async function packageGenerator(tree: Tree, options: PackageGeneratorSchema) {
   const resolved = resolvePackage(options);
   const { projectRoot, packageName, shape } = resolved;
-  if (tree.exists(`${projectRoot}/package.json`)) {
+  if (tree.children(projectRoot).some(child => child !== "README.md")) {
     throw new Error(`${projectRoot} already exists.`);
   }
   const readmePath = `${projectRoot}/README.md`;

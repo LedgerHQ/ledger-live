@@ -179,6 +179,12 @@ describe("findOwnershipViolations", () => {
     assert.equal(findOwnershipViolations([pkg], CREATED, rules).length, 1);
   });
 
+  it("reports a rule covering the README modified from the ownership PR", () => {
+    const rules = [{ line: 4, rule: `/${PKG}/README.md @ledgerhq/swap` }];
+    const files = [`${PKG}/package.json`, `${PKG}/README.md`];
+    assert.equal(findOwnershipViolations([pkg], files, rules).length, 1);
+  });
+
   it("ignores rules that cover none of the package files", () => {
     const rules = [{ line: 4, rule: "/features/earn/ @ledgerhq/earn" }];
     assert.deepEqual(findOwnershipViolations([pkg], CREATED, rules), []);
