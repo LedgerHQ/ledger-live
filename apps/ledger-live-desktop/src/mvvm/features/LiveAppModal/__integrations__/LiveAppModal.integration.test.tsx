@@ -1,6 +1,21 @@
 import React from "react";
+import BigNumber from "bignumber.js";
 import { render, screen, waitFor, act, withFlagOverrides } from "tests/testSetup";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { importState, setOverride } from "@shared/feature-flags";
+import type { FeatureFlagsState, Features } from "@shared/feature-flags";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { estimateSolanaStakeDepositMax } from "@ledgerhq/live-common/families/solana/stakeDepositEstimate";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
+import {
+  connectLiveApp,
+  METHOD_NOT_FOUND,
+} from "@ledgerhq/live-common/test-helpers/walletApiServer";
+import {
+  getWalletApiIdFromAccountId,
+  setWalletApiIdForAccountId,
+} from "@ledgerhq/live-common/wallet-api/converters";
+import { replaceAccounts } from "~/renderer/actions/accounts";
 import { useLocalLiveAppManifest } from "@ledgerhq/live-common/wallet-api/LocalLiveAppProvider/index";
 import {
   useRemoteLiveAppManifest,
@@ -18,6 +33,11 @@ jest.mock("@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index"
   ...jest.requireActual("@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index"),
   useRemoteLiveAppManifest: jest.fn(),
   useRemoteLiveAppContext: jest.fn(),
+}));
+
+jest.mock("@ledgerhq/live-common/families/solana/stakeDepositEstimate", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/families/solana/stakeDepositEstimate"),
+  estimateSolanaStakeDepositMax: jest.fn(),
 }));
 
 jest.mock("LLD/hooks/useVersionedStakePrograms", () => ({
@@ -83,6 +103,22 @@ const baseParams: LiveAppModalParams = {
   title: "Live app title",
   description: "Live app description",
 };
+
+function walletIdOf(accountId: string): string {
+  setWalletApiIdForAccountId(accountId);
+  return getWalletApiIdFromAccountId(accountId);
+}
+
+function withoutValueOfTheFlag(state: FeatureFlagsState): FeatureFlagsState {
+  return {
+    ...state,
+    resolved: Object.fromEntries(
+      Object.entries(state.resolved).filter(([flagId]) => flagId !== "ptxEarnSolStaking"),
+    ) as Features,
+  };
+}
+
+const handlersOfTheWebview = () => mockWebviewProps.mock.calls.at(-1)?.[0].customHandlers;
 
 describe("LiveAppModal Integration", () => {
   beforeEach(() => {
@@ -180,6 +216,178 @@ describe("LiveAppModal Integration", () => {
           ethDepositCohort: expect.any(String),
         }),
       );
+    });
+  });
+
+  describe("custom.stake.deposit.estimate", () => {
+    const METHOD = "custom.stake.deposit.estimate";
+    const solanaAccount = genAccount("modal-stake-deposit", {
+      currency: getCryptoCurrencyById("solana"),
+      operationsSize: 0,
+      subAccountsCount: 0,
+    });
+    const ethereumAccount = genAccount("modal-stake-deposit-eth", {
+      currency: getCryptoCurrencyById("ethereum"),
+      operationsSize: 0,
+      subAccountsCount: 0,
+    });
+
+    async function openEarnModal(flags: ReturnType<typeof withFlagOverrides>) {
+      const view = render(<LiveAppModal />, {
+        initialState: { ...flags, accounts: [solanaAccount, ethereumAccount] },
+      });
+      act(() => {
+        view.store.dispatch(setLiveAppModal({ ...baseParams, useCase: "earn" }));
+      });
+      await waitFor(() => {
+        expect(mockWebviewProps).toHaveBeenCalled();
+      });
+      return {
+        ...view,
+        methods: () => Object.keys(handlersOfTheWebview()),
+        call: (method: string, params: unknown, permissions: string[] = [METHOD]) =>
+          connectLiveApp(handlersOfTheWebview(), permissions).call(method, params),
+        estimate: (accountId: string) =>
+          connectLiveApp(handlersOfTheWebview(), [METHOD]).call(METHOD, { accountId }),
+        setFlag: (enabled: boolean) =>
+          act(() => {
+            view.store.dispatch(setOverride({ key: "ptxEarnSolStaking", value: { enabled } }));
+          }),
+      };
+    }
+
+    describe("while the ptxEarnSolStaking flag is enabled", () => {
+      const flagOn = withFlagOverrides({ ptxEarnSolStaking: { enabled: true } });
+
+      it("answers the host maximum of a Solana account of the wallet, in lamports", async () => {
+        jest.mocked(estimateSolanaStakeDepositMax).mockResolvedValue(new BigNumber("9997696120"));
+        const modal = await openEarnModal(flagOn);
+
+        const response = await modal.estimate(walletIdOf(solanaAccount.id));
+
+        expect(response.result).toEqual({ maxAmount: "9997696120" });
+        expect(estimateSolanaStakeDepositMax).toHaveBeenCalledWith(solanaAccount);
+      });
+
+      it("keeps the handlers of the modal", async () => {
+        const modal = await openEarnModal(flagOn);
+
+        expect(modal.methods()).toEqual(
+          expect.arrayContaining([
+            METHOD,
+            "custom.liveApp.modal.close",
+            "custom.liveApp.modal.getInitialPayload",
+            "custom.deeplink.open",
+          ]),
+        );
+      });
+
+      it("rejects an account that is not a Solana account of the wallet, without an estimate", async () => {
+        const modal = await openEarnModal(flagOn);
+
+        const response = await modal.estimate(walletIdOf(ethereumAccount.id));
+
+        expect(response.error).toBeDefined();
+        expect(response.result).toBeUndefined();
+        expect(estimateSolanaStakeDepositMax).not.toHaveBeenCalled();
+      });
+
+      it("is refused by the server when the manifest has no permission for it", async () => {
+        const modal = await openEarnModal(flagOn);
+
+        const response = await modal.call(METHOD, { accountId: walletIdOf(solanaAccount.id) }, [
+          "custom.getFunds",
+        ]);
+
+        expect(response.error?.data).toMatchObject({ code: "PERMISSION_DENIED" });
+        expect(estimateSolanaStakeDepositMax).not.toHaveBeenCalled();
+      });
+    });
+
+    describe.each([
+      [
+        "is disabled, with the rest of its value set",
+        withFlagOverrides({
+          ptxEarnSolStaking: {
+            enabled: false,
+            params: {
+              accountPage: true,
+              validators: [{ voteAccount: "ExampleVoteAccountA11111111111111111111111" }],
+            },
+          },
+        }),
+      ],
+      ["is not set, so it has its default", withFlagOverrides({})],
+    ])("while the ptxEarnSolStaking flag %s", (_state, flags) => {
+      it("has no handler for the method, and answers method not found without an estimate", async () => {
+        const modal = await openEarnModal(flags);
+
+        const response = await modal.estimate(walletIdOf(solanaAccount.id));
+
+        expect(modal.methods()).not.toContain(METHOD);
+        expect(response.error?.code).toBe(METHOD_NOT_FOUND);
+        expect(response.result).toBeUndefined();
+        expect(estimateSolanaStakeDepositMax).not.toHaveBeenCalled();
+      });
+
+      it("keeps the other handlers of the modal", async () => {
+        const modal = await openEarnModal(flags);
+
+        expect(modal.methods().sort()).toEqual([
+          "custom.deeplink.open",
+          "custom.liveApp.modal.close",
+          "custom.liveApp.modal.getInitialPayload",
+          "custom.liveApp.modal.open",
+        ]);
+      });
+    });
+
+    describe("while the modal is open", () => {
+      it("has no handler when the state it restored has no value for the flag", async () => {
+        const modal = await openEarnModal(
+          withFlagOverrides({ ptxEarnSolStaking: { enabled: true } }),
+        );
+        expect(modal.methods()).toContain(METHOD);
+
+        act(() => {
+          modal.store.dispatch(
+            importState(withoutValueOfTheFlag(modal.store.getState().featureFlags)),
+          );
+        });
+
+        expect(modal.methods()).not.toContain(METHOD);
+      });
+
+      it("follows the flag when it is turned off and on again", async () => {
+        jest.mocked(estimateSolanaStakeDepositMax).mockResolvedValue(new BigNumber("42"));
+        const modal = await openEarnModal(
+          withFlagOverrides({ ptxEarnSolStaking: { enabled: true } }),
+        );
+        const accountId = walletIdOf(solanaAccount.id);
+
+        modal.setFlag(false);
+        expect((await modal.estimate(accountId)).error?.code).toBe(METHOD_NOT_FOUND);
+
+        modal.setFlag(true);
+        expect((await modal.estimate(accountId)).result).toEqual({ maxAmount: "42" });
+      });
+
+      it("serves the accounts that the wallet has at the time of the call", async () => {
+        jest.mocked(estimateSolanaStakeDepositMax).mockResolvedValue(new BigNumber("42"));
+        const modal = await openEarnModal(
+          withFlagOverrides({ ptxEarnSolStaking: { enabled: true } }),
+        );
+        const accountId = walletIdOf(solanaAccount.id);
+        expect((await modal.estimate(accountId)).result).toEqual({ maxAmount: "42" });
+
+        act(() => {
+          modal.store.dispatch(replaceAccounts([ethereumAccount]));
+        });
+
+        expect((await modal.estimate(accountId)).error?.data).toMatchObject({
+          code: "ACCOUNT_NOT_FOUND",
+        });
+      });
     });
   });
 
