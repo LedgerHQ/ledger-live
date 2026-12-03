@@ -35,6 +35,7 @@ const RESOURCES = {
           verifiedSince: "Verified since",
           source: "Agent Source",
           stats: "Total proposals: {{total}} · Total accepted: {{percent}}%",
+          acceptanceBar: "{{approved}} accepted, {{rejected}} rejected",
           tips: { title: "Low acceptance rate?", description: "Some tips" },
           about: "About this agent",
           editDescription: "Edit description",

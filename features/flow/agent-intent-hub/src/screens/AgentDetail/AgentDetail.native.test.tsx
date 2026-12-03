@@ -106,6 +106,12 @@ describe("AgentDetail (Native)", () => {
     expect(rejected.props.lx).toEqual(expect.objectContaining({ flex: 20 }));
   });
 
+  it("should read out the approved and rejected counts of the acceptance bar", async () => {
+    renderDetail();
+
+    expect(await screen.findByLabelText("1 accepted, 20 rejected")).toBeVisible();
+  });
+
   it("should offer tips when the acceptance rate is low", async () => {
     const { onOpenTips } = renderDetail();
     const user = userEvent.setup();
