@@ -1,7 +1,41 @@
 import type { PersistedCAL } from "@domain/api-currency-token";
 import storage from "LLM/storage";
 import type { AccountRaw } from "@ledgerhq/types-live";
-import { getAccounts, getCountervalues, saveAccounts, saveCryptoAssetsCacheState } from "./db";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import {
+  getAccounts,
+  getAgentIntentIdentity,
+  getCountervalues,
+  saveAccounts,
+  saveAgentIntentIdentity,
+  saveCryptoAssetsCacheState,
+} from "./db";
+
+describe("saveAgentIntentIdentity", () => {
+  beforeEach(async () => {
+    await storage.delete("agentIntentIdentity");
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("should save the identity the app reads back at start", async () => {
+    const persisted = { production: mockAgentIntentIdentityRecord() };
+
+    await saveAgentIntentIdentity(persisted);
+
+    expect(await getAgentIntentIdentity()).toEqual(persisted);
+  });
+
+  it("should not write while the app has not read the identity", async () => {
+    const save = jest.spyOn(storage, "save");
+
+    await saveAgentIntentIdentity(undefined);
+
+    expect(save).not.toHaveBeenCalled();
+  });
+});
 
 describe("saveCryptoAssetsCacheState", () => {
   beforeEach(async () => {

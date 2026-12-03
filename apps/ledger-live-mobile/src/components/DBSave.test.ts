@@ -1,7 +1,12 @@
 import { AppState, type AppStateStatus } from "react-native";
 import { act, renderHook } from "@tests/test-renderer";
-import { saveSettings } from "~/db";
+import { saveAgentIntentIdentity, saveSettings } from "~/db";
 import { setTheme } from "~/actions/settings";
+import {
+  importAgentIntentIdentity,
+  setAgentIntentIdentityRecord,
+} from "@domain/entity-agent-intent-identity";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import {
   ConfigureDBSaveEffects,
   featureFlagsLense,
@@ -19,6 +24,7 @@ describe("ConfigureDBSaveEffects", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.mocked(saveSettings).mockClear();
+    jest.mocked(saveAgentIntentIdentity).mockClear();
     addEventListenerSpy = jest
       .spyOn(AppState, "addEventListener")
       .mockImplementation((_event, listener) => {
@@ -72,6 +78,22 @@ describe("ConfigureDBSaveEffects", () => {
       expect.objectContaining({ theme: "system" }),
       true,
     );
+  });
+
+  it("saves the Agent Intent identity once it was read", async () => {
+    const record = mockAgentIntentIdentityRecord();
+    const { store } = renderHook(() => ConfigureDBSaveEffects());
+    act(() => {
+      store.dispatch(importAgentIntentIdentity(undefined));
+      store.dispatch(setAgentIntentIdentityRecord({ environment: "production", record }));
+    });
+
+    await act(async () => {
+      appStateListener("background");
+    });
+
+    expect(saveAgentIntentIdentity).toHaveBeenCalledTimes(1);
+    expect(saveAgentIntentIdentity).toHaveBeenCalledWith({ production: record }, expect.anything());
   });
 });
 
