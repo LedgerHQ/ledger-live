@@ -1,5 +1,6 @@
 export const MAX_ACCOUNT_NAME_LENGTH = 50;
 
+// Tradeoff, see README: keep this map tiny. If more coins need it, find another approach.
 const ACCOUNT_NAME_PREFIX_BY_CURRENCY_ID = new Map([
   ["ripple", "XRPL"],
   ["ripple_testnet", "XRPL (Testnet)"],
