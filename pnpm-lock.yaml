@@ -1202,6 +1202,9 @@ importers:
       '@domain/entity-account-status':
         specifier: workspace:*
         version: link:../../domain/entity/account-status
+      '@domain/entity-agent-intent-identity':
+        specifier: workspace:*
+        version: link:../../domain/entity/agent-intent-identity
       '@domain/entity-aggregated-asset':
         specifier: workspace:*
         version: link:../../domain/entity/aggregated-asset
