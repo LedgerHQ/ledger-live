@@ -357,9 +357,6 @@ const getLazyOnboardingBannerAttributes = () => {
 };
 
 const getLdmkAndSyncFlags = () => ({
-  ldmkSolanaSigner: analyticsFeatureFlagMethod?.("ldmkSolanaSigner") ?? {
-    enabled: false,
-  },
   ldmkCosmosSigner: analyticsFeatureFlagMethod?.("ldmkCosmosSigner") ?? {
     enabled: false,
   },
@@ -414,8 +411,7 @@ const extraProperties = async (store: AppStore) => {
   });
   const contactsFeature = analyticsFeatureFlagMethod?.("lwmContacts") ?? { enabled: false };
   const lastDevice = devices.at(-1) || bleDevices.at(-1);
-  const { ldmkSolanaSigner, ldmkCosmosSigner, ldmkPolkadotSigner, ldmkTronSigner } =
-    getLdmkAndSyncFlags();
+  const { ldmkCosmosSigner, ldmkPolkadotSigner, ldmkTronSigner } = getLdmkAndSyncFlags();
   const deviceInfo = lastDevice
     ? {
         deviceVersion: lastDevice.deviceInfo?.version,
@@ -565,7 +561,6 @@ const extraProperties = async (store: AppStore) => {
     ...lazyOnboardingBannerAttributes,
     migrationToMMKV,
     tokenWithFunds,
-    isLDMKSolanaSignerEnabled: ldmkSolanaSigner?.enabled,
     isLDMKCosmosSignerEnabled: ldmkCosmosSigner?.enabled,
     isLDMKPolkadotSignerEnabled: ldmkPolkadotSigner?.enabled,
     isLDMKTronSignerEnabled: ldmkTronSigner?.enabled,
