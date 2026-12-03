@@ -48,7 +48,10 @@ export type DesktopSettingsPort = SettingsPort<
   DesktopSettingsUpdate
 > &
   Pick<GeneralSettingsPort, "languages" | "currencies" | "ledgerSync"> &
-  Pick<AssetManagementSettingsPort, "hiddenTokens" | "showToken" | "onHiddenTokensClosed"> &
+  Pick<
+    AssetManagementSettingsPort,
+    "hiddenTokens" | "showToken" | "onHiddenTokensClosed" | "cryptoAssets"
+  > &
   Pick<SecuritySettingsPort, "requestAppLock">;
 
 /**
@@ -92,7 +95,7 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
   );
 
   const { languages, currencies, ledgerSync } = general;
-  const { hiddenTokens, showToken, onHiddenTokensClosed } = assetManagement;
+  const { hiddenTokens, showToken, onHiddenTokensClosed, cryptoAssets } = assetManagement;
   const { requestAppLock } = security;
 
   return useMemo(
@@ -105,6 +108,7 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
       hiddenTokens,
       showToken,
       onHiddenTokensClosed,
+      cryptoAssets,
       requestAppLock,
     }),
     [
@@ -116,6 +120,7 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
       hiddenTokens,
       showToken,
       onHiddenTokensClosed,
+      cryptoAssets,
       requestAppLock,
     ],
   );

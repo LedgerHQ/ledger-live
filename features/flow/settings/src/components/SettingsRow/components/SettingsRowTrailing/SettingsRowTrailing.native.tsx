@@ -11,6 +11,7 @@ import {
 } from "@ledgerhq/lumen-ui-rnative";
 import { ChevronRight, ExternalLink } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { SettingsRowSelect } from "../SettingsRowSelect/SettingsRowSelect";
+import { SettingsRowStepper } from "../SettingsRowStepper/SettingsRowStepper";
 import type { SettingsRowTrailingProps } from "./SettingsRowTrailing.types";
 
 export function SettingsRowTrailing({
@@ -43,6 +44,15 @@ export function SettingsRowTrailing({
       );
     case "select":
       return <SettingsRowSelect trailing={trailing} rowTitle={rowTitle} disabled={disabled} />;
+    case "stepper":
+      return (
+        <SettingsRowStepper
+          trailing={trailing}
+          rowTitle={rowTitle}
+          disabled={disabled}
+          testID={testID}
+        />
+      );
     case "button":
       return (
         <Button appearance="gray" size="sm" onPress={trailing.onSelect} disabled={disabled}>

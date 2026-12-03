@@ -4,6 +4,25 @@ import userEvent from "@testing-library/user-event";
 import { HiddenSettingsProvider } from "../../HiddenSettingsProvider/HiddenSettingsProvider";
 import { SettingsRow } from "../SettingsRow";
 
+const renderStepper = (value: number, onValueChange = jest.fn()) => {
+  render(
+    <SettingsRow
+      title="Number of confirmations"
+      trailing={{
+        type: "stepper",
+        value,
+        min: 1,
+        max: 6,
+        onValueChange,
+        decrementLabel: "Decrease",
+        incrementLabel: "Increase",
+      }}
+      testID="row"
+    />,
+  );
+  return onValueChange;
+};
+
 describe("SettingsRow", () => {
   it("shows the title, the description and the description link", async () => {
     const user = userEvent.setup();
@@ -92,6 +111,64 @@ describe("SettingsRow", () => {
     expect(screen.getByRole("option", { name: "Dark" })).toHaveAttribute("aria-selected", "true");
     await user.click(screen.getByRole("option", { name: "Light" }));
     expect(onSelectOption).toHaveBeenCalledWith("light");
+  });
+
+  it("shows the placeholder of a select while nothing is selected", () => {
+    render(
+      <SettingsRow
+        title="Crypto assets"
+        trailing={{
+          type: "select",
+          value: "",
+          options: [{ value: "bitcoin", label: "Bitcoin" }],
+          onSelectOption: jest.fn(),
+          placeholder: "Select crypto asset",
+        }}
+      />,
+    );
+
+    expect(screen.getByLabelText("Crypto assets")).toHaveTextContent("Select crypto asset");
+  });
+
+  describe("stepper", () => {
+    it("steps the value with its buttons", async () => {
+      const user = userEvent.setup();
+      const onValueChange = renderStepper(2);
+
+      await user.click(screen.getByRole("button", { name: "Increase" }));
+      await user.click(screen.getByRole("button", { name: "Decrease" }));
+
+      expect(onValueChange.mock.calls).toEqual([[3], [1]]);
+    });
+
+    it("disables the buttons at the bounds", () => {
+      renderStepper(1);
+
+      expect(screen.getByRole("button", { name: "Decrease" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Increase" })).toBeEnabled();
+    });
+
+    it("reports the typed value in bounds when the user submits it", async () => {
+      const user = userEvent.setup();
+      const onValueChange = renderStepper(2);
+
+      await user.clear(screen.getByLabelText("Number of confirmations"));
+      await user.type(screen.getByLabelText("Number of confirmations"), "42{Enter}");
+
+      expect(onValueChange).toHaveBeenCalledTimes(1);
+      expect(onValueChange).toHaveBeenCalledWith(6);
+    });
+
+    it("keeps the value when the user leaves the field empty", async () => {
+      const user = userEvent.setup();
+      const onValueChange = renderStepper(2);
+
+      await user.clear(screen.getByLabelText("Number of confirmations"));
+      await user.tab();
+
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Number of confirmations")).toHaveValue("2");
+    });
   });
 
   it("calls the button action", async () => {

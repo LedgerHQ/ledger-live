@@ -45,6 +45,32 @@ describe("SettingsRow", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it("steps the value of a stepper and reports the typed one in bounds", async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    render(
+      <SettingsRow
+        title="Number of confirmations"
+        trailing={{
+          type: "stepper",
+          value: 2,
+          min: 1,
+          max: 6,
+          onValueChange,
+          decrementLabel: "Decrease",
+          incrementLabel: "Increase",
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.press(screen.getByTestId("row-increment"));
+    await user.clear(screen.getByTestId("row-input"));
+    await user.type(screen.getByTestId("row-input"), "42", { submitEditing: true });
+
+    expect(onValueChange.mock.calls).toEqual([[3], [6]]);
+  });
+
   it("reports what is typed in the text input and submits it", async () => {
     const user = userEvent.setup();
     const onChange = jest.fn();

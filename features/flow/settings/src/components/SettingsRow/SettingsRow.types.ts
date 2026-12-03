@@ -26,6 +26,17 @@ export type SettingsRowTrailing =
       options: readonly SettingsRowSelectOption[];
       onSelectOption: (value: string) => void;
       search?: SettingsRowSearch;
+      /** Shown while `value` matches no option. */
+      placeholder?: string;
+    }>
+  | Readonly<{
+      type: "stepper";
+      value: number;
+      min: number;
+      max: number;
+      onValueChange: (value: number) => void;
+      decrementLabel: string;
+      incrementLabel: string;
     }>
   | Readonly<{ type: "picker"; label: string; onSelect: () => void }>
   | Readonly<{ type: "button"; label: string; onSelect: () => void }>
