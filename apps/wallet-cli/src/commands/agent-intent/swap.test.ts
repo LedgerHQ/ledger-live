@@ -57,6 +57,12 @@ const POL: SwapAsset = {
   decimals: 18,
   contract: toChecksumAddress("0x455e53cbb86018ac2b8092fdcd39d8444affc3f6"),
 };
+const MATIC: SwapAsset = {
+  id: "ethereum/erc20/matic",
+  ticker: "MATIC",
+  decimals: 18,
+  contract: toChecksumAddress("0x7d1afa7b718fb893db30a3abc0cfc608aacfebb0"),
+};
 const MNT: SwapAsset = {
   id: "ethereum/erc20/mantle",
   ticker: "MNT",
@@ -137,6 +143,12 @@ const pol = {
   ticker: "POL",
   name: "Polygon Ecosystem Token",
   address: "0x455e53cbb86018ac2b8092fdcd39d8444affc3f6",
+};
+const matic = {
+  id: MATIC.id,
+  ticker: "MATIC",
+  name: "Matic",
+  address: "0x7d1afa7b718fb893db30a3abc0cfc608aacfebb0",
 };
 const mnt = {
   id: MNT.id,
@@ -298,7 +310,19 @@ describe("agent-intent swap", () => {
     makeClient = undefined;
     stdout = [];
     stderr = [];
-    calTokens = [usdc, dai, dydx, pepe, pepeCopy, etherToken, bitcoinMeme, xrpMeme, pol, mnt];
+    calTokens = [
+      usdc,
+      dai,
+      dydx,
+      pepe,
+      pepeCopy,
+      etherToken,
+      bitcoinMeme,
+      xrpMeme,
+      pol,
+      matic,
+      mnt,
+    ];
     calComplete = true;
     tickerLookups = [];
     tickerLookupError = undefined;
@@ -697,7 +721,7 @@ describe("agent-intent swap", () => {
     });
 
     it.each([
-      ["POL", POL, pol.name],
+      ["MATIC", MATIC, matic.name],
       ["mnt", MNT, mnt.name],
     ])(
       "refuses --to %p as its own chain's coin, listing the ERC-20 token CAL has under it",
@@ -710,6 +734,12 @@ describe("agent-intent swap", () => {
         expect(quoteRequests).toEqual([]);
       },
     );
+
+    it("takes POL as the ERC-20 token, now that Polygon's coin is MATIC", async () => {
+      await runSwap({ to: "POL" });
+
+      expect(submittedIntents).toEqual([expect.objectContaining({ toAsset: POL.id })]);
+    });
 
     it("takes an ERC-20 contract address as the token CAL knows at it", async () => {
       await runSwap({ to: USDC.contract?.toLowerCase() });
@@ -739,7 +769,7 @@ describe("agent-intent swap", () => {
       expect(tickerLookups).toEqual([]);
     });
 
-    it("sells the POL the --account holds, although Polygon uses POL as its coin", async () => {
+    it("sells the POL the --account holds", async () => {
       accountTokens = [pol];
 
       await runSwap({

@@ -1281,7 +1281,7 @@ export async function signSendTransaction(tx: Transaction) {
   const currencyId = tx.accountToDebit.currency.id;
   switch (currencyId) {
     case Currency.BASE.id:
-    case Currency.POL.id:
+    case Currency.MATIC.id:
     case Currency.ETH.id:
     case Currency.ETH_USDT.id:
     case Currency.ETH_WGNK.id:

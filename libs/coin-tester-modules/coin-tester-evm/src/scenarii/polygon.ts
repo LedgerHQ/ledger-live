@@ -20,7 +20,7 @@ type PolygonScenarioTransaction = ScenarioTransaction<GenericTransaction, Accoun
 
 const makeScenarioTransactions = ({ address }: { address: string }) => {
   const scenarioSend1MaticTransaction: PolygonScenarioTransaction = {
-    name: "Send 1 POL",
+    name: "Send 1 MATIC",
     amount: new BigNumber(ethers.parseEther("1").toString()),
     recipient: ethers.ZeroAddress,
     expect: (previousAccount, currentAccount) => {
@@ -109,7 +109,7 @@ export const scenarioPolygon: Scenario<GenericTransaction, Account> = {
       },
       chainId: 137,
       name: "Polygon",
-      unit: { name: "POL", code: "POL", magnitude: 18 },
+      unit: { name: "MATIC", code: "MATIC", magnitude: 18 },
       node: {
         type: "external",
         uri: rpc,
@@ -150,7 +150,7 @@ export const scenarioPolygon: Scenario<GenericTransaction, Account> = {
 
     provider = new ethers.JsonRpcProvider(rpc);
 
-    // The chain starts with the dealer only: the account gets its POL and its USDC by airdrop
+    // The chain starts with the dealer only: the account gets its MATIC and its USDC by airdrop
     await sandbox.airdrop(address, POL_AIRDROP);
     await sandbox.airdrop(address, USDC_AIRDROP, USDC_ON_POLYGON.contractAddress);
     // The first sync must see both airdrops, and the first transaction a gas tracker that has seen them
@@ -179,7 +179,7 @@ export const scenarioPolygon: Scenario<GenericTransaction, Account> = {
       ethers.parseUnits("20", USDC_ON_POLYGON.units[0].magnitude).toString(),
     );
     expect(account.nfts?.length).toBe(0);
-    // The POL airdrop (IN), the USDC airdrop (NONE on the parent account), then the three sends
+    // The MATIC airdrop (IN), the USDC airdrop (NONE on the parent account), then the three sends
     expect(account.operations.length).toBe(5);
   },
   teardown: async () => {

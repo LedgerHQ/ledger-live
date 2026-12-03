@@ -27,11 +27,11 @@ const ETHEREUM_ACCOUNT_ID = getFixtureAccountId({
 });
 const POLYGON_ACCOUNT_ID = getFixtureAccountId({
   fixture: WALLET_40_STABLECOINS_FIXTURE,
-  currencyId: Currency.POL.id,
+  currencyId: Currency.MATIC.id,
 });
 const POLYGON_DAI_ACCOUNT_ID = getFixtureTokenAccountId({
   fixture: WALLET_40_STABLECOINS_FIXTURE,
-  parentCurrencyId: Currency.POL.id,
+  parentCurrencyId: Currency.MATIC.id,
   tokenId: POLYGON_DAI_TOKEN_ID,
 });
 
