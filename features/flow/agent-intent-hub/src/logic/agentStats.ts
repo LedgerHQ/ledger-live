@@ -1,11 +1,10 @@
 import type { AgentIntentStats } from "@domain/entity-agent-intent";
 
-export const LOW_ACCEPTANCE_PERCENT = 50;
-
-export function acceptedPercent({ total, approved }: AgentIntentStats): number {
-  return total === 0 ? 0 : Math.round((approved / total) * 100);
-}
-
-export function hasLowAcceptance({ total, approved }: AgentIntentStats): boolean {
-  return total > 0 && approved * 100 < LOW_ACCEPTANCE_PERCENT * total;
+export function acceptedPercent({ approved, rejected }: AgentIntentStats): number {
+  const decided = approved + rejected;
+  if (decided === 0) return 0;
+  const percent = Math.round((approved / decided) * 100);
+  if (rejected > 0 && percent === 100) return 99;
+  if (approved > 0 && percent === 0) return 1;
+  return percent;
 }
