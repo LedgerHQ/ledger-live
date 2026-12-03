@@ -1,4 +1,5 @@
 import React from "react";
+import { Tag } from "@ledgerhq/lumen-ui-react";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { AccountLike } from "@ledgerhq/types-live";
 import styled from "styled-components";
@@ -12,6 +13,7 @@ import { useAccountName } from "~/renderer/reducers/wallet";
 type Props = {
   account: AccountLike;
   nested?: boolean;
+  tag?: string;
 }; // NB Inside Head to not break alignment with parent row;
 // and this is in fact not seen, because we draw on top
 // from AccountRowItem/index.js TokenBarIndicator
@@ -19,7 +21,7 @@ const NestedIndicator = styled.div`
   height: 44px;
   width: 28px;
 `;
-const Header = ({ account, nested }: Props) => {
+const Header = ({ account, nested, tag }: Props) => {
   const theme = useTheme();
   const currency = getAccountCurrency(account);
   const name = useAccountName(account);
@@ -62,11 +64,16 @@ const Header = ({ account, nested }: Props) => {
             {title} <AccountTagDerivationMode account={account} />
           </Box>
         )}
-        <Tooltip delay={1200} content={name}>
-          <Ellipsis fontSize={12} color="neutral.c100">
-            {name}
-          </Ellipsis>
-        </Tooltip>
+        <Box horizontal alignItems="center" flow={2}>
+          <Tooltip delay={1200} content={name}>
+            <Ellipsis fontSize={12} color="neutral.c100">
+              {name}
+            </Ellipsis>
+          </Tooltip>
+          {tag ? (
+            <Tag appearance="gray" size="sm" label={tag} data-testid="account-row-tag" />
+          ) : null}
+        </Box>
       </Box>
     </Box>
   );

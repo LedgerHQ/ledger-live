@@ -4352,7 +4352,7 @@
         "networkFee": "Network fee",
         "lockedAmountTooltip": "XRP amount added to your account's reserve to hold this asset.",
         "notEnoughBalance": {
-          "title": "Not enough balance",
+          "title": "Insufficient balance",
           "description": "You need at least {{amount}} to add this asset.",
           "swap": "Get XRP"
         }
@@ -4419,7 +4419,7 @@
       "tokenType": "Token type",
       "tokenTypeTooltip": "The standard used to issue this asset on XRPL.",
       "iou": "Trust Line",
-      "mpt": "Multi-Purpose Token (MPT)",
+      "mpt": "Multi-Purpose Token",
       "issuerFee": "Issuer fee",
       "transferFeeUnavailable": "Couldn't load",
       "lockedAmount": "Locked amount",
@@ -8619,7 +8619,7 @@
     },
     "XrpTokenFrozen": {
       "title": "Token is frozen",
-      "description": "Its issuer froze it."
+      "description": "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted."
     },
     "XrpTokenNotAuthorized": {
       "title": "Your account isn't approved",

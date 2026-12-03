@@ -242,6 +242,14 @@ export type LLDCoinFamily<
   isTransferDisabled?: (account: A | TokenAccount, parentAccount: A | null | undefined) => boolean;
 
   /**
+   * i18n key of a tag shown next to the asset name in the account page assets table
+   */
+  getAssetTagI18nKey?: (
+    account: A | TokenAccount,
+    parentAccount: A | null | undefined,
+  ) => string | undefined;
+
+  /**
    * allow to add buttons on account page header before swap and buy button
    */
   accountHeaderManageActions?: (_: {
