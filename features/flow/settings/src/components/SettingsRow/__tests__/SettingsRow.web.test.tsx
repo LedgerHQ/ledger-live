@@ -325,4 +325,61 @@ describe("SettingsRow", () => {
     expect(screen.queryByTestId("hidden-row")).not.toBeInTheDocument();
     expect(screen.getByTestId("shown-row")).toBeVisible();
   });
+
+  it("runs the action buttons and the items of the more menu", async () => {
+    const user = userEvent.setup();
+    const onOpen = jest.fn();
+    const onExport = jest.fn();
+    const onDelete = jest.fn();
+    render(
+      <SettingsRow
+        title="My dapp"
+        trailing={{
+          type: "actions",
+          buttons: [{ label: "Open", onSelect: onOpen, appearance: "accent" }],
+          menu: {
+            label: "More actions",
+            items: [
+              { label: "Export", onSelect: onExport },
+              { label: "Delete", onSelect: onDelete, appearance: "red", testID: "row-delete" },
+            ],
+          },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("button", { name: "More actions" })).toHaveAttribute(
+      "data-testid",
+      "row-menu",
+    );
+    await user.click(screen.getByText("Export"));
+    await user.click(screen.getByTestId("row-delete"));
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onExport).toHaveBeenCalledTimes(1);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("row-delete")).toHaveAttribute("appearance", "red");
+  });
+
+  it("shows the action buttons without a more menu when the row has none", () => {
+    render(
+      <SettingsRow
+        title="Add a local app"
+        trailing={{
+          type: "actions",
+          buttons: [
+            { label: "Browse", onSelect: jest.fn() },
+            { label: "Create", onSelect: jest.fn(), appearance: "accent" },
+          ],
+        }}
+        testID="row"
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Browse" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create" })).toBeVisible();
+    expect(screen.queryByTestId("row-menu")).toBeNull();
+  });
 });

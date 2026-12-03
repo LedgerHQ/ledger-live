@@ -8,6 +8,8 @@ export type SettingsDeveloperRowId =
   | "mockAppUpdate"
   | "catalogProvider"
   | "enablePlatformDevTools"
+  | "addLocalApp"
+  | `localApp-${string}`
   | "exchangeDevMode"
   | "exchangeProviderInfo"
   | "exchangeTestPartnerMode";

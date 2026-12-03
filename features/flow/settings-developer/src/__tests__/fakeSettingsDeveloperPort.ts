@@ -12,6 +12,7 @@ export function createFakeSettingsDeveloperPort(
       mockAppUpdate: false,
       catalogProvider: "production",
       enablePlatformDevTools: false,
+      localApps: [],
       exchangeDevMode: false,
       exchangeTestPartnerMode: false,
       ...overrides,
@@ -19,5 +20,10 @@ export function createFakeSettingsDeveloperPort(
     setValue: jest.fn(),
     applyExchangeProviderInfo: jest.fn(),
     checkCatalogProvider: jest.fn().mockResolvedValue(true),
+    importLocalApps: jest.fn(),
+    createLocalApp: jest.fn(),
+    openLocalApp: jest.fn(),
+    exportLocalApp: jest.fn(),
+    removeLocalApp: jest.fn(),
   };
 }

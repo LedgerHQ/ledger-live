@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSettingsDeveloperLabels } from "./copy/useSettingsDeveloperLabels";
 import { useCatalogProviderRow } from "./useCatalogProviderRow";
+import { useLocalAppRows } from "./useLocalAppRows";
 import type {
   SettingsDeveloperProps,
   SettingsDeveloperRowViewProps,
@@ -22,6 +23,7 @@ export function useSettingsDeveloperViewModel({
   const { values, setValue, applyExchangeProviderInfo } = port;
   const labels = useSettingsDeveloperLabels();
   const catalogProviderRow = useCatalogProviderRow({ port, labels });
+  const localAppRows = useLocalAppRows({ port, labels });
   const [providerInfo, setProviderInfo] = useState("");
   const [isProviderInfoApplied, setIsProviderInfoApplied] = useState(false);
 
@@ -109,6 +111,7 @@ export function useSettingsDeveloperViewModel({
         },
         testID: "settings-developer-enable-platform-dev-tools",
       },
+      ...localAppRows,
       {
         id: "exchangeDevMode",
         title: labels.exchangeDevMode.title,
@@ -157,6 +160,7 @@ export function useSettingsDeveloperViewModel({
       labels,
       values,
       catalogProviderRow,
+      localAppRows,
       toggle,
       onToggleExchangeDevMode,
       providerInfo,

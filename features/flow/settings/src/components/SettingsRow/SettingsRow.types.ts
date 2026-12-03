@@ -12,6 +12,29 @@ export type SettingsRowSelectOption = Readonly<{
 
 export type SettingsRowSegment = Readonly<{ value: string; label: string }>;
 
+export type SettingsRowAction = Readonly<{
+  label: string;
+  onSelect: () => void;
+  /** Defaults to `gray`. */
+  appearance?: "gray" | "accent";
+  testID?: string;
+}>;
+
+export type SettingsRowMenuItem = Readonly<{
+  label: string;
+  onSelect: () => void;
+  /** `red` for an action that cannot be undone. Defaults to `base`. */
+  appearance?: "base" | "red";
+  testID?: string;
+}>;
+
+/** Secondary actions behind a "more" button. */
+export type SettingsRowMenu = Readonly<{
+  /** Names the "more" button for assistive technologies. */
+  label: string;
+  items: readonly SettingsRowMenuItem[];
+}>;
+
 /** Search field of a long select: options match on label, description or value as the user types. */
 export type SettingsRowSearch = Readonly<{ placeholder: string; emptyLabel: string }>;
 
@@ -52,7 +75,8 @@ export type SettingsRowTrailing =
       value: string;
       options: readonly SettingsRowSegment[];
       onSelectOption: (value: string) => void;
-    }>;
+    }>
+  | Readonly<{ type: "actions"; buttons: readonly SettingsRowAction[]; menu?: SettingsRowMenu }>;
 
 export type SettingsRowLink = Readonly<{ label: string; onSelect: () => void }>;
 

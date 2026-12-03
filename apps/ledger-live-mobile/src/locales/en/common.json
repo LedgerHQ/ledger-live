@@ -5094,6 +5094,16 @@
         "title": "Enable platform dev tools",
         "description": "Enable opening platform apps dev tools window"
       },
+      "localApps": {
+        "title": "Add a local app",
+        "description": "Browse local files and add a local app using a local manifest",
+        "browse": "Browse",
+        "create": "Create",
+        "open": "Open",
+        "more": "More actions",
+        "export": "Export",
+        "delete": "Delete"
+      },
       "exchangeDevMode": {
         "title": "Exchange dev mode",
         "description": "Add exchange provider's info"
