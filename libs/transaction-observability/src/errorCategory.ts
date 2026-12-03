@@ -56,21 +56,25 @@ type TransportErrorShape = {
 
 export function extractValidatedTransportFields(error: unknown): {
   status?: number;
-  code?: string;
+  code?: number | string;
 } {
   if (!error || typeof error !== "object") return {};
-  const { status: rawStatus, code, response } = error as TransportErrorShape;
-  const status = rawStatus ?? response?.status;
-  const fields: { status?: number; code?: string } = {};
-  if (typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599) {
-    fields.status = status;
+  try {
+    const { status: rawStatus, code, response } = error as TransportErrorShape;
+    const status = rawStatus ?? response?.status;
+    const fields: { status?: number; code?: number | string } = {};
+    if (typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599) {
+      fields.status = status;
+    }
+    if (typeof code === "number" && Number.isInteger(code)) {
+      fields.code = code;
+    } else if (typeof code === "string" && SYMBOLIC_ERROR_CODE.test(code)) {
+      fields.code = code;
+    }
+    return fields;
+  } catch {
+    return {};
   }
-  if (typeof code === "number" && Number.isInteger(code)) {
-    fields.code = String(code);
-  } else if (typeof code === "string" && SYMBOLIC_ERROR_CODE.test(code)) {
-    fields.code = code;
-  }
-  return fields;
 }
 
 /**

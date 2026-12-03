@@ -12,7 +12,7 @@ function extractErrorDetails(error: Error): Record<string, string | number> {
   const { status, code } = extractValidatedTransportFields(error);
   return {
     ...(status !== undefined ? { http_status: status } : {}),
-    ...(code !== undefined ? { error_code: code } : {}),
+    ...(code !== undefined ? { error_code: String(code) } : {}),
   };
 }
 

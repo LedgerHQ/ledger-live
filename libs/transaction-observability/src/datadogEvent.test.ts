@@ -194,5 +194,30 @@ describe("toDatadogBroadcastLog", () => {
       http_status: 503,
       error_code: "ERR_NETWORK",
     });
+
+    const fromNumericRpcObject = toDatadogBroadcastLog(
+      buildTransactionFailureEvent(common, {
+        stage: TransactionStage.Broadcast,
+        error: { message: "execution reverted", code: -32000 },
+      }),
+    );
+    expect(fromNumericRpcObject?.attributes).toMatchObject({
+      error_code: "-32000",
+    });
+
+    const throwingGetter = { message: "boom" };
+    Object.defineProperty(throwingGetter, "code", {
+      get() {
+        throw new Error("unreadable getter");
+      },
+    });
+    const fromThrowingGetter = toDatadogBroadcastLog(
+      buildTransactionFailureEvent(common, {
+        stage: TransactionStage.Broadcast,
+        error: throwingGetter,
+      }),
+    );
+    expect(fromThrowingGetter?.attributes).not.toHaveProperty("error_code");
+    expect(fromThrowingGetter?.attributes).not.toHaveProperty("http_status");
   });
 });

@@ -57,13 +57,17 @@ function errorCodeOf(error: HttpErrorShape): string | undefined {
 }
 
 export function extractTransportErrorDetails(error: Error): TransportErrorDetails {
-  const shape = error as HttpErrorShape;
-  const httpStatus = httpStatusOf(shape);
-  const errorCode = errorCodeOf(shape);
-  return {
-    ...(httpStatus !== undefined ? { httpStatus } : {}),
-    ...(errorCode !== undefined ? { errorCode } : {}),
-  };
+  try {
+    const shape = error as HttpErrorShape;
+    const httpStatus = httpStatusOf(shape);
+    const errorCode = errorCodeOf(shape);
+    return {
+      ...(httpStatus !== undefined ? { httpStatus } : {}),
+      ...(errorCode !== undefined ? { errorCode } : {}),
+    };
+  } catch {
+    return {};
+  }
 }
 
 /**
