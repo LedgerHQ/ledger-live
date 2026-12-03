@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { AgentDetailProps } from "@features/flow-agent-intent-hub";
+import type { AgentDetailProps } from "@features/flow-agent-intent-agent-detail";
 import { ScreenName } from "~/const";
 import type { AgentIntentNavigatorParamList } from "../../types";
 

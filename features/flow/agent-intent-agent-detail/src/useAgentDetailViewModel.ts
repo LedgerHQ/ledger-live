@@ -6,11 +6,15 @@ import {
   useGetAgentProfileQuery,
 } from "@domain/api-agent-intent";
 import { AGENT_INTENT_PENDING_STATUSES } from "@domain/entity-agent-intent";
-import { parseAgentIconRef } from "../../logic/agentAvatar";
-import { agentName, agentSourceLabel, formatAgentId } from "../../logic/agentDisplay";
-import { acceptedPercent } from "../../logic/agentStats";
-import { formatNumericDate } from "../../logic/formatDate";
-import { summarizeIntent } from "../../logic/intentSummary";
+import {
+  parseAgentIconRef,
+  agentName,
+  agentSourceLabel,
+  formatAgentId,
+  formatNumericDate,
+  summarizeIntent,
+} from "@features/platform-agent-intent";
+import { acceptedPercent } from "./agentStats";
 import type { AgentDetailProps, AgentDetailViewProps, ProposalData } from "./AgentDetail.types";
 
 const PENDING_STATUSES = [...AGENT_INTENT_PENDING_STATUSES];
