@@ -24,13 +24,13 @@ export function RegionPicker({ region }: RegionPickerProps) {
       onClose={region.onClosePicker}
       testID="settings-general-region-picker"
     >
-      <div className="flex flex-col gap-12 pt-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-12 pt-4">
         <SearchInput
           placeholder={labels.search.placeholder}
           value={region.query}
           onChange={event => region.onQueryChange(event.target.value)}
         />
-        <div className="max-h-[360px] overflow-y-auto scrollbar-custom">
+        <div className="min-h-0 flex-1 overflow-y-auto scrollbar-custom">
           {region.options.length === 0 ? (
             <span className="body-2 text-muted">{labels.search.emptyLabel}</span>
           ) : (
