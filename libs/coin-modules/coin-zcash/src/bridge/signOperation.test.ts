@@ -18,9 +18,8 @@ import {
   releaseRetiredReservations,
   _resetReservationsForTest,
 } from "./note-reservation";
-import type { PcztTransaction } from "@ledgerhq/live-signer-zcash";
 import type { SpendableNote } from "../network/types";
-import type { SignerContext } from "../types/signer";
+import type { PcztTransaction, SignerContext } from "../types/signer";
 import type { Transaction, ZcashAccount, ZcashOperationExtra } from "../types/bridge";
 import { ZcashNotesNotYetSpendable, ZcashShieldedKeyMissing } from "../types/errors";
 import { testContext } from "../test/coinConfig";

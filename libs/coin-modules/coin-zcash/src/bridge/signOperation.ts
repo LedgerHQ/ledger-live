@@ -9,8 +9,7 @@ import type {
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { Transaction, ZcashAccount, BtcInputRef, ZcashOperationExtra } from "../types/bridge";
 import { isShieldedTransfer } from "../types/bridge";
-import type { PcztTransaction } from "@ledgerhq/live-signer-zcash";
-import type { SignerContext } from "../types/signer";
+import type { PcztTransaction, SignerContext } from "../types/signer";
 import type { ZcashContext } from "../config";
 import {
   OUTPUT_ACCOUNT_NOT_SUPPORTED_ERROR_NAME,
