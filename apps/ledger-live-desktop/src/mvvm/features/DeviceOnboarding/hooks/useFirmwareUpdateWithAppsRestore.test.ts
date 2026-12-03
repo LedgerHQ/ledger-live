@@ -210,6 +210,17 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     expect(hook.result.current.phase).toBe("idle");
   });
 
+  it("should reset the app action once a restore session ends", () => {
+    const hook = renderUpdate();
+    listAppsThenCompleteUpdate(hook, ["Bitcoin"]);
+    expect(appState.onRetry).not.toHaveBeenCalled();
+
+    appState = { ...idleAppState, listedApps: true, opened: true };
+    hook.rerender();
+
+    expect(appState.onRetry).toHaveBeenCalledTimes(1);
+  });
+
   it("should expose the allow manager state while the apps are reinstalled", () => {
     const hook = renderUpdate();
     listAppsThenCompleteUpdate(hook, ["Bitcoin"]);

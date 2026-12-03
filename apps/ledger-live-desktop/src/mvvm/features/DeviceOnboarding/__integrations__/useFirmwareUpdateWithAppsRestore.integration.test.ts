@@ -146,6 +146,50 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
     expect(hook.result.current.phase).toBe("idle");
   });
 
+  it("should reinstall the apps again when a second update restores them in the same mount", async () => {
+    const firstOnReturn = jest.fn();
+    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    await openAndListApps(hook.result, ["Bitcoin"], firstOnReturn);
+    await completeUpdate();
+    await emitApp(
+      { type: "listing-apps" },
+      { type: "listed-apps", installQueue: ["Bitcoin"] },
+      { type: "opened" },
+    );
+    expect(firstOnReturn).toHaveBeenCalledWith({ updated: true });
+
+    mockSetDrawer.mockClear();
+    mockConnectAppExec.mockClear();
+    appEvents = new Subject<unknown>();
+    managerEvents = new Subject<unknown>();
+    const secondOnReturn = jest.fn();
+    await openAndListApps(hook.result, ["Ethereum"], secondOnReturn);
+    await completeUpdate();
+
+    expect(hook.result.current.phase).toBe("restoring");
+    expect(secondOnReturn).not.toHaveBeenCalled();
+    expect(mockConnectAppExec).toHaveBeenCalled();
+
+    await emitApp(
+      { type: "listing-apps" },
+      { type: "listed-apps", installQueue: ["Ethereum"] },
+      {
+        type: "inline-install",
+        progress: 0,
+        itemProgress: 0,
+        currentAppOp: { name: "Ethereum" },
+        installQueue: ["Ethereum"],
+      },
+    );
+    expect(hook.result.current.apps).toEqual([{ name: "Ethereum", state: "installing" }]);
+
+    await emitApp({ type: "opened" });
+
+    expect(secondOnReturn).toHaveBeenCalledTimes(1);
+    expect(secondOnReturn).toHaveBeenCalledWith({ updated: true });
+    expect(hook.result.current.phase).toBe("idle");
+  });
+
   it("should expose a locked device during the reinstall and restart the action on retry", async () => {
     const onReturn = jest.fn();
     const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));

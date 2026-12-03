@@ -91,6 +91,7 @@ export function useFirmwareUpdateWithAppsRestore({
   const ownsDrawerRef = useRef(false);
   const handledProblemRef = useRef<unknown>(null);
   const lastAppOpRef = useRef<string | null>(null);
+  const hasRestoredRef = useRef(false);
   const listSnapshotRef = useRef<ListSnapshot>({ result: null, error: null });
 
   useEffect(() => {
@@ -247,8 +248,13 @@ export function useFirmwareUpdateWithAppsRestore({
     if (!restoring) {
       handledProblemRef.current = null;
       lastAppOpRef.current = null;
+      if (hasRestoredRef.current) {
+        hasRestoredRef.current = false;
+        retryRestore();
+      }
       return;
     }
+    hasRestoredRef.current = true;
     if (opened) {
       finish(restoring.onReturn, true);
       return;
@@ -281,7 +287,15 @@ export function useFirmwareUpdateWithAppsRestore({
       pending: stillPending,
       failed: [...restoring.failed, failedApp],
     });
-  }, [currentAppOp, finish, opened, requiresAppInstallation, restoreError, restoring]);
+  }, [
+    currentAppOp,
+    finish,
+    opened,
+    requiresAppInstallation,
+    restoreError,
+    restoring,
+    retryRestore,
+  ]);
 
   useEffect(
     () => () => {
