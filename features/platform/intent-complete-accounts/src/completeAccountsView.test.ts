@@ -1,7 +1,9 @@
-import { completeAccountsView, type CompleteAccountsViewState } from "./completeAccountsView";
-
-const APPROVE_TITLE = "Approve on your device…";
-const COMPLETING_TITLE = "Completing accounts…";
+import {
+  COMPLETE_ACCOUNTS_APPROVE_TITLE_KEY,
+  COMPLETE_ACCOUNTS_PENDING_TITLE_KEY,
+  completeAccountsView,
+  type CompleteAccountsViewState,
+} from "./completeAccountsView";
 
 function scanning(stateType: string, earlier?: string): CompleteAccountsViewState {
   const items = [{ state: { type: stateType } }];
@@ -12,7 +14,7 @@ function scanning(stateType: string, earlier?: string): CompleteAccountsViewStat
 describe("completeAccountsView", () => {
   it("asks the user to wait before the device approval starts", () => {
     expect(completeAccountsView(undefined)).toEqual({
-      title: COMPLETING_TITLE,
+      titleKey: COMPLETE_ACCOUNTS_PENDING_TITLE_KEY,
       lockWhileApproving: false,
       testID: "account-completion-pending",
     });
@@ -22,7 +24,7 @@ describe("completeAccountsView", () => {
     "keeps the screen unlocked while the last account is %s",
     stateType => {
       expect(completeAccountsView(scanning(stateType))).toEqual({
-        title: COMPLETING_TITLE,
+        titleKey: COMPLETE_ACCOUNTS_PENDING_TITLE_KEY,
         lockWhileApproving: false,
         testID: "account-completion-scanning",
       });
@@ -31,7 +33,7 @@ describe("completeAccountsView", () => {
 
   it("locks the screen only while the last account is awaiting approval", () => {
     expect(completeAccountsView(scanning("awaiting-approval", "waiting"))).toEqual({
-      title: APPROVE_TITLE,
+      titleKey: COMPLETE_ACCOUNTS_APPROVE_TITLE_KEY,
       lockWhileApproving: true,
       testID: "account-completion-scanning",
     });
@@ -45,7 +47,7 @@ describe("completeAccountsView", () => {
 
   it.each(["done", "error"] as const)("names the %s job state and stays unlocked", type => {
     expect(completeAccountsView({ type, items: [{ state: { type: "completed" } }] })).toEqual({
-      title: COMPLETING_TITLE,
+      titleKey: COMPLETE_ACCOUNTS_PENDING_TITLE_KEY,
       lockWhileApproving: false,
       testID: `account-completion-${type}`,
     });

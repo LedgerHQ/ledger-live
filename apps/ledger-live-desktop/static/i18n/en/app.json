@@ -1,4 +1,10 @@
 {
+  "addAccount": {
+    "completion": {
+      "approve": "Approve on your device…",
+      "pending": "Completing accounts…"
+    }
+  },
   "calendar": {
     "today": "Today",
     "tomorrow": "Tomorrow",

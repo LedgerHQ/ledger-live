@@ -7,14 +7,18 @@ export type CompleteAccountsViewState = Readonly<{
   items: readonly CompleteAccountsViewItem[];
 }>;
 
+export const COMPLETE_ACCOUNTS_APPROVE_TITLE_KEY = "addAccount.completion.approve";
+export const COMPLETE_ACCOUNTS_PENDING_TITLE_KEY = "addAccount.completion.pending";
+
+export type CompleteAccountsTitleKey =
+  | typeof COMPLETE_ACCOUNTS_APPROVE_TITLE_KEY
+  | typeof COMPLETE_ACCOUNTS_PENDING_TITLE_KEY;
+
 export type CompleteAccountsView = Readonly<{
-  title: string;
+  titleKey: CompleteAccountsTitleKey;
   lockWhileApproving: boolean;
   testID: string;
 }>;
-
-const APPROVE_TITLE = "Approve on your device…";
-const COMPLETING_TITLE = "Completing accounts…";
 
 export function completeAccountsView(
   jobState: CompleteAccountsViewState | undefined,
@@ -22,7 +26,9 @@ export function completeAccountsView(
   const awaitingApproval =
     jobState?.type === "scanning" && jobState.items.at(-1)?.state.type === "awaiting-approval";
   return {
-    title: awaitingApproval ? APPROVE_TITLE : COMPLETING_TITLE,
+    titleKey: awaitingApproval
+      ? COMPLETE_ACCOUNTS_APPROVE_TITLE_KEY
+      : COMPLETE_ACCOUNTS_PENDING_TITLE_KEY,
     lockWhileApproving: awaitingApproval,
     testID: `account-completion-${jobState?.type ?? "pending"}`,
   };

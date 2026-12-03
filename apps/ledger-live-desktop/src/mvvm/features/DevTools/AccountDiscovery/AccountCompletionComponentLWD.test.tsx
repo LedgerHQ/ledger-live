@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import type { AccountCompletionJobState } from "@devtools/bindings";
+import { I18nTestProvider } from "@shared/i18n/testing";
 import { useDeviceBlocked } from "~/renderer/components/DeviceAction/DeviceBlocker";
 import { AccountCompletionComponentLWD } from "./AccountCompletionComponentLWD";
 
@@ -9,16 +10,25 @@ function BlockedReader() {
   return <span>{blocked ? "blocked" : "unblocked"}</span>;
 }
 
+const COPY = {
+  en: {
+    translation: {
+      "addAccount.completion.approve": "Approve on your device…",
+      "addAccount.completion.pending": "Completing accounts…",
+    },
+  },
+};
+
 function renderCompletion(jobState: AccountCompletionJobState | undefined) {
   return render(
-    <>
+    <I18nTestProvider resources={COPY}>
       <BlockedReader />
       <AccountCompletionComponentLWD
         jobState={jobState}
         extraProps={undefined}
         onClose={() => undefined}
       />
-    </>,
+    </I18nTestProvider>,
   );
 }
 

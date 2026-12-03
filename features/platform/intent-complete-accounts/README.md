@@ -11,12 +11,12 @@ Account discovery keeps the completion events and the state folding. The host pa
 
 ## What the screen shows
 
-`completeAccountsView` reads the job type and the last account's state type.
+`completeAccountsView` reads the job type and the last account's state type. `useCompleteAccountsView` translates the key.
 
-| Last account state | Title                      | Lock |
-| ------------------- | -------------------------- | ---- |
-| awaiting approval   | Approve on your device…    | yes  |
-| anything else       | Completing accounts…       | no   |
+| Last account state | Key                            | Title                   | Lock |
+| ------------------- | ------------------------------ | ----------------------- | ---- |
+| awaiting approval   | `addAccount.completion.approve` | Approve on your device… | yes  |
+| anything else       | `addAccount.completion.pending` | Completing accounts…    | no   |
 
 The lock is the app's own: desktop mounts `DeviceBlocker`, mobile mounts `ModalLock`. A completed state carries a secret. The view never reads it. The host passes it to the sync that adds the account, and nothing logs it, tracks it, or puts it on screen.
 

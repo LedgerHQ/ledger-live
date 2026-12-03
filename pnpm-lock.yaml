@@ -17348,6 +17348,9 @@ importers:
       '@features/platform-intent-scan-accounts':
         specifier: workspace:^
         version: link:../intent-scan-accounts
+      '@shared/i18n':
+        specifier: workspace:*
+        version: link:../../../shared/i18n
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
@@ -17364,6 +17367,12 @@ importers:
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0
+      '@types/react':
+        specifier: 19.2.17
+        version: 19.2.17
+      '@types/react-test-renderer':
+        specifier: 19.0.0
+        version: 19.0.0
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
@@ -17376,6 +17385,12 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.94.0
+      react:
+        specifier: 19.2.3
+        version: 19.2.3
+      react-test-renderer:
+        specifier: 'catalog:'
+        version: 19.2.3(react@19.2.3)
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'

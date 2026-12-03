@@ -19,7 +19,11 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
-    "@features/platform-intent-scan-accounts": "workspace:^"
+    "@features/platform-intent-scan-accounts": "workspace:^",
+    "@shared/i18n": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=19.0.0"
   },
   "devDependencies": {
     "@ledgerhq/test-quarantine": "workspace:*",
@@ -27,10 +31,14 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-test-renderer": "19.0.0",
     "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
+    "react": "catalog:",
+    "react-test-renderer": "catalog:",
     "typescript": "catalog:"
   }
 }

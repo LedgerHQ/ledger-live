@@ -1,6 +1,6 @@
 import React from "react";
 import type { AccountCompletionJobState } from "@devtools/bindings";
-import { completeAccountsView } from "@features/platform-intent-complete-accounts";
+import { useCompleteAccountsView } from "@features/platform-intent-complete-accounts";
 import { LoadingContent } from "LLD/components/DeviceIntentExecutor/components/DeviceGenericStates/LoadingContent";
 import { DeviceBlocker } from "~/renderer/components/DeviceAction/DeviceBlocker";
 
@@ -11,7 +11,7 @@ type AccountCompletionComponentLWDProps = Readonly<{
 }>;
 
 export function AccountCompletionComponentLWD({ jobState }: AccountCompletionComponentLWDProps) {
-  const view = completeAccountsView(jobState);
+  const view = useCompleteAccountsView(jobState);
   return (
     <>
       {/* Closing now would leave the device call running and its approval pending. */}
