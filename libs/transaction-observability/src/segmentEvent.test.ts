@@ -38,6 +38,32 @@ describe("toSegmentTrackEvent", () => {
     ).toBeNull();
   });
 
+  it("reports a Bitcoin deposit made in the Lombard live-app, which has no staking action", () => {
+    const result = toSegmentTrackEvent({
+      status: "success",
+      stage: TransactionStage.Broadcast,
+      ...common,
+      currencyId: "bitcoin",
+      family: "bitcoin",
+      currencyTicker: "BTC",
+      pathway: TransactionPathway.Dapp,
+      manifestId: "lombard",
+      earnTransactionType: undefined,
+      rawTransactionType: undefined,
+      validators: undefined,
+    } as unknown as LogEvent);
+
+    expect(result).toMatchObject({
+      event: "earn_transaction_completed",
+      properties: {
+        transaction_type: "unknown",
+        input_currency: "btc",
+        network: "bitcoin",
+        manifest_id: "lombard",
+      },
+    });
+  });
+
   it("does not forward lifecycle-only early abandonment to Segment", () => {
     expect(
       toSegmentTrackEvent({
