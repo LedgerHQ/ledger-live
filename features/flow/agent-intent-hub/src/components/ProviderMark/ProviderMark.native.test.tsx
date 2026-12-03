@@ -2,6 +2,8 @@ import React from "react";
 import { act, render, screen } from "@testing-library/react-native";
 import { ProviderMark } from "./ProviderMark";
 
+type RenderedChild = ReturnType<typeof screen.getByTestId> | string;
+
 const ICON_URL = "https://cdn.live.ledger.com/icons/providers/boxed/oneinch.svg";
 
 describe("ProviderMark (Native)", () => {
@@ -21,7 +23,9 @@ describe("ProviderMark (Native)", () => {
     render(<ProviderMark provider={{ label: "One Inch", iconUrl: ICON_URL }} />);
 
     const icon = screen.getByTestId("agent-intent-provider-icon");
-    act(() => icon.children.filter(child => typeof child !== "string")[0]?.props.onError());
+    act(() =>
+      icon.children.filter((child: RenderedChild) => typeof child !== "string")[0]?.props.onError(),
+    );
 
     expect(screen.getByTestId("agent-intent-provider-letter")).toBeVisible();
   });
