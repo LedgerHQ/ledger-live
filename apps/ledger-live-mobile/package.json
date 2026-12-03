@@ -141,6 +141,7 @@
     "@features/flow-app-password-setup": "workspace:*",
     "@features/flow-app-protection-prompt": "workspace:*",
     "@features/flow-app-unlock": "workspace:*",
+    "@features/flow-borrow-asset-cta": "workspace:^",
     "@features/flow-contacts": "workspace:^",
     "@features/flow-contacts-add-address": "workspace:^",
     "@features/flow-contacts-add-contact": "workspace:^",

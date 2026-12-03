@@ -121,6 +121,7 @@
     "@features/flow-agent-intent-entry-points": "workspace:^",
     "@features/flow-analytics-consent": "workspace:*",
     "@features/flow-app-availability": "workspace:^",
+    "@features/flow-borrow-asset-cta": "workspace:^",
     "@features/flow-contacts": "workspace:^",
     "@features/flow-contacts-add-address": "workspace:^",
     "@features/flow-contacts-add-contact": "workspace:^",

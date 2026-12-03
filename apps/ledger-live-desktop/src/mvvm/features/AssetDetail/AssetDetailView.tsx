@@ -1,7 +1,7 @@
 import React from "react";
 import { CryptoIcon } from "@ledgerhq/crypto-icons";
 import { getValidCryptoIconSize } from "~/renderer/utils/cryptoIconSize";
-import { BorrowAssetCta } from "LLD/features/Borrow/components/BorrowAssetCta";
+import { AssetDetailBorrowCta } from "LLD/features/Borrow/components/AssetDetailBorrowCta";
 import { ASSET_DETAIL_TRACKING_PAGE_NAME } from "./constants";
 import { AssetHeader } from "./components/AssetHeader";
 import { ActionBar } from "./components/ActionBar";
@@ -116,7 +116,7 @@ export function AssetDetailView({ viewModel }: AssetDetailViewProps) {
           isMarketLoading={isMarketLoading}
         />
 
-        <BorrowAssetCta
+        <AssetDetailBorrowCta
           distributionItem={distributionItem}
           trackingPage={ASSET_DETAIL_TRACKING_PAGE_NAME}
         />

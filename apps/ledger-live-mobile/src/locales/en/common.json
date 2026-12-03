@@ -4079,6 +4079,9 @@
       "offline": "You’re offline. Please check your connection"
     }
   },
+  "borrowAssetCta": {
+    "loanTitle": "Borrow {{ticker}}"
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
@@ -11692,9 +11695,6 @@
     }
   },
   "assetDetail": {
-    "borrowCta": {
-      "loanTitle": "Borrow {{ticker}}"
-    },
     "balanceGraph": {
       "marketPrice": "Market price",
       "timeframeSelector": "Timeframe",

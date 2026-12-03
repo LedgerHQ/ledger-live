@@ -3,8 +3,9 @@
 > [!CAUTION]
 > **Status: UNSTABLE**. New package, in active development.
 
-Borrow business rules shared by Ledger Wallet Desktop and Mobile. No React: the apps keep the flag
-reads, the navigation and the UI. Currency ids are `CryptoOrTokenCurrencyId` values from
+Borrow business rules shared by Ledger Wallet Desktop and Mobile. No React:
+`@features/flow-borrow-asset-cta` renders the asset page CTA, and the apps keep the navigation and
+the Borrow screen. Currency ids are `CryptoOrTokenCurrencyId` values from
 `@domain/entity-currency`, the only runtime dependency. Every export is a pure function except
 `createBorrowOpenId` and `createBorrowEntryOpenId`, which share a per-process counter.
 
@@ -12,7 +13,8 @@ reads, the navigation and the UI. Currency ids are `CryptoOrTokenCurrencyId` val
 
 - `resolveBorrowAssetTarget({ markets, fundedCurrencyIds })`: the Borrow role (`collateral` or
   `loan`) an asset page shows, from the `borrowMarkets` flag params and the currency ids the user
-  holds with a positive balance.
+  holds with a positive balance. The `@features/flow-borrow-asset-cta` CTA calls it, then
+  `getBorrowAssetEntry` on press.
 - `getBorrowAssetEntry(target)` and `getBorrowDeeplinkEntry(query)`: the `BorrowEntry` the host
   puts in its navigation state when it opens the Borrow live app from an asset page or from
   `ledgerlive://borrow`. A deep link query is untrusted: only `intent=deposit`,
