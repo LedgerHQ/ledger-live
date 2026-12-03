@@ -15,7 +15,7 @@ shell package `@features/flow-settings`.
 | Row              | Platform | Shown when                       | Value and change                                     |
 | ---------------- | -------- | -------------------------------- | ---------------------------------------------------- |
 | Hide balance     | both     | always                           | `hideBalance`, the discreet mode                     |
-| App lock         | both     | always                           | Shows whether a password is set, asks the app to start the set or remove flow |
+| Password (`appLock`) | both | always                           | Shows whether a password is set, asks the app to start the set or remove flow |
 | Change password  | desktop  | a password is set                | Asks the app to start the change flow                |
 | Auto-lock        | desktop  | a password is set                | `autoLockTimeout`, in minutes, `-1` for never        |
 | Biometrics       | mobile   | the device has biometrics        | `biometricsEnabled`; disabled while no password is set only where `biometricsRequirePassword` (the legacy App lock); wording follows the device (Face ID, Touch ID, Biometrics) |
@@ -27,7 +27,7 @@ shell package `@features/flow-settings`.
 | ----------------------------- | -------------------------------------------------------------------- |
 | `Security`                    | The section, to render in the Settings page                          |
 | `getSecurityRows`             | Rows to show for a platform and a state                              |
-| `getAppLockAction`            | `set`, `change` or `remove` for a press on App lock                  |
+| `getAppLockAction`            | `set`, `change` or `remove` for a press on Password or Change password |
 | `applySecurityUpdate`         | Runs the side effect of one change, one call per setting             |
 | `isSecurityUpdate`            | Tells whether a change of the settings port belongs to this section  |
 | `useSecuritySettingsLabels`   | Wording of the section                                               |

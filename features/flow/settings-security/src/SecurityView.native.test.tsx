@@ -34,11 +34,11 @@ function renderSecurity(initial?: Parameters<typeof createFakeSecurityPort>[0]) 
 describe("Security on mobile", () => {
   beforeEach(() => jest.mocked(track).mockClear());
 
-  it("shows hide balance, App lock and MEV protection, without the desktop rows", () => {
+  it("shows hide balance, Password and MEV protection, without the desktop rows", () => {
     renderSecurity({ passwordSet: true });
 
     expect(screen.getByText("Hide balance")).toBeVisible();
-    expect(screen.getByText("App lock")).toBeVisible();
+    expect(screen.getByText("Password")).toBeVisible();
     expect(screen.getByText("MEV protection")).toBeVisible();
     expect(screen.queryByText("Auto-lock")).toBeNull();
     expect(screen.queryByText("Change password")).toBeNull();
@@ -51,14 +51,14 @@ describe("Security on mobile", () => {
     expect(screen.getByText("Use Face ID to open the app.")).toBeVisible();
   });
 
-  it("tells to turn on App lock while the biometrics row waits for a password", () => {
+  it("tells to turn on Password while the biometrics row waits for a password", () => {
     renderSecurity({
       biometricKind: "faceId",
       biometricsRequirePassword: true,
       passwordSet: false,
     });
 
-    expect(screen.getByText('To enable Face ID, turn on "App lock".')).toBeVisible();
+    expect(screen.getByText('To enable Face ID, turn on "Password".')).toBeVisible();
     expect(screen.queryByText("Use Face ID to open the app.")).toBeNull();
   });
 
@@ -86,7 +86,7 @@ describe("Security on mobile", () => {
     expect(screen.getByTestId("setting-biometrics-toggle")).toHaveProp("disabled", true);
   });
 
-  it("asks the app to start the password flow from the App lock toggle", () => {
+  it("asks the app to start the password flow from the Password toggle", () => {
     const { requestAppLock } = renderSecurity({ passwordSet: false });
 
     toggle("setting-appLock-toggle", true);

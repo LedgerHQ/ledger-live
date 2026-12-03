@@ -226,12 +226,12 @@ describe("SettingsRoute, Security section", () => {
     );
   });
 
-  it("shows hide balance, App lock and MEV protection", () => {
+  it("shows hide balance, Password and MEV protection", () => {
     renderSettings("/settings/security", true);
 
     expect(screen.getByTestId("settings-security")).toBeVisible();
     expect(screen.getByText("Hide balance")).toBeVisible();
-    expect(screen.getByText("App lock")).toBeVisible();
+    expect(screen.getByText("Password")).toBeVisible();
     expect(screen.getByText("MEV protection")).toBeVisible();
     expect(screen.queryByText("Auto-lock")).not.toBeInTheDocument();
   });
