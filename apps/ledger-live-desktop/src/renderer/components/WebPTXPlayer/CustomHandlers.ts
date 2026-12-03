@@ -11,6 +11,7 @@ import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import type { Dispatch } from "redux";
 import React, { useCallback, useMemo } from "react";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { useStakeDepositEstimateHandlers } from "LLD/hooks/useStakeDepositEstimateHandlers";
 import { closePlatformAppDrawer, openExchangeDrawer } from "~/renderer/actions/UI";
 import { getTrackingRouteLiveAppSource } from "../Web3AppWebview/analytics";
 import { track } from "@shared/analytics";
@@ -63,6 +64,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
     (id: FeatureId): Feature | null => featureFlagsMap[id] ?? null,
     [featureFlagsMap],
   );
+  const stakeDepositEstimateHandlers = useStakeDepositEstimateHandlers(accounts);
   const walletState = useSelector(walletSelector);
   const locale = useSelector(localeSelector);
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
@@ -254,6 +256,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
           },
         },
       }),
+      ...stakeDepositEstimateHandlers,
       "custom.navigate": async request => {
         const { action } = request.params || {};
 
@@ -410,6 +413,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
     manifest,
     flags,
     getFeature,
+    stakeDepositEstimateHandlers,
     locale,
     counterValueCurrency,
     lastSeenDevice,
