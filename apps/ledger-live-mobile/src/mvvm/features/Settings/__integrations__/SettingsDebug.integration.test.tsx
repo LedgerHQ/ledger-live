@@ -1,5 +1,5 @@
 import React from "react";
-import { Text } from "react-native";
+import { Alert, Text } from "react-native";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
@@ -17,6 +17,9 @@ import {
 } from "@tests/test-renderer";
 import type { DebugSectionId } from "@features/flow-settings-debug";
 import { replaceAccounts } from "~/actions/accounts";
+import { DeviceModelId } from "@ledgerhq/types-devices";
+import { addKnownBleDevice } from "~/actions/ble";
+import { addKnownDevice, mapBleDeviceToKnownDevice } from "~/reducers/knownDevices";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
 import { hasCompletedOnboardingSelector, readOnlyModeEnabledSelector } from "~/reducers/settings";
 
@@ -83,6 +86,35 @@ afterEach(() => {
 });
 
 describe("Settings Debug section", () => {
+  it.each(["cancel", "destructive"] as const)(
+    "forgets devices only on confirmation (%s)",
+    async choice => {
+      const { user, store } = await openDebugSection("debugging");
+      const device = { id: "ble-id", name: "Nano X", modelId: DeviceModelId.nanoX };
+      const knownDevice = mapBleDeviceToKnownDevice(device);
+      act(() => {
+        store.dispatch(addKnownBleDevice(device));
+        store.dispatch(addKnownDevice(knownDevice));
+      });
+
+      const alert = jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
+        const button = buttons?.find(item => item.style === choice);
+        if (!button) throw new Error("Missing confirmation button");
+        button.onPress?.();
+      });
+      try {
+        await user.press(screen.getByTestId("settings-debug-forget-devices"));
+        expect(alert).toHaveBeenCalledTimes(1);
+        expect(store.getState().ble.knownDevices).toEqual(choice === "cancel" ? [device] : []);
+        expect(store.getState().knownDevices.knownDevices).toEqual(
+          choice === "cancel" ? [knownDevice] : [],
+        );
+      } finally {
+        alert.mockRestore();
+      }
+    },
+  );
+
   it("lists the eight sections in the hub", async () => {
     await openDebug();
 

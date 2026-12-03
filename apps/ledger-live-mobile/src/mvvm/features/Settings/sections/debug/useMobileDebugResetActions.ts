@@ -3,7 +3,7 @@ import { Alert } from "react-native";
 import { useDispatch } from "~/context/hooks";
 import { dangerouslyOverrideState } from "~/actions/settings";
 import { INITIAL_STATE as settings } from "~/reducers/settings";
-import { INITIAL_STATE as ble } from "~/reducers/ble";
+import { forgetAllKnownDevices } from "~/reducers/knownDevices";
 
 export function confirmDestructiveOperation(callback: () => void) {
   Alert.alert(
@@ -23,8 +23,7 @@ export function useMobileDebugResetActions() {
     () => ({
       restoreSettings: () =>
         confirmDestructiveOperation(() => dispatch(dangerouslyOverrideState({ settings }))),
-      forgetDevices: () =>
-        confirmDestructiveOperation(() => dispatch(dangerouslyOverrideState({ ble }))),
+      forgetDevices: () => confirmDestructiveOperation(() => dispatch(forgetAllKnownDevices())),
     }),
     [dispatch],
   );
