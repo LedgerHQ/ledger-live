@@ -1,6 +1,5 @@
 import type { AgentIntentId, AgentPubkey } from "@domain/entity-agent-intent";
-import type { AgentAvatar } from "../../logic/agentAvatar";
-import type { IntentSummary } from "../../logic/intentSummary";
+import type { AgentAvatar, IntentSummary } from "@features/platform-agent-intent";
 
 export type AgentDetailProps = Readonly<{
   agentPubkey: AgentPubkey;

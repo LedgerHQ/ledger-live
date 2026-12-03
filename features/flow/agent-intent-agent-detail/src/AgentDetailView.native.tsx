@@ -2,11 +2,13 @@ import React from "react";
 import { ScrollView } from "react-native";
 import { Banner, Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
-import { AgentAvatar } from "../../components/AgentAvatar";
-import { AgentSourceLogo } from "../../components/AgentSourceLogo";
-import { ErrorState } from "../../components/ErrorState";
-import { IntentRow } from "../../components/IntentRow";
-import { LoadingState } from "../../components/LoadingState";
+import {
+  AgentAvatar,
+  AgentSourceLogo,
+  ErrorState,
+  IntentRow,
+  LoadingState,
+} from "@features/platform-agent-intent/native";
 import type { AgentDetailViewProps, MoreProposals } from "./AgentDetail.types";
 
 type ReadyProps = Extract<AgentDetailViewProps, { status: "ready" }>;

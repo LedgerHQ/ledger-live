@@ -21,6 +21,9 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@domain/entity-agent-intent": "workspace:*",
+    "@ledgerhq/crypto-icons": "catalog:",
+    "@noble/hashes": "catalog:",
     "@shared/i18n": "workspace:*"
   },
   "devDependencies": {
@@ -47,6 +50,7 @@
     "oxlint": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
+    "react-native-svg": "catalog:",
     "react-redux": "catalog:",
     "react-test-renderer": "catalog:",
     "typescript": "catalog:"
@@ -55,7 +59,8 @@
     "@ledgerhq/lumen-design-core": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "react": "catalog:",
-    "react-native": "catalog:"
+    "react-native": "catalog:",
+    "react-native-svg": ">=13.0.0"
   },
   "peerDependenciesMeta": {
     "@ledgerhq/lumen-design-core": {
@@ -65,6 +70,9 @@
       "optional": true
     },
     "react-native": {
+      "optional": true
+    },
+    "react-native-svg": {
       "optional": true
     }
   }
