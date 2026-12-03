@@ -346,7 +346,9 @@ describe("Settings Debug section", () => {
   it("stores the priority fee gate percentage as a ratio", async () => {
     const { user } = await openDebugSection("configuration");
 
-    await user.press(screen.getByTestId("settings-debug-eip1559-priority-fee-lower-gate-decrement"));
+    await user.press(
+      screen.getByTestId("settings-debug-eip1559-priority-fee-lower-gate-decrement"),
+    );
 
     expect(getEnv("EIP1559_PRIORITY_FEE_LOWER_GATE")).toBe(0.84);
   });
