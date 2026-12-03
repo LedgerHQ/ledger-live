@@ -630,7 +630,6 @@ apps/ledger-live-mobile/src/mvvm/features/DynamicContent/                       
 apps/ledger-live-mobile/src/mvvm/contexts/InViewContext/                                       @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/features/LandingPages/                                        @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/components/Swiper/                                        @ledgerhq/engagement
-apps/ledger-live-mobile/src/screens/Settings/Debug/Features/SwiperScreenDebug/              @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/features/NotificationsPrompt/                                 @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/features/AnalyticsConsentDrawer/                              @ledgerhq/engagement
 apps/ledger-live-mobile/src/mvvm/features/ProductTour/                                         @ledgerhq/engagement
