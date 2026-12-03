@@ -1,18 +1,6 @@
 import React from "react";
 import { ScrollView } from "react-native";
-import {
-  Banner,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  CardContentTitle,
-  CardHeader,
-  CardLeading,
-  CardTrailing,
-  Text,
-} from "@ledgerhq/lumen-ui-rnative";
-import { BookOpen, ChevronRight } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { Banner, Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
 import { AgentAvatar } from "../../components/AgentAvatar";
 import { AgentSourceLogo } from "../../components/AgentSourceLogo";
@@ -119,14 +107,11 @@ function ReadyDetail({
   source,
   description,
   stats,
-  showTips,
   proposals,
   unavailableProposalCount,
   moreProposals,
   onOpenIntent,
-  onOpenTips,
   onEditDescription,
-  onViewHistory,
 }: ReadyProps) {
   const { t } = useTranslation();
   return (
@@ -149,24 +134,6 @@ function ReadyDetail({
           ) : null}
         </Box>
         {stats.total > 0 ? <AcceptanceCard stats={stats} /> : null}
-        {showTips ? (
-          <Card type="interactive" onPress={onOpenTips} testID="agent-intent-tips">
-            <CardHeader>
-              <CardLeading>
-                <BookOpen size={24} />
-                <CardContent>
-                  <CardContentTitle>{t("agentIntent.detail.tips.title")}</CardContentTitle>
-                  <Text typography="body3" lx={{ color: "muted" }}>
-                    {t("agentIntent.detail.tips.description")}
-                  </Text>
-                </CardContent>
-              </CardLeading>
-              <CardTrailing>
-                <ChevronRight size={24} />
-              </CardTrailing>
-            </CardHeader>
-          </Card>
-        ) : null}
         <Box
           lx={{ gap: "s12", padding: "s16", borderRadius: "lg", backgroundColor: "muted" }}
           testID="agent-intent-about"
@@ -187,14 +154,9 @@ function ReadyDetail({
         </Box>
       </Box>
       <Box lx={{ gap: "s16" }}>
-        <Box lx={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Text typography="heading5SemiBold" lx={{ color: "base" }}>
-            {t("agentIntent.detail.proposals")}
-          </Text>
-          <Button appearance="gray" size="md" onPress={onViewHistory} testID="agent-intent-history">
-            {t("agentIntent.detail.viewHistory")}
-          </Button>
-        </Box>
+        <Text typography="heading5SemiBold" lx={{ color: "base" }}>
+          {t("agentIntent.detail.proposals")}
+        </Text>
         {unavailableProposalCount > 0 ? (
           <Banner
             appearance="warning"

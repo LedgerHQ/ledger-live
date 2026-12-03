@@ -4,12 +4,9 @@ import type { IntentSummary } from "../../logic/intentSummary";
 
 export type AgentDetailProps = Readonly<{
   agentPubkey: AgentPubkey;
-  formatDate: (date: Date) => string;
   onTitleChange: (title: string) => void;
   onOpenIntent: (intentId: AgentIntentId) => void;
-  onOpenTips: () => void;
   onEditDescription: () => void;
-  onViewHistory: () => void;
 }>;
 
 export type ProposalData = Readonly<{
@@ -41,12 +38,9 @@ export type AgentDetailViewProps =
         rejected: number;
         acceptedPercent: number;
       }>;
-      showTips: boolean;
       proposals: readonly ProposalData[];
       unavailableProposalCount: number;
       moreProposals: MoreProposals | undefined;
       onOpenIntent: (intentId: AgentIntentId) => void;
-      onOpenTips: () => void;
       onEditDescription: () => void;
-      onViewHistory: () => void;
     }>;

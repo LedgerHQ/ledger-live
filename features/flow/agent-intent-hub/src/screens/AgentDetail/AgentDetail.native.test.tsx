@@ -41,12 +41,9 @@ const server = listenToAgentIntentApi();
 function renderDetail() {
   const props = {
     agentPubkey: profile.agentPubkey,
-    formatDate: (date: Date) => date.toISOString().slice(0, 10),
     onTitleChange: jest.fn(),
     onOpenIntent: jest.fn(),
-    onOpenTips: jest.fn(),
     onEditDescription: jest.fn(),
-    onViewHistory: jest.fn(),
   };
   renderWithProviders(<AgentDetail {...props} />);
   return props;
@@ -77,7 +74,7 @@ describe("AgentDetail (Native)", () => {
   it("should describe the agent", async () => {
     renderDetail();
 
-    expect(await screen.findByText("2026-07-22")).toBeVisible();
+    expect(await screen.findByText("22/07/2026")).toBeVisible();
     expect(screen.getByTestId("agent-intent-source-logo-openclaw")).toBeVisible();
     expect(screen.getByText("OpenClaw")).toBeVisible();
     expect(screen.getByText("Trades for Oscar.")).toBeVisible();
@@ -94,7 +91,7 @@ describe("AgentDetail (Native)", () => {
   it("should show how many proposals the user accepted", async () => {
     renderDetail();
 
-    expect(await screen.findByText("Total proposals: 30 · Total accepted: 3%")).toBeVisible();
+    expect(await screen.findByText("Total proposals: 30 · Total accepted: 5%")).toBeVisible();
   });
 
   it("should split the acceptance bar between approved and rejected intents", async () => {
@@ -112,23 +109,13 @@ describe("AgentDetail (Native)", () => {
     expect(await screen.findByLabelText("1 accepted, 20 rejected")).toBeVisible();
   });
 
-  it("should offer tips when the acceptance rate is low", async () => {
-    const { onOpenTips } = renderDetail();
-    const user = userEvent.setup();
-
-    await user.press(await screen.findByTestId("agent-intent-tips"));
-
-    expect(onOpenTips).toHaveBeenCalledTimes(1);
-  });
-
-  it("should hide the tips when the agent is accepted most of the time", async () => {
+  it("should leave pending proposals out of the acceptance rate", async () => {
     getStats.mockImplementation(() =>
-      HttpResponse.json(mockAgentIntentStats({ total: 10, approved: 9 })),
+      HttpResponse.json(mockAgentIntentStats({ total: 10, approved: 6, rejected: 2 })),
     );
     renderDetail();
 
-    expect(await screen.findByText("Total proposals: 10 · Total accepted: 90%")).toBeVisible();
-    expect(screen.queryByTestId("agent-intent-tips")).toBeNull();
+    expect(await screen.findByText("Total proposals: 10 · Total accepted: 75%")).toBeVisible();
   });
 
   it("should ask only for the pending proposals of this agent", async () => {
@@ -222,15 +209,6 @@ describe("AgentDetail (Native)", () => {
     renderDetail();
 
     expect(await screen.findByTestId("agent-intent-no-proposals")).toBeVisible();
-  });
-
-  it("should open the history", async () => {
-    const { onViewHistory } = renderDetail();
-    const user = userEvent.setup();
-
-    await user.press(await screen.findByTestId("agent-intent-history"));
-
-    expect(onViewHistory).toHaveBeenCalledTimes(1);
   });
 
   it("should still show an agent that has no profile", async () => {
