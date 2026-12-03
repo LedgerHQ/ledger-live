@@ -255,7 +255,7 @@ describe("useSponsoredFeeQuote", () => {
   });
 
   describe("the eligibility gate", () => {
-    it.each(["pending", "blocked"] as const)(
+    it.each(["pending", "blocked", "notApplicable"] as const)(
       "offers no Tronify option and requests no quote while %s",
       async eligibility => {
         const seam = makeSeam();
@@ -280,6 +280,9 @@ describe("useSponsoredFeeQuote", () => {
       expect(render(makeSeam(), intent, false, "allowed").result.current.eligibilityPending).toBe(
         false,
       );
+      expect(
+        render(makeSeam(), intent, false, "notApplicable").result.current.eligibilityPending,
+      ).toBe(false);
       expect(render(null, intent, false, "pending").result.current.eligibilityPending).toBe(false);
     });
 

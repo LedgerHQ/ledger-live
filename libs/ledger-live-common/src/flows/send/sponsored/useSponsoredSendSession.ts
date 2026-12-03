@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
+import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/index";
 import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import { getMainAccount } from "../../../account/index";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
@@ -23,6 +24,14 @@ import type { SponsoredSendActions } from "./useSponsoredSendOrchestration";
 
 const SEAM_KIND = "local";
 const LOG_TYPE = "sponsored-send";
+
+// The asset the user sends, as the seam identifies it.
+function sentAsset(account: AccountLike | null | undefined): AssetInfo | null {
+  if (!account) return null;
+  return account.type === "TokenAccount"
+    ? { type: account.token.tokenType, assetReference: account.token.contractAddress }
+    : { type: "native" };
+}
 
 export type SponsoredSendIntent = Awaited<ReturnType<typeof buildGenericTransactionIntent>>;
 
@@ -109,11 +118,22 @@ export function useSponsoredSendSession({
     };
   }, [enabled, network]);
 
+  // Asking Tronify discloses the user's IP, so only a send it could sponsor is worth the call.
+  const asset = sentAsset(account);
+  const paysFee = seam != null && asset != null && seam.paysFeeIn(asset);
+
   const [eligibility, setEligibility] = useState<SponsoredEligibility>("pending");
   useEffect(() => {
     let ignore = false;
+    if (!seam) {
+      setEligibility("pending");
+      return;
+    }
+    if (!paysFee) {
+      setEligibility("notApplicable");
+      return;
+    }
     setEligibility("pending");
-    if (!seam) return;
     seam.checkEligibility().then(
       verdict => {
         if (!ignore) setEligibility(verdict === "allowed" ? "allowed" : "blocked");
@@ -130,7 +150,7 @@ export function useSponsoredSendSession({
     return () => {
       ignore = true;
     };
-  }, [seam, network]);
+  }, [seam, network, paysFee]);
 
   const [intentTransaction, setIntentTransaction] = useState(transaction);
   if (

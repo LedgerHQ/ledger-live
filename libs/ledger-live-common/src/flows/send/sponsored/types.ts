@@ -17,10 +17,11 @@ export const SPONSORED_PHASE = {
 export type SponsoredPhase = (typeof SPONSORED_PHASE)[keyof typeof SPONSORED_PHASE];
 
 /**
- * Whether the provider serves this user, asked once per loaded seam. Fail closed: anything but an
- * explicit "allowed" is "blocked". `pending` also covers a missing seam, where nothing is asked.
+ * Whether the provider serves this user, asked once per loaded seam and only for an asset the
+ * provider takes as payment (`notApplicable` otherwise: nothing is asked). Fail closed: anything but
+ * an explicit "allowed" is "blocked". `pending` also covers a missing seam, where nothing is asked.
  */
-export type SponsoredEligibility = "pending" | "allowed" | "blocked";
+export type SponsoredEligibility = "pending" | "allowed" | "blocked" | "notApplicable";
 
 export const SPONSORED_FAILURE_KIND = {
   RENT_PAYMENT: "RENT_PAYMENT",

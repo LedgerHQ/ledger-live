@@ -61,6 +61,8 @@ export interface SponsoredCoinApi {
   reservationDedupKey(paymentTxId: string): string;
   listFeeOptions(intent: unknown): Promise<FeeOptionMeta[]>;
   estimateSponsoredFeeQuote(intent: unknown): Promise<SponsoredFeeQuote>;
+  /** Whether the provider takes this asset as payment: eligibility is asked for such sends only. */
+  paysFeeIn(asset: AssetInfo): boolean;
   /** Rejects when the provider's verdict cannot be had: a rejection is never "allowed". */
   checkEligibility(): Promise<"allowed" | "blocked">;
   /** `approvedFee` is the sponsored fee approved on Review, in `feeAsset` base units: the order is

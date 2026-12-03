@@ -76,6 +76,7 @@ const mockSeam = {
   waivesWarningKeys: ["amount"],
   reservationDedupKey: jest.fn(),
   checkEligibility: jest.fn().mockResolvedValue("allowed"),
+  paysFeeIn: jest.fn().mockReturnValue(true),
 };
 const mockGetSponsoredCoinApi = jest.fn((..._args: unknown[]) =>
   Promise.resolve(mockSeam as unknown),

@@ -4,7 +4,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
-import type { Account, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
@@ -41,7 +41,7 @@ const mockOrchestration = jest.mocked(useSponsoredSendOrchestration);
 const usdtAccount = {
   type: "TokenAccount",
   id: "usdt-account",
-  token: { contractAddress: USDT_CONTRACT },
+  token: { contractAddress: USDT_CONTRACT, tokenType: "trc20" },
 } as unknown as TokenAccount;
 
 const tronAccount: Account = {
@@ -65,6 +65,7 @@ const seam = {
   isEnergyDelivered: jest.fn(),
   awaitEnergyDelivery: jest.fn(),
   checkEligibility: jest.fn(),
+  paysFeeIn: jest.fn(),
 };
 const reset = jest.fn();
 
@@ -99,20 +100,23 @@ beforeEach(() => {
   seam.isEnergyDelivered.mockResolvedValue(false);
   seam.awaitEnergyDelivery.mockReturnValue(new Promise<void>(() => {}));
   seam.checkEligibility.mockResolvedValue("allowed");
+  seam.paysFeeIn.mockImplementation(
+    (asset: { type: string; assetReference?: string }) => asset.assetReference === USDT_CONTRACT,
+  );
   mockGetSponsoredCoinApi.mockResolvedValue(seam as never);
   mockBuildIntent.mockResolvedValue({ built: true } as never);
   mockOrchestration.mockReturnValue({ state: {}, actions: { reset } } as never);
 });
 
 const renderSession = (
-  initial: { enabled?: boolean; transaction?: Transaction } = {},
+  initial: { enabled?: boolean; transaction?: Transaction; account?: AccountLike } = {},
   reservePendingOperation = jest.fn(),
 ) =>
   renderHook(
     ({ enabled, transaction }) =>
       useSponsoredSendSession({
         enabled,
-        account: usdtAccount,
+        account: initial.account ?? usdtAccount,
         parentAccount: tronAccount,
         transaction,
         reservePendingOperation,
@@ -567,6 +571,59 @@ describe("useSponsoredSendSession", () => {
       await act(async () => check.resolve("allowed"));
 
       expect(result.current.eligibility).toBe("pending");
+    });
+
+    describe("an asset the provider does not take as payment", () => {
+      const trc20Other = {
+        type: "TokenAccount",
+        id: "other-trc20",
+        token: { contractAddress: "TOther", tokenType: "trc20" },
+      } as unknown as TokenAccount;
+      const trc10 = {
+        type: "TokenAccount",
+        id: "trc10",
+        token: { contractAddress: "1002000", tokenType: "trc10" },
+      } as unknown as TokenAccount;
+
+      it.each([
+        ["TRX", tronAccount],
+        ["another TRC20", trc20Other],
+        ["a TRC10", trc10],
+      ])("is not applicable for %s, with no call to the provider", async (_name, account) => {
+        const { result } = renderSession({ account });
+
+        await waitFor(() => expect(result.current.seam).not.toBeNull());
+        await waitFor(() => expect(result.current.eligibility).toBe("notApplicable"));
+        expect(seam.checkEligibility).not.toHaveBeenCalled();
+      });
+
+      it("asks the seam about the selected asset", async () => {
+        renderSession({ account: trc20Other });
+
+        await waitFor(() =>
+          expect(seam.paysFeeIn).toHaveBeenCalledWith({ type: "trc20", assetReference: "TOther" }),
+        );
+      });
+
+      it("asks once the user switches to USDT, and not before", async () => {
+        const { result, rerender } = renderHook(
+          ({ account }: { account: AccountLike }) =>
+            useSponsoredSendSession({
+              enabled: true,
+              account,
+              parentAccount: tronAccount,
+              transaction: makeTransaction(),
+              reservePendingOperation: jest.fn(),
+            }),
+          { initialProps: { account: tronAccount as AccountLike } },
+        );
+        await waitFor(() => expect(result.current.eligibility).toBe("notApplicable"));
+        expect(seam.checkEligibility).not.toHaveBeenCalled();
+
+        rerender({ account: usdtAccount });
+        await waitFor(() => expect(result.current.eligibility).toBe("allowed"));
+        expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+      });
     });
   });
 });
