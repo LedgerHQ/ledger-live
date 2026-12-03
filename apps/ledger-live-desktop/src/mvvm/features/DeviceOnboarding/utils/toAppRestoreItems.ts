@@ -29,7 +29,8 @@ function toAppRestoreState(
   if (opened) return "done";
   if (!listedApps) return "waiting";
   if (currentAppOp?.name === name) return "installing";
-  if (skippedOp?.reason === SkipReason.AppAlreadyInstalled || !installQueue?.includes(name)) {
+  const isOutsideInstallQueue = installQueue != null && !installQueue.includes(name);
+  if (skippedOp?.reason === SkipReason.AppAlreadyInstalled || isOutsideInstallQueue) {
     return "done";
   }
   return "waiting";

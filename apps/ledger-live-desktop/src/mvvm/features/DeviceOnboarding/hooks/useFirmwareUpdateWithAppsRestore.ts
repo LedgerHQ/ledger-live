@@ -6,6 +6,7 @@ import type { InstalledItem } from "@ledgerhq/live-common/apps/types";
 import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import useConnectAppAction, { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
+import { useKeepScreenAwake } from "~/renderer/hooks/useKeepScreenAwake";
 import UpdateFirmwareModal from "~/renderer/modals/UpdateFirmwareModal";
 import { initialStepId } from "~/renderer/screens/manager/FirmwareUpdate";
 import { toAppRestoreItems, type AppRestoreItem } from "../utils/toAppRestoreItems";
@@ -26,6 +27,7 @@ export type FirmwareUpdateWithAppsRestore = Readonly<{
   retry: () => void;
   apps: readonly AppRestoreItem[];
   listingError: Error | null;
+  restoreError: Error | null;
   openFirmwareUpdate: (
     update: FirmwareUpdateRequest,
     onReturn: (result: FirmwareUpdateReturn) => void,
@@ -82,6 +84,7 @@ export function useFirmwareUpdateWithAppsRestore({
   device,
 }: Readonly<{ device: Device | null }>): FirmwareUpdateWithAppsRestore {
   const [session, setSession] = useState<Session | null>(null);
+  useKeepScreenAwake(session !== null);
   const [listingError, setListingError] = useState<Error | null>(null);
   const deviceRef = useRef(device);
   const completedRef = useRef(false);
@@ -99,6 +102,10 @@ export function useFirmwareUpdateWithAppsRestore({
     onReturn({ updated });
   }, []);
 
+  useEffect(() => {
+    if (session?.phase === "listing" && device === null) finish(session.onReturn, false);
+  }, [device, finish, session]);
+
   const openUpdateModal = useCallback(
     (
       update: FirmwareUpdateRequest,
@@ -106,7 +113,10 @@ export function useFirmwareUpdateWithAppsRestore({
       installed: readonly InstalledItem[],
     ): boolean => {
       const target = deviceRef.current;
-      if (!target) return false;
+      if (!target) {
+        finish(onReturn, false);
+        return false;
+      }
 
       const appNames = installed.map(({ name }) => name);
       const withAppsToReinstall =
@@ -164,7 +174,10 @@ export function useFirmwareUpdateWithAppsRestore({
 
   const openFirmwareUpdate = useCallback<FirmwareUpdateWithAppsRestore["openFirmwareUpdate"]>(
     (update, onReturn) => {
-      if (!deviceRef.current) return;
+      if (!deviceRef.current) {
+        onReturn({ updated: false });
+        return;
+      }
       setListingError(null);
       if (!canListInstalledApps(update.deviceInfo)) {
         openUpdateModal(update, onReturn, []);
@@ -191,7 +204,7 @@ export function useFirmwareUpdateWithAppsRestore({
   });
 
   useEffect(() => {
-    if (session?.phase !== "listing") return;
+    if (session?.phase !== "listing" || deviceRef.current === null) return;
     const isNewResult = listState.result !== session.stale.result;
     const isNewError = listState.error !== session.stale.error;
     if (isNewResult && listedInstalled) {
@@ -240,17 +253,17 @@ export function useFirmwareUpdateWithAppsRestore({
       finish(restoring.onReturn, true);
       return;
     }
-    // The action stops on either an error or a missing app, and neither reaches `opened`.
-    // Both objects are new on every event, so comparing them by reference handles each once.
-    const problem: unknown = restoreError ?? requiresAppInstallation;
-    if (!problem || handledProblemRef.current === problem) return;
-    handledProblemRef.current = problem;
-
     if (restoreError?.name === userRefusedAllowManager) {
       finish(restoring.onReturn, true);
       return;
     }
-    // An error or a missing app clears `currentAppOp` in the action state, so use the last app seen
+    const errorStopsRestore = restoreError != null;
+    if (errorStopsRestore || !requiresAppInstallation) return;
+    // Both objects are new on every event, so comparing them by reference handles each once.
+    if (handledProblemRef.current === requiresAppInstallation) return;
+    handledProblemRef.current = requiresAppInstallation;
+
+    // A missing app clears `currentAppOp` in the action state, so use the last app seen
     // installing. `requiresAppInstallation.appName` is the first app of the whole plan, not the one
     // that failed, so it is not used to identify the failed app.
     const failedApp =
@@ -320,6 +333,7 @@ export function useFirmwareUpdateWithAppsRestore({
     retry,
     apps,
     listingError,
+    restoreError: restoring ? (restoreError ?? null) : null,
     openFirmwareUpdate,
   };
 }

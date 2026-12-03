@@ -220,7 +220,7 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     expect(hook.result.current.isAllowManagerOpen).toBe(true);
   });
 
-  it("should skip an app that fails to install and carry on with the others", () => {
+  it("should stop the restore on an install error and expose it for retry", () => {
     const hook = renderUpdate();
     listAppsThenCompleteUpdate(hook, ["Bitcoin", "Ethereum"]);
 
@@ -233,20 +233,16 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     };
     hook.rerender();
 
+    expect(hook.result.current.phase).toBe("restoring");
+    expect(hook.result.current.restoreError?.message).toBe("install failed");
+    expect(hook.result.current.apps).toEqual([
+      { name: "Bitcoin", state: "installing" },
+      { name: "Ethereum", state: "waiting" },
+    ]);
     expect(hook.onReturn).not.toHaveBeenCalled();
-    expect(mockAppHook).toHaveBeenLastCalledWith(
-      device,
-      expect.objectContaining({ dependencies: [{ appName: "Ethereum" }] }),
-    );
-
-    appState = { ...idleAppState, listedApps: true, opened: true };
-    hook.rerender();
-
-    expect(hook.result.current.phase).toBe("idle");
-    expect(hook.onReturn).toHaveBeenCalledWith({ updated: true });
   });
 
-  it("should report a failed app as skipped", () => {
+  it("should report an app the device cannot install as skipped", () => {
     const hook = renderUpdate();
     listAppsThenCompleteUpdate(hook, ["Bitcoin", "Ethereum"]);
 
@@ -255,7 +251,7 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
       listedApps: true,
       installQueue: ["Bitcoin", "Ethereum"],
       currentAppOp: { name: "Bitcoin" },
-      error: new Error("install failed"),
+      requiresAppInstallation: { appName: "Bitcoin", appNames: ["Bitcoin", "Ethereum"] },
     };
     hook.rerender();
 
@@ -265,14 +261,14 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     ]);
   });
 
-  it("should go back once the last app fails", () => {
+  it("should go back once the last app is missing from the device", () => {
     const hook = renderUpdate();
     listAppsThenCompleteUpdate(hook, ["Bitcoin"]);
 
     appState = {
       ...idleAppState,
       currentAppOp: { name: "Bitcoin" },
-      error: new Error("install failed"),
+      requiresAppInstallation: { appName: "Bitcoin", appNames: ["Bitcoin"] },
     };
     hook.rerender();
 
@@ -369,13 +365,29 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     expect(hook.result.current.phase).toBe("idle");
   });
 
-  it("should ignore an update request while there is no device", () => {
+  it("should return as not updated when there is no device for the update request", () => {
     const hook = renderUpdate(null);
 
     act(() => hook.result.current.openFirmwareUpdate(update, hook.onReturn));
 
     expect(hook.result.current.phase).toBe("idle");
+    expect(hook.onReturn).toHaveBeenCalledWith({ updated: false });
     expect(mockSetDrawer).not.toHaveBeenCalled();
+  });
+
+  it("should go back once as not updated when the device is lost in the render that lists its apps", () => {
+    let currentDevice: Device | null = device;
+    const onReturn = jest.fn();
+    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device: currentDevice }));
+    act(() => hook.result.current.openFirmwareUpdate(update, onReturn));
+
+    currentDevice = null;
+    managerState = { ...idleManagerState, result: installedApps("Bitcoin") };
+    hook.rerender();
+
+    expect(onReturn).toHaveBeenCalledTimes(1);
+    expect(onReturn).toHaveBeenCalledWith({ updated: false });
+    expect(hook.result.current.phase).toBe("idle");
   });
 
   it("should close the update drawer it opened when it unmounts", () => {
@@ -507,8 +519,12 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
       currentAppOp: { name: "Ethereum" },
     };
     hook.rerender();
-    // The error clears currentAppOp, so the failed app is the last one seen installing.
-    appState = { ...idleAppState, listedApps: true, error: new Error("install failed") };
+    // A missing app clears currentAppOp, so the failed app is the last one seen installing.
+    appState = {
+      ...idleAppState,
+      listedApps: true,
+      requiresAppInstallation: { appName: "Ethereum", appNames: ["Ethereum"] },
+    };
     hook.rerender();
 
     expect(mockAppHook).toHaveBeenLastCalledWith(

@@ -24,6 +24,14 @@ describe("toAppRestoreItems", () => {
     ]);
   });
 
+  it("should keep an app waiting when the apps are listed but the install queue is unknown", () => {
+    const progress: Progress = { ...waitingProgress, listedApps: true, installQueue: undefined };
+
+    expect(toAppRestoreItems(["Bitcoin"], [], progress)).toEqual([
+      { name: "Bitcoin", state: "waiting" },
+    ]);
+  });
+
   it("should mark the app being installed and the ones before it as done", () => {
     const progress: Progress = {
       ...waitingProgress,

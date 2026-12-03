@@ -199,6 +199,20 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
     expect(onReturn).toHaveBeenCalledWith({ updated: true });
     expect(hook.result.current.phase).toBe("idle");
   });
+
+  it("should go back as not updated when the device is lost while its apps are listed", async () => {
+    const onReturn = jest.fn();
+    let currentDevice: Device | null = device;
+    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device: currentDevice }));
+    act(() => hook.result.current.openFirmwareUpdate(update, onReturn));
+    expect(hook.result.current.phase).toBe("listing");
+
+    currentDevice = null;
+    hook.rerender();
+
+    expect(onReturn).toHaveBeenCalledWith({ updated: false });
+    expect(hook.result.current.phase).toBe("idle");
+  });
 });
 
 describe("useFirmwareUpdateWithAppsRestore install failure with the real action", () => {
@@ -208,7 +222,7 @@ describe("useFirmwareUpdateWithAppsRestore install failure with the real action"
     managerEvents = new Subject<unknown>();
   });
 
-  it("should skip the app whose install failed and reinstall the next one", async () => {
+  it("should stop the restore on an install error and retry it without skipping the app", async () => {
     const onReturn = jest.fn();
     const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
     await openAndListApps(hook.result, ["Bitcoin", "Ethereum"], onReturn);
@@ -227,17 +241,53 @@ describe("useFirmwareUpdateWithAppsRestore install failure with the real action"
       { type: "error", error: new Error("install failed") },
     );
     // The action holds the error for 800 ms before it reaches the hook.
-    await waitFor(() =>
-      expect(hook.result.current.apps).toContainEqual({ name: "Bitcoin", state: "skipped" }),
-    );
+    await waitFor(() => expect(hook.result.current.restoreError?.message).toBe("install failed"));
+    expect(hook.result.current.phase).toBe("restoring");
+    expect(hook.result.current.apps).not.toContainEqual({ name: "Bitcoin", state: "skipped" });
     expect(onReturn).not.toHaveBeenCalled();
 
+    const execsBeforeRetry = mockConnectAppExec.mock.calls.length;
+    act(() => hook.result.current.retry());
+    await flush();
+
+    expect(mockConnectAppExec.mock.calls.length).toBeGreaterThan(execsBeforeRetry);
+    expect(hook.result.current.restoreError).toBeNull();
+  });
+
+  it("should not skip an app whose install lost the device, and retry it", async () => {
+    const onReturn = jest.fn();
+    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    await openAndListApps(hook.result, ["Bitcoin"], onReturn);
+    await completeUpdate();
+
+    const secureChannelError = Object.assign(new Error("secure channel lost"), {
+      _tag: "SecureChannelError",
+      originalError: Object.assign(new Error("device disconnected"), {
+        _tag: "DeviceDisconnectedWhileSendingError",
+      }),
+    });
     await emitApp(
       { type: "listing-apps" },
-      { type: "listed-apps", installQueue: ["Ethereum"] },
-      { type: "opened" },
+      { type: "listed-apps", installQueue: ["Bitcoin"] },
+      {
+        type: "inline-install",
+        progress: 0,
+        itemProgress: 0,
+        currentAppOp: { name: "Bitcoin" },
+        installQueue: ["Bitcoin"],
+      },
+      { type: "error", error: secureChannelError },
     );
+    await waitFor(() =>
+      expect(hook.result.current.restoreError?.message).toBe("secure channel lost"),
+    );
+    expect(hook.result.current.apps).toEqual([{ name: "Bitcoin", state: "waiting" }]);
+    expect(onReturn).not.toHaveBeenCalled();
 
-    expect(onReturn).toHaveBeenCalledWith({ updated: true });
+    const execsBeforeRetry = mockConnectAppExec.mock.calls.length;
+    act(() => hook.result.current.retry());
+    await flush();
+
+    expect(mockConnectAppExec.mock.calls.length).toBeGreaterThan(execsBeforeRetry);
   });
 });

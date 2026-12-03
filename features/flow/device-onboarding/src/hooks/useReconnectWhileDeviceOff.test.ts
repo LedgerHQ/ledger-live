@@ -31,7 +31,7 @@ describe("useReconnectWhileDeviceOff", () => {
     expect(connect).toHaveBeenCalledTimes(1);
   });
 
-  it("should reconnect every 2 s while the device stays off", () => {
+  it("should call connect every 2 s without waiting for the previous call, so connect must be idempotent", () => {
     const { connect } = renderReconnect();
 
     act(() => jest.advanceTimersByTime(reconnectRetryDelayMs - 1));
