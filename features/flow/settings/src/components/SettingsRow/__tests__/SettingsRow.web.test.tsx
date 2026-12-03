@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HiddenSettingsProvider } from "../../HiddenSettingsProvider/HiddenSettingsProvider";
@@ -22,6 +22,30 @@ const renderStepper = (value: number, onValueChange = jest.fn()) => {
   );
   return onValueChange;
 };
+
+function ControlledStepper({
+  onValueChange,
+}: Readonly<{ onValueChange: (value: number) => void }>) {
+  const [value, setValue] = useState(2);
+  return (
+    <SettingsRow
+      title="Number of confirmations"
+      trailing={{
+        type: "stepper",
+        value,
+        min: 1,
+        max: 6,
+        onValueChange: next => {
+          onValueChange(next);
+          setValue(next);
+        },
+        decrementLabel: "Decrease",
+        incrementLabel: "Increase",
+      }}
+      testID="row"
+    />
+  );
+}
 
 describe("SettingsRow", () => {
   it("shows the title, the description and the description link", async () => {
@@ -157,6 +181,19 @@ describe("SettingsRow", () => {
 
       expect(onValueChange).toHaveBeenCalledTimes(1);
       expect(onValueChange).toHaveBeenCalledWith(6);
+    });
+
+    it("steps from the typed value when a button is clicked while editing", async () => {
+      const user = userEvent.setup();
+      const onValueChange = jest.fn();
+      render(<ControlledStepper onValueChange={onValueChange} />);
+
+      await user.clear(screen.getByLabelText("Number of confirmations"));
+      await user.type(screen.getByLabelText("Number of confirmations"), "4");
+      await user.click(screen.getByRole("button", { name: "Increase" }));
+
+      expect(onValueChange.mock.calls).toEqual([[4], [5]]);
+      expect(screen.getByLabelText("Number of confirmations")).toHaveValue("5");
     });
 
     it("keeps the value when the user leaves the field empty", async () => {

@@ -1,8 +1,32 @@
-import React from "react";
+import React, { useState } from "react";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { HiddenSettingsProvider } from "../../HiddenSettingsProvider/HiddenSettingsProvider";
 import { matchesSettingsOption } from "../../../logic/settingsOptionSearch";
 import { SettingsRow } from "../SettingsRow";
+
+function ControlledStepper({
+  onValueChange,
+}: Readonly<{ onValueChange: (value: number) => void }>) {
+  const [value, setValue] = useState(2);
+  return (
+    <SettingsRow
+      title="Number of confirmations"
+      trailing={{
+        type: "stepper",
+        value,
+        min: 1,
+        max: 6,
+        onValueChange: next => {
+          onValueChange(next);
+          setValue(next);
+        },
+        decrementLabel: "Decrease",
+        incrementLabel: "Increase",
+      }}
+      testID="row"
+    />
+  );
+}
 
 describe("SettingsRow", () => {
   it("shows the title and the description", () => {
@@ -69,6 +93,18 @@ describe("SettingsRow", () => {
     await user.type(screen.getByTestId("row-input"), "42", { submitEditing: true });
 
     expect(onValueChange.mock.calls).toEqual([[3], [6]]);
+  });
+
+  it("steps from the typed value when a button is pressed while the field keeps focus", async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    render(<ControlledStepper onValueChange={onValueChange} />);
+
+    await user.type(screen.getByTestId("row-input"), "4", { skipBlur: true });
+    await user.press(screen.getByTestId("row-decrement"));
+
+    expect(onValueChange.mock.calls).toEqual([[5]]);
+    expect(screen.getByTestId("row-input")).toHaveDisplayValue("5");
   });
 
   it("reports what is typed in the text input and submits it", async () => {
