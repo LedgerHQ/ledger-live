@@ -45,7 +45,7 @@ async function post<Body extends object, Data>(
   config: TronCoinConfig,
   endpoint: string,
   body: Body,
-  timeout?: number,
+  { timeout, redactMessage }: { timeout?: number; redactMessage?: boolean } = {},
 ): Promise<Data> {
   const { url } = getTronifyConfig(config);
   const { data } = await network<TronifyResponse<Data>, Body>({
@@ -56,8 +56,10 @@ async function post<Body extends object, Data>(
   });
 
   if (data.resCode !== TRONIFY_SUCCESS) {
-    logger("tronify-error", data.resMsg, { endpoint, resCode: data.resCode });
-    throw new TronifyApiError(data.resMsg, { resCode: data.resCode });
+    // The eligibility endpoint's message may name the user's country, so it never reaches log or error.
+    const message = redactMessage ? `Tronify error ${data.resCode}` : data.resMsg;
+    logger("tronify-error", message, { endpoint, resCode: data.resCode });
+    throw new TronifyApiError(message, { resCode: data.resCode });
   }
 
   return data.data;
@@ -106,7 +108,7 @@ export async function checkEligibility(
       config,
       ELIGIBILITY_CONTRACT.endpoint,
       ELIGIBILITY_CONTRACT.requestBody(sourceFlag),
-      ELIGIBILITY_CONTRACT.timeoutMs,
+      { timeout: ELIGIBILITY_CONTRACT.timeoutMs, redactMessage: true },
     ),
     ELIGIBILITY_CONTRACT.timeoutMs,
   );

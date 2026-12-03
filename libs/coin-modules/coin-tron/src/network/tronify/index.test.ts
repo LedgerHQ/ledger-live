@@ -48,6 +48,7 @@ describe("tronify network client", () => {
 
   beforeEach(() => {
     mockedNetwork.mockReset();
+    jest.mocked(mockLogger).mockClear();
     config = buildConfig({ url: TRONIFY_URL, sourceFlag: SOURCE_FLAG });
   });
 
@@ -207,6 +208,20 @@ describe("tronify network client", () => {
 
       await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
         name: "TronifyApiError",
+        resCode: 132,
+      });
+    });
+
+    it("keeps the raw resMsg out of the log and the error on a non-100 response", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }, 132, "Country FR") as never);
+
+      const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ name: "TronifyApiError", resCode: 132 });
+      expect((error as Error).message).not.toContain("Country FR");
+      expect(JSON.stringify((mockLogger as jest.Mock).mock.calls)).not.toContain("Country FR");
+      expect(mockLogger).toHaveBeenCalledWith("tronify-error", expect.any(String), {
+        endpoint: "checkEligibility",
         resCode: 132,
       });
     });
