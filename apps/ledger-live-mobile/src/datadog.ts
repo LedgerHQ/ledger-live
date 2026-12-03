@@ -113,6 +113,7 @@ export const initializeDatadogProvider = async (
   } = {
     ...remoteParams,
     nativeViewTracking: false,
+    nativeInteractionTracking: false,
     sessionSamplingRate: 100,
     serviceName: "llm-rum-view-names-test",
   };

@@ -212,6 +212,7 @@ function App() {
       rumConfiguration: {
         trackErrors: datadogFF?.params?.trackErrors ?? false,
         trackInteractions: datadogFF?.params?.trackInteractions ?? false,
+        actionNameAttribute: "testID",
         trackResources: datadogFF?.params?.trackResources ?? false,
         errorEventMapper: customErrorEventMapper(!automaticBugReportingEnabled),
         actionEventMapper: customActionEventMapper,
