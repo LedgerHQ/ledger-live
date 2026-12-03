@@ -4,7 +4,7 @@ import { AccountDescriptorSchema } from "@domain/entity-account-descriptor";
 import { asDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { deriveAccountXpub } from "@ledgerhq/coin-zcash/signer";
 import type { BitcoinSigner as ZcashSigner } from "@ledgerhq/coin-zcash/types/signer";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import type { Resolver } from "../../hw/getAddress/types";
 import type { DeriveAccountDescriptor } from "../../coin-modules/types";
 

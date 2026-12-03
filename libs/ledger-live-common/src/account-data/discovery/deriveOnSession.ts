@@ -11,7 +11,7 @@ import {
   asDerivationMode,
   getSeedIdentifierDerivation,
 } from "@ledgerhq/ledger-wallet-framework/derivation";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import { currencyIdFromNetwork } from "@domain/entity-network";
 import { getAccountDescriptorType, loadSetupForFamily } from "../../coin-modules/registry";
 import type Transport from "@ledgerhq/hw-transport";

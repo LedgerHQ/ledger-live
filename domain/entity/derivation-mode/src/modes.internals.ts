@@ -1,9 +1,5 @@
-import {
-  CryptoCurrencyIdSchema,
-  type CryptoCurrency,
-  type CryptoCurrencyId,
-} from "@domain/entity-currency-crypto";
-import type { DerivationMode } from "./schema";
+import { CryptoCurrencyIdSchema, type CryptoCurrencyId } from "@domain/entity-currency-crypto";
+import type { LegacyDerivationMode } from "./legacyMode";
 import { derivationScheme, type DerivationScheme } from "./scheme.internals";
 
 /** A table keyed by currency id, the ids checked once when the table is built. */
@@ -29,42 +25,64 @@ export type DerivationModeSpec = {
   readonly skipFirst?: boolean;
   /** A path Ledger never offered, scanned only with `scanForInvalidPaths`. */
   readonly isInvalid?: boolean;
+  /** The label that tells an account from another of the same currency. */
+  readonly tag?: string;
 };
 
 /** The modes of `ledger-wallet-framework/derivation.ts`, the fields a scan reads. "" is the BIP44 default. */
 export const DERIVATION_MODES = {
   "": {},
   ethM: {
+    tag: "legacy",
     mandatoryEmptyAccountSkip: 10,
     overridesDerivation: derivationScheme("44'/60'/0'/<account>"),
   },
-  ethMM: { overridesDerivation: derivationScheme("44'/60'/0'/0/<account>"), skipFirst: true },
+  ethMM: {
+    overridesDerivation: derivationScheme("44'/60'/0'/0/<account>"),
+    skipFirst: true,
+    tag: "metamask",
+  },
   etcM: {
+    tag: "legacy",
     mandatoryEmptyAccountSkip: 10,
     overridesDerivation: derivationScheme("44'/60'/160720'/0'/<account>"),
   },
   aeternity: { overridesDerivation: derivationScheme("<account>") },
   tezbox: { overridesDerivation: derivationScheme("44'/1729'/<account>'/0'") },
-  tezosbip44h: { overridesDerivation: derivationScheme("44'/1729'/<account>'/0'/0'") },
-  tezosSecp256k1: { overridesDerivation: derivationScheme("44'/1729'/<account>'") },
-  galleonL: { startsAt: 1, overridesDerivation: derivationScheme("44'/1729'/0'/0'/<account>'") },
-  tezboxL: { startsAt: 1, overridesDerivation: derivationScheme("44'/1729'/0'/<account>'") },
-  taproot: { purpose: 86 },
-  native_segwit: { purpose: 84 },
-  segwit: { purpose: 49 },
-  segwit_unsplit: { purpose: 49, isUnsplit: true },
+  tezosbip44h: {
+    overridesDerivation: derivationScheme("44'/1729'/<account>'/0'/0'"),
+    tag: "galleon",
+  },
+  tezosSecp256k1: { overridesDerivation: derivationScheme("44'/1729'/<account>'"), tag: "tz2" },
+  galleonL: {
+    startsAt: 1,
+    overridesDerivation: derivationScheme("44'/1729'/0'/0'/<account>'"),
+    tag: "legacy",
+  },
+  tezboxL: {
+    startsAt: 1,
+    overridesDerivation: derivationScheme("44'/1729'/0'/<account>'"),
+    tag: "legacy",
+  },
+  taproot: { purpose: 86, tag: "taproot" },
+  native_segwit: { purpose: 84, tag: "native segwit" },
+  segwit: { purpose: 49, tag: "segwit" },
+  segwit_unsplit: { purpose: 49, isUnsplit: true, tag: "segwit unsplit" },
   sep5: { overridesDerivation: derivationScheme("44'/148'/<account>'") },
-  unsplit: { isUnsplit: true },
+  unsplit: { isUnsplit: true, tag: "unsplit" },
   polkadotbip44: { overridesDerivation: derivationScheme("44'/354'/<account>'/0'/<address>'") },
   glifLegacy: {
+    tag: "legacy",
     overridesDerivation: derivationScheme("44'/1'/0'/0/<account>"),
     mandatoryEmptyAccountSkip: 5,
   },
   glif: {
+    tag: "third-party",
     overridesDerivation: derivationScheme("44'/461'/0'/0/<account>"),
     mandatoryEmptyAccountSkip: 5,
   },
   filecoinBIP44: {
+    tag: "bip44",
     overridesDerivation: derivationScheme("44'/<coin_type>'/<account>'/<node>/<address>"),
     startsAt: 1,
     mandatoryEmptyAccountSkip: 5,
@@ -89,21 +107,28 @@ export const DERIVATION_MODES = {
   vechain: { overridesDerivation: derivationScheme("44'/818'/0'/0/<account>") },
   internet_computer: { overridesDerivation: derivationScheme("44'/223'/0'/0/<account>") },
   minabip44: { overridesDerivation: derivationScheme("44'/12586'/<account>'/0/0") },
-  stacks_wallet: { overridesDerivation: derivationScheme("44'/5757'/0'/0/<account>"), startsAt: 1 },
+  stacks_wallet: {
+    overridesDerivation: derivationScheme("44'/5757'/0'/0/<account>"),
+    startsAt: 1,
+    tag: "third-party",
+  },
   aptos: { overridesDerivation: derivationScheme("44'/637'/<account>'/0'/0'") },
   ton: { overridesDerivation: derivationScheme("44'/607'/0'/0'/<account>'/0'") },
-  sui: { overridesDerivation: derivationScheme("44'/784'/<account>'/0'/0'") },
-  canton: { overridesDerivation: derivationScheme("44'/6767'/<account>'/0'/0'") },
-  cashaddr: {},
-  celo: {},
-  celoMM: { overridesDerivation: derivationScheme("44'/60'/0'/0/<account>") },
+  sui: { overridesDerivation: derivationScheme("44'/784'/<account>'/0'/0'"), tag: "sui" },
+  canton: { overridesDerivation: derivationScheme("44'/6767'/<account>'/0'/0'"), tag: "canton" },
+  cashaddr: { tag: "cashaddr" },
+  celo: { tag: "Legacy" },
+  celoMM: { overridesDerivation: derivationScheme("44'/60'/0'/0/<account>"), tag: "Metamask" },
   celoEvm: { overridesDerivation: derivationScheme("44'/60'/<account>'/0'/0'") },
   aleo: { overridesDerivation: derivationScheme("44'/683'/<account>'/0'") },
-  concordium: { overridesDerivation: derivationScheme("44'/<coin_type>'/0'/0'/0'/<account>'") },
+  concordium: {
+    overridesDerivation: derivationScheme("44'/<coin_type>'/0'/0'/0'/<account>'"),
+    tag: "concordium",
+  },
 } as const satisfies Record<string, DerivationModeSpec>;
 
 /** The modes scanned before the standard ones, per currency id. */
-export const LEGACY_MODES = byCurrency<readonly DerivationMode[]>({
+export const LEGACY_MODES = byCurrency<readonly LegacyDerivationMode[]>({
   aeternity: ["aeternity"],
   bitcoin_cash: [],
   tezos: ["galleonL", "tezboxL", "tezosSecp256k1", "tezosbip44h", "tezbox"],
@@ -195,9 +220,3 @@ export const WITH_TAPROOT = currencies(
   "bitcoin_regtest",
   "bitcoin_signet",
 );
-
-/** Per family, the modes whose first empty account is offered for creation, besides the standard one and segwit. */
-export const CREATABLE_MODES_BY_FAMILY: ReadonlyMap<
-  CryptoCurrency["family"],
-  readonly DerivationMode[]
-> = new Map([["bitcoin", ["", "native_segwit", "taproot"]]]);

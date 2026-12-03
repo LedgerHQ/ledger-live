@@ -1,6 +1,6 @@
 import { lastValueFrom } from "rxjs";
 import Transport from "@ledgerhq/hw-transport";
-import { candidateOf } from "@domain/entity-derivation";
+import { candidateOf } from "@features/platform-account-discovery/testing";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import type { RunOnTransport } from "../../coin-modules/types";
 import { deriveAccountDescriptor } from "./setup";

@@ -4,7 +4,7 @@ import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { AccountDescriptorSchema } from "@domain/entity-account-descriptor";
 import { asDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { getNetworkParameters } from "@ledgerhq/coin-bitcoin/networks";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import type { Resolver } from "../../hw/getAddress/types";
 import type { DeriveAccountDescriptor } from "../../coin-modules/types";
 

@@ -58,7 +58,7 @@
     "@domain/entity-currency-fiat": "workspace:^",
     "@domain/entity-currency-token": "workspace:^",
     "@domain/entity-currency-unit": "workspace:^",
-    "@domain/entity-derivation": "workspace:*",
+    "@domain/entity-derivation-path": "workspace:*",
     "@domain/entity-network": "workspace:*",
     "@features/platform-currencies": "workspace:^",
     "@ledgerhq/agent-intent-sdk": "0.2.0",

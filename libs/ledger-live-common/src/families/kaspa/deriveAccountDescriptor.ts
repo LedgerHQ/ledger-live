@@ -1,7 +1,7 @@
 import { from, map } from "rxjs";
 import { AccountDescriptorSchema } from "@domain/entity-account-descriptor";
 import { asDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import type { Resolver } from "../../hw/getAddress/types";
 import type { DeriveAccountDescriptor } from "../../coin-modules/types";
 

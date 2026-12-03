@@ -1,4 +1,4 @@
-# @domain/entity-derivation
+# @domain/entity-derivation-path
 
 ## 0.3.0
 

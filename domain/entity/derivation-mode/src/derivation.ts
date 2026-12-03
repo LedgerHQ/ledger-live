@@ -1,8 +1,7 @@
-import { networkFromCurrencyId } from "@domain/entity-network";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
-import type { DerivationPath } from "./derivationPath";
+import type { AccountPath, AddressPath, DerivationPath } from "@domain/entity-derivation-path";
+import type { LegacyDerivationMode } from "./legacyMode";
 import {
-  CREATABLE_MODES_BY_FAMILY,
   DERIVATION_MODES,
   LEGACY_MODES,
   MANDATORY_EMPTY_ACCOUNT_SKIP_BY_CURRENCY,
@@ -10,7 +9,6 @@ import {
   WITHOUT_BIP44,
   type DerivationModeSpec,
 } from "./modes.internals";
-import { AccountCandidateSchema, type AccountCandidate, type DerivationMode } from "./schema";
 import {
   accountPathOf,
   addressPathOf,
@@ -18,24 +16,18 @@ import {
   standardScheme,
   type DerivationScheme,
 } from "./scheme.internals";
+import type { DerivationTag } from "./tag";
 
-/** The most account indexes a mode is scanned over, as in the legacy scan. */
-export const MAX_ACCOUNT_INDEX = 255;
-
-export type ScanRules = {
-  /** `KEYCHAIN_OBSERVABLE_RANGE`: a floor for every mode's gap limit. */
-  readonly keychainObservableRange?: number;
-  /** `SHOW_LEGACY_NEW_ACCOUNT`: offer a new account in the legacy "" mode. */
-  readonly showLegacyNewAccount?: boolean;
-  /** `SCAN_FOR_INVALID_PATHS`: also scan the modes marked `isInvalid`. */
-  readonly scanForInvalidPaths?: boolean;
+export type DerivationModesOptions = {
+  /** Also the modes marked `isInvalid`, paths Ledger never offered. */
+  readonly includeInvalid?: boolean;
 };
 
-export type ModeScan = {
+export type ModeSpec = {
   readonly startsAt: number;
-  /** Exclusive upper bound of the account index. */
-  readonly stopAt: number;
-  readonly mandatoryEmptyAccountSkip: number;
+  readonly isIterable: boolean;
+  /** Consecutive empty accounts tolerated before the scan of the mode stops. */
+  readonly gapLimit: number;
   readonly supportsIndex: (index: number) => boolean;
 };
 
@@ -44,9 +36,9 @@ const isInvalid = (spec: DerivationModeSpec) => spec.isInvalid === true;
 /** The modes a currency is scanned with, in scan order. By convention the last is the standard one. */
 export function derivationModesOf(
   currency: CryptoCurrency,
-  rules: ScanRules = {},
-): DerivationMode[] {
-  const modes: DerivationMode[] = [...(LEGACY_MODES.get(currency.id) ?? [])];
+  { includeInvalid = false }: DerivationModesOptions = {},
+): LegacyDerivationMode[] {
+  const modes: LegacyDerivationMode[] = [...(LEGACY_MODES.get(currency.id) ?? [])];
   if (currency.forkedFrom) {
     modes.push("unsplit");
     if (currency.supportsSegwit) modes.push("segwit_unsplit");
@@ -55,42 +47,28 @@ export function derivationModesOf(
   if (WITH_TAPROOT.has(currency.id)) modes.push("taproot");
   if (currency.supportsSegwit) modes.push("segwit");
   if (!WITHOUT_BIP44.has(currency.id)) modes.push("");
-  if (rules.scanForInvalidPaths) return modes;
+  if (includeInvalid) return modes;
   return modes.filter(mode => !isInvalid(DERIVATION_MODES[mode]));
 }
 
-export function scanOf(
-  currency: CryptoCurrency,
-  mode: DerivationMode,
-  rules: ScanRules = {},
-): ModeScan {
+export function modeSpecOf(currency: CryptoCurrency, mode: LegacyDerivationMode): ModeSpec {
   const spec: DerivationModeSpec = DERIVATION_MODES[mode];
   return {
     startsAt: spec.startsAt ?? 0,
-    stopAt: spec.isNonIterable ? 1 : MAX_ACCOUNT_INDEX,
-    mandatoryEmptyAccountSkip: Math.max(
+    isIterable: !spec.isNonIterable,
+    gapLimit: Math.max(
       spec.mandatoryEmptyAccountSkip ?? 0,
       MANDATORY_EMPTY_ACCOUNT_SKIP_BY_CURRENCY.get(currency.id) ?? 0,
-      rules.keychainObservableRange ?? 0,
     ),
     supportsIndex: index => !(spec.skipFirst && index === 0),
   };
 }
 
-/** Whether the first empty account of the mode is offered as one the user can create. */
-export function offersNewAccount(
-  currency: CryptoCurrency,
-  mode: DerivationMode,
-  rules: ScanRules = {},
-): boolean {
-  const modes = derivationModesOf(currency, rules);
-  if (modes.at(-1) === mode || mode === "segwit") return true;
-  if (mode === "" && rules.showLegacyNewAccount) return true;
-  return CREATABLE_MODES_BY_FAMILY.get(currency.family)?.includes(mode) ?? false;
-}
-
 /** The scheme of a mode, as `getDerivationScheme`. */
-function derivationSchemeOf(currency: CryptoCurrency, mode: DerivationMode): DerivationScheme {
+function derivationSchemeOf(
+  currency: CryptoCurrency,
+  mode: LegacyDerivationMode,
+): DerivationScheme {
   const spec: DerivationModeSpec = DERIVATION_MODES[mode];
   return (
     spec.overridesDerivation ??
@@ -98,52 +76,45 @@ function derivationSchemeOf(currency: CryptoCurrency, mode: DerivationMode): Der
   );
 }
 
-export function candidateOf(
+/** The account path and the path of its first address, at an account index of a mode. */
+export function pathsOf(
   currency: CryptoCurrency,
-  mode: DerivationMode,
+  mode: LegacyDerivationMode,
   index: number,
-): AccountCandidate {
+): { readonly accountPath: AccountPath; readonly addressPath: AddressPath } {
   const scheme = derivationSchemeOf(currency, mode);
-  return AccountCandidateSchema.parse({
-    network: networkFromCurrencyId(currency.id),
-    derivationMode: mode,
-    index,
+  return {
     accountPath: accountPathOf(scheme, currency.coinType, index),
     addressPath: addressPathOf(scheme, currency.coinType, index),
-  });
+  };
+}
+
+/** As `getTagDerivationMode`: the tag of the mode, else "custom" for an invalid path, else "legacy" next to segwit modes. */
+function tagOf(currency: CryptoCurrency, mode: LegacyDerivationMode): DerivationTag | null {
+  const spec = DERIVATION_MODES[mode];
+  if ("tag" in spec) return spec.tag;
+  if (isInvalid(spec)) return "custom";
+  return currency.supportsSegwit ? "legacy" : null;
 }
 
 export type PathDerivation = {
-  readonly derivationMode: DerivationMode;
+  readonly tag: DerivationTag | null;
+  /** Null when the scheme has no `<account>` segment. */
   readonly index: number | null;
 };
 
-/** The derivation mode and account index (null when the scheme has no `<account>` segment) matching a descriptor path. */
+/** The derivation tag and account index matching a descriptor path, or null when no mode of the currency does. */
 export function derivationFromPath(
   currency: CryptoCurrency,
   path: DerivationPath,
-  rules: ScanRules = {},
 ): PathDerivation | null {
-  for (const derivationMode of derivationModesOf(currency, rules)) {
-    const match = matchScheme(
-      derivationSchemeOf(currency, derivationMode),
-      currency.coinType,
-      path,
-    );
+  for (const mode of derivationModesOf(currency)) {
+    const match = matchScheme(derivationSchemeOf(currency, mode), currency.coinType, path);
     if (!match) continue;
-    const scan = scanOf(currency, derivationMode, rules);
+    const spec = modeSpecOf(currency, mode);
     const effectiveIndex = match.index ?? 0;
-    if (effectiveIndex < scan.startsAt || !scan.supportsIndex(effectiveIndex)) continue;
-    return { derivationMode, index: match.index };
+    if (effectiveIndex < spec.startsAt || !spec.supportsIndex(effectiveIndex)) continue;
+    return { tag: tagOf(currency, mode), index: match.index };
   }
   return null;
-}
-
-/** The derivation mode of a currency matching a descriptor path, or null when none does. */
-export function derivationModeFromPath(
-  currency: CryptoCurrency,
-  path: DerivationPath,
-  rules: ScanRules = {},
-): DerivationMode | null {
-  return derivationFromPath(currency, path, rules)?.derivationMode ?? null;
 }
