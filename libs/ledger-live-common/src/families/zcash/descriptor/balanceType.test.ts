@@ -399,6 +399,16 @@ describe("zcash recipient account patch", () => {
     });
   });
 
+  it("matches an all-uppercase unified address (valid ZIP-316) without altering case", () => {
+    expect(patch(SIBLING_ADDRESS.toUpperCase(), [sender, sibling()])).toEqual({
+      recipientAccountIndex: 3,
+    });
+  });
+
+  it("clears the declaration for a mixed-case unified address (invalid ZIP-316)", () => {
+    expect(patch("U1sibling", [sender, sibling()])).toEqual(CLEARED);
+  });
+
   it.each([0, 100])("accepts the boundary index %d", index => {
     expect(patch(SIBLING_ADDRESS, [sibling({ index })])).toEqual({ recipientAccountIndex: index });
   });

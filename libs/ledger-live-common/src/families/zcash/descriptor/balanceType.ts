@@ -178,13 +178,19 @@ function buildRecipientAccountPatch({
   const address = recipient?.trim();
   if (!address || !isZcashMainAccount(account)) return NO_RECIPIENT_ACCOUNT;
 
+  // Bech32m UAs (ZIP-316) are valid in all-lowercase or all-uppercase, never mixed case.
+  const normalizedAddress = address.toLowerCase();
+  if (address !== normalizedAddress && address !== address.toUpperCase()) {
+    return NO_RECIPIENT_ACCOUNT;
+  }
+
   const destination = accounts.find(
     (candidate): candidate is ZcashAccount =>
       isZcashMainAccount(candidate) &&
       candidate.id !== account.id &&
       candidate.currency.id === account.currency.id &&
       candidate.seedIdentifier === account.seedIdentifier &&
-      candidate.privateInfo?.shieldedAddress === address,
+      candidate.privateInfo?.shieldedAddress?.toLowerCase() === normalizedAddress,
   );
   if (!destination) return NO_RECIPIENT_ACCOUNT;
 
