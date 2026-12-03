@@ -8,7 +8,8 @@ import {
 import { AGENT_INTENT_PENDING_STATUSES } from "@domain/entity-agent-intent";
 import { parseAgentIconRef } from "../../logic/agentAvatar";
 import { agentName, agentSourceLabel, formatAgentId } from "../../logic/agentDisplay";
-import { acceptedPercent, hasLowAcceptance } from "../../logic/agentStats";
+import { acceptedPercent } from "../../logic/agentStats";
+import { formatNumericDate } from "../../logic/formatDate";
 import { summarizeIntent } from "../../logic/intentSummary";
 import type { AgentDetailProps, AgentDetailViewProps, ProposalData } from "./AgentDetail.types";
 
@@ -18,12 +19,9 @@ const REFRESH = { pollingInterval: AGENT_INTENT_REFRESH_INTERVAL_MS };
 
 export function useAgentDetailViewModel({
   agentPubkey,
-  formatDate,
   onTitleChange,
   onOpenIntent,
-  onOpenTips,
   onEditDescription,
-  onViewHistory,
 }: AgentDetailProps): AgentDetailViewProps {
   const profileQuery = useGetAgentProfileQuery(agentPubkey);
   const statsQuery = useGetAgentIntentStatsQuery({ agentPubkey }, REFRESH);
@@ -75,7 +73,7 @@ export function useAgentDetailViewModel({
     name,
     avatar: parseAgentIconRef(profile?.profile.iconRef),
     agentId: formatAgentId(agentPubkey),
-    verifiedSince: profile ? formatDate(new Date(profile.createdAt)) : undefined,
+    verifiedSince: profile ? formatNumericDate(profile.createdAt) : undefined,
     source: profile
       ? { id: profile.profile.source, label: agentSourceLabel(profile.profile.source) }
       : undefined,
@@ -86,7 +84,6 @@ export function useAgentDetailViewModel({
       rejected: stats.rejected,
       acceptedPercent: acceptedPercent(stats),
     },
-    showTips: hasLowAcceptance(stats),
     proposals,
     unavailableProposalCount,
     moreProposals: intentsQuery.hasNextPage
@@ -97,8 +94,6 @@ export function useAgentDetailViewModel({
         }
       : undefined,
     onOpenIntent,
-    onOpenTips,
     onEditDescription,
-    onViewHistory,
   };
 }
