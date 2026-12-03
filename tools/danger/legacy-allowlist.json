@@ -36,6 +36,12 @@
     "ticket": "LIVE-40903"
   },
   {
+    "path": "libs/live-signer-evm/",
+    "reason": "EVM DMK signer adapter until coin signers move out of libs with the coin family contract",
+    "target": "@features/platform-coin-modules",
+    "ticket": "LIVE-40903"
+  },
+  {
     "path": "libs/ledger-live-common/src/families/",
     "reason": "Coin families stay in live-common until each one moves out",
     "target": "@features/platform-coin-family-*",
