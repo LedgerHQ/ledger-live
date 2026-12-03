@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type ReactNode } from "react";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import {
   Bell,
@@ -28,16 +28,19 @@ const DEV_TOOL_ICONS: Readonly<Record<SettingsHomeDevToolRow["id"], typeof Mobil
   debug: Bug,
 };
 
-type SettingsHomeViewProps = SettingsHomeViewModel & Readonly<{ testID?: string }>;
+type SettingsHomeViewProps = SettingsHomeViewModel &
+  Readonly<{ banner?: ReactNode; testID?: string }>;
 
 export function SettingsHomeView({
   rows,
   devToolRows,
   onSelectSection,
+  banner,
   testID,
 }: SettingsHomeViewProps) {
   return (
     <Box lx={{ paddingHorizontal: "s8" }} testID={testID}>
+      {banner}
       {rows.map(row => {
         const Icon = SECTION_ICONS[row.id];
         return (
