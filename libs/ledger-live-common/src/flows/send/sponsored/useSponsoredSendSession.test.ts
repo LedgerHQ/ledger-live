@@ -61,6 +61,7 @@ const makeTransaction = (overrides: Record<string, unknown> = {}) =>
   }) as unknown as Transaction;
 
 const seam = {
+  providerName: "Provider",
   reservationDedupKey: jest.fn().mockReturnValue("7.5"),
   isEnergyDelivered: jest.fn(),
   awaitEnergyDelivery: jest.fn(),
@@ -520,8 +521,27 @@ describe("useSponsoredSendSession", () => {
       expect(mockLog).toHaveBeenCalledWith(
         "sponsored-send",
         "sponsored eligibility check failed",
-        expect.objectContaining({ network: "tron", error: expect.any(Error) }),
+        expect.objectContaining({ network: "tron", errorName: "Error" }),
       );
+    });
+
+    it("logs no detail of a refusal that names the user's country", async () => {
+      class LedgerAPI4xx extends Error {
+        name = "LedgerAPI4xx";
+        status = 403;
+        msg = "Country FR";
+      }
+      seam.checkEligibility.mockRejectedValue(new LedgerAPI4xx("Country FR"));
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+      expect(mockLog).toHaveBeenCalledWith("sponsored-send", "sponsored eligibility check failed", {
+        network: "tron",
+        provider: "Provider",
+        errorName: "LedgerAPI4xx",
+        status: 403,
+      });
+      expect(JSON.stringify(mockLog.mock.calls)).not.toContain("Country FR");
     });
 
     it("fails closed on an answer that is neither allowed nor blocked", async () => {
@@ -582,7 +602,7 @@ describe("useSponsoredSendSession", () => {
       const trc10 = {
         type: "TokenAccount",
         id: "trc10",
-        token: { contractAddress: "1002000", tokenType: "trc10" },
+        token: { contractAddress: "TIssuer", tokenIdentifier: "1002000", tokenType: "trc10" },
       } as unknown as TokenAccount;
 
       it.each([

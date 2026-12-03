@@ -25,12 +25,22 @@ import type { SponsoredSendActions } from "./useSponsoredSendOrchestration";
 const SEAM_KIND = "local";
 const LOG_TYPE = "sponsored-send";
 
-// The asset the user sends, as the seam identifies it.
+// The asset the user sends. The reference is the contract address, which is how a TRC20 is keyed; the
+// bridge keys a TRC10 by its tokenIdentifier, so for that type only the type is meaningful here.
 function sentAsset(account: AccountLike | null | undefined): AssetInfo | null {
   if (!account) return null;
   return account.type === "TokenAccount"
     ? { type: account.token.tokenType, assetReference: account.token.contractAddress }
     : { type: "native" };
+}
+
+// Only the class name and numeric status are safe to log: a refusal's message can name the user's country.
+function failureCategory(error: unknown): { errorName: string; status?: number } {
+  const status = (error as { status?: unknown } | null)?.status;
+  return {
+    errorName: error instanceof Error ? error.name : typeof error,
+    ...(typeof status === "number" ? { status } : {}),
+  };
 }
 
 export type SponsoredSendIntent = Awaited<ReturnType<typeof buildGenericTransactionIntent>>;
@@ -145,7 +155,7 @@ export function useSponsoredSendSession({
         log(LOG_TYPE, "sponsored eligibility check failed", {
           network,
           provider: seam.providerName,
-          error,
+          ...failureCategory(error),
         });
         settle("blocked");
       },
