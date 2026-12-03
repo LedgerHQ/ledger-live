@@ -114,6 +114,11 @@ on:
         type: string
         default: ""
 
+      pe_runners:
+        description: "PE mac runner evaluation: comma-separated runner labels, one iOS job each (repeat a label for 2 VMs on one host). Blank = rdt-r02-macrunner21,pa6-r102-srv-macrunner14"
+        required: false
+        type: string
+
   workflow_call:
     inputs:
       ref:
@@ -592,15 +597,16 @@ jobs:
           max_shards: 1
 
       # PE mac runner evaluation: every runner runs the identical full suite.
-      # Entry 1 runs on rdt-r02-macrunner21 (RDT), entry 2 on pa6-r102-srv-macrunner14 (PA6).
+      # One entry per pe_runners label; default rdt-r02-macrunner21 (RDT), pa6-r102-srv-macrunner14 (PA6).
       - name: Copy the full-suite shard to each evaluated mac runner
         id: pe-matrix
         env:
           MATRIX_IOS: ${{ steps.generate-shards.outputs.matrix_ios }}
+          PE_RUNNERS: ${{ inputs.pe_runners || 'rdt-r02-macrunner21,pa6-r102-srv-macrunner14' }}
         run: |
           node -e '
             const [fullSuite] = JSON.parse(process.env.MATRIX_IOS);
-            const runners = ["rdt-r02-macrunner21", "pa6-r102-srv-macrunner14"];
+            const runners = process.env.PE_RUNNERS.split(",").map((r) => r.trim()).filter(Boolean);
             const matrix = runners.map((runner, i) => ({ ...fullSuite, shard: i + 1, total: runners.length, runner }));
             console.log(`matrix_ios=${JSON.stringify(matrix)}`);
           ' >> "$GITHUB_OUTPUT"
