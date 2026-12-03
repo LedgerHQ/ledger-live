@@ -1,5 +1,6 @@
 import BigNumber from "bignumber.js";
 import { createSponsoredSendApi } from "@ledgerhq/coin-tron/api/index";
+import { EnergyRentProviderNotConfigured } from "@ledgerhq/coin-tron/types/errors";
 import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
 import { deserializeError, serializeError } from "@ledgerhq/wallet-api-core";
 import { buildGenericTransactionIntent } from "../../bridge/generic-coin-framework/buildIntent";
@@ -444,9 +445,7 @@ describe("getTronifyQuote", () => {
   });
 
   it("answers TRONIFY_UNAVAILABLE, not BLOCKED, when the provider is not configured", async () => {
-    const notConfigured = new Error("no tronify settings");
-    notConfigured.name = "EnergyRentProviderNotConfigured";
-    checkEligibility.mockRejectedValue(notConfigured);
+    checkEligibility.mockRejectedValue(new EnergyRentProviderNotConfigured("no tronify settings"));
 
     await expect(quote(quoteParams())).rejects.toMatchObject({
       name: "ExchangeError",
@@ -602,9 +601,7 @@ describe("createTronifyRentRecord", () => {
   });
 
   it("answers TRONIFY_UNAVAILABLE, not BLOCKED, when the provider is not configured", async () => {
-    const notConfigured = new Error("no tronify settings");
-    notConfigured.name = "EnergyRentProviderNotConfigured";
-    checkEligibility.mockRejectedValue(notConfigured);
+    checkEligibility.mockRejectedValue(new EnergyRentProviderNotConfigured("no tronify settings"));
 
     await expect(createRecord(rentParams())).rejects.toMatchObject({
       name: "ExchangeError",
@@ -765,7 +762,7 @@ describe("createTronifyRentRecord", () => {
     await expect(createRecord(rentParams())).rejects.toMatchObject({ cause: "TRONIFY_BLOCKED" });
   });
 
-  it("does not displace the previous request when the new call is blocked", async () => {
+  it("makes a blocked call replace the older request too, so one signable order is left", async () => {
     let releaseFirst!: () => void;
     buildEnergyRentRequest.mockImplementationOnce(
       () => new Promise(resolve => (releaseFirst = () => resolve(REQUEST))),
@@ -779,7 +776,25 @@ describe("createTronifyRentRecord", () => {
     });
 
     releaseFirst();
-    await expect(first).resolves.toMatchObject({ orderId });
+    await expect(first).rejects.toMatchObject({ cause: "TRONIFY_ORDER_FAILED" });
+    expectNoOrder();
+  });
+
+  it("invalidates an older request that finished its check while a newer one is still checking", async () => {
+    checkEligibility.mockResolvedValueOnce("allowed");
+    let releaseSecond!: () => void;
+    checkEligibility.mockImplementationOnce(
+      () => new Promise(resolve => (releaseSecond = () => resolve("allowed"))),
+    );
+    const first = createRecord(rentParams({ amount: "1" }));
+    const second = createRecord(rentParams({ amount: "2" }));
+
+    await expect(first).rejects.toMatchObject({ cause: "TRONIFY_ORDER_FAILED" });
+    expect(craftEnergyRentTransaction).not.toHaveBeenCalled();
+
+    releaseSecond();
+    await expect(second).resolves.toMatchObject({ orderId });
+    expect(craftEnergyRentTransaction).toHaveBeenCalledTimes(1);
   });
 
   it("rejects with an explicit code when the Tronify module fails to load", async () => {
