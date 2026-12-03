@@ -25,6 +25,7 @@ const server = listenToAgentIntentApi();
 
 function renderAgents() {
   const props = {
+    formatDate: (date: Date) => date.toISOString().slice(0, 10),
     onOpenAgent: jest.fn(),
     onCopyPrompt: jest.fn(),
     onHowItWorks: jest.fn(),
@@ -50,7 +51,7 @@ describe("Agents (Native)", () => {
     renderAgents();
 
     expect(await screen.findByText("Oscar’s agent")).toBeVisible();
-    expect(screen.getByText("OpenClaw · Active since 16 Apr 2026")).toBeVisible();
+    expect(screen.getByText("OpenClaw · Active since 2026-04-16")).toBeVisible();
   });
 
   it("should open an agent when its card is pressed", async () => {

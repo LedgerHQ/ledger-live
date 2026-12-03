@@ -46,7 +46,11 @@ export function Wallet40TabNavigator({
         <Tab.Screen name={NavigatorName.CardTab} component={CardLandingNavigator} />
       )}
       {isAgentIntentTabEnabled ? (
-        <Tab.Screen name={NavigatorName.AgentIntentTab} component={AgentIntentTabNavigator} />
+        <Tab.Screen
+          name={NavigatorName.AgentIntentTab}
+          component={AgentIntentTabNavigator}
+          options={{ headerShown: false }}
+        />
       ) : null}
     </Tab.Navigator>
   );
