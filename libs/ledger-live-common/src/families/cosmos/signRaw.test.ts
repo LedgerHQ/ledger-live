@@ -6,7 +6,8 @@ import { firstValueFrom, toArray } from "rxjs";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { clearBridgeCache, getAccountBridge } from "../../bridge";
 import { isGenericCoinFrameworkFamily } from "../../bridge/generic-coin-framework/genericCoinFrameworkFamilies";
-import { accountGetPublicKeyLogic, type WalletAPIContext } from "../../wallet-api/logic";
+import { accountGetPublicKeyLogic } from "../../wallet-api/logic/accountGetPublicKey";
+import type { WalletAPIContext } from "../../wallet-api/logic/context";
 import {
   getWalletApiIdFromAccountId,
   setWalletApiIdForAccountId,
