@@ -12,8 +12,15 @@ export type SettingsDebugRowViewProps = Readonly<SettingsRowProps & { id: Settin
 export function useSettingsDebugRows(
   port: SettingsDebugPort,
 ): readonly SettingsDebugRowViewProps[] {
-  const { userId, jsEngine, analyticsConsole, themeToggle, recoverDeeplinks, mockServerTransport } =
-    port.values;
+  const {
+    userId,
+    jsEngine,
+    analyticsConsole,
+    themeToggle,
+    recoverDeeplinks,
+    mockServerTransport,
+    jsThreadMonitor,
+  } = port.values;
   const labels = useSettingsDebugLabels();
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -48,6 +55,11 @@ export function useSettingsDebugRows(
 
   const onToggleMockServerTransport = useCallback(
     (value: boolean) => setValue({ key: "mockServerTransport", value }),
+    [setValue],
+  );
+
+  const onToggleJsThreadMonitor = useCallback(
+    (value: boolean) => setValue({ key: "jsThreadMonitor", value }),
     [setValue],
   );
 
@@ -111,6 +123,21 @@ export function useSettingsDebugRows(
               onToggle: onToggleMockServerTransport,
             },
             testID: "settings-debug-mock-server-transport",
+          },
+        ]),
+    ...(jsThreadMonitor === undefined
+      ? []
+      : [
+          {
+            id: "jsThreadMonitor" as const,
+            title: labels.jsThreadMonitor.title,
+            description: labels.jsThreadMonitor.description,
+            trailing: {
+              type: "toggle" as const,
+              value: jsThreadMonitor,
+              onToggle: onToggleJsThreadMonitor,
+            },
+            testID: "settings-debug-js-thread-monitor",
           },
         ]),
   ];

@@ -103,6 +103,16 @@ describe("useDebugSectionMenuViewModel", () => {
     expect(rowIdsOf("connectivity", { mockServerTransport: undefined })).toEqual([]);
   });
 
+  it("lists the JS thread monitor row in Performance, before the startup tool, when the app has the monitor", () => {
+    expect(rowIdsOf("performance", { jsThreadMonitor: false }, "mobile")).toEqual([
+      "jsThreadMonitor",
+      "startupPerformance",
+    ]);
+    expect(rowIdsOf("performance", { jsThreadMonitor: undefined }, "mobile")).toEqual([
+      "startupPerformance",
+    ]);
+  });
+
   it("goes back to the hub from the header", () => {
     const { viewModel, open } = renderSectionMenu("debugging");
 

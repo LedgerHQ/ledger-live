@@ -47,6 +47,11 @@ const resources = {
             title: "Mock server transport",
             description: "Connect to a device mock server instead of a physical device.",
           },
+          jsThreadMonitor: {
+            title: "JS thread monitor",
+            description:
+              "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics.",
+          },
           postOnboarding: {
             start: { button: "Start" },
             onboardingDate: { setButton: "Set", resetButton: "Reset" },

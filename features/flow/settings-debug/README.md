@@ -50,7 +50,8 @@ Analytics Console, Theme Toggle) are found too and stay usable in the results.
 - `settings`, a `SettingsDebugPort`: `values.userId` (a redacted `UserId`, exported only by
   `hooks/useSettingsDebugRows.ts`, the file allowed in
   `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
-  `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`, and
+  `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`,
+  `values.jsThreadMonitor`, and
   `setValue({ key, value })`, which the app stores.
 
 The user id shows in Information, the two toggles and the Recover deeplinks environment in
@@ -63,6 +64,13 @@ when the app has no such flag.
 device mock server transport on or off, and restarts if it needs to. The row is hidden when the app
 leaves it undefined, as mobile does. Connectivity shows on desktop because the catalog lists this row
 in it (`SETTINGS_DEBUG_ROWS`), even when the row is hidden.
+
+`values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
+JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
+
+Each row of `SETTINGS_DEBUG_ROWS` lists its `platforms`, like a tool. A section shows on a platform
+when it has a tool or a settings row of that platform: the JS thread monitor is mobile only, so
+desktop has no Performance section.
 
 ## Tools in this package
 
