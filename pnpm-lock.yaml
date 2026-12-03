@@ -16107,6 +16107,9 @@ importers:
       '@domain/entity-account-operation':
         specifier: workspace:*
         version: link:../../../domain/entity/account-operation
+      '@domain/entity-account-receive':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-receive
       '@domain/entity-account-staking':
         specifier: workspace:*
         version: link:../../../domain/entity/account-staking

@@ -1,4 +1,9 @@
-import { createAccountDataRouter, type AccountDataSource } from "@domain/api-account-data";
+import {
+  AccountDataNotServedError,
+  createAccountDataRouter,
+  type AccountDataSource,
+} from "@domain/api-account-data";
+import { AccountReceiveSchema } from "@domain/entity-account-receive";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { AccountDataSourceIdSchema } from "@domain/entity-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
@@ -607,6 +612,76 @@ describe("createCoinModuleSource", () => {
         sourceId: "full-sync",
       });
     });
+  });
+});
+
+const receiveOf = ({ key, path }: AccountDescriptor) =>
+  AccountReceiveSchema.parse({
+    address: key,
+    verification: { type: "address", path, address: key },
+  });
+
+describe("receive", () => {
+  const isReceiveFromDescriptor = jest.fn(
+    ({ type, network }: AccountDescriptor) => type === "address" && network !== "hedera",
+  );
+  const receiveFromDescriptor = jest.fn(receiveOf);
+  const host: CoinModuleHost = {
+    isCurrencySupported: id => ["bitcoin", "ethereum", "hedera"].includes(id),
+    readsXpub: () => true,
+    getApi: async () => undefined,
+    isReceiveFromDescriptor,
+    receiveFromDescriptor,
+  };
+  const hedera = address("hedera", "0.0.1234");
+  const fullSyncReceive = jest.fn(async () => receiveOf(address("ethereum", "0xfallback")));
+  const routerOf = (coinModuleHost: CoinModuleHost) =>
+    createAccountDataRouter([
+      createCoinModuleSource(coinModuleHost),
+      { ...fallback, read: { receive: fullSyncReceive } },
+    ]);
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it("serves an account the host reads the receive of from its descriptor", () => {
+    const { supports } = createCoinModuleSource(host);
+    expect(supports(ethereum, "receive")).toBe(true);
+    expect(supports(ethereum, "balance")).toBe(true);
+  });
+
+  it("leaves to the next source a utxo account, a key that is not the receive address, and a currency without coin module", () => {
+    const { supports } = createCoinModuleSource(host);
+    expect(supports(utxo, "receive")).toBe(false);
+    expect(supports(hedera, "receive")).toBe(false);
+    expect(supports(address("ethereum_sepolia", "0x1"), "receive")).toBe(false);
+    expect(supports(hedera, "balance")).toBe(true);
+  });
+
+  it("serves no receive when the host does not read it from the descriptor", () => {
+    expect(createCoinModuleSource(hostOf({}).host).supports(ethereum, "receive")).toBe(false);
+  });
+
+  it("reads the receive from the descriptor, with no FullSync", async () => {
+    await expect(routerOf(host).read("receive", ethereum)).resolves.toMatchObject({
+      sourceId: "coin-module",
+      data: receiveOf(ethereum),
+    });
+    expect(receiveFromDescriptor).toHaveBeenCalledWith(ethereum);
+    expect(fullSyncReceive).not.toHaveBeenCalled();
+  });
+
+  it("goes straight to FullSync for an account it does not serve", async () => {
+    await expect(routerOf(host).read("receive", hedera)).resolves.toMatchObject({
+      sourceId: "full-sync",
+    });
+    expect(receiveFromDescriptor).not.toHaveBeenCalled();
+  });
+
+  it("refuses to read the receive of an account it does not serve", async () => {
+    const read = createCoinModuleSource(host).read?.receive;
+    await expect(read?.(targetOf(hedera), undefined)).rejects.toThrow(AccountDataNotServedError);
+    await expect(read?.(targetOf(utxo), undefined)).rejects.toThrow(AccountDataNotServedError);
+    expect(receiveFromDescriptor).not.toHaveBeenCalled();
   });
 });
 
