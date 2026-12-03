@@ -2,10 +2,8 @@ import React from "react";
 import { Pressable, Text } from "@ledgerhq/lumen-ui-rnative";
 import { ChevronDown } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
-import {
-  getSettingsSelectSheetSizing,
-  SettingsSelectSheetContent,
-} from "../../../../native/SettingsSelectSheet/SettingsSelectSheetContent";
+import { SettingsSelectSheetContent } from "../../../../native/SettingsSelectSheet/SettingsSelectSheetContent";
+import { getSettingsSelectSheetSizing } from "../../../../native/SettingsSelectSheet/settingsSelectSheetSizing";
 import type { SettingsRowSelectProps } from "./SettingsRowSelect.types";
 import { useSettingsRowSelectSheet } from "./useSettingsRowSelectSheet";
 
