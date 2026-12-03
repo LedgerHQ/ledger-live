@@ -27,6 +27,24 @@ describe("formatDecimal", () => {
     expect(formatDecimal("1643.310")).toBe("1,643.31");
   });
 
+  it.each([
+    ["1", "1"],
+    ["12", "12"],
+    ["123", "123"],
+    ["1234", "1,234"],
+    ["12345", "12,345"],
+    ["123456", "123,456"],
+    ["1234567.000", "1,234,567"],
+  ])("should group %s as %s", (value, grouped) => {
+    expect(formatDecimal(value)).toBe(grouped);
+  });
+
+  it("should format a very long amount", () => {
+    expect(formatDecimal(`${"9".repeat(99_999)}.${"0".repeat(100_000)}1`)).toMatch(
+      /^999,999,.*,999\.0+1$/,
+    );
+  });
+
   it("should reject a value that is not a plain decimal", () => {
     expect(formatDecimal("1e3")).toBeUndefined();
   });
