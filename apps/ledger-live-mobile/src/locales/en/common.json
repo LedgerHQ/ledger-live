@@ -12561,6 +12561,7 @@
     "request": {
       "swapTitle": "Swap request",
       "sendTitle": "Send request",
+      "loadFailed": "We could not load this request. Check your connection and try again.",
       "send": "Send",
       "receive": "Receive",
       "provider": "with {{provider}}",

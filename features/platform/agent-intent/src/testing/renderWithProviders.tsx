@@ -52,6 +52,7 @@ const RESOURCES = {
         request: {
           swapTitle: "Swap request",
           sendTitle: "Send request",
+          loadFailed: "We could not load this request.",
           send: "Send",
           receive: "Receive",
           provider: "with {{provider}}",

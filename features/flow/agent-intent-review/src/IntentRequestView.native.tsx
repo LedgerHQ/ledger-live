@@ -186,11 +186,14 @@ function ReadyRequest({ request, onReview, onReject }: ReadyProps) {
 }
 
 export function IntentRequestView(props: IntentRequestViewProps) {
+  const { t } = useTranslation();
   switch (props.status) {
     case "loading":
       return <LoadingState />;
     case "error":
-      return <ErrorState onRetry={props.onRetry} />;
+      return (
+        <ErrorState description={t("agentIntent.request.loadFailed")} onRetry={props.onRetry} />
+      );
     case "ready":
       return <ReadyRequest {...props} />;
   }
