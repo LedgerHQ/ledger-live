@@ -1,4 +1,5 @@
 import { toDatadogBroadcastLog } from "./datadogEvent";
+import { buildTransactionFailureEvent } from "./eventBuilders";
 import {
   TransactionDataSource,
   TransactionPathway,
@@ -162,5 +163,36 @@ describe("toDatadogBroadcastLog", () => {
 
     expect(log?.attributes).not.toHaveProperty("http_status");
     expect(log?.attributes).not.toHaveProperty("error_code");
+  });
+
+  it("preserves http_status and error_code across buildTransactionFailureEvent for RPC envelopes and plain objects", () => {
+    const walletApiEnvelope = {
+      getData: () => ({
+        code: "ERR_BAD_RESPONSE",
+        message: "Bad Gateway",
+        response: { status: 502 },
+      }),
+    };
+    const fromEnvelope = toDatadogBroadcastLog(
+      buildTransactionFailureEvent(common, {
+        stage: TransactionStage.Broadcast,
+        error: walletApiEnvelope,
+      }),
+    );
+    expect(fromEnvelope?.attributes).toMatchObject({
+      http_status: 502,
+      error_code: "ERR_BAD_RESPONSE",
+    });
+
+    const fromPlainObject = toDatadogBroadcastLog(
+      buildTransactionFailureEvent(common, {
+        stage: TransactionStage.Broadcast,
+        error: { message: "Service Unavailable", status: 503, code: "ERR_NETWORK" },
+      }),
+    );
+    expect(fromPlainObject?.attributes).toMatchObject({
+      http_status: 503,
+      error_code: "ERR_NETWORK",
+    });
   });
 });

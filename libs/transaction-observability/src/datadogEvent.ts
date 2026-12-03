@@ -1,3 +1,4 @@
+import { extractValidatedTransportFields } from "./errorCategory";
 import { sanitizeErrorMessage } from "./errorMessage";
 import { TransactionStage, type LogEvent } from "./logEvent";
 
@@ -6,6 +7,14 @@ export type DatadogBroadcastLog = {
   status: "success" | "failure";
   attributes: Record<string, unknown>;
 };
+
+function extractErrorDetails(error: Error): Record<string, string | number> {
+  const { status, code } = extractValidatedTransportFields(error);
+  return {
+    ...(status !== undefined ? { http_status: status } : {}),
+    ...(code !== undefined ? { error_code: code } : {}),
+  };
+}
 
 /**
  * Maps a transaction {@link LogEvent} to a Datadog log, or `null` when it is not a broadcast
@@ -21,28 +30,6 @@ export type DatadogBroadcastLog = {
  * {@link sanitizeErrorMessage}: its text comes from the node or the coin module and can quote the
  * transaction (coin-zcash redacts long hex runs in its own log, then rethrows the original error).
  */
-const SYMBOLIC_ERROR_CODE = /^[A-Z][A-Z0-9_]{1,47}$/;
-
-type ErrorWithTransportFields = Error & {
-  status?: unknown;
-  code?: unknown;
-  response?: { status?: unknown };
-};
-
-function extractErrorDetails(error: Error): Record<string, string | number> {
-  const { status: rawStatus, code, response } = error as ErrorWithTransportFields;
-  const status = rawStatus ?? response?.status;
-  const details: Record<string, string | number> = {};
-  if (typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599) {
-    details.http_status = status;
-  }
-  if (typeof code === "number" && Number.isInteger(code)) {
-    details.error_code = String(code);
-  } else if (typeof code === "string" && SYMBOLIC_ERROR_CODE.test(code)) {
-    details.error_code = code;
-  }
-  return details;
-}
 
 export function toDatadogBroadcastLog(event: LogEvent): DatadogBroadcastLog | null {
   // Intents only exist at the sign stage, so this also leaves success and failure only.
