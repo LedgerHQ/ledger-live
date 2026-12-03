@@ -9,7 +9,6 @@ The screen reads the BFF through `@domain/api-agent-intent` and takes app naviga
 
 ```tsx
 <Agents
-  formatDate={formatDate}
   onOpenAgent={openAgent}
   onCopyPrompt={copy}
   onHowItWorks={openGuide}
