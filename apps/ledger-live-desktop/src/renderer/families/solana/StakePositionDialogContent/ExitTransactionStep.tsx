@@ -2,7 +2,7 @@ import React, { useCallback, useMemo } from "react";
 import BigNumber from "bignumber.js";
 import { DialogBody } from "@ledgerhq/lumen-ui-react";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
-import { SyncSkipUnderPriority } from "@ledgerhq/live-common/bridge/react/index";
+import { SyncSkipUnderPriority, useBridgeSync } from "@ledgerhq/live-common/bridge/react/index";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { requireStakePositionId } from "@ledgerhq/live-common/families/solana/logic";
 import {
@@ -77,6 +77,9 @@ function buildExitTransaction(
 
 const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
+/** The network may have taken the transaction, whose confirmation just did not come in time. */
+const isConfirmationTimeout = ({ name }: Error) => name === "SolanaTxConfirmationTimeout";
+
 /** Prepares the exit transaction of the position, then signs it on the device and broadcasts it. */
 export function ExitTransactionStep({
   requestId,
@@ -99,6 +102,7 @@ export function ExitTransactionStep({
   const dispatch = useDispatch();
   const mevProtected = useSelector(mevProtectionSelector);
   const markTransacted = useMarkStakePositionTransacted();
+  const sync = useBridgeSync();
   const { transaction, status, bridgeError, bridgePending } = useBridgeTransaction<Transaction>(
     bridge,
     () => ({
@@ -166,10 +170,33 @@ export function ExitTransactionStep({
         // The wallet may lock meanwhile, which unmounts the dialog: its failure screen, which opens
         // the request again, would never show, and the request would stay committed for good.
         reopenStakePosition(requestId);
-        handleFailed(toError(error));
+        const failure = toError(error);
+        // A rejected broadcast can still have landed. The account is synced, and the dialog waits
+        // for it before it prepares another exit; a timeout is awaited on the backend as well, as
+        // a transaction the position may still show.
+        sync({
+          type: "SYNC_ONE_ACCOUNT",
+          accountId,
+          priority: 10,
+          reason: "stake-position-exit-failed",
+        });
+        if (isConfirmationTimeout(failure)) markTransacted({ ownerAddress, positionId, action });
+        handleFailed(failure);
       });
     },
-    [broadcast, handleBroadcasted, handleFailed, onSigned, requestId],
+    [
+      accountId,
+      action,
+      broadcast,
+      handleBroadcasted,
+      handleFailed,
+      markTransacted,
+      onSigned,
+      ownerAddress,
+      positionId,
+      requestId,
+      sync,
+    ],
   );
 
   if (stage === "broadcasting") {
