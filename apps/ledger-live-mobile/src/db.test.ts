@@ -1,6 +1,9 @@
 import type { PersistedCAL } from "@domain/api-currency-token";
 import storage from "LLM/storage";
 import type { AccountRaw } from "@ledgerhq/types-live";
+import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
+import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
+import { accountPrivateInfoStore } from "LLM/storage/accountPrivateInfoStore";
 import { getAccounts, getCountervalues, saveAccounts, saveCryptoAssetsCacheState } from "./db";
 
 describe("saveCryptoAssetsCacheState", () => {
@@ -70,5 +73,165 @@ describe("saveAccounts", () => {
     await saveAccounts({ active: [stored] });
 
     expect(await getAccounts()).toEqual({ active: [stored] });
+  });
+});
+
+const plainStorageDump = async () => {
+  const asyncKeys = await asyncStorageWrapper.keys();
+  const asyncValues = await asyncStorageWrapper.get<unknown>([...asyncKeys]);
+  const mmkvValues = mmkvStorageWrapper.get<unknown>(mmkvStorageWrapper.keys());
+  return JSON.stringify([asyncKeys, asyncValues, mmkvStorageWrapper.keys(), mmkvValues]);
+};
+const wipePrivateStore = async () =>
+  accountPrivateInfoStore.remove(await accountPrivateInfoStore.keys());
+
+describe("account private info", () => {
+  const VIEWING_KEY = "uview1testfixture0123456789";
+  const MEMO = "memo that must stay private";
+  const privateInfo = {
+    ufvk: VIEWING_KEY,
+    transactions: [{ hash: "tx-1", memo: MEMO }],
+    syncState: { height: 42 },
+  };
+  const makeAccount = (id: string, withPrivateInfo = true) =>
+    ({
+      id,
+      balance: "1",
+      ...(withPrivateInfo ? { privateInfo } : {}),
+    }) as AccountRaw;
+  beforeEach(async () => {
+    await storage.delete(await storage.keys());
+    await wipePrivateStore();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("keeps private info out of plain storage", async () => {
+    await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] });
+
+    const record = (await storage.get("accounts.active.acc-1")) as
+      | { data: Record<string, unknown> }
+      | undefined;
+    expect(record?.data).not.toHaveProperty("privateInfo");
+    const dump = await plainStorageDump();
+    expect(dump).toContain("acc-1");
+    expect(dump).not.toContain("uview");
+    expect(dump).not.toContain(MEMO);
+  });
+
+  it("gives the account back with its private info", async () => {
+    await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] });
+
+    const { active } = await getAccounts();
+
+    expect(active).toHaveLength(1);
+    expect(active[0].data).toEqual(makeAccount("acc-1"));
+  });
+
+  it("loads the account without private info when the key is gone", async () => {
+    await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] });
+    await wipePrivateStore();
+
+    const { active } = await getAccounts();
+
+    expect(active).toHaveLength(1);
+    expect(active[0].data).toEqual(makeAccount("acc-1", false));
+  });
+
+  it("moves a legacy plain copy to the private store", async () => {
+    await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
+
+    const { active } = await getAccounts();
+
+    expect(active[0].data).toEqual(makeAccount("acc-1"));
+    const record = (await storage.get("accounts.active.acc-1")) as
+      | { data: Record<string, unknown> }
+      | undefined;
+    expect(record?.data).not.toHaveProperty("privateInfo");
+    expect(await accountPrivateInfoStore.get("acc-1")).toEqual(privateInfo);
+    expect(await plainStorageDump()).not.toContain("uview");
+  });
+
+  it("prefers the private store when a crash left both a plain copy and a private entry", async () => {
+    const newerPrivateInfo = { ...privateInfo, syncState: { height: 43 } };
+    await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
+    await accountPrivateInfoStore.set([["acc-1", newerPrivateInfo]]);
+
+    const { active } = await getAccounts();
+
+    expect(active[0].data).toEqual({ ...makeAccount("acc-1"), privateInfo: newerPrivateInfo });
+    expect(await plainStorageDump()).not.toContain("uview");
+  });
+
+  it("leaves a legacy plain copy in place while the private store cannot take it", async () => {
+    await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
+    jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
+
+    const { active } = await getAccounts();
+
+    expect(active[0].data).toEqual(makeAccount("acc-1"));
+    const record = (await storage.get("accounts.active.acc-1")) as
+      | { data: Record<string, unknown> }
+      | undefined;
+    expect(record?.data).toHaveProperty("privateInfo");
+  });
+
+  it("deletes the private entry when the account is removed", async () => {
+    await saveAccounts({
+      active: [
+        { data: makeAccount("acc-1"), version: 1 },
+        { data: makeAccount("acc-2"), version: 1 },
+      ],
+    });
+
+    await saveAccounts({ active: [{ data: makeAccount("acc-2"), version: 1 }] });
+
+    expect(await accountPrivateInfoStore.keys()).toEqual(["acc-2"]);
+  });
+
+  it("deletes the private entry when the account no longer carries private info", async () => {
+    await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] });
+
+    await saveAccounts({ active: [{ data: makeAccount("acc-1", false), version: 1 }] });
+
+    expect(await accountPrivateInfoStore.keys()).toEqual([]);
+    expect((await getAccounts()).active[0].data).toEqual(makeAccount("acc-1", false));
+  });
+
+  it("only touches the private store for the accounts that changed", async () => {
+    await saveAccounts({
+      active: [
+        { data: makeAccount("acc-1"), version: 1 },
+        { data: makeAccount("acc-2"), version: 1 },
+      ],
+    });
+    const setSpy = jest.spyOn(accountPrivateInfoStore, "set");
+    const removeSpy = jest.spyOn(accountPrivateInfoStore, "remove");
+
+    await saveAccounts(
+      {
+        active: [
+          { data: makeAccount("acc-1"), version: 1 },
+          { data: makeAccount("acc-2"), version: 1 },
+        ],
+      },
+      { changed: ["acc-2"] },
+    );
+
+    expect(setSpy).toHaveBeenCalledWith([["acc-2", privateInfo]]);
+    expect(removeSpy).not.toHaveBeenCalledWith(expect.arrayContaining(["acc-1"]));
+  });
+
+  it("throws before saving any record when the private store cannot be written", async () => {
+    jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
+
+    await expect(
+      saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] }),
+    ).rejects.toThrow("unavailable");
+
+    expect(await storage.get("accounts.active.acc-1")).toBeFalsy();
+    expect(await plainStorageDump()).not.toContain("uview");
   });
 });

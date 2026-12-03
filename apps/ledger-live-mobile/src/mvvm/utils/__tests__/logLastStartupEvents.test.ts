@@ -3,6 +3,8 @@ import { track } from "@shared/analytics";
 import { DdRum } from "@datadog/mobile-react-native";
 import { DdRumReactNavigationTracking } from "@datadog/mobile-react-navigation";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
+import type { AccountRaw } from "@ledgerhq/types-live";
+import { saveAccounts } from "~/db";
 import { navigationRef } from "~/rootnavigation";
 import { viewNamePredicate } from "~/datadog";
 import { ddAddViewLoadingTime } from "../ddAddViewLoadingTime";
@@ -223,6 +225,29 @@ describe("logLastStartupEvents", () => {
       fullStorage_keyCount: 5,
       fullStorage_size: expect.any(Number), // MMKV size is not predictable in tests
     });
+  });
+
+  it("startup summary carries no viewing key", async () => {
+    const account = {
+      id: "acc-1",
+      privateInfo: { ufvk: "uview1testfixture0123456789", memo: "private memo" },
+    } as unknown as AccountRaw;
+    await saveAccounts({ active: [{ data: account, version: 1 }] });
+    mmkvStorageWrapper.monitor(true);
+    mmkvStorageWrapper.get(mmkvStorageWrapper.keys());
+    const storageData = { readTime: 10, mmkvRead: mmkvStorageWrapper.flushAccessedKeys(false) };
+
+    expect(storageData.mmkvRead.map(read => read.key)).toContain("accounts.active.acc-1");
+
+    logStartupEvent<StoreStorageData>(STARTUP_EVENTS.STORE_STORAGE_READ, storageData);
+    await logLastStartupEvents(STARTUP_EVENTS.APP_STARTED);
+    const navReadyEventPromise = logLastStartupEvents(STARTUP_EVENTS.NAV_READY);
+    jest.advanceTimersByTime(LAST_EVENTS_BUFFER);
+    await navReadyEventPromise;
+
+    expect(track).toHaveBeenCalledWith("app_startup_events", expect.anything());
+    expect(JSON.stringify(jest.mocked(track).mock.calls)).not.toContain("uview");
+    expect(JSON.stringify(storageData)).not.toContain("uview");
   });
 
   it("tracks the time taken by the bridges currency hydration", async () => {

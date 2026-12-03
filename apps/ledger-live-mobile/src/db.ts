@@ -9,6 +9,7 @@ import type {
 import { StateDB, useDBRaw } from "@ledgerhq/live-common/hooks/useDBRaw";
 import { useCallback } from "react";
 import storage from "LLM/storage";
+import { accountPrivateInfoStore } from "LLM/storage/accountPrivateInfoStore";
 import type { User } from "./types/store";
 import type {
   MarketListConfigState,
@@ -150,6 +151,49 @@ export async function saveKnownDevices(obj: PersistedKnownDevicesState): Promise
 }
 
 type StoredAccount = { data: AccountRaw; version: number };
+type AccountRawWithPrivateInfo = AccountRaw & { privateInfo?: unknown };
+
+const hasPrivateInfo = (data: AccountRawWithPrivateInfo) => data.privateInfo != null;
+
+/**
+ * Moves each account's private info to the encrypted store, so the record in plain storage never
+ * holds one. A record that still holds one is a legacy copy: the private store takes it over and
+ * the record is rewritten without it. An account with no private info is loaded without one.
+ */
+async function attachPrivateInfo(active: StoredAccount[]): Promise<StoredAccount[]> {
+  const attached: StoredAccount[] = [];
+  const scrubbed: [string, StoredAccount][] = [];
+
+  for (const account of active) {
+    const { privateInfo: legacyPrivateInfo, ...rest } = account.data as AccountRawWithPrivateInfo;
+    const storedPrivateInfo = await accountPrivateInfoStore.get(account.data.id);
+    let privateInfo = storedPrivateInfo;
+
+    if (legacyPrivateInfo != null) {
+      privateInfo = storedPrivateInfo ?? legacyPrivateInfo;
+      const isProtected =
+        storedPrivateInfo !== undefined ||
+        (await accountPrivateInfoStore.set([[account.data.id, legacyPrivateInfo]]).then(
+          () => true,
+          () => false,
+        ));
+      if (isProtected) {
+        scrubbed.push([formatAccountDBKey(account.data.id), { ...account, data: rest }]);
+      }
+    }
+
+    attached.push(
+      privateInfo === undefined
+        ? { ...account, data: rest }
+        : { ...account, data: { ...rest, privateInfo } as AccountRaw },
+    );
+  }
+
+  if (scrubbed.length > 0) {
+    await storage.save(scrubbed);
+  }
+  return attached;
+}
 
 const formatAccountDBKey = (id: string): string => `${ACCOUNTS_DB_PREFIX}${id}`;
 
@@ -180,7 +224,7 @@ async function unsafeGetAccounts(): Promise<{
     }
 
     return {
-      active,
+      active: await attachPrivateInfo(active),
     };
   }
 
@@ -224,9 +268,30 @@ async function unsafeSaveAccounts(
     ? dbData
     : dbData.filter(([_key, { data }]) => stats.changed.includes(data.id));
 
+  const privateInfoToSet: [string, unknown][] = [];
+  const privateInfoToRemove: string[] = [];
+  const persistedChanges = dbDataWithOnlyChanges.map<[string, StoredAccount]>(
+    ([key, { data, version }]) => {
+      const { privateInfo, ...rest } = data as AccountRawWithPrivateInfo;
+      if (hasPrivateInfo(data)) privateInfoToSet.push([data.id, privateInfo]);
+      else privateInfoToRemove.push(data.id);
+      return [key, { data: rest, version }];
+    },
+  );
+
+  // The private store is written first: a failed write throws here, before any record is saved.
+  if (privateInfoToSet.length > 0) {
+    await accountPrivateInfoStore.set(privateInfoToSet);
+  }
+  const deletedAccountIds = deletedKeys.map(key => key.slice(ACCOUNTS_DB_PREFIX.length));
+  const privateInfoIdsToRemove = [...privateInfoToRemove, ...deletedAccountIds];
+  if (privateInfoIdsToRemove.length > 0) {
+    await accountPrivateInfoStore.remove(privateInfoIdsToRemove);
+  }
+
   /** persist store data to DB */
   await storage.save<StoredAccount | string[]>([
-    ...dbDataWithOnlyChanges, // also store an index of ids to keep sort in memory
+    ...persistedChanges, // also store an index of ids to keep sort in memory
     [ACCOUNTS_KEY_SORT, newAccounts.map(a => a.data.id)],
   ]);
 
