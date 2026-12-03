@@ -543,19 +543,6 @@ export async function performTransparentSync(
     ...(_operations as BtcOperation[]),
     ...newUniqueOperations.filter(op => !mergedOperationIds.has(op.id)),
   ];
-  const balanceOperations = removeReplaced(balanceCandidates, Date.now(), true);
-  const keptOperationHashes = new Set(balanceOperations.map(op => op.hash));
-  const removedOperationHashes = new Set(
-    balanceCandidates.filter(op => !keptOperationHashes.has(op.hash)).map(op => op.hash),
-  );
-
-  const rawUtxos = await wallet.getAccountUnspentUtxos(walletAccount);
-  const filteredRawUtxos = rawUtxos.filter(utxo => {
-    if (utxo.block_height !== null) return true;
-    if (!utxo.rbf) return true;
-    return !removedOperationHashes.has(utxo.output_hash);
-  });
-  const utxos = filteredRawUtxos.map(utxo => fromWalletUtxo(utxo, changeAddresses));
 
   const compareCandidates = (a: BtcOperation, b: BtcOperation): number => {
     const aConfirmed = typeof a.blockHeight === "number";
@@ -585,7 +572,23 @@ export async function performTransparentSync(
     }
   }
 
-  const finalUtxos = utxos.filter(utxo => !supersededOperationHashes.has(utxo.hash));
+  const acceptedCandidates = balanceCandidates.filter(
+    op => !supersededOperationHashes.has(op.hash),
+  );
+  const balanceOperations = removeReplaced(acceptedCandidates, Date.now(), true);
+  const keptOperationHashes = new Set(balanceOperations.map(op => op.hash));
+  const removedOperationHashes = new Set(
+    acceptedCandidates.filter(op => !keptOperationHashes.has(op.hash)).map(op => op.hash),
+  );
+
+  const rawUtxos = await wallet.getAccountUnspentUtxos(walletAccount);
+  const filteredRawUtxos = rawUtxos.filter(utxo => {
+    if (supersededOperationHashes.has(utxo.output_hash)) return false;
+    if (utxo.block_height !== null) return true;
+    if (!utxo.rbf) return true;
+    return !removedOperationHashes.has(utxo.output_hash);
+  });
+  const finalUtxos = filteredRawUtxos.map(utxo => fromWalletUtxo(utxo, changeAddresses));
 
   const transparentBalance = finalUtxos.reduce(
     (total, utxo) => total.plus(utxo.value),

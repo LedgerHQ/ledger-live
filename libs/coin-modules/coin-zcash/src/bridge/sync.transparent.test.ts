@@ -1359,6 +1359,175 @@ describe("performTransparentSync", () => {
       nowSpy.mockRestore();
     }
   });
+
+  it("keeps a recent unconfirmed RBF coin when a fetched lower-height loser conflicts with a higher-height winner", async () => {
+    const nowSpy = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(new Date("2026-07-01T00:10:00.000Z").getTime());
+    try {
+      const confirmedA = "0a".repeat(32);
+      const fetchedLoserB = "0b".repeat(32);
+      const unconfirmedRbfC = "0c".repeat(32);
+      const inputX = {
+        address: OWN,
+        value: "50000",
+        sequence: 0xfffffffe,
+        output_hash: "1a".repeat(32),
+        output_index: 0,
+      };
+      const inputY = {
+        address: OWN,
+        value: "40000",
+        sequence: 0xfffffffe,
+        output_hash: "1b".repeat(32),
+        output_index: 0,
+      };
+
+      const txA: TX = {
+        ...outgoingTx(),
+        id: confirmedA,
+        received_at: "2026-07-01T00:05:00.000Z",
+        block: { height: 300, hash: "2a".repeat(32), time: "2026-07-01T00:05:00.000Z" },
+        inputs: [inputX],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: confirmedA,
+            output_index: 0,
+            value: "15000",
+            block_height: 300,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: confirmedA,
+            output_index: 1,
+            value: "25000",
+            block_height: 300,
+          }),
+        ],
+      };
+      const txB: TX = {
+        ...outgoingTx(),
+        id: fetchedLoserB,
+        received_at: "2026-07-01T00:01:00.000Z",
+        block: { height: 200, hash: "2b".repeat(32), time: "2026-07-01T00:01:00.000Z" },
+        inputs: [inputX, inputY],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: fetchedLoserB,
+            output_index: 0,
+            value: "40000",
+            block_height: 200,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: fetchedLoserB,
+            output_index: 1,
+            value: "40000",
+            block_height: 200,
+          }),
+        ],
+      };
+      const txC: TX = {
+        ...outgoingTx(),
+        id: unconfirmedRbfC,
+        received_at: "2026-07-01T00:08:00.000Z",
+        block: undefined,
+        inputs: [inputY],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: unconfirmedRbfC,
+            output_index: 0,
+            value: "10000",
+            block_height: null,
+            rbf: true,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: unconfirmedRbfC,
+            output_index: 1,
+            value: "20000",
+            block_height: null,
+            rbf: true,
+          }),
+        ],
+      } as unknown as TX;
+
+      getAccountTransactions.mockResolvedValue({ txs: [txA, txB, txC] });
+      getAccountUnspentUtxos.mockResolvedValue([
+        output({
+          address: CHANGE,
+          output_hash: confirmedA,
+          output_index: 1,
+          value: "25000",
+          block_height: 300,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: fetchedLoserB,
+          output_index: 1,
+          value: "40000",
+          block_height: 200,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: unconfirmedRbfC,
+          output_index: 1,
+          value: "20000",
+          block_height: null,
+          rbf: true,
+        }),
+      ]);
+
+      const initialAccount = {
+        id: "js:2:zcash:xpub6DZ:",
+        operations: [
+          {
+            id: `js:2:zcash:xpub6DZ:-${unconfirmedRbfC}-OUT`,
+            hash: unconfirmedRbfC,
+            type: "OUT",
+            value: new BigNumber(20_000),
+            fee: new BigNumber(10_000),
+            blockHash: null,
+            blockHeight: null,
+            senders: [OWN],
+            recipients: [THEIRS],
+            accountId: "js:2:zcash:xpub6DZ:",
+            date: new Date("2026-07-01T00:08:00.000Z"),
+            extra: { inputs: [`${inputY.output_hash}-${inputY.output_index}`] },
+          },
+          {
+            id: `js:2:zcash:xpub6DZ:-${confirmedA}-OUT`,
+            hash: confirmedA,
+            type: "OUT",
+            value: new BigNumber(25_000),
+            fee: new BigNumber(10_000),
+            blockHash: "2a".repeat(32),
+            blockHeight: 300,
+            senders: [OWN],
+            recipients: [THEIRS],
+            accountId: "js:2:zcash:xpub6DZ:",
+            date: new Date("2026-07-01T00:05:00.000Z"),
+            extra: { inputs: [`${inputX.output_hash}-${inputX.output_index}`] },
+          },
+        ],
+        bitcoinResources: { utxos: [], walletAccount: walletAccount() },
+      };
+
+      const shape = await performTransparentSync(
+        info({ initialAccount }),
+        signerContext,
+        testContext,
+      );
+
+      expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([confirmedA, unconfirmedRbfC]);
+      expect(shape.balance).toEqual(new BigNumber(45_000));
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });
 
 describe("zcashSyncShielded", () => {
