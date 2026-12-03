@@ -1,4 +1,5 @@
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
+import semver from "semver";
 import { DmkCompatTransport } from "@ledgerhq/live-dmk-shared";
 import type { ConnectAppDAInput } from "@ledgerhq/live-dmk-shared";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -46,6 +47,21 @@ function createRequiredDerivation(params: {
   };
 }
 
+function withRequestFloor(getMinVersion: GetMinVersion, requestFloor?: string): GetMinVersion {
+  if (requestFloor === undefined) return getMinVersion;
+  if (semver.valid(requestFloor) === null) {
+    throw new Error(`The app version floor ${requestFloor} is not a semver version`);
+  }
+  return (appName, model) => {
+    const configured = getMinVersion(appName, model);
+    const configuredIsHigher =
+      configured !== undefined &&
+      semver.valid(configured) !== null &&
+      semver.gt(configured, requestFloor);
+    return configuredIsHigher ? configured : requestFloor;
+  };
+}
+
 export function buildConnectAppDeviceActionInput(params: {
   dmk: DeviceManagementKit;
   sessionId: string;
@@ -64,7 +80,10 @@ export function buildConnectAppDeviceActionInput(params: {
   } = params;
 
   return {
-    application: buildApplicationDependency(ensureAppReadyInput.appName, getMinVersion),
+    application: buildApplicationDependency(
+      ensureAppReadyInput.appName,
+      withRequestFloor(getMinVersion, ensureAppReadyInput.minVersion),
+    ),
     dependencies: ensureAppReadyInput.dependencies.map(appName =>
       buildApplicationDependency(appName, getMinVersion),
     ),

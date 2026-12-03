@@ -1,0 +1,70 @@
+import {
+  enrollmentRequest,
+  enrollmentSearch,
+  recoveryRequest,
+  recoverySearch,
+} from "../__tests__/agentLinkKit";
+import { agentEnrollmentSearch } from "../internals/agentIntentSdk/enrollment";
+import { agentRecoverySearch } from "../internals/agentIntentSdk/recovery";
+import { isAgentRecoveryRequest, validateAgentLink } from "./agentLink";
+
+describe("validateAgentLink", () => {
+  it("should accept an enrollment link with a relay channel", () => {
+    expect(validateAgentLink(enrollmentSearch(), "production")).toEqual({
+      status: "valid",
+      request: enrollmentRequest(),
+    });
+  });
+
+  it("should accept a recovery link with a relay channel and keep its previous trustchain", () => {
+    const validation = validateAgentLink(
+      agentRecoverySearch(recoveryRequest("root-7")),
+      "production",
+    );
+
+    expect(validation).toMatchObject({
+      status: "valid",
+      request: { previousTrustchainId: "root-7" },
+    });
+    expect(validation.status === "valid" && isAgentRecoveryRequest(validation.request)).toBe(true);
+  });
+
+  it.each([
+    ["an enrollment link of an outdated CLI", () => enrollmentSearch(false)],
+    ["a recovery link without a channel", () => recoverySearch(false)],
+  ])("should refuse %s as channel-required", (_label, search) => {
+    expect(validateAgentLink(search(), "production")).toMatchObject({
+      status: "invalid",
+      reason: "channel-required",
+    });
+  });
+
+  it("should refuse a link for another environment", () => {
+    expect(validateAgentLink(enrollmentSearch(), "staging")).toMatchObject({
+      status: "invalid",
+      reason: "environment-mismatch",
+    });
+  });
+
+  it("should refuse an expired link", () => {
+    expect(
+      validateAgentLink(enrollmentSearch(), "production", new Date("2100-01-01")),
+    ).toMatchObject({ status: "invalid", reason: "expired" });
+  });
+
+  it("should refuse a link whose signature does not match its fields", () => {
+    const search = { ...agentEnrollmentSearch(enrollmentRequest()), name: "Other Bot" };
+
+    expect(validateAgentLink(search, "production")).toMatchObject({
+      status: "invalid",
+      reason: "invalid-signature",
+    });
+  });
+
+  it("should refuse a malformed link with the SDK's message", () => {
+    const validation = validateAgentLink({ v: "2" }, "production");
+
+    expect(validation).toMatchObject({ status: "invalid", reason: "malformed" });
+    expect(validation.status === "invalid" && validation.message.length).toBeGreaterThan(0);
+  });
+});

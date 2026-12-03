@@ -1,0 +1,348 @@
+import type {
+  Trustchain,
+  TrustchainDeviceCallbacks,
+  TrustchainMember,
+} from "@ledgerhq/ledger-key-ring-protocol/types";
+import { AGENT_OBJECT_PATH, agentStream, createAgentSession } from "../__tests__/agentTestKit";
+import { enrollmentRequest, recoveryRequest } from "../__tests__/agentLinkKit";
+import { namedError } from "../__tests__/identityTestKit";
+import {
+  AgentAccountAccessIncompleteError,
+  AgentEnrollmentCommittedError,
+  AgentRecoveryTrustchainMismatchError,
+} from "../errors";
+import { openAgentChannel } from "../internals/agentChannel";
+import type { PossibleCommit } from "../ports/agents";
+import type { AgentLinkRequest } from "./agentLink";
+import { createAgentEnrollment } from "./agentEnrollment";
+import type { LedgerSyncContext } from "./app16AgentAccess";
+
+jest.mock("../internals/agentChannel", () => ({
+  ...jest.requireActual("../internals/agentChannel"),
+  openAgentChannel: jest.fn(),
+}));
+
+const STREAM_PATH = `${AGENT_OBJECT_PATH}/0'`;
+const ledgerSync: LedgerSyncContext = {
+  rootId: "root-1",
+  applicationPath: "m/0'/16'/0'",
+  environment: "production",
+};
+
+type CreateStream = (
+  deviceId: string,
+  trustchain: Trustchain,
+  path: string,
+  member: TrustchainMember,
+  callbacks?: TrustchainDeviceCallbacks,
+) => Promise<void>;
+
+function setup(request: AgentLinkRequest = enrollmentRequest()) {
+  const harness = createAgentSession();
+  let created = false;
+  harness.sdk.getStreams.mockImplementation(async () =>
+    created
+      ? [agentStream(STREAM_PATH, [{ id: request.publicKey, name: request.name, permissions: 0 }])]
+      : [],
+  );
+  const createStream = (implementation: CreateStream) =>
+    harness.sdk.createStreamWithDevice.mockImplementation(implementation);
+  createStream(async () => {
+    created = true;
+  });
+  const marks = new Map<string, PossibleCommit>();
+  const possibleCommits = {
+    mark: jest.fn(async (commit: PossibleCommit) => void marks.set(commit.signature, commit)),
+    has: jest.fn(async (signature: string) => marks.has(signature)),
+    hasForAgent: jest.fn(async (agentKey: string) =>
+      [...marks.values()].some(mark => mark.agentKey === agentKey),
+    ),
+    forget: jest.fn(async (signature: string) => void marks.delete(signature)),
+  };
+  const profiles = {
+    create: jest.fn<Promise<void>, [string, unknown]>().mockResolvedValue(undefined),
+    update: jest
+      .fn<Promise<"updated" | "missing">, [string, unknown]>()
+      .mockResolvedValue("updated"),
+    delete: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
+  };
+  const channel = {
+    connect: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+    deliver: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
+    reject: jest.fn<Promise<void>, []>().mockResolvedValue(undefined),
+    close: jest.fn(),
+  };
+  jest.mocked(openAgentChannel).mockReturnValue(channel);
+  const enrollment = createAgentEnrollment(
+    { store: harness.store, profiles, possibleCommits, relayBaseUrl: "https://relay" },
+    request,
+  );
+  const steps = { identity: harness.identity, environment: "production" as const };
+  return {
+    ...harness,
+    marks,
+    possibleCommits,
+    profiles,
+    channel,
+    enrollment,
+    request,
+    steps,
+    createStream,
+    markCreated: () => {
+      created = true;
+    },
+  };
+}
+
+const deliveredPayload = (channel: { deliver: jest.Mock }) =>
+  JSON.parse(String(channel.deliver.mock.calls[0]?.[0]));
+
+describe("createAgentEnrollment", () => {
+  it("should open the relay of the link's environment for this request", () => {
+    const { request } = setup();
+
+    expect(openAgentChannel).toHaveBeenCalledWith(request, "https://relay", undefined);
+  });
+
+  it("should add the agent, share account access and deliver a version 2 completion", async () => {
+    const { enrollment, session, steps, channel, sdk, marks, request } = setup();
+
+    const result = await enrollment.runDeviceSteps(session, { ...steps, ledgerSync });
+    await enrollment.deliver();
+
+    expect(result).toMatchObject({
+      app18: { trustchainId: "root-1", streamPath: STREAM_PATH },
+      accountAccess: { applicationPath: "m/0'/16'/1'" },
+    });
+    expect(sdk.addMemberToApplicationWithDevice).toHaveBeenCalledTimes(1);
+    expect(deliveredPayload(channel)).toMatchObject({ version: 2, agentPubkey: request.publicKey });
+    expect(marks.size).toBe(0);
+  });
+
+  it("should deliver a version 1 completion when the user keeps account access private", async () => {
+    const { enrollment, session, steps, channel, sdk } = setup();
+
+    await enrollment.runDeviceSteps(session, steps);
+    await enrollment.deliver();
+
+    expect(sdk.addMemberToApplicationWithDevice).not.toHaveBeenCalled();
+    expect(deliveredPayload(channel)).toMatchObject({ version: 1 });
+  });
+
+  it("should mark the request with the agent and its expiry before the device step", async () => {
+    const { enrollment, session, steps, possibleCommits, request } = setup();
+
+    await enrollment.runDeviceSteps(session, steps);
+
+    expect(possibleCommits.mark).toHaveBeenCalledWith({
+      signature: request.signature,
+      agentKey: request.publicKey,
+      expiresAt: request.expiresAt,
+    });
+  });
+
+  it("should share one run between overlapping calls", async () => {
+    const { enrollment, session, steps, sdk } = setup();
+
+    await Promise.all([
+      enrollment.runDeviceSteps(session, steps),
+      enrollment.runDeviceSteps(session, steps),
+    ]);
+
+    expect(sdk.createStreamWithDevice).toHaveBeenCalledTimes(1);
+  });
+
+  describe("after a failed account access step", () => {
+    it("should skip the App-18 step on a retry", async () => {
+      const { enrollment, session, steps, sdk } = setup();
+      sdk.addMemberToApplicationWithDevice.mockRejectedValueOnce(new Error("disconnected"));
+
+      await expect(enrollment.runDeviceSteps(session, { ...steps, ledgerSync })).rejects.toThrow(
+        "disconnected",
+      );
+      await enrollment.runDeviceSteps(session, { ...steps, ledgerSync });
+
+      expect(sdk.createStreamWithDevice).toHaveBeenCalledTimes(1);
+      expect(sdk.addMemberToApplicationWithDevice).toHaveBeenCalledTimes(2);
+    });
+
+    it("should refuse to deliver a completion without the access that may have been shared", async () => {
+      const { enrollment, session, steps, sdk, channel } = setup();
+      sdk.addMemberToApplicationWithDevice.mockRejectedValueOnce(new Error("timeout"));
+
+      await expect(enrollment.runDeviceSteps(session, { ...steps, ledgerSync })).rejects.toThrow(
+        "timeout",
+      );
+
+      await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentAccountAccessIncompleteError);
+      expect(channel.deliver).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a failed App-18 step", () => {
+    it("should forget the mark when the user refused on the device", async () => {
+      const { enrollment, session, steps, createStream, marks, sdk } = setup();
+      createStream(async (...[, , , , callbacks]) => {
+        callbacks?.onEndRequestUserInteraction?.();
+        throw namedError("UserRefusedOnDevice");
+      });
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toThrow("failure");
+
+      expect(marks.size).toBe(0);
+      expect(sdk.getStreams).toHaveBeenCalledTimes(1);
+    });
+
+    it("should forget the mark when the backend lists no stream for the agent", async () => {
+      const { enrollment, session, steps, createStream, marks } = setup();
+      createStream(async (...[, , , , callbacks]) => {
+        callbacks?.onEndRequestUserInteraction?.();
+        throw new Error("network down after login");
+      });
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toThrow(
+        "network down after login",
+      );
+
+      expect(marks.size).toBe(0);
+    });
+
+    it("should keep the mark when the backend lists the agent's stream", async () => {
+      const { enrollment, session, steps, createStream, marks, markCreated } = setup();
+      createStream(async () => {
+        markCreated();
+        throw new Error("response lost after signing");
+      });
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toThrow(
+        "response lost after signing",
+      );
+
+      expect(marks.size).toBe(1);
+    });
+
+    it("should keep the mark when the backend cannot be read", async () => {
+      const { enrollment, session, steps, createStream, marks, sdk } = setup();
+      createStream(async () => {
+        sdk.restoreTrustchain.mockRejectedValue(new Error("offline"));
+        throw new Error("offline");
+      });
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toThrow("offline");
+
+      expect(marks.size).toBe(1);
+    });
+  });
+
+  describe("reject", () => {
+    it("should reject a request nothing was committed for", async () => {
+      const { enrollment, channel } = setup();
+
+      await enrollment.reject({ app18: "missing" });
+
+      expect(channel.reject).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["present", "unknown"] as const)(
+      "should refuse when the agent's App-18 access is %s",
+      async app18 => {
+        const { enrollment, channel } = setup();
+
+        await expect(enrollment.reject({ app18 })).rejects.toBeInstanceOf(
+          AgentEnrollmentCommittedError,
+        );
+        expect(channel.reject).not.toHaveBeenCalled();
+      },
+    );
+
+    it("should refuse when an earlier request of the same agent may have committed", async () => {
+      const { enrollment, possibleCommits, request } = setup();
+      await possibleCommits.mark({
+        signature: "earlier-link",
+        agentKey: request.publicKey,
+        expiresAt: "2099-01-01T00:00:00.000Z",
+      });
+
+      await expect(enrollment.reject({ app18: "missing" })).rejects.toBeInstanceOf(
+        AgentEnrollmentCommittedError,
+      );
+    });
+
+    it("should refuse after the device steps succeeded", async () => {
+      const { enrollment, session, steps } = setup();
+
+      await enrollment.runDeviceSteps(session, steps);
+
+      await expect(enrollment.reject({ app18: "missing" })).rejects.toBeInstanceOf(
+        AgentEnrollmentCommittedError,
+      );
+    });
+  });
+
+  describe("saveProfile", () => {
+    it("should create the profile of an enrolled agent with its avatar", async () => {
+      const { enrollment, profiles, request } = setup();
+
+      await enrollment.saveProfile({ iconRef: "icon-1" });
+
+      expect(profiles.create).toHaveBeenCalledWith(request.publicKey, {
+        name: request.name,
+        description: request.description,
+        source: request.source,
+        iconRef: "icon-1",
+      });
+      expect(profiles.update).not.toHaveBeenCalled();
+    });
+
+    it("should update the profile of a recovered agent", async () => {
+      const { enrollment, profiles } = setup(recoveryRequest("root-1"));
+
+      await enrollment.saveProfile();
+
+      expect(profiles.update).toHaveBeenCalledTimes(1);
+      expect(profiles.create).not.toHaveBeenCalled();
+    });
+
+    it("should create the profile of a recovered agent whose profile was deleted", async () => {
+      const { enrollment, profiles } = setup(recoveryRequest("root-1"));
+      profiles.update.mockResolvedValue("missing");
+
+      await enrollment.saveProfile();
+
+      expect(profiles.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("recovery", () => {
+    it("should skip account access and deliver a recovery completion", async () => {
+      const { enrollment, session, steps, sdk, channel, request } = setup(
+        recoveryRequest("root-1"),
+      );
+
+      await enrollment.runDeviceSteps(session, { ...steps, ledgerSync });
+      await enrollment.deliver();
+
+      expect(sdk.addMemberToApplicationWithDevice).not.toHaveBeenCalled();
+      expect(deliveredPayload(channel)).toMatchObject({
+        version: 3,
+        requestSignature: request.signature,
+      });
+    });
+
+    it("should refuse a recovery for another trustchain and forget the mark", async () => {
+      const { enrollment, session, steps, marks } = setup(recoveryRequest("root-9"));
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentRecoveryTrustchainMismatchError,
+      );
+      expect(marks.size).toBe(0);
+    });
+  });
+
+  it("should not deliver before the device steps", async () => {
+    const { enrollment, channel } = setup();
+
+    await expect(enrollment.deliver()).rejects.toThrow("device steps");
+    expect(channel.deliver).not.toHaveBeenCalled();
+  });
+});
