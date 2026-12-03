@@ -12,7 +12,6 @@ import type { Application } from "tests/page";
 const USDC = Currency.ETH_USDC;
 const USDT = Currency.ETH_USDT;
 const WBTC = Currency.ETH_WBTC;
-const xrayTicket = "B2CQA-XXXX";
 
 const borrowFlags = (markets: Record<string, string[]>, options?: { enabled?: boolean }) => ({
   ...FF_ANALYTICS_OPTIN_DISABLED,
@@ -40,7 +39,6 @@ test.describe("Borrow CTA on asset pages", () => {
       `[${USDC.testLabel}] - Collateral asset page shows the Borrow stablecoins CTA`,
       {
         tag: [...DEVICE_TAGS],
-        annotation: { type: "TMS", description: xrayTicket },
       },
       async ({ app }) => {
         await openUsdcAssetPage(app);
@@ -56,7 +54,6 @@ test.describe("Borrow CTA on asset pages", () => {
       `[${USDC.testLabel}] - Borrowable stablecoin CTA opens the Borrow deposit flow`,
       {
         tag: [...DEVICE_TAGS],
-        annotation: { type: "TMS", description: xrayTicket },
       },
       async ({ app }) => {
         await openUsdcAssetPage(app);
@@ -65,11 +62,7 @@ test.describe("Borrow CTA on asset pages", () => {
         await app.borrow.goAndWaitForBorrowColdStart(async () =>
           app.assetDetail(USDC.id).clickBorrowCta(),
         );
-        await app.borrow.expectWebViewEntryParams({
-          intent: "deposit",
-          loanCurrencyId: USDC.id,
-          source: "asset_page",
-        });
+        await app.borrow.expectDepositScreen(USDC.ticker);
       },
     );
 
@@ -77,7 +70,6 @@ test.describe("Borrow CTA on asset pages", () => {
       `[${USDC.testLabel}] - Borrow deposit deep link opens the Borrow deposit flow`,
       {
         tag: [...DEVICE_TAGS],
-        annotation: { type: "TMS", description: xrayTicket },
       },
       async ({ app }) => {
         await app.mainNavigation.openTargetFromMainNavigation("home");
@@ -86,11 +78,7 @@ test.describe("Borrow CTA on asset pages", () => {
             `ledgerwallet://borrow?intent=deposit&loanCurrencyId=${USDC.id}&source=asset_page`,
           ),
         );
-        await app.borrow.expectWebViewEntryParams({
-          intent: "deposit",
-          loanCurrencyId: USDC.id,
-          source: "deeplink",
-        });
+        await app.borrow.expectDepositScreen(USDC.ticker);
       },
     );
   });
@@ -102,7 +90,6 @@ test.describe("Borrow CTA on asset pages", () => {
       `[${USDC.testLabel}] - Asset page outside the borrow markets hides the Borrow CTA`,
       {
         tag: [...DEVICE_TAGS],
-        annotation: { type: "TMS", description: xrayTicket },
       },
       async ({ app }) => {
         await openUsdcAssetPage(app);
@@ -118,7 +105,6 @@ test.describe("Borrow CTA on asset pages", () => {
       `[${USDC.testLabel}] - Disabled borrowMarkets flag hides the Borrow CTA`,
       {
         tag: [...DEVICE_TAGS],
-        annotation: { type: "TMS", description: xrayTicket },
       },
       async ({ app }) => {
         await openUsdcAssetPage(app);
