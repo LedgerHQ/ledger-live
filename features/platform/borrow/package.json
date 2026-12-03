@@ -18,6 +18,9 @@
     "test": "jest",
     "coverage": "jest --coverage"
   },
+  "dependencies": {
+    "@domain/entity-currency": "workspace:*"
+  },
   "devDependencies": {
     "@ledgerhq/test-quarantine": "workspace:*",
     "@support/jest": "workspace:*",

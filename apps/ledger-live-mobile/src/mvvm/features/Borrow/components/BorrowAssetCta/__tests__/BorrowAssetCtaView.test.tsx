@@ -1,4 +1,5 @@
 import React from "react";
+import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { track } from "@shared/analytics";
 import { render, screen } from "@tests/test-renderer";
 import { BorrowAssetCtaView } from "../BorrowAssetCtaView";
@@ -9,8 +10,8 @@ jest.mock("@shared/analytics", () => ({
   track: jest.fn(),
 }));
 
-const WBTC = "ethereum/erc20/wrapped_bitcoin";
-const USDC = "ethereum/erc20/usd__coin";
+const WBTC = CryptoOrTokenCurrencyIdSchema.parse("ethereum/erc20/wrapped_bitcoin");
+const USDC = CryptoOrTokenCurrencyIdSchema.parse("ethereum/erc20/usd__coin");
 
 const viewModel = {
   target: { role: "collateral", currencyId: WBTC },
@@ -57,6 +58,13 @@ describe("BorrowAssetCtaView", () => {
     await user.press(screen.getByTestId(BORROW_ASSET_CTA_TEST_IDS.button));
 
     expect(viewModel.onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("should expose the Explore button as the only action of the card", () => {
+    render(<BorrowAssetCtaView {...viewModel} />);
+
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Explore" })).toBeOnTheScreen();
   });
 
   it("should track one impression with the target", () => {

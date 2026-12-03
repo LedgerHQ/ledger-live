@@ -16778,6 +16778,10 @@ importers:
         version: '@typescript/typescript6@6.0.2'
 
   features/platform/borrow:
+    dependencies:
+      '@domain/entity-currency':
+        specifier: workspace:*
+        version: link:../../../domain/entity/currency
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*

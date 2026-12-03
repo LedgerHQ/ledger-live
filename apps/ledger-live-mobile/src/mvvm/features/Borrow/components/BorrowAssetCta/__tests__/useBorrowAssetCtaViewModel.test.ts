@@ -116,4 +116,28 @@ describe("useBorrowAssetCtaViewModel", () => {
       },
     });
   });
+
+  it("takes the ticker of the targeted currency, not of the asset group", () => {
+    const { result } = renderViewModel(
+      distributionItem("ethereum", [fundedAccount("ethereum", 0), fundedAccount("polygon")]),
+      withFlagOverrides({
+        ptxBorrowLiveApp: { enabled: true, params: { manifest_id: "borrow" } },
+        borrowMarkets: { enabled: true, params: { markets: { polygon: ["bitcoin"] } } },
+      }),
+    );
+
+    expect(result.current.target).toEqual({ role: "loan", currencyId: "polygon" });
+    expect(result.current.ticker).toBe(getCryptoCurrencyById("polygon").ticker);
+  });
+
+  it("opens the Borrow deposit flow with a new openId on each press", () => {
+    const { result } = renderViewModel(ethereumItem);
+
+    act(() => result.current.onPress());
+    act(() => result.current.onPress());
+
+    const [first, second] = mockNavigate.mock.calls.map(([, options]) => options.params.openId);
+    expect(first).toEqual(expect.any(String));
+    expect(second).not.toBe(first);
+  });
 });

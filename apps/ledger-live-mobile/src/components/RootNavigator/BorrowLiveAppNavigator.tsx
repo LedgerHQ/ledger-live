@@ -1,8 +1,9 @@
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
 import { useNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useTheme } from "styled-components/native";
+import { createBorrowOpenId, resolveBorrowSession } from "@features/platform-borrow";
 import { NavigatorName, ScreenName } from "~/const";
 import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
 import { BorrowLiveAppNavigatorParamList } from "./types/BorrowLiveAppNavigator";
@@ -28,13 +29,15 @@ const BORROW_ROOT_PARAMS: BorrowLiveAppNavigatorParamList[ScreenName.Borrow] = {
   collateralCurrencyId: undefined,
   loanCurrencyId: undefined,
   source: undefined,
-  openId: undefined,
 };
 
 const Borrow = (props: NavigationProps) => {
   const paramAction = props.route.params?.action;
   const navigation: BorrowNavigation = props.navigation as unknown as BorrowNavigation;
   const baseNavigation = useNavigation<BaseNavigation>();
+  const [session, setSession] = useState(() => resolveBorrowSession(undefined, props.route.params));
+  const currentSession = resolveBorrowSession(session, props.route.params);
+  if (currentSession !== session) setSession(currentSession);
 
   const triggerGoBackAction = useCallback(() => {
     navigation.navigate(NavigatorName.Borrow, {
@@ -59,7 +62,7 @@ const Borrow = (props: NavigationProps) => {
     // If there is no previous native screen, stay in Borrow and let the app reload its root step.
     navigation.navigate(NavigatorName.Borrow, {
       screen: ScreenName.Borrow,
-      params: BORROW_ROOT_PARAMS,
+      params: { ...BORROW_ROOT_PARAMS, openId: createBorrowOpenId() },
     });
   }, [navigation]);
 
@@ -75,21 +78,12 @@ const Borrow = (props: NavigationProps) => {
     [baseNavigation],
   );
 
-  useEffect(() => {
-    if (!paramAction || paramAction === "go-back") {
-      return;
-    }
-
-    console.warn(`BorrowLiveAppNavigator: No route for action "${paramAction}"`);
-    clearDeepLink();
-  }, [clearDeepLink, paramAction]);
-
   return (
     <>
       <BorrowLiveAppWrapper
-        key={props.route.params?.openId}
+        key={currentSession.openId}
         action={paramAction}
-        entryParams={props.route.params}
+        entry={currentSession.entry}
         onNativeGoBack={goBackNative}
         onActionHandled={clearDeepLink}
         onWalletApiGoBack={triggerGoBackAction}

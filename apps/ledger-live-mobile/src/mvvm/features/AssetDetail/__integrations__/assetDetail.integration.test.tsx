@@ -472,6 +472,7 @@ describe("AssetDetail screen layout", () => {
       expect(within(cta).getByText("Borrow stablecoins")).toBeVisible();
       expect(within(cta).getByText("Borrow at competitive rates")).toBeVisible();
       expect(within(cta).getByText("Explore")).toBeVisible();
+      expect(within(cta).getAllByRole("button")).toHaveLength(1);
     });
 
     it("shows the loan CTA titled with the ticker when the funded asset is a borrowable stablecoin", async () => {

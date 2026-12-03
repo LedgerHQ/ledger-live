@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { getBorrowWebviewInputs, parseBorrowEntry } from "@features/platform-borrow";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getBorrowWebviewInputs, type BorrowEntry } from "@features/platform-borrow";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import {
   useRemoteLiveAppContext,
@@ -9,6 +9,8 @@ import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { useLocalLiveAppManifest } from "@ledgerhq/live-common/wallet-api/LocalLiveAppProvider/index";
 import { useNetworkState } from "@shared/network-status";
 import { useTranslation } from "~/context/Locale";
+import { useDispatch } from "~/context/hooks";
+import { setInfoBottomSheet } from "~/reducers/borrow";
 import { initialWebviewState } from "~/components/Web3AppWebview/helpers";
 import { WebviewAPI, WebviewState } from "~/components/Web3AppWebview/types";
 import { useBorrowLiveConfig } from "LLM/features/Borrow/hooks/useBorrowLiveConfig";
@@ -17,6 +19,7 @@ import {
   type LiveAppWebviewInputs,
 } from "LLM/hooks/useLiveAppWebviewInputs";
 import { useBorrowLifecycleMonitoring } from "~/analytics/useBorrowLifecycleMonitoring";
+import { resolveBorrowErrorBottomSheet } from "LLM/features/Borrow/handlers/borrowErrorBottomSheetStore";
 import type { RefObject } from "react";
 
 type BorrowLiveAppViewModel = {
@@ -32,22 +35,24 @@ type BorrowLiveAppViewModel = {
 const DEFAULT_MANIFEST_ID =
   FEATURE_FLAGS_DEFAULTS.ptxBorrowLiveApp?.params?.manifest_id ?? "borrow";
 
-export function useBorrowLiveAppViewModel(
-  entryParams?: Readonly<Record<string, unknown>>,
-): BorrowLiveAppViewModel {
+export function useBorrowLiveAppViewModel(entry?: BorrowEntry): BorrowLiveAppViewModel {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
   const borrowConfig = useBorrowLiveConfig();
   const { isConnected } = useNetworkState();
   const [webviewState, setWebviewState] = useState<WebviewState>(initialWebviewState);
   const hostInputs = useLiveAppWebviewInputs();
-  const { source, intent, collateralCurrencyId, loanCurrencyId } = entryParams ?? {};
   const webviewInputs = useMemo(
-    () =>
-      getBorrowWebviewInputs(
-        parseBorrowEntry({ source, intent, collateralCurrencyId, loanCurrencyId }),
-        hostInputs,
-      ),
-    [source, intent, collateralCurrencyId, loanCurrencyId, hostInputs],
+    () => getBorrowWebviewInputs(entry, hostInputs),
+    [entry, hostInputs],
+  );
+
+  useEffect(
+    () => () => {
+      dispatch(setInfoBottomSheet(undefined));
+      resolveBorrowErrorBottomSheet(false);
+    },
+    [dispatch],
   );
 
   const webviewRef = useRef<WebviewAPI>(null);

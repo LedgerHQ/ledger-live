@@ -52,7 +52,7 @@ export function BorrowAssetCtaView({
           <SubheaderTitle>{t("portfolio.borrowEntry.title")}</SubheaderTitle>
         </SubheaderRow>
       </Subheader>
-      <Card onPress={onPress}>
+      <Card type="info">
         <CardHeader>
           <CardLeading>
             <Spot icon={CoinsAddPlus} />
