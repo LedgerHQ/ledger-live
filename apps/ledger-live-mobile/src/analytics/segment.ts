@@ -42,6 +42,7 @@ import { userIdSelector, isDummyUserId } from "@domain/entity-client-identity";
 import { selectContacts } from "@domain/entity-contact";
 import { buildContactsGlobalProperties } from "@features/platform-contacts";
 import { getContentAbTestTracking } from "@features/platform-content-ab-tests";
+import { getNewSettingsTrackingValue } from "@features/flow-settings";
 import { getAppLockAttributes } from "./getAppLockAttributes";
 import { getPayAttributes } from "./getPayAttributes";
 import {
@@ -277,7 +278,7 @@ const getMandatoryProperties = (store: AppStore) => {
   const notificationsOptInAttributes = getNotificationsOptInAttributes();
   const language = languageSelector(state);
   const abTests = getContentAbTestTracking(language);
-  const newSettings = analyticsFeatureFlagMethod?.("newSettings")?.enabled ?? false;
+  const newSettings = getNewSettingsTrackingValue(analyticsFeatureFlagMethod?.("newSettings"));
   return {
     ...(userIdStr ? { userId: userIdStr, braze_external_id: userIdStr } : {}),
     devModeEnabled,

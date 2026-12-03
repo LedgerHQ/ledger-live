@@ -44,10 +44,15 @@ const createStoreWithAnalytics = () =>
     fetchRemoteFlags: null,
   });
 
+const HIDE_BOTH_ROWS = { hideMyLedgerProvider: true, hideMockAppUpdate: true };
+const BOTH_ROWS = ["myLedgerProvider", "mockAppUpdate"];
+
 const stubNewSettingsFlag = (enabled: boolean) =>
   setAnalyticsFeatureFlagMethod(<T extends FeatureId>(key: T) =>
-    key === "newSettings" ? ({ enabled } as never) : null,
+    key === "newSettings" ? ({ enabled, params: HIDE_BOTH_ROWS } as never) : null,
   );
+
+const NEW_SETTINGS_ON = { newSettings: { enabled: true, params: { hiddenSettings: BOTH_ROWS } } };
 
 describe("segment newSettings property", () => {
   beforeEach(() => {
@@ -58,13 +63,32 @@ describe("segment newSettings property", () => {
     setAnalyticsFeatureFlagMethod(null);
   });
 
-  it.each([true, false])("sets newSettings %s as a user property", async enabled => {
-    stubNewSettingsFlag(enabled);
+  it.each([
+    { enabled: true, hiddenSettings: BOTH_ROWS },
+    { enabled: false, hiddenSettings: [] },
+  ])(
+    "sets newSettings $enabled with its hidden settings as a user property",
+    async ({ enabled, hiddenSettings }) => {
+      stubNewSettingsFlag(enabled);
 
+      await startAnalytics(createStoreWithAnalytics());
+
+      expect(mockIdentify.mock.calls.at(-1)![1]).toEqual(
+        expect.objectContaining({ newSettings: { enabled, params: { hiddenSettings } } }),
+      );
+    },
+  );
+
+  it("sends newSettings with its hidden settings on every event", async () => {
+    stubNewSettingsFlag(true);
     await startAnalytics(createStoreWithAnalytics());
 
-    expect(mockIdentify.mock.calls.at(-1)![1]).toEqual(
-      expect.objectContaining({ newSettings: enabled }),
+    await track("button_clicked", { button: "privacy policy" });
+
+    expect(mockTrack).toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining(NEW_SETTINGS_ON),
+      expect.anything(),
     );
   });
 
@@ -76,7 +100,7 @@ describe("segment newSettings property", () => {
 
     expect(mockTrack).toHaveBeenCalledWith(
       "toggle_clicked",
-      expect.objectContaining({ newSettings: true }),
+      expect.objectContaining(NEW_SETTINGS_ON),
       expect.anything(),
     );
   });

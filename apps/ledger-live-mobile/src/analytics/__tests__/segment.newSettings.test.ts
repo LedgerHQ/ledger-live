@@ -29,10 +29,15 @@ const makeStore = (analyticsEnabled: boolean): AppStore => {
   return store;
 };
 
+const HIDE_BOTH_ROWS = { hideMyLedgerProvider: true, hideMockAppUpdate: true };
+const BOTH_ROWS = ["myLedgerProvider", "mockAppUpdate"];
+
 const withNewSettings = (enabled: boolean) =>
   segment.setAnalyticsFeatureFlagMethod(<T extends FeatureId>(key: T): Features[T] | null =>
-    key === "newSettings" ? ({ enabled } as Features[T]) : null,
+    key === "newSettings" ? ({ enabled, params: HIDE_BOTH_ROWS } as Features[T]) : null,
   );
+
+const NEW_SETTINGS_ON = { newSettings: { enabled: true, params: { hiddenSettings: BOTH_ROWS } } };
 
 describe("segment newSettings property", () => {
   beforeEach(() => {
@@ -45,20 +50,26 @@ describe("segment newSettings property", () => {
     jest.useFakeTimers();
   });
 
-  it.each([true, false])("sends newSettings %s on every event", async enabled => {
-    withNewSettings(enabled);
-    await segment.start(makeStore(true));
-    mockTrack.mockClear();
+  it.each([
+    { enabled: true, hiddenSettings: BOTH_ROWS },
+    { enabled: false, hiddenSettings: [] },
+  ])(
+    "sends newSettings $enabled with its hidden settings on every event",
+    async ({ enabled, hiddenSettings }) => {
+      withNewSettings(enabled);
+      await segment.start(makeStore(true));
+      mockTrack.mockClear();
 
-    track("TestEvent", {});
+      track("TestEvent", {});
 
-    await waitFor(() =>
-      expect(mockTrack).toHaveBeenCalledWith(
-        "TestEvent",
-        expect.objectContaining({ newSettings: enabled }),
-      ),
-    );
-  });
+      await waitFor(() =>
+        expect(mockTrack).toHaveBeenCalledWith(
+          "TestEvent",
+          expect.objectContaining({ newSettings: { enabled, params: { hiddenSettings } } }),
+        ),
+      );
+    },
+  );
 
   it("sends newSettings on a mandatory event while tracking is off", async () => {
     withNewSettings(true);
@@ -70,7 +81,7 @@ describe("segment newSettings property", () => {
     await waitFor(() =>
       expect(mockTrack).toHaveBeenCalledWith(
         "toggle_clicked",
-        expect.objectContaining({ newSettings: true }),
+        expect.objectContaining(NEW_SETTINGS_ON),
       ),
     );
   });
@@ -82,9 +93,6 @@ describe("segment newSettings property", () => {
 
     await segment.updateIdentify();
 
-    expect(mockIdentify).toHaveBeenCalledWith(
-      undefined,
-      expect.objectContaining({ newSettings: true }),
-    );
+    expect(mockIdentify).toHaveBeenCalledWith(undefined, expect.objectContaining(NEW_SETTINGS_ON));
   });
 });
