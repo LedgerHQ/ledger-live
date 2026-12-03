@@ -137,12 +137,14 @@ test.describe("Send - new flow - Zcash balance type", owner, () => {
 
       await app.newSendFlow.selectBalanceType("public");
       await app.newSendFlow.expectRecipientStepVisible();
+      await app.newSendFlow.expectSelectedBalanceType(account.accountName, "public");
 
       await app.newSendFlow.goBack();
       await app.newSendFlow.expectBalanceTypeOptions();
 
       await app.newSendFlow.selectBalanceType("private");
       await app.newSendFlow.expectRecipientStepVisible();
+      await app.newSendFlow.expectSelectedBalanceType(account.accountName, "private");
     },
   );
 });

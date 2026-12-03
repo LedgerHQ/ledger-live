@@ -23,9 +23,8 @@ const BLOCKED_ROW_CLASS = /cursor-not-allowed/;
 
 export class NewSendModal extends Modal {
   readonly dialog = this.page.getByRole("dialog");
-  private readonly backButton = this.dialog
-    .getByTestId("send-dialog-header")
-    .getByRole("button", { name: "Go back" });
+  private readonly header = this.dialog.getByTestId("send-dialog-header");
+  private readonly backButton = this.header.getByRole("button", { name: "Go back" });
 
   readonly recipientInput = this.dialog.getByTestId("send-recipient-input");
   readonly matchedAddressButtons = this.dialog
@@ -177,6 +176,12 @@ export class NewSendModal extends Modal {
     await expect(this.balanceTypeScreen).toBeVisible();
     await expect(this.balanceTypeOption("public")).toBeVisible();
     await expect(this.balanceTypeOption("private")).toBeVisible();
+  }
+
+  @step("Verify the header names the $1 balance of $0")
+  async expectSelectedBalanceType(accountName: string, optionId: "public" | "private") {
+    const poolLabel = optionId === "public" ? "Public balance" : "Private balance";
+    await expect(this.header).toContainText(`${accountName} (${poolLabel})`);
   }
 
   @step("Verify the recipient step is shown")
