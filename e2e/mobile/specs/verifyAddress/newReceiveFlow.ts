@@ -12,11 +12,6 @@ type ReceiveFlowCopyTestOptions = ReceiveFlowTestOptions & {
   copiedLabel: string;
 };
 
-type ReceiveFlowDeeplinkTestOptions = ReceiveFlowTestOptions & {
-  /** The `currency` the receive deeplink takes, e.g. `bitcoin`. */
-  currencyLong: string;
-};
-
 /** The usual userdata seeds the first-use verify hint as seen, as it dims the screen: the hint scenario starts without. */
 const USERDATA_VERIFY_HINT_UNSEEN = "skip-onboarding-with-last-seen-device";
 
@@ -123,8 +118,8 @@ export function runReceiveFlowMemoTest(options: ReceiveFlowTestOptions) {
   });
 }
 
-export function runReceiveFlowDeeplinkTest(options: ReceiveFlowDeeplinkTestOptions) {
-  const { account, currencyLong, tmsLinks, tags } = options;
+export function runReceiveFlowDeeplinkTest(options: ReceiveFlowTestOptions) {
+  const { account, tmsLinks, tags } = options;
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - deeplink", () => {
     beforeAll(async () => {
@@ -134,7 +129,7 @@ export function runReceiveFlowDeeplinkTest(options: ReceiveFlowDeeplinkTestOptio
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
     tags.forEach(tag => $Tag(tag));
     it(`[${account.currency.testLabel}] - Receive from a deeplink`, async () => {
-      await app.receive.receiveViaDeeplink(currencyLong);
+      await app.receive.receiveViaDeeplink(account.currency.id);
       await app.modularDrawer.selectAccount(account.accountName);
       await app.receive.expectAddressShown();
     });
