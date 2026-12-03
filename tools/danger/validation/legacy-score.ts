@@ -65,7 +65,8 @@ async function validateLegacyScore() {
       message(`${report.legacyRemoved} lines removed from legacy areas, thanks! 🧹`);
     }
     const touchesAllowlist = report.areas.some(a => a.area === "allowlisted");
-    const quiet = report.newLines + report.legacyGrowth < MIN_LINES || report.score > GREEN_ABOVE;
+    const counted = report.newLines + report.allowlistedLines + report.legacyGrowth;
+    const quiet = counted < MIN_LINES || report.score > GREEN_ABOVE;
     if (quiet && !touchesAllowlist) return;
 
     if (!quiet && report.score < RED_BELOW) {
