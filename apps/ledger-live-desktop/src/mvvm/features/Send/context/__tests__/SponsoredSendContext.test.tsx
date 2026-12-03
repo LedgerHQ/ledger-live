@@ -309,6 +309,22 @@ describe("SponsoredSendContext", () => {
     expect(result.current.eligibilityPending).toBe(true);
   });
 
+  it("is neither pending nor blocked, and asks nothing, when the sent asset is not one the provider takes", async () => {
+    mockSeam.checkEligibility.mockClear();
+    mockSeam.paysFeeIn.mockReturnValue(false);
+    try {
+      const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+
+      await act(async () => {});
+
+      expect(result.current.eligibility).toBe("notApplicable");
+      expect(result.current.eligibilityPending).toBe(false);
+      expect(mockSeam.checkEligibility).not.toHaveBeenCalled();
+    } finally {
+      mockSeam.paysFeeIn.mockReturnValue(true);
+    }
+  });
+
   it("exposes blocked when the provider refuses or the check fails", async () => {
     mockSeam.checkEligibility.mockRejectedValueOnce(new Error("timeout"));
     const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });

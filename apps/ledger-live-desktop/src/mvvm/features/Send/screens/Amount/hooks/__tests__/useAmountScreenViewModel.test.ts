@@ -911,6 +911,23 @@ describe("useAmountScreenViewModel", () => {
         expect(result.current.sponsoredNudge.available).toBe(false);
       });
 
+      it("leaves the fee menu open with no spinner when the sent asset is not one Tronify takes", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue({
+          ...SPONSORED_IDENTITY,
+          selectedFeeOptionId: "medium",
+          available: false,
+          eligibility: "notApplicable",
+          eligibilityPending: false,
+        } as never);
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.feeSelector.canOpen).toBe(true);
+        expect(result.current.feesPending).toBe(false);
+        expect(result.current.sponsoredNudge.available).toBe(false);
+      });
+
       it("locks the fee menu without a spinner when the user is blocked or the check failed", () => {
         const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
         mockedUseSponsoredSend.mockReturnValue({

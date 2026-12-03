@@ -1189,6 +1189,25 @@ describe("Send Flow Integration", () => {
         expect(estimateSponsoredFeeQuote).not.toHaveBeenCalled();
       });
 
+      it("not applicable (TRX): no check, no spinner and no Tronify offer, like a plain send", async () => {
+        const checkEligibility = jest.fn();
+        const estimateSponsoredFeeQuote = jest.fn();
+        const paysFeeIn = jest.fn().mockReturnValue(false);
+        mockTronifySeam({ checkEligibility, estimateSponsoredFeeQuote, paysFeeIn });
+
+        renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
+        const user = setupFakeTimersUser();
+        await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
+
+        await waitFor(() => expect(paysFeeIn).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByTestId("send-network-fees-spinner")).toBeNull());
+        expect(feesRow()).toHaveTextContent(/Network fees.*TRX/);
+        expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
+        expect(screen.queryByTestId("send-fee-payment-entry")).toBeNull();
+        expect(checkEligibility).not.toHaveBeenCalled();
+        expect(estimateSponsoredFeeQuote).not.toHaveBeenCalled();
+      });
+
       it.each([
         ["blocked", () => jest.fn().mockResolvedValue("blocked")],
         ["a failed check", () => jest.fn().mockRejectedValue(new Error("timeout"))],
