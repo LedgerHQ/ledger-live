@@ -222,12 +222,15 @@ describe("Settings Debug section", () => {
     expect(readOnlyModeEnabledSelector(store.getState())).toBe(true);
   });
 
-  it("opens DevTools on Feature flags from its row of Configuration", async () => {
+  it.each([
+    ["featureFlags", "feature-flags"],
+    ["appToggles", "app-toggles"],
+  ])("opens DevTools on %s from Configuration", async (entry, tool) => {
     const { user } = await openDebugSection("configuration");
 
-    await user.press(screen.getByTestId("settings-debug-entry-featureFlags"));
+    await user.press(screen.getByTestId(`settings-debug-entry-${entry}`));
 
-    expect(await screen.findByTestId("devtools-screen")).toHaveTextContent("feature-flags");
+    expect(await screen.findByTestId("devtools-screen")).toHaveTextContent(tool);
   });
 
   it("turns the analytics console on, and stores it in ANALYTICS_CONSOLE", async () => {

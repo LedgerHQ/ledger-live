@@ -77,6 +77,7 @@ describe("useDebugSectionMenuViewModel", () => {
   it("lists the DevTools shortcuts first in Configuration, then the settings rows, and More configuration last", () => {
     expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER }, "mobile")).toEqual([
       "featureFlags",
+      "appToggles",
       "env",
       "coinConfig",
       "analyticsConsole",

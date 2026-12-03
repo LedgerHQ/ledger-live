@@ -6185,6 +6185,7 @@
         "playground": "Playground",
         "moreFeatures": "More features",
         "featureFlags": "Feature flags",
+        "appToggles": "App toggles",
         "env": "Environment variables",
         "coinConfig": "Coin config",
         "moreConfiguration": "More configuration",

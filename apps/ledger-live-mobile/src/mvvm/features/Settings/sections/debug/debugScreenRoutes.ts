@@ -50,6 +50,7 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   moreFeatures: ScreenName.DebugFeatures,
 
   featureFlags: { name: ScreenName.DebugDevTools, params: { toolId: "feature-flags" } },
+  appToggles: { name: ScreenName.DebugDevTools, params: { toolId: "app-toggles" } },
   env: { name: ScreenName.DebugDevTools, params: { toolId: "env" } },
   coinConfig: { name: ScreenName.DebugDevTools, params: { toolId: "coin-config" } },
   moreConfiguration: ScreenName.DebugConfiguration,
