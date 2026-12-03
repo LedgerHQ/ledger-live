@@ -37,7 +37,7 @@ function InfoTile({
       </Text>
       <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
         {leading}
-        <Text typography="body2SemiBold" lx={{ flex: 1, color: "base" }} numberOfLines={1}>
+        <Text typography="body2SemiBold" lx={{ flex: 1, color: "base" }}>
           {value}
         </Text>
       </Box>
@@ -55,7 +55,14 @@ function AcceptanceCard({ stats }: Readonly<{ stats: ReadyProps["stats"] }>) {
       <Text typography="body2SemiBold" lx={{ color: "base" }}>
         {t("agentIntent.detail.stats", { total: stats.total, percent: stats.acceptedPercent })}
       </Text>
-      <Box lx={{ flexDirection: "row", gap: "s8" }}>
+      <Box
+        lx={{ flexDirection: "row", gap: "s8" }}
+        accessible
+        accessibilityLabel={t("agentIntent.detail.acceptanceBar", {
+          approved: stats.approved,
+          rejected: stats.rejected,
+        })}
+      >
         {stats.approved > 0 ? (
           <Box
             testID="agent-intent-acceptance-approved"
