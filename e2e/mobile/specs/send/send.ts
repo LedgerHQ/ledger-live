@@ -72,7 +72,7 @@ const beforeAllInvalidAddressFunction = async (
     featureFlags: FF_DISABLE_NEW_SEND_FLOW,
     cliCommands: [
       async (userdataPath?: string) => {
-        await liveDataCommand(transaction.accountToDebit)(userdataPath);
+        await liveDataWithAddressCommand(transaction.accountToDebit)(userdataPath);
 
         if (transaction.accountToCredit.accountName !== Account.BTC_NATIVE_SEGWIT_1.accountName) {
           transaction.accountToCredit.address = await getAccountAddress(
