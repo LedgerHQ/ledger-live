@@ -1184,9 +1184,6 @@ importers:
       '@domain/entity-account-balance-history':
         specifier: workspace:*
         version: link:../../domain/entity/account-balance-history
-      '@domain/entity-account-context':
-        specifier: workspace:*
-        version: link:../../domain/entity/account-context
       '@domain/entity-account-data':
         specifier: workspace:*
         version: link:../../domain/entity/account-data
@@ -1397,6 +1394,9 @@ importers:
       '@features/flow-settings-security':
         specifier: workspace:^
         version: link:../../features/flow/settings-security
+      '@features/platform-account-add':
+        specifier: workspace:^
+        version: link:../../features/platform/account-add
       '@features/platform-account-analytics':
         specifier: workspace:^
         version: link:../../features/platform/account-analytics
@@ -2410,6 +2410,9 @@ importers:
       '@features/flow-settings-security':
         specifier: workspace:^
         version: link:../../features/flow/settings-security
+      '@features/platform-account-add':
+        specifier: workspace:^
+        version: link:../../features/platform/account-add
       '@features/platform-account-analytics':
         specifier: workspace:^
         version: link:../../features/platform/account-analytics
@@ -15680,6 +15683,43 @@ importers:
       react-test-renderer:
         specifier: 'catalog:'
         version: 19.2.3(react@19.2.3)
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
+  features/platform/account-add:
+    dependencies:
+      '@domain/entity-account-context':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-context
+    devDependencies:
+      '@ledgerhq/test-quarantine':
+        specifier: workspace:*
+        version: link:../../../support/test-quarantine
+      '@support/jest':
+        specifier: workspace:*
+        version: link:../../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
