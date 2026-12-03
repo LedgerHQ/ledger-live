@@ -3,9 +3,6 @@
 > [!CAUTION]
 > **Status: UNSTABLE**. New package: the contract is still being built with its first live app, Earn.
 
-> [!NOTE]
-> This package lands as a stack of PRs (#24999, #25971, #25972, #25973, #25974). A section marked "planned" documents what a later PR of the stack adds; the rest is in the code of this PR.
-
 Ledger Wallet's own view of one staking position: its details, then its full deactivation or withdraw-all, signed on the device. A Lumen `Dialog` on LWD, a `QueuedBottomSheet` on LWM. The Earn live app opens it through the Wallet API, and a wallet screen (the account page) opens it directly. First use: Solana.
 
 ## One source per figure
@@ -58,7 +55,7 @@ An id that is no longer the shown request is ignored, and a request answers once
 
 - The rules: `getExitAction`, `getExitAmount`, `toChainExit` and `isPositionDataStale`.
 - The steps of a surface: `useStakePositionSteps`.
-- The universal views: `StakePositionSurface` (the title; for a confirmation or a result, a header with the close button alone; no back button; no way to close once signed, nor an Android back while the app locks its sheets), `StakePositionDetails`, `StakePositionConfirm`, `StakePositionResult` and `StakePositionUnavailable`. A result has no close button of its own: keep its surface dismissible, and reopen a failed signed request so that the header closes it. (planned: `StakePositionConfirm`, `StakePositionResult` and `StakePositionSurface` land in #25974)
+- The universal views: `StakePositionSurface` (the title; for a confirmation or a result, a header with the close button alone; no back button; no way to close once signed, nor an Android back while the app locks its sheets), `StakePositionDetails`, `StakePositionConfirm`, `StakePositionResult` and `StakePositionUnavailable`. A result has no close button of its own: keep its surface dismissible, and reopen a failed signed request so that the header closes it.
 - The `stakePosition.*` wording keys, which each consuming app adds to its English catalog. `stakePosition.details.initialDeposit` is web only.
 - `useStakePositionTracking`: page and button events with `source` set to `earn` or `account`, and no address, amount or validator. The transaction is the host's to report, through its lifecycle seam.
 
