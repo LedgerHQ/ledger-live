@@ -39,6 +39,8 @@ export type AppRequestInput = {
  */
 export type EnsureAppReadyInput = {
   appName: string;
+  /** A floor for `appName` in this flow only, on top of the configured one. */
+  minVersion?: string;
   dependencies: string[];
   requireLatestFirmware: boolean;
   requiresDerivation?: RequiresDerivation;
