@@ -65,9 +65,7 @@ export class AccountPage extends AppPage {
 
   @step("Click `Show balance` button")
   async clickShowBalance() {
-    if (await this.activatePrivateBalanceButton.isVisible()) {
-      await this.activatePrivateBalanceButton.click();
-    }
+    await this.activatePrivateBalanceButton.click();
   }
 
   @step("Wait for the private balance sync to complete")
