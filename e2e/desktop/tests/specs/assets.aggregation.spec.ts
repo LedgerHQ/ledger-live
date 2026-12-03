@@ -1,6 +1,8 @@
 import { test } from "tests/fixtures/common";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
+import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { FF_ANALYTICS_OPTIN_DISABLED } from "tests/utils/featureFlagUtils";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 
@@ -21,7 +23,17 @@ test.describe("Asset aggregation", () => {
   });
 
   test.describe("Portfolio aggregation", () => {
-    test.use({ userdata: "portfolioWithManyStablecoins" });
+    const usdcHolders = [Account.ETH_1, Account.ETH_5];
+    test.use({
+      userdata: "skip-onboarding-with-last-seen-device",
+      cliCommandsOnApp: [
+        usdcHolders.map(account => ({
+          app: account.currency.speculosApp,
+          cmd: liveDataCommand(account),
+        })),
+        { scope: "test" },
+      ],
+    });
 
     test(
       `[${Currency.ETH_USDC.testLabel}] - Aggregated assets show one row per asset and list holding addresses`,

@@ -8,7 +8,7 @@ import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 test.describe("Asset discoverability", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountBTC1AccountETH",
+    userdata: "skip-onboarding-with-last-seen-device",
   });
 
   test(

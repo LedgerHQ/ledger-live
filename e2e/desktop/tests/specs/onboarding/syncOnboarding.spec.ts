@@ -111,8 +111,8 @@ test.describe(`Restore a seed from a configured Ledger Live`, () => {
 
       await app.portfolio.expectBalanceVisibility();
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.expectAccountsCount(6);
-      await app.accounts.expectCryptoAccountRowVisible("Bitcoin 1 (legacy)");
+      await app.accounts.expectAccountsCount(2);
+      await app.accounts.expectCryptoAccountRowVisible("Bitcoin 1");
       await app.accounts.expectCryptoAccountRowVisible("Ethereum 1");
 
       await app.accounts.navigateToAccountByName("Ethereum 1");

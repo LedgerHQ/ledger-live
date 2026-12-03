@@ -7,7 +7,7 @@ import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 test.describe("Market", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "speculos-tests-app",
+    userdata: "1AccountBTC1AccountETH",
   });
 
   test(

@@ -337,7 +337,7 @@ test.describe("Swap - account not present", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "1AccountDOT",
+    userdata: "1AccountSOL0Balance",
     speculosApp: account2.currency.speculosApp,
   });
 

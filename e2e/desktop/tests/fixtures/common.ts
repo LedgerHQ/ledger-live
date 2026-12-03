@@ -181,7 +181,7 @@ export const test = base.extend<TestFixtures>({
       : {};
 
     const perTestSettings = cloneDeep(settings);
-    const userData = merge({ data: { settings: perTestSettings } }, fileUserData);
+    const userData = merge(fileUserData, { data: { settings: perTestSettings } });
     if (process.env.DEV_TOOLS) {
       // Applied after the userdata file, which usually pins `developerMode: false`.
       merge(userData, {

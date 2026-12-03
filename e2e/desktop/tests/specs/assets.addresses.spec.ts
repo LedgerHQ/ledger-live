@@ -1,6 +1,8 @@
 import { test } from "tests/fixtures/common";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
+import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 import {
   EMPTY_STATE_CRYPTOS,
@@ -94,7 +96,25 @@ test.describe("Wallet assets", () => {
   });
 
   test.describe("Capped display", () => {
-    test.use({ userdata: "portfolioWithManyStablecoins" });
+    const seededAccounts = [
+      Account.BTC_NATIVE_SEGWIT_1,
+      Account.ETH_1,
+      Account.SOL_1,
+      Account.XTZ_1,
+      Account.XLM_1,
+      Account.ALGO_1,
+      Account.XRP_1,
+    ];
+    test.use({
+      userdata: "skip-onboarding-with-last-seen-device",
+      cliCommandsOnApp: [
+        seededAccounts.map(account => ({
+          app: account.currency.speculosApp,
+          cmd: liveDataCommand(account),
+        })),
+        { scope: "test" },
+      ],
+    });
 
     test(
       "Wallet assets section caps cryptos and stablecoins at 6",
