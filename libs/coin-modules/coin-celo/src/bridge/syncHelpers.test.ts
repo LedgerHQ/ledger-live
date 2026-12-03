@@ -1,6 +1,5 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { getSyncHash as baseGetSyncHash } from "@ledgerhq/ledger-wallet-framework/account/sync";
-import { isNFTActive } from "@ledgerhq/ledger-wallet-framework/nft/support";
 import type { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import BigNumber from "bignumber.js";
 import type { CeloCoinConfig } from "../config";
@@ -10,8 +9,6 @@ import { createSwapHistoryMap, getSyncHash, mergeSubAccounts } from "./syncHelpe
 
 jest.mock("@ledgerhq/ledger-wallet-framework/account/sync");
 const mockedBaseGetSyncHash = jest.mocked(baseGetSyncHash);
-jest.mock("@ledgerhq/ledger-wallet-framework/nft/support");
-const mockedIsNFTActive = jest.mocked(isNFTActive);
 
 const CUSD_TOKEN = {
   type: "TokenCurrency",
@@ -243,7 +240,6 @@ describe("Celo sync helpers", () => {
     beforeEach(() => {
       mockedBaseGetSyncHash.mockClear();
       mockedBaseGetSyncHash.mockResolvedValue("some_random_hash");
-      mockedIsNFTActive.mockReturnValue(false);
     });
 
     afterEach(() => {
@@ -263,15 +259,6 @@ describe("Celo sync helpers", () => {
       mockedBaseGetSyncHash.mockResolvedValueOnce("some_random_hash_2");
       const secondSyncHash = await getSyncHash(config, currency);
       expect(initialSyncHash).not.toEqual(secondSyncHash);
-    });
-
-    it("should provide a new hash if nft support is activated or not", async () => {
-      mockedIsNFTActive.mockReturnValue(false);
-      const hash1 = await getSyncHash(config, currency);
-      mockedIsNFTActive.mockReturnValue(true);
-      const hash2 = await getSyncHash(config, currency);
-
-      expect(hash1).not.toEqual(hash2);
     });
 
     it("should provide a new hash if the node uri changes", async () => {
