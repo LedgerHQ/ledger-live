@@ -7,8 +7,14 @@ import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
-import { MOCK_SERVER_TRANSPORT_STORAGE_KEY } from "~/renderer/mockServerTransport";
+import {
+  MOCK_SERVER_TRANSPORT_STORAGE_KEY,
+  mockServerKnownDevice,
+} from "~/renderer/mockServerTransport";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
+import { setDiscreetMode } from "~/renderer/actions/settings";
+import { seedMockServerKnownDevice } from "~/renderer/reducers/knownDevices";
+import { Welcome } from "LLD/features/Onboarding/screens/Welcome";
 import SectionDeveloper from "~/renderer/screens/settings/sections/Developer";
 import { within } from "@testing-library/react";
 import { fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
@@ -50,13 +56,14 @@ function renderDebug({
           </>
         }
       />
+      <Route path="/onboarding" element={<Welcome />} />
       <Route path="/devtools" element={<span>DevTools screen</span>} />
     </Routes>,
     {
       initialRoute: route,
       initialState: {
         ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled }, ...flagOverrides }),
-        settings: { ...SETTINGS_INITIAL_STATE, developerMode },
+        settings: { ...SETTINGS_INITIAL_STATE, developerMode, hasCompletedOnboarding: true },
       },
     },
   );
@@ -89,13 +96,12 @@ describe("Debug hub with newSettings on", () => {
       "Devtools",
       "Features and flows",
       "Configuration",
+      "Debugging",
       "Connectivity",
       "Information",
       "Mock accounts",
     ].forEach(title => expect(screen.getByText(title)).toBeInTheDocument());
-    ["Debugging", "Performance"].forEach(title =>
-      expect(screen.queryByText(title)).not.toBeInTheDocument(),
-    );
+    expect(screen.queryByText("Performance")).not.toBeInTheDocument();
   });
 
   it("switches the hub between a list of rows and a grid of tiles", async () => {
@@ -122,11 +128,51 @@ describe("Debug hub with newSettings on", () => {
     ).toBeVisible();
   });
 
+  it("forgets known devices only after confirmation and preserves settings", async () => {
+    const confirm = jest
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    try {
+      const { user, store } = renderDebug({ route: "/settings/debug/debugging" });
+      store.dispatch(seedMockServerKnownDevice(mockServerKnownDevice("nanoX")));
+      const row = screen.getByText("Forget all seed devices");
+      await user.click(row);
+      expect(store.getState().knownDevices.knownDevices).toHaveLength(1);
+      await user.click(row);
+      expect(store.getState().knownDevices.knownDevices).toHaveLength(0);
+      expect(store.getState().settings.developerMode).toBe(true);
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it("opens the onboarding welcome screen only after confirming the settings reset", async () => {
+    const confirm = jest
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    try {
+      const { user, store } = renderDebug({ route: "/settings/debug/debugging" });
+      store.dispatch(setDiscreetMode(!SETTINGS_INITIAL_STATE.discreetMode));
+      const row = screen.getByText("Restore all settings to their default values");
+      await user.click(row);
+      expect(store.getState().settings.discreetMode).toBe(!SETTINGS_INITIAL_STATE.discreetMode);
+      expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/debugging");
+      await user.click(row);
+      expect(store.getState().settings.discreetMode).toBe(SETTINGS_INITIAL_STATE.discreetMode);
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(screen.getByRole("button", { name: /get started/i })).toBeVisible();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
   it("falls back to the hub for a section desktop does not have", () => {
-    renderDebug({ route: "/settings/debug/debugging" });
+    renderDebug({ route: "/settings/debug/performance" });
 
     expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
-    expect(screen.queryByTestId("settings-debug-debugging")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("settings-debug-performance")).not.toBeInTheDocument();
   });
 
   it("opens the custom lock-screen tool and returns to Features and flows", async () => {

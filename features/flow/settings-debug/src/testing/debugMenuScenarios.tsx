@@ -36,6 +36,7 @@ const SECTIONS_SHOWN = {
     "featuresAndFlows",
     "configuration",
     "connectivity",
+    "debugging",
     "information",
     "generators",
   ],
@@ -43,7 +44,7 @@ const SECTIONS_SHOWN = {
 
 const SECTIONS_HIDDEN = {
   mobile: [],
-  desktop: ["debugging", "performance"],
+  desktop: ["performance"],
 } as const satisfies Record<DebugPlatform, readonly DebugSectionId[]>;
 
 export function describeDebugHub(driver: DebugMenuTestDriver) {
@@ -166,10 +167,19 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
         <DebugSectionMenu section={section} platform={platform} port={port} />
       </I18nWrapper>,
     );
-    return { open };
+    return { open, settings: port.settings };
   };
 
   describe(`DebugSectionMenu on ${platform}`, () => {
+    it("runs the selected Debugging action through the settings port", async () => {
+      const { settings } = renderSection("debugging");
+      await select("settings-debug-restore-settings");
+      expect(settings.restoreSettings).toHaveBeenCalledTimes(1);
+      expect(settings.forgetDevices).not.toHaveBeenCalled();
+      await select("settings-debug-forget-devices");
+      expect(settings.forgetDevices).toHaveBeenCalledTimes(1);
+    });
+
     it("lists the tools of the section that exist on the platform", () => {
       renderSection("featuresAndFlows");
 

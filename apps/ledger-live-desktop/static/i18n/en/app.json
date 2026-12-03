@@ -6015,6 +6015,10 @@
         "title": "JS thread monitor",
         "description": "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics."
       },
+      "confirmRestoreSettings": "Restore all settings to their default values? This cannot be undone.",
+      "confirmForgetDevices": "Forget all seed devices? This cannot be undone.",
+      "restoreSettings": "Restore all settings to their default values",
+      "forgetDevices": "Forget all seed devices",
       "mockServerTransport": {
         "title": "Mock server transport",
         "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."

@@ -164,5 +164,17 @@ export function useSettingsDebugRows(
             testID: "settings-debug-js-thread-monitor",
           },
         ]),
+    {
+      id: "restoreSettings",
+      title: labels.restoreSettings,
+      onSelect: port.restoreSettings,
+      testID: "settings-debug-restore-settings",
+    },
+    {
+      id: "forgetDevices",
+      title: labels.forgetDevices,
+      onSelect: port.forgetDevices,
+      testID: "settings-debug-forget-devices",
+    },
   ];
 }

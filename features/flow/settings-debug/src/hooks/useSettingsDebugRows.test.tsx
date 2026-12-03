@@ -52,6 +52,8 @@ describe("useSettingsDebugRows", () => {
         description: "Connect to a device mock server instead of a physical device.",
         testID: "settings-debug-mock-server-transport",
       }),
+      expect.objectContaining({ id: "restoreSettings" }),
+      expect.objectContaining({ id: "forgetDevices" }),
     ]);
   });
 
@@ -65,6 +67,8 @@ describe("useSettingsDebugRows", () => {
       "analyticsConsole",
       "themeToggle",
       "mockServerTransport",
+      "restoreSettings",
+      "forgetDevices",
     ]);
   });
 

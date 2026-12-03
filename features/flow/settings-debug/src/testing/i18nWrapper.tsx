@@ -51,6 +51,8 @@ const resources = {
             title: "Skip onboarding",
             description: "Sets the app as if the onboarding has been completed",
           },
+          restoreSettings: "Restore all settings to their default values",
+          forgetDevices: "Forget all seed devices",
           mockServerTransport: {
             title: "Mock server transport",
             description: "Connect to a device mock server instead of a physical device.",

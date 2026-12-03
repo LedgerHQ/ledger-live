@@ -41,6 +41,8 @@ export const SETTINGS_DEBUG_ROWS = {
   analyticsConsole: { section: "configuration", icon: "Chart1", platforms: DEBUG_PLATFORMS },
   themeToggle: { section: "configuration", icon: "Theme", platforms: DEBUG_PLATFORMS },
   recoverDeeplinks: { section: "configuration", icon: "ShieldCheck", platforms: DEBUG_PLATFORMS },
+  restoreSettings: { section: "debugging", icon: "Settings", platforms: DEBUG_PLATFORMS },
+  forgetDevices: { section: "debugging", icon: "Devices", platforms: DEBUG_PLATFORMS },
   mockServerTransport: { section: "connectivity", icon: "Servers", platforms: DEBUG_PLATFORMS },
   jsThreadMonitor: { section: "performance", icon: "SpeedFast", platforms: MOBILE_ONLY },
 } as const satisfies Record<
