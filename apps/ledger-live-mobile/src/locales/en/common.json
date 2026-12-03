@@ -9127,6 +9127,7 @@
       "cta": "Add token",
       "addAsset": "Add",
       "receiveAlert": "Add this token to your account before you receive it.",
+      "addTokenFirst": "To receive a new XRPL token, add it to your account first.",
       "steps": {
         "token": {
           "title": "Select asset",

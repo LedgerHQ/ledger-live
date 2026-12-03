@@ -1,6 +1,7 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
+import type { Currency } from "@domain/entity-currency";
 import { render, screen } from "@tests/test-renderer";
 import ReceiveConfirmation from "~/screens/ReceiveFunds/03-Confirmation";
 import type { ReceiveFundsStackParamList } from "~/components/RootNavigator/types/ReceiveFundsNavigator";
@@ -37,7 +38,11 @@ const Stack = createNativeStackNavigator<ReceiveFundsStackParamList>();
 
 const ALERT = "xrp-receive-add-token-alert";
 
-function renderReceiveConfirmation(account = XRP_ACCOUNT, savedAccounts = [account]) {
+function renderReceiveConfirmation(
+  account = XRP_ACCOUNT,
+  savedAccounts = [account],
+  currency: Currency = xrpIouToken,
+) {
   return render(
     <Stack.Navigator>
       <Stack.Screen
@@ -47,7 +52,7 @@ function renderReceiveConfirmation(account = XRP_ACCOUNT, savedAccounts = [accou
           account,
           accountId: account.id,
           parentId: account.id,
-          currency: xrpIouToken,
+          currency,
           createTokenAccount: true,
         }}
       />
@@ -95,6 +100,28 @@ describe("XRP ReceiveConfirmation", () => {
 
     expect(
       await screen.findByTestId(`receive-confirmation-title-${xrpIouToken.ticker}`),
+    ).toBeVisible();
+    expect(screen.queryByTestId(ALERT)).toBeNull();
+  });
+
+  it("asks to add a token first when receiving XRP and opens the token selection", async () => {
+    const { user } = renderReceiveConfirmation(XRP_ACCOUNT, [XRP_ACCOUNT], XRP_ACCOUNT.currency);
+
+    expect(await screen.findByTestId(ALERT)).toBeVisible();
+    await user.press(screen.getByTestId("xrp-receive-add-token"));
+
+    expect(mockNavigate).toHaveBeenCalledWith("XrpAddTokenFlow", {
+      screen: ScreenName.XrpAddTokenSelectToken,
+      params: { accountId: XRP_ACCOUNT.id },
+    });
+  });
+
+  it("shows no alert when receiving XRP with every token standard off", async () => {
+    jest.mocked(getXrpEnabledTokenStandards).mockReturnValue([]);
+    renderReceiveConfirmation(XRP_ACCOUNT, [XRP_ACCOUNT], XRP_ACCOUNT.currency);
+
+    expect(
+      await screen.findByTestId(`receive-confirmation-title-${XRP_ACCOUNT.currency.ticker}`),
     ).toBeVisible();
     expect(screen.queryByTestId(ALERT)).toBeNull();
   });
