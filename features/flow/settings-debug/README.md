@@ -66,8 +66,9 @@ in it (`SETTINGS_DEBUG_ROWS`), even when the row is hidden.
 
 ## Tools in this package
 
-A tool whose screen lives here still has an app route, which renders the package screen with a port
-built from the app's own code. The package never imports `libs/`.
+A tool whose screen lives here gets its port from the app's own code. Mobile renders it on a route of
+its own, desktop as a page of the Debug section inside `DebugToolPage`. The package never imports
+`libs/`.
 
 `PostOnboardingTool` (Features and flows, both platforms) replaces the two legacy post-onboarding
 testers, which stay in the apps until the flag reaches 100%. Its `PostOnboardingToolPort`:
@@ -78,7 +79,7 @@ testers, which stay in the apps until the flag reaches 100%. Its `PostOnboarding
 - `openHub?()`, `setRecoverState?(state)`: optional. Their rows are hidden when the app does not
   provide them; only mobile has a local Recover state.
 
-`onBack` is for desktop, which has no navigation header.
+The tool has no header: the navigation header shows its title on mobile, `DebugToolPage` on desktop.
 
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
@@ -117,6 +118,26 @@ after a confirmation. Its `MockAccountsToolPort`:
 container. It is not part of the catalog, so mobile has no such capability. Props: `importAppJson(content)`, which takes the text of the file, resolves with
 `{ importedCount, failedCount }` and rejects with an Error whose message the row shows. The app owns
 the parsing and the store updates.
+
+`DebugToolPage` frames a tool the desktop app shows inside the new Settings, at
+`/settings/debug/<tool>`: the title of the tool in the catalog, a back arrow that opens the menu of
+its category through `DebugNavigationPort.open`, then the tool as `children`. Props: `tool` (a
+`DebugScreenId<"desktop">`), `navigation` and `children`. The app maps each such tool to its content
+in `apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugPages.tsx`; the content has no
+header of its own.
+
+`LottieDebugger` previews the device animations: a device model select, an animation select over
+`LOTTIE_ANIMATION_KEYS`, and the animation in light and dark, with a hint when two keys share one
+animation. The package knows neither the devices nor the animation files, so the app injects them:
+
+- `deviceModels`: `{ id, name }` of each model, in the order of the select, and
+  `initialDeviceModelId`.
+- `getAnimation(modelId, theme, key)`: the animation of a model, `light` or `dark`, or null.
+- `AnimationPlayer`: the component that plays what `getAnimation` returns, as `animation`.
+
+The component is generic over the model id and the animation type, so the app passes its own
+lookup and player unchanged, and a key of `LOTTIE_ANIMATION_KEYS` the app does not have does not
+compile.
 
 ## Consumers
 

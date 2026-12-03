@@ -1,5 +1,7 @@
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
+import { getDeviceModel } from "@ledgerhq/devices";
+import { DeviceModelId } from "@ledgerhq/types-devices";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
@@ -9,7 +11,7 @@ import { MOCK_SERVER_TRANSPORT_STORAGE_KEY } from "~/renderer/mockServerTranspor
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import SectionDeveloper from "~/renderer/screens/settings/sections/Developer";
 import { within } from "@testing-library/react";
-import { render, screen, withFlagOverrides } from "tests/testSetup";
+import { fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
 
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
 
@@ -22,6 +24,9 @@ type RenderDebugOptions = Readonly<{
   route?: string;
   legacySettings?: React.ReactNode;
 }>;
+
+const productName = (modelId: DeviceModelId) =>
+  getDeviceModel(modelId).productName.replace(/\u00a0/g, " ");
 
 function CurrentPath() {
   return <span data-testid="current-path">{useLocation().pathname}</span>;
@@ -173,21 +178,71 @@ describe("Debug hub with newSettings on", () => {
     expect(screen.queryByText("Load app.json")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["lottie", "Lotties"],
+    ["deviceIntentExecutor", "Device Intent Executor"],
+    ["largeScreenUpsell", "Large-screen upsell"],
+    ["analyticsConsentQa", "Analytics consent"],
+    ["postOnboarding", "Post-onboarding"],
+  ])("opens %s in a page of the new Settings framed with its title", async (tool, title) => {
+    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
+
+    await user.click(screen.getByTestId(`settings-debug-entry-${tool}`));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent(`/settings/debug/${tool}`);
+    const toolPage = screen.getByTestId(`settings-debug-tool-${tool}`);
+    expect(screen.getByTestId("settings-debug-page")).toContainElement(toolPage);
+    expect(toolPage).toHaveTextContent(title);
+    expect(screen.getAllByLabelText("Back")).toHaveLength(1);
+  });
+
+  it("previews the desktop animations of the selected device model", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/lottie" });
+    const summary = screen.getByTestId("settings-debug-lottie-summary");
+    expect(screen.getByTestId("settings-debug-tool-lottie")).toContainElement(summary);
+    expect(summary).toHaveTextContent(
+      `Showing 'enterPinCode' for ${productName(DeviceModelId.stax)}`,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Device model" }));
+    fireEvent.click(await screen.findByRole("option", { name: productName(DeviceModelId.nanoSP) }));
+
+    expect(summary).toHaveTextContent(
+      `Showing 'enterPinCode' for ${productName(DeviceModelId.nanoSP)}`,
+    );
+  });
+
+  it.each([
+    [
+      "from its section",
+      "/settings/debug",
+      ["settings-debug-section-featuresAndFlows", "settings-debug-entry-lottie"],
+    ],
+    ["at its address", "/settings/debug/largeScreenUpsell", []],
+  ])(
+    "goes back from a tool opened %s to its section, then to the hub",
+    async (_, route, clicks) => {
+      const { user } = renderDebug({ route });
+      for (const testId of clicks) await user.click(screen.getByTestId(testId));
+
+      await user.click(screen.getByLabelText("Back"));
+      expect(screen.getByTestId("current-path")).toHaveTextContent(
+        "/settings/debug/featuresAndFlows",
+      );
+      expect(screen.getByTestId("settings-debug-featuresAndFlows")).toBeInTheDocument();
+
+      await user.click(screen.getByLabelText("Back"));
+      expect(screen.getByTestId("current-path")).toHaveTextContent(/^\/settings\/debug$/);
+      expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
+    },
+  );
+
   it("opens DevTools directly from the Devtools row", async () => {
     const { user } = renderDebug();
 
     await user.click(screen.getByTestId("settings-debug-section-devtools"));
 
     expect(screen.getByText("DevTools screen")).toBeInTheDocument();
-  });
-
-  it("goes back to the hub with the arrow of a section", async () => {
-    const { user } = renderDebug({ route: "/settings/debug/featuresAndFlows" });
-
-    await user.click(screen.getByLabelText("Back"));
-
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug");
-    expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
   });
 
   it("finds a tool from the search and keeps it usable", async () => {

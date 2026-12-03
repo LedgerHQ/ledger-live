@@ -2,6 +2,7 @@ import {
   DEBUG_ENTRIES,
   DEBUG_SECTIONS,
   SETTINGS_DEBUG_ROWS,
+  type DebugEntryId,
   type DebugEntryNode,
   type DebugNode,
   type DebugSectionId,
@@ -31,6 +32,10 @@ export function getEntriesOfSection(
   platform: DebugPlatform,
 ): readonly DebugEntryNode[] {
   return DEBUG_ENTRIES.filter(entry => entry.parent === section && isAvailableOn(entry, platform));
+}
+
+export function getSectionOfEntry(entry: DebugEntryId): DebugSectionId | undefined {
+  return DEBUG_ENTRIES.find(({ id }) => id === entry)?.parent;
 }
 
 export function isSortedByTitle(section: DebugSectionId): boolean {

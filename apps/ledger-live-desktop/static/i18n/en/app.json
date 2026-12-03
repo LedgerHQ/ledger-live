@@ -6094,6 +6094,15 @@
           "close": "Close"
         }
       },
+      "lottie": {
+        "warning": "Debug tool: it only previews the device animations, nothing is sent to a device.",
+        "deviceModel": "Device model",
+        "animation": "Animation",
+        "light": "Light",
+        "dark": "Dark",
+        "summary": "Showing '{{animationKey}}' for {{deviceModel}}",
+        "sameAnimationAs": "Same animation as {{animationKey}}"
+      },
       "back": "Back",
       "layout": {
         "grid": "Grid",
