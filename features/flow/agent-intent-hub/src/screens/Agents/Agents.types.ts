@@ -2,7 +2,6 @@ import type { AgentPubkey } from "@domain/entity-agent-intent";
 import type { AgentAvatar } from "../../logic/agentAvatar";
 
 export type AgentsProps = Readonly<{
-  formatDate: (date: Date) => string;
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
   onCopyPrompt: (prompt: string) => void;
   onHowItWorks: () => void;

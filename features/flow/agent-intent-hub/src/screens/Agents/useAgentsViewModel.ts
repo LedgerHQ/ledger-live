@@ -4,23 +4,20 @@ import type { AgentProfileRecord } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
 import { parseAgentIconRef } from "../../logic/agentAvatar";
 import { agentSourceLabel } from "../../logic/agentDisplay";
+import { formatShortDate } from "../../logic/formatDate";
 import type { AgentCardData, AgentsProps, AgentsViewProps } from "./Agents.types";
 
-function toAgentCard(
-  { agentPubkey, profile, createdAt }: AgentProfileRecord,
-  formatDate: AgentsProps["formatDate"],
-): AgentCardData {
+function toAgentCard({ agentPubkey, profile, createdAt }: AgentProfileRecord): AgentCardData {
   return {
     agentPubkey,
     name: profile.name,
     avatar: parseAgentIconRef(profile.iconRef),
     sourceLabel: agentSourceLabel(profile.source),
-    activeSince: formatDate(new Date(createdAt)),
+    activeSince: formatShortDate(createdAt),
   };
 }
 
 export function useAgentsViewModel({
-  formatDate,
   onOpenAgent,
   onCopyPrompt,
   onHowItWorks,
@@ -28,10 +25,7 @@ export function useAgentsViewModel({
 }: AgentsProps): AgentsViewProps {
   const { t } = useTranslation();
   const { data, isLoading, refetch } = useGetAgentProfilesQuery();
-  const agents = useMemo(
-    () => data?.profiles.map(record => toAgentCard(record, formatDate)) ?? [],
-    [data, formatDate],
-  );
+  const agents = useMemo(() => data?.profiles.map(toAgentCard) ?? [], [data]);
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
   const hasList = data !== undefined && !isEmpty;
 

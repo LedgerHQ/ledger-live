@@ -1,12 +1,16 @@
 import React from "react";
+import { Linking } from "react-native";
+import { http, HttpResponse } from "msw";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { track } from "@shared/analytics";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { server } from "@tests/server";
 import { NavigatorName, ScreenName } from "~/const";
+import { urls } from "~/utils/urls";
 import agentIntentHandlers from "~/mocks/agentIntent/handler";
 import { ManageAgentsButton } from "LLM/features/MyWallet/views/ManageAgentsButton";
 import { AgentIntentNavigator, AgentIntentTabNavigator } from "../Navigator";
+import { AGENT_INTENT_MOCK_BFF_URL } from "../agentIntentBffUrl";
 
 const Stack = createNativeStackNavigator();
 
@@ -99,6 +103,19 @@ describe("Agent Intent", () => {
       expect(await screen.findByText("Oscar’s agent")).toBeVisible();
       expect(screen.getByText("Treasury agent")).toBeVisible();
       expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
+    });
+
+    it("should open the setup guide from the empty list", async () => {
+      const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      const { user } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByText("See how it works"));
+
+      expect(openURL).toHaveBeenCalledWith(urls.agentIntentSetup);
+      openURL.mockRestore();
     });
   });
 });
