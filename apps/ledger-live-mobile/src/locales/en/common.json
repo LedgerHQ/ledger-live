@@ -5330,8 +5330,7 @@
         "cameraPermission": "Camera permission",
         "startupPerformance": "Startup performance",
         "mockAccounts": "Generate mock accounts",
-        "mockAccountsByType": "Mock accounts by type",
-        "moreGenerators": "More mock tools"
+        "mockAccountsByType": "Mock accounts by type"
       },
       "featureFlagsTitle": "Defined feature flags used in Ledger Wallet",
       "featureFlagsDesc": "Overridden values will be reset if the app is relaunched. Only valid JSON strings will be accepted.",

@@ -70,7 +70,6 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
 
   mockAccounts: ScreenName.DebugMockGenerateAccounts,
   mockAccountsByType: ScreenName.DebugMockGenerateAccountsByType,
-  moreGenerators: ScreenName.DebugGenerators,
 } as const satisfies Record<DebugScreenId<"mobile">, MobileDebugRoute>;
 
 export function getMobileDebugRoute(screen: DebugScreenId): MobileDebugRoute | undefined {
