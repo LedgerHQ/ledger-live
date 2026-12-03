@@ -16,6 +16,12 @@ export type SettingsDebugLabels = Readonly<{
   }>;
   mockServerTransport: Readonly<{ title: string; description: string }>;
   jsThreadMonitor: Readonly<{ title: string; description: string }>;
+  extendedAccountSearch: Readonly<{ title: string; description: string }>;
+  forceProvider: Readonly<{ title: string; description: string }>;
+  eip1559MinimumFeesGate: Readonly<{ title: string; description: string }>;
+  eip1559PriorityFeeLowerGate: Readonly<{ title: string; description: string }>;
+  networkLogs: Readonly<{ title: string; description: string }>;
+  stepper: Readonly<{ decrease: string; increase: string }>;
 }>;
 
 export function useSettingsDebugLabels(): SettingsDebugLabels {
@@ -60,6 +66,30 @@ export function useSettingsDebugLabels(): SettingsDebugLabels {
       jsThreadMonitor: {
         title: t("settings.debug.jsThreadMonitor.title"),
         description: t("settings.debug.jsThreadMonitor.description"),
+      },
+      extendedAccountSearch: {
+        title: t("settings.debug.extendedAccountSearch.title"),
+        description: t("settings.debug.extendedAccountSearch.description"),
+      },
+      forceProvider: {
+        title: t("settings.debug.forceProvider.title"),
+        description: t("settings.debug.forceProvider.description"),
+      },
+      eip1559MinimumFeesGate: {
+        title: t("settings.debug.eip1559MinimumFeesGate.title"),
+        description: t("settings.debug.eip1559MinimumFeesGate.description"),
+      },
+      eip1559PriorityFeeLowerGate: {
+        title: t("settings.debug.eip1559PriorityFeeLowerGate.title"),
+        description: t("settings.debug.eip1559PriorityFeeLowerGate.description"),
+      },
+      networkLogs: {
+        title: t("settings.debug.networkLogs.title"),
+        description: t("settings.debug.networkLogs.description"),
+      },
+      stepper: {
+        decrease: t("settings.debug.stepper.decrease"),
+        increase: t("settings.debug.stepper.increase"),
       },
     }),
     [t],

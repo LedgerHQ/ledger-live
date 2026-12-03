@@ -26,6 +26,16 @@ export type SettingsDebugValues = Readonly<{
   mockServerTransport?: boolean;
   /** Whether the JS thread monitor overlay is shown. Undefined when the app has none: the row is hidden. */
   jsThreadMonitor?: boolean;
+  /** `SCAN_FOR_INVALID_PATHS`. Undefined when the app has none: the row is hidden. */
+  extendedAccountSearch?: boolean;
+  /** `FORCE_PROVIDER`, the My Ledger app provider. */
+  forceProvider: number;
+  /** `EIP1559_MINIMUM_FEES_GATE`: whether a too low priority fee is refused. */
+  eip1559MinimumFeesGate: boolean;
+  /** `EIP1559_PRIORITY_FEE_LOWER_GATE`, a ratio of the estimated priority fee, between 0 and 1. */
+  eip1559PriorityFeeLowerGate: number;
+  /** `ENABLE_NETWORK_LOGS`. */
+  networkLogs: boolean;
 }>;
 
 export type SettingsDebugUpdate = UpdateOf<{
@@ -34,6 +44,11 @@ export type SettingsDebugUpdate = UpdateOf<{
   recoverDeeplinks: boolean;
   mockServerTransport: boolean;
   jsThreadMonitor: boolean;
+  extendedAccountSearch: boolean;
+  forceProvider: number;
+  eip1559MinimumFeesGate: boolean;
+  eip1559PriorityFeeLowerGate: number;
+  networkLogs: boolean;
 }>;
 
 /** The port the app provides to the Debug section. A missing action hides its row. */

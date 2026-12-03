@@ -6019,6 +6019,30 @@
       "confirmForgetDevices": "Forget all seed devices? This cannot be undone.",
       "restoreSettings": "Restore all settings to their default values",
       "forgetDevices": "Forget all seed devices",
+      "extendedAccountSearch": {
+        "title": "Extended account search",
+        "description": "Scan for accounts with erroneous derivation paths. Please send potentially found assets to a regular account."
+      },
+      "forceProvider": {
+        "title": "My Ledger provider",
+        "description": "Changing the app provider in My Ledger may make it impossible to install or uninstall apps on your Ledger device."
+      },
+      "eip1559MinimumFeesGate": {
+        "title": "Deactivate EIP1559 minimum priority fee gate",
+        "description": "This will allow a transaction to be sent without any minimum priority fee expected. This may result in a transaction getting stuck in the mempool forever."
+      },
+      "eip1559PriorityFeeLowerGate": {
+        "title": "Custom priority fee gate",
+        "description": "Customize the percentage of our estimated minimal priority fee allowed for an advanced EIP1559 transaction"
+      },
+      "networkLogs": {
+        "title": "Enable network logs",
+        "description": "Enable network logs in the console (error logs are always enabled)"
+      },
+      "stepper": {
+        "decrease": "Decrease",
+        "increase": "Increase"
+      },
       "mockServerTransport": {
         "title": "Mock server transport",
         "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."

@@ -29,7 +29,7 @@ export const DEBUG_NODES = [
     mobileTool("deviceOnboarding", "Nano", ["device", "qa"]),
     mobileTool("osUpdates", "Download", ["device"]),
     mobileTool("firmwareUpdate", "Download", ["device"]),
-    mobileTool("installSetOfApps", "Download", ["device"]),
+    sharedTool("installSetOfApps", "Download", ["device"]),
     sharedTool("largeScreenUpsell", "Mobile", ["qa"]),
     sharedTool("customLockScreen", "Devices", ["device", "tester", "assets", "graphics"]),
     sharedTool("postOnboarding", "Compass", ["qa"]),

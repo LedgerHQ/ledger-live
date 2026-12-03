@@ -62,6 +62,28 @@ const resources = {
             description:
               "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics.",
           },
+          extendedAccountSearch: {
+            title: "Extended account search",
+            description: "Scan for accounts with erroneous derivation paths.",
+          },
+          forceProvider: {
+            title: "My Ledger provider",
+            description:
+              "Changing the app provider in My Ledger may make it impossible to install apps.",
+          },
+          eip1559MinimumFeesGate: {
+            title: "Deactivate EIP1559 minimum priority fee gate",
+            description: "Allow a transaction to be sent without any minimum priority fee.",
+          },
+          eip1559PriorityFeeLowerGate: {
+            title: "Custom priority fee gate",
+            description: "Percentage of the estimated minimal priority fee allowed.",
+          },
+          networkLogs: {
+            title: "Enable network logs",
+            description: "Enable network logs in the console.",
+          },
+          stepper: { decrease: "Decrease", increase: "Increase" },
           postOnboarding: {
             start: { button: "Start" },
             onboardingDate: { setButton: "Set", resetButton: "Reset" },

@@ -6,7 +6,6 @@ export const HELP_ITEM_IDS = [
   "clearCache",
   "viewUserData",
   "repairDevice",
-  "launchOnboarding",
   "resetApp",
 ] as const;
 
@@ -43,15 +42,7 @@ const HELP_GROUPS: Readonly<Record<HelpPlatform, readonly HelpGroup[]>> = {
     SUPPORT_AND_LEARNING,
     {
       id: "more",
-      items: [
-        "saveLogs",
-        "status",
-        "clearCache",
-        "viewUserData",
-        "repairDevice",
-        "launchOnboarding",
-        "resetApp",
-      ],
+      items: ["saveLogs", "status", "clearCache", "viewUserData", "repairDevice", "resetApp"],
     },
   ],
   mobile: [SUPPORT_AND_LEARNING, { id: "more", items: ["saveLogs", "status", "clearCache"] }],
@@ -69,7 +60,6 @@ const DESKTOP_ITEM_ACTIONS: Readonly<Record<HelpItemId, HelpItemAction>> = {
   clearCache: "button",
   viewUserData: "button",
   repairDevice: "slot",
-  launchOnboarding: "button",
   resetApp: "button",
 };
 
