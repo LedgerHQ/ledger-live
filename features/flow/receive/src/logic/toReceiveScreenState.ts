@@ -25,9 +25,11 @@ const LOADING: ReceiveScreenState = { type: "loading" };
 
 /**
  * The screen state, from the account's `receive` and `accountStatus` and the asset's
- * `assetStatus`. Onboarding wins, and an error waits for every read in flight: an account to
- * onboard has no address yet, and its `receive` read may fail before `accountStatus` answers.
- * Stored data shows right away. On `error`, the first failed kind's error, `receive` first.
+ * `assetStatus`. The address shows without waiting for `accountStatus`: only an account to onboard
+ * has a gate there, and it has no address yet, so a failed `accountStatus` read does not hide an
+ * address. Onboarding wins, and an error waits for every read in flight, as its `receive` read may
+ * fail before `accountStatus` answers. Stored data shows right away. On `error`, the first failed
+ * kind's error, `receive` first.
  */
 export function toReceiveScreenState({
   receive,
@@ -39,14 +41,19 @@ export function toReceiveScreenState({
   assetStatus: ReceiveKindRead<AssetStatus>;
 }>): ReceiveScreenState {
   if (accountStatus.data?.gate?.type === "onboarding") return { type: "onboardingRequired" };
-  const reads = [receive, accountStatus, assetStatus];
+  const reads =
+    receive.data && assetStatus.data
+      ? [receive, assetStatus]
+      : [receive, accountStatus, assetStatus];
   const failed = reads.find(read => read.error !== undefined);
   if (failed) {
     return reads.some(read => read.pending) ? LOADING : { type: "error", error: failed.error };
   }
-  if (!accountStatus.data || !assetStatus.data) return LOADING;
+  if (!assetStatus.data) return LOADING;
 
-  const gate = receiveGate(accountStatus.data, assetStatus.data);
+  const gate = accountStatus.data
+    ? receiveGate(accountStatus.data, assetStatus.data)
+    : assetStatus.data.gate;
   if (gate?.type === "activation") return { type: "activationRequired" };
   return receive.data ? { type: "ready", receive: receive.data } : LOADING;
 }

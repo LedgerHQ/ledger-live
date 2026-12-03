@@ -19,6 +19,9 @@ const ETH = CryptoOrTokenCurrencyIdSchema.parse("ethereum");
 const USDC = CryptoOrTokenCurrencyIdSchema.parse(
   "ethereum/erc20/usd__coin_0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
 );
+const OP_LINK = CryptoOrTokenCurrencyIdSchema.parse(
+  "optimism/erc20/chainlink_token_0x350a791bfc2c21f9ed5d10980dad2e2638ffa7f6",
+);
 
 const setup = (reads: Parameters<typeof makeReceiveTestStore>[0]) => {
   const store = makeReceiveTestStore(reads);
@@ -113,6 +116,14 @@ describe("useReceiveScreenData", () => {
     jest.useRealTimers();
 
     await waitFor(() => expect(result.current.data).toEqual({ type: "ready", receive }));
+  });
+
+  it("should show the address of a token while the account status never answers", async () => {
+    const { wrapper } = setup({ accountStatus: () => new Promise<AccountStatus>(() => {}) });
+    const { result } = renderHook(() => useReceiveScreenData(accountUUID, OP_LINK), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toEqual({ type: "ready", receive }));
+    expect(result.current.accountStatus).toBeUndefined();
   });
 
   it("should ask to onboard the account", async () => {

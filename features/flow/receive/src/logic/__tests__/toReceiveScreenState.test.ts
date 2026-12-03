@@ -32,6 +32,56 @@ describe("toReceiveScreenState", () => {
     ).toEqual({ type: "ready", receive });
   });
 
+  it.each([
+    ["unread", unread],
+    ["pending", pending],
+  ])("should be ready without waiting for an %s accountStatus", (_case, accountStatus) => {
+    expect(
+      toReceiveScreenState({ receive: loaded(receive), accountStatus, assetStatus: noGate }),
+    ).toEqual({ type: "ready", receive });
+  });
+
+  it("should switch from ready to onboarding once accountStatus answers with that gate", () => {
+    const reads = { receive: loaded(receive), assetStatus: noGate };
+    expect(toReceiveScreenState({ ...reads, accountStatus: pending })).toEqual({
+      type: "ready",
+      receive,
+    });
+    expect(toReceiveScreenState({ ...reads, accountStatus: loaded(onboarding) })).toEqual({
+      type: "onboardingRequired",
+    });
+  });
+
+  it("should stay ready when the accountStatus read fails", () => {
+    expect(
+      toReceiveScreenState({
+        receive: loaded(receive),
+        accountStatus: failed(accountStatusError),
+        assetStatus: noGate,
+      }),
+    ).toEqual({ type: "ready", receive });
+  });
+
+  it("should wait for a pending accountStatus when receive failed, then ask to onboard", () => {
+    const reads = { receive: failed(receiveError), assetStatus: noGate };
+    expect(toReceiveScreenState({ ...reads, accountStatus: pending })).toEqual({
+      type: "loading",
+    });
+    expect(toReceiveScreenState({ ...reads, accountStatus: loaded(onboarding) })).toEqual({
+      type: "onboardingRequired",
+    });
+  });
+
+  it("should ask to activate the token without waiting for accountStatus", () => {
+    expect(
+      toReceiveScreenState({
+        receive: loaded(receive),
+        accountStatus: pending,
+        assetStatus: loaded(toActivate),
+      }),
+    ).toEqual({ type: "activationRequired" });
+  });
+
   it("should load before any read is requested", () => {
     expect(
       toReceiveScreenState({ receive: unread, accountStatus: unread, assetStatus: unread }),
@@ -40,7 +90,6 @@ describe("toReceiveScreenState", () => {
 
   it.each([
     ["receive", { receive: pending, accountStatus: loaded(used), assetStatus: noGate }],
-    ["accountStatus", { receive: loaded(receive), accountStatus: pending, assetStatus: noGate }],
     [
       "assetStatus",
       { receive: loaded(receive), accountStatus: loaded(used), assetStatus: pending },
@@ -160,7 +209,7 @@ describe("toReceiveScreenState", () => {
     [
       "accountStatus",
       accountStatusError,
-      { receive: loaded(receive), accountStatus: failed(accountStatusError), assetStatus: noGate },
+      { receive: unread, accountStatus: failed(accountStatusError), assetStatus: noGate },
     ],
     [
       "assetStatus",
