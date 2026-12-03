@@ -129,7 +129,10 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     });
 
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
+    });
     expect(setDrawer).toHaveBeenLastCalledWith();
     expect(mockKeepAwake).toHaveBeenLastCalledWith(false);
   });
@@ -145,7 +148,10 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
       });
 
       expect(send).toHaveBeenCalledTimes(1);
-      expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+      expect(send).toHaveBeenCalledWith({
+        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+        reason: "userClosed",
+      });
     },
   );
 
@@ -158,7 +164,10 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
       rerender(undefined);
 
       expect(send).toHaveBeenCalledTimes(1);
-      expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+      expect(send).toHaveBeenCalledWith({
+        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+        reason: "neverOpened",
+      });
       expect(setDrawer).not.toHaveBeenCalled();
     },
   );
@@ -170,7 +179,7 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     act(() => drawerProps.setFirmwareUpdateCompleted(true));
     act(() => drawerProps.onDrawerClose());
 
-    expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -181,8 +190,20 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     rerenderWith({ currentSessionId: null });
     act(() => drawerProps.onDrawerClose());
 
-    expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("asks for a new session when no update can be shown and the session is gone", () => {
+    const { onReconnectRequired, send, rerender, rerenderWith } = renderAdapter();
+
+    rerenderWith({ currentSessionId: null });
+    firmwareLookup.status = "error";
+    rerender(undefined);
+
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
+    expect(send).not.toHaveBeenCalled();
+    expect(setDrawer).not.toHaveBeenCalled();
   });
 
   it("does not report anything when the update completes and the drawer stays open", () => {

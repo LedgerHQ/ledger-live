@@ -125,6 +125,7 @@ goes away. It imports no transport, no navigation and no `live-dmk-*`. The host 
 | `flags` | `offerSync`, `connectSeededDevice` and `connectUnseededDevice`: the machine input flags, read by the host from its feature flag |
 
 The hook is generic over the host's device type, which only needs the fields of `OnboardingDevice`.
+A connection to another Ledger than the one the machine runs for (another device id or model) discards the machine and starts a new one. The same Ledger on a new session keeps it.
 `isRebootedDevice` says whether a connection is the same device after an OS update. Its BLE name
 rule (an old "Ledger … 1A2B" matches the new "1A2B") mirrors `matchDeviceByName` in `live-dmk-mobile`,
 which this package cannot import: change both together.
@@ -135,7 +136,7 @@ knows the device, and `openFirmwareUpdate(update, handlers)`. It calls
 `handlers.onLeaveUpdateFlow({ updated })` when the user leaves the flow, and `handlers.onRefocus()`
 when the screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` (`userClosed` once the
 update flow opened, `neverOpened` before that, or when `latestFirmware` is `unavailable`) or asks for
-a reconnection with `onReconnectRequired({ updated })`. It keeps no count of the returns: the
+a reconnection with `onReconnectRequired({ updated })`. When the session is already gone, an unavailable update asks for the reconnection too. It keeps no count of the returns: the
 machine holds `skipNeedsConfirmation`.
 
 ### The exit

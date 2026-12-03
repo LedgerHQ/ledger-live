@@ -138,6 +138,21 @@ describe("useFirmwareUpdateHandover", () => {
     });
   });
 
+  it("asks for a reconnection instead when no update can be shown and the session is gone", () => {
+    const {
+      rerenderWith: change,
+      send,
+      onReconnectRequired,
+    } = renderWithProps({
+      currentSessionId: null,
+    });
+
+    change({ latestFirmware: { status: "unavailable" } });
+
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("closes the handover with neverOpened before the update flow opened, and only once", () => {
     const { result, send } = renderWithProps();
 

@@ -300,6 +300,32 @@ describe("useDeviceOnboardingRun", () => {
     expect(result.current.actorRef.current).not.toBeNull();
   });
 
+  it("restarts the machine when another Ledger connects after the first one was lost", async () => {
+    const { result, connection, connectionTo } = createHarness();
+    act(() => result.current.adopt(connection));
+    await act(() => settle());
+    expect(result.current.snapshot?.context.deviceId).toBe("stax-id");
+
+    act(() => result.current.adopt(connectionTo("session-2", { ...stax, deviceId: "other-id" })));
+    await act(() => settle());
+
+    expect(result.current.snapshot?.context.deviceId).toBe("other-id");
+    expect(result.current.device?.sessionId).toBe("session-2");
+  });
+
+  it("keeps the machine when the same Ledger comes back on a new session", async () => {
+    const { result, connection, connectionTo } = createHarness();
+    act(() => result.current.adopt(connection));
+    await act(() => settle());
+    const actor = result.current.actorRef.current;
+
+    act(() => result.current.adopt(connectionTo("session-2")));
+    await act(() => settle());
+
+    expect(result.current.actorRef.current).toBe(actor);
+    expect(result.current.device?.sessionId).toBe("session-2");
+  });
+
   it("leaves through the host when the user quits, and reports the exit", async () => {
     const { result, connection, leaveOnboarding } = createHarness();
     act(() => result.current.adopt(connection));

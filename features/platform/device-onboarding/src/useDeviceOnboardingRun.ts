@@ -233,13 +233,21 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
         }
 
         if (actorRef.current) {
-          // The machine takes the new session first: a locked device reports LOCKED as soon as
-          // it is watched, and unlock polling must start on this session, not the lost one.
-          send({ type: "SESSION_CHANGED" });
-          startSessionListener(connection, nextPorts.currentSessionId());
-          setSessionReady(true);
-          setStatus("running");
-          return;
+          const { deviceId, deviceModelId } = actorRef.current.getSnapshot().context;
+          const sameLedger =
+            deviceId === incomingDevice.deviceId && deviceModelId === session.deviceModelId;
+          if (sameLedger) {
+            // The machine takes the new session first: a locked device reports LOCKED as soon as
+            // it is watched, and unlock polling must start on this session, not the lost one.
+            send({ type: "SESSION_CHANGED" });
+            startSessionListener(connection, nextPorts.currentSessionId());
+            setSessionReady(true);
+            setStatus("running");
+            return;
+          }
+          sessionActorRef.current?.stop();
+          sessionActorRef.current = null;
+          discardActor();
         }
 
         startActor(
@@ -268,6 +276,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
       actorRef,
       connectUnseededDevice,
       connectSeededDevice,
+      discardActor,
       offerSync,
       portsRef,
       send,

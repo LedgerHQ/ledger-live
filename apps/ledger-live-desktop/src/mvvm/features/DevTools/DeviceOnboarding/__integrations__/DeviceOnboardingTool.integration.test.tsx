@@ -1,84 +1,212 @@
-import { renderHook } from "tests/testSetup";
-import { useDeviceOnboardingRun } from "@features/platform-device-onboarding";
-import { useFirmwareUpdateHandoverAdapter } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
-import { createDeviceOnboardingConnector } from "LLD/features/DeviceOnboarding/utils/deviceConnector";
-import { createDeviceOnboardingPorts } from "LLD/features/DeviceOnboarding/utils/ports";
+import {
+  DeviceActionStatus,
+  DeviceModelId as DmkDeviceModelId,
+  DeviceStatus,
+} from "@ledgerhq/device-management-kit";
+import { OnboardingStep, type DeviceOnboardingState } from "@features/platform-device-onboarding";
+import { activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
+import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
+import { act, renderHook, waitFor } from "tests/testSetup";
+import { BehaviorSubject, Observable, of } from "rxjs";
 import { useDeviceOnboardingToolSession } from "LLD/features/DevTools/DeviceOnboarding/useDeviceOnboardingTool";
 
-const dmk = { name: "dmk" };
-const connector = { connect: jest.fn() };
-const liveDevice = { deviceId: "device-id", deviceName: "Nano X", modelId: "nanoX", wired: true };
-const session = {
-  state: "checks.firmwareUpdateDelegated",
-  device: { name: "Nano X", modelId: "nanoX", sessionId: "session-1", wired: true },
-  liveDevice,
-  send: jest.fn(),
-  reconnectAfterUpdate: jest.fn(),
-  snapshot: null,
-  portsRef: { current: null },
+type SessionState = { deviceStatus: DeviceStatus };
+
+let mockSessionState = new BehaviorSubject<SessionState>({ deviceStatus: DeviceStatus.CONNECTED });
+const mockOpenSession = jest.fn();
+const mockGetConnectedDevice = jest.fn((_input: { sessionId: string }) => ({}) as unknown);
+const mockDisconnect = jest.fn(async (_input: { sessionId: string }) => undefined);
+const mockConnectedDevices = new Map<string, { id: string; name: string; modelId: string }>();
+
+const mockDmk = {
+  getConnectedDevice: (input: { sessionId: string }) => mockGetConnectedDevice(input),
+  listConnectedDevices: () => [] as Array<{ sessionId: string }>,
+  getDeviceSessionState: () => mockSessionState.asObservable(),
+  sendCommand: () => new Promise(() => undefined),
+  disconnect: (input: { sessionId: string }) => mockDisconnect(input),
+  executeDeviceAction: () => ({
+    observable: of({
+      status: DeviceActionStatus.Completed,
+      output: {
+        isGenuine: true,
+        firmwareVersion: { os: "1.4.0", mcu: "1.0", bootloader: "1.0" },
+        firmwareUpdateContext: { availableUpdate: { finalFirmware: { version: "1.5.0" } } },
+      },
+    }),
+    cancel: () => undefined,
+  }),
 };
 
-jest.mock("@features/platform-device-onboarding", () => ({
-  ...jest.requireActual<typeof import("@features/platform-device-onboarding")>(
-    "@features/platform-device-onboarding",
-  ),
-  useDeviceOnboardingRun: jest.fn(),
-}));
-
-jest.mock("@ledgerhq/live-dmk-desktop", () => ({
-  getDeviceManagementKit: () => dmk,
-}));
-
-jest.mock("LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter", () => ({
-  useFirmwareUpdateHandoverAdapter: jest.fn(),
-}));
-
-jest.mock("LLD/features/DeviceOnboarding/utils/deviceConnector", () => ({
-  createDeviceOnboardingConnector: jest.fn(),
-}));
-
-jest.mock("~/renderer/mockServerTransport", () => ({
-  isMockServerTransportEnabled: () => true,
-}));
-
-describe("useDeviceOnboardingToolSession", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    jest.mocked(createDeviceOnboardingConnector).mockReturnValue(connector);
-    jest.mocked(useDeviceOnboardingRun).mockReturnValue(session as never);
-  });
-
-  it("runs the machine on the desktop connector and ports, without offering Ledger Sync", () => {
-    renderHook(() => useDeviceOnboardingToolSession());
-
-    expect(createDeviceOnboardingConnector).toHaveBeenCalledWith({ isMockServerEnabled: true });
-    expect(useDeviceOnboardingRun).toHaveBeenCalledWith(
-      expect.objectContaining({
-        dmk,
-        connector,
-        createPorts: createDeviceOnboardingPorts,
-        flags: { offerSync: false },
+jest.mock("@ledgerhq/live-dmk-desktop", () => {
+  class MockTransport {
+    static open() {
+      return mockOpenSession();
+    }
+    constructor(
+      public dmk: unknown,
+      public sessionId: string,
+    ) {}
+    close() {}
+  }
+  return {
+    DeviceManagementKitTransport: MockTransport,
+    getDeviceManagementKit: () => mockDmk,
+    connectDevice: (options: {
+      onConnected: (result: { dmk: unknown; sessionId: string; connectedDevice: unknown }) => void;
+    }) =>
+      new Observable(() => {
+        queueMicrotask(() =>
+          options.onConnected({
+            dmk: mockDmk,
+            sessionId: "session-2",
+            connectedDevice: { id: "device-id", name: "Nano X", modelId: "nanoX" },
+          }),
+        );
       }),
-    );
+    ConnectDeviceUIStateTypes: {},
+    mockserverIdentifier: "mockserver",
+    webHidTransportIdentifier: "web-hid",
+  };
+});
+
+const firmwareLookup: {
+  status: string;
+  deviceInfo: DeviceInfo | null;
+  firmwareUpdateContext: FirmwareUpdateContext | null;
+} = { status: "idle", deviceInfo: null, firmwareUpdateContext: null };
+
+jest.mock("@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware", () => ({
+  useGetLatestAvailableFirmware: () => ({ state: firmwareLookup }),
+}));
+
+const setDrawer = jest.fn();
+jest.mock("~/renderer/drawers/Provider", () => ({
+  setDrawer: (...args: unknown[]) => setDrawer(...args),
+}));
+
+jest.mock("~/renderer/hooks/useKeepScreenAwake", () => ({ useKeepScreenAwake: () => undefined }));
+
+jest.mock("~/renderer/modals/UpdateFirmwareModal", () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
+jest.mock("~/renderer/screens/manager/FirmwareUpdate", () => ({ initialStepId: () => "idCheck" }));
+
+const nanoX = { id: "device-id", name: "Nano X", modelId: DmkDeviceModelId.NANO_X };
+const stax = { id: "other-device", name: "Stax", modelId: DmkDeviceModelId.STAX };
+
+const seededDevice: DeviceOnboardingState = {
+  isOnboarded: true,
+  isInRecoveryMode: false,
+  managerAllowed: true,
+  currentOnboardingStep: OnboardingStep.Ready,
+  seedWordIndex: 0,
+  seedPhraseWordCount: 24,
+  recoveryKeyStatus: null,
+};
+
+function useSession() {
+  const { session, toolState } = useDeviceOnboardingToolSession();
+  return { ...session, ...toolState };
+}
+
+function openTransportTo(sessionId: string) {
+  mockOpenSession.mockImplementation(async () => {
+    const transport = new (jest.requireMock(
+      "@ledgerhq/live-dmk-desktop",
+    ).DeviceManagementKitTransport)(mockDmk, sessionId);
+    return transport;
   });
+}
 
-  it("hands the OS update over to the desktop update flow", () => {
-    renderHook(() => useDeviceOnboardingToolSession());
-
-    expect(useFirmwareUpdateHandoverAdapter).toHaveBeenCalledWith({
-      device: liveDevice,
-      machineState: "checks.firmwareUpdateDelegated",
-      currentSessionId: "session-1",
-      send: session.send,
-      onReconnectRequired: session.reconnectAfterUpdate,
+async function reachFirmwareHandover(result: { current: ReturnType<typeof useSession> }) {
+  act(() => result.current.connect());
+  await waitFor(() => expect(result.current.state).toBe("readingState"));
+  act(() => {
+    result.current.send({
+      type: "DEVICE_STATE_READ",
+      state: seededDevice,
+      firmwareVersion: "2.4.0",
     });
   });
+  await waitFor(() => expect(result.current.state).toBe("awaitingStart"));
+  act(() => {
+    result.current.send({ type: "CONTINUE" });
+  });
+  await waitFor(() => expect(result.current.state).toBe("checks.firmwareUpdateOffered"));
+  act(() => {
+    result.current.send({ type: "USER_ACCEPT" });
+  });
+  await waitFor(() => expect(result.current.state).toBe("checks.firmwareUpdateDelegated"));
+}
 
-  it("lets the tool watch every machine update from the actor's creation", () => {
-    const { result } = renderHook(() => useDeviceOnboardingToolSession());
-    const [{ inspect }] = jest.mocked(useDeviceOnboardingRun).mock.calls[0];
+describe("the desktop onboarding session", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSessionState = new BehaviorSubject<SessionState>({ deviceStatus: DeviceStatus.CONNECTED });
+    mockConnectedDevices.clear();
+    activeDeviceSessionSubject.next(null);
+    firmwareLookup.status = "idle";
+    firmwareLookup.deviceInfo = null;
+    firmwareLookup.firmwareUpdateContext = null;
+    mockGetConnectedDevice.mockReturnValue(nanoX);
+    openTransportTo("session-1");
+  });
 
-    expect(inspect).toEqual(expect.any(Function));
-    expect(result.current.toolState.inspect).toEqual(expect.any(Function));
+  it("opens the update drawer, then resumes the machine on the new session after the update and the reboot", async () => {
+    const { result, rerender } = renderHook(() => useSession());
+    await reachFirmwareHandover(result);
+
+    firmwareLookup.status = "ongoing";
+    rerender(undefined);
+
+    firmwareLookup.status = "available-firmware";
+    firmwareLookup.deviceInfo = { version: "2.4.0", isOSU: false, mcuVersion: "1.0" } as DeviceInfo;
+    firmwareLookup.firmwareUpdateContext = {
+      osu: {},
+      final: { name: "2.5.0" },
+      shouldFlashMCU: false,
+    } as FirmwareUpdateContext;
+    rerender(undefined);
+    await waitFor(() => expect(setDrawer).toHaveBeenCalled());
+    const drawerProps = setDrawer.mock.calls[0][1] as {
+      onDrawerClose: () => void;
+      setFirmwareUpdateCompleted: (completed: boolean) => void;
+    };
+
+    act(() => drawerProps.setFirmwareUpdateCompleted(true));
+    act(() => {
+      mockSessionState.next({ deviceStatus: DeviceStatus.NOT_CONNECTED });
+    });
+    await waitFor(() => expect(result.current.device).toBeNull());
+    mockSessionState = new BehaviorSubject<SessionState>({ deviceStatus: DeviceStatus.CONNECTED });
+    act(() => drawerProps.onDrawerClose());
+
+    await waitFor(() => expect(result.current.device?.sessionId).toBe("session-2"));
+    expect(result.current.state).not.toBe("awaitingSessionAfterFirmwareUpdate");
+    expect(result.current.state).not.toBe("checks.firmwareUpdateDelegated");
+    expect(result.current.error).toBeNull();
+  });
+
+  it("restarts the machine on the new identity when another Ledger replaces the lost one", async () => {
+    const { result } = renderHook(() => useSession());
+    act(() => result.current.connect());
+    await waitFor(() => expect(result.current.state).toBe("readingState"));
+    expect(result.current.context?.deviceModelId).toBe(DmkDeviceModelId.NANO_X);
+
+    act(() => {
+      mockSessionState.next({ deviceStatus: DeviceStatus.NOT_CONNECTED });
+    });
+    await waitFor(() => expect(result.current.device).toBeNull());
+
+    mockSessionState = new BehaviorSubject<SessionState>({ deviceStatus: DeviceStatus.CONNECTED });
+    mockGetConnectedDevice.mockReturnValue(stax);
+    openTransportTo("session-2");
+    act(() => result.current.connect());
+
+    await waitFor(() => expect(result.current.context?.deviceModelId).toBe(DmkDeviceModelId.STAX));
+    expect(result.current.device?.sessionId).toBe("session-2");
+    expect(result.current.snapshot?.context.deviceId).toBe("other-device");
   });
 });

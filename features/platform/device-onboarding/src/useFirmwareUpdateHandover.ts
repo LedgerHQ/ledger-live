@@ -128,9 +128,13 @@ export function useFirmwareUpdateHandover<TUpdate>({
       return;
     }
 
-    if (latestFirmware.status === "unavailable") closeHandoverOnce("neverOpened");
+    if (latestFirmware.status === "unavailable") {
+      if (currentSessionIdRef.current === null) returnFromUpdate(true, false);
+      else closeHandoverOnce("neverOpened");
+    }
   }, [
     closeHandoverOnce,
+    returnFromUpdate,
     delegated,
     latestFirmware,
     openFirmwareUpdate,
