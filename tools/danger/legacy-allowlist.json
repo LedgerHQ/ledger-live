@@ -24,6 +24,18 @@
     "ticket": "LIVE-40903"
   },
   {
+    "path": "libs/ledger-live-common/src/bridge/descriptor/",
+    "reason": "Declarative send and stake flow descriptors until flow-send and coin family contracts move to the new layers",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "libs/live-signer-zcash/",
+    "reason": "Zcash DMK signer adapter until coin signers move out of libs with the coin family contract",
+    "target": "@features/platform-coin-modules",
+    "ticket": "LIVE-40903"
+  },
+  {
     "path": "libs/ledger-live-common/src/families/",
     "reason": "Coin families stay in live-common until each one moves out",
     "target": "@features/platform-coin-family-*",
