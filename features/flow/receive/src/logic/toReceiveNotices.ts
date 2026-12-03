@@ -5,12 +5,14 @@ export type ReceiveNoticeKind = ReceiveNoticeId | "unverifiableAddress";
 
 export type ReceiveNoticeTone = "info" | "warning";
 
+export type ReceiveGateActionId = "associateToken" | "addToken";
+
 export type ReceiveNotice = Readonly<{
   id: ReceiveNoticeKind;
   tone: ReceiveNoticeTone;
   learnMoreUrl?: string;
-  /** The notice has a button that runs the family's gate action. */
-  hasGateAction?: boolean;
+  /** The notice has a button, with this label, that runs the family's gate action. */
+  gateAction?: ReceiveGateActionId;
 }>;
 
 const NOTICES: Readonly<Record<ReceiveNoticeKind, Omit<ReceiveNotice, "id">>> = {
@@ -23,7 +25,11 @@ const NOTICES: Readonly<Record<ReceiveNoticeKind, Omit<ReceiveNotice, "id">>> = 
   hederaTokenAssociation: {
     tone: "info",
     learnMoreUrl: RECEIVE_URLS.hederaTokenAssociation,
-    hasGateAction: true,
+    gateAction: "associateToken",
+  },
+  xrpAddToken: {
+    tone: "info",
+    gateAction: "addToken",
   },
   unverifiableAddress: { tone: "info" },
 };

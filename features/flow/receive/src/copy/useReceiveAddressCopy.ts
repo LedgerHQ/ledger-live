@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "@shared/i18n";
 import type { ReceiveAddressOptionId } from "../logic/toReceiveAddressOptions";
-import type { ReceiveNoticeKind } from "../logic/toReceiveNotices";
+import type { ReceiveGateActionId, ReceiveNoticeKind } from "../logic/toReceiveNotices";
 import type { ReceiveGateType } from "../types";
 
 export const RECEIVE_HELP_QUESTIONS = ["receiveFromExchange", "receiveSecurely"] as const;
@@ -25,7 +25,7 @@ export type ReceiveAddressCopy = Readonly<{
   verifyHintMessage: string;
   verifyHintGotIt: string;
   noticeTexts: Readonly<Record<ReceiveNoticeKind, string>>;
-  associateTokenLabel: string;
+  gateActionLabels: Readonly<Record<ReceiveGateActionId, string>>;
   learnMoreLabel: string;
   continueLabel: string;
   helpCardTitle: string;
@@ -76,9 +76,13 @@ export function useReceiveAddressCopy({
         tezosDelegation: t("receiveAddress.notices.tezosDelegation"),
         zcashPrivateNotEnabled: t("receiveAddress.notices.zcashPrivateNotEnabled"),
         hederaTokenAssociation: t("receiveAddress.notices.hederaTokenAssociation"),
+        xrpAddToken: t("receiveAddress.notices.xrpAddToken"),
         unverifiableAddress: t("receiveAddress.notices.unverifiableAddress"),
       },
-      associateTokenLabel: t("receiveAddress.notices.hederaTokenAssociationAction"),
+      gateActionLabels: {
+        associateToken: t("receiveAddress.notices.hederaTokenAssociationAction"),
+        addToken: t("receiveAddress.notices.xrpAddTokenAction"),
+      },
       learnMoreLabel: t("receiveAddress.notices.learnMore"),
       continueLabel: t("receiveAddress.serviceStatus.continue"),
       helpCardTitle: t("receiveAddress.help.cardTitle"),

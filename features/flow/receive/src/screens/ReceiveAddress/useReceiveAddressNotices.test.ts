@@ -58,6 +58,16 @@ describe("useReceiveAddressNotices", () => {
     expect(onResolveGate).toHaveBeenCalledWith(refreshGate);
   });
 
+  it("gives the XRP notice a button that resolves the gate", () => {
+    const { result, onResolveGate, refreshGate } = setup({
+      familyConfig: { ...DEFAULT_RECEIVE_FAMILY_CONFIG, notices: ["xrpAddToken"] },
+    });
+
+    expect(result.current[0].action?.label).toBe("Add token");
+    act(() => result.current[0].action?.onPress());
+    expect(onResolveGate).toHaveBeenCalledWith(refreshGate);
+  });
+
   it("shows no button when the app cannot resolve the gate", () => {
     const { result } = setup({
       familyConfig: { ...DEFAULT_RECEIVE_FAMILY_CONFIG, notices: ["hederaTokenAssociation"] },
