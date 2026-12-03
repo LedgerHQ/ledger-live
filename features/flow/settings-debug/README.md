@@ -54,12 +54,17 @@ Analytics Console, Theme Toggle) are found too and stay usable in the results.
   `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`,
   `values.jsThreadMonitor`, and
   `setValue({ key, value })`, which the app stores.
+- `resetOnboardingState?()`, `skipOnboarding?()`: optional actions of Configuration.
 
 The user id shows in Information, the two toggles and the Recover deeplinks environment in
 Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover feature flag
 (`protectServicesMobile` or `protectServicesDesktop`) and whether it is the production one: the app
 turns the production deeplinks on with a flag override, and off by removing it. The row is hidden
 when the app has no such flag.
+
+`resetOnboardingState` and `skipOnboarding` are optional actions: the Configuration rows of the same
+name run them, and are hidden when the app does not provide them, as desktop does. The app sets the
+onboarding as never completed or as completed, then restarts. Reset is tagged as erasing data.
 
 `values.mockServerTransport` is the Mock server transport toggle of Connectivity. The app turns the
 device mock server transport on or off, and restarts if it needs to. The row is hidden when the app
@@ -71,7 +76,7 @@ JS thread stall overlay. The row is hidden when the app leaves it undefined, as 
 
 Each row of `SETTINGS_DEBUG_ROWS` lists its `platforms`, like a tool. A section shows on a platform
 when it has a tool or a settings row of that platform: the JS thread monitor is mobile only, so
-desktop has no Performance section.
+desktop has no Performance section. Reset and Skip onboarding are mobile only too.
 
 ## Tools in this package
 

@@ -43,6 +43,14 @@ const resources = {
             tester: "Custom lock-screen tester",
             assets: "Graphical assets",
           },
+          resetOnboardingState: {
+            title: "Reset onboarding state",
+            description: "Sets the app as if the onboarding was never completed",
+          },
+          skipOnboarding: {
+            title: "Skip onboarding",
+            description: "Sets the app as if the onboarding has been completed",
+          },
           mockServerTransport: {
             title: "Mock server transport",
             description: "Connect to a device mock server instead of a physical device.",

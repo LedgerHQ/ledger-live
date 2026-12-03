@@ -168,6 +168,52 @@ describe("useSettingsDebugRows", () => {
     },
   );
 
+  it("hides the onboarding state rows when the app has no such actions", () => {
+    const { result } = renderViewModel();
+
+    expect(result.current.map(({ id }) => id)).not.toEqual(
+      expect.arrayContaining(["resetOnboardingState", "skipOnboarding"]),
+    );
+  });
+
+  it("shows the onboarding state rows after the User ID, reset tagged as erasing data", () => {
+    const { result } = renderViewModel({
+      ...createFakeSettingsDebugPort(),
+      resetOnboardingState: jest.fn(),
+      skipOnboarding: jest.fn(),
+    });
+
+    expect(result.current.slice(1, 3)).toEqual([
+      expect.objectContaining({
+        id: "resetOnboardingState",
+        title: "Reset onboarding state",
+        description: "Sets the app as if the onboarding was never completed",
+        tag: { label: "Erases data", appearance: "warning" },
+        testID: "settings-debug-reset-onboarding-state",
+      }),
+      expect.objectContaining({
+        id: "skipOnboarding",
+        title: "Skip onboarding",
+        description: "Sets the app as if the onboarding has been completed",
+        testID: "settings-debug-skip-onboarding",
+      }),
+    ]);
+  });
+
+  it.each(["resetOnboardingState", "skipOnboarding"] as const)(
+    "runs %s when its row is selected",
+    id => {
+      const action = jest.fn();
+      const { result } = renderViewModel({ ...createFakeSettingsDebugPort(), [id]: action });
+
+      act(() => {
+        result.current.find(row => row.id === id)?.onSelect?.();
+      });
+
+      expect(action).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("copies the user id when the row is selected", async () => {
     mockCopyToClipboard.mockResolvedValue(true);
     const { result } = renderViewModel();

@@ -86,6 +86,30 @@ describe("useDebugSectionMenuViewModel", () => {
     ]);
   });
 
+  it("lists the onboarding state rows in Configuration, before the toggles, when the app provides them", () => {
+    const { port } = createFakeDebugPort();
+    const settings = {
+      ...createFakeSettingsDebugPort(),
+      resetOnboardingState: jest.fn(),
+      skipOnboarding: jest.fn(),
+    };
+    const { result } = renderHook(
+      () =>
+        useDebugSectionMenuViewModel({
+          section: "configuration",
+          platform: "mobile",
+          port: { ...port, settings },
+        }),
+      { wrapper: I18nWrapper },
+    );
+
+    expect(result.current.rows.map(({ id }) => id).slice(3, 6)).toEqual([
+      "resetOnboardingState",
+      "skipOnboarding",
+      "analyticsConsole",
+    ]);
+  });
+
   it("lists the Recover deeplinks row in Configuration only when the app has a Recover flag", () => {
     expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER })).toContain(
       "recoverDeeplinks",

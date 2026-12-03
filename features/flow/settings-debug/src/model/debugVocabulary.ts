@@ -18,6 +18,8 @@ export type DebugToolOrder = "catalog" | "alphabetical";
 export type SettingsDebugRowId =
   | "userId"
   | "jsEngine"
+  | "resetOnboardingState"
+  | "skipOnboarding"
   | "analyticsConsole"
   | "themeToggle"
   | "recoverDeeplinks"

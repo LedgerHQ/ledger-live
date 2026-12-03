@@ -36,8 +36,14 @@ export type SettingsDebugUpdate = UpdateOf<{
   jsThreadMonitor: boolean;
 }>;
 
-/** The port the app provides to the Debug section. */
-export type SettingsDebugPort = SettingsPort<SettingsDebugValues, SettingsDebugUpdate>;
+/** The port the app provides to the Debug section. A missing action hides its row. */
+export type SettingsDebugPort = SettingsPort<SettingsDebugValues, SettingsDebugUpdate> &
+  Readonly<{
+    /** Sets the app as if the onboarding was never completed, then restarts it. */
+    resetOnboardingState?: () => void;
+    /** Sets the app as if the onboarding was completed, then restarts it. */
+    skipOnboarding?: () => void;
+  }>;
 
 /** The app opens a destination its own way: a route on mobile, an address on desktop. */
 export type DebugNavigationPort = Readonly<{
