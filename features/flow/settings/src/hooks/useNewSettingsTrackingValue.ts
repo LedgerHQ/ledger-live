@@ -1,12 +1,23 @@
 import { useMemo } from "react";
-import type { NewSettingsTrackingValue } from "../logic/newSettingsTracking";
-import { useApolloHiddenSettings } from "./useApolloHiddenSettings";
-import { useIsNewSettingsEnabled } from "./useIsNewSettingsEnabled";
+import { useFeature } from "@features/platform-feature-flags";
+import {
+  getNewSettingsTrackingValue,
+  type NewSettingsTrackingValue,
+} from "../logic/newSettingsTracking";
 
 /** The `newSettings` tracking property, kept as the same object until the flag changes. */
 export function useNewSettingsTrackingValue(): NewSettingsTrackingValue {
-  const enabled = useIsNewSettingsEnabled();
-  const hiddenSettings = useApolloHiddenSettings(false);
+  const flag = useFeature("newSettings");
+  const enabled = flag?.enabled ?? false;
+  const hideMyLedgerProvider = flag?.params?.hideMyLedgerProvider;
+  const hideMockAppUpdate = flag?.params?.hideMockAppUpdate;
 
-  return useMemo(() => ({ enabled, params: { hiddenSettings } }), [enabled, hiddenSettings]);
+  return useMemo(
+    () =>
+      getNewSettingsTrackingValue({
+        enabled,
+        params: { hideMyLedgerProvider, hideMockAppUpdate },
+      }),
+    [enabled, hideMyLedgerProvider, hideMockAppUpdate],
+  );
 }
