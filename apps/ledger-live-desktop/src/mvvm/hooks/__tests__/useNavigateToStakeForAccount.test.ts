@@ -2,6 +2,7 @@ import { renderHook, act } from "tests/testSetup";
 import BigNumber from "bignumber.js";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import { useNavigateToStakeForAccount } from "../useNavigateToStakeForAccount";
 
 const mockNavigate = jest.fn();
@@ -107,7 +108,11 @@ describe("useNavigateToStakeForAccount", () => {
     });
 
     expect(mockNavigate).toHaveBeenCalledWith("/earn", {
-      state: { intent: "deposit", cryptoAssetId: "bitcoin" },
+      state: {
+        intent: "deposit",
+        cryptoAssetId: "bitcoin",
+        accountId: getWalletApiIdFromAccountId(account.id),
+      },
     });
   });
 
