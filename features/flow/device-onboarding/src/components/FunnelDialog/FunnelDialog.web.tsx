@@ -3,7 +3,7 @@ import { Dialog, DialogContent } from "@ledgerhq/lumen-ui-react";
 
 export type FunnelDialogProps = Readonly<{
   isOpen: boolean;
-  /** Raised when the user dismisses the dialog (Escape, backdrop or the close control). */
+  /** Raised when the user dismisses the dialog (Escape or the backdrop). A close control belongs to the content, since some funnel dialogs have none. */
   onClose: () => void;
   /** Names the dialog for assistive technologies. */
   ariaLabel: string;
