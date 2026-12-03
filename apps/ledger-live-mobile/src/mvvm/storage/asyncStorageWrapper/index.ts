@@ -106,6 +106,32 @@ const deviceStorage = {
   },
 
   /**
+   * Removes the chunks that no longer belong to the value of each key. A value saved over a longer
+   * one leaves the extra chunks of the old value behind, and {@link deviceStorage.keys} never lists
+   * them.
+   *
+   * @param keys
+   * The keys whose stale chunks are removed
+   */
+  async removeStaleChunks(keys: string[]) {
+    const existingKeys = await AsyncStorage.getAllKeys();
+    const heads = await AsyncStorage.multiGet(keys);
+    const staleChunks = heads.flatMap(([key, head]) => {
+      const chunkCount = head?.startsWith(CHUNKED_KEY) ? Number(head.slice(CHUNKED_KEY.length)) : 0;
+      const chunkPrefix = key + CHUNKED_KEY;
+      return existingKeys.filter(
+        existingKey =>
+          existingKey.startsWith(chunkPrefix) &&
+          Number(existingKey.slice(chunkPrefix.length)) >= chunkCount,
+      );
+    });
+
+    if (staleChunks.length > 0) {
+      await AsyncStorage.multiRemove(staleChunks);
+    }
+  },
+
+  /**
    * Delete all the `AsyncStorage` instance.
    */
   async deleteAll() {

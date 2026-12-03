@@ -1,4 +1,6 @@
 import { log } from "@ledgerhq/logs";
+import BigNumber from "bignumber.js";
+import { v4 as uuid } from "uuid";
 import { atomicQueue } from "@ledgerhq/live-common/promise";
 import type { Account, AccountRaw, PostOnboardingState } from "@ledgerhq/types-live";
 import type {
@@ -9,6 +11,9 @@ import type {
 import { StateDB, useDBRaw } from "@ledgerhq/live-common/hooks/useDBRaw";
 import { useCallback } from "react";
 import storage from "LLM/storage";
+import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
+import { STORAGE_TYPE } from "LLM/storage/constants";
+import { accountPrivateInfoStore } from "@features/platform-account-private-info";
 import type { User } from "./types/store";
 import type {
   MarketListConfigState,
@@ -48,6 +53,8 @@ export type PayCardPersistedState = PayCardFeatureTourState &
 const ACCOUNTS_KEY = "accounts";
 const ACCOUNTS_KEY_SORT = "accounts.sort";
 const ACCOUNTS_DB_PREFIX = "accounts.active.";
+const ASYNC_STORAGE_CLEANUP_KEY = "accounts.asyncStorageCleanup";
+const ASYNC_STORAGE_SWEEP_KEY = "accounts.asyncStorageSweep";
 const COUNTERVALUES_DB_PREFIX = "countervalues.";
 /** Used only at boot for migration from legacy "user" into identities. */
 export async function getUser(): Promise<User> {
@@ -150,12 +157,518 @@ export async function saveKnownDevices(obj: PersistedKnownDevicesState): Promise
 }
 
 type StoredAccount = { data: AccountRaw; version: number };
+/**
+ * The record of an account in plain storage. `privateDataInStore` says that the account's private
+ * data is in the encrypted store: written with the record in one key, it is what decides whether an
+ * entry belongs to the account, so no write cut short can attach an entry the account dropped.
+ */
+type StoredAccountRecord = StoredAccount & {
+  privateDataInStore?: true;
+  /** The revision of the entry the record was saved against. */
+  privateDataRevision?: string;
+  /**
+   * Set by a save made while the store could not be opened, when it changed the public state of the
+   * account. Together with the entry's revision, it tells that the record is newer than the entry.
+   */
+  publicStateSaved?: PublicStateMark;
+};
+type AccountRawWithPrivateInfo = AccountRaw & { privateInfo?: unknown };
+
+/**
+ * What the encrypted store keeps for an account with private info: the private info, the
+ * operations, pending ones included, since they carry the decrypted shielded history (amounts,
+ * memos), and the balances, which include the shielded total and its breakdown by pool. The block
+ * height they were computed at is kept with them. A new revision is given on every write, so a record
+ * can tell which version of the entry it was saved against.
+ */
+type PrivateAccountData = Pick<
+  AccountRaw,
+  | "operations"
+  | "pendingOperations"
+  | "operationsCount"
+  | "balance"
+  | "spendableBalance"
+  | "balances"
+  | "balanceHistoryCache"
+  | "blockHeight"
+> & { privateInfo: unknown; revision?: string };
+
+const hasPrivateInfo = (data: AccountRawWithPrivateInfo) => data.privateInfo != null;
+
+const isPrivateAccountData = (value: unknown): value is PrivateAccountData =>
+  typeof value === "object" && value !== null && "privateInfo" in value;
+
+const toPrivateAccountData = (
+  data: AccountRawWithPrivateInfo,
+  revision: string,
+): PrivateAccountData => ({
+  revision,
+  privateInfo: data.privateInfo,
+  operations: data.operations ?? [],
+  pendingOperations: data.pendingOperations ?? [],
+  ...(data.operationsCount === undefined ? {} : { operationsCount: data.operationsCount }),
+  balance: data.balance,
+  ...(data.spendableBalance === undefined ? {} : { spendableBalance: data.spendableBalance }),
+  ...(data.balances === undefined ? {} : { balances: data.balances }),
+  ...(data.balanceHistoryCache === undefined
+    ? {}
+    : { balanceHistoryCache: data.balanceHistoryCache }),
+  blockHeight: data.blockHeight,
+});
+
+/**
+ * The record kept in plain storage for an account with private info. Without the encrypted entry
+ * the account reads as empty until its next sync: the operation count falls back to the operations,
+ * the balance rows default to the zero balance and the history cache is rebuilt from operations.
+ */
+const withoutPrivateAccountData = (data: AccountRawWithPrivateInfo): AccountRaw => {
+  const {
+    privateInfo: _privateInfo,
+    operationsCount: _operationsCount,
+    balances: _balances,
+    balanceHistoryCache: _balanceHistoryCache,
+    ...rest
+  } = data;
+  return {
+    ...rest,
+    operations: [],
+    pendingOperations: [],
+    balance: "0",
+    ...(rest.spendableBalance === undefined ? {} : { spendableBalance: "0" }),
+  };
+};
+
+type OperationRawList = AccountRaw["operations"];
+
+type OperationRaw = OperationRawList[number];
+
+const PRIVATE_EXTRA_KEYS = ["memo", "zcashPrivate", "zcashShielded", "shieldedNullifiers"] as const;
+
+const privateExtraOf = (operation: OperationRaw): Record<string, unknown> => {
+  const extra = (operation.extra ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    PRIVATE_EXTRA_KEYS.filter(key => extra[key] !== undefined).map(key => [key, extra[key]]),
+  );
+};
+
+/**
+ * The record's copy of an operation, with the private metadata its stored copy has and it lacks:
+ * a sync without the encrypted store recreates the operation from public data only.
+ */
+const withStoredPrivateExtra = (saved: OperationRaw, stored: OperationRaw): OperationRaw => {
+  const storedPrivateExtra = privateExtraOf(stored);
+  const savedExtra = (saved.extra ?? {}) as Record<string, unknown>;
+  const missing = Object.entries(storedPrivateExtra).filter(
+    ([key]) => savedExtra[key] === undefined,
+  );
+  return missing.length === 0
+    ? saved
+    : ({ ...saved, extra: { ...savedExtra, ...Object.fromEntries(missing) } } as OperationRaw);
+};
+
+/**
+ * Both lists, the record's copy of an operation winning but for the private metadata it lacks,
+ * newest first.
+ */
+const mergeOperations = (stored: OperationRawList, saved: OperationRawList): OperationRawList => {
+  const storedById = new Map(stored.map(operation => [operation.id, operation]));
+  const savedIds = new Set(saved.map(({ id }) => id));
+  const reconciledSaved = saved.map(operation => {
+    const storedOperation = storedById.get(operation.id);
+    return storedOperation ? withStoredPrivateExtra(operation, storedOperation) : operation;
+  });
+  return [...reconciledSaved, ...stored.filter(({ id }) => !savedIds.has(id))].sort((a, b) =>
+    b.date.localeCompare(a.date),
+  );
+};
+
+/**
+ * The operations, each send that confirms a pending operation taking from it what only the pending
+ * operation holds: the address the user entered and the private metadata. The transaction hash
+ * links them, as the confirmed id embeds a type the optimistic one lacks. An incoming operation
+ * shares the hash of the send that produced it but did not pay the entered address.
+ */
+const withPendingMetadata = (
+  operations: OperationRawList,
+  pendingOperations: OperationRawList,
+): OperationRawList => {
+  if (pendingOperations.length === 0) {
+    return operations;
+  }
+  const pendingByHash = new Map(pendingOperations.map(operation => [operation.hash, operation]));
+  return operations.map(operation => {
+    const pending = pendingByHash.get(operation.hash);
+    if (!pending || operation.type.endsWith("IN")) {
+      return operation;
+    }
+    const withExtra = withStoredPrivateExtra(operation, pending);
+    return pending.recipients?.length
+      ? { ...withExtra, recipients: pending.recipients }
+      : withExtra;
+  });
+};
+
+const sumBalances = (values: BigNumber.Value[]): BigNumber =>
+  values.reduce<BigNumber>((total, value) => total.plus(value), new BigNumber(0));
+
+/**
+ * The balances of a record saved while the store could not be opened: they were computed without
+ * the private data, so they count the public part only, and the stored private rows are added back.
+ * The history cache goes too, to be rebuilt from the merged operations.
+ */
+const reconcileBalances = (
+  saved: AccountRaw,
+  privateData: PrivateAccountData,
+): Partial<PrivateAccountData> => {
+  const privateRows = (privateData.balances ?? []).filter(row => row.private);
+  return {
+    balance: sumBalances([saved.balance, ...privateRows.map(row => row.value)]).toFixed(),
+    ...(saved.spendableBalance !== undefined && {
+      spendableBalance: sumBalances([
+        saved.spendableBalance,
+        ...privateRows.map(row => new BigNumber(row.value).minus(row.locked ?? 0)),
+      ]).toFixed(),
+    }),
+    balances: [...(saved.balances ?? []).filter(row => !row.private), ...privateRows],
+    balanceHistoryCache: undefined,
+  };
+};
+
+/**
+ * The account with its private data. The entry is the snapshot to restore, balances and block
+ * height included, unless the record says it holds newer public state: it was saved while the store
+ * could not be opened, such as after a transparent sync or send made meanwhile, and against this
+ * very entry. That public state is merged with the stored private data rather than replaced by it.
+ * The balances are reconciled only when the save changed them. A record that does not say so, or
+ * that names another revision of the entry, is one whose write failed after the entry's. A pending
+ * operation the merged operations confirm is dropped, after handing its recipients and private
+ * metadata to the operation that confirms it.
+ */
+const withPrivateAccountData = (
+  data: AccountRaw,
+  { revision: _revision, ...privateData }: PrivateAccountData,
+  publicState: PublicStateMark | undefined,
+): AccountRaw => {
+  if (!publicState) {
+    return { ...data, ...privateData } as AccountRaw;
+  }
+  const savedOperations = data.operations ?? [];
+  const savedPendingOperations = data.pendingOperations ?? [];
+  const mergedOperations =
+    savedOperations.length > 0
+      ? mergeOperations(privateData.operations, savedOperations)
+      : privateData.operations;
+  const addedOperations = mergedOperations.length - privateData.operations.length;
+  const mergedPendingOperations = mergeOperations(
+    privateData.pendingOperations,
+    savedPendingOperations,
+  );
+  const operations = withPendingMetadata(mergedOperations, mergedPendingOperations);
+  const confirmedHashes = new Set(operations.map(({ hash }) => hash));
+  const pendingOperations = mergedPendingOperations.filter(
+    ({ hash }) => !confirmedHashes.has(hash),
+  );
+  return {
+    ...data,
+    ...privateData,
+    operations,
+    pendingOperations,
+    ...(addedOperations > 0 && {
+      operationsCount:
+        (privateData.operationsCount ?? privateData.operations.length) + addedOperations,
+    }),
+    ...(publicState.balances && {
+      blockHeight: Math.max(data.blockHeight, privateData.blockHeight),
+      ...reconcileBalances(data, privateData),
+    }),
+  } as AccountRaw;
+};
+
+/** What a record says about the public state it holds on top of its entry. */
+type PublicStateMark = { balances: boolean };
+
+/** What a load knew of an account whose entry it could not read, to tell what a save changes. */
+type NotLoadedAccount = {
+  revision: string | undefined;
+  mark: PublicStateMark | undefined;
+  balancesKey: string;
+  operationsKey: string;
+};
+
+const balancesKey = ({ blockHeight, balance, spendableBalance }: AccountRaw) =>
+  JSON.stringify([blockHeight, balance, spendableBalance]);
+
+const operationsKey = ({ operations, pendingOperations }: AccountRaw) =>
+  JSON.stringify([
+    (operations ?? []).map(({ id }) => id),
+    (pendingOperations ?? []).map(({ id }) => id),
+  ]);
+
+/** The mark a save while the store cannot be opened gives the record: what it changed, and before it. */
+const markPublicState = (
+  data: AccountRaw,
+  loaded: NotLoadedAccount,
+): PublicStateMark | undefined => {
+  const balances = loaded.mark?.balances === true || balancesKey(data) !== loaded.balancesKey;
+  return balances || loaded.mark || operationsKey(data) !== loaded.operationsKey
+    ? { balances }
+    : undefined;
+};
+
+/** The mark of a record that names the revision of the entry it is read with. */
+const publicStateOf = (
+  { privateDataRevision, publicStateSaved }: StoredAccountRecord,
+  entry: PrivateAccountData,
+): PublicStateMark | undefined =>
+  privateDataRevision !== undefined && privateDataRevision === entry.revision
+    ? publicStateSaved
+    : undefined;
+
+/**
+ * Accounts whose record says their private data is in the encrypted store while the store cannot be
+ * opened. A save keeps that mark on them, so their data comes back once the store opens again.
+ */
+const privateDataNotLoaded = new Map<string, NotLoadedAccount>();
+
+/**
+ * Entries are removed only on MMKV, the backend that holds every account record once the move to it
+ * is done. A session on AsyncStorage may read a copy left behind by that move, such as when the
+ * storage cannot initialize, which lacks the accounts added since: their entries must stay. The
+ * entries left meanwhile go on the first load on MMKV.
+ */
+const canRemovePrivateInfo = () => storage.getState().storageType === STORAGE_TYPE.MMKV;
+
+/**
+ * Gives each account the private data its record says is in the encrypted store. A record that
+ * still holds private info is a legacy copy: the store takes it over and the record is rewritten
+ * without it. Then the entries that no record claims are removed, such as those of accounts removed
+ * or of private data dropped, even when a write was cut short before their removal. A record that
+ * exists but could not be read may claim its entry, so that entry stays.
+ */
+async function attachPrivateInfo(
+  records: StoredAccountRecord[],
+  accountKeys: string[],
+): Promise<StoredAccount[]> {
+  const available = await accountPrivateInfoStore.isAvailable();
+  privateDataNotLoaded.clear();
+  const loaded = await Promise.all(
+    records.map(async record => {
+      const { privateDataInStore, privateDataRevision, publicStateSaved, ...account } = record;
+      const data = account.data as AccountRawWithPrivateInfo;
+      const legacy = hasPrivateInfo(data) ? toPrivateAccountData(data, uuid()) : undefined;
+      const inStore = privateDataInStore === true && !legacy;
+      if (inStore && !available) {
+        privateDataNotLoaded.set(data.id, {
+          revision: privateDataRevision,
+          mark: publicStateSaved,
+          balancesKey: balancesKey(account.data),
+          operationsKey: operationsKey(account.data),
+        });
+      }
+      const entry =
+        (inStore || legacy) && available ? await accountPrivateInfoStore.get(data.id) : undefined;
+      const stored = isPrivateAccountData(entry) ? entry : undefined;
+      return { account, record, legacy, inStore, stored };
+    }),
+  );
+
+  // An entry already in the store is never older than a legacy copy: every save writes the entry
+  // before the record, and a copy retained in AsyncStorage stops being written once the account is
+  // saved on MMKV. The entry wins, and the legacy copy only has its private data scrubbed.
+  const toProtect = loaded.filter(({ legacy, stored }) => legacy && !stored);
+  const superseded = loaded.filter(({ legacy, stored }) => legacy && stored);
+  const legacyCopies = loaded.filter(({ legacy }) => legacy);
+
+  // The store takes every other legacy copy in one write: it fails only when it is unavailable.
+  const legacyCopiesProtected =
+    toProtect.length === 0 ||
+    (await accountPrivateInfoStore
+      .set(toProtect.map(({ account, legacy }) => [account.data.id, legacy]))
+      .then(
+        () => true,
+        () => false,
+      ));
+
+  const scrubbed: [string, StoredAccountRecord][] = legacyCopiesProtected
+    ? legacyCopies.map(({ account, legacy, stored }) => [
+        formatAccountDBKey(account.data.id),
+        {
+          ...account,
+          data: withoutPrivateAccountData(account.data),
+          privateDataInStore: true,
+          privateDataRevision: stored?.revision ?? legacy?.revision,
+        },
+      ])
+    : [];
+
+  // Until the store holds the legacy copies, their AsyncStorage copies are the only other ones, so no
+  // cleanup runs: the list keeps every key queued for the next load.
+  const legacyKeys = legacyCopies.map(({ account }) => formatAccountDBKey(account.data.id));
+  const cleanupKeys = legacyCopiesProtected ? await markAsyncStorageCleanup(legacyKeys) : [];
+
+  if (scrubbed.length > 0) {
+    await storage.save(scrubbed);
+  }
+  if (legacyCopiesProtected && cleanupKeys.length > 0) {
+    await cleanUpAsyncStorage(cleanupKeys);
+  }
+
+  // The bulk read leaves out a record it cannot parse.
+  const loadedIds = new Set(loaded.map(({ account }) => account.data.id));
+  const unreadIds = accountKeys
+    .map(key => key.slice(ACCOUNTS_DB_PREFIX.length))
+    .filter(id => !loadedIds.has(id));
+  await removeUnclaimedPrivateInfo([
+    ...loaded
+      .filter(
+        ({ legacy, inStore, stored }) => inStore || (legacy && (legacyCopiesProtected || stored)),
+      )
+      .map(({ account }) => account.data.id),
+    ...unreadIds,
+  ]);
+
+  // A legacy copy already holds all of its data, unless the entry that wins over it is read.
+  const supersededIds = new Set(superseded.map(({ account }) => account.data.id));
+  return loaded.map(({ account, record, stored }) => {
+    if (!stored) return account;
+    const base = supersededIds.has(account.data.id)
+      ? { ...account, data: withoutPrivateAccountData(account.data) }
+      : account;
+    return {
+      ...base,
+      data: withPrivateAccountData(base.data, stored, publicStateOf(record, stored)),
+    };
+  });
+}
+
+/** Removes the entries no record claims. A removal that fails is retried on the next load. */
+async function removeUnclaimedPrivateInfo(claimedIds: string[]): Promise<void> {
+  try {
+    if (!canRemovePrivateInfo() || !(await accountPrivateInfoStore.isAvailable())) return;
+    const claimed = new Set(claimedIds);
+    const unclaimed = (await accountPrivateInfoStore.keys()).filter(id => !claimed.has(id));
+    if (unclaimed.length > 0) {
+      await accountPrivateInfoStore.remove(unclaimed);
+    }
+  } catch (e) {
+    log("db", "could not remove the account private info no account claims", e);
+  }
+}
+
+/**
+ * Adds the legacy records to the list of records whose AsyncStorage copy still has to be cleaned
+ * up, and returns the whole list. The list is saved before any record is scrubbed, so a cleanup
+ * that a crash or an error interrupts runs again on the next load, when the records no longer
+ * show a legacy copy.
+ */
+async function markAsyncStorageCleanup(legacyKeys: string[]): Promise<string[]> {
+  const stored = await storage.get<string[]>(ASYNC_STORAGE_CLEANUP_KEY);
+  const pending = Array.isArray(stored) ? (stored as string[]) : [];
+  const newKeys = legacyKeys.filter(key => !pending.includes(key));
+  if (newKeys.length === 0) return pending;
+
+  const keys = [...pending, ...newKeys];
+  await storage.save(ASYNC_STORAGE_CLEANUP_KEY, keys);
+  return keys;
+}
+
+/**
+ * AsyncStorage keeps its own copies after the move to MMKV, so those are scrubbed too, and the
+ * chunks that the longer legacy records leave behind in AsyncStorage are removed. Once both steps
+ * succeed, the list keeps only the copies that could not be read, so one of them holds back no other.
+ */
+async function cleanUpAsyncStorage(keys: string[]): Promise<void> {
+  try {
+    const unreadKeys =
+      storage.getState().storageType === STORAGE_TYPE.MMKV
+        ? await scrubRetainedAsyncStorageRecords(keys)
+        : [];
+    await asyncStorageWrapper.removeStaleChunks(keys.filter(key => !unreadKeys.includes(key)));
+    if (unreadKeys.length > 0) {
+      await storage.save(ASYNC_STORAGE_CLEANUP_KEY, unreadKeys);
+    } else {
+      await storage.delete(ASYNC_STORAGE_CLEANUP_KEY);
+    }
+  } catch (e) {
+    log("db", "could not scrub the account records left in AsyncStorage", e);
+  }
+}
+
+/**
+ * Scrubs the AsyncStorage copies it can read, and returns the keys of those it cannot: the wrapper
+ * reads a record it cannot parse as `undefined`, and such a copy may still hold private info.
+ */
+async function scrubRetainedAsyncStorageRecords(keys: string[]): Promise<string[]> {
+  const retainedKeys = new Set(await asyncStorageWrapper.keys());
+  const read = await Promise.all(
+    keys
+      .filter(key => retainedKeys.has(key))
+      .map(async key => [key, await asyncStorageWrapper.get<StoredAccountRecord>(key)] as const),
+  );
+  const unreadKeys = read.filter(([, record]) => record === undefined).map(([key]) => key);
+  const records = read.filter(
+    (entry): entry is readonly [string, StoredAccountRecord] => entry[1] !== undefined,
+  );
+  // Every key here belongs to an account with private data, so whatever the copy still holds of it
+  // goes, private info or not: a copy written after the private info moved out keeps the history.
+  // The copy also claims the entry, so a session that falls back to AsyncStorage keeps it.
+  const scrubbed = records.flatMap<[string, StoredAccountRecord]>(([key, record]) => {
+    if (!record.data) return [];
+    const data = withoutPrivateAccountData(record.data);
+    const claimed = record.privateDataInStore === true;
+    return claimed && JSON.stringify(data) === JSON.stringify(record.data)
+      ? []
+      : [[key, { ...record, data, privateDataInStore: true }]];
+  });
+
+  if (scrubbed.length > 0) {
+    await asyncStorageWrapper.save(scrubbed);
+  }
+  return unreadKeys;
+}
 
 const formatAccountDBKey = (id: string): string => `${ACCOUNTS_DB_PREFIX}${id}`;
 
 /** get Db accounts keys */
 function onlyAccountsKeys(keys: string[]): Array<string> {
   return keys.filter(key => key.indexOf(ACCOUNTS_DB_PREFIX) === 0);
+}
+
+/**
+ * Once, after the move to MMKV: queues for cleanup every account copy AsyncStorage kept that still
+ * holds private info, including those of accounts removed since the move, which no load reads.
+ * AsyncStorage is never read again once the move is done, so its other copies are left as they are.
+ */
+async function sweepRetainedAsyncStorageAccounts(): Promise<void> {
+  if (storage.getState().storageType !== STORAGE_TYPE.MMKV) return;
+  try {
+    if (await storage.get(ASYNC_STORAGE_SWEEP_KEY)) return;
+    const accountKeys = onlyAccountsKeys(await asyncStorageWrapper.keys());
+    const records = await Promise.all(
+      accountKeys.map(
+        async key => [key, await asyncStorageWrapper.get<StoredAccount>(key)] as const,
+      ),
+    );
+    // A copy that cannot be read may still hold private info: the cleanup retries it.
+    const keysToClean = records
+      .filter(([, value]) => {
+        const record = value as StoredAccount | undefined;
+        return record === undefined || (record.data !== undefined && hasPrivateInfo(record.data));
+      })
+      .map(([key]) => key);
+    await markAsyncStorageCleanup(keysToClean);
+    await storage.save(ASYNC_STORAGE_SWEEP_KEY, true);
+  } catch (e) {
+    log("db", "could not list the account copies left in AsyncStorage", e);
+  }
+}
+
+/** Runs an AsyncStorage cleanup a previous load left unfinished. */
+async function resumeAsyncStorageCleanup(): Promise<void> {
+  const pending = await markAsyncStorageCleanup([]);
+  if (pending.length > 0) {
+    await cleanUpAsyncStorage(pending);
+  }
 }
 
 // get accounts specific method to aggregate all account keys into the correct format
@@ -165,24 +678,29 @@ async function unsafeGetAccounts(): Promise<{
   await migrateAccountsIfNecessary();
   const keys = await storage.keys();
   const accountKeys = onlyAccountsKeys(keys);
+  await sweepRetainedAsyncStorageAccounts();
 
   // if some account keys, we retrieve them and return
   if (accountKeys && accountKeys.length > 0) {
-    const stored = await storage.get<StoredAccount>(accountKeys);
+    const stored = await storage.get<StoredAccountRecord>(accountKeys);
     let active = Array.isArray(stored) ? stored : [];
 
     if (keys.includes(ACCOUNTS_KEY_SORT)) {
       const ids = (await storage.get(ACCOUNTS_KEY_SORT)) as string[];
       active = active
-        .map<[StoredAccount, number]>(a => [a, ids.indexOf(a.data.id)])
+        .map<[StoredAccountRecord, number]>(a => [a, ids.indexOf(a.data.id)])
         .sort((a, b) => a[1] - b[1])
         .map(a => a[0]);
     }
 
     return {
-      active,
+      active: await attachPrivateInfo(active, accountKeys),
     };
   }
+
+  privateDataNotLoaded.clear();
+  await removeUnclaimedPrivateInfo([]);
+  await resumeAsyncStorageCleanup();
 
   // fallback to empty state
   return {
@@ -224,15 +742,70 @@ async function unsafeSaveAccounts(
     ? dbData
     : dbData.filter(([_key, { data }]) => stats.changed.includes(data.id));
 
+  // The store's availability is decided once for the session: once it opens, nothing is unloaded.
+  const storeAvailable = await accountPrivateInfoStore.isAvailable();
+  if (storeAvailable) privateDataNotLoaded.clear();
+
+  const privateInfoToSet: [string, PrivateAccountData][] = [];
+  const privateInfoToRemove: string[] = [];
+  const persistedChanges = dbDataWithOnlyChanges.map<[string, StoredAccountRecord]>(
+    ([key, { data, version }]) => {
+      if (hasPrivateInfo(data)) {
+        const revision = uuid();
+        privateInfoToSet.push([data.id, toPrivateAccountData(data, revision)]);
+        return [
+          key,
+          {
+            data: withoutPrivateAccountData(data),
+            version,
+            privateDataInStore: true,
+            privateDataRevision: revision,
+          },
+        ];
+      }
+      // Loaded without the private data its record claims: the claim stays until the store opens,
+      // and the record names the entry it was loaded without, with what the save changed on it.
+      const notLoaded = privateDataNotLoaded.get(data.id);
+      if (notLoaded) {
+        const publicStateSaved = markPublicState(data, notLoaded);
+        return [
+          key,
+          {
+            data,
+            version,
+            privateDataInStore: true,
+            ...(notLoaded.revision !== undefined && { privateDataRevision: notLoaded.revision }),
+            ...(publicStateSaved && { publicStateSaved }),
+          },
+        ];
+      }
+      privateInfoToRemove.push(data.id);
+      return [key, { data, version }];
+    },
+  );
+
+  // The private store is written first: a failed write throws here, before any record is saved.
+  if (privateInfoToSet.length > 0) {
+    await accountPrivateInfoStore.set(privateInfoToSet);
+  }
+
   /** persist store data to DB */
-  await storage.save<StoredAccount | string[]>([
-    ...dbDataWithOnlyChanges, // also store an index of ids to keep sort in memory
+  await storage.save<StoredAccountRecord | string[]>([
+    ...persistedChanges, // also store an index of ids to keep sort in memory
     [ACCOUNTS_KEY_SORT, newAccounts.map(a => a.data.id)],
   ]);
 
   /** then delete potential removed keys */
   if (deletedKeys.length > 0) {
     await storage.delete(deletedKeys);
+  }
+
+  // Once no record claims them, the entries go. A removal that fails or is cut short leaves an
+  // entry no record claims, which the next load removes.
+  const deletedAccountIds = deletedKeys.map(key => key.slice(ACCOUNTS_DB_PREFIX.length));
+  deletedAccountIds.forEach(id => privateDataNotLoaded.delete(id));
+  if (storeAvailable && canRemovePrivateInfo()) {
+    await removeStoredPrivateInfo([...privateInfoToRemove, ...deletedAccountIds]);
   }
 
   log(
@@ -244,8 +817,32 @@ async function unsafeSaveAccounts(
   );
 }
 
-export const getAccounts: typeof unsafeGetAccounts = atomicQueue(unsafeGetAccounts);
-export const saveAccounts: typeof unsafeSaveAccounts = atomicQueue(unsafeSaveAccounts);
+async function removeStoredPrivateInfo(accountIds: string[]): Promise<void> {
+  try {
+    const storedIds = new Set(await accountPrivateInfoStore.keys());
+    const toRemove = accountIds.filter(id => storedIds.has(id));
+    if (toRemove.length > 0) {
+      await accountPrivateInfoStore.remove(toRemove);
+    }
+  } catch (e) {
+    log("db", "could not remove account private info, the next load will", e);
+  }
+}
+
+/**
+ * Account reads and saves run one at a time, in order: a read removes the entries no record claims,
+ * so it must not see the records of a save still writing its entries.
+ */
+let accountsQueue: Promise<unknown> = Promise.resolve();
+function inAccountsQueue<T>(task: () => Promise<T>): Promise<T> {
+  const run = accountsQueue.then(task);
+  accountsQueue = run.catch(() => undefined);
+  return run;
+}
+
+export const getAccounts: typeof unsafeGetAccounts = () => inAccountsQueue(unsafeGetAccounts);
+export const saveAccounts: typeof unsafeSaveAccounts = (...args) =>
+  inAccountsQueue(() => unsafeSaveAccounts(...args));
 
 async function migrateAccountsIfNecessary(): Promise<void> {
   const keys = await storage.keys();

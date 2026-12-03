@@ -185,6 +185,7 @@
     "@features/flow-stake-position": "workspace:^",
     "@features/platform-account-add": "workspace:^",
     "@features/platform-account-analytics": "workspace:^",
+    "@features/platform-account-private-info": "workspace:*",
     "@features/platform-account-source-coin-module": "workspace:^",
     "@features/platform-aggregated-assets": "workspace:*",
     "@features/platform-app-lock": "workspace:*",
