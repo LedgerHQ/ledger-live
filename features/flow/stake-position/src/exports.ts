@@ -1,5 +1,7 @@
 export type * from "./analytics/stakePositionEvents";
 export * from "./errors";
+export * from "./hooks/useMarkStakePositionTransacted";
+export * from "./hooks/useStakePositionData";
 export * from "./hooks/useStakePositionTracking";
 export * from "./logic/positionRules";
 export * from "./logic/stakePositionDetails";
