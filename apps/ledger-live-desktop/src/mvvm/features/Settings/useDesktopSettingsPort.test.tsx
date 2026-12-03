@@ -6,6 +6,8 @@ import {
   setDiscreetMode,
   setMevProtection,
 } from "~/renderer/actions/settings";
+import { db } from "~/renderer/bridge";
+import { hasPasswordSelector } from "~/renderer/reducers/application";
 import { isModalOpened } from "~/renderer/reducers/modals";
 import {
   autoLockTimeoutSelector,
@@ -251,6 +253,61 @@ describe("useDesktopSettingsPort, Security section", () => {
     });
 
     expect(isModalOpened(store.getState(), modal)).toBe(true);
+  });
+
+  it("sets the encryption key, then marks the password as set", async () => {
+    const { result, store } = renderPort();
+
+    await act(() => result.current.setPassword("secret"));
+
+    expect(db.setEncryptionKey.mock.calls).toEqual([["secret", undefined]]);
+    expect(hasPasswordSelector(store.getState())).toBe(true);
+  });
+
+  it("leaves the password unset when the encryption key cannot be set", async () => {
+    const { result, store } = renderPort();
+    db.setEncryptionKey.mockRejectedValueOnce(new Error("DBWrongPassword"));
+
+    await act(async () => {
+      await expect(result.current.setPassword("secret")).rejects.toThrow("DBWrongPassword");
+    });
+
+    expect(hasPasswordSelector(store.getState())).toBe(false);
+  });
+
+  it("keeps the password when the one typed is incorrect", async () => {
+    const { result, store } = renderPort();
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+    db.isEncryptionKeyCorrect.mockResolvedValueOnce(false);
+
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current.removePassword("wrong");
+    });
+
+    expect(outcome).toBe("incorrectPassword");
+    expect(db.isEncryptionKeyCorrect.mock.calls).toEqual([["wrong"]]);
+    expect(db.removeEncryptionKey).not.toHaveBeenCalled();
+    expect(hasPasswordSelector(store.getState())).toBe(true);
+  });
+
+  it("removes the encryption key with the password typed, then marks the password as unset", async () => {
+    const { result, store } = renderPort();
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+    db.isEncryptionKeyCorrect.mockResolvedValueOnce(true);
+
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current.removePassword("secret");
+    });
+
+    expect(outcome).toBe("removed");
+    expect(db.removeEncryptionKey.mock.calls).toEqual([["secret"]]);
+    expect(hasPasswordSelector(store.getState())).toBe(false);
   });
   it("reads the Asset management toggles from the legacy store", () => {
     const { result } = renderPort({
