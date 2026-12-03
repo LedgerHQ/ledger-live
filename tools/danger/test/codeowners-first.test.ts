@@ -125,6 +125,10 @@ describe("addedRules", () => {
     assert.deepEqual(addedRules(diff), [{ line: 13, rule: `/${PKG}/   @ledgerhq/swap` }]);
   });
 
+  it("skips an added rule without owners", () => {
+    assert.deepEqual(addedRules(diffOf(add(13, `/${PKG}/`))), []);
+  });
+
   it("returns nothing without a diff", () => {
     assert.deepEqual(addedRules(null), []);
   });
@@ -192,6 +196,6 @@ describe("codeownersFirstMessage", () => {
     assert.match(message, /^❌/);
     assert.match(message, /`@features\/swap-quote` \(`features\/swap\/quote\/`\)/);
     assert.match(message, /`CODEOWNERS:4` `\/features\/swap\/quote\/ @ledgerhq\/swap`/);
-    assert.match(message, /in its own PR first/);
+    assert.match(message, /in its own PR first, with the package `README.md`/);
   });
 });

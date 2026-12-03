@@ -33,7 +33,7 @@ export function addedRules(diff: StructuredDiff): Rule[] {
     .flatMap(chunk => chunk.changes)
     .filter(c => c.type === "add" && c.ln !== undefined)
     .map(c => ({ line: c.ln as number, rule: c.content.slice(1).trim() }))
-    .filter(({ rule }) => rule && !rule.startsWith("#"));
+    .filter(({ rule }) => rule && !rule.startsWith("#") && /\s/.test(rule));
 }
 
 function globToRegex(glob: string): string {
@@ -102,7 +102,7 @@ export function findOwnershipViolations(
 const labelOf = (pkg: NewPackage) =>
   pkg.name ? `\`${pkg.name}\` (\`${pkg.dir}/\`)` : `\`${pkg.dir}/\``;
 
-const HOW_TO = `GitHub requests reviewers from the \`${CODEOWNERS_FILE}\` of the base branch, so the owning team must be set before its code comes in. Land the \`${CODEOWNERS_FILE}\` change in its own PR first, then rebase this one.`;
+const HOW_TO = `GitHub requests reviewers from the \`${CODEOWNERS_FILE}\` of the base branch, so the owning team must be set before its code comes in. Land the \`${CODEOWNERS_FILE}\` rule in its own PR first, with the package \`README.md\` so the rule matches a file, then rebase this one.`;
 
 export function unownedMessage(packages: NewPackage[]): string {
   const list = packages.map(pkg => `- ${labelOf(pkg)}`).join("\n");
