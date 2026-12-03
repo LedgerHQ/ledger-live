@@ -3,10 +3,11 @@ import { useTranslation } from "@shared/i18n";
 
 export type SettingsDebugLabels = Readonly<{
   userId: Readonly<{ title: string; copied: string }>;
+  destructiveTag: string;
   restoreSettings: string;
   forgetDevices: string;
   jsEngine: string;
-  resetOnboardingState: Readonly<{ title: string; description: string; tag: string }>;
+  resetOnboardingState: Readonly<{ title: string; description: string }>;
   skipOnboarding: Readonly<{ title: string; description: string }>;
   analyticsConsole: Readonly<{ title: string; description: string }>;
   themeToggle: Readonly<{ title: string; description: string }>;
@@ -32,13 +33,13 @@ export function useSettingsDebugLabels(): SettingsDebugLabels {
         title: t("settings.debug.userId.title"),
         copied: t("settings.debug.userId.copied"),
       },
+      destructiveTag: t("settings.debug.tags.destructive"),
       restoreSettings: t("settings.debug.restoreSettings"),
       forgetDevices: t("settings.debug.forgetDevices"),
       jsEngine: t("settings.debug.jsEngine.title"),
       resetOnboardingState: {
         title: t("settings.debug.resetOnboardingState.title"),
         description: t("settings.debug.resetOnboardingState.description"),
-        tag: t("settings.debug.tags.destructive"),
       },
       skipOnboarding: {
         title: t("settings.debug.skipOnboarding.title"),
