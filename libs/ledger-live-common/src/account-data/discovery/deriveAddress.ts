@@ -26,7 +26,7 @@ export function deriveAddressWithPublicKey(
       getAddress(transport, {
         currency,
         path: fromDescriptorPath(candidate.addressPath),
-        derivationMode: asDerivationMode(candidate.derivationMode),
+        derivationMode: asDerivationMode(candidate.legacyDerivationMode),
       }),
     ),
   ).pipe(

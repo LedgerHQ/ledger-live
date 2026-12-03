@@ -14,7 +14,7 @@ export const createDeriveAccountDescriptor =
         resolver(transport, {
           currency,
           path: fromDescriptorPath(candidate.accountPath),
-          derivationMode: asDerivationMode(candidate.derivationMode),
+          derivationMode: asDerivationMode(candidate.legacyDerivationMode),
         }),
       ),
     ).pipe(

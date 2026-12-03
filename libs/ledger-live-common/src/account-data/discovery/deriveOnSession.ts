@@ -92,7 +92,7 @@ export function deriveOnTransport(runDeviceJob: RunDeviceJob): DeriveAccount {
     if (!result) return result;
 
     const descriptor = "descriptor" in result ? result.descriptor : result;
-    const derivationMode = asDerivationMode(candidate.derivationMode);
+    const derivationMode = asDerivationMode(candidate.legacyDerivationMode);
     const seedPath = getSeedIdentifierDerivation(currency, derivationMode);
     // Casper's generic signer exposes the algorithm-tagged address as its publicKey, so seedIdentifier uses address.
     const useAddressAsSeed =

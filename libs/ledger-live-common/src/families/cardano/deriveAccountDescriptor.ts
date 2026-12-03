@@ -22,7 +22,7 @@ export const createDeriveAccountDescriptor =
         resolver(transport, {
           currency,
           path: fromDescriptorPath(candidate.addressPath),
-          derivationMode: asDerivationMode(candidate.derivationMode),
+          derivationMode: asDerivationMode(candidate.legacyDerivationMode),
         }),
       ).pipe(
         switchMap(() => {
