@@ -131,6 +131,8 @@ function emptyFamilyExtras(family: string): Record<string, unknown> {
           cacheTransactionInfoById: {},
         },
       };
+    case "solana":
+      return { solanaResources: { stakes: "[]", unstakeReserve: "0" } };
     default:
       return {};
   }

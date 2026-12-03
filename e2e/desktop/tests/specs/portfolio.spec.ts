@@ -5,7 +5,7 @@ import { getModularSelector } from "tests/utils/modularSelectorUtils";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
-import { liveDataOnEachApp } from "tests/utils/cliFixtureUtils";
+import { liveDataOnEachApp, emptyAccountOnEachApp } from "tests/utils/cliFixtureUtils";
 
 test.describe("Portfolio", () => {
   test.use({
@@ -43,7 +43,7 @@ test.describe("Portfolio", () => {
   // so this scenario opts into the Q2 feature-flag set (Asset Section ON).
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountSOL0Balance",
+    cliCommandsOnApp: emptyAccountOnEachApp([Account.SOL_EMPTY]),
   });
 
   test(
@@ -121,7 +121,7 @@ test.describe("Portfolio", () => {
   const currency = Currency.BTC;
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountSOL0Balance",
+    cliCommandsOnApp: emptyAccountOnEachApp([Account.SOL_EMPTY]),
     speculosApp: currency.speculosApp,
   });
 

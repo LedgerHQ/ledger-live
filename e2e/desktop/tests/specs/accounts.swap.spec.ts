@@ -13,6 +13,7 @@ import {
 } from "tests/utils/swapUtils";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { getModularSelector } from "tests/utils/modularSelectorUtils";
+import { emptyAccountOnEachApp } from "tests/utils/cliFixtureUtils";
 import { liveDataWithAddressCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { Addresses } from "@ledgerhq/live-e2e-shared/enum/Addresses";
 import { DEVICE_TAGS, buildSwapTags } from "tests/utils/tagsUtils";
@@ -334,7 +335,7 @@ test.describe("Swap - account not present", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "1AccountSOL0Balance",
+    cliCommandsOnApp: emptyAccountOnEachApp([Account.SOL_EMPTY]),
     speculosApp: account2.currency.speculosApp,
   });
 
