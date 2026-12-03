@@ -25,6 +25,7 @@ export function SettingsRowStepper({
         testID={testID && `${testID}-decrement`}
       />
       <TextInput
+        lx={{ width: "s80" }}
         keyboardType="number-pad"
         hideClearButton
         value={text}

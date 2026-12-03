@@ -1,7 +1,10 @@
 import { useCallback, useMemo } from "react";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
-import type { Unit } from "@domain/entity-currency-unit";
-import type { CryptoAsset, CryptoAssetsPort } from "@features/flow-settings-asset-management";
+import {
+  findCryptoAssetUnit,
+  toCryptoAsset,
+  type CryptoAssetsPort,
+} from "@features/flow-settings-asset-management";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { setCurrencySettings } from "~/renderer/actions/settings";
 import type { State } from "~/renderer/reducers";
@@ -13,30 +16,7 @@ import {
   type SettingsState,
 } from "~/renderer/reducers/settings";
 
-/** The unit id the section works with: its magnitude, the key the legacy unit select uses. */
-const unitId = (unit: Unit): string => String(unit.magnitude);
-
 const settingsSelector = (state: State): SettingsState => state.settings;
-
-function toCryptoAsset(currency: CryptoCurrency, settings: CurrencySettings): CryptoAsset {
-  const { confirmationsNb } = currencySettingsDefaults(currency);
-  return {
-    id: currency.id,
-    name: currency.name,
-    ticker: currency.ticker,
-    ...(confirmationsNb
-      ? {
-          confirmations: {
-            value: settings.confirmationsNb,
-            min: confirmationsNb.min,
-            max: confirmationsNb.max,
-          },
-        }
-      : {}),
-    units: currency.units.map(unit => ({ id: unitId(unit), code: unit.code })),
-    unitId: unitId(settings.unit),
-  };
-}
 
 /**
  * The crypto assets of the user's accounts with their settings from the legacy store. Changes are
@@ -50,7 +30,11 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
   const assets = useMemo(
     () =>
       currencies.map(currency =>
-        toCryptoAsset(currency, currencySettingsLocaleSelector(settings, currency)),
+        toCryptoAsset(
+          currency,
+          currencySettingsLocaleSelector(settings, currency),
+          currencySettingsDefaults(currency).confirmationsNb,
+        ),
       ),
     [currencies, settings],
   );
@@ -82,7 +66,7 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
   const setUnit = useCallback(
     (assetId: string, id: string) =>
       updateCurrencySettings(assetId, (current, currency) => ({
-        unit: currency.units.find(unit => unitId(unit) === id) ?? current.unit,
+        unit: findCryptoAssetUnit(currency, id) ?? current.unit,
       })),
     [updateCurrencySettings],
   );
