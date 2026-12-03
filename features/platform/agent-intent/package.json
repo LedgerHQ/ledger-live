@@ -1,12 +1,14 @@
 {
-  "name": "@features/flow-agent-intent-hub",
+  "name": "@features/platform-agent-intent",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent Intent hub: agents list, agent detail and intent request screens",
+  "description": "Agent Intent logic shared by Ledger Wallet Desktop and Mobile, with its native UI",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./native": "./src/native/index.native.ts",
+    "./testing": "./src/testing/renderWithProviders.tsx",
     "./package.json": "./package.json"
   },
   "sideEffects": false,
@@ -19,11 +21,10 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
-    "@domain/api-agent-intent": "workspace:*",
-    "@domain/entity-agent-intent": "workspace:*",
     "@shared/i18n": "workspace:*"
   },
   "devDependencies": {
+    "@domain/api-agent-intent": "workspace:*",
     "@ledgerhq/lumen-design-core": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
@@ -53,5 +54,16 @@
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@ledgerhq/lumen-design-core": {
+      "optional": true
+    },
+    "@ledgerhq/lumen-ui-rnative": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    }
   }
 }

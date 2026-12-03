@@ -7,7 +7,7 @@ import {
   listenToAgentIntentApi,
 } from "@domain/api-agent-intent/mock/agent-intent-api";
 import { mockAgentProfileRecord } from "@domain/entity-agent-intent/schema.mock";
-import { renderWithProviders } from "../../testing/renderWithProviders";
+import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { Agents } from "./Agents";
 
 const profile = mockAgentProfileRecord({
