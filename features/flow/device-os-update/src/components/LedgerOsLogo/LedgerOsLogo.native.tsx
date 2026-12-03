@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     height: TILE_SIZE,
   },
   shadow: {
-    ...StyleSheet.flatten(StyleSheet.absoluteFill),
+    ...StyleSheet.absoluteFill,
     borderRadius: TILE_RADIUS,
     backgroundColor: "#000000",
     shadowColor: "#000000",
