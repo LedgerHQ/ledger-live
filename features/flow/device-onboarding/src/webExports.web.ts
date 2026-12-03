@@ -1,1 +1,1 @@
-export * from "./components/FunnelDialog/FunnelDialog.web";
+export * from "./components/FunnelDialog/FunnelDialog";
