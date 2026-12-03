@@ -21,6 +21,7 @@ export function SettingsRowStepper({ trailing, rowTitle, disabled, testID }: Set
       />
       <TextInput
         keyboardType="number-pad"
+        hideClearButton
         value={text}
         onChangeText={onTextChange}
         onBlur={commitDraft}

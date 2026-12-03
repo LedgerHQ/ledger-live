@@ -22,6 +22,7 @@ export function SettingsRowStepper({ trailing, rowTitle, disabled, testID }: Set
       <TextInput
         className="w-80"
         inputMode="numeric"
+        hideClearButton
         value={text}
         onChange={event => onTextChange(event.target.value)}
         onBlur={commitDraft}
