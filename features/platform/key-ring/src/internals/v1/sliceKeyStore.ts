@@ -25,25 +25,33 @@ export function createSliceKeyStore(readState: () => KeyRingState): V1KeyStore {
   }
 
   return {
-    async findSigningKey(keyAlias) {
-      return keyAlias === MEMBER_KEY.keyAlias && readState().memberCredentials ? MEMBER_KEY : null;
+    findSigningKey(keyAlias) {
+      return asPromise(() =>
+        keyAlias === MEMBER_KEY.keyAlias && readState().memberCredentials ? MEMBER_KEY : null,
+      );
     },
-    async generateSigningKey(keyAlias, signingAlgorithm) {
-      if (keyAlias !== MEMBER_KEY.keyAlias || signingAlgorithm !== V1_ALGORITHM) {
-        throw new Error(`The v1 key store only holds the ${V1_ALGORITHM} member key`);
-      }
-      const signingKeyHandle: SigningKeyHandle = Object.freeze({ keyAlias, signingAlgorithm });
-      const memberKey = generateV1MemberKey();
-      generated.set(signingKeyHandle, memberKey);
-      return { signingKeyHandle, publicKey: crypto.from_hex(memberKey.pubkey) };
+    generateSigningKey(keyAlias, signingAlgorithm) {
+      return asPromise(() => {
+        if (keyAlias !== MEMBER_KEY.keyAlias || signingAlgorithm !== V1_ALGORITHM) {
+          throw new Error(`The v1 key store only holds the ${V1_ALGORITHM} member key`);
+        }
+        const signingKeyHandle: SigningKeyHandle = Object.freeze({ keyAlias, signingAlgorithm });
+        const memberKey = generateV1MemberKey();
+        generated.set(signingKeyHandle, memberKey);
+        return { signingKeyHandle, publicKey: crypto.from_hex(memberKey.pubkey) };
+      });
     },
-    async getPublicKey(signingKeyHandle) {
-      const found = record(signingKeyHandle);
-      return found ? crypto.from_hex(found.pubkey) : null;
+    getPublicKey(signingKeyHandle) {
+      return asPromise(() => {
+        const found = record(signingKeyHandle);
+        return found ? crypto.from_hex(found.pubkey) : null;
+      });
     },
     // The v1 SDK signs with the raw key it gets from `memberCredentials`: `sign` is the v2 contract.
-    async sign(signingKeyHandle, message) {
-      return crypto.sign(message, convertLiveCredentialsToKeyPair(requireRecord(signingKeyHandle)));
+    sign(signingKeyHandle, message) {
+      return asPromise(() =>
+        crypto.sign(message, convertLiveCredentialsToKeyPair(requireRecord(signingKeyHandle))),
+      );
     },
     async deleteKey() {
       // v1 keeps the key in the slice: the reset that replaces it is the deletion.
@@ -88,6 +96,11 @@ export interface V1KeyStore extends KeyStore, Signer {
   memberCredentials(): KeyRingMemberKeyRecord | null;
   /** The record of a key `generateSigningKey` returned, or null for a handle it did not return. */
   generatedMemberCredentials(signingKeyHandle: SigningKeyHandle): KeyRingMemberKeyRecord | null;
+}
+
+// The v1 store computes synchronously; a throw still reaches the caller as a rejection.
+function asPromise<T>(compute: () => T): Promise<T> {
+  return new Promise(resolve => resolve(compute()));
 }
 
 const V1_ALGORITHM: SigningAlgorithm = "ecdsa-secp256k1";
