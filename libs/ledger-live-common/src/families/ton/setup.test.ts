@@ -29,4 +29,19 @@ describe("TON setup", () => {
 
     expect(await nodeOfTheBridges()).toBe("http://127.0.0.1:18083/api/v3");
   });
+
+  it("should keep the default indexer under a remote value of the legacy shape", async () => {
+    const savedProvider = LiveConfig.instance.provider;
+    LiveConfig.setProvider({
+      getValueByKey: (key: string) =>
+        key === "config_currency_ton"
+          ? { infra: { API_TON_ENDPOINT: "https://legacy.example/api/v3", KNOWN_JETTONS: [] } }
+          : undefined,
+    });
+    try {
+      expect(await nodeOfTheBridges()).toBe("https://ton.coin.ledger.com/api/v3");
+    } finally {
+      LiveConfig.instance.provider = savedProvider;
+    }
+  });
 });

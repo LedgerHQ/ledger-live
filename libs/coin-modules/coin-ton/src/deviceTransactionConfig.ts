@@ -18,15 +18,10 @@ type DeviceTransactionConfigInput = {
   status: TransactionStatus;
 };
 
-const mainCurrencyId = ({ account, parentAccount }: DeviceTransactionConfigInput): string =>
-  parentAccount?.currency.id ??
-  (isTokenAccount(account) ? account.token.parentCurrencyId : getAccountCurrency(account).id);
-
 export const makeGetDeviceTransactionConfig =
   (context: TonContext) =>
   async (input: DeviceTransactionConfigInput): Promise<Array<DeviceTransactionField>> => {
     const fields: Array<DeviceTransactionField> = [];
-    const tokenTransfer = Boolean(input.account && isTokenAccount(input.account));
 
     fields.push({
       type: "address",
@@ -34,8 +29,9 @@ export const makeGetDeviceTransactionConfig =
       address: input.transaction.recipient,
     });
 
-    if (tokenTransfer) {
-      const maxFee = getJettonTransferMaxFee(await context.config(mainCurrencyId(input)));
+    if (isTokenAccount(input.account)) {
+      const currencyId = input.parentAccount?.currency.id ?? input.account.token.parentCurrencyId;
+      const maxFee = getJettonTransferMaxFee(await context.config(currencyId));
       fields.push({
         type: "text",
         label: "Jetton amount",

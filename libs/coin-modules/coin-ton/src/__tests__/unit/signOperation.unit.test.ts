@@ -116,9 +116,11 @@ describe("signOperation", () => {
     const events = await signWith({ jettonTransferMaxFee: 50_000_000 }, jettonTransaction);
 
     const signed = events.at(-1);
-    expect(signed?.type === "signed" && signed.signedOperation.operation.value).toEqual(
-      new BigNumber(50_000_000),
-    );
+    const operation = signed?.type === "signed" ? signed.signedOperation.operation : undefined;
+    const attachment = new BigNumber(50_000_000);
+    expect(operation?.value).toEqual(attachment);
+    expect(operation?.fee).toEqual(attachment);
+    expect(operation?.subOperations?.[0]?.fee).toEqual(attachment);
   });
 
   it("refuses a jetton transfer whose attachment exceeds the parent balance before the device prompt", async () => {

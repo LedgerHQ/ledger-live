@@ -14,9 +14,22 @@ const MAX_TX_QUERY = 1000;
 // Cleartext only for a local indexer, such as the coin tester's.
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+/** Prints any value, including the ones `JSON.stringify` and `String` throw on. */
+function show(value: unknown): string {
+  try {
+    return JSON.stringify(value, (_, item) => (typeof item === "bigint" ? `${item}n` : item));
+  } catch {
+    try {
+      return String(value);
+    } catch {
+      return "an unprintable value";
+    }
+  }
+}
+
 function invalid(field: string, expected: string, value: unknown): never {
   throw new TonInvalidConfigError(
-    `ton: coin config ${field} must be ${expected}, got ${JSON.stringify(value)}`,
+    `ton: coin config ${field} must be ${expected}, got ${show(value)}`,
   );
 }
 
@@ -27,7 +40,8 @@ function safeInt(
   min: number,
   max: number,
 ): number {
-  if (value === undefined) return fallback;
+  // A remote JSON value can only unset a field with null.
+  if (value === undefined || value === null) return fallback;
   if (typeof value === "number" && Number.isSafeInteger(value) && value >= min && value <= max) {
     return value;
   }

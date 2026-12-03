@@ -91,3 +91,25 @@ describe("getMinimumRequiredBalance", () => {
     ).toThrow(TonInvalidConfigError);
   });
 });
+
+describe("optional settings", () => {
+  it("defaults a setting the remote config unsets with null", () => {
+    const unset = withFees({ minimumRequiredBalance: null as unknown as number });
+
+    expect(getMinimumRequiredBalance(unset)).toBe(BigInt(DEFAULT_MINIMUM_REQUIRED_BALANCE));
+  });
+
+  const cycle: Record<string, unknown> = Object.create(null);
+  cycle.self = cycle;
+
+  it.each([
+    ["a bigint", 100n],
+    ["an object that cannot be printed", cycle],
+  ])("rejects %s with a config error", (_, jettonTransferMaxFee) => {
+    expect(() =>
+      getJettonTransferMaxFee(
+        withFees({ jettonTransferMaxFee: jettonTransferMaxFee as unknown as number }),
+      ),
+    ).toThrow(TonInvalidConfigError);
+  });
+});

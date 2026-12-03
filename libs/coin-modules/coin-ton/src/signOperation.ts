@@ -109,7 +109,8 @@ export const buildOptimisticOperation = (
 
   const subAccount = findSubAccountById(account, subAccountId ?? "");
   const tokenTransfer = Boolean(subAccount && isTokenAccount(subAccount));
-  const value = tokenTransfer ? BigNumber(jettonAttachment.toString()) : amount.plus(fees);
+  const fee = tokenTransfer ? BigNumber(jettonAttachment.toString()) : fees;
+  const value = tokenTransfer ? fee : amount.plus(fees);
 
   const op: TonOperation = {
     id: "",
@@ -119,7 +120,7 @@ export const buildOptimisticOperation = (
     recipients: [recipient],
     accountId,
     value,
-    fee: fees,
+    fee,
     blockHash: null,
     blockHeight: null,
     date: new Date(),
@@ -137,7 +138,7 @@ export const buildOptimisticOperation = (
         hash: "",
         type: "OUT",
         value: useAllAmount ? subAccount.balance : amount,
-        fee: fees,
+        fee,
         blockHash: null,
         blockHeight: null,
         senders: [account.freshAddress],

@@ -5,7 +5,8 @@ export type TonConfig = {
     /** Base URL of the toncenter v3 indexer: https, or http for a loopback host. */
     url: string;
     /**
-     * Page size of the legacy bridge's history and jetton wallet requests, from 20 to 1000.
+     * Page size of the legacy bridge's sync requests (`bridge/bridgeHelpers/api.ts`), from 20
+     * to 1000. Paginated `network` requests use their own page size.
      * @default DEFAULT_MAX_TX_QUERY (256)
      */
     maxTxQuery?: number;

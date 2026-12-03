@@ -89,9 +89,9 @@ describe("validateIntent", () => {
       fees: { jettonTransferMaxFee: -1 },
     });
 
-    await expect(validateIntent(configured, intent(), [native])).resolves.toMatchObject({
-      errors: {},
-    });
+    const { errors } = await validateIntent(configured, intent(), [native]);
+
+    expect(errors).toEqual({});
   });
 
   it("validates a jetton transfer whatever the minimum balance config", async () => {
@@ -101,9 +101,13 @@ describe("validateIntent", () => {
     });
     const balances = [native, { value: 10n, asset: jetton }];
 
-    await expect(
-      validateIntent(configured, intent({ asset: jetton, amount: 1n }), balances),
-    ).resolves.toMatchObject({ errors: {} });
+    const { errors } = await validateIntent(
+      configured,
+      intent({ asset: jetton, amount: 1n }),
+      balances,
+    );
+
+    expect(errors).toEqual({});
   });
 
   it("reports a comment too long for the device once it has priced the transfer", async () => {
