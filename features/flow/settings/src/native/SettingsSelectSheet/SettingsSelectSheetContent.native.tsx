@@ -1,8 +1,9 @@
-import React, { useRef } from "react";
-import type { TextInput } from "react-native";
+import React, { useRef, useState } from "react";
+import type { NativeSyntheticEvent, TargetedEvent, TextInput } from "react-native";
 import {
   BottomSheetHeader,
   BottomSheetScrollView,
+  Box,
   SelectList,
   SelectListContent,
   SelectListEmptyState,
@@ -11,6 +12,7 @@ import {
   SelectListItemDescription,
   SelectListItemText,
   SelectListSearch,
+  useTheme,
 } from "@ledgerhq/lumen-ui-rnative";
 import { useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
 import { useBottomSheetKeyboardAwareInput } from "@shared/ui-queued-bottom-sheet/keyboard";
@@ -22,6 +24,8 @@ import type {
 
 const CONTENT_BOTTOM_SPACING = 24;
 
+type FocusEvent = NativeSyntheticEvent<TargetedEvent>;
+
 export type SettingsSelectSheetContentProps = Readonly<{
   title: string;
   value: string;
@@ -30,7 +34,62 @@ export type SettingsSelectSheetContentProps = Readonly<{
   onValueChange: (value: string | null) => void;
 }>;
 
-/** The options of a Settings select, in a sheet, with a search field for a long list. */
+/**
+ * Sizing of the `QueuedBottomSheet` around `SettingsSelectSheetContent`. A searchable list keeps a
+ * fixed height, so filtering never shrinks the sheet under the keyboard.
+ */
+export function getSettingsSelectSheetSizing(hasSearch: boolean) {
+  return hasSearch
+    ? ({ snapPoints: "fullWithOffset" } as const)
+    : ({
+        enableDynamicSizing: true,
+        maxDynamicContentSize: "fullWithOffset",
+        contentHasBottomSpace: true,
+      } as const);
+}
+
+function SettingsSelectSheetSearch({ placeholder }: Readonly<{ placeholder: string }>) {
+  const { theme } = useTheme();
+  const searchRef = useRef<TextInput>(null);
+  const keyboardAwareProps = useBottomSheetKeyboardAwareInput(searchRef);
+  // Lumen drops its own focus border once onFocus/onBlur are overridden, so it is drawn here.
+  const [isFocused, setIsFocused] = useState(false);
+
+  return (
+    <SelectListSearch
+      ref={searchRef}
+      placeholder={placeholder}
+      containerStyle={isFocused ? { borderColor: theme.colors.border.active } : undefined}
+      onFocus={(event: FocusEvent) => {
+        setIsFocused(true);
+        keyboardAwareProps.onFocus(event);
+      }}
+      onBlur={(event: FocusEvent) => {
+        setIsFocused(false);
+        keyboardAwareProps.onBlur(event);
+      }}
+    />
+  );
+}
+
+function SettingsSelectSheetOptions() {
+  return (
+    <SelectListContent
+      renderItem={item => (
+        <SelectListItem key={item.value} value={item.value}>
+          <SelectListItemContent>
+            <SelectListItemText>{item.label}</SelectListItemText>
+            {item.description ? (
+              <SelectListItemDescription>{item.description}</SelectListItemDescription>
+            ) : null}
+          </SelectListItemContent>
+        </SelectListItem>
+      )}
+    />
+  );
+}
+
+/** The options of a Settings select, in a sheet; a search field stays pinned above a long list. */
 export function SettingsSelectSheetContent({
   title,
   value,
@@ -39,43 +98,42 @@ export function SettingsSelectSheetContent({
   onValueChange,
 }: SettingsSelectSheetContentProps) {
   const bottomInset = useBottomSheetBottomInset();
-  const searchRef = useRef<TextInput>(null);
-  const keyboardAwareSearchProps = useBottomSheetKeyboardAwareInput(searchRef);
+  const contentContainerStyle = { paddingBottom: bottomInset + CONTENT_BOTTOM_SPACING };
 
   return (
-    <BottomSheetScrollView
-      contentContainerStyle={{ paddingBottom: bottomInset + CONTENT_BOTTOM_SPACING }}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
+    <SelectList
+      items={[...options]}
+      value={value}
+      onValueChange={onValueChange}
+      filter={matchesSettingsOption}
     >
-      <BottomSheetHeader density="expanded" title={title} />
-      <SelectList
-        items={[...options]}
-        value={value}
-        onValueChange={onValueChange}
-        filter={matchesSettingsOption}
-      >
-        {search ? (
-          <SelectListSearch
-            ref={searchRef}
-            placeholder={search.placeholder}
-            {...keyboardAwareSearchProps}
-          />
-        ) : null}
-        {search ? <SelectListEmptyState title={search.emptyLabel} /> : null}
-        <SelectListContent
-          renderItem={item => (
-            <SelectListItem key={item.value} value={item.value}>
-              <SelectListItemContent>
-                <SelectListItemText>{item.label}</SelectListItemText>
-                {item.description ? (
-                  <SelectListItemDescription>{item.description}</SelectListItemDescription>
-                ) : null}
-              </SelectListItemContent>
-            </SelectListItem>
-          )}
-        />
-      </SelectList>
-    </BottomSheetScrollView>
+      {search ? (
+        <>
+          <Box lx={{ paddingHorizontal: "s16" }}>
+            <BottomSheetHeader density="expanded" title={title} />
+            <SettingsSelectSheetSearch placeholder={search.placeholder} />
+          </Box>
+          <BottomSheetScrollView
+            contentContainerStyle={contentContainerStyle}
+            showsVerticalScrollIndicator={false}
+            alwaysBounceVertical={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+          >
+            <SelectListEmptyState title={search.emptyLabel} />
+            <SettingsSelectSheetOptions />
+          </BottomSheetScrollView>
+        </>
+      ) : (
+        <BottomSheetScrollView
+          contentContainerStyle={contentContainerStyle}
+          showsVerticalScrollIndicator={false}
+          alwaysBounceVertical={false}
+        >
+          <BottomSheetHeader density="expanded" title={title} />
+          <SettingsSelectSheetOptions />
+        </BottomSheetScrollView>
+      )}
+    </SelectList>
   );
 }

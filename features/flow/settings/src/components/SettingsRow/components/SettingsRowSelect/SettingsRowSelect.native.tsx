@@ -2,7 +2,10 @@ import React from "react";
 import { Pressable, Text } from "@ledgerhq/lumen-ui-rnative";
 import { ChevronDown } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
-import { SettingsSelectSheetContent } from "../../../../native/SettingsSelectSheet/SettingsSelectSheetContent";
+import {
+  getSettingsSelectSheetSizing,
+  SettingsSelectSheetContent,
+} from "../../../../native/SettingsSelectSheet/SettingsSelectSheetContent";
 import type { SettingsRowSelectProps } from "./SettingsRowSelect.types";
 import { useSettingsRowSelectSheet } from "./useSettingsRowSelectSheet";
 
@@ -28,8 +31,7 @@ export function SettingsRowSelect({ trailing, rowTitle, disabled }: SettingsRowS
       <QueuedBottomSheet
         isRequestingToBeOpened={isOpen}
         onClose={close}
-        enableDynamicSizing
-        contentHasBottomSpace
+        {...getSettingsSelectSheetSizing(trailing.search !== undefined)}
       >
         {isOpen ? (
           <SettingsSelectSheetContent

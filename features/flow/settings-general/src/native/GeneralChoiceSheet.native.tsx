@@ -1,5 +1,8 @@
 import React, { useCallback, useState } from "react";
-import { SettingsSelectSheetContent } from "@features/flow-settings/native";
+import {
+  getSettingsSelectSheetSizing,
+  SettingsSelectSheetContent,
+} from "@features/flow-settings/native";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import type { GeneralSectionLabels } from "../copy/useGeneralSectionLabels";
 import type { GeneralSheet } from "./useGeneralSectionSheetsViewModel";
@@ -24,8 +27,7 @@ export function GeneralChoiceSheet({ sheet, search, onClose }: GeneralChoiceShee
       isRequestingToBeOpened={sheet !== null}
       onClose={onClose}
       onModalHide={onModalHide}
-      enableDynamicSizing
-      contentHasBottomSpace
+      {...getSettingsSelectSheetSizing(shownSheet?.hasSearch ?? false)}
       testID="settings-general-sheet"
     >
       {shownSheet ? (
