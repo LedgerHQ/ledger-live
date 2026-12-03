@@ -63,8 +63,10 @@ describe("buildCopyStoreProtocol — dispatch wiring", () => {
   });
 });
 
+function ignoreAction(_action: unknown) {}
+
 function makeCapturingListener() {
-  let effect: (action: unknown) => void = () => {};
+  let effect: (action: unknown) => void = ignoreAction;
   const listener = {
     startListening: jest.fn((options: { effect: (action: unknown) => void }) => {
       effect = options.effect;
