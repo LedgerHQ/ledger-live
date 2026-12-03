@@ -133,6 +133,19 @@ describe("createDeviceOnboardingPorts", () => {
     expect(activeDeviceSessionSubject.value).toBeNull();
   });
 
+  it("should release the host-created session even when its transport changed session id", async () => {
+    markHostCreatedSession("session-1");
+    const ports = createDeviceOnboardingPorts(connection);
+    await ports.openSession();
+    const held = activeDeviceSessionSubject.value?.transport as DeviceManagementKitTransport;
+    held.sessionId = "session-2";
+
+    await ports.closeSession();
+
+    expect(dmkDisconnect).toHaveBeenCalledWith({ sessionId: "session-2" });
+    expect(activeDeviceSessionSubject.value).toBeNull();
+  });
+
   it("should not release a transport that a ports instance still holds", async () => {
     markHostCreatedSession("session-1");
     const ports = createDeviceOnboardingPorts(connection);

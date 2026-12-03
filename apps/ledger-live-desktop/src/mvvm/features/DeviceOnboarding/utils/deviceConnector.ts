@@ -15,7 +15,7 @@ import {
 } from "@ledgerhq/live-dmk-desktop";
 import { dmkToLedgerDeviceIdMap, type KnownDevice } from "@ledgerhq/live-dmk-shared";
 import { Observable } from "rxjs";
-import { markHostCreatedSession, releaseTransport } from "./ports";
+import { markHostCreatedSession, markHostCreatedTransport, releaseTransport } from "./ports";
 
 type CreateDeviceConnectorInput = {
   isMockServerEnabled: boolean;
@@ -80,7 +80,7 @@ export function createDeviceOnboardingConnector({
       DeviceManagementKitTransport.open()
         .then(async transport => {
           // open() reuses a session that is already connected: that one is not ours to close.
-          if (!sessionsBefore.has(transport.sessionId)) markHostCreatedSession(transport.sessionId);
+          if (!sessionsBefore.has(transport.sessionId)) markHostCreatedTransport(transport);
           if (cancelled) {
             // The user left before the discovery finished: do not keep a session nobody owns.
             await releaseTransport(transport);
