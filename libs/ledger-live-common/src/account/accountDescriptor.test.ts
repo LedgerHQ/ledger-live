@@ -764,8 +764,8 @@ describe("a Hedera account, keyed on its account id and its device public key", 
   });
 
   it("rejects a key that is only the account id", () => {
-    expect(() => toLegacyAccount({ ...fromLegacyAccount(legacy), key: accountId })).toThrow(
-      InvalidAccountKeyError,
-    );
+    expect(() =>
+      toLegacyAccount({ ...fromLegacyAccount(legacy), key: AccountKeySchema.parse(accountId) }),
+    ).toThrow(InvalidAccountKeyError);
   });
 });
