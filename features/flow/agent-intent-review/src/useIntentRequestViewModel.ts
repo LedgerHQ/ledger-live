@@ -2,8 +2,8 @@ import { useEffect } from "react";
 import { useGetAgentIntentQuery } from "@domain/api-agent-intent";
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
-import { summarizeIntent } from "../../logic/intentSummary";
-import { swapProviderDisplay } from "../../logic/providers";
+import { summarizeIntent } from "@features/platform-agent-intent";
+import { swapProviderDisplay } from "./providers";
 import type {
   IntentRequestProps,
   IntentRequestViewProps,

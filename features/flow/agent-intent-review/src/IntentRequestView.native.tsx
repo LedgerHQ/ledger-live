@@ -5,11 +5,9 @@ import { Box, Button, Tag, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { ArrowDown, LedgerLogo, SparksFill } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useTranslation } from "@shared/i18n";
-import { ErrorState } from "../../components/ErrorState";
-import { LoadingState } from "../../components/LoadingState";
-import { ProviderMark } from "../../components/ProviderMark";
-import { StateMessage } from "../../components/StateMessage";
-import { displayAmount } from "../../logic/intentSummary";
+import { ErrorState, LoadingState, StateMessage } from "@features/platform-agent-intent/native";
+import { ProviderMark } from "./ProviderMark";
+import { displayAmount } from "@features/platform-agent-intent";
 import type { IntentRequestViewProps, RequestLeg } from "./IntentRequest.types";
 
 type ReadyProps = Extract<IntentRequestViewProps, { status: "ready" }>;
