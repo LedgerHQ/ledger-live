@@ -291,11 +291,15 @@ describe("SponsoredSendContext", () => {
     expect(result.current.eligibilityPending).toBe(false);
 
     await act(async () => {});
-    expect(result.current.eligibility).toBe("pending");
+    expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eligibility: "pending" }),
+    );
     expect(result.current.eligibilityPending).toBe(true);
 
     await act(async () => answer("allowed"));
-    expect(result.current.eligibility).toBe("allowed");
+    expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eligibility: "allowed" }),
+    );
     expect(result.current.eligibilityPending).toBe(false);
   });
 
@@ -317,7 +321,9 @@ describe("SponsoredSendContext", () => {
 
       await act(async () => {});
 
-      expect(result.current.eligibility).toBe("notApplicable");
+      expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+        expect.objectContaining({ eligibility: "notApplicable" }),
+      );
       expect(result.current.eligibilityPending).toBe(false);
       expect(mockSeam.checkEligibility).not.toHaveBeenCalled();
     } finally {
@@ -331,7 +337,10 @@ describe("SponsoredSendContext", () => {
 
     await act(async () => {});
 
-    expect(result.current.eligibility).toBe("blocked");
+    expect(result.current.eligibilityPending).toBe(false);
+    expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eligibility: "blocked" }),
+    );
   });
 
   it("drives the orchestration with the TRON network and the local seam kind", () => {

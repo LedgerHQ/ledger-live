@@ -72,11 +72,8 @@ export function useAmountScreenViewModel({
     feeTokenAccount,
     sponsoredUnaffordable,
     rentArriving,
-    eligibility,
     eligibilityPending,
   } = useSponsoredSend();
-  // Pending and blocked (a failed check included) both keep the fee menu shut; only pending spins.
-  const feesLocked = eligibilityPending || eligibility === "blocked";
   const sponsoredSelected = selectedFeeOptionId === sponsoredFeeOptionId;
 
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
@@ -339,7 +336,6 @@ export function useAmountScreenViewModel({
     ...networkFees,
     feeSelector: {
       ...networkFees.feeSelector,
-      canOpen: networkFees.feeSelector.canOpen && !feesLocked,
       options: trackedFeeSelectorOptions,
     },
     feesPending: eligibilityPending,

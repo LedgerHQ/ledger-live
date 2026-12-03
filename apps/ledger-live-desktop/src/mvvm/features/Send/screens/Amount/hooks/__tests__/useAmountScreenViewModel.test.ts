@@ -878,71 +878,36 @@ describe("useAmountScreenViewModel", () => {
     });
 
     describe("eligibility", () => {
-      it("keeps the fee menu openable when eligibility is allowed or there is no seam", () => {
+      it("flags the row pending while the check is out, without offering Tronify", () => {
         const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
         mockedUseSponsoredSend.mockReturnValue({
           ...SPONSORED_IDENTITY,
           selectedFeeOptionId: "medium",
           available: false,
-          eligibility: "allowed",
-          eligibilityPending: false,
-        } as never);
-
-        const { result } = renderViewModel(account, transaction, status);
-
-        expect(result.current.feeSelector.canOpen).toBe(true);
-        expect(result.current.feesPending).toBe(false);
-      });
-
-      it("locks the fee menu and flags the row pending while the check is out", () => {
-        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
-        mockedUseSponsoredSend.mockReturnValue({
-          ...SPONSORED_IDENTITY,
-          selectedFeeOptionId: "medium",
-          available: false,
-          eligibility: "pending",
           eligibilityPending: true,
         } as never);
 
         const { result } = renderViewModel(account, transaction, status);
 
-        expect(result.current.feeSelector.canOpen).toBe(false);
         expect(result.current.feesPending).toBe(true);
         expect(result.current.sponsoredNudge.available).toBe(false);
-      });
-
-      it("leaves the fee menu open with no spinner when the sent asset is not one Tronify takes", () => {
-        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
-        mockedUseSponsoredSend.mockReturnValue({
-          ...SPONSORED_IDENTITY,
-          selectedFeeOptionId: "medium",
-          available: false,
-          eligibility: "notApplicable",
-          eligibilityPending: false,
-        } as never);
-
-        const { result } = renderViewModel(account, transaction, status);
-
+        // The fee row itself stays shut while it spins; the network's own fee options are not ours to lock.
         expect(result.current.feeSelector.canOpen).toBe(true);
-        expect(result.current.feesPending).toBe(false);
-        expect(result.current.sponsoredNudge.available).toBe(false);
       });
 
-      it("locks the fee menu without a spinner when the user is blocked or the check failed", () => {
+      it("shows no spinner once the check is answered or was never needed", () => {
         const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
         mockedUseSponsoredSend.mockReturnValue({
           ...SPONSORED_IDENTITY,
           selectedFeeOptionId: "medium",
           available: false,
-          eligibility: "blocked",
           eligibilityPending: false,
         } as never);
 
         const { result } = renderViewModel(account, transaction, status);
 
-        expect(result.current.feeSelector.canOpen).toBe(false);
         expect(result.current.feesPending).toBe(false);
-        expect(result.current.sponsoredNudge.available).toBe(false);
+        expect(result.current.feeSelector.canOpen).toBe(true);
       });
     });
 
