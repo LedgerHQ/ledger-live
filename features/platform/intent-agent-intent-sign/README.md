@@ -1,6 +1,44 @@
 # @features/platform-intent-agent-intent-sign
 
 > [!CAUTION]
-> **Status: UNSTABLE**. New package, in active development.
+> **Status: UNSTABLE** — part of the Agent Intent rollout; API may change.
 
-The [Device Intent](../device-intent/README.md) that signs the exact transaction the Agent Intent BFF crafted (EVM or Solana) and submits the signature.
+[Device Intent](../device-intent/README.md) that signs the exact transaction the Agent Intent BFF crafted (EVM or Solana) and submits the signature with the craft's `revision`.
+
+## What it does
+
+| `JobState`   | `Result`                                 | Meaning                                                    |
+| ------------ | ---------------------------------------- | ---------------------------------------------------------- |
+| `crafting`   | —                                        | The BFF crafts the transaction.                            |
+| `signing`    | —                                        | The crafted bytes are on the device.                       |
+| `submitting` | —                                        | The signature is sent to the BFF.                          |
+| `submitted`  | `submitted { transactionId, outcome }`   | Accepted; `outcome` is `success`, `failed` or `pending`.   |
+| `refused`    | `refused { error }`                      | Refused on the device; the intent stays pending.           |
+| `error`      | `failed { error }`                       | Any other failure.                                         |
+
+- EVM signatures are sent as `0x` + r‖s‖v with v 27/28; Solana signatures as 64-byte lowercase hex.
+- A `stale_revision` or `duplicate_event` from craft, and a `stale_revision` from submit, craft and sign once more.
+- A Solana transaction signed more than 45 s after its craft is crafted and signed again before submit.
+- After submit, the intent status is read every second, 8 times at most.
+- A device disconnection errors the observable so the executor reconnects.
+
+## The signer is injected
+
+Signing needs the DMK signer kits, which live in `@ledgerhq/live-common`. The host passes an `AgentIntentTransactionSigner`, e.g. `signEvmTransactionOnSession` from `@ledgerhq/live-common/intents/agentIntentSign`:
+
+```ts
+import { useAgentIntentSignOrchestration } from "@features/platform-intent-agent-intent-sign/react";
+
+const { deviceInitializationInput, intent, onIntentJobComplete, onUserCancel } =
+  useAgentIntentSignOrchestration({
+    intentId,
+    derivationPath: "44'/60'/0'/0/0",
+    signer: { family: "evm", signTransaction: signEvmTransactionOnSession },
+    platformDefinition: agentIntentSignIntentLWMDefinition,
+    buildDeviceInitializationInput: () => buildDeviceInitializationInput({ appRequest: { account } }),
+    onFinish,
+    onCancel,
+  });
+```
+
+`./react` needs the app store to hold `agentIntentApi` from `@shared/api-services`.
