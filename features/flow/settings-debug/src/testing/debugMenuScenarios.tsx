@@ -236,6 +236,12 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
       expect(queries.getByText("Enable network logs")).toBeTruthy();
     });
 
+    it("lists the install set of apps tool on both platforms", () => {
+      renderSection("featuresAndFlows");
+
+      expect(queries.getByText("installSetOfApps")).toBeTruthy();
+    });
+
     it("shows the mock server transport toggle in the Connectivity section", () => {
       renderSection("connectivity");
 

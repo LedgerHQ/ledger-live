@@ -25,7 +25,11 @@ import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { importAppJsonFile } from "~/renderer/screens/settings/sections/Developer/AppJsonImporter/importAppJsonFile";
 import { restoreDebugSettings, forgetDebugDevices } from "~/renderer/actions/debugSettings";
 import { DESKTOP_DEBUG_PAGES, isDesktopDebugPage } from "./debugPages";
-import { getDesktopDebugModal, getDesktopDebugRoute } from "./debugScreenRoutes";
+import {
+  getDesktopDebugDrawer,
+  getDesktopDebugModal,
+  getDesktopDebugRoute,
+} from "./debugScreenRoutes";
 import { useDesktopRecoverDeeplinks } from "./useDesktopRecoverDeeplinks";
 
 /** The Debug section's port on desktop: the user id from the store, the debug env toggles and the Recover deeplinks environment. */
@@ -145,9 +149,11 @@ function useDesktopDebugNavigation(isOnToolPage: boolean): DebugNavigationPort {
     return {
       open: destination => {
         if (destination.kind === "screen") {
+          const openDrawer = getDesktopDebugDrawer(destination.screen);
           const modal = getDesktopDebugModal(destination.screen);
           const route = getDesktopDebugRoute(destination.screen);
-          if (modal) dispatch(openModal(modal, undefined));
+          if (openDrawer) openDrawer();
+          else if (modal) dispatch(openModal(modal, undefined));
           else if (route) goForward(route);
           return;
         }

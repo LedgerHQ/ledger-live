@@ -351,6 +351,12 @@ describe("Settings Debug section", () => {
     expect(getEnv("EIP1559_PRIORITY_FEE_LOWER_GATE")).toBe(0.84);
   });
 
+  it("lists Install set of apps in Features and flows", async () => {
+    await openDebugSection("featuresAndFlows");
+
+    expect(screen.getByText("Install set of apps")).toBeVisible();
+  });
+
   it("shows the JS thread monitor in Performance, off by default", async () => {
     await openDebugSection("performance");
 

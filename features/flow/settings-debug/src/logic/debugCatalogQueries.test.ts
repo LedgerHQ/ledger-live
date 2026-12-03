@@ -55,6 +55,7 @@ describe("isSortedByTitle", () => {
       "deviceIntentExecutor",
       "infoState",
       "deviceActionContent",
+      "installSetOfApps",
       "largeScreenUpsell",
       "customLockScreen",
       "postOnboarding",
