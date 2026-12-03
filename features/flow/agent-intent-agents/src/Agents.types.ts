@@ -1,5 +1,5 @@
 import type { AgentPubkey } from "@domain/entity-agent-intent";
-import type { AgentAvatar } from "../../logic/agentAvatar";
+import type { AgentAvatar } from "@features/platform-agent-intent";
 
 export type AgentsProps = Readonly<{
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;

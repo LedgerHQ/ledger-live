@@ -2,7 +2,7 @@ import React, { useCallback } from "react";
 import { Linking } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import type { AgentsProps } from "@features/flow-agent-intent-hub";
+import type { AgentsProps } from "@features/flow-agent-intent-agents";
 import { copyToClipboard } from "@shared/clipboard";
 import { urls } from "~/utils/urls";
 import { AddAgentHeaderButton } from "../../components/AddAgentHeaderButton";
