@@ -220,6 +220,10 @@ export const loadSponsoredApiForFamily = makeLoaderCache(family =>
   loaders.get(family)?.loadSponsoredApi?.(),
 );
 
+export const loadStakeDepositEstimateForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadStakeDepositEstimate?.(),
+);
+
 const cachedLoadBridgeExtensions = makeLoaderCache(family =>
   loaders.get(family)?.loadBridgeExtensions?.(),
 );
