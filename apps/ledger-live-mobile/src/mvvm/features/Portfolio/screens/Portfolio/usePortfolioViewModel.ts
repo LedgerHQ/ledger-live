@@ -7,7 +7,7 @@ import { useFeature } from "@features/platform-feature-flags";
 import { useServicesEntryPointsFeature } from "@features/flow-portfolio-services-entry-points";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 
-import { useRefreshAccountsOrderingAfterInteractions } from "~/actions/general";
+import { useRefreshAccountsOrderingWhenIdle } from "~/actions/general";
 import { usePortfolioBalance } from "LLM/hooks/usePortfolioBalance";
 import {
   flattenAccountsSelector,
@@ -63,7 +63,7 @@ const usePortfolioViewModel = (navigation: {
 
   usePortfolioAnalyticsOptInPrompt();
 
-  const refreshAccountsOrdering = useRefreshAccountsOrderingAfterInteractions();
+  const refreshAccountsOrdering = useRefreshAccountsOrderingWhenIdle();
   useFocusEffect(refreshAccountsOrdering);
 
   useEffect(() => {
