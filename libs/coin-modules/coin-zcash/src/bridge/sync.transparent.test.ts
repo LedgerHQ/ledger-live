@@ -1232,6 +1232,133 @@ describe("performTransparentSync", () => {
       nowSpy.mockRestore();
     }
   });
+
+  it("does not let a rejected conflicting transaction suppress an unrelated unconfirmed transaction", async () => {
+    const nowSpy = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(new Date("2026-07-01T00:10:00.000Z").getTime());
+    try {
+      const confirmedA = "f1".repeat(32);
+      const rejectedB = "f2".repeat(32);
+      const unrelatedC = "f3".repeat(32);
+      const inputX = {
+        address: OWN,
+        value: "50000",
+        sequence: 0xfffffffe,
+        output_hash: "01".repeat(32),
+        output_index: 0,
+      };
+      const inputY = {
+        address: OWN,
+        value: "40000",
+        sequence: 0xfffffffe,
+        output_hash: "02".repeat(32),
+        output_index: 0,
+      };
+
+      const txA: TX = {
+        ...outgoingTx(),
+        id: confirmedA,
+        received_at: "2026-07-01T00:05:00.000Z",
+        block: { height: 3_425_801, hash: "0a".repeat(32), time: "2026-07-01T00:05:00.000Z" },
+        inputs: [inputX],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: confirmedA,
+            output_index: 0,
+            value: "15000",
+            block_height: 3_425_801,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: confirmedA,
+            output_index: 1,
+            value: "25000",
+            block_height: 3_425_801,
+          }),
+        ],
+      };
+      const txB: TX = {
+        ...outgoingTx(),
+        id: rejectedB,
+        received_at: "2026-07-01T00:04:00.000Z",
+        block: undefined,
+        inputs: [inputX, inputY],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: rejectedB,
+            output_index: 0,
+            value: "40000",
+            block_height: null,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: rejectedB,
+            output_index: 1,
+            value: "40000",
+            block_height: null,
+          }),
+        ],
+      } as unknown as TX;
+      const txC: TX = {
+        ...outgoingTx(),
+        id: unrelatedC,
+        received_at: "2026-07-01T00:02:00.000Z",
+        block: undefined,
+        inputs: [inputY],
+        outputs: [
+          output({
+            address: THEIRS,
+            output_hash: unrelatedC,
+            output_index: 0,
+            value: "10000",
+            block_height: null,
+          }),
+          output({
+            address: CHANGE,
+            output_hash: unrelatedC,
+            output_index: 1,
+            value: "20000",
+            block_height: null,
+          }),
+        ],
+      } as unknown as TX;
+
+      getAccountTransactions.mockResolvedValue({ txs: [txA, txB, txC] });
+      getAccountUnspentUtxos.mockResolvedValue([
+        output({
+          address: CHANGE,
+          output_hash: confirmedA,
+          output_index: 1,
+          value: "25000",
+          block_height: 3_425_801,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: rejectedB,
+          output_index: 1,
+          value: "40000",
+          block_height: null,
+        }),
+        output({
+          address: CHANGE,
+          output_hash: unrelatedC,
+          output_index: 1,
+          value: "20000",
+          block_height: null,
+        }),
+      ]);
+
+      const shape = await performTransparentSync(info(), signerContext, testContext);
+
+      expect(shape.bitcoinResources?.utxos.map(u => u.hash)).toEqual([confirmedA, unrelatedC]);
+      expect(shape.balance).toEqual(new BigNumber(45_000));
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });
 
 describe("zcashSyncShielded", () => {

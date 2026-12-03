@@ -557,34 +557,31 @@ export async function performTransparentSync(
   });
   const utxos = filteredRawUtxos.map(utxo => fromWalletUtxo(utxo, changeAddresses));
 
-  const isBetterCandidate = (candidate: BtcOperation, existing: BtcOperation): boolean => {
-    const candidateConfirmed = typeof candidate.blockHeight === "number";
-    const existingConfirmed = typeof existing.blockHeight === "number";
-    if (candidateConfirmed !== existingConfirmed) return candidateConfirmed;
-    const candidateHeight = candidate.blockHeight ?? -1;
-    const existingHeight = existing.blockHeight ?? -1;
-    if (candidateHeight !== existingHeight) return candidateHeight > existingHeight;
-    return new Date(candidate.date).getTime() > new Date(existing.date).getTime();
+  const compareCandidates = (a: BtcOperation, b: BtcOperation): number => {
+    const aConfirmed = typeof a.blockHeight === "number";
+    const bConfirmed = typeof b.blockHeight === "number";
+    if (aConfirmed !== bConfirmed) return aConfirmed ? -1 : 1;
+    const aHeight = a.blockHeight ?? -1;
+    const bHeight = b.blockHeight ?? -1;
+    if (aHeight !== bHeight) return bHeight - aHeight;
+    return new Date(b.date).getTime() - new Date(a.date).getTime();
   };
 
-  const bestOpByInput = new Map<string, BtcOperation>();
-  for (const op of balanceCandidates) {
-    const inputs = op.extra?.inputs;
-    if (!Array.isArray(inputs)) continue;
-    for (const input of inputs) {
-      const existing = bestOpByInput.get(input);
-      if (!existing || isBetterCandidate(op, existing)) {
-        bestOpByInput.set(input, op);
-      }
-    }
-  }
-
+  const claimedInputOwner = new Map<string, string>();
   const supersededOperationHashes = new Set<string>();
-  for (const op of balanceCandidates) {
+  for (const op of [...balanceCandidates].sort(compareCandidates)) {
     const inputs = op.extra?.inputs;
-    if (!Array.isArray(inputs)) continue;
-    if (inputs.some(input => bestOpByInput.get(input)?.hash !== op.hash)) {
+    if (!Array.isArray(inputs) || inputs.length === 0) continue;
+    const conflicts = inputs.some(input => {
+      const owner = claimedInputOwner.get(input);
+      return owner !== undefined && owner !== op.hash;
+    });
+    if (conflicts) {
       supersededOperationHashes.add(op.hash);
+      continue;
+    }
+    for (const input of inputs) {
+      claimedInputOwner.set(input, op.hash);
     }
   }
 
