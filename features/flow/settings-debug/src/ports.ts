@@ -24,6 +24,8 @@ export type SettingsDebugValues = Readonly<{
   recoverDeeplinks: RecoverDeeplinksEnvironment | undefined;
   /** Whether the device mock server transport is on. Undefined when the app has none: the row is hidden. */
   mockServerTransport?: boolean;
+  /** Whether the JS thread monitor overlay is shown. Undefined when the app has none: the row is hidden. */
+  jsThreadMonitor?: boolean;
 }>;
 
 export type SettingsDebugUpdate = UpdateOf<{
@@ -31,6 +33,7 @@ export type SettingsDebugUpdate = UpdateOf<{
   themeToggle: boolean;
   recoverDeeplinks: boolean;
   mockServerTransport: boolean;
+  jsThreadMonitor: boolean;
 }>;
 
 /** The port the app provides to the Debug section. */

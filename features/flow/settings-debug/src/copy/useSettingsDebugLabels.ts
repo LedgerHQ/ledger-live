@@ -11,6 +11,7 @@ export type SettingsDebugLabels = Readonly<{
     description: (environment: string | undefined) => string;
   }>;
   mockServerTransport: Readonly<{ title: string; description: string }>;
+  jsThreadMonitor: Readonly<{ title: string; description: string }>;
 }>;
 
 export function useSettingsDebugLabels(): SettingsDebugLabels {
@@ -40,6 +41,10 @@ export function useSettingsDebugLabels(): SettingsDebugLabels {
       mockServerTransport: {
         title: t("settings.debug.mockServerTransport.title"),
         description: t("settings.debug.mockServerTransport.description"),
+      },
+      jsThreadMonitor: {
+        title: t("settings.debug.jsThreadMonitor.title"),
+        description: t("settings.debug.jsThreadMonitor.description"),
       },
     }),
     [t],

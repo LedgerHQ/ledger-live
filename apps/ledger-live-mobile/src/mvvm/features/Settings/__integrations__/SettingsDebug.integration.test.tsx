@@ -67,6 +67,7 @@ beforeEach(() => {
 afterEach(() => {
   setEnv("ANALYTICS_CONSOLE", false);
   setEnv("DEBUG_THEME", false);
+  setEnv("JS_THREAD_MONITOR", false);
 });
 
 describe("Settings Debug section", () => {
@@ -214,6 +215,21 @@ describe("Settings Debug section", () => {
     await turn("settings-debug-theme-toggle-toggle", true);
 
     expect(getEnv("DEBUG_THEME")).toBe(true);
+  });
+
+  it("shows the JS thread monitor in Performance, off by default", async () => {
+    await openDebugSection("performance");
+
+    expect(screen.getByText("JS thread monitor")).toBeVisible();
+    expect(getEnv("JS_THREAD_MONITOR")).toBe(false);
+  });
+
+  it("turns the JS thread monitor on, and stores it in JS_THREAD_MONITOR", async () => {
+    await openDebugSection("performance");
+
+    await turn("settings-debug-js-thread-monitor-toggle", true);
+
+    expect(getEnv("JS_THREAD_MONITOR")).toBe(true);
   });
 
   it("tracks the Settings home but no Debug page", async () => {

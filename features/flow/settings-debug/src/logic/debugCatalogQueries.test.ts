@@ -92,6 +92,17 @@ describe("getVisibleSections", () => {
   });
 });
 
+describe("the JS thread monitor row", () => {
+  it("shows Performance on mobile only", () => {
+    expect(getVisibleSections("mobile").map(({ id }) => id)).toContain("performance");
+    expect(getVisibleSections("desktop").map(({ id }) => id)).not.toContain("performance");
+  });
+
+  it("is a row of Performance", () => {
+    expect(isSettingsRowOfSection("jsThreadMonitor", "performance")).toBe(true);
+  });
+});
+
 describe("isOpenableMenu", () => {
   it("accepts a section that shows a menu on the platform", () => {
     expect(isOpenableMenu("debugging", "mobile")).toBe(true);

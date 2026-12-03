@@ -10,6 +10,7 @@ const texts = {
     { id: "themeToggle", title: "Theme Toggle" },
     { id: "recoverDeeplinks", title: "Ledger Recover deeplinks environment" },
     { id: "mockServerTransport", title: "Mock server transport" },
+    { id: "jsThreadMonitor", title: "JS thread monitor" },
   ] satisfies readonly { id: SettingsDebugRowId; title: string }[],
 };
 
@@ -39,6 +40,11 @@ describe("searchDebug", () => {
       "entry:httpTransport",
       "row:mockServerTransport",
     ]);
+  });
+
+  it("finds the JS thread monitor in Performance on mobile, not on desktop", () => {
+    expect(search("thread monitor")).toEqual(["row:jsThreadMonitor"]);
+    expect(search("thread monitor", "desktop")).toEqual([]);
   });
 
   it("finds a tool by its title", () => {

@@ -92,6 +92,37 @@ describe("useSettingsDebugRows", () => {
     },
   );
 
+  it("hides the JS thread monitor row when the app has no such monitor", () => {
+    const { result } = renderViewModel();
+
+    expect(result.current.map(({ id }) => id)).not.toContain("jsThreadMonitor");
+  });
+
+  it.each([true, false])(
+    "reflects the JS thread monitor being %s in its switch, and writes the opposite through the port",
+    enabled => {
+      const port = createFakeSettingsDebugPort({ jsThreadMonitor: enabled });
+      const { result } = renderViewModel(port);
+      const row = result.current.find(({ id }) => id === "jsThreadMonitor");
+
+      expect(row).toEqual(
+        expect.objectContaining({
+          title: "JS thread monitor",
+          description:
+            "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics.",
+          testID: "settings-debug-js-thread-monitor",
+          trailing: expect.objectContaining({ type: "toggle", value: enabled }),
+        }),
+      );
+      if (row?.trailing?.type !== "toggle") throw new Error("expected a toggle trailing");
+      const { onToggle } = row.trailing;
+      act(() => {
+        onToggle(!enabled);
+      });
+      expect(port.setValue).toHaveBeenCalledWith({ key: "jsThreadMonitor", value: !enabled });
+    },
+  );
+
   it("says the environment is not set when the Recover flag has no protectId", () => {
     const { result } = renderViewModel(
       createFakeSettingsDebugPort({ recoverDeeplinks: { id: undefined, isProd: false } }),
