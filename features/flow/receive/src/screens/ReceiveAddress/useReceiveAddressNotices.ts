@@ -34,14 +34,14 @@ export function useReceiveAddressNotices({
         ? toReceiveNotices({
             familyNotices: familyNotices ?? [],
             canVerifyOnDevice: canVerifyOnDevice(selected.verification),
-          }).map(({ id, tone, learnMoreUrl, hasGateAction }) => ({
+          }).map(({ id, tone, learnMoreUrl, gateAction }) => ({
             id,
             tone,
             text: copy.noticeTexts[id],
             action:
-              hasGateAction && onResolveGate
+              gateAction && onResolveGate
                 ? {
-                    label: copy.associateTokenLabel,
+                    label: copy.gateActionLabels[gateAction],
                     onPress: () => {
                       tracking.trackButton("activate asset");
                       onResolveGate(refreshGate);

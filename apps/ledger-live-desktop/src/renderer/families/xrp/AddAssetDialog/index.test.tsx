@@ -263,7 +263,7 @@ describe("xrp AddAssetDialog", () => {
       const issuerFee = await screen.findByText("1% per transaction");
       expect(issuerFee).toBeVisible();
       expect(screen.getByTestId("xrp-add-asset-network-fee")).toHaveTextContent("0.000012 XRP");
-      const lockedAmount = await screen.findByText("0.2 XRP");
+      const lockedAmount = await screen.findByText("0.200000 XRP");
       expect(lockedAmount).toBeVisible();
       expect(screen.getByTestId("xrp-trust-limit-row")).toHaveTextContent("Maximum");
       expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Disabled");
@@ -288,7 +288,7 @@ describe("xrp AddAssetDialog", () => {
       await openReview(user, xrpMptToken);
 
       expect(screen.getByText("Multi-Purpose Token")).toBeVisible();
-      const lockedAmount = await screen.findByText("0.2 XRP");
+      const lockedAmount = await screen.findByText("0.200000 XRP");
       expect(lockedAmount).toBeVisible();
       expect(screen.queryByTestId("xrp-trust-limit-row")).not.toBeInTheDocument();
       expect(screen.queryByTestId("xrp-trust-rippling-row")).not.toBeInTheDocument();

@@ -1670,7 +1670,7 @@
     },
     "XrpTransactionWouldFail": {
       "title": "This transaction would fail",
-      "description": "The XRP Ledger rejected it with {{code}}."
+      "description": "The XRPL rejected it with {{code}}."
     },
     "XrpUnsupportedIntent": {
       "title": "This transaction is not supported"
@@ -1721,7 +1721,7 @@
     },
     "XrpOptOutIncomplete": {
       "title": "This token can't be removed",
-      "description": "The XRP Ledger would keep it on your account, with its locked XRP."
+      "description": "The XRPL would keep it on your account, with its locked XRP."
     },
     "XrpReserveRelease": {
       "title": "{{amount}} locked for this token will be released.",
@@ -2484,6 +2484,8 @@
       "zcashPrivateNotEnabled": "Private (shielded) receiving isn't enabled on this account yet. Enable it from the account page to get a private address.",
       "hederaTokenAssociation": "In order to receive HTS tokens, your account needs to be associated. If you did not already associate your account with the HTS token that you want to receive, start the token association flow.",
       "hederaTokenAssociationAction": "Associate token",
+      "xrpAddToken": "To receive a new XRPL token, add it to your account first.",
+      "xrpAddTokenAction": "Add token",
       "unverifiableAddress": "Your Ledger device can't display this address. Check it on the explorer before sharing it.",
       "learnMore": "Learn more"
     },
@@ -9181,6 +9183,7 @@
       "cta": "Add token",
       "addAsset": "Add",
       "receiveAlert": "Add this token to your account before you receive it.",
+      "addTokenFirst": "To receive a new XRPL token, add it to your account first.",
       "steps": {
         "token": {
           "title": "Select asset",

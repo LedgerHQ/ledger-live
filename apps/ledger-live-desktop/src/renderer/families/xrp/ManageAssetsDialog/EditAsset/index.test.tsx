@@ -196,7 +196,7 @@ describe("xrp EditAsset", () => {
 
       const banner = screen.getByTestId("xrp-edit-asset-error");
       expect(banner).toHaveTextContent("This transaction would fail");
-      expect(banner).toHaveTextContent("The XRP Ledger rejected it with tecNO_LINE.");
+      expect(banner).toHaveTextContent("The XRPL rejected it with tecNO_LINE.");
     });
 
     it("hides the unchanged-settings error while nothing changed", () => {
