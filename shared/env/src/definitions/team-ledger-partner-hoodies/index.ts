@@ -6,13 +6,6 @@ const teamLedgerPartnerHoodies = {
     parser: stringParser,
     desc: "Ledger explorer API for tezos",
   },
-  // gRPC-web is served from the host root — requests go to <url>/sui.rpc.v2.<Service>/<Method> —
-  // so these carry no path, unlike their GraphQL counterparts.
-  SUI_ENABLE_TOKENS: {
-    parser: boolParser,
-    def: true,
-    desc: "Enable tokens on Sui",
-  },
   CANTON_API_KEY: {
     def: "",
     parser: stringParser,

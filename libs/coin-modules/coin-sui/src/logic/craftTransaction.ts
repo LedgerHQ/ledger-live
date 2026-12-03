@@ -2,11 +2,11 @@ import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/inde
 import BigNumber from "bignumber.js";
 import suiAPI from "../network";
 import { DEFAULT_COIN_TYPE } from "../network/sdk";
-import type { SuiCoinConfig } from "../config";
+import type { SuiResolvedContext } from "../config";
 import type { SuiTransactionMode, CoreTransaction, Resolution } from "../types";
 
 export async function craftTransaction(
-  config: SuiCoinConfig,
+  context: SuiResolvedContext,
   {
     amount,
     asset,
@@ -28,7 +28,7 @@ export async function craftTransaction(
     coinType = asset.assetReference;
   }
   return suiAPI.createTransaction(
-    config,
+    context,
     sender,
     {
       amount: BigNumber(amount.toString()),

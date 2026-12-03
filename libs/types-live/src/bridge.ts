@@ -133,7 +133,7 @@ export interface CurrencyBridge {
   hydrate?(data: unknown, currency: CryptoCurrency): void;
   // Scan all available accounts with a device
   scanAccounts(info: ScanInfo): Observable<ScanAccountEvent>;
-  getPreloadStrategy?: (currency: CryptoCurrency) => PreloadStrategy;
+  getPreloadStrategy?: (currency: CryptoCurrency) => PreloadStrategy | Promise<PreloadStrategy>;
 }
 
 export type AddressValidationCurrencyParameters = {

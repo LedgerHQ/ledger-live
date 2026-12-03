@@ -5,6 +5,7 @@ import BigNumber from "bignumber.js";
 import { lastValueFrom, toArray } from "rxjs";
 import * as networkModule from "../network";
 import { DEFAULT_COIN_TYPE } from "../network/sdk";
+import { makeSuiContext } from "../test/context";
 import type { SuiSigner } from "../types";
 import { createBridges } from "./index";
 
@@ -63,7 +64,7 @@ const mockGetDelegatedStakes = networkModule.getDelegatedStakes as jest.Mock;
 
 describe("currencyBridge.scanAccounts", () => {
   const currency = getCryptoCurrencyById("sui");
-  const { currencyBridge } = createBridges(signerContext, coinConfig);
+  const { currencyBridge } = createBridges(signerContext, makeSuiContext(coinConfig()));
 
   const scan = async () => {
     const events = await lastValueFrom(
@@ -93,7 +94,7 @@ describe("currencyBridge.scanAccounts", () => {
   });
 
   it("discovers the funded account then one empty account with the legacy account shape", async () => {
-    mockGetAccountBalances.mockImplementation(async (_config: unknown, address: string) => {
+    mockGetAccountBalances.mockImplementation(async (_context: unknown, address: string) => {
       return address === `0x${FIRST_ACCOUNT.address}`
         ? [
             {
