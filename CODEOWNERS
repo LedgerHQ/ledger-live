@@ -758,3 +758,4 @@ libs/ledger-live-common/package.json
 **/generated/
 **/live-common-set*.ts
 docs/services.md
+/danger-spike/a/                                         @ledgerhq/platform
