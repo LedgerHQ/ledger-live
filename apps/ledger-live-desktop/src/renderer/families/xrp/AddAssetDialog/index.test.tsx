@@ -10,10 +10,11 @@ import {
 } from "@ledgerhq/live-common/families/xrp/logicPublic";
 import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import type { Account } from "@ledgerhq/types-live";
-import { trackPage } from "@shared/analytics";
+import { track } from "@shared/analytics";
 import { mockDomMeasurements } from "LLD/features/__tests__/shared";
 import AccountDialogs from "../AccountDialogs";
 import { XRP_ACCOUNT, XRP_IOU_TOKEN_ACCOUNT } from "../__mocks__/account.mock";
+import { getTrackedScreens } from "../__mocks__/tracking.mock";
 import { xrpIouToken, xrpMptToken, xrpRlusdToken } from "../__mocks__/currency.mock";
 import {
   makeNamedError,
@@ -126,10 +127,6 @@ function getContinue() {
 async function continueToDevice(user: UserEvent) {
   await waitFor(() => expect(getContinue()).toBeEnabled());
   await user.click(getContinue());
-}
-
-function getTrackedScreens() {
-  return jest.mocked(trackPage).mock.calls.map(([page]) => `${page.category} ${page.name}`);
 }
 
 async function activateRippling(user: UserEvent) {
@@ -247,6 +244,24 @@ describe("xrp AddAssetDialog", () => {
 
       expect(screen.getByText("No assets available")).toBeVisible();
       expect(getTrackedScreens()).toEqual(["XRP add token Step Token"]);
+    });
+
+    it("tracks the selected token", async () => {
+      const { user } = renderAddAsset();
+
+      await openReview(user, rlusd);
+
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "select token",
+        page: "step token",
+        flow: "xrp_token",
+        action: "add",
+        currency: XRP_ACCOUNT.currency.ticker,
+        currency_id: XRP_ACCOUNT.currency.id,
+        asset: rlusd.ticker,
+        token_type: rlusd.tokenType,
+      });
     });
   });
 

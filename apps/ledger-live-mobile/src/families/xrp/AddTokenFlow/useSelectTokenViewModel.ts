@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import invariant from "invariant";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { useTokenOptions } from "@ledgerhq/live-common/families/xrp/react";
+import { track } from "@shared/analytics";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type {
@@ -54,9 +55,19 @@ export function useSelectTokenViewModel({ navigation, route }: Props) {
 
   const onSelectToken = useCallback(
     (token: TokenCurrency) => {
+      track("button_clicked", {
+        button: "select token",
+        page: "step token",
+        flow: "xrp_token",
+        action: "add",
+        currency: account.currency.ticker,
+        currency_id: account.currency.id,
+        asset: token.ticker,
+        token_type: token.tokenType,
+      });
       navigation.navigate(ScreenName.XrpAddTokenReview, { token, accountId: account.id });
     },
-    [account.id, navigation],
+    [account.currency.ticker, account.currency.id, account.id, navigation],
   );
 
   const isClosingRef = useRef(false);

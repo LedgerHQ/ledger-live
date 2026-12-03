@@ -3,12 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Banner, Button } from "@ledgerhq/lumen-ui-react";
 import type { XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
 import type { Account } from "@ledgerhq/types-live";
+import { TrackScreen } from "@shared/analytics-react";
 import TranslatedError from "~/renderer/components/TranslatedError";
 import { SignatureSteps } from "../../components/Signature";
 import { StepScreen } from "../../components/StepScreen";
 import { BalanceLimitScreen } from "../../components/TrustSettings/BalanceLimitScreen";
 import { TrustSettingsRows } from "../../components/TrustSettings/TrustSettingsRows";
 import { useEditAssetViewModel } from "./useEditAssetViewModel";
+
+const EDIT_TRACK_NAMES = { success: "EditSuccess", error: "EditError" };
 
 type Props = Readonly<{
   account: Account;
@@ -30,17 +33,25 @@ export function EditAsset({ account, tokenAccount, onBack, onClose }: Props) {
         successDescription={t("xrp.manageAssets.editAsset.successDescription")}
         hideViewDetails
         errorTitle={t("xrp.manageAssets.editAsset.errorTitle")}
+        trackCategory="XrpManageTokenFlow"
+        trackNames={EDIT_TRACK_NAMES}
         onClose={onClose}
       />
     );
   }
 
   if (trustSettings.isLimitStep) {
-    return <BalanceLimitScreen settings={trustSettings} onClose={onClose} />;
+    return (
+      <>
+        <TrackScreen category="XrpManageTokenFlow" name="BalanceLimit" />
+        <BalanceLimitScreen settings={trustSettings} onClose={onClose} />
+      </>
+    );
   }
 
   return (
     <StepScreen title={t("xrp.manageAssets.editAsset.title")} onBack={onBack} onClose={onClose}>
+      <TrackScreen category="XrpManageTokenFlow" name="TokenSettings" />
       <TrustSettingsRows settings={trustSettings} />
       {viewModel.isCurrentLimitZero ? (
         <Banner appearance="warning" description={t("xrp.tokenSettings.currentLimitZero")} />

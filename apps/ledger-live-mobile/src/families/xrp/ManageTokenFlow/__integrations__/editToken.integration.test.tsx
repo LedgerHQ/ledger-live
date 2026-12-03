@@ -953,10 +953,13 @@ describe("XRP edit token flow (integration)", () => {
         [
           "error_displayed",
           {
+            flow: "xrp_token",
             action: "edit",
-            currency: XRP_ACCOUNT.currency.id,
-            tokenType: "iou",
-            step: "signature",
+            currency: XRP_ACCOUNT.currency.ticker,
+            currency_id: XRP_ACCOUNT.currency.id,
+            asset: xrpIouToken.ticker,
+            token_type: "iou",
+            step: "SIGNATURE",
             message_id: "TransportStatusError",
             message_type: "error",
           },

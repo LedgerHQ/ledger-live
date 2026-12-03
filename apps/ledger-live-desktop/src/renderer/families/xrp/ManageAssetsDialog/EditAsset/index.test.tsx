@@ -13,6 +13,7 @@ import {
   mockSignedInput,
   signedOperation,
 } from "../../__mocks__/signing.mock";
+import { getTrackedScreens } from "../../__mocks__/tracking.mock";
 
 const mockStatus = { errors: {} as Record<string, Error>, warnings: {} };
 const mockBridge: { pending: boolean; error: Error | null } = { pending: false, error: null };
@@ -477,6 +478,55 @@ describe("xrp EditAsset", () => {
       await user.click(screen.getByTestId("xrp-signature-retry"));
 
       expect(getRipplingRow()).toHaveTextContent("Enabled");
+    });
+  });
+
+  describe("tracking", () => {
+    it("tracks the settings", () => {
+      renderEditAsset();
+
+      expect(getTrackedScreens()).toEqual(["XrpManageTokenFlow TokenSettings"]);
+    });
+
+    it("tracks the balance limit step", async () => {
+      const { user } = renderEditAsset();
+
+      await user.click(getLimitRow());
+
+      expect(getTrackedScreens()).toEqual([
+        "XrpManageTokenFlow TokenSettings",
+        "XrpManageTokenFlow BalanceLimit",
+      ]);
+    });
+
+    it("tracks the success", async () => {
+      mockBroadcast.mockResolvedValue(signedOperation.operation);
+      const { user } = renderEditAsset();
+
+      await activateRippling(user);
+      await user.click(getContinue());
+      await user.click(await screen.findByRole("button", { name: "Sign on device" }));
+      await screen.findByTestId("xrp-signature-success");
+
+      expect(getTrackedScreens()).toEqual([
+        "XrpManageTokenFlow TokenSettings",
+        "XrpManageTokenFlow EditSuccess",
+      ]);
+    });
+
+    it("tracks a failed broadcast", async () => {
+      mockBroadcast.mockRejectedValue(new Error("broadcast failed"));
+      const { user } = renderEditAsset();
+
+      await activateRippling(user);
+      await user.click(getContinue());
+      await user.click(await screen.findByRole("button", { name: "Sign on device" }));
+      await screen.findByTestId("xrp-signature-error");
+
+      expect(getTrackedScreens()).toEqual([
+        "XrpManageTokenFlow TokenSettings",
+        "XrpManageTokenFlow EditError",
+      ]);
     });
   });
 });
