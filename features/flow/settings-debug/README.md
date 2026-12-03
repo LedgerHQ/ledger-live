@@ -40,9 +40,9 @@ go anywhere in its list, and a leading tool cannot go there. The "More ..." tool
 
 ## Search
 
-Every word must match the title of a category, or the title, a tag (English id) or the category of
-a tool. Typing a category lists it, then its tools. The rows this package already shows (User ID,
-Analytics Console, Theme Toggle) are found too and stay usable in the results.
+Search matches every query word, in any order, against a visible tool or setting title. Exact words
+rank first, then prefixes, then substrings. From three letters, a word can also skip letters or swap
+two adjacent ones within a title word. Inline settings stay usable in the results.
 
 ## Port
 
