@@ -20,9 +20,6 @@ export function getHelpTrackingScheme(port: HelpPort): HelpTrackingScheme {
   return port.isNewSettings ? "settings" : "myWallet";
 }
 
-/** The tracking plan has no event for this desktop row, so it keeps its own. */
-const LAUNCH_ONBOARDING_EVENT = "Launch Onboarding from Settings";
-
 /** The `button` of the `button_clicked` events of My Wallet Help. */
 const MY_WALLET_ITEM_BUTTONS: Readonly<Record<SharedHelpItemId, string>> = {
   support: "LedgerSupport",
@@ -54,7 +51,6 @@ export function getHelpItemEvent(
 ): HelpTrackingEvent | null {
   switch (scheme) {
     case "settings": {
-      if (id === "launchOnboarding") return { event: LAUNCH_ONBOARDING_EVENT };
       const button = SETTINGS_ITEM_BUTTONS[id];
       return button
         ? { event: "button_clicked", properties: { button, page: SETTINGS_TRACKING_PAGES.help } }

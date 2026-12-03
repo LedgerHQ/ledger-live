@@ -59,11 +59,7 @@ function getItemActions(
     status: () => openLink(port.links.status),
   };
   if (port.platform === "mobile") return { ...linkActions, saveLogs: () => port.saveLogs() };
-  return {
-    ...linkActions,
-    viewUserData: () => port.viewUserData(),
-    launchOnboarding: () => port.launchOnboarding(),
-  };
+  return { ...linkActions, viewUserData: () => port.viewUserData() };
 }
 
 function sendHelpEvent(event: HelpTrackingEvent | null): Promise<void> {
