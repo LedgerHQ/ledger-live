@@ -23,14 +23,14 @@ export function AgentAvatar({ avatar, size }: AgentAvatarProps) {
     );
   }
 
-  const colours = colorScheme === "dark" ? palette.dark : palette.light;
+  const [highlight, rest] = colorScheme === "dark" ? palette.dark : palette.light;
   const scale = size / MARK_BOX;
   const diameter = CIRCLE_RADIUS * 2 * scale;
   return (
     <View style={{ width: size, height: size }} testID="agent-intent-avatar">
-      {circles.map(([x, y, highlighted], index) => (
+      {circles.map(([x, y, highlighted]) => (
         <View
-          key={index}
+          key={`${x}-${y}`}
           style={{
             position: "absolute",
             start: (x - CIRCLE_RADIUS) * scale,
@@ -38,7 +38,7 @@ export function AgentAvatar({ avatar, size }: AgentAvatarProps) {
             width: diameter,
             height: diameter,
             borderRadius: diameter / 2,
-            backgroundColor: highlighted ? colours.highlight : colours.rest,
+            backgroundColor: highlighted ? highlight : rest,
           }}
         />
       ))}

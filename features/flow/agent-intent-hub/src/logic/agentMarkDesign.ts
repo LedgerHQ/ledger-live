@@ -209,49 +209,13 @@ export const AGENT_MARK_SHAPES: readonly (readonly AgentMarkCircle[])[] = [
   ],
 ];
 
-type MarkColours = { highlight: string; rest: string };
-type HalftoneColours = { light: string; dark: string };
+type MarkColours = readonly [highlight: string, rest: string];
 
-export const AGENT_MARK_PALETTES: readonly {
-  name: string;
-  light: MarkColours;
-  dark: MarkColours;
-  halftone: HalftoneColours;
-}[] = [
-  {
-    name: "Green",
-    light: { highlight: "#CFEDC9", rest: "#86D177" },
-    dark: { highlight: "#25431F", rest: "#86D177" },
-    halftone: { light: "#CFEDC9", dark: "#25431F" },
-  },
-  {
-    name: "Purple",
-    light: { highlight: "#B380DD", rest: "#DDB3FF" },
-    dark: { highlight: "#6A3794", rest: "#DDB3FF" },
-    halftone: { light: "#DDB3FF", dark: "#6A3794" },
-  },
-  {
-    name: "Orange",
-    light: { highlight: "#FF702A", rest: "#FFC2A4" },
-    dark: { highlight: "#FF702A", rest: "#7F2900" },
-    halftone: { light: "#FFC2A4", dark: "#7F2900" },
-  },
-  {
-    name: "Teal",
-    light: { highlight: "#2B9484", rest: "#C1E5DC" },
-    dark: { highlight: "#2B9484", rest: "#C1E5DC" },
-    halftone: { light: "#C1E5DC", dark: "#2B9484" },
-  },
-  {
-    name: "Slate",
-    light: { highlight: "#678697", rest: "#D6DFE6" },
-    dark: { highlight: "#678697", rest: "#D6DFE6" },
-    halftone: { light: "#D6DFE6", dark: "#678697" },
-  },
-  {
-    name: "Pink",
-    light: { highlight: "#D46986", rest: "#FBCFD8" },
-    dark: { highlight: "#D46986", rest: "#FBCFD8" },
-    halftone: { light: "#FBCFD8", dark: "#D46986" },
-  },
+export const AGENT_MARK_PALETTES: readonly Readonly<{ light: MarkColours; dark: MarkColours }>[] = [
+  { light: ["#CFEDC9", "#86D177"], dark: ["#25431F", "#86D177"] },
+  { light: ["#B380DD", "#DDB3FF"], dark: ["#6A3794", "#DDB3FF"] },
+  { light: ["#FF702A", "#FFC2A4"], dark: ["#FF702A", "#7F2900"] },
+  { light: ["#2B9484", "#C1E5DC"], dark: ["#2B9484", "#C1E5DC"] },
+  { light: ["#678697", "#D6DFE6"], dark: ["#678697", "#D6DFE6"] },
+  { light: ["#D46986", "#FBCFD8"], dark: ["#D46986", "#FBCFD8"] },
 ];
