@@ -45,6 +45,8 @@ describe("the env rows of the Configuration section", () => {
       "eip1559PriorityFeeLowerGate",
       "networkLogs",
       "mockServerTransport",
+      "restoreSettings",
+      "forgetDevices",
     ]);
     expect(rows.filter(({ id }) => ENV_ROW_IDS.includes(id)).map(({ title }) => title)).toEqual([
       "My Ledger provider",
