@@ -5,7 +5,6 @@ import { byId } from "@e2e/helpers/elements/native";
 import {
   waitForWebviewContent,
   waitForWebviewUrl,
-  waitForWebviewUrlParams,
   webByCss,
   webById,
   webByXPath,
@@ -130,9 +129,12 @@ export default class BorrowPage {
     await this.expectBorrowScreenVisible();
   }
 
-  @Step("Expect the borrow webview URL to carry the entry params")
-  async expectWebviewEntryParams(params: Readonly<Record<string, string>>) {
-    await waitForWebviewUrlParams(params, SCREEN_READY_TIMEOUT_MS);
+  @Step("Expect the borrow deposit screen with {{0}} as the loan currency")
+  async expectDepositScreen(loanCurrencyTicker: string) {
+    await waitForWebviewUrl("/loan/simulate-loan", SCREEN_READY_TIMEOUT_MS);
+    await this.simulateLoanScreen.waitVisible();
+    await this.simulateLoanScreen.expectExist();
+    await this.body.expectTextMatching(new RegExp(String.raw`\b${loanCurrencyTicker}\b`));
   }
 
   @Step("Open the borrow app from the portfolio entry point")

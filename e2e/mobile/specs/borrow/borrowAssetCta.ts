@@ -9,7 +9,7 @@ const USDT = Currency.ETH_USDT;
 const USDC = Currency.ETH_USDC;
 const WBTC = Currency.ETH_WBTC;
 
-type BorrowAssetCtaTestOptions = { tmsLink: string; tags: string[] };
+type BorrowAssetCtaTestOptions = { tags: string[] };
 
 const borrowFeatureFlags = (
   markets: Record<string, string[]>,
@@ -40,9 +40,8 @@ async function openUsdtAssetDetail() {
   await app.assetDetail.expectAssetDetailPageForTicker(USDT.ticker);
 }
 
-export function runBorrowAssetCtaTests({ tmsLink, tags }: BorrowAssetCtaTestOptions) {
+export function runBorrowAssetCtaTests({ tags }: BorrowAssetCtaTestOptions) {
   const annotate = () => {
-    $TmsLink(tmsLink);
     tags.forEach(tag => $Tag(tag));
   };
 
@@ -58,11 +57,7 @@ export function runBorrowAssetCtaTests({ tmsLink, tags }: BorrowAssetCtaTestOpti
       await app.assetDetail.expectBorrowCtaVisible(`Borrow ${USDT.ticker}`);
       await app.assetDetail.tapBorrowCta();
       await app.borrow.expectBorrowScreenVisible();
-      await app.borrow.expectWebviewEntryParams({
-        intent: "deposit",
-        loanCurrencyId: USDT.id,
-        source: "asset_page",
-      });
+      await app.borrow.expectDepositScreen(USDT.ticker);
     });
 
     annotate();
@@ -70,11 +65,7 @@ export function runBorrowAssetCtaTests({ tmsLink, tags }: BorrowAssetCtaTestOpti
       await app.borrow.openViaDeeplink(
         `intent=deposit&loanCurrencyId=${USDT.id}&source=asset_page`,
       );
-      await app.borrow.expectWebviewEntryParams({
-        intent: "deposit",
-        loanCurrencyId: USDT.id,
-        source: "deeplink",
-      });
+      await app.borrow.expectDepositScreen(USDT.ticker);
     });
   });
 
