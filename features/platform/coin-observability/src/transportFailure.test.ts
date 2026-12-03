@@ -1,4 +1,4 @@
-import { classifyTransportFailure } from "./transportFailure";
+import { classifyTransportFailure, extractTransportErrorDetails } from "./transportFailure";
 
 const error = (name: string, message: string, fields: Record<string, unknown> = {}): Error =>
   Object.assign(new Error(message), { name }, fields);
@@ -95,5 +95,38 @@ describe("classifyTransportFailure", () => {
     ],
   ])("leaves %s to the emitter's own classification", (_, failure) => {
     expect(classifyTransportFailure(failure)).toBeUndefined();
+  });
+});
+
+describe("extractTransportErrorDetails", () => {
+  it("extracts status from live-network errors and symbolic code from axios errors", () => {
+    expect(
+      extractTransportErrorDetails(error("LedgerAPI4xx", "Forbidden", { status: 403 })),
+    ).toEqual({ httpStatus: 403 });
+    expect(
+      extractTransportErrorDetails(
+        error("AxiosError", "Bad Gateway", { code: "ERR_BAD_RESPONSE", response: { status: 502 } }),
+      ),
+    ).toEqual({ httpStatus: 502, errorCode: "ERR_BAD_RESPONSE" });
+  });
+
+  it("normalizes integer RPC error codes to strings", () => {
+    expect(extractTransportErrorDetails(error("Error", "rpc failed", { code: -32000 }))).toEqual({
+      errorCode: "-32000",
+    });
+  });
+
+  it("drops out-of-range HTTP statuses and non-symbolic error codes", () => {
+    expect(
+      extractTransportErrorDetails(
+        error("Error", "weird", {
+          status: 42,
+          code: "0x1234567890abcdef1234567890abcdef12345678",
+        }),
+      ),
+    ).toEqual({});
+    expect(
+      extractTransportErrorDetails(error("Error", "text code", { code: "invalid address alice" })),
+    ).toEqual({});
   });
 });

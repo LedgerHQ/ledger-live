@@ -126,4 +126,41 @@ describe("toDatadogBroadcastLog", () => {
       source_type: "dapp",
     });
   });
+
+  it("includes http_status and error_code when the failure carries safe transport fields", () => {
+    const error = Object.assign(new Error("Bad Gateway"), {
+      name: "AxiosError",
+      code: "ERR_BAD_RESPONSE",
+      response: { status: 502 },
+    });
+    const log = toDatadogBroadcastLog({
+      status: "failure",
+      stage: TransactionStage.Broadcast,
+      error,
+      errorCategory: ErrorCategory.Unknown,
+      ...common,
+    });
+
+    expect(log?.attributes).toMatchObject({
+      http_status: 502,
+      error_code: "ERR_BAD_RESPONSE",
+    });
+  });
+
+  it("omits unsafe error codes and out-of-range HTTP statuses", () => {
+    const error = Object.assign(new Error("failed"), {
+      status: 999,
+      code: "0x1234567890abcdef1234567890abcdef12345678",
+    });
+    const log = toDatadogBroadcastLog({
+      status: "failure",
+      stage: TransactionStage.Broadcast,
+      error,
+      errorCategory: ErrorCategory.Unknown,
+      ...common,
+    });
+
+    expect(log?.attributes).not.toHaveProperty("http_status");
+    expect(log?.attributes).not.toHaveProperty("error_code");
+  });
 });
