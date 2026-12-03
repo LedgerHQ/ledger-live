@@ -4666,7 +4666,7 @@
         "description": "Hide amounts for all balances. Also accessible via a long press on your home balance amount."
       },
       "appLock": {
-        "title": "App lock",
+        "title": "Password",
         "description": "Set a password to open the app."
       },
       "changePassword": {
@@ -4687,7 +4687,7 @@
       },
       "biometrics": {
         "description": "Use {{biometric}} to open the app.",
-        "disabledDescription": "To enable {{biometric}}, turn on \"App lock\".",
+        "disabledDescription": "To enable {{biometric}}, turn on \"Password\".",
         "kind": {
           "faceId": "Face ID",
           "touchId": "Touch ID",

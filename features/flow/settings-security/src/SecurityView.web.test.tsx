@@ -37,10 +37,11 @@ describe("Security", () => {
     );
   });
 
-  it("shows hide balance, App lock and MEV protection with their descriptions", () => {
+  it("shows hide balance, Password and MEV protection with their descriptions", () => {
     renderSecurity();
 
     expect(screen.getByText("Hide balance")).toBeVisible();
+    expect(screen.getByText("Password")).toBeVisible();
     expect(screen.getByText("Set a password to open the app.")).toBeVisible();
     expect(screen.getByText("MEV protection")).toBeVisible();
     expect(screen.queryByText("Auto-lock")).not.toBeInTheDocument();
@@ -53,14 +54,14 @@ describe("Security", () => {
     expect(screen.getByRole("button", { name: "Change" })).toBeVisible();
   });
 
-  it("shows a toggle for hide balance, App lock and MEV protection", () => {
+  it("shows a toggle for hide balance, Password and MEV protection", () => {
     renderSecurity();
 
     expect(screen.getByTestId("setting-hideBalance-toggle")).toHaveAttribute(
       "aria-label",
       "Hide balance",
     );
-    expect(screen.getByTestId("setting-appLock-toggle")).toHaveAttribute("aria-label", "App lock");
+    expect(screen.getByTestId("setting-appLock-toggle")).toHaveAttribute("aria-label", "Password");
     expect(screen.getByTestId("setting-mevProtection-toggle")).toHaveAttribute(
       "aria-label",
       "MEV protection",
