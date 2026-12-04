@@ -3,7 +3,9 @@ import { useNavigate, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Experiment } from "@ledgerhq/lumen-ui-react/symbols";
 import { useFeature } from "@features/platform-feature-flags";
+import { useSelector } from "LLD/hooks/redux";
 import useExperimental from "~/renderer/hooks/useExperimental";
+import { developerModeSelector } from "~/renderer/reducers/settings";
 
 const EXPERIMENTAL_SETTINGS_URL = "/settings/experimental";
 const DEBUG_SETTINGS_URL = "/settings/debug";
@@ -14,7 +16,10 @@ export const useExperimentalFeatures = () => {
   const location = useLocation();
   const isExperimental = useExperimental();
   const newSettings = useFeature("newSettings");
-  const url = newSettings?.enabled ? DEBUG_SETTINGS_URL : EXPERIMENTAL_SETTINGS_URL;
+  const developerMode = useSelector(developerModeSelector);
+  // The new Settings show Debug only in developer mode and send any other visit to General.
+  const isDebugOpenable = Boolean(newSettings?.enabled) && developerMode;
+  const url = isDebugOpenable ? DEBUG_SETTINGS_URL : EXPERIMENTAL_SETTINGS_URL;
 
   const handleExperimental = useCallback(() => {
     if (location.pathname !== url) {
