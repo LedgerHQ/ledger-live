@@ -40,11 +40,16 @@ import {
   getPayCardState,
   getReceiveVerifyHintState,
   getTrustchainState,
+  getAgentIntentIdentity,
   getWalletExportState,
   getLargeMoverState,
   getIdentities,
   getUser,
 } from "../db";
+import {
+  AGENT_INTENT_IDENTITY_KEY,
+  importAgentIntentIdentity,
+} from "@domain/entity-agent-intent-identity";
 import { importSettings } from "~/actions/settings";
 import { bootstrapCardSession } from "LLM/utils/bootstrapCardSession";
 import { importStore as importAccountsRaw } from "~/actions/accounts";
@@ -155,6 +160,7 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
         payCardState,
         receiveVerifyHintState,
         trustchainStore,
+        agentIntentIdentity,
         walletStore,
         protect,
         initialCountervalues,
@@ -179,6 +185,7 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
         readKey("payCard", getPayCardState, unreadableKeys),
         readKey("receiveVerifyHint", getReceiveVerifyHintState, unreadableKeys),
         readKey("trustchain", getTrustchainState, unreadableKeys),
+        readKey(AGENT_INTENT_IDENTITY_KEY, getAgentIntentIdentity, unreadableKeys),
         readKey("wallet", getWalletExportState, unreadableKeys),
         readKey("protect", getProtect, unreadableKeys),
         readKey("countervalues", getCountervalues, unreadableKeys),
@@ -294,6 +301,11 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
       }
 
       store.dispatch(importTrustchainStoreState(trustchainStore));
+
+      const agentIntentIdentityIsReadable = !unreadableKeys.includes(AGENT_INTENT_IDENTITY_KEY);
+      if (agentIntentIdentityIsReadable) {
+        store.dispatch(importAgentIntentIdentity(agentIntentIdentity));
+      }
 
       if (walletStore) {
         importWalletState(walletStore)(store.dispatch);

@@ -30,6 +30,11 @@ import {
 import type { FeatureFlagsState } from "@shared/feature-flags";
 import type { LiveConfigOverridesState } from "@shared/live-config-overrides";
 import { TrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
+import {
+  readStoredAgentIntentIdentity,
+  writeStoredAgentIntentIdentity,
+  type PersistedAgentIntentIdentity,
+} from "@domain/entity-agent-intent-identity";
 import { ExportedWalletState } from "~/reducers/wallet";
 import { type PersistedCAL } from "@domain/api-currency-token";
 import type { PersistedIdentities } from "@domain/entity-client-identity";
@@ -370,6 +375,21 @@ export function getTrustchainState(): Promise<TrustchainStore> {
 
 export async function saveTrustchainState(obj: TrustchainStore): Promise<void> {
   await storage.save("trustchain", obj);
+}
+
+const agentIntentIdentityStorage = {
+  get: (key: string) => storage.get(key),
+  set: (key: string, value: unknown) => storage.save(key, value),
+};
+
+export function getAgentIntentIdentity(): Promise<unknown> {
+  return readStoredAgentIntentIdentity(agentIntentIdentityStorage);
+}
+
+export function saveAgentIntentIdentity(
+  persisted: PersistedAgentIntentIdentity | undefined,
+): Promise<void> {
+  return writeStoredAgentIntentIdentity(agentIntentIdentityStorage, persisted);
 }
 
 export async function getWalletExportState(): Promise<ExportedWalletState> {

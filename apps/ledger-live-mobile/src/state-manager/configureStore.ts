@@ -23,11 +23,12 @@ import { accountDataSources, connectAccounts } from "~/config/account-data-setup
 import { State } from "~/reducers/types";
 import { canPushDeviceIdsSelector } from "~/reducers/settings";
 import { getEnv } from "@shared/env";
-import { cardApi, redactCardApiAction, redactCardApiState } from "@shared/api-services";
+import { cardApi } from "@shared/api-services";
 import { configureCardSessionRenewal } from "@features/platform-card";
 import { setSignedIn } from "@features/flow-pay-card-auth/state";
 import { appConfig, appConfigSession } from "~/setup";
 import { sleepingListener } from "./sleepingListener";
+import { sanitizeDevToolsAction, sanitizeDevToolsState } from "./devToolsSanitizers";
 import { createMobileFeatureFlagsMiddleware } from "./middleware/feature-flags";
 import { createMobileCountervaluesMiddleware } from "./middleware/countervalues";
 import { createMobileAuthMiddleware } from "./middleware/auth";
@@ -35,7 +36,7 @@ import { createMobileAuthMiddleware } from "./middleware/auth";
 export const store = configureStore({
   reducer: reducers,
   devTools: Config.DEBUG_RNDEBUGGER
-    ? { actionSanitizer: redactCardApiAction, stateSanitizer: redactCardApiState }
+    ? { actionSanitizer: sanitizeDevToolsAction, stateSanitizer: sanitizeDevToolsState }
     : false,
   middleware: getDefaultMiddleware =>
     applyLlmRTKApiMiddlewares(
@@ -80,7 +81,12 @@ export const store = configureStore({
     const enhancers = getDefaultEnhancers();
     // Type assertion needed due to Redux version compatibility types between v4 and v5
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-    return enhancers.concat(rozeniteDevToolsEnhancer() as StoreEnhancer);
+    return enhancers.concat(
+      rozeniteDevToolsEnhancer({
+        actionSanitizer: sanitizeDevToolsAction,
+        stateSanitizer: sanitizeDevToolsState,
+      }) as StoreEnhancer,
+    );
   },
 });
 

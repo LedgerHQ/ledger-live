@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import styled from "styled-components/native";
 import get from "lodash/get";
 import set from "lodash/set";
@@ -20,6 +20,7 @@ import QueuedDrawer from "~/components/QueuedDrawer";
 import TextInput from "~/components/FocusedTextInput";
 import SafeAreaView from "~/components/SafeAreaView";
 import { leaveAppFor } from "LLM/features/AppLock/adapters/appVisibility";
+import { redactAgentIntentIdentityState } from "@domain/entity-agent-intent-identity";
 
 const Separator = styled(Flex).attrs({
   width: "100%",
@@ -29,7 +30,8 @@ const Separator = styled(Flex).attrs({
 })``;
 
 export default function Store() {
-  const state = useSelector(s => s);
+  const rootState = useSelector(s => s);
+  const state = useMemo(() => redactAgentIntentIdentityState(rootState), [rootState]);
   const { colors } = useTheme();
 
   const [hasMadeChanges, setHasMadeChanges] = useState(false);
@@ -166,7 +168,13 @@ export default function Store() {
           disabled={!hasMadeChanges}
           onPress={onRestore}
         />
-        <Button ml={3} type="shade" iconName={"Share"} onPress={onExportState} />
+        <Button
+          ml={3}
+          type="shade"
+          iconName={"Share"}
+          onPress={onExportState}
+          testID="debug-store-export"
+        />
         {__DEV__ ? (
           <Button ml={3} type="shade" iconName={"Warning"} onPress={onStoreDebug} />
         ) : null}
