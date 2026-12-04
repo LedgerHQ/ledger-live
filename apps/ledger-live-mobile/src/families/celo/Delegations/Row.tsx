@@ -15,6 +15,7 @@ import { useAccountUnit } from "LLM/hooks/useAccountUnit";
 
 type Props = {
   account: CeloAccount;
+  ledgerValidator: string;
   vote: CeloVote;
   currency: Currency;
   onPress: (vote: CeloVote) => void;
@@ -24,6 +25,7 @@ type Props = {
 
 export default function DelegationRow({
   account,
+  ledgerValidator,
   vote,
   currency,
   onPress,
@@ -47,7 +49,7 @@ export default function DelegationRow({
       <View style={[styles.icon]}>
         <ValidatorImage
           size={42}
-          isLedger={isDefaultValidatorGroupAddress(validatorGroup)}
+          isLedger={isDefaultValidatorGroupAddress(validatorGroup, ledgerValidator)}
           name={validatorName}
         />
       </View>

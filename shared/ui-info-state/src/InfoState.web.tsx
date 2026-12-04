@@ -6,6 +6,7 @@ import { InfoStateButton } from "./components/InfoStateButton";
 import { PresetVisual } from "./components/PresetVisual";
 import { getInfoStateDialogTone } from "./utils/getInfoStateDialogTone";
 import { useDialogBackgroundTone } from "./background/useDialogBackgroundTone";
+import { useDialogTitleId } from "./title/DialogTitleId";
 
 /**
  * Shared web state layout for informational, success, and error screens.
@@ -24,6 +25,7 @@ export function InfoState(props: InfoStateProps) {
   const isTextPreset = props.preset === "text";
   const isFullHeight = size === "full-height";
   useDialogBackgroundTone(getInfoStateDialogTone(props));
+  const titleId = useDialogTitleId();
 
   return (
     <div className={cn("w-full", isFullHeight && "flex flex-1")} data-testid={testID}>
@@ -43,7 +45,11 @@ export function InfoState(props: InfoStateProps) {
           <PresetVisual {...props} />
           {title || description ? (
             <div className="flex w-full flex-col items-center gap-8 text-center">
-              {title ? <h3 className="heading-4-semi-bold text-base">{title}</h3> : null}
+              {title ? (
+                <h3 id={titleId} className="heading-4-semi-bold text-base">
+                  {title}
+                </h3>
+              ) : null}
               {description ? (
                 <p
                   className="body-2 text-muted"

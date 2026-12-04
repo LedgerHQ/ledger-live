@@ -11,19 +11,19 @@ import {
   NotEnoughBalance,
   RecipientRequired,
 } from "@ledgerhq/coin-module-framework/errors";
-import { toNano } from "@ton/core";
+import { fromNano } from "@ton/core";
 import type { TonContext } from "../config";
-import { MINIMUM_REQUIRED_BALANCE, TOKEN_TRANSFER_MAX_FEE } from "../constants";
 import {
   TonCommentInvalid,
   TonExcessFee,
   TonMinimumRequired,
   TonNotEnoughBalanceInParentAccount,
 } from "../errors";
+import { getJettonTransferMaxFee, getMinimumRequiredBalance } from "../tuning";
 import type { TonMemo } from "../types";
 import { addressesAreEqual, isAddressValid } from "./address";
 import { commentOf } from "./craftTransaction";
-import { estimateFees } from "./estimateFees";
+import { estimateFeesWith } from "./estimateFees";
 import { validateMemo } from "./validateMemo";
 
 // `InvalidAddress` names the currency as the legacy bridge does; the coin config calls it "Gram".
@@ -79,6 +79,8 @@ type AmountCheck = {
   totalSpent: bigint;
   spendable: bigint;
   nativeAvailable: bigint;
+  /** The jetton attachment for a jetton, the minimum balance for TON. */
+  nativeFloor: bigint;
 };
 
 function amountError({
@@ -87,16 +89,18 @@ function amountError({
   totalSpent,
   spendable,
   nativeAvailable,
+  nativeFloor,
 }: AmountCheck): Error | undefined {
-  if (isJetton && nativeAvailable < toNano(TOKEN_TRANSFER_MAX_FEE)) {
-    return new TonNotEnoughBalanceInParentAccount();
+  if (isJetton && nativeAvailable < nativeFloor) {
+    return new TonNotEnoughBalanceInParentAccount("", { amount: fromNano(nativeFloor) });
   }
   if (amount === 0n) return new AmountRequired();
   if (totalSpent > spendable) return new NotEnoughBalance();
-  if (!isJetton && nativeAvailable < toNano(MINIMUM_REQUIRED_BALANCE)) {
-    return new TonMinimumRequired();
+  if (!isJetton && nativeAvailable < nativeFloor) {
+    return new TonMinimumRequired("", { amount: fromNano(nativeFloor) });
   }
-  // A send-max below the fee; under 0.02 TON the floor answers first, as on the legacy bridge.
+  // A send-max below the fee; under the minimum balance the floor answers first, as on the legacy
+  // bridge.
   return amount < 0n ? new NotEnoughBalance() : undefined;
 }
 
@@ -106,16 +110,20 @@ export async function validateIntent(
   balances: Balance[],
   customFees?: FeeEstimation,
 ): Promise<TransactionValidation> {
+  const config = await context.config();
   const errors: Record<string, Error> = {};
   const warnings: Record<string, Error> = {};
   const isJetton = intent.asset.type !== "native";
+  const nativeFloor = isJetton
+    ? getJettonTransferMaxFee(config)
+    : getMinimumRequiredBalance(config);
   const nativeAvailable = availableOf(balances, { type: "native" });
   const senderIsValid = isAddressValid(intent.sender);
   // The indexer rejects an invalid sender with a 422, and a negative amount has no encoding; the
   // checks below report both.
   const priced = { ...intent, amount: intent.amount < 0n ? 0n : intent.amount };
   const fees =
-    customFees?.value ?? (senderIsValid ? (await estimateFees(context, priced)).value : 0n);
+    customFees?.value ?? (senderIsValid ? (await estimateFeesWith(config, priced)).value : 0n);
 
   const recipientIssue = recipientError(intent.sender, intent.recipient);
   if (recipientIssue) {
@@ -129,12 +137,19 @@ export async function validateIntent(
   const amount = sendAmount(intent, spendable, fees, isJetton);
   const totalSpent = isJetton ? amount : amount + fees;
 
-  const amountIssue = amountError({ isJetton, amount, totalSpent, spendable, nativeAvailable });
+  const amountIssue = amountError({
+    isJetton,
+    amount,
+    totalSpent,
+    spendable,
+    nativeAvailable,
+    nativeFloor,
+  });
   if (amountIssue) {
     errors.amount = amountIssue;
   }
   if (isJetton) {
-    warnings.amount = new TonExcessFee();
+    warnings.amount = new TonExcessFee("", { amount: fromNano(nativeFloor) });
   }
 
   if (!validateMemo({ isEncrypted: false, text: commentOf(intent) })) {

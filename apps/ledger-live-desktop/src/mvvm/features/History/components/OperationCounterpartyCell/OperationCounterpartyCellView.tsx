@@ -23,7 +23,7 @@ export const OperationCounterpartyCellView = ({
       <div className="inline-flex items-center gap-4">
         {displayName ? (
           <>
-            {prefix ? <span className="text-neutral-c80">{prefix}</span> : null}
+            {prefix ? <span>{prefix}</span> : null}
             <span>{displayName}</span>
           </>
         ) : null}

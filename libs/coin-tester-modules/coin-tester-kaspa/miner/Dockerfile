@@ -3,7 +3,7 @@
 # publish an official checksum for this release, so SDK_SHA256 below is self-pinned (computed and
 # verified against this exact asset when it was vetted) rather than sourced from upstream — the
 # point is to catch the asset changing under this URL later, not to trust a third-party checksum.
-FROM node:22-alpine@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32 AS sdk-downloader
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS sdk-downloader
 ARG SDK_SHA256=7eaffac9cd920ef2fdf540c6e10f2a2b7761170ebc62ec57dfa0f71c64567a71
 RUN apk add --no-cache curl unzip
 RUN curl -sL \
@@ -16,7 +16,7 @@ RUN curl -sL \
 # node:22 provides globalThis.WebSocket natively (stable since v22, experimental in v21,
 # absent in v20). The kaspa WASM RpcClient checks for this global at construction time;
 # without it the module panics immediately.
-FROM node:22-alpine@sha256:c610fcdfb1d5b4740dd70c284ed3cb16bb857e0f7166196e36a5501df7a3aa32
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 WORKDIR /app
 COPY --from=sdk-downloader /kaspa /app/kaspa
 COPY miner.js .

@@ -34,15 +34,11 @@ jest.mock("../network/client", () => {
 });
 
 import { createApi as createEvmApi } from "@ledgerhq/coin-evm/api";
-import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
-import type { Context } from "@ledgerhq/coin-module-framework/config";
+import { createMockContext } from "../fixtures/config";
 import { getCeloClient } from "../network/client";
 import { createApi } from "./index";
 
-const mockCtx: Context<EvmConfigInfo> = {
-  config: async () => ({}) as EvmConfigInfo,
-  logger: () => {},
-};
+const mockCtx = createMockContext();
 
 const COIN_MODULE_API_METHODS = [
   "broadcast",
@@ -190,6 +186,7 @@ describe("createApi", () => {
     const hash = await api.broadcast(mockCtx, "0xdeadbeef");
 
     const { sendRawTransaction } = (getCeloClient as jest.Mock)();
+    expect(getCeloClient).toHaveBeenCalledWith(await mockCtx.config());
     expect(sendRawTransaction).toHaveBeenCalledWith({ serializedTransaction: "0xdeadbeef" });
     expect(hash).toBe("0xbroadcasthash");
   });

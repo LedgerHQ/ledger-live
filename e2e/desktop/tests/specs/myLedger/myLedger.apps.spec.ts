@@ -10,7 +10,6 @@ import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 // Ethereum in as well.
 test.describe("My Ledger — apps", () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     teamOwner: Team.MY_LEDGER_ONBOARDING,
     featureFlags: { currencyKaspa: { enabled: false } },
   });

@@ -1,6 +1,12 @@
 import React from "react";
+import { useLocation } from "react-router";
 import { render, screen } from "tests/testSetup";
 import DevToolsScreen from "../screens/DevToolsScreen";
+import { DESKTOP_DEBUG_SCREEN_ROUTES } from "../../Settings/sections/debugScreenRoutes";
+
+function CurrentSearch() {
+  return <span data-testid="current-search">{useLocation().search}</span>;
+}
 
 const mockNavigate = jest.fn();
 jest.mock("react-router", () => ({
@@ -39,6 +45,7 @@ jest.mock("@devtools/bindings", () => ({
   useCloudSyncDevToolProps: () => ({ marker: "cloud-sync-props" }),
   useAccountDescriptorToolProps: () => ({ marker: "account-descriptor-props" }),
   useAccountBalanceToolProps: () => ({ marker: "account-balance-props" }),
+  useAccountStakingToolProps: () => ({ marker: "account-staking-props" }),
   useAccountOperationToolProps: () => ({ marker: "account-operation-props" }),
   useAccountBalanceHistoryToolProps: () => ({ marker: "account-balance-history-props" }),
   useAccountPortfolioToolProps: () => ({ marker: "account-portfolio-props" }),
@@ -50,6 +57,10 @@ jest.mock("@devtools/bindings", () => ({
   useMockAccountsToolProps: () => ({ marker: "mock-accounts-props" }),
   useAccountDetailToolProps: () => ({ marker: "account-detail-props" }),
   useReceiveToolProps: () => ({ marker: "receive-props" }),
+  useModularDrawerToolProps: () => ({ marker: "modular-drawer-props" }),
+  useCryptoAssetsListToolProps: () => ({ marker: "crypto-assets-list-props" }),
+  useWalletFeaturesToolProps: () => ({ marker: "wallet-features-props" }),
+  useContactsToolProps: () => ({ marker: "contacts-props" }),
   usePredictionsToolProps: () => ({ marker: "predictions-props" }),
   createAccountDataRecorder: () => ({
     instrument: (sources: unknown) => sources,
@@ -129,6 +140,7 @@ describe("DevToolsScreen", () => {
           { id: "account-descriptor", config: { marker: "account-descriptor-props" } },
           { id: "account-discovery", config: { marker: "account-discovery-props" } },
           { id: "account-balance", config: { marker: "account-balance-props" } },
+          { id: "account-staking", config: { marker: "account-staking-props" } },
           { id: "account-operation", config: { marker: "account-operation-props" } },
           { id: "account-balance-history", config: { marker: "account-balance-history-props" } },
           { id: "account-name", config: { marker: "account-name-props" } },
@@ -138,6 +150,10 @@ describe("DevToolsScreen", () => {
           { id: "mock-accounts", config: { marker: "mock-accounts-props" } },
           { id: "account-detail", config: { marker: "account-detail-props" } },
           { id: "receive", config: { marker: "receive-props" } },
+          { id: "modular-drawer", config: { marker: "modular-drawer-props" } },
+          { id: "crypto-assets-list", config: { marker: "crypto-assets-list-props" } },
+          { id: "wallet-features", config: { marker: "wallet-features-props" } },
+          { id: "contacts", config: { marker: "contacts-props" } },
           { id: "predictions", config: { marker: "predictions-props" } },
           { id: "intent-wallet-sync", config: { marker: "intent-wallet-sync-props" } },
           { id: "app-toggles", config: { marker: "app-toggles-props" } },
@@ -152,6 +168,43 @@ describe("DevToolsScreen", () => {
     store.dispatch({ type: "DEVTOOLS_TEST_ACTION" });
 
     expect(mockRecordedAction).toHaveBeenCalledWith({ type: "DEVTOOLS_TEST_ACTION" });
+  });
+
+  it.each(Object.values(DESKTOP_DEBUG_SCREEN_ROUTES).filter(route => route.includes("?tool=")))(
+    "opens DevTools on the tool of the Debug shortcut %s",
+    route => {
+      render(<DevToolsScreen />, { initialRoute: route });
+
+      const toolId = new URL(route, "app://ledger").searchParams.get("tool");
+      expect(devToolsSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ initialToolId: toolId }),
+      );
+    },
+  );
+
+  it("removes the tool from the address once DevTools opens on it", async () => {
+    render(
+      <>
+        <DevToolsScreen />
+        <CurrentSearch />
+      </>,
+      { initialRoute: "/devtools?tool=env" },
+    );
+
+    expect(await screen.findByTestId("current-search")).toBeEmptyDOMElement();
+    expect(devToolsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ initialToolId: "env" }));
+  });
+
+  it("opens DevTools on its overview when the address names an unknown tool", () => {
+    render(<DevToolsScreen />, { initialRoute: "/devtools?tool=unknown-tool" });
+
+    expect(devToolsSpy).toHaveBeenCalledWith(expect.objectContaining({ initialToolId: undefined }));
+  });
+
+  it("ignores the tool in the address when DevTools opens in its own window", () => {
+    render(<DevToolsScreen onClose={jest.fn()} />, { initialRoute: "/devtools?tool=env" });
+
+    expect(devToolsSpy).toHaveBeenCalledWith(expect.objectContaining({ initialToolId: undefined }));
   });
 
   it("navigates back when DevTools requests close", async () => {

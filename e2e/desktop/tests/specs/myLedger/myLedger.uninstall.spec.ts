@@ -6,7 +6,6 @@ import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 // Two apps are seeded so the assertions tell a targeted uninstall from a full wipe.
 test.describe("My Ledger — device information and uninstall", () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     teamOwner: Team.MY_LEDGER_ONBOARDING,
     mockDeviceParams: {
       apps: [{ name: AppInfos.BITCOIN.name }, { name: AppInfos.ETHEREUM.name }],

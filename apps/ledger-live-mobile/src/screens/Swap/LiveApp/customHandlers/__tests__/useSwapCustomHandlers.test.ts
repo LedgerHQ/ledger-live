@@ -300,5 +300,12 @@ describe("useSwapCustomHandlers", () => {
       expect(typeof handlers["custom.saveSwapToHistory"]).toBe("function");
       expect(typeof handlers["custom.swapRedirectToHistory"]).toBe("function");
     });
+
+    it("includes custom.exportLogs so the dev settings can download logs on mobile", () => {
+      const { result } = render();
+
+      const handlers = result.current as Record<string, unknown>;
+      expect(typeof handlers["custom.exportLogs"]).toBe("function");
+    });
   });
 });

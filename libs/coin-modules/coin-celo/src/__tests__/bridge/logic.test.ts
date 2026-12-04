@@ -1,10 +1,10 @@
 import { Operation } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { accountFixture } from "../../bridge/fixtures";
+import { DEFAULT_LEDGER_VALIDATOR, DEPRECATED_LEDGER_BY_FIGMENT_GROUP } from "../../tuning";
 import {
   activatableVotes,
   availablePendingWithdrawals,
-  defaultValidatorGroupAddress,
   fallbackValidatorGroup,
   getPendingStakingOperationAmounts,
   getValidatorGroupsWithoutVotes,
@@ -16,6 +16,7 @@ import {
   isAccountRegistrationPending,
   isDefaultValidatorGroup,
   isDefaultValidatorGroupAddress,
+  isLedgerByFigmentGroupAddress,
   revokableVotes,
   voteStatus,
   withdrawableBalance,
@@ -83,22 +84,40 @@ describe("logic", () => {
   });
 
   it("isDefaultValidatorGroupAddress", () => {
-    expect(isDefaultValidatorGroupAddress("other_address")).toBe(false);
-    expect(isDefaultValidatorGroupAddress(defaultValidatorGroupAddress())).toBe(true);
+    expect(isDefaultValidatorGroupAddress("other_address", DEFAULT_LEDGER_VALIDATOR)).toBe(false);
+    expect(isDefaultValidatorGroupAddress(DEFAULT_LEDGER_VALIDATOR, DEFAULT_LEDGER_VALIDATOR)).toBe(
+      true,
+    );
     expect(
-      isDefaultValidatorGroup({
-        address: "validator_address",
-        name: "validator1",
-        votes: BigNumber(8484848),
-      }),
+      isDefaultValidatorGroup(
+        { address: "validator_address", name: "validator1", votes: BigNumber(8484848) },
+        DEFAULT_LEDGER_VALIDATOR,
+      ),
     ).toBe(false);
     expect(
-      isDefaultValidatorGroup({
-        address: defaultValidatorGroupAddress(),
-        name: "validator1",
-        votes: BigNumber(8484848),
-      }),
+      isDefaultValidatorGroup(
+        { address: DEFAULT_LEDGER_VALIDATOR, name: "validator1", votes: BigNumber(8484848) },
+        DEFAULT_LEDGER_VALIDATOR,
+      ),
     ).toBe(true);
+    expect(isDefaultValidatorGroupAddress("0xconfigured", "0xconfigured")).toBe(true);
+    expect(isDefaultValidatorGroupAddress(DEFAULT_LEDGER_VALIDATOR, "0xconfigured")).toBe(false);
+  });
+
+  it("isDefaultValidatorGroupAddress ignores the address casing", () => {
+    expect(
+      isDefaultValidatorGroupAddress(
+        DEFAULT_LEDGER_VALIDATOR.toLowerCase(),
+        DEFAULT_LEDGER_VALIDATOR.toUpperCase().replace("0X", "0x"),
+      ),
+    ).toBe(true);
+  });
+
+  it("isLedgerByFigmentGroupAddress matches only the Figment group", () => {
+    expect(isLedgerByFigmentGroupAddress(DEPRECATED_LEDGER_BY_FIGMENT_GROUP.toLowerCase())).toBe(
+      true,
+    );
+    expect(isLedgerByFigmentGroupAddress("0x4444444444444444444444444444444444444444")).toBe(false);
   });
 
   it("activatableVotes", () => {

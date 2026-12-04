@@ -12,13 +12,15 @@ import {
   formatLongTrustLimit,
   formatTrustLimit,
   getDefaultTrustLimit,
+  getFrozenTokens,
   getLimitError,
   getManagedTokenAccounts,
   getMinimumAmount,
   getReleasedReserve,
   getRemoveBlocker,
-  hasPendingXrpTokenRemoval,
+  hasPendingXrpTokenOperation,
   heldXrpTokenIds,
+  isFrozenToken,
   isLimitBelowBalance,
   isMatchingTokenSearch,
   makeChangeTrustTransaction,
@@ -125,19 +127,19 @@ describe("heldXrpTokenIds", () => {
   });
 });
 
-describe("hasPendingXrpTokenRemoval", () => {
-  it("finds a pending removal of the token", () => {
-    expect(hasPendingXrpTokenRemoval(withPending(XRP_IOU_REMOVAL), xrpIouToken)).toBe(true);
+describe("hasPendingXrpTokenOperation", () => {
+  const account = withPending(XRP_IOU_REMOVAL);
+
+  it("finds a pending operation of the token", () => {
+    expect(hasPendingXrpTokenOperation(account, xrpIouToken, "OPT_OUT")).toBe(true);
   });
 
-  it("ignores a pending removal of another token", () => {
-    expect(hasPendingXrpTokenRemoval(withPending(XRP_IOU_REMOVAL), xrpMptToken)).toBe(false);
+  it("ignores a pending operation of another token", () => {
+    expect(hasPendingXrpTokenOperation(account, xrpMptToken, "OPT_OUT")).toBe(false);
   });
 
-  it("ignores a pending operation that is not a removal", () => {
-    const optIn: Operation = { ...XRP_IOU_REMOVAL, type: "OPT_IN" };
-
-    expect(hasPendingXrpTokenRemoval(withPending(optIn), xrpIouToken)).toBe(false);
+  it("ignores a pending operation of another type", () => {
+    expect(hasPendingXrpTokenOperation(account, xrpIouToken, "OPT_IN")).toBe(false);
   });
 });
 
@@ -201,6 +203,68 @@ describe("getRemoveBlocker", () => {
 
     expect(getRemoveBlocker(XRP_ACCOUNT_WITH_TOKEN, frozen)).toBe("frozen");
   });
+
+  it("blocks the removal of an unapproved token that still has a balance", () => {
+    const unapproved = {
+      ...XRP_MPT_TOKEN_ACCOUNT,
+      balance: new BigNumber(10),
+      xrpResources: { isLocked: false, isAuthorized: false },
+    };
+
+    expect(getRemoveBlocker(XRP_ACCOUNT_WITH_TOKEN, unapproved)).toBe("notAuthorized");
+  });
+
+  it("allows the removal of an empty unapproved token", () => {
+    const unapproved = {
+      ...XRP_MPT_TOKEN_ACCOUNT,
+      balance: new BigNumber(0),
+      xrpResources: { isLocked: false, isAuthorized: false },
+    };
+
+    expect(getRemoveBlocker(XRP_ACCOUNT_WITH_TOKEN, unapproved)).toBeUndefined();
+  });
+});
+
+describe("isFrozenToken", () => {
+  let standards: string[];
+  enableTokenStandards(XRP_ACCOUNT.currency.id, () => standards);
+
+  const frozenAccount = makeXrpTokenAccount({ isLocked: true });
+
+  beforeEach(() => {
+    standards = ["iou", "mpt"];
+  });
+
+  it("is true for a locked token", () => {
+    expect(isFrozenToken(frozenAccount, XRP_ACCOUNT)).toBe(true);
+  });
+
+  it("is false for an unlocked or removed token", () => {
+    expect(isFrozenToken(XRP_IOU_TOKEN_ACCOUNT, XRP_ACCOUNT)).toBe(false);
+    expect(isFrozenToken(XRP_REMOVED_TOKEN_ACCOUNT, XRP_ACCOUNT)).toBe(false);
+  });
+
+  it("is false for the XRP account", () => {
+    expect(isFrozenToken(XRP_ACCOUNT, null)).toBe(false);
+  });
+
+  it("is false when no token standard is enabled", () => {
+    standards = [];
+
+    expect(isFrozenToken(frozenAccount, XRP_ACCOUNT)).toBe(false);
+  });
+});
+
+describe("getFrozenTokens", () => {
+  enableTokenStandards(XRP_ACCOUNT.currency.id, () => ["iou", "mpt"]);
+
+  it("returns the tokens of frozen token accounts only", () => {
+    const frozenAccount = makeXrpTokenAccount({ isLocked: true });
+
+    expect(getFrozenTokens([XRP_IOU_TOKEN_ACCOUNT, frozenAccount], XRP_ACCOUNT)).toEqual([
+      frozenAccount.token,
+    ]);
+  });
 });
 
 describe("filterTokenOptions", () => {
@@ -238,6 +302,22 @@ describe("filterTokenOptions", () => {
     };
 
     expect(filterTokenOptions([xrpIouToken, usdc], account)).toEqual([usdc]);
+  });
+
+  it("drops a hidden token", () => {
+    expect(filterTokenOptions([xrpIouToken, usdc], XRP_ACCOUNT, [xrpIouToken.id])).toEqual([usdc]);
+  });
+
+  it("drops a token whose opt-in is pending", () => {
+    const optIn: Operation = { ...XRP_IOU_REMOVAL, type: "OPT_IN" };
+
+    expect(filterTokenOptions([xrpIouToken, xrpMptToken], withPending(optIn))).toEqual([
+      xrpMptToken,
+    ]);
+  });
+
+  it("keeps a token whose removal is pending", () => {
+    expect(filterTokenOptions([xrpIouToken], withPending(XRP_IOU_REMOVAL))).toEqual([xrpIouToken]);
   });
 
   it("drops a delisted token", () => {
@@ -373,7 +453,7 @@ describe("getLimitError", () => {
 });
 
 describe("getMinimumAmount", () => {
-  it("reads the XRP the account lacks", () => {
+  it("reads the XRP balance the transaction needs", () => {
     const error = makeError("NotEnoughSpendableBalance", { minimumAmount: "0.2 XRP" });
 
     expect(getMinimumAmount(error)).toBe("0.2 XRP");
@@ -428,6 +508,10 @@ describe("formatTrustLimit", () => {
 
   it("shows any other limit in the token unit", () => {
     expect(formatLimit(toBaseUnits("1000"))).toMatch(/^1,000\sRLUSD$/);
+  });
+
+  it("keeps every decimal of a limit", () => {
+    expect(formatLimit(toBaseUnits("1049.000001"))).toMatch(/^1,049\.000001\sRLUSD$/);
   });
 });
 

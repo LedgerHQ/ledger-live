@@ -348,4 +348,18 @@ describe("buildSignOperation", () => {
 
     await expect(sign(nativeTransaction)).rejects.toThrow("device message");
   });
+
+  it("should report a rejection on the device as UserRefusedOnDevice", async () => {
+    const signer = createMockCantonSigner();
+    jest.spyOn(signer, "signTransaction").mockRejectedValue(
+      Object.assign(new Error("Condition of use not satisfied (denied by the user?) (0x6985)"), {
+        name: "TransportStatusError",
+        statusCode: 0x6985,
+      }),
+    );
+
+    await expect(sign(nativeTransaction, { signer: signer as CantonSigner })).rejects.toMatchObject(
+      { name: "UserRefusedOnDevice" },
+    );
+  });
 });

@@ -1,5 +1,5 @@
 import { ONE_DAY_IN_SECONDS } from "../../constants";
-import { isFetchBaseQueryError } from "../../errors";
+import { isFetchBaseQueryError } from "@shared/api-services";
 import { buildAssetsQueryParams } from "../../requests";
 import { fetchAssetsPage, resolveBaseUrl } from "../requests";
 import { transformAssetsResponse } from "../../transforms";

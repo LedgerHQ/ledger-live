@@ -1,16 +1,8 @@
 import { createSuiGraphQLClient } from "./graphql/client";
 import { createSuiGrpcClient } from "./grpc/client";
 import type { SuiCoinConfig } from "../config";
-
-const config = {
-  node: {
-    graphqlUrl: "https://mockapi.sui.io/graphql",
-    grpcUrl: "https://mockapi.sui.io",
-  },
-  status: { type: "active" },
-  features: { transport: "graphql" },
-} as unknown as SuiCoinConfig;
-import { fetcher } from "./fetcher";
+import { makeResolvedContext, makeSuiConfig } from "../test/context";
+import { createConfigFetcher } from "./fetcher";
 import { GRAPHQL_MAINNET_URL } from "./graphql/constants";
 import {
   getAllBalancesCached,
@@ -20,16 +12,6 @@ import {
   isGraphQLEnabled,
 } from "./sdk";
 
-/** Selects a transport through injected config; nothing reads module-level config any more. */
-const configWith = (transport: "graphql" | "grpc"): SuiCoinConfig =>
-  ({
-    node: {
-      graphqlUrl: GRAPHQL_MAINNET_URL,
-      grpcUrl: "https://mockapi.sui.io",
-    },
-    status: { type: "active" },
-    features: { transport },
-  }) as unknown as SuiCoinConfig;
 import { withGraphQLApi } from "./sdk.graphql";
 import { withGrpcApi } from "./sdk.grpc";
 import { bindMockNextGraphQLClient, fakeBalancesPage } from "./sdk.graphql.fixtures";
@@ -41,6 +23,21 @@ jest.mock("./graphql/client", () => ({
 jest.mock("./grpc/client", () => ({
   createSuiGrpcClient: jest.fn(),
 }));
+
+const CLIENT_VERSION = "lld/2.124.0-dev";
+
+/** Selects a transport through injected config; nothing reads module-level config any more. */
+const configWith = (transport: "graphql" | "grpc"): SuiCoinConfig =>
+  makeSuiConfig({
+    node: {
+      graphqlUrl: GRAPHQL_MAINNET_URL,
+      grpcUrl: "https://mockapi.sui.io",
+    },
+    features: { transport },
+  });
+
+const context = makeResolvedContext(configWith("graphql"));
+const fetcher = createConfigFetcher(makeSuiConfig({ ledgerClientVersion: CLIENT_VERSION }));
 
 const factoryMock = createSuiGraphQLClient as unknown as jest.Mock;
 const grpcFactoryMock = createSuiGrpcClient as unknown as jest.Mock;
@@ -82,7 +79,7 @@ describe("unwrapGraphQL: error envelope handling", () => {
     mockNext({ query });
 
     // WHEN / THEN
-    await expect(getCheckpoint(config, "99")).rejects.toThrow(
+    await expect(getCheckpoint(context, "99")).rejects.toThrow(
       /first thing went wrong; second thing went wrong; third thing went wrong/,
     );
   });
@@ -93,7 +90,7 @@ describe("unwrapGraphQL: error envelope handling", () => {
     mockNext({ query });
 
     // WHEN / THEN
-    await expect(getCheckpoint(config, "99")).rejects.toThrow(
+    await expect(getCheckpoint(context, "99")).rejects.toThrow(
       /CheckpointBySequence failed: no data/,
     );
   });
@@ -119,7 +116,7 @@ describe("SuiAddress normalisation at GraphQL entry points", () => {
   ])("should $name before querying", async ({ input, expected }) => {
     const query = jest.fn().mockResolvedValueOnce(fakeBalancesPage([]));
     mockNext({ query });
-    await getAllBalancesCached(config, input);
+    await getAllBalancesCached(context, input);
     expect(query.mock.calls[0][0].variables).toEqual({ owner: expected, cursor: null });
   });
 });
@@ -193,7 +190,13 @@ describe("fetcher: header forwarding", () => {
   it("should stamp the client-version header", async () => {
     await fetcher("https://endpoint/graphql", { method: "POST" });
 
-    expect(sentHeaders().get("X-Ledger-Client-Version")).toEqual(expect.any(String));
+    expect(sentHeaders().get("X-Ledger-Client-Version")).toBe(CLIENT_VERSION);
+  });
+
+  it("should leave the client-version header out when the config has none", async () => {
+    await createConfigFetcher(makeSuiConfig())("https://endpoint/graphql", { method: "POST" });
+
+    expect(sentHeaders().has("X-Ledger-Client-Version")).toBe(false);
   });
 
   it("should forward plain-object headers", async () => {
@@ -229,11 +232,12 @@ describe("fetcher: header forwarding", () => {
 describe("dispatcher dual-URL routing", () => {
   const GRPC_URL = "https://grpc.example.test";
   const GRAPHQL_URL = "https://graphql.example.test/graphql";
-  const dualConfig = {
-    node: { grpcUrl: GRPC_URL, graphqlUrl: GRAPHQL_URL },
-    status: { type: "active" },
-    features: { transport: "graphql" },
-  } as unknown as SuiCoinConfig;
+  const dualContext = makeResolvedContext(
+    makeSuiConfig({
+      node: { grpcUrl: GRPC_URL, graphqlUrl: GRAPHQL_URL },
+      features: { transport: "graphql" },
+    }),
+  );
 
   it('withGrpcApi reads node.grpcUrl even when features.transport is "graphql"', async () => {
     // GIVEN
@@ -241,7 +245,7 @@ describe("dispatcher dual-URL routing", () => {
     grpcFactoryMock.mockReturnValue({});
 
     // WHEN
-    await withGrpcApi(dualConfig, async () => {
+    await withGrpcApi(dualContext, async () => {
       captured();
       return null;
     });
@@ -259,7 +263,7 @@ describe("dispatcher dual-URL routing", () => {
     mockNext();
 
     // WHEN
-    await withGraphQLApi(dualConfig, async () => {
+    await withGraphQLApi(dualContext, async () => {
       captured();
       return null;
     });
@@ -269,6 +273,46 @@ describe("dispatcher dual-URL routing", () => {
     expect(factoryMock).toHaveBeenCalledTimes(1);
     expect(factoryMock.mock.calls[0][0]).toMatchObject({ url: GRAPHQL_URL });
     expect(grpcFactoryMock).not.toHaveBeenCalled();
+  });
+});
+
+// ---- the fetcher handed to each client carries the coin config ----
+
+describe("transport fetcher wiring", () => {
+  const realFetch = global.fetch;
+  const fetchMock = jest.fn();
+  const versioned = makeResolvedContext(
+    makeSuiConfig({
+      ledgerClientVersion: CLIENT_VERSION,
+      node: { graphqlUrl: "https://g.example/graphql", grpcUrl: "https://r.example", retries: 1 },
+    }),
+  );
+
+  beforeEach(() => {
+    fetchMock.mockReset().mockResolvedValue(new Response("{}"));
+    global.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  it("gives the gRPC client a fetch that sends the configured client version", async () => {
+    grpcFactoryMock.mockReturnValue({});
+
+    await withGrpcApi(versioned, async () => null);
+    await grpcFactoryMock.mock.calls[0][0].fetch("https://r.example/x");
+
+    expect(fetchMock.mock.calls[0][1].headers.get("X-Ledger-Client-Version")).toBe(CLIENT_VERSION);
+  });
+
+  it("gives the GraphQL client a fetch that sends the configured client version", async () => {
+    mockNext();
+
+    await withGraphQLApi(versioned, async () => null);
+    await factoryMock.mock.calls[0][0].fetch("https://g.example/graphql", { method: "POST" });
+
+    expect(fetchMock.mock.calls[0][1].headers.get("X-Ledger-Client-Version")).toBe(CLIENT_VERSION);
   });
 });
 
@@ -301,7 +345,7 @@ describe("getBlock/getBlockInfo digest routing", () => {
     const getCheckpoint = stubGrpcCheckpoint();
 
     // WHEN
-    const info = await getBlockInfo(config, digest);
+    const info = await getBlockInfo(context, digest);
 
     // THEN
     expect(factoryMock).not.toHaveBeenCalled();
@@ -319,7 +363,7 @@ describe("getBlock/getBlockInfo digest routing", () => {
     const getCheckpoint = stubGrpcCheckpoint();
 
     // WHEN
-    const block = await getBlock(config, digest);
+    const block = await getBlock(context, digest);
 
     // THEN
     expect(factoryMock).not.toHaveBeenCalled();
@@ -341,7 +385,7 @@ describe("getBlock/getBlockInfo digest routing", () => {
         },
       }),
     });
-    const out = await getBlockInfo(config, "42");
+    const out = await getBlockInfo(context, "42");
     expect(factoryMock).toHaveBeenCalled();
     expect(grpcFactoryMock).not.toHaveBeenCalled();
     expect(out.hash).toBe("0xdgst");
@@ -353,7 +397,7 @@ describe("getBlock/getBlockInfo digest routing", () => {
     const bigNumeric = "99999999999999999";
 
     // WHEN
-    await getBlockInfo(config, bigNumeric);
+    await getBlockInfo(context, bigNumeric);
 
     // THEN
     expect(factoryMock).not.toHaveBeenCalled();

@@ -61,7 +61,7 @@ export function AmountInputSection({
             appearance="gray"
             aria-label={toggleLabel}
             data-testid="send-toggle-input-mode-button"
-            className="absolute top-12 right-8"
+            className="absolute top-12 end-8"
             onClick={onToggleInputMode}
           />
         )}

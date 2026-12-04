@@ -1,4 +1,5 @@
 import { Cbor, requestIdOf } from "@icp-sdk/core/agent";
+import { icpParams } from "../fixtures/config";
 import { getNeuronStakeSubAccountIdentifier } from "./buildNeuronTransaction";
 import { combine, type DecodedCallContent, type DecodedReadStateContent } from "./combine";
 import { craftTransaction } from "./craftTransaction";
@@ -14,15 +15,18 @@ const OTHER_PUBKEY =
 const SIGNATURE = "ab".repeat(64);
 
 const crafted = () =>
-  craftTransaction({
-    intentType: "transaction",
-    type: "send",
-    sender: deriveAddressFromPubkey(PUBKEY),
-    senderPublicKey: PUBKEY,
-    recipient: "e8a1474afbed438be8b019c4293b9e01b33075d72757ac715183ae7c7ba77e37",
-    amount: 1n,
-    asset: { type: "native" },
-  }).transaction;
+  craftTransaction(
+    {
+      intentType: "transaction",
+      type: "send",
+      sender: deriveAddressFromPubkey(PUBKEY),
+      senderPublicKey: PUBKEY,
+      recipient: "e8a1474afbed438be8b019c4293b9e01b33075d72757ac715183ae7c7ba77e37",
+      amount: 1n,
+      asset: { type: "native" },
+    },
+    icpParams,
+  ).transaction;
 
 describe("combine", () => {
   it("wraps the content with the DER public key and the signature", () => {
@@ -76,17 +80,20 @@ describe("combine a neuron command", () => {
   const READ_STATE_SIGNATURE = "cd".repeat(64);
 
   const command = () =>
-    craftNeuronCommand({
-      intentType: "staking",
-      type: "start_dissolving",
-      mode: "delegate",
-      valAddress: "123",
-      sender: deriveAddressFromPubkey(PUBKEY),
-      senderPublicKey: PUBKEY,
-      recipient: "",
-      amount: 0n,
-      asset: { type: "native" },
-    }).transaction;
+    craftNeuronCommand(
+      {
+        intentType: "staking",
+        type: "start_dissolving",
+        mode: "delegate",
+        valAddress: "123",
+        sender: deriveAddressFromPubkey(PUBKEY),
+        senderPublicKey: PUBKEY,
+        recipient: "",
+        amount: 0n,
+        asset: { type: "native" },
+      },
+      icpParams,
+    ).transaction;
 
   type Envelope<T> = { content: T; sender_pubkey: Uint8Array; sender_sig: Uint8Array };
   const decode = (hex: string) =>
@@ -159,7 +166,7 @@ describe("combine a stake transfer", () => {
     asset: { type: "native" },
     data: { type: "neuron", stakeNonce: String(NONCE) },
   };
-  const stakeTransfer = () => craftTransaction(intent).transaction;
+  const stakeTransfer = () => craftTransaction(intent, icpParams).transaction;
 
   it("keeps the nonce beside the signed envelope", () => {
     const tx = stakeTransfer();

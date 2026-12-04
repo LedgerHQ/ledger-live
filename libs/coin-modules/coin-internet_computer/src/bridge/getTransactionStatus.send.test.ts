@@ -6,10 +6,13 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/errors";
 import { Account } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import { ICP_FEES } from "../consts";
-import { InvalidMemoICP } from "../errors";
+import { createMockContext, icpConfig } from "../fixtures/config";
+import { DEFAULT_TRANSFER_FEE } from "../tuning";
+import { ICPFeeChanged, InvalidMemoICP } from "../errors";
 import { Transaction } from "../types";
-import { getTransactionStatus } from "./getTransactionStatus";
+import { buildGetTransactionStatus } from "./getTransactionStatus";
+
+const getTransactionStatus = buildGetTransactionStatus(createMockContext());
 
 const SENDER = "bc48adb687ce410003215edd17d4c6a576d4fe6b64e242bac382aa88ccf15417";
 const RECIPIENT = "e8a1474afbed438be8b019c4293b9e01b33075d72757ac715183ae7c7ba77e37";
@@ -30,7 +33,7 @@ const makeTransaction = (overrides: Partial<Transaction> = {}): Transaction =>
     type: "send",
     recipient: RECIPIENT,
     amount: new BigNumber(1000),
-    fees: new BigNumber(ICP_FEES),
+    fees: new BigNumber(DEFAULT_TRANSFER_FEE),
     useAllAmount: false,
     ...overrides,
   }) as Transaction;
@@ -124,5 +127,59 @@ describe("getTransactionStatus for a plain send", () => {
     );
 
     expect(status.errors.sender?.name).toEqual("InvalidAddress");
+  });
+});
+
+describe("getTransactionStatus fee of the config", () => {
+  const statusWithFee = (transferFee: number) =>
+    buildGetTransactionStatus(createMockContext({ ...icpConfig, fees: { transferFee } }));
+
+  it("accepts a transfer prepared with the fee of the config", async () => {
+    const status = await statusWithFee(5_000)(
+      makeAccount(),
+      makeTransaction({ fees: new BigNumber(5_000) }),
+    );
+
+    expect(status.errors).toEqual({});
+    expect(status.estimatedFees).toEqual(new BigNumber(5_000));
+    expect(status.totalSpent).toEqual(new BigNumber(6_000));
+  });
+
+  it.each(["send", "create_neuron", "increase_stake"] as const)(
+    "reports ICPFeeChanged on a %s prepared with another fee",
+    async type => {
+      const status = await statusWithFee(5_000)(
+        makeAccount(),
+        makeTransaction({ type, fees: new BigNumber(DEFAULT_TRANSFER_FEE) }),
+      );
+
+      expect(status.errors.fees).toBeInstanceOf(ICPFeeChanged);
+    },
+  );
+
+  it("reports ICPFeeChanged on a transfer that carries no fee yet", async () => {
+    const status = await getTransactionStatus(
+      makeAccount(),
+      makeTransaction({ fees: new BigNumber(0) }),
+    );
+
+    expect(status.errors.fees).toBeInstanceOf(ICPFeeChanged);
+  });
+
+  it("validates a plain send whatever the minimum stake of the config holds", async () => {
+    const status = await buildGetTransactionStatus(
+      createMockContext({ ...icpConfig, staking: { minNeuronStake: "bad" as unknown as number } }),
+    )(makeAccount(), makeTransaction());
+
+    expect(status.errors).toEqual({});
+  });
+
+  it("reports no fee error on a governance operation, whatever fee it carries", async () => {
+    const status = await statusWithFee(5_000)(
+      makeAccount(),
+      makeTransaction({ type: "start_dissolving", neuronId: "7", fees: new BigNumber(1) }),
+    );
+
+    expect(status.errors.fees).toBeUndefined();
   });
 });

@@ -9,11 +9,10 @@ import {
   type RequestId,
 } from "@icp-sdk/core/agent";
 import { Principal } from "@icp-sdk/core/principal";
-import { log } from "@ledgerhq/logs";
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import {
-  FETCH_TXNS_LIMIT,
   MAINNET_GOVERNANCE_CANISTER_ID,
   MAINNET_INDEX_CANISTER_ID,
   MAINNET_LEDGER_CANISTER_ID,
@@ -26,6 +25,7 @@ import {
   ICPStakeNotRefreshed,
 } from "../errors";
 import { createIngressExpiry } from "../logic/buildTransaction";
+import type { BroadcastPolling } from "../tuning";
 import { getAgent } from "./agent";
 import {
   archiveEncodedBlocksFunc,
@@ -102,7 +102,6 @@ export const broadcastTxn = async (
   canisterId: string,
   type: "call" | "read_state",
 ): Promise<Uint8Array | null> => {
-  log("debug", `[ICP] Broadcasting ${type} to ${canisterId}, body: ${payload.toString("hex")}`);
   // The IC serves the synchronous call on v3 but read_state only on v2 (there is no v3 read_state).
   const version = type === "read_state" ? "v2" : "v3";
   const res = await fetch(`${host}/api/${version}/canister/${canisterId}/${type}`, {
@@ -128,7 +127,11 @@ export const broadcastTxn = async (
 };
 
 /** The account's balance in e8s, or undefined when the index canister did not answer. */
-export const queryBalance = async (host: string, address: string): Promise<bigint | undefined> => {
+export const queryBalance = async (
+  host: string,
+  address: string,
+  logger: Logger,
+): Promise<bigint | undefined> => {
   const agent = await getAgent(host);
   const indexCanister = Principal.fromText(MAINNET_INDEX_CANISTER_ID);
   const getBalanceIdlFunc = getCanisterIdlFunc(indexIdlFactory, "get_account_identifier_balance");
@@ -140,7 +143,7 @@ export const queryBalance = async (host: string, address: string): Promise<bigin
   });
 
   if (balanceRes.status !== "replied") {
-    log("debug", `[ICP](queryBalance) Query failed: ${balanceRes.status}`);
+    logger("internet_computer", `[ICP](queryBalance) Query failed: ${balanceRes.status}`);
     return undefined;
   }
 
@@ -200,8 +203,11 @@ export const findNeuronIdBySubaccount = async (
 };
 
 // The account bridge reads an unanswered balance query as 0 rather than failing the sync.
-export const fetchBalance = async (host: string, address: string): Promise<BigNumber> =>
-  BigNumber(((await queryBalance(host, address)) ?? 0n).toString());
+export const fetchBalance = async (
+  host: string,
+  address: string,
+  logger: Logger,
+): Promise<BigNumber> => BigNumber(((await queryBalance(host, address, logger)) ?? 0n).toString());
 
 export interface TxnsPage {
   /** Newest first. */
@@ -218,7 +224,7 @@ export const fetchTxnsPage = async (
   host: string,
   address: string,
   start: bigint | undefined,
-  maxResults: number = FETCH_TXNS_LIMIT,
+  maxResults: number,
 ): Promise<TxnsPage> => {
   const agent = await getAgent(host);
   const canisterId = Principal.fromText(MAINNET_INDEX_CANISTER_ID);
@@ -258,19 +264,20 @@ export const fetchTxns = async (
   host: string,
   address: string,
   startBlockHeight: bigint,
+  maxResults: number,
   stopBlockHeight = BigInt(0),
 ): Promise<TransactionWithId[]> => {
   if (startBlockHeight < stopBlockHeight) {
     return [];
   }
 
-  const { transactions } = await fetchTxnsPage(host, address, startBlockHeight);
+  const { transactions } = await fetchTxnsPage(host, address, startBlockHeight, maxResults);
   const oldestId = transactions.at(-1)?.id;
   if (oldestId === undefined || oldestId <= stopBlockHeight) {
     return transactions;
   }
 
-  const nextTxns = await fetchTxns(host, address, oldestId, stopBlockHeight);
+  const nextTxns = await fetchTxns(host, address, oldestId, maxResults, stopBlockHeight);
 
   return [...transactions, ...nextTxns];
 };
@@ -327,10 +334,6 @@ export const fetchEncodedBlock = async (
   return archived.Ok[0];
 };
 
-// ICP update calls finalize in a few seconds; poll well past that so an indeterminate result is an
-// outage-only rarity rather than a routine timeout.
-const READ_STATE_POLL_ATTEMPTS = 20;
-const READ_STATE_POLL_INTERVAL_MS = 1000;
 const delay = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
 // The terminal reply from a status certificate, or null while the request is still non-terminal
@@ -391,6 +394,7 @@ export const readReplyFromCanister = async (
   readStateBlob: Buffer | undefined,
   canisterIdStr: string,
   requestIdHex: string,
+  poll: BroadcastPolling,
 ): Promise<Uint8Array | null> => {
   const canisterId = Principal.fromText(canisterIdStr);
   const requestId = requestIdFromHex(requestIdHex);
@@ -409,8 +413,8 @@ export const readReplyFromCanister = async (
   // Poll the same request id via read-state until terminal, or give up (indeterminate). Reached
   // with no answer at all when the node took the call but could not certify it in time.
   if (!readStateBlob) return null;
-  for (let attempt = 0; attempt < READ_STATE_POLL_ATTEMPTS; attempt += 1) {
-    await delay(READ_STATE_POLL_INTERVAL_MS);
+  for (let attempt = 0; attempt < poll.retries; attempt += 1) {
+    await delay(poll.retryDelayMs);
     const readStateRes = await broadcastTxn(host, readStateBlob, canisterIdStr, "read_state");
     if (!readStateRes) continue;
     const { certificate } = Cbor.decode<{ certificate?: Uint8Array }>(readStateRes);
@@ -476,6 +480,7 @@ export const claimOrRefreshNeuronFromAccount = async (
   host: string,
   controller: Principal,
   memo: bigint,
+  poll: BroadcastPolling,
 ): Promise<bigint | undefined> => {
   const func = getCanisterIdlFunc(governanceIdlFactory, "claim_or_refresh_neuron_from_account");
   const arg = encodeCanisterIdlFunc(func, [{ controller: [controller], memo }]);
@@ -512,6 +517,7 @@ export const claimOrRefreshNeuronFromAccount = async (
       Buffer.from(Cbor.encode({ content: readStateContent })),
       MAINNET_GOVERNANCE_CANISTER_ID,
       requestIdHex,
+      poll,
     );
   } catch (error) {
     if (!(error instanceof ICPCallRejected)) throw error;

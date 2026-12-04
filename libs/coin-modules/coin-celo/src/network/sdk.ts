@@ -1,9 +1,11 @@
 import { accountsABI, electionABI, lockedGoldABI } from "@celo/abis";
-import { makeLRUCache } from "@ledgerhq/live-network/cache";
+import { makeLRUCache, type CacheRes } from "@ledgerhq/live-network/cache";
 import BigNumber from "bignumber.js";
+import type { CeloCoinConfig } from "../config";
+import { getNodeUri, getVoteSignerCacheTtlMs } from "../tuning";
+import type { CeloVote } from "../types/types";
 import { celoGasPrice, getCeloClient } from "./client";
 import { getRegistryAddressFor } from "./registry";
-import type { CeloVote } from "../types/types";
 
 /**
  * CIP-64 transaction type byte. See https://github.com/celo-org/celo-proposals/blob/master/CIPs/cip-0064.md
@@ -45,9 +47,12 @@ const isHexHash = (s: string): s is `0x${string}` => TX_HASH_RE.test(s);
  * @deprecated The synchronisation reads the fee asset of an operation from coin-evm's
  * `feesAsset`. Kept for compatibility only.
  */
-export const getCeloTransactionFeeCurrency = async (hash: string): Promise<string | null> => {
+export const getCeloTransactionFeeCurrency = async (
+  config: CeloCoinConfig,
+  hash: string,
+): Promise<string | null> => {
   if (!isHexHash(hash)) throw new Error(`Invalid Celo tx hash: ${hash}`);
-  const client = getCeloClient();
+  const client = getCeloClient(config);
   const result: unknown = await client.request({
     method: "eth_getTransactionByHash",
     params: [hash],
@@ -65,9 +70,12 @@ export const getCeloTransactionFeeCurrency = async (hash: string): Promise<strin
 /**
  * Fetch account registered status. To lock any Celo, account needs to be registered first.
  */
-export const getAccountRegistrationStatus = async (address: string): Promise<boolean> => {
-  const client = getCeloClient();
-  const accountsAddress = await getRegistryAddressFor("Accounts");
+export const getAccountRegistrationStatus = async (
+  config: CeloCoinConfig,
+  address: string,
+): Promise<boolean> => {
+  const client = getCeloClient(config);
+  const accountsAddress = await getRegistryAddressFor(config, "Accounts");
   return client.readContract({
     address: accountsAddress,
     abi: accountsABI,
@@ -79,9 +87,9 @@ export const getAccountRegistrationStatus = async (address: string): Promise<boo
 /**
  * Fetch pending withdrawals, with an index.
  */
-export const getPendingWithdrawals = async (address: string) => {
-  const client = getCeloClient();
-  const lockedGoldAddress = await getRegistryAddressFor("LockedGold");
+export const getPendingWithdrawals = async (config: CeloCoinConfig, address: string) => {
+  const client = getCeloClient(config);
+  const lockedGoldAddress = await getRegistryAddressFor(config, "LockedGold");
   const [values, timestamps] = await client.readContract({
     address: lockedGoldAddress,
     abi: lockedGoldABI,
@@ -106,10 +114,10 @@ export const getPendingWithdrawals = async (address: string) => {
  * its behaviour by listing the groups voted for and then querying pending /
  * active stakes group-by-group.
  */
-export const getVotes = async (address: string): Promise<CeloVote[]> => {
-  const client = getCeloClient();
-  const electionAddress = await getRegistryAddressFor("Election");
-  const signerAddress = (await voteSignerAccount(address)) as `0x${string}`;
+export const getVotes = async (config: CeloCoinConfig, address: string): Promise<CeloVote[]> => {
+  const client = getCeloClient(config);
+  const electionAddress = await getRegistryAddressFor(config, "Election");
+  const signerAddress = (await voteSignerAccount(config, address)) as `0x${string}`;
 
   let groups: readonly `0x${string}`[];
   try {
@@ -185,37 +193,49 @@ export const getVotes = async (address: string): Promise<CeloVote[]> => {
   return groupedVotes.flat();
 };
 
+type VoteSignerLookup = CacheRes<[CeloCoinConfig, string], string>;
+
+const createVoteSignerLookup = (ttl: number): VoteSignerLookup =>
+  makeLRUCache(
+    async (config: CeloCoinConfig, address: string): Promise<string> => {
+      const accountsAddress = await getRegistryAddressFor(config, "Accounts");
+      return getCeloClient(config).readContract({
+        address: accountsAddress,
+        abi: accountsABI,
+        functionName: "voteSignerToAccount",
+        args: [address as `0x${string}`],
+      });
+    },
+    (config, address) => `${getNodeUri(config)}|${address}`,
+    { ttl, max: 100 },
+  );
+
+// One cache at a time: a new TTL replaces it rather than adding another.
+let voteSignerLookup: { ttl: number; lookup: VoteSignerLookup } | undefined;
+
 /**
- * Fetch and cache the vote signer account for an address.
- * Cache is held for 1 hour since vote signer is usually the same account.
+ * Fetch the vote signer account for an address. Results are cached per node for
+ * `node.voteSignerCacheTtlMs`, since the vote signer rarely changes.
  */
-export const voteSignerAccount = makeLRUCache(
-  async (address: string): Promise<string> => {
-    const client = getCeloClient();
-    const accountsAddress = await getRegistryAddressFor("Accounts");
-    return client.readContract({
-      address: accountsAddress,
-      abi: accountsABI,
-      functionName: "voteSignerToAccount",
-      args: [address as `0x${string}`],
-    });
-  },
-  address => address,
-  {
-    ttl: 60 * 60 * 1000, // 1 hour
-  },
-);
+export const voteSignerAccount = (config: CeloCoinConfig, address: string): Promise<string> => {
+  const ttl = getVoteSignerCacheTtlMs(config);
+  if (voteSignerLookup?.ttl !== ttl) {
+    voteSignerLookup = { ttl, lookup: createVoteSignerLookup(ttl) };
+  }
+  return voteSignerLookup.lookup(config, address);
+};
 
 /**
  * Compute fee market gas parameters (mirrors @celo/connect `setFeeMarketGas`).
  * Returns maxFeePerGas and maxPriorityFeePerGas as bigint.
  */
 export const getFeeMarketGasParams = async (
+  config: CeloCoinConfig,
   feeCurrency?: `0x${string}`,
 ): Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint }> => {
-  const client = getCeloClient();
+  const client = getCeloClient(config);
   const [gasPrice, maxPriorityFeePerGas] = await Promise.all([
-    celoGasPrice(feeCurrency),
+    celoGasPrice(config, feeCurrency),
     client.estimateMaxPriorityFeePerGas(),
   ]);
 

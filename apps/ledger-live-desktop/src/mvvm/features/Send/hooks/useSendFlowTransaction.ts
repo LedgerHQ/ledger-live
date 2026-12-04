@@ -12,6 +12,8 @@ import type {
   RecipientData,
 } from "@ledgerhq/live-common/flows/send/types";
 import type { Account, AccountLike } from "@ledgerhq/types-live";
+import { useSelector } from "LLD/hooks/redux";
+import { accountsSelector } from "~/renderer/reducers/accounts";
 
 type UseSendFlowTransactionParams = Readonly<{
   account: AccountLike | null;
@@ -30,6 +32,7 @@ export function useSendFlowTransaction({
   initialRecipient,
 }: UseSendFlowTransactionParams): UseSendFlowTransactionResult {
   const bridge = useAccountBridgeOrNull<Transaction>(account, parentAccount);
+  const accounts = useSelector(accountsSelector);
   const {
     transaction,
     setTransaction: bridgeSetTransaction,
@@ -47,7 +50,16 @@ export function useSendFlowTransaction({
 
     try {
       const created = bridge.createTransaction(getMainAccount(account, parentAccount));
-      let transaction = bridge.updateTransaction(created, { recipient: initialRecipient });
+      const initialUpdates = {
+        recipient: initialRecipient,
+        ...sendFeatures.getRecipientAccountPatchBuilder(getAccountCurrency(account))({
+          account,
+          recipient: initialRecipient,
+          accounts,
+          transaction: created,
+        }),
+      } as Partial<Transaction>;
+      let transaction = bridge.updateTransaction(created, initialUpdates);
       if (account.type !== "Account") {
         transaction = { ...transaction, subAccountId: account.id };
       }
@@ -72,7 +84,8 @@ export function useSendFlowTransaction({
     (recipient: RecipientData) => {
       if (!account || !transaction || !bridge) return;
 
-      const balanceTypeConfig = sendFeatures.getBalanceTypeConfig(getAccountCurrency(account));
+      const currency = getAccountCurrency(account);
+      const balanceTypeConfig = sendFeatures.getBalanceTypeConfig(currency);
       const updates = {
         ...buildRecipientTransactionPatch(transaction, recipient),
         // Every recipient write passes here, so a coin holding self-transfer state has it
@@ -81,11 +94,19 @@ export function useSendFlowTransaction({
           isSelfTransfer: recipient.isSelfTransfer === true,
           transaction,
         }),
+        // Applied on every write too, so a declaration made for one recipient is cleared
+        // as soon as the recipient changes.
+        ...sendFeatures.getRecipientAccountPatchBuilder(currency)({
+          account,
+          recipient: recipient.address,
+          accounts,
+          transaction,
+        }),
       } as Partial<Transaction>;
 
       bridgeSetTransaction(bridge.updateTransaction(transaction, updates));
     },
-    [account, bridge, transaction, bridgeSetTransaction],
+    [account, accounts, bridge, transaction, bridgeSetTransaction],
   );
 
   const setAccountForTransaction = useCallback(

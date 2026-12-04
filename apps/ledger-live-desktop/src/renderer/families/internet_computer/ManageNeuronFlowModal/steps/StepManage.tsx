@@ -1,5 +1,4 @@
 import {
-  ICP_FEES,
   NNS_CLEAR_FOLLOWING_AFTER_SECONDS,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   SECONDS_IN_DAY,
@@ -27,6 +26,10 @@ import {
   useCanTopUpNeuron,
   useICPPrincipal,
 } from "@ledgerhq/live-common/families/internet_computer/react";
+import {
+  getIcpMinNeuronStake,
+  getIcpTransferFee,
+} from "@ledgerhq/live-common/families/internet_computer/tuning";
 import { NeuronState } from "@ledgerhq/live-common/families/internet_computer/types";
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -93,6 +96,8 @@ const StepManage = ({
     resetAttempt,
   });
   const canTopUp = useCanTopUpNeuron(account, neuron);
+  const transferFee = getIcpTransferFee(account.currency);
+  const minNeuronStake = getIcpMinNeuronStake(account.currency);
 
   // Disburse and a refresh both drop a neuron from the snapshot while this step may still name it.
   if (!neuron) {
@@ -206,7 +211,7 @@ const StepManage = ({
             // whole flow a dead end rather than a correctable mistake. The same is true without a
             // recoverable stake nonce, which the transfer has to reuse and only this account's own
             // history holds.
-            isControlled && canTopUp && account.spendableBalance.gt(ICP_FEES)
+            isControlled && canTopUp && account.spendableBalance.gt(transferFee.toString())
               ? [
                   {
                     label: t("internetComputer.manageNeuronFlow.manage.votingPower.increaseStake"),
@@ -238,7 +243,7 @@ const StepManage = ({
             ...controlledActions(
               // Dissolved, and a stake the ledger fee leaves something of: disburse moves the stake
               // less the fee with the fee on top, so at or under it the ledger refuses the transfer.
-              neuronCanDisburse(neuron, BigInt(ICP_FEES)),
+              neuronCanDisburse(neuron, transferFee),
               actions.onClickDisburse,
               t("internetComputer.common.disburse"),
             ),
@@ -322,7 +327,7 @@ const StepManage = ({
             ),
             ...controlledActions(
               // Spawning the whole balance is the best case; below that nothing can be spawned.
-              neuronCanSpawn(neuron),
+              neuronCanSpawn(neuron, minNeuronStake),
               actions.onClickSpawnNeuron,
               t("internetComputer.manageNeuronFlow.manage.maturity.spawn"),
             ),
@@ -414,7 +419,7 @@ const StepManage = ({
           label={t("internetComputer.manageNeuronFlow.manage.advanced.split")}
           tooltip={t("internetComputer.manageNeuronFlow.manage.advanced.splitTooltip")}
           actions={controlledActions(
-            neuronCanBeSplit(neuron, BigInt(ICP_FEES)),
+            neuronCanBeSplit(neuron, transferFee, minNeuronStake),
             actions.onClickSplitNeuron,
             t("internetComputer.manageNeuronFlow.manage.advanced.splitAction"),
           )}

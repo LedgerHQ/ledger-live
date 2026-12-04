@@ -1,9 +1,6 @@
-import { log } from "@ledgerhq/logs";
 import { applyValidatorApy } from "./staking";
 
-jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
-
-const logMock = log as unknown as jest.Mock;
+const logMock = jest.fn();
 
 const plan = (suiAddress: string) => ({
   suiAddress,
@@ -21,7 +18,7 @@ describe("applyValidatorApy degraded telemetry", () => {
     ["graphql", "sui-graphql:rate-fetch-degraded"],
     ["grpc", "sui-grpc:rate-fetch-degraded"],
   ] as const)("keys the %s degradation as %s", (transport, key) => {
-    const apy = applyValidatorApy([plan("0xa")], [null], 130, 0, transport);
+    const apy = applyValidatorApy([plan("0xa")], [null], 130, 0, transport, logMock);
 
     expect(apy.has("0xa")).toBe(false);
     expect(logMock).toHaveBeenCalledWith(
@@ -38,6 +35,7 @@ describe("applyValidatorApy degraded telemetry", () => {
       130,
       2,
       "grpc",
+      logMock,
     );
 
     expect(logMock).toHaveBeenCalledWith(
@@ -54,6 +52,7 @@ describe("applyValidatorApy degraded telemetry", () => {
       130,
       0,
       "grpc",
+      logMock,
     );
 
     expect(logMock).not.toHaveBeenCalled();

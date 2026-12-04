@@ -26,6 +26,7 @@ type Props = {
   unit: Unit;
   amount: BigNumber;
   type: string;
+  ledgerValidator: string;
 };
 function CeloRevokeVoteRow({
   validatorGroup,
@@ -35,6 +36,7 @@ function CeloRevokeVoteRow({
   currency,
   amount,
   type,
+  ledgerValidator,
 }: Props) {
   const explorerView = getDefaultExplorerView(currency);
   const onExternalLink = useCallback(() => {
@@ -52,7 +54,7 @@ function CeloRevokeVoteRow({
       }}
       icon={
         <IconContainer isSR>
-          {isDefaultValidatorGroup(validatorGroup) ? (
+          {isDefaultValidatorGroup(validatorGroup, ledgerValidator) ? (
             <Logo size={16} />
           ) : (
             <FirstLetterIcon label={validatorGroup.name} />

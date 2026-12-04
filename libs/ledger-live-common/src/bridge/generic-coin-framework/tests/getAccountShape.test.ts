@@ -2641,6 +2641,93 @@ describe("genericGetAccountShape", () => {
       expect((result as any).stakingPositions).toBeUndefined();
     });
 
+    // A family whose `Stake.amount` holds the deposit plus the pending rewards (coin-evm) counts the
+    // deposit alone as delegated through `getDelegatedAmount`: the rewards come in `pendingRewards`.
+    test.each([
+      ["with amountDeposited", { amountDeposited: 1000n }, { amountDeposited: 500n }, 1000, 500],
+      ["without amountDeposited, falling back to amount", {}, {}, 1042, 520],
+    ])(
+      "getDelegatedAmount: counts the deposit as delegated, %s",
+      async (_name, deposited, unbondingDeposited, delegated, unbonding) => {
+        const stake = {
+          address: "0xabc",
+          asset: { type: "native" },
+          delegate: "0xval",
+          actions: [],
+        };
+        getSyncHashMock.mockReturnValue("sync-hash");
+        extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+        getBalanceMock.mockResolvedValue([
+          { asset: { type: "native" }, value: 1000n },
+          {
+            asset: { type: "native" },
+            value: 1042n,
+            stake: {
+              ...stake,
+              uid: "active",
+              state: "active",
+              amount: 1042n,
+              amountRewarded: 42n,
+              ...deposited,
+            },
+          },
+          {
+            asset: { type: "native" },
+            value: 520n,
+            stake: {
+              ...stake,
+              uid: "unbonding",
+              state: "deactivating",
+              amount: 520n,
+              ...unbondingDeposited,
+            },
+          },
+        ]);
+        getValidatorsMock.mockResolvedValue({ items: [] });
+        listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+        buildSubAccountsMock.mockReturnValue([]);
+        inferSubOperationsMock.mockReturnValue([]);
+        lastBlockMock.mockResolvedValue({ height: 1 });
+        mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+        cleanedOperationMock.mockImplementation((op: unknown) => op);
+        chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+        getBridgeApiMock.mockImplementationOnce(() => ({
+          ...defaultBridgeApi(),
+          stakingSupported: true,
+          getDelegatedAmount: (s: { amount: bigint; amountDeposited?: bigint }) =>
+            s.amountDeposited ?? s.amount,
+        }));
+
+        const getShape = genericGetAccountShape("mainnet", "evm");
+        const result = await getShape(
+          {
+            address: "0xabc",
+            initialAccount: undefined,
+            currency: { id: "monad", name: "Monad", family: "evm" },
+            derivationMode: "",
+          } as any,
+          { paginationConfig: {} as any },
+        );
+
+        expect(result).toMatchObject({
+          stakingResources: {
+            delegatedBalance: new BigNumber(delegated),
+            pendingRewardsBalance: new BigNumber(42),
+            unbondingBalance: new BigNumber(unbonding),
+            delegations: [
+              {
+                validatorAddress: "0xval",
+                amount: new BigNumber(delegated),
+                pendingRewards: new BigNumber(42),
+              },
+            ],
+            unbondings: [{ validatorAddress: "0xval", amount: new BigNumber(unbonding) }],
+          },
+        });
+      },
+    );
+
     test("usesStakingPositions: surfaces raw Stake[] preserving uid prefixes; no stakingResources", async () => {
       getSyncHashMock.mockReturnValue("sync-hash");
       extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });

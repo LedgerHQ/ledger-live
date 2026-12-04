@@ -1,5 +1,5 @@
-import { renderHook } from "@tests/test-renderer";
-import { InteractionManager, Platform } from "react-native";
+import { act, renderHook } from "@tests/test-renderer";
+import { Platform } from "react-native";
 import { useAutoFocusOnEnter } from "../useAutoFocusOnEnter";
 
 const mockAddListener = jest.fn();
@@ -33,13 +33,31 @@ describe("useAutoFocusOnEnter", () => {
       Platform.OS = "ios";
     });
 
-    it("focuses via InteractionManager, without a transition listener", () => {
-      const runAfterInteractions = jest.spyOn(InteractionManager, "runAfterInteractions");
+    it("focuses once on the next animation frame, without a transition listener", () => {
+      const focus = jest.fn();
 
-      renderHook(() => useAutoFocusOnEnter(makeRef(jest.fn())));
+      renderHook(() => useAutoFocusOnEnter(makeRef(focus)));
 
-      expect(runAfterInteractions).toHaveBeenCalledTimes(1);
+      expect(focus).not.toHaveBeenCalled();
+
+      act(() => {
+        jest.runOnlyPendingTimers();
+      });
+
+      expect(focus).toHaveBeenCalledTimes(1);
       expect(mockAddListener).not.toHaveBeenCalled();
+    });
+
+    it("does not focus when unmounted before the next animation frame", () => {
+      const focus = jest.fn();
+
+      const { unmount } = renderHook(() => useAutoFocusOnEnter(makeRef(focus)));
+      unmount();
+      act(() => {
+        jest.runOnlyPendingTimers();
+      });
+
+      expect(focus).not.toHaveBeenCalled();
     });
   });
 

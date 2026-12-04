@@ -65,7 +65,7 @@ export const PnLCard = (props: PnLCardProps) => {
               )}
             </div>
             <CardContentDescription>
-              <div className="flex items-center align-center gap-4">
+              <div className="flex items-center gap-4">
                 {hasTrend(props) && <TrendIcon trend={props.trend} />}
                 <span className="text-base body-2-semi-bold">{value}</span>
               </div>

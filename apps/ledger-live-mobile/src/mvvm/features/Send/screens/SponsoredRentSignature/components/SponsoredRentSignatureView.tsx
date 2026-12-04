@@ -13,7 +13,6 @@ const noop = () => undefined;
 type SponsoredRentSignatureViewProps = Readonly<{
   step: SponsoredRentSignatureStep;
   craftingLabel: string;
-  feeAmountLabel: string | null;
   cancelLabel: string;
   intentExtraProps: RentSignatureExtraProps;
   onIntentJobStateChanged: (jobState: SignRawTransactionIntentJobState) => void;
@@ -24,7 +23,6 @@ type SponsoredRentSignatureViewProps = Readonly<{
 export function SponsoredRentSignatureView({
   step,
   craftingLabel,
-  feeAmountLabel,
   cancelLabel,
   intentExtraProps,
   onIntentJobStateChanged,
@@ -48,11 +46,6 @@ export function SponsoredRentSignatureView({
             <Text typography="body2" lx={{ color: "muted", textAlign: "center" }}>
               {craftingLabel}
             </Text>
-            {feeAmountLabel ? (
-              <Text typography="body1SemiBold" lx={{ color: "base", textAlign: "center" }}>
-                {feeAmountLabel}
-              </Text>
-            ) : null}
           </Box>
           <Button
             appearance="gray"

@@ -34,13 +34,12 @@ const AccountsSection = ({ accounts, currencyId }: ListProps) => {
       button: "See All",
     });
     navigation.navigate(NavigatorName.Accounts, {
-      screen: ScreenName.AccountsList,
+      screen: ScreenName.CryptoAddresses,
       params: {
         sourceScreenName: ScreenName.Asset,
-        showHeader: true,
-        canAddAccount: true,
-        isSyncEnabled: true,
-        specificAccounts: accounts as Account[],
+        accountIds: accounts.map(account =>
+          account.type === "TokenAccount" ? account.parentId : account.id,
+        ),
       },
     });
   }, [navigation, accounts]);

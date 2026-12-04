@@ -41,3 +41,12 @@ export class TonNotEnoughBalanceInParentAccount extends Error {
     if (fields) Object.assign(this, fields);
   }
 }
+
+/** A coin-config value that breaks an invariant of its reader, such as a malformed node URL. */
+export class TonInvalidConfigError extends Error {
+  override name = "TonInvalidConfigError";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "TonInvalidConfigError");
+    if (fields) Object.assign(this, fields);
+  }
+}

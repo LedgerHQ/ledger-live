@@ -1,6 +1,6 @@
 import { createFixtureOperation } from "../types/bridge.fixture";
-import coinConfig from "../config";
-import { broadcast } from "./broadcast";
+import { makeResolvedContext, makeSuiContext } from "../test/context";
+import { makeBroadcast } from "./broadcast";
 
 const SUCCESS = { digest: "test-digest-hash", effects: { status: { status: "success" } } };
 const executeTransactionBlock = jest.fn().mockResolvedValue(SUCCESS);
@@ -11,10 +11,11 @@ jest.mock("../network", () => {
   };
 });
 
+const broadcast = makeBroadcast(makeSuiContext());
+
 describe("broadcast", () => {
   beforeEach(() => {
     executeTransactionBlock.mockClear();
-    coinConfig.setCoinConfig(() => ({}) as never);
     executeTransactionBlock.mockResolvedValue(SUCCESS);
   });
 
@@ -31,6 +32,7 @@ describe("broadcast", () => {
     });
 
     expect(executeTransactionBlock).toHaveBeenCalledTimes(1);
+    expect(executeTransactionBlock.mock.lastCall[0]).toEqual(makeResolvedContext());
     expect(executeTransactionBlock.mock.lastCall[1]).toHaveProperty("signature");
   });
 

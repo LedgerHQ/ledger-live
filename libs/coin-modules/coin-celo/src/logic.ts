@@ -1,5 +1,6 @@
 import { Operation } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
+import { DEPRECATED_LEDGER_BY_FIGMENT_GROUP } from "./tuning";
 import {
   CeloAccount,
   CeloPendingWithdrawal,
@@ -10,7 +11,6 @@ import {
 } from "./types/types";
 
 export const PRELOAD_MAX_AGE = 10 * 60 * 1000; // 10 minutes, used for max age in preload strategy
-const LEDGER_BY_FIGMENT_VALIDATOR_GROUP_ADDRESS = "0x0861a61Bf679A30680510EcC238ee43B82C5e843";
 
 export { FEE_CURRENCY_OPTIONS, FEE_CURRENCY_BY_CONTRACT } from "./constants";
 
@@ -31,13 +31,21 @@ export const withdrawableBalance = (account: CeloAccount): BigNumber =>
 export const hasWithdrawableBalance = (account: CeloAccount): boolean =>
   withdrawableBalance(account).isGreaterThan(0);
 
-export const defaultValidatorGroupAddress = (): string => LEDGER_BY_FIGMENT_VALIDATOR_GROUP_ADDRESS;
+/**
+ * `ledgerValidator` is the configured Ledger validator group (`getLedgerValidator`). Addresses
+ * compare case-insensitively: the config and the chain may differ in checksum casing.
+ */
+export const isDefaultValidatorGroupAddress = (address: string, ledgerValidator: string): boolean =>
+  address.toLowerCase() === ledgerValidator.toLowerCase();
 
-export const isDefaultValidatorGroupAddress = (address: string): boolean =>
-  address === LEDGER_BY_FIGMENT_VALIDATOR_GROUP_ADDRESS;
+export const isDefaultValidatorGroup = (
+  validatorGroup: CeloValidatorGroup,
+  ledgerValidator: string,
+): boolean => isDefaultValidatorGroupAddress(validatorGroup.address, ledgerValidator);
 
-export const isDefaultValidatorGroup = (validatorGroup: CeloValidatorGroup): boolean =>
-  isDefaultValidatorGroupAddress(validatorGroup.address);
+/** The Ledger by Figment group, whatever group the config names as Ledger's. */
+export const isLedgerByFigmentGroupAddress = (address: string): boolean =>
+  isDefaultValidatorGroupAddress(address, DEPRECATED_LEDGER_BY_FIGMENT_GROUP);
 
 export const activatableVotes = (account: CeloAccount): CeloVote[] => {
   const { votes } = account.celoResources || {};

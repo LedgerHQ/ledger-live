@@ -131,6 +131,7 @@ export const jettonTransferResponse: TonResponseJettonTransfer = {
       custom_payload: null,
       forward_ton_amount: "",
       forward_payload: null,
+      trace_id: "",
     },
   ],
 };

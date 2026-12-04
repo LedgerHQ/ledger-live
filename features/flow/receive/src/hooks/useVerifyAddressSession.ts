@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import type { CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import type { VerifyAddressIntentResult } from "@features/platform-intent-verify-address";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
+import { endOperation, useOperation } from "@shared/observability-operations-react";
+import { RECEIVE_VERIFY_ADDRESS_OPERATION } from "../logic/receiveOperations";
+import { toVerifyAddressOperationStatus } from "../logic/toVerifyAddressOperationStatus";
+import { RECEIVE_PAGES, receiveEventProps } from "../tracking";
 import type {
   VerifyAddressDeviceFlowFailure,
   VerifyAddressOutcome,
@@ -17,8 +22,6 @@ type TrackedOutcome = "unsupported" | "dismissed";
 
 type EarlyOutcome = Extract<VerifyAddressOutcome, "unsupported" | "failed">;
 
-const VERIFICATION_PAGE = { page: "Receive Address Verification", flow: "receive" } as const;
-
 const OUTCOME_EVENT: Record<TrackedOutcome, string> = {
   unsupported: "receive_verification_unsupported",
   dismissed: "receive_verification_dismiss",
@@ -32,6 +35,9 @@ const RESULT_OUTCOME: Record<VerifyAddressIntentResult["type"], ResultOutcome> =
 };
 
 export type UseVerifyAddressSessionParams = Readonly<{
+  assetId: CryptoOrTokenCurrencyId;
+  /** The entry point the user came from. */
+  source?: string;
   /** Absent until the asset and network are known. */
   tracking: VerifyAddressTracking | undefined;
   onExit: (outcome: VerifyAddressOutcome) => void;
@@ -39,22 +45,26 @@ export type UseVerifyAddressSessionParams = Readonly<{
 
 export type VerifyAddressSession = Readonly<{
   /** Ends the verification before the device: `unsupported` sends its event, `failed` none. */
-  exitEarly: (outcome: EarlyOutcome, tracking?: VerifyAddressTracking) => void;
+  exitEarly: (outcome: EarlyOutcome, tracking?: VerifyAddressTracking, error?: unknown) => void;
   /** Each device request of the job, retries included: forgets the refusal and the job error. */
   onAttemptStart: () => void;
   /** The device shows the address: leaving now goes back to it, whatever the device answers. */
   onAddressDisplayed: () => void;
   onResult: (result: VerifyAddressIntentResult) => void;
-  onJobError: () => void;
+  onJobError: (error: unknown) => void;
   /** The executor's `onUserCancel`, with the error screen the user closed, if any. */
   onUserCancel: (failure?: VerifyAddressDeviceFlowFailure | null) => void;
 }>;
 
 /** Tracks a receive address verification and reports how it ended, once. */
 export function useVerifyAddressSession({
+  assetId,
+  source,
   tracking,
   onExit,
 }: UseVerifyAddressSessionParams): VerifyAddressSession {
+  const operation = useOperation(RECEIVE_VERIFY_ADDRESS_OPERATION);
+  const lastErrorRef = useRef<unknown>(undefined);
   const resultOutcomeRef = useRef<ResultOutcome | undefined>(undefined);
   const jobFailedRef = useRef(false);
   const addressDisplayedRef = useRef(false);
@@ -62,31 +72,57 @@ export function useVerifyAddressSession({
   const onExitRef = useRef(onExit);
   const trackingRef = useRef(tracking);
 
+  const networkId = tracking?.network;
+  useEffect(() => {
+    if (exitedRef.current) return;
+    operation.start({ currency_id: assetId, source });
+    if (networkId) operation.annotate({ network_id: networkId });
+  });
+
   useEffect(() => {
     onExitRef.current = onExit;
     trackingRef.current = tracking;
   }, [onExit, tracking]);
 
+  const isPrepared = tracking !== undefined;
+  useEffect(() => {
+    if (!isPrepared || !trackingRef.current) return;
+    void trackPage({
+      category: RECEIVE_PAGES.verifyAddress,
+      props: receiveEventProps(RECEIVE_PAGES.verifyAddress, trackingRef.current),
+    });
+  }, [isPrepared]);
+
   const trackOutcome = useCallback(
     (outcome: TrackedOutcome, outcomeTracking = trackingRef.current) => {
-      void track(OUTCOME_EVENT[outcome], { ...VERIFICATION_PAGE, ...outcomeTracking });
+      if (!outcomeTracking) return;
+      void track(
+        OUTCOME_EVENT[outcome],
+        receiveEventProps(RECEIVE_PAGES.verifyAddress, outcomeTracking),
+      );
     },
     [],
   );
 
-  const exit = useCallback((outcome: VerifyAddressOutcome) => {
-    if (exitedRef.current) return;
-    exitedRef.current = true;
-    onExitRef.current(outcome);
-  }, []);
+  const exit = useCallback(
+    (outcome: VerifyAddressOutcome) => {
+      if (exitedRef.current) return;
+      exitedRef.current = true;
+      endOperation(operation, toVerifyAddressOperationStatus(outcome, lastErrorRef.current));
+      onExitRef.current(outcome);
+    },
+    [operation],
+  );
 
   const exitEarly = useCallback(
-    (outcome: EarlyOutcome, earlyTracking?: VerifyAddressTracking) => {
+    (outcome: EarlyOutcome, earlyTracking?: VerifyAddressTracking, error?: unknown) => {
       if (exitedRef.current) return;
       if (outcome === "unsupported") trackOutcome(outcome, earlyTracking);
+      if (earlyTracking) operation.annotate({ network_id: earlyTracking.network });
+      lastErrorRef.current = error;
       exit(outcome);
     },
-    [exit, trackOutcome],
+    [exit, trackOutcome, operation],
   );
 
   const onResult = useCallback(
@@ -96,6 +132,12 @@ export function useVerifyAddressSession({
       const outcome = RESULT_OUTCOME[result.type];
       resultOutcomeRef.current = outcome;
       if (outcome === "unsupported") trackOutcome(outcome);
+      if (outcome === "verified" && trackingRef.current) {
+        void track(
+          "addressverification_completed",
+          receiveEventProps(RECEIVE_PAGES.verifyAddress, trackingRef.current),
+        );
+      }
     },
     [trackOutcome],
   );
@@ -103,6 +145,7 @@ export function useVerifyAddressSession({
   const onAttemptStart = useCallback(() => {
     if (resultOutcomeRef.current === "cancelled") resultOutcomeRef.current = undefined;
     jobFailedRef.current = false;
+    lastErrorRef.current = undefined;
     addressDisplayedRef.current = false;
   }, []);
 
@@ -110,16 +153,16 @@ export function useVerifyAddressSession({
     addressDisplayedRef.current = true;
   }, []);
 
-  const onJobError = useCallback(() => {
+  const onJobError = useCallback((error: unknown) => {
     jobFailedRef.current = true;
+    lastErrorRef.current = error;
   }, []);
 
   const outcomeOnLeave = useCallback(
     (failure: VerifyAddressDeviceFlowFailure | null | undefined): VerifyAddressOutcome => {
       const resultOutcome = resultOutcomeRef.current;
       if (resultOutcome === "mismatch" || resultOutcome === "unsupported") return resultOutcome;
-      if (resultOutcome === "verified")
-        return addressDisplayedRef.current ? "displayed" : resultOutcome;
+      if (resultOutcome === "verified") return resultOutcome;
       if (failure?.countsAsFailure || jobFailedRef.current) return "failed";
       if (addressDisplayedRef.current) return "displayed";
       if (resultOutcome) return resultOutcome;
@@ -132,6 +175,7 @@ export function useVerifyAddressSession({
   const onUserCancel = useCallback(
     (failure?: VerifyAddressDeviceFlowFailure | null) => {
       if (exitedRef.current) return;
+      if (failure?.countsAsFailure) lastErrorRef.current ??= { name: failure.failureType };
       exit(outcomeOnLeave(failure));
     },
     [exit, outcomeOnLeave],

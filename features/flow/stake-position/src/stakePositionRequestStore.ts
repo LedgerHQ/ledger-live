@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { StakePositionBusy } from "./errors";
+import {
+  getReleasedStakePositionRequestId,
+  getStakePositionRequest,
+  releaseStakePositionRequest,
+  requestStakePosition,
+  setStakePositionRequest,
+  subscribeToStakePositionRequest,
+} from "./stakePositionRequestStore.internals";
+import type {
+  ShownStakePosition,
+  ShownStakePositionRequest,
+  StakePositionAction,
+  StakePositionOpenResult,
+  StakePositionOrigin,
+  StakePositionPhase,
+  StakePositionRequestInput,
+} from "./types";
+
+function findRequest(id: number) {
+  const request = getStakePositionRequest();
+  return request?.shown.id === id ? request : null;
+}
+
+const isBeforeSignature = (phase: StakePositionPhase) => phase === "open" || phase === "signing";
+
+export function dismissStakePosition(id: number): void {
+  const request = findRequest(id);
+  if (request === null || request.phase === "committed") return;
+
+  setStakePositionRequest(null);
+  if (isBeforeSignature(request.phase)) request.resolve({ action: null });
+}
+
+export function startSigningStakePosition(id: number): void {
+  const request = findRequest(id);
+  if (request?.phase !== "open") return;
+
+  setStakePositionRequest({ ...request, phase: "signing" });
+}
+
+export function commitStakePosition(id: number): void {
+  const request = findRequest(id);
+  if (request === null || !isBeforeSignature(request.phase)) return;
+
+  setStakePositionRequest({ ...request, phase: "committed" });
+}
+
+export function reopenStakePosition(id: number): void {
+  const request = findRequest(id);
+  if (request?.phase !== "signing" && request?.phase !== "committed") return;
+
+  setStakePositionRequest({ ...request, phase: "open" });
+}
+
+export function settleStakePosition(id: number, action: StakePositionAction): void {
+  const request = findRequest(id);
+  if (request === null || request.phase === "settled") return;
+
+  setStakePositionRequest({ ...request, phase: "settled" });
+  request.resolve({ action });
+}
+
+export function answerStakePositionUnavailable(id: number): void {
+  const request = findRequest(id);
+  if (request?.phase !== "open") return;
+
+  setStakePositionRequest(null);
+  const answer: StakePositionOpenResult =
+    request.shown.origin === "earn" ? { action: null, reason: "unavailable" } : { action: null };
+  request.resolve(answer);
+}
+
+export function abandonStakePosition(id: number): void {
+  const request = findRequest(id);
+  if (request === null) return;
+
+  setStakePositionRequest(null);
+  if (request.phase !== "settled") request.resolve({ action: null });
+}
+
+export function releaseStakePosition(id: number): void {
+  releaseStakePositionRequest(id);
+}
+
+function dismissOwnRequestOf(owner: symbol) {
+  const request = getStakePositionRequest();
+  if (request?.owner === owner && isBeforeSignature(request.phase)) {
+    dismissStakePosition(request.shown.id);
+  }
+}
+
+export function useStakePositionRequester(
+  origin: StakePositionOrigin,
+): (input: StakePositionRequestInput) => Promise<StakePositionOpenResult> {
+  const [owner] = useState(() => Symbol("stake position requester"));
+
+  useEffect(() => () => dismissOwnRequestOf(owner), [owner]);
+
+  return useCallback(input => requestStakePosition({ ...input, origin }, owner), [origin, owner]);
+}
+
+function ignoreBusy(error: unknown) {
+  if (!(error instanceof StakePositionBusy)) throw error;
+}
+
+export function useStakePositionOpener(
+  origin: StakePositionOrigin,
+): (input: StakePositionRequestInput) => void {
+  const [owner] = useState(() => Symbol("stake position opener"));
+
+  return useCallback(
+    input => {
+      requestStakePosition({ ...input, origin }, owner).catch(ignoreBusy);
+    },
+    [origin, owner],
+  );
+}
+
+const NOTHING_SHOWN: ShownStakePosition = { request: null, phase: "closed" };
+
+function closedRequestOf(request: ShownStakePositionRequest | null): ShownStakePosition {
+  const isKept = request !== null && request.id > getReleasedStakePositionRequestId();
+  return isKept ? { request, phase: "closed" } : NOTHING_SHOWN;
+}
+
+function createShownReader() {
+  let shown = NOTHING_SHOWN;
+
+  return (): ShownStakePosition => {
+    const request = getStakePositionRequest();
+    const next: ShownStakePosition =
+      request === null
+        ? closedRequestOf(shown.request)
+        : { request: request.shown, phase: request.phase };
+    if (next.request !== shown.request || next.phase !== shown.phase) shown = next;
+    return shown;
+  };
+}
+
+export function useShownStakePosition(): ShownStakePosition {
+  const [readShown] = useState(createShownReader);
+
+  return useSyncExternalStore(subscribeToStakePositionRequest, readShown, readShown);
+}
+
+const isStakePositionRequestHeld = () => getStakePositionRequest() !== null;
+
+export function useIsStakePositionShown(): boolean {
+  return useSyncExternalStore(
+    subscribeToStakePositionRequest,
+    isStakePositionRequestHeld,
+    isStakePositionRequestHeld,
+  );
+}

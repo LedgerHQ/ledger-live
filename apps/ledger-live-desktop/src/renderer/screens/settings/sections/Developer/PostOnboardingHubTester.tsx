@@ -1,74 +1,56 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
-import { DeviceModelId } from "@ledgerhq/devices";
-import { useStartPostOnboardingCallback } from "@ledgerhq/live-common/postOnboarding/hooks/index";
-import { setPostOnboardingDate } from "@ledgerhq/live-common/postOnboarding/actions";
-import { onboardingDateSelector } from "@ledgerhq/live-common/postOnboarding/reducer";
+import type { PostOnboardingToolDevice } from "@features/flow-settings-debug";
 import { SettingsSectionRow } from "~/renderer/screens/settings/SettingsSection";
 import { Button } from "@ledgerhq/lumen-ui-react";
 import { Flex } from "@ledgerhq/react-ui";
-import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { usePostOnboardingToolAdapter } from "LLD/features/Settings/sections/postOnboardingTool/usePostOnboardingToolAdapter";
+
+const DEVICES_SUPPORTED_BY_POST_ONBOARDING: ReadonlyArray<{
+  device: PostOnboardingToolDevice;
+  translationKey: string;
+  dataTestId: string;
+}> = [
+  {
+    device: "stax",
+    translationKey: "testStaxPostonboarding",
+    dataTestId: "postonboarding-tester-button",
+  },
+  {
+    device: "europa",
+    translationKey: "testEuropaPostonboarding",
+    dataTestId: "europa-postonboarding-tester-button",
+  },
+  {
+    device: "apex",
+    translationKey: "testApexPostonboarding",
+    dataTestId: "apex-postonboarding-tester-button",
+  },
+];
 
 const PostOnboardingHubTester = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const onboardingDate = useSelector(onboardingDateSelector);
-
-  const handleInitPostOnboarding = useStartPostOnboardingCallback();
-
-  const devicesSupportedByPostOnboarding = [
-    {
-      deviceModelId: DeviceModelId.stax,
-      translationKey: "testStaxPostonboarding",
-      dataTestId: "postonboarding-tester-button",
-    },
-    {
-      deviceModelId: DeviceModelId.europa,
-      translationKey: "testEuropaPostonboarding",
-      dataTestId: "europa-postonboarding-tester-button",
-    },
-    {
-      deviceModelId: DeviceModelId.apex,
-      translationKey: "testApexPostonboarding",
-      dataTestId: "apex-postonboarding-tester-button",
-    },
-  ];
+  const { onboardingDate, startPostOnboarding, setOnboardingDate } = usePostOnboardingToolAdapter();
 
   return (
     <>
-      {devicesSupportedByPostOnboarding.map(({ deviceModelId, translationKey, dataTestId }) => (
+      {DEVICES_SUPPORTED_BY_POST_ONBOARDING.map(({ device, translationKey, dataTestId }) => (
         <SettingsSectionRow
-          key={`post-onboarding-hub-test-row-${deviceModelId}`}
+          key={`post-onboarding-hub-test-row-${device}`}
           title={t(`settings.experimental.features.${translationKey}.title`)}
           desc={t(`settings.experimental.features.${translationKey}.description`)}
         >
           <Flex flexDirection={"row"} columnGap={3}>
             <Button
               data-testid={dataTestId}
-              onClick={() =>
-                handleInitPostOnboarding({
-                  deviceModelId,
-                  mock: true,
-                  fallbackIfNoAction: () => navigate("/"),
-                  canShowRecover: true,
-                })
-              }
+              onClick={() => startPostOnboarding({ device, mock: true })}
               appearance="accent"
               size="sm"
             >
               {t("postOnboardingDebugger.buttonTitle")} (mock)
             </Button>
             <Button
-              onClick={() =>
-                handleInitPostOnboarding({
-                  deviceModelId,
-                  mock: false,
-                  fallbackIfNoAction: () => navigate("/"),
-                  canShowRecover: true,
-                })
-              }
+              onClick={() => startPostOnboarding({ device, mock: false })}
               appearance="accent"
               size="sm"
             >
@@ -82,18 +64,10 @@ const PostOnboardingHubTester = () => {
         desc={`Current: ${onboardingDate ? onboardingDate.toISOString() : "null"}`}
       >
         <Flex flexDirection={"row"} columnGap={3}>
-          <Button
-            onClick={() => dispatch(setPostOnboardingDate({ onboardingDate: new Date() }))}
-            appearance="accent"
-            size="sm"
-          >
+          <Button onClick={() => setOnboardingDate(new Date())} appearance="accent" size="sm">
             Set to today
           </Button>
-          <Button
-            onClick={() => dispatch(setPostOnboardingDate({ onboardingDate: null }))}
-            appearance="base"
-            size="sm"
-          >
+          <Button onClick={() => setOnboardingDate(null)} appearance="base" size="sm">
             Reset to null
           </Button>
         </Flex>

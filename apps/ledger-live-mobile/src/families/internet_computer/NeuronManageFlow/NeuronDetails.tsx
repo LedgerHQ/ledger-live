@@ -1,6 +1,5 @@
 import { TrackScreen } from "@shared/analytics-react";
 import {
-  ICP_FEES,
   NNS_CLEAR_FOLLOWING_AFTER_SECONDS,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   SECONDS_IN_DAY,
@@ -29,6 +28,10 @@ import {
   useICPNeuronById,
   useICPPrincipal,
 } from "@ledgerhq/live-common/families/internet_computer/react";
+import {
+  getIcpMinNeuronStake,
+  getIcpTransferFee,
+} from "@ledgerhq/live-common/families/internet_computer/tuning";
 import { NeuronState } from "@ledgerhq/live-common/families/internet_computer/types";
 import type { ICPAccount } from "@ledgerhq/live-common/families/internet_computer/types";
 import { Flex, ScrollContainer, Text } from "@ledgerhq/native-ui";
@@ -101,6 +104,8 @@ export default function NeuronDetails({ navigation, route }: Props) {
 
   const actions = useNeuronActions({ account: icpAccount, neuron, navigate });
   const canTopUp = useCanTopUpNeuron(icpAccount, neuron);
+  const transferFee = getIcpTransferFee(icpAccount.currency);
+  const minNeuronStake = getIcpMinNeuronStake(icpAccount.currency);
 
   const backToList = useCallback(
     () =>
@@ -137,7 +142,7 @@ export default function NeuronDetails({ navigation, route }: Props) {
   const controlled = (available: boolean, onPress: () => void, label: string) =>
     isControlled && available ? [{ label, onPress }] : [];
 
-  const canSplit = isControlled && neuronCanBeSplit(neuron, BigInt(ICP_FEES));
+  const canSplit = isControlled && neuronCanBeSplit(neuron, transferFee, minNeuronStake);
 
   // Full power for six months, then a month of linear decay, then power and following are both gone.
   // getSecondsTillVotingPowerExpires counts to that last moment, so a remainder inside the
@@ -223,7 +228,7 @@ export default function NeuronDetails({ navigation, route }: Props) {
               // whole flow a dead end rather than a correctable mistake. The same is true without a
               // recoverable stake nonce, which the transfer has to reuse and only this account's own
               // history holds.
-              isControlled && canTopUp && icpAccount.spendableBalance.gt(ICP_FEES)
+              isControlled && canTopUp && icpAccount.spendableBalance.gt(transferFee.toString())
                 ? [
                     {
                       label: t(
@@ -253,7 +258,7 @@ export default function NeuronDetails({ navigation, route }: Props) {
             value={t(`internetComputer.neuronState.${getNeuronState(neuron)}`)}
             actions={[
               ...controlled(
-                neuronCanDisburse(neuron, BigInt(ICP_FEES)),
+                neuronCanDisburse(neuron, transferFee),
                 actions.onDisburse,
                 t("internetComputer.common.disburse"),
               ),
@@ -336,7 +341,7 @@ export default function NeuronDetails({ navigation, route }: Props) {
               ),
               ...controlled(
                 // Spawning the whole balance is the best case; below that nothing can be spawned.
-                neuronCanSpawn(neuron),
+                neuronCanSpawn(neuron, minNeuronStake),
                 actions.onSpawnNeuron,
                 t("internetComputer.manageNeuronFlow.manage.maturity.spawn"),
               ),

@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import type { BridgeStrategy } from "@ledgerhq/coin-tester/types";
-import type { TonConfig } from "@ledgerhq/coin-ton/config";
+import type { TonCoinConfig } from "@ledgerhq/coin-ton/config";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import {
   getDerivationScheme,
@@ -29,18 +29,15 @@ export const pathAt = (index: number): string =>
     },
   );
 
-// Mirrors `libs/ledger-live-common/src/families/ton/config.ts`, pointed at the local indexer.
-export const scenarioCoinConfig: TonConfig = {
+// Mirrors `tonDefaults.ton` from `@ledgerhq/coin-ton/config`, pointed at the local indexer.
+export const scenarioCoinConfig: TonCoinConfig = {
   status: {
     type: "active",
     features: [{ id: "blockchain_txs", status: "active" }],
   },
   name: "Gram",
   unit: { name: "GRAM", code: "GRAM", magnitude: 9 },
-  infra: {
-    API_TON_ENDPOINT: INDEXER_URL,
-    KNOWN_JETTONS: [],
-  },
+  node: { url: INDEXER_URL },
 };
 
 /**

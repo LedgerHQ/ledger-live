@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen } from "@tests/test-renderer";
-import { syncOfferTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { syncOfferTestIds } from "@features/flow-device-onboarding/testing";
 import { SyncOfferScreen } from "./index";
 
 function QueuedBottomSheetMock({

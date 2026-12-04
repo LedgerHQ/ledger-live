@@ -152,9 +152,7 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  loaderOverlay: {
-    ...StyleSheet.flatten(StyleSheet.absoluteFill),
-  },
+  loaderOverlay: StyleSheet.absoluteFill,
   headerRight: {
     display: "flex",
     flexDirection: "row",

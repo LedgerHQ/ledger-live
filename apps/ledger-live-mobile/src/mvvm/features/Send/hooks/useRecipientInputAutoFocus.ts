@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { InteractionManager, type TextInput } from "react-native";
+import type { TextInput } from "react-native";
 import { useRecipientInputFocus } from "../context/RecipientInputFocusContext";
 
 /**
@@ -19,8 +19,8 @@ export function useRecipientInputAutoFocus(isRecipientStep: boolean): RefObject<
       return;
     }
 
-    const task = InteractionManager.runAfterInteractions(() => inputRef.current?.focus());
-    return () => task.cancel();
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
   }, [isRecipientStep, shouldFocusRecipientInput]);
 
   return inputRef;

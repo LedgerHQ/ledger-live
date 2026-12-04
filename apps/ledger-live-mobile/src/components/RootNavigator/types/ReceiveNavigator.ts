@@ -7,5 +7,7 @@ export type ReceiveNavigatorParamList = {
   [ScreenName.ReceiveAddress]: {
     accountUUID: AccountUUID;
     assetId: CryptoOrTokenCurrencyId;
+    /** The entry point, as the receive events name it. */
+    source?: string;
   };
 };

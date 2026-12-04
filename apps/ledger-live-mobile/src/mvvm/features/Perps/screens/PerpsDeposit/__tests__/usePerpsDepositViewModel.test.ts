@@ -17,13 +17,6 @@ import {
 } from "@ledgerhq/live-common/wallet-api/Perps/deposit/request";
 
 const mockOpenDrawer = jest.fn();
-jest.mock("@ledgerhq/live-common/wallet-api/Perps/deposit/useWalletApiSpendableBalance", () => ({
-  useWalletApiSpendableBalance: (account?: { spendableBalance: unknown }) => ({
-    balance: account?.spendableBalance,
-    isRefreshing: false,
-  }),
-}));
-
 jest.mock("LLM/features/ModularDrawer", () => ({
   useModularDrawerController: () => ({ openDrawer: mockOpenDrawer }),
 }));

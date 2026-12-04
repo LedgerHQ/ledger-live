@@ -29,6 +29,7 @@ type ReservedDeviceIntentTrackingProperties = {
   transport?: never;
   matchedDevice?: never;
   subError?: never;
+  subErrorCause?: never;
   failureType?: never;
   button?: never;
   refreshSource?: never;

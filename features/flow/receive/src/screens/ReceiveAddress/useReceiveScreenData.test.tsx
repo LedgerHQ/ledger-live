@@ -1,5 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { fetchAccountData } from "@domain/api-account-data";
+import { selectAccountDataStatus } from "@domain/entity-account-data";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import type { AccountStatus } from "@domain/entity-account-status";
 import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
@@ -7,6 +10,7 @@ import {
   makeReceiveTestStore,
   receiveTestWrapper,
   testAccountUUID as accountUUID,
+  testDescriptor,
   testReceive as receive,
 } from "../../__tests__/receiveTestStore";
 import { useReceiveScreenData } from "./useReceiveScreenData";
@@ -16,9 +20,31 @@ const USDC = CryptoOrTokenCurrencyIdSchema.parse(
   "ethereum/erc20/usd__coin_0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
 );
 
-const setup = (reads: Parameters<typeof makeReceiveTestStore>[0]) => ({
-  wrapper: receiveTestWrapper(makeReceiveTestStore(reads)),
-});
+const setup = (reads: Parameters<typeof makeReceiveTestStore>[0]) => {
+  const store = makeReceiveTestStore(reads);
+  return { store, wrapper: receiveTestWrapper(store) };
+};
+
+const deferred = <T,>() => {
+  let answer: ((value: T) => void) | undefined;
+  const promise = new Promise<T>(resolve => {
+    answer = resolve;
+  });
+  return { promise, answer: (value: T) => answer?.(value) };
+};
+
+const renderRecordingTypes = (wrapper: ReturnType<typeof receiveTestWrapper>) => {
+  const types: string[] = [];
+  const { result } = renderHook(
+    () => {
+      const screenData = useReceiveScreenData(accountUUID, ETH);
+      types.push(screenData.data.type);
+      return screenData;
+    },
+    { wrapper },
+  );
+  return { result, types };
+};
 
 describe("useReceiveScreenData", () => {
   it("should load, then be ready with the account's receive", async () => {
@@ -107,7 +133,13 @@ describe("useReceiveScreenData", () => {
     const { wrapper } = setup({ receive: readReceive });
     const { result } = renderHook(() => useReceiveScreenData(accountUUID, ETH), { wrapper });
 
-    await waitFor(() => expect(result.current.data.type).toBe("error"));
+    await waitFor(() =>
+      expect(result.current.data).toEqual({
+        type: "error",
+        retry: expect.any(Function),
+        error: { name: "Error", message: "sync failed" },
+      }),
+    );
     const { data } = result.current;
     act(() => {
       if (data.type === "error") data.retry();
@@ -117,13 +149,136 @@ describe("useReceiveScreenData", () => {
     expect(readReceive).toHaveBeenCalledTimes(2);
   });
 
-  it("should fail for an account the account model does not hold", () => {
+  it("should not show the error of an earlier screen's read when opened again", async () => {
+    const readReceive = jest
+      .fn<Promise<typeof receive>, []>()
+      .mockRejectedValueOnce(new Error("sync failed"))
+      .mockResolvedValue(receive);
+    const { store, wrapper } = setup({ receive: readReceive });
+    const earlier = renderHook(() => useReceiveScreenData(accountUUID, ETH), { wrapper });
+    await waitFor(() => expect(earlier.result.current.data.type).toBe("error"));
+    earlier.unmount();
+    expect(selectAccountDataStatus(store.getState(), "receive", accountUUID)?.error).toBeDefined();
+
+    const { result, types } = renderRecordingTypes(wrapper);
+
+    await waitFor(() => expect(result.current.data).toEqual({ type: "ready", receive }));
+    expect(types[0]).toBe("loading");
+    expect(types).not.toContain("error");
+  });
+
+  it("should not show the error of an earlier read when returning to it through a cached one", async () => {
+    const assetStatus = jest.fn(async (_target, query) => {
+      if (query!.assetId === USDC) throw new Error("asset status failed");
+      return { assetId: query!.assetId, status: mockAssetStatus() };
+    });
+    const { wrapper } = setup({ assetStatus });
+    const types: string[] = [];
+    const { result, rerender } = renderHook(
+      ({ assetId }) => {
+        const screenData = useReceiveScreenData(accountUUID, assetId);
+        types.push(`${assetId === USDC ? "USDC" : "ETH"}:${screenData.data.type}`);
+        return screenData;
+      },
+      { wrapper, initialProps: { assetId: ETH } },
+    );
+    await waitFor(() => expect(result.current.data.type).toBe("ready"));
+    rerender({ assetId: USDC });
+    await waitFor(() => expect(result.current.data.type).toBe("error"));
+
+    rerender({ assetId: ETH });
+    expect(result.current.data.type).toBe("ready");
+    types.length = 0;
+    rerender({ assetId: USDC });
+
+    expect(types[0]).toBe("USDC:loading");
+  });
+
+  it("should wait for the account status before failing, and ask to onboard", async () => {
+    const accountStatusRead = deferred<AccountStatus>();
+    const { store, wrapper } = setup({
+      accountStatus: () => accountStatusRead.promise,
+      receive: async () => Promise.reject(new Error("no address yet")),
+    });
+    const { result, types } = renderRecordingTypes(wrapper);
+    await waitFor(() =>
+      expect(
+        selectAccountDataStatus(store.getState(), "receive", accountUUID)?.error,
+      ).toBeDefined(),
+    );
+    expect(result.current.data).toEqual({ type: "loading" });
+
+    act(() => accountStatusRead.answer(mockAccountStatus({ gate: { type: "onboarding" } })));
+
+    await waitFor(() => expect(result.current.data).toEqual({ type: "onboardingRequired" }));
+    expect(types).not.toContain("error");
+  });
+
+  it("should wait for a stored status being read again before failing, and ask to onboard", async () => {
+    const refreshedStatus = deferred<AccountStatus>();
+    const readAccountStatus = jest
+      .fn<Promise<AccountStatus>, []>()
+      .mockResolvedValueOnce(mockAccountStatus())
+      .mockReturnValueOnce(refreshedStatus.promise);
+    const { store, wrapper } = setup({
+      accountStatus: readAccountStatus,
+      receive: async () => Promise.reject(new Error("no address yet")),
+    });
+    await store.dispatch(fetchAccountData("accountStatus", testDescriptor));
+    void store.dispatch(fetchAccountData("accountStatus", testDescriptor, { maxAge: 0 }));
+
+    const { result, types } = renderRecordingTypes(wrapper);
+    await waitFor(() =>
+      expect(
+        selectAccountDataStatus(store.getState(), "receive", accountUUID)?.error,
+      ).toBeDefined(),
+    );
+    expect(result.current.data).toEqual({ type: "loading" });
+
+    act(() => refreshedStatus.answer(mockAccountStatus({ gate: { type: "onboarding" } })));
+
+    await waitFor(() => expect(result.current.data).toEqual({ type: "onboardingRequired" }));
+    expect(types).not.toContain("error");
+  });
+
+  it("should stay ready while the stored kinds are read again", async () => {
+    const refreshedReceive = deferred<typeof receive>();
+    const readReceive = jest
+      .fn<Promise<typeof receive>, []>()
+      .mockResolvedValueOnce(receive)
+      .mockReturnValueOnce(refreshedReceive.promise);
+    const { store, wrapper } = setup({ receive: readReceive });
+    const { result, types } = renderRecordingTypes(wrapper);
+    await waitFor(() => expect(result.current.data).toEqual({ type: "ready", receive }));
+
+    act(() => result.current.refreshGate());
+    await waitFor(() => expect(readReceive).toHaveBeenCalledTimes(2));
+    expect(
+      selectAccountDataStatus(store.getState(), "receive", accountUUID)?.request,
+    ).toBeDefined();
+    expect(result.current.data).toEqual({ type: "ready", receive });
+
+    act(() => refreshedReceive.answer(receive));
+
+    await waitFor(() =>
+      expect(
+        selectAccountDataStatus(store.getState(), "receive", accountUUID)?.request,
+      ).toBeUndefined(),
+    );
+    expect(types.slice(types.indexOf("ready"))).not.toContain("loading");
+  });
+
+  it("should fail with AccountNotFound for an account the account model does not hold", () => {
     const { wrapper } = setup({});
     const unknownUUID = computeAccountUUID(
       mockAddressAccountDescriptor({ key: "0x0000000000000000000000000000000000000001" }),
     );
     const { result } = renderHook(() => useReceiveScreenData(unknownUUID, ETH), { wrapper });
 
-    expect(result.current.data.type).toBe("error");
+    const { data } = result.current;
+    expect(data.type).toBe("error");
+    const error = data.type === "error" ? data.error : undefined;
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toHaveProperty("name", "AccountNotFound");
   });
 });

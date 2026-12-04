@@ -1,14 +1,14 @@
 import { useCardanoFamilyPools } from "@ledgerhq/live-common/families/cardano/react";
 import {
-  LEDGER_POOL_IDS,
   StakePool,
   fetchPoolDetails,
+  getLedgerPoolIds,
 } from "@ledgerhq/live-common/families/cardano/staking";
 import { CardanoDelegation } from "@ledgerhq/live-common/families/cardano/types";
 import { TransactionStatus } from "@ledgerhq/live-common/generated/types";
 import { Account } from "@ledgerhq/types-live";
 import { TFunction } from "i18next";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Trans } from "react-i18next";
 import styled from "styled-components";
 import BigSpinner from "~/renderer/components/BigSpinner";
@@ -31,7 +31,7 @@ type Props = {
 
 export function concatUserAndLedgerPoolIds(
   userLastUsedPool: string | undefined,
-  ledgerPoolIds: string[],
+  ledgerPoolIds: readonly string[],
 ): string[] {
   return userLastUsedPool ? [userLastUsedPool, ...ledgerPoolIds] : [...ledgerPoolIds];
 }
@@ -45,13 +45,16 @@ const ValidatorField = ({ account, delegation, onChangeValidator, selectedPoolId
   const { pools, searchQuery, setSearchQuery, onScrollEndReached, isSearching, isPaginating } =
     useCardanoFamilyPools(account.currency);
 
-  const userAndLedgerPoolIds = concatUserAndLedgerPoolIds(delegation?.poolId, LEDGER_POOL_IDS);
+  const ledgerPoolIds = useMemo(() => getLedgerPoolIds(account.currency), [account.currency]);
+  const userAndLedgerPoolIds = concatUserAndLedgerPoolIds(delegation?.poolId, ledgerPoolIds);
 
   useEffect(() => {
     setUserAndLedgerPoolsLoading(true);
     fetchPoolDetails(account.currency, userAndLedgerPoolIds).then(poolDetails => {
       setUserAndLedgerPools(poolDetails.pools);
-      onChangeValidator(poolDetails.pools[0]);
+      // An unknown or retired pool id comes back with no details at all.
+      const [firstPool] = poolDetails.pools;
+      if (firstPool) onChangeValidator(firstPool);
       setUserAndLedgerPoolsLoading(false);
     });
     // oxlint-disable-next-line react-hooks/exhaustive-deps
@@ -76,10 +79,14 @@ const ValidatorField = ({ account, delegation, onChangeValidator, selectedPoolId
     (evt: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(evt.target.value),
     [setSearchQuery],
   );
+  const collapsedPool = currentSelectedPool ?? userAndLedgerPools[0];
+  const collapsedPools = collapsedPool ? [collapsedPool] : [];
+
   const renderItem = (validator: StakePool, validatorIdx: number) => {
     return (
       <ValidatorRow
         currency={account.currency}
+        ledgerPoolIds={ledgerPoolIds}
         key={validatorIdx + validator.poolId}
         pool={validator}
         unit={unit}
@@ -111,7 +118,7 @@ const ValidatorField = ({ account, delegation, onChangeValidator, selectedPoolId
                       ...userAndLedgerPools,
                       ...pools.filter(p => p && !userAndLedgerPoolIds.includes(p.poolId)),
                     ]
-                  : [currentSelectedPool ?? userAndLedgerPools[0]]
+                  : collapsedPools
               }
               style={{
                 flex: showAll ? "1 0 256px" : "1 0 64px",
@@ -126,14 +133,12 @@ const ValidatorField = ({ account, delegation, onChangeValidator, selectedPoolId
             />
           )}
         </Box>
-        {userAndLedgerPoolIds.length > 1 ? (
-          <SeeAllButton expanded={showAll} onClick={() => setShowAll(shown => !shown)}>
-            <Text color="wallet" ff="Inter|SemiBold" fontSize={4}>
-              <Trans i18nKey={showAll ? "distribution.showLess" : "distribution.showAll"} />
-            </Text>
-            <IconAngleDown size={16} />
-          </SeeAllButton>
-        ) : null}
+        <SeeAllButton expanded={showAll} onClick={() => setShowAll(shown => !shown)}>
+          <Text color="wallet" ff="Inter|SemiBold" fontSize={4}>
+            <Trans i18nKey={showAll ? "distribution.showLess" : "distribution.showAll"} />
+          </Text>
+          <IconAngleDown size={16} />
+        </SeeAllButton>
       </ValidatorsFieldContainer>
     </>
   );

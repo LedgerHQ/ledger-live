@@ -211,8 +211,8 @@ describe("SideBar", () => {
       expect(homeButton).toHaveAttribute("aria-current", "page");
     });
 
-    it("should set accounts as active when on accounts path", () => {
-      renderSideBarWithRoute("/accounts");
+    it("should set accounts as active when on an account detail path", () => {
+      renderSideBarWithRoute("/account/mock-account-id");
 
       const accountsButton = screen.getByText("Accounts").closest("button");
       expect(accountsButton).toHaveAttribute("aria-current", "page");
@@ -273,7 +273,7 @@ describe("SideBar", () => {
     });
 
     it("should not set non-active items as current page", () => {
-      renderSideBarWithRoute("/accounts");
+      renderSideBarWithRoute("/account/mock-account-id");
 
       const homeButton = screen.getByText("Home").closest("button");
       expect(homeButton).not.toHaveAttribute("aria-current");

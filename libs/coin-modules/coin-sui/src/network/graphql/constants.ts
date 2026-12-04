@@ -35,9 +35,6 @@ export const EVENTS_PAGE_SIZE = 50;
  */
 export const RATE_BATCH_CHUNK_SIZE = 15;
 
-/** Concurrent in-flight rate-chunk requests; bounded to avoid bursty fan-out under heavy validator sets. */
-export const RATE_CHUNK_CONCURRENCY = 4;
-
 /**
  * Hard cap on `paginateWithCursorRecovery` page walks — at `STAKES_PAGE_SIZE=50`, 100 pages
  * = 5,000 stakes/balances per address, well past any realistic wallet. Trips only on a

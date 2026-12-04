@@ -1,3 +1,4 @@
+import { SecureChannelErrorType } from "@ledgerhq/device-management-kit";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import {
   ConnectDeviceUIStateTypes,
@@ -68,6 +69,7 @@ export type DeviceFlowFailure = Readonly<{
   failureType: DeviceFlowFailureType;
   countsAsFailure: boolean;
   subError?: string;
+  subErrorCause?: string;
   modelId?: DeviceModelId;
   transport?: DeviceFlowTransport;
 }>;
@@ -75,11 +77,26 @@ export type DeviceFlowFailure = Readonly<{
 export type DeviceFlowFailureProperties = Readonly<{
   failureType?: DeviceFlowFailureType;
   subError?: string;
+  subErrorCause?: string;
   modelId?: DeviceModelId;
   transport?: DeviceFlowTransport;
 }>;
 
 const UNKNOWN_ERROR_NAME = "Unknown";
+
+const STATUS_WORD_PATTERN = /^[0-9a-f]{4}$/i;
+const MAX_STATUS_WORD = 0xffff;
+
+const SECURE_CHANNEL_ERROR_TYPES = new Set<unknown>(Object.values(SecureChannelErrorType));
+
+/** The reasons the RN HID native module sends when an APDU fails without a specific error. */
+const NATIVE_HID_FAILURE_REASONS = new Set([
+  "ApduNotWellFormatted",
+  "DeviceBusy",
+  "DeviceLocked",
+  "NoResponse",
+  "Unknown",
+]);
 
 function assertNever(value: never): never {
   throw new Error(`Unhandled value: ${String(value)}`);
@@ -91,6 +108,83 @@ export function getErrorName(error: unknown): string {
   if ("_tag" in error && typeof error._tag === "string") return error._tag;
   if ("name" in error && typeof error.name === "string") return error.name;
   return UNKNOWN_ERROR_NAME;
+}
+
+function hasDmkTag(value: unknown): value is { _tag: string } {
+  return (
+    typeof value === "object" && value !== null && "_tag" in value && typeof value._tag === "string"
+  );
+}
+
+/** A DMK `errorCode`, when it is a status word. */
+function getStatusWordCause(errorCode: unknown): string {
+  const isStatusWord = typeof errorCode === "string" && STATUS_WORD_PATTERN.test(errorCode);
+  return isStatusWord ? errorCode.toLowerCase() : UNKNOWN_ERROR_NAME;
+}
+
+/** DMK exchange errors have no common `_tag`, so the `errorCode` field identifies them. */
+function isDeviceExchangeError(error: object): error is { _tag: string; errorCode: unknown } {
+  return hasDmkTag(error) && "errorCode" in error;
+}
+
+function getUnknownExchangeCause(error: object): string {
+  const originalError = "originalError" in error ? error.originalError : undefined;
+  const hasErrorCode =
+    typeof originalError === "object" && originalError !== null && "errorCode" in originalError;
+  return getStatusWordCause(hasErrorCode ? originalError.errorCode : undefined);
+}
+
+function isSecureChannelErrorType(value: unknown): value is SecureChannelErrorType {
+  return SECURE_CHANNEL_ERROR_TYPES.has(value);
+}
+
+function getSecureChannelCause(error: object): string {
+  const innerError = "originalError" in error ? error.originalError : undefined;
+  if (hasDmkTag(innerError)) return innerError._tag;
+  const errorType = "errorType" in error ? error.errorType : undefined;
+  return isSecureChannelErrorType(errorType) ? errorType : UNKNOWN_ERROR_NAME;
+}
+
+function getNativeHidCause(error: object): string {
+  const nativeReason = "err" in error ? error.err : undefined;
+  const isKnownReason =
+    typeof nativeReason === "string" && NATIVE_HID_FAILURE_REASONS.has(nativeReason);
+  return isKnownReason ? nativeReason : UNKNOWN_ERROR_NAME;
+}
+
+function getTransportStatusCause(error: object): string {
+  const statusCode = "statusCode" in error ? error.statusCode : undefined;
+  const isStatusWord =
+    typeof statusCode === "number" &&
+    Number.isInteger(statusCode) &&
+    statusCode >= 0 &&
+    statusCode <= MAX_STATUS_WORD;
+  return isStatusWord ? statusCode.toString(16).padStart(4, "0") : UNKNOWN_ERROR_NAME;
+}
+
+/**
+ * Identifies the cause that an error keeps in a typed field: the wrapped DMK error, the secure
+ * channel error type, the APDU status word or the native USB reason. Never uses a message, a URL
+ * or server text.
+ * A known wrapping error without a usable field gives `Unknown`, so a change of shape upstream
+ * shows in Mixpanel instead of removing the property.
+ * DMK errors are matched by `_tag` and fields, not `instanceof`, which fails on a second DMK copy.
+ */
+function getErrorCause(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+
+  switch (getErrorName(error)) {
+    case "UnknownDeviceExchangeError":
+      return getUnknownExchangeCause(error);
+    case "SecureChannelError":
+      return getSecureChannelCause(error);
+    case "HidTransportSendApduUnknownError":
+      return getNativeHidCause(error);
+    case "TransportStatusError":
+      return getTransportStatusCause(error);
+    default:
+      return isDeviceExchangeError(error) ? getStatusWordCause(error.errorCode) : undefined;
+  }
 }
 
 /**
@@ -240,6 +334,7 @@ export function getEnsureAppReadyFailure(
     failureType,
     countsAsFailure: !isRetryableState(state),
     subError: state.type === FinalStateType.Error ? getErrorName(state.error) : undefined,
+    subErrorCause: state.type === FinalStateType.Error ? getErrorCause(state.error) : undefined,
     ...device,
   };
 }
@@ -274,6 +369,7 @@ export function getDeviceFlowFailureProperties(
   return {
     failureType: failure.failureType,
     ...(failure.subError === undefined ? {} : { subError: failure.subError }),
+    ...(failure.subErrorCause === undefined ? {} : { subErrorCause: failure.subErrorCause }),
     ...(failure.modelId === undefined ? {} : { modelId: failure.modelId }),
     ...(failure.transport === undefined ? {} : { transport: failure.transport }),
   };

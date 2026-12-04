@@ -1,15 +1,6 @@
 import BigNumber from "bignumber.js";
 import { createSuiGraphQLClient } from "./graphql/client";
-import type { SuiCoinConfig } from "../config";
-
-const config = {
-  node: {
-    graphqlUrl: "https://mockapi.sui.io/graphql",
-    grpcUrl: "https://mockapi.sui.io",
-  },
-  status: { type: "active" },
-  features: { transport: "graphql" },
-} as unknown as SuiCoinConfig;
+import { makeResolvedContext, makeSuiConfig, noopLogger } from "../test/context";
 import { mist } from "../constants";
 import { EVENTS_PAGE_SIZE, RATE_BATCH_CHUNK_SIZE, STAKES_PAGE_SIZE } from "./graphql/constants";
 import { UNKNOWN_VALIDATOR, APY_LOOKBACK_EPOCHS } from "./staking";
@@ -30,7 +21,7 @@ import {
   getBlockGraphQL,
   getBlockInfoFieldsGraphQL,
   getTransactionsWithCheckpointDigestsGraphQL,
-  graphqlFetcher,
+  createGraphqlFetcher,
   resolveCheckpointSequenceForDigestGraphQL,
   simulateTransactionGraphQL,
 } from "./sdk.graphql";
@@ -53,6 +44,8 @@ import {
   singleRateVars,
   stakeQueryCalls,
 } from "./sdk.graphql.fixtures";
+
+const context = makeResolvedContext(makeSuiConfig({ features: { transport: "graphql" } }));
 
 // gRPC stays mocked — any caller leaking onto it fails loudly.
 const unexpectedGrpc = jest.fn(() => {
@@ -90,7 +83,7 @@ describe("getAllBalancesCached on GraphQL transport", () => {
     const owner = addr("11");
 
     // WHEN
-    const result = await getAllBalancesCached(config, owner);
+    const result = await getAllBalancesCached(context, owner);
 
     // THEN
     expect(result).toEqual([
@@ -124,7 +117,7 @@ describe("getAllBalancesCached on GraphQL transport", () => {
     const owner = addr("22");
 
     // WHEN
-    const result = await getAllBalancesCached(config, owner);
+    const result = await getAllBalancesCached(context, owner);
 
     // THEN
     expect(result).toHaveLength(2);
@@ -155,7 +148,7 @@ describe("getAllBalancesCached on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      const result = await getAllBalancesCached(config, owner);
+      const result = await getAllBalancesCached(context, owner);
 
       // THEN
       // Pre-retry balance is discarded; only post-retry survives.
@@ -187,7 +180,7 @@ describe("getLastBlock on GraphQL transport", () => {
     mockNext({ query });
 
     // WHEN
-    const result = await getLastBlock(config);
+    const result = await getLastBlock(context);
 
     // THEN
     expect(result).toEqual({
@@ -219,7 +212,7 @@ describe("getCheckpoint on GraphQL transport", () => {
     mockNext({ query });
 
     // WHEN
-    const result = await getCheckpoint(config, "99");
+    const result = await getCheckpoint(context, "99");
 
     // THEN
     expect(result.digest).toBe("DigestForSeq99");
@@ -232,7 +225,7 @@ describe("getCheckpoint on GraphQL transport", () => {
   it("should reject digest input with a clear error", async () => {
     // 32-byte digest, base58-ish — anything non-numeric.
     const digest = "DhKLpX5kwuKuyRa71RGqpX5EY2M8Efw535ZVXYXsRiDt";
-    await expect(getCheckpoint(config, digest)).rejects.toThrow(
+    await expect(getCheckpoint(context, digest)).rejects.toThrow(
       /digest-based lookups are not supported on the GraphQL transport/i,
     );
     // Guard runs before withGraphQLApi — no client should be constructed.
@@ -243,7 +236,7 @@ describe("getCheckpoint on GraphQL transport", () => {
     // 16-digit number > 2^53-1: routing it through `Number(id)` silently rounds
     // and would query the wrong checkpoint. UInt53 schema rejects unsafe values.
     const unsafe = "9999999999999999";
-    await expect(getCheckpoint(config, unsafe)).rejects.toThrow(
+    await expect(getCheckpoint(context, unsafe)).rejects.toThrow(
       /digest-based lookups are not supported on the GraphQL transport/i,
     );
     expect(factoryMock).not.toHaveBeenCalled();
@@ -255,7 +248,7 @@ describe("getCheckpoint on GraphQL transport", () => {
     });
     mockNext({ query });
 
-    await expect(getCheckpoint(config, "9999999")).rejects.toThrow(
+    await expect(getCheckpoint(context, "9999999")).rejects.toThrow(
       /Checkpoint out of available range/,
     );
   });
@@ -306,7 +299,7 @@ describe("getDelegatedStakes on GraphQL transport", () => {
     mockNext({ query });
 
     // WHEN
-    const result = await getDelegatedStakes(config, owner);
+    const result = await getDelegatedStakes(context, owner);
 
     // THEN
     expect(result).toHaveLength(2);
@@ -347,7 +340,7 @@ describe("getDelegatedStakes on GraphQL transport", () => {
     mockNext({ query });
 
     // WHEN
-    const result = await getDelegatedStakes(config, owner);
+    const result = await getDelegatedStakes(context, owner);
 
     // THEN
     expect(result).toHaveLength(1);
@@ -380,7 +373,7 @@ describe("getDelegatedStakes on GraphQL transport", () => {
     mockNext({ query });
 
     // WHEN
-    const result = await getDelegatedStakes(config, owner);
+    const result = await getDelegatedStakes(context, owner);
 
     // THEN
     expect(result).toHaveLength(1);
@@ -407,7 +400,7 @@ describe("getDelegatedStakes on GraphQL transport", () => {
     mockNext({ query });
 
     // WHEN
-    await getDelegatedStakes(config, "0x42");
+    await getDelegatedStakes(context, "0x42");
 
     // THEN
     const expected = "0x" + "0".repeat(62) + "42";
@@ -451,7 +444,7 @@ describe("getDelegatedStakes on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      const result = await getDelegatedStakes(config, owner);
+      const result = await getDelegatedStakes(context, owner);
 
       // THEN
       expect(result).toHaveLength(1);
@@ -502,7 +495,7 @@ describe("getDelegatedStakes on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      await getDelegatedStakes(config, owner);
+      await getDelegatedStakes(context, owner);
 
       // THEN
       const vars = singleRateVars(query);
@@ -523,7 +516,7 @@ describe("getDelegatedStakes on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      const result = await getDelegatedStakes(config, owner);
+      const result = await getDelegatedStakes(context, owner);
 
       // THEN
       expect(result[0].stakes[0].status).toBe("Pending");
@@ -559,7 +552,7 @@ describe("getDelegatedStakes on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      const result = await getDelegatedStakes(config, owner);
+      const result = await getDelegatedStakes(context, owner);
 
       // THEN
       // Pre-retry items must be discarded — only post-retry stakes survive.
@@ -594,7 +587,7 @@ describe("getDelegatedStakes on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN / THEN
-      await expect(getDelegatedStakes(config, owner)).rejects.toThrow(/outside available range/);
+      await expect(getDelegatedStakes(context, owner)).rejects.toThrow(/outside available range/);
     });
   });
 });
@@ -608,7 +601,9 @@ describe("getValidators on GraphQL transport", () => {
     mockNext({ query });
 
     // WHEN / THEN
-    await expect(getValidators(config)).rejects.toThrow(/system state unavailable; epoch boundary/);
+    await expect(getValidators(context)).rejects.toThrow(
+      /system state unavailable; epoch boundary/,
+    );
     expect(query).toHaveBeenCalledTimes(1);
     expect(singleRateCalls(query)).toHaveLength(0);
     expect(batchExchangeRateCalls(query)).toHaveLength(0);
@@ -630,7 +625,7 @@ describe("getValidators on GraphQL transport", () => {
     mockNext({ query });
 
     // WHEN
-    const result = await getValidators(config);
+    const result = await getValidators(context);
 
     // THEN
     expect(result).toHaveLength(2);
@@ -665,7 +660,7 @@ describe("getValidators on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      const result = await getValidators(config);
+      const result = await getValidators(context);
 
       // THEN
       expect(result).toHaveLength(1);
@@ -700,7 +695,7 @@ describe("getValidators on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      await getValidators(config);
+      await getValidators(context);
 
       // THEN
       // 1 system-state + 3 parallel single-query rate fetches (N<RATE_BATCH_CHUNK_SIZE).
@@ -732,7 +727,7 @@ describe("getValidators on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      const result = await getValidators(config);
+      const result = await getValidators(context);
 
       // THEN
       expect(result).toHaveLength(N);
@@ -759,7 +754,7 @@ describe("getValidators on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      await getValidators(config);
+      await getValidators(context);
 
       // THEN
       expect(singleRateVars(query)).toEqual([{ table: "0xratesY", literal: "95u64" }]);
@@ -771,7 +766,7 @@ describe("getValidators on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      const result = await getValidators(config);
+      const result = await getValidators(context);
 
       // THEN
       expect(result).toEqual([]);
@@ -800,7 +795,7 @@ describe("getValidators on GraphQL transport", () => {
       mockNext({ query });
 
       // WHEN
-      const result = await getValidators(config);
+      const result = await getValidators(context);
 
       // THEN
       expect(result).toHaveLength(3);
@@ -827,7 +822,7 @@ describe("executeTransactionBlock on GraphQL transport (mock)", () => {
     mockNext({ query });
 
     // WHEN
-    const result = await executeTransactionBlock(config, {
+    const result = await executeTransactionBlock(context, {
       transactionBlock: txBytes,
       signature: signatures,
     } as never);
@@ -849,7 +844,7 @@ describe("executeTransactionBlock on GraphQL transport (mock)", () => {
     mockNext({ query });
 
     // WHEN
-    await executeTransactionBlock(config, {
+    await executeTransactionBlock(context, {
       transactionBlock: new Uint8Array([0]),
       signature: "single-sig",
     } as never);
@@ -866,7 +861,7 @@ describe("executeTransactionBlock on GraphQL transport (mock)", () => {
     mockNext({ query });
 
     // WHEN
-    const result = await executeTransactionBlock(config, {
+    const result = await executeTransactionBlock(context, {
       transactionBlock: new Uint8Array([0]),
       signature: "sig",
     } as never);
@@ -877,9 +872,9 @@ describe("executeTransactionBlock on GraphQL transport (mock)", () => {
   });
 });
 
-// ---- graphqlFetcher: request-id stamping wrapper ----
+// ---- createGraphqlFetcher: request-id stamping wrapper ----
 
-describe("graphqlFetcher", () => {
+describe("createGraphqlFetcher", () => {
   let originalFetch: typeof fetch;
   let mockFetch: jest.Mock;
 
@@ -892,6 +887,8 @@ describe("graphqlFetcher", () => {
   afterEach(() => {
     global.fetch = originalFetch;
   });
+
+  const graphqlFetcher = createGraphqlFetcher((url, init) => global.fetch(url, init), noopLogger);
 
   const mockResponse = (
     body: unknown,
@@ -991,7 +988,7 @@ describe("getOperations on GraphQL transport", () => {
     });
     mockNext({ query });
 
-    const ops = await getOperations(config, "acc-1", ADDR, undefined);
+    const ops = await getOperations(context, "acc-1", ADDR, undefined);
 
     expect(query).toHaveBeenCalledTimes(1);
     expect(Array.isArray(ops)).toBe(true);
@@ -1030,7 +1027,7 @@ describe("getOperations on GraphQL transport", () => {
       });
     mockNext({ query });
 
-    const ops = await getOperations(config, "acc-1", ADDR, undefined);
+    const ops = await getOperations(context, "acc-1", ADDR, undefined);
 
     expect(query).toHaveBeenCalledTimes(2);
     expect(query.mock.calls[1][0].variables.before).toBe("cursor-page-2");
@@ -1056,7 +1053,7 @@ describe("getOperations on GraphQL transport", () => {
       });
     mockNext({ query });
 
-    await getOperations(config, "acc-1", ADDR, "0xcursorDigest");
+    await getOperations(context, "acc-1", ADDR, "0xcursorDigest");
 
     // `afterCheckpoint` is exclusive, so 41 is what keeps checkpoint 42 in range.
     expect(query.mock.calls[1][0].variables.afterCheckpoint).toBe(41);
@@ -1078,7 +1075,7 @@ describe("getOperations on GraphQL transport", () => {
       });
     mockNext({ query });
 
-    await getOperations(config, "acc-1", ADDR, "0xgenesisDigest");
+    await getOperations(context, "acc-1", ADDR, "0xgenesisDigest");
 
     expect(query.mock.calls[1][0].variables.afterCheckpoint).toBeUndefined();
   });
@@ -1107,7 +1104,7 @@ describe("getOperations on GraphQL transport", () => {
     });
     mockNext({ query });
 
-    const ops = await getOperations(config, "acc-1", ADDR, undefined);
+    const ops = await getOperations(context, "acc-1", ADDR, undefined);
     const hashes = ops.map(o => o.hash);
     expect(hashes).toContain("0xfinalized");
     expect(hashes).not.toContain("0xlagged");
@@ -1136,7 +1133,7 @@ describe("getOperations on GraphQL transport", () => {
     });
     mockNext({ query });
 
-    const ops = await getOperations(config, "acc-1", ADDR, undefined);
+    const ops = await getOperations(context, "acc-1", ADDR, undefined);
     expect(ops.find(o => o.hash === "0xfail")?.hasFailed).toBe(true);
   });
 });
@@ -1276,7 +1273,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
   it("keeps the cursor's own checkpoint in range when descending", async () => {
     const { filters } = stub(12, [[node("tx-a", 12), node("tx-m", 12)]]);
 
-    const page = await getListOperations(config, addr("11"), "desc", `${TS}:tx-m`);
+    const page = await getListOperations(context, addr("11"), "desc", `${TS}:tx-m`);
 
     // `beforeCheckpoint` is the exclusive upper bound, so 13 keeps checkpoint 12 in range.
     expect(filters[0]?.beforeCheckpoint).toBe(13);
@@ -1286,7 +1283,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
   it("keeps the cursor's own checkpoint in range when ascending", async () => {
     const { filters } = stub(12, [[node("tx-a", 12), node("tx-m", 12)]]);
 
-    const page = await getListOperations(config, addr("11"), "asc", `${TS}:tx-a`);
+    const page = await getListOperations(context, addr("11"), "asc", `${TS}:tx-a`);
 
     expect(filters[0]?.afterCheckpoint).toBe(11);
     expect(page.items.map(op => op.tx.hash)).toEqual(["tx-m"]);
@@ -1298,7 +1295,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
     );
     const { filters } = stub(12, [stalled, [node("tx-older", 11, "2026-05-18T00:00:00.000Z")]]);
 
-    const page = await getListOperations(config, addr("11"), "desc", `${TS}:tx-000`);
+    const page = await getListOperations(context, addr("11"), "desc", `${TS}:tx-000`);
 
     expect(filters).toHaveLength(2);
     expect(filters[0]?.beforeCheckpoint).toBe(13);
@@ -1318,7 +1315,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
     ];
     const { filters } = stub(12, [full]);
 
-    const page = await getListOperations(config, addr("11"), "desc", `${TS}:tx-cursor`);
+    const page = await getListOperations(context, addr("11"), "desc", `${TS}:tx-cursor`);
 
     expect(filters[0]?.beforeCheckpoint).toBe(13);
     expect(page.items).toHaveLength(49);
@@ -1331,7 +1328,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
   it("requests the oldest slice when walking ascending", async () => {
     const { windows, filters } = stub(12, [[node("tx-a", 12)]]);
 
-    await getListOperations(config, addr("11"), "asc", `${TS}:tx-cursor`);
+    await getListOperations(context, addr("11"), "asc", `${TS}:tx-cursor`);
 
     expect(windows[0]).toEqual({ first: 50, last: null });
     expect(filters[0]?.afterCheckpoint).toBe(11);
@@ -1340,7 +1337,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
   it("requests the newest slice when walking descending", async () => {
     const { windows } = stub(12, [[node("tx-a", 12)]]);
 
-    await getListOperations(config, addr("11"), "desc", `${TS}:tx-cursor`);
+    await getListOperations(context, addr("11"), "desc", `${TS}:tx-cursor`);
 
     expect(windows[0]).toEqual({ first: null, last: 50 });
   });
@@ -1353,7 +1350,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
     );
     stub(12, [full], true, true);
 
-    const page = await getListOperations(config, addr("11"), "asc", `${TS}:tx-cursor`);
+    const page = await getListOperations(context, addr("11"), "asc", `${TS}:tx-cursor`);
 
     expect(page.items).toHaveLength(50);
     expect(page.next).toEqual(expect.any(String));
@@ -1366,7 +1363,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
     );
     stub(12, [full], true, false);
 
-    const page = await getListOperations(config, addr("11"), "asc", `${TS}:tx-cursor`);
+    const page = await getListOperations(context, addr("11"), "asc", `${TS}:tx-cursor`);
 
     expect(page.items).toHaveLength(50);
     expect(page.next).toBeUndefined();
@@ -1377,7 +1374,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
   it("sends no lower bound when paging ascending from checkpoint zero", async () => {
     const { filters } = stub(0, [[node("tx-a", 0)]]);
 
-    await getListOperations(config, addr("11"), "asc", `${TS}:tx-cursor`);
+    await getListOperations(context, addr("11"), "asc", `${TS}:tx-cursor`);
 
     expect(filters[0]?.afterCheckpoint).toBeUndefined();
   });
@@ -1388,7 +1385,7 @@ describe("getListOperations cursor bounds on the GraphQL transport", () => {
     const full = Array.from({ length: 50 }, (_, i) => node(`tx-${String(i).padStart(3, "0")}`, 11));
     stub(12, [full], false);
 
-    const page = await getListOperations(config, addr("11"), "desc", `${TS}:tx-cursor`);
+    const page = await getListOperations(context, addr("11"), "desc", `${TS}:tx-cursor`);
 
     expect(page.items).toHaveLength(50);
     expect(page.next).toBeUndefined();
@@ -1417,7 +1414,7 @@ describe("getStakingExtraByDigest on GraphQL transport", () => {
       ),
     );
     mockNext({ query });
-    const out = await getStakingExtraByDigest(config, "0xdigest", "DELEGATE");
+    const out = await getStakingExtraByDigest(context, "0xdigest", "DELEGATE");
     expect(out).toEqual({ validatorAddress: "0xval1", stakedAmount: "1000000000" });
   });
 
@@ -1429,7 +1426,7 @@ describe("getStakingExtraByDigest on GraphQL transport", () => {
       }),
     );
     mockNext({ query });
-    const out = await getStakingExtraByDigest(config, "0xdigest", "UNDELEGATE");
+    const out = await getStakingExtraByDigest(context, "0xdigest", "UNDELEGATE");
     expect(out).toEqual({ validatorAddress: "0xval2", stakedAmount: "500000000" });
   });
 
@@ -1438,14 +1435,14 @@ describe("getStakingExtraByDigest on GraphQL transport", () => {
       .fn()
       .mockResolvedValueOnce({ data: { transaction: { effects: { events: { nodes: [] } } } } });
     mockNext({ query });
-    const out = await getStakingExtraByDigest(config, "0xmissing", "DELEGATE");
+    const out = await getStakingExtraByDigest(context, "0xmissing", "DELEGATE");
     expect(out).toBeNull();
   });
 
   it("short-circuits to null without a network call for non-staking op types", async () => {
     const query = jest.fn();
     mockNext({ query });
-    const out = await getStakingExtraByDigest(config, "0xdigest", "OUT");
+    const out = await getStakingExtraByDigest(context, "0xdigest", "OUT");
     expect(out).toBeNull();
     expect(query).not.toHaveBeenCalled();
   });
@@ -1467,7 +1464,7 @@ describe("getUnstakedPrincipalByDigest on GraphQL transport", () => {
       .fn()
       .mockResolvedValueOnce(eventsResponse([unstakeNode("1000"), unstakeNode("2000")]));
     mockNext({ query });
-    await expect(getUnstakedPrincipalByDigest(config, "0xdigest")).resolves.toEqual(
+    await expect(getUnstakedPrincipalByDigest(context, "0xdigest")).resolves.toEqual(
       new BigNumber(3000),
     );
   });
@@ -1476,7 +1473,7 @@ describe("getUnstakedPrincipalByDigest on GraphQL transport", () => {
     const nodes = Array.from({ length: EVENTS_PAGE_SIZE }, () => unstakeNode("1000"));
     const query = jest.fn().mockResolvedValueOnce(eventsResponse(nodes));
     mockNext({ query });
-    await expect(getUnstakedPrincipalByDigest(config, "0xdigest")).rejects.toThrow(
+    await expect(getUnstakedPrincipalByDigest(context, "0xdigest")).rejects.toThrow(
       "may exceed one page",
     );
   });

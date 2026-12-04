@@ -484,7 +484,7 @@ describe("memory distribution", () => {
     expect(distribute(state).languagePackBlocks).toBe(10);
   });
 
-  test("predicts out of memory before the final storage block is used", () => {
+  test("allows apps to fill the storage up to the last block", () => {
     const state = createState();
     const { appsSpaceBlocks } = distribute(state);
 
@@ -493,14 +493,14 @@ describe("memory distribution", () => {
         name: "Test app",
         updated: true,
         hash: "",
-        blocks: appsSpaceBlocks - 2,
+        blocks: appsSpaceBlocks,
         version: "",
         availableVersion: "",
       },
     ];
     expect(isOutOfMemoryState(state)).toBe(false);
 
-    state.installed = [{ ...state.installed[0], blocks: appsSpaceBlocks - 1 }];
+    state.installed = [{ ...state.installed[0], blocks: appsSpaceBlocks + 1 }];
     expect(isOutOfMemoryState(state)).toBe(true);
   });
 });

@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { AppConfigToolProps } from "@devtools/app-config";
 
 export const appConfig: ToolMetadata = {
-  label: "app-config",
+  label: "App config",
   kind: ToolKind.SHARED,
   category: Category.CONFIGURATION,
   owner: "Platform",

@@ -7,6 +7,7 @@ import { XRP_ACCOUNT } from "./account.mock";
 
 export const mockBroadcast = jest.fn<Promise<Operation>, [SignedOperation]>();
 export const mockSignedInput = jest.fn();
+export const buildDeviceInitializationInput = jest.fn(async () => ({}));
 
 export const signedOperation = {
   signature: "signature",
@@ -37,10 +38,6 @@ export function createIntent(_: unknown, input: unknown, callbacks: unknown) {
   mockSignedInput(input);
 
   return { input, callbacks };
-}
-
-export async function buildDeviceInitializationInput() {
-  return {};
 }
 
 type DeviceIntentExecutorProps = Readonly<{

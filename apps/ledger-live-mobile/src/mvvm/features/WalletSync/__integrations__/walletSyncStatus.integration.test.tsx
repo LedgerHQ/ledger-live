@@ -48,7 +48,7 @@ describe("WalletSyncStatus", () => {
     });
 
     server.use(
-      http.get("https://trustchain-backend.api.aws.stg.ldg-tech.com/v1/challenge", () => {
+      http.get("https://trustchain-backend.api.ledger-test.com/v1/challenge", () => {
         return HttpResponse.error();
       }),
     );

@@ -1,6 +1,6 @@
 import type BigNumber from "bignumber.js";
 import type { Observable } from "rxjs";
-import type { PcztTransaction } from "@ledgerhq/live-signer-zcash";
+import type { PcztTransaction } from "../types/signer";
 
 export type SyncShieldedArgs = {
   startBlockHeight: number;
@@ -266,7 +266,7 @@ export type BuildTransactionArgs = {
     derivationScope: number;
     addressIndex: number;
   }>;
-  outputs: Array<{ address: string; valueZat: string; memo?: string }>;
+  outputs: Array<{ address: string; valueZat: string; memo?: string; account?: number }>;
   anchorHeight?: number;
 };
 

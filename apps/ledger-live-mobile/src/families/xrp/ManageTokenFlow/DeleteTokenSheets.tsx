@@ -33,10 +33,6 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
         testID: "xrp-delete-token-blocked",
       };
     case "confirm": {
-      const confirmKey =
-        viewModel.token.tokenType === "iou"
-          ? "xrp.manageAssets.deleteConfirm.descriptionIou"
-          : "xrp.manageAssets.deleteConfirm.description";
       const statusError = viewModel.statusError;
       const values = statusError && { ...statusError, message: statusError.message };
       const titleKey = `errors.${statusError?.name}.title`;
@@ -46,7 +42,11 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
         preset: "info",
         testID: "xrp-delete-token-confirm",
         title: t("xrp.manageAssets.deleteConfirm.title", { ticker }),
-        description: t(confirmKey, { accountName: viewModel.accountName }),
+        description: viewModel.unlockedAmount
+          ? t("xrp.manageAssets.deleteConfirm.description", {
+              amount: viewModel.unlockedAmount,
+            })
+          : t("xrp.manageAssets.deleteConfirm.descriptionWithoutAmount"),
         banner: statusError && {
           appearance: "error",
           title: t(i18n.exists(titleKey) ? titleKey : "errors.generic.title", values),

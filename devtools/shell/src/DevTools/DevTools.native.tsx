@@ -18,17 +18,24 @@ export interface DevToolsProps extends DevToolsBaseProps {
 
 const Stack = createNativeStackNavigator<DevToolsParamList>();
 
-export function DevTools({ config = [], footer, screenOptions }: DevToolsProps) {
-  const { shell } = useDevToolsViewModel({ config, footer });
+export function DevTools({ config = [], footer, screenOptions, initialToolId }: DevToolsProps) {
+  const { shell, startToolId } = useDevToolsViewModel({ config, footer, initialToolId });
 
   return (
     <BottomSheetModalProvider>
       <DevToolsProvider value={config}>
         <DevToolsShellProvider value={shell}>
-          <Stack.Navigator screenOptions={screenOptions}>
+          <Stack.Navigator
+            screenOptions={screenOptions}
+            initialRouteName={startToolId ? "tool" : "categories"}
+          >
             <Stack.Screen name="categories" component={CategoriesScreen} />
             <Stack.Screen name="tools" component={ToolsScreen} />
-            <Stack.Screen name="tool" component={ToolScreen} />
+            <Stack.Screen
+              name="tool"
+              component={ToolScreen}
+              initialParams={startToolId ? { toolId: startToolId } : undefined}
+            />
           </Stack.Navigator>
         </DevToolsShellProvider>
       </DevToolsProvider>

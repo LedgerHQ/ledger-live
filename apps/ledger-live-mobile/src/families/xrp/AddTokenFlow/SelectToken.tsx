@@ -96,7 +96,11 @@ export default function SelectToken(props: Props) {
 
   const renderEmpty = () => {
     if (viewModel.isLoading) {
-      return <Spinner />;
+      return (
+        <Box lx={{ alignItems: "center", paddingVertical: "s24" }} testID="xrp-token-list-loading">
+          <Spinner />
+        </Box>
+      );
     }
 
     if (viewModel.isError) {
@@ -147,6 +151,7 @@ export default function SelectToken(props: Props) {
         isRequestingToBeOpened={viewModel.isEmpty}
         onClose={viewModel.isEmpty ? viewModel.onClose : undefined}
         enableDynamicSizing
+        contentHasBottomSpace
         restoreOnFocus
         testID="xrp-no-assets-sheet"
       >

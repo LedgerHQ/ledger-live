@@ -1,10 +1,4 @@
-import {
-  intParser,
-  floatParser,
-  boolParser,
-  stringParser,
-  stringArrayParser,
-} from "@ledgerhq/live-env";
+import { intParser, floatParser, boolParser, stringParser } from "@ledgerhq/live-env";
 
 const teamCoinIntegration = {
   A4_URL_STG: {
@@ -186,16 +180,6 @@ const teamCoinIntegration = {
     def: false,
     parser: boolParser,
     desc: "is walletconnect enabled",
-  },
-  WALLETCONNECT_PROJECT_ID: {
-    def: "053f3301d5f72cf59dbab8ebeab71f23",
-    parser: stringParser,
-    desc: "WalletConnect Project ID",
-  },
-  NFT_CURRENCIES: {
-    def: ["avalanche_c_chain", "bsc", "ethereum", "polygon", "solana"],
-    parser: stringArrayParser,
-    desc: "set the currencies where NFT is active",
   },
   NFT_METADATA_SERVICE: {
     def: "https://nft.api.live.ledger.com",

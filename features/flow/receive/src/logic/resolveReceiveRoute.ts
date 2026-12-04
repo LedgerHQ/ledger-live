@@ -13,7 +13,8 @@ export type ResolveReceiveRouteInput<A> = Readonly<{
   /** The legacy id of the main account, its token account's parent for a token. */
   legacyAccountId: string;
   asset: Pick<CryptoOrTokenCurrency, "id" | "type">;
-  family: string;
+  /** The id of the main account's currency. */
+  currencyId: string;
   familyConfig: GetReceiveFamilyConfig<A> | undefined;
   featureFlags: PartialFeatures;
   legacyAccount: A;
@@ -28,7 +29,7 @@ export function resolveReceiveRoute<A>({
   accounts,
   legacyAccountId,
   asset,
-  family,
+  currencyId,
   familyConfig,
   featureFlags,
   legacyAccount,
@@ -39,9 +40,9 @@ export function resolveReceiveRoute<A>({
   if (!target) return undefined;
 
   const { isSupported } = resolveReceiveFamilyConfig({
-    family,
+    currencyId,
     familyConfig: familyConfig?.({ asset, featureFlags, legacyAccount }),
-    excludedFamilies: flag.params?.excludedFamilies ?? [],
+    excludedCurrencyIds: flag.params?.excludedCurrencyIds ?? [],
   });
   return isSupported ? target : undefined;
 }

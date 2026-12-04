@@ -1,7 +1,6 @@
 import type { Tool } from "@devtools/registry";
 import { useToolProps } from "../../context";
 import { KindTag } from "../KindTag/KindTag";
-import { MiniTag } from "../MiniTag/MiniTag";
 
 interface ToolShellProps {
   tool: Tool;
@@ -27,7 +26,6 @@ export function ToolShell({ tool, onBack }: ToolShellProps) {
         </div>
         <div className="flex items-center gap-8 shrink-0">
           {tool.kind && <KindTag kind={tool.kind} />}
-          {tool.owner && <MiniTag label={tool.owner} />}
         </div>
       </div>
       <div className="flex-1 overflow-y-auto">

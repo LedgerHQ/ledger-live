@@ -71,7 +71,6 @@ function recipientAddress(tx: Transaction): string {
 function useSendFlowFixture(entry: ContactsEntry) {
   const tx = entry.transaction;
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     settings: SETTINGS,
     speculosApp: tx.accountToDebit.currency.speculosApp,
     cliCommands: [liveDataWithRecipientAddressCommand(tx)],

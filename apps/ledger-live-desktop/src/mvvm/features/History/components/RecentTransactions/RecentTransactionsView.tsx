@@ -38,8 +38,8 @@ export function RecentTransactionsView({
         </SubheaderRow>
       </Subheader>
 
-      <div className="text-body">
-        <TableRoot appearance="plain" className="w-full overflow-hidden rounded-12 bg-overlay">
+      <div>
+        <TableRoot appearance="plain" className="w-full overflow-hidden">
           <Table>
             <HistoryTableHeader />
             <TableBody>

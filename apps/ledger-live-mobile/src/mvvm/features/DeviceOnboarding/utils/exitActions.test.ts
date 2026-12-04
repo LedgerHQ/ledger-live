@@ -1,8 +1,5 @@
 import { DeviceModelId as DmkDeviceModelId } from "@ledgerhq/device-management-kit";
-import type {
-  DeviceOnboardingContext,
-  DeviceOnboardingExitReason,
-} from "@features/platform-device-onboarding";
+import type { DeviceOnboardingExitReason } from "@features/platform-device-onboarding";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import {
@@ -16,7 +13,7 @@ import {
 import { StackActions } from "@react-navigation/native";
 import { NavigatorName, ScreenName } from "~/const";
 import type { SeededResult } from "@features/platform-device-onboarding-analytics";
-import { exitActions, exitOutcome } from "./exitActions";
+import { exitActions } from "./exitActions";
 
 const seededResult: SeededResult = {
   deviceType: DmkDeviceModelId.STAX,
@@ -210,25 +207,6 @@ describe("exitActions", () => {
     });
   });
 
-  it.each([
-    ["completed", {}, "done"],
-    ["offerLedgerSync", {}, "syncOffer"],
-    ["resumeFirmwareUpdate", {}, "aborted"],
-    ["userQuit", { genuine: true }, "done"],
-    ["userQuit", { genuine: false }, "aborted"],
-    ["legacyFallback", { seeded: false }, "legacy"],
-    ["legacyFallback", { genuine: true }, "done"],
-    ["legacyFallback", { genuine: false }, "aborted"],
-    ["legacyFallback", { genuine: false, firmwareVersion: null }, "legacy"],
-    [
-      "legacyFallback",
-      { genuine: true, onboardedOnEntry: true, connectSeededDevice: false },
-      "legacy",
-    ],
-  ] as const)("should end the funnel on %s %o as %s", (reason, overrides, outcome) => {
-    expect(exitOutcome(reason, exitContext(overrides))).toBe(outcome);
-  });
-
   it("should open the legacy setup when an unseeded device falls back", () => {
     const { rootNavigated, wentBack, dispatched } = leave("legacyFallback", { outcome: "legacy" });
 
@@ -363,28 +341,4 @@ function lastRoute(routes: Route[], path: string[] = []): { path: string[]; para
   const route = routes[routes.length - 1];
   const next = [...path, route.name];
   return route.state ? lastRoute(route.state.routes, next) : { path: next, params: route.params };
-}
-
-function exitContext({
-  genuine = false,
-  seeded = true,
-  firmwareVersion = "2.4.0",
-  onboardedOnEntry,
-  connectSeededDevice,
-}: {
-  genuine?: boolean;
-  seeded?: boolean;
-  firmwareVersion?: string | null;
-  onboardedOnEntry?: boolean;
-  connectSeededDevice?: boolean;
-}): DeviceOnboardingContext {
-  return {
-    sessionId: "session-1",
-    isOnboarded: seeded,
-    firmwareVersion,
-    deviceModelId: DmkDeviceModelId.STAX,
-    genuineVerdict: { sessionId: "session-1", isGenuine: genuine },
-    onboardedOnEntry,
-    connectSeededDevice,
-  } as DeviceOnboardingContext;
 }

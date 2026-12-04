@@ -1,16 +1,17 @@
 import type { DeviceModelId } from "@ledgerhq/devices";
 import { findSubAccountById } from "@ledgerhq/ledger-wallet-framework/account/helpers";
-import suiConfig from "../config";
+import type { SuiResolvedContext } from "../config";
 import { craftTransaction } from "../logic";
 import { DEFAULT_COIN_TYPE, toSuiAsset } from "../network/sdk";
 import getResolution from "../signer/getResolution";
 import type { SuiAccount, Transaction } from "../types";
 
 /**
- * @param {Account} account
- * @param {Transaction} transaction
+ * Crafts the account's transaction. The caller resolves the context once, so the build and the
+ * device signing that follows read the same coin config.
  */
 export const buildTransaction = async (
+  context: SuiResolvedContext,
   account: SuiAccount,
   transaction: Transaction,
   withObjects?: boolean,
@@ -31,7 +32,7 @@ export const buildTransaction = async (
   const resolution = getResolution(transaction, deviceModelId, certificateSignatureKind);
 
   return craftTransaction(
-    suiConfig.getCoinConfig(account.currency.id),
+    context,
     {
       intentType: "transaction",
       amount: BigInt(amount.toString()),

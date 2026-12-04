@@ -197,7 +197,6 @@ export function registerNewSendFlowTests(entries: NewSendFlowEntry[]) {
 
     test.describe("Send - new flow", { lock: sendLock.names, ...owner }, () => {
       test.use({
-        userdata: "skip-onboarding-with-last-seen-device",
         speculosApp: tx.accountToDebit.currency.speculosApp,
         cliCommands: [
           liveDataWithRecipientAddressCommand(tx, {

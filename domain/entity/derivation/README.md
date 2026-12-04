@@ -5,7 +5,7 @@
 
 The derivation modes of a currency, as data: which modes an account scan goes through, in which order, the path of each account, and when a mode stops (gap limit, `startsAt`, non-iterable modes, indexes a mode leaves to another, which mode offers a new account).
 
-- `derivationModesOf(currency)`, `scanOf(currency, mode, rules)`, `offersNewAccount(currency, mode, rules)`.
+- `derivationModesOf(currency)`, `scanOf(currency, mode, rules)`, `offersNewAccount(currency, mode, rules)`, `derivationFromPath(currency, path, rules)`, `derivationModeFromPath(currency, path, rules)`.
 - `candidateOf(currency, mode, index)`: an `AccountCandidate`, the network, `AccountPath` and `AddressPath` of one account. The device turns it into an `AccountDescriptor` by deriving its key.
 - `DerivationPathSchema`: branded `DerivationPath`, a full BIP32 path read with `h` hardened markers (`'` and `H` are read as `h`, the `canonicalPath` spelling the descriptor key uses too).
 - `toDescriptorPath` / `fromDescriptorPath` / `LegacyDerivationPathSchema`: the only bridges from and to the legacy path spelling (`44'/60'/0'/0/0`) that ledgerjs signers and derivation schemes read.

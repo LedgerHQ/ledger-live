@@ -1,5 +1,6 @@
 import { estimateFee, fetchAccountInfo } from "../../bridge/bridgeHelpers/api";
-import estimateMaxSpendable from "../../estimateMaxSpendable";
+import { makeEstimateMaxSpendable } from "../../estimateMaxSpendable";
+import { createMockTonContext } from "../../test/context";
 import {
   account,
   accountInfo,
@@ -11,6 +12,8 @@ import {
 } from "../fixtures/common.fixtures";
 
 jest.mock("../../bridge/bridgeHelpers/api");
+
+const estimateMaxSpendable = makeEstimateMaxSpendable(createMockTonContext());
 
 describe("estimateMaxSpendable", () => {
   beforeAll(() => {

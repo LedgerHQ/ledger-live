@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { SettingsRowSelectOption } from "@features/flow-settings";
 import { useDateFormatLabels } from "../copy/useDateFormatLabels";
 import { isSettingsDateFormat, SETTINGS_DATE_FORMATS } from "../logic/dateFormat";
+import { withSettingChangedEvent } from "../logic/settingChangedEvent";
 import { useDateFormatSettingsPort } from "../useGeneralSettingsPort";
 import {
   useGeneralSectionViewModel,
@@ -83,7 +84,11 @@ export function useGeneralSectionSheetsViewModel(): GeneralSectionSheetsViewMode
         value: dateFormat,
         options: dateFormatOptions,
         hasSearch: false,
-        onSelect: onSelectDateFormat,
+        onSelect: withSettingChangedEvent("date format", {
+          value: dateFormat,
+          options: dateFormatOptions,
+          onSelect: onSelectDateFormat,
+        }),
       },
       currency: {
         id: "currency",

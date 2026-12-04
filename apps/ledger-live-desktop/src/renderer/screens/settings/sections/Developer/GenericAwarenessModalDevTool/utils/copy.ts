@@ -3,8 +3,6 @@ export const COPY = {
   rowDesc:
     "Build carousel, feature intro, or prompt content cards, choose app start or banner/deeplink trigger, preview the modal, and clear QA cards from the store.",
   open: "Open",
-  back: "Back",
-  title: "Generic awareness modal — QA",
   sectionConfiguration: "Configuration",
   sectionActions: "Actions",
   sectionSavedCards: "Saved QA content cards",

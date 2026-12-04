@@ -1,16 +1,7 @@
 import React from "react";
 import BigNumber from "bignumber.js";
 import { useTranslation } from "react-i18next";
-import {
-  Banner,
-  Button,
-  Divider,
-  Link,
-  Skeleton,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@ledgerhq/lumen-ui-react";
+import { Banner, Button, Divider, Skeleton } from "@ledgerhq/lumen-ui-react";
 import { LedgerLogo } from "@ledgerhq/lumen-ui-react/symbols";
 import { CryptoIcon } from "@ledgerhq/crypto-icons";
 import type { TokenCurrency } from "@domain/entity-currency-token";
@@ -21,8 +12,8 @@ import type { Account } from "@ledgerhq/types-live";
 import { TrackScreen } from "@shared/analytics-react";
 import { useSelector } from "LLD/hooks/redux";
 import TranslatedError from "~/renderer/components/TranslatedError";
-import { openURL } from "~/renderer/linking";
 import { localeSelector } from "~/renderer/reducers/settings";
+import { IssuerLink } from "../../components/IssuerLink";
 import { LabelWithInfo } from "../../components/LabelWithInfo";
 import { SignatureSteps } from "../../components/Signature";
 import { StepScreen } from "../../components/StepScreen";
@@ -30,6 +21,8 @@ import { BalanceLimitScreen } from "../../components/TrustSettings/BalanceLimitS
 import { TrustSettingsRows } from "../../components/TrustSettings/TrustSettingsRows";
 import { XrpAmount } from "../../components/XrpAmount";
 import { type ReviewAssetViewModel, useReviewAssetViewModel } from "./useReviewAssetViewModel";
+
+const ADD_TRACK_NAMES = { success: "Step Confirmed", error: "Step Confirmation Error" };
 
 type Props = Readonly<{
   account: Account;
@@ -90,38 +83,12 @@ function LockedAmount({ account }: Readonly<{ account: Account }>) {
         currency={account.currency}
         value={new BigNumber(reserves.data.increment)}
         size="md"
+        showAllDigits
       />
     );
   }
 
   return <ValueSkeleton testID="xrp-add-asset-locked-amount-loading" />;
-}
-
-function AssetName({ name, explorerUrl }: Readonly<{ name: string; explorerUrl?: string }>) {
-  const { t } = useTranslation();
-
-  if (!explorerUrl) return name;
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          href={explorerUrl}
-          appearance="base"
-          size="inherit"
-          underline={false}
-          onClick={event => {
-            event.preventDefault();
-            openURL(explorerUrl);
-          }}
-          data-testid="xrp-add-asset-issuer-link"
-        >
-          {name}
-        </Link>
-      </TooltipTrigger>
-      <TooltipContent>{t("xrp.addToken.review.viewIssuer")}</TooltipContent>
-    </Tooltip>
-  );
 }
 
 function StatusBanner({ viewModel }: Readonly<{ viewModel: ReviewAssetViewModel }>) {
@@ -166,7 +133,14 @@ function StatusBanner({ viewModel }: Readonly<{ viewModel: ReviewAssetViewModel 
   return (
     <Banner
       appearance="error"
-      description={<TranslatedError error={viewModel.error} field="title" />}
+      description={
+        <>
+          <span className="block">
+            <TranslatedError error={viewModel.error} field="title" />
+          </span>
+          <TranslatedError error={viewModel.error} field="description" />
+        </>
+      }
       data-testid="xrp-add-asset-error"
     />
   );
@@ -180,22 +154,16 @@ export function ReviewAsset({ account, token, onBack, onClose }: Props) {
 
   if (signature.phase !== "idle") {
     return (
-      <>
-        {signature.phase === "success" ? (
-          <TrackScreen category="XRP add token" name="Step Confirmed" />
-        ) : null}
-        {signature.phase === "error" ? (
-          <TrackScreen category="XRP add token" name="Step Confirmation Error" />
-        ) : null}
-        <SignatureSteps
-          signature={signature}
-          successTitle={t("xrp.addToken.result.successTitle")}
-          successDescription={t("xrp.addToken.result.successDescription")}
-          hideViewDetails
-          errorTitle={t("xrp.addToken.result.errorTitle")}
-          onClose={onClose}
-        />
-      </>
+      <SignatureSteps
+        signature={signature}
+        successTitle={t("xrp.addToken.result.successTitle")}
+        successDescription={t("xrp.addToken.result.successDescription")}
+        hideViewDetails
+        errorTitle={t("xrp.addToken.result.errorTitle")}
+        trackCategory="XRP add token"
+        trackNames={ADD_TRACK_NAMES}
+        onClose={onClose}
+      />
     );
   }
 
@@ -228,7 +196,11 @@ export function ReviewAsset({ account, token, onBack, onClose }: Props) {
           <CryptoIcon ledgerId={account.currency.id} ticker={account.currency.ticker} size={20} />
         </Row>
         <Row label={t("xrp.addToken.review.asset")} testID="xrp-add-asset-asset">
-          <AssetName name={token.name} explorerUrl={viewModel.explorerUrl} />
+          <IssuerLink
+            label={token.name}
+            explorerUrl={viewModel.explorerUrl}
+            testID="xrp-add-asset-issuer-link"
+          />
           <CryptoIcon
             ledgerId={token.id}
             ticker={token.ticker}
@@ -254,7 +226,12 @@ export function ReviewAsset({ account, token, onBack, onClose }: Props) {
           {viewModel.bridgePending ? (
             <ValueSkeleton testID="xrp-add-asset-network-fee-loading" />
           ) : (
-            <XrpAmount currency={account.currency} value={viewModel.networkFee} size="md" />
+            <XrpAmount
+              currency={account.currency}
+              value={viewModel.networkFee}
+              size="md"
+              showAllDigits
+            />
           )}
         </Row>
         <Row

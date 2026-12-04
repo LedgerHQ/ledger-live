@@ -1,11 +1,12 @@
 import {
   KNOWN_TOPICS,
   MAX_FOLLOWEES_PER_TOPIC,
-  MIN_NEURON_STAKE,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_MINIMUM_DISSOLVE_DELAY_TO_VOTE,
   SECONDS_IN_DAY,
 } from "@ledgerhq/live-common/families/internet_computer/consts";
+import { DEFAULT_MIN_NEURON_STAKE } from "@ledgerhq/live-common/families/internet_computer/tuning";
+import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import BigNumber from "bignumber.js";
 import React from "react";
 import { fireEvent, render, screen } from "tests/testSetup";
@@ -225,7 +226,7 @@ describe("StepSplitNeuron", () => {
   it("shows the range the canister will accept for this neuron", () => {
     const neuron = makeHealthyNeuron({
       id: 5n,
-      cachedNeuronStakeE8s: BigInt(4 * MIN_NEURON_STAKE),
+      cachedNeuronStakeE8s: BigInt(4 * DEFAULT_MIN_NEURON_STAKE),
     });
     const props = makeStepProps({
       neurons: [neuron],
@@ -239,6 +240,32 @@ describe("StepSplitNeuron", () => {
     const text = container.textContent?.replace(/\u00a0/g, " ");
     expect(text).toContain("1.0001");
     expect(text).toContain("3 ICP");
+  });
+
+  it("follows a config change while the same account stays mounted", () => {
+    const neuron = makeHealthyNeuron({
+      id: 5n,
+      cachedNeuronStakeE8s: BigInt(4 * DEFAULT_MIN_NEURON_STAKE),
+    });
+    const props = makeStepProps({
+      neurons: [neuron],
+      selectedNeuronId: "5",
+      transaction: { amount: new BigNumber(0) },
+    });
+    const { container, rerender } = render(<StepSplitNeuron {...props} />);
+    const text = () => container.textContent?.replace(/\u00a0/g, " ");
+    expect(text()).toContain("1.0001");
+
+    try {
+      LiveConfig.setOverride("config_currency_internet_computer", {
+        fees: { transferFee: 20_000 },
+      });
+      rerender(<StepSplitNeuron {...props} />);
+
+      expect(text()).toContain("1.0002");
+    } finally {
+      LiveConfig.setAllOverrides({});
+    }
   });
 
   it("keeps continue disabled until an amount is entered", () => {

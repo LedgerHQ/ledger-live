@@ -10,5 +10,7 @@
 
 ### 🔗 Context
 
+<!-- Only the one ticket this PR delivers; never list related, parent, follow-up or past tickets (automation pings every mentioned LIVE-*). Link past work with a PR (#1234). Omit anything that does not apply. -->
+
 - **JIRA / GitHub issue**: <!-- e.g. [LLD-1234] or #456 -->
-- **ADR** (if any): <!-- link to the relevant architectural decision record -->
+- **ADR** (if any): <!-- only if this PR implements or changes an ADR; otherwise delete this line -->

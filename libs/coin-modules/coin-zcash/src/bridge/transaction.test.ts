@@ -92,15 +92,28 @@ describe("transaction serialization", () => {
 
   // The optional fields are spread conditionally, so an absent one must stay
   // absent rather than round-trip as an explicit `undefined`.
-  it.each(["sender", "recipientType", "selfTransfer", "memo", "zcashFee", "changeAmount"] as const)(
-    "leaves %s out when it was never set",
-    field => {
-      const { [field]: _omitted, ...withoutField } = raw;
+  // Index 0 is a valid account, so the conditional spread must not drop it.
+  it.each([0, 7])("round-trips the recipient account index %d", recipientAccountIndex => {
+    const withIndex = { ...raw, recipientAccountIndex };
 
-      const tx = fromTransactionRaw(withoutField as TransactionRaw);
+    expect(fromTransactionRaw(withIndex).recipientAccountIndex).toBe(recipientAccountIndex);
+    expect(toTransactionRaw(fromTransactionRaw(withIndex))).toEqual(withIndex);
+  });
 
-      expect(tx).not.toHaveProperty(field);
-      expect(toTransactionRaw(tx)).not.toHaveProperty(field);
-    },
-  );
+  it.each([
+    "sender",
+    "recipientType",
+    "selfTransfer",
+    "memo",
+    "zcashFee",
+    "changeAmount",
+    "recipientAccountIndex",
+  ] as const)("leaves %s out when it was never set", field => {
+    const { [field]: _omitted, ...withoutField } = { ...raw, recipientAccountIndex: 4 };
+
+    const tx = fromTransactionRaw(withoutField as TransactionRaw);
+
+    expect(tx).not.toHaveProperty(field);
+    expect(toTransactionRaw(tx)).not.toHaveProperty(field);
+  });
 });

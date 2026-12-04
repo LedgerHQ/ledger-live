@@ -116,7 +116,7 @@ describe("useAccountOperationToolProps", () => {
     await act(async () =>
       reads[0].call.resolve({
         operations: [
-          mockAccountOperation({ id: "pending", blockHeight: null, value: "1500000000000000000" }),
+          mockAccountOperation({ id: "pending", confirmed: false, value: "1500000000000000000" }),
           mockAccountOperation({ id: "child", parentId: "pending", hasFailed: true }),
         ],
       }),

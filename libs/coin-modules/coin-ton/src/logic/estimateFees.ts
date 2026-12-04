@@ -1,10 +1,11 @@
 import type { FeeEstimation, TransactionIntent } from "@ledgerhq/coin-module-framework/api/index";
 import { InvalidParameterError } from "@ledgerhq/coin-module-framework/errors";
-import { Address, beginCell, toNano } from "@ton/core";
+import { Address, beginCell } from "@ton/core";
 import { WalletContractV4 } from "@ton/ton";
-import type { TonContext } from "../config";
-import { TOKEN_TRANSFER_MAX_FEE, WORKCHAIN } from "../constants";
+import type { TonCoinConfig, TonContext } from "../config";
+import { WORKCHAIN } from "../constants";
 import { estimateFee } from "../network";
+import { getJettonTransferMaxFee } from "../tuning";
 import type { TonMemo } from "../types";
 import { type TonRecipient, parseRecipient, transferOrder } from "./craftTransaction";
 import { buildTransferBody } from "./transferBody";
@@ -18,24 +19,31 @@ const recipientForEstimation = (recipient: string): TonRecipient => {
   }
 };
 
-/**
- * A jetton transfer is charged the 0.1 TON it attaches, as on the legacy bridge, though the excess
- * comes back.
- */
 export async function estimateFees(
   context: TonContext,
   intent: TransactionIntent<TonMemo>,
 ): Promise<FeeEstimation> {
-  if (intent.asset.type !== "native") return { value: toNano(TOKEN_TRANSFER_MAX_FEE) };
+  return estimateFeesWith(await context.config(), intent);
+}
 
-  const order = await transferOrder(context, intent, recipientForEstimation(intent.recipient));
+/**
+ * A jetton transfer is charged the TON it attaches, as on the legacy bridge, though the excess
+ * comes back.
+ */
+export async function estimateFeesWith(
+  config: TonCoinConfig,
+  intent: TransactionIntent<TonMemo>,
+): Promise<FeeEstimation> {
+  if (intent.asset.type !== "native") return { value: getJettonTransferMaxFee(config) };
+
+  const order = await transferOrder(config, intent, recipientForEstimation(intent.recipient));
   const body = beginCell()
     .storeBuffer(Buffer.alloc(64))
     .storeSlice(buildTransferBody(order).beginParse())
     .endCell();
   const init = order.seqno === 0 ? walletInit(intent.senderPublicKey) : undefined;
 
-  const fee = await estimateFee(await context.config(), {
+  const fee = await estimateFee(config, {
     address: intent.sender,
     body: body.toBoc().toString("base64"),
     initCode: init?.code.toBoc().toString("base64"),

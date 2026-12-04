@@ -1,9 +1,12 @@
 import { TrackScreen } from "@shared/analytics-react";
-import { ICP_FEES } from "@ledgerhq/live-common/families/internet_computer/consts";
 import {
   maxAllowedSplitAmount,
   minAllowedSplitAmount,
 } from "@ledgerhq/live-common/families/internet_computer/neuron";
+import {
+  getIcpMinNeuronStake,
+  getIcpTransferFee,
+} from "@ledgerhq/live-common/families/internet_computer/tuning";
 import { Flex, Text } from "@ledgerhq/native-ui";
 import BigNumber from "bignumber.js";
 import React, { useCallback } from "react";
@@ -44,6 +47,9 @@ export default function SplitNeuron({ navigation, route }: Props) {
   } = useNeuronAction(navigation, route);
   const unit = useAccountUnit(account);
 
+  const transferFee = getIcpTransferFee(account.currency);
+  const minNeuronStake = getIcpMinNeuronStake(account.currency);
+
   const onChange = useCallback(
     (amount: BigNumber) => updateTransaction(tx => ({ ...tx, amount })),
     [updateTransaction],
@@ -51,8 +57,8 @@ export default function SplitNeuron({ navigation, route }: Props) {
 
   if (!neuron) return <MissingNeuron onBackToList={backToList} />;
 
-  const min = minAllowedSplitAmount(BigInt(ICP_FEES));
-  const max = maxAllowedSplitAmount(neuron);
+  const min = minAllowedSplitAmount(transferFee, minNeuronStake);
+  const max = maxAllowedSplitAmount(neuron, minNeuronStake);
   const amount = transaction?.amount ?? new BigNumber(0);
 
   return (

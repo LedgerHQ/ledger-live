@@ -18,6 +18,7 @@ export * from "./ptxCard";
 export * from "./ptxEarnCtaOnMobile";
 export * from "./ptxEarnDrawerConfiguration";
 export * from "./ptxEarnLiveApp";
+export * from "./ptxEarnSolStaking";
 export * from "./ptxEarnTransactionSuccessBanner";
 export * from "./ptxEarnUi";
 export * from "./ptxPerpsDeviceIntentSign";

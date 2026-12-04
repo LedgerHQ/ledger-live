@@ -1,7 +1,7 @@
 import { TrackScreen } from "@shared/analytics-react";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
-import { MIN_NEURON_STAKE } from "@ledgerhq/live-common/families/internet_computer/consts";
+import { getIcpMinNeuronStake } from "@ledgerhq/live-common/families/internet_computer/tuning";
 import type {
   ICPAccount,
   Transaction,
@@ -41,6 +41,7 @@ export default function StakingAmount({ navigation, route }: Props) {
   const icpAccount = account as ICPAccount;
   const unit = useAccountUnit(icpAccount);
   const bridge = useAccountBridge<Transaction>(icpAccount);
+  const minNeuronStake = getIcpMinNeuronStake(icpAccount.currency);
 
   const { transaction, updateTransaction, status, bridgePending } =
     useBridgeTransaction<Transaction>(bridge, () => ({
@@ -95,7 +96,7 @@ export default function StakingAmount({ navigation, route }: Props) {
                 disableRounding
                 showCode
                 unit={unit}
-                value={toBigNumber(BigInt(MIN_NEURON_STAKE))}
+                value={toBigNumber(minNeuronStake)}
               />
             </Text>
           </Flex>

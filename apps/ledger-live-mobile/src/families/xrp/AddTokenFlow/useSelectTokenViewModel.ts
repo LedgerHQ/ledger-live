@@ -2,15 +2,17 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import invariant from "invariant";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { useTokenOptions } from "@ledgerhq/live-common/families/xrp/react";
+import { track } from "@shared/analytics";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
+import { useSelector } from "~/context/hooks";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type {
   BaseComposite,
   StackNavigatorNavigation,
   StackNavigatorProps,
 } from "~/components/RootNavigator/types/helpers";
-import type { ScreenName } from "~/const";
-import { getTokenFirstScreen } from "../utils";
+import { ScreenName } from "~/const";
+import { blacklistedTokenIdsSelector } from "~/reducers/settings";
 import type { XrpAddTokenFlowParamList } from "./types";
 
 export type Props = BaseComposite<
@@ -42,7 +44,8 @@ export function useSelectTokenViewModel({ navigation, route }: Props) {
   const { account } = useAccountScreen(route);
   invariant(account?.type === "Account", "xrp: account required");
 
-  const { options, isLoading, isError, loadNext, retry } = useTokenOptions(account);
+  const hiddenTokenIds = useSelector(blacklistedTokenIdsSelector);
+  const { options, isLoading, isError, loadNext, retry } = useTokenOptions(account, hiddenTokenIds);
   const [search, setSearch] = useState("");
 
   const idsSharingNameAndTicker = useMemo(() => getIdsSharingNameAndTicker(options), [options]);
@@ -55,9 +58,19 @@ export function useSelectTokenViewModel({ navigation, route }: Props) {
 
   const onSelectToken = useCallback(
     (token: TokenCurrency) => {
-      navigation.navigate(getTokenFirstScreen(token), { token, accountId: account.id });
+      track("button_clicked", {
+        button: "select token",
+        page: "step token",
+        flow: "xrp_token",
+        action: "add",
+        currency: account.currency.ticker,
+        currency_id: account.currency.id,
+        asset: token.ticker,
+        token_type: token.tokenType,
+      });
+      navigation.navigate(ScreenName.XrpAddTokenReview, { token, accountId: account.id });
     },
-    [account.id, navigation],
+    [account.currency.ticker, account.currency.id, account.id, navigation],
   );
 
   const isClosingRef = useRef(false);

@@ -1,11 +1,11 @@
 import type { Balance, BalanceOptions, Stake } from "@ledgerhq/coin-module-framework/api/index";
-import type { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
+import type { CeloContext } from "../config";
 import { buildCeloStakes } from "./getStakes";
 import { isGoldToken } from "./goldToken";
 
 /** Signature of the base `getBalance` (coin-evm) that we augment (v6: takes context as first arg). */
-type GetBalanceFn<C extends CurrencyConfig> = (
-  context: Context<C>,
+type GetBalanceFn = (
+  context: CeloContext,
   address: string,
   options?: BalanceOptions,
 ) => Promise<Balance[]>;
@@ -25,11 +25,12 @@ type GetBalanceFn<C extends CurrencyConfig> = (
  * LockedGold/Election positions. GoldToken is dropped too: it mirrors the native balance.
  */
 export const makeGetBalance =
-  <C extends CurrencyConfig>(baseGetBalance: GetBalanceFn<C>): GetBalanceFn<C> =>
+  (baseGetBalance: GetBalanceFn): GetBalanceFn =>
   async (context, address, options) => {
+    const config = await context.config();
     const [base, stakes] = await Promise.all([
       baseGetBalance(context, address, options),
-      buildCeloStakes(address).catch((): Stake[] => []),
+      buildCeloStakes(config, address).catch((): Stake[] => []),
     ]);
 
     // `value` is 0 so these native-typed entries are never mistaken for the account's

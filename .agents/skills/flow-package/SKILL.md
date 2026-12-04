@@ -3,7 +3,7 @@ name: flow-package
 description: |
   The anatomy of a `features/flow/<name>` package: MVVM for every screen, flat `src/` or
   `screens/<Screen>/`, flow state versus entity state, local routing, and where `copy/`, `logic/`,
-  `model/`, `types.ts` and `exports.ts` go. Use when creating or editing a package under
+  `model/` and `types.ts` go. Use when creating or editing a package under
   `features/flow/**`, or when reviewing its folder layout.
 ---
 
@@ -126,8 +126,8 @@ The flow owns moving between its own screens; the app owns navigation to and fro
 | `components/`     | UI pieces of the package's views; in a `screens/` package, UI one screen uses goes in `screens/<Screen>/components/` | `@features/flow-pay-balance` `components/`; `@features/flow-contacts-add-address` `screens/AddressEntry/components/` |
 | `hooks/`          | React hooks shared by several screens or exported                                       | `@features/flow-pay-balance` `hooks/useBalanceData.ts`                   |
 | `types.ts`        | Types shared across the package or exported; screen-only types stay in the screen      | `@features/flow-contacts-delete-address` `types.ts`                       |
-| `exports.ts`      | The platform-agnostic public API, re-exported by `index.ts`                             | `@features/flow-contacts-delete-address` `exports.ts`                     |
-| `index.ts`        | Universal entry: `export * from "./exports"` plus each universal component and its `.types` contract | `@features/flow-contacts-delete-address` `index.ts`                       |
+| `index.ts`        | Universal entry: the `export *` list of the public API plus each universal component and its `.types` contract | `@features/flow-contacts-delete-address` `index.ts`                       |
+| `index.native.ts` | Native entry of a dual-platform package: its own copy of that `export *` list           | `@features/flow-pay-card` `index.native.ts`                               |
 
 - `logic/` and `model/` import no React, so their tests run without rendering.
 - The lifecycle model is not a ViewModel. The ViewModel is the `useXViewModel` hook every screen
@@ -140,7 +140,7 @@ The flow owns moving between its own screens; the app owns navigation to and fro
   the lifecycle constructors.
 - Add a folder only when it groups several files; a single helper stays at the root of `src/`
   or of its screen.
-- `exports.ts` and the `index.*` files are pure barrels: see
+- The `index.*` files are pure barrels, each holding its own `export *` list: see
   [package-public-api](../package-public-api/SKILL.md).
 - Wording keys follow [i18n-keys](../i18n-keys/SKILL.md).
 
@@ -151,4 +151,4 @@ The flow owns moving between its own screens; the app owns navigation to and fro
   and the View renders props only, per [mvvm-architecture](../mvvm-architecture/SKILL.md).
 - Flow state holds only what the flow decides; entity data stays in `domain/entity`.
 - Screen changes live in flow state; app navigation comes in as callbacks.
-- `copy/`, `logic/`, `model/`, `types.ts` and `exports.ts` hold what the table says, no more.
+- `copy/`, `logic/`, `model/` and `types.ts` hold what the table says, no more.

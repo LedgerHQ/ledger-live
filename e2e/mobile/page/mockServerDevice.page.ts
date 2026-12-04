@@ -1,5 +1,6 @@
 import { byId } from "@e2e/helpers/elements/native";
 import { Step } from "jest-allure2-reporter/api";
+import { ONBOARDING_STEP } from "@ledgerhq/live-e2e-shared/mockServer/onboardingFlags";
 import { MockServerSessionHandle } from "@ledgerhq/live-e2e-shared/mockServer/session";
 import { INTERVAL } from "@e2e/utils/timeouts";
 
@@ -10,6 +11,11 @@ const SUCCESS_STATUS_WORD = "9000";
 
 export class MockServerDevicePage extends MockServerSessionHandle {
   private readonly prompt = (testId: string) => byId(testId);
+
+  @Step("Move the device to the onboarding step {{{0}}}")
+  async moveToOnboardingStep(step: keyof typeof ONBOARDING_STEP, onboarded = false) {
+    await this.pinOnboardingStep({ step: ONBOARDING_STEP[step], onboarded });
+  }
 
   @Step("Mock the dashboard contact rename")
   async mockDashboardRename() {

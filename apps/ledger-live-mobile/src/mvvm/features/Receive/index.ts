@@ -79,11 +79,15 @@ export function useOpenReceiveDrawer({
         });
       } else {
         defaultNavigation.navigate(
-          ...getReceiveRoute({ ...confirmationParams, hideBackButton: hideBackButton ?? true }),
+          ...getReceiveRoute({
+            ...confirmationParams,
+            hideBackButton: hideBackButton ?? true,
+            source: sourceScreenName,
+          }),
         );
       }
     },
-    [defaultNavigation, navigationOverride, hideBackButton, getReceiveRoute],
+    [defaultNavigation, navigationOverride, hideBackButton, getReceiveRoute, sourceScreenName],
   );
 
   const handleOnclick = useCallback(

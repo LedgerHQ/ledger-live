@@ -18,42 +18,27 @@ import {
 import imageSource from "~/components/CustomImage/assets/examplePicture2.webp";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
 
-const aStaxDevice: Device = {
-  deviceId: "",
-  deviceName: "",
-  modelId: DeviceModelId.stax,
-  wired: false,
-};
-
-const aEuropaDevice: Device = {
-  deviceId: "",
-  deviceName: "",
-  modelId: DeviceModelId.europa,
-  wired: false,
-};
-
-const aApexDevice: Device = {
-  deviceId: "",
-  deviceName: "",
-  modelId: DeviceModelId.apex,
-  wired: false,
-};
-
 const steps = ["confirmLoad", "loading", "confirmCommit", "preview"] as const;
 type DeviceActionStep = (typeof steps)[number];
 
 export default function DebugCustomImageGraphics() {
+  const [deviceModelId, setDeviceModelId] = useState<CLSSupportedDeviceModelId>(DeviceModelId.stax);
+  return <CustomImageGraphics deviceModelId={deviceModelId} onSelectModel={setDeviceModelId} />;
+}
+
+export function CustomImageGraphics({
+  deviceModelId,
+  onSelectModel,
+}: Readonly<{
+  deviceModelId: CLSSupportedDeviceModelId;
+  onSelectModel?: (model: CLSSupportedDeviceModelId) => void;
+}>) {
   const [showAllAssets, setShowAllAssets] = useState(false);
   const [deviceActionStep, setDeviceActionStep] = useState<DeviceActionStep>("confirmLoad");
   const [progress, setProgress] = useState(0);
 
-  const [deviceModelId, setDeviceModelId] = useState<CLSSupportedDeviceModelId>(DeviceModelId.stax);
-  const device = {
-    stax: aStaxDevice,
-    europa: aEuropaDevice,
-    apex: aApexDevice,
-  }[deviceModelId];
-
+  const device: Device = { modelId: deviceModelId, deviceId: "", deviceName: "", wired: false };
+  const Gallery = onSelectModel ? NavigationScrollView : React.Fragment;
   const insets = useSafeAreaInsets();
 
   const slider = (
@@ -82,7 +67,7 @@ export default function DebugCustomImageGraphics() {
   return (
     <ImageSourceContext.Provider value={{ source: imageSource }}>
       {showAllAssets ? (
-        <NavigationScrollView>
+        <Gallery>
           <Flex style={styles.root}>
             <Divider />
             <Text>FramedImage component, transferConfig</Text>
@@ -98,7 +83,7 @@ export default function DebugCustomImageGraphics() {
             <Text mb={3}>FramedImage component, previewConfig</Text>
             <FramedImageWithContext deviceModelId={deviceModelId} />
           </Flex>
-        </NavigationScrollView>
+        </Gallery>
       ) : (
         <Flex flex={1} alignItems="center" justifyContent="center">
           {deviceActionStep === "confirmLoad" ? (
@@ -134,20 +119,22 @@ export default function DebugCustomImageGraphics() {
                 </Button>
               ))}
             </Flex>
-            <Flex flexDirection={"row"} mt={2}>
-              {supportedDeviceModelIds.map(val => (
-                <Button
-                  key={val}
-                  type="main"
-                  size="small"
-                  onPress={() => setDeviceModelId(val)}
-                  mr={3}
-                  Icon={() => getDeviceIcon(val)}
-                >
-                  {val}
-                </Button>
-              ))}
-            </Flex>
+            {onSelectModel && (
+              <Flex flexDirection={"row"} mt={2}>
+                {supportedDeviceModelIds.map(val => (
+                  <Button
+                    key={val}
+                    type="main"
+                    size="small"
+                    onPress={() => onSelectModel(val)}
+                    mr={3}
+                    Icon={() => getDeviceIcon(val)}
+                  >
+                    {val}
+                  </Button>
+                ))}
+              </Flex>
+            )}
             <Flex
               mt={2}
               flexDirection="row"

@@ -22,6 +22,7 @@ export default function DevToolsScreen(props: Props) {
 function DevToolsScreenContent({ onClose: onCloseOverride }: Props) {
   const {
     config,
+    initialToolId,
     onClose,
     transport,
     hubUrl,
@@ -40,7 +41,9 @@ function DevToolsScreenContent({ onClose: onCloseOverride }: Props) {
       className="rounded-md overflow-hidden"
     >
       <DevTools
+        key={initialToolId}
         config={config}
+        initialToolId={initialToolId}
         onClose={onClose}
         footer={
           <TransportPanel transport={transport} hubUrl={hubUrl} setHubUrl={setHubUrl} role={role} />

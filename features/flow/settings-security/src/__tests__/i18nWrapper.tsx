@@ -12,7 +12,7 @@ const resources = {
               "Hide amounts for all balances. You can also access it from your top main navigation.",
           },
           appLock: {
-            title: "App lock",
+            title: "Password",
             description: "Set a password to open the app.",
           },
           changePassword: {
@@ -33,7 +33,7 @@ const resources = {
           },
           biometrics: {
             description: "Use {{biometric}} to open the app.",
-            disabledDescription: 'To enable {{biometric}}, turn on "App lock".',
+            disabledDescription: 'To enable {{biometric}}, turn on "Password".',
             kind: {
               faceId: "Face ID",
               touchId: "Touch ID",
@@ -44,6 +44,38 @@ const resources = {
             title: "MEV protection",
             description: "Enable for more reliable transactions on Ethereum.",
             learnMore: "Learn more",
+          },
+          passwordDialog: {
+            inputLabel: "Enter password",
+            reveal: "Show password",
+            hide: "Hide password",
+            current: {
+              title: "Change password",
+              description: "Enter your current password.",
+              submit: "Continue",
+            },
+            set: {
+              title: "Enter password",
+              description:
+                "Data on your phone will be encrypted. If you lose this password, you'll need to restore your wallet.",
+              submit: "Continue",
+            },
+            confirm: {
+              title: "Confirm password",
+              description:
+                "Data on your phone will be encrypted. If you lose this password, you'll need to restore your wallet.",
+              submit: "Confirm",
+            },
+            remove: {
+              title: "Deactivate password",
+              description: "Enter your password to deactivate it.",
+              submit: "Continue",
+            },
+            errors: {
+              mismatch: "Passwords don't match",
+              incorrectPassword: "Incorrect password",
+              failed: "Something went wrong. Please try again.",
+            },
           },
         },
       },

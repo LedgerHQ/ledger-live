@@ -20,7 +20,7 @@ test.describe("Swap - discreet mode", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "discreet-mode-on",
+    settings: { discreetMode: true },
 
     cliCommandsOnApp: [
       [

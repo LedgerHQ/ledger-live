@@ -45,6 +45,7 @@ export function useOpenPostOnboardingCallback() {
           deviceModelId,
           fallbackIfNoAction: fallbackRedirection,
           canShowRecover,
+          isAutomaticRedirect: true,
         });
       }, 0);
     },

@@ -12,7 +12,7 @@ import {
  * Wraps the `@domain/api-currency-token` infinite query (this hook lives in
  * `@features/platform-currencies`).
  */
-export function useTokensData(params: GetTokensDataParams) {
+export function useTokensData(params: GetTokensDataParams, options?: { skip?: boolean }) {
   const {
     data,
     isLoading,
@@ -23,7 +23,7 @@ export function useTokensData(params: GetTokensDataParams) {
     isFetching,
     isError,
     isFetchingNextPage,
-  } = useGetTokensDataInfiniteQuery(params);
+  } = useGetTokensDataInfiniteQuery(params, options);
 
   const joinedPages = useMemo<TokensDataWithPagination | undefined>(() => {
     if (!data) return undefined;

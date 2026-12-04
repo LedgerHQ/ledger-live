@@ -3,6 +3,8 @@ import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { AccountBridge, DeviceId, OperationType } from "@ledgerhq/types-live";
 import invariant from "invariant";
 import { Observable } from "rxjs";
+import type { IcpContext } from "../config";
+import { ICPFeeChanged } from "../errors";
 import {
   createReadStateRequest,
   createUnsignedListNeuronsTransaction,
@@ -11,6 +13,7 @@ import {
 import { createUnsignedSendTransaction, type UnsignedTransaction } from "../logic/buildTransaction";
 import { pubkeyToDer } from "../logic/crypto";
 import { hashTransaction } from "../logic/hashTransaction";
+import { getTransferFee } from "../tuning";
 import { ICPSigner, ICPTransactionType, TRANSFER_TYPES, Transaction } from "../types";
 import { getAddress } from "./bridgeHelpers/addresses";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
@@ -37,7 +40,10 @@ const signedEnvelope = (
   toHex(Cbor.encode({ content, sender_pubkey: pubkeyToDer(xpub), sender_sig: senderSig }));
 
 export const buildSignOperation =
-  (signerContext: SignerContext<ICPSigner>): AccountBridge<Transaction>["signOperation"] =>
+  (
+    signerContext: SignerContext<ICPSigner>,
+    context: IcpContext,
+  ): AccountBridge<Transaction>["signOperation"] =>
   ({ account, transaction, deviceId }) =>
     new Observable(o => {
       async function main() {
@@ -45,11 +51,28 @@ export const buildSignOperation =
         invariant(xpub, "[ICP](signOperation) Account xpub is required");
         const { address, derivationPath } = getAddress(account);
 
+        // The ledger refuses a transfer whose fee is not its own. Read the config fee before the
+        // device is asked, so a changed fee costs no signature.
+        const isTransfer = TRANSFER_TYPES.has(transaction.type);
+        const transferFee = isTransfer ? getTransferFee(await context.config()) : undefined;
+        if (transferFee !== undefined && !transaction.fees.eq(transferFee.toString())) {
+          throw new ICPFeeChanged();
+        }
+
         o.next({ type: "device-signature-requested" });
 
-        const rawData = TRANSFER_TYPES.has(transaction.type)
-          ? await signTransfer(transaction, address, derivationPath, xpub, signerContext, deviceId)
-          : await signGovernanceCall(transaction, derivationPath, xpub, signerContext, deviceId);
+        const rawData =
+          transferFee !== undefined
+            ? await signTransfer(
+                transaction,
+                address,
+                derivationPath,
+                xpub,
+                transferFee,
+                signerContext,
+                deviceId,
+              )
+            : await signGovernanceCall(transaction, derivationPath, xpub, signerContext, deviceId);
 
         o.next({ type: "device-signature-granted" });
 
@@ -77,12 +100,14 @@ async function signTransfer(
   senderAddress: string,
   derivationPath: string,
   xpub: string,
+  transferFee: bigint,
   signerContext: SignerContext<ICPSigner>,
   deviceId: DeviceId,
 ) {
   const { unsignedTransaction, transferRawRequest } = createUnsignedSendTransaction(
     transaction,
     xpub,
+    transferFee,
   );
   const blob = Cbor.encode({ content: unsignedTransaction });
 

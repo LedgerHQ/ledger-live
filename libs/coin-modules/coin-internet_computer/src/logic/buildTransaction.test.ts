@@ -1,8 +1,9 @@
 import { Cbor, Expiry, requestIdOf, SubmitRequestType } from "@icp-sdk/core/agent";
 import { IDL } from "@icp-sdk/core/candid";
 import BigNumber from "bignumber.js";
-import { ICP_FEES, MAINNET_LEDGER_CANISTER_ID } from "../consts";
+import { MAINNET_LEDGER_CANISTER_ID } from "../consts";
 import { getCanisterIdlFunc, ledgerIdlFactory } from "../network/candid";
+import { DEFAULT_TRANSFER_FEE } from "../tuning";
 import { Transaction } from "../types";
 import { AccountIdentifier } from "./accountIdentifier";
 import { createUnsignedSendTransaction } from "./buildTransaction";
@@ -36,6 +37,7 @@ describe("createUnsignedSendTransaction", () => {
     const { unsignedTransaction, transferRawRequest } = createUnsignedSendTransaction(
       transaction,
       XPUB,
+      BigInt(DEFAULT_TRANSFER_FEE),
     );
 
     expect(unsignedTransaction.request_type).toBe(SubmitRequestType.Call);
@@ -45,7 +47,7 @@ describe("createUnsignedSendTransaction", () => {
     expect(unsignedTransaction.ingress_expiry).toBeInstanceOf(Expiry);
 
     expect(transferRawRequest.amount.e8s).toBe(100000000n);
-    expect(transferRawRequest.fee.e8s).toBe(BigInt(ICP_FEES));
+    expect(transferRawRequest.fee.e8s).toBe(BigInt(DEFAULT_TRANSFER_FEE));
     expect(transferRawRequest.memo).toBe(7n);
     expect(transferRawRequest.from_subaccount).toEqual([]);
     expect(transferRawRequest.created_at_time[0].timestamp_nanos).toBe(
@@ -62,7 +64,7 @@ describe("createUnsignedSendTransaction", () => {
       Buffer.from(AccountIdentifier.fromHex(RECIPIENT).toUint8Array()).toString("hex"),
     );
     expect(decoded.amount.e8s).toBe(100000000n);
-    expect(decoded.fee.e8s).toBe(BigInt(ICP_FEES));
+    expect(decoded.fee.e8s).toBe(BigInt(DEFAULT_TRANSFER_FEE));
     expect(decoded.memo).toBe(7n);
     expect(decoded.from_subaccount).toEqual([]);
     expect(decoded.created_at_time[0].timestamp_nanos).toBe(BigInt(FIXED_MS * 1_000_000));
@@ -77,7 +79,11 @@ describe("createUnsignedSendTransaction", () => {
       memo: "7",
     } as Transaction;
 
-    const { unsignedTransaction } = createUnsignedSendTransaction(transaction, XPUB);
+    const { unsignedTransaction } = createUnsignedSendTransaction(
+      transaction,
+      XPUB,
+      BigInt(DEFAULT_TRANSFER_FEE),
+    );
 
     expect(Buffer.from(Cbor.encode({ content: unsignedTransaction })).toString("hex")).toBe(
       "d9d9f7a167636f6e74656e74a66361726758824449444c066d7b6c01e0a9b302786e006c01d6f68e8001786e036c06fbca0100c6fcb60201ba89e5c20478a2de94eb060282f3f3910c04d8a38ca80d01010520bc48adb687ce410003215edd17d4c6a576d4fe6b64e242bac382aa88ccf1541710270000000000000700000000000000000100002a36fe9c971700e1f505000000006b63616e69737465725f69644a000000000000000201016e696e67726573735f6578706972791b17979d316f2f98006b6d6574686f645f6e616d65687472616e736665726c726571756573745f747970656463616c6c6673656e646572581d1f0c157211e5dade80b29c6808512eef175c880648ed91da077faa2c02",
@@ -89,7 +95,11 @@ describe("createUnsignedSendTransaction", () => {
 
   it("defaults the memo to 0 when absent", () => {
     const transaction = { amount: new BigNumber(1), recipient: RECIPIENT } as Transaction;
-    const { transferRawRequest } = createUnsignedSendTransaction(transaction, XPUB);
+    const { transferRawRequest } = createUnsignedSendTransaction(
+      transaction,
+      XPUB,
+      BigInt(DEFAULT_TRANSFER_FEE),
+    );
     expect(transferRawRequest.memo).toBe(0n);
   });
 });

@@ -141,3 +141,12 @@ export class SuiSponsoredTransactionBroadcastUnsupported extends Error {
     );
   }
 }
+
+/** Raised when a Sui coin config value is missing or malformed. */
+export class SuiInvalidConfigError extends Error {
+  override name = "SuiInvalidConfigError";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "SuiInvalidConfigError");
+    if (fields) Object.assign(this, fields);
+  }
+}

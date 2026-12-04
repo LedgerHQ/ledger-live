@@ -1,5 +1,10 @@
 import { useMemo } from "react";
-import { tools as registry, type DevToolsConfig, type ToolPlatform } from "@devtools/registry";
+import {
+  tools as registry,
+  type DevToolsConfig,
+  type ToolId,
+  type ToolPlatform,
+} from "@devtools/registry";
 import { filterToolsByPlatform } from "../utils";
 import { lazyComponentsById } from "../DevTools";
 import { useDevToolsNavigation } from "./useDevToolsNavigation";
@@ -12,7 +17,11 @@ import { useDevToolsNavigation } from "./useDevToolsNavigation";
  * component, drops tools that don't target `platform`, and groups the rest into
  * categories via {@link useDevToolsNavigation}.
  */
-export function useToolsFromConfig(config: DevToolsConfig, platform: ToolPlatform) {
+export function useToolsFromConfig(
+  config: DevToolsConfig,
+  platform: ToolPlatform,
+  initialToolId?: ToolId,
+) {
   const tools = useMemo(
     () =>
       config.map(item => {
@@ -27,5 +36,5 @@ export function useToolsFromConfig(config: DevToolsConfig, platform: ToolPlatfor
 
   const platformTools = useMemo(() => filterToolsByPlatform(tools, platform), [tools, platform]);
 
-  return useDevToolsNavigation(platformTools);
+  return useDevToolsNavigation(platformTools, initialToolId);
 }

@@ -30,7 +30,10 @@ export class UserId {
     return this[USER_ID_SYMBOL];
   }
 
-  /** For Segment and analytics display (segment, Developer). Allowlisted in export-rules.json. */
+  /**
+   * For Segment, and for showing or copying the id in the Developer and Debug settings.
+   * Allowlisted per file in export-rules.json.
+   */
   exportUserIdForAnalytics(): string {
     return this[USER_ID_SYMBOL];
   }

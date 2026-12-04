@@ -15,9 +15,11 @@ jest.mock("../../network/registry", () => ({
   getRegistryAddressFor: (...args: unknown[]) => getRegistryAddressForMock(...args),
 }));
 
-import { getValidatorGroups } from "../../network/hubble";
+import { getValidatorGroups as getValidatorGroupsForConfig } from "../../network/hubble";
+import { celoCoinConfig } from "../../fixtures/config";
+import { DEPRECATED_LEDGER_BY_FIGMENT_GROUP as FIGMENT } from "../../tuning";
 
-const FIGMENT = "0x0861a61Bf679A30680510EcC238ee43B82C5e843";
+const getValidatorGroups = () => getValidatorGroupsForConfig(celoCoinConfig);
 
 type Group = {
   address: string;
@@ -132,5 +134,39 @@ describe("network/hubble - getValidatorGroups", () => {
     const result = await getValidatorGroups();
 
     expect(result.map(g => g.name)).toEqual(["Alpha"]);
+  });
+
+  it("excludes the deprecated group whatever the casing of its address", async () => {
+    setup([
+      { address: "0xaaa", name: "Alpha", cap: 1000n, total: 100n, eligible: true },
+      {
+        address: FIGMENT.toLowerCase(),
+        name: "Ledger by Figment",
+        cap: 999999n,
+        total: 0n,
+        eligible: true,
+      },
+    ]);
+
+    const result = await getValidatorGroups();
+
+    expect(result.map(g => g.name)).toEqual(["Alpha"]);
+  });
+
+  it("requests the validator groups from the configured indexer", async () => {
+    setup([{ address: "0xaaa", name: "Alpha", cap: 1000n, total: 100n, eligible: true }]);
+    const config = {
+      ...celoCoinConfig,
+      indexer: { url: "https://indexer.example/v1" },
+    };
+
+    await getValidatorGroupsForConfig(config);
+
+    expect(networkMock).toHaveBeenCalledWith({
+      method: "GET",
+      url: "https://indexer.example/v1/validator_groups",
+    });
+    expect(getCeloClientMock).toHaveBeenCalledWith(config);
+    expect(getRegistryAddressForMock).toHaveBeenCalledWith(config, "Election");
   });
 });

@@ -1,23 +1,14 @@
-import { useCallback } from "react";
-import { getCurrentTrackingPage, track } from "@shared/analytics";
 import { useTranslation } from "@shared/i18n";
-import { useOpenLink, useUrlLocalizer } from "@shared/linking";
-import { RECEIVE_URLS } from "../../../urls";
+import type { NetworkHelpPanelProps } from "./NetworkHelpPanel.types";
 import type { NetworkHelpPanelViewProps } from "./NetworkHelpPanelView.types";
 
-export function useNetworkHelpPanelViewModel(): NetworkHelpPanelViewProps {
+export function useNetworkHelpPanelViewModel({
+  currencyName,
+}: NetworkHelpPanelProps): NetworkHelpPanelViewProps {
   const { t } = useTranslation();
-  const openLink = useOpenLink();
-  const localizeUrl = useUrlLocalizer();
-
-  const onOpenFaq = useCallback(() => {
-    track("button_clicked", { button: "FAQ", page: getCurrentTrackingPage() });
-    openLink(localizeUrl(RECEIVE_URLS.receiveFromExchange));
-  }, [openLink, localizeUrl]);
 
   return {
-    choose: t("receiveAddress.networkHelp.choose"),
+    choose: t("receiveAddress.networkHelp.choose", { currencyName }),
     testAmount: t("receiveAddress.networkHelp.testAmount"),
-    onOpenFaq,
   };
 }

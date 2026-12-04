@@ -6,18 +6,18 @@ import {
   WalletContractV4,
   comment,
   internal,
-  toNano,
 } from "@ton/ton";
+import { KNOWN_JETTONS } from "@ton-community/ton-ledger";
 import BigNumber from "bignumber.js";
 import { estimateFee } from "./bridge/bridgeHelpers/api";
-import { getCoinConfig } from "./config";
+import type { TonCoinConfig } from "./config";
 import {
   JettonOpCode,
   TOKEN_TRANSFER_FORWARD_AMOUNT,
-  TOKEN_TRANSFER_MAX_FEE,
   TOKEN_TRANSFER_QUERY_ID,
   WORKCHAIN,
 } from "./constants";
+import { getJettonTransferMaxFee } from "./tuning";
 import {
   KnownJetton,
   TonAccount,
@@ -51,6 +51,7 @@ export function findSubAccountById(account: TonAccount, id: string): TonSubAccou
  * Builds a TonTransaction object based on the given transaction details.
  */
 export function buildTonTransaction(
+  config: TonCoinConfig,
   transaction: Transaction,
   seqno: number,
   account: TonAccount,
@@ -80,7 +81,7 @@ export function buildTonTransaction(
   }
 
   const finalAmount = subAccount
-    ? toNano(TOKEN_TRANSFER_MAX_FEE) // for commission fees, excess will be returned
+    ? getJettonTransferMaxFee(config) // for commission fees, excess will be returned
     : useAllAmount
       ? BigInt(0)
       : BigInt(amount.toFixed());
@@ -108,9 +109,6 @@ export function buildTonTransaction(
   if (subAccount) {
     const forwardPayload = commentText.length ? comment(commentText) : null;
 
-    const currencyConfig = getCoinConfig();
-    const knownJettons = currencyConfig.infra.KNOWN_JETTONS;
-
     tonTransaction.payload = {
       type: "jetton-transfer",
       queryId: BigInt(TOKEN_TRANSFER_QUERY_ID),
@@ -120,9 +118,7 @@ export function buildTonTransaction(
       customPayload: null,
       forwardAmount: BigInt(TOKEN_TRANSFER_FORWARD_AMOUNT),
       forwardPayload,
-      knownJetton: knownJettons
-        ? getKnownJettonId(subAccount?.token.contractAddress, knownJettons)
-        : null,
+      knownJetton: getKnownJettonId(subAccount.token.contractAddress, KNOWN_JETTONS),
     };
   }
 
@@ -138,6 +134,7 @@ export const getTransferExpirationTime = () => Math.floor(Date.now() / 1000 + 60
  * Estimates the fees for a Ton transaction.
  */
 export const getTonEstimatedFees = async (
+  config: TonCoinConfig,
   account: TonAccount,
   needsInit: boolean,
   tx: TonTransaction,
@@ -176,13 +173,14 @@ export const getTonEstimatedFees = async (
   const initCode = needsInit ? contract.init.code.toBoc().toString("base64") : undefined;
   const initData = needsInit ? contract.init.data.toBoc().toString("base64") : undefined;
   const fee = await estimateFee(
+    config,
     account.freshAddress,
     transfer.toBoc().toString("base64"),
     initCode,
     initData,
   );
   return isJetton
-    ? BigNumber(toNano(TOKEN_TRANSFER_MAX_FEE).toString())
+    ? BigNumber(getJettonTransferMaxFee(config).toString())
     : BigNumber(fee.fwd_fee + fee.gas_fee + fee.in_fwd_fee + fee.storage_fee);
 };
 

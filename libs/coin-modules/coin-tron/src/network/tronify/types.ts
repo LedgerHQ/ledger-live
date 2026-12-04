@@ -139,3 +139,9 @@ export type MyPayOrderData = {
   data: TronifyPurchaseOrder[];
   pagination: TronifyPagination;
 };
+
+export type TronifyEligibilityData = {
+  blocked: boolean;
+};
+
+export type TronifyEligibility = "allowed" | "blocked";

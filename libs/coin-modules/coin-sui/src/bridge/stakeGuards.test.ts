@@ -1,24 +1,22 @@
 import BigNumber from "bignumber.js";
-import { FIGMENT_SUI_VALIDATOR_ADDRESS, ONE_SUI } from "../constants";
+import { ONE_SUI } from "../constants";
 import {
   OneSuiMinForStake,
   OneSuiMinForUnstakeToBeLeft,
   SuiStakeNotFound,
   SuiUnstakeExceedsStake,
 } from "../errors";
+import { DEFAULT_LEDGER_VALIDATOR } from "../tuning";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
 import getTransactionStatus from "./getTransactionStatus";
-import prepareTransaction from "./prepareTransaction";
+import { makePrepareTransaction } from "./prepareTransaction";
 
 // A gRPC simulation that aborts still yields gas — `simulateTransactionGrpc` reads
 // `result.FailedTransaction` on purpose — so fee estimation succeeds even for a transaction the
 // chain would reject. Since the build no longer throws either (see `withoutBuildSimulation`),
 // `getTransactionStatus` is the only thing left between a sub-minimum stake and the device.
 const mockGetFeesForTransaction = jest.fn();
-jest.mock("./getFeesForTransaction", () => ({
-  __esModule: true,
-  default: () => mockGetFeesForTransaction(),
-}));
+const prepareTransaction = makePrepareTransaction(() => mockGetFeesForTransaction());
 
 const STAKED_SUI_ID = "0xstake1";
 
@@ -43,7 +41,7 @@ describe("stake guards survive a tolerated simulation failure", () => {
     const account = createFixtureAccount();
     const transaction = createFixtureTransaction({
       mode: "delegate",
-      recipient: FIGMENT_SUI_VALIDATOR_ADDRESS,
+      recipient: DEFAULT_LEDGER_VALIDATOR,
       amount: BigNumber(ONE_SUI / 2),
     });
 

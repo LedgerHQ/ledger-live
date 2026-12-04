@@ -1,6 +1,12 @@
 import { useCallback, useMemo } from "react";
-import type { SettingsRowSelectOption, SettingsTheme } from "@features/flow-settings";
+import {
+  SETTINGS_TRACKING_PAGES,
+  trackSettingsButton,
+  type SettingsRowSelectOption,
+  type SettingsTheme,
+} from "@features/flow-settings";
 import { useGeneralSectionLabels, type GeneralSectionLabels } from "./copy/useGeneralSectionLabels";
+import { withSettingChangedEvent, type GeneralTrackedSetting } from "./logic/settingChangedEvent";
 import { useGeneralSettingsPort } from "./useGeneralSettingsPort";
 
 const THEMES: readonly SettingsTheme[] = ["system", "light", "dark"];
@@ -23,6 +29,19 @@ export type GeneralSectionViewModel = Readonly<{
   language: SelectRow;
   currency: SelectRow;
 }>;
+
+function trackedSelect(
+  setting: GeneralTrackedSetting,
+  value: string,
+  options: readonly SettingsRowSelectOption[],
+  store: (value: string) => void,
+): SelectRow {
+  return {
+    value,
+    options,
+    onSelect: withSettingChangedEvent(setting, { value, options, onSelect: store }),
+  };
+}
 
 /** The rows of the General section, read from and written to the app's settings port. */
 export function useGeneralSectionViewModel(): GeneralSectionViewModel {
@@ -53,15 +72,20 @@ export function useGeneralSectionViewModel(): GeneralSectionViewModel {
     (value: string) => setValue({ key: "currency", value }),
     [setValue],
   );
+  const openLedgerSync = ledgerSync.open;
+  const onOpenLedgerSync = useCallback(() => {
+    trackSettingsButton({ button: "ledger sync", page: SETTINGS_TRACKING_PAGES.general });
+    openLedgerSync();
+  }, [openLedgerSync]);
 
   return {
     labels,
     ledgerSync: {
       actionLabel: ledgerSync.isActive ? labels.ledgerSync.manage : labels.ledgerSync.activate,
-      onOpen: ledgerSync.open,
+      onOpen: onOpenLedgerSync,
     },
-    theme: { value: theme, options: themeOptions, onSelect: onSelectTheme },
-    language: { value: language, options: languages, onSelect: onSelectLanguage },
-    currency: { value: currency, options: currencyOptions, onSelect: onSelectCurrency },
+    theme: trackedSelect("theme", theme, themeOptions, onSelectTheme),
+    language: trackedSelect("language", language, languages, onSelectLanguage),
+    currency: trackedSelect("currency", currency, currencyOptions, onSelectCurrency),
   };
 }

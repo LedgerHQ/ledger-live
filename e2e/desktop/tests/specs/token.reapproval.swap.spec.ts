@@ -40,7 +40,6 @@ test.describe("Swap - token reapproval", { lock: reapprovalLock.names }, () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: fromAccount.currency.speculosApp ?? AppInfos.ETHEREUM,
     ...reapprovalLock.fixtures,
 

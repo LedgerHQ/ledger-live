@@ -2,15 +2,19 @@ import { useCallback, useMemo } from "react";
 import {
   applySecurityUpdate,
   type AppLockAction,
+  type PasswordStoragePort,
+  type RemovePasswordResult,
   type SecuritySettingsPort,
   type SecuritySettingsValues,
   type SecuritySideEffects,
   type SecurityUpdate,
 } from "@features/flow-settings-security";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { setHasPassword } from "~/renderer/actions/application";
 import { openModal } from "~/renderer/actions/modals";
 import { setAutoLockTimeout, setDiscreetMode, setMevProtection } from "~/renderer/actions/settings";
 import { hasPasswordSelector } from "~/renderer/reducers/application";
+import { isEncryptionKeyCorrect, removeEncryptionKey, setEncryptionKey } from "~/renderer/storage";
 import {
   autoLockTimeoutSelector,
   discreetModeSelector,
@@ -19,9 +23,10 @@ import {
 
 /**
  * The Security section's part of the settings port: its values from the legacy store, its
- * changes as the legacy dispatches, and the existing password modals for the App lock.
+ * changes as the legacy dispatches, the existing modals for the app flows, and the encryption
+ * key the password dialogs check, set, change and remove.
  */
-export function useSecuritySettingsAdapter(): SecuritySettingsPort {
+export function useSecuritySettingsAdapter(): SecuritySettingsPort & PasswordStoragePort {
   const dispatch = useDispatch();
   const hideBalance = useSelector(discreetModeSelector);
   const mevProtection = useSelector(mevProtectionSelector);
@@ -65,5 +70,48 @@ export function useSecuritySettingsAdapter(): SecuritySettingsPort {
     [dispatch],
   );
 
-  return useMemo(() => ({ values, setValue, requestAppLock }), [values, setValue, requestAppLock]);
+  const setPassword = useCallback(
+    async (password: string) => {
+      await setEncryptionKey(password);
+      dispatch(setHasPassword(true));
+    },
+    [dispatch],
+  );
+
+  const removePassword = useCallback(
+    async (currentPassword: string): Promise<RemovePasswordResult> => {
+      if (!(await isEncryptionKeyCorrect(currentPassword))) return "incorrectPassword";
+      await removeEncryptionKey(currentPassword);
+      dispatch(setHasPassword(false));
+      return "removed";
+    },
+    [dispatch],
+  );
+
+  const isPasswordCorrect = useCallback((password: string) => isEncryptionKeyCorrect(password), []);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    await setEncryptionKey(newPassword, currentPassword);
+  }, []);
+
+  return useMemo(
+    () => ({
+      values,
+      setValue,
+      requestAppLock,
+      setPassword,
+      removePassword,
+      isPasswordCorrect,
+      changePassword,
+    }),
+    [
+      values,
+      setValue,
+      requestAppLock,
+      setPassword,
+      removePassword,
+      isPasswordCorrect,
+      changePassword,
+    ],
+  );
 }

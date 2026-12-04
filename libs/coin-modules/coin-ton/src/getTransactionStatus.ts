@@ -7,9 +7,9 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/errors";
 import { isTokenAccount } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { AccountBridge } from "@ledgerhq/types-live";
-import { toNano } from "@ton/core";
+import { fromNano } from "@ton/core";
 import BigNumber from "bignumber.js";
-import { MINIMUM_REQUIRED_BALANCE, TOKEN_TRANSFER_MAX_FEE } from "./constants";
+import type { TonCoinConfig, TonContext } from "./config";
 import {
   TonCommentInvalid,
   TonExcessFee,
@@ -17,6 +17,7 @@ import {
   TonNotEnoughBalanceInParentAccount,
 } from "./errors";
 import { validateMemo } from "./logic/validateMemo";
+import { getJettonTransferMaxFee, getMinimumRequiredBalance } from "./tuning";
 import { TonAccount, Transaction, TransactionStatus } from "./types";
 import { addressesAreEqual, findSubAccountById, isAddressValid } from "./utils";
 
@@ -69,6 +70,7 @@ const validateSender = (account: TonAccount): Array<ValidationIssues> => {
 };
 
 const validateAmount = (
+  config: TonCoinConfig,
   account: TonAccount,
   transaction: Transaction,
   totalSpent: BigNumber,
@@ -92,61 +94,60 @@ const validateAmount = (
   }
 
   if (tokenTransfer) {
-    if (account.balance.isLessThan(new BigNumber(toNano(TOKEN_TRANSFER_MAX_FEE).toString()))) {
-      // if not enough for the fee to make the transaction
-      errors.amount = new TonNotEnoughBalanceInParentAccount(); // "Sorry, insufficient funds in the parent account"
+    const maxFee = getJettonTransferMaxFee(config);
+    const feeAmount = { amount: fromNano(maxFee) };
+    if (account.balance.isLessThan(maxFee.toString())) {
+      errors.amount = new TonNotEnoughBalanceInParentAccount("", feeAmount);
     }
-    warnings.amount = new TonExcessFee();
-  } else if (
-    !errors.amount &&
-    account.balance.isLessThan(new BigNumber(toNano(MINIMUM_REQUIRED_BALANCE).toString()))
-  ) {
-    errors.amount = new TonMinimumRequired();
+    warnings.amount = new TonExcessFee("", feeAmount);
+  } else if (!errors.amount) {
+    const minimum = getMinimumRequiredBalance(config);
+    if (account.balance.isLessThan(minimum.toString())) {
+      errors.amount = new TonMinimumRequired("", { amount: fromNano(minimum) });
+    }
   }
 
   return [errors, warnings];
 };
 
-export const getTransactionStatus: AccountBridge<
-  Transaction,
-  TonAccount,
-  TransactionStatus
->["getTransactionStatus"] = async (
-  account: TonAccount,
-  transaction: Transaction,
-): Promise<TransactionStatus> => {
-  const subAccount = findSubAccountById(account, transaction.subAccountId ?? "");
-  const tokenTransfer = Boolean(subAccount && isTokenAccount(subAccount));
-  const totalSpent = tokenTransfer ? transaction.amount : transaction.amount.plus(transaction.fees);
+export const makeGetTransactionStatus =
+  (
+    context: TonContext,
+  ): AccountBridge<Transaction, TonAccount, TransactionStatus>["getTransactionStatus"] =>
+  async (account: TonAccount, transaction: Transaction): Promise<TransactionStatus> => {
+    const config = await context.config(account.currency.id);
+    const subAccount = findSubAccountById(account, transaction.subAccountId ?? "");
+    const tokenTransfer = Boolean(subAccount && isTokenAccount(subAccount));
+    const totalSpent = tokenTransfer
+      ? transaction.amount
+      : transaction.amount.plus(transaction.fees);
 
-  // Recipient related errors and warnings
-  const [recipientErr] = validateRecipient(account, transaction);
-  // Sender related errors and warnings
-  const [senderErr] = validateSender(account);
-  // Amount related errors and warnings
-  const [amountErr, amountWarn] = validateAmount(account, transaction, totalSpent);
+    // Recipient related errors and warnings
+    const [recipientErr] = validateRecipient(account, transaction);
+    // Sender related errors and warnings
+    const [senderErr] = validateSender(account);
+    // Amount related errors and warnings
+    const [amountErr, amountWarn] = validateAmount(config, account, transaction, totalSpent);
 
-  const errors: ValidationIssues = {
-    ...recipientErr,
-    ...senderErr,
-    ...amountErr,
+    const errors: ValidationIssues = {
+      ...recipientErr,
+      ...senderErr,
+      ...amountErr,
+    };
+
+    if (!validateMemo(transaction.comment)) {
+      errors.transaction = new TonCommentInvalid();
+    }
+
+    const warnings: ValidationIssues = {
+      ...amountWarn,
+    };
+
+    return {
+      amount: transaction.amount,
+      errors,
+      warnings,
+      estimatedFees: transaction.fees,
+      totalSpent,
+    };
   };
-
-  if (!validateMemo(transaction.comment)) {
-    errors.transaction = new TonCommentInvalid();
-  }
-
-  const warnings: ValidationIssues = {
-    ...amountWarn,
-  };
-
-  return {
-    amount: transaction.amount,
-    errors,
-    warnings,
-    estimatedFees: transaction.fees,
-    totalSpent,
-  };
-};
-
-export default getTransactionStatus;

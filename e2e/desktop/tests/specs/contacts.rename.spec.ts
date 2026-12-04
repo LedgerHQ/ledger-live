@@ -80,7 +80,6 @@ test.describe("Contacts - rename with an address (mock server)", () => {
 
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
     settings: { hasDismissedContactsFeatureIntroduction: true },
     featureFlags: CONTACTS_FEATURE_FLAGS,
     cliCommands: [],

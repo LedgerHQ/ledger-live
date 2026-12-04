@@ -9,4 +9,4 @@
 > [!NOTE]
 > **Status: STABLE** — Production-ready; API is considered stable.
 
-Ledger Hardware Wallet Solana JavaScript bindings via legacy hw-app-solana.
+Ledger Hardware Wallet Solana JavaScript bindings via the DMK.

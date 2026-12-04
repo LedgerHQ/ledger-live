@@ -128,6 +128,19 @@ describe("useAssetsTable", () => {
     });
   });
 
+  it("shows the tag next to the asset name only when the item has one", () => {
+    const { result } = renderTable();
+    const renderName = (item: AssetTableItem) =>
+      render(<>{cellElement(result.current, "currency", item)}</>);
+
+    const tagged = renderName(asset({ tag: "Frozen" }));
+    expect(tagged.getByTestId("w40-asset-row-tag-bitcoin-bitcoin")).toHaveTextContent("Frozen");
+    tagged.unmount();
+
+    const untagged = renderName(asset());
+    expect(untagged.queryByTestId("w40-asset-row-tag-bitcoin-bitcoin")).toBeNull();
+  });
+
   it("renders a held asset and a placeholder", () => {
     const { result, ports } = renderTable();
     const held = asset({ marketPrice: 43_000, trend: 0.023 });

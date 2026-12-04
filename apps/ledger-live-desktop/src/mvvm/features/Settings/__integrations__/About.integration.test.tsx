@@ -1,8 +1,10 @@
 import React from "react";
 import { Route, Routes } from "react-router";
+import { track, trackPage } from "@shared/analytics";
 import { LinkingProvider } from "@shared/linking";
 import { SettingsRoute } from "LLD/features/Settings";
 import { urls } from "~/config/urls";
+import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
 const mockPushToast = jest.fn();
@@ -11,9 +13,17 @@ jest.mock("@ledgerhq/live-common/notifications/ToastProvider/index", () => ({
   useToasts: () => ({ pushToast: mockPushToast }),
 }));
 
-type RenderAboutOptions = Readonly<{ isFlagEnabled?: boolean; developerMode?: boolean }>;
+type RenderAboutOptions = Readonly<{
+  isFlagEnabled?: boolean;
+  developerMode?: boolean;
+  isRatingsPromptEnabled?: boolean;
+}>;
 
-function renderAbout({ isFlagEnabled = true, developerMode = false }: RenderAboutOptions = {}) {
+function renderAbout({
+  isFlagEnabled = true,
+  developerMode = false,
+  isRatingsPromptEnabled = false,
+}: RenderAboutOptions = {}) {
   const openExternal = jest.fn();
   const rendered = render(
     <LinkingProvider config={{ openExternal }}>
@@ -27,8 +37,11 @@ function renderAbout({ isFlagEnabled = true, developerMode = false }: RenderAbou
     {
       initialRoute: "/settings/about",
       initialState: {
-        ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
-        settings: { developerMode },
+        ...withFlagOverrides({
+          newSettings: { enabled: isFlagEnabled },
+          ratingsPrompt: { enabled: isRatingsPromptEnabled },
+        }),
+        settings: { ...SETTINGS_INITIAL_STATE, developerMode },
       },
     },
   );
@@ -42,6 +55,8 @@ async function tapVersion(user: ReturnType<typeof renderAbout>["user"], times: n
 
 beforeEach(() => {
   mockPushToast.mockClear();
+  jest.mocked(track).mockClear();
+  jest.mocked(trackPage).mockClear();
 });
 
 describe("About section with newSettings on", () => {
@@ -68,6 +83,53 @@ describe("About section with newSettings on", () => {
       ["https://www.instagram.com/ledger/"],
       ["https://github.com/LedgerHQ/ledger-live"],
     ]);
+  });
+
+  it("sends the About page view", () => {
+    renderAbout();
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings", name: "About" }),
+      expect.anything(),
+    );
+  });
+
+  it("sends button_clicked for the terms, X and GitHub rows only", async () => {
+    const { user } = renderAbout();
+
+    await user.click(screen.getByTestId("settings-about-terms"));
+    await user.click(screen.getByTestId("settings-about-x"));
+    await user.click(screen.getByTestId("settings-about-instagram"));
+    await user.click(screen.getByTestId("settings-about-github"));
+    await user.click(screen.getByTestId("settings-about-version"));
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", { button: "terms and conditions", page: "Page Settings About" }],
+      ["button_clicked", { button: "follow us on x", page: "Page Settings About" }],
+      ["button_clicked", { button: "review our github", page: "Page Settings About" }],
+    ]);
+  });
+
+  it("hides the feedback row when the ratings prompt is off", () => {
+    renderAbout();
+
+    expect(screen.queryByTestId("settings-about-feedback")).not.toBeInTheDocument();
+  });
+
+  it("opens the feedback form in the browser from the feedback row when the ratings prompt is on", async () => {
+    const { user, openExternal } = renderAbout({ isRatingsPromptEnabled: true });
+
+    await user.click(screen.getByTestId("settings-about-feedback"));
+
+    expect(openExternal).toHaveBeenCalledTimes(1);
+    expect(openExternal).toHaveBeenCalledWith(
+      expect.stringContaining("https://form.typeform.com/to/"),
+    );
+    expect(screen.queryByTestId("settings-about-rate")).not.toBeInTheDocument();
+    expect(jest.mocked(track)).toHaveBeenCalledWith("button_clicked", {
+      button: "give us feedback",
+      page: "Page Settings About",
+    });
   });
 
   it("keeps the developer mode off until the fifth tap of the version", async () => {

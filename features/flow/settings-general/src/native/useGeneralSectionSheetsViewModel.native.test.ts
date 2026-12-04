@@ -1,7 +1,12 @@
 import { act, renderHook } from "@testing-library/react-native";
+import { track } from "@shared/analytics";
 import { makeSettingsWrapper } from "../__tests__/settingsWrapper";
 import { createFakeGeneralPort } from "../__tests__/fakeGeneralPort";
 import { useGeneralSectionSheetsViewModel } from "./useGeneralSectionSheetsViewModel";
+
+jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
+
+beforeEach(() => jest.mocked(track).mockClear());
 
 function renderViewModel(...args: Parameters<typeof createFakeGeneralPort>) {
   const fake = createFakeGeneralPort(...args);
@@ -81,5 +86,46 @@ describe("useGeneralSectionSheetsViewModel", () => {
     act(() => result.current.onCloseSheet());
 
     expect(result.current.openSheet).toBeNull();
+  });
+
+  it.each([
+    ["theme", "dark", "theme", "system"],
+    ["language", "fr", "language", "en"],
+    ["dateFormat", "DD/MM/YYYY", "date format", "default"],
+    ["currency", "EUR", "currency", "USD"],
+  ] as const)(
+    "sends setting_changed when a new %s is picked",
+    (id, value, setting, previousValue) => {
+      const { result } = renderViewModel();
+
+      act(() => result.current.onOpenSheet(id));
+      act(() => result.current.openSheet?.onSelect(value));
+
+      expect(jest.mocked(track).mock.calls).toEqual([
+        ["setting_changed", { setting, value, previousValue, page: "Page Settings General" }],
+      ]);
+    },
+  );
+
+  it("sends no setting_changed when the current value or an unknown one is picked", () => {
+    const { result } = renderViewModel({ theme: "dark" });
+
+    act(() => result.current.onOpenSheet("theme"));
+    act(() => result.current.openSheet?.onSelect("dark"));
+    act(() => result.current.onOpenSheet("dateFormat"));
+    act(() => result.current.openSheet?.onSelect("YYYY"));
+
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("sends button_clicked and opens Ledger Sync", () => {
+    const { result, ledgerSyncOpenings } = renderViewModel();
+
+    act(() => result.current.ledgerSync.onOpen());
+
+    expect(ledgerSyncOpenings.count).toBe(1);
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", { button: "ledger sync", page: "Page Settings General" }],
+    ]);
   });
 });

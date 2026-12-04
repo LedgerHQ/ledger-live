@@ -43,7 +43,7 @@ export const Q2TourSection = ({
         }
       />
       <Button appearance="accent" size="sm" onClick={onOpenDrawer} disabled={hasSeen || !isEnabled}>
-        {t("settings.developer.walletFeaturesDevTool.openDrawer")}
+        {t("settings.developer.featuresAndFlowsDevTool.openDrawer")}
       </Button>
     </div>
   );

@@ -10,7 +10,18 @@ import { useSelector } from "LLD/hooks/redux";
 import { modularDialogSearchedSelector } from "~/renderer/reducers/modularDialog";
 import { AssetData } from "@ledgerhq/live-common/modularDrawer/utils/type";
 import { AssetSelectorContent } from "./components/AssetSelectorContent";
-import type { ErrorInfo } from "@domain/api-aggregated-assets";
+import type { QueryError } from "@shared/api-services";
+
+function genericErrorType(error: QueryError): "network" | "backend" {
+  switch (error.kind) {
+    case "network":
+      return "network";
+    case "http":
+    case "parsing":
+    case "unknown":
+      return "backend";
+  }
+}
 
 export type AssetSelectorProps = {
   assetsToDisplay: CryptoOrTokenCurrency[];
@@ -19,7 +30,7 @@ export type AssetSelectorProps = {
   fillAvailableHeight?: boolean;
   onAssetSelected: (asset: CryptoOrTokenCurrency) => void;
   loadNext?: () => void;
-  errorInfo?: ErrorInfo;
+  queryError?: QueryError;
   refetch?: () => void;
   assetsSorted?: AssetData[];
   disabledAssetIds?: ReadonlySet<string>;
@@ -32,7 +43,7 @@ const AssetSelector = ({
   fillAvailableHeight,
   onAssetSelected,
   loadNext,
-  errorInfo,
+  queryError,
   refetch,
   assetsSorted,
   disabledAssetIds,
@@ -63,8 +74,8 @@ const AssetSelector = ({
         />
       )}
       <SearchInputContainer />
-      {errorInfo?.hasError ? (
-        <GenericError onClick={refetch} type={errorInfo.isNetworkError ? "network" : "backend"} />
+      {queryError ? (
+        <GenericError onClick={refetch} type={genericErrorType(queryError)} />
       ) : (
         <AssetSelectorContent
           assetsToDisplay={assetsToDisplay}

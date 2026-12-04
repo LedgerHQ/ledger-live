@@ -13,6 +13,10 @@ import type {
 } from "./types";
 import { lastValueFrom, type Observable } from "rxjs";
 import {
+  OUTPUT_ACCOUNT_REFUSED_ERROR_CODE,
+  OUTPUT_ACCOUNT_REFUSED_ERROR_TAG,
+  UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_CODE,
+  UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_TAG,
   UNSUPPORTED_V6_TRANSACTION_ERROR_CODE,
   UNSUPPORTED_V6_TRANSACTION_ERROR_TAG,
   UnsupportedV6SourceTransaction,
@@ -20,6 +24,8 @@ import {
   USER_ADDRESS_REFUSED_ERROR_TAG,
   UserAddressRefusedOnDevice,
   UserRefusedOnDevice,
+  ZcashOutputAccountNotSupported,
+  ZcashOutputAccountRefused,
 } from "./errors";
 import {
   DeviceActionStatus,
@@ -108,6 +114,26 @@ export class DmkSignerZcash implements ZcashSigner {
       details._tag === USER_ADDRESS_REFUSED_ERROR_TAG
     ) {
       return new UserAddressRefusedOnDevice(
+        typeof details.message === "string" && details.message.length > 0
+          ? details.message
+          : undefined,
+      );
+    }
+    if (
+      details.errorCode === UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_CODE ||
+      details._tag === UNSUPPORTED_OUTPUT_ACCOUNT_ERROR_TAG
+    ) {
+      return new ZcashOutputAccountNotSupported(
+        typeof details.message === "string" && details.message.length > 0
+          ? details.message
+          : undefined,
+      );
+    }
+    if (
+      details.errorCode === OUTPUT_ACCOUNT_REFUSED_ERROR_CODE ||
+      details._tag === OUTPUT_ACCOUNT_REFUSED_ERROR_TAG
+    ) {
+      return new ZcashOutputAccountRefused(
         typeof details.message === "string" && details.message.length > 0
           ? details.message
           : undefined,

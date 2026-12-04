@@ -141,7 +141,7 @@ export function useAccountOperationToolProps(fiat: string): AccountOperationTool
         value: formatAmount(unit, operation.value),
         fee: formatAmount(unit, operation.fee),
         date: operation.date,
-        pending: operation.blockHeight === null,
+        pending: !operation.confirmed,
         failed: operation.hasFailed === true,
         child: operation.parentId !== undefined,
         countervalues: formatCountervalues(operation.countervalues),

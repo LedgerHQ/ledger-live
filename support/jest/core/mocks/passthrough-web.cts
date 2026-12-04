@@ -3,6 +3,7 @@ const TooltipOpenContext = React.createContext();
 const DialogOpenContext = React.createContext();
 const PopoverOpenContext = React.createContext();
 const SelectContext = React.createContext();
+const SegmentedControlContext = React.createContext();
 
 function resolveAvatarColor(identifier) {
   return `avatar-color:${identifier}`;
@@ -175,6 +176,38 @@ function SelectItem({ children, value, className }) {
   );
 }
 
+// SegmentedControl is a radio group: each button reports its `value` to the control.
+function SegmentedControl({
+  children,
+  selectedValue,
+  onSelectedChange,
+  tabLayout: _tabLayout,
+  appearance: _appearance,
+  ...props
+}) {
+  return React.createElement(
+    SegmentedControlContext.Provider,
+    { value: { selectedValue, onSelectedChange } },
+    React.createElement("div", { ...props, role: "radiogroup" }, children),
+  );
+}
+
+function SegmentedControlButton({ children, value, icon: _icon, trailingContent, ...props }) {
+  const { selectedValue, onSelectedChange } = React.useContext(SegmentedControlContext) ?? {};
+  return React.createElement(
+    "button",
+    {
+      type: "button",
+      ...props,
+      role: "radio",
+      "aria-checked": selectedValue === value,
+      onClick: () => onSelectedChange?.(value),
+    },
+    children,
+    trailingContent,
+  );
+}
+
 function createPassthroughComponent() {
   return function LumenStub({ children, ...props }) {
     if (props.onChange !== undefined && props.value !== undefined) {
@@ -229,6 +262,8 @@ module.exports = new Proxy(
     SelectItem,
     SelectList,
     SelectTrigger,
+    SegmentedControl,
+    SegmentedControlButton,
   },
   {
     get(target, prop) {

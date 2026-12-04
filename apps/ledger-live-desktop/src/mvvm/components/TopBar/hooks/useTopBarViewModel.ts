@@ -1,4 +1,7 @@
 import { useLocation } from "react-router";
+import { useSelector } from "LLD/hooks/redux";
+import { shouldShowNightlyLayer } from "LLD/components/NightlyLayer/utils/shouldShowNightlyLayer";
+import { hideNightlyLayerSelector } from "~/renderer/reducers/settings";
 import { TopBarSlot } from "../types";
 import { useActivityIndicator } from "./useActivityIndicator";
 import { useDiscreetMode } from "./useDiscreetMode";
@@ -40,11 +43,15 @@ const useTopBarViewModel = () => {
     className: mockServerClassName,
   } = useMockServerTransport();
 
+  const hideNightlyLayer = useSelector(hideNightlyLayerSelector);
+  const areDeveloperShortcutsHidden =
+    hideNightlyLayer && shouldShowNightlyLayer(__PRERELEASE__, __CHANNEL__);
+
   const location = useLocation();
   const inManager = location.pathname === "/manager";
 
   const topBarSlots: TopBarSlot[] = [
-    ...(isExperimentalVisible
+    ...(isExperimentalVisible && !areDeveloperShortcutsHidden
       ? [
           {
             type: "action" as const,
@@ -59,7 +66,7 @@ const useTopBarViewModel = () => {
           },
         ]
       : []),
-    ...(isDevToolsVisible
+    ...(isDevToolsVisible && !areDeveloperShortcutsHidden
       ? [
           {
             type: "action" as const,

@@ -1,10 +1,20 @@
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { Address, Cell, beginCell, storeMessage } from "@ton/core";
 import BigNumber from "bignumber.js";
+import { lastValueFrom, toArray } from "rxjs";
 import { fetchAccountInfo } from "../../bridge/bridgeHelpers/api";
+import type { TonCoinConfig } from "../../config";
 import { buildSignOperation } from "../../signOperation";
 import { TonSigner } from "../../signer";
-import { account, accountInfo, totalFees, transaction } from "../fixtures/common.fixtures";
+import { createMockTonContext, mockTonConfig } from "../../test/context";
+import type { Transaction } from "../../types";
+import {
+  account,
+  accountInfo,
+  jettonTransaction,
+  totalFees,
+  transaction,
+} from "../fixtures/common.fixtures";
 
 jest.mock("../../bridge/bridgeHelpers/api");
 
@@ -36,6 +46,14 @@ const mockSignerContext: SignerContext<TonSigner> = <T>(
   });
 };
 
+const signWith = (fees: TonCoinConfig["fees"], tx: Transaction) =>
+  lastValueFrom(
+    buildSignOperation(
+      mockSignerContext,
+      createMockTonContext({ ...mockTonConfig, fees }),
+    )({ account, transaction: { ...tx, fees: totalFees }, deviceId: "" }).pipe(toArray()),
+  );
+
 describe("signOperation", () => {
   beforeAll(() => {
     const fetchAccountInfoMock = jest.mocked(fetchAccountInfo);
@@ -43,7 +61,7 @@ describe("signOperation", () => {
   });
 
   it("should return an optimistic operation and a signed hash returned by the app bindings", done => {
-    const signOperation = buildSignOperation(mockSignerContext);
+    const signOperation = buildSignOperation(mockSignerContext, createMockTonContext());
 
     const signOpObservable = signOperation({
       account,
@@ -86,5 +104,31 @@ describe("signOperation", () => {
         done();
       }
     });
+  });
+
+  it("signs a TON transfer whatever the jetton attachment config", async () => {
+    const events = await signWith({ jettonTransferMaxFee: -1 }, transaction);
+
+    expect(events.at(-1)?.type).toBe("signed");
+  });
+
+  it("records the signed jetton attachment in the optimistic operation", async () => {
+    const events = await signWith({ jettonTransferMaxFee: 50_000_000 }, jettonTransaction);
+
+    const signed = events.at(-1);
+    const operation = signed?.type === "signed" ? signed.signedOperation.operation : undefined;
+    const attachment = new BigNumber(50_000_000);
+    expect(operation?.value).toEqual(attachment);
+    expect(operation?.fee).toEqual(attachment);
+    expect(operation?.subOperations?.[0]?.fee).toEqual(attachment);
+  });
+
+  it("refuses a jetton transfer whose attachment exceeds the parent balance before the device prompt", async () => {
+    spySignTransaction.mockClear();
+
+    await expect(
+      signWith({ jettonTransferMaxFee: Number(accountInfo.balance) + 1 }, jettonTransaction),
+    ).rejects.toMatchObject({ name: "TonNotEnoughBalanceInParentAccount", amount: "7.726736263" });
+    expect(spySignTransaction).not.toHaveBeenCalled();
   });
 });

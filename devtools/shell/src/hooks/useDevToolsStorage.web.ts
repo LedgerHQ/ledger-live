@@ -5,10 +5,13 @@ import { STORAGE_KEY, serialize, deserialize, addToRecent } from "../utils/devTo
 export function useDevToolsStorage(
   activeToolId: ToolId | undefined,
   setActiveToolId: (id: ToolId) => void,
+  { restoreActiveTool = true }: { restoreActiveTool?: boolean } = {},
 ): { recentToolIds: ToolId[] } {
   const [recentToolIds, setRecentToolIds] = useState<ToolId[]>([]);
   // undefined = effect has never run yet (initial mount), null/string = seen at least once
-  const prevActiveToolIdRef = useRef<ToolId | null | undefined>(undefined);
+  const prevActiveToolIdRef = useRef<ToolId | null | undefined>(
+    restoreActiveTool ? undefined : null,
+  );
   const recentToolIdsRef = useRef<ToolId[]>(recentToolIds);
   recentToolIdsRef.current = recentToolIds;
 
@@ -17,7 +20,7 @@ export function useDevToolsStorage(
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const { activeToolId: stored, recentToolIds: storedRecents } = deserialize(raw);
-        if (stored) setActiveToolId(stored);
+        if (stored && restoreActiveTool) setActiveToolId(stored);
         if (storedRecents) setRecentToolIds(storedRecents);
       }
     } catch {
@@ -46,7 +49,6 @@ export function useDevToolsStorage(
 
     setRecentToolIds(prev => {
       const next = addToRecent(prev, activeToolId);
-      if (next === prev) return prev;
       try {
         localStorage.setItem(STORAGE_KEY, serialize({ activeToolId, recentToolIds: next }));
       } catch {

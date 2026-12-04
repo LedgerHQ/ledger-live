@@ -16,7 +16,7 @@ jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => ({
 
 import AccountHeaderManageActions from "../AccountHeaderManageActions";
 
-// MIN_NEURON_STAKE (1 ICP) + ICP_FEES
+// DEFAULT_MIN_NEURON_STAKE (1 ICP) + DEFAULT_TRANSFER_FEE
 const ENOUGH_TO_STAKE = new BigNumber(100_010_000);
 const NOT_ENOUGH_TO_STAKE = new BigNumber(100_009_999);
 

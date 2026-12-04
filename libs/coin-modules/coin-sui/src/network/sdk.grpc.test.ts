@@ -1,5 +1,6 @@
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
 import { deriveDynamicFieldID } from "@mysten/sui/utils";
+import { DEFAULT_BATCH_SIZE, DEFAULT_CONCURRENCY } from "../tuning";
 import {
   fetchExchangeRatesGrpc,
   getAllBalancesGrpc,
@@ -8,6 +9,8 @@ import {
   getStakingEventsByDigestGrpc,
   withoutBuildSimulation,
 } from "./sdk.grpc";
+
+const tuning = { batchSize: DEFAULT_BATCH_SIZE, concurrency: DEFAULT_CONCURRENCY };
 
 const CANONICAL_SUI = `0x${"0".repeat(63)}2::sui::SUI`;
 const OWNER_SHORT = "0x1";
@@ -345,9 +348,11 @@ describe("fetchExchangeRatesGrpc", () => {
   it("reads both u64 amounts from the field's Move JSON as decimal strings", async () => {
     const { api } = stubRates(() => [found(fieldJson(1, "10043452998036132", "9194049010784817"))]);
 
-    const { rates, missing } = await fetchExchangeRatesGrpc(api, [
-      { exchangeRatesId: RATES_TABLE, epoch: 1 },
-    ]);
+    const { rates, missing } = await fetchExchangeRatesGrpc(
+      api,
+      [{ exchangeRatesId: RATES_TABLE, epoch: 1 }],
+      tuning,
+    );
 
     expect(rates).toEqual([
       { sui_amount: "10043452998036132", pool_token_amount: "9194049010784817" },
@@ -360,7 +365,7 @@ describe("fetchExchangeRatesGrpc", () => {
   it("derives the field id from a little-endian u64 epoch key", async () => {
     const { api, calls } = stubRates(ids => ids.map(() => notFound()));
 
-    await fetchExchangeRatesGrpc(api, [{ exchangeRatesId: RATES_TABLE, epoch: 258 }]);
+    await fetchExchangeRatesGrpc(api, [{ exchangeRatesId: RATES_TABLE, epoch: 258 }], tuning);
 
     const littleEndian = new Uint8Array([2, 1, 0, 0, 0, 0, 0, 0]);
     expect(calls[0][0]).toBe(deriveDynamicFieldID(RATES_TABLE, { u64: true }, littleEndian));
@@ -384,6 +389,7 @@ describe("fetchExchangeRatesGrpc", () => {
     const { rates } = await fetchExchangeRatesGrpc(
       api,
       epochs.map(epoch => ({ exchangeRatesId: RATES_TABLE, epoch })),
+      tuning,
     );
 
     expect(rates.map(r => r?.sui_amount)).toEqual(epochs.map(String));
@@ -397,11 +403,15 @@ describe("fetchExchangeRatesGrpc", () => {
       ids.map((_, index) => (index === 1 ? notFound() : found(fieldJson(1, "5", "5")))),
     );
 
-    const { rates, missing, chunksFailed } = await fetchExchangeRatesGrpc(api, [
-      { exchangeRatesId: RATES_TABLE, epoch: 1 },
-      { exchangeRatesId: RATES_TABLE, epoch: 2 },
-      { exchangeRatesId: RATES_TABLE, epoch: 3 },
-    ]);
+    const { rates, missing, chunksFailed } = await fetchExchangeRatesGrpc(
+      api,
+      [
+        { exchangeRatesId: RATES_TABLE, epoch: 1 },
+        { exchangeRatesId: RATES_TABLE, epoch: 2 },
+        { exchangeRatesId: RATES_TABLE, epoch: 3 },
+      ],
+      tuning,
+    );
 
     expect(rates[1]).toBeNull();
     expect(rates[0]).not.toBeNull();
@@ -414,10 +424,14 @@ describe("fetchExchangeRatesGrpc", () => {
   it("null-pads a batch that fails outright", async () => {
     const { api } = stubRates(() => Promise.reject(new Error("UNAVAILABLE")));
 
-    const { rates, missing, chunksFailed } = await fetchExchangeRatesGrpc(api, [
-      { exchangeRatesId: RATES_TABLE, epoch: 1 },
-      { exchangeRatesId: RATES_TABLE, epoch: 2 },
-    ]);
+    const { rates, missing, chunksFailed } = await fetchExchangeRatesGrpc(
+      api,
+      [
+        { exchangeRatesId: RATES_TABLE, epoch: 1 },
+        { exchangeRatesId: RATES_TABLE, epoch: 2 },
+      ],
+      tuning,
+    );
 
     expect(rates).toEqual([null, null]);
     // Both nulls come from one refused batch, not from two absent rates. Reporting them apart is
@@ -430,10 +444,14 @@ describe("fetchExchangeRatesGrpc", () => {
   it("null-pads when the server returns fewer results than requested", async () => {
     const { api } = stubRates(() => [found(fieldJson(1, "7", "7"))]);
 
-    const { rates, missing } = await fetchExchangeRatesGrpc(api, [
-      { exchangeRatesId: RATES_TABLE, epoch: 1 },
-      { exchangeRatesId: RATES_TABLE, epoch: 2 },
-    ]);
+    const { rates, missing } = await fetchExchangeRatesGrpc(
+      api,
+      [
+        { exchangeRatesId: RATES_TABLE, epoch: 1 },
+        { exchangeRatesId: RATES_TABLE, epoch: 2 },
+      ],
+      tuning,
+    );
 
     expect(rates[0]).toEqual({ sui_amount: "7", pool_token_amount: "7" });
     expect(rates[1]).toBeNull();
@@ -461,6 +479,7 @@ describe("fetchExchangeRatesGrpc", () => {
     const { rates, missing } = await fetchExchangeRatesGrpc(
       api,
       epochs.map(epoch => ({ exchangeRatesId: RATES_TABLE, epoch })),
+      tuning,
     );
 
     expect(rates.map(r => r?.sui_amount)).toEqual(["1", undefined, "3"]);
@@ -484,6 +503,7 @@ describe("fetchExchangeRatesGrpc", () => {
     const { rates } = await fetchExchangeRatesGrpc(
       api,
       epochs.map(epoch => ({ exchangeRatesId: RATES_TABLE, epoch })),
+      tuning,
     );
 
     expect(rates.map(r => r?.sui_amount)).toEqual(["1", "2", "3"]);
@@ -496,10 +516,14 @@ describe("fetchExchangeRatesGrpc", () => {
       ...ids.slice(1).map(() => notFound()),
     ]);
 
-    const { rates } = await fetchExchangeRatesGrpc(api, [
-      { exchangeRatesId: RATES_TABLE, epoch: 1 },
-      { exchangeRatesId: RATES_TABLE, epoch: 2 },
-    ]);
+    const { rates } = await fetchExchangeRatesGrpc(
+      api,
+      [
+        { exchangeRatesId: RATES_TABLE, epoch: 1 },
+        { exchangeRatesId: RATES_TABLE, epoch: 2 },
+      ],
+      tuning,
+    );
 
     expect(rates[0]?.sui_amount).toBe("9");
     expect(rates[1]).toBeNull();
@@ -508,9 +532,11 @@ describe("fetchExchangeRatesGrpc", () => {
   it("treats a non-numeric rate value as a failure", async () => {
     const { api } = stubRates(() => [found(fieldJson(1, "not-a-number", "5"))]);
 
-    const { rates, missing } = await fetchExchangeRatesGrpc(api, [
-      { exchangeRatesId: RATES_TABLE, epoch: 1 },
-    ]);
+    const { rates, missing } = await fetchExchangeRatesGrpc(
+      api,
+      [{ exchangeRatesId: RATES_TABLE, epoch: 1 }],
+      tuning,
+    );
 
     expect(rates).toEqual([null]);
     expect(missing).toBe(1);
@@ -519,7 +545,7 @@ describe("fetchExchangeRatesGrpc", () => {
   it("makes no call at all for an empty lookup list", async () => {
     const { api, batchGetObjects } = stubRates(() => []);
 
-    await expect(fetchExchangeRatesGrpc(api, [])).resolves.toEqual({
+    await expect(fetchExchangeRatesGrpc(api, [], tuning)).resolves.toEqual({
       rates: [],
       missing: 0,
       chunksFailed: 0,

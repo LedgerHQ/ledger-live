@@ -16,8 +16,9 @@ on:
         required: true
       GH_BOT_PRIVATE_KEY:
         required: true
+      # Unused: kept until callers on release, hotfix and main stop passing it.
       NPMJS_TOKEN:
-        required: true
+        required: false
       SLACK_BOT_USER_OAUTH_ACCESS_TOKEN:
         required: true
   workflow_dispatch:
@@ -36,12 +37,21 @@ on:
         description: "the ref (branch) to release from"
         required: false
         default: main
-
+      trigger-build:
+        description: "trigger the release builds (set to no to only tag and create the GitHub release)"
+        required: false
+        type: choice
+        default: "yes"
+        options:
+          - "yes"
+          - "no"
 
 jobs:
   release:
     name: Release
     runs-on: ledger-live-linux-8CPU-32RAM
+    outputs:
+      state: ${{ steps.summary.outputs.state }}
     env:
       NODE_OPTIONS: "--max-old-space-size=7168"
     permissions:
@@ -52,9 +62,9 @@ jobs:
     steps:
       - name: generate token
         id: generate-token
-        uses: actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf # 2.2.1
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ secrets.GH_BOT_APP_ID }}
+          client-id: ${{ secrets.GH_BOT_APP_ID }}
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           repositories: |
             ledger-live
@@ -63,7 +73,7 @@ jobs:
           permission-actions: write
           permission-workflows: write
 
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 2
@@ -100,41 +110,36 @@ jobs:
         if: hashFiles('tools/scripts/check-packed-packages.mjs') != ''
         run: node tools/scripts/check-packed-packages.mjs
 
-      #JFrog publishing - if statements to be removed when all is migrated
       - name: JFrog npm auth (publish registry)
-        if: ${{ vars.ARTIFACTORY_PUBLISH_URL != '' }}
         uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
         with:
           registry: ${{ vars.ARTIFACTORY_PUBLISH_URL }}
 
       - name: publish release (JFrog)
-        if: ${{ vars.ARTIFACTORY_PUBLISH_URL != '' }}
+        id: publish
         run: npm_config_registry="https://${{ vars.ARTIFACTORY_PUBLISH_URL }}/" pnpm_config_registry="https://${{ vars.ARTIFACTORY_PUBLISH_URL }}/" pnpm changeset publish
 
-      #NPM publishing - to be removed when all is migrated
-      - name: authenticate with npm
-        if: ${{ vars.ARTIFACTORY_PUBLISH_URL == '' }}
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          registry-url: "https://registry.npmjs.org"
-
-      - name: publish release
-        if: ${{ vars.ARTIFACTORY_PUBLISH_URL == '' }}
-        run: pnpm changeset publish
+      - name: select apps to release
+        id: apps
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPMJS_TOKEN }}
-
-      - name: check if desktop versions are different
-        if: ${{ inputs.caller == 'release-prepare' || inputs.caller == 'release-prepare-hotfix' }}
-        id: desktop-changed
+          CALLER: ${{ inputs.caller }}
+          APP: ${{ inputs.app }}
         run: |
-          echo "status=$(git diff HEAD HEAD~1 ./apps/ledger-live-desktop/package.json | grep '"version": "' | wc -l)" >> $GITHUB_OUTPUT
-
-      - name: check if mobile versions are different
-        if: ${{ inputs.caller == 'release-prepare' || inputs.caller == 'release-prepare-hotfix' }}
-        id: mobile-changed
-        run: |
-          echo "status=$(git diff HEAD HEAD~1 ./apps/ledger-live-mobile/package.json | grep '"version": "' | wc -l)" >> $GITHUB_OUTPUT
+          desktop=false
+          mobile=false
+          version_changed() { git diff HEAD HEAD~1 "$1" | grep -q '"version": "'; }
+          if [ "$CALLER" = "release-prepare" ] || [ "$CALLER" = "release-prepare-hotfix" ]; then
+            version_changed ./apps/ledger-live-desktop/package.json && desktop=true
+            version_changed ./apps/ledger-live-mobile/package.json && mobile=true
+          elif [ -z "$CALLER" ]; then
+            case "$APP" in
+              LLD) desktop=true ;;
+              LLM) mobile=true ;;
+              ALL) desktop=true; mobile=true ;;
+            esac
+          fi
+          echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
+          echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
 
       - uses: LedgerHQ/ledger-live/tools/actions/get-package-infos@develop
         id: desktop-version
@@ -146,99 +151,58 @@ jobs:
         with:
           path: ${{ github.workspace }}/apps/ledger-live-mobile
 
-      - name: generate desktop changelog
-        if: ${{ steps.desktop-changed.outputs.status != 0 || github.event_name == 'workflow_dispatch' && contains(fromJson('["LLD", "ALL"]'), inputs.app) }}
-        uses: LedgerHQ/ledger-live/tools/actions/generate-release-message@develop
-        id: desktop-changelog
-        with:
-          package-path: ${{ github.workspace }}/apps/ledger-live-desktop/package.json
-          changelog-path: ${{ github.workspace }}/apps/ledger-live-desktop/CHANGELOG.md
-          output-path: ${{ github.workspace }}
-          name: desktop-changelog
-
-      - name: tag desktop
-        if: ${{ steps.desktop-changed.outputs.status != 0 || github.event_name == 'workflow_dispatch' && contains(fromJson('["LLD", "ALL"]'), inputs.app) }}
-        env:
-          DESKTOP_VERSION: ${{ steps.desktop-version.outputs.version }}
-        run: |
-          git tag "@ledgerhq/live-desktop@$DESKTOP_VERSION"
-
-      - name: generate mobile changelog
-        if: ${{ steps.mobile-changed.outputs.status != 0 || github.event_name == 'workflow_dispatch' && contains(fromJson('["LLM", "ALL"]'), inputs.app) }}
-        uses: LedgerHQ/ledger-live/tools/actions/generate-release-message@develop
-        id: mobile-changelog
-        with:
-          package-path: ${{ github.workspace }}/apps/ledger-live-mobile/package.json
-          changelog-path: ${{ github.workspace }}/apps/ledger-live-mobile/CHANGELOG.md
-          output-path: ${{ github.workspace }}
-          name: mobile-changelog
-
-      - name: tag mobile
-        if: ${{ steps.mobile-changed.outputs.status != 0 || github.event_name == 'workflow_dispatch' && contains(fromJson('["LLM", "ALL"]'), inputs.app) }}
-        env:
-          MOBILE_VERSION: ${{ steps.mobile-version.outputs.version }}
-        run: |
-          git tag "live-mobile@$MOBILE_VERSION"
-
-      - name: push changes
+      - name: push packages tags
+        id: push
         env:
           TARGET_REF: ${{ inputs.ref }}
         run: |
           git push origin "$TARGET_REF" --tags
 
-      - name: create desktop github release
-        if: ${{ steps.desktop-changed.outputs.status != 0 || github.event_name == 'workflow_dispatch' && contains(fromJson('["LLD", "ALL"]'), inputs.app) }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DESKTOP_VERSION: ${{ steps.desktop-version.outputs.version }}
-          DESKTOP_CHANGELOG_PATH: ${{ steps.desktop-changelog.outputs.path }}
-        run: |
-          gh release create "@ledgerhq/live-desktop@$DESKTOP_VERSION" -F "$DESKTOP_CHANGELOG_PATH"
-
-      - name: create mobile github release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MOBILE_VERSION: ${{ steps.mobile-version.outputs.version }}
-          MOBILE_CHANGELOG_PATH: ${{ steps.mobile-changelog.outputs.path }}
-        if: ${{ steps.mobile-changed.outputs.status != 0 || github.event_name == 'workflow_dispatch' && contains(fromJson('["LLM", "ALL"]'), inputs.app) }}
-        run: |
-          gh release create "live-mobile@$MOBILE_VERSION" -F "$MOBILE_CHANGELOG_PATH"
-
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        name: trigger release build for desktop
-        if: ${{ steps.desktop-changed.outputs.status != 0 || github.event_name == 'workflow_dispatch' && contains(fromJson('["LLD", "ALL"]'), inputs.app) }}
-        env:
-          INPUT_REF: ${{ inputs.ref }}
+      - name: release desktop
+        id: desktop
+        if: ${{ steps.apps.outputs.desktop == 'true' }}
+        uses: LedgerHQ/ledger-live/tools/actions/composites/release-app@develop
         with:
-          github-token: ${{ steps.generate-token.outputs.token }}
-          script: |
-            github.rest.actions.createWorkflowDispatch({
-              owner: "ledgerhq",
-              repo: "ledger-live-build",
-              ref: "main",
-              workflow_id: "release-desktop.yml",
-              inputs: {
-                branch: process.env.INPUT_REF
-              }
-            });
+          tag-name: "@ledgerhq/live-desktop@${{ steps.desktop-version.outputs.version }}"
+          package-path: ${{ github.workspace }}/apps/ledger-live-desktop/package.json
+          changelog-path: ${{ github.workspace }}/apps/ledger-live-desktop/CHANGELOG.md
+          notes-name: desktop-changelog
+          build-workflow: release-desktop.yml
+          build-ref-input: branch
+          ref: ${{ inputs.ref }}
+          release-token: ${{ secrets.GITHUB_TOKEN }}
+          build-token: ${{ steps.generate-token.outputs.token }}
+          trigger-build: ${{ inputs.trigger-build == 'no' && 'false' || 'true' }}
 
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        name: trigger release build for mobile
-        if: ${{ steps.mobile-changed.outputs.status != 0 || github.event_name == 'workflow_dispatch' && contains(fromJson('["LLM", "ALL"]'), inputs.app) }}
-        env:
-          INPUT_REF: ${{ inputs.ref }}
+      - name: release mobile
+        id: mobile
+        if: ${{ steps.apps.outputs.mobile == 'true' }}
+        uses: LedgerHQ/ledger-live/tools/actions/composites/release-app@develop
         with:
-          github-token: ${{ steps.generate-token.outputs.token }}
-          script: |
-            github.rest.actions.createWorkflowDispatch({
-              owner: "ledgerhq",
-              repo: "ledger-live-build",
-              ref: "main",
-              workflow_id: "release-mobile.yml",
-              inputs: {
-                ref: process.env.INPUT_REF
-              }
-            });
+          tag-name: "live-mobile@${{ steps.mobile-version.outputs.version }}"
+          package-path: ${{ github.workspace }}/apps/ledger-live-mobile/package.json
+          changelog-path: ${{ github.workspace }}/apps/ledger-live-mobile/CHANGELOG.md
+          notes-name: mobile-changelog
+          build-workflow: release-mobile.yml
+          build-ref-input: ref
+          ref: ${{ inputs.ref }}
+          release-token: ${{ secrets.GITHUB_TOKEN }}
+          build-token: ${{ steps.generate-token.outputs.token }}
+          trigger-build: ${{ inputs.trigger-build == 'no' && 'false' || 'true' }}
+
+      - name: summarize release state
+        id: summary
+        if: ${{ always() }}
+        env:
+          PUBLISH: ${{ steps.publish.outcome }}
+          PUSH: ${{ steps.push.outcome }}
+          DESKTOP: ${{ steps.desktop.outcome }}
+          MOBILE: ${{ steps.mobile.outcome }}
+        run: |
+          mark() { case "$1" in success) echo "✅" ;; failure | cancelled) echo "❌" ;; *) echo "⏭️" ;; esac; }
+          state="npm publish $(mark "$PUBLISH") · tags push $(mark "$PUSH") · desktop $(mark "$DESKTOP") · mobile $(mark "$MOBILE")"
+          echo "$state" >> "$GITHUB_STEP_SUMMARY"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
 
   release-fail:
     name: Release Final > Failure Reporting
@@ -260,6 +224,14 @@ jobs:
                 text:
                   type: "mrkdwn"
                   text: "*Release (final) failed*"
+              - type: "section"
+                text:
+                  type: "mrkdwn"
+                  text: "${{ needs.release.outputs.state }}"
+              - type: "section"
+                text:
+                  type: "mrkdwn"
+                  text: "<${{ github.server_url }}/${{ github.repository }}/blob/develop/docs/contributing/release-recovery.md|Recovery runbook>"
               - type: "section"
                 text:
                   type: "mrkdwn"

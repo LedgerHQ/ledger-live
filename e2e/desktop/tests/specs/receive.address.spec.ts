@@ -64,7 +64,6 @@ for (const receive of nativeAccounts) {
       "Receive is blocked on Nano S",
     );
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: receive.account.currency.speculosApp,
       cliCommands: [liveDataCommand(receive.account)],
     });
@@ -103,7 +102,6 @@ test.describe("Receive", zecOwner, () => {
   const account = Account.ZEC_1;
   test.skip(getSpeculosModel() !== DeviceModelId.nanoS, "Nano S only");
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: account.currency.speculosApp,
     cliCommands: [liveDataCommand(account)],
   });
@@ -132,7 +130,6 @@ const trxOwner = ownedBy(coinTeamOwner(Account.TRX_3.currency.id), { folder: Tes
 test.describe("Receive", trxOwner, () => {
   const account = Account.TRX_3;
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: account.currency.speculosApp,
     cliCommands: [addEmptyAccountCommand(account)],
   });
@@ -162,8 +159,8 @@ const tokenOwner = ownedBy(coinTeamOwner(tokenAccount.account.currency.id), {
 });
 test.describe("Receive", tokenOwner, () => {
   test.use({
-    userdata: "speculos-subAccount",
     speculosApp: tokenAccount.account.currency.speculosApp,
+    cliCommands: [liveDataCommand(tokenAccount.account.parentAccount!)],
   });
 
   test(

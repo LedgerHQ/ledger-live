@@ -30,6 +30,10 @@ host's header provides the exit affordance. The shell exposes no `onQuit`; the h
 wires quit into the header it passes via `screenOptions`, the same way
 `apps/ledger-live-mobile` owns the header's close button.
 
+When the host passes `initialToolId`, the stack starts on the `tool` screen alone.
+Back then has nothing to pop, so the host's header leaves DevTools and returns to
+the screen that opened it.
+
 This adds `@react-navigation/native`, `@react-navigation/native-stack` and
 `react-native-screens` as (optional, native-only) peer dependencies.
 
@@ -48,7 +52,8 @@ import {
 } from "@devtools/shell";
 ```
 
-- `<DevTools config={DevToolsConfig} />` — root component. Each platform's `DevToolsProps` extends the shared `DevToolsBaseProps` (`config`) with platform-only props: the web build adds `onClose?: () => void`; the native build (exported from `index.native.ts`) adds `screenOptions?: NativeStackNavigationOptions` for host header chrome. Shared, cross-platform code should type against `DevToolsBaseProps`.
+- `<DevTools config={DevToolsConfig} />` — root component. Each platform's `DevToolsProps` extends the shared `DevToolsBaseProps` (`config`, `footer`, `initialToolId`) with platform-only props: the web build adds `onClose?: () => void`; the native build (exported from `index.native.ts`) adds `screenOptions?: NativeStackNavigationOptions` for host header chrome. Shared, cross-platform code should type against `DevToolsBaseProps`.
+- `initialToolId?: ToolId` — opens DevTools directly on that tool. An id missing from `config`, or not targeting the platform, is ignored: native starts on the categories list and web on the overview. Both builds read it on mount only, so a host that changes it remounts `<DevTools />` with a `key`. On web it wins over the last tool restored from storage and becomes the last tool used; the breadcrumb still returns to the overview and `onClose` exits. On native, back leaves DevTools (see [Native embedding contract](#native-embedding-contract)).
 - `DevToolsProvider` — context provider that maps `id → config` for the rendered tools.
 - `useToolProps(id)` — returns the unknown-typed config the host passed for `id`, or `undefined`.
 - `DevToolsConfig` is re-exported from `@devtools/registry` for convenience.
@@ -63,6 +68,8 @@ Pass a `config` array (`{ id, config }` per enabled tool, in display order).
 import { DevTools } from "@devtools/shell";
 
 <DevTools config={[{ id: "feature-flags", config: featureFlagsProps }]} />;
+
+<DevTools config={config} initialToolId="feature-flags" key="feature-flags" />;
 ```
 
 ### Native

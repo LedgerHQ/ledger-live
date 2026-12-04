@@ -35,7 +35,6 @@ test.describe("Swap - entry points", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: app,
 
     cliCommandsOnApp: [
@@ -130,6 +129,7 @@ test.describe("Swap - entry points", () => {
       });
       await performSwapUntilQuoteSelectionStep({ app, swap: blacklistedSwap, minAmount });
       const provider = await app.swap.selectExchangeWithoutKyc();
+      await app.swap.checkQuoteCardCtaPresence(provider.uiName);
       await app.swap.clickExchangeButton(provider.name);
       await app.swapDrawer.checkErrorMessage(
         `This transaction involves a sanctioned wallet address and cannot be processed.\n-- ${accountToCredit.address}`,
@@ -169,7 +169,6 @@ for (const { fromAccount, toAccount, xrayTicket } of swapMax) {
 
     test.use({
       teamOwner: Team.SWAP,
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: app,
 
       cliCommandsOnApp: [
@@ -231,6 +230,7 @@ for (const { fromAccount, toAccount, xrayTicket } of swapMax) {
           amount: amountToSend,
         });
 
+        await app.swap.checkQuoteCardCtaPresence(provider.uiName);
         await app.swap.clickExchangeButton(provider.name);
         await app.speculos.verifyAmountsAndAcceptSwap(swap, amountToSend);
         await app.swapDrawer.verifyExchangeCompletedTextContent(swap.accountToCredit.currency.name);

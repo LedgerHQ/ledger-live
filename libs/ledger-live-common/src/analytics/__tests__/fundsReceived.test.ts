@@ -158,6 +158,61 @@ describe("fundsReceived analytics helpers", () => {
     expect(findNewlyReceivedOperations(newAccountWithHistory, previousSnapshot)).toEqual([]);
   });
 
+  it("leaves accounts that were never synced out of the snapshot", () => {
+    const neverSynced: Account = {
+      ...ethAccount,
+      lastSyncDate: new Date(0),
+      operations: [],
+      operationsCount: 0,
+      subAccounts: [{ ...tokenAccount, operations: [], operationsCount: 0 }],
+    };
+
+    const snapshot = buildReceiveOperationsSnapshot([neverSynced]);
+
+    expect(snapshot.has(ethAccountId)).toBe(false);
+    expect(snapshot.has(tokenAccountId)).toBe(false);
+  });
+
+  it("does not report an account's history on its first sync", () => {
+    const neverSynced: Account = {
+      ...ethAccount,
+      lastSyncDate: new Date(0),
+      operations: [],
+      operationsCount: 0,
+      subAccounts: [{ ...tokenAccount, operations: [], operationsCount: 0 }],
+    };
+    const previousSnapshot = buildReceiveOperationsSnapshot([neverSynced]);
+
+    expect(findNewlyReceivedOperations([ethAccount], previousSnapshot)).toEqual([]);
+  });
+
+  it("reports funds received after an account's first sync", () => {
+    const previousSnapshot = buildReceiveOperationsSnapshot([ethAccount]);
+    const newTokenReceiveOperation = createReceiveOperation({
+      accountId: tokenAccountId,
+      hash: "new-token-receive-hash",
+    });
+    const updatedAccounts: Account[] = [
+      {
+        ...ethAccount,
+        subAccounts: [
+          {
+            ...tokenAccount,
+            operations: [tokenReceiveOperation, newTokenReceiveOperation],
+            operationsCount: 2,
+          },
+        ],
+      },
+    ];
+
+    expect(findNewlyReceivedOperations(updatedAccounts, previousSnapshot)).toEqual([
+      {
+        account: expect.objectContaining({ id: tokenAccountId }),
+        operation: newTokenReceiveOperation,
+      },
+    ]);
+  });
+
   it("ignores failed and non-IN operations", () => {
     const failedReceiveOperation: Operation = {
       ...ethReceiveOperation,

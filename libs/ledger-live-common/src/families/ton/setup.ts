@@ -3,7 +3,7 @@
 import { createBridges } from "@ledgerhq/coin-ton/bridge/js";
 import tonResolver from "@ledgerhq/coin-ton/hw-getAddress";
 import { signMessage } from "@ledgerhq/coin-ton/hw-signMessage";
-import { TonCoinConfig } from "@ledgerhq/coin-ton/config";
+import type { TonCoinConfig } from "@ledgerhq/coin-ton/config";
 import { TonSigner } from "@ledgerhq/coin-ton/signer";
 import { TonAccount, Transaction } from "@ledgerhq/coin-ton/types";
 import Transport from "@ledgerhq/hw-transport";
@@ -15,17 +15,14 @@ import {
   createResolver,
   executeWithSigner,
 } from "../../bridge/setup";
-import { getCurrencyConfiguration } from "../../config";
+import { buildContext } from "../../bridge/generic-coin-framework/api/context";
 import type { Resolver } from "../../hw/getAddress/types";
 
 const createSigner: CreateSigner<TonSigner> = (transport: Transport) => new Ton(transport);
 
-const getCoinConfig: TonCoinConfig = () =>
-  getCurrencyConfiguration<ReturnType<TonCoinConfig>>("ton");
-
 const bridge: Bridge<Transaction, TonAccount> = createBridges(
   executeWithSigner(createSigner),
-  getCoinConfig,
+  buildContext<TonCoinConfig>("ton"),
 );
 
 const messageSigner = {

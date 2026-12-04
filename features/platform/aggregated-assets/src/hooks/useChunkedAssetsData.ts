@@ -1,9 +1,6 @@
 import { useMemo } from "react";
-import {
-  useGetChunkedAssetsDataQuery,
-  GetAssetsDataParams,
-  parseError,
-} from "@domain/api-aggregated-assets";
+import { useGetChunkedAssetsDataQuery, GetAssetsDataParams } from "@domain/api-aggregated-assets";
+import { classifyQueryError } from "@shared/api-services";
 
 /**
  * Drop-in replacement for `useAssetsData` when all pages are needed
@@ -15,7 +12,7 @@ export function useChunkedAssetsData(params: GetAssetsDataParams & { skip?: bool
   const { data, isLoading, isSuccess, isError, error, refetch, isFetching } =
     useGetChunkedAssetsDataQuery(queryParams, { skip });
 
-  const errorInfo = useMemo(() => parseError(error), [error]);
+  const queryError = useMemo(() => classifyQueryError(error), [error]);
 
   return {
     data,
@@ -23,7 +20,7 @@ export function useChunkedAssetsData(params: GetAssetsDataParams & { skip?: bool
     isSuccess,
     isError,
     error,
-    errorInfo,
+    queryError,
     refetch,
   };
 }

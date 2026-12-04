@@ -98,14 +98,14 @@ describe("fetchAssetsPage", () => {
     expect(Object.keys(result.cryptoAssets)).toEqual(["btc"]);
   });
 
-  it("returns no assets for a page without cryptoAssets or currenciesOrder", async () => {
+  it("returns no assets and an empty order for a page without cryptoAssets or currenciesOrder", async () => {
     const { cryptoAssets: _assets, currenciesOrder: _order, ...partialRaw } = emptyRaw;
     baseQuery.mockResolvedValue({ data: partialRaw });
 
     const result = await fetchAssetsPage(baseQuery, params());
 
     expect(result.cryptoAssets).toEqual({});
-    expect(result.currenciesOrder).toEqual({ metaCurrencyIds: [] });
+    expect(result.currenciesOrder).toEqual({ key: "", order: "", metaCurrencyIds: [] });
   });
 
   it("keeps an own __proto__ key from the wire as an asset", async () => {

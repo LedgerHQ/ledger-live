@@ -34,13 +34,8 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
         preset: "success",
         title: t("xrp.tokenSettings.success.title"),
         description: t("xrp.tokenSettings.success.description"),
-        secondaryCta: closeCta,
+        primaryCta: { label: t("common.gotit"), onPress: viewModel.onClose },
         testID: "xrp-edit-token-success",
-        primaryCta: {
-          label: t("send.validation.button.details"),
-          onPress: viewModel.onViewDetails,
-          testID: "xrp-edit-token-view-details",
-        },
       };
     case "error":
       return {
@@ -60,7 +55,7 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
             }
           : {
               primaryCta: {
-                label: t("common.retry"),
+                label: t("common.tryAgain"),
                 onPress: viewModel.onSign,
                 testID: "xrp-edit-token-retry",
               },

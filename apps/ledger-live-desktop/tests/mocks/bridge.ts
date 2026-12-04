@@ -100,6 +100,7 @@ export const system: jest.Mocked<SystemBridge> = {
   clipboardMatchesText: jest.fn().mockResolvedValue(null),
   setVisualZoomLevelLimits: jest.fn(),
   getResourceUsage: jest.fn(() => undefined),
+  setWindowBackgroundColor: jest.fn(),
 };
 
 export const zcash: jest.Mocked<ZcashBridge> = {

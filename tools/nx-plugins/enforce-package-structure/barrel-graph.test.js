@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { barrelDepths, barrelReach, chainBreakers } = require("./barrel-graph");
+const { barrelDepths, barrelReach, chainBreakers, siblingBarrels } = require("./barrel-graph");
 
 /**
  * @param {Record<string, string[]>} edges each module to the modules its `export *` loads
@@ -91,5 +91,32 @@ test("barrelReach names a breaking barrel below the first level, and skips plain
   assert.deepEqual(reach.get(`${root}/broken/deep/index.ts`), {
     depth: 2,
     breaker: { file: `${root}/broken/index.ts`, line: 1, reason: "has a named export" },
+  });
+});
+
+test("siblingBarrels finds the lists beside an entry and below it that leave their folder", () => {
+  const sources = {
+    "/p/src/index.ts":
+      'export * from "./exports";\nexport * from "./sub";\nexport * from "./own";\n',
+    "/p/src/index.native.ts": 'export * from "./exports";\n',
+    "/p/src/exports.ts": 'export * from "./a";\n',
+    "/p/src/other.ts": 'export * from "./a";\n',
+    "/p/src/sub/index.ts": 'export * from "../a";\n',
+    "/p/src/own/index.ts": 'export * from "./x";\n',
+  };
+  const edges = {
+    "/p/src/index.ts": ["/p/src/exports.ts", "/p/src/sub/index.ts", "/p/src/own/index.ts"],
+    "/p/src/index.native.ts": ["/p/src/exports.ts", "/p/src/index.ts"],
+  };
+  const found = siblingBarrels(["/p/src/index.ts", "/p/src/index.native.ts"], {
+    targetsOf: file => edges[file] ?? [],
+    sourceOf: file => sources[file],
+  });
+  assert.deepEqual(Object.fromEntries(found), {
+    "/p/src/exports.ts": {
+      via: "sibling",
+      entries: ["/p/src/index.ts", "/p/src/index.native.ts"],
+    },
+    "/p/src/sub/index.ts": { via: "folder", entries: ["/p/src/index.ts"] },
   });
 });

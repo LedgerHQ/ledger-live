@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
+import { nextDeveloperUnlockTapState } from "@features/flow-settings";
 import { useOpenLink } from "@shared/linking";
 import { useSettingsAboutLabels } from "./copy/useSettingsAboutLabels";
-import { nextVersionTapState } from "./logic/versionTaps";
 import type {
   SettingsAboutProps,
   SettingsAboutRowId,
@@ -17,12 +17,13 @@ export function useSettingsAboutViewModel({
   const openLink = useOpenLink();
   const [taps, setTaps] = useState(0);
 
+  const { unlockDeveloperTools } = port;
   const onVersionPress = useCallback(() => {
     port.onRowSelect?.("version");
-    const next = nextVersionTapState(taps);
+    const next = nextDeveloperUnlockTapState(taps);
     setTaps(next.count);
-    if (next.unlocked) port.unlockDeveloperTools();
-  }, [taps, port]);
+    if (next.unlocked) unlockDeveloperTools?.();
+  }, [taps, port, unlockDeveloperTools]);
 
   const onFeedbackPress = useCallback(() => {
     port.onRowSelect?.("feedback");
@@ -69,7 +70,7 @@ export function useSettingsAboutViewModel({
             id: "version",
             title: labels.version.title,
             description: port.version,
-            onSelect: onVersionPress,
+            onSelect: unlockDeveloperTools ? onVersionPress : undefined,
             testID: "settings-about-version",
           },
           {

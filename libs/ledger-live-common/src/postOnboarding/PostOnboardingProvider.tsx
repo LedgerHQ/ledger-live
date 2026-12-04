@@ -2,9 +2,17 @@ import React, { PropsWithChildren } from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { PostOnboardingAction, PostOnboardingActionId } from "@ledgerhq/types-live";
 
+export type NavigateToPostOnboardingHubOptions = {
+  /** true when the redirect follows a device setup instead of a user action */
+  isAutomaticRedirect?: boolean;
+};
+
 export type PostOnboardingDependencies = {
   /** function to navigate to the post onboarding hub */
-  navigateToPostOnboardingHub: (resetNavigationStack?: boolean) => void;
+  navigateToPostOnboardingHub: (
+    resetNavigationStack?: boolean,
+    options?: NavigateToPostOnboardingHubOptions,
+  ) => void;
   /**
    * function that returns a `PostOnboardingAction` for the given
    * `PostOnboardingActionId` parameter.

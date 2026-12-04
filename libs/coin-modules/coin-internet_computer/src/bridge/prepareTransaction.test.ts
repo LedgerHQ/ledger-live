@@ -2,7 +2,12 @@ import BigNumber from "bignumber.js";
 import { derivePrincipalFromPubkey } from "../logic/crypto";
 import { getNeuronStakeSubAccountIdentifier } from "../logic/buildNeuronTransaction";
 import { ICPNeuron, NeuronsData, Transaction } from "../types";
-import { prepareTransaction } from "./prepareTransaction";
+import { IcpInvalidConfigError } from "../errors";
+import { createMockContext, icpConfig } from "../fixtures/config";
+import { DEFAULT_TRANSFER_FEE } from "../tuning";
+import { buildPrepareTransaction } from "./prepareTransaction";
+
+const prepareTransaction = buildPrepareTransaction(createMockContext());
 
 // Valid raw secp256k1 public key (from crypto.test.ts).
 const XPUB =
@@ -93,7 +98,65 @@ describe("prepareTransaction", () => {
   });
 
   it("leaves a governance operation unchanged", async () => {
-    const original = tx({ type: "start_dissolving", neuronId: "7" });
+    const original = tx({ type: "start_dissolving", neuronId: "7", fees: new BigNumber(0) });
     expect(await prepareTransaction(account, original)).toEqual(original);
+  });
+});
+
+describe("prepareTransaction fee", () => {
+  const withFee = (transferFee: number) =>
+    buildPrepareTransaction(createMockContext({ ...icpConfig, fees: { transferFee } }));
+
+  it.each(["send", "create_neuron", "increase_stake"] as const)(
+    "sets the fee of the config on a %s",
+    async type => {
+      const prepared = await withFee(5_000)(account, tx({ type, fees: new BigNumber(0) }));
+
+      expect(prepared.fees.toString()).toBe("5000");
+    },
+  );
+
+  it("sets the default fee when the config sets none", async () => {
+    const prepared = await prepareTransaction(
+      account,
+      tx({ type: "send", fees: new BigNumber(0) }),
+    );
+
+    expect(prepared.fees.toString()).toBe(String(DEFAULT_TRANSFER_FEE));
+  });
+
+  it("replaces a fee from before the config changed", async () => {
+    const prepared = await withFee(5_000)(
+      account,
+      tx({ type: "send", fees: new BigNumber(10_000) }),
+    );
+
+    expect(prepared.fees.toString()).toBe("5000");
+  });
+
+  it("sets no fee on a governance operation", async () => {
+    const prepared = await withFee(5_000)(
+      account,
+      tx({ type: "start_dissolving", neuronId: "7", fees: new BigNumber(10_000) }),
+    );
+
+    expect(prepared.fees.toString()).toBe("0");
+  });
+
+  it("takes the fee of the config off the amount of a send of everything", async () => {
+    const prepared = await withFee(5_000)(
+      account,
+      tx({
+        type: "send",
+        useAllAmount: true,
+        recipient: "e8a1474afbed438be8b019c4293b9e01b33075d72757ac715183ae7c7ba77e37",
+      }),
+    );
+
+    expect(prepared.amount.toString()).toBe(String(1_000_000_000 - 5_000));
+  });
+
+  it("refuses a config whose fee is invalid", async () => {
+    await expect(withFee(-1)(account, tx({ type: "send" }))).rejects.toThrow(IcpInvalidConfigError);
   });
 });

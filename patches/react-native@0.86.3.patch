@@ -1,0 +1,46 @@
+On Android, Pressability measures the pressed view through the app's MeasureTransform native module.
+Fabric hit-testing ignores animated transforms, so taps on moving views fail (LIVE-38228).
+Upstream issue: https://github.com/facebook/react-native/issues/51621, fix PR https://github.com/facebook/react-native/pull/51835 (both still open).
+Remove when a react-native release ships #51835 and taps on moving views work without this patch.
+
+diff --git a/Libraries/Pressability/Pressability.js b/Libraries/Pressability/Pressability.js
+--- a/Libraries/Pressability/Pressability.js
++++ b/Libraries/Pressability/Pressability.js
+@@ -23,6 +23,7 @@ import {type RectOrSize, normalizeRect} from '../StyleSheet/Rect';
+ import {type PointerEvent} from '../Types/CoreEventTypes';
+ import Platform from '../Utilities/Platform';
+ import {isHoverEnabled} from './HoverState';
++import {NativeModules} from 'react-native';
+ import PressabilityPerformanceEventEmitter from './PressabilityPerformanceEventEmitter.js';
+ import {type PressabilityTouchSignal as TouchSignal} from './PressabilityTypes.js';
+ import invariant from 'invariant';
+@@ -805,7 +806,28 @@ export default class Pressability {
+     if (typeof this._responderID === 'number') {
+       UIManager.measure(this._responderID, this._measureCallback);
+     } else {
+-      this._responderID.measure(this._measureCallback);
++      // Ledger patch (LIVE-38228): upstream fix https://github.com/facebook/react-native/pull/51835, remove once released
++      const MeasureTransform = NativeModules.MeasureTransform;
++
++      if (MeasureTransform && typeof this._responderID.__nativeTag === 'number') {
++        const reactTag = this._responderID.__nativeTag;
++        let surfaceId = reactTag;
++
++        try {
++          const internalHandle = this._responderID.__internalInstanceHandle;
++          if (internalHandle && typeof internalHandle.rootTag === 'number') {
++            surfaceId = internalHandle.rootTag;
++          }
++        } catch (e) {}
++
++        MeasureTransform.measureWithTransform(
++          surfaceId,
++          reactTag,
++          this._measureCallback,
++        );
++      } else {
++        this._responderID.measure(this._measureCallback);
++      }
+     }
+   }
+

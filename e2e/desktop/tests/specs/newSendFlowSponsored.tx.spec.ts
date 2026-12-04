@@ -43,7 +43,6 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
   );
 
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: tx.accountToDebit.currency.speculosApp,
     cliCommands: [liveDataWithRecipientAddressCommand(tx)],
     featureFlags: { ...FF_NEW_SEND_FLOW_ENABLED, gasSponsorship: { enabled: true } },

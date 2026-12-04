@@ -11,6 +11,7 @@ import {
 
 const { reducer } = accountsSlice;
 const {
+  selectAccountDerivationMode,
   selectAccountEntries,
   selectAccountEntry,
   selectAccountLegacyId,
@@ -89,5 +90,31 @@ describe("accountsSlice", () => {
     );
     expect(selectAccountEntries(state)).toEqual([eth]);
     expect(selectAccountUUIDByLegacyId(state, ethId)).toBe(eth.accountUUID);
+  });
+
+  it("derives the derivation mode of an account from its descriptor path", () => {
+    const taproot = mockAccountEntry({
+      legacyId: undefined,
+      descriptor: mockUtxoAccountDescriptor({ path: "m/86h/0h/0h" }),
+    });
+    const customPath = mockAccountEntry({
+      legacyId: undefined,
+      descriptor: mockUtxoAccountDescriptor({ path: "m/99h/0h/0h" }),
+    });
+    const unknownNetwork = mockAccountEntry({
+      legacyId: undefined,
+      descriptor: mockUtxoAccountDescriptor({ network: "unknown_chain", path: "m/84h/0h/0h" }),
+    });
+    const state = reducer(
+      reducer(initialAccountsState, legacyAccountsSynced([btc, eth])),
+      remoteAccountsAdded([taproot, customPath, unknownNetwork]),
+    );
+
+    expect(selectAccountDerivationMode(state, btc.accountUUID)).toBe("native_segwit");
+    expect(selectAccountDerivationMode(state, eth.accountUUID)).toBe("");
+    expect(selectAccountDerivationMode(state, taproot.accountUUID)).toBe("taproot");
+    expect(selectAccountDerivationMode(state, customPath.accountUUID)).toBeNull();
+    expect(selectAccountDerivationMode(state, unknownNetwork.accountUUID)).toBeNull();
+    expect(selectAccountDerivationMode(state, remote.accountUUID)).toBeNull();
   });
 });

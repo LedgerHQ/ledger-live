@@ -1,6 +1,8 @@
 import { useNavigation } from "@react-navigation/native";
 import { useCallback } from "react";
 import { useFeature } from "@features/platform-feature-flags";
+import type { NavigateToPostOnboardingHubOptions } from "@ledgerhq/live-common/postOnboarding/PostOnboardingProvider";
+import { setHasBeenRedirectedToPostOnboarding } from "~/actions/settings";
 import { RootNavigation } from "~/components/RootNavigator/types/helpers";
 import { NavigatorName, ScreenName } from "~/const";
 import { useDispatch } from "~/context/hooks";
@@ -18,7 +20,7 @@ export function useNavigateToPostOnboardingHubCallback() {
   const shouldDisplayOnboardingWidget = onboardingWidgetFeature?.enabled ?? false;
 
   return useCallback(
-    (resetNavigationStack?: boolean) => {
+    (resetNavigationStack?: boolean, options?: NavigateToPostOnboardingHubOptions) => {
       if (shouldDisplayOnboardingWidget) {
         if (resetNavigationStack) {
           navigation.reset({
@@ -42,6 +44,10 @@ export function useNavigateToPostOnboardingHubCallback() {
             screen: NavigatorName.Main,
             params: mainPortfolioParams,
           });
+        }
+        if (options?.isAutomaticRedirect) {
+          dispatch(setHasBeenRedirectedToPostOnboarding(true));
+          return;
         }
         dispatch(openPostOnboardingHubDrawer());
         return;

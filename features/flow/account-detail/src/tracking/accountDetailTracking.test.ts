@@ -55,6 +55,14 @@ describe("account detail tracking", () => {
     );
   });
 
+  it("tells the receive flow where it starts from on the receive quick action", () => {
+    expect(quickActionClickedProps(facts, "receive")).toMatchObject({
+      button: "receive",
+      flow: "receive",
+      source: "Account",
+    });
+  });
+
   it("sends a button click on the account page by default, and on the page it is on otherwise", () => {
     expect(accountButtonClickedProps(facts, ACCOUNT_DETAIL_BUTTONS.accountSettings)).toMatchObject({
       button: "account settings",

@@ -259,9 +259,9 @@ app.on("window-all-closed", () => {
   app.quit();
 });
 
-ipcMain.on(CHANNELS.setBackgroundColor, (_, color) => {
+ipcMain.on(CHANNELS.setBackgroundColor, (_, color: unknown) => {
   const w = getMainWindow();
-  if (w) {
+  if (w && typeof color === "string") {
     w.setBackgroundColor(color);
   }
 });

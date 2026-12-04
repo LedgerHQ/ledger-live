@@ -22,6 +22,7 @@ export type AllowlistEntry = { path: string; reason: string; target: string; tic
 
 export type LegacyScoreReport = {
   newLines: number;
+  allowlistedLines: number;
   legacyGrowth: number;
   legacyRemoved: number;
   score: number;
@@ -148,18 +149,22 @@ export function computeLegacyScore(
     byLabel.set(found.label, entry);
   }
   const areas = [...byLabel.values()].sort((a, b) => b.added - a.added || b.deleted - a.deleted);
-  const sum = (area: Area, key: "added" | "deleted") =>
+  const sum = (area: Kind, key: "added" | "deleted") =>
     areas.filter(a => a.area === area).reduce((t, a) => t + a[key], 0);
   const newLines = sum("new", "added");
+  // Accepted debt counts on the green side, so a PR mostly in allowlisted paths is not scored as legacy
+  const allowlistedLines = sum("allowlisted", "added");
   const legacyNet = sum("legacy", "added") - sum("legacy", "deleted");
   // Legacy is maintained, not grown: only its net growth weighs against the new layers
   const legacyGrowth = Math.max(0, legacyNet);
-  const total = newLines + legacyGrowth;
+  const green = newLines + allowlistedLines;
+  const total = green + legacyGrowth;
   return {
     newLines,
+    allowlistedLines,
     legacyGrowth,
     legacyRemoved: Math.max(0, -legacyNet),
-    score: total ? newLines / total : 1,
+    score: total ? green / total : 1,
     areas,
     suggestedFolder: legacyFolder(expanded, allowlist),
   };
@@ -241,7 +246,16 @@ const KIND_LABEL: Record<Kind, string> = {
   allowlisted: "🗂️ allowlisted",
 };
 
-export function formatReport({ areas, newLines, legacyGrowth, score }: LegacyScoreReport): string {
+export function formatReport({
+  areas,
+  newLines,
+  allowlistedLines,
+  legacyGrowth,
+  score,
+}: LegacyScoreReport): string {
+  const allowlisted = allowlistedLines
+    ? ` and +${allowlistedLines} in [allowlisted](https://github.com/LedgerHQ/ledger-live/blob/develop/tools/danger/legacy-allowlist.json) paths`
+    : "";
   const rows = areas.map(
     a =>
       `| ${KIND_LABEL[a.area]} | \`${a.label}\`${a.ticket ? ` ([${a.ticket}](${JIRA_BROWSE}${a.ticket}))` : ""} | +${a.added} | −${a.deleted} |`,
@@ -249,7 +263,7 @@ export function formatReport({ areas, newLines, legacyGrowth, score }: LegacySco
   return [
     `### ${scoreEmoji(score)} Architecture score: ${Math.floor(score * 100)}%`,
     "",
-    `+${newLines} lines in the [new layers](https://github.com/LedgerHQ/ledger-live/blob/develop/docs/monorepo-architecture.md) (\`shared/\`, \`domain/\`, \`features/\`) against a net growth of +${legacyGrowth} in legacy areas (\`libs/\`, app feature folders). Counts production \`.ts\`/\`.tsx\` lines.`,
+    `+${newLines} lines in the [new layers](https://github.com/LedgerHQ/ledger-live/blob/develop/docs/monorepo-architecture.md) (\`shared/\`, \`domain/\`, \`features/\`)${allowlisted} against a net growth of +${legacyGrowth} in legacy areas (\`libs/\`, app feature folders). Counts production \`.ts\`/\`.tsx\` lines.`,
     "",
     "| Kind | Area | Added | Deleted |",
     "| --- | --- | --- | --- |",

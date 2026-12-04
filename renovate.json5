@@ -15,6 +15,7 @@
     'dependencies',
   ],
   automerge: false,
+  rebaseWhen: 'conflicted',
   vulnerabilityAlerts: {
     enabled: true,
     labels: [
@@ -42,6 +43,7 @@
     },
     {
       description: 'GitHub Actions Internal (CI)',
+      rebaseWhen: 'conflicted',
       matchManagers: [
         'github-actions',
       ],
@@ -63,6 +65,7 @@
     },
     {
       description: 'GitHub Actions External (CI)',
+      rebaseWhen: 'conflicted',
       matchManagers: [
         'github-actions',
       ],
@@ -85,6 +88,7 @@
     },
     {
       description: 'Docker images (coin testers)',
+      rebaseWhen: 'conflicted',
       matchManagers: [
         'dockerfile',
         'docker-compose',
@@ -117,6 +121,7 @@
     },
     {
       description: 'Core Ownership Rules',
+      rebaseWhen: 'conflicted',
       reviewers: [
         'team:live-hub',
       ],
@@ -137,6 +142,7 @@
     },
     {
       description: 'Electron ecosystem ownership, one PR per package',
+      rebaseWhen: 'conflicted',
       reviewers: [
         'team:live-hub',
       ],
@@ -154,6 +160,7 @@
     },
     {
       description: 'Metro linked updates',
+      rebaseWhen: 'conflicted',
       matchPackageNames: [
         'metro',
         'metro-core',
@@ -174,6 +181,7 @@
     },
     {
       description: 'Re.Pack linked updates (plugins peer on the same core version)',
+      rebaseWhen: 'conflicted',
       matchPackageNames: [
         '@callstack/repack',
         '@callstack/repack-*',
@@ -182,6 +190,7 @@
     },
     {
       description: 'Rstack linked updates (rslib pins ~rsbuild, rsbuild pins ~rspack: one alone adds an @rspack/binding)',
+      rebaseWhen: 'conflicted',
       matchPackageNames: [
         '@rspack/*',
         '@rsbuild/*',
@@ -201,6 +210,7 @@
     },
     {
       description: 'Polkadot linked updates',
+      rebaseWhen: 'conflicted',
       matchPackageNames: [
         '@polkadot/*',
       ],
@@ -208,6 +218,7 @@
     },
     {
       description: 'Expo monorepo grouping',
+      rebaseWhen: 'conflicted',
       extends: [
         'monorepo:expo',
       ],
@@ -215,6 +226,7 @@
     },
     {
       description: 'E2E Playwright and Allure linked updates',
+      rebaseWhen: 'conflicted',
       matchManagers: [
         'npm',
       ],
@@ -239,6 +251,7 @@
     },
     {
       description: 'E2E Detox and Allure linked updates',
+      rebaseWhen: 'conflicted',
       matchManagers: [
         'npm',
       ],

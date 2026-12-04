@@ -2,11 +2,20 @@ import { configureStore } from "@reduxjs/toolkit";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
+import type { Account } from "@ledgerhq/types-live";
 import { AccountIdSchema, accountsSlice } from "@domain/entity-account";
 import reducers from "~/reducers";
 import { addOneAccount, deleteAccount, replaceAccounts } from "~/actions/accounts";
+import { accountsSelector } from "~/reducers/accounts";
+import { prepareCurrency } from "~/bridge/cache";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
-import { connectAccounts } from "./account-data-setup";
+import { addDiscoveredAccounts, connectAccounts } from "./account-data-setup";
+
+type SyncArgs = [unknown, unknown, unknown, unknown];
+const mockSyncDetached = jest.fn<Promise<Account>, SyncArgs>();
+jest.mock("@ledgerhq/live-common/account-data/full-sync/syncDetached", () => ({
+  syncDetached: (...args: SyncArgs) => mockSyncDetached(...args),
+}));
 
 const eth = genAccount("eth", { currency: getCryptoCurrencyById("ethereum") });
 const polygon = genAccount("polygon", { currency: getCryptoCurrencyById("polygon") });
@@ -15,15 +24,20 @@ const { selectAccountEntries, selectAccountUUIDByLegacyId } = accountsSlice.getS
   (state: ReturnType<typeof reducers>) => state.accountEntries,
 );
 
-function setup() {
+function setup({ connected = true } = {}) {
   const store = configureStore({
     reducer: reducers,
     middleware: getDefaultMiddleware =>
       getDefaultMiddleware({ serializableCheck: false, immutableCheck: false }),
   });
-  connectAccounts(store);
+  if (connected) connectAccounts(store);
   return store;
 }
+
+const add = (
+  store: ReturnType<typeof setup>,
+  accounts: Parameters<typeof addDiscoveredAccounts>[0],
+) => addDiscoveredAccounts(accounts, store.getState, store.dispatch);
 
 describe("connectAccounts", () => {
   it("keeps one descriptor per legacy account through add, import and delete", () => {
@@ -43,5 +57,44 @@ describe("connectAccounts", () => {
     expect(selectAccountUUIDByLegacyId(store.getState(), AccountIdSchema.parse(polygon.id))).toBe(
       computeAccountUUID(fromLegacyAccount(polygon)),
     );
+  });
+});
+
+describe("addDiscoveredAccounts", () => {
+  const bitcoin = genAccount("bitcoin-discovered", {
+    currency: getCryptoCurrencyById("bitcoin"),
+  });
+
+  beforeEach(() => mockSyncDetached.mockReset());
+
+  it("should store the account its sync built", async () => {
+    mockSyncDetached.mockResolvedValue(bitcoin);
+    const store = setup();
+    const discovered = fromLegacyAccount(bitcoin);
+
+    await add(store, [{ descriptor: discovered }]);
+
+    expect(mockSyncDetached).toHaveBeenCalledWith(
+      discovered,
+      { prepareCurrency, blacklistedTokenIds: expect.any(Array) },
+      undefined,
+      undefined,
+    );
+    expect(accountsSelector(store.getState())).toEqual([
+      expect.objectContaining({ id: bitcoin.id }),
+    ]);
+  });
+
+  it("should keep a held account when the accounts slice misses it", async () => {
+    mockSyncDetached.mockResolvedValue({ ...bitcoin, operationsCount: 0 });
+    const store = setup({ connected: false });
+    const held = { ...bitcoin, operationsCount: 42 };
+    store.dispatch(addOneAccount(held));
+
+    await add(store, [{ descriptor: fromLegacyAccount(bitcoin) }]);
+
+    expect(accountsSelector(store.getState())).toEqual([
+      expect.objectContaining({ id: bitcoin.id, operationsCount: 42 }),
+    ]);
   });
 });

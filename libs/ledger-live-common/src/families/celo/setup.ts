@@ -9,20 +9,21 @@ import { CreateSigner, createResolver, executeWithSigner } from "../../bridge/se
 import type { Resolver } from "../../hw/getAddress/types";
 import { Transaction, CeloAccount } from "./types";
 import { CeloSigner } from "@ledgerhq/coin-celo/signer";
-import { getCurrencyConfiguration } from "../../config";
-import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
+import type { CeloCoinConfig } from "@ledgerhq/coin-celo/config";
+import { buildContext } from "../../bridge/generic-coin-framework/api/context";
 
 const createSigner: CreateSigner<CeloSigner> = (transport: Transport) =>
   new LegacySignerCelo(transport);
 
-// Celo owns its config injection: createBridges seeds the Celo coin-config singleton (which its
-// bridge reads back via getCoinConfig("celo")), mirroring the Near/Algorand setup.
-const getCoinConfig = () => ({ info: getCurrencyConfiguration<EvmConfigInfo>("celo") });
+const context = buildContext<CeloCoinConfig>("celo");
+
 const bridge: Bridge<Transaction, CeloAccount> = createBridges(
   executeWithSigner(createSigner),
-  getCoinConfig,
+  context,
 );
 
-const resolver: Resolver = createResolver(createSigner, CeloResolver);
+const resolver: Resolver = createResolver(createSigner, signerContext =>
+  CeloResolver(signerContext, context),
+);
 
 export { bridge, resolver };

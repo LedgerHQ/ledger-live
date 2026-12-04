@@ -27,6 +27,7 @@ import { tronifyProvider } from "./tronify";
 import type {
   EnergyProvider,
   EnergyRentOrder,
+  EnergyRentEligibility,
   EnergyRentOrderRef,
   EnergyRentQuote,
   EnergyRentRequest,
@@ -62,6 +63,13 @@ export function getEnergyRentQuote(
   request: EnergyRentRequest,
 ): Promise<EnergyRentQuote> {
   return getEnergyProvider(config).getQuote(logger, config, request);
+}
+
+export async function checkEnergyRentEligibility(
+  logger: Logger,
+  config: TronCoinConfig,
+): Promise<EnergyRentEligibility> {
+  return getEnergyProvider(config).checkEligibility(logger, config);
 }
 
 const rejected = (rule: string, message: string, fields?: Record<string, unknown>) =>

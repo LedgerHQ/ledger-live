@@ -99,6 +99,7 @@ export const quickActionClickedProps = (
   button,
   page: ACCOUNT_DETAIL_PAGES.account,
   buttonLocation,
+  ...(button === "receive" && { flow: "receive", source: ACCOUNT_DETAIL_PAGES.account }),
 });
 
 export const accountAssetClickedProps = (facts: AccountTrackingFacts, assetTicker: string) => ({

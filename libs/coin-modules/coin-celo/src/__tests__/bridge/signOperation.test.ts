@@ -3,6 +3,7 @@ import BigNumber from "bignumber.js";
 import type { SignOperationEvent } from "@ledgerhq/types-live";
 import { accountFixture, transactionFixture } from "../../bridge/fixtures";
 import { buildSignOperation } from "../../bridge/signOperation";
+import { celoCoinConfig, createMockContext } from "../../fixtures/config";
 import buildTransaction from "../../bridge/buildTransaction";
 import { buildOptimisticOperation } from "../../bridge/buildOptimisticOperation";
 import { getFeeMarketGasParams } from "../../network/sdk";
@@ -89,7 +90,7 @@ const collectEvents = async (
   transactionOverrides: Partial<typeof transactionFixture> = {},
 ) => {
   const events: SignOperationEvent[] = [];
-  const operation = buildSignOperation(signerContext as never);
+  const operation = buildSignOperation(signerContext as never, createMockContext());
 
   await new Promise<void>((resolve, reject) => {
     operation({
@@ -136,7 +137,7 @@ describe("signOperation", () => {
       "device-signature-granted",
       "signed",
     ]);
-    expect(mockGetFeeMarketGasParams).toHaveBeenCalledWith(undefined);
+    expect(mockGetFeeMarketGasParams).toHaveBeenCalledWith(celoCoinConfig, undefined);
     const signedEvent = events[2];
     expect(signedEvent.type).toBe("signed");
     if (signedEvent.type !== "signed") {
@@ -196,7 +197,7 @@ describe("signOperation", () => {
 
   it("throws FeeNotLoaded when transaction fees are missing", async () => {
     const { signerContext } = createSignerContext({});
-    const operation = buildSignOperation(signerContext as never);
+    const operation = buildSignOperation(signerContext as never, createMockContext());
 
     await expect(
       new Promise<void>((resolve, reject) => {
@@ -237,7 +238,7 @@ describe("signOperation", () => {
       signTransactionResult: signaturePromise,
     });
 
-    const operation = buildSignOperation(signerContext as never);
+    const operation = buildSignOperation(signerContext as never, createMockContext());
     const events: SignOperationEvent[] = [];
 
     const subscription = operation({

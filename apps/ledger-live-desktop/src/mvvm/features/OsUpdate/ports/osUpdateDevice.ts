@@ -1,0 +1,31 @@
+import type { DeviceModelId as DmkDeviceModelId } from "@ledgerhq/device-management-kit";
+import { getDeviceModel } from "@ledgerhq/devices";
+import { DeviceModelId } from "@ledgerhq/types-devices";
+import { Flex, Nano, NanoGen5, Stax } from "@ledgerhq/lumen-ui-react/symbols";
+import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
+import { toDeviceActionModelId } from "@features/platform-device-action-content";
+import type { OsUpdateDeviceModel } from "@features/flow-device-os-update";
+
+function getDeviceSymbolByModelId(modelId: DeviceModelId): OsUpdateDeviceModel["Icon"] {
+  switch (modelId) {
+    case DeviceModelId.europa:
+      return Flex;
+    case DeviceModelId.apex:
+      return NanoGen5;
+    case DeviceModelId.stax:
+      return Stax;
+    default:
+      return Nano;
+  }
+}
+
+/** The wallet side of a DMK device model, until `@domain/entity-device-model` owns the mapping. */
+export function getOsUpdateDeviceModel(modelId: DmkDeviceModelId): OsUpdateDeviceModel {
+  const walletModelId = dmkToLedgerDeviceIdMap[modelId];
+  return {
+    productName: getDeviceModel(walletModelId).productName,
+    actionModelId: toDeviceActionModelId(walletModelId),
+    analyticsModelId: walletModelId,
+    Icon: getDeviceSymbolByModelId(walletModelId),
+  };
+}

@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { AccountDiscoveryToolProps } from "@devtools/account-discovery";
 
 export const accountDiscovery: ToolMetadata = {
-  label: "account-discovery",
+  label: "Account discovery",
   kind: ToolKind.FEATURE,
   category: Category.ACCOUNTS,
   owner: "Platform",

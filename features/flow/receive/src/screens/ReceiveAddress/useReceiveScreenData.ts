@@ -9,6 +9,7 @@ import {
 } from "@domain/entity-account-status";
 import type { CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import { useAccountData, type UseAccountDataResult } from "@features/platform-account-data";
+import { AccountNotFound } from "../../errors";
 import {
   toReceiveScreenState,
   type ReceiveKindRead,
@@ -23,7 +24,7 @@ type ReceiveScreenRootState = WithAccountReceives & {
 /** The screen state; on `error`, `retry` reads the failed kinds again. */
 export type ReceiveScreenData =
   | Exclude<ReceiveScreenState, { type: "error" }>
-  | Readonly<{ type: "error"; retry: () => void }>;
+  | Readonly<{ type: "error"; retry: () => void; error: unknown }>;
 
 export type UseReceiveScreenDataResult = Readonly<{
   data: ReceiveScreenData;
@@ -44,10 +45,22 @@ const { selectAccountEntry } = accountsSlice.getSelectors(
 );
 const { selectAccountStatus, selectAssetStatus } = accountStatusSlice.selectors;
 
-const kindRead = <T>(data: T | undefined, read: UseAccountDataResult): ReceiveKindRead<T> => ({
-  data,
-  failed: data === undefined && !read.pending && read.error !== undefined,
-});
+function useKindRead<T>(
+  data: T | undefined,
+  read: UseAccountDataResult,
+  readKey: string,
+): ReceiveKindRead<T> {
+  const [requestedKey, setRequestedKey] = useState<string>();
+  const isRequestedByScreen = requestedKey === readKey;
+  const nextRequestedKey = read.pending || isRequestedByScreen ? readKey : undefined;
+  if (nextRequestedKey !== requestedKey) setRequestedKey(nextRequestedKey);
+  const isMissing = data === undefined;
+  return {
+    data,
+    pending: read.pending,
+    error: isMissing && isRequestedByScreen ? read.error : undefined,
+  };
+}
 
 /** Reads `assetStatus` for any asset: the native coin answers no gate. */
 export function useReceiveScreenData(
@@ -76,15 +89,21 @@ export function useReceiveScreenData(
   );
 
   const reads = {
-    receive: kindRead(receive, receiveRead),
-    accountStatus: kindRead(accountStatus, accountStatusRead),
-    assetStatus: kindRead(assetStatus, assetStatusRead),
+    receive: useKindRead(receive, receiveRead, accountUUID),
+    accountStatus: useKindRead(accountStatus, accountStatusRead, accountUUID),
+    assetStatus: useKindRead(assetStatus, assetStatusRead, `${accountUUID}/${assetId}`),
   };
-  const state = hasAccount ? toReceiveScreenState(reads) : ({ type: "error" } as const);
+  const accountNotFound = useMemo(
+    () => (hasAccount ? undefined : new AccountNotFound()),
+    [hasAccount],
+  );
+  const state: ReceiveScreenState = accountNotFound
+    ? { type: "error", error: accountNotFound }
+    : toReceiveScreenState(reads);
 
-  const isReceiveFailed = reads.receive.failed;
-  const isAccountStatusFailed = reads.accountStatus.failed;
-  const isAssetStatusFailed = reads.assetStatus.failed;
+  const isReceiveFailed = reads.receive.error !== undefined;
+  const isAccountStatusFailed = reads.accountStatus.error !== undefined;
+  const isAssetStatusFailed = reads.assetStatus.error !== undefined;
   const { refresh: refreshReceive } = receiveRead;
   const { refresh: refreshAccountStatus } = accountStatusRead;
   const { refresh: refreshAssetStatus } = assetStatusRead;
@@ -123,7 +142,7 @@ export function useReceiveScreenData(
   }, [isGated, followUps, readGateAgain]);
 
   return {
-    data: state.type === "error" ? { type: "error", retry } : state,
+    data: state.type === "error" ? { ...state, retry } : state,
     accountStatus,
     refreshGate,
   };

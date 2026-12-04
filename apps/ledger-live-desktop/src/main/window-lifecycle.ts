@@ -1,9 +1,17 @@
-import { BrowserWindow, screen, app, WebPreferences, OpenDevToolsOptions } from "electron";
+import {
+  BrowserWindow,
+  screen,
+  app,
+  nativeTheme,
+  WebPreferences,
+  OpenDevToolsOptions,
+} from "electron";
 import path from "path";
 import { delay } from "@ledgerhq/live-common/promise";
 import { URL, pathToFileURL } from "url";
 import { ledgerUSBVendorId } from "@ledgerhq/devices";
 import { intFromEnv, MIN_HEIGHT, MIN_WIDTH } from "~/config/windowConstants";
+import { getWindowBackgroundColor } from "~/config/windowBackground";
 import { closeTrackedWebviewDevTools } from "./webviewHandlers";
 
 export const DEFAULT_WINDOW_WIDTH = intFromEnv("LEDGER_DEFAULT_WINDOW_WIDTH", 1024);
@@ -67,8 +75,12 @@ const webPreferences: WebPreferences = {
 
 const defaultWindowOptions = {
   icon: path.join(__dirname, "/build/icons/icon.png"),
-  backgroundColor: "#fff",
   webPreferences,
+};
+
+const getColorScheme = (savedTheme: typeof theme) => {
+  if (savedTheme === "light" || savedTheme === "dark") return savedTheme;
+  return nativeTheme.shouldUseDarkColors ? "dark" : "light";
 };
 
 export const loadWindow = async () => {
@@ -146,6 +158,7 @@ export function createEarlyMainWindow() {
 
   const windowOptions = {
     ...defaultWindowOptions,
+    backgroundColor: getWindowBackgroundColor(getColorScheme(null)),
     // Use default position/dimensions for now
     ...getWindowPosition(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT),
     width: DEFAULT_WINDOW_WIDTH,
@@ -243,6 +256,7 @@ export async function applyWindowParams(
     settings && settings.theme && ["light", "dark"].includes(settings.theme)
       ? settings.theme
       : "null";
+  mainWindow.setBackgroundColor(getWindowBackgroundColor(getColorScheme(theme)));
 
   // Apply saved position and dimensions
   const { x, y, width, height } = restorePosition(positions, dimensions);

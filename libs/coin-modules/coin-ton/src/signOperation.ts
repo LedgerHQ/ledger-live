@@ -4,12 +4,13 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { Account, AccountBridge, DeviceId, SignOperationEvent } from "@ledgerhq/types-live";
-import { Address, beginCell, external, storeMessage, toNano } from "@ton/core";
+import { Address, beginCell, external, fromNano, storeMessage } from "@ton/core";
 import { WalletContractV4 } from "@ton/ton";
 import BigNumber from "bignumber.js";
 import { Observable } from "rxjs";
 import { fetchAccountInfo } from "./bridge/bridgeHelpers/api";
-import { TOKEN_TRANSFER_MAX_FEE } from "./constants";
+import type { TonContext } from "./config";
+import { TonNotEnoughBalanceInParentAccount } from "./errors";
 import type { TonSigner } from "./signer";
 import type { TonAccount, TonCell, TonOperation, Transaction } from "./types";
 import { buildTonTransaction, getLedgerTonPath } from "./utils";
@@ -35,6 +36,7 @@ const packTransaction = (account: Account, needsInit: boolean, signature: TonCel
 export const buildSignOperation =
   (
     signerContext: SignerContext<TonSigner>,
+    context: TonContext,
   ): AccountBridge<Transaction, TonAccount>["signOperation"] =>
   ({
     account,
@@ -49,9 +51,15 @@ export const buildSignOperation =
       let cancelled = false;
       async function main() {
         const address = account.freshAddress;
-        const accountInfo = await fetchAccountInfo(address);
+        const config = await context.config(account.currency.id);
+        const accountInfo = await fetchAccountInfo(config, address);
 
-        const tonTx = buildTonTransaction(transaction, accountInfo.seqno, account);
+        const tonTx = buildTonTransaction(config, transaction, accountInfo.seqno, account);
+        // The attachment is read at sign time and may exceed the one the status check validated.
+        const isJettonTransfer = tonTx.payload?.type === "jetton-transfer";
+        if (isJettonTransfer && BigInt(accountInfo.balance) < tonTx.amount) {
+          throw new TonNotEnoughBalanceInParentAccount("", { amount: fromNano(tonTx.amount) });
+        }
 
         const ledgerPath = getLedgerTonPath(account.freshAddressPath);
 
@@ -70,7 +78,7 @@ export const buildSignOperation =
 
         const signature = packTransaction(account, accountInfo.status === "uninit", sig);
 
-        const operation = buildOptimisticOperation(account, transaction);
+        const operation = buildOptimisticOperation(account, transaction, tonTx.amount);
 
         o.next({
           type: "signed",
@@ -94,15 +102,15 @@ export const buildSignOperation =
 export const buildOptimisticOperation = (
   account: TonAccount,
   transaction: Transaction,
+  jettonAttachment: bigint,
 ): TonOperation => {
   const { recipient, amount, fees, comment, useAllAmount, subAccountId } = transaction;
   const { id: accountId } = account;
 
   const subAccount = findSubAccountById(account, subAccountId ?? "");
   const tokenTransfer = Boolean(subAccount && isTokenAccount(subAccount));
-  const value = tokenTransfer
-    ? BigNumber(toNano(TOKEN_TRANSFER_MAX_FEE).toString())
-    : amount.plus(fees);
+  const fee = tokenTransfer ? BigNumber(jettonAttachment.toString()) : fees;
+  const value = tokenTransfer ? fee : amount.plus(fees);
 
   const op: TonOperation = {
     id: "",
@@ -112,7 +120,7 @@ export const buildOptimisticOperation = (
     recipients: [recipient],
     accountId,
     value,
-    fee: fees,
+    fee,
     blockHash: null,
     blockHeight: null,
     date: new Date(),
@@ -130,7 +138,7 @@ export const buildOptimisticOperation = (
         hash: "",
         type: "OUT",
         value: useAllAmount ? subAccount.balance : amount,
-        fee: fees,
+        fee,
         blockHash: null,
         blockHeight: null,
         senders: [account.freshAddress],

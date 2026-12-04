@@ -5,7 +5,7 @@ import {
   type ReceiveAddressOption,
   type ReceiveAddressOptionId,
 } from "../../logic/toReceiveAddressOptions";
-import { trackReceiveAddressButton, type ReceiveAddressButton } from "./receiveAddressTracking";
+import type { ReceiveAddressButton, ReceiveTracking } from "../../tracking";
 
 const OPTION_BUTTON: Readonly<Record<ReceiveAddressOptionId, ReceiveAddressButton>> = {
   transparent: "public address",
@@ -22,15 +22,19 @@ export type ReceiveAddressSelection = Readonly<{
 
 export function useReceiveAddressSelection(
   receive: AccountReceive | undefined,
+  tracking: ReceiveTracking,
 ): ReceiveAddressSelection {
   const options = useMemo(() => (receive ? toReceiveAddressOptions(receive) : []), [receive]);
   const hasChoice = options.length > 1;
   const [pickedId, setPickedId] = useState<ReceiveAddressOptionId>();
 
-  const select = useCallback((id: ReceiveAddressOptionId) => {
-    trackReceiveAddressButton(OPTION_BUTTON[id]);
-    setPickedId(id);
-  }, []);
+  const select = useCallback(
+    (id: ReceiveAddressOptionId) => {
+      tracking.trackButton(OPTION_BUTTON[id]);
+      setPickedId(id);
+    },
+    [tracking],
+  );
   const backToSelection = useCallback(() => setPickedId(undefined), []);
 
   const selected = hasChoice ? options.find(option => option.id === pickedId) : options[0];

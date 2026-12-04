@@ -35,7 +35,7 @@ Assertions MUST be named methods on the relevant page object.
 
 ### Fixture configuration MUST use test.use()
 
-`userdata`, `teamOwner`, `speculosApp`, `featureFlags`, and `cliCommands` MUST be declared with `test.use()` at the describe level. They MUST NOT be inlined inside the test body.
+`userdata`, `appState`, `settings`, `teamOwner`, `speculosApp`, `featureFlags`, and `cliCommands` MUST be declared with `test.use()` at the describe level. They MUST NOT be inlined inside the test body.
 
 ### Every describe MUST declare its team
 

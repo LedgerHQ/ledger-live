@@ -1,21 +1,23 @@
 import BigNumber from "bignumber.js";
-import coinConfig, { suiDefaults } from "../config";
+import { suiDefaults } from "../config";
+import { makeResolvedContext, makeSuiConfig } from "../test/context";
 import { extractCoinTypeFromUnsignedTx } from "../test/testUtils";
 import { toShortStructTag } from "../utils";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
 
 import { buildTransaction } from "./buildTransaction";
 
+const context = makeResolvedContext(
+  makeSuiConfig({
+    ...suiDefaults.sui,
+    status: { type: "active" },
+    features: { transport: "grpc" },
+    ledgerClientVersion: "lld/2.124.0-dev",
+  }),
+);
+
 // Skipped until re-validated live against the gRPC transport.
 describe.skip("buildTransaction", () => {
-  beforeAll(() => {
-    coinConfig.setCoinConfig(() => ({
-      ...suiDefaults.sui,
-      status: { type: "active" },
-      features: { transport: "grpc" },
-    }));
-  });
-
   it("returns unsigned tx bytes for given tx with USDT coin type and can decode coinType from unsigned", async () => {
     // GIVEN
     const account = createFixtureAccount({
@@ -40,7 +42,7 @@ describe.skip("buildTransaction", () => {
     });
 
     // WHEN
-    const result = await buildTransaction(account, transaction);
+    const result = await buildTransaction(context, account, transaction);
 
     // THEN
     expect(result).not.toBeNull();
@@ -62,7 +64,7 @@ describe.skip("buildTransaction", () => {
     });
 
     // WHEN
-    const result = await buildTransaction(account, transaction);
+    const result = await buildTransaction(context, account, transaction);
 
     // THEN
     expect(result).not.toBeNull();

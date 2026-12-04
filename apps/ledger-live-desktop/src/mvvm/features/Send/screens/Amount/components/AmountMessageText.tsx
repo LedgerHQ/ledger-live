@@ -44,7 +44,7 @@ export function AmountMessageText({
           key={`${link}-${index}`}
           type="button"
           onClick={() => onLinkPress?.(link)}
-          className="inline cursor-pointer border-0 bg-transparent p-0 font-inherit text-inherit underline"
+          className="inline cursor-pointer border-0 bg-transparent p-0 text-inherit underline"
           data-testid={`send-amount-message-link-${index}`}
         />,
       ]),

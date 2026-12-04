@@ -103,7 +103,7 @@ const remapSocketError = (context?: string) =>
     }
   });
 
-/** @deprecated use getAppsCatalogForDevice (from ledger-live-common/src/device/use-cases) instead */
+/** @deprecated use getAppsCatalogForDevice from @ledgerhq/device-core instead */
 const listApps: () => Promise<Array<Application>> = makeLRUCache(
   async () => {
     const { data } = await network({
@@ -481,7 +481,7 @@ async function retrieveMcuVersion({
 }
 
 const API = {
-  /** @deprecated use getAppsCatalogForDevice (from ledger-live-common/src/device/use-cases) instead */
+  /** @deprecated use getAppsCatalogForDevice from @ledgerhq/device-core instead */
   listApps,
   listInstalledApps,
   listCategories,

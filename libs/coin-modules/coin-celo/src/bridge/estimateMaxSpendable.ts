@@ -1,28 +1,28 @@
 import { getMainAccount } from "@ledgerhq/ledger-wallet-framework/account/helpers";
 import type { AccountBridge } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import { CeloAccount, Transaction } from "../types";
+import { CeloAccount, Transaction, TransactionStatus } from "../types";
 import createTransaction from "./createTransaction";
-import getTransactionStatus from "./getTransactionStatus";
-import prepareTransaction from "./prepareTransaction";
 
-export const estimateMaxSpendable: AccountBridge<
-  Transaction,
-  CeloAccount
->["estimateMaxSpendable"] = async ({ account, parentAccount, transaction }) => {
-  const mainAccount = getMainAccount(account, parentAccount);
+type Bridge = AccountBridge<Transaction, CeloAccount, TransactionStatus>;
 
-  const t = await prepareTransaction(mainAccount, {
-    ...createTransaction(account),
-    ...transaction,
-    useAllAmount: true,
-  });
+export const makeEstimateMaxSpendable =
+  ({
+    prepareTransaction,
+    getTransactionStatus,
+  }: Pick<Bridge, "prepareTransaction" | "getTransactionStatus">): Bridge["estimateMaxSpendable"] =>
+  async ({ account, parentAccount, transaction }) => {
+    const mainAccount = getMainAccount(account, parentAccount);
 
-  const { amount } = await getTransactionStatus(mainAccount, t);
+    const t = await prepareTransaction(mainAccount, {
+      ...createTransaction(account),
+      ...transaction,
+      useAllAmount: true,
+    });
 
-  // getTransactionStatus already handles fee subtraction when useAllAmount is true
-  // and returns the correct amount for both token and native CELO transfers
-  return BigNumber.max(0, amount);
-};
+    const { amount } = await getTransactionStatus(mainAccount, t);
 
-export default estimateMaxSpendable;
+    // getTransactionStatus already handles fee subtraction when useAllAmount is true
+    // and returns the correct amount for both token and native CELO transfers
+    return BigNumber.max(0, amount);
+  };

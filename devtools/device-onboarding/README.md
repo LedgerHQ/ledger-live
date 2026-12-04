@@ -33,7 +33,9 @@ sheet has a size limit.
 **The tool runs no machine.** The host owns the session and drives `deviceOnboardingMachine`; this
 package receives what the host observes through `DeviceOnboardingToolProps` and calls back with
 `connect`, `send` and `reset`. That is what keeps it identical on both apps, where only the session
-port and the navigation differ.
+port and the navigation differ. A host gets `status`, `device`, `state`, `connect`, `send` and
+`reset` from `useDeviceOnboardingRun` in `@features/platform-device-onboarding`, and gives the
+tool the same values.
 
 The model and the transport appear in the device label because neither is cosmetic here: the flow
 branches on touchscreen versus nano, and it behaves differently over BLE and USB.

@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { FileUtils } from "tests/utils/fileUtils";
-import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
+import { INTERVAL, TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
 /** Values read from a history row before opening the operation drawer (must match drawer content). */
 export type ClickedHistoryOperationSnapshot = {
@@ -41,6 +41,9 @@ export class HistoryPage extends AppPage {
 
   private readonly operationRows = this.page.locator(`[data-testid^='history-operation-row-']`);
   private readonly operationType = this.page.getByTestId("history-operation-type");
+  private readonly historyScrollContainer = this.page
+    .getByTestId("history-table-body")
+    .locator("..");
 
   private readonly actionsMenuButton = this.page.getByTestId("history-actions-menu-button");
   private readonly exportCsvButton = this.page.getByTestId("history-export-csv-button");
@@ -73,7 +76,21 @@ export class HistoryPage extends AppPage {
       .filter({ has: this.operationType.filter({ hasText: typeLabel }) })
       .first();
 
-    await expect(row).toBeVisible();
+    await expect(this.operationRows.first()).toBeVisible();
+    await this.historyScrollContainer.evaluate(node => node.scrollTo(0, 0));
+    await expect
+      .poll(
+        async () => {
+          if (await row.isVisible()) return true;
+          await this.historyScrollContainer.evaluate(node => node.scrollBy(0, node.clientHeight));
+          return false;
+        },
+        {
+          intervals: [INTERVAL.tick],
+          message: `No "${typeLabel}" operation row rendered in the virtualized history list`,
+        },
+      )
+      .toBe(true);
 
     const addressCell = row.getByTestId(this.operationAddressTestId);
     const amountCell = row.getByTestId(this.operationAmountTestId);

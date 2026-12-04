@@ -52,7 +52,6 @@ for (const asset of assets) {
 
     test.use({
       teamOwner: Team.BUY_AND_SELL,
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: crypto.currency.speculosApp,
       cliCommands: [liveDataCommand(crypto)],
       speculosForSetupOnly: true,
@@ -168,7 +167,6 @@ for (const sellAsset of sellAssets) {
 
     test.use({
       teamOwner: Team.BUY_AND_SELL,
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: crypto.currency.speculosApp,
       cliCommands: [liveDataCommand(crypto)],
       speculosForSetupOnly: true,

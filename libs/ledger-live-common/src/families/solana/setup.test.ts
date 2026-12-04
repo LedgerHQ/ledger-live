@@ -1,4 +1,4 @@
-import { LegacySignerSolana } from "@ledgerhq/live-signer-solana";
+import { DmkSignerSol } from "@ledgerhq/live-signer-solana";
 import Transport from "@ledgerhq/hw-transport";
 import { Account, AnyMessage } from "@ledgerhq/types-live";
 import { PubKeyDisplayMode } from "@ledgerhq/coin-solana/signer";
@@ -31,7 +31,7 @@ const signOffchainMessageMock = jest.fn(() =>
 
 jest.mock("@ledgerhq/live-signer-solana", () => {
   return {
-    LegacySignerSolana: jest.fn().mockImplementation(() => {
+    DmkSignerSol: jest.fn().mockImplementation(() => {
       return {
         signMessage: signOffchainMessageMock,
         getAppConfiguration: getAppConfigurationMock,
@@ -49,12 +49,12 @@ describe("Testing setup on Solana", () => {
       const freshAddress = "8DpKDisipx6f76cEmuGvCX9TrA3SjeR76HaTRePxHBDe";
       const message = "4c6f6e67204f66662d436861696e2054657374204d6573736167652e";
       const result = await messageSigner.signMessage(
-        {} as Transport,
+        { dmk: {}, sessionId: "session-1" } as unknown as Transport,
         { freshAddressPath: freshAddressPath, freshAddress, currency: { id: "solana" } } as Account,
         { message: message } as AnyMessage,
       );
 
-      expect(LegacySignerSolana).toHaveBeenCalledTimes(1);
+      expect(DmkSignerSol).toHaveBeenCalledTimes(1);
       expect(signOffchainMessageMock).toHaveBeenCalledTimes(1);
 
       const args = signOffchainMessageMock.mock.calls[0] as unknown[];

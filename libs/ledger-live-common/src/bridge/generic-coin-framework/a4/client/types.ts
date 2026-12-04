@@ -44,6 +44,31 @@ export type A4OperationEvent = {
   eventData: unknown;
 };
 
+export const COIN_FRAMEWORK_OPERATIONS_EVENT = "coin-framework.operations.v0";
+
+export type A4CoinFrameworkAsset = {
+  type: string;
+  assetReference?: string;
+  assetOwner?: string;
+};
+
+export type A4CoinFrameworkOperation = {
+  type: string;
+  value: string;
+  asset: A4CoinFrameworkAsset;
+  senders: string[];
+  recipients: string[];
+  details?: Record<string, unknown>;
+  fees?: string;
+  feesAsset?: A4CoinFrameworkAsset;
+  failed?: boolean;
+  feesPayer?: string;
+};
+
+export type A4CoinFrameworkOperationsEventData = {
+  operations: A4CoinFrameworkOperation[];
+};
+
 export type A4OperationPart = A4OperationTransfer | A4OperationFee | A4OperationEvent;
 
 export type A4OperationView = {

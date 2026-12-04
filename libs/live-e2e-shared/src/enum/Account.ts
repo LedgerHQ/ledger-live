@@ -473,6 +473,13 @@ export class Account {
     index: 3,
     accountPath: "44'/501'/3'",
   });
+  static readonly SOL_EMPTY = new Account({
+    currency: Currency.SOL,
+    accountName: "Solana 100",
+    index: 99,
+    accountPath: "44'/501'/99'",
+    derivationMode: "solanaSub",
+  });
 
   static readonly TRX_1 = new Account({
     currency: Currency.TRX,

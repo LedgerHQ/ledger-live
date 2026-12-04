@@ -5,6 +5,7 @@ import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/famil
 import type { Operation, SignedOperation } from "@ledgerhq/types-live";
 import { buildDeviceInitializationInput } from "LLD/components/DeviceIntentExecutor";
 import { XRP_ACCOUNT } from "../../__mocks__/account.mock";
+import { xrpIouToken } from "../../__mocks__/currency.mock";
 import { SignatureSteps } from "./index";
 import { useSignatureSteps } from "./useSignatureSteps";
 
@@ -48,7 +49,13 @@ const transaction = { family: "xrp" } as Transaction;
 const status = { errors: {}, warnings: {} } as TransactionStatus;
 
 function Signing({ errorTitle }: Readonly<{ errorTitle?: string }>) {
-  const signature = useSignatureSteps(XRP_ACCOUNT, transaction, status);
+  const signature = useSignatureSteps({
+    action: "add",
+    account: XRP_ACCOUNT,
+    token: xrpIouToken,
+    transaction,
+    status,
+  });
 
   return (
     <Dialog open>
@@ -58,6 +65,8 @@ function Signing({ errorTitle }: Readonly<{ errorTitle?: string }>) {
           signature={signature}
           successTitle="Done"
           errorTitle={errorTitle}
+          trackCategory="XRP add token"
+          trackNames={{ success: "Step Confirmed", error: "Step Confirmation Error" }}
           onClose={() => {}}
         />
       </DialogContent>
@@ -121,6 +130,16 @@ describe("xrp SignatureSteps", () => {
 
     expect(await screen.findByTestId("xrp-signature-error")).toBeVisible();
     expect(screen.queryByText(/Your transaction may have failed/)).not.toBeInTheDocument();
+  });
+
+  it("shows the node's reason for a refused broadcast", async () => {
+    mockBroadcast.mockRejectedValue(new Error("This sequence number has already passed."));
+    const { user } = await startSigning();
+
+    await user.click(screen.getByRole("button", { name: "Sign" }));
+    await user.click(screen.getByRole("button", { name: "Complete" }));
+
+    expect(await screen.findByText("This sequence number has already passed.")).toBeVisible();
   });
 
   it("shows a given error title over an unsigned failure, without the broadcast notice", async () => {

@@ -12,7 +12,7 @@ export function AddressListSectionSkeleton() {
         <Skeleton className="h-12 w-40 rounded-full" />
         <Skeleton className="h-12 w-24 rounded-full" />
       </div>
-      <Skeleton className="h-56 w-full rounded-12" />
+      <Skeleton className="h-56 w-full" />
     </div>
   );
 }

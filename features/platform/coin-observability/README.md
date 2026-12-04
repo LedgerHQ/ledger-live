@@ -32,12 +32,18 @@ host needs to consume the events lives here, with no legacy import.
 - `createCoinModuleCallTransmitter`: the policy for a sink that leaves the process:
   - preparation and sync successes are sampled per app session, each tier with its own rate: a
     session sends all of them or none;
-  - failures are capped per method, currency and error name, per hour;
+  - failures are capped per method, currency and error name, per hour. A `no_response` failure
+    shares one budget across all methods and currencies: a client that loses its network fails on
+    every key at once;
   - `includeSyncPath: false` drops the `sync` tier entirely, failures included;
   - each sent call carries its `tier`, the tier's `sampleRate` and whether the session is
     `inSample`. Failures come from every session and successes only from the sample, so a failure
     rate is computed on `inSample` calls only, and a success count is divided by `sampleRate` to
     estimate the volume.
+- `classifyTransportFailure`: the failures that happen before the chain answers — `no_response`,
+  `timeout`, `rate_limited`, `server_error`, `client_error`, `invalid_response` — read from the
+  shapes axios, `@ledgerhq/live-network` and `fetch` throw. Anything else is `undefined`, left to
+  the emitter's own classification.
 - `setCoinObservabilityConfigReader` / `toCoinObservabilityConfig`: the host injects its
   `coinObservability` flag. Until it does, transmission stays off.
 

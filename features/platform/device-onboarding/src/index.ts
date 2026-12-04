@@ -15,3 +15,8 @@ export * from "./actors/seedPolling";
 export * from "./host";
 export * from "./ports";
 export * from "./useDeviceOnboardingActor";
+export * from "./runTypes";
+export * from "./rebootedDevice";
+export * from "./exitStatus";
+export * from "./useDeviceOnboardingRun";
+export * from "./useFirmwareUpdateHandover";

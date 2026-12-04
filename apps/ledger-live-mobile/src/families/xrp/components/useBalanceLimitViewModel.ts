@@ -77,12 +77,18 @@ export function useBalanceLimitViewModel(props: Props) {
   const isLimitPositive = limit.gt(0);
   const heldBalance = balance && isLimitBelowBalance(limit, balance) ? balance : undefined;
 
-  const errorText = (() => {
-    if (isLimitZero) return t("errors.XrpTrustLimitZero.title");
-    if (!heldBalance) return undefined;
+  const errorText = isLimitZero ? t("errors.XrpTrustLimitZero.title") : undefined;
+  const errorDescription = isLimitZero ? t("errors.XrpTrustLimitZero.description") : undefined;
+
+  const warningText = (() => {
+    if (isLimitZero || !heldBalance) return undefined;
 
     return t("xrp.tokenSettings.limitBelowBalance", {
-      balance: formatCurrencyUnit(unit, heldBalance, { showCode: true, locale }),
+      balance: formatCurrencyUnit(unit, heldBalance, {
+        showCode: true,
+        locale,
+        disableRounding: true,
+      }),
     });
   })();
 
@@ -92,8 +98,10 @@ export function useBalanceLimitViewModel(props: Props) {
     onChangeLimitText,
     onSetMaximum,
     errorText,
+    errorDescription,
+    warningText,
     onConfirm: onConfirmLimit,
     inputText: isMaximum ? maximumText : limitText,
-    isConfirmDisabled: !isLimitPositive || Boolean(heldBalance),
+    isConfirmDisabled: !isLimitPositive,
   };
 }

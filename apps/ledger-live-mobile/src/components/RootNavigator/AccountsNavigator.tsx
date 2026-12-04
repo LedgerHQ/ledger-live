@@ -1,4 +1,3 @@
-import { track } from "@shared/analytics";
 import React, { useCallback, useMemo } from "react";
 import {
   createNativeStackNavigator,
@@ -24,18 +23,8 @@ import ReadOnlyAccount from "~/screens/Account/ReadOnly/ReadOnlyAccount";
 
 import type { AccountsNavigatorParamList } from "./types/AccountsNavigator";
 import { hasNoAccountsSelector } from "~/reducers/accounts";
-import AccountsList from "LLM/features/Accounts/screens/AccountsList";
 import { CryptoScreen } from "LLM/features/Crypto";
-import { NavigationHeaderBackButton } from "../NavigationHeaderBackButton";
-import {
-  NavigationProp,
-  NavigationState,
-  type RouteProp,
-  useNavigation,
-  useRoute,
-} from "@react-navigation/native";
-import { TrackingEvent } from "LLM/features/Accounts/enums";
-import AccountsListHeaderRight from "LLM/features/LedgerSyncEntryPoint/components/AccountsListHeaderRight";
+import { type RouteProp } from "@react-navigation/native";
 import { CryptoAddressesScreen } from "LLM/features/CryptoAddresses";
 import { useTranslation } from "~/context/Locale";
 import type { LumenNavBarScreenOptions } from "LLM/components/Navigation";
@@ -46,37 +35,6 @@ type V4AccountsScreenOptions = NativeStackNavigationOptions & {
   lumenNavBar?: LumenNavBarScreenOptions;
 };
 
-type NavType = Omit<NavigationProp<ReactNavigation.RootParamList>, "getState"> & {
-  getState(): NavigationState | undefined;
-};
-
-type ParamsType = {
-  params?: { specificAccounts?: object[] };
-};
-
-const isParamsType = (value: unknown): value is ParamsType =>
-  typeof value === "object" &&
-  value !== null &&
-  Object.prototype.hasOwnProperty.call(value, "params");
-
-function handleAccountsCryptoBackPress(
-  nav: NavType,
-  getState: () => NavigationState | undefined,
-  routeName: string,
-) {
-  const maybeParams = getState()?.routes?.[1]?.params;
-  const hasSpecificAccounts =
-    isParamsType(maybeParams) && Boolean(maybeParams.params?.specificAccounts);
-  const screenName = hasSpecificAccounts
-    ? TrackingEvent.AccountListSummary
-    : TrackingEvent.AccountsList;
-  track("button_clicked", {
-    button: "Back",
-    page: screenName || routeName,
-  });
-  nav.goBack();
-}
-
 export default function AccountsNavigator() {
   const { colors } = useTheme();
   const { theme: lumenTheme } = useLumenTheme();
@@ -86,18 +44,8 @@ export default function AccountsNavigator() {
     () => getStackNavigationConfigV4(lumenTheme, "expanded"),
     [lumenTheme],
   );
-  const route = useRoute();
-  const navigation = useNavigation();
-
   const hasNoAccounts = useSelector(hasNoAccountsSelector);
   const readOnlyModeEnabled = useSelector(readOnlyModeEnabledSelector) && hasNoAccounts;
-
-  const onPressBack = useCallback(
-    (nav: NavType) => {
-      handleAccountsCryptoBackPress(nav, () => navigation.getState(), route.name);
-    },
-    [navigation, route.name],
-  );
 
   const cryptoAddressesScreenOptions = useMemo((): V4AccountsScreenOptions => {
     return {
@@ -151,16 +99,6 @@ export default function AccountsNavigator() {
         options={{
           ...stackNavConfig,
           headerShown: false,
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.AccountsList}
-        component={AccountsList}
-        options={{
-          ...stackNavConfig,
-          headerTitle: "",
-          headerLeft: () => <NavigationHeaderBackButton onPress={onPressBack} />,
-          headerRight: () => <AccountsListHeaderRight />,
         }}
       />
       <Stack.Screen

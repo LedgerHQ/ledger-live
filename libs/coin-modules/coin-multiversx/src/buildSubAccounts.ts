@@ -10,6 +10,7 @@ import { ESDT_CONTRACT_ADDRESS_HEX } from "@multiversx/sdk-core/out/constants";
 import BigNumber from "bignumber.js";
 import { getESDTOperations, getAccountESDTTokens } from "./network";
 import { extractTokenId } from "./logic";
+import { SYNC_HASH } from "./constants";
 import { ESDTToken } from "./types";
 import { Address } from "@multiversx/sdk-core/out";
 
@@ -75,9 +76,13 @@ function buildExistingAccountMaps(
 async function syncESDTTokenAccountOperations(
   tokenAccount: TokenAccount,
   address: string,
+  refetchHistory: boolean,
 ): Promise<TokenAccount> {
   const oldOperations = tokenAccount?.operations || [];
-  const startAt = oldOperations.length ? Math.floor(oldOperations[0].date.valueOf() / 1000) : 0;
+  const startAt =
+    oldOperations.length > 0 && !refetchHistory
+      ? Math.floor(oldOperations[0].date.valueOf() / 1000)
+      : 0;
 
   const tokenIdentifierHex = extractTokenId(tokenAccount.token.id);
   const tokenIdentifier = Buffer.from(tokenIdentifierHex, "hex").toString();
@@ -117,6 +122,7 @@ async function processESDT({
   existingAccountByTicker,
   existingAccountTickers,
   blacklistedTokenIds,
+  refetchHistory,
 }: {
   currencyId: string;
   esdt: ESDTToken;
@@ -125,6 +131,7 @@ async function processESDT({
   existingAccountByTicker: Record<string, TokenAccount>;
   existingAccountTickers: string[];
   blacklistedTokenIds: string[];
+  refetchHistory: boolean;
 }): Promise<TokenAccount | null> {
   const token = await getCryptoAssetsStore().findTokenByAddressInCurrency(
     Address.fromHex(ESDT_CONTRACT_ADDRESS_HEX).toBech32(),
@@ -145,6 +152,7 @@ async function processESDT({
     const syncedTokenAccount = await syncESDTTokenAccountOperations(
       existingTokenAccount,
       accountAddress,
+      refetchHistory,
     );
     tokenAccount = await updateTokenAccountBalance(syncedTokenAccount, balance);
   } else {
@@ -183,6 +191,7 @@ async function MultiversXBuildESDTTokenAccounts({
     blacklistedTokenIds,
   );
 
+  const refetchHistory = existingAccount?.syncHash !== SYNC_HASH;
   const accountESDTs = await getAccountESDTTokens(accountAddress);
   for (const esdt of accountESDTs) {
     const tokenAccount = await processESDT({
@@ -193,6 +202,7 @@ async function MultiversXBuildESDTTokenAccounts({
       existingAccountByTicker,
       existingAccountTickers,
       blacklistedTokenIds,
+      refetchHistory,
     });
 
     if (tokenAccount) {

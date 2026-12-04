@@ -6,7 +6,7 @@ const AUTHORIZE_PATH = "/v1/auth/oauth2/authorize";
  * Who the user is, and `offline_access` so the token grant includes a refresh token. A live exchange
  * without it came back with no `refresh_token` at all.
  */
-const SCOPE = "openid profile email offline_access";
+const SCOPE = "openid profile email offline_access platform:full";
 
 /**
  * Builds the authorize URL the secure browser opens.

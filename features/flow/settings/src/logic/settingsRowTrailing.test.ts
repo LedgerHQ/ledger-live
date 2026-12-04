@@ -1,4 +1,8 @@
-import { getSelectedOptionLabel, isPressableTrailing } from "./settingsRowTrailing";
+import {
+  getSelectedOption,
+  getSelectedOptionLabel,
+  isPressableTrailing,
+} from "./settingsRowTrailing";
 import type { SettingsRowTrailing } from "../components/SettingsRow/SettingsRow.types";
 
 const onSelect = jest.fn();
@@ -39,9 +43,32 @@ describe("getSelectedOptionLabel", () => {
     expect(getSelectedOptionLabel(options, "system")).toBeUndefined();
   });
 
+  it("returns the placeholder when no option is selected", () => {
+    expect(getSelectedOptionLabel(options, "", "Pick a theme")).toBe("Pick a theme");
+  });
+
+  it("returns the selected label rather than the placeholder", () => {
+    expect(getSelectedOptionLabel(options, "light", "Pick a theme")).toBe("Light");
+  });
+
   it("returns the short label of the selected option when it has one", () => {
     expect(
       getSelectedOptionLabel([{ value: "EUR", label: "Euro", shortLabel: "EUR" }], "EUR"),
     ).toBe("EUR");
+  });
+});
+
+describe("getSelectedOption", () => {
+  const options = [
+    { value: "bitcoin", label: "Bitcoin", leading: "bitcoin-icon" },
+    { value: "ethereum", label: "Ethereum", leading: "ethereum-icon" },
+  ];
+
+  it("returns the selected option with its visual", () => {
+    expect(getSelectedOption(options, "ethereum")).toEqual(options[1]);
+  });
+
+  it("returns undefined while nothing is selected", () => {
+    expect(getSelectedOption(options, "")).toBeUndefined();
   });
 });

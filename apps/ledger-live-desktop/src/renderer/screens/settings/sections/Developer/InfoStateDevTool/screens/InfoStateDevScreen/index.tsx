@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router";
 import { Button, Dialog, DialogBody, DialogContent, DialogHeader } from "@ledgerhq/lumen-ui-react";
-import { ArrowLeft, Search } from "@ledgerhq/lumen-ui-react/symbols";
+import { Search } from "@ledgerhq/lumen-ui-react/symbols";
 import { InfoState } from "@shared/ui-info-state";
 import { DialogBackgroundToneProvider } from "@shared/ui-info-state/web";
 import type { InfoStatePreset, InfoStateProps } from "@shared/ui-info-state";
@@ -18,7 +17,6 @@ const sizeOptions: Array<NonNullable<InfoStateProps["size"]>> = ["full-height", 
 const cyclePresets: InfoStatePreset[] = ["error", "info", "success", "text"];
 
 export default function InfoStateDevScreen() {
-  const navigate = useNavigate();
   const [preset, setPreset] = useState<InfoStatePreset>("success");
   const [size, setSize] = useState<NonNullable<InfoStateProps["size"]>>("full-height");
   const [showTitle, setShowTitle] = useState(true);
@@ -38,24 +36,7 @@ export default function InfoStateDevScreen() {
     : "Use this component for focused feedback and next-step guidance.";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col p-8 pb-16" data-testid="info-state-dev-screen">
-      <header className="mb-14 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 py-6">
-        <div className="flex min-w-0 justify-start">
-          <Button
-            size="sm"
-            appearance="no-background"
-            onClick={() => navigate("/settings/developer")}
-            icon={ArrowLeft}
-          >
-            Back
-          </Button>
-        </div>
-        <span className="heading-2-semi-bold max-w-[min(100vw-8rem,28rem)] text-center text-base">
-          InfoState playground
-        </span>
-        <div aria-hidden className="min-w-0" />
-      </header>
-
+    <>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-16 px-4">
         <p className="body-2 text-muted">
           Local playground for the reusable desktop info-state component.
@@ -207,7 +188,7 @@ export default function InfoStateDevScreen() {
           </DialogBackgroundToneProvider>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 

@@ -38,7 +38,7 @@ export function useReviewAssetViewModel(
 
   const { transaction, updateTransaction, status, bridgePending, bridgeError } = bridgeTransaction;
 
-  const signature = useSignatureSteps(account, transaction, status);
+  const signature = useSignatureSteps({ action: "add", account, token, transaction, status });
   const trustSettings = useTrustSettings({
     bridge,
     transaction,

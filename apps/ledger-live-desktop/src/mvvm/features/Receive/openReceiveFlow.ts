@@ -101,13 +101,13 @@ export const openReceiveFlow =
       const family = mainAccount.currency.family;
       const coinFamily = await importLLDCoinFamily(family);
       const { isSupported } = resolveReceiveFamilyConfig({
-        family,
+        currencyId: mainAccount.currency.id,
         familyConfig: coinFamily.receiveAddressConfig?.({
           asset,
           featureFlags: getState().featureFlags.resolved,
           legacyAccount: mainAccount,
         }),
-        excludedFamilies: flag.params?.excludedFamilies ?? [],
+        excludedCurrencyIds: flag.params?.excludedCurrencyIds ?? [],
       });
       if (!isSupported) {
         openLegacy(selected);

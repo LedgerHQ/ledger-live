@@ -1,6 +1,9 @@
 import React, { useCallback } from "react";
 import { getEnv } from "@shared/env";
-import { Alert as Confirmation } from "react-native";
+import {
+  confirmDestructiveOperation,
+  useMobileDebugResetActions,
+} from "LLM/features/Settings/sections/debug/useMobileDebugResetActions";
 import { Alert, Flex, IconsLegacy } from "@ledgerhq/native-ui";
 import { useNavigation } from "@react-navigation/native";
 import { useDispatch } from "~/context/hooks";
@@ -16,9 +19,7 @@ import { ScreenName } from "~/const";
 import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
 
-import { INITIAL_STATE as INITIAL_SETTINGS_STATE } from "~/reducers/settings";
 import { INITIAL_STATE as INITIAL_ACCOUNTS_STATE } from "~/reducers/accounts";
-import { INITIAL_STATE as INITIAL_BLE_STATE } from "~/reducers/ble";
 
 export default function Generators() {
   const dispatch = useDispatch();
@@ -27,52 +28,13 @@ export default function Generators() {
       StackNavigatorNavigation<SettingsNavigatorStackParamList, ScreenName.DebugGenerators>
     >();
 
-  const onCallbackWithConfirmation = (callback: () => void) => {
-    Confirmation.alert(
-      "Destructive operation",
-      "There is no coming back from this.",
-      [
-        {
-          text: "Destroy",
-          onPress: callback,
-        },
-        {
-          text: "Cancel",
-          // eslint-disable-next-line @typescript-eslint/no-empty-function
-          onPress: () => {},
-        },
-      ],
-      {
-        cancelable: true,
-      },
-    );
-  };
-
-  const onWipeSettings = useCallback(() => {
-    onCallbackWithConfirmation(() => {
-      dispatch(
-        dangerouslyOverrideState({
-          settings: INITIAL_SETTINGS_STATE,
-        }),
-      );
-    });
-  }, [dispatch]);
+  const { restoreSettings, forgetDevices } = useMobileDebugResetActions();
 
   const onWipeUsers = useCallback(() => {
-    onCallbackWithConfirmation(() => {
+    confirmDestructiveOperation(() => {
       dispatch(
         dangerouslyOverrideState({
           accounts: INITIAL_ACCOUNTS_STATE,
-        }),
-      );
-    });
-  }, [dispatch]);
-
-  const onWipeBLE = useCallback(() => {
-    onCallbackWithConfirmation(() => {
-      dispatch(
-        dangerouslyOverrideState({
-          ble: INITIAL_BLE_STATE,
         }),
       );
     });
@@ -126,7 +88,7 @@ export default function Generators() {
         title="Settings"
         desc="Restores all settings to their default values"
         iconLeft={<IconsLegacy.SettingsMedium size={24} color="black" />}
-        onPress={onWipeSettings}
+        onPress={restoreSettings}
       />
       <SettingsRow
         title="Accounts"
@@ -138,7 +100,7 @@ export default function Generators() {
         title="BLE devices"
         desc="Forget all seed devices"
         iconLeft={<IconsLegacy.NanoMedium size={24} color="black" />}
-        onPress={onWipeBLE}
+        onPress={forgetDevices}
       />
     </SettingsNavigationScrollView>
   );

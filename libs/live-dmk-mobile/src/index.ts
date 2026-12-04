@@ -62,4 +62,3 @@ export * from "./hooks";
 export * from "./utils/matchDevicesByNameOrId";
 export { findMatchingDevice } from "./utils/findMatchingDevice";
 export { type DmkError } from "@ledgerhq/device-management-kit";
-export { getActiveConnectedDevice } from "./utils/getActiveConnectedDevice";

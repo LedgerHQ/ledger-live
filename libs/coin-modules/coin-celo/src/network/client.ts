@@ -1,30 +1,25 @@
-import { getEnv } from "@ledgerhq/live-env";
 import { createPublicClient, http, type PublicClient } from "viem";
 import { celo } from "viem/chains";
+import type { CeloCoinConfig } from "../config";
+import { getNodeUri } from "../tuning";
 
-let client: PublicClient | null = null;
-
-/**
- * Returns a lazy singleton viem PublicClient for the Celo network.
- * The transport URL is sourced from the `API_CELO_NODE` env variable.
- */
-export const getCeloClient = (): PublicClient => {
-  if (!client) {
-    client = createPublicClient({
-      chain: celo,
-      transport: http(getEnv("API_CELO_NODE")),
-    }) as unknown as PublicClient;
-  }
-  return client;
-};
+/** A viem PublicClient on the configured Celo node. */
+export const getCeloClient = (config: CeloCoinConfig): PublicClient =>
+  createPublicClient({
+    chain: celo,
+    transport: http(getNodeUri(config)),
+  }) as unknown as PublicClient;
 
 /**
  * Returns the current gas price for the given fee currency (or native CELO).
  * Celo's `eth_gasPrice` RPC accepts an optional fee-currency address param,
  * which viem does not expose natively.
  */
-export const celoGasPrice = async (feeCurrency?: `0x${string}`): Promise<bigint> => {
-  const c = getCeloClient();
+export const celoGasPrice = async (
+  config: CeloCoinConfig,
+  feeCurrency?: `0x${string}`,
+): Promise<bigint> => {
+  const c = getCeloClient(config);
   const result = await c.request({
     method: "eth_gasPrice",
     params: feeCurrency ? [feeCurrency] : ([] as unknown as []),
@@ -47,8 +42,11 @@ export type CeloEstimateGasParams = {
  * `estimateGas` because the latter does not expose the fee-currency param —
  * without it, the node underestimates gas for non-native fee-token transactions.
  */
-export const celoEstimateGas = async (params: CeloEstimateGasParams): Promise<bigint> => {
-  const c = getCeloClient();
+export const celoEstimateGas = async (
+  config: CeloCoinConfig,
+  params: CeloEstimateGasParams,
+): Promise<bigint> => {
+  const c = getCeloClient(config);
   const rpcParams: Record<string, string> = { from: params.from };
   if (params.to !== undefined) rpcParams.to = params.to;
   if (params.data !== undefined) rpcParams.data = params.data;

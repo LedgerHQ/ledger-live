@@ -11,6 +11,10 @@ import {
 import { TransactionDataSource, TransactionPathway, TransactionStage } from "./logEvent";
 import { ErrorCategory } from "./errorCategory";
 import type { TransactionLike } from "./transactionShape";
+import { earnLifecycleProduct } from "./earnLifecycleHost";
+import { clearPendingTxLifecycle, sendTxLifecycle } from "./txLifecycle";
+import { toTxLifecyclePayload } from "./txLifecycleProducts";
+import { listenToTxLifecycle } from "./txLifecycleEndpoint.mock";
 
 const account = (currency: { id: string; family: string; ticker: string }) =>
   ({ id: "account-id", type: "Account", currency }) as unknown as Account;
@@ -18,6 +22,7 @@ const account = (currency: { id: string; family: string; ticker: string }) =>
 const cardano = account({ id: "cardano", family: "cardano", ticker: "ADA" });
 const cosmos = account({ id: "cosmos", family: "cosmos", ticker: "ATOM" });
 const sei = account({ id: "sei_evm", family: "evm", ticker: "SEI" });
+const solana = account({ id: "solana", family: "solana", ticker: "SOL" });
 
 const tx = (fields: Record<string, unknown>): TransactionLike => fields;
 const signed = (op: Record<string, unknown>) =>
@@ -81,6 +86,53 @@ describe("buildSignCommonEvent", () => {
       transaction: tx({ family: "cosmos", mode: "delegate", useAllAmount: true }),
     });
     expect(common.isSendMax).toBe(true);
+  });
+
+  describe("for a Solana exit signed with a mode", () => {
+    const STAKE_ACCOUNT = "StakeAccountA1111111111111111111111111111111";
+    const lifecycle = listenToTxLifecycle();
+
+    beforeEach(() => clearPendingTxLifecycle("desktop"));
+
+    afterEach(() => clearPendingTxLifecycle("desktop"));
+
+    const exitOf = (mode: string) =>
+      buildSignCommonEvent({
+        ...attribution(solana),
+        transaction: tx({ family: "solana", mode, recipient: STAKE_ACCOUNT, useAllAmount: true }),
+      });
+
+    it.each([
+      ["undelegate", "undelegate", "stake.undelegate"],
+      ["unstake", "withdraw", "stake.withdraw"],
+    ])("should name the %s exit %s", (mode, earnTransactionType, rawTransactionType) => {
+      expect(exitOf(mode)).toMatchObject({ earnTransactionType, rawTransactionType });
+    });
+
+    it("should report no delegation target, never the stake account", () => {
+      expect(exitOf("undelegate").validators).toBeUndefined();
+    });
+
+    it("should leave a Solana send out of the funnel", () => {
+      expect(exitOf("send").earnTransactionType).toBeUndefined();
+    });
+
+    it.each(["undelegate", "unstake"])(
+      "should send a native intent then its outcome for the %s exit",
+      async mode => {
+        const common = exitOf(mode);
+        const intent = toTxLifecyclePayload(buildTransactionIntentEvent(common), "desktop");
+        const outcome = toTxLifecyclePayload(buildTransactionSuccessEvent(common), "desktop");
+        expect(intent).toMatchObject({ event: "tx_intent", path: "native", network: "solana" });
+        expect(outcome).toMatchObject({ event: "tx_terminal", path: "native", outcome: "success" });
+
+        if (intent) sendTxLifecycle(earnLifecycleProduct, intent);
+        if (outcome) sendTxLifecycle(earnLifecycleProduct, outcome);
+
+        const sentEvents = (await lifecycle.received()).map(({ body }) => body.event);
+        expect(sentEvents).toEqual(["tx_intent", "tx_terminal"]);
+      },
+    );
   });
 });
 

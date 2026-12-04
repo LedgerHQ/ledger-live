@@ -1,4 +1,5 @@
 import { AggregatedAssetIdSchema, type CryptoAssetMeta } from "@domain/entity-aggregated-asset";
+import { mockCryptoAssetMeta } from "@domain/entity-aggregated-asset/schema.mock";
 import {
   allSettled,
   assertDadaApiHost,
@@ -53,12 +54,8 @@ describe("chunkCurrencyIds", () => {
 
 type MetaMap = Record<string, CryptoAssetMeta>;
 
-const makeMeta = (id: string, assetsIds: Record<string, string>): CryptoAssetMeta => ({
-  id: AggregatedAssetIdSchema.parse(id),
-  ticker: id.toUpperCase(),
-  name: id,
-  assetsIds,
-});
+const makeMeta = (id: string, assetsIds: Record<string, string>): CryptoAssetMeta =>
+  mockCryptoAssetMeta({ id, ticker: id.toUpperCase(), name: id, assetsIds });
 
 describe("deepMergeCryptoAssets", () => {
   it("should add new meta-currencies from source", () => {

@@ -1,12 +1,10 @@
 import { Principal } from "@icp-sdk/core/principal";
 import {
   E8S_PER_ICP,
-  ICP_FEES,
   KNOWN_TOPICS,
   LAST_SYNC_THRESHOLD_IN_DAYS,
   MAX_HOT_KEYS_PER_NEURON,
   MAX_NEURON_ID,
-  MIN_NEURON_STAKE,
   NNS_CLEAR_FOLLOWING_AFTER_SECONDS,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_MINIMUM_DISSOLVE_DELAY_TO_VOTE,
@@ -17,6 +15,7 @@ import {
   SECONDS_IN_YEAR,
   SECONDS_IN_7_DAYS,
 } from "../consts";
+import { DEFAULT_MIN_NEURON_STAKE, DEFAULT_TRANSFER_FEE } from "../tuning";
 import type { ICPTransactionType, Transaction } from "../types/common";
 import {
   ICPNeuron,
@@ -62,7 +61,9 @@ import {
   votingPowerNeedsRefresh,
 } from "./neuron";
 
-const baseNeuron = (overrides: Partial<ICPNeuron> = {}): ICPNeuron => ({
+type NeuronOverrides = { [K in keyof ICPNeuron]?: ICPNeuron[K] | undefined };
+
+const baseNeuron = (overrides: NeuronOverrides = {}): ICPNeuron => ({
   id: 1n,
   accountIdentifier: "ab".repeat(32),
   state: NeuronState.Locked,
@@ -77,13 +78,15 @@ const baseNeuron = (overrides: Partial<ICPNeuron> = {}): ICPNeuron => ({
   hotKeys: [],
   followees: [],
   autoStakeMaturity: false,
-  ...overrides,
+  ...(overrides as Partial<ICPNeuron>),
 });
+
+const MIN_STAKE = BigInt(DEFAULT_MIN_NEURON_STAKE);
+const NOW_SECONDS = 1_800_000_000;
 
 // The dissolve state each NeuronState comes with on the wire: a fixed delay when locked, an unlock
 // time otherwise — two years out while dissolving, seven days out for a spawning child, already
 // passed once dissolved. None for Unspecified, a snapshot that carried no NeuronInfo.
-const NOW_SECONDS = 1_800_000_000;
 const wireDissolveState = (state: NeuronState): NeuronDissolveState | undefined => {
   switch (state) {
     case NeuronState.Locked:
@@ -98,7 +101,7 @@ const wireDissolveState = (state: NeuronState): NeuronDissolveState | undefined 
       return undefined;
   }
 };
-const inState = (state: NeuronState, overrides: Partial<ICPNeuron> = {}): ICPNeuron =>
+const inState = (state: NeuronState, overrides: NeuronOverrides = {}): ICPNeuron =>
   baseNeuron({ state, dissolveState: wireDissolveState(state), ...overrides });
 
 // The voting-power fields are deliberately different on the two records so the tests can tell which
@@ -389,7 +392,7 @@ describe("state permissions & dissolve duration", () => {
       canStopDissolving: false,
     });
     expect(isNeuronDissolved(stale, NOW_SECONDS)).toBe(true);
-    expect(neuronCanDisburse(stale, BigInt(ICP_FEES), NOW_SECONDS)).toBe(true);
+    expect(neuronCanDisburse(stale, BigInt(DEFAULT_TRANSFER_FEE), NOW_SECONDS)).toBe(true);
   });
 
   it("returns the fixed delay when locked and the countdown when dissolving", () => {
@@ -420,32 +423,40 @@ describe("stake & split", () => {
   });
 
   it("a neuron can be split only when it can leave the minimum stake on both halves plus fee", () => {
-    const fee = BigInt(ICP_FEES);
-    expect(minNeuronSplittable(fee)).toBe(2n * BigInt(MIN_NEURON_STAKE) + fee);
+    const fee = BigInt(DEFAULT_TRANSFER_FEE);
+    expect(minNeuronSplittable(fee, MIN_STAKE)).toBe(2n * MIN_STAKE + fee);
     expect(
-      neuronCanBeSplit(baseNeuron({ cachedNeuronStakeE8s: minNeuronSplittable(fee) }), fee),
+      neuronCanBeSplit(
+        baseNeuron({ cachedNeuronStakeE8s: minNeuronSplittable(fee, MIN_STAKE) }),
+        fee,
+        MIN_STAKE,
+      ),
     ).toBe(true);
     expect(
-      neuronCanBeSplit(baseNeuron({ cachedNeuronStakeE8s: minNeuronSplittable(fee) - 1n }), fee),
+      neuronCanBeSplit(
+        baseNeuron({ cachedNeuronStakeE8s: minNeuronSplittable(fee, MIN_STAKE) - 1n }),
+        fee,
+        MIN_STAKE,
+      ),
     ).toBe(false);
   });
 
   it("split bounds leave the minimum stake on both neurons at the smallest splittable size", () => {
-    const fee = BigInt(ICP_FEES);
-    const neuron = baseNeuron({ cachedNeuronStakeE8s: minNeuronSplittable(fee) });
+    const fee = BigInt(DEFAULT_TRANSFER_FEE);
+    const neuron = baseNeuron({ cachedNeuronStakeE8s: minNeuronSplittable(fee, MIN_STAKE) });
     // The only valid amount at exactly the minimum splittable stake.
-    expect(minAllowedSplitAmount(fee)).toBe(BigInt(MIN_NEURON_STAKE) + fee);
-    expect(maxAllowedSplitAmount(neuron)).toBe(BigInt(MIN_NEURON_STAKE) + fee);
+    expect(minAllowedSplitAmount(fee, MIN_STAKE)).toBe(MIN_STAKE + fee);
+    expect(maxAllowedSplitAmount(neuron, MIN_STAKE)).toBe(MIN_STAKE + fee);
   });
 
   it("maxAllowedSplitAmount clamps to zero below the minimum stake", () => {
-    expect(maxAllowedSplitAmount(baseNeuron({ cachedNeuronStakeE8s: 1n }))).toBe(0n);
+    expect(maxAllowedSplitAmount(baseNeuron({ cachedNeuronStakeE8s: 1n }), MIN_STAKE)).toBe(0n);
   });
 
   // disburse moves the stake less the ledger fee with the fee on top: at or under the fee there is
   // nothing to move and the ledger refuses the transfer after the signature.
   it("lets a dissolved neuron disburse only a stake above the fee", () => {
-    const fee = BigInt(ICP_FEES);
+    const fee = BigInt(DEFAULT_TRANSFER_FEE);
     const dissolved = (stake: bigint) =>
       inState(NeuronState.Dissolved, { cachedNeuronStakeE8s: stake });
 
@@ -467,9 +478,11 @@ describe("stake & split", () => {
   it("asks a top-up for at least what the neuron is short of the minimum stake", () => {
     const withStake = (stake: number) => baseNeuron({ cachedNeuronStakeE8s: BigInt(stake) });
 
-    expect(minTopUpAmount(withStake(MIN_NEURON_STAKE))).toBe(0n);
-    expect(minTopUpAmount(withStake(MIN_NEURON_STAKE / 2))).toBe(BigInt(MIN_NEURON_STAKE / 2));
-    expect(minTopUpAmount(withStake(0))).toBe(BigInt(MIN_NEURON_STAKE));
+    expect(minTopUpAmount(withStake(DEFAULT_MIN_NEURON_STAKE), MIN_STAKE)).toBe(0n);
+    expect(minTopUpAmount(withStake(DEFAULT_MIN_NEURON_STAKE / 2), MIN_STAKE)).toBe(
+      BigInt(DEFAULT_MIN_NEURON_STAKE / 2),
+    );
+    expect(minTopUpAmount(withStake(0), MIN_STAKE)).toBe(MIN_STAKE);
   });
 });
 
@@ -484,22 +497,39 @@ describe("maturity", () => {
   // These are the two integers either side of that boundary, so the wallet neither offers a spawn
   // the canister would reject nor hides one it would accept.
   it("matches the canister's worst-case modulation boundary exactly", () => {
-    const boundary = 105_263_158n; // ceil(MIN_NEURON_STAKE / 0.95)
-    expect(Math.floor(Number(boundary) * 0.95)).toBeGreaterThanOrEqual(MIN_NEURON_STAKE);
-    expect(Math.floor(Number(boundary - 1n) * 0.95)).toBeLessThan(MIN_NEURON_STAKE);
+    const boundary = 105_263_158n; // ceil(min stake / 0.95)
+    expect(Math.floor(Number(boundary) * 0.95)).toBeGreaterThanOrEqual(DEFAULT_MIN_NEURON_STAKE);
+    expect(Math.floor(Number(boundary - 1n) * 0.95)).toBeLessThan(DEFAULT_MIN_NEURON_STAKE);
 
-    expect(isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: boundary }), 100)).toBe(
-      true,
-    );
-    expect(isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: boundary - 1n }), 100)).toBe(
-      false,
-    );
+    expect(
+      isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: boundary }), 100, MIN_STAKE),
+    ).toBe(true);
+    expect(
+      isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: boundary - 1n }), 100, MIN_STAKE),
+    ).toBe(false);
+  });
+
+  // A stake above 2^53 is not a safe number: the boundary has to come from bigint arithmetic.
+  it("keeps the boundary exact for a minimum stake that a number cannot hold", () => {
+    const minStake = 9_007_199_254_740_993n;
+    const boundary = 9_481_262_373_411_572n; // ceil(minStake / 0.95)
+
+    expect(
+      isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: boundary }), 100, minStake),
+    ).toBe(true);
+    expect(
+      isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: boundary - 1n }), 100, minStake),
+    ).toBe(false);
   });
 
   it("applies the requested percentage before the eligibility check", () => {
     const twice = 210_526_316n;
-    expect(isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: twice }), 50)).toBe(true);
-    expect(isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: twice }), 49)).toBe(false);
+    expect(
+      isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: twice }), 50, MIN_STAKE),
+    ).toBe(true);
+    expect(
+      isEnoughMaturityToSpawn(baseNeuron({ maturityE8sEquivalent: twice }), 49, MIN_STAKE),
+    ).toBe(false);
   });
 
   // A spawn leaves a child holding maturity and no stake for seven days, under the same controller,
@@ -509,7 +539,7 @@ describe("maturity", () => {
   const spawnable = (state: NeuronState) => inState(state, { maturityE8sEquivalent: SPAWN_FLOOR });
   const canStake = (neuron: ICPNeuron) => neuronCanStakeMaturity(neuron, NOW_SECONDS);
   const canSpawn = (neuron: ICPNeuron, percentage = 100) =>
-    neuronCanSpawn(neuron, percentage, NOW_SECONDS);
+    neuronCanSpawn(neuron, MIN_STAKE, percentage, NOW_SECONDS);
 
   it("withholds staking maturity in the two states the canister refuses", () => {
     expect(canStake(spawnable(NeuronState.Locked))).toBe(true);
@@ -551,7 +581,7 @@ describe("maturity", () => {
 
 describe("periodic confirmation", () => {
   const REFRESHED = 1_700_000_000n;
-  const decaying = (overrides: Partial<ICPNeuron> = {}) =>
+  const decaying = (overrides: NeuronOverrides = {}) =>
     baseNeuron({ votingPowerRefreshedTimestampSeconds: REFRESHED, ...overrides });
   const decayStart = Number(REFRESHED) + NNS_START_REDUCING_VOTING_POWER_AFTER_SECONDS;
   const clearedAt = decayStart + NNS_CLEAR_FOLLOWING_AFTER_SECONDS;
@@ -633,7 +663,7 @@ describe("periodic confirmation", () => {
 
 describe("getBannerState", () => {
   const REFRESHED = 1_700_000_000n;
-  const votingNeuron = (overrides: Partial<ICPNeuron> = {}) =>
+  const votingNeuron = (overrides: NeuronOverrides = {}) =>
     baseNeuron({
       votingPowerRefreshedTimestampSeconds: REFRESHED,
       followees: [{ topic: 4, followeeIds: [9n] }],
@@ -754,7 +784,7 @@ describe("applyNeuronCommand", () => {
   const NOW = 1_800_000_000;
   const DELAY = BigInt(SECONDS_IN_YEAR);
 
-  const locked = (overrides: Partial<ICPNeuron> = {}): ICPNeuron =>
+  const locked = (overrides: NeuronOverrides = {}): ICPNeuron =>
     baseNeuron({
       id: 7n,
       state: NeuronState.Locked,
@@ -763,7 +793,7 @@ describe("applyNeuronCommand", () => {
       ...overrides,
     });
 
-  const dissolving = (overrides: Partial<ICPNeuron> = {}): ICPNeuron =>
+  const dissolving = (overrides: NeuronOverrides = {}): ICPNeuron =>
     locked({
       state: NeuronState.Dissolving,
       dissolveState: { WhenDissolvedTimestampSeconds: BigInt(NOW) + DELAY },

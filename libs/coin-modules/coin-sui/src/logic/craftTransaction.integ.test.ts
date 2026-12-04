@@ -1,22 +1,23 @@
 import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/index";
-import coinConfig, { suiDefaults } from "../config";
+import { type SuiCoinConfig, suiDefaults } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { extractCoinTypeFromUnsignedTx } from "../test/testUtils";
 import { toShortStructTag } from "../utils";
 import { craftTransaction } from "./craftTransaction";
+
+const config: SuiCoinConfig = {
+  ...suiDefaults.sui,
+  status: { type: "active" },
+  features: { transport: "grpc" },
+  ledgerClientVersion: "lld/2.124.0-dev",
+};
+const context = makeResolvedContext(config);
 
 const SENDER = "0x33444cf803c690db96527cec67e3c9ab512596f4ba2d4eace43f0b4f716e0164";
 const RECIPIENT = "0x33444cf803c690db96527cec67e3c9ab512596f4ba2d4eace43f0b4f716e0164";
 
 // Skipped until re-validated live against the gRPC transport.
 describe.skip("craftTransaction", () => {
-  beforeAll(() => {
-    coinConfig.setCoinConfig(() => ({
-      ...suiDefaults.sui,
-      status: { type: "active" },
-      features: { transport: "grpc" },
-    }));
-  });
-
   it("should craft a native SUI send transaction", async () => {
     const transactionIntent: TransactionIntent = {
       intentType: "transaction",
@@ -27,7 +28,7 @@ describe.skip("craftTransaction", () => {
       asset: { type: "native" },
     };
 
-    const result = await craftTransaction(coinConfig.getCoinConfig(), transactionIntent);
+    const result = await craftTransaction(context, transactionIntent);
 
     expect(result).toEqual({ unsigned: expect.any(Uint8Array) });
 
@@ -53,7 +54,7 @@ describe.skip("craftTransaction", () => {
       },
     };
 
-    const result = await craftTransaction(coinConfig.getCoinConfig(), transactionIntent);
+    const result = await craftTransaction(context, transactionIntent);
 
     expect(result).toEqual({ unsigned: expect.any(Uint8Array) });
 
@@ -71,7 +72,7 @@ describe.skip("craftTransaction", () => {
       asset: { type: "native" },
     };
 
-    const result = await craftTransaction(coinConfig.getCoinConfig(), transactionIntent, true);
+    const result = await craftTransaction(context, transactionIntent, true);
 
     expect(result).toEqual({
       unsigned: expect.any(Uint8Array),
@@ -101,7 +102,7 @@ describe.skip("craftTransaction", () => {
       },
     };
 
-    const result = await craftTransaction(coinConfig.getCoinConfig(), transactionIntent, true);
+    const result = await craftTransaction(context, transactionIntent, true);
 
     expect(result).toEqual({
       unsigned: expect.any(Uint8Array),

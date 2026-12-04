@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { useIsNewSettingsEnabled } from "@features/flow-settings";
 import type { MobileHelpPort } from "@features/flow-settings-help";
 import { useFeature } from "@features/platform-feature-flags";
 import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
@@ -10,6 +11,7 @@ import { urls } from "~/utils/urls";
 
 export function useMobileHelpPort(): MobileHelpPort {
   const supportOpensChatbot = useFeature("llmChatbotSupport")?.enabled ?? false;
+  const isNewSettings = useIsNewSettingsEnabled();
   const faqUrl = useLocalizedUrl(urls.faq);
   const chatbotUrl = useLocalizedUrl(urls.chatbot);
   const academyUrl = useLocalizedUrl(urls.resources.ledgerAcademy);
@@ -32,9 +34,10 @@ export function useMobileHelpPort(): MobileHelpPort {
         status: urls.resources.status,
       },
       supportOpensChatbot,
+      isNewSettings,
       clearCache,
       saveLogs,
     }),
-    [supportOpensChatbot, chatbotUrl, faqUrl, academyUrl, clearCache, saveLogs],
+    [supportOpensChatbot, isNewSettings, chatbotUrl, faqUrl, academyUrl, clearCache, saveLogs],
   );
 }

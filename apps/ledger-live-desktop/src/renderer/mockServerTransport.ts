@@ -25,6 +25,13 @@ const MOCK_SERVER_SECURE_CHANNEL_PATH = "/secure-channel/";
  */
 export const MOCK_SERVER_TRANSPORT_STORAGE_KEY = "MOCK_SERVER_TRANSPORT";
 
+/** Persists the developer toggle and reloads the renderer, since the transport is set up at boot. */
+export function setMockServerTransportEnabled(enabled: boolean): void {
+  setEnvOnAllThreads("MOCK_SERVER_TRANSPORT", enabled);
+  window.localStorage.setItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY, enabled ? "1" : "0");
+  window.api?.reloadRenderer();
+}
+
 const MOCK_SERVER_DEVICE_MODELS: Record<string, DeviceModelId> = {
   nanoS: DeviceModelId.nanoS,
   nanoX: DeviceModelId.nanoX,
@@ -33,6 +40,17 @@ const MOCK_SERVER_DEVICE_MODELS: Record<string, DeviceModelId> = {
   apexp: DeviceModelId.apex,
   stax: DeviceModelId.stax,
 };
+
+/**
+ * Whether the mock server transport is enabled. A launch env wins over the
+ * developer toggle; otherwise the toggle's persisted state decides.
+ */
+export function isMockServerTransportEnabled(): boolean {
+  const enabledAtLaunch = !isEnvDefault("MOCK_SERVER_TRANSPORT");
+  return enabledAtLaunch
+    ? getEnv("MOCK_SERVER_TRANSPORT")
+    : window.localStorage.getItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY) === "1";
+}
 
 export function mockServerKnownDevice(deviceType: string | undefined): KnownDevice {
   return {
@@ -75,10 +93,7 @@ export async function bootstrapMockServerTransport(): Promise<KnownDevice | null
   // `process.env` into the env by now, so a non-default value can only come
   // from the launch — the toggle resets to the default on reload and persists
   // its state in localStorage instead.
-  const enabledAtLaunch = !isEnvDefault("MOCK_SERVER_TRANSPORT");
-  const enabled = enabledAtLaunch
-    ? getEnv("MOCK_SERVER_TRANSPORT")
-    : window.localStorage.getItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY) === "1";
+  const enabled = isMockServerTransportEnabled();
   setEnvOnAllThreads("MOCK_SERVER_TRANSPORT", enabled);
 
   const existingToken = getMockServerSessionToken();

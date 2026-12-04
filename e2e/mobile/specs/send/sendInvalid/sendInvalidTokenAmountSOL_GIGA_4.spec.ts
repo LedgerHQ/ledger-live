@@ -10,8 +10,7 @@ const transaction = new Transaction({
 runSendInvalidTokenAmountTest({
   transaction,
   expectedErrorMessage: new RegExp(
-    String.raw`You need \d+\.\d+ SOL in your account to pay for transaction fees on the Solana` +
-      String.raw` network\.\s+Buy SOL or deposit more into your account\.`,
+    String.raw`Add \d+\.\d+ SOL to pay the \d+\.\d+ SOL fee, with \d+\.\d+ SOL kept in reserve\.`,
   ),
   tmsLinks: ["B2CQA-3058"],
   tags: ["@NanoSP", "@LNS", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@solana", "@family-solana"],

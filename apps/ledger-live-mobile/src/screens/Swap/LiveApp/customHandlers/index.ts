@@ -17,6 +17,7 @@ import { sendSwapLiveAppReady } from "~/e2e/bridge/client";
 import { getFee } from "./getFee";
 import { getTransactionByHash } from "./getTransactionByHash";
 import { saveSwapToHistory } from "./saveSwapToHistory";
+import { exportLogs } from "./exportLogs";
 import { useCustomExchangeHandlers } from "~/components/WebPTXPlayer/CustomHandlers";
 import { ExchangeSwap } from "@ledgerhq/live-common/exchange/swap/types";
 import type { SwapHistoryParams } from "../../types";
@@ -117,6 +118,7 @@ export function useSwapCustomHandlers(
     "custom.getTransactionByHash": getTransactionByHash(accounts),
     "custom.saveSwapToHistory": saveSwapToHistory(accounts, dispatch),
     "custom.swapRedirectToHistory": navigateToSwapHistory,
+    "custom.exportLogs": exportLogs,
   };
 
   return {

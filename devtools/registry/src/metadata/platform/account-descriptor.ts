@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { AccountDescriptorToolProps } from "@devtools/account-descriptor";
 
 export const accountDescriptor: ToolMetadata = {
-  label: "account-descriptor",
+  label: "Account descriptor",
   kind: ToolKind.ENTITY,
   category: Category.ACCOUNTS,
   owner: "Platform",

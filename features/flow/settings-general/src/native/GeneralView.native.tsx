@@ -30,7 +30,7 @@ export function GeneralView({
   testID,
 }: GeneralViewProps) {
   return (
-    <Box testID={testID}>
+    <Box lx={{ gap: "s4", paddingTop: "s8" }} testID={testID}>
       <SettingsRow
         title={labels.ledgerSync.title}
         description={labels.ledgerSync.description}

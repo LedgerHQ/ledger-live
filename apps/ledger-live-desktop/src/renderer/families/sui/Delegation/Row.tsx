@@ -12,6 +12,7 @@ import LedgerValidatorIcon from "~/renderer/families/sui/shared/components/Ledge
 import Text from "~/renderer/components/Text";
 import Discreet from "~/renderer/components/Discreet";
 import { MappedStake } from "@ledgerhq/live-common/families/sui/types";
+import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 
 const Wrapper = styled.div`
   display: flex;
@@ -80,6 +81,7 @@ const ManageDropDownItem = ({
   );
 };
 type Props = {
+  readonly currency: CryptoCurrency;
   readonly stakingPosition: MappedStake;
   readonly onManageAction: (
     address: string,
@@ -91,6 +93,7 @@ type Props = {
   readonly rowIndex: number;
 };
 export function Row({
+  currency,
   stakingPosition: {
     stakedSuiId,
     validator,
@@ -128,7 +131,7 @@ export function Row({
     <Wrapper data-testid={`sui-staking-manage-row-${rowIndex}`}>
       <Column strong clickable onClick={onExternalLinkClick}>
         <Box mr={2}>
-          <LedgerValidatorIcon validator={validator} validatorId={suiAddress} />
+          <LedgerValidatorIcon currency={currency} validator={validator} validatorId={suiAddress} />
         </Box>
         <Ellipsis>{name || suiAddress}</Ellipsis>
       </Column>

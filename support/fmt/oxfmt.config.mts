@@ -35,7 +35,6 @@ export default defineConfig({
     "libs/ledger-live-common/src/load/tokens/**",
     "libs/ledger-live-common/src/crypto/sha256.js",
     "libs/ledger-live-common/src/data/icons/**",
-    "libs/ledger-live-common/src/deviceSDK/tasks/genuineCheck.ts",
     "tools/**/build/**",
   ],
 });

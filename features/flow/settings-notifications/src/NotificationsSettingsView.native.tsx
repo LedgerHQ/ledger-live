@@ -14,7 +14,7 @@ export function NotificationsSettingsView({
     <Box lx={{ gap: "s8", paddingTop: "s16" }} testID={testID}>
       <TrackScreen category="Settings" name="Notifications" />
       {osPermissionBanner ? (
-        <Box lx={{ paddingHorizontal: "s16" }}>
+        <Box lx={{ paddingHorizontal: "s8" }}>
           <Banner
             appearance="warning"
             title={osPermissionBanner.title}
@@ -28,7 +28,7 @@ export function NotificationsSettingsView({
           />
         </Box>
       ) : null}
-      <Box lx={{ paddingHorizontal: "s8", gap: "s20" }}>
+      <Box lx={{ gap: "s20" }}>
         {rows.map(({ id, ...row }) => (
           <SettingsRow
             key={id}

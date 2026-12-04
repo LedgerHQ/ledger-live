@@ -5,7 +5,6 @@ import { accountsSelector } from "~/renderer/reducers/accounts";
 import uniq from "lodash/uniq";
 import { useTranslation } from "react-i18next";
 import { TFunction } from "i18next";
-import { showClearCacheBannerSelector } from "~/renderer/reducers/settings";
 import { useServicesEntryPointsFeature } from "@features/flow-portfolio-services-entry-points";
 import { useBorrowLiveConfig } from "LLD/features/Borrow/hooks/useBorrowLiveConfig";
 import { useResumeAddAccountAfterOnboarding } from "./useResumeAddAccountAfterOnboarding";
@@ -20,7 +19,6 @@ export interface PortfolioViewModelResult {
   readonly shouldDisplayServicesEntryPoints: boolean;
   readonly shouldDisplayBrazePlacement: boolean;
   readonly t: TFunction;
-  readonly isClearCacheBannerVisible: boolean;
 }
 
 export const usePortfolioViewModel = (): PortfolioViewModelResult => {
@@ -47,7 +45,6 @@ export const usePortfolioViewModel = (): PortfolioViewModelResult => {
   );
 
   const hasExchangeBannerCTA = !!portfolioExchangeBanner?.enabled;
-  const isClearCacheBannerVisible = useSelector(showClearCacheBannerSelector);
 
   return {
     totalAccounts,
@@ -59,6 +56,5 @@ export const usePortfolioViewModel = (): PortfolioViewModelResult => {
     shouldDisplayServicesEntryPoints,
     shouldDisplayBrazePlacement,
     t,
-    isClearCacheBannerVisible,
   };
 };

@@ -12,6 +12,7 @@ import { toAccountReceive } from "./receive";
 import { toAccountBalances } from "./balance";
 import { toAccountBalanceHistory } from "./balanceHistory";
 import { toAccountOperations } from "./operations";
+import { toAccountStaking } from "./staking";
 import { toAccountStatus } from "./accountStatus";
 import { toAssetStatus } from "./assetStatus";
 import { syncDetached } from "./syncDetached";
@@ -25,6 +26,7 @@ export type FullSyncHost = Pick<
   /** The legacy account behind an account, if the legacy store holds one. */
   findAccount(accountUUID: AccountUUID): Account | undefined;
   blacklistedTokenIds?(): string[];
+  confirmationsNb?(currency: Account["currency"]): number;
 };
 
 export type FullSyncSource = AccountDataSource & {
@@ -75,12 +77,15 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
     read: {
       balance: target => sync(target).then(toAccountBalances),
       operations: (target, query) =>
-        sync(target).then(account => toAccountOperations(account, query)),
+        sync(target).then(account =>
+          toAccountOperations(account, query, host.confirmationsNb?.(account.currency)),
+        ),
       balanceHistory: (target, query) =>
         sync(target).then(account => toAccountBalanceHistory(account, query)),
       receive: target => sync(target).then(toAccountReceive),
       accountStatus: target => syncHeldOrDetached(target).then(toAccountStatus),
       assetStatus: (target, query) => toAssetStatus(target, query, sync),
+      staking: target => sync(target).then(toAccountStaking),
     },
     sync,
   };

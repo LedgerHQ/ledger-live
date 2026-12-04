@@ -14,4 +14,6 @@ export const system: SystemBridge = {
     webFrame.setVisualZoomLevelLimits(minimum, maximum);
   },
   getResourceUsage: () => webFrame.getResourceUsage(),
+
+  setWindowBackgroundColor: (color: string) => ipcRenderer.send(CHANNELS.setBackgroundColor, color),
 };

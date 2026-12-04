@@ -1,19 +1,23 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import coinConfig, { suiDefaults } from "../config";
+import { suiDefaults } from "../config";
 import type { SuiTransport } from "../config";
+import { makeSuiConfig, makeSuiContext } from "../test/context";
 import { STAKE_DELEGATOR } from "../test/fixtures";
 import type { StakeObject } from "../types";
-import { getAccountShape } from "./synchronisation";
+import { makeGetAccountShape } from "./synchronisation";
 
-/** Bridge dispatch is keyed on `currency.id` (always "sui"), so we re-bind the config between runs. */
-function configureTransport(transport: SuiTransport) {
-  coinConfig.setCoinConfig(() => ({
-    ...suiDefaults.sui,
-    status: { type: "active" },
-    features: { transport },
-  }));
-}
+const getAccountShapeFor = (transport: SuiTransport) =>
+  makeGetAccountShape(
+    makeSuiContext(
+      makeSuiConfig({
+        ...suiDefaults.sui,
+        status: { type: "active" },
+        features: { transport },
+        ledgerClientVersion: "lld/2.124.0-dev",
+      }),
+    ),
+  );
 
 beforeAll(() => {
   setCryptoAssetsStore({
@@ -38,11 +42,8 @@ const SYNC_CONFIG = { blacklistedTokenIds: [], paginationConfig: {} };
 describe("getAccountShape: gRPC vs GraphQL parity (live mainnet)", () => {
   // Two back-to-back live syncs exceed the 90s default in `jest.integ.config.js` on slower CI runners.
   test("balance, spendable and suiResources.stakes match across transports", async () => {
-    configureTransport("grpc");
-    const rpc = await getAccountShape(SHAPE_INFO, SYNC_CONFIG);
-
-    configureTransport("graphql");
-    const gql = await getAccountShape(SHAPE_INFO, SYNC_CONFIG);
+    const rpc = await getAccountShapeFor("grpc")(SHAPE_INFO, SYNC_CONFIG);
+    const gql = await getAccountShapeFor("graphql")(SHAPE_INFO, SYNC_CONFIG);
 
     expect(gql.balance!.toFixed()).toBe(rpc.balance!.toFixed());
     expect(gql.spendableBalance!.toFixed()).toBe(rpc.spendableBalance!.toFixed());
@@ -73,7 +74,7 @@ describe("getAccountShape: gRPC vs GraphQL parity (live mainnet)", () => {
 
     expect(gql.subAccounts).toEqual(rpc.subAccounts);
 
-    // Both arms walk up to `TRANSACTIONS_LIMIT`, but the counts are not required to match: gRPC
+    // Both arms walk up to the sync transaction budget, but the counts are not required to match: gRPC
     // classifies transaction kinds correctly and so drops SIP-58 settlement transactions that the
     // GraphQL arm keeps. Only non-emptiness is asserted; per-operation identity is covered by
     // `network/sdk.grpc.parity.integ.test.ts`.

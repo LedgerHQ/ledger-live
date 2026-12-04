@@ -12,9 +12,19 @@ type Props = {
   buttonProps?: ButtonProps;
   onRepair?: (a: boolean) => void;
   renderCustomComponent?: (onOpen: () => void) => ReactNode;
+  trackOpen?: () => void;
 };
 
-function RepairDeviceButton({ buttonProps, onRepair, renderCustomComponent }: Readonly<Props>) {
+const trackLegacyOpen = () => {
+  track("RepairDeviceButton");
+};
+
+function RepairDeviceButton({
+  buttonProps,
+  onRepair,
+  renderCustomComponent,
+  trackOpen = trackLegacyOpen,
+}: Readonly<Props>) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [opened, setOpened] = useState(false);
@@ -88,9 +98,9 @@ function RepairDeviceButton({ buttonProps, onRepair, renderCustomComponent }: Re
   );
 
   const handleOpen = useCallback(() => {
-    track("RepairDeviceButton");
+    trackOpen();
     open();
-  }, [open]);
+  }, [open, trackOpen]);
 
   return (
     <>

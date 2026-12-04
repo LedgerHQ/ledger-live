@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { trackPage } from "@shared/analytics";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReceiveAddressCopy } from "../../copy/useReceiveAddressCopy";
 import type { ReceiveAddressOption } from "../../logic/toReceiveAddressOptions";
+import { RECEIVE_PAGES, type ReceiveTracking } from "../../tracking";
 import { RECEIVE_URLS } from "../../urls";
-import { RECEIVE_ADDRESS_PAGE, trackReceiveAddressButton } from "./receiveAddressTracking";
 import type { ReceiveMemoCardView, ReceiveMemoPanelView } from "./ReceiveAddressView.types";
 
 type Params = Readonly<{
@@ -11,6 +10,7 @@ type Params = Readonly<{
   selected: ReceiveAddressOption | undefined;
   copy: ReceiveAddressCopy;
   onOpenUrl: (url: string) => void;
+  tracking: ReceiveTracking;
 }>;
 
 export type ReceiveAddressMemo = Readonly<{
@@ -18,21 +18,29 @@ export type ReceiveAddressMemo = Readonly<{
   memoPanel: ReceiveMemoPanelView | undefined;
 }>;
 
-export function useReceiveAddressMemo({ selected, copy, onOpenUrl }: Params): ReceiveAddressMemo {
+export function useReceiveAddressMemo({
+  selected,
+  copy,
+  onOpenUrl,
+  tracking,
+}: Params): ReceiveAddressMemo {
   const [isOpen, setIsOpen] = useState(false);
   const hasMemo = !!selected?.memo;
   const isShown = hasMemo && isOpen;
 
-  useEffect(() => {
-    if (!isShown) return;
-    void trackPage({ category: "Receive - Need Memo", props: RECEIVE_ADDRESS_PAGE });
-  }, [isShown]);
-
+  // The mobile sheet reports its close again once it unmounts: tracked once per opening.
+  const isOpenRef = useRef(false);
   const open = useCallback(() => {
-    trackReceiveAddressButton("memo tag info");
+    tracking.trackButton("memo tag info");
+    tracking.trackPage(RECEIVE_PAGES.needMemo);
+    isOpenRef.current = true;
     setIsOpen(true);
-  }, []);
-  const close = useCallback(() => setIsOpen(false), []);
+  }, [tracking]);
+  const close = useCallback(() => {
+    if (isOpenRef.current) tracking.trackButton("close", RECEIVE_PAGES.needMemo);
+    isOpenRef.current = false;
+    setIsOpen(false);
+  }, [tracking]);
 
   return useMemo(
     () => ({

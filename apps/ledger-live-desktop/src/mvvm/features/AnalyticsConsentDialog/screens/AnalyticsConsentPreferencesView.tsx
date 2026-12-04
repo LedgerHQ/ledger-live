@@ -33,7 +33,7 @@ export function AnalyticsConsentPreferencesView({
       <DialogBody className="flex flex-col items-stretch pb-16 pt-24">
         <div className="mb-64 flex w-full flex-col items-stretch gap-24 px-8">
           <div>
-            <NavBarBackButton onClick={onBackFromPreferences} className="-ml-12 mb-8" />
+            <NavBarBackButton onClick={onBackFromPreferences} className="-ms-12 mb-8" />
             <DialogTitle className="heading-3-semi-bold text-base">
               {t("analyticsConsentModal.setPreferences")}
             </DialogTitle>

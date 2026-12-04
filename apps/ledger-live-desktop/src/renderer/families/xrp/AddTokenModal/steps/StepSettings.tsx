@@ -52,7 +52,8 @@ export default function StepSettings({
   const balance = tokenAccount?.balance;
   const isBelowBalance = !!balance && isLimitBelowBalance(transaction.amount, balance);
   const formattedBalance =
-    balance && formatCurrencyUnit(unit, balance, { discreet, locale, showCode: true });
+    balance &&
+    formatCurrencyUnit(unit, balance, { discreet, locale, showCode: true, disableRounding: true });
 
   const isMaxLimit = isMaxTrustLimit(transaction.amount);
   const limitError = getLimitError(status);

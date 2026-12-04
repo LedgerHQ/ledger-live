@@ -30,6 +30,9 @@ export const addressesAreEqual = (addr1: string, addr2: string) => {
 export const toOwnFriendly = (address: Address): string =>
   address.toString({ urlSafe: true, bounceable: false });
 
+/** The raw form the indexer writes, and keys its address book with. */
+export const toIndexerRaw = (address: Address): string => address.toRawString().toUpperCase();
+
 /** The non-bounceable address of the v4R2 wallet of a hex public key on workchain 0. */
 export const addressFromPublicKey = (publicKey: string): string =>
   toOwnFriendly(

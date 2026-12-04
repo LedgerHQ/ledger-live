@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 interface DevToolsInput {
   config: DevToolsConfig;
   footer?: ReactNode;
+  initialToolId?: ToolId;
 }
 
 export interface DevToolsViewProps {
@@ -17,12 +18,16 @@ export interface DevToolsViewProps {
   footer?: ReactNode;
 }
 
-export function useDevToolsViewModel({ config, footer }: DevToolsInput): DevToolsViewProps {
-  const { activeTool, setActiveToolId, clearActiveTool, categories } = useToolsFromConfig(
-    config,
-    "web",
-  );
-  const { recentToolIds } = useDevToolsStorage(activeTool?.id, setActiveToolId);
+export function useDevToolsViewModel({
+  config,
+  footer,
+  initialToolId,
+}: DevToolsInput): DevToolsViewProps {
+  const { activeTool, setActiveToolId, clearActiveTool, categories, startToolId } =
+    useToolsFromConfig(config, "web", initialToolId);
+  const { recentToolIds } = useDevToolsStorage(activeTool?.id, setActiveToolId, {
+    restoreActiveTool: startToolId === null,
+  });
 
   return {
     categories,

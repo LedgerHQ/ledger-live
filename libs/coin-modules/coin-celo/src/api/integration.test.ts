@@ -14,6 +14,7 @@ jest.mock("../network/client", () => ({
 }));
 
 import { parseTransaction } from "viem/celo";
+import { celoCoinConfig } from "../fixtures/config";
 import { combine } from "./combine";
 import { craftTransaction } from "./craftTransaction";
 import { estimateFees } from "./estimateFees";
@@ -44,8 +45,8 @@ describe("api integration: estimate → craft → combine", () => {
   it("native CELO: estimated fees produce a signable eip1559 transaction", async () => {
     const intent = makeIntent({ type: "native" }, { sequence: 0n });
 
-    const fees = await estimateFees(intent);
-    const crafted = await craftTransaction(intent, fees);
+    const fees = await estimateFees(celoCoinConfig, intent);
+    const crafted = await craftTransaction(celoCoinConfig, intent, fees);
     const tx = parseTransaction(combine(crafted.transaction, SIG) as `0x${string}`);
 
     expect(tx.type).toBe("eip1559");
@@ -62,10 +63,10 @@ describe("api integration: estimate → craft → combine", () => {
       { sequence: 0n, amount: 1000n },
     );
 
-    const fees = await estimateFees(intent, { feeCurrency: USDC_CONTRACT });
+    const fees = await estimateFees(celoCoinConfig, intent, { feeCurrency: USDC_CONTRACT });
     expect(fees.parameters?.feeCurrency).toBe(USDC_ADAPTER);
 
-    const crafted = await craftTransaction(intent, fees);
+    const crafted = await craftTransaction(celoCoinConfig, intent, fees);
     const tx = parseTransaction(combine(crafted.transaction, SIG) as `0x${string}`);
 
     expect(tx.type).toBe("cip64");

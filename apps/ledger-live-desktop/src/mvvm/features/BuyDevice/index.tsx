@@ -56,7 +56,7 @@ const View = ({ isOpen, onClose, handleConnect, handleBuy }: BuyDeviceViewProps)
             alt="Ledger devices"
             className="h-[200px] rounded-xl object-cover"
           />
-          <div className="relative right-auto flex flex-col gap-[unset]">
+          <div className="relative end-auto flex flex-col gap-[unset]">
             <span className="heading-2-semi-bold text-base">{t("buyDeviceModal.title")}</span>
             <span className="mb-12 body-2 text-muted">{t("buyDeviceModal.subtitle")}</span>
 

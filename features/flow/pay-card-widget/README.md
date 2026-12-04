@@ -5,4 +5,4 @@
 
 Card onboarding widget for the Pay tab: progress card, steps dialog, and dismiss persistence.
 
-Export the public API through [`src/exports.ts`](src/exports.ts).
+Export the public API from [`src/index.ts`](src/index.ts) and [`src/index.native.ts`](src/index.native.ts).

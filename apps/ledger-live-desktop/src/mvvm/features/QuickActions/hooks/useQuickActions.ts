@@ -65,6 +65,8 @@ export const useQuickActions = (trackingPageName: string): { actionsList: QuickA
       button: "receive",
       buttonLocation: "quick_action",
       page: trackingPageName,
+      flow: "receive",
+      source: trackingPageName,
     });
     maybeRedirectToAccounts();
 

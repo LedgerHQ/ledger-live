@@ -302,6 +302,7 @@ describe("useOpenReceiveDrawer", () => {
           currency: mockEthCryptoCurrency,
           accountId: mockAccount.id,
           hideBackButton: true,
+          source: "test_screen",
         },
       });
     });
@@ -328,6 +329,7 @@ describe("useOpenReceiveDrawer", () => {
           currency: mockEthCryptoCurrency,
           accountId: mockAccount.id,
           hideBackButton: false,
+          source: "test_screen",
         },
       });
     });
@@ -409,6 +411,7 @@ describe("useOpenReceiveDrawer", () => {
           currency: mockEthCryptoCurrency,
           accountId: mockTokenAccount.parentId,
           hideBackButton: true,
+          source: "test_screen",
         },
       });
     });

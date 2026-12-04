@@ -64,15 +64,25 @@ app store.
 
 ## Tracking
 
-Desktop keeps the events of the legacy buttons, sent when the button is pressed:
-`ClearCacheIntent`, `View user data`, `HardResetIntent`, and `Launch Onboarding from Settings`.
-The screens
-`Settings Help`, and `Modal CleanCache` or `Modal HardReset` while a confirmation is open, are
-tracked too. `ExportLogs` is sent by the app, which renders that row.
+Desktop sends the events of the Settings tracking plan. The screen `Settings Help`,
+`button_clicked` with `page: "Page Settings Help"` and `button` set to `ledger support`,
+`ledger academy`, `ledger status`, `clear cache`, `view user data` or `reset ledger wallet`, the
+screen `Modal Clear Cache` or `Modal Reset Ledger Wallet` while a confirmation is open, and
+`button_clicked` with that modal as `page` and `confirm clear cache`, `cancel clear cache`,
+`confirm reset` or `cancel reset`. The device setup row keeps `Launch Onboarding from Settings`,
+which the plan does not replace. The app sends `save logs` and `repair your device`, as it renders
+those rows.
 
-Mobile keeps the events of My Wallet Help: the screen `My Wallet Help`, and `button_clicked` with
-`page: "Help"` and `button` set to `LedgerSupport`, `LedgerAcademy`, `SaveLogs`, `LedgerStatus` or
-`ClearCache` when a row is pressed.
+On mobile, `isNewSettings` in the port picks the events:
+
+- Off (`newSettings` off): the events of My Wallet Help. The screen `My Wallet Help`, and
+  `button_clicked` with `page: "Help"` and `button` set to `LedgerSupport`, `LedgerAcademy`,
+  `SaveLogs`, `LedgerStatus` or `ClearCache` when a row is pressed.
+- On: the Settings tracking plan. The screen `Settings Help`, `button_clicked` with
+  `page: "Page Settings Help"` and `button` set to `ledger support`, `ledger academy`, `save logs`,
+  `ledger status` or `clear cache`, the screen `Modal Clear Cache` while the confirmation is open,
+  and `button_clicked` with `page: "Modal Clear Cache"` and `confirm clear cache` or
+  `cancel clear cache`. The confirm event is sent before the cache is cleared, as the app restarts.
 
 ## Consumers
 

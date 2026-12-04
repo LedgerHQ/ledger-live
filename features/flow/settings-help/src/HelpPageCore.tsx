@@ -20,7 +20,11 @@ export function HelpPageCore({
     <>
       <TrackScreen category={screen.category} name={screen.name} />
       {confirmationScreenName ? (
-        <TrackScreen category="Modal" name={confirmationScreenName} />
+        <TrackScreen
+          category="Modal"
+          name={confirmationScreenName}
+          refreshSource={port.platform === "desktop"}
+        />
       ) : null}
       <HelpView {...viewModel} slots={slots} whileConfirming={whileConfirming} testID={testID} />
     </>

@@ -18,6 +18,7 @@ import type { TronContext, TronCoinConfig } from "../config";
 import {
   broadcast,
   buildEnergyRentRequest,
+  checkEnergyRentEligibility,
   combine,
   craftRawTransaction,
   craftTransaction,
@@ -188,6 +189,9 @@ export function createSponsoredSendApi(context: TronContext) {
     craftEnergyRentTransaction: async (request: EnergyRentRequest) =>
       craftEnergyRentTransaction(context.logger, await context.config(), request),
     classifyRentOrderError,
+    // Kept out of listFeeOptions: it runs per keystroke and cannot carry a blocked state.
+    checkEligibility: async () =>
+      checkEnergyRentEligibility(context.logger, await context.config()),
     submitEnergyRentPayment: async (payment: {
       orderId: string;
       signedTransaction: EnergyRentSignedTransaction;

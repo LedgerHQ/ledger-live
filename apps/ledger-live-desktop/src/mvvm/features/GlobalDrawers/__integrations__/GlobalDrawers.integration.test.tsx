@@ -74,7 +74,7 @@ describe("GlobalDrawers Integration", () => {
 
   it.each([
     "/settings/general",
-    "/accounts",
+    "/cryptos",
     "/manager",
     "/sync-onboarding/step",
     "/onboarding",

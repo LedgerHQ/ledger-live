@@ -151,10 +151,6 @@ function WalletSyncActivationTestScreen() {
   return <Text testID="wallet-sync-activation">Wallet Sync activation</Text>;
 }
 
-function AccountsListTestScreen() {
-  return <Text testID="accounts-list-screen">Accounts list</Text>;
-}
-
 function CryptoAddressesTestScreen({
   route,
 }: Readonly<{
@@ -165,11 +161,7 @@ function CryptoAddressesTestScreen({
 
 function AccountsNavigationTestApp() {
   return (
-    <AccountsStack.Navigator
-      initialRouteName={ScreenName.AccountsList}
-      screenOptions={{ headerShown: false }}
-    >
-      <AccountsStack.Screen name={ScreenName.AccountsList} component={AccountsListTestScreen} />
+    <AccountsStack.Navigator screenOptions={{ headerShown: false }}>
       <AccountsStack.Screen
         name={ScreenName.CryptoAddresses}
         component={CryptoAddressesTestScreen}
@@ -1068,7 +1060,6 @@ describe("Contacts integration", () => {
     expect(await screen.findByTestId("crypto-addresses-screen")).toHaveTextContent(
       ScreenName.MyWalletContactDetail,
     );
-    expect(screen.queryByTestId("accounts-list-screen")).toBeNull();
   });
 
   it("should render populated contact detail when a contact with addresses is opened", async () => {

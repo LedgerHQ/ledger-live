@@ -1,7 +1,19 @@
 # @domain/entity-account-alias
 
-> [!NOTE]
-> **Status: STABLE** — Production-ready; API is considered stable.
+> [!WARNING]
+> **Status: DEPRECATED** — Legacy-only; migrate to `AccountUUID` from
+> [`@domain/entity-account`](../account/README.md) whenever possible instead of using this package.
+
+## When to use (and when not to)
+
+Prefer migrating the screen or route to `AccountUUID` (see [Account models](../../../docs/account-models/README.md)):
+`AccountUUID` is already an opaque, deterministic `uuidv5` carrying no xpub or address, so new or
+migrated code does not need `@domain/entity-account-alias` at all.
+
+This package remains allowed only where legacy UI still relies on `Account#id` (or `TokenAccount#id`)
+and has not yet migrated to `AccountUUID`, to prevent plaintext xpubs and addresses from leaking into
+routes, analytics, breadcrumbs, or logs in the meantime. It will be sunset together with legacy
+`Account` ids.
 
 ## Why
 

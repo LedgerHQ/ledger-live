@@ -14,11 +14,14 @@ import {
   useTheme,
 } from "@ledgerhq/lumen-ui-rnative";
 import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { recoverRestoreTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { recoverRestoreTestIds } from "@features/flow-device-onboarding/testing";
 import recoverShieldDark from "../../../Debug/assets/recoverShieldDark.webp";
 import recoverShieldLight from "../../../Debug/assets/recoverShieldLight.webp";
-import { restoreEventProps, restoreWithRecoverPage } from "./useRecoverRestoreViewModel";
-import type { RecoverRestoreViewProps } from "./useRecoverRestoreViewModel";
+import {
+  type RecoverRestoreViewProps,
+  restoreEventProps,
+  restoreWithRecoverPage,
+} from "./useRecoverRestoreViewModel";
 
 function RecoverIllustration() {
   const { colorScheme } = useTheme();

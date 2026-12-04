@@ -17,6 +17,7 @@ type Props = {
   parentAccount: Account;
   onClick: (b: AccountLike, a: Account) => void;
   range: PortfolioRange;
+  tag?: string;
 };
 const NestedRow = styled(Box)`
   flex: 1;
@@ -37,7 +38,7 @@ const NestedRow = styled(Box)`
   }
 `;
 function TokenRow(props: Props) {
-  const { account, parentAccount, onClick, range, nested, disableRounding } = props;
+  const { account, parentAccount, onClick, range, nested, disableRounding, tag } = props;
   const onClickRow = () => onClick(account, parentAccount);
   const unit = useAccountUnit(account);
   const currency = getAccountCurrency(account);
@@ -48,7 +49,7 @@ function TokenRow(props: Props) {
       onClick={onClickRow}
       tabIndex={-1}
     >
-      <Header nested={nested} account={account} />
+      <Header nested={nested} account={account} tag={tag} />
       <Balance unit={unit} balance={account.balance} disableRounding={disableRounding} />
       <Countervalue account={account} currency={currency} range={range} />
       <Delta account={account} range={range} />

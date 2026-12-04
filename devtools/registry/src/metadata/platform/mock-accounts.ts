@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { MockAccountsToolProps } from "@devtools/mock-accounts";
 
 export const mockAccounts: ToolMetadata = {
-  label: "mock-accounts",
+  label: "Mock accounts",
   kind: ToolKind.TOOL,
   category: Category.ACCOUNTS,
   owner: "Platform",

@@ -538,65 +538,57 @@ export async function performTransparentSync(
     mergeOps(oldOperations, newUniqueOperations) as BtcOperation[],
   );
   const operations = removeReplaced(_operations as BtcOperation[]);
-  const balanceOperations = removeReplaced(_operations as BtcOperation[], Date.now(), true);
+  const mergedOperationIds = new Set(_operations.map(op => op.id));
+  const balanceCandidates: BtcOperation[] = [
+    ...(_operations as BtcOperation[]),
+    ...newUniqueOperations.filter(op => !mergedOperationIds.has(op.id)),
+  ];
+
+  const compareCandidates = (a: BtcOperation, b: BtcOperation): number => {
+    const aConfirmed = typeof a.blockHeight === "number";
+    const bConfirmed = typeof b.blockHeight === "number";
+    if (aConfirmed !== bConfirmed) return aConfirmed ? -1 : 1;
+    const aHeight = a.blockHeight ?? -1;
+    const bHeight = b.blockHeight ?? -1;
+    if (aHeight !== bHeight) return bHeight - aHeight;
+    return new Date(b.date).getTime() - new Date(a.date).getTime();
+  };
+
+  const claimedInputOwner = new Map<string, string>();
+  const supersededOperationHashes = new Set<string>();
+  for (const op of [...balanceCandidates].sort(compareCandidates)) {
+    const inputs = op.extra?.inputs;
+    if (!Array.isArray(inputs) || inputs.length === 0) continue;
+    const conflicts = inputs.some(input => {
+      const owner = claimedInputOwner.get(input);
+      return owner !== undefined && owner !== op.hash;
+    });
+    if (conflicts) {
+      supersededOperationHashes.add(op.hash);
+      continue;
+    }
+    for (const input of inputs) {
+      claimedInputOwner.set(input, op.hash);
+    }
+  }
+
+  const acceptedCandidates = balanceCandidates.filter(
+    op => !supersededOperationHashes.has(op.hash),
+  );
+  const balanceOperations = removeReplaced(acceptedCandidates, Date.now(), true);
   const keptOperationHashes = new Set(balanceOperations.map(op => op.hash));
   const removedOperationHashes = new Set(
-    (_operations as BtcOperation[])
-      .filter(op => !keptOperationHashes.has(op.hash))
-      .map(op => op.hash),
+    acceptedCandidates.filter(op => !keptOperationHashes.has(op.hash)).map(op => op.hash),
   );
 
   const rawUtxos = await wallet.getAccountUnspentUtxos(walletAccount);
   const filteredRawUtxos = rawUtxos.filter(utxo => {
+    if (supersededOperationHashes.has(utxo.output_hash)) return false;
     if (utxo.block_height !== null) return true;
     if (!utxo.rbf) return true;
     return !removedOperationHashes.has(utxo.output_hash);
   });
-  const utxos = filteredRawUtxos.map(utxo => fromWalletUtxo(utxo, changeAddresses));
-  const utxoHashes = new Set(utxos.map(u => u.hash));
-  const operationsOfUtxos = balanceOperations.filter(op => utxoHashes.has(op.hash));
-
-  const getInputsKey = (op: BtcOperation): string | null => {
-    const inputs = op.extra?.inputs;
-    if (!Array.isArray(inputs) || inputs.length === 0) return null;
-    return [...inputs]
-      .sort((a, b) => {
-        if (a < b) return -1;
-        if (a > b) return 1;
-        return 0;
-      })
-      .join("|");
-  };
-
-  const isBetterCandidate = (candidate: BtcOperation, existing: BtcOperation): boolean => {
-    const candidateConfirmed = typeof candidate.blockHeight === "number";
-    const existingConfirmed = typeof existing.blockHeight === "number";
-    if (candidateConfirmed !== existingConfirmed) return candidateConfirmed;
-    const candidateHeight = candidate.blockHeight ?? -1;
-    const existingHeight = existing.blockHeight ?? -1;
-    if (candidateHeight !== existingHeight) return candidateHeight > existingHeight;
-    return new Date(candidate.date).getTime() > new Date(existing.date).getTime();
-  };
-
-  const bestOpByInputsKey = new Map<string, BtcOperation>();
-  for (const op of operationsOfUtxos) {
-    const key = getInputsKey(op);
-    if (!key) continue;
-    const existing = bestOpByInputsKey.get(key);
-    if (!existing || isBetterCandidate(op, existing)) bestOpByInputsKey.set(key, op);
-  }
-
-  const finalOperationsOfUtxos = operationsOfUtxos.filter(op => {
-    const key = getInputsKey(op);
-    if (!key) return true;
-    return bestOpByInputsKey.get(key)?.hash === op.hash;
-  });
-
-  const finalOperationHashes = new Set(finalOperationsOfUtxos.map(op => op.hash));
-  const finalUtxos =
-    finalOperationHashes.size > 0
-      ? utxos.filter(utxo => finalOperationHashes.has(utxo.hash))
-      : utxos;
+  const finalUtxos = filteredRawUtxos.map(utxo => fromWalletUtxo(utxo, changeAddresses));
 
   const transparentBalance = finalUtxos.reduce(
     (total, utxo) => total.plus(utxo.value),

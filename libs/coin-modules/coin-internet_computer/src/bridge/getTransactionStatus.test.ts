@@ -3,10 +3,8 @@ import { Account } from "@ledgerhq/types-live";
 import { validateAddress } from "../logic/validation";
 import BigNumber from "bignumber.js";
 import {
-  ICP_FEES,
   MAX_FOLLOWEES_PER_TOPIC,
   MAX_HOT_KEYS_PER_NEURON,
-  MIN_NEURON_STAKE,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_MINIMUM_DISSOLVE_DELAY,
 } from "../consts";
@@ -40,7 +38,11 @@ import {
 } from "../errors";
 import * as logicValidateMemo from "../logic/validateMemo";
 import { ICPAccount, ICPNeuron, NeuronsData, NeuronState, Transaction } from "../types";
-import { getTransactionStatus } from "./getTransactionStatus";
+import { createMockContext } from "../fixtures/config";
+import { DEFAULT_MIN_NEURON_STAKE, DEFAULT_TRANSFER_FEE } from "../tuning";
+import { buildGetTransactionStatus } from "./getTransactionStatus";
+
+const getTransactionStatus = buildGetTransactionStatus(createMockContext());
 
 jest.mock("../logic/validation");
 jest.mock("../logic/validateMemo");
@@ -63,6 +65,7 @@ describe("getTransactionStatus", () => {
     const transaction = {
       type: "send",
       amount: BigNumber(0),
+      fees: new BigNumber(DEFAULT_TRANSFER_FEE),
       memo: "random memo for unit test",
     } as Transaction;
     const status = await getTransactionStatus(account, transaction);
@@ -78,6 +81,7 @@ describe("getTransactionStatus", () => {
     const transaction = {
       type: "send",
       amount: BigNumber(0),
+      fees: new BigNumber(DEFAULT_TRANSFER_FEE),
       memo: "random memo for unit test",
     } as Transaction;
     const status = await getTransactionStatus(account, transaction);
@@ -148,7 +152,7 @@ describe("getTransactionStatus", () => {
         tx({
           type: "create_neuron",
           recipient: "neuronsubaccount",
-          amount: new BigNumber(MIN_NEURON_STAKE - 1),
+          amount: new BigNumber(DEFAULT_MIN_NEURON_STAKE - 1),
         }),
       );
       expect(status.errors.amount).toBeInstanceOf(NotEnoughTransferAmount);
@@ -292,11 +296,11 @@ describe("getTransactionStatus", () => {
         });
 
       expect((await disburse(neuron())).errors.transaction).toBeInstanceOf(ICPDisburseNotAllowed);
-      expect((await disburse(dissolvedWith(BigInt(ICP_FEES)))).errors.transaction).toBeInstanceOf(
-        ICPDisburseNotAllowed,
-      );
       expect(
-        (await disburse(dissolvedWith(BigInt(ICP_FEES) + 1n))).errors.transaction,
+        (await disburse(dissolvedWith(BigInt(DEFAULT_TRANSFER_FEE)))).errors.transaction,
+      ).toBeInstanceOf(ICPDisburseNotAllowed);
+      expect(
+        (await disburse(dissolvedWith(BigInt(DEFAULT_TRANSFER_FEE) + 1n))).errors.transaction,
       ).toBeUndefined();
     });
 
@@ -307,7 +311,12 @@ describe("getTransactionStatus", () => {
       const on = (followTopic: Transaction["followTopic"]) =>
         getTransactionStatus(
           accountWith(neuron()),
-          tx({ type: "follow", neuronId: "7", followTopic, followeesIds: ["1"] }),
+          tx({
+            type: "follow",
+            neuronId: "7",
+            ...(followTopic && { followTopic }),
+            followeesIds: ["1"],
+          }),
         );
 
       expect((await on("SnsDecentralizationSale")).errors.transaction).toBeInstanceOf(
@@ -338,7 +347,9 @@ describe("getTransactionStatus", () => {
     });
 
     it("accepts a valid maturity percentage (and an absent one)", async () => {
-      const holder = accountWith(neuron({ maturityE8sEquivalent: BigInt(MIN_NEURON_STAKE) }));
+      const holder = accountWith(
+        neuron({ maturityE8sEquivalent: BigInt(DEFAULT_MIN_NEURON_STAKE) }),
+      );
       const valid = await getTransactionStatus(
         holder,
         tx({ type: "stake_maturity", neuronId: "7", percentageToStake: "50" }),
@@ -361,7 +372,7 @@ describe("getTransactionStatus", () => {
             neuron({
               state,
               dissolveState: unlockAt(state),
-              maturityE8sEquivalent: BigInt(MIN_NEURON_STAKE),
+              maturityE8sEquivalent: BigInt(DEFAULT_MIN_NEURON_STAKE),
             }),
           ),
           tx({ type: "stake_maturity", neuronId: "7" }),
@@ -384,7 +395,7 @@ describe("getTransactionStatus", () => {
           neuron({
             state: NeuronState.Dissolving,
             dissolveState: unlockAt(NeuronState.Dissolved),
-            maturityE8sEquivalent: BigInt(MIN_NEURON_STAKE),
+            maturityE8sEquivalent: BigInt(DEFAULT_MIN_NEURON_STAKE),
           }),
         ),
         tx({ type: "stake_maturity", neuronId: "7" }),
@@ -403,7 +414,7 @@ describe("getTransactionStatus", () => {
     });
 
     it("rejects a spawn from a spawning neuron and one below the modulation floor", async () => {
-      const floor = 105_263_158n; // ceil(MIN_NEURON_STAKE / 0.95)
+      const floor = 105_263_158n; // ceil(DEFAULT_MIN_NEURON_STAKE / 0.95)
       const spawning = await getTransactionStatus(
         accountWith(neuron({ state: NeuronState.Spawning, maturityE8sEquivalent: floor })),
         tx({ type: "spawn_neuron", neuronId: "7" }),
@@ -456,8 +467,12 @@ describe("getTransactionStatus", () => {
 
     it("rejects a split when the neuron cannot leave the minimum stake on both halves", async () => {
       const status = await getTransactionStatus(
-        accountWith(neuron({ cachedNeuronStakeE8s: BigInt(MIN_NEURON_STAKE) })),
-        tx({ type: "split_neuron", neuronId: "7", amount: new BigNumber(MIN_NEURON_STAKE) }),
+        accountWith(neuron({ cachedNeuronStakeE8s: BigInt(DEFAULT_MIN_NEURON_STAKE) })),
+        tx({
+          type: "split_neuron",
+          neuronId: "7",
+          amount: new BigNumber(DEFAULT_MIN_NEURON_STAKE),
+        }),
       );
       expect(status.errors.amount).toBeInstanceOf(ICPSplitNotAllowed);
     });
@@ -469,8 +484,8 @@ describe("getTransactionStatus", () => {
           accountWith(neuron({ cachedNeuronStakeE8s: 1_000_000_000n })),
           tx({ type: "split_neuron", neuronId: "7", amount: new BigNumber(amount) }),
         );
-      const min = MIN_NEURON_STAKE + ICP_FEES;
-      const max = 1_000_000_000 - MIN_NEURON_STAKE;
+      const min = DEFAULT_MIN_NEURON_STAKE + DEFAULT_TRANSFER_FEE;
+      const max = 1_000_000_000 - DEFAULT_MIN_NEURON_STAKE;
 
       expect((await at(max)).errors.amount).toBeUndefined();
       expect((await at(max + 1)).errors.amount).toBeInstanceOf(ICPSplitNotAllowed);
@@ -504,7 +519,7 @@ describe("getTransactionStatus", () => {
     // the transaction's own amount at zero.
     describe("increase_stake floor", () => {
       const halfFunded = () =>
-        accountWith(neuron({ cachedNeuronStakeE8s: BigInt(MIN_NEURON_STAKE / 2) }));
+        accountWith(neuron({ cachedNeuronStakeE8s: BigInt(DEFAULT_MIN_NEURON_STAKE / 2) }));
       const topUp = (over: Partial<Transaction>) =>
         tx({
           type: "increase_stake",
@@ -517,7 +532,7 @@ describe("getTransactionStatus", () => {
       it("refuses a top-up that leaves the neuron under the minimum, naming the shortfall", async () => {
         const status = await getTransactionStatus(
           halfFunded(),
-          topUp({ amount: new BigNumber(MIN_NEURON_STAKE / 2 - 1) }),
+          topUp({ amount: new BigNumber(DEFAULT_MIN_NEURON_STAKE / 2 - 1) }),
         );
         expect(status.errors.amount).toBeInstanceOf(ICPTopUpBelowMinimumStake);
         expect(status.errors.amount).toMatchObject({ missing: "0.5" });
@@ -526,7 +541,7 @@ describe("getTransactionStatus", () => {
       it("accepts a top-up that reaches the minimum exactly", async () => {
         const status = await getTransactionStatus(
           halfFunded(),
-          topUp({ amount: new BigNumber(MIN_NEURON_STAKE / 2) }),
+          topUp({ amount: new BigNumber(DEFAULT_MIN_NEURON_STAKE / 2) }),
         );
         expect(status.errors.amount).toBeUndefined();
       });

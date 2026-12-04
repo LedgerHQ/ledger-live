@@ -287,7 +287,7 @@ describe("useAddressValidation", () => {
 
     const { result } = renderHook(() =>
       useAddressValidation({
-        searchValue: "recent_matching",
+        searchValue: "RECENT_matching_address",
         currency: mockAccount.currency,
         account: mockAccount,
       }),
@@ -295,6 +295,25 @@ describe("useAddressValidation", () => {
 
     expect(result.current.result.matchedRecentAddress).toBeDefined();
     expect(result.current.result.matchedRecentAddress?.address).toBe("recent_matching_address");
+  });
+
+  it("does not match a recent address from a partial search", () => {
+    mockRecentAddressesStore.getAddresses.mockReturnValue([
+      {
+        address: "recent_matching_address",
+        lastUsed: Date.now(),
+      } as never,
+    ]);
+
+    const { result } = renderHook(() =>
+      useAddressValidation({
+        searchValue: "re",
+        currency: mockAccount.currency,
+        account: mockAccount,
+      }),
+    );
+
+    expect(result.current.result.matchedRecentAddress).toBeUndefined();
   });
 
   it("matches a saved contact by resolved address", () => {
@@ -660,7 +679,7 @@ describe("useAddressValidation", () => {
 
     const { result } = renderHook(() =>
       useAddressValidation({
-        searchValue: "known",
+        searchValue: "known_address",
         currency: mockAccount.currency,
         account: mockAccount,
       }),

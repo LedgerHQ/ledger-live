@@ -5,7 +5,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Account, AccountLike } from "@ledgerhq/types-live";
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
-import { Banner, Button } from "@ledgerhq/lumen-ui-rnative";
+import { Banner, Box, Button } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "~/context/Locale";
 import { findHeldTokenAccount, navigateToAddToken } from "./utils";
 
@@ -24,20 +24,22 @@ export default function ReceiveConfirmationTokenAlert({ mainAccount, token }: Pr
   if (!isEnabled || findHeldTokenAccount(mainAccount, token)) return null;
 
   return (
-    <Banner
-      appearance="info"
-      title={t("xrp.addToken.receiveAlert")}
-      primaryAction={
-        <Button
-          appearance="accent"
-          size="sm"
-          onPress={() => navigateToAddToken(navigation, mainAccount.id, token)}
-          testID="xrp-receive-add-token"
-        >
-          {t("xrp.addToken.cta")}
-        </Button>
-      }
-      testID="xrp-receive-add-token-alert"
-    />
+    <Box lx={{ width: "full", paddingHorizontal: "s16" }}>
+      <Banner
+        appearance="info"
+        description={t("xrp.addToken.receiveAlert")}
+        testID="xrp-receive-add-token-alert"
+        primaryAction={
+          <Button
+            appearance="transparent"
+            size="sm"
+            onPress={() => navigateToAddToken(navigation, mainAccount.id, token)}
+            testID="xrp-receive-add-token"
+          >
+            {t("xrp.addToken.cta")}
+          </Button>
+        }
+      />
+    </Box>
   );
 }

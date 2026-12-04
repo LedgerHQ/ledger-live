@@ -3,7 +3,7 @@ import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
 import type { FirmwareCheck } from "@features/platform-device-onboarding";
 import { trackUnseededDone } from "@features/platform-device-onboarding-analytics";
 import { useSelector } from "~/context/hooks";
-import type { UnseededFunnel } from "./useUnseededFunnelTracking";
+import type { UnseededFunnel } from "@features/flow-device-onboarding";
 
 type Input = Readonly<{
   funnel: UnseededFunnel | null;

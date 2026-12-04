@@ -31,6 +31,7 @@ import { walletSelector } from "~/reducers/wallet";
 import { useStake } from "LLM/hooks/useStake/useStake";
 import { useOpenSwap } from "LLM/features/Swap";
 import { getSendFlowTrackingProperties } from "LLM/features/Send/utils/tracking";
+import { RECEIVE_SOURCES } from "@features/flow-receive";
 import { useReceiveRoute } from "LLM/features/Receive/hooks/useReceiveRoute";
 
 type Props = {
@@ -199,22 +200,12 @@ export default function useAccountActions({ account, parentAccount, colors }: Pr
   const SendAction = useMemo(
     () => ({
       id: "send",
-      navigationParams: shouldUseNewFlow
-        ? [
-            NavigatorName.SendFlow,
-            {
-              params: {
-                account,
-                parentAccount,
-              },
-            },
-          ]
-        : [
-            NavigatorName.SendFunds,
-            {
-              screen: ScreenName.SendSelectRecipient,
-            },
-          ],
+      navigationParams: [
+        NavigatorName.SendFunds,
+        {
+          screen: ScreenName.SendSelectRecipient,
+        },
+      ],
       label: t("account.send"),
       event: "AccountSend",
       Icon: IconsLegacy.ArrowTopMedium,
@@ -223,6 +214,17 @@ export default function useAccountActions({ account, parentAccount, colors }: Pr
         component: ZeroBalanceDisabledModalContent,
       },
       ...extraSendActionParams,
+      ...(shouldUseNewFlow && {
+        navigationParams: [
+          NavigatorName.SendFlow,
+          {
+            params: {
+              account,
+              parentAccount,
+            },
+          },
+        ],
+      }),
       additionalPropertiesByEventType: {
         button_clicked: getSendFlowTrackingProperties(account, parentAccount, shouldUseNewFlow),
       },
@@ -237,11 +239,19 @@ export default function useAccountActions({ account, parentAccount, colors }: Pr
       // The route is read on press: the flag or the account data may change after render.
       customHandler: () =>
         navigation.navigate(
-          ...getReceiveRoute({ accountId: account.id, parentId: parentAccount?.id, currency }),
+          ...getReceiveRoute({
+            accountId: account.id,
+            parentId: parentAccount?.id,
+            currency,
+            source: RECEIVE_SOURCES.accountPage,
+          }),
         ),
       label: t("account.receive"),
       event: "AccountReceive",
       Icon: IconsLegacy.ArrowBottomMedium,
+      additionalPropertiesByEventType: {
+        button_clicked: { flow: "receive", source: RECEIVE_SOURCES.accountPage },
+      },
       ...extraReceiveActionParams,
     }),
     [
@@ -295,6 +305,7 @@ export default function useAccountActions({ account, parentAccount, colors }: Pr
         llmIcpStaking,
         canStakeUsingLedgerLive,
         bridge,
+        isNewSendFlowEnabled: shouldUseNewFlow,
       }) ?? [],
     [
       walletState,
@@ -308,6 +319,7 @@ export default function useAccountActions({ account, parentAccount, colors }: Pr
       llmIcpStaking,
       canStakeUsingLedgerLive,
       bridge,
+      shouldUseNewFlow,
     ],
   );
 

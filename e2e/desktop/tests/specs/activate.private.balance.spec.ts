@@ -14,7 +14,6 @@ const birthdayHeight = "2026-08-01";
 const owner = ownedBy(coinTeamOwner(account.currency.id), { folder: TestFolder.ACCOUNTS });
 test.describe("Activate private balance", owner, () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: account.currency.speculosApp,
     cliCommands: [liveDataCommand(account)],
     featureFlags: { zcashShielded: { enabled: true } },

@@ -4,6 +4,7 @@ import type { Account } from "@ledgerhq/types-live";
 import { signTransaction } from "./sign";
 import type { CantonContext } from "../config";
 import { getCurrencyContext } from "./context";
+import { toUserRefusedOnDevice } from "./deviceErrors";
 import { prepareTransferInstruction, submitTransferInstruction } from "../network/gateway";
 import type { CantonSigner } from "../types";
 import { validateTopology } from "./getTransactionStatus";
@@ -41,6 +42,8 @@ export const buildTransferInstruction =
 
     const { signature } = await signerContext(deviceId, async signer => {
       return await signTransaction(signer, account.freshAddressPath, preparedTransaction);
+    }).catch((error: unknown) => {
+      throw toUserRefusedOnDevice(error) ?? error;
     });
 
     await submitTransferInstruction(

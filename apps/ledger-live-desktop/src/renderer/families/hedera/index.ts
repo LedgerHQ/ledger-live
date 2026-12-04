@@ -14,12 +14,14 @@ import { HederaFamily } from "./types";
 import tokenList from "./TokenList";
 import addAssetAction from "./addAssetAction";
 import operationDetails from "./OperationDetails";
+import { receiveAddressConfig } from "./receiveAddressConfig";
 
 const family: HederaFamily = {
   sendRecipientFields,
   tokenList,
   addAssetAction,
   receiveGateAction: addAssetAction,
+  receiveAddressConfig,
   operationDetails,
   AccountBodyHeader,
   AccountBalanceSummaryFooter,

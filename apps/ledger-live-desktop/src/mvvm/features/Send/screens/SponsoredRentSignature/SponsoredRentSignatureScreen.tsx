@@ -18,9 +18,6 @@ export function SponsoredRentSignatureScreen() {
     isCrafting,
     craftingLabel,
     submittingLabel,
-    strategyLabel,
-    feeLabel,
-    feeAmountLabel,
     providerName,
     termsUrl,
     onOpenTerms,
@@ -86,9 +83,6 @@ export function SponsoredRentSignatureScreen() {
 
   return (
     <SponsoredRentSignatureScreenView
-      strategyLabel={strategyLabel}
-      feeLabel={feeLabel}
-      feeAmountLabel={feeAmountLabel}
       providerName={providerName}
       // Signing accepts the terms: a sign error has nothing left to accept.
       termsUrl={signError ? null : termsUrl}

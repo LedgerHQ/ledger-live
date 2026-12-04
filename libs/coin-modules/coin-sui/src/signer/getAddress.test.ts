@@ -1,4 +1,5 @@
 import { CryptoCurrencyIdSchema } from "@ledgerhq/ledger-wallet-framework/types";
+import { noopLogger } from "../test/context";
 import { getAddress as getAddressResolver } from "./";
 
 describe("getAddress resolver", () => {
@@ -21,7 +22,7 @@ describe("getAddress resolver", () => {
       .fn()
       .mockImplementation((_deviceId, callback) => callback(mockSigner));
 
-    const getAddress = getAddressResolver(mockSignerContext);
+    const getAddress = getAddressResolver(mockSignerContext, noopLogger);
 
     const result = await getAddress(mockDeviceId, {
       currency: {
@@ -60,7 +61,7 @@ describe("getAddress resolver", () => {
       .fn()
       .mockImplementation((_deviceId, callback) => callback(mockSigner));
 
-    const getAddress = getAddressResolver(mockSignerContext);
+    const getAddress = getAddressResolver(mockSignerContext, noopLogger);
 
     await expect(
       getAddress(mockDeviceId, {
@@ -95,7 +96,7 @@ describe("getAddress resolver", () => {
       .fn()
       .mockImplementation((_deviceId, callback) => callback(mockSigner));
 
-    const getAddress = getAddressResolver(mockSignerContext);
+    const getAddress = getAddressResolver(mockSignerContext, noopLogger);
 
     await expect(
       getAddress(mockDeviceId, {

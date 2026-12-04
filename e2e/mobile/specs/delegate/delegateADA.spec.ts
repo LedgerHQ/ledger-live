@@ -12,5 +12,5 @@ const delegation = new Delegate({
 runDelegateTest({
   delegation,
   tmsLinks: ["B2CQA-3023"],
-  tags: ["@NanoSP", "@LNS", "@NanoX", "@Stax", "@Flex", "@NanoGen5", `@cardano`, `@family-cardano`],
+  tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", `@cardano`, `@family-cardano`],
 });

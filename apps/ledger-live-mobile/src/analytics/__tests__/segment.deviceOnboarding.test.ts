@@ -76,7 +76,9 @@ describe("segment deviceOnboarding traits", () => {
     await waitFor(() =>
       expect(mockTrack).toHaveBeenCalledWith(
         "TestEvent",
-        expect.objectContaining({ deviceOnboarding: true, connectSeededDevice: true }),
+        expect.objectContaining({
+          deviceOnboarding: expect.objectContaining({ enabled: true, connectSeededDevice: true }),
+        }),
       ),
     );
   });

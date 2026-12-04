@@ -71,7 +71,6 @@ for (const entry of invalidAmounts) {
 
   test.describe("Send - new flow - invalid amount", owner, () => {
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: tx.accountToDebit.currency.speculosApp,
       cliCommands: [liveDataWithRecipientAddressCommand(tx)],
       featureFlags: newSendFlowFeatureFlags,
@@ -112,7 +111,6 @@ test.describe("Send - new flow - max amount", ethSendFlow(SendScenario.MAX_AMOUN
   });
 
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: tx.accountToDebit.currency.speculosApp,
     cliCommands: [liveDataWithRecipientAddressCommand(tx)],
     env: { DISABLE_TRANSACTION_BROADCAST: "1" },
@@ -162,7 +160,6 @@ test.describe("Send - new flow - fee strategy", btcFeeStrategy, () => {
   });
 
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: tx.accountToDebit.currency.speculosApp,
     cliCommands: [liveDataWithRecipientAddressCommand(tx, { useScheme: true })],
     featureFlags: newSendFlowFeatureFlags,
@@ -211,7 +208,6 @@ test.describe(
     tx.expectedFee = EIP1559_CUSTOM_FEES.expectedNetworkFee;
 
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: tx.accountToDebit.currency.speculosApp,
       cliCommands: [
         liveDataWithRecipientAddressCommand(tx),
@@ -286,7 +282,6 @@ test.describe(
     });
 
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: tx.accountToDebit.currency.speculosApp,
       cliCommands: [liveDataCommand(tx.accountToDebit)],
       featureFlags: newSendFlowFeatureFlags,
@@ -316,7 +311,6 @@ test.describe("Send - new flow - ENS address", ethSendFlow(SendScenario.ENS_ADDR
   });
 
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: tx.accountToDebit.currency.speculosApp,
     cliCommands: [liveDataWithRecipientAddressCommand(tx)],
     env: { DISABLE_TRANSACTION_BROADCAST: "1" },

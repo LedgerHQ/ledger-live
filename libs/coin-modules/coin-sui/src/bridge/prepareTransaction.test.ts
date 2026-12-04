@@ -2,13 +2,11 @@ import { NotEnoughBalance, NotEnoughBalanceFees } from "@ledgerhq/ledger-wallet-
 import BigNumber from "bignumber.js";
 import { DEFAULT_COIN_TYPE } from "../network/sdk";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
-import prepareTransaction from "./prepareTransaction";
+import { makePrepareTransaction } from "./prepareTransaction";
 
 const mockGetFeesForTransaction = jest.fn();
-jest.mock("./getFeesForTransaction", () => ({
-  __esModule: true,
-  default: (arg: unknown) => mockGetFeesForTransaction(arg),
-}));
+const prepareTransaction = makePrepareTransaction(((arg: unknown) =>
+  mockGetFeesForTransaction(arg)) as never);
 
 const TEST_TOKEN_COIN_TYPE = "0x0::sui::TEST_TOKEN";
 

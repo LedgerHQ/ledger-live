@@ -7,6 +7,7 @@ import { FRESH_INSTALL_SETTINGS } from "tests/utils/userdata";
 test.describe("User opens the application after installation", () => {
   test.use({
     teamOwner: Team.ENGAGEMENT,
+    freshInstall: true,
     settings: FRESH_INSTALL_SETTINGS,
     featureFlags: FF_ANALYTICS_OPT_IN_SCREEN_V2,
     env: { SEGMENT_TEST: "true" },

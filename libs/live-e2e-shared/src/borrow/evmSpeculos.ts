@@ -1,6 +1,5 @@
 import { JsonRpcProvider, Signature, Transaction } from "ethers";
 import { filter, firstValueFrom } from "rxjs";
-import { getEnv } from "@shared/env";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { DeviceManagementKitTransportSpeculos } from "@ledgerhq/live-dmk-speculos";
 import { DmkSignerEth } from "@ledgerhq/live-signer-evm";
@@ -161,21 +160,11 @@ export class EvmSpeculosExecutor {
   }
 
   private async sign(unsignedHex: string): Promise<EvmSignature> {
-    this.signer.setLoadConfig({
-      calServiceURL: getEnv("CAL_SERVICE_URL"),
-      cryptoassetsBaseURL: getEnv("DYNAMIC_CAL_BASE_URL"),
-      nftExplorerBaseURL: getEnv("NFT_METADATA_SERVICE") + "/v1/ethereum",
-    });
     // Subscribe first (sends the sign APDU → the device shows the review), then
     // drive the on-device approval concurrently while the signature is pending.
     const signed = firstValueFrom(
       this.signer
-        .signTransaction(this.config.path, unsignedHex.slice(2), {
-          externalPlugins: true,
-          erc20: true,
-          nft: false,
-          uniswapV3: true,
-        })
+        .signTransaction(this.config.path, unsignedHex.slice(2))
         .pipe(
           filter(
             (e): e is { type: "signer.evm.signed"; value: EvmSignature } =>

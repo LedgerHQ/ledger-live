@@ -1,0 +1,460 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
+import type { Subscription } from "rxjs";
+import { createSessionEventsActor, type SessionEvent } from "./actors/session";
+import { stateValueToString } from "./host";
+import type { DeviceOnboardingPorts } from "./ports";
+import type { DeviceOnboardingInput, OnboardingEvent } from "./types";
+import {
+  useDeviceOnboardingActor,
+  type OnboardingInspectionEvent,
+} from "./useDeviceOnboardingActor";
+import { isExitDeferredToHost } from "./exitStatus";
+import { isRebootedDevice } from "./rebootedDevice";
+import type {
+  DeviceOnboardingConnection,
+  DeviceOnboardingConnectionEvent,
+  DeviceOnboardingConnectRequest,
+  DeviceOnboardingConnector,
+  DeviceOnboardingLeave,
+  DeviceOnboardingStatus,
+  OnboardingDevice,
+  OnboardingRun,
+} from "./runTypes";
+
+const reconnectFailed = "Unable to reconnect to the device";
+
+export type UseDeviceOnboardingRunInput<TDevice extends OnboardingDevice = OnboardingDevice> = {
+  dmk: DeviceManagementKit | null;
+  connector: DeviceOnboardingConnector<TDevice>;
+  createPorts: (connection: DeviceOnboardingConnection<TDevice>) => DeviceOnboardingPorts;
+  leaveOnboarding: DeviceOnboardingLeave;
+  /** What the host reads from its `deviceOnboarding` feature flag. */
+  flags: Pick<DeviceOnboardingInput, "offerSync" | "connectUnseededDevice" | "connectSeededDevice">;
+  /** Watches every machine update from the actor's creation. The funnel passes none. */
+  inspect?: (event: OnboardingInspectionEvent) => void;
+};
+
+type StoppableActor = { stop(): void };
+
+async function releaseDeviceSession(
+  dmk: DeviceManagementKit | null,
+  ports: Pick<DeviceOnboardingPorts, "closeSession" | "currentSessionId"> | null,
+): Promise<void> {
+  const sessionId = ports?.currentSessionId() ?? null;
+  await ports?.closeSession().catch(() => undefined);
+  if (!dmk || !sessionId) return;
+  await dmk.disconnect({ sessionId }).catch(() => undefined);
+}
+
+function statusWithActor(actor: { getSnapshot(): unknown } | null): DeviceOnboardingStatus {
+  return actor ? "running" : "idle";
+}
+
+/** A retry belongs to the connection it came from: another target needs a new connection. */
+function isSameTarget<TDevice extends OnboardingDevice>(
+  first: DeviceOnboardingConnectRequest<TDevice>,
+  second: DeviceOnboardingConnectRequest<TDevice>,
+): boolean {
+  return (
+    first.pairedDeviceId === second.pairedDeviceId && first.expectedDevice === second.expectedDevice
+  );
+}
+
+export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
+  dmk,
+  connector,
+  createPorts,
+  leaveOnboarding,
+  flags,
+  inspect,
+}: UseDeviceOnboardingRunInput<TDevice>): OnboardingRun<TDevice> {
+  const [status, setStatus] = useState<DeviceOnboardingStatus>("idle");
+  const [device, setDevice] = useState<OnboardingRun<TDevice>["device"]>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [liveDevice, setLiveDevice] = useState<TDevice | null>(null);
+
+  const { offerSync, connectUnseededDevice, connectSeededDevice } = flags;
+  const connectorRef = useRef(connector);
+  const createPortsRef = useRef(createPorts);
+  const leaveOnboardingRef = useRef(leaveOnboarding);
+  const sessionActorRef = useRef<StoppableActor | null>(null);
+  const connectionRef = useRef<Subscription | null>(null);
+  const retryRef = useRef<{
+    retry: () => void;
+    request: DeviceOnboardingConnectRequest<TDevice>;
+  } | null>(null);
+  const requestRef = useRef<DeviceOnboardingConnectRequest<TDevice>>({});
+  const adoptGeneration = useRef(0);
+  const onEventRef = useRef<(event: OnboardingEvent) => void>(() => undefined);
+  const waitingAfterUpdateRef = useRef(false);
+  const liveDeviceRef = useRef(liveDevice);
+  const expectedDeviceRef = useRef<TDevice | null>(null);
+  const releasedSessionRef = useRef<string | null>(null);
+  const releaseRef = useRef<Promise<void>>(Promise.resolve());
+  const connectRef = useRef<() => void>(() => undefined);
+  const deferExitStatus = useRef(false);
+
+  const handleDone = useCallback(() => {
+    sessionActorRef.current?.stop();
+    sessionActorRef.current = null;
+    connectionRef.current?.unsubscribe();
+    connectionRef.current = null;
+    if (deferExitStatus.current) return;
+    setStatus("exited");
+  }, []);
+
+  const {
+    state,
+    context,
+    snapshot,
+    exit,
+    sendableEvents,
+    setSessionReady,
+    actorRef,
+    portsRef,
+    send,
+    sendToActor,
+    startActor,
+    discardActor,
+    resetActor,
+  } = useDeviceOnboardingActor({
+    missingSessionMessage: "No onboarding session",
+    inspect,
+    onEvent: event => onEventRef.current(event),
+    onDone: handleDone,
+    leaveOnboarding: (reason, leavingContext) => {
+      deferExitStatus.current = isExitDeferredToHost(reason, leavingContext);
+      leaveOnboardingRef.current(reason, leavingContext);
+    },
+  });
+
+  const dropLostTransport = useCallback(() => {
+    setSessionReady(false);
+    sessionActorRef.current?.stop();
+    sessionActorRef.current = null;
+    setDevice(null);
+  }, [setSessionReady]);
+
+  const handleEvent = useCallback(
+    (event: OnboardingEvent) => {
+      if (event.type === "TRANSPORT_LOST") dropLostTransport();
+    },
+    [dropLostTransport],
+  );
+
+  useEffect(() => {
+    onEventRef.current = handleEvent;
+  }, [handleEvent]);
+
+  const forwardSessionEvent = useCallback(
+    (event: SessionEvent) => {
+      sendToActor(event);
+      if (event.type === "TRANSPORT_LOST") dropLostTransport();
+    },
+    [dropLostTransport, sendToActor],
+  );
+
+  const startSessionListener = useCallback(
+    (connection: DeviceOnboardingConnection<TDevice>, sessionId: string) => {
+      sessionActorRef.current?.stop();
+      sessionActorRef.current = createSessionEventsActor(
+        connection.dmk,
+        sessionId,
+        forwardSessionEvent,
+      );
+    },
+    [forwardSessionEvent],
+  );
+
+  const adoptConnection = useCallback(
+    async (connection: DeviceOnboardingConnection<TDevice>) => {
+      const generation = ++adoptGeneration.current;
+      const nextPorts = createPortsRef.current(connection);
+      const previousPorts = portsRef.current;
+      portsRef.current = nextPorts;
+      if (previousPorts && previousPorts.currentSessionId() !== nextPorts.currentSessionId()) {
+        await previousPorts.closeSession().catch(() => undefined);
+      }
+      try {
+        const session = await nextPorts.openSession();
+
+        if (generation !== adoptGeneration.current) {
+          await nextPorts.closeSession();
+          return;
+        }
+
+        const incomingDevice = connection.device;
+        const expectedDevice = expectedDeviceRef.current;
+        const reusedSession = connection.sessionId === releasedSessionRef.current;
+        const differentDevice =
+          expectedDevice === null || !isRebootedDevice(expectedDevice, incomingDevice);
+        if (
+          actorRef.current &&
+          waitingAfterUpdateRef.current &&
+          (reusedSession || differentDevice)
+        ) {
+          await nextPorts.closeSession().catch(() => undefined);
+          await connection.dmk
+            .disconnect({ sessionId: connection.sessionId })
+            .catch(() => undefined);
+          if (generation !== adoptGeneration.current) return;
+          if (portsRef.current === nextPorts) portsRef.current = null;
+          setError(reconnectFailed);
+          setStatus(statusWithActor(actorRef.current));
+          return;
+        }
+
+        setDevice({
+          name: connection.reportedName ?? String(session.deviceModelId),
+          modelId: String(session.deviceModelId),
+          sessionId: nextPorts.currentSessionId(),
+          wired: incomingDevice.wired,
+        });
+        setLiveDevice(incomingDevice);
+        setError(null);
+
+        if (actorRef.current && waitingAfterUpdateRef.current) {
+          send({ type: "SESSION_READY" });
+          const stillWaiting =
+            stateValueToString(actorRef.current.getSnapshot().value) ===
+            "awaitingSessionAfterFirmwareUpdate";
+          if (stillWaiting) {
+            setError(reconnectFailed);
+            setStatus(statusWithActor(actorRef.current));
+            return;
+          }
+          waitingAfterUpdateRef.current = false;
+          expectedDeviceRef.current = null;
+          startSessionListener(connection, nextPorts.currentSessionId());
+          setSessionReady(true);
+          setStatus("running");
+          return;
+        }
+
+        if (actorRef.current) {
+          // The machine takes the new session first: a locked device reports LOCKED as soon as
+          // it is watched, and unlock polling must start on this session, not the lost one.
+          send({ type: "SESSION_CHANGED" });
+          startSessionListener(connection, nextPorts.currentSessionId());
+          setSessionReady(true);
+          setStatus("running");
+          return;
+        }
+
+        startActor(
+          {
+            dmk: connection.dmk,
+            deviceId: incomingDevice.deviceId,
+            deviceModelId: session.deviceModelId,
+            offerSync,
+            connectUnseededDevice,
+            connectSeededDevice,
+          },
+          {
+            beforeStart: () => startSessionListener(connection, nextPorts.currentSessionId()),
+          },
+        );
+        setStatus("running");
+      } catch {
+        await nextPorts.closeSession();
+        if (generation !== adoptGeneration.current) return;
+
+        setError("Unable to start device onboarding");
+        setStatus(statusWithActor(actorRef.current));
+      }
+    },
+    [
+      actorRef,
+      connectUnseededDevice,
+      connectSeededDevice,
+      offerSync,
+      portsRef,
+      send,
+      setSessionReady,
+      startActor,
+      startSessionListener,
+    ],
+  );
+
+  const handleConnectionEvent = useCallback(
+    (event: DeviceOnboardingConnectionEvent<TDevice>) => {
+      if (event.type === "connected") {
+        void adoptConnection(event.connection);
+        return;
+      }
+      setError(event.reason);
+      retryRef.current = event.retry ? { retry: event.retry, request: requestRef.current } : null;
+      setStatus(statusWithActor(actorRef.current));
+    },
+    [actorRef, adoptConnection],
+  );
+
+  const connect = useCallback(
+    (pairedDeviceId?: string) => {
+      if (!dmk) {
+        setError("Device Management Kit is unavailable");
+        return;
+      }
+
+      setError(null);
+      setStatus("connecting");
+
+      const request: DeviceOnboardingConnectRequest<TDevice> = {
+        pairedDeviceId,
+        ...(waitingAfterUpdateRef.current ? { expectedDevice: expectedDeviceRef.current } : {}),
+      };
+
+      const pending = retryRef.current;
+      retryRef.current = null;
+      if (pending && isSameTarget(pending.request, request)) {
+        pending.retry();
+        return;
+      }
+
+      requestRef.current = request;
+      connectionRef.current?.unsubscribe();
+      connectionRef.current = connectorRef.current.connect(request).subscribe({
+        next: handleConnectionEvent,
+        error: () => {
+          setError("Unable to connect to the device");
+          setStatus(statusWithActor(actorRef.current));
+        },
+      });
+    },
+    [actorRef, dmk, handleConnectionEvent],
+  );
+
+  const adopt = useCallback(
+    (connection: DeviceOnboardingConnection<TDevice>) => {
+      void adoptConnection(connection);
+    },
+    [adoptConnection],
+  );
+
+  const discard = useCallback(() => {
+    adoptGeneration.current += 1;
+    connectionRef.current?.unsubscribe();
+    connectionRef.current = null;
+    sessionActorRef.current?.stop();
+    sessionActorRef.current = null;
+    const ports = portsRef.current;
+    portsRef.current = null;
+    discardActor();
+    void ports?.closeSession();
+    retryRef.current = null;
+    waitingAfterUpdateRef.current = false;
+    expectedDeviceRef.current = null;
+    setStatus("idle");
+    setDevice(null);
+    setLiveDevice(null);
+    setError(null);
+  }, [discardActor, portsRef]);
+
+  const reset = useCallback(() => {
+    adoptGeneration.current += 1;
+    connectionRef.current?.unsubscribe();
+    connectionRef.current = null;
+    sessionActorRef.current?.stop();
+    sessionActorRef.current = null;
+    const ports = portsRef.current;
+    portsRef.current = null;
+    void resetActor().then(() => ports?.closeSession());
+    retryRef.current = null;
+    waitingAfterUpdateRef.current = false;
+    expectedDeviceRef.current = null;
+    setStatus("idle");
+    setDevice(null);
+    setLiveDevice(null);
+    setError(null);
+  }, [portsRef, resetActor]);
+
+  const reconnectAfterUpdate = useCallback(
+    (result?: { updated: boolean }) => {
+      const actor = actorRef.current;
+      if (!actor?.getSnapshot().can({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" })) return;
+      waitingAfterUpdateRef.current = true;
+      expectedDeviceRef.current = liveDeviceRef.current;
+      retryRef.current = null;
+      releasedSessionRef.current = portsRef.current?.currentSessionId() ?? null;
+      dropLostTransport();
+      send({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED", ...result });
+      const ports = portsRef.current;
+      portsRef.current = null;
+      const generation = adoptGeneration.current;
+      releaseRef.current = releaseDeviceSession(dmk, ports).then(() => {
+        if (generation !== adoptGeneration.current || !waitingAfterUpdateRef.current) return;
+        connectRef.current();
+      });
+    },
+    [actorRef, dmk, dropLostTransport, portsRef, send],
+  );
+
+  const abortFirmwareReconnect = useCallback(() => {
+    adoptGeneration.current += 1;
+    waitingAfterUpdateRef.current = false;
+    expectedDeviceRef.current = null;
+    connectionRef.current?.unsubscribe();
+    connectionRef.current = null;
+    sessionActorRef.current?.stop();
+    sessionActorRef.current = null;
+    const actor = actorRef.current;
+    if (
+      actor &&
+      stateValueToString(actor.getSnapshot().value) === "awaitingSessionAfterFirmwareUpdate"
+    ) {
+      send({ type: "QUIT" });
+    }
+    discardActor();
+    actor?.stop();
+    const ports = portsRef.current;
+    portsRef.current = null;
+    void releaseDeviceSession(dmk, ports);
+    retryRef.current = null;
+    setStatus("idle");
+    setDevice(null);
+    setLiveDevice(null);
+    setError(null);
+  }, [actorRef, discardActor, dmk, portsRef, send]);
+
+  useEffect(() => {
+    connectorRef.current = connector;
+    createPortsRef.current = createPorts;
+    leaveOnboardingRef.current = leaveOnboarding;
+    liveDeviceRef.current = liveDevice;
+    connectRef.current = connect;
+  }, [connect, connector, createPorts, leaveOnboarding, liveDevice]);
+
+  useEffect(
+    () => () => {
+      adoptGeneration.current += 1;
+      connectionRef.current?.unsubscribe();
+      sessionActorRef.current?.stop();
+      const ports = portsRef.current;
+      portsRef.current = null;
+      void resetActor().then(() => ports?.closeSession());
+    },
+    [portsRef, resetActor],
+  );
+
+  return {
+    status,
+    device,
+    liveDevice,
+    state,
+    context,
+    snapshot,
+    exit,
+    sendableEvents,
+    error,
+    connect,
+    adopt,
+    discard,
+    send,
+    reset,
+    reconnectAfterUpdate,
+    abortFirmwareReconnect,
+    actorRef,
+    portsRef,
+  };
+}

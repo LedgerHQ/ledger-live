@@ -3,7 +3,7 @@ import { I18nWrapper } from "../../__tests__/i18nWrapper";
 import { useSettingsPageViewModel } from "./useSettingsPageViewModel";
 
 describe("useSettingsPageViewModel", () => {
-  it("lists the five sections with their labels", () => {
+  it("lists the sections with their labels", () => {
     const { result } = renderHook(
       () => useSettingsPageViewModel({ selectedSection: "privacy", onSelectSection: jest.fn() }),
       { wrapper: I18nWrapper },
@@ -20,6 +20,28 @@ describe("useSettingsPageViewModel", () => {
     ]);
   });
 
+  it("adds the Developer and Debug tabs in developer mode", () => {
+    const { result } = renderHook(
+      () =>
+        useSettingsPageViewModel({
+          selectedSection: "general",
+          onSelectSection: jest.fn(),
+          developerMode: true,
+        }),
+      { wrapper: I18nWrapper },
+    );
+
+    expect(result.current.tabs.map(tab => tab.id)).toEqual([
+      "general",
+      "assetManagement",
+      "security",
+      "privacy",
+      "about",
+      "developer",
+      "debug",
+    ]);
+  });
+
   it("opens the selected tab, and General for an unknown one", () => {
     const onSelectSection = jest.fn();
     const { result } = renderHook(
@@ -28,7 +50,7 @@ describe("useSettingsPageViewModel", () => {
     );
 
     result.current.onSelectTab("security");
-    result.current.onSelectTab("developer");
+    result.current.onSelectTab("unknown");
 
     expect(onSelectSection.mock.calls).toEqual([["security"], ["general"]]);
   });

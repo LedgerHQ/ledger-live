@@ -104,7 +104,6 @@ for (const entry of legacySendTransactions) {
     }
 
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: tx.accountToDebit.currency.speculosApp,
       cliCommands: [
         liveDataWithRecipientAddressCommand(tx, {
@@ -153,7 +152,6 @@ test.describe("Send - legacy families - Concordium testnet", concordiumDetails, 
   });
 
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: tx.accountToDebit.currency.speculosApp,
     ...concordiumLock.fixtures,
     cliCommands: [

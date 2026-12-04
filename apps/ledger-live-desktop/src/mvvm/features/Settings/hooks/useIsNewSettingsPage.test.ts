@@ -14,6 +14,7 @@ describe("useIsNewSettingsPage", () => {
     "/settings/security",
     "/settings/general/foo",
     "/settings/help",
+    "/settings/developer",
   ])("is true for %s when the flag is ON", pathname => {
     expect(renderIsNewSettingsPage(pathname, true)).toBe(true);
   });
@@ -25,7 +26,7 @@ describe("useIsNewSettingsPage", () => {
     },
   );
 
-  it.each(["/settings/experimental", "/settings/developer"])(
+  it.each(["/settings/experimental", "/settings/developer/info-state-qa"])(
     "is false for %s which still uses the legacy settings",
     pathname => {
       expect(renderIsNewSettingsPage(pathname, true)).toBe(false);

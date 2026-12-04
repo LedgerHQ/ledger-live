@@ -1,11 +1,14 @@
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { broadcastTx } from "../../bridge/bridgeHelpers/api";
-import broadcast from "../../broadcast";
+import { makeBroadcast } from "../../broadcast";
 import { buildOptimisticOperation } from "../../signOperation";
+import { createMockTonContext, mockTonConfig } from "../../test/context";
+import { DEFAULT_JETTON_TRANSFER_MAX_FEE } from "../../tuning";
 import { account, transaction } from "../fixtures/common.fixtures";
 
 jest.mock("../../bridge/bridgeHelpers/api");
 const mockedHash = "validHash";
+const broadcast = makeBroadcast(createMockTonContext());
 
 describe("broadcast", () => {
   beforeAll(() => {
@@ -14,7 +17,11 @@ describe("broadcast", () => {
   });
 
   it("should broadcast the coin transaction and add the hash in the optimistic transaction", async () => {
-    const optimisticCoinOperation = buildOptimisticOperation(account, transaction);
+    const optimisticCoinOperation = buildOptimisticOperation(
+      account,
+      transaction,
+      BigInt(DEFAULT_JETTON_TRANSFER_MAX_FEE),
+    );
 
     const finalOperation = await broadcast({
       account,
@@ -24,7 +31,7 @@ describe("broadcast", () => {
       },
     });
 
-    expect(broadcastTx).toHaveBeenCalled();
+    expect(broadcastTx).toHaveBeenCalledWith(mockTonConfig, "0xS1gn4tUR3");
     expect(finalOperation).toEqual({
       ...optimisticCoinOperation,
       id: encodeOperationId(account.id, mockedHash, "OUT"),

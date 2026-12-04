@@ -310,7 +310,7 @@ describe("DeviceOnboarding desktop integration", () => {
     expect(result.current.context?.deviceModelId).toBe(DmkDeviceModelId.NANO_X);
 
     act(() => {
-      result.current.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+      result.current.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", reason: "userClosed" });
     });
 
     await waitFor(() => expect(result.current.context?.deviceModelId).toBe(DmkDeviceModelId.STAX));
@@ -328,7 +328,7 @@ describe("DeviceOnboarding desktop integration", () => {
       publishTransport("session-2");
     });
     act(() => {
-      result.current.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+      result.current.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", reason: "userClosed" });
     });
 
     await waitFor(() => expect(result.current.device?.sessionId).toBe("session-2"));
@@ -447,7 +447,7 @@ describe("DeviceOnboarding desktop integration", () => {
 
     sessionState = new BehaviorSubject<SessionState>({ deviceStatus: DeviceStatus.CONNECTED });
     act(() => {
-      result.current.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+      result.current.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", reason: "userClosed" });
     });
 
     await waitFor(() => expect(result.current.state).toBe("readingState"));
@@ -624,7 +624,10 @@ describe("DeviceOnboarding desktop integration", () => {
     });
 
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+    expect(send).toHaveBeenCalledWith({
+      type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
+    });
     expect(mockKeepAwake).toHaveBeenCalledWith(true);
     expect(mockKeepAwake).toHaveBeenLastCalledWith(false);
   });
@@ -650,7 +653,10 @@ describe("DeviceOnboarding desktop integration", () => {
       });
 
       expect(send).toHaveBeenCalledTimes(1);
-      expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+      expect(send).toHaveBeenCalledWith({
+        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+        reason: "userClosed",
+      });
     },
   );
 
@@ -670,7 +676,10 @@ describe("DeviceOnboarding desktop integration", () => {
       rendered.rerender(undefined);
 
       expect(send).toHaveBeenCalledTimes(1);
-      expect(send).toHaveBeenCalledWith({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" });
+      expect(send).toHaveBeenCalledWith({
+        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+        reason: "neverOpened",
+      });
       expect(setDrawer).not.toHaveBeenCalled();
     },
   );

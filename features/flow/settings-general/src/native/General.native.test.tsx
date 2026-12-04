@@ -1,9 +1,12 @@
 import React from "react";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { matchesSettingsOption } from "@features/flow-settings";
+import { TrackScreen } from "@shared/analytics-react";
 import { makeSettingsWrapper } from "../__tests__/settingsWrapper";
 import { createFakeGeneralPort } from "../__tests__/fakeGeneralPort";
 import { General } from "./General";
+
+jest.mock("@shared/analytics-react", () => ({ TrackScreen: jest.fn(() => null) }));
 
 function renderSection(...args: Parameters<typeof createFakeGeneralPort>) {
   const fake = createFakeGeneralPort(...args);
@@ -12,6 +15,15 @@ function renderSection(...args: Parameters<typeof createFakeGeneralPort>) {
 }
 
 describe("General (native)", () => {
+  it("tracks the General page", () => {
+    renderSection();
+
+    expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
+      { category: "Settings", name: "General" },
+      undefined,
+    );
+  });
+
   it("shows each row with its current value", () => {
     renderSection({ theme: "dark", language: "fr", currency: "EUR", dateFormat: "MM/DD/YYYY" });
 

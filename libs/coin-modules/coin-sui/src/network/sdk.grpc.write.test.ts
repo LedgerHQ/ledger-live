@@ -1,6 +1,6 @@
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
 import { toBase64 } from "@mysten/sui/utils";
-import type { SuiCoinConfig } from "../config";
+import { makeSuiConfig, makeResolvedContext, noopLogger } from "../test/context";
 import { createSuiGrpcClient } from "./grpc/client";
 import { getListOperations, getOperations } from "./sdk";
 import {
@@ -506,11 +506,15 @@ describe("fetchCheckpointDigestsGrpc", () => {
   it("maps each checkpoint sequence to its digest", async () => {
     const { api } = stub([checkpointFrame(10n, "cp-10"), checkpointFrame(12n, "cp-12")]);
 
-    const digests = await fetchCheckpointDigestsGrpc(api, {
-      address: ADDRESS,
-      sequences: [10, 12],
-      limit: 50,
-    });
+    const digests = await fetchCheckpointDigestsGrpc(
+      api,
+      {
+        address: ADDRESS,
+        sequences: [10, 12],
+        limit: 50,
+      },
+      noopLogger,
+    );
 
     expect(Object.fromEntries(digests)).toEqual({ "10": "cp-10", "12": "cp-12" });
   });
@@ -520,7 +524,11 @@ describe("fetchCheckpointDigestsGrpc", () => {
   it("spans the page's checkpoint range with an exclusive upper bound", async () => {
     const { api, sent } = stub([]);
 
-    await fetchCheckpointDigestsGrpc(api, { address: ADDRESS, sequences: [30, 12, 21], limit: 50 });
+    await fetchCheckpointDigestsGrpc(
+      api,
+      { address: ADDRESS, sequences: [30, 12, 21], limit: 50 },
+      noopLogger,
+    );
 
     expect(sent().startCheckpoint).toBe(12n);
     expect(sent().endCheckpoint).toBe(31n);
@@ -533,7 +541,11 @@ describe("fetchCheckpointDigestsGrpc", () => {
   it("restricts the stream to checkpoints affecting the address", async () => {
     const { api, sent } = stub([]);
 
-    await fetchCheckpointDigestsGrpc(api, { address: "0xa", sequences: [1], limit: 50 });
+    await fetchCheckpointDigestsGrpc(
+      api,
+      { address: "0xa", sequences: [1], limit: 50 },
+      noopLogger,
+    );
 
     expect(sent().filter?.terms?.[0].literals?.[0].predicate?.affectedAddress?.address).toBe(
       ADDRESS_CANONICAL,
@@ -547,11 +559,15 @@ describe("fetchCheckpointDigestsGrpc", () => {
       checkpointFrame(8n, "cp-8"),
     ]);
 
-    const digests = await fetchCheckpointDigestsGrpc(api, {
-      address: ADDRESS,
-      sequences: [7, 8],
-      limit: 50,
-    });
+    const digests = await fetchCheckpointDigestsGrpc(
+      api,
+      {
+        address: ADDRESS,
+        sequences: [7, 8],
+        limit: 50,
+      },
+      noopLogger,
+    );
 
     expect(Object.fromEntries(digests)).toEqual({ "8": "cp-8" });
   });
@@ -559,27 +575,39 @@ describe("fetchCheckpointDigestsGrpc", () => {
   it("makes no call when there are no sequences to resolve", async () => {
     const { api, listCheckpoints } = stub([]);
 
-    const digests = await fetchCheckpointDigestsGrpc(api, {
-      address: ADDRESS,
-      sequences: [],
-      limit: 50,
-    });
+    const digests = await fetchCheckpointDigestsGrpc(
+      api,
+      {
+        address: ADDRESS,
+        sequences: [],
+        limit: 50,
+      },
+      noopLogger,
+    );
 
     expect(digests.size).toBe(0);
     expect(listCheckpoints).not.toHaveBeenCalled();
   });
 
   // A lookup failure degrades to the synthetic fallback rather than failing the history page.
-  it("returns an empty map when the stream fails", async () => {
+  it("returns an empty map and logs a warning when the stream fails", async () => {
     const { api } = stub(new Error("unavailable"));
+    const logger = jest.fn();
 
-    const digests = await fetchCheckpointDigestsGrpc(api, {
-      address: ADDRESS,
-      sequences: [1],
-      limit: 50,
-    });
+    const digests = await fetchCheckpointDigestsGrpc(
+      api,
+      {
+        address: ADDRESS,
+        sequences: [1],
+        limit: 50,
+      },
+      logger,
+    );
 
     expect(digests.size).toBe(0);
+    expect(logger).toHaveBeenCalledWith("warn", "sui-grpc:checkpoint-digests-failed", {
+      error: "unavailable",
+    });
   });
 });
 
@@ -660,14 +688,15 @@ describe("getListOperations on the gRPC transport", () => {
     return { listCheckpoints };
   };
 
-  const grpcConfig = {
-    node: {
-      graphqlUrl: "https://graphql.example.test/graphql",
-      grpcUrl: "https://grpc.example.test",
-    },
-    status: { type: "active" },
-    features: { transport: "grpc" },
-  } as unknown as SuiCoinConfig;
+  const grpcContext = makeResolvedContext(
+    makeSuiConfig({
+      node: {
+        graphqlUrl: "https://graphql.example.test/graphql",
+        grpcUrl: "https://grpc.example.test",
+      },
+      features: { transport: "grpc" },
+    }),
+  );
 
   beforeEach(() => {
     (createSuiGrpcClient as unknown as jest.Mock).mockReset();
@@ -679,7 +708,7 @@ describe("getListOperations on the gRPC transport", () => {
       { checkpoint: { sequenceNumber: 12n, digest: "cp-12" } },
     ]);
 
-    const page = await getListOperations(grpcConfig, ADDRESS, "desc", undefined);
+    const page = await getListOperations(grpcContext, ADDRESS, "desc", undefined);
 
     expect(page.items.map(op => op.tx.block.hash)).toEqual(["cp-12", "cp-10"]);
   });
@@ -687,7 +716,7 @@ describe("getListOperations on the gRPC transport", () => {
   it("falls back to a synthetic hash for a checkpoint the stream did not return", async () => {
     stubApi([{ checkpoint: { sequenceNumber: 10n, digest: "cp-10" } }]);
 
-    const page = await getListOperations(grpcConfig, ADDRESS, "desc", undefined);
+    const page = await getListOperations(grpcContext, ADDRESS, "desc", undefined);
 
     expect(page.items.map(op => op.tx.block.hash)).toEqual(["synthetic-12", "cp-10"]);
   });
@@ -698,7 +727,7 @@ describe("getListOperations on the gRPC transport", () => {
       { checkpoint: { sequenceNumber: 12n, digest: "cp-12" } },
     ]);
 
-    await getListOperations(grpcConfig, ADDRESS, "desc", undefined);
+    await getListOperations(grpcContext, ADDRESS, "desc", undefined);
 
     expect(listCheckpoints).toHaveBeenCalledTimes(1);
   });
@@ -755,14 +784,15 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     return { listTransactions, requests };
   };
 
-  const grpcConfig = {
-    node: {
-      graphqlUrl: "https://graphql.example.test/graphql",
-      grpcUrl: "https://grpc.example.test",
-    },
-    status: { type: "active" },
-    features: { transport: "grpc" },
-  } as unknown as SuiCoinConfig;
+  const grpcContext = makeResolvedContext(
+    makeSuiConfig({
+      node: {
+        graphqlUrl: "https://graphql.example.test/graphql",
+        grpcUrl: "https://grpc.example.test",
+      },
+      features: { transport: "grpc" },
+    }),
+  );
 
   beforeEach(() => {
     (createSuiGrpcClient as unknown as jest.Mock).mockReset();
@@ -771,7 +801,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
   it("keeps the cursor's own checkpoint in range when descending", async () => {
     const { requests } = stubApi([[txFrame("tx-m", "12"), txFrame("tx-a", "12")]], 12n);
 
-    const page = await getListOperations(grpcConfig, ADDRESS, "desc", `${TS}:tx-m`);
+    const page = await getListOperations(grpcContext, ADDRESS, "desc", `${TS}:tx-m`);
 
     // `endCheckpoint` is exclusive, so 13 is what keeps checkpoint 12 in range.
     expect(requests[0].endCheckpoint).toBe(13n);
@@ -782,7 +812,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
   it("keeps the cursor's own checkpoint in range when ascending", async () => {
     const { requests } = stubApi([[txFrame("tx-a", "12"), txFrame("tx-m", "12")]], 12n);
 
-    const page = await getListOperations(grpcConfig, ADDRESS, "asc", `${TS}:tx-a`);
+    const page = await getListOperations(grpcContext, ADDRESS, "asc", `${TS}:tx-a`);
 
     // `startCheckpoint` is inclusive, so 12 itself is the bound.
     expect(requests[0].startCheckpoint).toBe(12n);
@@ -797,7 +827,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     );
     const { requests } = stubApi([stalled, [txFrame("tx-older", "11", TS - 1000)]], 12n);
 
-    const page = await getListOperations(grpcConfig, ADDRESS, "desc", `${TS}:tx-000`);
+    const page = await getListOperations(grpcContext, ADDRESS, "desc", `${TS}:tx-000`);
 
     expect(requests).toHaveLength(2);
     expect(requests[0].endCheckpoint).toBe(13n);
@@ -808,7 +838,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
   it("does not retry when the page still yields unseen operations", async () => {
     const { requests } = stubApi([[txFrame("tx-m", "12"), txFrame("tx-a", "12")]], 12n);
 
-    await getListOperations(grpcConfig, ADDRESS, "desc", `${TS}:tx-m`);
+    await getListOperations(grpcContext, ADDRESS, "desc", `${TS}:tx-m`);
 
     expect(requests).toHaveLength(1);
   });
@@ -816,7 +846,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
   it("falls back to an unbounded page when the cursor digest is unknown", async () => {
     const { requests } = stubApi([[txFrame("tx-a", "10")]], undefined);
 
-    await getListOperations(grpcConfig, ADDRESS, "desc", `${TS}:tx-missing`);
+    await getListOperations(grpcContext, ADDRESS, "desc", `${TS}:tx-missing`);
 
     expect(requests[0]).not.toHaveProperty("endCheckpoint");
     expect(requests[0]).not.toHaveProperty("startCheckpoint");
@@ -833,7 +863,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     ];
     stubApi([page], 12n);
 
-    const result = await getListOperations(grpcConfig, ADDRESS, "desc", `${TS}:tx-cursor`);
+    const result = await getListOperations(grpcContext, ADDRESS, "desc", `${TS}:tx-cursor`);
 
     expect(result.items).toHaveLength(49);
     // Equal timestamps sort by digest descending, so the oldest delivered item is `tx-000`.
@@ -846,7 +876,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     // QueryEndReason: SCAN_LIMIT = 2.
     stubApi([[txFrame("tx-a", "12"), { end: { reason: 2 } }]], undefined);
 
-    const result = await getListOperations(grpcConfig, ADDRESS, "desc", undefined);
+    const result = await getListOperations(grpcContext, ADDRESS, "desc", undefined);
 
     expect(result.next).toBe(`${TS}:tx-a`);
   });
@@ -877,7 +907,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     // QueryEndReason: ITEM_LIMIT = 1.
     stubApi([[settlement, { end: { reason: 1 } }]], undefined);
 
-    const result = await getListOperations(grpcConfig, ADDRESS, "desc", undefined);
+    const result = await getListOperations(grpcContext, ADDRESS, "desc", undefined);
 
     expect(result.items).toHaveLength(0);
     expect(result.next).toBe(`${TS}:tx-settlement`);
@@ -895,7 +925,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     };
     stubApi([[txFrame("tx-dated", "12"), undated, { end: { reason: 5 } }]], undefined);
 
-    const result = await getListOperations(grpcConfig, ADDRESS, "desc", undefined);
+    const result = await getListOperations(grpcContext, ADDRESS, "desc", undefined);
 
     expect(result.items.map(op => op.tx.hash)).toEqual(["tx-dated"]);
   });
@@ -907,7 +937,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     );
     stubApi([[...full, { end: { reason: 5 } }]], undefined);
 
-    const result = await getListOperations(grpcConfig, ADDRESS, "desc", undefined);
+    const result = await getListOperations(grpcContext, ADDRESS, "desc", undefined);
 
     expect(result.items).toHaveLength(50);
     expect(result.next).toBeUndefined();
@@ -916,7 +946,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
   it("stops when the server returns a short page", async () => {
     stubApi([[txFrame("tx-m", "12"), txFrame("tx-a", "12")]], 12n);
 
-    const result = await getListOperations(grpcConfig, ADDRESS, "desc", `${TS}:tx-m`);
+    const result = await getListOperations(grpcContext, ADDRESS, "desc", `${TS}:tx-m`);
 
     expect(result.items).toHaveLength(1);
     expect(result.next).toBeUndefined();
@@ -928,18 +958,18 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
   it("keeps the cursor's own checkpoint in range on an incremental sync", async () => {
     const { requests } = stubApi([[txFrame("tx-a", "42")]], 42n);
 
-    await getOperations(grpcConfig, "acc-1", ADDRESS, "0xcursorDigest");
+    await getOperations(grpcContext, "acc-1", ADDRESS, "0xcursorDigest");
 
     // `startCheckpoint` is inclusive, so the cursor's checkpoint is the bound itself.
     expect(requests[0].startCheckpoint).toBe(42n);
   });
 
-  // Direction decides which end `TRANSACTIONS_LIMIT` truncates; descending on a resumed sync strands
+  // Direction decides which end the sync limit truncates; descending on a resumed sync strands
   // the operations in between. Ordering enum: ASCENDING = 0, DESCENDING = 1.
   it("walks forward from the cursor on an incremental sync", async () => {
     const { requests } = stubApi([[txFrame("tx-a", "42")]], 42n);
 
-    await getOperations(grpcConfig, "acc-1", ADDRESS, "0xcursorDigest");
+    await getOperations(grpcContext, "acc-1", ADDRESS, "0xcursorDigest");
 
     expect(requests[0].options?.ordering).toBe(0);
   });
@@ -949,7 +979,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
   it("walks back from the tip when there is no cursor", async () => {
     const { requests } = stubApi([[txFrame("tx-a", "42")]], undefined);
 
-    await getOperations(grpcConfig, "acc-1", ADDRESS, undefined);
+    await getOperations(grpcContext, "acc-1", ADDRESS, undefined);
 
     expect(requests[0].options?.ordering).toBe(1);
     expect(requests[0]).not.toHaveProperty("startCheckpoint");
@@ -971,7 +1001,7 @@ describe("getListOperations cursor bounds on the gRPC transport", () => {
     ];
     const { requests } = stubApi([firstPage, secondPage], undefined);
 
-    const ops = await getOperations(grpcConfig, "acc-1", ADDRESS, undefined);
+    const ops = await getOperations(grpcContext, "acc-1", ADDRESS, undefined);
 
     expect(requests).toHaveLength(2);
     expect(requests[1].options?.before).toEqual(new Uint8Array([51]));

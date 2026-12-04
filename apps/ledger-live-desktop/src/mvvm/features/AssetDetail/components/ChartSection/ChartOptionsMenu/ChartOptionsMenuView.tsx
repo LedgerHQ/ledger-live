@@ -23,7 +23,7 @@ export function ChartOptionsMenuView({ viewModel }: ChartOptionsMenuViewProps) {
           />
         }
       />
-      <MenuContent className="w-full min-w-200" side="bottom" align="end">
+      <MenuContent className="w-full" side="bottom" align="end">
         <MenuItem
           onClick={() => {
             onToggle();

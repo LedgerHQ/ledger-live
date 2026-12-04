@@ -1,8 +1,11 @@
-import { ICP_FEES } from "@ledgerhq/live-common/families/internet_computer/consts";
 import {
   maxAllowedSplitAmount,
   minAllowedSplitAmount,
 } from "@ledgerhq/live-common/families/internet_computer/neuron";
+import {
+  getIcpMinNeuronStake,
+  getIcpTransferFee,
+} from "@ledgerhq/live-common/families/internet_computer/tuning";
 import BigNumber from "bignumber.js";
 import React, { useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -35,6 +38,9 @@ const StepSplitNeuron = ({
   const unit = useAccountUnit(account);
   const neuron = neurons.find(n => n.id?.toString() === selectedNeuronId);
 
+  const transferFee = getIcpTransferFee(account.currency);
+  const minNeuronStake = getIcpMinNeuronStake(account.currency);
+
   const onChange = useCallback(
     (amount: BigNumber) => onUpdateTransaction(tx => ({ ...tx, amount })),
     [onUpdateTransaction],
@@ -44,8 +50,8 @@ const StepSplitNeuron = ({
     return <MissingNeuron setSelectedNeuronId={setSelectedNeuronId} transitionTo={transitionTo} />;
   }
 
-  const min = minAllowedSplitAmount(BigInt(ICP_FEES));
-  const max = maxAllowedSplitAmount(neuron);
+  const min = minAllowedSplitAmount(transferFee, minNeuronStake);
+  const max = maxAllowedSplitAmount(neuron, minNeuronStake);
   const amount = transaction?.amount ?? new BigNumber(0);
 
   return (

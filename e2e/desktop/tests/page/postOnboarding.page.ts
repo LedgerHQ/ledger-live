@@ -8,24 +8,21 @@ import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 // i18n `postOnboarding.dialog.actionCompletedLabel`
 export const ACTION_COMPLETED_LABEL = "Complete";
 
-const NANO_S_POST_ONBOARDING_ACTIONS = [
+const POST_ONBOARDING_ACTIONS = [
   PostOnboardingActionId.deviceOnboarded,
   PostOnboardingActionId.assetsTransfer,
-];
-const POST_ONBOARDING_ACTIONS = [
-  ...NANO_S_POST_ONBOARDING_ACTIONS,
   PostOnboardingActionId.syncAccounts,
   PostOnboardingActionId.discoverWallet,
 ];
+
+// Nano S has no finish-onboarding widget (LIVE-26396): the LNS Upsell banner shows instead.
+const hasFinishOnboardingWidget = (device: DeviceModelId) => device !== DeviceModelId.nanoS;
 
 export class PostOnboardingPage extends AppPage {
   private readonly finishOnboardingWidget = this.page.getByTestId("finish-onboarding-widget");
   private readonly finishOnboardingDialog = this.page
     .getByRole("dialog")
     .filter({ has: this.page.locator("[data-post-onboarding-action-id]") });
-  private readonly finishOnboardingDialogCloseButton = this.page
-    .getByTestId("finish-onboarding-dialog-header")
-    .getByRole("button");
   private readonly sideDrawer = this.page.getByTestId("side-drawer-container");
   private readonly completeMockActionButton = this.page.getByTestId(
     "postonboarding-complete-action-button",
@@ -53,10 +50,13 @@ export class PostOnboardingPage extends AppPage {
     await expect(this.finishOnboardingDialog).toBeVisible();
   }
 
-  @step("Close the finish-onboarding dialog")
-  async closeFinishOnboardingDialog() {
+  @step("Expect the finish-onboarding dialog to be open")
+  async expectDialogVisible() {
     await expect(this.finishOnboardingDialog).toBeVisible();
-    await this.finishOnboardingDialogCloseButton.click();
+  }
+
+  @step("Expect the finish-onboarding dialog to stay closed")
+  async expectDialogHidden() {
     await expect(this.finishOnboardingDialog).toBeHidden();
   }
 
@@ -83,10 +83,19 @@ export class PostOnboardingPage extends AppPage {
     });
   }
 
-  @step("Expect the finish-onboarding dialog to list $0")
-  async expectActions(device: DeviceModelId) {
-    const actionIds =
-      device === DeviceModelId.nanoS ? NANO_S_POST_ONBOARDING_ACTIONS : POST_ONBOARDING_ACTIONS;
+  @step("Expect the finish-onboarding entry point for $0")
+  async expectFinishOnboardingEntry(device: DeviceModelId) {
+    await this.expectDialogHidden();
+    if (!hasFinishOnboardingWidget(device)) {
+      await this.expectWidgetHidden();
+      return;
+    }
+    await this.openDialogFromWidget();
+    await this.expectActions();
+  }
+
+  @step("Expect the finish-onboarding dialog to list the post-onboarding actions")
+  async expectActions() {
     await expect(this.finishOnboardingDialog).toBeVisible();
     await this.softExpect(
       async soft => {
@@ -96,7 +105,7 @@ export class PostOnboardingPage extends AppPage {
               rows.map(row => row.getAttribute("data-post-onboarding-action-id")),
             ),
           )
-          .toEqual(actionIds);
+          .toEqual(POST_ONBOARDING_ACTIONS);
       },
       { timeout: TIMEOUT.large },
     );

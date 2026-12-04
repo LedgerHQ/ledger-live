@@ -1,6 +1,7 @@
 import type { AssetsData } from "@domain/api-aggregated-assets";
 import { mockArbitrumTokenAssetsData } from "@domain/api-aggregated-assets/mock";
 import { AggregatedAssetIdSchema } from "@domain/entity-aggregated-asset";
+import { mockCryptoAssetMeta } from "@domain/entity-aggregated-asset/schema.mock";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { buildAnalyticsCatalog, selectEligibleAnalyticsPositions } from "./buildAnalyticsCatalog";
 import {
@@ -92,7 +93,12 @@ describe("buildAnalyticsCatalog", () => {
       [eth, base],
       { [eth.id]: "Savings", [base.id]: "Savings" },
       createAssetsData(
-        { [metaId]: { ...meta, id: metaId, assetsIds: { ethereum: "ethereum", base: "base" } } },
+        {
+          [metaId]: mockCryptoAssetMeta({
+            ...meta,
+            assetsIds: { ethereum: "ethereum", base: "base" },
+          }),
+        },
         ["ethereum", "base"],
       ),
     );

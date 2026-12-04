@@ -1,0 +1,16 @@
+export const copy = {
+  flagTitle: "Feature flag",
+  flagDescription: "Turns the Wallet 4.0 experience on or off.",
+  flagEnabled: "Enabled",
+  paramsTitle: "Feature parameters",
+  paramsDescription: "Each parameter only applies while the feature flag is on.",
+  paramOn: "ON",
+  actionsTitle: "Quick actions",
+  actionsDescription: "Change the flag and every parameter at once.",
+  enableAll: "Enable All",
+  disableAll: "Disable All",
+  jsonTitle: "Feature flag value",
+  jsonDescription: "The feature as the app reads it, overrides included.",
+  showJson: "Show JSON",
+  hideJson: "Hide JSON",
+} as const;

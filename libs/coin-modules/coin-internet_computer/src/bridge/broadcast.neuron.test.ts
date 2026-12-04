@@ -7,6 +7,8 @@ import {
   ICPStakeNotRefreshed,
 } from "../errors";
 import { buildBroadcast } from "./broadcast";
+import { DEFAULT_BROADCAST_RETRIES, DEFAULT_BROADCAST_RETRY_DELAY_MS } from "../tuning";
+import { createMockContext, icpConfig } from "../fixtures/config";
 
 jest.mock("../network/api");
 jest.mock("../logic/crypto");
@@ -17,8 +19,9 @@ import { derivePrincipalFromPubkey } from "../logic/crypto";
 import { toNeuronsData } from "../common-logic/neuron";
 
 const LOCAL_NODE = "http://127.0.0.1:4943";
+const POLL = { retries: DEFAULT_BROADCAST_RETRIES, retryDelayMs: DEFAULT_BROADCAST_RETRY_DELAY_MS };
 
-const broadcast = buildBroadcast(async () => LOCAL_NODE);
+const broadcast = buildBroadcast(createMockContext({ ...icpConfig, gateway: { url: LOCAL_NODE } }));
 const account = { xpub: "04abcd" } as any;
 const signed = (rawData: any) => ({
   account,
@@ -56,6 +59,7 @@ describe("broadcast routing", () => {
       LOCAL_NODE,
       { __principal: true },
       42n,
+      POLL,
     );
     expect((op.extra as any).createdNeuronId).toBe("123");
   });
@@ -267,6 +271,7 @@ describe("broadcast routing", () => {
       expect.anything(),
       MAINNET_GOVERNANCE_CANISTER_ID,
       "dd",
+      POLL,
     );
     expect(api.decodeManageNeuronReply).toHaveBeenCalled();
   });

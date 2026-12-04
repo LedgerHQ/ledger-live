@@ -36,6 +36,14 @@ const createAccount = (): AccountLike =>
     lastSyncDate: new Date(),
   }) as unknown as AccountLike;
 
+const createTokenAccount = (): AccountLike =>
+  ({
+    type: "TokenAccount",
+    id: "token-account",
+    balance: new BigNumber(10),
+    spendableBalance: new BigNumber(10),
+  }) as unknown as AccountLike;
+
 const createTransaction = (overrides?: Partial<Transaction>): Transaction =>
   ({
     family: "bitcoin",
@@ -187,6 +195,65 @@ describe("useSendFlowAmountReviewCore", () => {
     expect(result.current.reviewLabel).toBe("Review");
     expect(result.current.reviewShowIcon).toBe(true);
     expect(result.current.reviewDisabled).toBe(true);
+  });
+
+  it("keeps a disabled Review CTA when a token account lacks the token itself", () => {
+    const status = createStatus({ errors: { amount: { name: "NotEnoughBalance" } as Error } });
+    const { result } = renderHook(() =>
+      useSendFlowAmountReviewCore({
+        account: createTokenAccount(),
+        parentAccount: null,
+        transaction: createTransaction(),
+        status,
+        bridgePending: false,
+        transactionActions: { updateTransaction: jest.fn() } as never,
+        labels: mockLabels,
+      }),
+    );
+
+    expect(result.current.hasInsufficientFundsError).toBe(true);
+    expect(result.current.showGetFundsCta).toBe(false);
+    expect(result.current.reviewLabel).toBe("Review");
+    expect(result.current.reviewDisabled).toBe(true);
+  });
+
+  it("keeps a disabled Review CTA when the token's transfer fee takes it over the balance", () => {
+    const status = {
+      ...createStatus({ errors: { amount: { name: "NotEnoughBalance" } as Error } }),
+      totalSpent: new BigNumber(11),
+    };
+    const { result } = renderHook(() =>
+      useSendFlowAmountReviewCore({
+        account: createTokenAccount(),
+        parentAccount: null,
+        transaction: createTransaction({ amount: new BigNumber(10) }),
+        status,
+        bridgePending: false,
+        transactionActions: { updateTransaction: jest.fn() } as never,
+        labels: mockLabels,
+      }),
+    );
+
+    expect(result.current.showGetFundsCta).toBe(false);
+    expect(result.current.reviewDisabled).toBe(true);
+  });
+
+  it("offers Get funds when a token account holds the amount, so its parent's coin is short", () => {
+    const status = createStatus({ errors: { amount: { name: "NotEnoughBalance" } as Error } });
+    const { result } = renderHook(() =>
+      useSendFlowAmountReviewCore({
+        account: createTokenAccount(),
+        parentAccount: null,
+        transaction: createTransaction({ amount: new BigNumber(5) }),
+        status,
+        bridgePending: false,
+        transactionActions: { updateTransaction: jest.fn() } as never,
+        labels: mockLabels,
+      }),
+    );
+
+    expect(result.current.showGetFundsCta).toBe(true);
+    expect(result.current.reviewLabel).toBe("Get BTC");
   });
 
   it("sets reviewLabel to reviewCta when no insufficient funds error", () => {

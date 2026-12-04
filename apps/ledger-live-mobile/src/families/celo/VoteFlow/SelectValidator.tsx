@@ -1,11 +1,12 @@
 import { TrackScreen } from "@shared/analytics-react";
 import { useTheme } from "@react-navigation/native";
 import invariant from "invariant";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, StyleSheet, View, ListRenderItem } from "react-native";
 import SafeAreaView from "~/components/SafeAreaView";
 import { CeloValidatorGroup } from "@ledgerhq/live-common/families/celo/types";
 import { useValidatorGroups } from "@ledgerhq/live-common/families/celo/react";
+import { getCeloLedgerValidator } from "@ledgerhq/live-common/families/celo/logic";
 import { ScreenName } from "~/const";
 import ValidatorHead from "../ValidatorHead";
 import ValidatorRow from "../ValidatorRow";
@@ -23,6 +24,11 @@ export default function SelectValidator({ navigation, route }: Props) {
   invariant(account, "account must be defined");
   invariant(account.type === "Account", "account must be of type Account");
 
+  const ledgerValidator = useMemo(
+    () => getCeloLedgerValidator(account.currency),
+    [account.currency],
+  );
+
   const [searchQuery, setSearchQuery] = useState("");
 
   const validators = useValidatorGroups(searchQuery);
@@ -39,9 +45,15 @@ export default function SelectValidator({ navigation, route }: Props) {
 
   const renderItem: ListRenderItem<CeloValidatorGroup> = useCallback(
     ({ item }) => (
-      <ValidatorRow account={account} validator={item} onPress={onItemPress} amount={item.votes} />
+      <ValidatorRow
+        account={account}
+        validator={item}
+        onPress={onItemPress}
+        amount={item.votes}
+        ledgerValidator={ledgerValidator}
+      />
     ),
-    [onItemPress, account],
+    [onItemPress, account, ledgerValidator],
   );
 
   return (

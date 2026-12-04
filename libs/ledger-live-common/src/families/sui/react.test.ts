@@ -14,8 +14,15 @@ jest.mock("@ledgerhq/coin-sui/getStakingExtraByDigest", () => ({
 }));
 
 jest.mock("@ledgerhq/coin-sui/config", () => ({
-  __esModule: true,
-  default: { getCoinConfig: jest.fn(() => ({})) },
+  resolveContext: jest.fn(async () => ({ config: {}, logger: jest.fn() })),
+}));
+
+jest.mock("./context", () => ({
+  suiContext: { config: jest.fn(), logger: jest.fn() },
+}));
+
+jest.mock("./logic", () => ({
+  getSuiLedgerValidator: jest.fn(),
 }));
 
 jest.mock("../../account", () => ({
@@ -25,11 +32,14 @@ jest.mock("../../account", () => ({
 import { getCurrentSuiPreloadData } from "@ledgerhq/coin-sui/preload";
 import { getStakingExtraByDigest } from "@ledgerhq/coin-sui/getStakingExtraByDigest";
 import { getAccountCurrency } from "../../account";
-import { useGetExtraDetails } from "./react";
+import { suiContext } from "./context";
+import { getSuiLedgerValidator } from "./logic";
+import { useGetExtraDetails, useLedgerFirstShuffledValidatorsSui } from "./react";
 
 const mockedGetPreloadData = getCurrentSuiPreloadData as jest.Mock;
 const mockedGetStakingExtraByDigest = getStakingExtraByDigest as jest.Mock;
 const mockedGetAccountCurrency = getAccountCurrency as jest.Mock;
+const mockedLedgerValidator = getSuiLedgerValidator as jest.Mock;
 
 const DIGEST = "FwkKBfz8vqKLrPNjqWUz26PamUehgMKkFkYaoEMxuCsz";
 const VALIDATOR = "0xvalidator";
@@ -116,6 +126,37 @@ describe("useGetExtraDetails", () => {
     expect(result.current).toEqual({});
   });
 
+  it("logs a failed fallback lookup and leaves the details empty", async () => {
+    const error = new Error("node down");
+    mockedGetStakingExtraByDigest.mockRejectedValue(error);
+    const account = makeAccount([]);
+
+    const { result } = renderHook(() => useGetExtraDetails(account, "DELEGATE", DIGEST));
+
+    await waitFor(() =>
+      expect(suiContext.logger).toHaveBeenCalledWith("warn", "sui:staking-details-lookup-failed", {
+        error: "node down",
+      }),
+    );
+    expect(result.current).toEqual({});
+  });
+
+  it("does not log a lookup that fails after unmount", async () => {
+    let rejectLookup: (error: Error) => void = () => {};
+    mockedGetStakingExtraByDigest.mockImplementation(
+      () => new Promise((_resolve, reject) => (rejectLookup = reject)),
+    );
+    const account = makeAccount([]);
+
+    const { unmount } = renderHook(() => useGetExtraDetails(account, "DELEGATE", DIGEST));
+    await waitFor(() => expect(mockedGetStakingExtraByDigest).toHaveBeenCalledTimes(1));
+    unmount();
+    rejectLookup(new Error("node down"));
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(suiContext.logger).not.toHaveBeenCalled();
+  });
+
   it("returns {} for a non-staking op and never fetches", () => {
     const account = makeAccount([stakingOp({ validatorAddress: VALIDATOR, stakedAmount: STAKED })]);
 
@@ -123,5 +164,42 @@ describe("useGetExtraDetails", () => {
 
     expect(result.current).toEqual({});
     expect(mockedGetStakingExtraByDigest).not.toHaveBeenCalled();
+  });
+});
+
+describe("useLedgerFirstShuffledValidatorsSui", () => {
+  const currency = { id: "sui" } as Parameters<typeof useLedgerFirstShuffledValidatorsSui>[0];
+  const rich = { ...validator("0xrich", "Rich"), stakingPoolSuiBalance: "300" };
+  const ledger = { ...validator("0xledger", "Ledger"), stakingPoolSuiBalance: "10" };
+  const poor = { ...validator("0xpoor", "Poor"), stakingPoolSuiBalance: "1" };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockedGetPreloadData.mockReturnValue({ validators: [poor, ledger, rich] });
+  });
+
+  it("puts the validator the config names first, the others by stake", () => {
+    mockedLedgerValidator.mockReturnValue("0xledger");
+
+    const { result } = renderHook(() => useLedgerFirstShuffledValidatorsSui(currency, ""));
+
+    expect(mockedLedgerValidator).toHaveBeenCalledWith(currency);
+    expect(result.current.map(v => v.suiAddress)).toEqual(["0xledger", "0xrich", "0xpoor"]);
+  });
+
+  it("orders by stake alone when the Ledger validator is not in the list", () => {
+    mockedLedgerValidator.mockReturnValue("0xabsent");
+
+    const { result } = renderHook(() => useLedgerFirstShuffledValidatorsSui(currency, ""));
+
+    expect(result.current.map(v => v.suiAddress)).toEqual(["0xrich", "0xledger", "0xpoor"]);
+  });
+
+  it("filters by name or address", () => {
+    mockedLedgerValidator.mockReturnValue("0xledger");
+
+    const { result } = renderHook(() => useLedgerFirstShuffledValidatorsSui(currency, "poo"));
+
+    expect(result.current.map(v => v.suiAddress)).toEqual(["0xpoor"]);
   });
 });

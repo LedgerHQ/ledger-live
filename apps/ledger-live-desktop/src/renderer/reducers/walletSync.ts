@@ -57,7 +57,6 @@ export type WalletSyncState = {
   hasTrustchainBeenCreated: boolean | null;
   instances: TrustchainMember[];
   hasBeenfaked: boolean;
-  qrCodeUrl: string | null;
   qrCodePinCode: string | null;
   onboardingNewDevice: boolean;
 };
@@ -71,7 +70,6 @@ export const initialStateWalletSync: WalletSyncState = {
   instances: [],
   hasBeenfaked: false,
   qrCodePinCode: null,
-  qrCodeUrl: null,
   onboardingNewDevice: false,
 };
 
@@ -89,7 +87,6 @@ type HandlersPayloads = {
   WALLET_SYNC_CHANGE_ADD_INSTANCE: TrustchainMember;
   WALLET_SYNC_RESET: undefined;
   WALLET_SYNC_FAKED: boolean;
-  WALLET_SYNC_CHANGE_QRCODE_URL: string | null;
   WALLET_SYNC_CHANGE_QRCODE_PINCODE: string | null;
 };
 
@@ -138,13 +135,6 @@ const handlers: WalletSyncHandlers = {
   WALLET_SYNC_FAKED: (state: WalletSyncState, { payload }: { payload: boolean }) => ({
     ...state,
     hasBeenfaked: payload,
-  }),
-  WALLET_SYNC_CHANGE_QRCODE_URL: (
-    state: WalletSyncState,
-    { payload }: { payload: string | null },
-  ) => ({
-    ...state,
-    qrCodeUrl: payload,
   }),
   WALLET_SYNC_CHANGE_QRCODE_PINCODE: (
     state: WalletSyncState,

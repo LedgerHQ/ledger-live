@@ -6,7 +6,7 @@
  * the audited resolver call set rather than zero-filling fields we don't honestly populate.
  */
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
-import { log } from "@ledgerhq/logs";
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type { ClientWithCoreApi, SuiClientTypes } from "@mysten/sui/client";
 import type { TransactionPlugin } from "@mysten/sui/transactions";
 import { fromBase64, normalizeStructTag, toBase64 } from "@mysten/sui/utils";
@@ -35,8 +35,6 @@ const stub = (method: string) => () => {
 const DEFAULT_SUI_COIN_TYPE = "0x2::sui::SUI";
 /** Schema's `Address.balances(first:)` and `Address.objects(first:)` cap. */
 const GRAPHQL_PAGE_LIMIT = 50;
-/** Concurrency budget for `getObjects` parallel fetch — bounds proxy fan-out. */
-const GET_OBJECTS_CONCURRENCY = 10;
 /**
  * Hard cap on `getBalance` pagination — 20 pages × 50 entries = 1000 coin types.
  * Way above any realistic wallet; prevents a runaway loop if the schema ever
@@ -86,9 +84,12 @@ function makeTxShape(args: {
 
 /**
  * Build a `ClientWithCoreApi` whose resolver-critical methods route through
- * `api`. Pass to `Transaction.build({ client: makeSuiClientFromGraphQL(api) })`.
+ * `api`. Pass to `Transaction.build({ client: makeSuiClientFromGraphQL(api, { logger, concurrency }) })`.
  */
-export function makeSuiClientFromGraphQL(api: SuiGraphQLClient): ClientWithCoreApi {
+export function makeSuiClientFromGraphQL(
+  api: SuiGraphQLClient,
+  { logger, concurrency }: { logger: Logger; concurrency: number },
+): ClientWithCoreApi {
   const core: Record<string, unknown> = {
     // ===== Resolver critical-path =====
 
@@ -219,87 +220,83 @@ export function makeSuiClientFromGraphQL(api: SuiGraphQLClient): ClientWithCoreA
       options: SuiClientTypes.GetObjectsOptions<Include>,
     ): Promise<SuiClientTypes.GetObjectsResponse<Include>> {
       // Bounded fan-out: with N objects we'd otherwise issue N parallel
-      // queries against the proxy; cap at GET_OBJECTS_CONCURRENCY.
-      const results = await promiseAllBatched(
-        GET_OBJECTS_CONCURRENCY,
-        options.objectIds,
-        async id => {
-          try {
-            const res = await api.query({
-              query: OBJECT_BY_ADDRESS,
-              variables: { address: id },
-            });
-            const data = unwrap("ObjectByAddress", res);
-            const obj = data.object;
-            if (!obj) {
-              return new Error(`object ${id} not found`);
-            }
-            const ownerNode = obj.owner as
-              | {
-                  __typename?: string;
-                  address?: { address?: string };
-                  initialSharedVersion?: string;
-                }
-              | null
-              | undefined;
-            // Discriminated union projection — `__typename` from the schema → `$kind`.
-            // Schema field for the address-string: `AddressOwner.address.address`
-            // (the outer `address` is an `Address` object).
-            const owner = (() => {
-              switch (ownerNode?.__typename) {
-                case "AddressOwner":
-                case "ConsensusAddressOwner":
-                  return {
-                    $kind: "AddressOwner",
-                    AddressOwner: ownerNode.address?.address ?? "",
-                  };
-                case "Shared":
-                  return {
-                    $kind: "Shared",
-                    Shared: { initialSharedVersion: String(ownerNode.initialSharedVersion ?? "0") },
-                  };
-                case "Immutable":
-                  return { $kind: "Immutable", Immutable: true };
-                case "ObjectOwner":
-                  return {
-                    $kind: "ObjectOwner",
-                    ObjectOwner: ownerNode.address?.address ?? "",
-                  };
-                default:
-                  // Schema drift: an unknown `__typename` is silently coerced to
-                  // `Immutable` to keep the build flow alive, but log so the
-                  // drift surfaces in triage instead of producing wrong gas/owner.
-                  log("warn", "sui-graphql:unknown-owner-typename", {
-                    objectId: id,
-                    typename: ownerNode?.__typename ?? null,
-                  });
-                  return { $kind: "Immutable", Immutable: true };
-              }
-            })();
-            // `getInputObjects` (used by clear-signing for token transfers)
-            // requests `include.objectBcs: true` and reads the field; populate
-            // when the schema returned bytes (Base64 → Uint8Array).
-            const objectBcs = obj.objectBcs
-              ? (fromBase64(obj.objectBcs) as never)
-              : (undefined as never);
-            return {
-              objectId: obj.address,
-              version: String(obj.version),
-              digest: obj.digest ?? "",
-              owner: owner as never,
-              type: obj.asMoveObject?.contents?.type?.repr ?? "",
-              // Resolver-audit confirmed these aren't read on the build path.
-              content: undefined as never,
-              previousTransaction: undefined as never,
-              objectBcs,
-              json: undefined as never,
-              display: undefined as never,
-            } as SuiClientTypes.Object<Include>;
-          } catch (err) {
-            return err instanceof Error ? err : new Error(String(err));
+      // queries against the proxy; cap at `concurrency`.
+      const results = await promiseAllBatched(concurrency, options.objectIds, async id => {
+        try {
+          const res = await api.query({
+            query: OBJECT_BY_ADDRESS,
+            variables: { address: id },
+          });
+          const data = unwrap("ObjectByAddress", res);
+          const obj = data.object;
+          if (!obj) {
+            return new Error(`object ${id} not found`);
           }
-        },
-      );
+          const ownerNode = obj.owner as
+            | {
+                __typename?: string;
+                address?: { address?: string };
+                initialSharedVersion?: string;
+              }
+            | null
+            | undefined;
+          // Discriminated union projection — `__typename` from the schema → `$kind`.
+          // Schema field for the address-string: `AddressOwner.address.address`
+          // (the outer `address` is an `Address` object).
+          const owner = (() => {
+            switch (ownerNode?.__typename) {
+              case "AddressOwner":
+              case "ConsensusAddressOwner":
+                return {
+                  $kind: "AddressOwner",
+                  AddressOwner: ownerNode.address?.address ?? "",
+                };
+              case "Shared":
+                return {
+                  $kind: "Shared",
+                  Shared: { initialSharedVersion: String(ownerNode.initialSharedVersion ?? "0") },
+                };
+              case "Immutable":
+                return { $kind: "Immutable", Immutable: true };
+              case "ObjectOwner":
+                return {
+                  $kind: "ObjectOwner",
+                  ObjectOwner: ownerNode.address?.address ?? "",
+                };
+              default:
+                // Schema drift: an unknown `__typename` is silently coerced to
+                // `Immutable` to keep the build flow alive, but log so the
+                // drift surfaces in triage instead of producing wrong gas/owner.
+                logger("warn", "sui-graphql:unknown-owner-typename", {
+                  objectId: id,
+                  typename: ownerNode?.__typename ?? null,
+                });
+                return { $kind: "Immutable", Immutable: true };
+            }
+          })();
+          // `getInputObjects` (used by clear-signing for token transfers)
+          // requests `include.objectBcs: true` and reads the field; populate
+          // when the schema returned bytes (Base64 → Uint8Array).
+          const objectBcs = obj.objectBcs
+            ? (fromBase64(obj.objectBcs) as never)
+            : (undefined as never);
+          return {
+            objectId: obj.address,
+            version: String(obj.version),
+            digest: obj.digest ?? "",
+            owner: owner as never,
+            type: obj.asMoveObject?.contents?.type?.repr ?? "",
+            // Resolver-audit confirmed these aren't read on the build path.
+            content: undefined as never,
+            previousTransaction: undefined as never,
+            objectBcs,
+            json: undefined as never,
+            display: undefined as never,
+          } as SuiClientTypes.Object<Include>;
+        } catch (err) {
+          return err instanceof Error ? err : new Error(String(err));
+        }
+      });
       return { objects: results };
     },
 

@@ -1,3 +1,4 @@
+import { forgetDebugDevices } from "../actions/debugSettings";
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { speculosIdentifier } from "@ledgerhq/device-transport-kit-speculos";
@@ -142,6 +143,7 @@ const knownDevicesSlice = createSlice({
   },
   extraReducers: builder => {
     builder
+      .addCase(forgetDebugDevices, () => INITIAL_STATE)
       .addMatcher(
         (action): action is PayloadAction<Partial<SettingsState>> =>
           action.type === "FETCH_SETTINGS",

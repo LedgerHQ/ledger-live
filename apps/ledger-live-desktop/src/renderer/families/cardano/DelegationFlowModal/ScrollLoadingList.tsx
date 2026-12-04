@@ -43,7 +43,8 @@ const ScrollLoadingList = ({
     if (search !== "") {
       setScrollOffset(bufferSize);
     } else {
-      setScrollOffset(data.length - 20);
+      // Never below one buffer: a short first page must still fill the list enough to scroll.
+      setScrollOffset(Math.max(bufferSize, data.length - bufferSize));
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [data, scrollRef, bufferSize]);

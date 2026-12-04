@@ -3,7 +3,7 @@ import type { TonContext } from "../config";
 import { fetchAccount, fetchJettonWallets } from "../network";
 import { toJettonAsset } from "./address";
 
-/** Nothing is locked: the 0.02 TON floor is a send rule (`validateIntent`), not a reserve. */
+/** Nothing is locked: the minimum balance is a send rule (`validateIntent`), not a reserve. */
 export async function getBalance(context: TonContext, address: string): Promise<Balance[]> {
   const config = await context.config();
   const [account, jettonWallets] = await Promise.all([

@@ -16,7 +16,6 @@
             "theme": null,
             "region": null,
             "orderAccounts": "balance|desc",
-            "countervalueFirst": false,
             "autoLockTimeout": 10,
             "selectedTimeRange": "week",
             "currenciesSettings": {},
@@ -55,12 +54,6 @@
             "allowExperimentalApps": false,
             "enablePlatformDevTools": false,
             "catalogProvider": "production",
-            "enableLearnPageStagingUrl": false,
-            "swap": {
-                "hasAcceptedIPSharing": false,
-                "acceptedProviders": [],
-                "selectableCurrencies": []
-            },
             "vaultSigner": {
                 "enabled": false,
                 "host": "",

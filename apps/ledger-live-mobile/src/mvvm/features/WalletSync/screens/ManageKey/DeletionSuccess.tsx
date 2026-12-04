@@ -1,6 +1,7 @@
 import React from "react";
 import { Success } from "../../components/Success";
 import { useTranslation } from "~/context/Locale";
+import { useGeneralSettingsRoute } from "LLM/features/Settings/hooks/useGeneralSettingsRoute";
 import { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { WalletSyncNavigatorStackParamList } from "~/components/RootNavigator/types/WalletSyncNavigator";
 
@@ -16,11 +17,10 @@ type Props = BaseComposite<
 
 export function WalletSyncManageKeyDeletionSuccess({ navigation }: Props) {
   const { t } = useTranslation();
+  const getGeneralSettingsRoute = useGeneralSettingsRoute();
 
   function close(): void {
-    navigation.popTo(NavigatorName.Settings, {
-      screen: ScreenName.GeneralSettings,
-    });
+    navigation.popTo(NavigatorName.Settings, getGeneralSettingsRoute());
   }
 
   return (

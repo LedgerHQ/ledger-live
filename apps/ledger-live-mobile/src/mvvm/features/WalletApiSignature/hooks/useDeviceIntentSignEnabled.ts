@@ -29,3 +29,13 @@ export function useDeviceIntentSignAssignment(manifestId: string): DeviceIntentS
 export function useDeviceIntentSignEnabled(manifestId: string): boolean {
   return useDeviceIntentSignAssignment(manifestId).active;
 }
+
+export function useDeviceIntentFeeSelectionEnabled(manifestId: string): boolean {
+  const { active } = useDeviceIntentSignAssignment(manifestId);
+  const deviceIntentSignFlag = useFeature("llmWalletApiDeviceIntentSign");
+  const feeSelectionManifestIds = useMemo(
+    () => new Set(deviceIntentSignFlag?.params?.feeSelectionManifestIds ?? []),
+    [deviceIntentSignFlag?.params?.feeSelectionManifestIds],
+  );
+  return active && feeSelectionManifestIds.has(manifestId);
+}

@@ -14,14 +14,14 @@ const ETH = {
   id: CryptoOrTokenCurrencyIdSchema.parse("ethereum"),
   type: "CryptoCurrency" as const,
 };
-const on = { enabled: true, params: { excludedFamilies: [] } };
+const on = { enabled: true, params: { excludedCurrencyIds: [] } };
 
 const input = {
   flag: on,
   accounts,
   legacyAccountId: entry.legacyId,
   asset: ETH,
-  family: "evm",
+  currencyId: "ethereum",
   familyConfig: undefined,
   featureFlags: {},
   legacyAccount: { id: entry.legacyId },
@@ -43,8 +43,8 @@ describe("resolveReceiveRoute", () => {
       { legacyAccountId: AccountIdSchema.parse("js:2:ethereum:0xunknown:") },
     ],
     [
-      "the flag excludes the family",
-      { flag: { enabled: true, params: { excludedFamilies: ["evm"] } } },
+      "the flag excludes the currency",
+      { flag: { enabled: true, params: { excludedCurrencyIds: ["ethereum"] } } },
     ],
     ["the family config does not support it", { familyConfig: () => ({ isSupported: false }) }],
   ])("should keep the legacy flow when %s", (_case, overrides) => {

@@ -39,3 +39,12 @@ export class CeloEpochProcessingActive extends Error {
     if (fields) Object.assign(this, fields);
   }
 }
+
+/** Raised when a Celo coin config value is missing or malformed. */
+export class CeloInvalidConfigError extends Error {
+  override name = "CeloInvalidConfigError";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CeloInvalidConfigError");
+    if (fields) Object.assign(this, fields);
+  }
+}

@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js";
-import { TRANSFER_FEE } from "@ledgerhq/coin-internet_computer/consts";
 import { derivePrincipalFromPubkey } from "@ledgerhq/coin-internet_computer/logic/crypto";
 import { queryBalance } from "@ledgerhq/coin-internet_computer/network/api";
+import { DEFAULT_TRANSFER_FEE } from "@ledgerhq/coin-internet_computer/tuning";
 import type {
   ICPAccount,
   InternetComputerOperation,
@@ -48,9 +48,9 @@ function expectTransferSynced(
   );
   expect(operation).toBeDefined();
   expect(operation!.blockHeight).not.toBeNull();
-  expect(operation!.value.toFixed()).toBe(bn(amount + TRANSFER_FEE).toFixed());
+  expect(operation!.value.toFixed()).toBe(bn(amount + BigInt(DEFAULT_TRANSFER_FEE)).toFixed());
   expect(currentAccount.balance.toFixed()).toBe(
-    previousAccount.balance.minus(bn(amount + TRANSFER_FEE)).toFixed(),
+    previousAccount.balance.minus(bn(amount + BigInt(DEFAULT_TRANSFER_FEE))).toFixed(),
   );
   return operation!;
 }
@@ -80,7 +80,7 @@ const transactions: ScenarioTransaction<Transaction, ICPAccount>[] = [
       const operation = expectTransferSynced(previousAccount, currentAccount, SENT);
       expect(operation.type).toBe("OUT");
       expect(operation.recipients).toEqual([RECIPIENT]);
-      expect(await queryBalance(NODE_URL, RECIPIENT)).toBe(SENT);
+      expect(await queryBalance(NODE_URL, RECIPIENT, () => {})).toBe(SENT);
     },
   },
   {

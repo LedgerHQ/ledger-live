@@ -18,19 +18,6 @@ jest.mock("./useDepositQuote", () => ({
   usePerpsDepositQuote: (params: unknown) => mockUsePerpsDepositQuote(params),
 }));
 
-const mockUseWalletApiSpendableBalance = jest.fn<
-  { balance: BigNumber | undefined; isRefreshing: boolean },
-  [AccountLike | undefined]
->();
-jest.mock("./useWalletApiSpendableBalance", () => ({
-  useWalletApiSpendableBalance: (account: AccountLike | undefined) =>
-    mockUseWalletApiSpendableBalance(account),
-}));
-const readStoredBalance = (account: AccountLike | undefined) => ({
-  balance: account?.spendableBalance,
-  isRefreshing: false,
-});
-
 const mockCancelDepositRequest = jest.fn();
 jest.mock("./request", () => ({
   cancelDepositRequest: () => mockCancelDepositRequest(),
@@ -114,7 +101,6 @@ const errorEvents = (track: jest.Mock) =>
 describe("usePerpsDepositForm", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseWalletApiSpendableBalance.mockImplementation(readStoredBalance);
     mockUsePerpsDepositQuote.mockReturnValue(
       quoteState({
         quote: { amountTo: new BigNumber(19), quoteId: "q-1", errors: [] },
@@ -123,46 +109,53 @@ describe("usePerpsDepositForm", () => {
     );
   });
 
-  it("waits for the Wallet API balance before Max, the quote and Review", () => {
-    mockUseWalletApiSpendableBalance.mockReturnValue({ balance: undefined, isRefreshing: false });
-    const { result } = renderForm();
-
-    expect(result.current.maxAmount).toBeNull();
-    expect(result.current.statusError).toBeNull();
-    expect(result.current.canReview).toBe(false);
-    expect(mockUsePerpsDepositQuote).toHaveBeenLastCalledWith(
-      expect.objectContaining({ amount: "" }),
-    );
-  });
-
-  it("keeps the quote, and blocks Review, while a store refresh checks the balance again", () => {
-    const { result, rerender, params, track } = renderForm();
-    expect(result.current.canReview).toBe(true);
-    const quoteCalls = mockUsePerpsDepositQuote.mock.calls.length;
-
-    mockUseWalletApiSpendableBalance.mockImplementation(account => ({
-      balance: account?.spendableBalance,
-      isRefreshing: true,
-    }));
-    rerender({ ...params, depositAccount: { ...depositAccount } as TokenAccount });
-
-    expect(result.current.sentAmount).toBe("20");
-    expect(result.current.canReview).toBe(false);
-    expect(mockUsePerpsDepositQuote.mock.calls.slice(quoteCalls)).toEqual(
-      expect.arrayContaining([[expect.objectContaining({ amount: "20" })]]),
-    );
-    expect(errorEvents(track)).toEqual([]);
-  });
-
-  it("uses the Wallet API balance of the bridge for Max and the balance check", () => {
-    mockUseWalletApiSpendableBalance.mockImplementation(account => ({
-      balance: account === depositAccount ? new BigNumber("10000000") : account?.spendableBalance,
-      isRefreshing: false,
-    }));
-    const { result } = renderForm();
+  it("uses the spendable balance of a deposit account without balance rows for Max and the balance check", () => {
+    const { result } = renderForm({
+      depositAccount: { ...depositAccount, spendableBalance: new BigNumber("10000000") },
+    });
 
     expect(result.current.maxAmount).toBe(10);
     expect(result.current.statusError?.code).toBe("insufficientBalance");
+  });
+
+  it("uses only the public balance rows of the deposit account for Max and the balance check", () => {
+    const { result } = renderForm({
+      depositAccount: {
+        ...depositAccount,
+        balances: [
+          { value: new BigNumber("12000000"), locked: new BigNumber("2000000") },
+          { value: new BigNumber("38000000"), private: true },
+        ],
+      },
+    });
+
+    expect(result.current.maxAmount).toBe(10);
+    expect(result.current.statusError?.code).toBe("insufficientBalance");
+  });
+
+  it("reports an Aleo account that only holds private funds", () => {
+    const aleoAccount = {
+      type: "Account",
+      id: "js:2:aleo:aleo1funding:",
+      currency: {
+        type: "CryptoCurrency",
+        id: "aleo",
+        family: "aleo",
+        ticker: "ALEO",
+        units: [{ name: "Aleo", code: "ALEO", magnitude: 6 }],
+      },
+      spendableBalance: new BigNumber("500000000"),
+      balances: [{ value: new BigNumber(0) }, { value: new BigNumber("500000000"), private: true }],
+    } as unknown as Account;
+
+    const { result } = renderForm({
+      accounts: [aleoAccount, receiverAccount],
+      depositAccount: aleoAccount,
+      sourceCurrency: "ALEO",
+    });
+
+    expect(result.current.maxAmount).toBe(0);
+    expect(result.current.statusError?.code).toBe("aleoPrivateBalance");
   });
 
   it("asks for a quote for the converted amount and allows the review of a usable quote", () => {
@@ -306,7 +299,6 @@ describe("usePerpsDepositForm", () => {
 describe("usePerpsDepositForm refresh and analytics", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseWalletApiSpendableBalance.mockImplementation(readStoredBalance);
     mockUsePerpsDepositQuote.mockReturnValue(AMOUNT_TOO_LOW);
   });
 

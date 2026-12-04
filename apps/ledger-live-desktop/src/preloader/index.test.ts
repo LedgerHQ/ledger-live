@@ -8,15 +8,8 @@ jest.mock("electron", () => ({
 jest.mock("./bridge", () => ({
   installBridge: jest.fn(() => ({ appDirname: "/app/.webpack" })),
 }));
-jest.mock("@ledgerhq/react-ui/styles/index", () => ({
-  palettes: {
-    dark: { background: { default: "#000" } },
-    light: { background: { default: "#fff" } },
-  },
-}));
 
 const loadPreload = () => {
-  window.matchMedia = jest.fn().mockReturnValue({ matches: false });
   jest.isolateModules(() => {
     require("./index");
   });
@@ -30,12 +23,6 @@ const loadExposedApi = (): Window["api"] => {
 };
 
 describe("preload", () => {
-  it("should set the window background from the OS theme", () => {
-    loadPreload();
-
-    expect(ipcRenderer.send).toHaveBeenCalledWith(CHANNELS.setBackgroundColor, "#fff");
-  });
-
   it("should tell main the page is ready to show once the DOM is loaded", () => {
     jest.useFakeTimers();
     loadPreload();

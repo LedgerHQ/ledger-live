@@ -2,6 +2,7 @@ import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { firstValueFrom, toArray } from "rxjs";
 import * as signTransactionModule from "./sign";
+import { LockedDeviceError } from "../errors";
 import * as gateway from "../network/gateway";
 import {
   configOfCall,
@@ -18,6 +19,12 @@ jest.mock("../network/gateway");
 jest.mock("./sign");
 const mockedGateway = gateway as jest.Mocked<typeof gateway>;
 const mockedSignTransaction = signTransactionModule as jest.Mocked<typeof signTransactionModule>;
+
+const transportError = (statusCode: number) =>
+  Object.assign(new Error(`Ledger device: (0x${statusCode.toString(16)})`), {
+    name: "TransportStatusError",
+    statusCode,
+  });
 
 describe("onboard", () => {
   const mockPartyId = "test-party-id";
@@ -322,5 +329,51 @@ describe("onboard", () => {
         });
       },
     );
+
+    const onboardWithSigningError = (signingError: unknown) => {
+      mockedGateway.getPartyByPubKey.mockResolvedValue({
+        party_id: mockPartyId,
+        public_key: mockPublicKey,
+      });
+      mockedGateway.prepareOnboarding.mockResolvedValue({
+        party_id: mockPartyId,
+        party_name: "test-party-name",
+        public_key_fingerprint: "test-fingerprint",
+        transactions: {} as any,
+        challenge_nonce: "test-nonce",
+        challenge_deadline: 1735689599,
+      });
+      mockedSignTransaction.signTransaction.mockRejectedValueOnce(signingError);
+
+      const flow = buildOnboardAccount(mockSignerContext, mockContext)(
+        mockCurrency,
+        mockDeviceId,
+        createMockCantonAccount({ xpub: mockPartyId }),
+      );
+      return firstValueFrom(flow.pipe(toArray()));
+    };
+
+    describe("when signing fails", () => {
+      it("reports a rejection on the device as UserRefusedOnDevice", async () => {
+        await expect(onboardWithSigningError(transportError(0x6985))).rejects.toMatchObject({
+          name: "UserRefusedOnDevice",
+        });
+        expect(mockedGateway.submitOnboarding).not.toHaveBeenCalled();
+      });
+
+      it("reports a locked device as LockedDeviceError", async () => {
+        await expect(onboardWithSigningError(transportError(0x5515))).rejects.toStrictEqual(
+          new LockedDeviceError("errors.LockedDeviceError.description"),
+        );
+        expect(mockedGateway.submitOnboarding).not.toHaveBeenCalled();
+      });
+
+      it("passes any other error through", async () => {
+        const error = new Error("signing failed");
+
+        await expect(onboardWithSigningError(error)).rejects.toBe(error);
+        expect(mockedGateway.submitOnboarding).not.toHaveBeenCalled();
+      });
+    });
   });
 });

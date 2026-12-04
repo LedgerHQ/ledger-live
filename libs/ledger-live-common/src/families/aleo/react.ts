@@ -29,6 +29,7 @@ import {
   getClaimableStakingBalance,
   getStrategyConfig,
   getUnbondingDisplayState,
+  getUnspentPrivateRecords,
   getUnstakingBalance,
   hasPendingOperationType,
   isAleoAccount,
@@ -43,7 +44,6 @@ import type {
   AleoAccount,
   AleoTokenAccount,
   AleoUnbondingDisplayState,
-  AleoUnspentRecord,
   AleoValidator,
   SigningStrategy,
 } from "./types";
@@ -75,14 +75,6 @@ export interface UseAleoQuickAmountSelectorResult {
   totalSpendableBalance: BigNumber;
   selectedRecordsCount: number;
   selectStrategy: (tile: QuickAmountStrategyTile) => void;
-}
-
-function getUnspentPrivateRecords(account: AleoAccount | AleoTokenAccount): AleoUnspentRecord[] {
-  return (
-    (account.type === "TokenAccount"
-      ? account.unspentPrivateRecords
-      : account.aleoResources?.unspentPrivateRecords) ?? []
-  );
 }
 
 /**

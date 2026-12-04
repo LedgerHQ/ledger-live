@@ -2,9 +2,11 @@ import { act, renderHook } from "@testing-library/react";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
 import { track } from "@shared/analytics";
 import { useReceiveAddressSelection } from "./useReceiveAddressSelection";
+import { createReceiveTracking } from "../../tracking";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 
+const tracking = createReceiveTracking({ asset: "ethereum", network: "ethereum" });
 const Z_ADDR = "u1shieldedaddressexample0000000000000000000000000000";
 
 describe("useReceiveAddressSelection", () => {
@@ -12,7 +14,7 @@ describe("useReceiveAddressSelection", () => {
 
   it("should show the only address right away", () => {
     const receive = mockAccountReceive();
-    const { result } = renderHook(() => useReceiveAddressSelection(receive));
+    const { result } = renderHook(() => useReceiveAddressSelection(receive, tracking));
 
     expect(result.current.isSelecting).toBe(false);
     expect(result.current.selected?.address).toBe(receive.address);
@@ -20,7 +22,7 @@ describe("useReceiveAddressSelection", () => {
   });
 
   it("should select nothing before the receive is read", () => {
-    const { result } = renderHook(() => useReceiveAddressSelection(undefined));
+    const { result } = renderHook(() => useReceiveAddressSelection(undefined, tracking));
 
     expect(result.current).toEqual(
       expect.objectContaining({ options: [], selected: undefined, isSelecting: false }),
@@ -29,7 +31,7 @@ describe("useReceiveAddressSelection", () => {
 
   it("should let the user pick the shielded address of a Zcash account, then go back", () => {
     const receive = mockAccountReceive({ shielded: { address: Z_ADDR } });
-    const { result } = renderHook(() => useReceiveAddressSelection(receive));
+    const { result } = renderHook(() => useReceiveAddressSelection(receive, tracking));
 
     expect(result.current.isSelecting).toBe(true);
     expect(result.current.selected).toBeUndefined();
@@ -47,7 +49,7 @@ describe("useReceiveAddressSelection", () => {
 
   it("should track the public address choice", () => {
     const receive = mockAccountReceive({ shielded: { address: Z_ADDR } });
-    const { result } = renderHook(() => useReceiveAddressSelection(receive));
+    const { result } = renderHook(() => useReceiveAddressSelection(receive, tracking));
 
     act(() => result.current.select("transparent"));
 

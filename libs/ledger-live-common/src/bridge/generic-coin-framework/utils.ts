@@ -968,6 +968,22 @@ function computeOperationValue(
   return new BigNumber(op.value.toString());
 }
 
+export function isNftCoreOp(operation: CoreOperation): boolean {
+  return (
+    typeof operation.details?.ledgerOpType === "string" &&
+    ["NFT_IN", "NFT_OUT"].includes(operation.details?.ledgerOpType)
+  );
+}
+
+export function isIncomingCoreOp(operation: CoreOperation): boolean {
+  const type =
+    typeof operation.details?.ledgerOpType === "string"
+      ? operation.details.ledgerOpType
+      : operation.type;
+
+  return type === "IN";
+}
+
 export function adaptCoreOperationToLiveOperation(
   accountId: string,
   op: CoreOperation,

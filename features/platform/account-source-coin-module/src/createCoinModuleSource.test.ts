@@ -1,7 +1,12 @@
-import { createAccountDataRouter, type AccountDataSource } from "@domain/api-account-data";
+import {
+  AccountDataNotServedError,
+  createAccountDataRouter,
+  type AccountDataSource,
+} from "@domain/api-account-data";
+import { AccountReceiveSchema } from "@domain/entity-account-receive";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { AccountDataSourceIdSchema } from "@domain/entity-account-data";
-import type { AccountDescriptor } from "@domain/entity-account-descriptor";
+import { AccountKeySchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { Balance } from "@ledgerhq/coin-module-framework/api/types";
 import { DerivationPathSchema } from "@domain/entity-derivation";
 import { NetworkIdSchema } from "@domain/entity-network";
@@ -23,7 +28,7 @@ const utxo: AccountDescriptor = {
   version: "2",
   type: "utxo",
   network: NetworkIdSchema.parse("bitcoin"),
-  key: XPUB,
+  key: AccountKeySchema.parse(XPUB),
   path: DerivationPathSchema.parse("m/84h/0h/0h"),
 };
 
@@ -32,7 +37,7 @@ const address = (network: string, value: string): AccountDescriptor => ({
   version: "2",
   type: "address",
   network: NetworkIdSchema.parse(network),
-  key: value,
+  key: AccountKeySchema.parse(value),
   path: DerivationPathSchema.parse("m/44h/60h/0h/0/0"),
 });
 
@@ -610,6 +615,76 @@ describe("createCoinModuleSource", () => {
   });
 });
 
+const receiveOf = ({ key, path }: AccountDescriptor) =>
+  AccountReceiveSchema.parse({
+    address: key,
+    verification: { type: "address", path, address: key },
+  });
+
+describe("receive", () => {
+  const isReceiveFromDescriptor = jest.fn(
+    ({ type, network }: AccountDescriptor) => type === "address" && network !== "hedera",
+  );
+  const receiveFromDescriptor = jest.fn(receiveOf);
+  const host: CoinModuleHost = {
+    isCurrencySupported: id => ["bitcoin", "ethereum", "hedera"].includes(id),
+    readsXpub: () => true,
+    getApi: async () => undefined,
+    isReceiveFromDescriptor,
+    receiveFromDescriptor,
+  };
+  const hedera = address("hedera", "0.0.1234");
+  const fullSyncReceive = jest.fn(async () => receiveOf(address("ethereum", "0xfallback")));
+  const routerOf = (coinModuleHost: CoinModuleHost) =>
+    createAccountDataRouter([
+      createCoinModuleSource(coinModuleHost),
+      { ...fallback, read: { receive: fullSyncReceive } },
+    ]);
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it("serves an account the host reads the receive of from its descriptor", () => {
+    const { supports } = createCoinModuleSource(host);
+    expect(supports(ethereum, "receive")).toBe(true);
+    expect(supports(ethereum, "balance")).toBe(true);
+  });
+
+  it("leaves to the next source a utxo account, a key that is not the receive address, and a currency without coin module", () => {
+    const { supports } = createCoinModuleSource(host);
+    expect(supports(utxo, "receive")).toBe(false);
+    expect(supports(hedera, "receive")).toBe(false);
+    expect(supports(address("ethereum_sepolia", "0x1"), "receive")).toBe(false);
+    expect(supports(hedera, "balance")).toBe(true);
+  });
+
+  it("serves no receive when the host does not read it from the descriptor", () => {
+    expect(createCoinModuleSource(hostOf({}).host).supports(ethereum, "receive")).toBe(false);
+  });
+
+  it("reads the receive from the descriptor, with no FullSync", async () => {
+    await expect(routerOf(host).read("receive", ethereum)).resolves.toMatchObject({
+      sourceId: "coin-module",
+      data: receiveOf(ethereum),
+    });
+    expect(receiveFromDescriptor).toHaveBeenCalledWith(ethereum);
+    expect(fullSyncReceive).not.toHaveBeenCalled();
+  });
+
+  it("goes straight to FullSync for an account it does not serve", async () => {
+    await expect(routerOf(host).read("receive", hedera)).resolves.toMatchObject({
+      sourceId: "full-sync",
+    });
+    expect(receiveFromDescriptor).not.toHaveBeenCalled();
+  });
+
+  it("refuses to read the receive of an account it does not serve", async () => {
+    const read = createCoinModuleSource(host).read?.receive;
+    await expect(read?.(targetOf(hedera), undefined)).rejects.toThrow(AccountDataNotServedError);
+    await expect(read?.(targetOf(utxo), undefined)).rejects.toThrow(AccountDataNotServedError);
+    expect(receiveFromDescriptor).not.toHaveBeenCalled();
+  });
+});
+
 describe("accountStatus", () => {
   const target = { accountUUID: computeAccountUUID(ethereum), descriptor: ethereum };
 
@@ -706,4 +781,139 @@ describe("accountStatus", () => {
       });
     },
   );
+});
+
+describe("staking", () => {
+  it("reads paginated staking positions from getStakes and normalizes finalizable positions", async () => {
+    const getStakes = jest
+      .fn()
+      .mockResolvedValueOnce({
+        items: [
+          {
+            uid: "stake-1",
+            address: "0xabc",
+            delegate: "0xval1",
+            state: "active",
+            actions: ["undelegate"],
+            asset: { type: "native" },
+            amount: 1000n,
+            amountRewarded: 25n,
+          },
+        ],
+        next: "page-2",
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            uid: "finalizable-1",
+            address: "0xabc",
+            delegate: "0xval2",
+            state: "inactive",
+            actions: ["withdraw"],
+            asset: { type: "native" },
+            amount: 400n,
+            stateUpdatedAt: new Date("2026-12-31T00:00:00.000Z"),
+          },
+        ],
+      });
+    const source = createCoinModuleSource({
+      ...hostOf({}).host,
+      getStakingApi: async () => ({ getStakes }),
+    });
+
+    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
+    expect(getStakes).toHaveBeenCalledTimes(2);
+    expect(data).toEqual({
+      positions: [
+        {
+          id: "stake-1",
+          assetId: "ethereum",
+          validatorAddress: "0xval1",
+          state: "active",
+          actions: ["undelegate"],
+          amount: "1000",
+          pendingRewards: "25",
+        },
+        {
+          id: "finalizable-1",
+          assetId: "ethereum",
+          validatorAddress: "0xval2",
+          state: "withdrawable",
+          actions: ["withdraw"],
+          amount: "400",
+          completionDate: "2026-12-31T00:00:00.000Z",
+        },
+      ],
+      redelegations: [],
+    });
+  });
+
+  it("parses numeric Unix-second availableAt timestamps (Celo withdrawals)", async () => {
+    const unlockSeconds = 1_798_761_600; // 2027-01-01T00:00:00.000Z
+    const source = createCoinModuleSource({
+      ...hostOf({}).host,
+      getStakingApi: async () => ({
+        getStakes: async () => ({
+          items: [
+            {
+              uid: "celo-withdraw-1",
+              address: "0xabc",
+              state: "deactivating",
+              actions: [],
+              asset: { type: "native" },
+              amount: 500n,
+              details: { availableAt: unlockSeconds },
+            },
+          ],
+        }),
+      }),
+    });
+
+    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
+    expect(data.positions[0]?.completionDate).toBe("2027-01-01T00:00:00.000Z");
+  });
+
+  it("suppresses actions when details explicitly report no stake or withdraw authority", async () => {
+    const source = createCoinModuleSource({
+      ...hostOf({}).host,
+      getStakingApi: async () => ({
+        getStakes: async () => ({
+          items: [
+            {
+              uid: "sol-locked-1",
+              address: "0xabc",
+              state: "active",
+              actions: ["delegate", "undelegate", "withdraw"],
+              asset: { type: "native" },
+              amount: 1000n,
+              details: { canStake: false, canWithdraw: false },
+            },
+          ],
+        }),
+      }),
+    });
+
+    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
+    expect(data.positions[0]?.actions).toEqual([]);
+  });
+
+  it("falls through to the next source when staking pagination does not advance", async () => {
+    const stakingFallback: AccountDataSource = {
+      id: AccountDataSourceIdSchema.parse("full-sync"),
+      supports: () => true,
+      read: { staking: async () => ({ positions: [], redelegations: [] }) },
+    };
+    const source = createCoinModuleSource({
+      ...hostOf({}).host,
+      getStakingApi: async () => ({
+        getStakes: async () => ({ items: [], next: "stuck" }),
+      }),
+    });
+
+    const answer = await createAccountDataRouter([source, stakingFallback]).read(
+      "staking",
+      ethereum,
+    );
+    expect(answer.sourceId).toBe("full-sync");
+  });
 });

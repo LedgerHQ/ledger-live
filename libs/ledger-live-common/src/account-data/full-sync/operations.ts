@@ -21,14 +21,39 @@ const toOperationId = (assetId: string, op: Operation, internalIndex?: number): 
 const isTokenInternal = ({ extra }: Operation) =>
   typeof extra === "object" && extra !== null && "assetReference" in extra;
 
-const toRow = (
-  nativeId: string,
-  assetId: string,
-  op: Operation,
+const isConfirmed = (
   pending: boolean,
-  parentId?: OperationId,
-  internalIndex?: number,
-): AccountOperation | undefined => {
+  opBlockHeight: number | null | undefined,
+  accountBlockHeight: number,
+  confirmationsNb: number,
+): boolean => {
+  if (pending || opBlockHeight == null || opBlockHeight <= 0 || accountBlockHeight <= 0) {
+    return false;
+  }
+  return accountBlockHeight - opBlockHeight + 1 >= confirmationsNb;
+};
+
+type RowInput = {
+  nativeId: string;
+  assetId: string;
+  op: Operation;
+  pending: boolean;
+  accountBlockHeight: number;
+  confirmationsNb: number;
+  parentId?: OperationId;
+  internalIndex?: number;
+};
+
+const toRow = ({
+  nativeId,
+  assetId,
+  op,
+  pending,
+  accountBlockHeight,
+  confirmationsNb,
+  parentId,
+  internalIndex,
+}: RowInput): AccountOperation | undefined => {
   const parsed = AccountOperationSchema.safeParse({
     id: toOperationId(assetId, op, internalIndex),
     hash: op.hash,
@@ -39,7 +64,7 @@ const toRow = (
     fee: assetId === nativeId && internalIndex === undefined ? toAmount(op.fee) : "0",
     senders: op.senders.filter(Boolean),
     recipients: op.recipients.filter(Boolean),
-    blockHeight: pending ? null : (op.blockHeight ?? null),
+    confirmed: isConfirmed(pending, op.blockHeight, accountBlockHeight, confirmationsNb),
     // An invalid legacy date would throw: an empty one lets the schema reject the row instead.
     date: Number.isNaN(op.date.getTime()) ? "" : op.date.toISOString(),
     hasFailed: op.hasFailed,
@@ -63,6 +88,7 @@ const byPendingThenNewest = (a: Group, b: Group) =>
 export function toAccountOperations(
   account: Account,
   query?: AccountOperationsQuery,
+  confirmationsNb = 1,
 ): AccountOperationsPage {
   const nativeId = account.currency.id;
   const assetIdOf = new Map<string, string>([[account.id, nativeId]]);
@@ -89,7 +115,16 @@ export function toAccountOperations(
     internalIndex?: number,
   ) => {
     if (stale.has(op)) return undefined;
-    const mapped = toRow(nativeId, assetId, op, pending, parentId, internalIndex);
+    const mapped = toRow({
+      nativeId,
+      assetId,
+      op,
+      pending,
+      accountBlockHeight: account.blockHeight,
+      confirmationsNb,
+      parentId,
+      internalIndex,
+    });
     if (!mapped || seen.has(mapped.id)) return undefined;
     seen.add(mapped.id);
     return mapped;
@@ -109,7 +144,7 @@ export function toAccountOperations(
       const child = row(assetId, internal, pending, parent.id, index);
       if (child) rows.push(child);
     });
-    groups.push({ pending: parent.blockHeight === null, date: parent.date, rows });
+    groups.push({ pending: !parent.confirmed, date: parent.date, rows });
   };
 
   const pushOperations = (assetId: string, operations: Operation[], pending: boolean) => {

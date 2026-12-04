@@ -6,6 +6,7 @@ import { Transaction } from "@ledgerhq/live-common/families/celo/types";
 import {
   activatableVotes,
   fallbackValidatorGroup,
+  getCeloLedgerValidator,
 } from "@ledgerhq/live-common/families/celo/logic";
 import { TrackScreen } from "@shared/analytics-react";
 import Box from "~/renderer/components/Box";
@@ -60,6 +61,10 @@ const StepVote = ({
   );
   const bridge = useAccountBridge<Transaction>(account, parentAccount);
   const unit = useAccountUnit(account);
+  const ledgerValidator = useMemo(
+    () => getCeloLedgerValidator(account.currency),
+    [account.currency],
+  );
 
   const onChange = useCallback(
     (recipient: string) => {
@@ -106,6 +111,7 @@ const StepVote = ({
               validatorGroup={validatorGroup}
               unit={unit}
               amount={vote.amount}
+              ledgerValidator={ledgerValidator}
             ></ActivateValidatorGroupRow>
           );
         })}

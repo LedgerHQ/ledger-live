@@ -3,13 +3,19 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Unit } from "@domain/entity-currency-unit";
 import type { XrpTokenStandard } from "@ledgerhq/coin-xrp/config";
 import { getSeparators } from "@ledgerhq/live-currency-format";
-import type { Account, AccountBridge } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountBridge,
+  AccountLike,
+  TokenAccount,
+  OperationType,
+} from "@ledgerhq/types-live";
 import { formatCurrencyUnit } from "../../currencies";
 import { getXrpEnabledTokenStandards } from "./config";
 import { IOU_DIGITS, MAX_TRUST_LIMIT, isMaxTrustLimit } from "./logicPublic";
 import type { Transaction, TransactionStatus, XrpTokenAccount } from "./types";
 
-export type RemoveBlocker = "pending" | "frozen";
+export type RemoveBlocker = "pending" | "frozen" | "notAuthorized";
 
 type TrustLineFields = Readonly<{
   token: TokenCurrency;
@@ -38,10 +44,14 @@ export function heldXrpTokenIds(account: Account): ReadonlySet<string> {
   );
 }
 
-export function hasPendingXrpTokenRemoval(account: Account, token: TokenCurrency): boolean {
+export function hasPendingXrpTokenOperation(
+  account: Account,
+  token: TokenCurrency,
+  type: OperationType,
+): boolean {
   return account.pendingOperations.some(operation => {
     const raw = operation.transactionRaw;
-    if (operation.type !== "OPT_OUT" || !raw) return false;
+    if (operation.type !== type || !raw) return false;
     if (!("assetReference" in raw) || !("assetOwner" in raw)) return false;
 
     return raw.assetReference === token.tokenIdentifier && raw.assetOwner === token.contractAddress;
@@ -64,22 +74,52 @@ export function getRemoveBlocker(
   account: Account,
   tokenAccount: XrpTokenAccount,
 ): RemoveBlocker | undefined {
-  if (hasPendingXrpTokenRemoval(account, tokenAccount.token)) return "pending";
+  if (hasPendingXrpTokenOperation(account, tokenAccount.token, "OPT_OUT")) return "pending";
   if (tokenAccount.xrpResources?.isLocked) return "frozen";
+  // Only an empty token can be removed, and an unapproved one can't be sent to empty it
+  if (tokenAccount.xrpResources?.isAuthorized === false && tokenAccount.balance.gt(0)) {
+    return "notAuthorized";
+  }
 
   return undefined;
 }
 
-/** The tokens the account can add: held tokens are managed elsewhere. */
-export function filterTokenOptions(tokens: TokenCurrency[], account: Account): TokenCurrency[] {
+export function isFrozenToken(
+  account: AccountLike,
+  parentAccount: Account | null | undefined,
+): boolean {
+  if (account.type !== "TokenAccount" || !parentAccount) return false;
+  if (enabledXrpTokenStandards(parentAccount.currency.id).size === 0) return false;
+
+  const tokenAccount: XrpTokenAccount = account;
+
+  return !!tokenAccount.xrpResources?.isLocked;
+}
+
+export function getFrozenTokens(
+  tokenAccounts: readonly TokenAccount[],
+  parentAccount: Account | null | undefined,
+): TokenCurrency[] {
+  return tokenAccounts
+    .filter(tokenAccount => isFrozenToken(tokenAccount, parentAccount))
+    .map(tokenAccount => tokenAccount.token);
+}
+
+/** The tokens the account can add: held tokens are managed elsewhere, hidden ones would be added out of sight. */
+export function filterTokenOptions(
+  tokens: TokenCurrency[],
+  account: Account,
+  hiddenTokenIds: readonly string[] = [],
+): TokenCurrency[] {
   const standards = enabledXrpTokenStandards(account.currency.id);
-  const heldTokenIds = heldXrpTokenIds(account);
+  const excludedTokenIds = new Set([...heldXrpTokenIds(account), ...hiddenTokenIds]);
 
   return tokens.filter(token => {
     if (token.parentCurrencyId !== account.currency.id) return false;
     if (token.delisted) return false;
     if (!standardOf(standards, token)) return false;
-    if (heldTokenIds.has(token.id)) return false;
+    if (excludedTokenIds.has(token.id)) return false;
+    if (hasPendingXrpTokenOperation(account, token, "OPT_IN")) return false;
 
     return token.contractAddress !== account.freshAddress;
   });
@@ -160,7 +200,7 @@ export function getLimitError(status: TransactionStatus): Error | undefined {
   return amountError && LIMIT_ERRORS.has(amountError.name) ? amountError : undefined;
 }
 
-/** The XRP the account lacks, from coin-xrp's `NotEnoughSpendableBalance` error: "0.200016 XRP" */
+/** The XRP balance a transaction needs, from coin-xrp's `NotEnoughSpendableBalance`: "1.20001 XRP" */
 export function getMinimumAmount(error: Error | undefined): string | undefined {
   if (error?.name !== "NotEnoughSpendableBalance" || !("minimumAmount" in error)) return undefined;
 
@@ -213,7 +253,7 @@ export function formatTrustLimit({
 
   return (
     formatLongTrustLimit(limit, unit, locale) ??
-    formatCurrencyUnit(unit, limit, { discreet, locale, showCode: true })
+    formatCurrencyUnit(unit, limit, { discreet, locale, showCode: true, disableRounding: true })
   );
 }
 

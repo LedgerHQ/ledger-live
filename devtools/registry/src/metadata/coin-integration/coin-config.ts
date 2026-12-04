@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { CoinConfigToolProps } from "@devtools/coin-config";
 
 export const coinConfig: ToolMetadata = {
-  label: "coin-config",
+  label: "Coin config",
   kind: ToolKind.SHARED,
   category: Category.CONFIGURATION,
   owner: "Coin Integration",

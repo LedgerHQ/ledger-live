@@ -193,7 +193,7 @@ export async function handOverAndReturn(
 ): Promise<void> {
   actor.send({ type: "USER_ACCEPT" });
   await settle();
-  actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId });
+  actor.send({ type: "FIRMWARE_UPDATE_FLOW_CLOSED", sessionId, reason: "userClosed" });
   await settle();
   await leaveSuccessScreen(actor);
 }

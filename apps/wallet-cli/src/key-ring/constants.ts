@@ -13,6 +13,6 @@ export const AGENT_INTENT_TRUSTCHAIN_URLS = {
 
 // Cloud Sync backend per Agent Intent environment, paired with AGENT_INTENT_TRUSTCHAIN_URLS.
 export const CLOUD_SYNC_API_URLS = {
-  staging: "https://cloud-sync-backend.api.aws.stg.ldg-tech.com",
+  staging: "https://cloud-sync-backend.api.ledger-test.com",
   production: "https://cloud-sync.api.live.ledger.com",
 } as const;

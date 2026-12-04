@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen } from "@tests/test-renderer";
-import { quitConfirmationTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { quitConfirmationTestIds } from "@features/flow-device-onboarding/testing";
 import { QuitConfirmation } from "./index";
 
 jest.mock("@ledgerhq/lumen-ui-rnative", () => {

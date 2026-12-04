@@ -20,6 +20,26 @@ describe("useSettingsRowSelectSheet", () => {
     expect(result.current.items).toEqual(options);
   });
 
+  it("gives the visual of each option and of the selected one", () => {
+    const { result } = renderHook(() =>
+      useSettingsRowSelectSheet({
+        type: "select",
+        value: "bitcoin",
+        options: [
+          { value: "bitcoin", label: "Bitcoin", leading: "bitcoin-icon" },
+          { value: "ethereum", label: "Ethereum", leading: "ethereum-icon" },
+        ],
+        onSelectOption: jest.fn(),
+      }),
+    );
+
+    expect(result.current.selectedLeading).toBe("bitcoin-icon");
+    expect(result.current.items).toEqual([
+      { value: "bitcoin", label: "Bitcoin", description: undefined, leading: "bitcoin-icon" },
+      { value: "ethereum", label: "Ethereum", description: undefined, leading: "ethereum-icon" },
+    ]);
+  });
+
   it("opens and closes the sheet", () => {
     const { result } = renderSheet();
 

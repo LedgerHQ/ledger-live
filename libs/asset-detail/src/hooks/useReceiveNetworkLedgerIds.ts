@@ -29,7 +29,7 @@ export function resolveNetworkLedgerIds(
 
   let currencyMatch: string[] | undefined;
   for (const [metaId, meta] of Object.entries(data.cryptoAssets)) {
-    const ledgerIds = Object.values(meta.assetsIds);
+    const ledgerIds = Object.values<string>(meta.assetsIds);
     if (marketApiId && toSlug(metaId) === marketApiId) return ledgerIds;
     if (!currencyMatch && currencyId && ledgerIds.includes(currencyId)) currencyMatch = ledgerIds;
   }

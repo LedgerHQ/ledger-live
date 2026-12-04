@@ -30,7 +30,7 @@ export function RecipientIntroCard() {
         >
           <div className="flex w-full items-center gap-8">
             <div className="flex min-w-0 flex-1 items-center">
-              <div className="flex h-40 w-40 shrink-0 items-center justify-center -mr-6">
+              <div className="flex h-40 w-40 shrink-0 items-center justify-center -me-6">
                 <Information size={24} />
               </div>
               <span className="body-2-semi-bold mx-12">{t("newSendFlow.securityInfo.title")}</span>

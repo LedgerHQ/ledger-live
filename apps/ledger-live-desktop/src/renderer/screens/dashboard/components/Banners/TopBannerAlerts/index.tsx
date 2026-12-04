@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import { TopBannerContainer } from "../TopBannerContainer";
-import ClearCacheBanner from "~/renderer/components/ClearCacheBanner";
+import { ClearCacheBanner } from "LLD/components/ClearCacheBanner";
 import CurrencyDownStatusAlert from "~/renderer/components/CurrencyDownStatusAlert";
 import { currenciesSelector } from "~/renderer/reducers/accounts";
 import { useSelector } from "LLD/hooks/redux";
@@ -14,7 +14,7 @@ export const TopBannerAlerts = memo(function TopBannerAlerts() {
 
   return (
     <TopBannerContainer>
-      <ClearCacheBanner />
+      <ClearCacheBanner className="mb-32" />
       <CurrencyDownStatusAlert currencies={currencies} hideStatusIncidents />
     </TopBannerContainer>
   );

@@ -77,7 +77,7 @@ export default function FeatureIntroContent({
         ) : (
           <div className={FEATURE_INTRO_HERO_PLACEHOLDER_CLASSNAME} aria-hidden />
         )}
-        <div className="relative right-auto flex w-full min-w-0 flex-col gap-[unset]">
+        <div className="relative end-auto flex w-full min-w-0 flex-col gap-[unset]">
           <AwarenessModalClampedText
             text={title}
             maxLines={FEATURE_INTRO_TEXT_LINE_LIMITS.title}

@@ -9,4 +9,4 @@
 > [!NOTE]
 > **Status: STABLE** — Production-ready; API is considered stable.
 
-Ledger Hardware Wallet ETH JavaScript bindings via DMK or legacy hw-app-eth.
+Ledger Hardware Wallet ETH JavaScript bindings via the DMK.

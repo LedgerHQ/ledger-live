@@ -10,10 +10,9 @@ import IconChartLine from "~/renderer/icons/ChartLine";
 import DelegateIcon from "~/renderer/icons/Delegate";
 import { openURL } from "~/renderer/linking";
 import { Header } from "./Header";
-import { FIGMENT_SUI_VALIDATOR_ADDRESS } from "@ledgerhq/live-common/families/sui/constants";
 import { openModal } from "~/renderer/actions/modals";
 import { getAddressExplorer, getDefaultExplorerView } from "@domain/entity-currency-crypto";
-import { canStake } from "@ledgerhq/live-common/families/sui/logic";
+import { canStake, getSuiLedgerValidator } from "@ledgerhq/live-common/families/sui/logic";
 import { useSuiMappedStakingPositions } from "@ledgerhq/live-common/families/sui/react";
 import ToolTip from "~/renderer/components/Tooltip";
 import Text from "~/renderer/components/Text";
@@ -60,16 +59,17 @@ const Staking = ({ account }: { account: SuiAccount }) => {
     [account, dispatch],
   );
   const explorerView = getDefaultExplorerView(account.currency);
+  const ledgerValidator = getSuiLedgerValidator(account.currency);
   const onExternalLink = useCallback(
     (address: string) => {
-      if (address === FIGMENT_SUI_VALIDATOR_ADDRESS) {
+      if (address === ledgerValidator) {
         openURL(urls.ledgerValidator);
       } else {
         const srURL = explorerView && getAddressExplorer(explorerView, address);
         if (srURL) openURL(srURL);
       }
     },
-    [explorerView],
+    [explorerView, ledgerValidator],
   );
   const hasStakingPositions = stakes.length > 0;
   return (
@@ -106,6 +106,7 @@ const Staking = ({ account }: { account: SuiAccount }) => {
           {mappedStakingPositions.map((stakingPosition, rowIndex) => (
             <Row
               key={stakingPosition.stakedSuiId}
+              currency={account.currency}
               stakingPosition={stakingPosition}
               onManageAction={onRedirect}
               onExternalLink={onExternalLink}

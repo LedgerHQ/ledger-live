@@ -1,11 +1,8 @@
+import { useRestoreDismissal } from "@features/flow-device-onboarding";
 import { act, renderHook } from "@tests/test-renderer";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import {
-  useRestoreDismissal,
-  useUnseededFunnelViewModel,
-  type UnseededFunnelInput,
-} from "./useUnseededFunnelViewModel";
+import { useUnseededFunnelViewModel, type UnseededFunnelInput } from "./useUnseededFunnelViewModel";
 
 const device = {
   deviceId: "device-id",
@@ -32,7 +29,7 @@ function input(
     firmwareVersion: "1.8.0",
     availableFirmwareVersion: null,
     firmwareDeclined: false,
-    returnsWithoutUpdate: 0,
+    skipNeedsConfirmation: false,
     reportsRecoveryKey: true,
     device,
     connectionError: null,

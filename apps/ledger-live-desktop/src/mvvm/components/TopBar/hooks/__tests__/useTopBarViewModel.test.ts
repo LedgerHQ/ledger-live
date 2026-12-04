@@ -2,6 +2,8 @@ import { Code, Devices, Eye, Experiment, Refresh } from "@ledgerhq/lumen-ui-reac
 import { createElement } from "react";
 import { MemoryRouter } from "react-router";
 import { renderHook } from "tests/testSetup";
+import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
+import { shouldShowNightlyLayer } from "LLD/components/NightlyLayer/utils/shouldShowNightlyLayer";
 import useTopBarViewModel from "../useTopBarViewModel";
 import { useActivityIndicator } from "../useActivityIndicator";
 import { useDiscreetMode } from "../useDiscreetMode";
@@ -15,6 +17,7 @@ jest.mock("../useDiscreetMode");
 jest.mock("../useExperimentalFeatures");
 jest.mock("../useDevTools");
 jest.mock("../useMockServerTransport");
+jest.mock("LLD/components/NightlyLayer/utils/shouldShowNightlyLayer");
 
 const defaults = {
   discreetMode: { handleDiscreet: jest.fn(), discreetIcon: Eye, tooltip: "Discreet" },
@@ -55,6 +58,8 @@ type SetupOptions = {
   experimentalVisible?: boolean;
   devToolsVisible?: boolean;
   mockServerVisible?: boolean;
+  isNightlyBuild?: boolean;
+  hideNightlyLayer?: boolean;
   route?: string;
 };
 
@@ -64,8 +69,11 @@ const setup = ({
   experimentalVisible = false,
   devToolsVisible = false,
   mockServerVisible = false,
+  isNightlyBuild = false,
+  hideNightlyLayer = false,
   route,
 }: SetupOptions = {}) => {
+  jest.mocked(shouldShowNightlyLayer).mockReturnValue(isNightlyBuild);
   jest.mocked(useDiscreetMode).mockReturnValue(defaults.discreetMode);
   jest.mocked(useActivityIndicator).mockReturnValue({
     ...defaults.activityIndicator,
@@ -91,6 +99,7 @@ const setup = ({
     : undefined;
 
   return renderHook(() => useTopBarViewModel(), {
+    initialState: { settings: { ...SETTINGS_INITIAL_STATE, hideNightlyLayer } },
     ...(routeWrapper ? { wrapper: routeWrapper, skipRouter: true } : {}),
   });
 };
@@ -118,6 +127,35 @@ describe("useTopBarViewModel", () => {
     ])("%s", (_name, options, expectedLabels) => {
       const { result } = setup(options);
       expect(getSlotLabels(result.current.topBarSlots)).toEqual(expectedLabels);
+    });
+  });
+
+  describe("developer shortcuts", () => {
+    const developerShortcuts = { experimentalVisible: true, devToolsVisible: true };
+
+    it("hides them on nightly builds when the pre-release overlay toggle is on", () => {
+      const { result } = setup({
+        ...developerShortcuts,
+        isNightlyBuild: true,
+        hideNightlyLayer: true,
+      });
+
+      expect(getSlotLabels(result.current.topBarSlots)).toEqual([
+        "synchronize",
+        "discreet",
+        "history",
+      ]);
+    });
+
+    it.each<[string, SetupOptions]>([
+      ["the toggle is off", { isNightlyBuild: true, hideNightlyLayer: false }],
+      ["the build is not a nightly", { isNightlyBuild: false, hideNightlyLayer: true }],
+    ])("shows them when %s", (_name, options) => {
+      const { result } = setup({ ...developerShortcuts, ...options });
+
+      expect(getSlotLabels(result.current.topBarSlots)).toEqual(
+        expect.arrayContaining(["experimental", "devtools"]),
+      );
     });
   });
 

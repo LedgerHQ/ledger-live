@@ -16,7 +16,6 @@ import {
   SIDEBAR_VALUE_TO_TRACK_ENTRY,
   SIDEBAR_VALUE_TO_TRACK_EXTRA_PROPS,
   isSideBarNavValue,
-  ACCOUNTS_SIDEBAR_PATH,
 } from "./utils";
 import { SCROLL_TO_TOP_EVENT } from "LLD/components/Page/constants";
 import type { SideBarNavValue } from "./utils";
@@ -92,8 +91,7 @@ export function useSideBarViewModel(): SideBarViewModel {
       if (value === "home" && location.pathname === SIDEBAR_VALUE_TO_PATH.home) {
         handleScrollToTop();
       }
-      const path = value === "accounts" ? ACCOUNTS_SIDEBAR_PATH : SIDEBAR_VALUE_TO_PATH[value];
-      push(path);
+      push(SIDEBAR_VALUE_TO_PATH[value]);
       trackEntry(value);
     },
     [handleScrollToTop, push, trackEntry, location.pathname],

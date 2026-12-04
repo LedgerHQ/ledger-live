@@ -7,6 +7,7 @@ import { useDevToolsScreenViewModel } from "./useDevToolsScreenViewModel";
 export default function DevToolsScreen() {
   const {
     config,
+    initialToolId,
     screenOptions,
     transport,
     hubUrl,
@@ -19,7 +20,9 @@ export default function DevToolsScreen() {
   return (
     <>
       <DevTools
+        key={initialToolId}
         config={config}
+        initialToolId={initialToolId}
         screenOptions={screenOptions}
         footer={
           <TransportPanel transport={transport} hubUrl={hubUrl} setHubUrl={setHubUrl} role={role} />

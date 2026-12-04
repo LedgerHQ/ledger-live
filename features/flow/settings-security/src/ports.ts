@@ -17,3 +17,13 @@ export type SecuritySettingsPort = SettingsPort<SecuritySettingsValues, Security
   Readonly<{
     requestAppLock(action: AppLockAction): void;
   }>;
+
+export type RemovePasswordResult = "removed" | "incorrectPassword";
+
+/** How the password dialogs check and store the password, on the platforms that show them. */
+export type PasswordStoragePort = Readonly<{
+  setPassword(password: string): Promise<void>;
+  removePassword(currentPassword: string): Promise<RemovePasswordResult>;
+  isPasswordCorrect(password: string): Promise<boolean>;
+  changePassword(currentPassword: string, newPassword: string): Promise<void>;
+}>;

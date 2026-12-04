@@ -8,6 +8,7 @@ import { useWebView } from "./helpers";
 import { NetworkError } from "./NetworkError";
 import TransactionSignatureDrawer from "LLM/features/WalletApiSignature/components/TransactionSignatureDrawer";
 import MessageSignatureDrawer from "LLM/features/WalletApiSignature/components/MessageSignatureDrawer";
+import RawTransactionSignatureDrawer from "LLM/features/WalletApiSignature/components/RawTransactionSignatureDrawer";
 import ExchangeDeviceDrawer from "LLM/features/WalletApiExchange/components/ExchangeDeviceDrawer";
 import { useDeviceIntentExchangeEnabled } from "LLM/features/WalletApiExchange/hooks/useDeviceIntentExchangeEnabled";
 import { INTERNAL_APP_IDS, WC_ID } from "@ledgerhq/live-common/wallet-api/constants";
@@ -146,7 +147,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           renderError={() => <NetworkError handleTryAgain={reloadWebView} />}
           testID="wallet-api-webview"
           applicationNameForUserAgent={APPLICATION_NAME}
-          webviewDebuggingEnabled={__DEV__}
+          webviewDebuggingEnabled={__DEV__ || !!Config.E2E}
           allowsUnsecureHttps={__DEV__ && !!Config.IGNORE_CERTIFICATE_ERRORS}
           javaScriptCanOpenWindowsAutomatically={javaScriptCanOpenWindowsAutomatically}
           injectedJavaScriptBeforeContentLoaded={manifest.dapp ? INJECTED_JAVASCRIPT : undefined}
@@ -156,6 +157,13 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
         />
         {currentSignature?.type === "transaction" && (
           <TransactionSignatureDrawer
+            key={currentSignature.id}
+            request={currentSignature.request}
+            onClose={closeCurrentSignature}
+          />
+        )}
+        {currentSignature?.type === "rawTransaction" && (
+          <RawTransactionSignatureDrawer
             key={currentSignature.id}
             request={currentSignature.request}
             onClose={closeCurrentSignature}

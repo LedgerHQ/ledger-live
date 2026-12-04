@@ -41,23 +41,23 @@ describe("AwarenessModalClampedText", () => {
 
   it("should apply single-line truncation styles", () => {
     const { container } = render(
-      <AwarenessModalClampedText text={TEXT} maxLines={1} className="custom-class" />,
+      <AwarenessModalClampedText text={TEXT} maxLines={1} className="text-muted" />,
     );
 
     const trigger = getTriggerElement(container);
     expect(trigger).toHaveTextContent(TEXT);
-    expect(trigger).toHaveClass("custom-class", "truncate", "min-w-0", "max-w-full");
+    expect(trigger).toHaveClass("text-muted", "truncate", "min-w-0", "max-w-full");
     expect(trigger).toHaveStyle({ display: "block" });
     expect(trigger.style.getPropertyValue("-webkit-line-clamp")).toBe("");
   });
 
   it("should apply multiline webkit line clamp styles", () => {
     const { container } = render(
-      <AwarenessModalClampedText text={TEXT} maxLines={3} className="custom-class" />,
+      <AwarenessModalClampedText text={TEXT} maxLines={3} className="text-muted" />,
     );
 
     const trigger = getTriggerElement(container);
-    expect(trigger).toHaveClass("custom-class", "min-w-0", "max-w-full");
+    expect(trigger).toHaveClass("text-muted", "min-w-0", "max-w-full");
     expect(trigger).not.toHaveClass("truncate");
     expect(trigger).toHaveStyle({ display: "-webkit-box", overflow: "hidden" });
     expect(trigger.style.getPropertyValue("-webkit-line-clamp")).toBe("3");

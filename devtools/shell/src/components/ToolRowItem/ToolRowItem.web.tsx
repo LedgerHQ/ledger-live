@@ -8,13 +8,5 @@ interface ToolRowItemProps {
 }
 
 export function ToolRowItem({ tool, isActive, onSelect }: ToolRowItemProps) {
-  return (
-    <ToolRow
-      title={tool.label}
-      isActive={isActive}
-      onClick={onSelect}
-      owner={tool.owner}
-      kind={tool.kind}
-    />
-  );
+  return <ToolRow title={tool.label} isActive={isActive} onClick={onSelect} kind={tool.kind} />;
 }

@@ -13,7 +13,7 @@ import type {
   TransactionValidation,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { craftTransactionData } from "@ledgerhq/coin-module-framework/logic/craftTransactionData";
-import type { TonConfig, TonContext } from "../config";
+import type { TonCoinConfig, TonContext } from "../config";
 import { broadcast } from "../logic/broadcast";
 import { combine } from "../logic/combine";
 import { craftTransaction } from "../logic/craftTransaction";
@@ -83,5 +83,5 @@ export function createApi() {
     validateIntent: (context, intent, balances, options?): Promise<TransactionValidation> =>
       validateIntent(context, intent, balances, options?.customFees),
     craftTransactionData: (_context, intent) => craftTransactionData(intent),
-  } satisfies CoinModuleImpl<TonConfig, TonMemo>;
+  } satisfies CoinModuleImpl<TonCoinConfig, TonMemo>;
 }

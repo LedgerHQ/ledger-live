@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions, @typescript-eslint/no-explicit-any */
 import { TopologyChangeError, TransferOfferExpiredError } from "@ledgerhq/coin-canton/types/errors";
+import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { useFeature } from "@features/platform-feature-flags";
 import { instrumentKey } from "@ledgerhq/live-common/families/canton/proposalSorting";
 import { useCantonOfferTokens } from "@ledgerhq/live-common/families/canton/react";
@@ -386,6 +387,14 @@ describe("usePendingTransferProposalsViewModel", () => {
 
       it("should re-throw a failed reject unchanged, since reject still works after expiry", async () => {
         expect(await confirmAfterDeadline("reject")).toBe(submitError);
+        expect(mockSync).not.toHaveBeenCalled();
+      });
+
+      it("should re-throw an accept refused on the device, not report it as expired", async () => {
+        const refusal = new UserRefusedOnDevice();
+        mockPerformTransferInstruction.mockReset().mockRejectedValueOnce(refusal);
+
+        expect(await confirmAfterDeadline("accept")).toBe(refusal);
         expect(mockSync).not.toHaveBeenCalled();
       });
     });

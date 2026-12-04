@@ -1,9 +1,7 @@
 import BigNumber from "bignumber.js";
-import {
-  MAX_FEES_THRESHOLD_MULTIPLIER,
-  MIN_GAS_FOR_NATIVE_TRANSFER,
-  ZERO_ADDRESS,
-} from "../../constants";
+import { MIN_GAS_FOR_NATIVE_TRANSFER, ZERO_ADDRESS } from "../../constants";
+import { DEFAULT_GAS_LIMIT_MULTIPLIER } from "../../tuning";
+import { celoCoinConfig } from "../../fixtures/config";
 import {
   accountWithTokenAccountFixture,
   accountFixture,
@@ -42,7 +40,7 @@ jest.mock("../../network/client", () => ({
 }));
 
 jest.mock("../../network/registry", () => ({
-  getRegistryAddressFor: jest.fn(async (name: string) => {
+  getRegistryAddressFor: jest.fn(async (_config: unknown, name: string) => {
     if (name === "LockedGold") return "0x0000000000000000000000000000000000001d00";
     if (name === "Election") return "0x000000000000000000000000000000000000ce10";
     if (name === "Accounts") return "0x000000000000000000000000000000000000aa10";
@@ -51,7 +49,7 @@ jest.mock("../../network/registry", () => ({
 }));
 
 jest.mock("../../network/sdk", () => ({
-  voteSignerAccount: jest.fn(async () => "signer_account"),
+  voteSignerAccount: jest.fn(async (_config: unknown, _address: string) => "signer_account"),
 }));
 
 describe("getFeesForTransaction", () => {
@@ -69,6 +67,7 @@ describe("getFeesForTransaction", () => {
   it("should return the correct fees for a send transaction", async () => {
     // buildTransaction is called for send, estimateGas returns 3, *4 = 12, fees = 2*12 = 24
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, recipient: VALID_RECIPIENT },
     });
@@ -85,20 +84,22 @@ describe("getFeesForTransaction", () => {
     });
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "revoke", recipient: VALID_RECIPIENT },
     });
 
-    const expectedGas = MIN_GAS_FOR_NATIVE_TRANSFER * MAX_FEES_THRESHOLD_MULTIPLIER;
+    const expectedGas = MIN_GAS_FOR_NATIVE_TRANSFER * DEFAULT_GAS_LIMIT_MULTIPLIER;
     expect(fees).toEqual(new BigNumber(2).times(expectedGas));
   });
 
   it("should return the correct fees for a revoke transaction", async () => {
-    // revoke reuses buildTransaction, which applies MAX_FEES_THRESHOLD_MULTIPLIER:
+    // revoke reuses buildTransaction, which applies DEFAULT_GAS_LIMIT_MULTIPLIER:
     // gas = ceil(estimateGas * 4) = ceil(2*4) = 8, fees = maxFeePerGas(2) * 8 = 16
     estimateGasMock.mockImplementation(async () => BigInt(2));
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "revoke", recipient: VALID_RECIPIENT },
     });
@@ -110,6 +111,7 @@ describe("getFeesForTransaction", () => {
     estimateGasMock.mockImplementation(async () => BigInt(2));
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: {
         ...accountFixture,
         balance: BigNumber(123),
@@ -145,6 +147,7 @@ describe("getFeesForTransaction", () => {
     estimateGasMock.mockImplementation(async () => BigInt(2));
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "revoke", index: 1, recipient: VALID_RECIPIENT },
     });
@@ -155,6 +158,7 @@ describe("getFeesForTransaction", () => {
   it("should return the correct fees for a withdraw transaction", async () => {
     // estimateGas = 3, fees = 2*3 = 6
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "withdraw" },
     });
@@ -167,6 +171,7 @@ describe("getFeesForTransaction", () => {
     estimateGasMock.mockImplementation(async () => BigInt(1));
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "vote", recipient: VALID_RECIPIENT },
     });
@@ -180,11 +185,12 @@ describe("getFeesForTransaction", () => {
     });
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "vote", recipient: VALID_RECIPIENT },
     });
 
-    const expectedGas = MIN_GAS_FOR_NATIVE_TRANSFER * MAX_FEES_THRESHOLD_MULTIPLIER;
+    const expectedGas = MIN_GAS_FOR_NATIVE_TRANSFER * DEFAULT_GAS_LIMIT_MULTIPLIER;
     const expectedFee = new BigNumber(2).times(expectedGas);
     expect(fees).toEqual(expectedFee);
   });
@@ -194,6 +200,7 @@ describe("getFeesForTransaction", () => {
     estimateGasMock.mockImplementation(async () => BigInt(2));
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "lock" },
     });
@@ -205,6 +212,7 @@ describe("getFeesForTransaction", () => {
     estimateGasMock.mockImplementation(async () => BigInt(2));
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "lock", amount: new BigNumber(NaN) },
     });
@@ -214,6 +222,7 @@ describe("getFeesForTransaction", () => {
 
   it("should return the correct fees for a unlock transaction", async () => {
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "unlock" },
     });
@@ -223,6 +232,7 @@ describe("getFeesForTransaction", () => {
 
   it("should return the correct fees for an activate transaction", async () => {
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "activate", recipient: VALID_RECIPIENT },
     });
@@ -232,6 +242,7 @@ describe("getFeesForTransaction", () => {
 
   it("should return the correct fees for a register transaction", async () => {
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "register" },
     });
@@ -244,6 +255,7 @@ describe("getFeesForTransaction", () => {
     const pointOneCelo = new BigNumber(10).pow(17);
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: oneCelo, spendableBalance: oneCelo },
       transaction: { ...transactionFixture, mode: "send", amount: pointOneCelo },
     });
@@ -255,6 +267,7 @@ describe("getFeesForTransaction", () => {
 
   it("should return the correct fees for a send transaction with USDC fee currency", async () => {
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: transactionWithUsdcFeeFixture,
     });
@@ -265,6 +278,7 @@ describe("getFeesForTransaction", () => {
 
   it("should return the correct fees for a token transaction with USDC fee currency", async () => {
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: tokenTransactionWithUsdcFeeFixture,
     });
@@ -277,6 +291,7 @@ describe("getFeesForTransaction", () => {
     getBlockMock.mockImplementation(async () => ({ baseFeePerGas: undefined }));
 
     await getFeesForTransaction({
+      config: celoCoinConfig,
       account: {
         ...accountWithTokenAccountFixture,
         balance: BigNumber(123),
@@ -289,6 +304,7 @@ describe("getFeesForTransaction", () => {
     });
 
     expect(estimateGasMock).toHaveBeenCalledWith(
+      celoCoinConfig,
       expect.objectContaining({
         maxPriorityFeePerGas: BigInt(1),
         maxFeePerGas: BigInt(2),
@@ -302,6 +318,7 @@ describe("getFeesForTransaction", () => {
     estimateGasMock.mockImplementation(async () => BigInt(2));
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "lock", recipient: VALID_RECIPIENT },
     });
@@ -316,6 +333,7 @@ describe("getFeesForTransaction", () => {
     estimateGasMock.mockImplementation(async () => BigInt(2));
 
     const fees = await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: { ...transactionFixture, mode: "lock", recipient: VALID_RECIPIENT },
     });
@@ -328,11 +346,15 @@ describe("getFeesForTransaction", () => {
     celoGasPriceMock.mockClear();
 
     await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction: transactionWithUsdcFeeFixture,
     });
 
-    expect(celoGasPriceMock).toHaveBeenCalledWith(transactionWithUsdcFeeFixture.feeCurrency);
+    expect(celoGasPriceMock).toHaveBeenCalledWith(
+      celoCoinConfig,
+      transactionWithUsdcFeeFixture.feeCurrency,
+    );
   });
 
   it("should call gasPrice with adapter feeCurrency when adapter/unwrapped differ", async () => {
@@ -345,10 +367,11 @@ describe("getFeesForTransaction", () => {
     };
 
     await getFeesForTransaction({
+      config: celoCoinConfig,
       account: { ...accountFixture, balance: BigNumber(123), spendableBalance: BigNumber(123) },
       transaction,
     });
 
-    expect(celoGasPriceMock).toHaveBeenCalledWith(transaction.feeCurrency);
+    expect(celoGasPriceMock).toHaveBeenCalledWith(celoCoinConfig, transaction.feeCurrency);
   });
 });

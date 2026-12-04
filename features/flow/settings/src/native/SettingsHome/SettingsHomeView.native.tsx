@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type ReactNode } from "react";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import {
   Bell,
@@ -8,7 +8,6 @@ import {
   LedgerLogo,
   Lock,
   Mobile,
-  RefreshBack,
   ShieldMore,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { SettingsRow } from "../../components/SettingsRow/SettingsRow";
@@ -29,17 +28,19 @@ const DEV_TOOL_ICONS: Readonly<Record<SettingsHomeDevToolRow["id"], typeof Mobil
   debug: Bug,
 };
 
-type SettingsHomeViewProps = SettingsHomeViewModel & Readonly<{ testID?: string }>;
+type SettingsHomeViewProps = SettingsHomeViewModel &
+  Readonly<{ banner?: ReactNode; testID?: string }>;
 
 export function SettingsHomeView({
   rows,
   devToolRows,
-  switchToLegacyRow,
   onSelectSection,
+  banner,
   testID,
 }: SettingsHomeViewProps) {
   return (
     <Box lx={{ paddingHorizontal: "s8" }} testID={testID}>
+      {banner}
       {rows.map(row => {
         const Icon = SECTION_ICONS[row.id];
         return (
@@ -64,14 +65,6 @@ export function SettingsHomeView({
           />
         );
       })}
-      {switchToLegacyRow && (
-        <SettingsRow
-          title={switchToLegacyRow.label}
-          icon={<RefreshBack size={24} color="base" />}
-          trailing={{ type: "chevron", onSelect: switchToLegacyRow.onSelect }}
-          testID="settings-home-switch-to-legacy"
-        />
-      )}
     </Box>
   );
 }

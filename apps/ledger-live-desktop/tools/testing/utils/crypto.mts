@@ -20,6 +20,10 @@ export function parsePrivateKey(pem: string) {
   return key;
 }
 
+export function publicKeyFingerprint(publicKeyPem: string) {
+  return crypto.createHash("sha256").update(publicKeyPem).digest("hex");
+}
+
 export function sha512(file: string, encoding: crypto.BinaryToTextEncoding) {
   return crypto.createHash("sha512").update(fs.readFileSync(file)).digest(encoding);
 }

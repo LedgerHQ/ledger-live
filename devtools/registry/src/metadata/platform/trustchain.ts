@@ -2,7 +2,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { TrustchainDevToolProps } from "@devtools/trustchain";
 
 export const trustchain: ToolMetadata = {
-  label: "trustchain",
+  label: "Trustchain",
   kind: ToolKind.LIB,
   category: Category.DEBUGGING,
   owner: "Platform",

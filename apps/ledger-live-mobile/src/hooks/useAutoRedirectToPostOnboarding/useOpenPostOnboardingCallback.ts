@@ -40,6 +40,7 @@ export function useOpenPostOnboardingCallback() {
         deviceModelId: deviceModelId,
         resetNavigationStack: false,
         canShowRecover,
+        isAutomaticRedirect: true,
       });
     },
     [startPostOnboarding, protectId],

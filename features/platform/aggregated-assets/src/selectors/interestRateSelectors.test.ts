@@ -1,13 +1,8 @@
 import { selectInterestRateByCurrency } from "./interestRateSelectors";
 import type { ApiState } from "./selectorUtils";
-import type { InterestRate } from "@domain/entity-interest-rate";
+import { mockInterestRate } from "@domain/entity-interest-rate/schema.mock";
 
-const bitcoinRate: InterestRate = {
-  currencyId: "bitcoin",
-  rate: 4.2,
-  type: "APY",
-  fetchAt: "2026-07-31T00:00:00.000Z",
-};
+const bitcoinRate = mockInterestRate({ currencyId: "bitcoin", rate: 4.2, type: "APY" });
 
 function stateWith(pages: Record<string, unknown>[]): ApiState {
   return { assetsDataApi: { queries: { a: { data: { pages } } } } } as ApiState;

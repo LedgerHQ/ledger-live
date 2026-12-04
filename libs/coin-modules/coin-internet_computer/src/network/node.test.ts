@@ -2,7 +2,8 @@ import { Cbor, Certificate, LookupPathStatus } from "@icp-sdk/core/agent";
 import { IDL } from "@icp-sdk/core/candid";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { ICP_NETWORK_URL, MAINNET_LEDGER_CANISTER_ID } from "../consts";
+import { MAINNET_LEDGER_CANISTER_ID } from "../consts";
+import { GATEWAY_URL } from "../fixtures/config";
 import { broadcastTxn, readTransferOutcome } from "./api";
 import { getCanisterIdlFunc, ledgerIdlFactory } from "./candid";
 
@@ -41,7 +42,7 @@ beforeEach(() => {
 afterEach(() => jest.clearAllMocks());
 
 describe("broadcastTxn node", () => {
-  it.each([LOCAL_NODE, ICP_NETWORK_URL])("submits a call to %s", async host => {
+  it.each([LOCAL_NODE, GATEWAY_URL])("submits a call to %s", async host => {
     await broadcastTxn(host, Buffer.from("00", "hex"), MAINNET_LEDGER_CANISTER_ID, "call");
 
     expect(received).toEqual([`${host}/api/v3/canister/${MAINNET_LEDGER_CANISTER_ID}/call`]);

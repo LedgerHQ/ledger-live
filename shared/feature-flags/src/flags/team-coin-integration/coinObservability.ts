@@ -22,7 +22,8 @@ import { flagWith } from "../../define";
  * `includeSyncPath: false` turns off the `sync` tier, failures included, and keeps the other tiers
  * and `tx_broadcast`.
  * `maxFailuresPerKey` caps the failures sent per method, currency and error name within an hour,
- * so a node outage does not turn every client into a log storm.
+ * so a node outage does not turn every client into a log storm. A failure with no response at all
+ * shares one budget across all methods and currencies.
  *
  * Datadog's own consent and flag (`lldDatadog` / `llmDatadog`, crash-reporting opt-in) still
  * apply on top of this one.

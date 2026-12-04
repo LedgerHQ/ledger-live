@@ -22,7 +22,7 @@ describe("toAccountOperations", () => {
           fee: "1",
           senders: ["0xfrom"],
           recipients: ["0xto"],
-          blockHeight: 100,
+          confirmed: true,
           date: "2026-10-01T00:00:00.000Z",
           hasFailed: false,
         },
@@ -71,14 +71,14 @@ describe("toAccountOperations", () => {
     expect(unmapped).toBe(1);
   });
 
-  it("puts pending updates first, with no block height", () => {
+  it("puts pending updates first, marked unconfirmed", () => {
     const { rows } = toAccountOperations(ETH, [
       update(ETH, { tx: { hash: "0x1" } }),
       update(ETH, { tx: { hash: "0x2" }, block: null }),
     ]);
-    expect(rows.map(row => [row.hash, row.blockHeight])).toEqual([
-      ["0x2", null],
-      ["0x1", 100],
+    expect(rows.map(row => [row.hash, row.confirmed])).toEqual([
+      ["0x2", false],
+      ["0x1", true],
     ]);
   });
 

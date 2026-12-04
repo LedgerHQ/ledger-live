@@ -6,6 +6,8 @@ import {
   isNotSupportedStub,
 } from "@ledgerhq/coin-module-framework/api/index";
 import {
+  classifyTransportFailure,
+  createCallTimer,
   emitCoinModuleCall,
   hasCoinModuleCallObservers,
   type CoinModuleCallEvent,
@@ -16,7 +18,7 @@ import {
   toError,
 } from "@ledgerhq/transaction-observability";
 
-const now = (): number => globalThis.performance?.now() ?? Date.now();
+const startCallTimer = createCallTimer();
 
 /**
  * Wraps a {@link CoinModuleApi} to report every contract method call to the observers registered
@@ -41,15 +43,16 @@ export function withMetrics<
   return instrumentApi(api, (method, fn, args) => {
     if (!hasCoinModuleCallObservers()) return fn(...args);
 
-    const start = now();
+    const stopTimer = startCallTimer();
     // The outcome is passed explicitly: a method may throw or reject with `undefined`, which is
     // still a failure for the caller and must not be counted as a success.
     const report = (outcome: { failed: false } | { failed: true; error: unknown }) => {
+      const durationMs = stopTimer();
       const event: CoinModuleCallEvent = {
         method,
         network,
         family,
-        durationMs: Math.round(now() - start),
+        ...(durationMs !== undefined ? { durationMs } : {}),
         status: "success",
       };
       if (outcome.failed) {
@@ -57,7 +60,8 @@ export function withMetrics<
         event.status = stubs.has(method) ? "not_supported" : "failure";
         event.errorName = err.name;
         event.errorMessage = sanitizeErrorMessage(err.message);
-        if (event.status === "failure") event.errorCategory = classifyTransactionError(err);
+        if (event.status === "failure")
+          event.errorCategory = classifyTransportFailure(err) ?? classifyTransactionError(err);
       }
       emitCoinModuleCall(event);
     };

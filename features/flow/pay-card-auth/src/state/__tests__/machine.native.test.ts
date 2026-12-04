@@ -181,7 +181,7 @@ describe("cardLoginMachine login", () => {
     expect(Object.fromEntries(searchParams)).toEqual({
       client_id: "client-key",
       response_type: "code",
-      scope: "openid profile email offline_access",
+      scope: "openid profile email offline_access platform:full",
       redirect_uri: "https://go.test/ledger/card",
       code_challenge: "challenge-value",
       code_challenge_method: "S256",

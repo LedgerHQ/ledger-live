@@ -81,37 +81,6 @@ export type NFTMetadataLinksProviders = "opensea" | "rarible" | "etherscan" | "e
 /**
  *
  */
-export type NFTMetadataResponse = {
-  status: 200 | 404 | 500;
-  result?: {
-    contract: string;
-    tokenId: string;
-    tokenName: string | null;
-    nftName: string | null;
-    medias: NFTMedias;
-    description: string | null;
-    properties: Array<Record<"key" | "value", string>>;
-    links: Record<NFTMetadataLinksProviders, string>;
-    staxImage?: string;
-    spamScore?: number;
-  } | null;
-};
-
-/**
- *
- */
-export type NFTCollectionMetadataResponse = {
-  status: 200 | 404 | 500;
-  result?: {
-    contract: string;
-    tokenName: string | null;
-    spamScore?: number;
-  } | null;
-};
-
-/**
- *
- */
 export type FloorPrice = {
   ticker: string;
   value: number;

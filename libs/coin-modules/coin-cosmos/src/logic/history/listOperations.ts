@@ -3,6 +3,7 @@ import BigNumber from "bignumber.js";
 import type { CosmosCoinConfig } from "../../config";
 import { CosmosAPI } from "../../network/Cosmos";
 import { toOperationExtraRaw } from "../../serialization";
+import { feesPayerOf } from "./feesPayer";
 import { CosmosParsedOperation, parseCosmosOperations } from "./txToOps";
 import { CosmosTx } from "../../types";
 
@@ -31,7 +32,7 @@ function isCreditedTo(tx: CosmosTx, address: string): boolean {
   );
 }
 
-function toOperation(op: CosmosParsedOperation): Operation {
+function toOperation(op: CosmosParsedOperation, feesPayer: string | undefined): Operation {
   const details = toOperationExtraRaw(op.extra) as Record<string, unknown>;
   const value = op.hasFailed
     ? new BigNumber(0)
@@ -76,6 +77,7 @@ function toOperation(op: CosmosParsedOperation): Operation {
         time: op.date,
       },
       fees: BigInt(op.fee.integerValue().toFixed()),
+      ...(feesPayer ? { feesPayer } : {}),
       date: op.date,
       failed: op.hasFailed,
     },
@@ -141,13 +143,16 @@ export async function listOperations(
   );
   // The fee payer stream also returns txs other accounts sent and we only sponsored: keep those only
   // when they credit the address (incoming transfer, or a reward paid to its withdraw address).
+  const feesPayerByHash = new Map(
+    pageTxs.map(tx => [tx.txhash, feesPayerOf(tx.tx.auth_info?.fee, tx.tx.body?.messages?.[0])]),
+  );
   const items = parseCosmosOperations({ address, unitCode }, pageTxs)
     .filter(op => {
       if (sentHashes.has(op.hash)) return true;
       if (op.hasFailed) return false;
       return op.type === "IN" || (op.type === "REWARD" && creditedHashes.has(op.hash));
     })
-    .map(toOperation);
+    .map(op => toOperation(op, feesPayerByHash.get(op.hash)));
   // Key `next` on the floor, not page fullness, so a short page from parse-drops still advances.
   const next =
     offset + limit < sortedTxs.length || hasOlderToFetch ? String(offset + limit) : undefined;

@@ -7,6 +7,7 @@ type CurrencyMarket = { readonly id: string; readonly name: string };
 
 type CurrencyOptions = {
   name: string;
+  accountNameOverride?: string;
   ticker: string;
   id: string;
   speculosApp: AppInfos;
@@ -14,10 +15,15 @@ type CurrencyOptions = {
   contractAddress?: string;
   aggregatedName?: string;
   market?: CurrencyMarket;
+  metaCurrencyId?: string;
 };
+
+const USD_COIN_META_ID = "urn:crypto:meta-currency:usd_coin";
+const TETHER_META_ID = "urn:crypto:meta-currency:tether";
 
 export class Currency {
   public readonly name: string;
+  public readonly accountNameOverride?: string;
   public readonly ticker: string;
   public readonly id: string;
   public readonly speculosApp: AppInfos;
@@ -25,9 +31,11 @@ export class Currency {
   public readonly contractAddress?: string;
   public readonly aggregatedName?: string;
   public readonly market?: CurrencyMarket;
+  public readonly metaCurrencyId?: string;
 
   constructor(options: CurrencyOptions) {
     this.name = options.name;
+    this.accountNameOverride = options.accountNameOverride;
     this.ticker = options.ticker;
     this.id = options.id;
     this.speculosApp = options.speculosApp;
@@ -35,6 +43,7 @@ export class Currency {
     this.contractAddress = options.contractAddress;
     this.aggregatedName = options.aggregatedName;
     this.market = options.market;
+    this.metaCurrencyId = options.metaCurrencyId;
   }
 
   toString(): string {
@@ -171,7 +180,8 @@ export class Currency {
     networks: [Network.TRON],
   });
   static readonly XRP = new Currency({
-    name: "XRPL",
+    name: "XRP",
+    accountNameOverride: "XRPL",
     ticker: "XRP",
     id: "ripple",
     speculosApp: AppInfos.RIPPLE,
@@ -255,6 +265,7 @@ export class Currency {
     ],
     contractAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7",
     market: { id: "tether", name: "Tether" },
+    metaCurrencyId: TETHER_META_ID,
   });
   static readonly ETH_USDC = new Currency({
     name: "USD Coin",
@@ -271,6 +282,7 @@ export class Currency {
     ],
     contractAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
     aggregatedName: "USD Coin",
+    metaCurrencyId: USD_COIN_META_ID,
   });
   static readonly ETH_WBTC = new Currency({
     name: "Wrapped Bitcoin",
@@ -302,6 +314,7 @@ export class Currency {
     speculosApp: AppInfos.STELLAR,
     networks: [Network.STELLAR],
     aggregatedName: "USD Coin",
+    metaCurrencyId: USD_COIN_META_ID,
   });
   static readonly ALGO_USDT = new Currency({
     name: "Tether USDt",
@@ -309,6 +322,7 @@ export class Currency {
     id: "algorand",
     speculosApp: AppInfos.ALGORAND,
     networks: [Network.ALGORAND],
+    metaCurrencyId: TETHER_META_ID,
   });
   static readonly TRX_USDT = new Currency({
     name: "Tether USD",
@@ -316,6 +330,7 @@ export class Currency {
     id: "tron",
     speculosApp: AppInfos.TRON,
     networks: [Network.TRON],
+    metaCurrencyId: TETHER_META_ID,
   });
   static readonly TRX_BTT = new Currency({
     name: "BitTorrent",
@@ -338,6 +353,7 @@ export class Currency {
     speculosApp: AppInfos.POLYGON,
     networks: [Network.POLYGON],
     aggregatedName: "Dai Stablecoin v2.0",
+    metaCurrencyId: "urn:crypto:meta-currency:dai_stablecoin",
   });
   static readonly POL_UNI = new Currency({
     name: "Uniswap (PoS)",
@@ -455,6 +471,7 @@ export class Currency {
     networks: [Network.SUI],
     contractAddress: "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7",
     aggregatedName: "USD Coin",
+    metaCurrencyId: USD_COIN_META_ID,
   });
 
   static readonly ALEO = new Currency({

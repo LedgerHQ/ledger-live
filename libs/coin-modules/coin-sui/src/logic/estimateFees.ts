@@ -2,10 +2,10 @@ import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/inde
 import BigNumber from "bignumber.js";
 import suiAPI from "../network";
 import { DEFAULT_COIN_TYPE } from "../network/sdk";
-import type { SuiCoinConfig } from "../config";
+import type { SuiResolvedContext } from "../config";
 
 export async function estimateFees(
-  config: SuiCoinConfig,
+  context: SuiResolvedContext,
   {
     recipient,
     amount,
@@ -41,7 +41,7 @@ export async function estimateFees(
   // `paymentInfo` dry-runs the tx and returns both the accurate gas spent (`fees`) and the gas
   // budget the network reserves (`gasBudget`, ≥ fees). Callers display/optimistic-credit `fees` but
   // validate available balance against `gasBudget`.
-  const { fees, gasBudget } = await suiAPI.paymentInfo(config, sender, {
+  const { fees, gasBudget } = await suiAPI.paymentInfo(context, sender, {
     mode,
     family: "sui",
     recipient,

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
+import { DateTimeIsoSchema } from "@shared/schema-primitives";
 
 /**
  * The rate kinds the apps understand.
@@ -18,11 +20,11 @@ export const ApySchema = z.object({
 /** An interest rate attached to one currency. */
 export const InterestRateSchema = z.object({
   /** Currency identifier */
-  currencyId: z.string(),
+  currencyId: CryptoOrTokenCurrencyIdSchema,
   /** Interest rate value */
   rate: z.number(),
   /** Type of rate (NRR, APR, APY, etc.) — intentionally wider than ApyType, see above */
   type: z.string(),
   /** Timestamp when the rate was fetched */
-  fetchAt: z.string(),
+  fetchAt: DateTimeIsoSchema,
 });

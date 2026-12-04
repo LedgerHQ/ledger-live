@@ -2,11 +2,11 @@ import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useFeature, useWalletFeaturesConfig } from "@features/platform-feature-flags";
+import { SETTINGS_TRACKING_PAGES, trackSettingsButton } from "@features/flow-settings";
 import type { DesktopHelpPort } from "@features/flow-settings-help";
 import { HelpPageWithSlots, type HelpSlots } from "@features/flow-settings-help/web";
 import { SyncSkipUnderPriority } from "@ledgerhq/live-common/bridge/react/index";
 import { Button } from "@ledgerhq/lumen-ui-react";
-import { track } from "@shared/analytics";
 import { files } from "~/renderer/bridge";
 import ExportLogsBtn from "~/renderer/components/ExportLogsButton";
 import { urls } from "~/config/urls";
@@ -25,7 +25,7 @@ function SaveLogsAction() {
           appearance="gray"
           size="sm"
           onClick={() => {
-            void track("ExportLogs");
+            void trackSettingsButton({ button: "save logs", page: SETTINGS_TRACKING_PAGES.help });
             void onSave();
           }}
         >
@@ -35,10 +35,15 @@ function SaveLogsAction() {
     />
   );
 }
+const trackRepairDeviceOpen = () => {
+  void trackSettingsButton({ button: "repair your device", page: SETTINGS_TRACKING_PAGES.help });
+};
+
 function RepairDeviceAction() {
   const { t } = useTranslation();
   return (
     <RepairDeviceButton
+      trackOpen={trackRepairDeviceOpen}
       renderCustomComponent={onOpen => (
         <Button appearance="gray" size="sm" onClick={onOpen}>
           {t("settings.repairDevice.button")}

@@ -10,10 +10,9 @@ import {
   jettonTransaction,
   tokenAccount,
 } from "../../__tests__/fixtures/common.fixtures";
-import { setCoinConfig } from "../../config";
-import { getTransactionStatus } from "../../getTransactionStatus";
-import prepareTransaction from "../../prepareTransaction";
-import { TON_API_MOCKED, createMockTonContext, mockTonConfig } from "../../test/context";
+import { makeGetTransactionStatus } from "../../getTransactionStatus";
+import { makePrepareTransaction } from "../../prepareTransaction";
+import { TON_API_MOCKED, createMockTonContext } from "../../test/context";
 import { NOT_MASTER } from "../../test/history.fixtures";
 import type { TonAccount, TonMemo, Transaction } from "../../types";
 import { validateIntent } from "../validateIntent";
@@ -79,9 +78,10 @@ describe("validateIntent parity with the legacy bridge", () => {
     ),
   );
   const context = createMockTonContext();
+  const getTransactionStatus = makeGetTransactionStatus(context);
+  const prepareTransaction = makePrepareTransaction(context);
 
   beforeAll(() => {
-    setCoinConfig(() => mockTonConfig);
     server.listen({ onUnhandledRequest: "error" });
   });
   afterAll(() => server.close());

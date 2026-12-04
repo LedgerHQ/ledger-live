@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import { InteractionManager, Platform, type TextInput } from "react-native";
+import { Platform, type TextInput } from "react-native";
 import { useNavigation, type ParamListBase } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
@@ -10,8 +10,8 @@ export function useAutoFocusOnEnter(ref: RefObject<Pick<TextInput, "focus"> | nu
     const focusInput = () => ref.current?.focus();
 
     if (Platform.OS === "ios") {
-      const task = InteractionManager.runAfterInteractions(focusInput);
-      return () => task.cancel();
+      const frame = requestAnimationFrame(focusInput);
+      return () => cancelAnimationFrame(frame);
     }
 
     // Android only opens the soft keyboard once the enter transition has finished,

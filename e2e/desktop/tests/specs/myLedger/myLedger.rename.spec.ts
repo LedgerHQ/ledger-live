@@ -15,7 +15,6 @@ const DEFAULT_LABEL = "English";
 // so the LNS tag is dropped from this spec.
 test.describe("My Ledger — device name and language", () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     teamOwner: Team.MY_LEDGER_ONBOARDING,
   });
 

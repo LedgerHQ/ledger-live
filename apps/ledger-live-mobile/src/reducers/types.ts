@@ -38,6 +38,7 @@ import type { SupportedFiatsState } from "@domain/entity-currency-fiat";
 import type { ContactsState } from "@domain/entity-contact";
 import type { AccountDataState } from "@domain/entity-account-data";
 import type { AccountReceivesState } from "@domain/entity-account-receive";
+import type { AccountStakingState } from "@domain/entity-account-staking";
 import type { AccountStatusState } from "@domain/entity-account-status";
 import type { AccountBalancesState } from "@domain/entity-account-balance";
 import type { AccountOperationsState } from "@domain/entity-account-operation";
@@ -266,7 +267,6 @@ export type MockServerSettings = {
 
 export type SettingsState = {
   counterValue: string;
-  counterValueExchange: string | null | undefined;
   reportErrorsEnabled: boolean;
   analyticsEnabled: boolean;
   personalizedRecommendationsEnabled: boolean;
@@ -284,7 +284,6 @@ export type SettingsState = {
   hasInstalledAnyApp: boolean;
   readOnlyModeEnabled: boolean;
   hasOrderedNano: boolean;
-  countervalueFirst: boolean;
   graphCountervalueFirst: boolean;
   hideEmptyTokenAccounts: boolean;
   /** Developer toggle: the app acts as if it ran on an Apollo device, until Device XP tells. */
@@ -293,7 +292,6 @@ export type SettingsState = {
   hideSmallValueTokenOperations: boolean;
   blacklistedTokenIds: string[];
   dismissedBanners: string[];
-  hasAvailableUpdate: boolean;
   theme: Theme;
   osTheme: string | null | undefined;
   dismissedDynamicCards: string[];
@@ -302,11 +300,6 @@ export type SettingsState = {
   language: string;
   languageIsSetByUser: boolean;
   locale: string;
-  swap: {
-    hasAcceptedIPSharing: false;
-    acceptedProviders: string[];
-    selectableCurrencies: string[];
-  };
   seenDevices: DeviceModelInfo[];
   knownDeviceModelIds: Record<DeviceModelId, boolean>;
   lastConnectedDevice: Device | null;
@@ -322,7 +315,6 @@ export type SettingsState = {
   };
   notifications: NotificationsSettings;
   /** True if user never clicked on the AllowNotifications button in the notifications settings */
-  neverClickedOnAllowNotificationsButton: boolean;
   debugAppLevelDrawerOpened: boolean;
   dateFormat: string;
   /* NB: Protect is the former codename for Ledger Recover */
@@ -532,6 +524,7 @@ export type State = LLMRTKApiState & {
   contacts: ContactsState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
+  accountStaking: AccountStakingState;
   accountStatus: AccountStatusState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;

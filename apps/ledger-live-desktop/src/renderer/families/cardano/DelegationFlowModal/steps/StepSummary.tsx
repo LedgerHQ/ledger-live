@@ -2,6 +2,7 @@ import React from "react";
 import { Trans } from "react-i18next";
 import styled from "styled-components";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
+import { getLedgerPoolIds } from "@ledgerhq/live-common/families/cardano/staking";
 import Box from "~/renderer/components/Box";
 import Button from "~/renderer/components/Button";
 import Ellipsis from "~/renderer/components/Ellipsis";
@@ -45,7 +46,10 @@ function StepSummary(props: StepProps) {
               </Text>
               <Ellipsis mt={2}>
                 <Box horizontal alignItems="center">
-                  <CardanoLedgerPoolIcon validator={selectedPool} />
+                  <CardanoLedgerPoolIcon
+                    validator={selectedPool}
+                    ledgerPoolIds={getLedgerPoolIds(account.currency)}
+                  />
                   <Text
                     ff="Inter"
                     color="neutral.c100"

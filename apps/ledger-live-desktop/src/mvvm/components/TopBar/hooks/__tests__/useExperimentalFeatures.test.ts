@@ -1,5 +1,5 @@
 import { Experiment } from "@ledgerhq/lumen-ui-react/symbols";
-import { renderHook, act } from "tests/testSetup";
+import { renderHook, act, withFlagOverrides } from "tests/testSetup";
 import { useExperimentalFeatures } from "../useExperimentalFeatures";
 import { useNavigate, useLocation } from "react-router";
 import useExperimental from "~/renderer/hooks/useExperimental";
@@ -23,6 +23,11 @@ const createLocation = (pathname: string) => ({
   key: "default",
   search: "",
   hash: "",
+});
+
+const newSettingsState = ({ developerMode }: { developerMode: boolean }) => ({
+  ...withFlagOverrides({ newSettings: { enabled: true } }),
+  settings: { developerMode },
 });
 
 describe("useExperimentalFeatures", () => {
@@ -69,6 +74,48 @@ describe("useExperimentalFeatures", () => {
     });
 
     expect(mockNavigate).toHaveBeenCalledWith("/settings/experimental");
+  });
+
+  it("navigates to the Debug section when the new Settings and developer mode are on", () => {
+    mockUseLocation.mockReturnValue(createLocation("/accounts"));
+
+    const { result } = renderHook(() => useExperimentalFeatures(), {
+      initialState: newSettingsState({ developerMode: true }),
+    });
+
+    act(() => {
+      result.current.handleExperimental();
+    });
+
+    expect(mockNavigate).toHaveBeenCalledWith("/settings/debug");
+  });
+
+  it("keeps the experimental page with the new Settings when developer mode is off", () => {
+    mockUseLocation.mockReturnValue(createLocation("/accounts"));
+
+    const { result } = renderHook(() => useExperimentalFeatures(), {
+      initialState: newSettingsState({ developerMode: false }),
+    });
+
+    act(() => {
+      result.current.handleExperimental();
+    });
+
+    expect(mockNavigate).toHaveBeenCalledWith("/settings/experimental");
+  });
+
+  it("does not navigate when already on the Debug section of the new Settings", () => {
+    mockUseLocation.mockReturnValue(createLocation("/settings/debug"));
+
+    const { result } = renderHook(() => useExperimentalFeatures(), {
+      initialState: newSettingsState({ developerMode: true }),
+    });
+
+    act(() => {
+      result.current.handleExperimental();
+    });
+
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("does not navigate when already on /settings/experimental", () => {

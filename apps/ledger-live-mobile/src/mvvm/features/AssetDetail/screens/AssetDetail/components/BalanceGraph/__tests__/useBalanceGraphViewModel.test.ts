@@ -370,6 +370,8 @@ describe("useBalanceGraphViewModel", () => {
         button: "receive",
         page: "Asset Detail",
         currency: "bitcoin",
+        flow: "receive",
+        source: "Asset Detail",
       });
       expect(handleOpenReceiveDrawer).toHaveBeenCalledTimes(1);
     });

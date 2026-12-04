@@ -2,9 +2,10 @@ import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
+import { legacyReceiveDescribe } from "@e2e/helpers/commonHelpers";
 
 setTeamOwner(coinTeamOwner(Account.TRX_3.currency.id), { folder: TestFolder.RECEIVE });
-describe("Receive", () => {
+legacyReceiveDescribe()("Receive", () => {
   const account = Account.TRX_3;
 
   beforeAll(async () => {

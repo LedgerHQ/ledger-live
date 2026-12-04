@@ -1,5 +1,6 @@
 import { handleActions } from "redux-actions";
 import type { Action, ReducerMap } from "redux-actions";
+import { forgetAllKnownDevices } from "./knownDevices";
 import type { BleState, DeviceLike, State } from "./types";
 import type {
   BleAddKnownDevicePayload,
@@ -27,6 +28,7 @@ function mapDeviceLikeToDeviceBaseInfo(device: DeviceLike): DeviceBaseInfo {
 }
 
 const handlers: ReducerMap<BleState, BlePayload> = {
+  [forgetAllKnownDevices.type]: () => INITIAL_STATE,
   [BleActionTypes.BLE_ADD_DEVICE]: (state, action) => {
     const device = (action as Action<BleAddKnownDevicePayload>).payload;
     return {

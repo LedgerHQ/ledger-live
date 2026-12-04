@@ -3,7 +3,7 @@ import { BottomSheetHeader, BottomSheetView, Box } from "@ledgerhq/lumen-ui-rnat
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { InfoState } from "@shared/ui-info-state";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
-import { quitConfirmationTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { quitConfirmationTestIds } from "@features/flow-device-onboarding/testing";
 
 export type QuitConfirmationViewProps = Readonly<{
   isOpen: boolean;

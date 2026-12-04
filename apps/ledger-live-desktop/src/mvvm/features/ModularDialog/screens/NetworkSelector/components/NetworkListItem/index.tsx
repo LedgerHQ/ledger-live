@@ -75,7 +75,7 @@ export const NetworkListItem = ({
       <TooltipTrigger asChild>
         <button
           type="button"
-          className="block w-full border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="block w-full border-0 bg-transparent p-0 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           aria-disabled
           onClick={handleDisabledItemClick}
         >

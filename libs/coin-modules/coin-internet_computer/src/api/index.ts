@@ -13,7 +13,7 @@ import type {
   TransactionValidation,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { craftTransactionData } from "@ledgerhq/coin-module-framework/logic/craftTransactionData";
-import { type IcpContext, type IcpCurrencyConfig, nodeUrl } from "../config";
+import { type IcpContext, type IcpCurrencyConfig } from "../config";
 import { AccountIdentifier } from "../logic/accountIdentifier";
 import { broadcast } from "../logic/broadcast";
 import { combine } from "../logic/combine";
@@ -25,6 +25,7 @@ import type { IcpIntent, IcpTxData } from "../logic/intent";
 import { lastBlock } from "../logic/lastBlock";
 import { listOperations } from "../logic/listOperations";
 import { validateIntentWithStakeAccount } from "../logic/validateIntent";
+import { getBroadcastPolling, getGatewayUrl, getMaxTxQuery, getParams } from "../tuning";
 import type { IcpMemo } from "../types";
 
 // Kept for consumers that import the network client from this entry point.
@@ -34,13 +35,15 @@ export * from "../network/api";
 // unsigned update call, so it stays out of the read-only `call`.
 export { refreshNeuronStake } from "../logic/stakeTransfer";
 
-const hostOf = async (context: IcpContext): Promise<string> => nodeUrl(await context.config());
+const hostOf = async (context: IcpContext): Promise<string> =>
+  getGatewayUrl(await context.config());
 
 // Runs a synchronous step as the Promise the contract expects, so a throw becomes a rejection.
 const settle = <T>(step: () => T): Promise<T> => Promise.resolve().then(step);
 
-// CoinModuleApi (Alpaca) factory for native ICP, alongside the account bridge. The node URL comes
-// from the context's config (`node.url`, mainnet by default); canister ids stay the mainnet ids.
+// CoinModuleApi (Alpaca) factory for native ICP, alongside the account bridge. The gateway URL,
+// fees, minimum stake, polling and page size come from the context's config; canister ids stay
+// the mainnet ids.
 //
 // Checked against CoinModuleImpl with `satisfies` rather than annotated as it, so the precise shape
 // survives and a caller sees exactly which methods exist.
@@ -80,34 +83,53 @@ export function createApi() {
       address: string,
       options?: BalanceOptions,
     ): Promise<Balance[]> =>
-      rejectBalanceOptions(async () => getBalance(await hostOf(context), address), options),
+      rejectBalanceOptions(
+        async () => getBalance(await hostOf(context), address, context.logger),
+        options,
+      ),
     listOperations: async (
       context: IcpContext,
       address: string,
       options: ListOperationsOptions,
-    ): Promise<Page<Operation>> => listOperations(await hostOf(context), address, options),
-    craftTransaction: (
-      _context: IcpContext,
+    ): Promise<Page<Operation>> => {
+      const config = await context.config();
+      return listOperations(getGatewayUrl(config), address, options, getMaxTxQuery(config));
+    },
+    craftTransaction: async (
+      context: IcpContext,
       intent: IcpIntent,
       options?: { customFees?: FeeEstimation },
-    ): Promise<CraftedTransaction> => settle(() => craftTransaction(intent, options?.customFees)),
-    estimateFees: (_context: IcpContext, intent: IcpIntent): Promise<FeeEstimation> =>
-      settle(() => estimateFees(intent)),
+    ): Promise<CraftedTransaction> => {
+      const params = getParams(await context.config());
+      return craftTransaction(intent, params, options?.customFees);
+    },
+    estimateFees: async (context: IcpContext, intent: IcpIntent): Promise<FeeEstimation> =>
+      estimateFees(intent, getParams(await context.config())),
     combine: (
       _context: IcpContext,
       tx: string,
       signature: string[],
       options?: { pubkey?: string },
     ): string => combine(tx, signature, options?.pubkey),
-    broadcast: async (context: IcpContext, tx: string): Promise<string> =>
-      broadcast(await hostOf(context), tx),
-    validateIntent: (
+    broadcast: async (context: IcpContext, tx: string): Promise<string> => {
+      const config = await context.config();
+      return broadcast(getGatewayUrl(config), tx, getBroadcastPolling(config));
+    },
+    validateIntent: async (
       context: IcpContext,
       intent: IcpIntent,
       balances: Balance[],
       options?: { customFees?: FeeEstimation },
-    ): Promise<TransactionValidation> =>
-      validateIntentWithStakeAccount(() => hostOf(context), intent, balances, options?.customFees),
+    ): Promise<TransactionValidation> => {
+      const config = await context.config();
+      return validateIntentWithStakeAccount(
+        () => getGatewayUrl(config),
+        intent,
+        balances,
+        getParams(config),
+        options?.customFees,
+      );
+    },
     validateAddress: (
       _context: IcpContext,
       address: string,

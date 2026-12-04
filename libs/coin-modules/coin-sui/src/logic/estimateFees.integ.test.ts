@@ -1,20 +1,21 @@
 import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/index";
-import coinConfig, { suiDefaults } from "../config";
+import { type SuiCoinConfig, suiDefaults } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { estimateFees } from "./estimateFees";
+
+const config: SuiCoinConfig = {
+  ...suiDefaults.sui,
+  status: { type: "active" },
+  features: { transport: "grpc" },
+  ledgerClientVersion: "lld/2.124.0-dev",
+};
+const context = makeResolvedContext(config);
 
 const SENDER = "0x33444cf803c690db96527cec67e3c9ab512596f4ba2d4eace43f0b4f716e0164";
 const RECIPIENT = "0x33444cf803c690db96527cec67e3c9ab512596f4ba2d4eace43f0b4f716e0164";
 
 // Skipped until re-validated live against the gRPC transport.
 describe.skip("estimateFees", () => {
-  beforeAll(() => {
-    coinConfig.setCoinConfig(() => ({
-      ...suiDefaults.sui,
-      status: { type: "active" },
-      features: { transport: "grpc" },
-    }));
-  });
-
   it("should estimate fees for native SUI transaction", async () => {
     const transactionIntent: TransactionIntent = {
       intentType: "transaction",
@@ -25,7 +26,7 @@ describe.skip("estimateFees", () => {
       asset: { type: "native" },
     };
 
-    const { fees, gasBudget } = await estimateFees(coinConfig.getCoinConfig(), transactionIntent);
+    const { fees, gasBudget } = await estimateFees(context, transactionIntent);
 
     expect(typeof fees).toBe("bigint");
     // Net gas (`fees`) can be negative when a tx nets a storage rebate; the gas budget is the
@@ -51,7 +52,7 @@ describe.skip("estimateFees", () => {
       },
     };
 
-    const { fees, gasBudget } = await estimateFees(coinConfig.getCoinConfig(), transactionIntent);
+    const { fees, gasBudget } = await estimateFees(context, transactionIntent);
 
     expect(typeof fees).toBe("bigint");
     // Net gas (`fees`) can be negative when a tx nets a storage rebate; the gas budget is the
@@ -74,7 +75,7 @@ describe.skip("estimateFees", () => {
     // Run multiple concurrent estimations
     const promises = Array(5)
       .fill(0)
-      .map(() => estimateFees(coinConfig.getCoinConfig(), transactionIntent));
+      .map(() => estimateFees(context, transactionIntent));
     const results = await Promise.all(promises);
 
     // All results should be valid

@@ -29,7 +29,6 @@ const suiLock = exclusiveLockFor({ broadcastAccounts: [suiAccount.account] });
 test.describe("Undelegate", { lock: suiLock.names }, () => {
   test.use({
     teamOwner: Team.EARN,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: suiAccount.account.currency.speculosApp,
     cliCommands: [liveDataCommand(suiAccount.account)],
     ...suiLock.fixtures,
@@ -79,7 +78,6 @@ test.describe.skip("Undelegate - MINA", minaDetails, () => {
   // Broadcasting is left to the nightly policy: this flow frees the delegated account of the pair,
   // which the delegate flow stakes back.
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: Currency.MINA.speculosApp,
     ...minaPairLock.fixtures,
     // Either account of the pair can be the delegated one, so both are seeded. Seeding also

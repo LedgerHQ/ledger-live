@@ -102,17 +102,4 @@ describe("usePortfolioViewModel", () => {
     expect(result.current.shouldDisplayPerpsEntryPoint).toBe(true);
     expect(result.current.shouldDisplayBorrowSection).toBe(true);
   });
-
-  it("should expose clear cache banner visibility when enabled in settings", () => {
-    const { result } = renderHook(() => usePortfolioViewModel(), {
-      initialState: {
-        settings: {
-          ...INITIAL_STATE,
-          showClearCacheBanner: true,
-        },
-      },
-    });
-
-    expect(result.current.isClearCacheBannerVisible).toBe(true);
-  });
 });

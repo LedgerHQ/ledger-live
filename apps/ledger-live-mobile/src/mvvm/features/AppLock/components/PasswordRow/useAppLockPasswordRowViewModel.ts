@@ -5,6 +5,7 @@ import { useCallback, useRef } from "react";
 import { track } from "@shared/analytics";
 import { NavigatorName, ScreenName } from "~/const";
 import { useSelector } from "~/context/hooks";
+import type { AppLockRowOptions } from "../../types";
 
 export type AppLockPasswordRowViewModel = Readonly<{
   isHydrated: boolean;
@@ -13,7 +14,9 @@ export type AppLockPasswordRowViewModel = Readonly<{
 }> &
   Pick<KeepProtection, "isRefusing" | "onRefusalClose">;
 
-function useAppLockPasswordRowViewModel(): AppLockPasswordRowViewModel {
+function useAppLockPasswordRowViewModel({
+  tracksPress = true,
+}: AppLockRowOptions = {}): AppLockPasswordRowViewModel {
   const { navigate } = useNavigation();
   const isHydrated = useSelector(selectIsHydrated);
   const hasPassword = useSelector(selectHasPassword);
@@ -22,10 +25,12 @@ function useAppLockPasswordRowViewModel(): AppLockPasswordRowViewModel {
 
   const onValueChange = useCallback(
     async (enabled: boolean) => {
-      track("button_clicked", {
-        button: enabled ? "enable" : "disable",
-        type: "password",
-      });
+      if (tracksPress) {
+        track("button_clicked", {
+          button: enabled ? "enable" : "disable",
+          type: "password",
+        });
+      }
 
       if (isPendingRef.current) {
         return;
@@ -50,7 +55,7 @@ function useAppLockPasswordRowViewModel(): AppLockPasswordRowViewModel {
         isPendingRef.current = false;
       }
     },
-    [allowRemoval, navigate],
+    [allowRemoval, navigate, tracksPress],
   );
 
   return { isHydrated, hasPassword, onValueChange, isRefusing, onRefusalClose };

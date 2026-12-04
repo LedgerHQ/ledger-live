@@ -8,12 +8,10 @@ import {
 import type { ToolKind } from "@devtools/registry";
 import type { MouseEventHandler, ReactNode } from "react";
 import { KindTag } from "../KindTag/KindTag";
-import { MiniTag } from "../MiniTag/MiniTag";
 
 type ToolRowProps = Readonly<{
   title: string;
   description?: string;
-  owner?: string;
   kind?: ToolKind;
   trailing?: ReactNode;
   onClick?: MouseEventHandler<HTMLDivElement>;
@@ -26,7 +24,6 @@ type ToolRowProps = Readonly<{
 export function ToolRow({
   title,
   description,
-  owner,
   kind,
   trailing,
   onClick,
@@ -47,11 +44,6 @@ export function ToolRow({
             <ListItemTitle className="max-w-full shrink-0 body-3-semi-bold">
               {title} {kind && <KindTag kind={kind} />}
             </ListItemTitle>
-            {owner && (
-              <span className="ml-auto">
-                <MiniTag label={owner} />
-              </span>
-            )}
           </div>
           {description && <ListItemDescription>{description}</ListItemDescription>}
         </ListItemContent>

@@ -28,17 +28,15 @@ describe("ToolsScreen (native)", () => {
     expect(screen.getByRole("button", { name: "Env Editor" })).toBeOnTheScreen();
   });
 
-  it("tags a tool with its kind and its owner, as the desktop navigation does", () => {
+  it("shows the tool kind and hides its owner", () => {
     renderScreen(ToolsScreen, { categories, params });
     expect(screen.getByText("shared")).toBeOnTheScreen();
-    expect(screen.getByText("Platform")).toBeOnTheScreen();
+    expect(screen.queryByText("Platform")).toBeNull();
   });
 
-  it("names a row after its title, kind and owner for screen readers", () => {
+  it("names a row after its title and kind for screen readers", () => {
     renderScreen(ToolsScreen, { categories, params });
-    expect(
-      screen.getByRole("button", { name: "Feature Flags, shared, Platform" }),
-    ).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Feature Flags, shared" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Env Editor" })).toBeOnTheScreen();
   });
 

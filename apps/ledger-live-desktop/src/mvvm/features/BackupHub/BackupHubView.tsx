@@ -64,7 +64,7 @@ export function BackupHubView({
           aria-label={t("myWallet.backupHub.back")}
           onClick={onBack}
           data-testid="backup-hub-back"
-          className="absolute left-0"
+          className="absolute start-0"
         />
         <span className="heading-4-semi-bold text-base">{t("myWallet.backupHub.title")}</span>
       </div>

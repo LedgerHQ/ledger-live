@@ -15,7 +15,7 @@ describe("xrp ReceiveGateAction", () => {
     receiveGateAction({ navigation, account: XRP_ACCOUNT, token: xrpIouToken });
 
     expect(navigate).toHaveBeenCalledWith(NavigatorName.XrpAddTokenFlow, {
-      screen: ScreenName.XrpAddTokenSettings,
+      screen: ScreenName.XrpAddTokenReview,
       params: { accountId: XRP_ACCOUNT.id, token: xrpIouToken },
     });
   });

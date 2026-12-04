@@ -1,8 +1,8 @@
 import * as network from "../network";
-import type { SuiCoinConfig } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { getValidators } from "./getValidators";
 
-const config = {} as SuiCoinConfig;
+const context = makeResolvedContext();
 
 type NetworkValidator = {
   suiAddress: string;
@@ -54,7 +54,7 @@ describe("logic/getValidators", () => {
       networkValidators as unknown as ReturnType<typeof network.getValidators>,
     );
 
-    const page = await getValidators(config);
+    const page = await getValidators(context);
 
     expect(page.next).toBeUndefined();
     expect(page.items).toHaveLength(2);
@@ -90,7 +90,7 @@ describe("logic/getValidators", () => {
       [] as unknown as ReturnType<typeof network.getValidators>,
     );
 
-    const page = await getValidators(config);
+    const page = await getValidators(context);
     expect(page.items).toEqual([]);
     expect(page.next).toBeUndefined();
   });

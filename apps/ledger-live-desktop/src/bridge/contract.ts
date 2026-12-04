@@ -3,7 +3,7 @@
 import type { DomainCheckViolation } from "@ledgerhq/live-common/wallet-api/manifestDomainReport";
 
 /** Bump on every shape change of `LedgerBridge` or `Bootstrap` respectively. */
-export const BRIDGE_VERSION = 9;
+export const BRIDGE_VERSION = 10;
 export const BOOTSTRAP_VERSION = 3;
 
 export type Serializable =
@@ -131,6 +131,7 @@ export type SystemBridge = {
   clipboardMatchesText(expected: string): Promise<boolean | null>;
   setVisualZoomLevelLimits(minimum: number, maximum: number): void;
   getResourceUsage(): Electron.ResourceUsage | undefined;
+  setWindowBackgroundColor(color: string): void;
 };
 
 export type ZcashBridge = {
@@ -195,8 +196,8 @@ export const CHANNELS = {
   cardSessionBootstrap: "card-session:bootstrap",
   // Live App <webview> guest -> main, then main -> the guest's embedder.
   webviewBridgeMessage: "webview-bridge:message",
+  setBackgroundColor: "set-background-color",
   // Sent by the preload itself, outside the bridge.
   reloadRenderer: "reloadRenderer",
-  setBackgroundColor: "set-background-color",
   readyToShow: "ready-to-show",
 } as const;

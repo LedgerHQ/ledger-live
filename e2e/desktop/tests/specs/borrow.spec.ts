@@ -74,7 +74,6 @@ const borrowOnChainFixture = {
   env: {
     SWAP_DISABLE_APPS_INSTALL: "true",
   },
-  userdata: "skip-onboarding-with-last-seen-device",
   speculosApp: openLoanAccount.currency.speculosApp,
   featureFlags: {
     ...FF_ANALYTICS_OPTIN_DISABLED,

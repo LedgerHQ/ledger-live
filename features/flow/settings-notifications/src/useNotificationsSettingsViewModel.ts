@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useNotificationsSettingsLabels } from "./copy/useNotificationsSettingsLabels";
 import { getNotificationsRows, shouldShowOsPermissionBanner } from "./logic/notificationsRows";
 import type {
@@ -6,7 +6,7 @@ import type {
   NotificationsSettingsViewProps,
 } from "./NotificationsSettings.types";
 import { useNotificationsSettingsPort } from "./useNotificationsSettingsPort";
-import { trackNotificationToggle } from "./tracking";
+import { trackNotificationToggle, trackOsPermissionBannerPress } from "./tracking";
 
 export function useNotificationsSettingsViewModel({
   testID,
@@ -33,12 +33,17 @@ export function useNotificationsSettingsViewModel({
     [values, labels, setValue],
   );
 
+  const onPressOsPermissionBanner = useCallback(() => {
+    trackOsPermissionBannerPress();
+    requestOsPermission();
+  }, [requestOsPermission]);
+
   const osPermissionBanner = useMemo(
     () =>
       shouldShowOsPermissionBanner(values)
-        ? { ...labels.osPermissionBanner, onPressAction: requestOsPermission }
+        ? { ...labels.osPermissionBanner, onPressAction: onPressOsPermissionBanner }
         : null,
-    [values, labels, requestOsPermission],
+    [values, labels, onPressOsPermissionBanner],
   );
 
   return { rows, osPermissionBanner, testID };

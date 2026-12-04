@@ -11,7 +11,6 @@ export interface CatalogItem {
   readonly logo?: IconComponent;
   readonly count?: number;
   readonly kind?: ToolKind;
-  readonly owner?: string;
   readonly onPress?: () => void;
 }
 

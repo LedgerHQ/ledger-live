@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js";
 import type { AccountLike } from "@ledgerhq/types-live";
 import type { ZcashAccount } from "@ledgerhq/coin-zcash/types";
-import { zcashBalanceTypeConfig } from "./balanceType";
+import { zcashBalanceTypeConfig, zcashRecipientAccount } from "./balanceType";
 
 const REFERENCE_HEIGHT = 3_450_000;
 /** Deeper than ZCASH_SHIELDED_SPENDABILITY_DELAY_BLOCKS, so the note is spendable. */
@@ -338,5 +338,126 @@ describe("zcash balance-type config", () => {
         ).toEqual({ selfTransfer: isSelfTransfer });
       },
     );
+  });
+});
+
+describe("zcash recipient account patch", () => {
+  const SEED = "seed-1";
+  const SIBLING_ADDRESS = "u1sibling";
+  const CLEARED = { recipientAccountIndex: undefined };
+
+  const withIdentity = (
+    id: string,
+    overrides: {
+      seedIdentifier?: string;
+      shieldedAddress?: string | null;
+      index?: number;
+      walletAccount?: unknown;
+      currencyId?: string;
+    } = {},
+  ): ZcashAccount => {
+    const base = account({
+      shieldedAddress: overrides.shieldedAddress ?? null,
+      currencyId: overrides.currencyId,
+    });
+    return {
+      ...base,
+      id,
+      seedIdentifier: overrides.seedIdentifier ?? SEED,
+      bitcoinResources: {
+        ...base.bitcoinResources,
+        walletAccount:
+          "walletAccount" in overrides
+            ? overrides.walletAccount
+            : { params: { index: overrides.index ?? 3 } },
+      },
+    } as unknown as ZcashAccount;
+  };
+
+  const sender = withIdentity("sender");
+  const sibling = (overrides: Parameters<typeof withIdentity>[1] = {}) =>
+    withIdentity("sibling", { shieldedAddress: SIBLING_ADDRESS, ...overrides });
+
+  const patch = (
+    recipient: string | undefined,
+    accounts: readonly AccountLike[],
+    from: AccountLike = sender,
+  ) =>
+    zcashRecipientAccount.buildPatch({
+      account: from,
+      recipient,
+      accounts,
+    });
+
+  it("declares the index of another account of the seed from its stored shielded address", () => {
+    expect(patch(SIBLING_ADDRESS, [sender, sibling()])).toEqual({ recipientAccountIndex: 3 });
+  });
+
+  it("ignores whitespace around the address the user entered", () => {
+    expect(patch(`  ${SIBLING_ADDRESS}\n`, [sender, sibling()])).toEqual({
+      recipientAccountIndex: 3,
+    });
+  });
+
+  it("matches an all-uppercase unified address (valid ZIP-316) without altering case", () => {
+    expect(patch(SIBLING_ADDRESS.toUpperCase(), [sender, sibling()])).toEqual({
+      recipientAccountIndex: 3,
+    });
+  });
+
+  it("clears the declaration for a mixed-case unified address (invalid ZIP-316)", () => {
+    expect(patch("U1sibling", [sender, sibling()])).toEqual(CLEARED);
+  });
+
+  it.each([0, 100])("accepts the boundary index %d", index => {
+    expect(patch(SIBLING_ADDRESS, [sibling({ index })])).toEqual({ recipientAccountIndex: index });
+  });
+
+  it.each([101, -1, 1.5])("clears the declaration for the unusable index %d", index => {
+    expect(patch(SIBLING_ADDRESS, [sibling({ index })])).toEqual(CLEARED);
+  });
+
+  it("clears the declaration when the sibling's wallet is not built", () => {
+    expect(patch(SIBLING_ADDRESS, [sibling({ walletAccount: undefined })])).toEqual(CLEARED);
+  });
+
+  it("clears the declaration for the sending account's own address", () => {
+    const own = withIdentity("sender", { shieldedAddress: SIBLING_ADDRESS });
+
+    expect(patch(SIBLING_ADDRESS, [own], own)).toEqual(CLEARED);
+  });
+
+  it.each([
+    ["an unknown address", "u1unknown"],
+    ["a transparent address", "t1b1Rbw2shhJkP6MCnCyxCPuyFedHrwKty8"],
+    ["an empty string", ""],
+    ["a blank string", "   "],
+    ["no recipient", undefined],
+  ])("clears the declaration for %s", (_label, recipient) => {
+    expect(patch(recipient, [sender, sibling()])).toEqual(CLEARED);
+  });
+
+  it("clears the declaration when the sibling is not among the accounts", () => {
+    expect(patch(SIBLING_ADDRESS, [sender])).toEqual(CLEARED);
+  });
+
+  it("clears the declaration for an account of another seed", () => {
+    expect(patch(SIBLING_ADDRESS, [sibling({ seedIdentifier: "seed-2" })])).toEqual(CLEARED);
+  });
+
+  it("clears the declaration for an account of another currency", () => {
+    expect(patch(SIBLING_ADDRESS, [sibling({ currencyId: "zcash_testnet" })])).toEqual(CLEARED);
+  });
+
+  it("clears the declaration when the sending account is not a Zcash main account", () => {
+    const tokenAccount = { type: "TokenAccount", id: "token" } as unknown as AccountLike;
+
+    expect(patch(SIBLING_ADDRESS, [sibling()], tokenAccount)).toEqual(CLEARED);
+  });
+
+  it("skips a sibling that is a token account", () => {
+    const tokenAccount = { type: "TokenAccount", id: "token" } as unknown as AccountLike;
+
+    expect(patch(SIBLING_ADDRESS, [tokenAccount])).toEqual(CLEARED);
   });
 });

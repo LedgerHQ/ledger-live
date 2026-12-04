@@ -52,6 +52,7 @@ function context(overrides: Partial<DeviceOnboardingContext> = {}): DeviceOnboar
     successAcknowledgedOnSession: null,
     firmware: null,
     returningFromFirmwareUpdate: false,
+    skipNeedsConfirmation: false,
     currentSetupStep: null,
     seedPath: null,
     ...overrides,
@@ -339,8 +340,14 @@ describe("stampSession", () => {
       type: "SESSION_READY",
       sessionId: "session-2",
     });
-    expect(stampSession({ type: "FIRMWARE_UPDATE_FLOW_CLOSED" }, () => "session-2")).toEqual({
+    expect(
+      stampSession(
+        { type: "FIRMWARE_UPDATE_FLOW_CLOSED", reason: "userClosed" },
+        () => "session-2",
+      ),
+    ).toEqual({
       type: "FIRMWARE_UPDATE_FLOW_CLOSED",
+      reason: "userClosed",
       sessionId: "session-2",
     });
   });

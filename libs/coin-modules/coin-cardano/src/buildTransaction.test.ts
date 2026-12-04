@@ -5,13 +5,6 @@ import { CardanoMinAmountError } from "./errors";
 import { getCardanoAccountFixture } from "./fixtures/accounts";
 import { getProtocolParamsFixture } from "./fixtures/protocolParams";
 import { Transaction } from "./types";
-import coinConfig from "./config";
-import { cardanoTestnetCoinConfig } from "./fixtures/config";
-
-beforeAll(() => {
-  coinConfig.setCoinConfig(() => cardanoTestnetCoinConfig);
-});
-
 describe("buildTransaction", () => {
   const txPayload: Transaction = {
     family: "cardano",
@@ -239,6 +232,31 @@ describe("buildTransaction", () => {
         protocolParams: getProtocolParamsFixture(),
       });
       expect(transaction.getWithdrawals().length).toBe(1);
+    });
+
+    it.each([
+      ["cardano", TyphonTypes.NetworkId.MAINNET],
+      ["cardano_testnet", TyphonTypes.NetworkId.TESTNET],
+    ])("withdraws to a %s reward address", async (currencyId, networkId) => {
+      const fixture = getCardanoAccountFixture({
+        delegation: {
+          status: true,
+          deposit: (2e6).toString(),
+          dRepHex: "drepHex",
+          rewards: new BigNumber(10e6),
+        },
+      });
+      const account = { ...fixture, currency: { ...fixture.currency, id: currencyId } };
+      const transaction = await buildTransaction(account, {
+        family: "cardano",
+        recipient: "",
+        amount: new BigNumber(0),
+        mode: "undelegate",
+        poolId: undefined,
+        protocolParams: getProtocolParamsFixture(),
+      });
+      const [withdrawal] = transaction.getWithdrawals();
+      expect(withdrawal.rewardAccount.getNetworkId()).toBe(networkId);
     });
   });
 

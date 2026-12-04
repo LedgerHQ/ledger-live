@@ -58,5 +58,3 @@ export function useOsUpdateBannerViewModel({
     onClickUpdate,
   };
 }
-
-export type OsUpdateBannerViewProps = ReturnType<typeof useOsUpdateBannerViewModel>;

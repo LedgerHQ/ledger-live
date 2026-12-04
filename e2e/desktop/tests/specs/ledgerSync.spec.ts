@@ -52,7 +52,6 @@ function preSeededTrustchain({
 }: { seedCommands?: CliCommand[]; onDie?: boolean } = {}) {
   return {
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: AppInfos.LS,
     cliCommands: [
       ...initializeEmptyTrustchain(),
@@ -272,7 +271,6 @@ for (const { titleSuffix, onDie } of DEVICE_STEP_VARIANTS) {
 function unactivatedFeatureFlags({ onDie = false }: { onDie?: boolean } = {}) {
   return {
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
     featureFlags: {
       lldWalletSync: {
         enabled: true,

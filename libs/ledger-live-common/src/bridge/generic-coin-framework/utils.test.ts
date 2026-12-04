@@ -12,6 +12,8 @@ import {
   frameworkExtraToRaw,
   genericAccountBalances,
   hasPoolRows,
+  isIncomingCoreOp,
+  isNftCoreOp,
   isOperationType,
   mergeExtra,
   nextSequenceWithPending,
@@ -2647,5 +2649,48 @@ describe("extractBalances", () => {
         999_099_120n,
       );
     });
+  });
+});
+
+describe("isNftCoreOp and isIncomingCoreOp", () => {
+  function coreOperation(type: string, ledgerOpType?: unknown): CoreOperation {
+    return {
+      id: "0xhash",
+      type,
+      value: 1n,
+      asset: { type: "native" },
+      senders: [],
+      recipients: [],
+      details: ledgerOpType === undefined ? undefined : { ledgerOpType },
+      tx: {
+        hash: "0xhash",
+        block: { height: 1, hash: "0xblock", time: new Date(0) },
+        fees: 0n,
+        date: new Date(0),
+        failed: false,
+      },
+    };
+  }
+
+  it.each([
+    ["NFT_IN", coreOperation("IN", "NFT_IN"), true],
+    ["NFT_OUT", coreOperation("OUT", "NFT_OUT"), true],
+    ["an NFT type without ledgerOpType", coreOperation("NFT_IN"), false],
+    ["a ledgerOpType that is not an NFT", coreOperation("IN", "IN"), false],
+    ["a ledgerOpType that is not a string", coreOperation("IN", 42), false],
+    ["no details", coreOperation("OUT"), false],
+  ])("isNftCoreOp answers for %s", (_name, operation, expected) => {
+    expect(isNftCoreOp(operation)).toBe(expected);
+  });
+
+  it.each([
+    ["type IN without ledgerOpType", coreOperation("IN"), true],
+    ["type OUT without ledgerOpType", coreOperation("OUT"), false],
+    ["ledgerOpType IN on another type", coreOperation("CONTRACT_CALL", "IN"), true],
+    ["ledgerOpType OUT on type IN", coreOperation("IN", "OUT"), false],
+    ["a ledgerOpType that is not a string on type IN", coreOperation("IN", 42), true],
+    ["NFT_IN", coreOperation("IN", "NFT_IN"), false],
+  ])("isIncomingCoreOp answers for %s", (_name, operation, expected) => {
+    expect(isIncomingCoreOp(operation)).toBe(expected);
   });
 });

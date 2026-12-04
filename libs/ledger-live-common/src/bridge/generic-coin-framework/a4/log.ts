@@ -23,7 +23,7 @@ type A4LogFields = {
   level: A4LogLevel;
   message: string;
   decision: string;
-  chain?: string;
+  chain: string;
   status?: number;
   error?: unknown;
 };

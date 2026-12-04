@@ -108,4 +108,98 @@ describe("HelpPage on mobile", () => {
       ["button_clicked", { button: "ClearCache", page: "Help" }],
     ]);
   });
+
+  it("tracks no confirmation modal and no confirmation choice for My Wallet Help", async () => {
+    const { user, port } = renderHelpPage();
+
+    await user.press(screen.getByTestId("settings-help-clearCache"));
+    await user.press(screen.getByTestId("settings-help-confirm-button"));
+    await waitFor(() => expect(port.clearCache).toHaveBeenCalledTimes(1));
+
+    expect(mockTrackScreen).not.toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Modal" }),
+      undefined,
+    );
+    expect(mockTrack.mock.calls).toEqual([
+      ["button_clicked", { button: "ClearCache", page: "Help" }],
+    ]);
+  });
+});
+
+describe("HelpPage on mobile with the new Settings", () => {
+  const renderNewSettings = () => renderHelpPage(createFakeMobileHelpPort({ isNewSettings: true }));
+
+  it("tracks the Settings Help page", () => {
+    renderNewSettings();
+
+    expect(mockTrackScreen).toHaveBeenCalledWith({ category: "Settings", name: "Help" }, undefined);
+  });
+
+  it.each([
+    ["support", "ledger support"],
+    ["academy", "ledger academy"],
+    ["saveLogs", "save logs"],
+    ["status", "ledger status"],
+    ["clearCache", "clear cache"],
+  ])("sends the tracking plan button of the %s row", async (id, button) => {
+    const { user } = renderNewSettings();
+
+    await user.press(screen.getByTestId(`settings-help-${id}`));
+
+    expect(mockTrack.mock.calls).toEqual([
+      ["button_clicked", { button, page: "Page Settings Help" }],
+    ]);
+  });
+
+  it("tracks the clear cache modal and its confirmation before clearing", async () => {
+    const { user, port } = renderNewSettings();
+
+    await user.press(screen.getByTestId("settings-help-clearCache"));
+
+    expect(mockTrackScreen).toHaveBeenCalledWith(
+      { category: "Modal", name: "Clear Cache", refreshSource: false },
+      undefined,
+    );
+
+    await user.press(screen.getByTestId("settings-help-confirm-button"));
+    await waitFor(() => expect(port.clearCache).toHaveBeenCalledTimes(1));
+
+    expect(mockTrack.mock.calls).toEqual([
+      ["button_clicked", { button: "clear cache", page: "Page Settings Help" }],
+      ["button_clicked", { button: "confirm clear cache", page: "Modal Clear Cache" }],
+    ]);
+    expect(mockTrack.mock.invocationCallOrder[1]).toBeLessThan(
+      port.clearCache.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("tracks the cancel of the clear cache modal", async () => {
+    const { user, port } = renderNewSettings();
+
+    await user.press(screen.getByTestId("settings-help-clearCache"));
+    await user.press(screen.getByTestId("settings-help-cancel-button"));
+
+    expect(port.clearCache).not.toHaveBeenCalled();
+    expect(mockTrack.mock.calls).toEqual([
+      ["button_clicked", { button: "clear cache", page: "Page Settings Help" }],
+      ["button_clicked", { button: "cancel clear cache", page: "Modal Clear Cache" }],
+    ]);
+  });
+
+  it("keeps Settings Help as the source when the modal is opened again", async () => {
+    const { user } = renderNewSettings();
+
+    await user.press(screen.getByTestId("settings-help-clearCache"));
+    await user.press(screen.getByTestId("settings-help-cancel-button"));
+    mockTrackScreen.mockClear();
+    await user.press(screen.getByTestId("settings-help-clearCache"));
+
+    const modalScreens = mockTrackScreen.mock.calls
+      .map(([props]) => props)
+      .filter(props => props.category === "Modal");
+    expect(modalScreens).not.toHaveLength(0);
+    expect(modalScreens).toEqual(
+      modalScreens.map(() => ({ category: "Modal", name: "Clear Cache", refreshSource: false })),
+    );
+  });
 });

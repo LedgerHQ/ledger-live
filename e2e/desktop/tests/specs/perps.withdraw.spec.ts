@@ -23,7 +23,6 @@ test.describe("Perps withdraw", () => {
 
   test.use({
     teamOwner: Team.PERPS,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: AppInfos.ETHEREUM,
     cliCommands: [liveDataCommand(receiverAccount), liveDataCommand(sourceAccount)],
     webviewLocalStorage: {

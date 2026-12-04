@@ -2,11 +2,22 @@ import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJs
 
 import type { PartialFeatures } from "@shared/feature-flags";
 
+export const FF_NEW_RECEIVE_FLOW = {
+  newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
+} satisfies PartialFeatures;
+
 const FF_ACCOUNT_DETAIL = {
   accountDetail: { enabled: true },
 } satisfies PartialFeatures;
 
 export const isAccountDetailEnabled = () => globalThis.mergedFeatureFlags?.accountDetail?.enabled;
+
+export const isNewReceiveFlowEnabled = () =>
+  globalThis.mergedFeatureFlags?.newReceiveFlow?.enabled === true;
+
+/** For a spec that decides its scope while defining its tests, before `app.init` merges the flags. */
+export const isNewReceiveFlowPreset = () =>
+  getMergedFeatureFlags().newReceiveFlow?.enabled === true;
 
 export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },
@@ -84,17 +95,6 @@ export const FF_CONTACTS_ENABLED = {
   },
 } satisfies PartialFeatures;
 
-export const FF_PAY_TAB = {
-  lwmPayTab: {
-    enabled: true,
-    params: {
-      card_native: true,
-      card_live_app: false,
-      card_disclaimer: false,
-    },
-  },
-} satisfies PartialFeatures;
-
 export const getMergedFeatureFlags = ({
   testFlags,
 }: { testFlags?: PartialFeatures } = {}): PartialFeatures => {
@@ -106,11 +106,13 @@ export const getMergedFeatureFlags = ({
      * This will reduce friction and provide CI stability for any callers of the workflow.
      * PLEASE NOTE: non-existing keys will return 'undefined' which spreads to an empty object.
      */
+    "new-receive": FF_NEW_RECEIVE_FLOW,
     "account-detail": FF_ACCOUNT_DETAIL,
   };
 
   const defaultFlags: PartialFeatures = {
     // explicit defaults
+    newReceiveFlow: { enabled: false },
     onboardingWidget: {
       enabled: true,
     },

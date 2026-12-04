@@ -3,12 +3,12 @@ import type {
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { InvalidParameterError } from "@ledgerhq/coin-module-framework/errors";
-import { Address, SendMode, comment, toNano } from "@ton/core";
-import type { TonContext } from "../config";
-import { TOKEN_TRANSFER_MAX_FEE } from "../constants";
+import { Address, SendMode, comment } from "@ton/core";
+import type { TonCoinConfig, TonContext } from "../config";
 import { fetchJettonWallets } from "../network";
+import { getJettonTransferMaxFee } from "../tuning";
 import type { TonMemo } from "../types";
-import { getNextSequence } from "./getNextSequence";
+import { nextSequenceWith } from "./getNextSequence";
 import { type TonTransferOrder, buildTransferBody, jettonTransferPayload } from "./transferBody";
 
 const VALIDITY_SECONDS = 60;
@@ -27,15 +27,15 @@ export const parseRecipient = (recipient: string): TonRecipient => ({
 });
 
 /**
- * A jetton transfer goes to the sender's jetton wallet, with 0.1 TON for its fees (the excess
- * comes back).
+ * A jetton transfer goes to the sender's jetton wallet, with `fees.jettonTransferMaxFee` for its
+ * fees (the excess comes back).
  */
 export async function transferOrder(
-  context: TonContext,
+  config: TonCoinConfig,
   intent: TransactionIntent<TonMemo>,
   recipient: TonRecipient,
 ): Promise<TonTransferOrder> {
-  const seqno = Number(intent.sequence ?? (await getNextSequence(context, intent.sender)));
+  const seqno = Number(intent.sequence ?? (await nextSequenceWith(config, intent.sender)));
   const validUntil = Math.floor(Date.now() / 1000) + VALIDITY_SECONDS;
   const text = commentOf(intent);
   const useAllAmount = intent.useAllAmount === true;
@@ -56,7 +56,7 @@ export async function transferOrder(
 
   const master = "assetReference" in intent.asset ? intent.asset.assetReference : undefined;
   if (!master) throw new InvalidParameterError("A TON jetton transfer needs the jetton master");
-  const [wallet] = await fetchJettonWallets(await context.config(), intent.sender, master);
+  const [wallet] = await fetchJettonWallets(config, intent.sender, master);
   if (!wallet) {
     throw new InvalidParameterError(`${intent.sender} has no wallet for the jetton ${master}`);
   }
@@ -67,7 +67,7 @@ export async function transferOrder(
     sendMode: SendMode.PAY_GAS_SEPARATELY + SendMode.IGNORE_ERRORS,
     to: Address.parse(wallet.address),
     bounce: true,
-    amount: toNano(TOKEN_TRANSFER_MAX_FEE),
+    amount: getJettonTransferMaxFee(config),
     payload: jettonTransferPayload({
       amount: useAllAmount && intent.amount === 0n ? BigInt(wallet.balance) : intent.amount,
       destination: recipient.address,
@@ -82,6 +82,7 @@ export async function craftTransaction(
   context: TonContext,
   intent: TransactionIntent<TonMemo>,
 ): Promise<CraftedTransaction> {
-  const order = await transferOrder(context, intent, parseRecipient(intent.recipient));
+  const config = await context.config();
+  const order = await transferOrder(config, intent, parseRecipient(intent.recipient));
   return { transaction: buildTransferBody(order).toBoc().toString("base64") };
 }

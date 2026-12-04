@@ -5,17 +5,14 @@ import { TrackScreen } from "@shared/analytics-react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glow } from "@shared/ui-glow/native";
 import { KARAOKE_GLOW_SIZE, KaraokeGlow } from "@shared/ui-karaoke/native";
+import { checksAnimationSources } from "@features/flow-device-onboarding/native";
 import { Lottie, resolveLottieSource } from "LLM/components/Lottie";
 import SkipLedgerSyncDrawer from "LLM/components/SkipLedgerSyncDrawer";
 import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { syncOfferTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { syncOfferTestIds } from "@features/flow-device-onboarding/testing";
 import type { SyncOfferViewProps } from "./useSyncOfferScreenViewModel";
 import darkCloudSyncAnimation from "./animations/dark/cloud-sync.lottie";
 import lightCloudSyncAnimation from "./animations/light/cloud-sync.lottie";
-import darkLoadingAnimation from "../Checks/animations/dark/loading.lottie";
-import darkSuccessAnimation from "../Checks/animations/dark/success.lottie";
-import lightLoadingAnimation from "../Checks/animations/light/loading.lottie";
-import lightSuccessAnimation from "../Checks/animations/light/success.lottie";
 
 const illustrationHeight = 200;
 const illustrationSize = 96;
@@ -24,12 +21,12 @@ const cloudSyncSources = {
   dark: resolveLottieSource(darkCloudSyncAnimation),
 };
 const successSources = {
-  light: resolveLottieSource(lightSuccessAnimation),
-  dark: resolveLottieSource(darkSuccessAnimation),
+  light: checksAnimationSources.light.success,
+  dark: checksAnimationSources.dark.success,
 };
 const loadingSources = {
-  light: resolveLottieSource(lightLoadingAnimation),
-  dark: resolveLottieSource(darkLoadingAnimation),
+  light: checksAnimationSources.light.loading,
+  dark: checksAnimationSources.dark.loading,
 };
 
 type AnimationSources = typeof successSources;

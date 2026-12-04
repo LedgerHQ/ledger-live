@@ -61,6 +61,7 @@ const makeSeam = (overrides: Record<string, unknown> = {}) => ({
   reservationDedupKey: jest.fn().mockReturnValue("1.5"),
   listFeeOptions: jest.fn(),
   estimateSponsoredFeeQuote: jest.fn(),
+  checkEligibility: jest.fn().mockResolvedValue("allowed"),
   buildEnergyRentRequest: jest.fn().mockResolvedValue(rentRequest),
   craftEnergyRentTransaction: jest.fn().mockResolvedValue(rentOrder()),
   classifyRentOrderError: jest.fn().mockReturnValue(null),

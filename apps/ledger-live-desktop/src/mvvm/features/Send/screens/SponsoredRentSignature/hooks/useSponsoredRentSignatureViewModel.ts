@@ -1,7 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSelector } from "LLD/hooks/redux";
-import { localeSelector } from "~/renderer/reducers/settings";
 import type { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useSponsoredRentPayment } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredRentPayment";
@@ -31,9 +29,6 @@ export type SponsoredRentSignatureViewModel = Readonly<{
   isCrafting: boolean;
   craftingLabel: string;
   submittingLabel: string;
-  strategyLabel: string;
-  feeLabel: string;
-  feeAmountLabel: string | null;
   providerName: string;
   termsUrl: string | null;
   onOpenTerms: () => void;
@@ -53,12 +48,10 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
   const { close } = useSendFlowActions();
   const { state, actions, providerName, providerTermsUrl, quote } = useSponsoredSend();
 
-  const locale = useSelector(localeSelector);
-  const { isCrafting, feeAmountLabel, submitSignature } = useSponsoredRentPayment({
+  const { isCrafting, submitSignature } = useSponsoredRentPayment({
     state,
     actions,
     approvedFee: quote?.value ?? null,
-    locale,
   });
 
   const account = sendFlowState.account.account;
@@ -107,9 +100,6 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
     isCrafting,
     craftingLabel: t("newSendFlow.sponsoredRentSignature.crafting"),
     submittingLabel: t("newSendFlow.sponsoredRentSignature.submitting"),
-    strategyLabel: t("newSendFlow.sponsoredRentSignature.strategy", { provider: providerName }),
-    feeLabel: t("newSendFlow.sponsoredRentSignature.feeLabel"),
-    feeAmountLabel,
     providerName,
     termsUrl: providerTermsUrl,
     onOpenTerms,
