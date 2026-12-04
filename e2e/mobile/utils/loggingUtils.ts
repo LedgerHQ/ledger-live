@@ -146,11 +146,42 @@ function appLogsAsEntries(appLogs: unknown): SwapInitLogEntry[] {
 type ParsedLogsPayload = {
   appLogs?: unknown;
   appNetworkLogs?: unknown[];
-  appNetworkSummary?: { total: number; peakInFlight: number; byHost: Record<string, number> };
+  appNetworkSummary?: {
+    total: number;
+    peakInFlight: number;
+    byHost: Record<string, number>;
+    mocks?: {
+      mockedTotal: number;
+      passthroughTotal: number;
+      mockedUrls: Record<string, number>;
+      passthroughUrls: Record<string, number>;
+    };
+  };
   webviewNetworkLogs?: unknown[];
   webviewConsoleLogs?: WebviewConsoleEntry[];
   webviewLoadErrors?: unknown[];
 };
+
+/** Attaches only the network sections of a logs payload, for a run that did not fail. */
+export async function attachNetworkLogsToAllure(logsPayload: string): Promise<void> {
+  if (!logsPayload) return;
+  const parsed: ParsedLogsPayload = JSON.parse(logsPayload);
+  const { appNetworkLogs, appNetworkSummary } = parsed;
+  if (appNetworkLogs?.length) {
+    await allure.attachment(
+      "App Network Logs",
+      JSON.stringify(appNetworkLogs, null, 2),
+      "application/json",
+    );
+  }
+  if (appNetworkSummary) {
+    await allure.attachment(
+      "App Network Summary",
+      JSON.stringify(appNetworkSummary, null, 2),
+      "application/json",
+    );
+  }
+}
 
 /** Parse a serialized logs payload and attach each section it carries to Allure. */
 export async function attachFailureLogsToAllure(logsPayload: string): Promise<void> {

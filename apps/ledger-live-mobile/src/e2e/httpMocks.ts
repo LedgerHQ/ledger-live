@@ -2,6 +2,7 @@ import "~/mocks/polyfills";
 import { http, HttpResponse, delay, type RequestHandler } from "msw";
 import { setupServer } from "msw/native";
 import type { HttpMockRule } from "@ledgerhq/live-e2e-shared/bridge/types";
+import { appNetworkLogStore } from "./appNetworkLogStore";
 
 const HANDLER_FACTORIES = {
   GET: http.get,
@@ -38,10 +39,14 @@ export function buildHttpMockHandlers(rules: HttpMockRule[]): RequestHandler[] {
 }
 
 const server = setupServer();
+server.events.on("request:match", ({ request }) => {
+  appNetworkLogStore.recordMockAnswer(request.method, request.url);
+});
 let listening = false;
 
 /** Replaces every previously applied rule. Requests no rule matches reach the network untouched. */
 export function applyHttpMocks(rules: HttpMockRule[]): void {
+  appNetworkLogStore.setMockingActive();
   if (!listening) {
     server.listen({ onUnhandledRequest: "bypass" });
     listening = true;

@@ -90,6 +90,8 @@ export interface AppNetworkLog {
   transport?: "axios" | "fetch";
   /** Requests already in flight when this one started — makes fan-out visible. */
   inFlight?: number;
+  /** Whether an in-app HTTP mock answered it. Absent when no mock was ever applied. */
+  mocked?: boolean;
 }
 
 /** Peak concurrency and per-host counts, so a fan-out is legible without reading every entry. */
@@ -97,6 +99,16 @@ export interface AppNetworkSummary {
   total: number;
   peakInFlight: number;
   byHost: Record<string, number>;
+  /** Present once an in-app HTTP mock was applied: what the mocks answered and what reached the network. */
+  mocks?: AppMockSummary;
+}
+
+/** Keys are `METHOD url` with the query string, fragment and userinfo already dropped. */
+export interface AppMockSummary {
+  mockedTotal: number;
+  passthroughTotal: number;
+  mockedUrls: Record<string, number>;
+  passthroughUrls: Record<string, number>;
 }
 
 // A single `currency.list` can issue several hundred CAL lookups, which would evict
@@ -104,11 +116,21 @@ export interface AppNetworkSummary {
 // so this only needs to be large enough to keep the surrounding traffic readable.
 const MAX_NETWORK_LOGS = 1500;
 
+// Bounds the per-URL maps: a CAL fan-out is several hundred distinct URLs.
+const MAX_TRACKED_URLS = 500;
+const MAX_REPORTED_PASSTHROUGH_URLS = 50;
+const OVERFLOW_KEY = "(other)";
+
 const networkLogs: AppNetworkLog[] = [];
 let inFlight = 0;
 let peakInFlight = 0;
 let total = 0;
 const byHost: Record<string, number> = {};
+
+let mockingActive = false;
+const unclaimedMockMatches = new Map<string, number>();
+const mockedUrls = new Map<string, number>();
+const passthroughUrls = new Map<string, number>();
 
 /**
  * Drop the query string, the fragment and any `user:pass@` userinfo before a URL is
@@ -120,13 +142,54 @@ function sanitizeUrl(url: string): string {
   return url.split(/[?#]/)[0].replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@]*@/i, "$1");
 }
 
+function requestKey(method: string, url: string): string {
+  const clean = sanitizeUrl(url);
+  let normalized = clean;
+  try {
+    normalized = new URL(clean).href;
+  } catch {
+    // relative or malformed: the sanitized string is the best key available
+  }
+  return `${method.toUpperCase()} ${normalized}`;
+}
+
+function bump(counts: Map<string, number>, key: string): void {
+  const tracked = counts.has(key) || counts.size < MAX_TRACKED_URLS;
+  const target = tracked ? key : OVERFLOW_KEY;
+  counts.set(target, (counts.get(target) ?? 0) + 1);
+}
+
+function sum(counts: Map<string, number>): number {
+  let total = 0;
+  counts.forEach(count => (total += count));
+  return total;
+}
+
+function topEntries(counts: Map<string, number>, limit: number): Record<string, number> {
+  return Object.fromEntries([...counts].sort((a, b) => b[1] - a[1]).slice(0, limit));
+}
+
+/** Pairs this request with a mock answer the MSW server announced for it, if one is waiting. */
+function claimMock(entry: AppNetworkLog): AppNetworkLog {
+  const key = requestKey(entry.method, entry.url);
+  const waiting = unclaimedMockMatches.get(key) ?? 0;
+  if (waiting > 0) {
+    unclaimedMockMatches.set(key, waiting - 1);
+    bump(mockedUrls, key);
+    return { ...entry, mocked: true };
+  }
+  bump(passthroughUrls, key);
+  return { ...entry, mocked: false };
+}
+
 function hostOf(url: string): string {
   const match = /^[a-z]+:\/\/([^/?#]+)/i.exec(url);
   return match ? match[1] : "(relative)";
 }
 
 export const appNetworkLogStore = {
-  addNetworkLog(entry: AppNetworkLog) {
+  addNetworkLog(logged: AppNetworkLog) {
+    const entry = mockingActive ? claimMock(logged) : logged;
     if (!shouldKeepNetworkLog(entry)) return;
     networkLogs.unshift(entry);
     while (networkLogs.length > MAX_NETWORK_LOGS) {
@@ -139,7 +202,27 @@ export const appNetworkLogStore = {
   },
 
   getSummary(): AppNetworkSummary {
-    return { total, peakInFlight, byHost: { ...byHost } };
+    const summary: AppNetworkSummary = { total, peakInFlight, byHost: { ...byHost } };
+    if (mockingActive) {
+      summary.mocks = {
+        mockedTotal: sum(mockedUrls),
+        passthroughTotal: sum(passthroughUrls),
+        mockedUrls: Object.fromEntries(mockedUrls),
+        passthroughUrls: topEntries(passthroughUrls, MAX_REPORTED_PASSTHROUGH_URLS),
+      };
+    }
+    return summary;
+  },
+
+  /** From here on every logged request says whether a mock answered it. */
+  setMockingActive() {
+    mockingActive = true;
+  },
+
+  /** Called when the mock server answers a request, before that request's own log entry is written. */
+  recordMockAnswer(method: string, url: string) {
+    const key = requestKey(method, url);
+    unclaimedMockMatches.set(key, (unclaimedMockMatches.get(key) ?? 0) + 1);
   },
 
   clear() {
@@ -148,6 +231,9 @@ export const appNetworkLogStore = {
     peakInFlight = 0;
     total = 0;
     for (const key of Object.keys(byHost)) delete byHost[key];
+    unclaimedMockMatches.clear();
+    mockedUrls.clear();
+    passthroughUrls.clear();
   },
 };
 

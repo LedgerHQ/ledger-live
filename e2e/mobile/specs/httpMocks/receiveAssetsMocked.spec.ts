@@ -3,8 +3,9 @@ import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import type { HttpMockRule } from "@ledgerhq/live-e2e-shared/bridge/types";
-import { setHttpMocks } from "@e2e/bridge/server";
+import { getLogs, setHttpMocks } from "@e2e/bridge/server";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
+import { attachNetworkLogsToAllure } from "@e2e/utils/loggingUtils";
 import { initReceiveApp } from "@e2e/specs/verifyAddress/receivePerTest/initReceiveApp";
 import { closeReceive } from "@e2e/specs/verifyAddress/receivePerTest/receiveAddress";
 
@@ -29,7 +30,10 @@ describe("Receive - assets from a mocked asset service", () => {
     await app.modularDrawer.tapDrawerCloseButton({ onlyIfVisible: true });
     await closeReceive({ onlyIfVisible: true });
   });
-  afterAll(() => setHttpMocks([]));
+  afterAll(async () => {
+    await attachNetworkLogsToAllure(await getLogs());
+    await setHttpMocks([]);
+  });
 
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   it("Receive - lists only the assets the asset service returns", async () => {
