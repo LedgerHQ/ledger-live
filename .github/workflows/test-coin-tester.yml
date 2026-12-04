@@ -146,7 +146,7 @@ jobs:
       - name: Free disk space
         run: |
           df -h /
-          sudo du -xsh /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/local/julia* /usr/share/swift 2>/dev/null
+          sudo du -xsh /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/local/julia* /usr/share/swift 2>/dev/null || true
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift
           df -h /
 
