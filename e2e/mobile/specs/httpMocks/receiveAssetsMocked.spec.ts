@@ -3,15 +3,23 @@ import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import type { HttpMockRule } from "@ledgerhq/live-e2e-shared/bridge/types";
-import { getLogs, setHttpMocks } from "@e2e/bridge/server";
+import { getLogs } from "@e2e/bridge/server";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
+import { launchApp } from "@e2e/helpers/commonHelpers";
 import { attachNetworkLogsToAllure } from "@e2e/utils/loggingUtils";
 import { initReceiveApp } from "@e2e/specs/verifyAddress/receivePerTest/initReceiveApp";
 import { closeReceive } from "@e2e/specs/verifyAddress/receivePerTest/receiveAddress";
 
+const onlyBitcoin = <T extends Record<string, unknown>>(entries: T) =>
+  Object.fromEntries(Object.entries(entries).filter(([id]) => id === "bitcoin"));
+
 const bitcoinOnlyAssets = {
   ...mockData,
-  cryptoAssets: { bitcoin: mockData.cryptoAssets.bitcoin },
+  cryptoAssets: onlyBitcoin(mockData.cryptoAssets),
+  networks: onlyBitcoin(mockData.networks),
+  cryptoOrTokenCurrencies: onlyBitcoin(mockData.cryptoOrTokenCurrencies),
+  interestRates: onlyBitcoin(mockData.interestRates),
+  markets: onlyBitcoin(mockData.markets),
   currenciesOrder: { ...mockData.currenciesOrder, metaCurrencyIds: ["bitcoin"] },
 };
 
@@ -22,8 +30,12 @@ const dadaServesBitcoinOnly: HttpMockRule[] = [
 
 describe("Receive - assets from a mocked asset service", () => {
   beforeAll(async () => {
+    const port = await launchApp({
+      newInstance: true,
+      launchArgs: { httpMocks: JSON.stringify(dadaServesBitcoinOnly) },
+    });
+    await device.reverseTcpPort(port);
     await initReceiveApp();
-    await setHttpMocks(dadaServesBitcoinOnly);
   });
   beforeEach(() => app.portfolio.openReceiveDrawer());
   afterEach(async () => {
@@ -32,7 +44,6 @@ describe("Receive - assets from a mocked asset service", () => {
   });
   afterAll(async () => {
     await attachNetworkLogsToAllure(await getLogs());
-    await setHttpMocks([]);
   });
 
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
