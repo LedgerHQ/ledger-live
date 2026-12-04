@@ -1,7 +1,9 @@
 import type { PersistedCAL } from "@domain/api-currency-token";
 import storage from "LLM/storage";
 import type { AccountRaw } from "@ledgerhq/types-live";
-import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import asyncStorageWrapper, { CHUNK_SIZE, CHUNKED_KEY } from "LLM/storage/asyncStorageWrapper";
+import { STORAGE_TYPE } from "LLM/storage/constants";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import { accountPrivateInfoStore } from "LLM/storage/accountPrivateInfoStore";
 import { getAccounts, getCountervalues, saveAccounts, saveCryptoAssetsCacheState } from "./db";
@@ -81,6 +83,11 @@ const plainStorageDump = async () => {
   const asyncValues = await asyncStorageWrapper.get<unknown>([...asyncKeys]);
   const mmkvValues = mmkvStorageWrapper.get<unknown>(mmkvStorageWrapper.keys());
   return JSON.stringify([asyncKeys, asyncValues, mmkvStorageWrapper.keys(), mmkvValues]);
+};
+/** Raw AsyncStorage content, chunks included: the wrapper's keys() hides them. */
+const rawAsyncStorageDump = async () => {
+  const keys = await AsyncStorage.getAllKeys();
+  return JSON.stringify(await AsyncStorage.multiGet(keys));
 };
 const wipePrivateStore = async () =>
   accountPrivateInfoStore.remove(await accountPrivateInfoStore.keys());
@@ -176,6 +183,70 @@ describe("account private info", () => {
       | { data: Record<string, unknown> }
       | undefined;
     expect(record?.data).toHaveProperty("privateInfo");
+  });
+
+  describe("with a copy left in AsyncStorage by the move to MMKV", () => {
+    beforeEach(async () => {
+      await AsyncStorage.clear();
+    });
+
+    afterEach(async () => {
+      await AsyncStorage.clear();
+    });
+
+    it("scrubs the private info from the AsyncStorage copy too", async () => {
+      expect(storage.getState().storageType).toBe(STORAGE_TYPE.MMKV);
+      const legacy = { data: makeAccount("acc-1"), version: 1 };
+      await storage.save([["accounts.active.acc-1", legacy]]);
+      await asyncStorageWrapper.save([["accounts.active.acc-1", legacy]]);
+
+      const { active } = await getAccounts();
+
+      expect(active[0].data).toEqual(makeAccount("acc-1"));
+      expect(await asyncStorageWrapper.get("accounts.active.acc-1")).toEqual({
+        data: makeAccount("acc-1", false),
+        version: 1,
+      });
+      expect(await rawAsyncStorageDump()).not.toContain("uview");
+      expect(await plainStorageDump()).not.toContain("uview");
+    });
+
+    it("removes the chunks of a legacy record longer than a chunk", async () => {
+      const longHistory = {
+        ...privateInfo,
+        transactions: [{ hash: "tx-1", memo: MEMO.padEnd(CHUNK_SIZE + 1, "x") }],
+      };
+      const legacy = { data: { ...makeAccount("acc-1"), privateInfo: longHistory }, version: 1 };
+      await storage.save([["accounts.active.acc-1", legacy]]);
+      await asyncStorageWrapper.save([["accounts.active.acc-1", legacy]]);
+      expect(await AsyncStorage.getAllKeys()).toContain(`accounts.active.acc-1${CHUNKED_KEY}1`);
+
+      await getAccounts();
+
+      expect((await AsyncStorage.getAllKeys()).some(key => key.includes(CHUNKED_KEY))).toBe(false);
+      expect(await rawAsyncStorageDump()).not.toContain(MEMO);
+    });
+
+    it("leaves an AsyncStorage copy without private info as it is", async () => {
+      const olderCopy = { data: makeAccount("acc-1", false), version: 1 };
+      await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
+      await asyncStorageWrapper.save([["accounts.active.acc-1", olderCopy]]);
+      const saveSpy = jest.spyOn(asyncStorageWrapper, "save");
+
+      await getAccounts();
+
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(await asyncStorageWrapper.get("accounts.active.acc-1")).toEqual(olderCopy);
+    });
+
+    it("still loads the accounts when AsyncStorage cannot be scrubbed", async () => {
+      await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
+      jest.spyOn(asyncStorageWrapper, "removeStaleChunks").mockRejectedValueOnce(new Error("io"));
+
+      const { active } = await getAccounts();
+
+      expect(active[0].data).toEqual(makeAccount("acc-1"));
+    });
   });
 
   it("deletes the private entry when the account is removed", async () => {

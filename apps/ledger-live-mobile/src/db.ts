@@ -9,6 +9,8 @@ import type {
 import { StateDB, useDBRaw } from "@ledgerhq/live-common/hooks/useDBRaw";
 import { useCallback } from "react";
 import storage from "LLM/storage";
+import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
+import { STORAGE_TYPE } from "LLM/storage/constants";
 import { accountPrivateInfoStore } from "LLM/storage/accountPrivateInfoStore";
 import type { User } from "./types/store";
 import type {
@@ -190,9 +192,49 @@ async function attachPrivateInfo(active: StoredAccount[]): Promise<StoredAccount
   }
 
   if (scrubbed.length > 0) {
-    await storage.save(scrubbed);
+    await saveScrubbedRecords(scrubbed);
   }
   return attached;
+}
+
+const withoutPrivateInfo = (data: AccountRawWithPrivateInfo): AccountRaw => {
+  const { privateInfo: _privateInfo, ...rest } = data;
+  return rest;
+};
+
+/**
+ * Saves the records whose private info the private store now holds. AsyncStorage keeps its own
+ * copies after the move to MMKV, so those are scrubbed too, and the chunks that the longer legacy
+ * records leave behind in AsyncStorage are removed.
+ */
+async function saveScrubbedRecords(records: [string, StoredAccount][]): Promise<void> {
+  await storage.save(records);
+  const keys = records.map(([key]) => key);
+
+  try {
+    if (storage.getState().storageType === STORAGE_TYPE.MMKV) {
+      await scrubRetainedAsyncStorageRecords(keys);
+    }
+    await asyncStorageWrapper.removeStaleChunks(keys);
+  } catch (e) {
+    log("db", "could not scrub the account records left in AsyncStorage", e);
+  }
+}
+
+async function scrubRetainedAsyncStorageRecords(keys: string[]): Promise<void> {
+  const retainedKeys = new Set(await asyncStorageWrapper.keys());
+  const scrubbed: [string, StoredAccount][] = [];
+
+  for (const key of keys.filter(k => retainedKeys.has(k))) {
+    const record = (await asyncStorageWrapper.get<StoredAccount>(key)) as StoredAccount | undefined;
+    if (record?.data && hasPrivateInfo(record.data)) {
+      scrubbed.push([key, { ...record, data: withoutPrivateInfo(record.data) }]);
+    }
+  }
+
+  if (scrubbed.length > 0) {
+    await asyncStorageWrapper.save(scrubbed);
+  }
 }
 
 const formatAccountDBKey = (id: string): string => `${ACCOUNTS_DB_PREFIX}${id}`;
