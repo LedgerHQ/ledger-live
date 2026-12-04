@@ -1,6 +1,8 @@
 import { applyHttpMocks } from "./httpMocks";
 import { appNetworkLogStore } from "./appNetworkLogStore";
 
+const originalWebSocket = globalThis.WebSocket;
+
 const logRequest = (url: string) =>
   appNetworkLogStore.addNetworkLog({
     timestamp: "2026-12-04T10:00:00.000Z",
@@ -22,5 +24,11 @@ describe("applyHttpMocks and the network log", () => {
     expect(mocked.mocked).toBe(true);
     expect(unmocked.mocked).toBe(false);
     expect(JSON.stringify(appNetworkLogStore.getSummary())).not.toContain("secret");
+  });
+
+  it("leaves the global WebSocket alone so sockets opened after boot still work", () => {
+    applyHttpMocks([{ url: "https://mocked.test/v1/other", json: {} }]);
+
+    expect(globalThis.WebSocket).toBe(originalWebSocket);
   });
 });

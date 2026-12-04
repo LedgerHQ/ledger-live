@@ -44,11 +44,19 @@ server.events.on("request:match", ({ request }) => {
 });
 let listening = false;
 
+/** `listen()` also swaps the global `WebSocket`, which would break the sockets the e2e bridge opens after boot. */
+function listenWithoutWebSocketInterception(): void {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "WebSocket");
+  server.listen({ onUnhandledRequest: "bypass" });
+  if (original) Object.defineProperty(globalThis, "WebSocket", original);
+  else Reflect.deleteProperty(globalThis, "WebSocket");
+}
+
 /** Replaces every previously applied rule. Requests no rule matches reach the network untouched. */
 export function applyHttpMocks(rules: HttpMockRule[]): void {
   appNetworkLogStore.setMockingActive();
   if (!listening) {
-    server.listen({ onUnhandledRequest: "bypass" });
+    listenWithoutWebSocketInterception();
     listening = true;
   }
   server.resetHandlers();
