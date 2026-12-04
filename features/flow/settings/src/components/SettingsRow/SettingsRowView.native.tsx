@@ -26,10 +26,16 @@ export function SettingsRowView({
   disabled,
   testID,
   onPress,
+  onTogglePress,
   toggleTestID,
 }: SettingsRowViewProps) {
   const row = (
-    <ListItem density={density} disabled={disabled} onPress={onPress} testID={testID}>
+    <ListItem
+      density={density}
+      disabled={disabled}
+      onPress={onPress ?? onTogglePress}
+      testID={testID}
+    >
       <ListItemLeading>
         {icon}
         <ListItemContent>
