@@ -453,7 +453,10 @@ apps/wallet-cli/                                                              @l
 apps/wallet-cli/src/commands/swap/                                            @ledgerhq/ptx @ledgerhq/agentic-core
 
 # Agent Intent
+domain/api/agent-intent/                                                      @ledgerhq/agentic-core
 domain/entity/agent-intent/                                                   @ledgerhq/agentic-core
+domain/entity/agent-intent-identity/                                          @ledgerhq/agentic-core
+features/platform/agent-intent/                                               @ledgerhq/agentic-core
 
 # Wallet API team > coin-integration
 **/PlatformAppProviderWrapper.tsx                        @ledgerhq/coin-integration
