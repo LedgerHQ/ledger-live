@@ -8,7 +8,7 @@ import {
   type SendBalanceTypeSyncProps,
 } from "../../../utils/familySendSlots";
 
-type BalanceTypeSyncScreenViewModel =
+type BalanceTypeSyncSheetViewModel =
   | Readonly<{ ready: false }>
   | Readonly<{
       ready: true;
@@ -17,7 +17,7 @@ type BalanceTypeSyncScreenViewModel =
       SyncComponent: ComponentType<SendBalanceTypeSyncProps>;
     }>;
 
-export function useBalanceTypeSyncScreenViewModel(): BalanceTypeSyncScreenViewModel {
+export function useBalanceTypeSyncSheetViewModel(): BalanceTypeSyncSheetViewModel {
   const { state } = useSendFlowData();
   const { account, parentAccount } = state.account;
   const { transaction } = state.transaction;

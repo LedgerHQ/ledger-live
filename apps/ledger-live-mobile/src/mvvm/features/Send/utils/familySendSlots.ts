@@ -15,9 +15,8 @@ export type SendBalanceTypeSync = Readonly<{
   Component: ComponentType<SendBalanceTypeSyncProps>;
 }>;
 
-type FamilySlots<TSlot> = Readonly<Partial<Record<string, TSlot>>>;
-
-const sendBalanceTypeSyncByFamily: FamilySlots<SendBalanceTypeSync> = generatedSendBalanceTypeSync;
+const sendBalanceTypeSyncByFamily: Readonly<Partial<Record<string, SendBalanceTypeSync>>> =
+  generatedSendBalanceTypeSync;
 
 export function getSendBalanceTypeSync(
   family: string | undefined,
