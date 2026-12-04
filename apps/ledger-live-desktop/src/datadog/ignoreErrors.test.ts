@@ -19,6 +19,19 @@ describe("datadog ignoreErrors", () => {
       ).toBe(true);
     });
 
+    it("drops the Celo Blind signing prompt but keeps Celo signing failures", () => {
+      expect(
+        shouldIgnoreErrorMessage(
+          "Please enable Blind signing in the Celo app Settings (code: 0x6a80, blind signing: off)",
+        ),
+      ).toBe(true);
+      expect(
+        shouldIgnoreErrorMessage(
+          "The Celo app couldn't sign this transaction (code: 0x6a80, blind signing: on)",
+        ),
+      ).toBe(false);
+    });
+
     it("should return true when message matches RegExp pattern", () => {
       expect(shouldIgnoreErrorMessage("status code 404")).toBe(true);
     });

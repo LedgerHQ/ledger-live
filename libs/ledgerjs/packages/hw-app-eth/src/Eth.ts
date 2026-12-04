@@ -10,6 +10,7 @@ import {
   EthAppPleaseEnableContractData,
   EthAppTransactionSigningFailed,
   CeloAppPleaseEnableContractData,
+  CeloAppTransactionSigningFailed,
 } from "./errors";
 import { signEIP712HashedMessage, signEIP712Message } from "./modules/EIP712";
 import { domainResolutionFlow } from "./modules/Domains";
@@ -361,12 +362,21 @@ export default class Eth {
       return e;
     }
 
-    if (chainId.toNumber() === 42220) {
-      return new CeloAppPleaseEnableContractData();
-    }
-
     const blindSigningEnabled = await this.readBlindSigningEnabled();
     const diagnostics = `(code: ${hexStatusCode(e.statusCode)}, blind signing: ${describeBlindSigning(blindSigningEnabled)})`;
+
+    if (chainId.toNumber() === 42220) {
+      if (blindSigningEnabled === false) {
+        return new CeloAppPleaseEnableContractData(
+          `Please enable Blind signing in the Celo app Settings ${diagnostics}`,
+          e,
+        );
+      }
+      return new CeloAppTransactionSigningFailed(
+        `The Celo app couldn't sign this transaction ${diagnostics}`,
+        { statusWord: e.statusCode, blindSigningEnabled, cause: e },
+      );
+    }
 
     if (blindSigningEnabled === false) {
       return new EthAppPleaseEnableContractData(
