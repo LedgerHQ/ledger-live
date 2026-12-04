@@ -1,4 +1,8 @@
-import type { AgentIntentCraft, AgentIntentErrorType } from "@domain/entity-agent-intent";
+import type {
+  AgentIntentCraft,
+  AgentIntentErrorType,
+  AgentIntentSignature,
+} from "@domain/entity-agent-intent";
 import { isDeviceDisconnectedError, type Job } from "@features/platform-device-intent";
 import { Observable } from "rxjs";
 import { AgentIntentRequestError } from "./errors";
@@ -15,6 +19,7 @@ import type {
 export const SOLANA_CRAFT_LIFETIME_MS = 45_000;
 export const BROADCAST_POLL_INTERVAL_MS = 1_000;
 export const BROADCAST_POLL_ATTEMPTS = 8;
+export const REQUEST_TIMEOUT_MS = 15_000;
 
 const USER_REFUSED_ERROR_NAME = "UserRefusedOnDevice";
 const RETRYABLE_CRAFT_ERRORS: ReadonlySet<AgentIntentErrorType> = new Set([
@@ -22,7 +27,39 @@ const RETRYABLE_CRAFT_ERRORS: ReadonlySet<AgentIntentErrorType> = new Set([
   "duplicate_event",
 ]);
 
+const SUBMITTED_STATUSES: ReadonlySet<string> = new Set([
+  "signed",
+  "broadcast",
+  "success",
+  "failed",
+]);
+
 class JobTornDown extends Error {}
+
+class RequestTimeout extends Error {}
+
+function withTimeout<T>(request: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new RequestTimeout("Agent Intent request timed out")),
+      REQUEST_TIMEOUT_MS,
+    );
+  });
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
+}
+
+function mayHaveReachedTheBff(error: unknown): boolean {
+  if (error instanceof RequestTimeout) return true;
+  if (!(error instanceof AgentIntentRequestError)) return false;
+  const { failure } = error;
+  if (failure.kind === "http") return failure.status >= 500;
+  return (
+    failure.kind === "network" ||
+    failure.kind === "unknown" ||
+    failure.kind === "unreadable-response"
+  );
+}
 
 function isUserRefusal(error: unknown): boolean {
   return (
@@ -40,8 +77,10 @@ function hasErrorType(error: unknown, types: ReadonlySet<AgentIntentErrorType>):
 }
 
 const STALE_REVISION: ReadonlySet<AgentIntentErrorType> = new Set(["stale_revision"]);
+const BROADCAST_REJECTED: ReadonlySet<AgentIntentErrorType> = new Set(["broadcast_rejected"]);
 
 const isStaleRevision = (error: unknown) => hasErrorType(error, STALE_REVISION);
+const isBroadcastRejected = (error: unknown) => hasErrorType(error, BROADCAST_REJECTED);
 
 function toError(error: unknown): Error {
   if (error instanceof Error) return error;
@@ -64,7 +103,7 @@ export const agentIntentSignIntentJob: Job<
   new Observable<AgentIntentSignIntentJobState>(subscriber => {
     const { dmk, sessionId, connectedDevice, compatDeviceName } = deviceConnectionResult;
     const session: AgentIntentSignSession = { dmk, sessionId, connectedDevice };
-    const { derivationPath, signer, requests } = input;
+    const { derivationPath, signer, requests, submission } = input;
     const controller = new AbortController();
 
     const ensureRunning = () => {
@@ -78,11 +117,11 @@ export const agentIntentSignIntentJob: Job<
 
     const craft = async (): Promise<AgentIntentCraft> => {
       try {
-        return await requests.craft();
+        return await withTimeout(requests.craft());
       } catch (error) {
         if (!hasErrorType(error, RETRYABLE_CRAFT_ERRORS)) throw error;
         ensureRunning();
-        return requests.craft();
+        return withTimeout(requests.craft());
       }
     };
 
@@ -115,10 +154,41 @@ export const agentIntentSignIntentJob: Job<
       for (let attempt = 0; attempt < BROADCAST_POLL_ATTEMPTS; attempt++) {
         await wait(BROADCAST_POLL_INTERVAL_MS);
         ensureRunning();
-        const outcome = toOutcome(await requests.readStatus().catch(() => "pending"));
+        const outcome = toOutcome(await withTimeout(requests.readStatus()).catch(() => "pending"));
         if (outcome !== "pending") return outcome;
       }
       return "pending";
+    };
+
+    const finish = (outcome: AgentIntentBroadcastOutcome) => {
+      ensureRunning();
+      onResult({ type: "submitted", transactionId: submission.current?.transactionId, outcome });
+      subscriber.next({ type: "submitted", outcome });
+      subscriber.complete();
+    };
+
+    const followSubmission = async () => {
+      emit({ type: "submitted", outcome: "pending" });
+      finish(await followBroadcast());
+    };
+
+    const wasSubmittedDespiteError = async (error: unknown): Promise<boolean> => {
+      if (!mayHaveReachedTheBff(error)) return false;
+      ensureRunning();
+      const status = await withTimeout(requests.readStatus()).catch(() => null);
+      return status !== null && SUBMITTED_STATUSES.has(status);
+    };
+
+    const submitSignature = async (
+      signature: AgentIntentSignature,
+      revision: AgentIntentCraft["revision"],
+    ) => {
+      try {
+        return await withTimeout(requests.submit(signature, revision));
+      } catch (error) {
+        if (await wasSubmittedDespiteError(error)) return {};
+        throw error;
+      }
     };
 
     const signAndSubmit = async (isRetry: boolean): Promise<void> => {
@@ -131,17 +201,14 @@ export const agentIntentSignIntentJob: Job<
       if (isExpired && !isRetry) return signAndSubmit(true);
 
       emit({ type: "submitting" });
-      const receipt = await requests.submit(signature, crafted.revision).catch((error: unknown) => {
-        if (isStaleRevision(error) && !isRetry) return null;
+      try {
+        submission.current = await submitSignature(signature, crafted.revision);
+      } catch (error) {
+        if (isBroadcastRejected(error)) return finish("failed");
+        if (isStaleRevision(error) && !isRetry) return signAndSubmit(true);
         throw error;
-      });
-      if (!receipt) return signAndSubmit(true);
-      emit({ type: "submitted", outcome: "pending" });
-      const outcome = await followBroadcast();
-      ensureRunning();
-      onResult({ type: "submitted", transactionId: receipt.transactionId, outcome });
-      subscriber.next({ type: "submitted", outcome });
-      subscriber.complete();
+      }
+      return followSubmission();
     };
 
     const fail = (error: unknown) => {
@@ -161,7 +228,7 @@ export const agentIntentSignIntentJob: Job<
       subscriber.complete();
     };
 
-    signAndSubmit(false).catch(fail);
+    (submission.current ? followSubmission() : signAndSubmit(false)).catch(fail);
 
     return () => controller.abort();
   });

@@ -15,6 +15,7 @@ import type {
   AgentIntentSignIntentPlatformDefinition,
   AgentIntentSignIntentResult,
   AgentIntentSignRequests,
+  AgentIntentSubmission,
   AgentIntentTransactionSigner,
 } from "./types";
 
@@ -91,6 +92,7 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
   const [{ intent, readResult, updateRequests }] = useState(() => {
     let lastResult: AgentIntentSignIntentResult | null = null;
     let currentRequests = requests;
+    const submission: AgentIntentSubmission = { current: null };
     return {
       intent: createIntent(
         platformDefinition,
@@ -102,6 +104,7 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
             submit: (signature, revision) => currentRequests.submit(signature, revision),
             readStatus: () => currentRequests.readStatus(),
           },
+          submission,
         },
         {
           onResult: result => {

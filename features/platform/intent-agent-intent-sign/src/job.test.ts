@@ -9,6 +9,7 @@ import { AgentIntentRequestError } from "./errors";
 import {
   BROADCAST_POLL_ATTEMPTS,
   BROADCAST_POLL_INTERVAL_MS,
+  REQUEST_TIMEOUT_MS,
   SOLANA_CRAFT_LIFETIME_MS,
   agentIntentSignIntentJob,
 } from "./job";
@@ -16,6 +17,7 @@ import type {
   AgentIntentSignIntentJobState,
   AgentIntentSignIntentResult,
   AgentIntentSignRequests,
+  AgentIntentSubmission,
   AgentIntentTransactionSigner,
   EvmTransactionSignature,
 } from "./types";
@@ -52,7 +54,11 @@ function requestsMock(overrides: Partial<Record<keyof AgentIntentSignRequests, j
   };
 }
 
-function startJob(signer: AgentIntentTransactionSigner, requests: AgentIntentSignRequests) {
+function startJob(
+  signer: AgentIntentTransactionSigner,
+  requests: AgentIntentSignRequests,
+  submission: AgentIntentSubmission = { current: null },
+) {
   const states: AgentIntentSignIntentJobState[] = [];
   const results: AgentIntentSignIntentResult[] = [];
   let error: unknown;
@@ -68,7 +74,7 @@ function startJob(signer: AgentIntentTransactionSigner, requests: AgentIntentSig
       compatDeviceWired: true,
     },
     deviceExtractedContext: {} as never,
-    input: { derivationPath: EVM_PATH, signer, requests },
+    input: { derivationPath: EVM_PATH, signer, requests, submission },
     onResult: result => results.push(result),
   }).subscribe({
     next: state => states.push(state),
@@ -252,15 +258,108 @@ describe("agentIntentSignIntentJob", () => {
     expect(job.isCompleted()).toBe(true);
   });
 
-  it("should fail without retrying when the network refuses the broadcast", async () => {
-    const error = bffError("broadcast_rejected", 400);
-    const requests = requestsMock({ submit: jest.fn().mockRejectedValue(error) });
+  it("should end as a failed broadcast without retrying when the network refuses it", async () => {
+    const requests = requestsMock({
+      submit: jest.fn().mockRejectedValue(bffError("broadcast_rejected", 400)),
+    });
 
     const job = startJob(evmSigner(), requests);
     await runPendingWork();
 
     expect(requests.craft).toHaveBeenCalledTimes(1);
+    expect(job.results).toEqual([{ type: "submitted", outcome: "failed" }]);
+    expect(job.states.at(-1)).toEqual({ type: "submitted", outcome: "failed" });
+  });
+
+  it.each([
+    ["a gateway timeout", new AgentIntentRequestError({ kind: "http", status: 504 })],
+    ["a network failure", new AgentIntentRequestError({ kind: "network" })],
+  ])(
+    "should follow the broadcast when the submit fails with %s but the BFF took the signature",
+    async (_name, error) => {
+      const requests = requestsMock({
+        submit: jest.fn().mockRejectedValue(error),
+        readStatus: jest.fn().mockResolvedValueOnce("signed").mockResolvedValue("success"),
+      });
+
+      const job = startJob(evmSigner(), requests);
+      await runPendingWork();
+
+      expect(requests.submit).toHaveBeenCalledTimes(1);
+      expect(job.results).toEqual([{ type: "submitted", outcome: "success" }]);
+    },
+  );
+
+  it("should fail with the submit error when the BFF did not take the signature", async () => {
+    const error = new AgentIntentRequestError({ kind: "http", status: 502 });
+    const requests = requestsMock({
+      submit: jest.fn().mockRejectedValue(error),
+      readStatus: jest.fn().mockResolvedValue("crafted"),
+    });
+
+    const job = startJob(evmSigner(), requests);
+    await runPendingWork();
+
     expect(job.results).toEqual([{ type: "failed", error }]);
+  });
+
+  it("should not read the intent again when the BFF answered the submit with a client error", async () => {
+    const requests = requestsMock({
+      submit: jest.fn().mockRejectedValue(bffError("not_a_member", 403)),
+    });
+
+    const job = startJob(evmSigner(), requests);
+    await runPendingWork();
+
+    expect(requests.readStatus).not.toHaveBeenCalled();
+    expect(job.results[0]?.type).toBe("failed");
+  });
+
+  it("should fail when the submit never answers", async () => {
+    const requests = requestsMock({
+      submit: jest.fn(() => new Promise(() => {})),
+      readStatus: jest.fn().mockResolvedValue("crafted"),
+    });
+
+    const job = startJob(evmSigner(), requests);
+    await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+
+    expect(job.results[0]?.type).toBe("failed");
+    expect(job.isCompleted()).toBe(true);
+  });
+
+  it("should keep polling when a status read never answers", async () => {
+    const requests = requestsMock({ readStatus: jest.fn(() => new Promise(() => {})) });
+
+    const job = startJob(evmSigner(), requests);
+    for (let i = 0; i <= BROADCAST_POLL_ATTEMPTS; i++) {
+      await jest.advanceTimersByTimeAsync(BROADCAST_POLL_INTERVAL_MS + REQUEST_TIMEOUT_MS);
+    }
+
+    expect(job.results).toEqual([
+      { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "pending" },
+    ]);
+  });
+
+  it("should resume the polling without signing again when restarted after the submit", async () => {
+    const submission: AgentIntentSubmission = { current: null };
+    const requests = requestsMock({ readStatus: jest.fn().mockResolvedValue("broadcast") });
+    const firstRun = startJob(evmSigner(), requests, submission);
+    await jest.advanceTimersByTimeAsync(BROADCAST_POLL_INTERVAL_MS);
+    firstRun.subscription.unsubscribe();
+
+    const signer = evmSigner();
+    const secondRequests = requestsMock({ readStatus: jest.fn().mockResolvedValue("success") });
+    const secondRun = startJob(signer, secondRequests, submission);
+    await runPendingWork();
+
+    expect(signer.signTransaction).not.toHaveBeenCalled();
+    expect(secondRequests.craft).not.toHaveBeenCalled();
+    expect(secondRequests.submit).not.toHaveBeenCalled();
+    expect(secondRun.results).toEqual([
+      { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "success" },
+    ]);
   });
 
   it("should report a refusal on the device without submitting", async () => {

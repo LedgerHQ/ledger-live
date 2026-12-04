@@ -25,6 +25,7 @@ type Props = Readonly<{
 }>;
 
 const noop = () => undefined;
+const DRAWER_CLOSED_CANCEL_ID = "agent-intent-sign-drawer-closed";
 
 export function AgentIntentSignDrawer({
   intentId,
@@ -70,7 +71,7 @@ export function AgentIntentSignDrawer({
         intentComponentExtraProps={undefined}
         onExecutorStateChanged={noop}
         onIntentJobComplete={onIntentJobComplete}
-        cancelIntentRequestId={undefined}
+        cancelIntentRequestId={isOpen ? undefined : DRAWER_CLOSED_CANCEL_ID}
         onUserCancel={onUserCancel}
       />
     </View>

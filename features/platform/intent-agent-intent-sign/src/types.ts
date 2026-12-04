@@ -41,10 +41,13 @@ export type AgentIntentSignRequests = Readonly<{
   readStatus: () => Promise<AgentIntentRecordStatus>;
 }>;
 
+export type AgentIntentSubmission = { current: Readonly<{ transactionId?: string }> | null };
+
 export type AgentIntentSignIntentInput = Readonly<{
   derivationPath: string;
   signer: AgentIntentTransactionSigner;
   requests: AgentIntentSignRequests;
+  submission: AgentIntentSubmission;
 }>;
 
 export type AgentIntentBroadcastOutcome = "success" | "failed" | "pending";
@@ -60,7 +63,7 @@ export type AgentIntentSignIntentJobState =
 export type AgentIntentSignIntentResult =
   | Readonly<{
       type: "submitted";
-      transactionId: string;
+      transactionId?: string;
       outcome: AgentIntentBroadcastOutcome;
     }>
   | Readonly<{ type: "refused"; error: Error }>
