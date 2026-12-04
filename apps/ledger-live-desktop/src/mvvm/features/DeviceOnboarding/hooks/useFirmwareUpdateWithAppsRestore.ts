@@ -25,6 +25,7 @@ export type FirmwareUpdateWithAppsRestore = Readonly<{
   isAllowManagerOpen: boolean;
   isLocked: boolean;
   retry: () => void;
+  cancel: () => void;
   apps: readonly AppRestoreItem[];
   listingError: Error | null;
   restoreError: Error | null;
@@ -214,7 +215,6 @@ export function useFirmwareUpdateWithAppsRestore({
     }
     if (isNewError && listError) {
       setListingError(listError);
-      openUpdateModal(session.update, session.onReturn, []);
     }
   }, [listError, listedInstalled, listState.error, listState.result, openUpdateModal, session]);
 
@@ -337,14 +337,22 @@ export function useFirmwareUpdateWithAppsRestore({
   const listRetry = listState.onRetry;
   const retry = useCallback(() => {
     if (restoring) retryRestore();
-    else if (isListing) listRetry();
+    else if (isListing) {
+      setListingError(null);
+      listRetry();
+    }
   }, [isListing, listRetry, restoring, retryRestore]);
+
+  const cancel = useCallback(() => {
+    if (session?.phase === "listing") finish(session.onReturn, false);
+  }, [finish, session]);
 
   return {
     phase: session?.phase ?? "idle",
     isAllowManagerOpen,
     isLocked,
     retry,
+    cancel,
     apps,
     listingError,
     restoreError: restoring ? (restoreError ?? null) : null,

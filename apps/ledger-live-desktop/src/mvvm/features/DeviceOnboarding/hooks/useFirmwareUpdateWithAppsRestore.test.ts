@@ -307,7 +307,7 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     expect(hook.onReturn).toHaveBeenCalledTimes(1);
   });
 
-  it("should open the update without apps when the listing fails", () => {
+  it("should keep the update closed when the listing fails", () => {
     const hook = renderUpdate();
     act(() => hook.result.current.openFirmwareUpdate(update, hook.onReturn));
     const listingFailure = new Error("listing failed");
@@ -316,7 +316,39 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     hook.rerender();
 
     expect(hook.result.current.listingError).toBe(listingFailure);
-    expect(drawerProps()).toMatchObject({ withAppsToReinstall: false, installed: [] });
+    expect(hook.result.current.phase).toBe("listing");
+    expect(mockSetDrawer).not.toHaveBeenCalled();
+    expect(hook.onReturn).not.toHaveBeenCalled();
+  });
+
+  it("should go back as not updated when the listing is cancelled after a failure", () => {
+    const hook = renderUpdate();
+    act(() => hook.result.current.openFirmwareUpdate(update, hook.onReturn));
+    managerState = { ...idleManagerState, error: new Error("listing failed") };
+    hook.rerender();
+
+    act(() => hook.result.current.cancel());
+
+    expect(hook.onReturn).toHaveBeenCalledTimes(1);
+    expect(hook.onReturn).toHaveBeenCalledWith({ updated: false });
+    expect(hook.result.current.phase).toBe("idle");
+  });
+
+  it("should list the apps again when retried after a listing failure", () => {
+    const hook = renderUpdate();
+    act(() => hook.result.current.openFirmwareUpdate(update, hook.onReturn));
+    const retryListing = jest.fn();
+    managerState = {
+      ...idleManagerState,
+      error: new Error("listing failed"),
+      onRetry: retryListing,
+    };
+    hook.rerender();
+
+    act(() => hook.result.current.retry());
+
+    expect(retryListing).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.listingError).toBeNull();
   });
 
   it("should not list the apps of a device that is not onboarded", () => {
@@ -418,7 +450,8 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     hook.rerender();
 
     expect(hook.result.current.listingError?.message).toBe("listing failed");
-    expect(drawerProps().installed).toEqual([]);
+    expect(hook.result.current.phase).toBe("listing");
+    expect(mockSetDrawer).not.toHaveBeenCalled();
   });
 
   it("should retry the listing while the apps are listed", () => {

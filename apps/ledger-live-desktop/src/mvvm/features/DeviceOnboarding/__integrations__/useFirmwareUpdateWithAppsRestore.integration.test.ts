@@ -252,6 +252,25 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
     expect(hook.result.current.phase).toBe("idle");
   });
 
+  it("should keep the update closed when the listing fails, and go back when cancelled", async () => {
+    const onReturn = jest.fn();
+    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    act(() => hook.result.current.openFirmwareUpdate(update, onReturn));
+    await flush();
+
+    act(() => managerEvents.next({ type: "error", error: new Error("listing failed") }));
+    await waitFor(() => expect(hook.result.current.listingError?.message).toBe("listing failed"));
+
+    expect(hook.result.current.phase).toBe("listing");
+    expect(mockSetDrawer).not.toHaveBeenCalled();
+    expect(onReturn).not.toHaveBeenCalled();
+
+    act(() => hook.result.current.cancel());
+
+    expect(onReturn).toHaveBeenCalledWith({ updated: false });
+    expect(hook.result.current.phase).toBe("idle");
+  });
+
   it("should go back as not updated when the device is lost while its apps are listed", async () => {
     const onReturn = jest.fn();
     let currentDevice: Device | null = device;
