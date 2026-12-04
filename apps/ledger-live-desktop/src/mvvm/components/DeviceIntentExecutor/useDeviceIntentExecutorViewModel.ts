@@ -25,6 +25,7 @@ import {
   trackDeviceflowCompleted,
   trackDeviceflowStarted,
   trackDrawerCloseButtonClicked,
+  trackIntentflowCanceled,
 } from "./utils/trackDeviceIntent";
 
 type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
@@ -98,6 +99,7 @@ export function useDeviceIntentExecutorViewModel<JobState, Input, ExtraProps, Re
   const cancelTrackedRef = useRef(false);
   const failureRef = useRef<DeviceFlowFailure | null>(null);
   const acceptsScreenFailureReportsRef = useRef(true);
+  const previousStateTypeRef = useRef<ExecutorState["type"] | null>(null);
   const { hasHeaderOverride, headerContextValue } = useDeviceIntentExecutorHeaderOverrideRequests();
   const isDeviceBlocked = useDeviceBlocked();
 
@@ -108,6 +110,7 @@ export function useDeviceIntentExecutorViewModel<JobState, Input, ExtraProps, Re
       cancelTrackedRef.current = false;
       failureRef.current = null;
       acceptsScreenFailureReportsRef.current = true;
+      previousStateTypeRef.current = null;
       return;
     }
 
@@ -119,7 +122,10 @@ export function useDeviceIntentExecutorViewModel<JobState, Input, ExtraProps, Re
 
   const wrappedOnExecutorStateChanged = useCallback(
     (state: ExecutorState) => {
-      failureRef.current = getExecutorStateFailure(state);
+      const isDisconnectAfterIntentEnded =
+        state.type === "deviceDisconnected" && previousStateTypeRef.current === "idle";
+      previousStateTypeRef.current = state.type;
+      failureRef.current = isDisconnectAfterIntentEnded ? null : getExecutorStateFailure(state);
       acceptsScreenFailureReportsRef.current = acceptsScreenFailureReports(state);
       if (enabled && state.type === "executingIntent" && !initializationCompletedRef.current) {
         initializationCompletedRef.current = true;
@@ -155,6 +161,12 @@ export function useDeviceIntentExecutorViewModel<JobState, Input, ExtraProps, Re
       cancelTrackedRef.current = true;
       if (!initializationCompletedRef.current) {
         trackDeviceflowCanceled({
+          sourceFlow,
+          extraProperties: analyticsProperties,
+          failure: failureRef.current,
+        });
+      } else if (failureRef.current) {
+        trackIntentflowCanceled({
           sourceFlow,
           extraProperties: analyticsProperties,
           failure: failureRef.current,

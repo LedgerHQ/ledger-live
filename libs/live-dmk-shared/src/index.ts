@@ -98,7 +98,10 @@ export {
   getDeviceFlowFailureProperties,
   getDeviceflowCancelEventName,
   getEnsureAppReadyFailure,
+  getErrorCause,
   getErrorName,
+  getIntentErrorFailure,
+  getIntentflowCancelEventName,
   getInvalidOperationFailure,
 } from "./deviceIntentTracking/deviceFlowFailure";
 export type {

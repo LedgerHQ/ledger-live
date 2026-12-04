@@ -55,6 +55,7 @@ export const DeviceFlowFailureType = {
   ConnectAppError: "ConnectAppError",
   DeviceDisconnected: "DeviceDisconnected",
   InvalidOperation: "InvalidOperation",
+  IntentError: "IntentError",
 } as const;
 
 export type DeviceFlowFailureType =
@@ -170,7 +171,7 @@ function getTransportStatusCause(error: object): string {
  * shows in Mixpanel instead of removing the property.
  * DMK errors are matched by `_tag` and fields, not `instanceof`, which fails on a second DMK copy.
  */
-function getErrorCause(error: unknown): string | undefined {
+export function getErrorCause(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null) return undefined;
 
   switch (getErrorName(error)) {
@@ -355,10 +356,28 @@ export function getInvalidOperationFailure(error: unknown): DeviceFlowFailure {
   };
 }
 
+/** The error screen of a job that failed after the app was ready, with the device that ran it. */
+export function getIntentErrorFailure(error: unknown, device: DeviceFlowDevice): DeviceFlowFailure {
+  return {
+    failureType: DeviceFlowFailureType.IntentError,
+    countsAsFailure: true,
+    subError: getErrorName(error),
+    subErrorCause: getErrorCause(error),
+    ...device,
+  };
+}
+
 export function getDeviceflowCancelEventName(
   failure: DeviceFlowFailure | null,
 ): "deviceflow_failed" | "deviceflow_aborted" {
   return failure?.countsAsFailure ? "deviceflow_failed" : "deviceflow_aborted";
+}
+
+/** The event of a flow closed on an error screen after the app was ready. */
+export function getIntentflowCancelEventName(
+  failure: DeviceFlowFailure | null,
+): "deviceflow_intent_failed" | "deviceflow_intent_aborted" {
+  return failure?.countsAsFailure ? "deviceflow_intent_failed" : "deviceflow_intent_aborted";
 }
 
 export function getDeviceFlowFailureProperties(
