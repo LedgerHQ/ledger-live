@@ -109,6 +109,35 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
   });
 
+  it("should keep the drawer on a failed broadcast, then go back once closed", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+
+    act(() => result.current.onSignFinish({ ...SUBMITTED, outcome: "failed" }));
+
+    expect(result.current.signDrawer?.isOpen).toBe(true);
+
+    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignDismissed());
+
+    expect(result.current.signDrawer).toBeNull();
+    expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("should drop the drawer when its device initialization fails, so Review can start again", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+
+    act(() => result.current.onSignInitializationFailed());
+
+    expect(result.current.signDrawer).toBeNull();
+    expect(mockNavigation.goBack).not.toHaveBeenCalled();
+
+    act(() => result.current.request.onReview());
+
+    expect(result.current.signDrawer?.isOpen).toBe(true);
+  });
+
   it("should keep the drawer on a refusal and stay on the request once closed", () => {
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());

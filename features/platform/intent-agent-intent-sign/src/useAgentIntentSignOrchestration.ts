@@ -25,6 +25,7 @@ export type UseAgentIntentSignOrchestrationParams<InitInput, ExtraProps = undefi
   platformDefinition: AgentIntentSignIntentPlatformDefinition<ExtraProps>;
   buildDeviceInitializationInput: () => Promise<InitInput>;
   onFinish: (result: AgentIntentSignIntentResult) => void;
+  onInitializationFailed: (error: Error) => void;
   onCancel: () => void;
 }>;
 
@@ -68,6 +69,7 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
   platformDefinition,
   buildDeviceInitializationInput,
   onFinish,
+  onInitializationFailed,
   onCancel,
 }: UseAgentIntentSignOrchestrationParams<InitInput, ExtraProps>): AgentIntentSignOrchestration<
   InitInput,
@@ -79,7 +81,12 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
   );
 
   // A new init input or intent while the job runs is an executor invalidOperation.
-  const latestRef = useRef({ onFinish, onCancel, buildDeviceInitializationInput });
+  const latestRef = useRef({
+    onFinish,
+    onInitializationFailed,
+    onCancel,
+    buildDeviceInitializationInput,
+  });
 
   const [{ intent, readResult, updateRequests }] = useState(() => {
     let lastResult: AgentIntentSignIntentResult | null = null;
@@ -110,7 +117,12 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
   });
 
   useLayoutEffect(() => {
-    latestRef.current = { onFinish, onCancel, buildDeviceInitializationInput };
+    latestRef.current = {
+      onFinish,
+      onInitializationFailed,
+      onCancel,
+      buildDeviceInitializationInput,
+    };
     updateRequests(requests);
   });
 
@@ -123,10 +135,9 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
       })
       .catch((error: unknown) => {
         if (isCancelled) return;
-        latestRef.current.onFinish({
-          type: "failed",
-          error: error instanceof Error ? error : new Error(String(error)),
-        });
+        latestRef.current.onInitializationFailed(
+          error instanceof Error ? error : new Error(String(error)),
+        );
       });
     return () => {
       isCancelled = true;

@@ -19,6 +19,7 @@ type Props = Readonly<{
   target: AgentIntentSigningTarget;
   isOpen: boolean;
   onFinish: (result: AgentIntentSignIntentResult) => void;
+  onInitializationFailed: () => void;
   onCancel: () => void;
   onDismissed: () => void;
 }>;
@@ -30,6 +31,7 @@ export function AgentIntentSignDrawer({
   target,
   isOpen,
   onFinish,
+  onInitializationFailed,
   onCancel,
   onDismissed,
 }: Props) {
@@ -45,6 +47,7 @@ export function AgentIntentSignDrawer({
           flow: FlowName.send,
         }),
       onFinish,
+      onInitializationFailed,
       onCancel,
     });
 
