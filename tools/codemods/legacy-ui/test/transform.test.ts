@@ -101,6 +101,42 @@ describe("transform", () => {
     expect(run(source).code).toBe(source);
   });
 
+  it("reports a styled wrapper in a plain .ts file and leaves the file unchanged", () => {
+    const source = [
+      'import styled from "styled-components/native";',
+      'import { ScrollContainer } from "@ledgerhq/native-ui";',
+      "",
+      "export const Screen = styled(ScrollContainer)`",
+      "  flex: 1;",
+      "`;",
+      "export const cast = <string>JSON.parse('\"x\"');",
+      "",
+    ].join("\n");
+    const result = transform(source, { recipes: ["scroll-container"], fileName: "styles.ts" });
+    expect(result.code).toBe(source);
+    expect(result.report).toEqual({
+      converted: [],
+      leftInPlace: [
+        {
+          component: "ScrollContainer",
+          prop: "*",
+          line: 4,
+          reason: "styled-wrapper",
+          action: "kept",
+        },
+      ],
+    });
+  });
+
+  it("scans .ts, .mts and .cts files but not declaration files", () => {
+    const source =
+      'import { ScrollContainer } from "@ledgerhq/native-ui";\nstyled(ScrollContainer);\n';
+    const reported = (fileName: string) =>
+      transform(source, { recipes: ["scroll-container"], fileName }).report.leftInPlace.length;
+    expect(["a.ts", "a.mts", "a.cts"].map(reported)).toEqual([1, 1, 1]);
+    expect(["a.d.ts", "a.d.mts", "a.d.cts", "a.js"].map(reported)).toEqual([0, 0, 0, 0]);
+  });
+
   it("converts nothing when no recipe is named", () => {
     const source =
       'import { ScrollContainer } from "@ledgerhq/native-ui";\nexport const Fixture = () => <ScrollContainer mt={3} />;\n';

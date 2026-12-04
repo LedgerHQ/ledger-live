@@ -16,7 +16,7 @@ pnpm --filter @tools/legacy-ui-codemod codemod -- --recipe <id> [--recipe <id>] 
 ```
 
 - `--recipe` is required and can be repeated: a run never applies a recipe nobody named.
-- `<paths>` are files or directories, resolved against the directory `pnpm` was started from (`INIT_CWD`). Directories are walked for `.tsx` and `.jsx` files.
+- `<paths>` are files or directories, resolved against the directory `pnpm` was started from (`INIT_CWD`). Directories are walked for `.tsx`, `.jsx`, `.ts`, `.mts` and `.cts` files, declaration files excluded.
 - Without `--write` the run is a dry run: it prints the report and the totals per reason, and writes nothing.
 - The output is not formatted: format the changed files afterwards, for example with `pnpm exec oxfmt <paths>`.
 

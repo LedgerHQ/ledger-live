@@ -97,6 +97,7 @@ jobs:
 
       - name: Test the legacy UI codemod
         # Guard until release and hotfix have tools/codemods/legacy-ui. Remove in LIVE-43235.
+        if: hashFiles('tools/codemods/legacy-ui/package.json') != ''
         run: pnpm exec nx run-many -t test -p @tools/legacy-ui-codemod
 
       - name: Test the skills and docs check

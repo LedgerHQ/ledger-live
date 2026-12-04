@@ -2,10 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { RECIPES } from "./recipes.ts";
-import { transform } from "./transform.ts";
+import { isScannedFile, transform } from "./transform.ts";
 import type { FileReport, RecipeId } from "./types.ts";
 
-const SOURCE_FILE = /\.[jt]sx$/;
 const SKIPPED_DIRECTORIES = new Set(["node_modules", ".git"]);
 
 const USAGE =
@@ -18,7 +17,7 @@ function isRecipeId(value: string): value is RecipeId {
 
 function sourceFilesOf(target: string): string[] {
   const stat = fs.statSync(target);
-  if (stat.isFile()) return SOURCE_FILE.test(target) ? [target] : [];
+  if (stat.isFile()) return isScannedFile(target) ? [target] : [];
   return fs
     .readdirSync(target, { withFileTypes: true })
     .filter(entry => !SKIPPED_DIRECTORIES.has(entry.name))

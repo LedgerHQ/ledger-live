@@ -10,7 +10,19 @@ import { lineOf } from "./jsx.ts";
 import { RECIPES, type Recipe, type RecipeContext } from "./recipes.ts";
 import type { FileReport, TransformOptions } from "./types.ts";
 
-const JSX_FILE = /\.[jt]sx$/;
+const SOURCE_FILE = /\.(?:[jt]sx|[mc]?ts)$/;
+const DECLARATION_FILE = /\.d\.[mc]?ts$/;
+
+/** Whether the engine scans a file: `.tsx`, `.jsx`, `.ts`, `.mts` and `.cts`, but no declaration file. */
+export function isScannedFile(fileName: string): boolean {
+  return SOURCE_FILE.test(fileName) && !DECLARATION_FILE.test(fileName);
+}
+
+function scriptKindOf(fileName: string): ts.ScriptKind {
+  if (fileName.endsWith(".tsx")) return ts.ScriptKind.TSX;
+  if (fileName.endsWith(".jsx")) return ts.ScriptKind.JSX;
+  return ts.ScriptKind.TS;
+}
 
 function hasSyntaxErrors(source: string, fileName: string): boolean {
   const { diagnostics } = ts.transpileModule(source, {
@@ -37,15 +49,15 @@ function reportPropsTypeImports(context: RecipeContext, recipes: readonly Recipe
 }
 
 /**
- * Applies the named recipes to one file's source. Pure: no file access. A file that is not JSX,
- * does not import native-ui or does not parse comes back unchanged with an empty report.
+ * Applies the named recipes to one file's source. Pure: no file access. A file that is not a scanned
+ * source file (see `isScannedFile`), does not import native-ui or does not parse comes back unchanged with an empty report.
  */
 export function transform(
   source: string,
   options: TransformOptions,
 ): { readonly code: string; readonly report: FileReport } {
   const unchanged = { code: source, report: { converted: [], leftInPlace: [] } };
-  if (!JSX_FILE.test(options.fileName) || !source.includes("@ledgerhq/native-ui")) return unchanged;
+  if (!isScannedFile(options.fileName) || !source.includes("@ledgerhq/native-ui")) return unchanged;
   if (hasSyntaxErrors(source, options.fileName)) return unchanged;
 
   const sourceFile = ts.createSourceFile(
@@ -53,7 +65,7 @@ export function transform(
     source,
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.TSX,
+    scriptKindOf(options.fileName),
   );
   const imports = collectNativeUiImports(sourceFile);
   const recipes = [...new Set(options.recipes)].map(id => RECIPES[id]);
