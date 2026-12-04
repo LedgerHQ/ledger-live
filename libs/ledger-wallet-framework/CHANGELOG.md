@@ -1,5 +1,24 @@
 # @ledgerhq/ledger-wallet-framework
 
+## 4.0.0-next.0
+
+### Major Changes
+
+- [#25924](https://github.com/LedgerHQ/ledger-live/pull/25924) [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Remove the unused NFT metadata batcher and its response types
+
+### Minor Changes
+
+- [#25698](https://github.com/LedgerHQ/ledger-live/pull/25698) [`f1b932e`](https://github.com/LedgerHQ/ledger-live/commit/f1b932e384ba25b89d38cffd0ce892f471cd9598) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Preserve device-derived seedIdentifier, generic-coin-framework xpub, explicit used: false from getAccountShape, and Canton/Concordium placeholder sync in account discovery
+
+- [#25964](https://github.com/LedgerHQ/ledger-live/pull/25964) [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Remove the unused NFT activation check and the NFT_CURRENCIES env var, Celo accounts resync once
+
+- [#26045](https://github.com/LedgerHQ/ledger-live/pull/26045) [`1a83531`](https://github.com/LedgerHQ/ledger-live/commit/1a835316792bd5b68bed6fddd4ac2f933ff56bdb) Thanks [@live-github-bot](https://github.com/apps/live-github-bot)! - Count the deposit alone as delegated for EVM staking: coin-evm's `Stake.amount` now includes the pending rewards, shown apart as `pendingRewards`. Adds the optional `BridgeApi.getDelegatedAmount`.
+
+### Patch Changes
+
+- Updated dependencies [[`c7e2a80`](https://github.com/LedgerHQ/ledger-live/commit/c7e2a802baa52ec9c1690feb93e5509cb558d5bd), [`472ef37`](https://github.com/LedgerHQ/ledger-live/commit/472ef3774e950329b7c7b240ccb5406af5add0a9), [`1455846`](https://github.com/LedgerHQ/ledger-live/commit/1455846d5ab1c28e8d6c03cc2ee22717c25e957f), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93), [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48)]:
+  - @ledgerhq/types-live@7.0.0-next.0
+
 ## 3.14.0
 
 ### Minor Changes

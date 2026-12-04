@@ -1,5 +1,14 @@
 # @domain/api-currency-token
 
+## 0.9.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`6595a40`](https://github.com/LedgerHQ/ledger-live/commit/6595a407600e05dba0cc943ce9130898a5d9262b), [`25df6b6`](https://github.com/LedgerHQ/ledger-live/commit/25df6b66fd9c90f3c517f1f8189065987592aa45), [`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06)]:
+  - @shared/api-services@0.15.0-next.0
+  - @domain/entity-currency-crypto@0.22.0-next.0
+  - @domain/entity-currency-token@0.6.2-next.0
+
 ## 0.9.1
 
 ### Patch Changes

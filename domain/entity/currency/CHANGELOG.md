@@ -1,5 +1,13 @@
 # @domain/entity-currency
 
+## 0.5.3-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06)]:
+  - @domain/entity-currency-crypto@0.22.0-next.0
+  - @domain/entity-currency-token@0.6.2-next.0
+
 ## 0.5.2
 
 ### Patch Changes

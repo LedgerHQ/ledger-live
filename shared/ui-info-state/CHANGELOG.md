@@ -1,5 +1,18 @@
 # @shared/ui-info-state
 
+## 0.10.0-next.0
+
+### Minor Changes
+
+- [#25932](https://github.com/LedgerHQ/ledger-live/pull/25932) [`9a56695`](https://github.com/LedgerHQ/ledger-live/commit/9a56695a39b505b710ac081dbe33b14807e33f72) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Bump Lumen UI to ui-react 0.1.77 and ui-rnative 0.1.78: larger MediaButton md label and chevron, taller compact TabBar
+
+- [#25942](https://github.com/LedgerHQ/ledger-live/pull/25942) [`cf65630`](https://github.com/LedgerHQ/ledger-live/commit/cf65630b99b102028ac216cc29e49587e32bc967) Thanks [@benruseau](https://github.com/benruseau)! - Add the OS update modal views for desktop, with the English copy of the journey
+
+### Patch Changes
+
+- Updated dependencies [[`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd)]:
+  - @shared/ui-queued-bottom-sheet@0.9.0-next.0
+
 ## 0.9.0
 
 ### Minor Changes

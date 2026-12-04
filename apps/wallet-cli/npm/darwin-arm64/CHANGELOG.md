@@ -1,5 +1,7 @@
 # @ledgerhq/wallet-cli-darwin-arm64
 
+## 3.9.0-next.0
+
 ## 3.8.0
 
 ## 3.8.0-next.0
