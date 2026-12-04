@@ -2,6 +2,7 @@ import { isAction, type Middleware } from "@reduxjs/toolkit";
 import agentIntentIdentityReducer, {
   AGENT_INTENT_IDENTITY_KEY,
   agentIntentIdentityInitialState,
+  isPersistedAgentIntentIdentityRequest,
   selectPersistedAgentIntentIdentity,
   type PersistedAgentIntentIdentity,
 } from "@domain/entity-agent-intent-identity";
@@ -16,12 +17,14 @@ const persistedOf = (slice: IdentitySlice) =>
  * and the action is not applied. It reduces its own copy of the slice from the actions that pass
  * through: Redux DevTools replaces the store state outside the middleware (jump, skip, commit,
  * import), so that state cannot tell what the disk holds. The hydration only mirrors the disk.
+ * Answers `readPersistedAgentIntentIdentityState` with that copy.
  */
 export function createAgentIntentIdentityPersistence(
   save: (persisted: PersistedAgentIntentIdentity) => void,
 ): Middleware {
   let slice = agentIntentIdentityInitialState;
   return () => next => action => {
+    if (isPersistedAgentIntentIdentityRequest(action)) return slice;
     if (!isAction(action)) return next(action);
     const nextSlice = agentIntentIdentityReducer(slice, action);
     if (nextSlice !== slice) {

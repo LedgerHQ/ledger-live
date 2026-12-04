@@ -5,6 +5,7 @@ import {
   type FetchBaseQueryArgs,
   type FetchBaseQueryError,
 } from "@reduxjs/toolkit/query";
+import { AuthRefusedError } from "./errors";
 import { getAuthProvider } from "./middleware";
 import type { AuthenticatedBaseQueryExtraOptions } from "./types";
 
@@ -25,11 +26,13 @@ export function createAuthenticatedBaseQuery(
     if (extraOptions?.authenticated !== false) {
       try {
         return await getAuthProvider(api.dispatch, authProviderKey).withToken({
-          async queryFn(token) {
+          async queryFn(token, assertCurrent) {
             if (!token) {
               return fetchBaseQuery(baseQueryArgs)(args, api, extraOptions);
             }
-            return fetchBaseQuery({
+            const send = baseQueryArgs.fetchFn ?? ((...request) => fetch(...request));
+            let refusal: unknown;
+            const result = await fetchBaseQuery({
               ...baseQueryArgs,
               async prepareHeaders(headers, baseQueryApi) {
                 const preparedHeaders =
@@ -37,7 +40,19 @@ export function createAuthenticatedBaseQuery(
                 preparedHeaders.set("authorization", `${token.tokenType} ${token.accessToken}`);
                 return preparedHeaders;
               },
+              // Checked as the request leaves: nothing runs between this check and the network.
+              fetchFn: (...request) => {
+                try {
+                  assertCurrent?.();
+                } catch (error) {
+                  refusal = error;
+                  throw error;
+                }
+                return send(...request);
+              },
             })(args, api, extraOptions);
+            if (refusal !== undefined) throw refusal;
+            return result;
           },
 
           refreshAndRetryWhen(result) {
@@ -57,6 +72,10 @@ export function createAuthenticatedBaseQuery(
           },
         });
       } catch (error) {
+        // Sent without a token, a request meant for an identity would act as no one.
+        if (error instanceof AuthRefusedError) {
+          return { error: { status: "CUSTOM_ERROR", error: error.message } };
+        }
         // Authentication failed; fall back to an unauthenticated request.
         console?.warn("AuthenticatedBaseQuery failed to authenticate:", error);
       }

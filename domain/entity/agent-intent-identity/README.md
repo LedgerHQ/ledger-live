@@ -18,7 +18,10 @@ The app:
    slice reduced from the actions themselves rather than from the store state, which Redux
    DevTools can replace (jump, skip, commit, import). The hydration only mirrors the disk. Before a
    device step adds a key, the app writes the pending credentials to disk and stops the step when
-   that write fails.
+   that write fails. The middleware answers `isPersistedAgentIntentIdentityRequest` with that copy,
+   which `readPersistedAgentIntentIdentityState` and `readPersistedAgentIntentIdentity` return: the
+   identity writes decide from it, so a state DevTools replaced cannot overwrite the stored
+   identity.
 
 Over a key-value storage, `readStoredAgentIntentIdentity` reads the value for step 2 and
 `writeStoredAgentIntentIdentity` does step 3. The storage's `get` rejects a value it cannot read or

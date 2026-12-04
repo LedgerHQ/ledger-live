@@ -1,9 +1,11 @@
 import {
   importAgentIntentIdentity,
+  readStoredAgentIntentIdentity,
   selectIsAgentIntentIdentityHydrated,
 } from "@domain/entity-agent-intent-identity";
+import { agentIntentIdentityStorage } from "~/renderer/agentIntentIdentityStorage";
 import logger from "~/renderer/logger";
-import { getKey, hasBeenDecrypted } from "~/renderer/storage";
+import { hasBeenDecrypted } from "~/renderer/storage";
 import { ThunkResult } from "./types";
 
 export const fetchAgentIntentIdentity =
@@ -13,7 +15,7 @@ export const fetchAgentIntentIdentity =
     try {
       const dataIsEncrypted = !(await hasBeenDecrypted());
       if (dataIsEncrypted) return;
-      stored = await getKey("app", "agentIntentIdentity");
+      stored = await readStoredAgentIntentIdentity(agentIntentIdentityStorage);
     } catch (error) {
       // Left unread, so nothing writes over the stored value; the next unlock or start retries.
       logger.error("Agent Intent identity read failed", error);

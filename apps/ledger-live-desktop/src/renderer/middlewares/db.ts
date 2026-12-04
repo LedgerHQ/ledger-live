@@ -1,5 +1,5 @@
 /* eslint-disable consistent-return */
-import { Middleware } from "@reduxjs/toolkit";
+import { Middleware, type UnknownAction } from "@reduxjs/toolkit";
 import throttle from "lodash/throttle";
 import { setKey } from "~/renderer/storage";
 import { postOnboardingSelector } from "@ledgerhq/live-common/postOnboarding/reducer";
@@ -22,11 +22,16 @@ import {
   trustchainStoreActionTypePrefix,
   trustchainStoreSelector,
 } from "@ledgerhq/ledger-key-ring-protocol/store";
-import {
-  importAgentIntentIdentity,
+import agentIntentIdentityReducer, {
+  AGENT_INTENT_IDENTITY_KEY,
+  agentIntentIdentityInitialState,
   isAgentIntentIdentityAction,
+  isPersistedAgentIntentIdentityRequest,
   selectPersistedAgentIntentIdentity,
+  writeStoredAgentIntentIdentity,
 } from "@domain/entity-agent-intent-identity";
+import logger from "~/renderer/logger";
+import { agentIntentIdentityStorage } from "~/renderer/agentIntentIdentityStorage";
 import {
   cryptoAssetsApi,
   extractPersistedCALFromState,
@@ -98,6 +103,36 @@ const saveCryptoAssetsCache = throttle((state: State) => {
 
 export const flushCryptoAssetsCache = () => saveCryptoAssetsCache.flush();
 
+// Reduced from the actions themselves, per store: Redux DevTools can replace the store state (jump,
+// skip, commit, import).
+const agentIntentIdentitySlices = new WeakMap<object, typeof agentIntentIdentityInitialState>();
+
+const persistedIdentityOf = (slice: typeof agentIntentIdentityInitialState) =>
+  selectPersistedAgentIntentIdentity({ [AGENT_INTENT_IDENTITY_KEY]: slice });
+
+function persistAgentIntentIdentityAction(
+  store: object,
+  action: UnknownAction,
+  next: (action: unknown) => unknown,
+) {
+  const slice = agentIntentIdentitySlices.get(store) ?? agentIntentIdentityInitialState;
+  // Answers `readPersistedAgentIntentIdentityState` with what it stores.
+  if (isPersistedAgentIntentIdentityRequest(action)) return slice;
+  const nextSlice = agentIntentIdentityReducer(slice, action);
+  agentIntentIdentitySlices.set(store, nextSlice);
+  const before = persistedIdentityOf(slice);
+  const after = persistedIdentityOf(nextSlice);
+  const res = next(action);
+  // The hydration only mirrors the disk. The device step's own `persist` makes sure the pending
+  // credentials are on disk first; a failed write here is logged.
+  if (before !== undefined && after !== before) {
+    writeStoredAgentIntentIdentity(agentIntentIdentityStorage, after).catch((error: unknown) =>
+      logger.error("Agent Intent identity write failed", error),
+    );
+  }
+  return res;
+}
+
 const DBMiddleware: Middleware<object, State> = store => next => action => {
   if (!isActionWithType(action)) {
     return next(action);
@@ -123,14 +158,8 @@ const DBMiddleware: Middleware<object, State> = store => next => action => {
     return res;
   }
 
-  if (isAgentIntentIdentityAction(action)) {
-    const res = next(action);
-    const state = store.getState();
-    const persisted = selectPersistedAgentIntentIdentity(state);
-    if (!importAgentIntentIdentity.match(action) && persisted !== undefined) {
-      setKey("app", "agentIntentIdentity", persisted);
-    }
-    return res;
+  if (isAgentIntentIdentityAction(action) || isPersistedAgentIntentIdentityRequest(action)) {
+    return persistAgentIntentIdentityAction(store, action, next);
   }
 
   if (action.type.startsWith("MARKET")) {
