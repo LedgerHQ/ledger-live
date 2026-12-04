@@ -8,6 +8,9 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
   workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/seed-pnpm-lockfile-verification-macos.yml
 
 permissions:
   contents: read
