@@ -37,8 +37,7 @@ through any number of files, resolved as the web and native bundlers do, and it 
 source file named in `package.json#exports`, under any condition. Test support entries (a subpath
 segment starting with `test` or `mock`) are left out. Such a module may declare
 anything, but it re-exports like a barrel: `export *` from a relative file and an optional default
-re-export only. The `export *` list of an entry lives in the entry, never in a module next to it
-that the entry re-exports whole, whatever its name; each platform entry holds its own list.
+re-export only.
 
 ## Where a barrel may sit
 
@@ -84,6 +83,14 @@ reason. In the tree above, `export * from "../shared"` moves from `hooks/index.t
 `hooks/index.ts` re-exports `./useThing/useThing` and the nested barrel goes. An `index.tsx` that
 holds code is a module, not a barrel: rename it after what it declares (`Card/index.tsx` becomes
 `Card/Card.tsx`).
+
+**Fix a sibling barrel** (`sibling-barrel`) by moving its lines into each entry that re-exports it
+and deleting it. It judges a module by its role, not its name: `exports.ts`, `api.ts` or
+`exports/index.ts` beside an entry, holding only `export *` / `export type *` lines, is the entry's
+list one file away. Consumers never see that indirection, and a reader needs two files to learn what
+the package exposes. Each platform entry (`index.ts`, `index.native.ts`, ...) holds its own list,
+even when they are identical. The wording is `BARREL_LOCATION` in
+[`rules.js`](../../../tools/nx-plugins/enforce-package-structure/rules.js).
 
 Purity of what a barrel reaches stays with the rules above. The debt found when the check landed
 sits in

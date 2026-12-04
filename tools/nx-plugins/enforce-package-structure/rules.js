@@ -261,8 +261,31 @@ function chainBreakReason({ kind, specifier = "" }) {
   if (kind === "code") return CHAIN_BREAKS.code;
   if (kind === "namespace") return CHAIN_BREAKS.namespace;
   if (kind === "named") return CHAIN_BREAKS.named;
-  const inside = specifier.startsWith("./") && !path.posix.normalize(specifier).startsWith("..");
-  return inside ? undefined : CHAIN_BREAKS.outside;
+  return isInsideFolder(specifier) ? undefined : CHAIN_BREAKS.outside;
+}
+
+/**
+ * @param {string} specifier
+ * @returns {boolean} whether a relative specifier names a path inside the importing file's folder
+ */
+function isInsideFolder(specifier) {
+  return specifier.startsWith("./") && !path.posix.normalize(specifier).startsWith("..");
+}
+
+/**
+ * The specifiers of a module that holds nothing but `export *` / `export type *` lines from
+ * relative paths: the shape of a list of what an entry exposes.
+ *
+ * @param {string} source raw file contents
+ * @param {string} file parses a `.tsx` or `.jsx` file with JSX, and the rest without
+ * @returns {string[] | undefined} undefined for any other module, an empty one included
+ */
+function starListSpecifiers(source, file) {
+  const statements = statementsOf(source, file);
+  const isList =
+    statements.length > 0 &&
+    statements.every(({ kind, specifier }) => kind === "star" && specifier?.startsWith("."));
+  return isList ? statements.map(({ specifier }) => specifier) : undefined;
 }
 
 /**
@@ -292,6 +315,10 @@ const BARREL_LOCATION = {
       `lines naming paths inside its own folder (a barrel that ${listOf(Object.values(CHAIN_BREAKS))} ` +
       "breaks the chain), or re-export the files from a barrel nearer the entry",
   },
+  "sibling-barrel": {
+    rule: "This module holds only `export *` / `export type *` lines and an entry in the same folder re-exports it whole",
+    fix: "move its lines into each entry that re-exports it (index.ts, index.native.ts, ...) and delete it",
+  },
 };
 
 /**
@@ -319,6 +346,26 @@ function checkBarrelLocation(projectRoot, file, depth, breaker) {
   return [{ line: 1, code: "nested-barrel", message, text: "", breaker }];
 }
 
+/**
+ * Report a module that only lists `export *` lines an entry re-exports whole from its own folder:
+ * the entry's list sits one file away, and an indirection no consumer sees.
+ *
+ * @param {string} projectRoot posix-style, e.g. "domain/entity/contact"
+ * @param {"sibling" | "folder"} via a file beside the entry, or the `index.*` of a direct
+ *   sub-folder whose lines all leave it
+ * @param {string[]} entries posix-style paths from the repo root of the entries re-exporting it
+ * @returns {Violation[]}
+ */
+function checkSiblingBarrel(projectRoot, via, entries) {
+  const { rule, fix } = BARREL_LOCATION["sibling-barrel"];
+  const names = entries.map(entry => `\`${entry}\``).join(", ");
+  const label = entries.length === 1 ? "entry" : "entries";
+  const detail =
+    via === "folder" ? `its lines all leave its folder; ${label}: ${names}` : `${label}: ${names}`;
+  const message = `${projectRoot}: ${rule} (${detail}). Fix: ${fix}`;
+  return [{ line: 1, code: "sibling-barrel", message, text: "" }];
+}
+
 module.exports = {
   BARREL_LOCATION,
   CHAIN_BREAKS,
@@ -326,8 +373,11 @@ module.exports = {
   checkBarrel,
   checkBarrelLocation,
   checkReachedModule,
+  checkSiblingBarrel,
   isBarrelFile,
+  isInsideFolder,
   isInternalSpecifier,
   isInRepoSpecifier,
+  starListSpecifiers,
   starReexportTargets,
 };
