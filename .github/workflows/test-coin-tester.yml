@@ -256,10 +256,26 @@ jobs:
           path: libs/coin-tester-modules/coin-tester-stacks/.clarinet-cache
           key: ${{ runner.os }}-${{ runner.arch }}-clarinet-${{ hashFiles('libs/coin-tester-modules/coin-tester-stacks/docker/clarinet/**') }}
 
+      - name: Watch the disk
+        run: |
+          df -h
+          docker system df
+          docker images --format '{{.Size}} {{.Repository}}:{{.Tag}}' | sort -hr | head -30
+          nohup sh -c 'while true; do echo "disk-watch $(date +%T) used/avail: $(df --output=used,avail -h / | tail -1)"; sleep 15; done' > /tmp/disk-watch.log 2>&1 &
+
       - name: Run Coin Tester
         uses: LedgerHQ/ledger-live/tools/actions/composites/run-coin-tester@develop
         with:
           chain: ${{ matrix.chain }}
+
+      - name: Report the disk
+        if: always()
+        run: |
+          cat /tmp/disk-watch.log
+          df -h
+          docker system df
+          docker images --format '{{.Size}} {{.Repository}}:{{.Tag}}' | sort -hr | head -30
+          sudo du -xsh /var/lib/docker /home/runner/work /tmp 2>/dev/null
 
       - name: Save the patched clarinet binary
         if: always() && matrix.chain == 'stacks' && steps.clarinet-cache.outputs.cache-hit != 'true' && hashFiles('libs/coin-tester-modules/coin-tester-stacks/.clarinet-cache/*/clarinet') != ''
