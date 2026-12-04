@@ -41,6 +41,11 @@ export function useHelpLabels(): HelpLabels {
           t("settings.repairDevice.descSettings"),
           t("settings.repairDevice.button"),
         ),
+        launchOnboarding: helpRow(
+          t("settings.profile.launchOnboarding"),
+          t("settings.profile.launchOnboardingDesc"),
+          t("common.launch"),
+        ),
         resetApp: helpRow(
           t("settings.profile.hardResetTitle"),
           t("settings.helpPage.resetApp.description"),

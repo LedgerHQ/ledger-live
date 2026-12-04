@@ -22,6 +22,12 @@ describe("getHelpTrackingScheme", () => {
 });
 
 describe("getHelpItemEvent", () => {
+  it("keeps the launch onboarding event, which the tracking plan does not replace", () => {
+    expect(getHelpItemEvent("launchOnboarding", "settings")).toEqual({
+      event: "Launch Onboarding from Settings",
+    });
+  });
+
   it("leaves the repair device slot to the app", () => {
     expect(getHelpItemEvent("repairDevice", "settings")).toBeNull();
   });

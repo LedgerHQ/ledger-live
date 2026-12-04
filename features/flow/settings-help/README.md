@@ -26,6 +26,7 @@ shell package `@features/flow-settings`.
 | More                 | Clear cache    | desktop, mobile | Asks for a confirmation, then clears the cache                                   |
 | More                 | View user data | desktop         | Opens the user data folder                                                       |
 | More                 | Repair device  | desktop         | The app's repair flow, rendered through a slot                                   |
+| More                 | Device setup   | desktop         | Launches the onboarding                                                          |
 | More                 | Reset          | desktop         | Asks for a confirmation, then erases the local data                              |
 
 Clear cache and Reset use the confirmation of `@features/flow-settings`: destructive on desktop,
@@ -68,8 +69,9 @@ Desktop sends the events of the Settings tracking plan. The screen `Settings Hel
 `ledger academy`, `ledger status`, `clear cache`, `view user data` or `reset ledger wallet`, the
 screen `Modal Clear Cache` or `Modal Reset Ledger Wallet` while a confirmation is open, and
 `button_clicked` with that modal as `page` and `confirm clear cache`, `cancel clear cache`,
-`confirm reset` or `cancel reset`. The app sends `save logs` and `repair your device`, as it
-renders those rows.
+`confirm reset` or `cancel reset`. The device setup row keeps `Launch Onboarding from Settings`,
+which the plan does not replace. The app sends `save logs` and `repair your device`, as it renders
+those rows.
 
 On mobile, `isNewSettings` in the port picks the events:
 
