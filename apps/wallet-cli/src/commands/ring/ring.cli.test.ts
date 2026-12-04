@@ -330,11 +330,11 @@ describe("ring — with password", () => {
     const keysBefore = [..._store.values()];
 
     const r = await runCliAtTerminal(["ring", "destroy", "--output", "json"], env, stdin => {
-      // The confirmation prompt pauses stdin as it closes, so the Ctrl-C reaches the password prompt.
       stdin.once("pause", () => stdin.write("\x03"));
       stdin.write("destroy\n");
     });
 
+    expect(r.transcript).toContain("Password (Enter to skip remote destroy)");
     expect(r.exitCode, r.transcript).toBe(130);
     expect(r.stdout).toBe("");
     expect([..._store.values()]).toEqual(keysBefore);
