@@ -56,6 +56,7 @@ describe("isSortedByTitle", () => {
       "infoState",
       "deviceActionContent",
       "deviceOnboarding",
+      "osUpdates",
       "installSetOfApps",
       "largeScreenUpsell",
       "customLockScreen",

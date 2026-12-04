@@ -5,6 +5,7 @@ import { PostOnboardingTool, type DebugScreenId } from "@features/flow-settings-
 import { LottieDebugger } from "@features/flow-settings-debug/web";
 import { DeviceOnboardingQa } from "LLD/features/DeviceOnboarding";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
+import OsUpdatesDebugPage from "LLD/features/OsUpdate/Debug/OsUpdatesDebugPage";
 import Animation from "~/renderer/animations";
 import { getDeviceAnimation } from "~/renderer/components/DeviceAction/animations";
 import { AnalyticsConsentOptInDevScreen } from "~/renderer/screens/settings/sections/Developer/AnalyticsConsentOptInDevTool/AnalyticsConsentOptInDevScreen";
@@ -53,6 +54,7 @@ export const DESKTOP_DEBUG_PAGES = {
   deviceIntentExecutor: <DeviceIntentExecutorDevScreen />,
   infoState: <InfoStateDevScreen />,
   deviceActionContent: <DeviceActionContentDevScreen />,
+  osUpdates: <OsUpdatesDebugPage />,
   largeScreenUpsell: <LargeScreenUpsellQa />,
   deviceSimulation: <ExpandedDeviceSimulation />,
   genericAwarenessModal: <GenericAwarenessModalDevScreen />,
