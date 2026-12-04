@@ -28,5 +28,15 @@ const createInstance = () => {
   };
 };
 
-export const createMMKV = jest.fn((_config?: Record<string, unknown>) => createInstance());
+const instancesById = new Map<string, ReturnType<typeof createInstance>>();
+
+export const createMMKV = jest.fn((config?: Record<string, unknown>) => {
+  const id = typeof config?.id === "string" ? config.id : undefined;
+  if (id === undefined) return createInstance();
+  const instance = instancesById.get(id) ?? createInstance();
+  instancesById.set(id, instance);
+  return instance;
+});
+export const existsMMKV = jest.fn((id: string) => instancesById.has(id));
+export const deleteMMKV = jest.fn((id: string) => instancesById.delete(id));
 export type MMKV = ReturnType<typeof createInstance>;

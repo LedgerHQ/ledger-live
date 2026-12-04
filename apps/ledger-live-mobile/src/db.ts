@@ -9,6 +9,9 @@ import type {
 import { StateDB, useDBRaw } from "@ledgerhq/live-common/hooks/useDBRaw";
 import { useCallback } from "react";
 import storage from "LLM/storage";
+import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
+import { STORAGE_TYPE } from "LLM/storage/constants";
+import { accountPrivateInfoStore } from "@features/platform-account-private-info";
 import type { User } from "./types/store";
 import type {
   MarketListConfigState,
@@ -48,6 +51,7 @@ export type PayCardPersistedState = PayCardFeatureTourState &
 const ACCOUNTS_KEY = "accounts";
 const ACCOUNTS_KEY_SORT = "accounts.sort";
 const ACCOUNTS_DB_PREFIX = "accounts.active.";
+const ASYNC_STORAGE_CLEANUP_KEY = "accounts.asyncStorageCleanup";
 const COUNTERVALUES_DB_PREFIX = "countervalues.";
 /** Used only at boot for migration from legacy "user" into identities. */
 export async function getUser(): Promise<User> {
@@ -150,6 +154,124 @@ export async function saveKnownDevices(obj: PersistedKnownDevicesState): Promise
 }
 
 type StoredAccount = { data: AccountRaw; version: number };
+type AccountRawWithPrivateInfo = AccountRaw & { privateInfo?: unknown };
+
+const hasPrivateInfo = (data: AccountRawWithPrivateInfo) => data.privateInfo != null;
+
+/**
+ * Moves each account's private info to the encrypted store, so the record in plain storage never
+ * holds one. A record that still holds one is a legacy copy: the private store takes it over and
+ * the record is rewritten without it. An account with no private info is loaded without one.
+ */
+async function attachPrivateInfo(active: StoredAccount[]): Promise<StoredAccount[]> {
+  const loaded = await Promise.all(
+    active.map(async account => {
+      const { privateInfo: legacyPrivateInfo, ...rest } = account.data as AccountRawWithPrivateInfo;
+      const storedPrivateInfo = await accountPrivateInfoStore.get(account.data.id);
+      return { account, rest, legacyPrivateInfo, storedPrivateInfo };
+    }),
+  );
+
+  // The store takes every legacy copy in one write: it fails only when it is unavailable.
+  const toProtect = loaded.filter(
+    ({ legacyPrivateInfo, storedPrivateInfo }) =>
+      legacyPrivateInfo != null && storedPrivateInfo === undefined,
+  );
+  const legacyCopiesProtected =
+    toProtect.length === 0 ||
+    (await accountPrivateInfoStore
+      .set(toProtect.map(({ account, legacyPrivateInfo }) => [account.data.id, legacyPrivateInfo]))
+      .then(
+        () => true,
+        () => false,
+      ));
+
+  const scrubbed: [string, StoredAccount][] = loaded
+    .filter(
+      ({ legacyPrivateInfo, storedPrivateInfo }) =>
+        legacyPrivateInfo != null && (storedPrivateInfo !== undefined || legacyCopiesProtected),
+    )
+    .map(({ account, rest }) => [formatAccountDBKey(account.data.id), { ...account, data: rest }]);
+
+  const legacyKeys = loaded
+    .filter(({ legacyPrivateInfo }) => legacyPrivateInfo != null)
+    .map(({ account }) => formatAccountDBKey(account.data.id));
+  const cleanupKeys = await markAsyncStorageCleanup(legacyKeys);
+
+  if (scrubbed.length > 0) {
+    await storage.save(scrubbed);
+  }
+  if (cleanupKeys.length > 0) {
+    await cleanUpAsyncStorage(cleanupKeys);
+  }
+
+  return loaded.map(({ account, rest, legacyPrivateInfo, storedPrivateInfo }) => {
+    const privateInfo = storedPrivateInfo ?? legacyPrivateInfo ?? undefined;
+    return privateInfo === undefined
+      ? { ...account, data: rest }
+      : { ...account, data: { ...rest, privateInfo } as AccountRaw };
+  });
+}
+
+const withoutPrivateInfo = (data: AccountRawWithPrivateInfo): AccountRaw => {
+  const { privateInfo: _privateInfo, ...rest } = data;
+  return rest;
+};
+
+/**
+ * Adds the legacy records to the list of records whose AsyncStorage copy still has to be cleaned
+ * up, and returns the whole list. The list is saved before any record is scrubbed, so a cleanup
+ * that a crash or an error interrupts runs again on the next load, when the records no longer
+ * show a legacy copy.
+ */
+async function markAsyncStorageCleanup(legacyKeys: string[]): Promise<string[]> {
+  const stored = await storage.get<string[]>(ASYNC_STORAGE_CLEANUP_KEY);
+  const pending = Array.isArray(stored) ? (stored as string[]) : [];
+  const newKeys = legacyKeys.filter(key => !pending.includes(key));
+  if (newKeys.length === 0) return pending;
+
+  const keys = [...pending, ...newKeys];
+  await storage.save(ASYNC_STORAGE_CLEANUP_KEY, keys);
+  return keys;
+}
+
+/**
+ * AsyncStorage keeps its own copies after the move to MMKV, so those are scrubbed too, and the
+ * chunks that the longer legacy records leave behind in AsyncStorage are removed. The list is
+ * cleared only once both steps succeed.
+ */
+async function cleanUpAsyncStorage(keys: string[]): Promise<void> {
+  try {
+    if (storage.getState().storageType === STORAGE_TYPE.MMKV) {
+      await scrubRetainedAsyncStorageRecords(keys);
+    }
+    await asyncStorageWrapper.removeStaleChunks(keys);
+    await storage.delete(ASYNC_STORAGE_CLEANUP_KEY);
+  } catch (e) {
+    log("db", "could not scrub the account records left in AsyncStorage", e);
+  }
+}
+
+async function scrubRetainedAsyncStorageRecords(keys: string[]): Promise<void> {
+  const retainedKeys = new Set(await asyncStorageWrapper.keys());
+  const records = await Promise.all(
+    keys
+      .filter(key => retainedKeys.has(key))
+      .map(async key => {
+        const record = await asyncStorageWrapper.get<StoredAccount>(key);
+        return [key, record as StoredAccount | undefined] as const;
+      }),
+  );
+  const scrubbed = records.flatMap<[string, StoredAccount]>(([key, record]) =>
+    record?.data && hasPrivateInfo(record.data)
+      ? [[key, { ...record, data: withoutPrivateInfo(record.data) }]]
+      : [],
+  );
+
+  if (scrubbed.length > 0) {
+    await asyncStorageWrapper.save(scrubbed);
+  }
+}
 
 const formatAccountDBKey = (id: string): string => `${ACCOUNTS_DB_PREFIX}${id}`;
 
@@ -180,7 +302,7 @@ async function unsafeGetAccounts(): Promise<{
     }
 
     return {
-      active,
+      active: await attachPrivateInfo(active),
     };
   }
 
@@ -224,9 +346,30 @@ async function unsafeSaveAccounts(
     ? dbData
     : dbData.filter(([_key, { data }]) => stats.changed.includes(data.id));
 
+  const privateInfoToSet: [string, unknown][] = [];
+  const privateInfoToRemove: string[] = [];
+  const persistedChanges = dbDataWithOnlyChanges.map<[string, StoredAccount]>(
+    ([key, { data, version }]) => {
+      const { privateInfo, ...rest } = data as AccountRawWithPrivateInfo;
+      if (hasPrivateInfo(data)) privateInfoToSet.push([data.id, privateInfo]);
+      else privateInfoToRemove.push(data.id);
+      return [key, { data: rest, version }];
+    },
+  );
+
+  // The private store is written first: a failed write throws here, before any record is saved.
+  if (privateInfoToSet.length > 0) {
+    await accountPrivateInfoStore.set(privateInfoToSet);
+  }
+  const deletedAccountIds = deletedKeys.map(key => key.slice(ACCOUNTS_DB_PREFIX.length));
+  const privateInfoIdsToRemove = [...privateInfoToRemove, ...deletedAccountIds];
+  if (privateInfoIdsToRemove.length > 0) {
+    await accountPrivateInfoStore.remove(privateInfoIdsToRemove);
+  }
+
   /** persist store data to DB */
   await storage.save<StoredAccount | string[]>([
-    ...dbDataWithOnlyChanges, // also store an index of ids to keep sort in memory
+    ...persistedChanges, // also store an index of ids to keep sort in memory
     [ACCOUNTS_KEY_SORT, newAccounts.map(a => a.data.id)],
   ]);
 
