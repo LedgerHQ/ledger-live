@@ -96,7 +96,7 @@ jobs:
         run: pnpm exec nx run-many -t lint:i18n-keys -p enforce-i18n-keys
 
       - name: Test the legacy UI codemod
-        # run-many is a no-op when the project is absent: older branches (e.g. release) call this workflow from develop.
+        # Guard until release and hotfix have tools/codemods/legacy-ui. Remove in LIVE-43235.
         run: pnpm exec nx run-many -t test -p @tools/legacy-ui-codemod
 
       - name: Test the skills and docs check
