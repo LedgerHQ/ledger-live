@@ -3,6 +3,8 @@ import RNRestart from "react-native-restart";
 import { configureStore, type StoreEnhancer } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import { createAppConfigMiddleware } from "@shared/app-config";
+import { createCoinUIMiddleware } from "@features/platform-coin-ui";
+import { coinUILoaders } from "~/generated/coinUILoaders";
 import { createLiveConfigOverridesMiddleware } from "@shared/live-config-overrides";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import reducers from "~/reducers";
@@ -56,6 +58,12 @@ export const store = configureStore({
       }),
     )
       .concat(createMobileAuthMiddleware(appConfig))
+      .concat(
+        createCoinUIMiddleware({
+          loaders: coinUILoaders,
+          loadHost: () => import("~/config/coin-ui/host").then(({ coinUIHost }) => coinUIHost),
+        }),
+      )
       .concat(rebootMiddleware)
       .concat(
         createIdentitiesSyncMiddleware({

@@ -768,6 +768,7 @@ apps/ledger-live-desktop/src/datadog/                 @ledgerhq/platform
 features/platform/observability-redaction/            @ledgerhq/platform
 /features/platform/account-data/                         @ledgerhq/platform
 /features/platform/account-discovery/                    @ledgerhq/platform
+/features/platform/coin-ui/                              @ledgerhq/platform
 /features/platform/app-update/                           @ledgerhq/platform
 /features/platform/env/                                  @ledgerhq/platform
 /features/platform/feature-flags/                        @ledgerhq/platform

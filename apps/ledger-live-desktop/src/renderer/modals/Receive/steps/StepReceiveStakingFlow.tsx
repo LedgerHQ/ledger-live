@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from "react";
+import React, { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import styled from "styled-components";
 import { Flex, Text, IconsLegacy, Link } from "@ledgerhq/react-ui";
@@ -100,26 +100,59 @@ const StepReceiveStakingFlow = (props: StepProps) => {
 
 const providerName = "Ledger";
 
+type StakeButtonProps = {
+  action: ManageAction | undefined;
+  getTrackProperties: () => Record<string, string | null | undefined>;
+  closeModal: StepProps["closeModal"];
+};
+
+const StakeButton = ({ action, getTrackProperties, closeModal }: StakeButtonProps) => {
+  const { t } = useTranslation();
+
+  const onStake = useCallback(() => {
+    if (action && "onClick" in action && action?.onClick) {
+      track("button_clicked2", {
+        button: "stake",
+        ...getTrackProperties(),
+      });
+
+      closeModal();
+      action.onClick();
+    } else {
+      closeModal();
+    }
+  }, [action, closeModal, getTrackProperties]);
+
+  return (
+    <Button variant="color" onClick={onStake}>
+      {t("receive.steps.staking.footer.stake", {
+        provider: providerName,
+      })}
+    </Button>
+  );
+};
+
+type FamilyStakeButtonProps = Omit<StakeButtonProps, "action"> & {
+  manage: (props: {
+    account: Account;
+    parentAccount: Account | null | undefined;
+  }) => ManageAction[] | null | undefined;
+  account: Account;
+  parentAccount: Account | null | undefined;
+};
+
+const FamilyStakeButton = ({ manage, account, parentAccount, ...rest }: FamilyStakeButtonProps) => {
+  const action = manage({ account, parentAccount })?.find(item => item.key === "Stake");
+  return <StakeButton action={action} {...rest} />;
+};
+
 export const StepReceiveStakingFooter = (props: StepProps) => {
   const { t } = useTranslation();
-  const [action, setAction] = useState<ManageAction | undefined>();
   const { account, parentAccount, closeModal } = props;
   const specific = useLLDCoinFamily(
     account && account.type === "Account" ? account.currency.family : undefined,
   );
   const manage = specific?.accountHeaderManageActions;
-  const familyManageActions =
-    manage && account && manage({ account: account as Account, parentAccount });
-
-  useEffect(() => {
-    const manageList =
-      familyManageActions && familyManageActions.length > 0 ? familyManageActions : [];
-    const newAction = manageList && manageList.find(item => item.key === "Stake");
-
-    if (newAction?.key !== action?.key || newAction?.label !== action?.label) {
-      setAction(newAction);
-    }
-  }, [action, familyManageActions]);
 
   const getTrackProperties = useCallback(() => {
     return {
@@ -135,20 +168,6 @@ export const StepReceiveStakingFooter = (props: StepProps) => {
     };
   }, [account]);
 
-  const onStake = useCallback(() => {
-    if (action && "onClick" in action && action?.onClick) {
-      track("button_clicked2", {
-        button: "stake",
-        ...getTrackProperties(),
-      });
-
-      closeModal();
-      (action.onClick as () => void)();
-    } else {
-      closeModal();
-    }
-  }, [action, closeModal, getTrackProperties]);
-
   const onCloseModal = useCallback(() => {
     track("button_clicked2", {
       button: "skip",
@@ -160,11 +179,21 @@ export const StepReceiveStakingFooter = (props: StepProps) => {
   return (
     <>
       <Button onClick={onCloseModal}>{t("receive.steps.staking.footer.dismiss")}</Button>
-      <Button variant="color" onClick={onStake}>
-        {t("receive.steps.staking.footer.stake", {
-          provider: providerName,
-        })}
-      </Button>
+      {manage && account?.type === "Account" ? (
+        <FamilyStakeButton
+          manage={manage}
+          account={account}
+          parentAccount={parentAccount}
+          getTrackProperties={getTrackProperties}
+          closeModal={closeModal}
+        />
+      ) : (
+        <StakeButton
+          action={undefined}
+          getTrackProperties={getTrackProperties}
+          closeModal={closeModal}
+        />
+      )}
     </>
   );
 };

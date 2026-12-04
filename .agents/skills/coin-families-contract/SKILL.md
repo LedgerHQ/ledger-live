@@ -48,6 +48,10 @@ description: |
 
 When you need **new** coin-specific behavior in a generic flow (e.g. post-add-account navigation, custom empty state): **extend the contract** (add a new optional slot and document it), implement it in the relevant family folder, and have the generic code only read from the contract. Do not add new `if (family === "…")` branches in shared UI.
 
+## Coin UI contract (new)
+
+A family's UI moves from the per-app `LLDCoinFamily` slots to the universal [coin UI contract](../../../features/platform/coin-ui/README.md): slots keyed by `AccountUUID`, a shared host, one `features/flow/coin-ui-<family>` package loaded lazily on both apps. Desktop plugs it into the legacy contract with `toLegacyFamily`, so generic code still reads `useLLDCoinFamily`. New account-only slots go in the coin UI contract, see its [slots inventory](../../../features/platform/coin-ui/docs/slots.md).
+
 ## Lint guardrails
 
 Three rules of `@support/lint` keep generic code on the contract: `coin-families/no-coin-specific-import`, `no-family-branch` and `no-currency-id-branch`. Their shapes and blind spots (maps keyed by family, lists imported from another module, duck typing) are in the [support/lint README](../../../support/lint/README.md#coin-familiesno-coin-specific-import); a currency-id check is rule D, not a family check.

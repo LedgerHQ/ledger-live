@@ -2,6 +2,7 @@ import { configureStore, type Middleware, type ThunkDispatch } from "@reduxjs/to
 import { UnknownAction } from "redux";
 import { getEnv } from "@shared/env";
 import { createAppConfigMiddleware } from "@shared/app-config";
+import { createCoinUIMiddleware } from "@features/platform-coin-ui";
 import { createLiveConfigOverridesMiddleware } from "@shared/live-config-overrides";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import {
@@ -23,6 +24,7 @@ import { apiServices, applyLldRTKApiMiddlewares } from "~/renderer/reducers/rtkQ
 import { createIdentitiesSyncMiddleware } from "@domain/api-push-devices";
 import { accountDataExtra } from "@domain/api-account-data";
 import { accountDataSources, accountDataTaps } from "~/config/account-data-setup";
+import { coinUILoaders } from "~/renderer/families";
 import { canPushDeviceIdsSelector } from "~/renderer/reducers/settings";
 import { loadAppConfig } from "~/setup";
 import { sleepingListener } from "./sleepingListener";
@@ -75,8 +77,14 @@ const customCreateStore = ({
           },
         }),
       )
-        // Before the app's middlewares, so the provider request stops here instead of reaching the logger and db.
+        // Before the app's middlewares, so the provider and coin UI requests stop here instead of reaching the logger and db.
         .concat(createDesktopAuthMiddleware(appConfig))
+        .concat(
+          createCoinUIMiddleware({
+            loaders: coinUILoaders,
+            loadHost: () => import("~/config/coin-ui/host").then(({ coinUIHost }) => coinUIHost),
+          }),
+        )
         .concat(logger)
         .concat(createAccountAliasMiddleware())
         .concat(analyticsMiddleware ? [analyticsMiddleware] : [])

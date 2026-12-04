@@ -9,6 +9,9 @@ import { initialState as POST_ONBOARDING_INITIAL_STATE } from "@ledgerhq/live-co
 import { countervaluesInitialState as COUNTERVALUES_INITIAL_STATE } from "@features/platform-market-countervalues";
 import type { CountervaluesSettings } from "@domain/entity-market-countervalues";
 import { INITIAL_STATE as WALLET_INITIAL_STATE } from "~/reducers/wallet";
+import { createCoinUIMiddleware, type CoinUILoaders } from "@features/platform-coin-ui";
+import { mockCoinUIHost } from "@features/platform-coin-ui/host.mock";
+import { coinUILoaders as appCoinUILoaders } from "~/generated/coinUILoaders";
 import { createMobileCountervaluesMiddleware } from "~/state-manager/middleware/countervalues";
 import { NavigationContainer, type InitialState } from "@react-navigation/native";
 import { configureStore } from "@reduxjs/toolkit";
@@ -117,6 +120,7 @@ const INITIAL_STATE: State = {
 
 type ExtraOptions = RenderOptions & {
   overrideInitialState?: (state: State) => State;
+  coinUILoaders?: CoinUILoaders;
   userEventOptions?: Parameters<typeof userEvent.setup>[0];
   navigationInitialState?: InitialState;
 };
@@ -129,7 +133,13 @@ enum RenderType {
 type NavigationChildren = React.ComponentProps<typeof NavigationContainer>["children"];
 type WrapperProps = { children?: NavigationChildren };
 
-function createStore({ overrideInitialState }: { overrideInitialState: (state: State) => State }) {
+function createStore({
+  overrideInitialState,
+  coinUILoaders = appCoinUILoaders,
+}: {
+  overrideInitialState: (state: State) => State;
+  coinUILoaders?: CoinUILoaders;
+}) {
   const transformed = overrideInitialState(INITIAL_STATE);
   // Mirror the slice's resolution chain (override > default) so tests that mutate
   // `featureFlags.overrides` directly (custom helpers, ad-hoc state shaping) get a
@@ -170,7 +180,14 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
           },
         }),
         // Installed as in the app, and inert: no test starts it unless it dispatches the start.
-      ).concat(createMobileCountervaluesMiddleware()),
+      )
+        .concat(createMobileCountervaluesMiddleware())
+        .concat(
+          createCoinUIMiddleware({
+            loaders: coinUILoaders,
+            loadHost: async () => mockCoinUIHost(),
+          }),
+        ),
     preloadedState: state,
     devTools: false,
   });
@@ -327,6 +344,7 @@ const customRender = (
   ui: Parameters<typeof rntlRender>[0],
   {
     overrideInitialState: overrideInitialState = state => state,
+    coinUILoaders,
     userEventOptions = {},
     navigationInitialState,
     ...renderOptions
@@ -334,6 +352,7 @@ const customRender = (
 ) => {
   const store = createStore({
     overrideInitialState,
+    coinUILoaders,
   });
 
   const ProvidersWrapper = ({ children }: WrapperProps): React.JSX.Element => {
@@ -355,6 +374,7 @@ const renderWithReactQuery = (
   ui: Parameters<typeof rntlRender>[0],
   {
     overrideInitialState: overrideInitialState = state => state,
+    coinUILoaders,
     userEventOptions = {},
     navigationInitialState,
     ...renderOptions
@@ -362,6 +382,7 @@ const renderWithReactQuery = (
 ) => {
   const store = createStore({
     overrideInitialState,
+    coinUILoaders,
   });
 
   const ProvidersWrapper = ({ children }: WrapperProps): React.JSX.Element => {
@@ -383,6 +404,7 @@ const customRenderHook = <Result,>(
   hook: () => Result,
   {
     overrideInitialState: overrideInitialState = state => state,
+    coinUILoaders,
     innerWrapper,
     ...renderOptions
   }: ExtraOptions & {
@@ -397,6 +419,7 @@ const customRenderHook = <Result,>(
 ) => {
   const store = createStore({
     overrideInitialState,
+    coinUILoaders,
   });
   const ProvidersWrapper = ({ children }: WrapperProps): React.JSX.Element => {
     const inner = innerWrapper ? React.createElement(innerWrapper, undefined, children) : children;
@@ -414,11 +437,13 @@ const customRenderHookWithLiveAppProvider = <Result,>(
   hook: () => Result,
   {
     overrideInitialState: overrideInitialState = state => state,
+    coinUILoaders,
     ...renderOptions
   }: ExtraOptions = {},
 ) => {
   const store = createStore({
     overrideInitialState,
+    coinUILoaders,
   });
 
   const ProvidersWrapper = ({ children }: WrapperProps): React.JSX.Element => {
