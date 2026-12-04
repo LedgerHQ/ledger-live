@@ -340,14 +340,8 @@ export class BuyAndSellPage extends WebViewAppPage {
   @step("Select provider quote")
   async selectProviderQuote(operation: string, provider: BuySellProvider) {
     await this.expandQuotesIfCollapsed();
-    const webview = await this.getWebView();
-    await expect(async () => {
-      await webview.getByTestId(this.provider(provider.name)).click({ timeout: TIMEOUT.medium });
-      await expect(webview.getByTestId(this.formCta)).toContainText(
-        `${operation} with ${provider.uiName}`,
-        { timeout: TIMEOUT.small },
-      );
-    }).toPass({ timeout: TIMEOUT.xlarge });
+    await this.clickElement(this.provider(provider.name));
+    await this.verifyElementText(this.formCta, `${operation} with ${provider.uiName}`);
   }
 
   @step("Get available providers")
