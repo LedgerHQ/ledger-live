@@ -50,19 +50,23 @@ An agent sends a signed link; the wallet adds it to its own App-18 stream and an
 encrypted relay. With the identity `ready`:
 
 1. `validateAgentLink(search, environment)`: an enrollment (v2) or recovery (v3) link with a relay
-   channel, for this environment.
+   channel and a compressed agent key, for this environment.
 2. `createAgentEnrollment(dependencies, request)`, then in order:
    - `connect()` before any device work, so an unreachable agent stops the flow early;
-   - `runDeviceSteps(session, { identity, environment, ledgerSync })` in one Device Intent session:
-     the agent's App-18 stream, then, for an enrollment the user shares accounts with, its Ledger
-     Sync access. A retry skips the steps already done;
+   - `runDeviceSteps(session, { identity, environment, ledgerSync, app16 })` in one Device Intent
+     session: the agent's App-18 stream, then, for an enrollment the user shares accounts with, its
+     Ledger Sync access. A retry skips the steps already done. Without `ledgerSync`, an enrollment
+     needs `app16` (the agents list's status) to be missing: a completion without access would hide
+     access the agent may hold. An agent the web app left in its shared App-18 stream is refused
+     before a stream is created for it;
    - `saveProfile({ iconRef })`: creates the BFF profile, or updates it for a recovery (and creates
      it when it was deleted). Its failure never undoes the device steps;
    - `deliver()`: the completion, with account access or without it. It waits for a Ledger Sync
      access step that failed and may have committed.
 
-   `reject({ app18 })` is refused once a device step may have committed the agent, and, for an
-   enrollment, while the agent's App-18 access is present or unknown.
+   `reject({ app18 })` is refused while device steps run, once a device step may have committed the
+   agent, and, for an enrollment, while the agent's App-18 access is present or unknown. Device
+   steps are refused once a rejection started.
 3. Removal: `removeAgentAccess` checks the App-18 side, takes the Ledger Sync access away, then
    closes the agent's App-18 streams; the profile is deleted on its own with
    `AgentProfilePort.delete`.

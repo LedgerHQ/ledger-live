@@ -1,3 +1,5 @@
+import { secp256k1 } from "@noble/curves/secp256k1.js";
+import { bytesToHex, hexToBytes } from "../internals/agentIntentSdk/bytes";
 import {
   agentEnrollmentSearch,
   createAgentEnrollmentRequest,
@@ -55,4 +57,20 @@ export const recoverySearch = (withChannel = true) =>
       previousTrustchainId: "root-1",
       ...(withChannel && { channel }),
     }),
+  );
+
+const UNCOMPRESSED_SECRET = "3".repeat(64);
+
+/** A link signed with the uncompressed form of the agent key, which no wallet-cli produces. */
+export const uncompressedKeyEnrollmentSearch = () =>
+  agentEnrollmentSearch(
+    createAgentEnrollmentRequest(
+      {
+        ...createSoftwareAgentIdentity(UNCOMPRESSED_SECRET),
+        publicKey: bytesToHex(
+          secp256k1.getPublicKey(hexToBytes(UNCOMPRESSED_SECRET, "secret key"), false),
+        ),
+      },
+      { ...requestFields, channel },
+    ),
   );

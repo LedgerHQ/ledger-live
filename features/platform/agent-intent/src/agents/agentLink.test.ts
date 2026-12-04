@@ -3,6 +3,7 @@ import {
   enrollmentSearch,
   recoveryRequest,
   recoverySearch,
+  uncompressedKeyEnrollmentSearch,
 } from "../__tests__/agentLinkKit";
 import { agentEnrollmentSearch } from "../internals/agentIntentSdk/enrollment";
 import { agentRecoverySearch } from "../internals/agentIntentSdk/recovery";
@@ -43,6 +44,13 @@ describe("validateAgentLink", () => {
     expect(validateAgentLink(enrollmentSearch(), "staging")).toMatchObject({
       status: "invalid",
       reason: "environment-mismatch",
+    });
+  });
+
+  it("should refuse a signed link with an uncompressed agent key, which no agent stream takes", () => {
+    expect(validateAgentLink(uncompressedKeyEnrollmentSearch(), "production")).toMatchObject({
+      status: "invalid",
+      reason: "unsupported-public-key",
     });
   });
 

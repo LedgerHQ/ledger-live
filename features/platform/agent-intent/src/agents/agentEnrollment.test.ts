@@ -8,7 +8,9 @@ import { enrollmentRequest, recoveryRequest } from "../__tests__/agentLinkKit";
 import { namedError } from "../__tests__/identityTestKit";
 import {
   AgentAccountAccessIncompleteError,
+  AgentAccountAccessPossibleError,
   AgentEnrollmentCommittedError,
+  AgentEnrollmentRejectedError,
   AgentRecoveryTrustchainMismatchError,
 } from "../errors";
 import { openAgentChannel } from "../internals/agentChannel";
@@ -77,7 +79,11 @@ function setup(request: AgentLinkRequest = enrollmentRequest()) {
     { store: harness.store, profiles, possibleCommits, relayBaseUrl: "https://relay" },
     request,
   );
-  const steps = { identity: harness.identity, environment: "production" as const };
+  const steps = {
+    identity: harness.identity,
+    environment: "production" as const,
+    app16: "missing" as const,
+  };
   return {
     ...harness,
     marks,
@@ -92,6 +98,14 @@ function setup(request: AgentLinkRequest = enrollmentRequest()) {
       created = true;
     },
   };
+}
+
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  const settle: { resolve?: (value: T) => void } = {};
+  const promise = new Promise<T>(resolve => {
+    settle.resolve = resolve;
+  });
+  return { promise, resolve: value => settle.resolve?.(value) };
 }
 
 const deliveredPayload = (channel: { deliver: jest.Mock }) =>
@@ -150,6 +164,39 @@ describe("createAgentEnrollment", () => {
     ]);
 
     expect(sdk.createStreamWithDevice).toHaveBeenCalledTimes(1);
+  });
+
+  describe("an agent that may already hold account access", () => {
+    it.each(["present", "unknown"] as const)(
+      "should refuse to go on without sharing it again when its access is %s, before any device step",
+      async app16 => {
+        const { enrollment, session, steps, sdk } = setup();
+
+        await expect(
+          enrollment.runDeviceSteps(session, { ...steps, app16 }),
+        ).rejects.toBeInstanceOf(AgentAccountAccessPossibleError);
+        expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(["present", "unknown"] as const)(
+      "should go on when the user shares it again and its access is %s",
+      async app16 => {
+        const { enrollment, session, steps } = setup();
+
+        await expect(
+          enrollment.runDeviceSteps(session, { ...steps, ledgerSync, app16 }),
+        ).resolves.toMatchObject({ accountAccess: { applicationPath: "m/0'/16'/1'" } });
+      },
+    );
+
+    it("should go on for a recovery, which keeps the access it had", async () => {
+      const { enrollment, session, steps } = setup(recoveryRequest());
+
+      await expect(
+        enrollment.runDeviceSteps(session, { ...steps, app16: "present" }),
+      ).resolves.toMatchObject({ app18: { trustchainId: "root-1" } });
+    });
   });
 
   describe("after a failed account access step", () => {
@@ -266,6 +313,73 @@ describe("createAgentEnrollment", () => {
       await expect(enrollment.reject({ app18: "missing" })).rejects.toBeInstanceOf(
         AgentEnrollmentCommittedError,
       );
+    });
+
+    it("should refuse while the device steps run, before their mark is written", async () => {
+      const { enrollment, session, steps, channel, possibleCommits, marks } = setup();
+      const markWritten = deferred<undefined>();
+      possibleCommits.mark.mockImplementationOnce(async commit => {
+        await markWritten.promise;
+        marks.set(commit.signature, commit);
+        return undefined;
+      });
+
+      const running = enrollment.runDeviceSteps(session, steps);
+
+      await expect(enrollment.reject({ app18: "missing" })).rejects.toBeInstanceOf(
+        AgentEnrollmentCommittedError,
+      );
+      markWritten.resolve(undefined);
+      await running;
+      expect(channel.reject).not.toHaveBeenCalled();
+    });
+
+    it("should refuse the device steps once a rejection started", async () => {
+      const { enrollment, session, steps, possibleCommits, sdk, channel } = setup();
+      const marksRead = deferred<boolean>();
+      possibleCommits.has.mockImplementationOnce(() => marksRead.promise);
+
+      const rejecting = enrollment.reject({ app18: "missing" });
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentEnrollmentRejectedError,
+      );
+      marksRead.resolve(false);
+      await rejecting;
+      expect(channel.reject).toHaveBeenCalledTimes(1);
+      expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+    });
+
+    it("should allow the device steps when the marks cannot be read", async () => {
+      const { enrollment, session, steps, possibleCommits, channel } = setup();
+      possibleCommits.has.mockRejectedValueOnce(new Error("storage unavailable"));
+
+      await expect(enrollment.reject({ app18: "missing" })).rejects.toThrow("storage unavailable");
+
+      await expect(enrollment.runDeviceSteps(session, steps)).resolves.toBeDefined();
+      expect(channel.reject).not.toHaveBeenCalled();
+    });
+
+    it("should keep refusing the device steps after a rejection the relay may have sent", async () => {
+      const { enrollment, session, steps, channel, sdk } = setup();
+      channel.reject.mockRejectedValueOnce(new Error("socket closed"));
+
+      await expect(enrollment.reject({ app18: "missing" })).rejects.toThrow("socket closed");
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentEnrollmentRejectedError,
+      );
+      expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+    });
+
+    it("should allow the device steps after a refused rejection", async () => {
+      const { enrollment, session, steps } = setup();
+
+      await expect(enrollment.reject({ app18: "present" })).rejects.toBeInstanceOf(
+        AgentEnrollmentCommittedError,
+      );
+
+      await expect(enrollment.runDeviceSteps(session, steps)).resolves.toBeDefined();
     });
 
     it("should refuse after the device steps succeeded", async () => {

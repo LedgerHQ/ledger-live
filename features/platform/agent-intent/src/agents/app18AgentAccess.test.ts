@@ -15,6 +15,7 @@ import {
   AgentStreamNotListedError,
   AgentStreamStillOpenError,
   App18IdentityStaleError,
+  App18StreamClosedError,
 } from "../errors";
 import { addAgentToApp18, hasOpenAgentStream, removeAgentFromApp18 } from "./app18AgentAccess";
 
@@ -46,6 +47,26 @@ describe("addAgentToApp18", () => {
     await expect(
       addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
     ).resolves.toEqual({ trustchainId: "root-1", streamPath: STREAM_PATH });
+    expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a closed App-18 stream before any device step", async () => {
+    const harness = createAgentSession([[]]);
+    harness.sdk.getApplicationStream.mockResolvedValue({ ...buildStream(), closed: true });
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(App18StreamClosedError);
+    expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a new stream for an agent the web app left in the shared App-18 stream", async () => {
+    const harness = createAgentSession([[]]);
+    harness.sdk.getApplicationStream.mockResolvedValue(buildStream([buildMember(), agentMember()]));
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(AgentLegacyAccessError);
     expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
   });
 
