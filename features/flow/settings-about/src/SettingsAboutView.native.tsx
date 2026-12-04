@@ -10,7 +10,12 @@ import {
   Twitter,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { SettingsRow, SettingsSection } from "@features/flow-settings";
-import type { SettingsAboutRowId, SettingsAboutViewProps } from "./SettingsAbout.types";
+import type { SettingsRowProps } from "@features/flow-settings";
+import type {
+  SettingsAboutRowId,
+  SettingsAboutSectionId,
+  SettingsAboutViewProps,
+} from "./SettingsAbout.types";
 
 const ROW_ICONS = {
   version: Mobile,
@@ -21,6 +26,11 @@ const ROW_ICONS = {
   instagram: Instagram,
   github: Github,
 } as const satisfies Record<SettingsAboutRowId, unknown>;
+
+const ROW_DENSITY = {
+  legal: "expanded",
+  social: "compact",
+} as const satisfies Record<SettingsAboutSectionId, SettingsRowProps["density"]>;
 
 export function SettingsAboutView({ sections, testID }: SettingsAboutViewProps) {
   return (
@@ -39,7 +49,14 @@ export function SettingsAboutView({ sections, testID }: SettingsAboutViewProps) 
           <SettingsSection testID={testID && `${testID}-${section.id}`}>
             {section.rows.map(({ id, ...row }) => {
               const Icon = ROW_ICONS[id];
-              return <SettingsRow key={id} icon={<Icon size={24} />} {...row} />;
+              return (
+                <SettingsRow
+                  key={id}
+                  icon={<Icon size={24} />}
+                  density={ROW_DENSITY[section.id]}
+                  {...row}
+                />
+              );
             })}
           </SettingsSection>
         </Box>
