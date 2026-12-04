@@ -147,11 +147,14 @@ function AgentsList({
 }
 
 export function AgentsView(props: AgentsViewProps) {
+  const { t } = useTranslation();
   switch (props.status) {
     case "loading":
       return <LoadingState />;
     case "error":
-      return <ErrorState onRetry={props.onRetry} />;
+      return (
+        <ErrorState description={t("agentIntent.error.description")} onRetry={props.onRetry} />
+      );
     case "empty":
       return <EmptyAgents {...props} />;
     case "ready":

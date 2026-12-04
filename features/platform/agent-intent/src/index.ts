@@ -1,3 +1,4 @@
 export * from "./display/agentAvatar";
 export * from "./display/agentDisplay";
 export * from "./display/formatDate";
+export * from "./display/intentSummary";
