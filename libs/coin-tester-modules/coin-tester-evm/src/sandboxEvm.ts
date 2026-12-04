@@ -97,20 +97,43 @@ export function blockscoutOf(uri: string) {
      */
     waitForBlock: async (block: number): Promise<void> => {
       const deadline = Date.now() + TIMEOUT_MS;
-      while (Date.now() < deadline) {
-        const blocks = (await get("/api/v2/blocks", deadline)) as
-          | { items?: { height: number }[] }
-          | undefined;
-        if ((blocks?.items?.[0]?.height ?? -1) >= block) {
-          const internal = (await get(
-            `/api/v2/blocks/${block}/internal-transactions`,
-            deadline,
-          )) as { meta?: { status?: number } } | undefined;
-          if (internal?.meta?.status === 1) return;
+      let lastLogAt = 0;
+      try {
+        while (Date.now() < deadline) {
+          const blocks = (await get("/api/v2/blocks", deadline)) as
+            | { items?: { height: number }[] }
+            | undefined;
+          if (Date.now() - lastLogAt > 10_000) {
+            lastLogAt = Date.now();
+            console.log(
+              `[blockscout-debug] waiting for block ${block}, latest indexed: ${blocks?.items?.[0]?.height ?? "no answer"}`,
+            );
+          }
+          if ((blocks?.items?.[0]?.height ?? -1) >= block) {
+            const internal = (await get(
+              `/api/v2/blocks/${block}/internal-transactions`,
+              deadline,
+            )) as { meta?: { status?: number } } | undefined;
+            if (internal?.meta?.status === 1) return;
+          }
+          await sleep(500);
         }
-        await sleep(500);
+        throw new Error(`Blockscout did not index block ${block} in 60 s`);
+      } catch (error) {
+        const paths = [
+          "/api/v2/blocks",
+          "/api/v2/main-page/indexing-status",
+          "/api/v2/stats",
+          `/api/v2/blocks/${block}/internal-transactions`,
+        ];
+        for (const path of paths) {
+          const body = await get(path, Date.now() + 5_000).catch(
+            (reason: unknown) => `failed: ${String(reason)}`,
+          );
+          console.log(`[blockscout-debug] ${path} -> ${JSON.stringify(body)}`);
+        }
+        throw error;
       }
-      throw new Error(`Blockscout did not index block ${block} in 60 s`);
     },
   };
 }
