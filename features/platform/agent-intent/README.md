@@ -16,7 +16,8 @@ with the member credentials, none needs the device) and an `IdentityStorePort`:
 1. `resolveApp18Identity`: either the stored identity is `ready`, or it returns an `App18DeviceStep`
    with the credentials for the device step. A stored identity it throws away is named in
    `discarded`: an unreadable record, another seed's identity, or a member removed from the
-   trustchain (new credentials, as Ledger Sync does after an ejection).
+   trustchain or whose App-18 stream is closed (new credentials, as Ledger Sync does after an
+   ejection).
 2. The device step: `getOrCreateTrustchain` as a Device Intent on the app's device session, with
    the SDK `createApp18Sdk` builds: application 18, member added with KEY_READER | KEY_CREATOR.
 3. `completeApp18Identity` with that `App18DeviceStep` and the device step's result. It clears the

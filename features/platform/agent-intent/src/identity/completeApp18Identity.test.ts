@@ -7,6 +7,7 @@ import {
   App18IdentityStaleError,
   App18MemberMissingError,
   App18MemberPermissionsError,
+  App18StreamClosedError,
   App18StreamMissingError,
   IdentityStoreLockedError,
 } from "../errors";
@@ -233,6 +234,17 @@ describe("completeApp18Identity", () => {
 
       await expect(completeApp18Identity(harness.dependencies, input)).rejects.toBeInstanceOf(
         App18StreamMissingError,
+      );
+
+      expectNothingWritten(harness);
+    });
+
+    it("should throw and touch nothing when the application stream is closed", async () => {
+      const harness = setup();
+      harness.trustchain.getApplicationStream.mockResolvedValue({ ...buildStream(), closed: true });
+
+      await expect(completeApp18Identity(harness.dependencies, input)).rejects.toBeInstanceOf(
+        App18StreamClosedError,
       );
 
       expectNothingWritten(harness);

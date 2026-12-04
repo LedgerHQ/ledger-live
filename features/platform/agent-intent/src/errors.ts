@@ -53,6 +53,13 @@ export class App18StreamMissingError extends AgentIntentError {
   }
 }
 
+export class App18StreamClosedError extends AgentIntentError {
+  override name = "App18StreamClosedError" as const;
+  constructor() {
+    super("The App-18 stream is closed");
+  }
+}
+
 export class App18MemberMissingError extends AgentIntentError {
   override name = "App18MemberMissingError" as const;
   constructor() {
