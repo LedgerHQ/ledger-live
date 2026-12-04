@@ -59,6 +59,8 @@ export type SettingsRowTrailing =
       value: number;
       min: number;
       max: number;
+      /** What the buttons add or remove. Defaults to 1; a decimal step lets the field take decimals. */
+      step?: number;
       onValueChange: (value: number) => void;
       decrementLabel: string;
       incrementLabel: string;

@@ -23,6 +23,7 @@ export function createFakeSettingsDebugPort(
       forceProvider: 1,
       eip1559MinimumFeesGate: true,
       eip1559PriorityFeeLowerGate: 0.85,
+      eip1559BaseFeeMultiplier: 1.6,
       networkLogs: false,
       ...overrides,
     },

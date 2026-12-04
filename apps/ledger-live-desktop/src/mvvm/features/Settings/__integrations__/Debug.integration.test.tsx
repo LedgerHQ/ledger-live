@@ -90,6 +90,7 @@ afterEach(() => {
   setEnv("FORCE_PROVIDER", 1);
   setEnv("EIP1559_MINIMUM_FEES_GATE", true);
   setEnv("EIP1559_PRIORITY_FEE_LOWER_GATE", 0.85);
+  setEnv("EIP1559_BASE_FEE_MULTIPLIER", 1.6);
   setEnv("ENABLE_NETWORK_LOGS", false);
 });
 
@@ -596,6 +597,27 @@ describe("Configuration rows moved from the Experimental settings", () => {
     );
 
     expect(getEnv("EIP1559_PRIORITY_FEE_LOWER_GATE")).toBe(0.84);
+  });
+
+  it("steps the base fee multiplier up by 0.1", async () => {
+    const { user } = renderDebug({ route });
+
+    await user.click(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-increment"));
+
+    expect(getEnv("EIP1559_BASE_FEE_MULTIPLIER")).toBe(1.7);
+    expect(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-input")).toHaveValue(
+      "1.7",
+    );
+  });
+
+  it("stores a decimal typed in the base fee multiplier field", async () => {
+    const { user } = renderDebug({ route });
+    const input = screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-input");
+
+    await user.clear(input);
+    await user.type(input, "2.5{Enter}");
+
+    expect(getEnv("EIP1559_BASE_FEE_MULTIPLIER")).toBe(2.5);
   });
 
   it("finds network logs from the search and keeps it usable", async () => {
