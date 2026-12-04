@@ -13427,6 +13427,9 @@
     }
   },
   "stakePosition": {
+    "entry": {
+      "viewDetails": "View details"
+    },
     "details": {
       "title": "Earning {{currencyName}}",
       "totalRewards": "Total rewards",
