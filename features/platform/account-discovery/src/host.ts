@@ -1,6 +1,6 @@
 import type { AccountDataRouter } from "@domain/api-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { AccountStatus } from "@domain/entity-account-status";
+import type { AccountExistence } from "@domain/entity-account-existence";
 import type { AccountCandidate } from "./candidate";
 
 /** An account looked up from a derived key (Hedera): while the key lists more after it, an empty one does not count toward the gap limit, as the legacy `keyHasMoreAddresses`. */
@@ -15,19 +15,19 @@ export type DeriveAccount = (
   signal: AbortSignal,
 ) => Promise<AccountDescriptor | LookedUpAccount | null>;
 
-/** Whether an account was ever used, and its gate; stops its work once `signal` aborts. */
-export type ReadAccountStatus = (
+/** Whether an account was ever used; stops its work once `signal` aborts. */
+export type ReadAccountExistence = (
   descriptor: AccountDescriptor,
   signal: AbortSignal,
-) => Promise<AccountStatus>;
+) => Promise<AccountExistence>;
 
 export type DiscoveryHost = {
   readonly derive: DeriveAccount;
-  readonly readStatus: ReadAccountStatus;
+  readonly readExistence: ReadAccountExistence;
 };
 
-/** The `accountStatus` kind, asked to the app's account data sources. */
-export function statusThroughRouter(router: AccountDataRouter): ReadAccountStatus {
+/** The `accountExistence` kind, asked to the app's account data sources. */
+export function existenceThroughRouter(router: AccountDataRouter): ReadAccountExistence {
   return (descriptor, signal) =>
-    router.read("accountStatus", descriptor, { signal }).then(({ data }) => data);
+    router.read("accountExistence", descriptor, { signal }).then(({ data }) => data);
 }

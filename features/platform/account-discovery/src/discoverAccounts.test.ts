@@ -25,11 +25,11 @@ const descriptorOf = (candidate: AccountCandidate): AccountDescriptor =>
 type Fake = {
   used?: readonly string[];
   failDerive?: Readonly<Record<string, unknown>>;
-  failStatus?: Readonly<Record<string, Error>>;
+  failExistence?: Readonly<Record<string, Error>>;
 };
 
 /** A device deriving `0x<mode><index>`, and a chain where only `used` addresses have history. */
-function fakeHost({ used = [], failDerive = {}, failStatus = {} }: Fake = {}) {
+function fakeHost({ used = [], failDerive = {}, failExistence = {} }: Fake = {}) {
   let tick = 0;
   const derived: string[] = [];
   const asked: { address: string; tick: number }[] = [];
@@ -41,11 +41,11 @@ function fakeHost({ used = [], failDerive = {}, failStatus = {} }: Fake = {}) {
       if (failDerive[address]) throw failDerive[address];
       return descriptorOf(candidate);
     },
-    readStatus: async descriptor => {
+    readExistence: async descriptor => {
       const address = descriptor.key;
       asked.push({ address, tick });
-      if (failStatus[address]) throw failStatus[address];
-      return { used: used.includes(address), gate: null };
+      if (failExistence[address]) throw failExistence[address];
+      return { used: used.includes(address) };
     },
   };
   return { host, derived, asked };
@@ -68,7 +68,7 @@ const scan = (host: DiscoveryHost, options: Partial<DiscoverModesOptions> = {}) 
   );
 
 const found = (accounts: DiscoveredAccount[]) =>
-  accounts.map(({ descriptor, status }) => `${descriptor.key}:${status.used}`);
+  accounts.map(({ descriptor, existence }) => `${descriptor.key}:${existence.used}`);
 
 describe("discoverAccounts", () => {
   it("emits every used account, then the first empty one, and stops at the gap limit", async () => {
@@ -97,7 +97,7 @@ describe("discoverAccounts", () => {
     });
   });
 
-  it("derives the next account while a status loads, only within the gap limit", async () => {
+  it("derives the next account while an existence loads, only within the gap limit", async () => {
     const { host, derived, asked } = fakeHost();
     expect(found(await scan(host, { keychainObservableRange: 2 }))).toEqual(["0x0:false"]);
     expect(asked).toEqual([
@@ -134,12 +134,12 @@ describe("discoverAccounts", () => {
     const failure = new Error("device unplugged");
     const derive = fakeHost({ failDerive: { "0x1": failure } });
     expect(found(await scan(derive.host))).toEqual(["0x0:false"]);
-    const readStatus = fakeHost({ failStatus: { "0x1": failure } });
-    expect(found(await scan(readStatus.host))).toEqual(["0x0:false"]);
+    const readExistence = fakeHost({ failExistence: { "0x1": failure } });
+    expect(found(await scan(readExistence.host))).toEqual(["0x0:false"]);
   });
 
   it("fails once the scan reaches an account that failed, after emitting the ones before", async () => {
-    const { host } = fakeHost({ used: ["0x0"], failStatus: { "0x1": new Error("down") } });
+    const { host } = fakeHost({ used: ["0x0"], failExistence: { "0x1": new Error("down") } });
     const emitted: string[] = [];
     const failure = await new Promise(resolve =>
       discoverModes(host, {
@@ -177,7 +177,7 @@ describe("discoverAccounts", () => {
         candidate.legacyDerivationMode === "" && candidate.index === 2
           ? null
           : host.derive(candidate, signal),
-      readStatus: host.readStatus,
+      readExistence: host.readExistence,
     };
     expect(found(await scan(endsAtTwo, { derivationModes: ["", "ethM"] }))).toEqual([
       "0x0:true",
@@ -193,7 +193,7 @@ describe("discoverAccounts", () => {
         candidate.index > 3
           ? null
           : { descriptor: descriptorOf(candidate), keyHasMoreAccounts: candidate.index < 3 },
-      readStatus: host.readStatus,
+      readExistence: host.readExistence,
     };
     expect(found(await scan(keyOfFour))).toEqual(["0x0:true", "0x1:false", "0x3:true"]);
     expect(found(await scan(host))).toEqual(["0x0:true", "0x1:false"]);
@@ -208,7 +208,7 @@ describe("discoverAccounts", () => {
         if (candidate.index > 1) return new Promise(() => undefined);
         return host.derive(candidate, signal);
       },
-      readStatus: host.readStatus,
+      readExistence: host.readExistence,
     };
     expect(
       found(await scan(endsAtOne, { derivationModes: ["", "ethM"], keychainObservableRange: 3 })),
@@ -224,7 +224,7 @@ describe("discoverAccounts", () => {
         if (candidate.index === 1) throw failure;
         return host.derive(candidate, signal);
       },
-      readStatus: host.readStatus,
+      readExistence: host.readExistence,
     };
     const emitted: string[] = [];
     const ended = new Promise(resolve =>
@@ -250,7 +250,7 @@ describe("discoverAccounts", () => {
     expect(derived).toEqual(["0x0"]);
   });
 
-  it("starts no derivation nor status read once unsubscribed", async () => {
+  it("starts no derivation nor existence read once unsubscribed", async () => {
     const { held, release } = gate();
     const { host, derived, asked } = fakeHost({ used: ["0x0", "0x1", "0x2", "0x3"] });
     const slowHost: DiscoveryHost = {
@@ -258,7 +258,7 @@ describe("discoverAccounts", () => {
         if (candidate.index === 1) await held;
         return host.derive(candidate, signal);
       },
-      readStatus: host.readStatus,
+      readExistence: host.readExistence,
     };
     const subscription = discoverModes(slowHost, {
       currencyId: "ethereum",
@@ -279,7 +279,7 @@ describe("discoverAccounts", () => {
         seen = signal;
         return new Promise(() => undefined);
       },
-      readStatus: async () => ({ used: false, gate: null }),
+      readExistence: async () => ({ used: false }),
     };
     const subscription = discoverAccounts(host, { currencyId: "ethereum" }).subscribe();
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -296,7 +296,7 @@ describe("discoverAccounts", () => {
 
   it("aborts a derivation prefetched by a mode that fails", async () => {
     const signals: AbortSignal[] = [];
-    const { host } = fakeHost({ failStatus: { "0x0": new Error("down") } });
+    const { host } = fakeHost({ failExistence: { "0x0": new Error("down") } });
     const recording: DiscoveryHost = {
       derive: (candidate, signal) => {
         signals.push(signal);
@@ -307,7 +307,7 @@ describe("discoverAccounts", () => {
         }
         return host.derive(candidate, signal);
       },
-      readStatus: host.readStatus,
+      readExistence: host.readExistence,
     };
     await expect(scan(recording, { keychainObservableRange: 1 })).rejects.toEqual(
       new Error("down"),
@@ -317,13 +317,13 @@ describe("discoverAccounts", () => {
 
   it("fails only once the derivation prefetched ahead settled", async () => {
     const { held, release } = gate();
-    const { host } = fakeHost({ failStatus: { "0x0": new Error("down") } });
+    const { host } = fakeHost({ failExistence: { "0x0": new Error("down") } });
     const prefetching: DiscoveryHost = {
       derive: async (candidate, signal) => {
         if (candidate.index === 1) await held;
         return host.derive(candidate, signal);
       },
-      readStatus: host.readStatus,
+      readExistence: host.readExistence,
     };
     const ended = jest.fn();
     discoverModes(prefetching, {
@@ -342,14 +342,14 @@ describe("discoverAccounts", () => {
     const unhandled = jest.fn();
     process.on("unhandledRejection", unhandled);
     const { host } = fakeHost({ failDerive: { "0x1": new Error("unplugged") } });
-    const slowStatus: DiscoveryHost = {
+    const slowExistence: DiscoveryHost = {
       derive: host.derive,
-      readStatus: async (descriptor, signal) => {
+      readExistence: async (descriptor, signal) => {
         await new Promise(resolve => setTimeout(resolve, 10));
-        return host.readStatus(descriptor, signal);
+        return host.readExistence(descriptor, signal);
       },
     };
-    await expect(scan(slowStatus, { keychainObservableRange: 1 })).rejects.toEqual(
+    await expect(scan(slowExistence, { keychainObservableRange: 1 })).rejects.toEqual(
       new Error("unplugged"),
     );
     await new Promise(resolve => setTimeout(resolve, 10));

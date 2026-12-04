@@ -11,7 +11,7 @@ const bitcoin = CryptoCurrencyIdSchema.parse("bitcoin");
 const idle: AccountDiscoveryState = {
   status: "idle",
   rows: [],
-  counters: { derivations: 0, statusReads: 0 },
+  counters: { derivations: 0, existenceReads: 0 },
   selection: { completable: 0, addable: 0 },
   completion: { status: "idle" },
 };
@@ -68,19 +68,17 @@ describe("AccountDiscovery", () => {
           legacyDerivationMode: "ethM",
           index: 1,
           used: false,
-          gate: "onboarding",
           descriptor: "account:2:address:ethereum:main:0xdef:m/44h/60h/0h/1",
           foundAtMs: 20,
         },
       ],
-      counters: { derivations: 3, statusReads: 2 },
+      counters: { derivations: 3, existenceReads: 2 },
     };
     render(<AccountDiscovery {...props({ state })} />);
     expect(
-      screen.getByText("Scanning… 1 used account · 3 derivations, 2 status reads"),
+      screen.getByText("Scanning… 1 used account · 3 derivations, 2 existence reads"),
     ).toBeVisible();
     expect(screen.getByText("default #0")).toBeVisible();
-    expect(screen.getByText("· onboarding")).toBeVisible();
     expect(screen.getByText("+1.5 s")).toBeVisible();
     expect(screen.getByText("+20 ms")).toBeVisible();
   });

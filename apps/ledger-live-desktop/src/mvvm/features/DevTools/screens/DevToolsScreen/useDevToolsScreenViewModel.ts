@@ -34,7 +34,8 @@ import {
   useAppConfigToolProps,
   useAccountNameToolProps,
   useAccountReceiveToolProps,
-  useAccountStatusToolProps,
+  useAccountExistenceToolProps,
+  useAccountGateToolProps,
   useMockAccountsToolProps,
   useAccountDetailToolProps,
   useReceiveToolProps,
@@ -159,7 +160,8 @@ export function useDevToolsScreenViewModel({
   const legacyAccounts = useSelector(accountsSelector);
   const accountNameToolProps = useAccountNameToolProps(legacyAccounts);
   const accountReceiveToolProps = useAccountReceiveToolProps();
-  const accountStatusToolProps = useAccountStatusToolProps();
+  const accountExistenceToolProps = useAccountExistenceToolProps();
+  const accountGateToolProps = useAccountGateToolProps();
   const mockAccountsToolProps = useMockAccountsToolProps(accountDataRecorder);
   const accountDetailToolProps = useAccountDetailToolProps();
   const receiveToolProps = useReceiveToolProps(useReceiveDevToolTrigger());
@@ -212,7 +214,8 @@ export function useDevToolsScreenViewModel({
       { id: "account-balance-history", config: accountBalanceHistoryToolProps },
       { id: "account-name", config: accountNameToolProps },
       { id: "account-receive", config: accountReceiveToolProps },
-      { id: "account-status", config: accountStatusToolProps },
+      { id: "account-existence", config: accountExistenceToolProps },
+      { id: "account-gate", config: accountGateToolProps },
       { id: "account-portfolio", config: accountPortfolioToolProps },
       { id: "mock-accounts", config: mockAccountsToolProps },
       { id: "account-detail", config: accountDetailToolProps },
@@ -244,7 +247,8 @@ export function useDevToolsScreenViewModel({
       accountSourcePortfolioToolProps,
       accountNameToolProps,
       accountReceiveToolProps,
-      accountStatusToolProps,
+      accountExistenceToolProps,
+      accountGateToolProps,
       mockAccountsToolProps,
       accountDetailToolProps,
       receiveToolProps,

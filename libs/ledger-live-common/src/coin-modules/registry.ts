@@ -154,12 +154,16 @@ export const loadAddressFromKeyForFamily = makeLoaderCache(family =>
   loaders.get(family)?.loadAddressFromKey?.(),
 );
 
-export const loadAccountStatusForFamily = makeLoaderCache(family =>
-  loaders.get(family)?.loadAccountStatus?.(),
+export const loadAccountExistenceForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadAccountExistence?.(),
 );
 
-export const loadAssetStatusForFamily = makeLoaderCache(family =>
-  loaders.get(family)?.loadAssetStatus?.(),
+export const loadAccountGateForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadAccountGate?.(),
+);
+
+export const loadAssetGateForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadAssetGate?.(),
 );
 
 export const loadWalletApiAdapterForFamily = makeLoaderCache(family =>

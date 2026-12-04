@@ -17,7 +17,8 @@ import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountContext } from "@domain/entity-account-context";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountReceive } from "@domain/entity-account-receive";
-import type { AccountStatus, AssetStatus } from "@domain/entity-account-status";
+import type { AccountExistence } from "@domain/entity-account-existence";
+import type { AccountGate, AssetGate } from "@domain/entity-account-gate";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { AccountCandidate } from "@features/platform-account-discovery";
 import type { AccountCompletionEvent } from "@features/platform-account-discovery/descriptor";
@@ -229,10 +230,12 @@ export type CoinModuleLoader<
   loadAddressFromKey?: () => Promise<(publicKey: string) => string>;
   /** Where an account receives, when not on the `freshAddress` the device shows. */
   loadAccountReceive?: () => Promise<(account: A) => AccountReceive>;
-  /** Whether the account was ever used and what it must do before it transacts, where `defaultAccountStatus` is wrong. */
-  loadAccountStatus?: () => Promise<(account: A) => AccountStatus>;
+  /** Whether the account was ever used, where `defaultAccountExistence` is wrong. */
+  loadAccountExistence?: () => Promise<(account: A) => AccountExistence>;
+  /** What the account must do on chain before it transacts, whatever the asset; no gate, and no sync, when absent. */
+  loadAccountGate?: () => Promise<(account: A) => AccountGate | null>;
   /** Whether the account must activate a token of its network before holding it; no gate when absent. */
-  loadAssetStatus?: () => Promise<(account: A, token: TokenCurrency) => AssetStatus>;
+  loadAssetGate?: () => Promise<(account: A, token: TokenCurrency) => AssetGate | null>;
   /**
    * Both generics are `any`: the registry is heterogeneous and cannot name one memo / `TxData`
    * instantiation for every family. Pinning `TxDataType` (its default is `TxDataNotSupported`) would
