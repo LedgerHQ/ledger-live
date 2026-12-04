@@ -46,6 +46,7 @@ import {
   getUser,
 } from "../db";
 import { importSettings } from "~/actions/settings";
+import { migrateLegacyLiveAppValues } from "~/store";
 import { bootstrapCardSession } from "LLM/utils/bootstrapCardSession";
 import { importStore as importAccountsRaw } from "~/actions/accounts";
 import { importBle } from "~/actions/ble";
@@ -194,6 +195,11 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
           readTime: Date.now() - readStorageStart,
           mmkvRead: mmkvStorageWrapper.flushAccessedKeys(false),
         });
+      });
+
+      // Started once the read above is flushed, so its keys stay out of the startup storage stats.
+      const legacyLiveAppValuesMigrated = migrateLegacyLiveAppValues().catch(error => {
+        console.warn("Failed to migrate the legacy Live App values:", error);
       });
 
       const blockingKeys = unreadableKeys.filter(key => BOOT_BLOCKING_KEYS.has(key));
@@ -363,6 +369,8 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
       await restoreAccountAnalyticsIntroductionFromStorage(store, () =>
         hasOnboardedWithDeviceSelector(store.getState()),
       );
+
+      await legacyLiveAppValuesMigrated;
 
       logStartupEvent("Store ready");
       setReady(true);
