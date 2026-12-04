@@ -20,6 +20,7 @@ export type AgentIntentRequestScreenViewModel = Readonly<{
   request: IntentRequestProps;
   signDrawer: SignDrawer | null;
   onSignFinish: (result: AgentIntentSignIntentResult) => void;
+  onSignInitializationFailed: () => void;
   onSignCancel: () => void;
   onSignDismissed: () => void;
 }>;
@@ -69,10 +70,13 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     (result: AgentIntentSignIntentResult) => {
       if (result.type !== "submitted") return;
       isSubmittedRef.current = true;
-      closeSignDrawer();
+      const isBroadcastFailed = result.outcome === "failed";
+      if (!isBroadcastFailed) closeSignDrawer();
     },
     [closeSignDrawer],
   );
+
+  const onSignInitializationFailed = useCallback(() => setSignDrawer(null), []);
 
   const onSignDismissed = useCallback(() => {
     setSignDrawer(null);
@@ -83,6 +87,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     request: { intentId, onTitleChange, onReview, onReject },
     signDrawer,
     onSignFinish,
+    onSignInitializationFailed,
     onSignCancel: closeSignDrawer,
     onSignDismissed,
   };
