@@ -1,0 +1,182 @@
+import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
+import type { AgentIntentRecord } from "@domain/entity-agent-intent";
+import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
+import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
+import type { Account } from "@ledgerhq/types-live";
+import { act, renderHook } from "@tests/test-renderer";
+import { agentIntents } from "~/mocks/agentIntent/data";
+import { useAgentIntentRequestScreenViewModel } from "./useAgentIntentRequestScreenViewModel";
+import {
+  useAgentIntentSigningTarget,
+  type AgentIntentSigningTarget,
+} from "./useAgentIntentSigningTarget";
+
+const mockNavigation = { goBack: jest.fn(), setOptions: jest.fn() };
+let mockIntentId = "";
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => mockNavigation,
+  useRoute: () => ({ params: { intentId: mockIntentId } }),
+}));
+jest.mock("@domain/api-agent-intent", () => ({
+  useGetAgentIntentQuery: jest.fn(),
+  useRejectAgentIntentMutation: jest.fn(),
+}));
+jest.mock("./useAgentIntentSigningTarget", () => ({ useAgentIntentSigningTarget: jest.fn() }));
+
+const [sendSol, swapEthUsdc, sendEth, acceptedSend] = agentIntents;
+const TARGET: AgentIntentSigningTarget = {
+  account: { id: "js:2:ethereum:0x71C7" } as Account,
+  derivationPath: "44'/60'/0'/0/0",
+  signer: { family: "evm", signTransaction: jest.fn() },
+};
+const SUBMITTED: AgentIntentSignIntentResult = {
+  type: "submitted",
+  transactionId: "0xabc",
+  outcome: "success",
+};
+
+const rejectIntent = jest.fn();
+
+function renderViewModel(record: AgentIntentRecord) {
+  mockIntentId = record.id;
+  jest
+    .mocked(useGetAgentIntentQuery)
+    .mockReturnValue({ data: record } as unknown as ReturnType<typeof useGetAgentIntentQuery>);
+  return renderHook(() => useAgentIntentRequestScreenViewModel());
+}
+
+function rejectWith(outcome: Promise<void>) {
+  rejectIntent.mockReturnValue({ unwrap: () => outcome });
+}
+
+beforeEach(() => {
+  jest.mocked(useAgentIntentSigningTarget).mockReturnValue(TARGET);
+  jest
+    .mocked(useRejectAgentIntentMutation)
+    .mockReturnValue([rejectIntent] as unknown as ReturnType<typeof useRejectAgentIntentMutation>);
+  rejectIntent.mockReset();
+  mockNavigation.goBack.mockClear();
+});
+
+describe("useAgentIntentRequestScreenViewModel", () => {
+  it("should look for the account of the send intent's sender", () => {
+    renderViewModel(sendEth);
+
+    expect(useAgentIntentSigningTarget).toHaveBeenLastCalledWith(sendEth.intent);
+  });
+
+  it("should open the sign drawer for a pending send intent", () => {
+    const { result } = renderViewModel(sendEth);
+
+    act(() => result.current.request.onReview());
+
+    expect(result.current.signDrawer).toEqual({ target: TARGET, isOpen: true });
+  });
+
+  it.each([
+    ["a swap intent", swapEthUsdc],
+    ["a settled intent", acceptedSend],
+  ])("should not sign %s", (_, record) => {
+    const { result } = renderViewModel(record);
+
+    act(() => result.current.request.onReview());
+
+    expect(result.current.signDrawer).toBeNull();
+  });
+
+  it("should not sign when no account receives on the sender address", () => {
+    jest.mocked(useAgentIntentSigningTarget).mockReturnValue(undefined);
+    const { result } = renderViewModel(sendSol);
+
+    act(() => result.current.request.onReview());
+
+    expect(result.current.signDrawer).toBeNull();
+  });
+
+  it("should close the drawer, then go back once the signature is submitted", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+
+    act(() => result.current.onSignFinish(SUBMITTED));
+
+    expect(result.current.signDrawer?.isOpen).toBe(false);
+    expect(mockNavigation.goBack).not.toHaveBeenCalled();
+
+    act(() => result.current.onSignDismissed());
+
+    expect(result.current.signDrawer).toBeNull();
+    expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("should keep the drawer on a failed broadcast, then go back once closed", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+
+    act(() => result.current.onSignFinish({ ...SUBMITTED, outcome: "failed" }));
+
+    expect(result.current.signDrawer?.isOpen).toBe(true);
+
+    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignDismissed());
+
+    expect(result.current.signDrawer).toBeNull();
+    expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("should drop the drawer when its device initialization fails, so Review can start again", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+
+    act(() => result.current.onSignInitializationFailed());
+
+    expect(result.current.signDrawer).toBeNull();
+    expect(mockNavigation.goBack).not.toHaveBeenCalled();
+
+    act(() => result.current.request.onReview());
+
+    expect(result.current.signDrawer?.isOpen).toBe(true);
+  });
+
+  it("should keep the drawer on a refusal and stay on the request once closed", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+
+    act(() => result.current.onSignFinish({ type: "refused", error: new UserRefusedOnDevice() }));
+
+    expect(result.current.signDrawer?.isOpen).toBe(true);
+
+    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignDismissed());
+
+    expect(result.current.signDrawer).toBeNull();
+    expect(mockNavigation.goBack).not.toHaveBeenCalled();
+  });
+
+  it("should reject the intent, then go back", async () => {
+    rejectWith(Promise.resolve());
+    const { result } = renderViewModel(sendEth);
+
+    await act(async () => result.current.request.onReject());
+
+    expect(rejectIntent).toHaveBeenCalledWith(sendEth.id);
+    expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("should stay on the request when the rejection fails", async () => {
+    rejectWith(Promise.reject(new Error("illegal_transition")));
+    const { result } = renderViewModel(sendEth);
+
+    await act(async () => result.current.request.onReject());
+
+    expect(mockNavigation.goBack).not.toHaveBeenCalled();
+  });
+
+  it("should not reject a settled intent", async () => {
+    const { result } = renderViewModel(acceptedSend);
+
+    await act(async () => result.current.request.onReject());
+
+    expect(rejectIntent).not.toHaveBeenCalled();
+  });
+});

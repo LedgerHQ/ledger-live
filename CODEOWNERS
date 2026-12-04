@@ -173,6 +173,7 @@ features/flow/agent-intent-entry-points/                 @ledgerhq/wallet-xp
 features/flow/agent-intent-agents/                           @ledgerhq/agentic-core
 features/flow/agent-intent-agent-detail/                     @ledgerhq/agentic-core
 features/flow/agent-intent-review/                           @ledgerhq/agentic-core
+features/platform/intent-agent-intent-sign/                  @ledgerhq/agentic-core
 
 # Wallet — Intents
 features/platform/device-intent-session/                 @ledgerhq/wallet-xp
