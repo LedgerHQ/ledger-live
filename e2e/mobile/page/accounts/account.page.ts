@@ -14,7 +14,6 @@ type TokenAccountNameOptions = {
 };
 
 const ACCOUNT_GRAPH_PREFIX = "account-graph-";
-const ACCOUNT_ITEM_NAME = /account-item-.*-name/;
 const OPERATION_ROW_REGEXP = /operation-row-.*/;
 
 export default class AccountPage {
@@ -41,7 +40,6 @@ export default class AccountPage {
   // A sub-account graph id carries the parent and token ids joined by "+".
   private readonly subAccountGraph = (index = 0) =>
     byId(new RegExp(String.raw`^${ACCOUNT_GRAPH_PREFIX}.+\+.+`), index);
-  private readonly accountNameAt = (index: number) => byId(ACCOUNT_ITEM_NAME, index);
   private readonly accountItem = (id: string) => byId(`account-item-${id}`);
   private readonly accountTitle = (name: string) => byText(name);
   private readonly accountGraph = (accountId: string) =>
