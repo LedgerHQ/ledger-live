@@ -151,6 +151,14 @@ jobs:
           docker compose version || true
           docker info --format 'root={{.DockerRootDir}} driver={{.Driver}}' || true
           command -v deno docker || true
+          echo "== DU-DEPTH3"
+          sudo du -xh --max-depth=3 / 2>/dev/null | sort -hr | head -150 || true
+          echo "== DU-DEPTH4"
+          sudo du -xh --max-depth=4 /usr /opt /var /home 2>/dev/null | sort -hr | head -150 || true
+          echo "== DU-END"
+
+      - name: Stop here
+        run: exit 1
 
       - name: Free disk space
         if: github.event.inputs.runner == '' || github.event.inputs.runner == 'public-ledgerhq-shared-small'
