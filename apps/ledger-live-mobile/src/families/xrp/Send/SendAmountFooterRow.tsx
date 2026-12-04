@@ -15,6 +15,7 @@ import { formatFeesValue } from "@ledgerhq/live-common/flows/send/utils/networkF
 import { useSelector } from "~/context/hooks";
 import { useLocale, useTranslation } from "~/context/Locale";
 import { counterValueCurrencySelector } from "~/reducers/settings";
+import { InfoTooltip } from "../components/InfoTooltip";
 import type { AmountFooterRowProps } from "~/screens/SendFunds/utils/customSendFlow";
 
 export function SendAmountFooterRow({
@@ -55,6 +56,7 @@ export function SendAmountFooterRow({
     <DescriptionItem size="sm" style={styles.row} testID="xrp-send-issuer-fee-row">
       <DescriptionItemLeading>
         <DescriptionItemLabel>{t("xrp.send.issuerFee")}</DescriptionItemLabel>
+        <InfoTooltip title={t("xrp.send.issuerFee")} info={t("xrp.send.issuerFeeTooltip")} />
       </DescriptionItemLeading>
       <DescriptionItemTrailing>
         <DescriptionItemValue testID="xrp-send-issuer-fee-value">
