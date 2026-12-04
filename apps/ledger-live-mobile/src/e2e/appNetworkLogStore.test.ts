@@ -115,4 +115,17 @@ describe("appNetworkLogStore mock tracking", () => {
     expect(Object.keys(mocks?.passthroughUrls ?? {})).toHaveLength(50);
     expect(mocks?.passthroughTotal).toBe(600);
   });
+
+  it("reports what the app saw of the launch rules, even before any mock is applied", () => {
+    const store = freshStore();
+
+    store.setLaunchRulesStatus({ argKeys: ["wsPort"], received: false, length: 0 });
+
+    expect(store.getSummary().launchRules).toEqual({
+      argKeys: ["wsPort"],
+      received: false,
+      length: 0,
+    });
+    expect(store.getSummary()).not.toHaveProperty("mocks");
+  });
 });

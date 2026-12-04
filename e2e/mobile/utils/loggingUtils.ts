@@ -150,6 +150,13 @@ type ParsedLogsPayload = {
     total: number;
     peakInFlight: number;
     byHost: Record<string, number>;
+    launchRules?: {
+      argKeys: string[];
+      received: boolean;
+      length: number;
+      applied?: number;
+      error?: string;
+    };
     mocks?: {
       mockedTotal: number;
       passthroughTotal: number;

@@ -101,6 +101,16 @@ export interface AppNetworkSummary {
   byHost: Record<string, number>;
   /** Present once an in-app HTTP mock was applied: what the mocks answered and what reached the network. */
   mocks?: AppMockSummary;
+  /** What the app saw of the `httpMocks` launch argument, so a rule set that never applied can be told from one that did. */
+  launchRules?: AppLaunchRulesStatus;
+}
+
+export interface AppLaunchRulesStatus {
+  argKeys: string[];
+  received: boolean;
+  length: number;
+  applied?: number;
+  error?: string;
 }
 
 /** Keys are `METHOD url` with the query string, fragment and userinfo already dropped. */
@@ -128,6 +138,7 @@ let total = 0;
 const byHost: Record<string, number> = {};
 
 let mockingActive = false;
+let launchRules: AppLaunchRulesStatus | undefined;
 const unclaimedMockMatches = new Map<string, number>();
 const mockedUrls = new Map<string, number>();
 const passthroughUrls = new Map<string, number>();
@@ -211,7 +222,12 @@ export const appNetworkLogStore = {
         passthroughUrls: topEntries(passthroughUrls, MAX_REPORTED_PASSTHROUGH_URLS),
       };
     }
+    if (launchRules) summary.launchRules = { ...launchRules };
     return summary;
+  },
+
+  setLaunchRulesStatus(status: AppLaunchRulesStatus) {
+    launchRules = status;
   },
 
   /** From here on every logged request says whether a mock answered it. */
