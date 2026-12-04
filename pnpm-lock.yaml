@@ -29437,6 +29437,10 @@ importers:
   tools/changelog: {}
 
   tools/codemods/legacy-ui:
+    dependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
     devDependencies:
       '@jest/globals':
         specifier: 'catalog:'
@@ -29462,9 +29466,6 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.94.0
-      typescript:
-        specifier: 'catalog:'
-        version: '@typescript/typescript6@6.0.2'
 
   tools/create-release-hash: {}
 

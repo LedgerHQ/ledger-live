@@ -30,6 +30,9 @@
     "format": "oxfmt src test jest.config.ts",
     "format:check": "oxfmt src test jest.config.ts --check"
   },
+  "dependencies": {
+    "typescript": "catalog:"
+  },
   "devDependencies": {
     "@jest/globals": "catalog:",
     "@swc/core": "catalog:",
@@ -38,7 +41,6 @@
     "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
-    "oxlint": "catalog:",
-    "typescript": "catalog:"
+    "oxlint": "catalog:"
   }
 }
