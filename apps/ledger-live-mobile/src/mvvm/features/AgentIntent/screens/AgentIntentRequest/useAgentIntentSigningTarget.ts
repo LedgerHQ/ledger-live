@@ -5,36 +5,17 @@ import type { AgentIntentSendOperation } from "@domain/entity-agent-intent";
 import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import { useAccountDataBatch } from "@features/platform-account-data";
 import type { AgentIntentTransactionSigner } from "@features/platform-intent-agent-intent-sign";
-import {
-  signEvmTransactionOnSession,
-  signSolanaTransactionOnSession,
-} from "@ledgerhq/live-common/intents/agentIntentSign";
 import type { Account } from "@ledgerhq/types-live";
 import { useSelector } from "~/context/hooks";
 import { accountSelector } from "~/reducers/accounts";
 import type { State } from "~/reducers/types";
+import { getAgentIntentSigning } from "../../utils/agentIntentSigning";
 
 export type AgentIntentSigningTarget = Readonly<{
   account: Account;
   derivationPath: string;
   signer: AgentIntentTransactionSigner;
 }>;
-
-type FamilySigning = Readonly<{
-  signer: AgentIntentTransactionSigner;
-  isSender: (address: string, sender: string) => boolean;
-}>;
-
-const SIGNING_BY_FAMILY: Readonly<Partial<Record<string, FamilySigning>>> = {
-  evm: {
-    signer: { family: "evm", signTransaction: signEvmTransactionOnSession },
-    isSender: (address, sender) => address.toLowerCase() === sender.toLowerCase(),
-  },
-  solana: {
-    signer: { family: "solana", signTransaction: signSolanaTransactionOnSession },
-    isSender: (address, sender) => address === sender,
-  },
-};
 
 const { selectAccountEntries, selectAccountLegacyId } = accountsSlice.getSelectors(
   (state: State) => state.accountEntries,
@@ -74,12 +55,12 @@ export function useAgentIntentSigningTarget(
   if (!operation) return undefined;
   const index = accounts.findIndex((account, i) => {
     const address = receives[i]?.address;
-    const signing = account && SIGNING_BY_FAMILY[account.currency.family];
+    const signing = account && getAgentIntentSigning(account.currency.family);
     return !!signing && address !== undefined && signing.isSender(address, operation.sender);
   });
   const account = accounts[index];
   const path = receives[index]?.verification?.path;
-  const signing = account && SIGNING_BY_FAMILY[account.currency.family];
+  const signing = account && getAgentIntentSigning(account.currency.family);
   if (!account || !path || !signing) return undefined;
   return { account, derivationPath: fromDescriptorPath(path), signer: signing.signer };
 }

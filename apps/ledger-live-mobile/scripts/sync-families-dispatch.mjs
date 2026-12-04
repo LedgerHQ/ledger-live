@@ -58,6 +58,7 @@ const targets = [
   "manageAssetsAction",
   "isTransferDisabled",
   "getAssetTagI18nKey",
+  "agentIntentSigning",
 ];
 
 async function genTarget(target) {
