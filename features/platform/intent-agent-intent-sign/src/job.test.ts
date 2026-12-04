@@ -57,7 +57,7 @@ function requestsMock(overrides: Partial<Record<keyof AgentIntentSignRequests, j
 function startJob(
   signer: AgentIntentTransactionSigner,
   requests: AgentIntentSignRequests,
-  submission: AgentIntentSubmission = { current: null },
+  submission: AgentIntentSubmission = { current: null, inFlight: null },
 ) {
   const states: AgentIntentSignIntentJobState[] = [];
   const results: AgentIntentSignIntentResult[] = [];
@@ -206,6 +206,27 @@ describe("agentIntentSignIntentJob", () => {
     expect(requests.submit).toHaveBeenCalledWith(SOLANA_SUBMITTED_SIGNATURE, 2);
   });
 
+  it("should fail without submitting when the Solana signing is too slow again after a new craft", async () => {
+    const signer = solanaSigner(
+      jest.fn().mockImplementation(async () => {
+        jest.setSystemTime(Date.now() + SOLANA_CRAFT_LIFETIME_MS + 1);
+        return SOLANA_SIGNATURE;
+      }),
+    );
+    const requests = requestsMock({
+      craft: jest.fn().mockResolvedValue(mockSolanaAgentIntentCraft()),
+    });
+
+    const job = startJob(signer, requests);
+    await runPendingWork();
+
+    expect(requests.craft).toHaveBeenCalledTimes(2);
+    expect(requests.submit).not.toHaveBeenCalled();
+    expect(job.results).toEqual([
+      { type: "failed", error: expect.objectContaining({ name: "AgentIntentCraftExpiredError" }) },
+    ]);
+  });
+
   it.each<AgentIntentErrorType>(["stale_revision", "duplicate_event"])(
     "should craft again once when crafting answers %s",
     async type => {
@@ -343,7 +364,7 @@ describe("agentIntentSignIntentJob", () => {
   });
 
   it("should resume the polling without signing again when restarted after the submit", async () => {
-    const submission: AgentIntentSubmission = { current: null };
+    const submission: AgentIntentSubmission = { current: null, inFlight: null };
     const requests = requestsMock({ readStatus: jest.fn().mockResolvedValue("broadcast") });
     const firstRun = startJob(evmSigner(), requests, submission);
     await jest.advanceTimersByTimeAsync(BROADCAST_POLL_INTERVAL_MS);
@@ -424,5 +445,84 @@ describe("agentIntentSignIntentJob", () => {
     expect(signal?.aborted).toBe(true);
     expect(requests.submit).not.toHaveBeenCalled();
     expect(job.results).toEqual([]);
+  });
+
+  describe("when the job restarts while the submit is still in flight", () => {
+    function deferredSubmit() {
+      let resolve: (receipt: typeof RECEIPT) => void = () => {};
+      let reject: (error: unknown) => void = () => {};
+      const submit = jest.fn(
+        () =>
+          new Promise<typeof RECEIPT>((res, rej) => {
+            resolve = res;
+            reject = rej;
+          }),
+      );
+      return {
+        submit,
+        resolve: (receipt = RECEIPT) => resolve(receipt),
+        reject: (e: unknown) => reject(e),
+      };
+    }
+
+    async function startAndInterrupt(
+      submission: AgentIntentSubmission,
+      pending: ReturnType<typeof deferredSubmit>,
+    ) {
+      const signer = evmSigner();
+      const first = startJob(signer, requestsMock({ submit: pending.submit }), submission);
+      await jest.advanceTimersByTimeAsync(0);
+      first.subscription.unsubscribe();
+      return signer;
+    }
+
+    it("should follow the accepted submit without crafting or signing again", async () => {
+      const submission: AgentIntentSubmission = { current: null, inFlight: null };
+      const pending = deferredSubmit();
+      const firstSigner = await startAndInterrupt(submission, pending);
+
+      const secondRequests = requestsMock();
+      const secondSigner = evmSigner();
+      const second = startJob(secondSigner, secondRequests, submission);
+      pending.resolve();
+      await runPendingWork();
+
+      expect(firstSigner.signTransaction).toHaveBeenCalledTimes(1);
+      expect(secondSigner.signTransaction).not.toHaveBeenCalled();
+      expect(secondRequests.craft).not.toHaveBeenCalled();
+      expect(secondRequests.submit).not.toHaveBeenCalled();
+      expect(second.results).toEqual([
+        { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "success" },
+      ]);
+    });
+
+    it("should craft and sign again when the interrupted submit was not accepted", async () => {
+      const submission: AgentIntentSubmission = { current: null, inFlight: null };
+      const pending = deferredSubmit();
+      await startAndInterrupt(submission, pending);
+
+      const secondRequests = requestsMock();
+      const second = startJob(evmSigner(), secondRequests, submission);
+      pending.reject(bffError("not_a_member", 403));
+      await runPendingWork();
+
+      expect(secondRequests.craft).toHaveBeenCalledTimes(1);
+      expect(secondRequests.submit).toHaveBeenCalledTimes(1);
+      expect(second.results[0]?.type).toBe("submitted");
+    });
+
+    it("should end as a failed broadcast when the interrupted submit was rejected by the network", async () => {
+      const submission: AgentIntentSubmission = { current: null, inFlight: null };
+      const pending = deferredSubmit();
+      await startAndInterrupt(submission, pending);
+
+      const secondRequests = requestsMock();
+      const second = startJob(evmSigner(), secondRequests, submission);
+      pending.reject(bffError("broadcast_rejected", 400));
+      await runPendingWork();
+
+      expect(secondRequests.craft).not.toHaveBeenCalled();
+      expect(second.results).toEqual([{ type: "submitted", outcome: "failed" }]);
+    });
   });
 });

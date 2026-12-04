@@ -41,7 +41,12 @@ export type AgentIntentSignRequests = Readonly<{
   readStatus: () => Promise<AgentIntentRecordStatus>;
 }>;
 
-export type AgentIntentSubmission = { current: Readonly<{ transactionId?: string }> | null };
+type SubmissionReceipt = Readonly<{ transactionId?: string }>;
+
+export type AgentIntentSubmission = {
+  current: SubmissionReceipt | null;
+  inFlight: Promise<SubmissionReceipt> | null;
+};
 
 export type AgentIntentSignIntentInput = Readonly<{
   derivationPath: string;
