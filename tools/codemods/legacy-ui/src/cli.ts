@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { isScannedFile } from "./files.ts";
 import { RECIPES } from "./recipes.ts";
-import { isScannedFile, transform } from "./transform.ts";
+import { transform } from "./transform.ts";
 import type { FileReport, RecipeId } from "./types.ts";
 
 const SKIPPED_DIRECTORIES = new Set(["node_modules", ".git"]);

@@ -1,5 +1,6 @@
 import ts from "typescript";
 import { applyEdits } from "./edits.ts";
+import { isScannedFile } from "./files.ts";
 import {
   collectNativeUiImports,
   collectReferences,
@@ -9,14 +10,6 @@ import {
 import { lineOf } from "./jsx.ts";
 import { RECIPES, type Recipe, type RecipeContext } from "./recipes.ts";
 import type { FileReport, TransformOptions } from "./types.ts";
-
-const SOURCE_FILE = /\.(?:[jt]sx|[mc]?ts)$/;
-const DECLARATION_FILE = /\.d\.[mc]?ts$/;
-
-/** Whether the engine scans a file: `.tsx`, `.jsx`, `.ts`, `.mts` and `.cts`, but no declaration file. */
-export function isScannedFile(fileName: string): boolean {
-  return SOURCE_FILE.test(fileName) && !DECLARATION_FILE.test(fileName);
-}
 
 function scriptKindOf(fileName: string): ts.ScriptKind {
   if (fileName.endsWith(".tsx")) return ts.ScriptKind.TSX;
