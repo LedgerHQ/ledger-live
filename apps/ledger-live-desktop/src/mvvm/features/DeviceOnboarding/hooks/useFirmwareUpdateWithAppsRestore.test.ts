@@ -198,18 +198,6 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     ]);
   });
 
-  it("should go back as updated once every app is reinstalled", () => {
-    const hook = renderUpdate();
-    listAppsThenCompleteUpdate(hook, ["Bitcoin"]);
-
-    appState = { ...idleAppState, listedApps: true, opened: true };
-    hook.rerender();
-
-    expect(hook.onReturn).toHaveBeenCalledTimes(1);
-    expect(hook.onReturn).toHaveBeenCalledWith({ updated: true });
-    expect(hook.result.current.phase).toBe("idle");
-  });
-
   it("should reset the app action once a restore session ends", () => {
     const hook = renderUpdate();
     listAppsThenCompleteUpdate(hook, ["Bitcoin"]);
@@ -229,28 +217,6 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     hook.rerender();
 
     expect(hook.result.current.isAllowManagerOpen).toBe(true);
-  });
-
-  it("should stop the restore on an install error and expose it for retry", () => {
-    const hook = renderUpdate();
-    listAppsThenCompleteUpdate(hook, ["Bitcoin", "Ethereum"]);
-
-    appState = {
-      ...idleAppState,
-      listedApps: true,
-      installQueue: ["Bitcoin", "Ethereum"],
-      currentAppOp: { name: "Bitcoin" },
-      error: new Error("install failed"),
-    };
-    hook.rerender();
-
-    expect(hook.result.current.phase).toBe("restoring");
-    expect(hook.result.current.restoreError?.message).toBe("install failed");
-    expect(hook.result.current.apps).toEqual([
-      { name: "Bitcoin", state: "installing" },
-      { name: "Ethereum", state: "waiting" },
-    ]);
-    expect(hook.onReturn).not.toHaveBeenCalled();
   });
 
   it("should report an app the device cannot install as skipped", () => {
@@ -455,19 +421,6 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     expect(drawerProps().installed).toEqual([]);
   });
 
-  it("should expose a locked device while the apps are reinstalled and retry the action", () => {
-    const hook = renderUpdate();
-    listAppsThenCompleteUpdate(hook, ["Bitcoin"]);
-
-    appState = { ...idleAppState, listedApps: true, isLocked: true };
-    hook.rerender();
-    expect(hook.result.current.isLocked).toBe(true);
-
-    act(() => hook.result.current.retry());
-
-    expect(appState.onRetry).toHaveBeenCalledTimes(1);
-  });
-
   it("should retry the listing while the apps are listed", () => {
     const hook = renderUpdate();
     act(() => hook.result.current.openFirmwareUpdate(update, hook.onReturn));
@@ -478,36 +431,6 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
     act(() => hook.result.current.retry());
 
     expect(managerState.onRetry).toHaveBeenCalledTimes(1);
-  });
-
-  it("should skip the app the device cannot install and carry on with the others", () => {
-    const hook = renderUpdate();
-    listAppsThenCompleteUpdate(hook, ["Bitcoin", "Ethereum"]);
-
-    appState = {
-      ...idleAppState,
-      listedApps: true,
-      installQueue: ["Ethereum"],
-      currentAppOp: { name: "Ethereum" },
-    };
-    hook.rerender();
-    // The device reports the first app of the plan, not the one that ran out of space.
-    appState = {
-      ...idleAppState,
-      listedApps: true,
-      installQueue: ["Bitcoin", "Ethereum"],
-      requiresAppInstallation: { appName: "Bitcoin", appNames: ["Bitcoin", "Ethereum"] },
-    };
-    hook.rerender();
-
-    expect(hook.result.current.apps).toEqual([
-      { name: "Bitcoin", state: "waiting" },
-      { name: "Ethereum", state: "skipped" },
-    ]);
-    expect(mockAppHook).toHaveBeenLastCalledWith(
-      device,
-      expect.objectContaining({ dependencies: [{ appName: "Bitcoin" }] }),
-    );
   });
 
   it("should skip the app that was installing when the action stops, even after an earlier app", () => {

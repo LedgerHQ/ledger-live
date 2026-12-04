@@ -234,9 +234,17 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
       appNames: ["Bitcoin", "Ethereum"],
     });
     await waitFor(() =>
-      expect(hook.result.current.apps).toContainEqual({ name: "Ethereum", state: "skipped" }),
+      expect(hook.result.current.apps).toEqual([
+        { name: "Bitcoin", state: "waiting" },
+        { name: "Ethereum", state: "skipped" },
+      ]),
     );
     expect(onReturn).not.toHaveBeenCalled();
+    expect(mockConnectAppExec).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({ dependencies: ["Bitcoin"] }),
+      }),
+    );
 
     await emitApp({ type: "listing-apps" }, { type: "opened" });
 
@@ -287,7 +295,10 @@ describe("useFirmwareUpdateWithAppsRestore install failure with the real action"
     // The action holds the error for 800 ms before it reaches the hook.
     await waitFor(() => expect(hook.result.current.restoreError?.message).toBe("install failed"));
     expect(hook.result.current.phase).toBe("restoring");
-    expect(hook.result.current.apps).not.toContainEqual({ name: "Bitcoin", state: "skipped" });
+    expect(hook.result.current.apps).toEqual([
+      { name: "Bitcoin", state: "waiting" },
+      { name: "Ethereum", state: "waiting" },
+    ]);
     expect(onReturn).not.toHaveBeenCalled();
 
     const execsBeforeRetry = mockConnectAppExec.mock.calls.length;
