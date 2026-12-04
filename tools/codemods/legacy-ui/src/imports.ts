@@ -28,8 +28,9 @@ export type NativeUiImports = {
 
 /**
  * The native-ui imports the engine recognizes: the barrel (`{ X }`, `{ X as Y }`) and the deep
- * `components/Layout/<X>/index` paths (default import is the component, named imports are props
- * types). A name ending in `Props` is a props type wherever it comes from.
+ * `components/Layout/<X>/index` paths (the default import is the component `<X>`). A name ending in
+ * `Props`, or imported with `type`, is a props type wherever it comes from; any other named import
+ * is a component.
  */
 export function collectNativeUiImports(sourceFile: ts.SourceFile): NativeUiImports {
   const components: ComponentBinding[] = [];
@@ -60,7 +61,17 @@ export function collectNativeUiImports(sourceFile: ts.SourceFile): NativeUiImpor
         });
       }
       for (const element of named) {
-        typeImports.push({ name: (element.propertyName ?? element.name).text, node: element });
+        const imported = (element.propertyName ?? element.name).text;
+        if (PROPS_NAME.test(imported) || clause.isTypeOnly || element.isTypeOnly) {
+          typeImports.push({ name: imported, node: element });
+        } else {
+          components.push({
+            component: imported,
+            local: element.name.text,
+            declaration: statement,
+            element,
+          });
+        }
       }
       continue;
     }
@@ -172,45 +183,43 @@ export function countDeclarations(sourceFile: ts.SourceFile, name: string): numb
   return count;
 }
 
-function reanimatedDefaultImport(sourceFile: ts.SourceFile): ts.ImportClause | undefined {
+function moduleImports(sourceFile: ts.SourceFile, module: string): ts.ImportClause[] {
+  const clauses: ts.ImportClause[] = [];
   for (const statement of sourceFile.statements) {
     if (
       ts.isImportDeclaration(statement) &&
       ts.isStringLiteral(statement.moduleSpecifier) &&
-      statement.moduleSpecifier.text === REANIMATED &&
-      statement.importClause?.name &&
+      statement.moduleSpecifier.text === module &&
+      statement.importClause &&
       !statement.importClause.isTypeOnly
     ) {
-      return statement.importClause;
+      clauses.push(statement.importClause);
     }
   }
-  return undefined;
+  return clauses;
 }
 
-function reanimatedNamedImport(sourceFile: ts.SourceFile): ts.ImportClause | undefined {
-  for (const statement of sourceFile.statements) {
-    if (
-      ts.isImportDeclaration(statement) &&
-      ts.isStringLiteral(statement.moduleSpecifier) &&
-      statement.moduleSpecifier.text === REANIMATED &&
-      statement.importClause &&
-      !statement.importClause.name &&
-      !statement.importClause.isTypeOnly &&
-      statement.importClause.namedBindings &&
-      ts.isNamedImports(statement.importClause.namedBindings)
-    ) {
-      return statement.importClause;
-    }
-  }
-  return undefined;
+function defaultImport(sourceFile: ts.SourceFile, module: string): ts.ImportClause | undefined {
+  return moduleImports(sourceFile, module).find(clause => clause.name);
+}
+
+function namedOnlyImport(sourceFile: ts.SourceFile, module: string): ts.ImportClause | undefined {
+  return moduleImports(sourceFile, module).find(
+    clause => !clause.name && clause.namedBindings && ts.isNamedImports(clause.namedBindings),
+  );
 }
 
 export type ImportPlan = {
-  /** The local name of reanimated's default export, or undefined when the file binds it to something else. */
-  readonly animatedName: () => string | undefined;
-  /** Records that one use of `binding` became a reanimated element. */
+  /**
+   * The local name the file can bind the default export of `module` to, or undefined when
+   * `preferredLocal` is taken by something else. Reuses the file's own default import of `module`.
+   */
+  readonly resolveDefault: (module: string, preferredLocal: string) => string | undefined;
+  /** Like `resolveDefault`, and records that the file needs that default import. */
+  readonly bindDefault: (module: string, preferredLocal: string) => string | undefined;
+  /** Records that one use of `binding` was converted away from native-ui. */
   readonly markConverted: (binding: ComponentBinding) => void;
-  /** The edits that bring the imports in line with the conversions recorded so far. */
+  /** The edits that bring the imports in line with what was recorded so far. */
   readonly edits: () => readonly Edit[];
 };
 
@@ -235,26 +244,33 @@ function clauseText(
 }
 
 /**
- * Plans the import edits of one file: reuses the existing reanimated default binding, merges the
- * default into an existing named reanimated import or adds one, and drops the native-ui bindings
- * whose every use was converted.
+ * Plans the import edits of one file. A recipe asks for the default imports it needs with
+ * `bindDefault`: an existing binding is reused, the default is merged into an existing named import
+ * of the module or a new import is added. Native-ui bindings whose every use was converted are dropped.
  */
 export function createImportPlan(
   sourceFile: ts.SourceFile,
   references: ReadonlyMap<string, readonly Reference[]>,
 ): ImportPlan {
   const converted = new Map<ComponentBinding, number>();
-  const existing = reanimatedDefaultImport(sourceFile);
+  const requested = new Map<string, string>();
 
-  const animatedName = (): string | undefined => {
-    if (existing?.name) {
-      return countDeclarations(sourceFile, existing.name.text) > 1 ? undefined : existing.name.text;
+  const resolveDefault = (module: string, preferredLocal: string): string | undefined => {
+    const existing = defaultImport(sourceFile, module)?.name;
+    if (existing) {
+      return countDeclarations(sourceFile, existing.text) > 1 ? undefined : existing.text;
     }
-    return countDeclarations(sourceFile, "Animated") > 0 ? undefined : "Animated";
+    return countDeclarations(sourceFile, preferredLocal) > 0 ? undefined : preferredLocal;
+  };
+
+  const bindDefault = (module: string, preferredLocal: string): string | undefined => {
+    const local = resolveDefault(module, preferredLocal);
+    if (local !== undefined) requested.set(module, local);
+    return local;
   };
 
   const edits = (): Edit[] => {
-    if (converted.size === 0) return [];
+    if (converted.size === 0 && requested.size === 0) return [];
     const result: Edit[] = [];
 
     const droppedByDeclaration = new Map<ts.ImportDeclaration, Set<ts.Node>>();
@@ -265,17 +281,21 @@ export function createImportPlan(
       droppedByDeclaration.set(binding.declaration, dropped);
     }
 
-    let newImport: string | undefined;
-    const named = existing ? undefined : reanimatedNamedImport(sourceFile);
-    if (!existing && named) {
-      result.push({
-        start: named.getStart(sourceFile),
-        end: named.getStart(sourceFile),
-        text: "Animated, ",
-      });
-    } else if (!existing) {
-      newImport = `import Animated from "${REANIMATED}";`;
+    const newImports: string[] = [];
+    for (const [module, local] of requested) {
+      if (defaultImport(sourceFile, module)) continue;
+      const named = namedOnlyImport(sourceFile, module);
+      if (named) {
+        result.push({
+          start: named.getStart(sourceFile),
+          end: named.getStart(sourceFile),
+          text: `${local}, `,
+        });
+      } else {
+        newImports.push(`import ${local} from "${module}";`);
+      }
     }
+    const newImport = newImports.length > 0 ? newImports.join("\n") : undefined;
 
     let placed = false;
     for (const [declaration, dropped] of droppedByDeclaration) {
@@ -314,7 +334,8 @@ export function createImportPlan(
   };
 
   return {
-    animatedName,
+    resolveDefault,
+    bindDefault,
     markConverted: binding => converted.set(binding, (converted.get(binding) ?? 0) + 1),
     edits,
   };

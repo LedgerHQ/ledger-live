@@ -15,7 +15,11 @@ export type RecipeContext = {
   readonly leftInPlace: LeftInPlaceEntry[];
 };
 
-export type Recipe = (context: RecipeContext) => void;
+export type Recipe = {
+  /** The native-ui components the recipe handles or reports on. */
+  readonly components: readonly string[];
+  readonly run: (context: RecipeContext) => void;
+};
 
 export const RECIPES: Readonly<Record<RecipeId, Recipe>> = {
   "scroll-container": scrollContainerRecipe,

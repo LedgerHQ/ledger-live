@@ -1,2 +1,2 @@
 export * from "./transform.ts";
-export * from "./types.ts";
+export type * from "./types.ts";

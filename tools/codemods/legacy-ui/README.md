@@ -40,7 +40,7 @@ Recipes:
 
 - `src/scales.ts`: native-ui's index to px scales (`space`, `radii`) and their source. `test/scales.test.ts` fails when `libs/ui/packages/native/src/styles/theme.ts` changes.
 - `src/rows.ts`: the props each row covers (`scroll-container`, `rn-passthrough`) and the space prop resolution.
-- `src/recipes/`: one file per recipe. A new recipe adds its id to `RecipeId`, its rows to `RowId` and an entry to `RECIPES` in `src/recipes.ts`; `transform` does not change.
+- `src/recipes/`: one file per recipe. A new recipe adds its id to `RecipeId`, its rows to `RowId` and an entry to `RECIPES` in `src/recipes.ts`, naming the components it handles and the rows it accepts (`rowOf(prop, rows)`); it asks `plan.bindDefault(module, name)` for the imports it needs. `transform` does not change. `transform` reports the props type imports once per file.
 - `test/fixtures/<row-or-reason>/<case>/{input,expected}.tsx` and `report.json`: one case per row and per reason. Each `.tsx` is a self-contained module that exports `Fixture`.
 
 ## Constraints

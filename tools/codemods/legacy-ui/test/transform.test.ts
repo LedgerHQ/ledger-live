@@ -1,7 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 import fs from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 import { applyEdits } from "../src/edits.ts";
+import { collectNativeUiImports, collectReferences, createImportPlan } from "../src/imports.ts";
 import { resolveSpace } from "../src/rows.ts";
 import { transform } from "../src/index.ts";
 import type { FileReport } from "../src/index.ts";
@@ -96,6 +98,64 @@ describe("transform", () => {
     expect(code).toContain("// keep me");
     expect(code).toContain("/* inline */");
     expect(code).toContain("{/* child */}");
+  });
+});
+
+describe("deep path imports", () => {
+  const source = [
+    'import { ScrollContainer } from "@ledgerhq/native-ui";',
+    'import { Slides } from "@ledgerhq/native-ui/components/Layout/Slides/index";',
+    'import type { FlexBoxProps } from "@ledgerhq/native-ui/components/Layout/Flex/index";',
+    "export const Fixture = () => <ScrollContainer mt={2}><Slides /></ScrollContainer>;",
+    "",
+  ].join("\n");
+
+  it("reads a named value import as a component and a Props name as a props type", () => {
+    const sourceFile = ts.createSourceFile(
+      "input.tsx",
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TSX,
+    );
+    const { components, typeImports } = collectNativeUiImports(sourceFile);
+    expect(components.map(binding => binding.component)).toEqual(["ScrollContainer", "Slides"]);
+    expect(typeImports.map(typeImport => typeImport.name)).toEqual(["FlexBoxProps"]);
+  });
+
+  it("reports only the props type", () => {
+    const { leftInPlace } = run(source).report;
+    expect(leftInPlace.map(entry => [entry.component, entry.reason])).toEqual([
+      ["FlexBoxProps", "props-type-import"],
+    ]);
+  });
+});
+
+describe("import plan", () => {
+  const source = 'import { Box } from "@ledgerhq/native-ui";\nexport const Fixture = Box;\n';
+  const sourceFile = ts.createSourceFile(
+    "input.tsx",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const imports = collectNativeUiImports(sourceFile);
+  const references = collectReferences(sourceFile, new Set(["Box"]));
+
+  it("adds only the imports that were requested", () => {
+    const plan = createImportPlan(sourceFile, references);
+    plan.markConverted(imports.components[0]);
+    expect(plan.bindDefault("@lumen/ui", "Lumen")).toBe("Lumen");
+    const code = applyEdits(source, plan.edits());
+    expect(code).toContain('import Lumen from "@lumen/ui";');
+    expect(code).not.toContain("react-native-reanimated");
+  });
+
+  it("answers undefined when the preferred name is taken, without recording the import", () => {
+    const plan = createImportPlan(sourceFile, references);
+    expect(plan.bindDefault("react-native", "Box")).toBeUndefined();
+    expect(plan.edits()).toEqual([]);
   });
 });
 

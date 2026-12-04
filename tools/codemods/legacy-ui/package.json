@@ -7,6 +7,21 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "nx": {
+    "targets": {
+      "test": {
+        "inputs": [
+          "default",
+          "{workspaceRoot}/libs/ui/packages/native/src/styles/theme.ts",
+          {
+            "externalDependencies": [
+              "typescript"
+            ]
+          }
+        ]
+      }
+    }
+  },
   "scripts": {
     "codemod": "node src/cli.ts",
     "test": "jest",

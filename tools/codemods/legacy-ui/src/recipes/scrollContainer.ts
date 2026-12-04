@@ -10,11 +10,13 @@ import {
   openingOf,
   removalRange,
 } from "../jsx.ts";
-import type { RecipeContext } from "../recipes.ts";
+import type { Recipe, RecipeContext } from "../recipes.ts";
 import { isColorProp, isSpaceProp, resolveSpace, rowOf } from "../rows.ts";
-import type { LeftInPlaceEntry, LeftInPlaceReason } from "../types.ts";
+import { REANIMATED } from "../imports.ts";
+import type { LeftInPlaceEntry, LeftInPlaceReason, RowId } from "../types.ts";
 
 const COMPONENT = "ScrollContainer";
+const ROWS: readonly RowId[] = ["scroll-container", "rn-passthrough"];
 
 // Components of the same family that this recipe never converts, with the reason.
 const KEPT_COMPONENTS: Readonly<Record<string, LeftInPlaceReason>> = {
@@ -42,7 +44,12 @@ function isStyledCall(identifier: ts.Identifier): boolean {
  * ScrollContainer is a styled Animated.ScrollView that only applies the styled-system space props,
  * so it becomes Animated.ScrollView with those props moved to `style`.
  */
-export function scrollContainerRecipe(context: RecipeContext): void {
+export const scrollContainerRecipe: Recipe = {
+  components: [COMPONENT, ...Object.keys(KEPT_COMPONENTS)],
+  run: convertScrollContainers,
+};
+
+function convertScrollContainers(context: RecipeContext): void {
   const { sourceFile, imports, references, plan } = context;
   const bindings = imports.components.filter(binding => binding.component === COMPONENT);
   const keptBindings = imports.components.filter(binding =>
@@ -57,10 +64,6 @@ export function scrollContainerRecipe(context: RecipeContext): void {
     reason: LeftInPlaceReason,
     action: LeftInPlaceEntry["action"] = "kept",
   ): LeftInPlaceEntry => ({ component, prop, line: lineOf(sourceFile, node), reason, action });
-
-  for (const typeImport of imports.typeImports) {
-    context.leftInPlace.push(report(typeImport.node, typeImport.name, "*", "props-type-import"));
-  }
 
   for (const binding of keptBindings) {
     for (const reference of references.get(binding.local) ?? []) {
@@ -113,7 +116,7 @@ export function scrollContainerRecipe(context: RecipeContext): void {
         kept.push(report(attribute, COMPONENT, name, "color"));
       } else if (name === "style") {
         hasStyle = true;
-      } else if (!rowOf(name)) {
+      } else if (!rowOf(name, ROWS)) {
         kept.push(report(attribute, COMPONENT, name, "unlisted-prop"));
       }
     }
@@ -124,7 +127,7 @@ export function scrollContainerRecipe(context: RecipeContext): void {
       }
     }
 
-    const animated = plan.animatedName();
+    const animated = plan.resolveDefault(REANIMATED, "Animated");
     if (kept.length === 0 && animated === undefined) {
       kept.push(report(element, COMPONENT, "*", "name-conflict"));
     }
@@ -160,6 +163,7 @@ export function scrollContainerRecipe(context: RecipeContext): void {
     context.edits.push(...edits);
     context.converted.push({ row: "scroll-container", line: lineOf(sourceFile, element) });
     context.leftInPlace.push(...moved);
+    plan.bindDefault(REANIMATED, "Animated");
     plan.markConverted(binding);
   }
 }

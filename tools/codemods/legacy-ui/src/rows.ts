@@ -132,11 +132,14 @@ const ROWS: Readonly<Record<RowId, ReadonlySet<string>>> = {
   "rn-passthrough": new Set(RN_PASSTHROUGH_PROPS),
 };
 
-/** The row that lists `prop`; undefined when none does, which is the default deny. */
-export function rowOf(prop: string): RowId | undefined {
-  if (ROWS["scroll-container"].has(prop)) return "scroll-container";
-  if (ROWS["rn-passthrough"].has(prop) || ARIA_PROP.test(prop)) return "rn-passthrough";
-  return undefined;
+/**
+ * The first of `rows` that lists `prop`; undefined when none does, which is the default deny. A
+ * recipe passes only the rows it accepts.
+ */
+export function rowOf(prop: string, rows: readonly RowId[]): RowId | undefined {
+  return rows.find(
+    row => ROWS[row].has(prop) || (row === "rn-passthrough" && ARIA_PROP.test(prop)),
+  );
 }
 
 export function isColorProp(prop: string): boolean {

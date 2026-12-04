@@ -5,12 +5,7 @@ import { ScrollContainer } from "@ledgerhq/native-ui";
 const AnimatedScroll = Animated.createAnimatedComponent(ScrollContainer);
 
 export const Fixture = () => (
-  <>
-    <AnimatedScroll>
-      <Text>content</Text>
-    </AnimatedScroll>
-    <ScrollContainer mt={2}>
-      <Text>content</Text>
-    </ScrollContainer>
-  </>
+  <AnimatedScroll mt={2}>
+    <Text>content</Text>
+  </AnimatedScroll>
 );

@@ -1,7 +1,8 @@
 import ts from "typescript";
 import { applyEdits } from "./edits.ts";
 import { collectNativeUiImports, collectReferences, createImportPlan } from "./imports.ts";
-import { RECIPES, type RecipeContext } from "./recipes.ts";
+import { lineOf } from "./jsx.ts";
+import { RECIPES, type Recipe, type RecipeContext } from "./recipes.ts";
 import type { FileReport, TransformOptions } from "./types.ts";
 
 const JSX_FILE = /\.[jt]sx$/;
@@ -13,6 +14,21 @@ function hasSyntaxErrors(source: string, fileName: string): boolean {
     compilerOptions: { jsx: ts.JsxEmit.Preserve },
   });
   return (diagnostics?.length ?? 0) > 0;
+}
+
+// A props type import is reported once per file, and only where a recipe handles a component.
+function reportPropsTypeImports(context: RecipeContext, recipes: readonly Recipe[]): void {
+  const handled = new Set(recipes.flatMap(recipe => recipe.components));
+  if (!context.imports.components.some(binding => handled.has(binding.component))) return;
+  for (const typeImport of context.imports.typeImports) {
+    context.leftInPlace.push({
+      component: typeImport.name,
+      prop: "*",
+      line: lineOf(context.sourceFile, typeImport.node),
+      reason: "props-type-import",
+      action: "kept",
+    });
+  }
 }
 
 /**
@@ -49,7 +65,9 @@ export function transform(
     leftInPlace: [],
   };
 
-  for (const id of new Set(options.recipes)) RECIPES[id](context);
+  const recipes = [...new Set(options.recipes)].map(id => RECIPES[id]);
+  for (const recipe of recipes) recipe.run(context);
+  reportPropsTypeImports(context, recipes);
 
   const code = applyEdits(source, [...context.edits, ...context.plan.edits()]);
   const report: FileReport = {
