@@ -19,6 +19,7 @@ import {
   loadMockAccountForFamily,
   getLoadedMockAccountForFamily,
   loadSignerForFamily,
+  loadStakeDepositEstimateForFamily,
   loadBridgeExtensionsForFamily,
 } from "./registry";
 import type { CoinModuleLoader, FamilySetup, MockAccountModule, TransactionModule } from "./types";
@@ -167,6 +168,7 @@ const allLoaders: LoaderEntry[] = [
   { loaderKey: "loadMockBridge", fn: loadMockBridgeForFamily },
   { loaderKey: "loadMockAccount", fn: loadMockAccountForFamily },
   { loaderKey: "loadSigner", fn: loadSignerForFamily },
+  { loaderKey: "loadStakeDepositEstimate", fn: loadStakeDepositEstimateForFamily },
 ];
 
 describe.each(allLoaders)("$fn.name", ({ loaderKey, fn, required }) => {
