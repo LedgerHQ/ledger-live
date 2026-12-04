@@ -46,6 +46,37 @@ function fromProviderError(error: object): Error | undefined {
     : namedError(rpcCodeName(provider.code), message);
 }
 
+const SYMBOLIC_ERROR_CODE = /^[A-Z][A-Z0-9_]{1,47}$/;
+
+type TransportErrorShape = {
+  status?: unknown;
+  code?: unknown;
+  response?: { status?: unknown };
+};
+
+export function extractValidatedTransportFields(error: unknown): {
+  status?: number;
+  code?: number | string;
+} {
+  if (!error || typeof error !== "object") return {};
+  try {
+    const { status: rawStatus, code, response } = error as TransportErrorShape;
+    const status = rawStatus ?? response?.status;
+    const fields: { status?: number; code?: number | string } = {};
+    if (typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599) {
+      fields.status = status;
+    }
+    if (typeof code === "number" && Number.isInteger(code)) {
+      fields.code = code;
+    } else if (typeof code === "string" && SYMBOLIC_ERROR_CODE.test(code)) {
+      fields.code = code;
+    }
+    return fields;
+  } catch {
+    return {};
+  }
+}
+
 /**
  * A real error forwarded verbatim through the envelope: it kept its `name`, and possibly a
  * device `statusCode` — both of which {@link classifyTransactionError} depends on.
@@ -62,17 +93,22 @@ function serialisedError(data: object): Error | undefined {
     nested.name,
     typeof nested.message === "string" ? nested.message : "",
   );
-  return typeof nested.statusCode === "number"
-    ? Object.assign(unwrapped, { statusCode: nested.statusCode })
-    : unwrapped;
+  const transportFields = extractValidatedTransportFields(nested);
+  return Object.assign(
+    unwrapped,
+    typeof nested.statusCode === "number" ? { statusCode: nested.statusCode } : {},
+    transportFields,
+  );
 }
 
 /** The wallet-api's own protocol code, for when no inner error survived the trip. */
 function protocolCodeError(data: object): Error | undefined {
   const { code, message } = data as { code?: unknown; message?: unknown };
-  return typeof code === "string"
-    ? namedError(code, typeof message === "string" ? message : "")
-    : undefined;
+  if (typeof code !== "string") return undefined;
+  return Object.assign(
+    namedError(code, typeof message === "string" ? message : ""),
+    extractValidatedTransportFields(data),
+  );
 }
 
 /** A Wallet API envelope, whose cause sits behind `getData()` / `getCode()`. */
@@ -111,10 +147,11 @@ export function unwrapRpcError(error: unknown): unknown {
 export function toError(err: unknown): Error {
   if (err instanceof Error) return err;
   if (typeof err === "string") return new Error(err);
+  const transportFields = extractValidatedTransportFields(err);
   try {
-    return new Error(JSON.stringify(err));
+    return Object.assign(new Error(JSON.stringify(err)), transportFields);
   } catch {
-    return new Error(String(err));
+    return Object.assign(new Error(String(err)), transportFields);
   }
 }
 

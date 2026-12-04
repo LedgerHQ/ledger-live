@@ -1,3 +1,4 @@
+import { extractValidatedTransportFields } from "./errorCategory";
 import { sanitizeErrorMessage } from "./errorMessage";
 import { TransactionStage, type LogEvent } from "./logEvent";
 
@@ -6,6 +7,14 @@ export type DatadogBroadcastLog = {
   status: "success" | "failure";
   attributes: Record<string, unknown>;
 };
+
+function extractErrorDetails(error: Error): Record<string, string | number> {
+  const { status, code } = extractValidatedTransportFields(error);
+  return {
+    ...(status !== undefined ? { http_status: status } : {}),
+    ...(code !== undefined ? { error_code: String(code) } : {}),
+  };
+}
 
 /**
  * Maps a transaction {@link LogEvent} to a Datadog log, or `null` when it is not a broadcast
@@ -21,6 +30,7 @@ export type DatadogBroadcastLog = {
  * {@link sanitizeErrorMessage}: its text comes from the node or the coin module and can quote the
  * transaction (coin-zcash redacts long hex runs in its own log, then rethrows the original error).
  */
+
 export function toDatadogBroadcastLog(event: LogEvent): DatadogBroadcastLog | null {
   // Intents only exist at the sign stage, so this also leaves success and failure only.
   if (event.stage !== TransactionStage.Broadcast) return null;
@@ -49,6 +59,7 @@ export function toDatadogBroadcastLog(event: LogEvent): DatadogBroadcastLog | nu
       error_name: event.error.name,
       error_message: sanitizeErrorMessage(event.error.message),
       error_category: event.errorCategory,
+      ...extractErrorDetails(event.error),
     },
   };
 }

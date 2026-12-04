@@ -244,4 +244,52 @@ describe("withMetrics", () => {
       nowSpy.mockRestore();
     }
   });
+
+  it("forwards httpStatus and errorCode when a transport failure carries them", async () => {
+    const error = Object.assign(new Error("Bad Gateway"), {
+      name: "AxiosError",
+      code: "ERR_BAD_RESPONSE",
+      response: { status: 502 },
+    });
+    const api = withMetrics(makeApi({ lastBlock: jest.fn().mockRejectedValue(error) }), labels);
+
+    await expect(api.lastBlock({})).rejects.toBe(error);
+
+    expect(events).toEqual([
+      expect.objectContaining({
+        status: "failure",
+        errorCategory: "server_error",
+        httpStatus: 502,
+        errorCode: "ERR_BAD_RESPONSE",
+      }),
+    ]);
+  });
+
+  it("preserves numeric RPC error codes from plain rejected objects", async () => {
+    const rejection = { message: "execution reverted", code: -32000 };
+    const api = withMetrics(makeApi({ lastBlock: jest.fn().mockRejectedValue(rejection) }), labels);
+
+    await expect(api.lastBlock({})).rejects.toBe(rejection);
+
+    expect(events).toEqual([
+      expect.objectContaining({
+        status: "failure",
+        errorCode: "-32000",
+      }),
+    ]);
+  });
+
+  it("rethrows the original rejection when a rejected object has a throwing code getter", async () => {
+    const rejection = { message: "boom" };
+    Object.defineProperty(rejection, "code", {
+      get() {
+        throw new Error("unreadable getter");
+      },
+    });
+    const api = withMetrics(makeApi({ lastBlock: jest.fn().mockRejectedValue(rejection) }), labels);
+
+    await expect(api.lastBlock({})).rejects.toBe(rejection);
+    expect(events).toHaveLength(1);
+    expect(events[0]).not.toHaveProperty("errorCode");
+  });
 });

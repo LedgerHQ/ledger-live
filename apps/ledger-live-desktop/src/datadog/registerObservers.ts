@@ -24,5 +24,7 @@ setCoinModuleCallObserver(event => {
     network: event.network,
     ...(event.durationMs !== undefined ? { durationMs: event.durationMs } : {}),
     ...(event.errorName ? { errorName: event.errorName, errorCategory: event.errorCategory } : {}),
+    ...(event.httpStatus !== undefined ? { httpStatus: event.httpStatus } : {}),
+    ...(event.errorCode !== undefined ? { errorCode: event.errorCode } : {}),
   });
 });

@@ -1,4 +1,5 @@
 import { toDatadogBroadcastLog } from "./datadogEvent";
+import { buildTransactionFailureEvent } from "./eventBuilders";
 import {
   TransactionDataSource,
   TransactionPathway,
@@ -125,5 +126,98 @@ describe("toDatadogBroadcastLog", () => {
       pathway: "dapp/eth_sendtransaction",
       source_type: "dapp",
     });
+  });
+
+  it("includes http_status and error_code when the failure carries safe transport fields", () => {
+    const error = Object.assign(new Error("Bad Gateway"), {
+      name: "AxiosError",
+      code: "ERR_BAD_RESPONSE",
+      response: { status: 502 },
+    });
+    const log = toDatadogBroadcastLog({
+      status: "failure",
+      stage: TransactionStage.Broadcast,
+      error,
+      errorCategory: ErrorCategory.Unknown,
+      ...common,
+    });
+
+    expect(log?.attributes).toMatchObject({
+      http_status: 502,
+      error_code: "ERR_BAD_RESPONSE",
+    });
+  });
+
+  it("omits unsafe error codes and out-of-range HTTP statuses", () => {
+    const error = Object.assign(new Error("failed"), {
+      status: 999,
+      code: "0x1234567890abcdef1234567890abcdef12345678",
+    });
+    const log = toDatadogBroadcastLog({
+      status: "failure",
+      stage: TransactionStage.Broadcast,
+      error,
+      errorCategory: ErrorCategory.Unknown,
+      ...common,
+    });
+
+    expect(log?.attributes).not.toHaveProperty("http_status");
+    expect(log?.attributes).not.toHaveProperty("error_code");
+  });
+
+  it("preserves http_status and error_code across buildTransactionFailureEvent for RPC envelopes and plain objects", () => {
+    const walletApiEnvelope = {
+      getData: () => ({
+        code: "ERR_BAD_RESPONSE",
+        message: "Bad Gateway",
+        response: { status: 502 },
+      }),
+    };
+    const fromEnvelope = toDatadogBroadcastLog(
+      buildTransactionFailureEvent(common, {
+        stage: TransactionStage.Broadcast,
+        error: walletApiEnvelope,
+      }),
+    );
+    expect(fromEnvelope?.attributes).toMatchObject({
+      http_status: 502,
+      error_code: "ERR_BAD_RESPONSE",
+    });
+
+    const fromPlainObject = toDatadogBroadcastLog(
+      buildTransactionFailureEvent(common, {
+        stage: TransactionStage.Broadcast,
+        error: { message: "Service Unavailable", status: 503, code: "ERR_NETWORK" },
+      }),
+    );
+    expect(fromPlainObject?.attributes).toMatchObject({
+      http_status: 503,
+      error_code: "ERR_NETWORK",
+    });
+
+    const fromNumericRpcObject = toDatadogBroadcastLog(
+      buildTransactionFailureEvent(common, {
+        stage: TransactionStage.Broadcast,
+        error: { message: "execution reverted", code: -32000 },
+      }),
+    );
+    expect(fromNumericRpcObject?.attributes).toMatchObject({
+      error_code: "-32000",
+    });
+
+    const throwingGetter = { message: "boom" };
+    Object.defineProperty(throwingGetter, "code", {
+      get() {
+        throw new Error("unreadable getter");
+      },
+    });
+    const fromThrowingGetter = toDatadogBroadcastLog(
+      buildTransactionFailureEvent(common, {
+        stage: TransactionStage.Broadcast,
+        error: throwingGetter,
+      }),
+    );
+    expect(fromThrowingGetter?.attributes).not.toHaveProperty("error_code");
+    expect(fromThrowingGetter?.attributes).not.toHaveProperty("http_status");
   });
 });
