@@ -291,8 +291,11 @@ describe("SettingsRow", () => {
       />,
     );
 
-    const description = screen.UNSAFE_getByProps({ numberOfLines: 2 });
-    await user.press(within(description).getByText("Learn more"));
+    const description = screen.getByText(
+      "Enable for more reliable transactions on Ethereum.",
+    ).parent;
+    expect(description).toHaveProp("numberOfLines", 2);
+    await user.press(within(description!).getByText("Learn more"));
     expect(onSelectLink).toHaveBeenCalledTimes(1);
   });
 
