@@ -82,7 +82,6 @@ for (const token of subAccounts) {
   });
   test.describe("Add sub-account", owner, () => {
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: token.account.parentAccount?.currency.speculosApp,
     });
 
@@ -134,8 +133,8 @@ for (const token of subAccountReceive) {
   });
   test.describe("Add sub-account", owner, () => {
     test.use({
-      userdata: "speculos-subAccount",
       speculosApp: token.account.currency.speculosApp,
+      cliCommands: [liveDataCommand(token.account.parentAccount!)],
     });
 
     test(
@@ -188,8 +187,11 @@ for (const token of tokenVisibleSubAccounts) {
     folder: TestFolder.SUBACCOUNTS,
   });
   test.describe("Add sub-account", owner, () => {
+    const parentAccount = token.account.parentAccount!;
     test.use({
-      userdata: "speculos-subAccount",
+      speculosApp: parentAccount.currency.speculosApp,
+      cliCommands: [liveDataCommand(parentAccount)],
+      speculosForSetupOnly: true,
     });
 
     test(
@@ -300,7 +302,6 @@ for (const transaction of transactionsAddressInvalid) {
   });
   test.describe("Send - new flow - token invalid address", owner, () => {
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: accountToDebit.currency.speculosApp,
       cliCommands: [
         async (userdataPath?: string) => {

@@ -55,6 +55,8 @@ describe("isSortedByTitle", () => {
       "deviceIntentExecutor",
       "infoState",
       "deviceActionContent",
+      "deviceOnboarding",
+      "installSetOfApps",
       "largeScreenUpsell",
       "customLockScreen",
       "postOnboarding",
@@ -68,6 +70,7 @@ describe("isSortedByTitle", () => {
   it("leaves the DevTools shortcuts and the legacy menu as the tools of Configuration", () => {
     expect(getEntriesOfSection("configuration", "mobile").map(({ id }) => id)).toEqual([
       "featureFlags",
+      "appToggles",
       "env",
       "coinConfig",
       "moreConfiguration",
@@ -86,6 +89,7 @@ describe("getVisibleSections", () => {
       "featuresAndFlows",
       "configuration",
       "connectivity",
+      "debugging",
       "information",
       "generators",
     ]);
@@ -109,7 +113,7 @@ describe("isOpenableMenu", () => {
   });
 
   it("rejects a section the platform hides, a redirect section and anything else", () => {
-    expect(isOpenableMenu("debugging", "desktop")).toBe(false);
+    expect(isOpenableMenu("performance", "desktop")).toBe(false);
     expect(isOpenableMenu("devtools", "mobile")).toBe(false);
     expect(isOpenableMenu("unknown", "mobile")).toBe(false);
   });

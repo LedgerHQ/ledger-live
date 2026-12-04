@@ -26,6 +26,18 @@ export type SettingsDebugValues = Readonly<{
   mockServerTransport?: boolean;
   /** Whether the JS thread monitor overlay is shown. Undefined when the app has none: the row is hidden. */
   jsThreadMonitor?: boolean;
+  /** `SCAN_FOR_INVALID_PATHS`. Undefined when the app has none: the row is hidden. */
+  extendedAccountSearch?: boolean;
+  /** `FORCE_PROVIDER`, the My Ledger app provider. */
+  forceProvider: number;
+  /** `EIP1559_MINIMUM_FEES_GATE`: whether a too low priority fee is refused. */
+  eip1559MinimumFeesGate: boolean;
+  /** `EIP1559_PRIORITY_FEE_LOWER_GATE`, a ratio of the estimated priority fee, between 0 and 1. */
+  eip1559PriorityFeeLowerGate: number;
+  /** `EIP1559_BASE_FEE_MULTIPLIER`, applied to the base fee of `maxFeePerGas`, between 0 and 10. */
+  eip1559BaseFeeMultiplier: number;
+  /** `ENABLE_NETWORK_LOGS`. */
+  networkLogs: boolean;
 }>;
 
 export type SettingsDebugUpdate = UpdateOf<{
@@ -34,10 +46,24 @@ export type SettingsDebugUpdate = UpdateOf<{
   recoverDeeplinks: boolean;
   mockServerTransport: boolean;
   jsThreadMonitor: boolean;
+  extendedAccountSearch: boolean;
+  forceProvider: number;
+  eip1559MinimumFeesGate: boolean;
+  eip1559PriorityFeeLowerGate: number;
+  eip1559BaseFeeMultiplier: number;
+  networkLogs: boolean;
 }>;
 
-/** The port the app provides to the Debug section. */
-export type SettingsDebugPort = SettingsPort<SettingsDebugValues, SettingsDebugUpdate>;
+/** The port the app provides to the Debug section. A missing action hides its row. */
+export type SettingsDebugPort = SettingsPort<SettingsDebugValues, SettingsDebugUpdate> &
+  Readonly<{
+    /** Sets the app as if the onboarding was never completed, then restarts it. */
+    resetOnboardingState?: () => void;
+    /** Sets the app as if the onboarding was completed, then restarts it. */
+    skipOnboarding?: () => void;
+    restoreSettings: () => void;
+    forgetDevices: () => void;
+  }>;
 
 /** The app opens a destination its own way: a route on mobile, an address on desktop. */
 export type DebugNavigationPort = Readonly<{

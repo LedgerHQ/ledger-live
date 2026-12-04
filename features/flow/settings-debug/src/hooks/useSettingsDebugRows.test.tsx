@@ -46,11 +46,26 @@ describe("useSettingsDebugRows", () => {
           'Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is "protect-simu")',
         testID: "settings-debug-recover-deeplinks",
       }),
+      expect.objectContaining({ id: "forceProvider" }),
+      expect.objectContaining({ id: "eip1559MinimumFeesGate" }),
+      expect.objectContaining({ id: "eip1559PriorityFeeLowerGate" }),
+      expect.objectContaining({ id: "eip1559BaseFeeMultiplier" }),
+      expect.objectContaining({ id: "networkLogs" }),
       expect.objectContaining({
         id: "mockServerTransport",
         title: "Mock server transport",
         description: "Connect to a device mock server instead of a physical device.",
         testID: "settings-debug-mock-server-transport",
+      }),
+      expect.objectContaining({
+        id: "restoreSettings",
+        title: "Restore all settings to their default values",
+        tag: { label: "Erases data", appearance: "warning" },
+      }),
+      expect.objectContaining({
+        id: "forgetDevices",
+        title: "Forget all seed devices",
+        tag: { label: "Erases data", appearance: "warning" },
       }),
     ]);
   });
@@ -64,7 +79,14 @@ describe("useSettingsDebugRows", () => {
       "userId",
       "analyticsConsole",
       "themeToggle",
+      "forceProvider",
+      "eip1559MinimumFeesGate",
+      "eip1559PriorityFeeLowerGate",
+      "eip1559BaseFeeMultiplier",
+      "networkLogs",
       "mockServerTransport",
+      "restoreSettings",
+      "forgetDevices",
     ]);
   });
 
@@ -165,6 +187,52 @@ describe("useSettingsDebugRows", () => {
         trailing.onToggle(false);
       });
       expect(port.setValue).toHaveBeenCalledWith({ key, value: false });
+    },
+  );
+
+  it("hides the onboarding state rows when the app has no such actions", () => {
+    const { result } = renderViewModel();
+
+    expect(result.current.map(({ id }) => id)).not.toEqual(
+      expect.arrayContaining(["resetOnboardingState", "skipOnboarding"]),
+    );
+  });
+
+  it("shows the onboarding state rows after the User ID, reset tagged as erasing data", () => {
+    const { result } = renderViewModel({
+      ...createFakeSettingsDebugPort(),
+      resetOnboardingState: jest.fn(),
+      skipOnboarding: jest.fn(),
+    });
+
+    expect(result.current.slice(1, 3)).toEqual([
+      expect.objectContaining({
+        id: "resetOnboardingState",
+        title: "Reset onboarding state",
+        description: "Sets the app as if the onboarding was never completed",
+        tag: { label: "Erases data", appearance: "warning" },
+        testID: "settings-debug-reset-onboarding-state",
+      }),
+      expect.objectContaining({
+        id: "skipOnboarding",
+        title: "Skip onboarding",
+        description: "Sets the app as if the onboarding has been completed",
+        testID: "settings-debug-skip-onboarding",
+      }),
+    ]);
+  });
+
+  it.each(["resetOnboardingState", "skipOnboarding"] as const)(
+    "runs %s when its row is selected",
+    id => {
+      const action = jest.fn();
+      const { result } = renderViewModel({ ...createFakeSettingsDebugPort(), [id]: action });
+
+      act(() => {
+        result.current.find(row => row.id === id)?.onSelect?.();
+      });
+
+      expect(action).toHaveBeenCalledTimes(1);
     },
   );
 

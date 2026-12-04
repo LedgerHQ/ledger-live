@@ -96,9 +96,13 @@ describe("Mock accounts tool", () => {
     expect(screen.getByTestId("settings-debug-tool-mockAccounts")).toBeVisible();
   });
 
-  it("opens the legacy tool URL with new Settings off", async () => {
-    const { user } = renderTool(LEGACY_TOOL_ROUTE, false);
+  it("opens from the legacy Developer page and returns there with Back", async () => {
+    const { clickRow, user } = renderTool("/settings/developer", false);
+
+    await clickRow("developer-mock-accounts");
+    expect(screen.getByTestId("current-path")).toHaveTextContent(LEGACY_TOOL_ROUTE);
     expect(screen.getByTestId("settings-debug-mock-accounts-preset-empty")).toBeVisible();
+
     await user.click(screen.getByLabelText("Back"));
     expect(screen.getByTestId("current-path")).toHaveTextContent(/^\/settings\/developer$/);
   });
@@ -163,14 +167,15 @@ describe("Mock accounts tool", () => {
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
+});
 
-  it("is also behind Show on the legacy Developer page", async () => {
-    const { clickRow, confirm, currencyIds } = renderTool("/settings/developer", false);
+describe("Remove all accounts", () => {
+  it("removes every account from Mock accounts of the Debug hub once confirmed", async () => {
+    const { click, clickRow, currencyIds } = renderTool("/settings/debug/generators");
 
-    await clickRow("developer-mock-accounts");
-    await clickRow("settings-debug-mock-accounts-preset-empty");
-    await confirm();
+    await clickRow("settings-debug-remove-all-accounts");
+    await click("settings-debug-remove-all-accounts-confirm-remove");
 
-    expect(currencyIds()).toEqual(["ethereum"]);
+    expect(currencyIds()).toEqual([]);
   });
 });

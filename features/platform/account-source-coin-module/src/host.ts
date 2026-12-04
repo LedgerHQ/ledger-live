@@ -1,3 +1,5 @@
+import type { AccountDescriptor } from "@domain/entity-account-descriptor";
+import type { AccountReceive } from "@domain/entity-account-receive";
 import type { AssetInfo, Balance, Page, Stake } from "@ledgerhq/coin-module-framework/api/types";
 
 type CoinModuleTokenResolver = {
@@ -82,5 +84,9 @@ export type CoinModuleHost = {
   getOperationsApi?(currencyId: string): Promise<CoinModuleOperationsApi | undefined>;
   getAccountStatusApi?(currencyId: string): Promise<CoinModuleAccountStatusApi | undefined>;
   getStakingApi?(currencyId: string): Promise<CoinModuleStakingApi | undefined>;
+  /** Synchronous: whether the account receives on its descriptor key, shown by the device at the descriptor path. Absent, no receive is served. */
+  isReceiveFromDescriptor?(descriptor: AccountDescriptor): boolean;
+  /** The receive of an account `isReceiveFromDescriptor` accepts, read from its descriptor with no network. */
+  receiveFromDescriptor?(descriptor: AccountDescriptor): AccountReceive;
   blacklistedTokenIds?(): readonly string[];
 };

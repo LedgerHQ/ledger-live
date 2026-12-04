@@ -36,8 +36,7 @@
     "@ledgerhq/live-dmk-speculos": "workspace:^",
     "@ledgerhq/logs": "catalog:",
     "@ledgerhq/types-devices": "workspace:^",
-    "purify-ts": "^2.1.0",
-    "@shared/env": "workspace:*"
+    "purify-ts": "^2.1.0"
   },
   "devDependencies": {
     "@types/react": "catalog:",

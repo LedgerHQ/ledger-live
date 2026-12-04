@@ -3,11 +3,12 @@ import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
+import { liveDataOnEachApp } from "tests/utils/cliFixtureUtils";
 
 test.describe("Market", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "speculos-tests-app",
+    cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1, Account.ETH_1]),
   });
 
   test(

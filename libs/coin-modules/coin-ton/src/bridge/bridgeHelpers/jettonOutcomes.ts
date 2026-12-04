@@ -1,6 +1,5 @@
-import { log } from "@ledgerhq/logs";
 import { Address } from "@ton/core";
-import { getCoinConfig } from "../../config";
+import type { TonCoinConfig, TonContext } from "../../config";
 import {
   type RejectedJettonTransfer,
   type TransferOrder,
@@ -11,6 +10,7 @@ import {
 } from "../../logic/traces";
 import { fetchJettonWallets } from "../../network";
 import type { TonTrace } from "../../network/types";
+import { getNodeUrl } from "../../tuning";
 import type { TonJettonTransfer, TonTransaction } from "./api.types";
 import type { JettonDeliveryFailed, RejectedJettonSend } from "./txn";
 
@@ -21,18 +21,35 @@ export type JettonOutcomes = {
 
 type Rejected = { tx: TonTransaction; transfer: RejectedJettonTransfer };
 
+export type ReadOutcomes = (
+  owner: string,
+  transactions: TonTransaction[],
+  transfers: TonJettonTransfer[],
+) => Promise<JettonOutcomes>;
+
 const rawKey = (address: string): string => Address.parse(address).toRawString();
 
 /**
  * Reads the outcomes of the owner's jetton transfers from their traces, each outcome once per
- * reader as it never changes. A trace that cannot be read, or has yet to commit the deciding
- * transaction, leaves its transfers successful until a later sync reads it.
+ * reader and indexer as it never changes. A trace that cannot be read, or has yet to commit the
+ * deciding transaction, leaves its transfers successful until a later sync reads it.
  */
-export function jettonOutcomeReader(): (
-  owner: string,
-  transactions: TonTransaction[],
-  transfers: TonJettonTransfer[],
-) => Promise<JettonOutcomes> {
+export function jettonOutcomeReader(
+  logger: TonContext["logger"],
+): (config: TonCoinConfig) => ReadOutcomes {
+  const readers = new Map<string, ReadOutcomes>();
+  return config => {
+    const url = getNodeUrl(config);
+    let read = readers.get(url);
+    if (!read) {
+      read = indexerOutcomeReader(config, logger);
+      readers.set(url, read);
+    }
+    return read;
+  };
+}
+
+function indexerOutcomeReader(config: TonCoinConfig, logger: TonContext["logger"]): ReadOutcomes {
   const settledDeliveries = new Map<string, boolean>();
   const settledRejections = new Map<string, RejectedJettonTransfer | null>();
   const mastersOfOwnedWallets = new Map<string, string>();
@@ -60,11 +77,11 @@ export function jettonOutcomeReader(): (
     );
     if (unpaired) {
       try {
-        const owned = await fetchJettonWallets(getCoinConfig(), owner);
+        const owned = await fetchJettonWallets(config, owner);
         for (const wallet of owned)
           mastersOfOwnedWallets.set(ownedKey(wallet.address), wallet.jetton);
       } catch (error) {
-        log("ton", `jetton wallets unavailable: ${String(error)}`);
+        logger("ton", `jetton wallets unavailable: ${String(error)}`);
       }
     }
     return rejected.flatMap(({ tx, transfer }) => {
@@ -77,7 +94,7 @@ export function jettonOutcomeReader(): (
     const unreadTransfers = transfers.filter(row => !settledDeliveries.has(row.transaction_hash));
     const orders = jettonTransferOrders(transactions);
     const unreadOrders = orders.filter(({ tx }) => !settledRejections.has(tx.hash));
-    const traces = await readTraces([
+    const traces = await readTraces(config, logger, [
       ...unreadTransfers.map(row => row.trace_id),
       ...unreadOrders.flatMap(({ traceId }) => (traceId ? [traceId] : [])),
     ]);
@@ -95,12 +112,16 @@ export function jettonOutcomeReader(): (
   };
 }
 
-async function readTraces(traceIds: string[]): Promise<Map<string, TonTrace>> {
+async function readTraces(
+  config: TonCoinConfig,
+  logger: TonContext["logger"],
+  traceIds: string[],
+): Promise<Map<string, TonTrace>> {
   if (traceIds.length === 0) return new Map();
   try {
-    return await fetchTracesById(getCoinConfig(), traceIds);
+    return await fetchTracesById(config, traceIds);
   } catch (error) {
-    log("ton", `jetton transfer traces unavailable: ${String(error)}`);
+    logger("ton", `jetton transfer traces unavailable: ${String(error)}`);
     return new Map();
   }
 }

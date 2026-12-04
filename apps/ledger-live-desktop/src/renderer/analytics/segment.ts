@@ -78,6 +78,7 @@ import { getRecoverV2Attribute } from "@ledgerhq/live-common/analytics/featureFl
 import { getRemoteABTestingAttributes } from "@ledgerhq/live-common/analytics/remoteABTesting/remoteABTestingAnalytics";
 import { scrubAccountId } from "../helpers/scrubAccountId";
 import { getContentAbTestTracking } from "@features/platform-content-ab-tests";
+import { getNewSettingsTrackingValue } from "@features/flow-settings";
 
 type ReduxStore = Redux.MiddlewareAPI<Redux.Dispatch<Redux.UnknownAction>, State>;
 
@@ -256,7 +257,7 @@ const getMandatoryProperties = (store: ReduxStore) => {
   const analyticsInfo = analyticsConsentInfoSelector(state);
   const language = languageSelector(state);
   const abTests = getContentAbTestTracking(language);
-  const newSettings = analyticsFeatureFlagMethod?.("newSettings")?.enabled ?? false;
+  const newSettings = getNewSettingsTrackingValue(analyticsFeatureFlagMethod?.("newSettings"));
   return {
     devModeEnabled,
     optInAnalytics: analyticsEnabled,
@@ -292,9 +293,6 @@ const extraProperties = (store: ReduxStore) => {
   const hasCompletedOnboarding = hasCompletedOnboardingSelector(state);
 
   const ptxAttributes = getPtxAttributes();
-  const ldmkSolanaSigner = analyticsFeatureFlagMethod
-    ? analyticsFeatureFlagMethod("ldmkSolanaSigner")
-    : { enabled: false };
   const ldmkCosmosSigner = analyticsFeatureFlagMethod
     ? analyticsFeatureFlagMethod("ldmkCosmosSigner")
     : { enabled: false };
@@ -405,7 +403,6 @@ const extraProperties = (store: ReduxStore) => {
       readOnlyMode,
       hasCompletedOnboarding,
     ),
-    isLDMKSolanaSignerEnabled: ldmkSolanaSigner?.enabled,
     isLDMKCosmosSignerEnabled: ldmkCosmosSigner?.enabled,
     isLDMKPolkadotSignerEnabled: ldmkPolkadotSigner?.enabled,
     isLDMKTronSignerEnabled: ldmkTronSigner?.enabled,

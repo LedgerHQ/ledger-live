@@ -7,13 +7,25 @@ import { trackPage } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
-import { MOCK_SERVER_TRANSPORT_STORAGE_KEY } from "~/renderer/mockServerTransport";
+import {
+  MOCK_SERVER_TRANSPORT_STORAGE_KEY,
+  mockServerKnownDevice,
+} from "~/renderer/mockServerTransport";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
+import { setDiscreetMode } from "~/renderer/actions/settings";
+import { seedMockServerKnownDevice } from "~/renderer/reducers/knownDevices";
+import { Welcome } from "LLD/features/Onboarding/screens/Welcome";
 import SectionDeveloper from "~/renderer/screens/settings/sections/Developer";
 import { within } from "@testing-library/react";
 import { fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
 
 jest.mock("@shared/clipboard", () => ({ copyToClipboard: jest.fn() }));
+
+const mockSetProvider = jest.fn();
+jest.mock("@ledgerhq/live-dmk-desktop", () => ({
+  ...jest.requireActual<object>("@ledgerhq/live-dmk-desktop"),
+  getDeviceManagementKit: () => ({ setProvider: mockSetProvider }),
+}));
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
@@ -50,13 +62,14 @@ function renderDebug({
           </>
         }
       />
+      <Route path="/onboarding" element={<Welcome />} />
       <Route path="/devtools" element={<span>DevTools screen</span>} />
     </Routes>,
     {
       initialRoute: route,
       initialState: {
         ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled }, ...flagOverrides }),
-        settings: { ...SETTINGS_INITIAL_STATE, developerMode },
+        settings: { ...SETTINGS_INITIAL_STATE, developerMode, hasCompletedOnboarding: true },
       },
     },
   );
@@ -73,6 +86,12 @@ afterEach(() => {
   setEnv("DEBUG_THEME", false);
   setEnv("MOCK_SERVER_TRANSPORT", false);
   window.localStorage.removeItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY);
+  setEnv("SCAN_FOR_INVALID_PATHS", false);
+  setEnv("FORCE_PROVIDER", 1);
+  setEnv("EIP1559_MINIMUM_FEES_GATE", true);
+  setEnv("EIP1559_PRIORITY_FEE_LOWER_GATE", 0.85);
+  setEnv("EIP1559_BASE_FEE_MULTIPLIER", 1.6);
+  setEnv("ENABLE_NETWORK_LOGS", false);
 });
 
 describe("Debug hub with newSettings on", () => {
@@ -89,13 +108,12 @@ describe("Debug hub with newSettings on", () => {
       "Devtools",
       "Features and flows",
       "Configuration",
+      "Debugging",
       "Connectivity",
       "Information",
       "Mock accounts",
     ].forEach(title => expect(screen.getByText(title)).toBeInTheDocument());
-    ["Debugging", "Performance"].forEach(title =>
-      expect(screen.queryByText(title)).not.toBeInTheDocument(),
-    );
+    expect(screen.queryByText("Performance")).not.toBeInTheDocument();
   });
 
   it("switches the hub between a list of rows and a grid of tiles", async () => {
@@ -122,11 +140,51 @@ describe("Debug hub with newSettings on", () => {
     ).toBeVisible();
   });
 
+  it("forgets known devices only after confirmation and preserves settings", async () => {
+    const confirm = jest
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    try {
+      const { user, store } = renderDebug({ route: "/settings/debug/debugging" });
+      store.dispatch(seedMockServerKnownDevice(mockServerKnownDevice("nanoX")));
+      const row = screen.getByText("Forget all seed devices");
+      await user.click(row);
+      expect(store.getState().knownDevices.knownDevices).toHaveLength(1);
+      await user.click(row);
+      expect(store.getState().knownDevices.knownDevices).toHaveLength(0);
+      expect(store.getState().settings.developerMode).toBe(true);
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it("opens the onboarding welcome screen only after confirming the settings reset", async () => {
+    const confirm = jest
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    try {
+      const { user, store } = renderDebug({ route: "/settings/debug/debugging" });
+      store.dispatch(setDiscreetMode(!SETTINGS_INITIAL_STATE.discreetMode));
+      const row = screen.getByText("Restore all settings to their default values");
+      await user.click(row);
+      expect(store.getState().settings.discreetMode).toBe(!SETTINGS_INITIAL_STATE.discreetMode);
+      expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/debugging");
+      await user.click(row);
+      expect(store.getState().settings.discreetMode).toBe(SETTINGS_INITIAL_STATE.discreetMode);
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(screen.getByRole("button", { name: /get started/i })).toBeVisible();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
   it("falls back to the hub for a section desktop does not have", () => {
-    renderDebug({ route: "/settings/debug/debugging" });
+    renderDebug({ route: "/settings/debug/performance" });
 
     expect(screen.getByTestId("settings-debug")).toBeInTheDocument();
-    expect(screen.queryByTestId("settings-debug-debugging")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("settings-debug-performance")).not.toBeInTheDocument();
   });
 
   it("opens the custom lock-screen tool and returns to Features and flows", async () => {
@@ -145,28 +203,35 @@ describe("Debug hub with newSettings on", () => {
     );
   });
 
-  it.each([
-    [true, "/settings/debug/customLockScreen", "/settings/debug/featuresAndFlows"],
-    [false, "/settings/developer/custom-lock-screen-qa", "/settings/developer"],
-  ] as const)(
-    "opens the old custom lock-screen address and returns to its menu with newSettings=%s",
-    async (isFlagEnabled, toolPath, backPath) => {
-      const { user } = renderDebug({
-        isFlagEnabled,
-        route: "/settings/developer/custom-lock-screen-qa",
-        legacySettings: (
-          <Routes>
-            <Route path="developer/*" element={<SectionDeveloper />} />
-          </Routes>
-        ),
-      });
+  describe.each([
+    ["custom-lock-screen-qa", "customLockScreen", "Test lock screen"],
+    ["device-onboarding-qa", "deviceOnboarding", "Connect"],
+  ])("legacy Developer route %s", (slug, tool, action) => {
+    it.each([true, false])(
+      "opens the tool and returns to its menu with newSettings=%s",
+      async isFlagEnabled => {
+        const legacyPath = `/settings/developer/${slug}`;
+        const { user } = renderDebug({
+          isFlagEnabled,
+          route: legacyPath,
+          legacySettings: (
+            <Routes>
+              <Route path="developer/*" element={<SectionDeveloper />} />
+            </Routes>
+          ),
+        });
 
-      expect(screen.getByTestId("current-path").textContent).toBe(toolPath);
-      expect(screen.getByRole("button", { name: "Test lock screen" })).toBeVisible();
-      await user.click(screen.getByRole("button", { name: "Back" }));
-      expect(screen.getByTestId("current-path").textContent).toBe(backPath);
-    },
-  );
+        expect(screen.getByTestId("current-path").textContent).toBe(
+          isFlagEnabled ? `/settings/debug/${tool}` : legacyPath,
+        );
+        expect(screen.getByRole("button", { name: action })).toBeVisible();
+        await user.click(screen.getByRole("button", { name: "Back" }));
+        expect(screen.getByTestId("current-path").textContent).toBe(
+          isFlagEnabled ? "/settings/debug/featuresAndFlows" : "/settings/developer",
+        );
+      },
+    );
+  });
 
   it("opens a section at its own address", async () => {
     const { user } = renderDebug();
@@ -183,14 +248,16 @@ describe("Debug hub with newSettings on", () => {
   it("lists the desktop tools of Features and flows", () => {
     renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    expect(screen.getByText("(12)")).toBeVisible();
+    expect(screen.getByText("(14)")).toBeVisible();
     [
       "Product and release tours",
+      "Install set of apps",
       "Post-onboarding",
       "Lotties",
       "Device Intent Executor",
       "Info state playground",
       "Device action content playground",
+      "Device onboarding",
       "Large-screen upsell",
       "Device simulation",
       "Braze content cards",
@@ -314,13 +381,14 @@ describe("Debug hub with newSettings on", () => {
     expect(getEnv("DEBUG_THEME")).toBe(true);
   });
 
-  it("finds a category from the search and opens it", async () => {
+  it("excludes results matching only a category title", async () => {
     const { user } = renderDebug();
 
-    await user.type(screen.getByTestId("settings-debug-search"), "mock accounts");
-    await user.click(screen.getByTestId("settings-debug-section-generators"));
+    await user.type(screen.getByTestId("settings-debug-search"), "fe");
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
+    expect(screen.getByTestId("settings-debug-entry-featureFlags")).toBeVisible();
+    expect(screen.queryByTestId("settings-debug-section-featuresAndFlows")).toBeNull();
+    expect(screen.queryByTestId("settings-debug-entry-snackbars")).toBeNull();
   });
 
   it("opens the Developer page from an entry that has no screen of its own", async () => {
@@ -473,6 +541,92 @@ describe("Mock server transport", () => {
     await user.type(screen.getByTestId("settings-debug-search"), "mock server transport");
 
     expect(screen.getByTestId(toggleTestId)).toBeInTheDocument();
+  });
+});
+
+describe("Configuration rows moved from the Experimental settings", () => {
+  const route = "/settings/debug/configuration";
+
+  it("shows them in Configuration with the values of their env variables", () => {
+    renderDebug({ route });
+
+    [
+      "Extended account search",
+      "My Ledger provider",
+      "Deactivate EIP1559 minimum priority fee gate",
+      "Custom priority fee gate",
+      "Enable network logs",
+    ].forEach(title => expect(screen.getByText(title)).toBeVisible());
+    expect(screen.getByTestId("settings-debug-extended-account-search-toggle")).not.toBeChecked();
+    expect(screen.getByTestId("settings-debug-eip1559-minimum-fees-gate-toggle")).not.toBeChecked();
+    expect(screen.getByTestId("settings-debug-network-logs-toggle")).not.toBeChecked();
+    expect(screen.getByTestId("settings-debug-force-provider-input")).toHaveValue("1");
+    expect(screen.getByTestId("settings-debug-eip1559-priority-fee-lower-gate-input")).toHaveValue(
+      "85",
+    );
+  });
+
+  it.each([
+    ["settings-debug-extended-account-search-toggle", "SCAN_FOR_INVALID_PATHS", true],
+    ["settings-debug-eip1559-minimum-fees-gate-toggle", "EIP1559_MINIMUM_FEES_GATE", false],
+    ["settings-debug-network-logs-toggle", "ENABLE_NETWORK_LOGS", true],
+  ] as const)("writes %s to %s", async (toggleTestId, envName, expected) => {
+    const { user } = renderDebug({ route });
+
+    await user.click(screen.getByTestId(toggleTestId));
+
+    expect(getEnv(envName)).toBe(expected);
+    expect(screen.getByTestId(toggleTestId)).toBeChecked();
+  });
+
+  it("steps the My Ledger provider up and stores it in FORCE_PROVIDER", async () => {
+    const { user } = renderDebug({ route });
+
+    await user.click(screen.getByTestId("settings-debug-force-provider-increment"));
+
+    expect(getEnv("FORCE_PROVIDER")).toBe(2);
+    expect(mockSetProvider).toHaveBeenCalledWith(2);
+    expect(screen.getByTestId("settings-debug-force-provider-input")).toHaveValue("2");
+  });
+
+  it("stores the priority fee gate percentage as a ratio", async () => {
+    const { user } = renderDebug({ route });
+
+    await user.click(
+      screen.getByTestId("settings-debug-eip1559-priority-fee-lower-gate-decrement"),
+    );
+
+    expect(getEnv("EIP1559_PRIORITY_FEE_LOWER_GATE")).toBe(0.84);
+  });
+
+  it("steps the base fee multiplier up by 0.1", async () => {
+    const { user } = renderDebug({ route });
+
+    await user.click(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-increment"));
+
+    expect(getEnv("EIP1559_BASE_FEE_MULTIPLIER")).toBe(1.7);
+    expect(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-input")).toHaveValue(
+      "1.7",
+    );
+  });
+
+  it("stores a decimal typed in the base fee multiplier field", async () => {
+    const { user } = renderDebug({ route });
+    const input = screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-input");
+
+    await user.clear(input);
+    await user.type(input, "2.5{Enter}");
+
+    expect(getEnv("EIP1559_BASE_FEE_MULTIPLIER")).toBe(2.5);
+  });
+
+  it("finds network logs from the search and keeps it usable", async () => {
+    const { user } = renderDebug();
+
+    await user.type(screen.getByTestId("settings-debug-search"), "network logs");
+    await user.click(screen.getByTestId("settings-debug-network-logs-toggle"));
+
+    expect(getEnv("ENABLE_NETWORK_LOGS")).toBe(true);
   });
 });
 

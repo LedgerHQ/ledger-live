@@ -86,6 +86,9 @@ module.exports = new Proxy(
                 muted: "#f5f5f5",
                 mutedPressed: "#e0e0e0",
               },
+              border: {
+                active: "#BBB0FF",
+              },
             },
           },
         });

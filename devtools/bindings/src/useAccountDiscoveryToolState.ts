@@ -43,6 +43,7 @@ import {
   type Intent,
   type IntentPlatformDefinition,
 } from "@features/platform-device-intent";
+import { createCompleteAccountsIntentDefinition } from "@features/platform-intent-complete-accounts";
 import {
   createScanAccountsIntentDefinition,
   type ScanAccountsIntentInput,
@@ -65,7 +66,6 @@ export type AccountDiscoveryIntent = Intent<AccountDiscoveryJobState, Input, und
 export const accountDiscoveryIntentDefinition =
   createScanAccountsIntentDefinition<DiscoveredAccount>();
 
-/** The completion step reuses the scan job: its items are the completion events. */
 export type AccountCompletionJobState = ScanAccountsIntentJobState<AccountCompletionEvent>;
 type CompletionInput = ScanAccountsIntentInput<AccountCompletionEvent>;
 type CompletionResult = ScanAccountsIntentResult<AccountCompletionEvent>;
@@ -83,10 +83,8 @@ export type AccountCompletionIntent = Intent<
   CompletionResult
 >;
 
-export const accountCompletionIntentDefinition = {
-  ...createScanAccountsIntentDefinition<AccountCompletionEvent>(),
-  label: "Complete accounts",
-};
+export const accountCompletionIntentDefinition =
+  createCompleteAccountsIntentDefinition<AccountCompletionEvent>();
 
 export type AccountDiscoveryInputs = {
   currencies: AccountDiscoveryToolProps["currencies"];

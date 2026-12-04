@@ -9,8 +9,7 @@ jest.mock("~/renderer/modals/Send/steps/GenericStepConnectDevice", () => ({
   default: () => <div data-testid="generic-step-connect-device" />,
 }));
 
-const limitZero =
-  "Your device will show a trust limit of 0. That's how the XRP Ledger removes a token.";
+const limitZero = "Your device will show a trust limit of 0. That's how the XRPL removes a token.";
 
 describe("StepRemoveConnectDevice", () => {
   it("tells an IOU holder the device shows a trust limit of 0", () => {

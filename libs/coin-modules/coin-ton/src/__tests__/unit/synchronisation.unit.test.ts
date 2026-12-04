@@ -10,9 +10,8 @@ import type { OperationType, SyncConfig } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { setCoinConfig } from "../../config";
-import { getAccountShape, postSync } from "../../synchronisation";
-import { TON_API_MOCKED, mockTonConfig } from "../../test/context";
+import { makeGetAccountShape, postSync } from "../../synchronisation";
+import { TON_API_MOCKED, createMockTonContext, mockTonConfig } from "../../test/context";
 import {
   NOT_MASTER_RAW,
   OWNER,
@@ -24,6 +23,8 @@ import {
   jettonIn,
   jettonInTrace,
   jettonNotifyTx,
+  jettonOut,
+  jettonOutTrace,
   jettonSendTx,
   rejectedSendTrace,
 } from "../../test/history.fixtures";
@@ -110,9 +111,9 @@ const NOT_TOKEN = {
 
 describe("getAccountShape", () => {
   const server = setupServer();
+  const getAccountShape = makeGetAccountShape(createMockTonContext());
 
   beforeAll(() => {
-    setCoinConfig(() => mockTonConfig);
     setCryptoAssetsStore({
       findTokenById: async id => (id === NOT_TOKEN.id ? NOT_TOKEN : undefined),
       findTokenByAddressInCurrency: async () => NOT_TOKEN,
@@ -128,24 +129,27 @@ describe("getAccountShape", () => {
     transactions,
     transfers = [],
     traces = [],
+    api = TON_API_MOCKED,
+    messageHash,
   }: {
     transactions: { lt: string }[];
     transfers?: { transaction_lt: string }[];
     traces?: { trace_id: string }[];
+    api?: string;
+    /** The hash of the message that started each jetton transfer, as the indexer reports it. */
+    messageHash?: string;
   }) =>
     server.use(
-      http.get(`${TON_API_MOCKED}/masterchainInfo`, () =>
-        HttpResponse.json({ last: { seqno: 40170400 } }),
-      ),
-      http.get(`${TON_API_MOCKED}/account`, () =>
+      http.get(`${api}/masterchainInfo`, () => HttpResponse.json({ last: { seqno: 40170400 } })),
+      http.get(`${api}/account`, () =>
         HttpResponse.json({
           balance: "1000000000",
           last_transaction_lt: transactions[0].lt,
           status: "active",
         }),
       ),
-      http.get(`${TON_API_MOCKED}/wallet`, () => HttpResponse.json({ seqno: 3 })),
-      http.get(`${TON_API_MOCKED}/transactions`, ({ request }) =>
+      http.get(`${api}/wallet`, () => HttpResponse.json({ seqno: 3 })),
+      http.get(`${api}/transactions`, ({ request }) =>
         HttpResponse.json({
           transactions: endLt(request)
             ? transactions.filter(tx => tx.lt === endLt(request))
@@ -153,21 +157,24 @@ describe("getAccountShape", () => {
           address_book: {},
         }),
       ),
-      http.get(`${TON_API_MOCKED}/jetton/transfers`, ({ request }) =>
+      http.get(`${api}/jetton/transfers`, ({ request }) =>
         HttpResponse.json({
           jetton_transfers: endLt(request)
             ? transfers.filter(row => row.transaction_lt === endLt(request))
             : transfers,
         }),
       ),
-      http.get(`${TON_API_MOCKED}/adjacentTransactions`, () =>
-        HttpResponse.json({ transactions: [], address_book: {} }),
+      http.get(`${api}/adjacentTransactions`, () =>
+        HttpResponse.json({
+          transactions: messageHash ? [{ in_msg: { hash: messageHash } }] : [],
+          address_book: {},
+        }),
       ),
-      http.get(`${TON_API_MOCKED}/traces`, ({ request }) => {
+      http.get(`${api}/traces`, ({ request }) => {
         const ids = new URL(request.url).searchParams.getAll("trace_id");
         return HttpResponse.json({ traces: traces.filter(trace => ids.includes(trace.trace_id)) });
       }),
-      http.get(`${TON_API_MOCKED}/jetton/wallets`, () =>
+      http.get(`${api}/jetton/wallets`, () =>
         HttpResponse.json({
           jetton_wallets: [
             {
@@ -181,8 +188,8 @@ describe("getAccountShape", () => {
       ),
     );
 
-  const syncShape = () =>
-    getAccountShape(
+  const syncShape = (shape = getAccountShape) =>
+    shape(
       {
         address: OWNER,
         currency: getCryptoCurrencyById("ton"),
@@ -219,5 +226,50 @@ describe("getAccountShape", () => {
     expect(shape.operations?.map(op => [op.type, op.hasFailed, op.value, op.fee])).toEqual([
       ["FEES", true, new BigNumber(5201342), new BigNumber(5201342)],
     ]);
+  });
+
+  it("keys a sent jetton by the message hash of the indexer it syncs from", async () => {
+    const OTHER_API = "https://other.mocked/api/v3";
+    const history = {
+      transactions: [jettonSendTx],
+      transfers: [jettonOut],
+      traces: [jettonOutTrace],
+    };
+    serveHistory({ ...history, messageHash: "message-from-first-indexer" });
+    serveHistory({ ...history, api: OTHER_API, messageHash: "message-from-other-indexer" });
+    let url = TON_API_MOCKED;
+    const shape = makeGetAccountShape({
+      ...createMockTonContext(),
+      config: () => Promise.resolve({ ...mockTonConfig, node: { url } }),
+    });
+    const sentJettonIdIs = async (messageHash: string) => {
+      const [tokenAccount] = (await syncShape(shape)).subAccounts ?? [];
+      const sent = tokenAccount.operations.find(op => op.type === "OUT");
+      expect(sent?.id).toBe(encodeOperationId(tokenAccount.id, messageHash, "OUT"));
+    };
+
+    await sentJettonIdIs("message-from-first-indexer");
+    url = OTHER_API;
+    await sentJettonIdIs("message-from-other-indexer");
+  });
+
+  it("pages the history by the configured maxTxQuery", async () => {
+    serveHistory({ transactions: [abortedSendRetryTx, abortedSendTx] });
+    const limits: (string | null)[] = [];
+    server.use(
+      http.get(`${TON_API_MOCKED}/transactions`, ({ request }) => {
+        limits.push(new URL(request.url).searchParams.get("limit"));
+        return HttpResponse.json({ transactions: [abortedSendRetryTx], address_book: {} });
+      }),
+    );
+
+    await syncShape(
+      makeGetAccountShape(
+        createMockTonContext({ ...mockTonConfig, node: { url: TON_API_MOCKED, maxTxQuery: 50 } }),
+      ),
+    );
+
+    expect(limits.length).toBeGreaterThan(0);
+    expect(new Set(limits)).toEqual(new Set(["50"]));
   });
 });

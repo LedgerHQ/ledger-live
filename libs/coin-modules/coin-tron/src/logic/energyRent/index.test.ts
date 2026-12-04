@@ -3,6 +3,7 @@ import BigNumber from "bignumber.js";
 import { type TronCoinConfig } from "../../config";
 import {
   addTronRentRecord,
+  checkEligibility,
   myPayOrder,
   queryPreorderInfo,
   uploadHash,
@@ -20,6 +21,7 @@ import {
   awaitEnergyDelivery,
   awaitEnergyDeliveryWith,
   broadcastEnergyRentTransaction,
+  checkEnergyRentEligibility,
   craftEnergyRentTransaction,
   getEnergyProvider,
   getEnergyRentQuote,
@@ -36,6 +38,7 @@ jest.mock("../../network/tronify", () => ({
   addTronRentRecord: jest.fn(),
   uploadHash: jest.fn(),
   myPayOrder: jest.fn(),
+  checkEligibility: jest.fn(),
 }));
 
 // Mocked so tests can drive the decoded shape without constructing real TRON tx bytes.
@@ -57,6 +60,7 @@ const mockedGetTronAccountNetwork = getTronAccountNetwork as jest.MockedFunction
 
 const mockedQueryPreorderInfo = queryPreorderInfo as jest.MockedFunction<typeof queryPreorderInfo>;
 const mockedAddTronRentRecord = addTronRentRecord as jest.MockedFunction<typeof addTronRentRecord>;
+const mockedCheckEligibility = checkEligibility as jest.MockedFunction<typeof checkEligibility>;
 const mockedUploadHash = uploadHash as jest.MockedFunction<typeof uploadHash>;
 const mockedMyPayOrder = myPayOrder as jest.MockedFunction<typeof myPayOrder>;
 const mockedDecodeTransaction = decodeTransaction as jest.MockedFunction<typeof decodeTransaction>;
@@ -956,6 +960,35 @@ describe("energyRent provider switch", () => {
         fromHash: "abc",
         signedData: signedTransaction,
       });
+    });
+  });
+
+  describe("checkEnergyRentEligibility", () => {
+    it.each(["allowed", "blocked"] as const)("passes Tronify's %s answer through", async answer => {
+      mockedCheckEligibility.mockResolvedValueOnce(answer);
+
+      await expect(checkEnergyRentEligibility(mockLogger, config)).resolves.toBe(answer);
+      expect(mockedCheckEligibility).toHaveBeenCalledWith(mockLogger, config);
+    });
+
+    it("rejects when the check fails", async () => {
+      mockedCheckEligibility.mockRejectedValueOnce(new TronifyApiError("down", { resCode: 500 }));
+
+      await expect(checkEnergyRentEligibility(mockLogger, config)).rejects.toBeInstanceOf(
+        TronifyApiError,
+      );
+    });
+
+    it("rejects when no provider is configured, without calling Tronify", async () => {
+      config = {
+        status: { type: "active" },
+        explorer: { url: "https://tron.coin.ledger.com" },
+      } as unknown as TronCoinConfig;
+
+      await expect(checkEnergyRentEligibility(mockLogger, config)).rejects.toBeInstanceOf(
+        EnergyRentProviderNotConfigured,
+      );
+      expect(mockedCheckEligibility).not.toHaveBeenCalled();
     });
   });
 

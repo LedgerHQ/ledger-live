@@ -73,7 +73,7 @@ const teamPlatform = {
     desc: "Show JS thread stall monitor overlay",
   },
   CLOUD_SYNC_API_STAGING: {
-    def: "https://cloud-sync-backend.api.aws.stg.ldg-tech.com",
+    def: "https://cloud-sync-backend.api.ledger-test.com",
     parser: stringParser,
     desc: "wallet sync api staging base url",
   },
@@ -83,7 +83,7 @@ const teamPlatform = {
     desc: "wallet sync api production base url",
   },
   TRUSTCHAIN_API_STAGING: {
-    def: "https://trustchain-backend.api.aws.stg.ldg-tech.com",
+    def: "https://trustchain-backend.api.ledger-test.com",
     parser: stringParser,
     desc: "Trustchain API Staging",
   },

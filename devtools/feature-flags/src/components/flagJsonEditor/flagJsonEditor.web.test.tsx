@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@support/jest/devtools/web";
 import userEvent from "@testing-library/user-event";
 import type { DiffLine } from "../../utils";
+import { listFlagParams } from "../flagParamsList/flagParams";
 import { FlagJsonEditor } from "./flagJsonEditor";
 import type { FlagJsonEditorProps } from "./flagJsonEditor";
 
@@ -18,10 +19,46 @@ const makeProps = (overrides: Partial<FlagJsonEditorProps> = {}): FlagJsonEditor
   diffJson,
   diffBaseline: "default",
   setDiffBaseline: jest.fn(),
+  params: [],
   ...overrides,
 });
 
+const params = listFlagParams({ enabled: true, params: { analyticsBanner: true } }, undefined);
+
 describe("FlagJsonEditor", () => {
+  describe("params tab", () => {
+    it("opens on the params of a flag that has some", () => {
+      render(<FlagJsonEditor {...makeProps({ params })} />);
+
+      expect(screen.getByRole("button", { name: "Params" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(screen.getByRole("region", { name: "Params" })).toHaveTextContent("analyticsBanner");
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    });
+
+    it("switches to the JSON editor from its tab", async () => {
+      const user = userEvent.setup();
+      render(<FlagJsonEditor {...makeProps({ params })} />);
+
+      await user.click(screen.getByRole("button", { name: "JSON Editor" }));
+
+      expect(screen.getByRole("textbox")).toHaveValue('{ "enabled": true }');
+      expect(screen.queryByRole("region", { name: "Params" })).not.toBeInTheDocument();
+    });
+
+    it("has no params tab for a flag without params", () => {
+      render(<FlagJsonEditor {...makeProps()} />);
+
+      expect(screen.queryByRole("button", { name: "Params" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "JSON Editor" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    });
+  });
+
   describe("editor view (default)", () => {
     it("renders the textarea with the current value", () => {
       render(<FlagJsonEditor {...makeProps()} />);

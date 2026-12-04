@@ -26,7 +26,13 @@ const SWAP_API_BASE = 'SWAP_API_BASE="https://swap.ledger.com/v5"';
 // FORCE_DEBUG_VISIBLE only shows Settings > Debug: the startup is read from the device log.
 const TEST_ONLY_KEY =
   /^(MOCK|DETOX|MOCK_COUNTERVALUES|DISABLE_YELLOW_BOX|FEATURE_FLAGS|FORCE_DEBUG_VISIBLE|SIMCTL_CHILD_\w*)=/;
-const TEST_MODE_KEY = /^\s*(?:export\s+)?(?:MOCK|DETOX|MOCK_COUNTERVALUES)\s*=/;
+const E2E_KEY = /^\s*(?:export\s+)?E2E\s*=/;
+const TEST_MODE_KEY = /^\s*(?:export\s+)?(?:MOCK|DETOX|MOCK_COUNTERVALUES|E2E)\s*=/;
+
+/** Whether the env file assigns E2E, whatever the spacing or value: any value starts the bridge. */
+export const setsE2e = (envFile: string): boolean =>
+  linesOf(envFile).some(line => E2E_KEY.test(line));
+
 // known-regression's build B: LIVE-36190, the only regression it re-adds.
 const REGRESSIONS = new Set(["LIVE-36190"]);
 
@@ -64,7 +70,7 @@ export function prodLikeEnv(envFile: string): { text: string; removed: string[];
     return [SWAP_API_BASE];
   });
   if (lines.some(line => TEST_MODE_KEY.test(line))) {
-    throw new StepFailure("the env file still sets MOCK, DETOX or MOCK_COUNTERVALUES");
+    throw new StepFailure("the env file still sets MOCK, DETOX, MOCK_COUNTERVALUES or E2E");
   }
   return { text: textOf(lines), removed, swap };
 }
@@ -79,15 +85,17 @@ export function readdLive36190(dbSave: string): string {
 }
 
 export const BRIDGE_IMPORT = 'import { init } from "~/e2e/bridge/client";';
-// The E2E bridge's only start: the prod-like env file has no DETOX, so measured launches run none
-// of it. Each measured ref is checked, as the checkout's app-contract test covers only its own.
-export const DETOX_BRIDGE_BLOCK = [
+// The E2E bridge's only start: the prod-like env file has neither E2E nor DETOX, so measured launches
+// run none of it. Each measured ref is checked, as the checkout's app-contract test covers only its own.
+export const BRIDGE_CONDITIONS = ["Config.DETOX", "Config.E2E || Config.DETOX"];
+export const bridgeBlock = (condition: string) => [
   "  onInitFinished = () => {",
-  "    if (Config.DETOX) {",
+  `    if (${condition}) {`,
   "      init();",
   "    }",
   "  };",
 ];
+export const DETOX_BRIDGE_BLOCK = bridgeBlock(BRIDGE_CONDITIONS[0]);
 // A bare init() call: not Sentry.init() or another object's.
 const callsBridgeInit = (line: string) => /(^|[^.\w])init\(\)/.test(line);
 
@@ -95,7 +103,9 @@ const callsBridgeInit = (line: string) => /(^|[^.\w])init\(\)/.test(line);
 export function startsBridgeOnlyWithDetox(index: string): boolean {
   const lines = linesOf(index);
   const blocks = indexesOf(lines, i =>
-    DETOX_BRIDGE_BLOCK.every((line, k) => lines[i + k] === line),
+    BRIDGE_CONDITIONS.some(condition =>
+      bridgeBlock(condition).every((line, k) => lines[i + k] === line),
+    ),
   );
   return (
     countLines(lines, line => line === BRIDGE_IMPORT) === 1 &&
@@ -158,7 +168,7 @@ function checkApp(files: AppFiles, regression: string): void {
   requireOne(files.jsStart, JS_START_LINE, "JS start");
   if (!startsBridgeOnlyWithDetox(read(files.index))) {
     throw new StepFailure(
-      `${files.index} must start the E2E bridge (init()) only in onInitFinished's Config.DETOX block, or measured launches may run it`,
+      `${files.index} must start the E2E bridge (init()) only in onInitFinished's Config.DETOX (or Config.E2E || Config.DETOX) block, or measured launches may run it`,
     );
   }
   if (regression) checkLive36190(files.dbSave);
@@ -166,6 +176,9 @@ function checkApp(files: AppFiles, regression: string): void {
     if (exactly(files.env, line) !== 1) {
       throw new StepFailure(`expected one '${line}' line in ${files.env}`);
     }
+  }
+  if (setsE2e(read(files.env))) {
+    throw new StepFailure(`${files.env} sets E2E, which starts the E2E bridge`);
   }
   if (countLines(linesOf(read(files.packageJson)), isE2eBuildWithDetox) > 1) {
     throw new StepFailure(`more than one e2e:build line sets DETOX=1 in ${files.packageJson}`);

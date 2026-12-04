@@ -135,11 +135,11 @@ beforeEach(() => {
 
 describe("Settings Security section", () => {
   describe("rows", () => {
-    it("shows hide balance, App lock, biometrics and MEV protection with its link", async () => {
+    it("shows hide balance, Password, biometrics and MEV protection with its link", async () => {
       await openSecurity(revamped());
 
       expect(await screen.findByText("Hide balance")).toBeVisible();
-      expect(screen.getByText("App lock")).toBeVisible();
+      expect(screen.getByText("Password")).toBeVisible();
       expect(await screen.findByText("Face ID")).toBeVisible();
       expect(screen.getByText("MEV protection")).toBeVisible();
       expect(screen.getByText("Learn more")).toBeVisible();
@@ -302,7 +302,7 @@ describe("Settings Security section", () => {
       await openSecurity(legacy({ hasPassword: false }));
 
       expect(await screen.findByTestId(BIOMETRICS_TOGGLE)).toBeDisabled();
-      expect(screen.getByText('To enable Face ID, turn on "App lock".')).toBeVisible();
+      expect(screen.getByText('To enable Face ID, turn on "Password".')).toBeVisible();
     });
 
     it("offers biometrics once a password is set", async () => {

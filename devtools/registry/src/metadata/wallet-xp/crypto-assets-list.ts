@@ -3,7 +3,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { CryptoAssetsListToolProps } from "@devtools/crypto-assets-list";
 
 export const cryptoAssetsList: ToolMetadata = {
-  label: "Crypto Assets List",
+  label: "Crypto assets list",
   kind: ToolKind.API,
   category: Category.APIS,
   owner: "Wallet XP",

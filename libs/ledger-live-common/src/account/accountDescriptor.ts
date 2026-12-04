@@ -1,4 +1,5 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
+import type { z } from "zod";
 import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountContext } from "@domain/entity-account-context";
 import type { CompositeAccountKey } from "../coin-modules/types";
@@ -25,6 +26,8 @@ import {
   getAccountDescriptorType,
   getCompositeAccountKey,
   getLegacyAccountContext,
+  hasAccountReceive,
+  isCoinModuleRegistered,
   loadAddressFromKeyForFamily,
 } from "../coin-modules/registry";
 
@@ -122,6 +125,18 @@ export async function addressFromKey(currencyId: string, key: string): Promise<A
   return AddressSchema.parse(derive(key));
 }
 
+/** Whether the descriptor key is the address the account receives on, which the device shows at the descriptor path. */
+export function keyIsReceiveAddress({ type, network }: AccountDescriptor): boolean {
+  if (type !== "address") return false;
+  const family = getCryptoCurrencyById(currencyIdFromNetwork(network)).family;
+  return (
+    isCoinModuleRegistered(family) &&
+    !getCompositeAccountKey(family) &&
+    !PUBLIC_KEY_FAMILIES.has(family) &&
+    !hasAccountReceive(family)
+  );
+}
+
 function compositeKeyParts(
   compositeKey: CompositeAccountKey,
   key: string,
@@ -203,7 +218,7 @@ function descriptorKeyOf(
     : account.freshAddress;
 }
 
-function buildDescriptor(account: LegacyAccountIdentity): AccountDescriptor {
+function buildDescriptor(account: LegacyAccountIdentity): z.input<typeof AccountDescriptorSchema> {
   const currency = getCryptoCurrencyById(account.currency.id);
   const network = networkFromCurrencyId(CryptoCurrencyIdSchema.parse(account.currency.id));
   const derivationMode = asDerivationMode(account.derivationMode);

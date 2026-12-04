@@ -50,6 +50,7 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   moreFeatures: ScreenName.DebugFeatures,
 
   featureFlags: { name: ScreenName.DebugDevTools, params: { toolId: "feature-flags" } },
+  appToggles: { name: ScreenName.DebugDevTools, params: { toolId: "app-toggles" } },
   env: { name: ScreenName.DebugDevTools, params: { toolId: "env" } },
   coinConfig: { name: ScreenName.DebugDevTools, params: { toolId: "coin-config" } },
   moreConfiguration: ScreenName.DebugConfiguration,
@@ -69,7 +70,6 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
 
   mockAccounts: ScreenName.DebugMockGenerateAccounts,
   mockAccountsByType: ScreenName.DebugMockGenerateAccountsByType,
-  moreGenerators: ScreenName.DebugGenerators,
 } as const satisfies Record<DebugScreenId<"mobile">, MobileDebugRoute>;
 
 export function getMobileDebugRoute(screen: DebugScreenId): MobileDebugRoute | undefined {

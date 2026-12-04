@@ -18,11 +18,21 @@ export type DebugToolOrder = "catalog" | "alphabetical";
 export type SettingsDebugRowId =
   | "userId"
   | "jsEngine"
+  | "resetOnboardingState"
+  | "skipOnboarding"
   | "analyticsConsole"
   | "themeToggle"
   | "recoverDeeplinks"
+  | "restoreSettings"
+  | "forgetDevices"
   | "mockServerTransport"
-  | "jsThreadMonitor";
+  | "jsThreadMonitor"
+  | "extendedAccountSearch"
+  | "forceProvider"
+  | "eip1559MinimumFeesGate"
+  | "eip1559PriorityFeeLowerGate"
+  | "eip1559BaseFeeMultiplier"
+  | "networkLogs";
 
 export const DEBUG_MENU_LAYOUTS = ["grid", "list"] as const;
 

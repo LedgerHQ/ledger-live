@@ -4,6 +4,7 @@ import { copyToClipboard } from "@shared/clipboard";
 import { useSettingsDebugLabels } from "../copy/useSettingsDebugLabels";
 import type { SettingsDebugRowId } from "../model/debugVocabulary";
 import type { SettingsDebugPort } from "../ports";
+import { useEnvDebugRows } from "./useEnvDebugRows";
 
 const COPIED_FEEDBACK_DURATION_MS = 2000;
 
@@ -21,7 +22,10 @@ export function useSettingsDebugRows(
     mockServerTransport,
     jsThreadMonitor,
   } = port.values;
+  const { resetOnboardingState, skipOnboarding } = port;
   const labels = useSettingsDebugLabels();
+  const envRows = useEnvDebugRows(port, labels);
+  const destructiveTag = { label: labels.destructiveTag, appearance: "warning" as const };
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -81,6 +85,29 @@ export function useSettingsDebugRows(
           },
         ]
       : []),
+    ...(resetOnboardingState
+      ? [
+          {
+            id: "resetOnboardingState" as const,
+            title: labels.resetOnboardingState.title,
+            description: labels.resetOnboardingState.description,
+            tag: destructiveTag,
+            onSelect: resetOnboardingState,
+            testID: "settings-debug-reset-onboarding-state",
+          },
+        ]
+      : []),
+    ...(skipOnboarding
+      ? [
+          {
+            id: "skipOnboarding" as const,
+            title: labels.skipOnboarding.title,
+            description: labels.skipOnboarding.description,
+            onSelect: skipOnboarding,
+            testID: "settings-debug-skip-onboarding",
+          },
+        ]
+      : []),
     {
       id: "analyticsConsole",
       title: labels.analyticsConsole.title,
@@ -110,6 +137,7 @@ export function useSettingsDebugRows(
           },
         ]
       : []),
+    ...envRows,
     ...(mockServerTransport === undefined
       ? []
       : [
@@ -140,5 +168,19 @@ export function useSettingsDebugRows(
             testID: "settings-debug-js-thread-monitor",
           },
         ]),
+    {
+      id: "restoreSettings",
+      title: labels.restoreSettings,
+      tag: destructiveTag,
+      onSelect: port.restoreSettings,
+      testID: "settings-debug-restore-settings",
+    },
+    {
+      id: "forgetDevices",
+      title: labels.forgetDevices,
+      tag: destructiveTag,
+      onSelect: port.forgetDevices,
+      testID: "settings-debug-forget-devices",
+    },
   ];
 }

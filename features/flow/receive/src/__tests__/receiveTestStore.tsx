@@ -109,6 +109,8 @@ const receiveTestResources = {
           hederaTokenAssociation:
             "In order to receive HTS tokens, your account needs to be associated. If you did not already associate your account with the HTS token that you want to receive, start the token association flow.",
           hederaTokenAssociationAction: "Associate token",
+          xrpAddToken: "To receive a new XRPL token, add it to your account first.",
+          xrpAddTokenAction: "Add token",
           unverifiableAddress:
             "Your Ledger device can't display this address. Check it on the explorer before sharing it.",
           learnMore: "Learn more",

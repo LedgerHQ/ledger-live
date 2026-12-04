@@ -36,7 +36,7 @@ PODS:
     - BrazeKit (= 19.1.0)
   - BrazeUI (19.1.0):
     - BrazeKit (= 19.1.0)
-  - callstack-repack (5.4.2):
+  - callstack-repack (5.4.6):
     - boost
     - DoubleConversion
     - fast_float
@@ -3964,7 +3964,7 @@ PODS:
 DEPENDENCIES:
   - "boost (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/boost.podspec`)"
   - "braze-react-native-sdk (from `../../../node_modules/.pnpm/@braze+react-native-sdk@24.0.0/node_modules/@braze/react-native-sdk`)"
-  - "callstack-repack (from `../../../node_modules/.pnpm/@callstack+repack@5.4.2_patch_hash=5bcd139af7a7_7635b27719fe8ed253c5969c22de26ef/node_modules/@callstack/repack`)"
+  - "callstack-repack (from `../../../node_modules/.pnpm/@callstack+repack@5.4.6_patch_hash=5bcd139af7a7_9ee44f458de67aa8a5593133d0301eb1/node_modules/@callstack/repack`)"
   - "DatadogSDKReactNative (from `../../../node_modules/.pnpm/@datadog+mobile-react-native@3.7.0_react-native_cf4626f921f454b4993be406afdce77a/node_modules/@datadog/mobile-react-native`)"
   - "DoubleConversion (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/DoubleConversion.podspec`)"
   - "EXApplication (from `../../../node_modules/.pnpm/expo-application@57.0.3_expo@57.0.31_patch_hash_ca483dab5f7ebdb534d7ea3d57bc4a4d/node_modules/expo-application/ios`)"
@@ -4155,7 +4155,7 @@ EXTERNAL SOURCES:
   braze-react-native-sdk:
     :path: "../../../node_modules/.pnpm/@braze+react-native-sdk@24.0.0/node_modules/@braze/react-native-sdk"
   callstack-repack:
-    :path: "../../../node_modules/.pnpm/@callstack+repack@5.4.2_patch_hash=5bcd139af7a7_7635b27719fe8ed253c5969c22de26ef/node_modules/@callstack/repack"
+    :path: "../../../node_modules/.pnpm/@callstack+repack@5.4.6_patch_hash=5bcd139af7a7_9ee44f458de67aa8a5593133d0301eb1/node_modules/@callstack/repack"
   DatadogSDKReactNative:
     :path: "../../../node_modules/.pnpm/@datadog+mobile-react-native@3.7.0_react-native_cf4626f921f454b4993be406afdce77a/node_modules/@datadog/mobile-react-native"
   DoubleConversion:
@@ -4444,7 +4444,7 @@ SPEC CHECKSUMS:
   BrazeKit: 4b8ff46fa994f2169752022d5ad814658d1c4a50
   BrazeLocation: 0779bcdcbcf4787a5cf6897631ac15d397727814
   BrazeUI: 6d33bc7ba2afa327c1d2beef167b85628cb0f434
-  callstack-repack: 4b006eeafeda87a9c2ea8785f578e6a24fdb44bb
+  callstack-repack: 0ca9e70f495abe7d41437805a5f823b0431f24c4
   CocoaAsyncSocket: 065fd1e645c7abab64f7a6a2007a48038fdc6a99
   DatadogCore: 7eed8fbaaa1575503c389f343c230858343c8baf
   DatadogCrashReporting: 04f3c3a5bfd9921aef4d44b4ab80accb39c84ddb

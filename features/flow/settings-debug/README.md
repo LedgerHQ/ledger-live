@@ -22,10 +22,11 @@ display order. Everything else derives from it: the ids, the platform-specific s
 
 `resolveDestination(node, platform)` follows redirects and returns what the app opens: `hub`,
 `menu` or `screen`. The package never navigates: the app provides `DebugNavigationPort.open`, and
-maps each `screen` to a route or an address, or on desktop to a modal that takes no data. Both maps
-are typed on the screens of their platform, so a tool without a target does not compile.
+maps each `screen` to a route or an address, or on desktop to a modal that takes no data or a
+drawer. Both maps are typed on the screens of their platform, so a tool without a target does not
+compile.
 
-The leading tools of Configuration (Feature flags, Environment variables, Coin config) are
+The leading tools of Configuration (Feature flags, App toggles, Environment variables, Coin config) are
 shortcuts: each opens DevTools on one of its tools. The package knows only their screen ids; the
 app maps each one to DevTools and the id of the tool to open.
 
@@ -39,9 +40,9 @@ go anywhere in its list, and a leading tool cannot go there. The "More ..." tool
 
 ## Search
 
-Every word must match the title of a category, or the title, a tag (English id) or the category of
-a tool. Typing a category lists it, then its tools. The rows this package already shows (User ID,
-Analytics Console, Theme Toggle) are found too and stay usable in the results.
+Search matches every query word, in any order, against a visible tool or setting title. Exact words
+rank first, then prefixes, then substrings. From three letters, a word can also skip letters or swap
+two adjacent ones within a title word. Inline settings stay usable in the results.
 
 ## Port
 
@@ -52,8 +53,9 @@ Analytics Console, Theme Toggle) are found too and stay usable in the results.
   `hooks/useSettingsDebugRows.ts`, the file allowed in
   `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
   `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`,
-  `values.jsThreadMonitor`, and
+  `values.jsThreadMonitor`, the env values of Configuration below, and
   `setValue({ key, value })`, which the app stores.
+- `resetOnboardingState?()`, `skipOnboarding?()`: optional actions of Configuration.
 
 The user id shows in Information, the two toggles and the Recover deeplinks environment in
 Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover feature flag
@@ -61,17 +63,29 @@ Configuration. `values.recoverDeeplinks` is the `protectId` of the app's Recover
 turns the production deeplinks on with a flag override, and off by removing it. The row is hidden
 when the app has no such flag.
 
+`resetOnboardingState` and `skipOnboarding` are optional actions: the Configuration rows of the same
+name run them, and are hidden when the app does not provide them, as desktop does. The app sets the
+onboarding as never completed or as completed, then restarts. Reset is tagged as erasing data.
+
 `values.mockServerTransport` is the Mock server transport toggle of Connectivity. The app turns the
 device mock server transport on or off, and restarts if it needs to. The row is hidden when the app
 leaves it undefined, as mobile does. Connectivity shows on desktop because the catalog lists this row
 in it (`SETTINGS_DEBUG_ROWS`), even when the row is hidden.
+
+Configuration also holds the env rows of the legacy Experimental settings, each bound to its env
+variable by the app: `extendedAccountSearch` (`SCAN_FOR_INVALID_PATHS`, hidden when undefined, as
+on mobile), `forceProvider` (`FORCE_PROVIDER`, a stepper; the app also sets the provider of the
+Device Management Kit), `eip1559MinimumFeesGate` (`EIP1559_MINIMUM_FEES_GATE`, shown as a
+"Deactivate" switch), `eip1559PriorityFeeLowerGate` (`EIP1559_PRIORITY_FEE_LOWER_GATE`, a ratio the
+row steps as a percentage), `eip1559BaseFeeMultiplier` (`EIP1559_BASE_FEE_MULTIPLIER`, a
+stepper from 0 to 10 by 0.1) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
 
 `values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
 JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
 
 Each row of `SETTINGS_DEBUG_ROWS` lists its `platforms`, like a tool. A section shows on a platform
 when it has a tool or a settings row of that platform: the JS thread monitor is mobile only, so
-desktop has no Performance section.
+desktop has no Performance section. Reset and Skip onboarding are mobile only too.
 
 ## Tools in this package
 
@@ -106,12 +120,18 @@ after a confirmation. Its `MockAccountsToolPort`:
   `empty`, `stablecoins` or `stocks`), replaces the wallet's accounts and resolves with how many it
   generated. A rejection shows an error.
 
+`RemoveAllAccountsRow` (Mock accounts section, both platforms) is the "Remove all accounts" row:
+both apps pass it as a child of the Mock accounts `DebugSectionMenu`, after a destructive
+confirmation. Props: `removeAllAccounts()`, which the app implements by clearing the accounts of its
+store. The sheet stays open, both actions disabled, until it settles.
+
 ## Exports
 
 | Export                                                       | Purpose                              |
 | ------------------------------------------------------------ | ------------------------------------ |
 | `DebugHub`, `DebugSectionMenu`                               | The hub and one category             |
 | `PostOnboardingTool`                                         | The post-onboarding tool             |
+| `RemoveAllAccountsRow`, `RemoveAllAccountsRowProps`          | The "Remove all accounts" row        |
 | `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
 | `MockAccountsToolPort`, `MockAccountsRequest`                | What the mock accounts tool needs    |
 | `resolveDestination`, `toDebugPath`, `parseDebugPath`        | Destination and address of a node    |
@@ -121,6 +141,17 @@ after a confirmation. Its `MockAccountsToolPort`:
 
 `MockAccountsTool` is the mock accounts tool above, with its `MockAccountsToolProps` (`port`,
 `onBack`).
+
+`DeviceOnboardingQaTool` is the device onboarding QA panel: the switches that feed the onboarding
+machine, the Connect button, the last exit and the funnel slot. It runs `useDeviceOnboardingRun`
+from `@features/platform-device-onboarding`. Its props are `port`, `renderFunnel(funnel)` (the app
+mounts the funnel, `funnel` being a `DeviceOnboardingQaFunnelProps`) and the optional `onBack` and
+`testID`. Its `DeviceOnboardingQaToolPort`, generic over the device type:
+
+- `dmk`, `connector`, `createPorts`: the Device Management Kit, the device connector and the ports
+  factory the run needs. The app owns them because they depend on its device stack.
+- `initialMachineInputs`: the starting state of the three machine switches.
+- `isReadOnly`: whether no device was onboarded yet, reported to the funnel at entry.
 
 `AppJsonImporter` is the "Load app.json" row. The desktop app passes it as a child of the Mock accounts
 `DebugSectionMenu`, which shows the children of a section after its catalog rows, in the same
