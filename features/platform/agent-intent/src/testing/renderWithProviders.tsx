@@ -22,7 +22,6 @@ const RESOURCES = {
           empty: {
             title: "Add your first agent",
             description: "Ensure your agent never moves your funds without your approval.",
-            prompt: "Enroll an agent on app.agents.ledger.com",
             copy: "Copy prompt",
             copyHint: "Copy and paste this prompt to your agent chat.",
             howItWorks: "See how it works",

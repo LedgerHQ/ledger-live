@@ -27,6 +27,7 @@ export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
   );
 
   return {
+    agentAppUrl: urls.agentIntentApp,
     onOpenAgent: doNothing,
     onCopyPrompt,
     onHowItWorks,

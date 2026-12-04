@@ -2,6 +2,7 @@ import type { AgentPubkey } from "@domain/entity-agent-intent";
 import type { AgentAvatar } from "@features/platform-agent-intent";
 
 export type AgentsProps = Readonly<{
+  agentAppUrl: string;
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
   onCopyPrompt: (prompt: string) => void;
   onHowItWorks: () => void;
@@ -19,7 +20,12 @@ export type AgentCardData = Readonly<{
 export type AgentsViewProps =
   | Readonly<{ status: "loading" }>
   | Readonly<{ status: "error"; onRetry: () => void }>
-  | Readonly<{ status: "empty"; onCopyPrompt: () => void; onHowItWorks: () => void }>
+  | Readonly<{
+      status: "empty";
+      prompt: string;
+      onCopyPrompt: () => void;
+      onHowItWorks: () => void;
+    }>
   | Readonly<{
       status: "ready";
       agents: readonly AgentCardData[];
