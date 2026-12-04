@@ -1899,9 +1899,9 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../../domain/entity/account-descriptor
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-path':
         specifier: workspace:*
-        version: link:../../domain/entity/derivation
+        version: link:../../domain/entity/derivation-path
       '@electron/notarize':
         specifier: 3.1.2
         version: 3.1.2
@@ -3104,9 +3104,9 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../../domain/entity/account-descriptor
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-path':
         specifier: workspace:*
-        version: link:../../domain/entity/derivation
+        version: link:../../domain/entity/derivation-path
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../domain/entity/network
@@ -3356,9 +3356,9 @@ importers:
       '@domain/entity-currency-unit':
         specifier: workspace:^
         version: link:../../domain/entity/currency-unit
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-path':
         specifier: workspace:*
-        version: link:../../domain/entity/derivation
+        version: link:../../domain/entity/derivation-path
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../domain/entity/network
@@ -4949,9 +4949,9 @@ importers:
       '@domain/entity-currency-unit':
         specifier: workspace:*
         version: link:../../domain/entity/currency-unit
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-path':
         specifier: workspace:*
-        version: link:../../domain/entity/derivation
+        version: link:../../domain/entity/derivation-path
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../domain/entity/network
@@ -5995,9 +5995,9 @@ importers:
       '@domain/entity-currency-fiat':
         specifier: workspace:*
         version: link:../../domain/entity/currency-fiat
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-path':
         specifier: workspace:*
-        version: link:../../domain/entity/derivation
+        version: link:../../domain/entity/derivation-path
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../domain/entity/network
@@ -7206,9 +7206,9 @@ importers:
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
     devDependencies:
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-path':
         specifier: workspace:*
-        version: link:../../entity/derivation
+        version: link:../../entity/derivation-path
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../entity/network
@@ -8448,9 +8448,9 @@ importers:
 
   domain/entity/account-descriptor:
     dependencies:
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-path':
         specifier: workspace:*
-        version: link:../derivation
+        version: link:../derivation-path
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../network
@@ -8494,12 +8494,12 @@ importers:
       '@domain/entity-currency-crypto':
         specifier: workspace:^
         version: link:../currency-crypto
-      '@domain/entity-derivation':
-        specifier: workspace:^
-        version: link:../derivation
       '@domain/entity-derivation-mode':
         specifier: workspace:^
         version: link:../derivation-mode
+      '@domain/entity-derivation-path':
+        specifier: workspace:^
+        version: link:../derivation-path
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -8616,9 +8616,9 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../account-descriptor
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-path':
         specifier: workspace:*
-        version: link:../derivation
+        version: link:../derivation-path
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../network
@@ -9208,25 +9208,6 @@ importers:
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
-      oxfmt:
-        specifier: 'catalog:'
-        version: 0.79.0
-      oxlint:
-        specifier: 'catalog:'
-        version: 1.94.0
-      typescript:
-        specifier: 'catalog:'
-        version: '@typescript/typescript6@6.0.2'
-
-  domain/entity/derivation:
-    dependencies:
-      '@domain/entity-derivation-path':
-        specifier: workspace:*
-        version: link:../derivation-path
-    devDependencies:
-      '@typescript/native':
-        specifier: 'catalog:'
-        version: typescript@7.0.2
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -16288,9 +16269,9 @@ importers:
       '@domain/entity-currency':
         specifier: workspace:*
         version: link:../../../domain/entity/currency
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-path':
         specifier: workspace:*
-        version: link:../../../domain/entity/derivation
+        version: link:../../../domain/entity/derivation-path
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -23033,9 +23014,6 @@ importers:
       '@domain/entity-currency-unit':
         specifier: workspace:^
         version: link:../../domain/entity/currency-unit
-      '@domain/entity-derivation':
-        specifier: workspace:^
-        version: link:../../domain/entity/derivation
       '@domain/entity-derivation-path':
         specifier: workspace:^
         version: link:../../domain/entity/derivation-path

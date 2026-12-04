@@ -22,8 +22,8 @@
   "dependencies": {
     "@domain/entity-account": "workspace:^",
     "@domain/entity-currency-crypto": "workspace:^",
-    "@domain/entity-derivation": "workspace:^",
     "@domain/entity-derivation-mode": "workspace:^",
+    "@domain/entity-derivation-path": "workspace:^",
     "@reduxjs/toolkit": "catalog:",
     "@shared/cloud-sync-module": "workspace:^",
     "immer": "^11.0.0",

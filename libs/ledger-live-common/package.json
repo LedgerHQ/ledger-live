@@ -134,7 +134,6 @@
     "@domain/entity-currency-fiat": "workspace:^",
     "@domain/entity-currency-token": "workspace:^",
     "@domain/entity-currency-unit": "workspace:^",
-    "@domain/entity-derivation": "workspace:^",
     "@domain/entity-derivation-path": "workspace:^",
     "@domain/entity-interest-rate": "workspace:^",
     "@domain/entity-market-countervalues": "workspace:*",
@@ -294,7 +293,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@domain/entity-derivation": "workspace:^",
     "@domain/entity-derivation-mode": "workspace:^",
     "@features/platform-currencies": "workspace:^",
     "@ledgerhq/device-react": "workspace:^",
