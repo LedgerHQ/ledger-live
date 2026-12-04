@@ -23,8 +23,8 @@ import {
 
 /**
  * The Security section's part of the settings port: its values from the legacy store, its
- * changes as the legacy dispatches, the existing modal for Change password, and the encryption
- * key the password dialogs set and remove.
+ * changes as the legacy dispatches, the existing modals for the app flows, and the encryption
+ * key the password dialogs check, set, change and remove.
  */
 export function useSecuritySettingsAdapter(): SecuritySettingsPort & PasswordStoragePort {
   const dispatch = useDispatch();
@@ -88,8 +88,30 @@ export function useSecuritySettingsAdapter(): SecuritySettingsPort & PasswordSto
     [dispatch],
   );
 
+  const isPasswordCorrect = useCallback((password: string) => isEncryptionKeyCorrect(password), []);
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    await setEncryptionKey(newPassword, currentPassword);
+  }, []);
+
   return useMemo(
-    () => ({ values, setValue, requestAppLock, setPassword, removePassword }),
-    [values, setValue, requestAppLock, setPassword, removePassword],
+    () => ({
+      values,
+      setValue,
+      requestAppLock,
+      setPassword,
+      removePassword,
+      isPasswordCorrect,
+      changePassword,
+    }),
+    [
+      values,
+      setValue,
+      requestAppLock,
+      setPassword,
+      removePassword,
+      isPasswordCorrect,
+      changePassword,
+    ],
   );
 }

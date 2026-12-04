@@ -309,6 +309,31 @@ describe("useDesktopSettingsPort, Security section", () => {
     expect(jest.mocked(db.removeEncryptionKey).mock.calls).toEqual([["secret"]]);
     expect(hasPasswordSelector(store.getState())).toBe(false);
   });
+
+  it("checks the password typed against the encryption key", async () => {
+    const { result } = renderPort();
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(false);
+
+    let isCorrect: boolean | undefined;
+    await act(async () => {
+      isCorrect = await result.current.isPasswordCorrect("wrong");
+    });
+
+    expect(isCorrect).toBe(false);
+    expect(jest.mocked(db.isEncryptionKeyCorrect).mock.calls).toEqual([["wrong"]]);
+  });
+
+  it("replaces the encryption key with the new password, and keeps the password set", async () => {
+    const { result, store } = renderPort();
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+
+    await act(() => result.current.changePassword("old", "new"));
+
+    expect(jest.mocked(db.setEncryptionKey).mock.calls).toEqual([["new", "old"]]);
+    expect(hasPasswordSelector(store.getState())).toBe(true);
+  });
   it("reads the Asset management toggles from the legacy store", () => {
     const { result } = renderPort({
       hideEmptyTokenAccounts: true,

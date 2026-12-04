@@ -1,5 +1,6 @@
 import {
   CLOSED_PASSWORD_DIALOG,
+  canGoBack,
   canSubmitPassword,
   getPasswordRequest,
   passwordDialogReducer,
@@ -15,6 +16,8 @@ const typed = (password: string): PasswordDialogEvent => ({ type: "change", pass
 const SUBMIT: PasswordDialogEvent = { type: "submit" };
 const OPEN_SET: PasswordDialogEvent = { type: "open", step: "set" };
 const OPEN_REMOVE: PasswordDialogEvent = { type: "open", step: "remove" };
+const OPEN_CHANGE: PasswordDialogEvent = { type: "open", step: "current" };
+const VERIFIED: PasswordDialogEvent = { type: "verified" };
 
 describe("passwordDialogReducer", () => {
   it("opens the set step empty", () => {
@@ -120,6 +123,30 @@ describe("passwordDialogReducer", () => {
     expect(state).toMatchObject({ isOpen: true, error: "failed", isSubmitting: false });
   });
 
+  it("moves a checked current password to the set step, empty and hidden", () => {
+    const state = run(OPEN_CHANGE, typed("old"), { type: "toggleReveal" }, SUBMIT, VERIFIED);
+
+    expect(state).toMatchObject({
+      step: "set",
+      password: "",
+      currentPassword: "old",
+      isRevealed: false,
+      isSubmitting: false,
+    });
+  });
+
+  it("ignores a check result outside the current step", () => {
+    const set = run(OPEN_SET, typed("secret"));
+
+    expect(passwordDialogReducer(set, VERIFIED)).toBe(set);
+  });
+
+  it("goes back from the new password to the current one", () => {
+    const state = run(OPEN_CHANGE, typed("old"), SUBMIT, VERIFIED, typed("new"), { type: "back" });
+
+    expect(state).toMatchObject({ step: "current", password: "old", currentPassword: "" });
+  });
+
   it("reveals and hides the password", () => {
     expect(run(OPEN_SET, { type: "toggleReveal" }).isRevealed).toBe(true);
     expect(run(OPEN_SET, { type: "toggleReveal" }, { type: "toggleReveal" }).isRevealed).toBe(
@@ -142,6 +169,23 @@ describe("getPasswordRequest", () => {
     });
   });
 
+  it("asks to check the current password", () => {
+    expect(getPasswordRequest(run(OPEN_CHANGE, typed("old")))).toEqual({
+      type: "check",
+      password: "old",
+    });
+  });
+
+  it("asks to change the password once the new one is confirmed", () => {
+    const state = run(OPEN_CHANGE, typed("old"), SUBMIT, VERIFIED, typed("new"), SUBMIT);
+
+    expect(getPasswordRequest(passwordDialogReducer(state, typed("new")))).toEqual({
+      type: "change",
+      currentPassword: "old",
+      password: "new",
+    });
+  });
+
   it.each([
     ["the set step", run(OPEN_SET, typed("secret"))],
     ["a mismatch", run(OPEN_SET, typed("secret"), SUBMIT, typed("other"))],
@@ -149,6 +193,16 @@ describe("getPasswordRequest", () => {
     ["a submit in progress", run(OPEN_REMOVE, typed("secret"), SUBMIT)],
   ])("asks nothing for %s", (_, state) => {
     expect(getPasswordRequest(state)).toBeNull();
+  });
+});
+
+describe("canGoBack", () => {
+  it("goes back from confirm, and from the new password of a change only", () => {
+    expect(canGoBack(run(OPEN_SET, typed("a"), SUBMIT))).toBe(true);
+    expect(canGoBack(run(OPEN_CHANGE, typed("old"), SUBMIT, VERIFIED))).toBe(true);
+    expect(canGoBack(run(OPEN_SET))).toBe(false);
+    expect(canGoBack(run(OPEN_CHANGE))).toBe(false);
+    expect(canGoBack(run(OPEN_REMOVE))).toBe(false);
   });
 });
 

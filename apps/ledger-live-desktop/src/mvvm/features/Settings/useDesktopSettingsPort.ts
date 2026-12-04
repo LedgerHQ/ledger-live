@@ -98,7 +98,8 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
 
   const { languages, currencies, ledgerSync } = general;
   const { hiddenTokens, showToken, onHiddenTokensClosed, cryptoAssets } = assetManagement;
-  const { requestAppLock, setPassword, removePassword } = security;
+  const { requestAppLock, setPassword, removePassword, isPasswordCorrect, changePassword } =
+    security;
 
   return useMemo(
     () => ({
@@ -114,6 +115,8 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
       requestAppLock,
       setPassword,
       removePassword,
+      isPasswordCorrect,
+      changePassword,
     }),
     [
       values,
@@ -128,6 +131,8 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
       requestAppLock,
       setPassword,
       removePassword,
+      isPasswordCorrect,
+      changePassword,
     ],
   );
 }

@@ -163,13 +163,19 @@ describe("useSecurityViewModel", () => {
     expect(requestAppLock).not.toHaveBeenCalled();
   });
 
-  it("asks the app to change the password from the Change password button", () => {
-    const { row, requestAppLock } = renderViewModel({ passwordSet: true });
+  it("opens Change password from the Change password button, without asking the app", () => {
+    const { result, row, requestAppLock } = renderViewModel({ passwordSet: true });
 
-    const trailing = row("changePassword")?.trailing;
-    if (trailing?.type === "button") trailing.onSelect();
+    act(() => {
+      const trailing = row("changePassword")?.trailing;
+      if (trailing?.type === "button") trailing.onSelect();
+    });
 
-    expect(requestAppLock.mock.calls).toEqual([["change"]]);
+    expect(result.current.passwordDialog).toMatchObject({
+      isOpen: true,
+      labels: { title: "Change password" },
+    });
+    expect(requestAppLock).not.toHaveBeenCalled();
   });
 
   it("changes the auto-lock timeout and ignores a value that is not an option", () => {

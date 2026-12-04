@@ -23,6 +23,8 @@ export function createFakeSecurityPort(initial?: Partial<SecuritySettingsValues>
   const removePassword = jest
     .fn<Promise<RemovePasswordResult>, [string]>()
     .mockResolvedValue("removed");
+  const isPasswordCorrect = jest.fn<Promise<boolean>, [string]>().mockResolvedValue(true);
+  const changePassword = jest.fn<Promise<void>, [string, string]>().mockResolvedValue(undefined);
 
   const securityPort: SecuritySettingsPort & PasswordStoragePort = {
     get values() {
@@ -32,7 +34,17 @@ export function createFakeSecurityPort(initial?: Partial<SecuritySettingsValues>
     requestAppLock,
     setPassword,
     removePassword,
+    isPasswordCorrect,
+    changePassword,
   };
 
-  return { port: securityPort, updates, requestAppLock, setPassword, removePassword };
+  return {
+    port: securityPort,
+    updates,
+    requestAppLock,
+    setPassword,
+    removePassword,
+    isPasswordCorrect,
+    changePassword,
+  };
 }

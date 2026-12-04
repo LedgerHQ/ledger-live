@@ -311,17 +311,53 @@ describe("SettingsRoute, Security section", () => {
     );
   });
 
-  it("shows Auto-lock and Change password once a password is set, and keeps the change modal", async () => {
-    const { user, store } = renderSettings("/settings/security", true);
+  it("shows Auto-lock and Change password once a password is set", () => {
+    const { store } = renderSettings("/settings/security", true);
 
     act(() => {
       store.dispatch(setHasPassword(true));
     });
 
     expect(screen.getByText("Auto-lock")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Change" })).toBeVisible();
     expect(autoLockTimeoutSelector(store.getState())).toBe(10);
+  });
+
+  it("changes the password through the dialogs, after a wrong current one", async () => {
+    const { user, store } = renderSettings("/settings/security", true);
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
     await user.click(screen.getByRole("button", { name: "Change" }));
-    expect(isModalOpened(store.getState(), "MODAL_PASSWORD")).toBe(true);
+
+    expect(screen.getByRole("dialog", { name: "Change password" })).toHaveAccessibleDescription(
+      "Enter your current password.",
+    );
+    expect(isModalOpened(store.getState(), "MODAL_PASSWORD")).toBe(false);
+
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "wrong");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Incorrect password")).toBeVisible();
+
+    await user.clear(screen.getByTestId(PASSWORD_INPUT));
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "old");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("dialog", { name: "Enter password" })).toBeVisible();
+
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "new");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.type(await screen.findByTestId(PASSWORD_INPUT), "new");
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(jest.mocked(db.setEncryptionKey).mock.calls).toEqual([["new", "old"]]),
+    );
+    expect(hasPasswordSelector(store.getState())).toBe(true);
+    await waitFor(() =>
+      expect(screen.queryByTestId("security-password-dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("removes the password through the Deactivate password dialog, after a wrong one", async () => {
