@@ -1,5 +1,4 @@
 ---
-"@domain/entity-derivation": minor
 "@features/platform-account-discovery": minor
 "@ledgerhq/live-common": minor
 "@devtools/account-discovery": minor

@@ -21,7 +21,7 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
-    "@domain/entity-derivation": "workspace:*",
+    "@domain/entity-derivation-path": "workspace:*",
     "@domain/entity-network": "workspace:*",
     "zod": "catalog:"
   },
