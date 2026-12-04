@@ -3,6 +3,7 @@ import type { SettingsRowProps } from "@features/flow-settings";
 import type { SettingsDebugLabels } from "../copy/useSettingsDebugLabels";
 import type { SettingsDebugRowId } from "../model/debugVocabulary";
 import type { SettingsDebugPort } from "../ports";
+import { useBaseFeeMultiplierRow } from "./useBaseFeeMultiplierRow";
 
 const FIRST_PROVIDER = 1;
 const LAST_PROVIDER = 999;
@@ -23,6 +24,7 @@ export function useEnvDebugRows(
     },
     setValue,
   } = port;
+  const baseFeeMultiplierRow = useBaseFeeMultiplierRow(port, labels);
 
   const onToggleExtendedAccountSearch = useCallback(
     (value: boolean) => setValue({ key: "extendedAccountSearch", value }),
@@ -103,6 +105,7 @@ export function useEnvDebugRows(
         },
         testID: "settings-debug-eip1559-priority-fee-lower-gate",
       },
+      baseFeeMultiplierRow,
       {
         id: "networkLogs",
         title: labels.networkLogs.title,
@@ -117,6 +120,7 @@ export function useEnvDebugRows(
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,
+      baseFeeMultiplierRow,
       networkLogs,
       onToggleExtendedAccountSearch,
       onChangeForceProvider,

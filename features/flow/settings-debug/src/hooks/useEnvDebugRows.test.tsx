@@ -10,6 +10,7 @@ const ENV_ROW_IDS = [
   "forceProvider",
   "eip1559MinimumFeesGate",
   "eip1559PriorityFeeLowerGate",
+  "eip1559BaseFeeMultiplier",
   "networkLogs",
 ];
 
@@ -32,7 +33,7 @@ function stepperOf(trailing: SettingsRowTrailing | undefined) {
 }
 
 describe("the env rows of the Configuration section", () => {
-  it("lists My Ledger provider, the two EIP1559 gates and network logs after the Recover row", () => {
+  it("lists My Ledger provider, the EIP1559 gates and multiplier, and network logs after the Recover row", () => {
     const { rows } = renderRows();
 
     expect(rows.map(({ id }) => id)).toEqual([
@@ -43,6 +44,7 @@ describe("the env rows of the Configuration section", () => {
       "forceProvider",
       "eip1559MinimumFeesGate",
       "eip1559PriorityFeeLowerGate",
+      "eip1559BaseFeeMultiplier",
       "networkLogs",
       "mockServerTransport",
       "restoreSettings",
@@ -52,6 +54,7 @@ describe("the env rows of the Configuration section", () => {
       "My Ledger provider",
       "Deactivate EIP1559 minimum priority fee gate",
       "Custom priority fee gate",
+      "Custom multiplier for the base fee",
       "Enable network logs",
     ]);
   });

@@ -6042,6 +6042,12 @@
         "title": "Custom priority fee gate",
         "description": "Customize the percentage of our estimated minimal priority fee allowed for an advanced EIP1559 transaction"
       },
+      "eip1559BaseFeeMultiplier": {
+        "title": "Custom multiplier for the base fee",
+        "description": "Customize the multiplier used for the base fee composing the maxFeePerGas of the EIP1559 transaction",
+        "placeholder": "Between 0 and 10",
+        "apply": "Apply"
+      },
       "networkLogs": {
         "title": "Enable network logs",
         "description": "Enable network logs in the console (error logs are always enabled)"

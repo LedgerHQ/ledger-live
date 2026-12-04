@@ -86,6 +86,7 @@ afterEach(() => {
   setEnv("FORCE_PROVIDER", 1);
   setEnv("EIP1559_MINIMUM_FEES_GATE", true);
   setEnv("EIP1559_PRIORITY_FEE_LOWER_GATE", 0.85);
+  setEnv("EIP1559_BASE_FEE_MULTIPLIER", 1.6);
   setEnv("ENABLE_NETWORK_LOGS", false);
 });
 
@@ -351,6 +352,16 @@ describe("Settings Debug section", () => {
     );
 
     expect(getEnv("EIP1559_PRIORITY_FEE_LOWER_GATE")).toBe(0.84);
+  });
+
+  it("stores the typed base fee multiplier on Apply", async () => {
+    const { user } = await openDebugSection("configuration");
+
+    await user.clear(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-input"));
+    await user.type(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-input"), "2.5");
+    await user.press(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-submit"));
+
+    expect(getEnv("EIP1559_BASE_FEE_MULTIPLIER")).toBe(2.5);
   });
 
   it("lists Install set of apps in Features and flows", async () => {
