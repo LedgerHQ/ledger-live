@@ -21,9 +21,9 @@ describe("buildHttpMockHandlers", () => {
   });
 
   it("matches wildcard urls", async () => {
-    mock({ url: "https://dada.api.ledger*.com/v1/assets", json: { ok: true } });
+    mock({ url: "https://*.mocked.test/v1/assets", json: { ok: true } });
 
-    const response = await fetch("https://dada.api.ledger-test.com/v1/assets");
+    const response = await fetch("https://eu.mocked.test/v1/assets");
 
     expect(await response.json()).toEqual({ ok: true });
   });
@@ -50,6 +50,7 @@ describe("buildHttpMockHandlers", () => {
   });
 
   it("holds the answer back for delayMs", async () => {
+    jest.useRealTimers();
     mock({ url: "https://mocked.test/v1/slow", json: {}, delayMs: 150 });
     const start = Date.now();
 

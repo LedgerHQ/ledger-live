@@ -2,8 +2,6 @@ import { http, HttpResponse } from "msw";
 import { applyHttpHandlers, applyHttpMocks } from "./httpMocks";
 import { appNetworkLogStore } from "./appNetworkLogStore";
 
-const originalWebSocket = globalThis.WebSocket;
-
 const logRequest = (url: string) =>
   appNetworkLogStore.addNetworkLog({
     timestamp: "2026-12-04T10:00:00.000Z",
@@ -27,10 +25,26 @@ describe("applyHttpMocks and the network log", () => {
     expect(JSON.stringify(appNetworkLogStore.getSummary())).not.toContain("secret");
   });
 
-  it("leaves the global WebSocket alone so sockets opened after boot still work", () => {
-    applyHttpMocks([{ url: "https://mocked.test/v1/other", json: {} }]);
+  it("leaves the global WebSocket alone so sockets opened after boot still work", async () => {
+    const sentinelSocket = jest.fn();
+    const original = Object.getOwnPropertyDescriptor(globalThis, "WebSocket");
+    Object.defineProperty(globalThis, "WebSocket", {
+      value: sentinelSocket,
+      configurable: true,
+      writable: true,
+    });
 
-    expect(globalThis.WebSocket).toBe(originalWebSocket);
+    try {
+      await jest.isolateModulesAsync(async () => {
+        const { applyHttpMocks: applyOnFreshServer } = await import("./httpMocks");
+        applyOnFreshServer([]);
+      });
+
+      expect(globalThis.WebSocket).toBe(sentinelSocket);
+    } finally {
+      if (original) Object.defineProperty(globalThis, "WebSocket", original);
+      else Reflect.deleteProperty(globalThis, "WebSocket");
+    }
   });
 
   it("serves ready-made handlers and drops the rules applied before", async () => {
