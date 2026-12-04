@@ -25,8 +25,10 @@ When the workflow itself is broken:
 ```sh
 git tag live-mobile@<version> <release-commit> && git push origin live-mobile@<version>
 gh release create live-mobile@<version> --verify-tag --notes-file <notes>.md
-gh workflow run release-mobile.yml -R LedgerHQ/ledger-live-build --ref main -f ref=main
+gh workflow run release-mobile.yml -R LedgerHQ/ledger-live-build --ref main -f ref=<branch>
 ```
+
+`<branch>` is the branch released from: `main`, or `hotfix` for a hotfix of an older version. Keep `--ref main`, the branch of the build workflow itself.
 
 For Desktop, use the tag `@ledgerhq/live-desktop@<version>`, the workflow `release-desktop.yml` and the input `branch` in place of `ref`.
 
