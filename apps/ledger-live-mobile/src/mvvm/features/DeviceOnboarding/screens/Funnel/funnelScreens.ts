@@ -296,6 +296,7 @@ export function screenForUnseeded(
   actions: Readonly<{
     quitConfirmation: QuitConfirmationModel | null;
     suspendSheets: boolean;
+    showsDetail: boolean;
     unseededFunnel: UnseededFunnel | null;
     deviceType: string | null;
     deviceVersion: string | null;
@@ -338,6 +339,7 @@ export function screenForUnseeded(
       recoverNewSeed: {
         funnel: actions.unseededFunnel,
         suspendSheets: actions.suspendSheets,
+        showsDetail: actions.showsDetail,
         onSkip: actions.onSkip,
         onRemindLater: actions.onRemindLater,
         onOpenLiveApp: actions.onOpenLiveApp,

@@ -1,6 +1,19 @@
-import { act, renderHook } from "@tests/test-renderer";
+import { act, renderHook } from "@testing-library/react-native";
 import { track } from "@shared/analytics";
+import React, { type ReactNode } from "react";
+import { TestProviders } from "../../__tests__/TestProviders";
+import { englishCopy } from "../../__tests__/englishCopy";
 import { useRecoverRestoreViewModel } from "./useRecoverRestoreViewModel";
+
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  track: jest.fn(),
+  trackPage: jest.fn(),
+}));
+
+function Providers({ children }: Readonly<{ children: ReactNode }>) {
+  return <TestProviders resources={{ en: { translation: englishCopy } }}>{children}</TestProviders>;
+}
 
 const device = { deviceType: "stax", deviceVersion: "1.8.0" };
 
@@ -11,8 +24,9 @@ describe("useRecoverRestoreViewModel", () => {
 
   it("should track close and then leave the screen", () => {
     const onClose = jest.fn();
-    const { result } = renderHook(() =>
-      useRecoverRestoreViewModel({ ...device, onClose, onContinue: jest.fn() }),
+    const { result } = renderHook(
+      () => useRecoverRestoreViewModel({ ...device, onClose, onContinue: jest.fn() }),
+      { wrapper: Providers },
     );
 
     act(() => result.current.onClose());
@@ -31,8 +45,9 @@ describe("useRecoverRestoreViewModel", () => {
 
   it("should track the CTA and then open Recover", () => {
     const onContinue = jest.fn();
-    const { result } = renderHook(() =>
-      useRecoverRestoreViewModel({ ...device, onClose: jest.fn(), onContinue }),
+    const { result } = renderHook(
+      () => useRecoverRestoreViewModel({ ...device, onClose: jest.fn(), onContinue }),
+      { wrapper: Providers },
     );
 
     act(() => result.current.onContinue());

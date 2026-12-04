@@ -2,7 +2,10 @@ import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { SeedPath } from "@features/platform-device-onboarding";
 import { track, trackPage } from "@shared/analytics";
 import { unseededProps } from "@features/platform-device-onboarding-analytics";
-import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
+import { act, renderHook } from "@testing-library/react-native";
+import React, { type ReactNode } from "react";
+import { TestProviders } from "../../__tests__/TestProviders";
+import { englishCopy } from "../../__tests__/englishCopy";
 import { useRecoverNewSeedViewModel } from "./useRecoverNewSeedViewModel";
 
 jest.mock("@shared/analytics", () => ({
@@ -10,6 +13,10 @@ jest.mock("@shared/analytics", () => ({
   track: jest.fn(),
   trackPage: jest.fn(),
 }));
+
+function Providers({ children }: Readonly<{ children: ReactNode }>) {
+  return <TestProviders resources={{ en: { translation: englishCopy } }}>{children}</TestProviders>;
+}
 
 /** Pages and events in the order they were sent: `Page <name>`, or the event and its button. */
 function sentInOrder(): string[] {
@@ -39,12 +46,8 @@ describe("useRecoverNewSeedViewModel", () => {
       status: { ledgerSyncEligible: true, firmwareUpdateAvailability: "no" as const },
     };
     const { result, rerender } = renderHook(
-      () => useRecoverNewSeedViewModel({ ...props, funnel }),
-      {
-        overrideInitialState: withFlagOverrides({
-          recoverDetailedDrawerOnboarding: { enabled: true },
-        }),
-      },
+      () => useRecoverNewSeedViewModel({ ...props, funnel, showsDetail: true }),
+      { wrapper: Providers },
     );
 
     act(() => result.current.onAdvance(1));
@@ -74,7 +77,7 @@ describe("useRecoverNewSeedViewModel", () => {
 
   it("should send nothing without a tracked funnel", () => {
     const sent = sentInOrder();
-    const { result } = renderHook(() => useRecoverNewSeedViewModel(props));
+    const { result } = renderHook(() => useRecoverNewSeedViewModel(props), { wrapper: Providers });
 
     act(() => result.current.onAdvance(1));
     act(() => result.current.onAdvance(3));
@@ -85,11 +88,10 @@ describe("useRecoverNewSeedViewModel", () => {
 
   it("should open Recover directly when the detail flag is off", () => {
     const onOpenLiveApp = jest.fn();
-    const { result } = renderHook(() => useRecoverNewSeedViewModel({ ...props, onOpenLiveApp }), {
-      overrideInitialState: withFlagOverrides({
-        recoverDetailedDrawerOnboarding: { enabled: false },
-      }),
-    });
+    const { result } = renderHook(
+      () => useRecoverNewSeedViewModel({ ...props, onOpenLiveApp, showsDetail: false }),
+      { wrapper: Providers },
+    );
 
     act(() => result.current.onProtect());
 
@@ -101,12 +103,9 @@ describe("useRecoverNewSeedViewModel", () => {
     const onOpenLiveApp = jest.fn();
     const onRemindLater = jest.fn();
     const { result } = renderHook(
-      () => useRecoverNewSeedViewModel({ ...props, onOpenLiveApp, onRemindLater }),
-      {
-        overrideInitialState: withFlagOverrides({
-          recoverDetailedDrawerOnboarding: { enabled: true },
-        }),
-      },
+      () =>
+        useRecoverNewSeedViewModel({ ...props, onOpenLiveApp, onRemindLater, showsDetail: true }),
+      { wrapper: Providers },
     );
 
     act(() => result.current.onProtect());
@@ -124,12 +123,8 @@ describe("useRecoverNewSeedViewModel", () => {
   it("should hide the sheet while another sheet is on top", () => {
     let suspendSheets = false;
     const { result, rerender } = renderHook(
-      () => useRecoverNewSeedViewModel({ ...props, suspendSheets }),
-      {
-        overrideInitialState: withFlagOverrides({
-          recoverDetailedDrawerOnboarding: { enabled: true },
-        }),
-      },
+      () => useRecoverNewSeedViewModel({ ...props, suspendSheets, showsDetail: true }),
+      { wrapper: Providers },
     );
 
     act(() => result.current.onProtect());
@@ -152,12 +147,8 @@ describe("useRecoverNewSeedViewModel", () => {
     };
     let suspendSheets = true;
     const { result, rerender } = renderHook(
-      () => useRecoverNewSeedViewModel({ ...props, funnel, suspendSheets }),
-      {
-        overrideInitialState: withFlagOverrides({
-          recoverDetailedDrawerOnboarding: { enabled: true },
-        }),
-      },
+      () => useRecoverNewSeedViewModel({ ...props, funnel, suspendSheets, showsDetail: true }),
+      { wrapper: Providers },
     );
     act(() => result.current.onProtect());
     const sheetPages = () => sent.filter(name => name === "Page Ledger Recover bottom sheet");

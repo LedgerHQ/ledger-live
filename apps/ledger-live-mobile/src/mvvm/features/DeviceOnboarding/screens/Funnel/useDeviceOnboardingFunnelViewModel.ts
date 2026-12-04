@@ -259,6 +259,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     reconnectFailed ||
     quitConfirmation?.isOpen === true;
   const {
+    showsRecoverDetail,
     recoverAvailable,
     pastRecover,
     skipRecover,
@@ -373,6 +374,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
       unseededFunnel,
       deviceType: device?.modelId ?? null,
       deviceVersion: readString(onboarding.context?.firmwareVersion),
+      showsDetail: showsRecoverDetail,
       onSkip: skipRecover,
       onRemindLater: remindRecoverLater,
       onOpenLiveApp: openRecover,

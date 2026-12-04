@@ -18,11 +18,11 @@ import {
 import { IdCard, ShieldCheck, Wallet } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { Karaoke } from "@shared/ui-karaoke/native";
-import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { recoverNewSeedTestIds } from "@features/flow-device-onboarding/testing";
-import recoverShieldDark from "LLM/features/DeviceOnboarding/Debug/assets/recoverShieldDark.webp";
-import recoverShieldLight from "LLM/features/DeviceOnboarding/Debug/assets/recoverShieldLight.webp";
-import type { RecoverNewSeedViewProps, RecoverSheetPoint } from "./useRecoverNewSeedViewModel";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
+import { recoverNewSeedTestIds } from "../../testIds";
+import recoverShieldDark from "../../assets/recoverShieldDark.webp";
+import recoverShieldLight from "../../assets/recoverShieldLight.webp";
+import type { RecoverNewSeedViewProps, RecoverSheetPoint } from "./types";
 
 const pointIcons = {
   identity: IdCard,

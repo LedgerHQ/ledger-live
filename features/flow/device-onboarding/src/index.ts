@@ -42,3 +42,5 @@ export * from "./components/ChecksDrawers/useChecksDrawers";
 export type * from "./components/ChecksDrawers/types";
 export type * from "./screens/Setup/types";
 export type * from "./screens/Checks/types";
+export type * from "./screens/RecoverNewSeed/types";
+export type * from "./screens/RecoverRestore/types";

@@ -1,5 +1,10 @@
 import React from "react";
-import { ReconnectSheet, SuccessScreen } from "@features/flow-device-onboarding/native";
+import {
+  ReconnectSheet,
+  RecoverNewSeedScreen,
+  RecoverRestoreScreen,
+  SuccessScreen,
+} from "@features/flow-device-onboarding/native";
 import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { DeviceUnlockSheet } from "LLM/features/DeviceOnboarding/components/DeviceUnlockSheet";
 import { PowerOnSheet } from "LLM/features/DeviceOnboarding/components/PowerOnSheet";
@@ -8,8 +13,6 @@ import { ChecksScreen } from "LLM/features/DeviceOnboarding/screens/Checks";
 import { SetupScreen } from "LLM/features/DeviceOnboarding/screens/Setup";
 import { UnseededIntroKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
 import { UnseededSuccessKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededSuccessKaraoke";
-import { RecoverNewSeedScreen } from "LLM/features/DeviceOnboarding/screens/Recover/NewSeed";
-import { RecoverRestoreScreen } from "LLM/features/DeviceOnboarding/screens/Recover/Restore";
 import {
   useDeviceOnboardingFunnelViewModel,
   type DeviceOnboardingFunnelModel,
