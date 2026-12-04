@@ -36,6 +36,7 @@ const RESOURCES = {
           source: "Agent Source",
           loadFailed: "We could not load this agent.",
           stats: "Total proposals: {{total}} · Total accepted: {{percent}}%",
+          statsUndecided: "Total proposals: {{total}} · Total accepted: —",
           acceptanceBar: "{{approved}} accepted, {{rejected}} rejected",
           about: "About this agent",
           editDescription: "Edit description",

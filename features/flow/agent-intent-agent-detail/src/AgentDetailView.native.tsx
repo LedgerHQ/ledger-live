@@ -43,7 +43,9 @@ function AcceptanceCard({ stats }: Readonly<{ stats: ReadyProps["stats"] }>) {
       testID="agent-intent-acceptance"
     >
       <Text typography="body2SemiBold" lx={{ color: "base" }}>
-        {t("agentIntent.detail.stats", { total: stats.total, percent: stats.acceptedPercent })}
+        {stats.acceptedPercent === undefined
+          ? t("agentIntent.detail.statsUndecided", { total: stats.total })
+          : t("agentIntent.detail.stats", { total: stats.total, percent: stats.acceptedPercent })}
       </Text>
       <Box
         lx={{ flexDirection: "row", gap: "s8" }}
@@ -73,6 +75,12 @@ function AcceptanceCard({ stats }: Readonly<{ stats: ReadyProps["stats"] }>) {
               borderRadius: "xs",
               backgroundColor: "errorStrong",
             }}
+          />
+        ) : null}
+        {stats.acceptedPercent === undefined ? (
+          <Box
+            testID="agent-intent-acceptance-undecided"
+            lx={{ flex: 1, height: "s8", borderRadius: "xs", backgroundColor: "mutedStrong" }}
           />
         ) : null}
       </Box>

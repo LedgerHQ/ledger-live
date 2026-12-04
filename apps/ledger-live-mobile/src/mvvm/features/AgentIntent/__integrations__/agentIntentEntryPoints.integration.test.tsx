@@ -130,7 +130,7 @@ describe("Agent Intent", () => {
     it("should open an agent and list its pending proposals", async () => {
       const { user } = render(<AgentIntentNavigator />);
 
-      await user.press(await screen.findByText("Oscar’s agent"));
+      await user.press(await screen.findByText("Oscar\u2019s agent"));
 
       expect(await screen.findByText("Swap ETH / USDC")).toBeVisible();
       expect(screen.getByText("Send SOL")).toBeVisible();

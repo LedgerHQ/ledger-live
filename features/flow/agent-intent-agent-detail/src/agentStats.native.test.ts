@@ -5,8 +5,8 @@ describe("acceptedPercent", () => {
     expect(acceptedPercent({ total: 30, approved: 6, rejected: 2 })).toBe(75);
   });
 
-  it("should give 0 when no proposal was decided", () => {
-    expect(acceptedPercent({ total: 5, approved: 0, rejected: 0 })).toBe(0);
+  it("should have no rate when no proposal was decided", () => {
+    expect(acceptedPercent({ total: 5, approved: 0, rejected: 0 })).toBeUndefined();
   });
 
   it("should not round up to 100 while a proposal was rejected", () => {
