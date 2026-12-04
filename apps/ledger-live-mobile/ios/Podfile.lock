@@ -332,7 +332,7 @@ PODS:
   - libwebp/webp (1.6.0):
     - libwebp/sharpyuv
   - lottie-ios (4.6.0)
-  - lottie-react-native (7.3.8):
+  - lottie-react-native (7.5.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -2448,7 +2448,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-safe-area-context (5.7.0):
+  - react-native-safe-area-context (5.11.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -2466,8 +2466,8 @@ PODS:
     - React-graphics
     - React-ImageManager
     - React-jsi
-    - react-native-safe-area-context/common (= 5.7.0)
-    - react-native-safe-area-context/fabric (= 5.7.0)
+    - react-native-safe-area-context/common (= 5.11.1)
+    - react-native-safe-area-context/fabric (= 5.11.1)
     - React-NativeModulesApple
     - React-RCTFabric
     - React-renderercss
@@ -2478,7 +2478,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-safe-area-context/common (5.7.0):
+  - react-native-safe-area-context/common (5.11.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -2506,7 +2506,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-safe-area-context/fabric (5.7.0):
+  - react-native-safe-area-context/fabric (5.11.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -2535,7 +2535,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-slider (5.2.0):
+  - react-native-slider (5.2.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -2553,7 +2553,7 @@ PODS:
     - React-graphics
     - React-ImageManager
     - React-jsi
-    - react-native-slider/common (= 5.2.0)
+    - react-native-slider/common (= 5.2.1)
     - React-NativeModulesApple
     - React-RCTFabric
     - React-renderercss
@@ -2564,7 +2564,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - react-native-slider/common (5.2.0):
+  - react-native-slider/common (5.2.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -3672,7 +3672,7 @@ PODS:
     - RNWorklets
     - SocketRocket
     - Yoga
-  - RNScreens (4.26.2):
+  - RNScreens (4.30.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -3699,10 +3699,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNScreens/common (= 4.26.2)
+    - RNScreens/common (= 4.30.1)
     - SocketRocket
     - Yoga
-  - RNScreens/common (4.26.2):
+  - RNScreens/common (4.30.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -3759,7 +3759,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - RNSVG (15.15.4):
+  - RNSVG (15.16.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -3785,10 +3785,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - RNSVG/common (= 15.15.4)
+    - RNSVG/common (= 15.16.0)
     - SocketRocket
     - Yoga
-  - RNSVG/common (15.15.4):
+  - RNSVG/common (15.16.0):
     - boost
     - DoubleConversion
     - fast_float
@@ -3995,7 +3995,7 @@ DEPENDENCIES:
   - "fmt (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/fmt.podspec`)"
   - "glog (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/glog.podspec`)"
   - "hermes-engine (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)"
-  - "lottie-react-native (from `../../../node_modules/.pnpm/lottie-react-native@7.3.8_@lottiefiles+dotlotti_a9c3fa93eb7f3cc2480affba01d07bc7/node_modules/lottie-react-native`)"
+  - "lottie-react-native (from `../../../node_modules/.pnpm/lottie-react-native@7.5.1_@lottiefiles+dotlotti_e035903f5b623f9fddbae0bea30b8eaf/node_modules/lottie-react-native`)"
   - "NitroMmkv (from `../../../node_modules/.pnpm/react-native-mmkv@4.3.2_react-native-nitro-modu_4fbfc85afcfc290aa91ec7f2a3aeede0/node_modules/react-native-mmkv`)"
   - "NitroModules (from `../../../node_modules/.pnpm/react-native-nitro-modules@0.35.9_react-native@_b2290caa40ad36d7fb34bf700c53d27a/node_modules/react-native-nitro-modules`)"
   - "RCT-Folly (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/RCT-Folly.podspec`)"
@@ -4044,8 +4044,8 @@ DEPENDENCIES:
   - "react-native-image-crop-tools (from `../../../node_modules/.pnpm/react-native-image-crop-tools@1.6.4_patch_hash=_248dc828f0ba38f1870ce76a3bb3dc3f/node_modules/react-native-image-crop-tools`)"
   - "react-native-launch-arguments (from `../../../node_modules/.pnpm/react-native-launch-arguments@4.1.1_react-nativ_6ceb32b3f69b19b39d1ad646cb644482/node_modules/react-native-launch-arguments`)"
   - "react-native-restart (from `../../../node_modules/.pnpm/react-native-restart@0.0.29_react-native@0.86.3_61a7c8e854c5b75d9a20062e7f55c080/node_modules/react-native-restart`)"
-  - "react-native-safe-area-context (from `../../../node_modules/.pnpm/react-native-safe-area-context@5.7.0_react-nati_914b351159deac933cdf2376590623bd/node_modules/react-native-safe-area-context`)"
-  - "react-native-slider (from `../../../node_modules/.pnpm/@react-native-community+slider@5.2.0/node_modules/@react-native-community/slider`)"
+  - "react-native-safe-area-context (from `../../../node_modules/.pnpm/react-native-safe-area-context@5.11.1_react-nat_39c042fc4ccef5b3bfb99efe0840bd4e/node_modules/react-native-safe-area-context`)"
+  - "react-native-slider (from `../../../node_modules/.pnpm/@react-native-community+slider@5.2.1/node_modules/@react-native-community/slider`)"
   - "react-native-tcp-socket (from `../../../node_modules/.pnpm/react-native-tcp-socket@6.4.2_react-native@0.86_bed0eb5bf27b973266671572a29139c4/node_modules/react-native-tcp-socket`)"
   - "react-native-vector-icons-material-design-icons (from `../../../node_modules/.pnpm/@react-native-vector-icons+material-design-icon_1b2f0004e94ec0768d058df3836324d3/node_modules/@react-native-vector-icons/material-design-icons`)"
   - "react-native-video (from `../../../node_modules/.pnpm/react-native-video@6.19.3_react-native@0.86.3_p_eb5324507cafb3d29fff061773465d6b/node_modules/react-native-video`)"
@@ -4095,9 +4095,9 @@ DEPENDENCIES:
   - "RNGestureHandler (from `../../../node_modules/.pnpm/react-native-gesture-handler@2.32.0_react-nativ_c2892ba43ae4a4c2e3edf98a6197105b/node_modules/react-native-gesture-handler`)"
   - "RNKeychain (from `../../../node_modules/.pnpm/react-native-keychain@10.0.0/node_modules/react-native-keychain`)"
   - "RNReanimated (from `../../../node_modules/.pnpm/react-native-reanimated@4.5.1_patch_hash=a16018_8c1674c67e0f0f0a997acf43ed127d59/node_modules/react-native-reanimated`)"
-  - "RNScreens (from `../../../node_modules/.pnpm/react-native-screens@4.26.2_react-native@0.86.3_9205a2d3d75c9f3cb7a61fa1bdbf454f/node_modules/react-native-screens`)"
+  - "RNScreens (from `../../../node_modules/.pnpm/react-native-screens@4.30.1_react-native@0.86.3_f7de8e1897364967625ee3196fea1168/node_modules/react-native-screens`)"
   - "RNShare (from `../../../node_modules/.pnpm/react-native-share@12.2.0/node_modules/react-native-share`)"
-  - "RNSVG (from `../../../node_modules/.pnpm/react-native-svg@15.15.4_react-native@0.86.3_pa_cd91b9f50fe57d732d3a2b90b818f487/node_modules/react-native-svg`)"
+  - "RNSVG (from `../../../node_modules/.pnpm/react-native-svg@15.16.0_react-native@0.86.3_pa_12f35b8880169276f89ea0f25f8a6c46/node_modules/react-native-svg`)"
   - "RNWorklets (from `../../../node_modules/.pnpm/react-native-worklets@0.10.1_@babel+core@7.28.5_3554ed72b53ea07ea518b6878c363c3e/node_modules/react-native-worklets`)"
   - "segment-analytics-react-native (from `../../../node_modules/.pnpm/@segment+analytics-react-native@2.24.2_a206d53f5709faad8d56b5e1e45dceae/node_modules/@segment/analytics-react-native`)"
   - SharedNativePerformance (from `../../../shared/native-performance`)
@@ -4218,7 +4218,7 @@ EXTERNAL SOURCES:
     :podspec: "../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
     :tag: hermes-v250829098.0.17
   lottie-react-native:
-    :path: "../../../node_modules/.pnpm/lottie-react-native@7.3.8_@lottiefiles+dotlotti_a9c3fa93eb7f3cc2480affba01d07bc7/node_modules/lottie-react-native"
+    :path: "../../../node_modules/.pnpm/lottie-react-native@7.5.1_@lottiefiles+dotlotti_e035903f5b623f9fddbae0bea30b8eaf/node_modules/lottie-react-native"
   NitroMmkv:
     :path: "../../../node_modules/.pnpm/react-native-mmkv@4.3.2_react-native-nitro-modu_4fbfc85afcfc290aa91ec7f2a3aeede0/node_modules/react-native-mmkv"
   NitroModules:
@@ -4314,9 +4314,9 @@ EXTERNAL SOURCES:
   react-native-restart:
     :path: "../../../node_modules/.pnpm/react-native-restart@0.0.29_react-native@0.86.3_61a7c8e854c5b75d9a20062e7f55c080/node_modules/react-native-restart"
   react-native-safe-area-context:
-    :path: "../../../node_modules/.pnpm/react-native-safe-area-context@5.7.0_react-nati_914b351159deac933cdf2376590623bd/node_modules/react-native-safe-area-context"
+    :path: "../../../node_modules/.pnpm/react-native-safe-area-context@5.11.1_react-nat_39c042fc4ccef5b3bfb99efe0840bd4e/node_modules/react-native-safe-area-context"
   react-native-slider:
-    :path: "../../../node_modules/.pnpm/@react-native-community+slider@5.2.0/node_modules/@react-native-community/slider"
+    :path: "../../../node_modules/.pnpm/@react-native-community+slider@5.2.1/node_modules/@react-native-community/slider"
   react-native-tcp-socket:
     :path: "../../../node_modules/.pnpm/react-native-tcp-socket@6.4.2_react-native@0.86_bed0eb5bf27b973266671572a29139c4/node_modules/react-native-tcp-socket"
   react-native-vector-icons-material-design-icons:
@@ -4416,11 +4416,11 @@ EXTERNAL SOURCES:
   RNReanimated:
     :path: "../../../node_modules/.pnpm/react-native-reanimated@4.5.1_patch_hash=a16018_8c1674c67e0f0f0a997acf43ed127d59/node_modules/react-native-reanimated"
   RNScreens:
-    :path: "../../../node_modules/.pnpm/react-native-screens@4.26.2_react-native@0.86.3_9205a2d3d75c9f3cb7a61fa1bdbf454f/node_modules/react-native-screens"
+    :path: "../../../node_modules/.pnpm/react-native-screens@4.30.1_react-native@0.86.3_f7de8e1897364967625ee3196fea1168/node_modules/react-native-screens"
   RNShare:
     :path: "../../../node_modules/.pnpm/react-native-share@12.2.0/node_modules/react-native-share"
   RNSVG:
-    :path: "../../../node_modules/.pnpm/react-native-svg@15.15.4_react-native@0.86.3_pa_cd91b9f50fe57d732d3a2b90b818f487/node_modules/react-native-svg"
+    :path: "../../../node_modules/.pnpm/react-native-svg@15.16.0_react-native@0.86.3_pa_12f35b8880169276f89ea0f25f8a6c46/node_modules/react-native-svg"
   RNWorklets:
     :path: "../../../node_modules/.pnpm/react-native-worklets@0.10.1_@babel+core@7.28.5_3554ed72b53ea07ea518b6878c363c3e/node_modules/react-native-worklets"
   segment-analytics-react-native:
@@ -4500,7 +4500,7 @@ SPEC CHECKSUMS:
   KSCrash: 8c4464fd5da7de520f2ce4a00fdf63f169a80f18
   libwebp: af5937a13536ef73f3784d69cc342b98961acf33
   lottie-ios: 8f959969761e9c45d70353667d00af0e5b9cadb3
-  lottie-react-native: 7696ee54db539844f215c7e1f37372ae3138f37d
+  lottie-react-native: dcb57d4fae071915d10c3c0b618d771c95d9d8d6
   MMKVCore: 3d16ce9f7d411e135020915fde98a056859a1efa
   MultiplatformBleAdapter: b1fddd0d499b96b607e00f0faa8e60648343dc1d
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
@@ -4553,8 +4553,8 @@ SPEC CHECKSUMS:
   react-native-image-crop-tools: 0995d2ece9b4b6b04d298bd1dfe00b2b841507f2
   react-native-launch-arguments: eab68037b01ea7c78a0b3b55da3a5e967e9aaf92
   react-native-restart: b195f3ec6628c041e52753fe84a4851240267957
-  react-native-safe-area-context: eda63a662750758c1fdd7e719c9f1026c8d161cb
-  react-native-slider: 205c30f4f19af8469c1c24bd4e3ec74038576a67
+  react-native-safe-area-context: edc6d2e24593828e02517e246ba78fb626de512b
+  react-native-slider: 62b5092b1b4641be8c807e9505eb88862ad52739
   react-native-tcp-socket: 83a30b5da1deed4c720ee25595737ee851c23339
   react-native-vector-icons-material-design-icons: 9e98e87947156bfe95135fb523b62821486044e3
   react-native-video: 558711646609a96027f16a724c89556d9b149806
@@ -4604,9 +4604,9 @@ SPEC CHECKSUMS:
   RNGestureHandler: 89c0c079dc88636fed9580bb581bd7df69ef33d0
   RNKeychain: 76d042fc1dfba47f3945920bc82e0bce9ad1ff55
   RNReanimated: 2906cae461986321f3ccec1d5d30b779f36347a4
-  RNScreens: 7a423c912ca9e107b37f54f32292186de32bfcaf
+  RNScreens: 27885e9f705cde5f811dc2826706bb5ab5a7a126
   RNShare: 81b8cfb58b1460c4a197d5379934bdf70980c124
-  RNSVG: 1eecd65673a4735fead92da0e79441f09ec2d77a
+  RNSVG: 644d661dc332acd3651d59a88c6a57184ddca98c
   RNWorklets: 45944bd59da7acf518b45d17d615b16d5c4b685e
   SDWebImage: a7f831e1a65eb5e285e3fb046a23fcfbf08e696d
   SDWebImageWebPCoder: 908b83b6adda48effe7667cd2b7f78c897e5111d
