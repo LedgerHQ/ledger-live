@@ -1,5 +1,5 @@
 import { AccountDataNotServedError } from "@domain/api-account-data";
-import type { AccountDescriptor } from "@domain/entity-account-descriptor";
+import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import { CryptoCurrencyIdSchema, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import { DerivationPathSchema } from "@domain/entity-derivation";
 import { networkFromCurrencyId } from "@domain/entity-network";
@@ -27,14 +27,15 @@ import { createCoinModuleHost } from "./createCoinModuleHost";
 
 registerAllCoins();
 
-const descriptorOf = (currencyId: string, key = "k"): AccountDescriptor => ({
-  purpose: "account",
-  version: "2",
-  type: "address",
-  network: networkFromCurrencyId(CryptoCurrencyIdSchema.parse(currencyId)),
-  key,
-  path: DerivationPathSchema.parse("m/44h/0h/0h/0/0"),
-});
+const descriptorOf = (currencyId: string, key = "k"): AccountDescriptor =>
+  AccountDescriptorSchema.parse({
+    purpose: "account",
+    version: "2",
+    type: "address",
+    network: networkFromCurrencyId(CryptoCurrencyIdSchema.parse(currencyId)),
+    key,
+    path: DerivationPathSchema.parse("m/44h/0h/0h/0/0"),
+  });
 
 /** A synced account of `derivationMode` at its first index, its fresh address at the mode's path. */
 function legacyAccountOf(currency: CryptoCurrency, derivationMode: DerivationMode): Account {
