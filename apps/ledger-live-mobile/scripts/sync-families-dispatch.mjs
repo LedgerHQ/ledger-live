@@ -55,6 +55,8 @@ const targets = [
   "customAddAccountFlow",
   "customSendFlow",
   "manageAssetsAction",
+  "isTransferDisabled",
+  "getAssetTagI18nKey",
 ];
 
 async function genTarget(target) {
