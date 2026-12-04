@@ -23,6 +23,7 @@ export function AmountScreenView({
   feeSelector,
   sponsoredNudge,
   sponsoredFee,
+  feesPending,
   quickActions,
   showQuickActions,
   amountMessage,
@@ -68,6 +69,7 @@ export function AmountScreenView({
         feeSelector={feeSelector}
         sponsoredNudge={sponsoredNudge}
         sponsoredFee={sponsoredFee}
+        feesPending={feesPending}
         reviewLabel={reviewLabel}
         reviewShowIcon={reviewShowIcon}
         reviewDisabled={reviewDisabled}

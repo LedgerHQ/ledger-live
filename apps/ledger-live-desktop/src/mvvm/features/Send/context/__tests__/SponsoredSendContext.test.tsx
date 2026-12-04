@@ -283,6 +283,66 @@ describe("SponsoredSendContext", () => {
     );
   });
 
+  it("exposes the verdict, pending only while a loaded seam has not answered", async () => {
+    let answer!: (verdict: "allowed") => void;
+    mockSeam.checkEligibility.mockReturnValueOnce(new Promise(resolve => (answer = resolve)));
+    const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+    // No seam yet: nothing is being checked.
+    expect(result.current.eligibilityPending).toBe(false);
+
+    await act(async () => {});
+    expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eligibility: "pending" }),
+    );
+    expect(result.current.eligibilityPending).toBe(true);
+
+    await act(async () => answer("allowed"));
+    expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eligibility: "allowed" }),
+    );
+    expect(result.current.eligibilityPending).toBe(false);
+  });
+
+  it("keeps the check pending while a rent is arriving", async () => {
+    mockSeam.checkEligibility.mockReturnValueOnce(new Promise(() => {}));
+    mockPendingRentDelivery.rentArriving = true;
+    const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+
+    await act(async () => {});
+
+    expect(result.current.eligibilityPending).toBe(true);
+  });
+
+  it("is neither pending nor blocked, and asks nothing, when the sent asset is not one the provider takes", async () => {
+    mockSeam.checkEligibility.mockClear();
+    mockSeam.paysFeeIn.mockReturnValue(false);
+    try {
+      const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+
+      await act(async () => {});
+
+      expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+        expect.objectContaining({ eligibility: "notApplicable" }),
+      );
+      expect(result.current.eligibilityPending).toBe(false);
+      expect(mockSeam.checkEligibility).not.toHaveBeenCalled();
+    } finally {
+      mockSeam.paysFeeIn.mockReturnValue(true);
+    }
+  });
+
+  it("exposes blocked when the provider refuses or the check fails", async () => {
+    mockSeam.checkEligibility.mockRejectedValueOnce(new Error("timeout"));
+    const { result } = renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
+
+    await act(async () => {});
+
+    expect(result.current.eligibilityPending).toBe(false);
+    expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eligibility: "blocked" }),
+    );
+  });
+
   it("drives the orchestration with the TRON network and the local seam kind", () => {
     renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
 

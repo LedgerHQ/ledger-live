@@ -877,6 +877,40 @@ describe("useAmountScreenViewModel", () => {
       expect(result.current.reviewDisabled).toBe(false);
     });
 
+    describe("eligibility", () => {
+      it("flags the row pending while the check is out, without offering Tronify", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue({
+          ...SPONSORED_IDENTITY,
+          selectedFeeOptionId: "medium",
+          available: false,
+          eligibilityPending: true,
+        } as never);
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.feesPending).toBe(true);
+        expect(result.current.sponsoredNudge.available).toBe(false);
+        // The fee row itself stays shut while it spins; the network's own fee options are not ours to lock.
+        expect(result.current.feeSelector.canOpen).toBe(true);
+      });
+
+      it("shows no spinner once the check is answered or was never needed", () => {
+        const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
+        mockedUseSponsoredSend.mockReturnValue({
+          ...SPONSORED_IDENTITY,
+          selectedFeeOptionId: "medium",
+          available: false,
+          eligibilityPending: false,
+        } as never);
+
+        const { result } = renderViewModel(account, transaction, status);
+
+        expect(result.current.feesPending).toBe(false);
+        expect(result.current.feeSelector.canOpen).toBe(true);
+      });
+    });
+
     it("shows the sponsored option's own fee once it is selected", () => {
       const { account, transaction, status } = buildAffordableParams(new BigNumber(1_000_000));
 

@@ -17,6 +17,7 @@ import {
   TooltipTrigger,
   TooltipContent,
   Tooltip,
+  Spinner,
 } from "@ledgerhq/lumen-ui-react";
 import { ChevronDown, Information, Check } from "@ledgerhq/lumen-ui-react/symbols";
 import { CryptoIcon } from "@ledgerhq/crypto-icons";
@@ -49,6 +50,8 @@ type NetworkFeesMenuProps = Readonly<{
   feeSelector: FeesSelector;
   sponsoredNudge?: SponsoredFeeNudgeProps;
   sponsoredFee?: SponsoredFeeDisplay | null;
+  /** The eligibility check is out: a spinner replaces the value and the row stays closed. */
+  feesPending?: boolean;
 }>;
 
 function SponsoredFeeValue({ fee }: Readonly<{ fee: SponsoredFeeDisplay }>) {
@@ -79,6 +82,7 @@ type FeesValueRowProps = Readonly<{
   secondaryValue: string | null;
   sponsoredNudge?: SponsoredFeeNudgeProps;
   sponsoredFee?: SponsoredFeeDisplay | null;
+  feesPending?: boolean;
 }>;
 
 function FeeAmount({
@@ -102,6 +106,35 @@ function FeeAmount({
   );
 }
 
+function StaticFeeValue({
+  value,
+  secondaryValue,
+  sponsoredFee,
+  feesPending,
+}: Readonly<{
+  value: string;
+  secondaryValue: string | null;
+  sponsoredFee?: SponsoredFeeDisplay | null;
+  feesPending?: boolean;
+}>) {
+  if (feesPending) {
+    return (
+      <span data-testid="send-network-fees-spinner" className="flex items-center">
+        <Spinner size={16} />
+      </span>
+    );
+  }
+  if (sponsoredFee) {
+    return <SponsoredFeeValue fee={sponsoredFee} />;
+  }
+  return (
+    <>
+      <DescriptionItemValue>{value}</DescriptionItemValue>
+      {secondaryValue ? <span className="body-3 text-muted">{secondaryValue}</span> : null}
+    </>
+  );
+}
+
 function FeesValueRow({
   label,
   informationIcon,
@@ -109,6 +142,7 @@ function FeesValueRow({
   secondaryValue,
   sponsoredNudge,
   sponsoredFee,
+  feesPending,
 }: FeesValueRowProps) {
   return (
     <DescriptionItem size="sm" data-testid="send-network-fees-row" className="items-center py-16">
@@ -134,13 +168,13 @@ function FeesValueRow({
               <ChevronDown size={16} className="text-muted" />
             </span>
           </button>
-        ) : sponsoredFee ? (
-          <SponsoredFeeValue fee={sponsoredFee} />
         ) : (
-          <>
-            <DescriptionItemValue>{value}</DescriptionItemValue>
-            {secondaryValue ? <span className="body-3 text-muted">{secondaryValue}</span> : null}
-          </>
+          <StaticFeeValue
+            value={value}
+            secondaryValue={secondaryValue}
+            sponsoredFee={sponsoredFee}
+            feesPending={feesPending}
+          />
         )}
       </DescriptionItemTrailing>
     </DescriptionItem>
@@ -152,6 +186,7 @@ export function NetworkFeesMenu({
   feeSelector,
   sponsoredNudge,
   sponsoredFee,
+  feesPending,
 }: NetworkFeesMenuProps) {
   const {
     label: feesLabel,
@@ -196,7 +231,7 @@ export function NetworkFeesMenu({
 
   // A sponsored fee is priced by its provider, so the strategy presets don't apply to it; while
   // one is offered, the fee value opens the fee payment step instead of the strategy menu.
-  if (!canOpen || sponsoredFee || sponsoredNudge?.available) {
+  if (!canOpen || feesPending || sponsoredFee || sponsoredNudge?.available) {
     return (
       <FeesValueRow
         label={feesLabel}
@@ -205,6 +240,7 @@ export function NetworkFeesMenu({
         secondaryValue={feesSecondaryValue}
         sponsoredNudge={sponsoredNudge}
         sponsoredFee={sponsoredFee}
+        feesPending={feesPending}
       />
     );
   }
