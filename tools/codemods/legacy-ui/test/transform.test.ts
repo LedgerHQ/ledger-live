@@ -1,0 +1,146 @@
+import { describe, expect, it } from "@jest/globals";
+import fs from "node:fs";
+import path from "node:path";
+import { applyEdits } from "../src/edits.ts";
+import { resolveSpace } from "../src/rows.ts";
+import { transform } from "../src/index.ts";
+import type { FileReport } from "../src/index.ts";
+
+const FIXTURES = path.join(import.meta.dirname, "fixtures");
+
+const cases = fs.readdirSync(FIXTURES).flatMap(group =>
+  fs.readdirSync(path.join(FIXTURES, group)).map(name => ({
+    label: `${group}/${name}`,
+    dir: path.join(FIXTURES, group, name),
+  })),
+);
+
+function run(source: string) {
+  return transform(source, { recipes: ["scroll-container"], fileName: "input.tsx" });
+}
+
+describe("fixtures", () => {
+  it.each(cases)("$label", ({ dir }) => {
+    const input = fs.readFileSync(path.join(dir, "input.tsx"), "utf8");
+    const expected = fs.readFileSync(path.join(dir, "expected.tsx"), "utf8");
+    const report: FileReport = JSON.parse(fs.readFileSync(path.join(dir, "report.json"), "utf8"));
+
+    const result = run(input);
+    expect(result.code).toBe(expected);
+    expect(result.report).toEqual(report);
+
+    const again = run(result.code);
+    expect(again.code).toBe(result.code);
+    expect(again.report.converted).toEqual([]);
+  });
+
+  it("covers every reason of the recipe", () => {
+    const reasons = new Set(
+      cases.flatMap(({ dir }) =>
+        (
+          JSON.parse(fs.readFileSync(path.join(dir, "report.json"), "utf8")) as FileReport
+        ).leftInPlace.map(entry => entry.reason),
+      ),
+    );
+    expect([...reasons].sort()).toEqual(
+      [
+        "auto",
+        "children-as-items",
+        "color",
+        "name-conflict",
+        "non-jsx-reference",
+        "off-scale",
+        "percent",
+        "props-type-import",
+        "spread",
+        "style-and-system-prop",
+        "styled-wrapper",
+        "unlisted-prop",
+      ].sort(),
+    );
+  });
+});
+
+describe("transform", () => {
+  it("leaves a file that does not import native-ui untouched", () => {
+    const source = "export const Fixture = () => <ScrollContainer mt={3} />;\n";
+    expect(run(source)).toEqual({ code: source, report: { converted: [], leftInPlace: [] } });
+  });
+
+  it("leaves a file with a syntax error untouched", () => {
+    const source =
+      'import { ScrollContainer } from "@ledgerhq/native-ui";\nconst x = <ScrollContainer mt={3}>;\n';
+    expect(run(source).code).toBe(source);
+  });
+
+  it("converts nothing when no recipe is named", () => {
+    const source =
+      'import { ScrollContainer } from "@ledgerhq/native-ui";\nexport const Fixture = () => <ScrollContainer mt={3} />;\n';
+    const result = transform(source, { recipes: [], fileName: "input.tsx" });
+    expect(result.code).toBe(source);
+  });
+
+  it("keeps the comments and the formatting around an untouched element", () => {
+    const source = [
+      'import { ScrollContainer } from "@ledgerhq/native-ui";',
+      "",
+      "// keep me",
+      "export const Fixture = () => (",
+      "  <ScrollContainer   mt={3} /* inline */ >",
+      "    {/* child */}",
+      "  </ScrollContainer>",
+      ");",
+      "",
+    ].join("\n");
+    const { code } = run(source);
+    expect(code).toContain("// keep me");
+    expect(code).toContain("/* inline */");
+    expect(code).toContain("{/* child */}");
+  });
+});
+
+describe("resolveSpace", () => {
+  it("resolves an index of the space scale", () => {
+    expect(resolveSpace("mt", 3)).toEqual({ styles: [["marginTop", 8]] });
+    expect(resolveSpace("mx", 14)).toEqual({
+      styles: [
+        ["marginLeft", 120],
+        ["marginRight", 120],
+      ],
+    });
+  });
+
+  it("reads a negative margin index as the negated entry, and not a negative padding index", () => {
+    expect(resolveSpace("mt", -3)).toEqual({ styles: [["marginTop", -8]] });
+    expect(resolveSpace("pt", -3)).toEqual({ styles: [["paddingTop", -3]], reason: "off-scale" });
+  });
+
+  it("keeps a number outside the scale", () => {
+    expect(resolveSpace("mt", 15)).toEqual({ styles: [["marginTop", 15]], reason: "off-scale" });
+    expect(resolveSpace("mt", 1.5)).toEqual({ styles: [["marginTop", 1.5]], reason: "off-scale" });
+  });
+
+  it("flags percentages and auto, and refuses other strings", () => {
+    expect(resolveSpace("mt", "50%")?.reason).toBe("percent");
+    expect(resolveSpace("mt", "auto")?.reason).toBe("auto");
+    expect(resolveSpace("mt", "10px")).toBeUndefined();
+  });
+});
+
+describe("applyEdits", () => {
+  it("applies edits in any order", () => {
+    const edits = [
+      { start: 6, end: 11, text: "there" },
+      { start: 0, end: 5, text: "bye" },
+    ];
+    expect(applyEdits("hello world", edits)).toBe("bye there");
+  });
+
+  it("throws on overlapping edits", () => {
+    const edits = [
+      { start: 0, end: 5, text: "a" },
+      { start: 3, end: 8, text: "b" },
+    ];
+    expect(() => applyEdits("hello world", edits)).toThrow("Overlapping edits");
+  });
+});

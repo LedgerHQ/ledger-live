@@ -1,0 +1,10 @@
+{
+  "extends": "@support/tsconfig/node",
+  "compilerOptions": {
+    "erasableSyntaxOnly": true,
+    "types": ["node"],
+    "customConditions": []
+  },
+  "include": ["./src/**/*.ts", "./test/**/*.ts", "./jest.config.ts"],
+  "exclude": ["./node_modules"]
+}
