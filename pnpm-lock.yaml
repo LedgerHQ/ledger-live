@@ -586,8 +586,8 @@ catalogs:
       specifier: 8.72.1
       version: 8.72.1
     '@typescript/native':
-      specifier: npm:typescript@^7.0.2
-      version: 7.0.2
+      specifier: npm:typescript@7.1.0-dev.20261202.1
+      version: 7.1.0-dev.20261202.1
     '@xstate/react':
       specifier: 5.0.2
       version: 5.0.2
@@ -963,6 +963,9 @@ importers:
       '@typescript-eslint/parser':
         specifier: 'catalog:'
         version: 8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0)
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.1.0-dev.20261202.1
       chalk:
         specifier: 'catalog:'
         version: 4.1.2
@@ -1080,7 +1083,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -2004,6 +2007,9 @@ importers:
       '@typescript-eslint/parser':
         specifier: 'catalog:'
         version: 8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0)
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.1.0-dev.20261202.1
       allure-playwright:
         specifier: 'catalog:'
         version: 3.13.0(@playwright/test@1.63.0)
@@ -3227,6 +3233,9 @@ importers:
       '@typescript-eslint/parser':
         specifier: 'catalog:'
         version: 8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0)
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -3463,7 +3472,7 @@ importers:
         version: 1.0.14
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -3830,7 +3839,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       autoprefixer:
         specifier: 10.4.22
         version: 10.4.22(postcss@8.5.34)
@@ -3884,7 +3893,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -3938,7 +3947,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -3992,7 +4001,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -4046,7 +4055,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -4121,7 +4130,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -4194,7 +4203,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -4248,7 +4257,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -4302,7 +4311,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -4377,7 +4386,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -4434,7 +4443,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -4497,7 +4506,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -4554,7 +4563,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -4608,7 +4617,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -4705,7 +4714,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -4813,7 +4822,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -5069,7 +5078,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -5172,7 +5181,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -5295,7 +5304,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -5400,7 +5409,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -5487,7 +5496,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -5596,7 +5605,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -5704,7 +5713,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -5807,7 +5816,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -5922,7 +5931,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -6031,7 +6040,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -6106,7 +6115,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -6211,7 +6220,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -6316,7 +6325,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -6368,7 +6377,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -6437,7 +6446,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -6573,7 +6582,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       nx:
         specifier: 'catalog:'
         version: 24.0.6(@swc/core@1.15.11(@swc/helpers@0.5.23))
@@ -6628,7 +6637,7 @@ importers:
         version: 8.5.10
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -6725,7 +6734,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -6800,7 +6809,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -6882,7 +6891,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -7008,7 +7017,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -7113,7 +7122,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -7171,7 +7180,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7220,7 +7229,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7269,7 +7278,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7336,7 +7345,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7394,7 +7403,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7452,7 +7461,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7519,7 +7528,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7586,7 +7595,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7650,7 +7659,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7741,7 +7750,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7799,7 +7808,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7854,7 +7863,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7912,7 +7921,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -7970,7 +7979,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8022,7 +8031,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8077,7 +8086,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8132,7 +8141,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8187,7 +8196,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8230,7 +8239,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8282,7 +8291,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8340,7 +8349,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8386,7 +8395,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8426,7 +8435,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8466,7 +8475,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8521,7 +8530,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8582,7 +8591,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8637,7 +8646,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8698,7 +8707,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8750,7 +8759,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8790,7 +8799,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8830,7 +8839,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8867,7 +8876,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8900,7 +8909,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8943,7 +8952,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -8989,7 +8998,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9032,7 +9041,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9072,7 +9081,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9115,7 +9124,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9158,7 +9167,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9195,7 +9204,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9235,7 +9244,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9275,7 +9284,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9315,7 +9324,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9358,7 +9367,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9395,7 +9404,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9444,7 +9453,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9481,7 +9490,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9518,7 +9527,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9558,7 +9567,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9595,7 +9604,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9635,7 +9644,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9672,7 +9681,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9715,7 +9724,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9752,7 +9761,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -9840,7 +9849,7 @@ importers:
         version: 4.17.27
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       electron:
         specifier: 'catalog:'
         version: 45.3.4
@@ -9958,7 +9967,7 @@ importers:
         version: 8.5.10
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -10054,7 +10063,7 @@ importers:
         version: 8.5.10
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       '@wdio/allure-reporter':
         specifier: 10.2.0
         version: 10.2.0(allure-playwright@3.13.0(@playwright/test@1.63.0))
@@ -10139,7 +10148,7 @@ importers:
         version: 8.5.10
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -10233,7 +10242,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -10327,7 +10336,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -10415,7 +10424,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -10500,7 +10509,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -10588,7 +10597,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -10685,7 +10694,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -10776,7 +10785,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -10885,7 +10894,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -10985,7 +10994,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -11046,7 +11055,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -11116,7 +11125,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -11204,7 +11213,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -11277,7 +11286,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -11344,7 +11353,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -11423,7 +11432,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -11493,7 +11502,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -11602,7 +11611,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -11699,7 +11708,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -11820,7 +11829,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       i18next:
         specifier: 'catalog:'
         version: 25.7.3(@typescript/typescript6@6.0.2)
@@ -11935,7 +11944,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12035,7 +12044,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12144,7 +12153,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12232,7 +12241,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -12320,7 +12329,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12405,7 +12414,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12526,7 +12535,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12620,7 +12629,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12708,7 +12717,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12793,7 +12802,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12884,7 +12893,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -12990,7 +12999,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -13069,7 +13078,7 @@ importers:
         version: 19.2.7(@types/react@19.2.17)
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -13123,7 +13132,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -13198,7 +13207,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -13310,7 +13319,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -13404,7 +13413,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -13507,7 +13516,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -13631,7 +13640,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -13770,7 +13779,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -13906,7 +13915,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -14021,7 +14030,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -14106,7 +14115,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -14200,7 +14209,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -14312,7 +14321,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -14415,7 +14424,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -14515,7 +14524,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -14624,7 +14633,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -14730,7 +14739,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -14896,7 +14905,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15011,7 +15020,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15108,7 +15117,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15199,7 +15208,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15296,7 +15305,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15381,7 +15390,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15475,7 +15484,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15569,7 +15578,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15645,7 +15654,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15733,7 +15742,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15827,7 +15836,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15933,7 +15942,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -15988,7 +15997,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16021,7 +16030,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16076,7 +16085,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16152,7 +16161,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16228,7 +16237,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16322,7 +16331,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16398,7 +16407,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16483,7 +16492,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16538,7 +16547,7 @@ importers:
         version: 1.0.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16620,7 +16629,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16684,7 +16693,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16717,7 +16726,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16835,7 +16844,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -16890,7 +16899,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       i18next:
         specifier: 'catalog:'
         version: 25.7.3(@typescript/typescript6@6.0.2)
@@ -16957,7 +16966,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17033,7 +17042,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17100,7 +17109,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17161,7 +17170,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17219,7 +17228,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17265,7 +17274,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17335,7 +17344,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17393,7 +17402,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17463,7 +17472,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17503,7 +17512,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -17552,7 +17561,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17604,7 +17613,7 @@ importers:
         version: 4.17.27
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17650,7 +17659,7 @@ importers:
         version: 19.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17708,7 +17717,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17760,7 +17769,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17794,7 +17803,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17843,7 +17852,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17913,7 +17922,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -17958,7 +17967,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18001,7 +18010,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18047,7 +18056,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18080,7 +18089,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18135,7 +18144,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18187,7 +18196,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18230,7 +18239,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18294,7 +18303,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18364,7 +18373,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18449,7 +18458,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -18540,7 +18549,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18625,7 +18634,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18719,7 +18728,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18831,7 +18840,7 @@ importers:
         version: 2.2.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -18910,7 +18919,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19010,7 +19019,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19095,7 +19104,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19183,7 +19192,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19271,7 +19280,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19374,7 +19383,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19471,7 +19480,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19559,7 +19568,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19632,7 +19641,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19708,7 +19717,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19790,7 +19799,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19875,7 +19884,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -19945,7 +19954,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -20033,7 +20042,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -20112,7 +20121,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -20209,7 +20218,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       dotenv:
         specifier: 16.4.7
         version: 16.4.7
@@ -20324,7 +20333,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -20418,7 +20427,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -20512,7 +20521,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       graphql:
         specifier: 16.14.2
         version: 16.14.2
@@ -20603,7 +20612,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -20673,7 +20682,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       dotenv:
         specifier: 16.4.7
         version: 16.4.7
@@ -20752,7 +20761,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -20852,7 +20861,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -20904,7 +20913,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -20971,7 +20980,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21059,7 +21068,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -21144,7 +21153,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21217,7 +21226,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21290,7 +21299,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21366,7 +21375,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -21433,7 +21442,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21494,7 +21503,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21576,7 +21585,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21649,7 +21658,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21716,7 +21725,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21786,7 +21795,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21856,7 +21865,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21923,7 +21932,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -21996,7 +22005,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -22069,7 +22078,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -22145,7 +22154,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -22218,7 +22227,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -22288,7 +22297,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -22352,7 +22361,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -22443,7 +22452,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -22489,7 +22498,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -22520,7 +22529,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -22584,7 +22593,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -22639,7 +22648,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -22684,7 +22693,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -22739,7 +22748,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -22785,7 +22794,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -22816,7 +22825,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -22862,7 +22871,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -23490,7 +23499,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       buffer:
         specifier: 'catalog:'
         version: 6.0.3(patch_hash=42321bf7b7c77317e644bb216138271640fb39808e74312037dac216f4b9bc5d)
@@ -23587,7 +23596,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -23642,7 +23651,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -23769,7 +23778,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       cross-env:
         specifier: 'catalog:'
         version: 10.1.0
@@ -23861,7 +23870,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -23913,7 +23922,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -23989,7 +23998,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       axios:
         specifier: 'catalog:'
         version: 1.21.1(debug@4.4.3)
@@ -24047,7 +24056,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24105,7 +24114,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24154,7 +24163,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24239,7 +24248,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24312,7 +24321,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       bip32-path:
         specifier: 0.4.2
         version: 0.4.2
@@ -24364,7 +24373,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24410,7 +24419,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24462,7 +24471,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24520,7 +24529,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24566,7 +24575,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24618,7 +24627,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24670,7 +24679,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24719,7 +24728,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24774,7 +24783,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24826,7 +24835,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24872,7 +24881,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24924,7 +24933,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -24970,7 +24979,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25013,7 +25022,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25095,7 +25104,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25195,7 +25204,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25301,7 +25310,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25377,7 +25386,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25510,7 +25519,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -25547,7 +25556,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25593,7 +25602,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25651,7 +25660,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25712,7 +25721,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25764,7 +25773,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25819,7 +25828,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25880,7 +25889,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25944,7 +25953,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -25999,7 +26008,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26054,7 +26063,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26112,7 +26121,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26179,7 +26188,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26237,7 +26246,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26295,7 +26304,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26341,7 +26350,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26420,7 +26429,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26460,7 +26469,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -26488,7 +26497,7 @@ importers:
         version: 6.1.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxlint:
         specifier: 'catalog:'
         version: 1.94.0
@@ -26534,7 +26543,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26573,7 +26582,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26619,7 +26628,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -26676,7 +26685,7 @@ importers:
         version: 5.1.22
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       camelcase:
         specifier: 6.3.0
         version: 6.3.0
@@ -26800,7 +26809,7 @@ importers:
         version: 5.1.22
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       babel-loader:
         specifier: 10.0.0
         version: 10.0.0(@babel/core@7.28.5)
@@ -26954,7 +26963,7 @@ importers:
         version: 5.1.22
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       csstype:
         specifier: 3.2.3
         version: 3.2.3
@@ -27008,7 +27017,7 @@ importers:
         version: 2.3.4(@swc/helpers@0.5.24)
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxlint:
         specifier: 'catalog:'
         version: 1.94.0
@@ -27060,7 +27069,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -27169,7 +27178,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       bip32:
         specifier: 4.0.0
         version: 4.0.0
@@ -27267,7 +27276,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27319,7 +27328,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27380,7 +27389,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27444,7 +27453,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27496,7 +27505,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27539,7 +27548,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27581,7 +27590,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       expo-clipboard:
         specifier: 'catalog:'
         version: 57.0.2(expo@57.0.31(patch_hash=62f975e2ca3b0c350e037a7e7669b062419a9af43768a42dcc6f234368ea58ff)(c60246650d8412bb42ef5fff41628484))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
@@ -27645,7 +27654,7 @@ importers:
         version: 8.5.10
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27691,7 +27700,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27724,7 +27733,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       expo-localization:
         specifier: 'catalog:'
         version: 57.0.2(expo@57.0.31(patch_hash=62f975e2ca3b0c350e037a7e7669b062419a9af43768a42dcc6f234368ea58ff)(c60246650d8412bb42ef5fff41628484))(react@19.2.3)
@@ -27770,7 +27779,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27819,7 +27828,7 @@ importers:
         version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27874,7 +27883,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27925,7 +27934,7 @@ importers:
         version: 19.2.7(@types/react@19.2.17)
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -27971,7 +27980,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28026,7 +28035,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28080,7 +28089,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28131,7 +28140,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       expo-network:
         specifier: 'catalog:'
         version: 57.0.3(expo@57.0.31(patch_hash=62f975e2ca3b0c350e037a7e7669b062419a9af43768a42dcc6f234368ea58ff)(c60246650d8412bb42ef5fff41628484))(react@19.2.3)
@@ -28182,7 +28191,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28231,7 +28240,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28273,7 +28282,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28313,7 +28322,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28346,7 +28355,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28382,7 +28391,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28427,7 +28436,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28463,7 +28472,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       expo-navigation-bar:
         specifier: 'catalog:'
         version: 57.0.3(expo@57.0.31(patch_hash=62f975e2ca3b0c350e037a7e7669b062419a9af43768a42dcc6f234368ea58ff)(c60246650d8412bb42ef5fff41628484))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
@@ -28502,7 +28511,7 @@ importers:
         version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28566,7 +28575,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28641,7 +28650,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28698,7 +28707,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28774,7 +28783,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28835,7 +28844,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28895,7 +28904,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -28959,7 +28968,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -29029,7 +29038,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -29108,7 +29117,7 @@ importers:
         version: 19.2.17
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -29152,7 +29161,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -29179,7 +29188,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
@@ -29481,7 +29490,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       oxlint:
         specifier: 'catalog:'
         version: 1.94.0
@@ -29499,7 +29508,7 @@ importers:
         version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
-        version: typescript@7.0.2
+        version: typescript@7.1.0-dev.20261202.1
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
@@ -37728,122 +37737,44 @@ packages:
     resolution: {integrity: sha512-SB8xqipSzZHUePCCLNeYxqnxq83X61/qzNhjQGbTfjxGZIeOEP7tBgWYX05Tcd6CgE02WdTJnh5b8kMZJ/+bnQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@typescript/typescript-aix-ppc64@7.0.2':
-    resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
-    engines: {node: '>=16.20.0'}
-    cpu: [ppc64]
-    os: [aix]
-
-  '@typescript/typescript-darwin-arm64@7.0.2':
-    resolution: {integrity: sha512-gowzar9MwS/aRWp6f3a4KUqzRjAZjOsmGNCM6LcTgXum+dBfgsBVMN+AgvOCCbguXyick6LJhpBszxMebJ8syA==}
+  '@typescript/typescript-darwin-arm64@7.1.0-dev.20261202.1':
+    resolution: {integrity: sha512-OC7P6SdrYo82xE+x3XUMBUONFMyM5vjAWIQrCAnt9HpmVbjpXw9Dqqd0dr+o+OdlSUAjSCwAiuNeGenc6Ps5Dg==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [darwin]
 
-  '@typescript/typescript-darwin-x64@7.0.2':
-    resolution: {integrity: sha512-SZ9xZInqApNlNGc9s0W1VSsktYSOe9cFqNOIqmN1Gs8SmkjKZYFt017G4VwPxASInODuAdbTW7sXiFUf893RgA==}
+  '@typescript/typescript-darwin-x64@7.1.0-dev.20261202.1':
+    resolution: {integrity: sha512-VlxqXV1f6RcYqa59RI/OmiwUt1p6S2IpnOXbvLMmOaqFsNTRCxeOVgLdSo8Tznjy63HbjVpeTxIMB5e7zsWj7w==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [darwin]
 
-  '@typescript/typescript-freebsd-arm64@7.0.2':
-    resolution: {integrity: sha512-W5NH4y/J0plIIS5b2xvTEkU7JFxyqdMAOgf+Ilhl0vHQXKO5dZoxd+C/jEtq56c4F3wk71RB4BMRQ2XdI+bwYQ==}
-    engines: {node: '>=16.20.0'}
-    cpu: [arm64]
-    os: [freebsd]
-
-  '@typescript/typescript-freebsd-x64@7.0.2':
-    resolution: {integrity: sha512-UMGDx5sTpzNw3WiPebH7l90IWfJggEd+egHt/q6p7/Cm3zqoV7VxkGXt+3DxPIw8CcmvAB0j3sVVfbhX+M4Tpw==}
-    engines: {node: '>=16.20.0'}
-    cpu: [x64]
-    os: [freebsd]
-
-  '@typescript/typescript-linux-arm64@7.0.2':
-    resolution: {integrity: sha512-Qh4eU4/y3yDjnfjjyPYihMj5/ODIlmt+Bzu17OI+fiSRDW57QmU5SiN63exPRNJPKUzcc1INa1NXdrJ+MqHjUQ==}
+  '@typescript/typescript-linux-arm64@7.1.0-dev.20261202.1':
+    resolution: {integrity: sha512-qh8sdY2t8xo1PgQ86kFQQZiDn5nw5Ltc0ReFBTVOLvaYy0rtRyx6JZKuTT7f6rMJ9V8qZlvNc11cJflVQT9sQw==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [linux]
 
-  '@typescript/typescript-linux-arm@7.0.2':
-    resolution: {integrity: sha512-gffT3xPz9sR7j/YJExkyPntrI0P2EP9XbOyWzth2/Gs0RstK+90RBcO0ncXoXy/beYll1SXw846Nf2zdnEz0QQ==}
+  '@typescript/typescript-linux-arm@7.1.0-dev.20261202.1':
+    resolution: {integrity: sha512-XaqxSN74qfSE8NDJn2yWKTx/mLBBTvefxRA3KrIsRT2ZHEOIODSJuecitKojYxVW+rZjDWCUZ4bbSIZ44zDxsA==}
     engines: {node: '>=16.20.0'}
     cpu: [arm]
     os: [linux]
 
-  '@typescript/typescript-linux-loong64@7.0.2':
-    resolution: {integrity: sha512-uEHck9i8hoAzXPiYRib1O7miOnz23SxIeVl6F4LXox+qov1K35jHcEW6VHKvZI+pyvl7fZEP4MCU5LYvIq1GuQ==}
-    engines: {node: '>=16.20.0'}
-    cpu: [loong64]
-    os: [linux]
-
-  '@typescript/typescript-linux-mips64el@7.0.2':
-    resolution: {integrity: sha512-R4KvAMnE43W5Qeqb0Ly56O3mWMWIAgsMyz36DCaycd5nbg/9kzm0liw3JocfRqyJY0KPmzFjbswozXyW0DnIYA==}
-    engines: {node: '>=16.20.0'}
-    cpu: [mips64el]
-    os: [linux]
-
-  '@typescript/typescript-linux-ppc64@7.0.2':
-    resolution: {integrity: sha512-DORx5b3sd/4S7eayxm4FQv+A7CrkUIGRaHiwI8oiHTAI1fAPWhF4J0vAlkC8biAlHSVVwxMQ3tjZ2/DVbnQiiA==}
-    engines: {node: '>=16.20.0'}
-    cpu: [ppc64]
-    os: [linux]
-
-  '@typescript/typescript-linux-riscv64@7.0.2':
-    resolution: {integrity: sha512-wf0jqEDOjrPRnKwYRyyJDRo11KMbvMFrU+q4zqKyChODBzvlkbhNQfKvLxQCcwTpdDaXSHZTVuh0JoCrKCUMHQ==}
-    engines: {node: '>=16.20.0'}
-    cpu: [riscv64]
-    os: [linux]
-
-  '@typescript/typescript-linux-s390x@7.0.2':
-    resolution: {integrity: sha512-IkwJc3L7yhytWd/ewjyxNDfOmswCm9GWMJT/ue/dU4aZNbwZeYAetq42VyLmsmSjvoX7z74X6ZaYCtzAr0EuGw==}
-    engines: {node: '>=16.20.0'}
-    cpu: [s390x]
-    os: [linux]
-
-  '@typescript/typescript-linux-x64@7.0.2':
-    resolution: {integrity: sha512-EYdf2cNg7rgCWJnxCdJ+F3V39O8ihb37eHAu1LK8oAFizgTQbPOK7zHHXbPt8rX24COqODXeI3sIf0fCXG7H/A==}
+  '@typescript/typescript-linux-x64@7.1.0-dev.20261202.1':
+    resolution: {integrity: sha512-Xts08wClqsUhjjzzBV66u5qQPlE6/SwlpeB6hjYMnogIEFFFVgBRZlkQW8MRIit2Ami1D3Iz6ixItuL1XlktkA==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [linux]
 
-  '@typescript/typescript-netbsd-arm64@7.0.2':
-    resolution: {integrity: sha512-+polYF4MF04aPpO5FTkHran9yUQDSXqy5GiSDKpsll5jy3l3+g9QLhpf39T+ePtefhXLOGrLl0QIjkQP6VnelA==}
-    engines: {node: '>=16.20.0'}
-    cpu: [arm64]
-    os: [netbsd]
-
-  '@typescript/typescript-netbsd-x64@7.0.2':
-    resolution: {integrity: sha512-8YIT0EHM/3dq10ZOVF/A7pc/YSMtbcecct4rWtexrnSCHOPcpC2KTLXfTCR6vDpnSiY12heNb1GiN/wu+T/FyA==}
-    engines: {node: '>=16.20.0'}
-    cpu: [x64]
-    os: [netbsd]
-
-  '@typescript/typescript-openbsd-arm64@7.0.2':
-    resolution: {integrity: sha512-APT8+ClYnuYm1u9+kgGXoMj2VzWzcymwh2gNSQVySHfkRDGOTVkoWLjCmOQSaO+PoqQ57B0flRp9SA+7GnnkzQ==}
-    engines: {node: '>=16.20.0'}
-    cpu: [arm64]
-    os: [openbsd]
-
-  '@typescript/typescript-openbsd-x64@7.0.2':
-    resolution: {integrity: sha512-yX7s+Q0Dln0Dt9tEzZsAjXXR/+ytBM7AlglaqyeMPxQszJ1JhlJdZ6jLA+IzldHtflX81em7lDao1xXu+aRRkg==}
-    engines: {node: '>=16.20.0'}
-    cpu: [x64]
-    os: [openbsd]
-
-  '@typescript/typescript-sunos-x64@7.0.2':
-    resolution: {integrity: sha512-dLJDGaLZ1D4HPQn62u1n8mBDkJREwMsAkCdkwd4Ieqw+x3TUyTsqY0YiBCtE6H6OzzgGk3iuZ3vFWRS+E8/d1g==}
-    engines: {node: '>=16.20.0'}
-    cpu: [x64]
-    os: [sunos]
-
-  '@typescript/typescript-win32-arm64@7.0.2':
-    resolution: {integrity: sha512-Gyl1Vy6OsWesLzmq+EP0Fb7b4Nid5232AvcA2SFcdYreldpNtYFFofPjnt62y9hQy7VTaZp65ICJjuAQRaVcIQ==}
+  '@typescript/typescript-win32-arm64@7.1.0-dev.20261202.1':
+    resolution: {integrity: sha512-RFtMe3vrIZgdWeyz7vCTIqvxbc9mAxj3zhFpReXAvuScFqZXQUIvxI1WPMZaoJld0yrkYO+tC4gtVm9EtQLCzQ==}
     engines: {node: '>=16.20.0'}
     cpu: [arm64]
     os: [win32]
 
-  '@typescript/typescript-win32-x64@7.0.2':
-    resolution: {integrity: sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g==}
+  '@typescript/typescript-win32-x64@7.1.0-dev.20261202.1':
+    resolution: {integrity: sha512-5EYLLgqSXsq00v5as6IK+Llf4Gysg7Zf8d5BA9fiU1tdzQgy6GsVonX/inIFfQqsk7A+l5WGreE4MLWwYcbpNA==}
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
@@ -46602,8 +46533,8 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
-  typescript@7.0.2:
-    resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
+  typescript@7.1.0-dev.20261202.1:
+    resolution: {integrity: sha512-VVhq3MLGegRk3nCAH6DUMFgvt+kls54Sz1jb4mqcsNiF007HbuBtwZMJ0tgfDtMCReLrr0ZHQRfDX56WYId3yw==}
     engines: {node: '>=16.20.0'}
     hasBin: true
 
@@ -57975,64 +57906,25 @@ snapshots:
       '@typescript-eslint/types': 8.72.1
       eslint-visitor-keys: 5.0.1
 
-  '@typescript/typescript-aix-ppc64@7.0.2':
+  '@typescript/typescript-darwin-arm64@7.1.0-dev.20261202.1':
     optional: true
 
-  '@typescript/typescript-darwin-arm64@7.0.2':
+  '@typescript/typescript-darwin-x64@7.1.0-dev.20261202.1':
     optional: true
 
-  '@typescript/typescript-darwin-x64@7.0.2':
+  '@typescript/typescript-linux-arm64@7.1.0-dev.20261202.1':
     optional: true
 
-  '@typescript/typescript-freebsd-arm64@7.0.2':
+  '@typescript/typescript-linux-arm@7.1.0-dev.20261202.1':
     optional: true
 
-  '@typescript/typescript-freebsd-x64@7.0.2':
+  '@typescript/typescript-linux-x64@7.1.0-dev.20261202.1':
     optional: true
 
-  '@typescript/typescript-linux-arm64@7.0.2':
+  '@typescript/typescript-win32-arm64@7.1.0-dev.20261202.1':
     optional: true
 
-  '@typescript/typescript-linux-arm@7.0.2':
-    optional: true
-
-  '@typescript/typescript-linux-loong64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-linux-mips64el@7.0.2':
-    optional: true
-
-  '@typescript/typescript-linux-ppc64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-linux-riscv64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-linux-s390x@7.0.2':
-    optional: true
-
-  '@typescript/typescript-linux-x64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-netbsd-arm64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-netbsd-x64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-openbsd-arm64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-openbsd-x64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-sunos-x64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-win32-arm64@7.0.2':
-    optional: true
-
-  '@typescript/typescript-win32-x64@7.0.2':
+  '@typescript/typescript-win32-x64@7.1.0-dev.20261202.1':
     optional: true
 
   '@typescript/typescript6@6.0.2':
@@ -68502,28 +68394,15 @@ snapshots:
 
   typescript@6.0.3: {}
 
-  typescript@7.0.2:
+  typescript@7.1.0-dev.20261202.1:
     optionalDependencies:
-      '@typescript/typescript-aix-ppc64': 7.0.2
-      '@typescript/typescript-darwin-arm64': 7.0.2
-      '@typescript/typescript-darwin-x64': 7.0.2
-      '@typescript/typescript-freebsd-arm64': 7.0.2
-      '@typescript/typescript-freebsd-x64': 7.0.2
-      '@typescript/typescript-linux-arm': 7.0.2
-      '@typescript/typescript-linux-arm64': 7.0.2
-      '@typescript/typescript-linux-loong64': 7.0.2
-      '@typescript/typescript-linux-mips64el': 7.0.2
-      '@typescript/typescript-linux-ppc64': 7.0.2
-      '@typescript/typescript-linux-riscv64': 7.0.2
-      '@typescript/typescript-linux-s390x': 7.0.2
-      '@typescript/typescript-linux-x64': 7.0.2
-      '@typescript/typescript-netbsd-arm64': 7.0.2
-      '@typescript/typescript-netbsd-x64': 7.0.2
-      '@typescript/typescript-openbsd-arm64': 7.0.2
-      '@typescript/typescript-openbsd-x64': 7.0.2
-      '@typescript/typescript-sunos-x64': 7.0.2
-      '@typescript/typescript-win32-arm64': 7.0.2
-      '@typescript/typescript-win32-x64': 7.0.2
+      '@typescript/typescript-darwin-arm64': 7.1.0-dev.20261202.1
+      '@typescript/typescript-darwin-x64': 7.1.0-dev.20261202.1
+      '@typescript/typescript-linux-arm': 7.1.0-dev.20261202.1
+      '@typescript/typescript-linux-arm64': 7.1.0-dev.20261202.1
+      '@typescript/typescript-linux-x64': 7.1.0-dev.20261202.1
+      '@typescript/typescript-win32-arm64': 7.1.0-dev.20261202.1
+      '@typescript/typescript-win32-x64': 7.1.0-dev.20261202.1
 
   typical@4.0.0: {}
 

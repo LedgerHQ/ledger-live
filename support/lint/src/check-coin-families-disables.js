@@ -4,15 +4,16 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { API } from "@typescript/native/sync";
+import { LanguageVariant, SyntaxKind } from "@typescript/native/ast";
+import { createScanner } from "@typescript/native/ast/scanner";
 
 import { isCoinFamiliesDisable } from "./coin-families.js";
 
-// Loaded only for a file that may hold a directive, so the rest of the tree is read, not parsed.
-const require = createRequire(import.meta.url);
-/** @type {typeof import("typescript")} */
-let ts;
+// Started for a file that may hold a directive only, so the rest of the tree is read, not parsed.
+/** @type {API | undefined} */
+let api;
 
 const SOURCE = /\.[cm]?[jt]sx?$/;
 const SKIPPED_DIRECTORY = new Set(["node_modules", ".git"]);
@@ -58,16 +59,11 @@ function* sourceFiles(dir) {
  * @returns {Generator<{ pos: number, end: number }>}
  */
 function* triviaComments(trivia, offset) {
-  const scanner = ts.createScanner(
-    ts.ScriptTarget.Latest,
-    /* skipTrivia */ false,
-    ts.LanguageVariant.Standard,
-    trivia,
-  );
-  for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+  const scanner = createScanner(/* skipTrivia */ false, LanguageVariant.Standard, trivia);
+  for (let token = scanner.scan(); token !== SyntaxKind.EndOfFile; token = scanner.scan()) {
     if (
-      token === ts.SyntaxKind.SingleLineCommentTrivia ||
-      token === ts.SyntaxKind.MultiLineCommentTrivia
+      token === SyntaxKind.SingleLineCommentTrivia ||
+      token === SyntaxKind.MultiLineCommentTrivia
     ) {
       yield { pos: offset + scanner.getTokenStart(), end: offset + scanner.getTokenEnd() };
     }
@@ -82,18 +78,18 @@ function* triviaComments(trivia, offset) {
  * code from the one on the next line. JSX text is skipped: it can start with `//` without being
  * a comment.
  *
- * @param {import("typescript").SourceFile} sourceFile
+ * @param {import("@typescript/native/ast").SourceFile} sourceFile
  * @returns {Generator<{ pos: number, end: number }>}
  */
 function* commentRanges(sourceFile) {
-  /** @param {import("typescript").Node} node */
+  /** @param {import("@typescript/native/ast").Node} node */
   function* visit(node) {
     const children = node.getChildren(sourceFile);
     if (children.length > 0) {
       for (const child of children) yield* visit(child);
       return;
     }
-    if (node.kind === ts.SyntaxKind.JsxText) return;
+    if (node.kind === SyntaxKind.JsxText) return;
 
     const from = node.getFullStart();
     const to = node.getStart(sourceFile);
@@ -101,6 +97,22 @@ function* commentRanges(sourceFile) {
   }
 
   yield* visit(sourceFile);
+}
+
+/**
+ * @param {string} file
+ * @param {string} text
+ * @returns {import("@typescript/native/ast").SourceFile}
+ */
+function parse(file, text) {
+  if (!api) {
+    const started = new API({ cwd: process.cwd() });
+    process.once("exit", () => started.close());
+    api = started;
+  }
+  const retained = api.createSourceFile(file, text);
+  retained.dispose();
+  return retained.sourceFile;
 }
 
 /**
@@ -114,8 +126,7 @@ export function findDisables(dir) {
     const text = fs.readFileSync(file, "utf8");
     if (!mayHoldDirective(text)) continue;
 
-    ts ??= require("typescript");
-    const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+    const sourceFile = parse(file, text);
     for (const range of commentRanges(sourceFile)) {
       if (!isCoinFamiliesDisable(commentValue(text.slice(range.pos, range.end)))) continue;
       found.push(`${file}:${sourceFile.getLineAndCharacterOfPosition(range.pos).line + 1}`);

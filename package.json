@@ -227,6 +227,7 @@
     "@support/tsconfig": "workspace:*",
     "@ton/crypto": "3.3.0",
     "@typescript-eslint/parser": "catalog:",
+    "@typescript/native": "catalog:",
     "chalk": "catalog:",
     "eslint": "8.57.0",
     "jest-sonar": "0.2.16",

@@ -1,10 +1,10 @@
 // Rationale and options: support/lint/README.md#legacy-ui.
 
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type * as TypeScript from "typescript";
+import { serverFS } from "@typescript/native/fs";
+import { API } from "@typescript/native/sync";
 
 import { appRoot } from "./families-folder.js";
 import { FILE_WAIVERS, FOLDER_WAIVERS } from "./legacy-ui-waivers.mts";
@@ -23,9 +23,29 @@ const MESSAGES = {
 const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const ALIAS_PREFIX = "~/";
 
-// Loaded on the first `~/` entry only, so an app without one never parses a tsconfig.
-const require = createRequire(import.meta.url);
-let ts: typeof TypeScript | undefined;
+let api: API | undefined;
+
+/** Started on the first `~/` entry, so an app without one never parses a tsconfig. */
+function server(): API {
+  if (!api) {
+    const started = new API({
+      cwd: process.cwd(),
+      fs: {
+        directoryExists: serverFS.useOS,
+        fileExists: serverFS.useOS,
+        getAccessibleEntries: () => ({ files: [], directories: [], symlinks: [] }),
+        readFile: serverFS.useOS,
+        realpath: serverFS.useOS,
+        stat: serverFS.useOS,
+        writeFile: serverFS.error,
+        removeFile: serverFS.error,
+      },
+    });
+    process.once("exit", () => started.close());
+    api = started;
+  }
+  return api;
+}
 
 export interface LegacyUiOptions {
   /**
@@ -151,8 +171,8 @@ function isInFolderWaiver(file: string, folderWaivers: Record<string, string>): 
 }
 
 interface AppResolver {
-  /** The file a specifier loads, through the app's tsconfig `paths` and module resolution. */
-  resolve(specifier: string, containingFile: string): string | null;
+  /** The file a specifier loads from a directory, through the app's tsconfig `paths` and module resolution. */
+  resolve(specifier: string, containingDirectory: string): string | null;
   /** Each alias entry's resolved file, or its folder when it resolves to an index file. */
   targets: Map<string, string | null>;
 }
@@ -165,27 +185,20 @@ function appResolver(root: string): AppResolver | null {
   let resolver: AppResolver | null = null;
   const configFile = path.join(root, "tsconfig.json");
   if (fs.existsSync(configFile)) {
-    const typescript = (ts ??= require("typescript") as typeof TypeScript);
-    const { config } = typescript.readConfigFile(configFile, typescript.sys.readFile);
-    const { options } = typescript.parseJsonConfigFileContent(
-      config ?? {},
-      typescript.sys,
-      root,
-      undefined,
-      configFile,
-    );
-    const cache = typescript.createModuleResolutionCache(root, name => name, options);
+    const tsServer = server();
+    const { config } = tsServer.readConfigFile(configFile);
+    const { options } = tsServer.parseJsonConfigFileContent(config ?? {}, {
+      configFileName: configFile,
+    });
+    const moduleResolver = tsServer.createModuleResolver(options);
     const resolutions = new Map<string, string | null>();
     resolver = {
-      resolve(specifier, containingFile) {
-        const key = `${path.dirname(containingFile)}\0${specifier}`;
+      resolve(specifier, containingDirectory) {
+        const key = `${containingDirectory}\0${specifier}`;
         if (!resolutions.has(key)) {
-          const { resolvedModule } = typescript.resolveModuleName(
+          const { resolvedModule } = moduleResolver.resolveModuleName(
             specifier,
-            containingFile,
-            options,
-            typescript.sys,
-            cache,
+            containingDirectory,
           );
           const file = resolvedModule?.resolvedFileName;
           resolutions.set(key, file === undefined ? null : realpath(file));
@@ -202,7 +215,7 @@ function appResolver(root: string): AppResolver | null {
 /** The file the entry resolves to, or its folder when that file is an index. */
 function aliasTarget(resolver: AppResolver, root: string, entry: string): string | null {
   if (!resolver.targets.has(entry)) {
-    const file = resolver.resolve(entry, path.join(root, "package.json"));
+    const file = resolver.resolve(entry, root);
     const isIndex = file !== null && path.basename(file).startsWith("index.");
     resolver.targets.set(entry, file !== null && isIndex ? path.dirname(file) : file);
   }
@@ -237,7 +250,7 @@ function isAliasEntryImport(specifier: string, filename: string, entry: string):
   const importer = realpath(filename);
   if (isAtOrBelow(importer, target)) return false;
   if (direct) return true;
-  const resolved = resolver.resolve(specifier, importer);
+  const resolved = resolver.resolve(specifier, path.dirname(importer));
   return resolved !== null && isAtOrBelow(resolved, target);
 }
 

@@ -1,6 +1,9 @@
 const fs = require("fs");
 const path = require("path");
-const ts = require("typescript");
+const { API, JsxEmit, ModuleKind, ModuleResolutionKind } = require("@typescript/native/sync");
+const { ScriptTarget } = require("@typescript/native/ast");
+const { serverFS } = require("@typescript/native/fs");
+const ts = require("@typescript/native/ast/is");
 
 const ROOT = path.resolve(__dirname, "../../..");
 const SCANNED_LAYERS = ["features", "domain", "shared"];
@@ -171,7 +174,7 @@ function unwrap(node) {
     ts.isAsExpression(n) ||
     ts.isSatisfiesExpression(n) ||
     ts.isNonNullExpression(n) ||
-    ts.isTypeAssertionExpression(n)
+    ts.isTypeAssertion(n)
   ) {
     n = n.expression;
   }
@@ -189,11 +192,11 @@ function cartesian(parts) {
 
 // Union of string literal types -> values, null when any member is open (string, any, ...)
 function typeValues(type) {
-  if (type.isStringLiteral()) return [type.value];
-  if (!type.isUnion()) return null;
+  if (type.isStringLiteralType()) return [type.value];
+  if (!type.isUnionType()) return null;
   const values = [];
-  for (const member of type.types) {
-    if (!member.isStringLiteral()) return null;
+  for (const member of type.getTypes()) {
+    if (!member.isStringLiteralType()) return null;
     values.push(member.value);
   }
   return values;
@@ -286,7 +289,7 @@ function hookNamespace(call, checker) {
 // Nearest enclosing declaration that gives a binding its value: its initializer, or "parameter".
 function bindingOrigin(decl) {
   for (let n = decl; n; n = n.parent) {
-    if (ts.isParameter(n)) return "parameter";
+    if (ts.isParameterDeclaration(n)) return "parameter";
     if (ts.isVariableDeclaration(n)) return n.initializer ? unwrap(n.initializer) : null;
   }
   return null;
@@ -298,13 +301,13 @@ function isI18nextImport(decl) {
 }
 
 // Returns { prefixes } when the callee is a translation function, otherwise null.
-function translatorOf(callee, checker) {
+function translatorOf(callee, checker, symbols) {
   if (ts.isPropertyAccessExpression(callee)) {
     return callee.name.text === "t" ? translatorSource(callee.expression, checker) : null;
   }
   if (!ts.isIdentifier(callee)) return null;
-  const symbol = checker.getSymbolAtLocation(callee);
-  const decl = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+  const symbol = symbols.get(callee);
+  const decl = (symbol?.valueDeclaration ?? symbol?.declarations?.[0])?.resolve();
   if (!decl) return TRANSLATE_NAMES.has(callee.text) ? { prefixes: [""] } : null;
   if (ts.isBindingElement(decl)) {
     if ((decl.propertyName ?? decl.name).getText() !== "t") return null;
@@ -319,7 +322,7 @@ function translatorOf(callee, checker) {
     }
     return null;
   }
-  if (ts.isParameter(decl)) return callee.text === "t" ? { prefixes: [""] } : null;
+  if (ts.isParameterDeclaration(decl)) return callee.text === "t" ? { prefixes: [""] } : null;
   if (ts.isImportSpecifier(decl)) return isI18nextImport(decl) ? { prefixes: [""] } : null;
   return null;
 }
@@ -379,90 +382,167 @@ function workspaceEntries() {
   return entries;
 }
 
-function packageDirOf(file, cache) {
-  const dir = path.dirname(file);
+// A resolve callback calling into its own server deadlocks, hence a separate resolver server.
+let servers;
+function tsServers() {
+  servers ??= {
+    program: new API({ cwd: ROOT }),
+    resolver: new API({ cwd: ROOT }),
+    config: new API({
+      cwd: ROOT,
+      fs: {
+        directoryExists: serverFS.useOS,
+        fileExists: serverFS.useOS,
+        // Source files are not listed: only the options are read, never a program.
+        getAccessibleEntries: () => ({ files: [], directories: [], symlinks: [] }),
+        readFile: serverFS.useOS,
+        realpath: serverFS.useOS,
+        stat: serverFS.useOS,
+        writeFile: serverFS.error,
+        removeFile: serverFS.error,
+      },
+    }),
+  };
+  return servers;
+}
+
+function closeServers() {
+  if (!servers) return;
+  Object.values(servers).forEach(server => server.close());
+  servers = undefined;
+}
+
+function packageDirOf(dir, cache) {
   if (cache.has(dir)) return cache.get(dir);
   const parent = path.dirname(dir);
   let found = null;
   if (fs.existsSync(path.join(dir, "package.json"))) found = dir;
-  else if (parent !== dir) found = packageDirOf(dir, cache);
+  else if (parent !== dir) found = packageDirOf(parent, cache);
   cache.set(dir, found);
   return found;
 }
 
+function messageOf(diagnostic) {
+  return [diagnostic.text, ...(diagnostic.messageChain ?? []).map(messageOf)].join("\n");
+}
+
 function readTsconfigOptions(tsconfig) {
-  const { config, error } = ts.readConfigFile(tsconfig, ts.sys.readFile);
-  const { options, errors } = ts.parseJsonConfigFileContent(
-    config,
-    { ...ts.sys, readDirectory: () => [] },
-    path.dirname(tsconfig),
-    undefined,
-    tsconfig,
-  );
+  const { config } = tsServers();
+  const { config: json, error } = config.readConfigFile(tsconfig);
+  const { options, errors } = config.parseJsonConfigFileContent(json, { configFileName: tsconfig });
   const NO_INPUTS = 18003;
   const fatal = [error, ...errors].filter(d => d !== undefined && d.code !== NO_INPUTS);
   if (fatal.length > 0) {
-    throw new Error(
-      `${tsconfig}: ${fatal.map(d => ts.flattenDiagnosticMessageText(d.messageText, "\n")).join("\n")}`,
-    );
+    throw new Error(`${tsconfig}: ${fatal.map(messageOf).join("\n")}`);
   }
   return options;
 }
 
+function platformOf(file) {
+  return /\.(native|web)\.[cm]?[jt]sx?$/.exec(file)?.[1] ?? null;
+}
+
 // A `.native` or `.web` file resolves with its package's platform tsconfig, so a de-suffixed import
 // finds its platform twin. Shared files keep `fallback`: their twin imports stay unverifiable.
-function platformOptionsResolver(fallback) {
-  const packageDirs = new Map();
-  const byTsconfig = new Map();
-  return containingFile => {
-    const platform = /\.(native|web)\.[cm]?[jt]sx?$/.exec(containingFile)?.[1];
-    const pkg = platform && packageDirOf(containingFile, packageDirs);
-    if (!pkg) return fallback;
-    const tsconfig = path.join(pkg, `tsconfig.${platform}.json`);
-    if (!byTsconfig.has(tsconfig)) {
-      byTsconfig.set(tsconfig, fs.existsSync(tsconfig) ? readTsconfigOptions(tsconfig) : fallback);
-    }
-    return byTsconfig.get(tsconfig);
+// A resolve callback only knows the containing directory, hence one program per platform.
+function platformResolverFactory(fallback) {
+  const { resolver } = tsServers();
+  const packageOfDir = new Map();
+  const resolvers = new Map();
+  const resolverFor = options => {
+    if (!resolvers.has(options)) resolvers.set(options, resolver.createModuleResolver(options));
+    return resolvers.get(options);
   };
+  const resolverOf = (platform, containingDirectory) => {
+    const pkg = platform && packageDirOf(containingDirectory, packageOfDir);
+    if (!pkg) return resolverFor(fallback);
+    const tsconfig = path.join(pkg, `tsconfig.${platform}.json`);
+    if (!resolvers.has(tsconfig)) {
+      const options = fs.existsSync(tsconfig) ? readTsconfigOptions(tsconfig) : fallback;
+      resolvers.set(tsconfig, resolverFor(options));
+    }
+    return resolvers.get(tsconfig);
+  };
+  const dispose = () => new Set(resolvers.values()).forEach(resolver => resolver.dispose());
+  return { resolverOf, dispose };
 }
 
 // Only relative imports, workspace packages and EXTERNAL_TYPES are followed: no built libs needed.
 function createProgram(files) {
   const options = {
     noEmit: true,
-    jsx: ts.JsxEmit.Preserve,
-    target: ts.ScriptTarget.ESNext,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    jsx: JsxEmit.Preserve,
+    target: ScriptTarget.ESNext,
+    module: ModuleKind.ESNext,
+    moduleResolution: ModuleResolutionKind.Bundler,
     strict: true,
     skipLibCheck: true,
     resolveJsonModule: true,
     types: [],
   };
-  const host = ts.createCompilerHost(options);
+  const { program } = tsServers();
   const entries = workspaceEntries();
-  const platformOptions = platformOptionsResolver(options);
-  const resolveOne = (name, containingFile) => {
-    if (name.startsWith(".") || EXTERNAL_TYPES.has(name))
-      return ts.resolveModuleName(name, containingFile, platformOptions(containingFile), host)
-        .resolvedModule;
-    const entry = entries.get(name);
-    if (!entry) return undefined;
-    return {
-      resolvedFileName: entry,
-      extension: entry.endsWith(".tsx") ? ts.Extension.Tsx : ts.Extension.Ts,
-    };
+  const { resolverOf, dispose: disposeResolvers } = platformResolverFactory(options);
+  const disposables = [];
+  const programFor = platform => {
+    const platformFiles = files.filter(file => platformOf(file) === platform);
+    if (platformFiles.length === 0) return null;
+    const moduleResolver = program.createModuleResolver(options, {
+      resolveModuleName: (name, containingDirectory, mode) => {
+        if (name.startsWith(".") || EXTERNAL_TYPES.has(name)) {
+          const resolved = resolverOf(platform, containingDirectory).resolveModuleName(
+            name,
+            containingDirectory,
+            mode,
+          ).resolvedModule;
+          return resolved && { resolvedFileName: resolved.resolvedFileName };
+        }
+        const entry = entries.get(name);
+        return entry && { resolvedFileName: entry };
+      },
+    });
+    const created = program.createProgram(platformFiles, options, { moduleResolver });
+    disposables.push(created, moduleResolver);
+    return created;
   };
-  host.resolveModuleNameLiterals = (literals, containingFile) =>
-    literals.map(literal => ({ resolvedModule: resolveOne(literal.text, containingFile) }));
-  return ts.createProgram(files, options, host);
+  const programs = new Map(
+    [null, "native", "web"].map(platform => [platform, programFor(platform)]),
+  );
+  const dispose = () => {
+    disposables.forEach(disposable => disposable.dispose());
+    disposeResolvers();
+  };
+  return { forFile: file => programs.get(platformOf(file)), dispose };
+}
+
+// Symbols of every identifier callee, fetched in one round trip to the tsc server.
+function calleeSymbols(sf, checker) {
+  const callees = [];
+  const collect = node => {
+    if (ts.isCallExpression(node) && node.arguments.length > 0 && ts.isIdentifier(node.expression))
+      callees.push(node.expression);
+    node.forEachChild(collect);
+  };
+  collect(sf);
+  const symbols = callees.length > 0 ? checker.getSymbolAtLocation(callees) : [];
+  return new Map(callees.map((callee, i) => [callee, symbols[i]]));
 }
 
 // Sites: { line, kind: "static" | "enumerated" | "unverifiable", keys: [{ key, contexts }] }
-function extractKeys(file, program = createProgram([file])) {
-  const sf = program.getSourceFile(file);
+function extractKeys(file, programs) {
+  if (!programs) {
+    const own = createProgram([file]);
+    try {
+      return extractKeys(file, own);
+    } finally {
+      own.dispose();
+    }
+  }
+  const program = programs.forFile(file);
+  const sf = program?.getSourceFile(file);
   if (!sf) return [];
-  const checker = program.getTypeChecker();
+  const checker = program.getProject().checker;
+  const symbols = calleeSymbols(sf, checker);
   const sites = [];
   const record = (node, expr, prefixes, call, plural, hookNs = null) => {
     const { line } = sf.getLineAndCharacterOfPosition(node.getStart());
@@ -483,7 +563,7 @@ function extractKeys(file, program = createProgram([file])) {
   };
   const visit = node => {
     if (ts.isCallExpression(node) && node.arguments.length > 0) {
-      const translator = translatorOf(node.expression, checker);
+      const translator = translatorOf(node.expression, checker, symbols);
       if (translator) {
         record(
           node,
@@ -500,7 +580,7 @@ function extractKeys(file, program = createProgram([file])) {
         : node.initializer;
       if (init) record(node, init, [""], null, hasCountAttribute(node));
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sf);
   return sites;
@@ -517,14 +597,22 @@ function keyExists(catalog, { key, contexts, plural }) {
 }
 
 function analyzeFiles(files, catalogs, consumers) {
-  const program = createProgram(files);
+  const programs = createProgram(files);
+  try {
+    return analyze(files, catalogs, consumers, programs);
+  } finally {
+    programs.dispose();
+  }
+}
+
+function analyze(files, catalogs, consumers, programs) {
   const missing = [];
   const unverifiable = [];
   const stats = { static: 0, enumerated: 0, unverifiable: 0 };
   for (const file of files) {
     const apps = appsForFile(file, consumers);
     const rel = path.relative(ROOT, file);
-    for (const { line, kind, keys } of extractKeys(file, program)) {
+    for (const { line, kind, keys } of extractKeys(file, programs)) {
       stats[kind]++;
       if (kind === "unverifiable") unverifiable.push({ file: rel, line });
       for (const k of keys) {
@@ -550,7 +638,9 @@ function main() {
     Object.entries(APPS).map(([app, { catalog }]) => [app, loadCatalog(catalog)]),
   );
   const files = SCANNED_LAYERS.flatMap(layer => [...walk(path.join(ROOT, layer))]);
-  const { missing, unverifiable, stats } = analyzeFiles(files, catalogs, resolveConsumers());
+  const analysis = analyzeFiles(files, catalogs, resolveConsumers());
+  closeServers();
+  const { missing, unverifiable, stats } = analysis;
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   console.log(
     `i18n keys: ${stats.static} static, ${stats.enumerated} type-enumerated, ${stats.unverifiable} unverifiable call sites (${seconds}s)`,
@@ -588,6 +678,7 @@ if (require.main === module) main();
 module.exports = {
   analyzeFiles,
   appsForFile,
+  closeServers,
   createProgram,
   extractKeys,
   failureMessages,
