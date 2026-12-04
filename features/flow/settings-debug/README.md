@@ -151,6 +151,8 @@ mounts the funnel, `funnel` being a `DeviceOnboardingQaFunnelProps`) and the opt
   factory the run needs. The app owns them because they depend on its device stack.
 - `initialMachineInputs`: the starting state of the three machine switches.
 - `isReadOnly`: whether no device was onboarded yet, reported to the funnel at entry.
+- `useRunHost(run)`: a stable hook the tool calls on every render with the `OnboardingRun`, for what the
+  app does around the run, such as handing an OS update to its own drawer.
 
 `AppJsonImporter` is the "Load app.json" row. The desktop app passes it as a child of the Mock accounts
 `DebugSectionMenu`, which shows the children of a section after its catalog rows, in the same

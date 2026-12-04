@@ -10,6 +10,7 @@ import { flagRegistry } from "@shared/feature-flags";
 import { useSelector } from "LLD/hooks/redux";
 import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
+import { useDeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
 import { createDeviceOnboardingConnector } from "../../utils/deviceConnector";
 import { createDeviceOnboardingPorts } from "../../utils/ports";
 
@@ -51,6 +52,7 @@ export function useDeviceOnboardingQaToolAdapter(): DeviceOnboardingQaToolPort<D
       createPorts: createDeviceOnboardingPorts,
       initialMachineInputs,
       isReadOnly,
+      useRunHost: useDeviceOnboardingRunHost,
     }),
     [dmk, connector, initialMachineInputs, isReadOnly],
   );
