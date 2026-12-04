@@ -121,7 +121,6 @@ test.describe("Send - new flow - Zcash balance type", owner, () => {
   const tx = new Transaction({ accountToDebit: account, accountToCredit: Account.ZEC_2, amount });
 
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: currency.speculosApp,
     cliCommands: [liveDataCommand(account)],
     featureFlags,
@@ -160,7 +159,6 @@ for (const entry of zcashSends) {
 
   test.describe("Send - new flow - Zcash shielded", { lock: sendLock.names, ...owner }, () => {
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: currency.speculosApp,
       cliCommands: [
         entry.recipient === "transparent"
