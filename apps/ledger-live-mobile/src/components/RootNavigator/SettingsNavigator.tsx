@@ -6,6 +6,7 @@ import { useTranslation } from "~/context/Locale";
 import { useTheme } from "styled-components/native";
 import { useTheme as useLumenTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { getStackNavigationConfigV4 } from "LLM/components/Navigation/getStackNavigationConfigV4";
+import type { LumenNativeStackNavigationOptions } from "LLM/components/Navigation";
 import { ScreenName } from "~/const";
 import DebugBenchmarkQRStream from "~/screens/Settings/Debug/Broken/BenchmarkQRStream";
 import DebugConfiguration from "~/screens/Settings/Debug/Configuration";
@@ -106,6 +107,7 @@ import CustomCALRefInput from "~/screens/Settings/Developer/CustomCALRefInput";
 import ProductTourScreenDebug from "LLM/features/ProductTour/Debug";
 import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
 import Q3WalletV4TourScreenDebug from "LLM/features/Q3WalletV4Tour/Debug";
+import { SettingsHomeHeaderTitle } from "LLM/features/Settings/components/SettingsHomeHeaderTitle/SettingsHomeHeaderTitle";
 import { SettingsHomeScreen } from "LLM/features/Settings/screens/SettingsHomeScreen";
 import { SettingsSectionScreen } from "LLM/features/Settings/screens/SettingsSectionScreen";
 import { useSettingsLabels } from "@features/flow-settings";
@@ -119,6 +121,9 @@ const unmountOnBlur = ({ children }: { children: React.ReactNode }) => (
 );
 
 const renderHelpButton = () => <HelpButton />;
+const renderSettingsHomeTitle = ({ title }: { title: string }) => (
+  <SettingsHomeHeaderTitle title={title} />
+);
 
 type LegacySettingsScreen = Readonly<{
   name:
@@ -176,17 +181,24 @@ export default function SettingsNavigator() {
     [lumenTheme],
   );
   const settingsLabels = useSettingsLabels();
+  const settingsHomeOptions = useMemo(
+    (): LumenNativeStackNavigationOptions =>
+      isSettingsHomeEnabled
+        ? {
+            ...settingsNavConfig,
+            title: t("settings.title"),
+            lumenNavBar: { renderCenter: renderSettingsHomeTitle },
+          }
+        : { title: t("settings.header"), headerRight: renderHelpButton },
+    [isSettingsHomeEnabled, settingsNavConfig, t],
+  );
 
   return (
     <Stack.Navigator screenOptions={stackNavConfig}>
       <Stack.Screen
         name={ScreenName.SettingsScreen}
         component={SettingsHomeScreen}
-        options={
-          isSettingsHomeEnabled
-            ? { ...settingsNavConfig, title: t("settings.title") }
-            : { title: t("settings.header"), headerRight: renderHelpButton }
-        }
+        options={settingsHomeOptions}
       />
       <Stack.Screen
         name={ScreenName.SettingsSection}

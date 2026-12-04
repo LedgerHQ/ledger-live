@@ -6,6 +6,7 @@ export * from "./logic/legacySettingsDestinations";
 export * from "./logic/settingsOptionSearch";
 export * from "./logic/settingsHomeSections";
 export * from "./logic/settingsTracking";
+export * from "./logic/developerUnlockTaps";
 export * from "./logic/newSettingsTracking";
 export * from "./copy/useSettingsLabels";
 export * from "./components/HiddenSettingsProvider/HiddenSettingsProvider";
