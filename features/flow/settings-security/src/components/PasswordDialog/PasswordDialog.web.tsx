@@ -46,7 +46,7 @@ export function PasswordDialog({
           onBack={isSubmitting ? undefined : onBack}
           onClose={isSubmitting ? undefined : onClose}
         />
-        <DialogBody>
+        <DialogBody className="pt-4">
           <form id={formId} onSubmit={handleSubmit}>
             <TextInput
               autoFocus
