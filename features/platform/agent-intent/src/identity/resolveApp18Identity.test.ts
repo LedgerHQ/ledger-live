@@ -290,6 +290,22 @@ describe("resolveApp18Identity", () => {
       },
     );
 
+    it("should clear the identity and ask for the device step with new credentials when the stream closed after the restore", async () => {
+      const harness = createDependencies();
+      withStored(harness);
+      harness.trustchain.getApplicationStream.mockResolvedValue({ ...buildStream(), closed: true });
+
+      const resolved = await resolveApp18Identity(harness.dependencies);
+
+      expect(resolved).toEqual({
+        type: "device-step",
+        memberCredentials: generated,
+        discarded: "removed",
+      });
+      expect(harness.store.clear).toHaveBeenCalledTimes(1);
+      expect(harness.store.savePending).toHaveBeenCalledWith(generated);
+    });
+
     it("should not clear a removed member's record that changed while restoring", async () => {
       const harness = createDependencies();
       harness.store.load.mockResolvedValueOnce({
