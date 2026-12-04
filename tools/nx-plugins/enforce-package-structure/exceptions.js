@@ -12,6 +12,14 @@
 
 /** @type {Record<string, { skip?: boolean, allowNonRelative?: boolean, reason: string }>} */
 const PACKAGE_EXCEPTIONS = {
+  "domain/entity/derivation": {
+    allowNonRelative: true,
+    reason:
+      "TEMPORARY. Deprecated: re-exports @domain/entity-derivation-path so the split into " +
+      "derivation-path, derivation-mode and account-discovery lands without rewriting its " +
+      "imports. Exit condition: the sunset PR rewrites the last import and deletes the " +
+      "package, and this entry with it.",
+  },
   "shared/env": {
     skip: true,
     reason:

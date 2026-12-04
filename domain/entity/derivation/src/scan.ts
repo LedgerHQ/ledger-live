@@ -1,26 +1,13 @@
-import { networkFromCurrencyId } from "@domain/entity-network";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
-import type { DerivationPath } from "./derivationPath";
-import {
-  CREATABLE_MODES_BY_FAMILY,
-  DERIVATION_MODES,
-  LEGACY_MODES,
-  MANDATORY_EMPTY_ACCOUNT_SKIP_BY_CURRENCY,
-  WITH_TAPROOT,
-  WITHOUT_BIP44,
-  type DerivationModeSpec,
-} from "./modes.internals";
+import { derivationModesOf as modesOf, modeSpecOf, pathsOf } from "@domain/entity-derivation-mode";
+import { networkFromCurrencyId } from "@domain/entity-network";
 import { AccountCandidateSchema, type AccountCandidate, type DerivationMode } from "./schema";
-import {
-  accountPathOf,
-  addressPathOf,
-  matchScheme,
-  standardScheme,
-  type DerivationScheme,
-} from "./scheme.internals";
 
 /** The most account indexes a mode is scanned over, as in the legacy scan. */
 export const MAX_ACCOUNT_INDEX = 255;
+
+const CREATABLE_MODES_BY_FAMILY: ReadonlyMap<CryptoCurrency["family"], readonly DerivationMode[]> =
+  new Map([["bitcoin", ["", "native_segwit", "taproot"]]]);
 
 export type ScanRules = {
   /** `KEYCHAIN_OBSERVABLE_RANGE`: a floor for every mode's gap limit. */
@@ -39,24 +26,12 @@ export type ModeScan = {
   readonly supportsIndex: (index: number) => boolean;
 };
 
-const isInvalid = (spec: DerivationModeSpec) => spec.isInvalid === true;
-
 /** The modes a currency is scanned with, in scan order. By convention the last is the standard one. */
 export function derivationModesOf(
   currency: CryptoCurrency,
   rules: ScanRules = {},
 ): DerivationMode[] {
-  const modes: DerivationMode[] = [...(LEGACY_MODES.get(currency.id) ?? [])];
-  if (currency.forkedFrom) {
-    modes.push("unsplit");
-    if (currency.supportsSegwit) modes.push("segwit_unsplit");
-  }
-  if (currency.supportsNativeSegwit) modes.push("native_segwit");
-  if (WITH_TAPROOT.has(currency.id)) modes.push("taproot");
-  if (currency.supportsSegwit) modes.push("segwit");
-  if (!WITHOUT_BIP44.has(currency.id)) modes.push("");
-  if (rules.scanForInvalidPaths) return modes;
-  return modes.filter(mode => !isInvalid(DERIVATION_MODES[mode]));
+  return modesOf(currency, { includeInvalid: rules.scanForInvalidPaths });
 }
 
 export function scanOf(
@@ -64,16 +39,12 @@ export function scanOf(
   mode: DerivationMode,
   rules: ScanRules = {},
 ): ModeScan {
-  const spec: DerivationModeSpec = DERIVATION_MODES[mode];
+  const spec = modeSpecOf(currency, mode);
   return {
-    startsAt: spec.startsAt ?? 0,
-    stopAt: spec.isNonIterable ? 1 : MAX_ACCOUNT_INDEX,
-    mandatoryEmptyAccountSkip: Math.max(
-      spec.mandatoryEmptyAccountSkip ?? 0,
-      MANDATORY_EMPTY_ACCOUNT_SKIP_BY_CURRENCY.get(currency.id) ?? 0,
-      rules.keychainObservableRange ?? 0,
-    ),
-    supportsIndex: index => !(spec.skipFirst && index === 0),
+    startsAt: spec.startsAt,
+    stopAt: spec.isIterable ? MAX_ACCOUNT_INDEX : 1,
+    mandatoryEmptyAccountSkip: Math.max(spec.gapLimit, rules.keychainObservableRange ?? 0),
+    supportsIndex: spec.supportsIndex,
   };
 }
 
@@ -89,61 +60,15 @@ export function offersNewAccount(
   return CREATABLE_MODES_BY_FAMILY.get(currency.family)?.includes(mode) ?? false;
 }
 
-/** The scheme of a mode, as `getDerivationScheme`. */
-function derivationSchemeOf(currency: CryptoCurrency, mode: DerivationMode): DerivationScheme {
-  const spec: DerivationModeSpec = DERIVATION_MODES[mode];
-  return (
-    spec.overridesDerivation ??
-    standardScheme(spec.purpose ?? 44, spec.isUnsplit ? currency.forkedFrom : undefined)
-  );
-}
-
 export function candidateOf(
   currency: CryptoCurrency,
   mode: DerivationMode,
   index: number,
 ): AccountCandidate {
-  const scheme = derivationSchemeOf(currency, mode);
   return AccountCandidateSchema.parse({
     network: networkFromCurrencyId(currency.id),
     derivationMode: mode,
     index,
-    accountPath: accountPathOf(scheme, currency.coinType, index),
-    addressPath: addressPathOf(scheme, currency.coinType, index),
+    ...pathsOf(currency, mode, index),
   });
-}
-
-export type PathDerivation = {
-  readonly derivationMode: DerivationMode;
-  readonly index: number | null;
-};
-
-/** The derivation mode and account index (null when the scheme has no `<account>` segment) matching a descriptor path. */
-export function derivationFromPath(
-  currency: CryptoCurrency,
-  path: DerivationPath,
-  rules: ScanRules = {},
-): PathDerivation | null {
-  for (const derivationMode of derivationModesOf(currency, rules)) {
-    const match = matchScheme(
-      derivationSchemeOf(currency, derivationMode),
-      currency.coinType,
-      path,
-    );
-    if (!match) continue;
-    const scan = scanOf(currency, derivationMode, rules);
-    const effectiveIndex = match.index ?? 0;
-    if (effectiveIndex < scan.startsAt || !scan.supportsIndex(effectiveIndex)) continue;
-    return { derivationMode, index: match.index };
-  }
-  return null;
-}
-
-/** The derivation mode of a currency matching a descriptor path, or null when none does. */
-export function derivationModeFromPath(
-  currency: CryptoCurrency,
-  path: DerivationPath,
-  rules: ScanRules = {},
-): DerivationMode | null {
-  return derivationFromPath(currency, path, rules)?.derivationMode ?? null;
 }

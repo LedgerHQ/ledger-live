@@ -1,6 +1,6 @@
 import { accountsSlice, type AccountEntry, type AccountsState } from "@domain/entity-account";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { derivationFromPath } from "@domain/entity-derivation";
+import { derivationFromPath } from "@domain/entity-derivation-mode";
 import { getDefaultAccountNameForCurrencyIndex } from "./accountName";
 import { type AccountNamesState } from "./schema";
 

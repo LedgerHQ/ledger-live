@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@domain/entity-currency-crypto": "workspace:*",
+    "@domain/entity-derivation-mode": "workspace:*",
+    "@domain/entity-derivation-path": "workspace:*",
     "@domain/entity-network": "workspace:*",
     "zod": "catalog:"
   },
