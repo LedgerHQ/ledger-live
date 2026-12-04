@@ -9,11 +9,13 @@ import type {
   DeviceOnboardingFlowPorts,
   FirmwareUpdateAvailableSlotProps,
   OnboardingDevice,
+  SkipLedgerSyncSlotProps,
   UnsupportedUpdateSlotProps,
 } from "@features/flow-device-onboarding";
 import CounterfeitWarningDrawer from "LLM/features/Onboarding/components/CounterfeitWarningDrawer";
 import FirmwareUpdateAvailableDrawer from "LLM/components/FirmwareUpdateAvailableDrawer";
 import UnsupportedUpdateDrawer from "LLM/components/UnsupportedUpdateDrawer";
+import SkipLedgerSyncDrawer from "LLM/components/SkipLedgerSyncDrawer";
 import {
   isBleUpdateSupported,
   isNewFirmwareUpdateUxSupported,
@@ -58,6 +60,19 @@ function renderUnsupportedUpdate(props: UnsupportedUpdateSlotProps) {
   return <UnsupportedUpdateDrawer {...props} />;
 }
 
+function renderSkipLedgerSync({ onClose, onActivate, onSkip, ...props }: SkipLedgerSyncSlotProps) {
+  return (
+    <SkipLedgerSyncDrawer
+      isOpen={props.isOpen}
+      handleClose={onClose}
+      onClosePressed={props.onClosePressed}
+      openSync={onActivate}
+      skipSync={onSkip}
+      trackingProps={props.trackingProps}
+    />
+  );
+}
+
 /** Mobile implementation of the device onboarding flow ports. */
 export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts {
   return useMemo(
@@ -72,6 +87,7 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
       renderCounterfeitWarning,
       renderFirmwareUpdateAvailable,
       renderUnsupportedUpdate,
+      renderSkipLedgerSync,
     }),
     [],
   );

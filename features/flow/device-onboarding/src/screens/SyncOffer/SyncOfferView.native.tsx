@@ -5,12 +5,12 @@ import { TrackScreen } from "@shared/analytics-react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glow } from "@shared/ui-glow/native";
 import { KARAOKE_GLOW_SIZE, KaraokeGlow } from "@shared/ui-karaoke/native";
-import { checksAnimationSources } from "@features/flow-device-onboarding/native";
-import { Lottie, resolveLottieSource } from "LLM/components/Lottie";
-import SkipLedgerSyncDrawer from "LLM/components/SkipLedgerSyncDrawer";
-import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { syncOfferTestIds } from "@features/flow-device-onboarding/testing";
-import type { SyncOfferViewProps } from "./useSyncOfferScreenViewModel";
+import { Lottie, resolveLottieSource } from "../../components/Lottie/Lottie";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
+import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
+import { checksAnimationSources } from "../Checks/checksAnimations";
+import { syncOfferTestIds } from "../../testIds";
+import type { SyncOfferViewProps } from "./types";
 import darkCloudSyncAnimation from "./animations/dark/cloud-sync.lottie";
 import lightCloudSyncAnimation from "./animations/light/cloud-sync.lottie";
 
@@ -183,6 +183,8 @@ function SyncOfferPrompt({
   onQuit,
   skipDrawer,
 }: Extract<SyncOfferViewProps, { phase: "offer" }>) {
+  const { renderSkipLedgerSync } = useDeviceOnboardingFlowPorts();
+
   return (
     <OfferLayout
       showGlow={showGlow}
@@ -231,14 +233,14 @@ function SyncOfferPrompt({
       trailing={
         <>
           {screenTracking ? <TrackScreen {...screenTracking} /> : null}
-          <SkipLedgerSyncDrawer
-            isOpen={skipDrawer.isOpen}
-            handleClose={skipDrawer.onClose}
-            onClosePressed={skipDrawer.onClosePressed}
-            openSync={skipDrawer.onActivate}
-            skipSync={skipDrawer.onSkip}
-            trackingProps={skipDrawer.trackingProps}
-          />
+          {renderSkipLedgerSync({
+            isOpen: skipDrawer.isOpen,
+            onClose: skipDrawer.onClose,
+            onClosePressed: skipDrawer.onClosePressed,
+            onActivate: skipDrawer.onActivate,
+            onSkip: skipDrawer.onSkip,
+            trackingProps: skipDrawer.trackingProps,
+          })}
         </>
       }
     />
