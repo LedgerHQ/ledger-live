@@ -3,11 +3,12 @@ import type { SettingsRowProps } from "@features/flow-settings";
 import type { SettingsDebugLabels } from "../copy/useSettingsDebugLabels";
 import type { SettingsDebugRowId } from "../model/debugVocabulary";
 import type { SettingsDebugPort } from "../ports";
-import { useBaseFeeMultiplierRow } from "./useBaseFeeMultiplierRow";
 
 const FIRST_PROVIDER = 1;
 const LAST_PROVIDER = 999;
 const PERCENT = 100;
+const MAX_BASE_FEE_MULTIPLIER = 10;
+const BASE_FEE_MULTIPLIER_STEP = 0.1;
 
 /** The Configuration rows that each read and write one env variable through the port. */
 export function useEnvDebugRows(
@@ -20,11 +21,11 @@ export function useEnvDebugRows(
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,
+      eip1559BaseFeeMultiplier,
       networkLogs,
     },
     setValue,
   } = port;
-  const baseFeeMultiplierRow = useBaseFeeMultiplierRow(port, labels);
 
   const onToggleExtendedAccountSearch = useCallback(
     (value: boolean) => setValue({ key: "extendedAccountSearch", value }),
@@ -40,6 +41,10 @@ export function useEnvDebugRows(
   );
   const onChangePriorityFeeLowerGate = useCallback(
     (percent: number) => setValue({ key: "eip1559PriorityFeeLowerGate", value: percent / PERCENT }),
+    [setValue],
+  );
+  const onChangeBaseFeeMultiplier = useCallback(
+    (value: number) => setValue({ key: "eip1559BaseFeeMultiplier", value }),
     [setValue],
   );
   const onToggleNetworkLogs = useCallback(
@@ -105,7 +110,22 @@ export function useEnvDebugRows(
         },
         testID: "settings-debug-eip1559-priority-fee-lower-gate",
       },
-      baseFeeMultiplierRow,
+      {
+        id: "eip1559BaseFeeMultiplier",
+        title: labels.eip1559BaseFeeMultiplier.title,
+        description: labels.eip1559BaseFeeMultiplier.description,
+        trailing: {
+          type: "stepper",
+          value: eip1559BaseFeeMultiplier,
+          min: 0,
+          max: MAX_BASE_FEE_MULTIPLIER,
+          step: BASE_FEE_MULTIPLIER_STEP,
+          onValueChange: onChangeBaseFeeMultiplier,
+          decrementLabel: labels.stepper.decrease,
+          incrementLabel: labels.stepper.increase,
+        },
+        testID: "settings-debug-eip1559-base-fee-multiplier",
+      },
       {
         id: "networkLogs",
         title: labels.networkLogs.title,
@@ -120,12 +140,13 @@ export function useEnvDebugRows(
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,
-      baseFeeMultiplierRow,
+      eip1559BaseFeeMultiplier,
       networkLogs,
       onToggleExtendedAccountSearch,
       onChangeForceProvider,
       onToggleFeesGateDeactivated,
       onChangePriorityFeeLowerGate,
+      onChangeBaseFeeMultiplier,
       onToggleNetworkLogs,
     ],
   );

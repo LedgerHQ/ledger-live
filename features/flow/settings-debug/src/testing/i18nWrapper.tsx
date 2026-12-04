@@ -82,8 +82,6 @@ const resources = {
           eip1559BaseFeeMultiplier: {
             title: "Custom multiplier for the base fee",
             description: "Multiplier of the base fee in maxFeePerGas.",
-            placeholder: "Between 0 and 10",
-            apply: "Apply",
           },
           networkLogs: {
             title: "Enable network logs",

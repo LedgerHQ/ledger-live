@@ -21,12 +21,7 @@ export type SettingsDebugLabels = Readonly<{
   forceProvider: Readonly<{ title: string; description: string }>;
   eip1559MinimumFeesGate: Readonly<{ title: string; description: string }>;
   eip1559PriorityFeeLowerGate: Readonly<{ title: string; description: string }>;
-  eip1559BaseFeeMultiplier: Readonly<{
-    title: string;
-    description: string;
-    placeholder: string;
-    apply: string;
-  }>;
+  eip1559BaseFeeMultiplier: Readonly<{ title: string; description: string }>;
   networkLogs: Readonly<{ title: string; description: string }>;
   stepper: Readonly<{ decrease: string; increase: string }>;
 }>;
@@ -93,8 +88,6 @@ export function useSettingsDebugLabels(): SettingsDebugLabels {
       eip1559BaseFeeMultiplier: {
         title: t("settings.debug.eip1559BaseFeeMultiplier.title"),
         description: t("settings.debug.eip1559BaseFeeMultiplier.description"),
-        placeholder: t("settings.debug.eip1559BaseFeeMultiplier.placeholder"),
-        apply: t("settings.debug.eip1559BaseFeeMultiplier.apply"),
       },
       networkLogs: {
         title: t("settings.debug.networkLogs.title"),

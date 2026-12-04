@@ -108,6 +108,16 @@ describe("the env rows of the Configuration section", () => {
     expect(setValue).toHaveBeenCalledWith({ key: "eip1559PriorityFeeLowerGate", value: 0.5 });
   });
 
+  it("steps the base fee multiplier by 0.1 between 0 and 10 and writes it", () => {
+    const { trailingOf, setValue } = renderRows({ eip1559BaseFeeMultiplier: 1.6 });
+
+    const stepper = stepperOf(trailingOf("eip1559BaseFeeMultiplier"));
+    stepper.onValueChange(1.7);
+
+    expect(stepper).toMatchObject({ value: 1.6, min: 0, max: 10, step: 0.1 });
+    expect(setValue).toHaveBeenCalledWith({ key: "eip1559BaseFeeMultiplier", value: 1.7 });
+  });
+
   it("writes the network logs toggle", () => {
     const { trailingOf, setValue } = renderRows({ networkLogs: true });
 
