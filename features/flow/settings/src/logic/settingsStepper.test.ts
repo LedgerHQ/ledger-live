@@ -1,4 +1,4 @@
-import { clampStepperValue, parseStepperDraft } from "./settingsStepper";
+import { clampStepperValue, parseStepperDraft, roundToStep } from "./settingsStepper";
 
 const bounds = { min: 1, max: 6 };
 
@@ -26,5 +26,24 @@ describe("parseStepperDraft", () => {
 
   it.each(["", "abc"])("returns the current value for %p", draft => {
     expect(parseStepperDraft(draft, 2, bounds)).toBe(2);
+  });
+});
+
+describe("a decimal step", () => {
+  const multiplierBounds = { min: 0, max: 10 };
+
+  it("rounds to the decimals of the step", () => {
+    expect(roundToStep(1.6 + 0.1, 0.1)).toBe(1.7);
+    expect(roundToStep(0.30000000000000004, 0.1)).toBe(0.3);
+  });
+
+  it("reads the decimals typed in the field", () => {
+    expect(parseStepperDraft("2.5", 1.6, multiplierBounds, 0.1)).toBe(2.5);
+    expect(parseStepperDraft("2.46", 1.6, multiplierBounds, 0.1)).toBe(2.5);
+    expect(parseStepperDraft("12", 1.6, multiplierBounds, 0.1)).toBe(10);
+  });
+
+  it("keeps whole numbers for a whole step", () => {
+    expect(parseStepperDraft("2.5", 1, multiplierBounds)).toBe(2);
   });
 });
