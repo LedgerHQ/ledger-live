@@ -57,6 +57,7 @@ export async function addAgentToApp18(
   let stream = findOpenAgentSubtreeStream(trustchain.applicationPath, streams, agent.publicKey);
 
   if (stream === undefined) {
+    await assertNotInSharedStream(sdk, trustchain, identity, agent.publicKey);
     const path = nextAgentSubtreePath(trustchain.applicationPath, agent.publicKey, streams);
     const member: TrustchainMember = {
       id: agent.publicKey,
@@ -105,16 +106,18 @@ export async function removeAgentFromApp18(
   await assertStoredFor(store, identity.memberCredentials);
   const { sdk, deviceId, callbacks } = session;
   const trustchain = await sdk.restoreTrustchain(identity.trustchain, identity.memberCredentials);
-  const application = await sdk.getApplicationStream(trustchain, identity.memberCredentials, {
-    ignorePermissionsChecks: true,
-  });
-  if (application === undefined) throw new App18StreamMissingError();
-  const holdsAgentDirectly = application.members.some(({ id }) => sameId(id, agentPublicKey));
-  if (!application.closed && holdsAgentDirectly) throw new AgentLegacyAccessError();
+  await assertNotInSharedStream(sdk, trustchain, identity, agentPublicKey);
   const targets = openStreamsHolding(
     await listAgentStreams(session, trustchain, identity),
     agentPublicKey,
   );
+  // Closing a stream another member shares would take its access too.
+  for (const target of targets) {
+    const sharedWithOthers = target.members.some(
+      ({ id }) => !sameId(id, agentPublicKey) && !sameId(id, identity.memberCredentials.pubkey),
+    );
+    if (sharedWithOthers) throw new AgentStreamMismatchError(target.path);
+  }
 
   await beforeClosing?.();
   // One device prompt at a time.
@@ -132,6 +135,21 @@ export async function removeAgentFromApp18(
   }
   await saveRestoredTrustchain(store, identity, trustchain);
   return { closedPaths: targets.map(({ path }) => path) };
+}
+
+/** The wallet does not migrate agents the web app left in the shared App-18 stream. */
+async function assertNotInSharedStream(
+  sdk: AgentDeviceSession["sdk"],
+  trustchain: Trustchain,
+  identity: App18Identity,
+  agentPublicKey: string,
+): Promise<void> {
+  const application = await sdk.getApplicationStream(trustchain, identity.memberCredentials, {
+    ignorePermissionsChecks: true,
+  });
+  if (application === undefined) throw new App18StreamMissingError();
+  const holdsAgentDirectly = application.members.some(({ id }) => sameId(id, agentPublicKey));
+  if (!application.closed && holdsAgentDirectly) throw new AgentLegacyAccessError();
 }
 
 function listAgentStreams(

@@ -163,3 +163,19 @@ export class AgentAccountAccessIncompleteError extends AgentIntentError {
 export class App16ContextError extends AgentIntentError {
   override name = "App16ContextError" as const;
 }
+
+export class AgentAccountAccessPossibleError extends AgentIntentError {
+  override name = "AgentAccountAccessPossibleError" as const;
+  constructor() {
+    super(
+      "The agent may already hold account access: share it again before completing, or remove the agent",
+    );
+  }
+}
+
+export class AgentEnrollmentRejectedError extends AgentIntentError {
+  override name = "AgentEnrollmentRejectedError" as const;
+  constructor() {
+    super("A rejection of this request started, so the device steps cannot run");
+  }
+}

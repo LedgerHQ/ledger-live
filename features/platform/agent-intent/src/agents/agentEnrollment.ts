@@ -1,5 +1,10 @@
 import type { AgentIntentEnvironment, App18Identity } from "@domain/entity-agent-intent-identity";
-import { AgentAccountAccessIncompleteError, AgentEnrollmentCommittedError } from "../errors";
+import {
+  AgentAccountAccessIncompleteError,
+  AgentAccountAccessPossibleError,
+  AgentEnrollmentCommittedError,
+  AgentEnrollmentRejectedError,
+} from "../errors";
 import { agentCompletionPayload, openAgentChannel } from "../internals/agentChannel";
 import type { EnrollmentChannelWebSocketFactory } from "../internals/agentIntentSdk/enrollmentChannel";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
@@ -28,6 +33,8 @@ export type AgentDeviceStepsInput = {
   readonly environment: AgentIntentEnvironment;
   /** Set when the user shares account access; a recovery keeps the access it had. */
   readonly ledgerSync?: LedgerSyncContext;
+  /** Whether the agent already holds account access, as the agents list knows it; a recovery ignores it. */
+  readonly app16: AgentAccessStatus;
 };
 
 export type AgentDeviceStepsResult = {
@@ -62,6 +69,7 @@ export function createAgentEnrollment(
   let accountAccess: App16AccountAccess | undefined;
   let accountAccessPending = false;
   let running: Promise<AgentDeviceStepsResult> | undefined;
+  let rejecting = false;
 
   const runApp18Step = async (session: AgentDeviceSession, identity: App18Identity) => {
     await possibleCommits.mark({
@@ -86,6 +94,11 @@ export function createAgentEnrollment(
     }
   };
 
+  const possibleCommitFor = async (agentStatus: AgentAccessStatus): Promise<boolean> =>
+    (await possibleCommits.has(request.signature)) ||
+    (!recovery &&
+      (agentStatus !== "missing" || (await possibleCommits.hasForAgent(request.publicKey))));
+
   const nothingCommitted = async (
     error: unknown,
     session: AgentDeviceSession,
@@ -101,8 +114,11 @@ export function createAgentEnrollment(
 
   const run = async (
     session: AgentDeviceSession,
-    { identity, environment, ledgerSync }: AgentDeviceStepsInput,
+    { identity, environment, ledgerSync, app16 }: AgentDeviceStepsInput,
   ): Promise<AgentDeviceStepsResult> => {
+    const mayHideAccountAccess =
+      !recovery && ledgerSync === undefined && accountAccess === undefined && app16 !== "missing";
+    if (mayHideAccountAccess) throw new AgentAccountAccessPossibleError();
     app18 ??= await runApp18Step(session, identity);
     if (!recovery && ledgerSync !== undefined && accountAccess === undefined) {
       accountAccessPending = true;
@@ -121,6 +137,7 @@ export function createAgentEnrollment(
     connect: () => channel.connect(),
 
     runDeviceSteps(session, input) {
+      if (rejecting) return Promise.reject(new AgentEnrollmentRejectedError());
       running ??= run(session, input).finally(() => {
         running = undefined;
       });
@@ -146,12 +163,17 @@ export function createAgentEnrollment(
     },
 
     async reject({ app18: agentStatus }) {
-      const mayHaveCommitted =
-        app18 !== undefined ||
-        (await possibleCommits.has(request.signature)) ||
-        (!recovery &&
-          (agentStatus !== "missing" || (await possibleCommits.hasForAgent(request.publicKey))));
-      if (mayHaveCommitted) throw new AgentEnrollmentCommittedError();
+      // Checked and set before any await, so device steps cannot start in between.
+      if (running !== undefined || app18 !== undefined) throw new AgentEnrollmentCommittedError();
+      rejecting = true;
+      const mayHaveCommitted = await possibleCommitFor(agentStatus).catch((error: unknown) => {
+        rejecting = false;
+        throw error;
+      });
+      if (mayHaveCommitted) {
+        rejecting = false;
+        throw new AgentEnrollmentCommittedError();
+      }
       await channel.reject();
     },
 
