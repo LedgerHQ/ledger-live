@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { isSyncOnboardingSupported } from "@ledgerhq/live-common/device/use-cases/isSyncOnboardingSupported";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import { exitOutcome } from "@features/flow-device-onboarding";
+import { exitOutcome } from "@features/flow-device-onboarding/web";
 import type {
   DeviceOnboardingContext,
   DeviceOnboardingExitReason,
@@ -19,6 +19,8 @@ export type FunnelExit = {
 };
 
 type UseFunnelExitsInput = {
+  /** The Ledger of the run. Without it, the last discovered or seen device stands in. */
+  runDevice?: Device | null;
   wasReadOnlyAtEntry: boolean;
   /** Off: an exit is only reported through `onExit`; nothing is saved and nothing navigates. */
   applyExits: boolean;
@@ -36,6 +38,7 @@ function legacyOnboardingRoute(device: Device | null): string {
 }
 
 export function useFunnelExits({
+  runDevice,
   wasReadOnlyAtEntry,
   applyExits,
   onExit,
@@ -54,9 +57,10 @@ export function useFunnelExits({
   const lastSeenModelId = lastSeenDevice?.modelId;
   const device: Device | null = useMemo(
     () =>
+      runDevice ??
       currentDevice ??
       (lastSeenModelId ? { deviceId: "", modelId: lastSeenModelId, wired: false } : null),
-    [currentDevice, lastSeenModelId],
+    [runDevice, currentDevice, lastSeenModelId],
   );
 
   // The landing waits for a render: the redirect reads the settings the completion just saved.

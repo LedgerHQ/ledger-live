@@ -19,7 +19,7 @@ jest.mock("~/renderer/hooks/useAutoRedirectToPostOnboarding", () => ({
 }));
 
 const mockExitOutcome = jest.fn();
-jest.mock("@features/flow-device-onboarding", () => ({
+jest.mock("@features/flow-device-onboarding/web", () => ({
   exitOutcome: (...args: unknown[]) => mockExitOutcome(...args),
 }));
 
@@ -31,11 +31,17 @@ function render({
   wasReadOnlyAtEntry = true,
   applyExits = true,
   currentDevice = device,
-}: { wasReadOnlyAtEntry?: boolean; applyExits?: boolean; currentDevice?: typeof device } = {}) {
+  runDevice,
+}: {
+  wasReadOnlyAtEntry?: boolean;
+  applyExits?: boolean;
+  currentDevice?: typeof device;
+  runDevice?: typeof device;
+} = {}) {
   const onExit = jest.fn();
   const onOfferLedgerSync = jest.fn();
   const view = renderHook(
-    () => useFunnelExits({ wasReadOnlyAtEntry, applyExits, onExit, onOfferLedgerSync }),
+    () => useFunnelExits({ runDevice, wasReadOnlyAtEntry, applyExits, onExit, onOfferLedgerSync }),
     {
       initialState: {
         devices: { currentDevice, devices: [currentDevice] },
@@ -180,6 +186,23 @@ describe("useFunnelExits", () => {
     it("sends a Nano to the device selection on a legacy outcome", () => {
       mockExitOutcome.mockReturnValue("legacy");
       const { leave } = render({ currentDevice: nano });
+
+      leave("legacyFallback");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+    });
+
+    it("saves the device of the run, not the last discovered one", () => {
+      const { leave, store } = render({ currentDevice: device, runDevice: nano });
+
+      leave("completed");
+
+      expect(settings(store).lastOnboardedDevice).toEqual(nano);
+    });
+
+    it("routes a legacy outcome by the model of the run's device", () => {
+      mockExitOutcome.mockReturnValue("legacy");
+      const { leave } = render({ currentDevice: device, runDevice: nano });
 
       leave("legacyFallback");
 
