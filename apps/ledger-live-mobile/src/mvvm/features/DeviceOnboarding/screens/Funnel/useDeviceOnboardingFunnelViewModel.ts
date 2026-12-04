@@ -24,6 +24,7 @@ import {
   toDeviceUnlockSheetProps,
   toFirmwareUpdate,
   unseededChecksTracking,
+  useReconnectWhileDeviceOff,
 } from "@features/flow-device-onboarding";
 import {
   deviceReportsRecoveryKey,
@@ -57,7 +58,6 @@ import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hook
 import { useAfterDelay } from "LLM/features/DeviceOnboarding/hooks/useAfterDelay";
 import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
-import { useReconnectWhileDeviceOff } from "LLM/features/DeviceOnboarding/hooks/useReconnectWhileDeviceOff";
 import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup/types";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
 import { useSeededFunnelTracking } from "LLM/features/DeviceOnboarding/analytics/useSeededFunnelTracking";
@@ -892,10 +892,11 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const { connect } = onboarding;
   const liveDeviceId = onboarding.liveDevice?.deviceId;
   const reconnectToLiveDevice = useCallback(() => connect(liveDeviceId), [connect, liveDeviceId]);
-  useReconnectWhileDeviceOff({
+  const { timedOut: deviceOffTimedOut, retry: retryDeviceOff } = useReconnectWhileDeviceOff({
     deviceOff: deviceOffDuringChecks,
-    error: onboarding.error,
-    connect: reconnectToLiveDevice,
+    expectedDevice: onboarding.liveDevice,
+    connect: device => connect(device.deviceId),
+    connectionPending: onboarding.status === "connecting" && onboarding.error === null,
   });
   const phase = phaseOf(
     shownState,
@@ -910,18 +911,25 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     powerOnAfterUpdateDelayMs,
   );
   const [waitAttempt, setWaitAttempt] = useState(0);
-  const askingToPowerOn = waitedLongForDeviceAfterUpdate || deviceOffDuringChecks;
-  const gaveUpWaiting = useAfterDelay(askingToPowerOn, giveUpAfterPowerOnMs, waitAttempt);
+  const updateReconnectTimedOut = useAfterDelay(
+    waitedLongForDeviceAfterUpdate,
+    giveUpAfterPowerOnMs,
+    waitAttempt,
+  );
   const reconnectFailed =
-    gaveUpWaiting ||
+    deviceOffTimedOut ||
+    updateReconnectTimedOut ||
     (onboarding.error !== null &&
       (waitingForUpdatedDevice ||
         (deviceOffDuringChecks && !canRetryWithoutUser(onboarding.error))));
   const retryAfterFailure = useCallback(() => {
-    setWaitAttempt(previous => previous + 1);
-    if (waitingForUpdatedDevice) reconnect();
-    else reconnectToLiveDevice();
-  }, [reconnect, reconnectToLiveDevice, waitingForUpdatedDevice]);
+    if (waitingForUpdatedDevice) {
+      setWaitAttempt(previous => previous + 1);
+      reconnect();
+    } else {
+      retryDeviceOff();
+    }
+  }, [reconnect, retryDeviceOff, waitingForUpdatedDevice]);
   const screenState = checksScreenForPhase(
     phase,
     shownState,

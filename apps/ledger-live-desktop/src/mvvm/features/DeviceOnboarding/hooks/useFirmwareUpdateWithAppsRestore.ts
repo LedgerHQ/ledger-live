@@ -4,13 +4,17 @@ import type { AppRequest } from "@ledgerhq/live-common/hw/actions/app";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { InstalledItem } from "@ledgerhq/live-common/apps/types";
 import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
-import { useReconnectWhileDeviceOff, useSessionReconnect } from "@features/flow-device-onboarding";
+import {
+  toAppRestoreItems,
+  useReconnectWhileDeviceOff,
+  type AppRestoreItem,
+} from "@features/flow-device-onboarding";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import useConnectAppAction, { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
 import { useKeepScreenAwake } from "~/renderer/hooks/useKeepScreenAwake";
 import UpdateFirmwareModal from "~/renderer/modals/UpdateFirmwareModal";
 import { initialStepId } from "~/renderer/screens/manager/FirmwareUpdate";
-import { toAppRestoreItems, type AppRestoreItem } from "../utils/toAppRestoreItems";
+import { toAppRestoreProgress } from "../utils/toAppRestoreProgress";
 
 export type FirmwareUpdateRequest = Readonly<{
   deviceInfo: DeviceInfo;
@@ -273,14 +277,11 @@ export function useFirmwareUpdateWithAppsRestore({
     if (restoredDevice) restoreDeviceSeenRef.current = true;
   }, [restoredDevice, restoring]);
 
-  const reconnect = useReconnectWhileDeviceOff({
+  const { timedOut: reconnectTimedOut, retry: reconnectRetry } = useReconnectWhileDeviceOff({
     deviceOff: reconnecting !== null,
     expectedDevice: restoreSession?.expectedDevice ?? null,
     connect,
   });
-  const sessionReconnect = useSessionReconnect(reconnect);
-  const reconnectRetry = sessionReconnect?.retry;
-  const reconnectTimedOut = reconnecting !== null && sessionReconnect?.state === "failed";
   const reconnectError = useMemo(
     () => (reconnectTimedOut ? new Error(reconnectFailedMessage) : null),
     [reconnectTimedOut],
@@ -379,13 +380,11 @@ export function useFirmwareUpdateWithAppsRestore({
   const apps = useMemo(
     () =>
       restoreSession
-        ? toAppRestoreItems(restoreSession.apps, restoreSession.failed, {
-            opened,
-            listedApps,
-            currentAppOp,
-            skippedAppOps,
-            installQueue,
-          })
+        ? toAppRestoreItems(
+            restoreSession.apps,
+            restoreSession.failed,
+            toAppRestoreProgress({ opened, listedApps, currentAppOp, skippedAppOps, installQueue }),
+          )
         : noRestoreApps,
     [currentAppOp, installQueue, listedApps, opened, restoreSession, skippedAppOps],
   );
@@ -409,7 +408,7 @@ export function useFirmwareUpdateWithAppsRestore({
       // The retry clears the action's device until it connects again: that is not a drop.
       restoreDeviceSeenRef.current = false;
       retryRestore();
-    } else if (reconnecting) reconnectRetry?.();
+    } else if (reconnecting) reconnectRetry();
     else if (isListing) {
       setListingError(null);
       listRetry();

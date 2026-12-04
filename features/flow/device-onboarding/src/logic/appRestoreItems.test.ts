@@ -1,20 +1,12 @@
-import { SkipReason } from "@ledgerhq/live-common/apps/types";
-import type { AppState } from "@ledgerhq/live-common/hw/actions/app";
-import { toAppRestoreItems } from "./toAppRestoreItems";
+import { toAppRestoreItems, type AppRestoreProgress } from "./appRestoreItems";
 
-type Progress = Parameters<typeof toAppRestoreItems>[2];
-
-const waitingProgress: Progress = {
+const waitingProgress: AppRestoreProgress = {
   opened: false,
-  listedApps: false,
-  currentAppOp: undefined,
-  skippedAppOps: [],
-  installQueue: undefined,
+  listed: false,
+  installing: null,
+  installQueue: null,
+  skipped: [],
 };
-
-function appOp(name: string) {
-  return { type: "install", name } as unknown as NonNullable<AppState["currentAppOp"]>;
-}
 
 describe("toAppRestoreItems", () => {
   it("should keep every app waiting until the device lists them", () => {
@@ -25,19 +17,27 @@ describe("toAppRestoreItems", () => {
   });
 
   it("should keep an app waiting when the apps are listed but the install queue is unknown", () => {
-    const progress: Progress = { ...waitingProgress, listedApps: true, installQueue: undefined };
+    const progress: AppRestoreProgress = { ...waitingProgress, listed: true, installQueue: null };
 
     expect(toAppRestoreItems(["Bitcoin"], [], progress)).toEqual([
       { name: "Bitcoin", state: "waiting" },
     ]);
   });
 
+  it("should mark an app as done when the install queue is known to be empty", () => {
+    const progress: AppRestoreProgress = { ...waitingProgress, listed: true, installQueue: [] };
+
+    expect(toAppRestoreItems(["Bitcoin"], [], progress)).toEqual([
+      { name: "Bitcoin", state: "done" },
+    ]);
+  });
+
   it("should mark the app being installed and the ones before it as done", () => {
-    const progress: Progress = {
+    const progress: AppRestoreProgress = {
       ...waitingProgress,
-      listedApps: true,
+      listed: true,
       installQueue: ["Ethereum", "Solana"],
-      currentAppOp: appOp("Ethereum"),
+      installing: "Ethereum",
     };
 
     expect(toAppRestoreItems(["Bitcoin", "Ethereum", "Solana"], [], progress)).toEqual([
@@ -48,11 +48,11 @@ describe("toAppRestoreItems", () => {
   });
 
   it("should mark an app the provider does not have as skipped", () => {
-    const progress: Progress = {
+    const progress: AppRestoreProgress = {
       ...waitingProgress,
-      listedApps: true,
+      listed: true,
       installQueue: [],
-      skippedAppOps: [{ appOp: appOp("Bitcoin"), reason: SkipReason.NoSuchAppOnProvider }],
+      skipped: [{ name: "Bitcoin", reason: "noSuchAppOnProvider" }],
     };
 
     expect(toAppRestoreItems(["Bitcoin"], [], progress)).toEqual([
@@ -61,11 +61,11 @@ describe("toAppRestoreItems", () => {
   });
 
   it("should mark an app that is already installed as done", () => {
-    const progress: Progress = {
+    const progress: AppRestoreProgress = {
       ...waitingProgress,
-      listedApps: true,
+      listed: true,
       installQueue: ["Bitcoin"],
-      skippedAppOps: [{ appOp: appOp("Bitcoin"), reason: SkipReason.AppAlreadyInstalled }],
+      skipped: [{ name: "Bitcoin", reason: "alreadyInstalled" }],
     };
 
     expect(toAppRestoreItems(["Bitcoin"], [], progress)).toEqual([
@@ -80,7 +80,7 @@ describe("toAppRestoreItems", () => {
   });
 
   it("should mark every other app as done once the device is ready", () => {
-    const progress: Progress = { ...waitingProgress, opened: true, listedApps: true };
+    const progress: AppRestoreProgress = { ...waitingProgress, opened: true, listed: true };
 
     expect(toAppRestoreItems(["Bitcoin", "Ethereum"], ["Ethereum"], progress)).toEqual([
       { name: "Bitcoin", state: "done" },

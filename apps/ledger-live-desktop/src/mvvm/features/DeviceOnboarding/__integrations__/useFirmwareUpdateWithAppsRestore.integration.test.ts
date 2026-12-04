@@ -493,9 +493,13 @@ describe("useFirmwareUpdateWithAppsRestore install failure with the real action"
         "The device did not reconnect in time",
       );
 
-      const connectsBeforeRetry = mockConnect.mock.calls.length;
+      mockConnect.mockClear();
+      act(() => jest.advanceTimersByTime(4_000));
+      expect(mockConnect).not.toHaveBeenCalled();
+
       act(() => hook.result.current.retry());
-      expect(mockConnect.mock.calls.length).toBeGreaterThan(connectsBeforeRetry);
+      expect(mockConnect).toHaveBeenCalledTimes(1);
+      expect(mockConnect).toHaveBeenLastCalledWith(device);
       expect(hook.result.current.restoreError).toBeNull();
       expect(onReturn).not.toHaveBeenCalled();
     } finally {

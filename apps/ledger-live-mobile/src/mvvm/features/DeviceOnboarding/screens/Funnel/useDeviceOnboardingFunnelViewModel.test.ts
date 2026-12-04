@@ -968,11 +968,13 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     act(() => {
       jest.advanceTimersByTime(10_000);
     });
-    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect.mock.calls.length).toBeGreaterThan(1);
+    expect(connect).toHaveBeenLastCalledWith("device-id");
 
+    const callsBeforeRetry = connect.mock.calls.length;
     act(() => model.reconnectSheet?.connection?.retry());
 
-    expect(connect).toHaveBeenCalledTimes(2);
+    expect(connect.mock.calls.length).toBe(callsBeforeRetry + 1);
     expect(connect).toHaveBeenLastCalledWith("device-id");
   });
 
@@ -1182,9 +1184,26 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       expect(gaveUp.powerOnSheet).toBeNull();
 
       connect.mockClear();
+      act(() => jest.advanceTimersByTime(4_000));
+      expect(connect).not.toHaveBeenCalled();
+
       act(() => gaveUp.reconnectSheet?.connection?.retry());
-      expect(connect).toHaveBeenCalledWith("device-id");
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(connect).toHaveBeenLastCalledWith("device-id");
       expect(checksModel(result.current).powerOnSheet).not.toBeNull();
+    });
+
+    it("should stop polling when the connection resumes", () => {
+      const { connect, rerender, poweredOff } = switchOff();
+      poweredOff("connection-error");
+      act(() => jest.advanceTimersByTime(2_000));
+      expect(connect).toHaveBeenCalledTimes(2);
+
+      useSession.mockReturnValue(session({ state: "checks.genuineCheck.running", connect }));
+      rerender(undefined);
+
+      act(() => jest.advanceTimersByTime(4_000));
+      expect(connect).toHaveBeenCalledTimes(2);
     });
 
     it("should show power on and unlock over the checks and reconnect once to the same device", () => {
@@ -1218,15 +1237,23 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       expect(checksModel(result.current).powerOnSheet).not.toBeNull();
     });
 
-    it("should wait for the user instead of retrying an error that opens a system prompt", () => {
+    it("should keep the active connection attempt while it is still pending", () => {
+      const { connect } = switchOff();
+
+      act(() => jest.advanceTimersByTime(4_000));
+
+      expect(connect).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep retrying an error that opens a system prompt while the checks stay up", () => {
       const { result, connect, poweredOff } = switchOff();
 
       poweredOff("bluetooth-disabled-promptable");
       act(() => {
-        jest.advanceTimersByTime(10_000);
+        jest.advanceTimersByTime(2_000);
       });
 
-      expect(connect).toHaveBeenCalledTimes(1);
+      expect(connect).toHaveBeenCalledTimes(2);
       expect(result.current.status).toBe("checks");
     });
 
