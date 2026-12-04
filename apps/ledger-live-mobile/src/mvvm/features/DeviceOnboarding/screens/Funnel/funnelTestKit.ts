@@ -1,18 +1,12 @@
 import { track, trackPage } from "@shared/analytics";
-import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
-import { useIsFocused } from "@react-navigation/native";
+import { renderHook, withFlagOverrides } from "@tests/test-renderer";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import { DeviceModelId as DmkDeviceModelId } from "@ledgerhq/device-management-kit";
 import {
   deviceOnboardingMachine,
-  SeedPath,
   type AvailableFirmwareUpdate,
   type DeviceOnboardingContext,
   type FirmwareCheck,
 } from "@features/platform-device-onboarding";
-import type { KnownDevice } from "@ledgerhq/live-dmk-shared";
-import type { State } from "~/reducers/types";
-import { NavigatorName, ScreenName } from "~/const";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
 import type { UpdateStep } from "@features/flow-device-onboarding";
@@ -20,10 +14,6 @@ import {
   type DeviceOnboardingHost,
   useDeviceOnboardingSession,
 } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import {
-  giveUpAfterPowerOnMs,
-  powerOnAfterUpdateDelayMs,
-} from "LLM/features/DeviceOnboarding/utils/deviceOff";
 import { useDeviceOnboardingFunnelViewModel } from "./useDeviceOnboardingFunnelViewModel";
 
 jest.mock("@shared/analytics", () => ({
@@ -224,8 +214,7 @@ export const syncOfferParams = {
   seededResult: null,
 };
 
-export function useFunnelViewModel(props: void) {
-  void props;
+export function useFunnelViewModel() {
   return useDeviceOnboardingFunnelViewModel();
 }
 
