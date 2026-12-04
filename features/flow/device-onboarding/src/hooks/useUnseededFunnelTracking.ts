@@ -20,7 +20,7 @@ import {
   type TrackingProps,
   type UnseededStatus,
 } from "@features/platform-device-onboarding-analytics";
-import { checksPage } from "@features/flow-device-onboarding";
+import { checksPage } from "../logic/checksPage";
 
 type Input = Readonly<{
   /** The state the screen shows, so a held screen (device locked or off) sends no page again. */

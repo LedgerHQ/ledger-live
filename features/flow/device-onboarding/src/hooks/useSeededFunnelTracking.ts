@@ -17,14 +17,10 @@ import {
   type OnboardingPage,
   type SeededResult,
 } from "@features/platform-device-onboarding-analytics";
-import {
-  type TrackedScreen,
-  type UpdateStep,
-  checksPage,
-  exitOutcome,
-  trackedScreen as tracked,
-  updateStepScreen,
-} from "@features/flow-device-onboarding";
+import type { TrackedScreen, UpdateStep } from "../types";
+import { checksPage } from "../logic/checksPage";
+import { exitOutcome } from "../logic/exitOutcome";
+import { trackedScreen as tracked, updateStepScreen } from "../logic/checksTracking";
 
 type Input = Readonly<{
   /** The state the screen shows, so a held screen (device locked or off) sends no page again. */

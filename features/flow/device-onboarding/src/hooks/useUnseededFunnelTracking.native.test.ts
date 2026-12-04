@@ -5,7 +5,7 @@ import {
   type DeviceOnboardingContext,
 } from "@features/platform-device-onboarding";
 import { track, trackPage } from "@shared/analytics";
-import { renderHook } from "@tests/test-renderer";
+import { renderHook } from "@testing-library/react-native";
 import { useUnseededFunnelTracking } from "./useUnseededFunnelTracking";
 
 jest.mock("@shared/analytics", () => ({

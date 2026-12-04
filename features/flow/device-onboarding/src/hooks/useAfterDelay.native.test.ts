@@ -1,4 +1,4 @@
-import { act, renderHook } from "@tests/test-renderer";
+import { act, renderHook } from "@testing-library/react-native";
 import { useAfterDelay } from "./useAfterDelay";
 
 const delayMs = 20_000;
@@ -21,6 +21,14 @@ function renderAfterDelay(initialActive: boolean) {
 }
 
 describe("useAfterDelay", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("should turn true only once active has lasted the whole delay", () => {
     const { result } = renderAfterDelay(true);
 

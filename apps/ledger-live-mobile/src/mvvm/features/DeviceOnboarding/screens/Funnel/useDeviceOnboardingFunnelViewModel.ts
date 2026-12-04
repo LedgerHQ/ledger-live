@@ -16,6 +16,7 @@ import {
   type ChecksTracking,
   type ReconnectSheetProps,
   type SuccessScreenProps,
+  type UnseededFunnel,
   checksScreenForPhase,
   deviceLockedState,
   isDeviceOffDuringChecks,
@@ -25,6 +26,9 @@ import {
   toDeviceUnlockSheetProps,
   toFirmwareUpdate,
   unseededChecksTracking,
+  useAfterDelay,
+  useSeededFunnelTracking,
+  useUnseededFunnelTracking,
 } from "@features/flow-device-onboarding";
 import {
   deviceReportsRecoveryKey,
@@ -47,23 +51,18 @@ import { hasCompletedOnboardingSelector } from "~/reducers/settings";
 import { knownDevicesSelector } from "~/reducers/knownDevices";
 import type { DeviceOnboardingNavigatorParamList } from "LLM/features/DeviceOnboarding/navigation/types";
 import type { DeviceUnlockSheetProps } from "LLM/features/DeviceOnboarding/types";
+import type { PowerOnSheetProps } from "LLM/features/DeviceOnboarding/components/PowerOnSheet";
 import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
 import {
   useDeviceOnboardingHost,
   useDeviceOnboardingSession,
 } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
-import { useAfterDelay } from "LLM/features/DeviceOnboarding/hooks/useAfterDelay";
 import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
 import { useReconnectWhileDeviceOff } from "LLM/features/DeviceOnboarding/hooks/useReconnectWhileDeviceOff";
 import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
-import { useSeededFunnelTracking } from "LLM/features/DeviceOnboarding/analytics/useSeededFunnelTracking";
-import {
-  useUnseededFunnelTracking,
-  type UnseededFunnel,
-} from "LLM/features/DeviceOnboarding/analytics/useUnseededFunnelTracking";
 import { useUnseededDoneTracking } from "LLM/features/DeviceOnboarding/analytics/useUnseededDoneTracking";
 import type { UnseededIntroKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
 import type { UnseededSuccessKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/UnseededSuccessKaraoke";
@@ -98,8 +97,6 @@ export type QuitConfirmationModel = {
   onLeave: () => void;
 };
 
-export type PowerOnSheetModel = DeviceUnlockSheetProps & Readonly<{ onQuit: () => void }>;
-
 export type DeviceOnboardingFunnelModel = (
   | {
       status: "unseededIntroKaraoke";
@@ -111,14 +108,14 @@ export type DeviceOnboardingFunnelModel = (
       status: "checks";
       checks: ChecksScreenProps;
       unlockSheet: DeviceUnlockSheetProps | null;
-      powerOnSheet: PowerOnSheetModel | null;
+      powerOnSheet: PowerOnSheetProps | null;
       reconnectSheet: ReconnectSheetProps | null;
     }
   | {
       status: "setup";
       setup: SetupScreenProps;
       unlockSheet: DeviceUnlockSheetProps | null;
-      powerOnSheet: PowerOnSheetModel | null;
+      powerOnSheet: PowerOnSheetProps | null;
       reconnectSheet: ReconnectSheetProps | null;
     }
   | {
