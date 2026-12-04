@@ -6,7 +6,7 @@ import type { Account, AccountLike } from "@ledgerhq/types-live";
 import { renderHook } from "@tests/test-renderer";
 import { useSendFlowData } from "../../../../context/SendFlowContext";
 import { getSendBalanceTypeSync } from "../../../../utils/familySendSlots";
-import { useBalanceTypeSyncScreenViewModel } from "../useBalanceTypeSyncScreenViewModel";
+import { useBalanceTypeSyncSheetViewModel } from "../useBalanceTypeSyncSheetViewModel";
 
 jest.mock("../../../../context/SendFlowContext");
 jest.mock("../../../../utils/familySendSlots", () => ({
@@ -38,10 +38,10 @@ function mockFlowState(flowAccount: AccountLike = account, parentAccount: Accoun
 }
 
 function renderViewModel() {
-  return renderHook(() => useBalanceTypeSyncScreenViewModel());
+  return renderHook(() => useBalanceTypeSyncSheetViewModel());
 }
 
-describe("useBalanceTypeSyncScreenViewModel", () => {
+describe("useBalanceTypeSyncSheetViewModel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockedGetSendBalanceTypeSync.mockReturnValue({

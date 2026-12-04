@@ -139,6 +139,8 @@ import {
   getSigningRecordCount,
   sumPrivateRecords,
   getMaxPrivateRecordsForAccount,
+  getUnspentPrivateRecords,
+  getRecordLimitedAmount,
   getStrategyConfig,
   isAleoAccount,
   isAleoTransaction,
@@ -3533,6 +3535,62 @@ describe("getMaxPrivateRecordsForAccount", () => {
 
   it("returns 13 for an Aleo token account", () => {
     expect(getMaxPrivateRecordsForAccount(getMockedTokenAccount())).toBe(13);
+  });
+});
+
+describe("getUnspentPrivateRecords", () => {
+  it("reads the records of a native Aleo account from its resources", () => {
+    const account = getMockedAccount({
+      aleoResources: { ...mockAleoResources, unspentPrivateRecords: [mockUnspentRecord1] },
+    });
+
+    expect(getUnspentPrivateRecords(account)).toEqual([mockUnspentRecord1]);
+  });
+
+  it("reads the records of a token account from the account itself", () => {
+    const tokenAccount = getMockedTokenAccount(undefined, {
+      unspentPrivateRecords: [mockUnspentTokenRecord1],
+    });
+
+    expect(getUnspentPrivateRecords(tokenAccount)).toEqual([mockUnspentTokenRecord1]);
+  });
+
+  it("returns no records when the account has none synced", () => {
+    expect(getUnspentPrivateRecords(getMockedTokenAccount())).toEqual([]);
+  });
+});
+
+function makeRecords(microcredits: string[]) {
+  return microcredits.map(value => ({ ...mockUnspentRecord1, microcredits: value }));
+}
+
+function makeAccount(microcredits: string[]) {
+  return getMockedAccount({
+    aleoResources: { ...mockAleoResources, unspentPrivateRecords: makeRecords(microcredits) },
+  });
+}
+
+describe("getRecordLimitedAmount", () => {
+  it("returns null when one transaction can use every record", () => {
+    expect(getRecordLimitedAmount(makeAccount(Array(14).fill("100")))).toBeNull();
+  });
+
+  it("does not count zero-value records against the limit", () => {
+    expect(getRecordLimitedAmount(makeAccount([...Array(14).fill("100"), "0"]))).toBeNull();
+  });
+
+  it("returns the sum of the largest records one transaction can use", () => {
+    const amount = getRecordLimitedAmount(makeAccount([...Array(14).fill("100"), "50"]));
+
+    expect(amount?.toFixed()).toBe("1400");
+  });
+
+  it("applies the token limit to a token account", () => {
+    const tokenAccount = getMockedTokenAccount(undefined, {
+      unspentPrivateRecords: makeRecords(Array(14).fill("100")),
+    });
+
+    expect(getRecordLimitedAmount(tokenAccount)?.toFixed()).toBe("1300");
   });
 });
 
