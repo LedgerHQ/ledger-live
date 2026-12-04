@@ -1,3 +1,4 @@
+import { AuthIdentityChangedError } from "./errors";
 import { configureStore } from "@reduxjs/toolkit";
 import { createApi } from "@reduxjs/toolkit/query";
 import { HttpResponse, http } from "msw";
@@ -273,6 +274,16 @@ describe("createAuthenticatedBaseQuery", () => {
       "AuthenticatedBaseQuery failed to authenticate:",
       authenticationError,
     );
+  });
+
+  it("should send nothing when the identity changed while the request waited for its token", async () => {
+    withToken.mockImplementation(() => Promise.reject(new AuthIdentityChangedError()));
+
+    const { status, error } = await store.dispatch(api.endpoints.gatedQuery.initiate());
+
+    expect(status).toBe("rejected");
+    expect(error).toMatchObject({ status: "CUSTOM_ERROR" });
+    expect(endpoints.private).not.toHaveBeenCalled();
   });
 
   it("falls back to an unauthenticated request when the store has no auth middleware", async () => {
