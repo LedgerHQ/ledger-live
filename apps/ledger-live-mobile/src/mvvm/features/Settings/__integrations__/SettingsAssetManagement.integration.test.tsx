@@ -1,15 +1,25 @@
 import React from "react";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import type { Account } from "@ledgerhq/types-live";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { buildCryptoAssetsStore } from "@features/platform-currencies";
 import { http, HttpResponse, server } from "@tests/server";
 import { act, fireEvent, render, screen, withFlagOverrides } from "@tests/test-renderer";
-import { blacklistToken, setHideEmptyTokenAccounts } from "~/actions/settings";
+import {
+  blacklistToken,
+  setHideEmptyTokenAccounts,
+  updateCurrencySettings,
+} from "~/actions/settings";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
+import { currencySettingsDefaults } from "~/helpers/CurrencySettingsDefaults";
 import {
   blacklistedTokenIdsSelector,
+  currencySettingsSelector,
   filterTokenOperationsZeroAmountEnabledSelector,
   hideEmptyTokenAccountsEnabledSelector,
 } from "~/reducers/settings";
+import type { State } from "~/reducers/types";
 
 jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
@@ -47,13 +57,20 @@ const STUB_CRYPTO_ASSETS_STORE = {
   getTokensSyncHash: () => Promise.resolve(""),
 };
 
+const BITCOIN = getCryptoCurrencyById("bitcoin");
+const BITCOIN_ACCOUNT = genAccount("btc-1", { currency: BITCOIN });
+
+const bitcoinSettings = (state: State) =>
+  currencySettingsSelector(state.settings, { currency: BITCOIN });
+
 const HIDE_EMPTY_TOGGLE = "setting-hideEmptyTokenAccounts-toggle";
 const FILTER_ZERO_TOGGLE = "setting-filterTokenOperationsZeroAmount-toggle";
 
-async function openAssetManagement() {
+async function openAssetManagement(accounts: Account[] = []) {
   const view = render(<SettingsNavigator />, {
     overrideInitialState: withFlagOverrides({ newSettings: { enabled: true } }, state => ({
       ...state,
+      accounts: { ...state.accounts, active: accounts },
       appLock: { ...state.appLock, isHydrated: true },
     })),
   });
@@ -81,12 +98,12 @@ afterEach(() => {
 });
 
 describe("Settings Asset management section (mobile)", () => {
-  it("shows the two toggles and the hidden tokens", async () => {
+  it("shows the two toggles and the hidden assets", async () => {
     await openAssetManagement();
 
-    expect(screen.getByText("Hide empty token accounts")).toBeVisible();
-    expect(screen.getByText("Hide token transactions when value is 0")).toBeVisible();
-    expect(screen.getByText("Hidden tokens")).toBeVisible();
+    expect(screen.getByText("Hide empty accounts")).toBeVisible();
+    expect(screen.getByText("Hide transactions if value is 0")).toBeVisible();
+    expect(screen.getByText("Hidden assets")).toBeVisible();
     expect(screen.getByText("Manage")).toBeVisible();
   });
 
@@ -111,7 +128,7 @@ describe("Settings Asset management section (mobile)", () => {
     expect(screen.getByTestId(HIDE_EMPTY_TOGGLE)).toBeChecked();
   });
 
-  it("lists the hidden tokens under their network and shows one again", async () => {
+  it("lists the hidden assets and shows one again", async () => {
     const { user, store } = await openAssetManagement();
     act(() => {
       store.dispatch(blacklistToken(USDT_ID));
@@ -120,11 +137,52 @@ describe("Settings Asset management section (mobile)", () => {
     await user.press(screen.getByText("Manage"));
 
     expect(await screen.findByText("Tether USD")).toBeVisible();
-    expect(screen.getByText("Ethereum")).toBeVisible();
 
     await user.press(screen.getByLabelText("Show Tether USD"));
 
     expect(blacklistedTokenIdsSelector(store.getState())).not.toContain(USDT_ID);
-    expect(await screen.findByText("You have no hidden tokens.")).toBeVisible();
+    expect(await screen.findByText("You have no hidden assets.")).toBeVisible();
+  });
+
+  describe("crypto assets", () => {
+    it("hides the crypto assets without account", async () => {
+      await openAssetManagement();
+
+      expect(screen.queryByText("Crypto assets")).toBeNull();
+    });
+
+    it("saves the confirmations and the unit of the picked asset in the app store", async () => {
+      const { user, store } = await openAssetManagement([BITCOIN_ACCOUNT]);
+      const confirmationsNb = currencySettingsDefaults(BITCOIN).confirmationsNb?.def ?? 0;
+      const otherUnit = BITCOIN.units[1];
+
+      await user.press(screen.getByLabelText("Crypto assets"));
+      await user.press(await screen.findByText("Bitcoin"));
+      await user.press(await screen.findByTestId("setting-cryptoAssetConfirmations-increment"));
+      await user.press(screen.getByLabelText("Unit"));
+      await user.press(await screen.findByText(otherUnit.code));
+
+      expect(bitcoinSettings(store.getState())).toEqual({
+        confirmationsNb: confirmationsNb + 1,
+        unit: otherUnit,
+      });
+      expect(screen.getByTestId("setting-cryptoAssetConfirmations-input")).toHaveDisplayValue(
+        String(confirmationsNb + 1),
+      );
+    });
+
+    it("shows a change made elsewhere in the app", async () => {
+      const { user, store } = await openAssetManagement([BITCOIN_ACCOUNT]);
+      await user.press(screen.getByLabelText("Crypto assets"));
+      await user.press(await screen.findByText("Bitcoin"));
+
+      act(() => {
+        store.dispatch(updateCurrencySettings({ ticker: "BTC", patch: { confirmationsNb: 5 } }));
+      });
+
+      expect(
+        await screen.findByTestId("setting-cryptoAssetConfirmations-input"),
+      ).toHaveDisplayValue("5");
+    });
   });
 });

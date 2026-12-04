@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, type ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import {
   getTestProviderInfo,
@@ -9,12 +9,19 @@ import {
   useRemoteLiveAppContext,
 } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
+import { INITIAL_PLATFORM_STATE } from "@ledgerhq/live-common/wallet-api/constants";
+import { LocalLiveAppProvider } from "@ledgerhq/live-common/wallet-api/LocalLiveAppProvider/index";
+import type { DiscoverDB } from "@ledgerhq/live-common/wallet-api/types";
 import { track, trackPage } from "@shared/analytics";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
+import { downloadJson } from "~/renderer/files";
+import { isModalOpened } from "~/renderer/reducers/modals";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { server, http, HttpResponse } from "tests/server";
 import { render, screen, waitFor, withFlagOverrides } from "tests/testSetup";
+
+jest.mock("~/renderer/files", () => ({ downloadJson: jest.fn() }));
 
 const PROVIDER_INFO = JSON.stringify({
   name: "Test provider",
@@ -51,10 +58,26 @@ type RenderDeveloperOptions = Readonly<{
   developerMode?: boolean;
   newSettingsParams?: Readonly<{ hideMockAppUpdate?: boolean; hideMyLedgerProvider?: boolean }>;
   initialRoute?: string;
+  localApps?: readonly LiveAppManifest[];
 }>;
 
 function CurrentCatalogProvider() {
   return <span data-testid="current-catalog-provider">{useRemoteLiveAppContext().provider}</span>;
+}
+
+function TestLocalLiveAppProvider({
+  localApps,
+  children,
+}: Readonly<{ localApps: readonly LiveAppManifest[]; children: ReactNode }>) {
+  const [discoverDB, setDiscoverDB] = useState<DiscoverDB>({
+    ...INITIAL_PLATFORM_STATE,
+    localLiveApp: [...localApps],
+  });
+  return (
+    <LocalLiveAppProvider db={[discoverDB.localLiveApp, setDiscoverDB, true]}>
+      {children}
+    </LocalLiveAppProvider>
+  );
 }
 
 function CurrentPath() {
@@ -66,6 +89,7 @@ function renderDeveloper({
   developerMode = true,
   newSettingsParams,
   initialRoute = "/settings/developer",
+  localApps = [],
 }: RenderDeveloperOptions = {}) {
   const flags: FlagOverrides = {
     newSettings: { enabled: isFlagEnabled, params: newSettingsParams },
@@ -81,18 +105,21 @@ function renderDeveloper({
       }}
       updateFrequency={999999}
     >
-      <Routes>
-        <Route
-          path="/settings/*"
-          element={
-            <>
-              <SettingsRoute legacySettings={<span>Legacy settings</span>} />
-              <CurrentPath />
-              <CurrentCatalogProvider />
-            </>
-          }
-        />
-      </Routes>
+      <TestLocalLiveAppProvider localApps={localApps}>
+        <Routes>
+          <Route
+            path="/settings/*"
+            element={
+              <>
+                <SettingsRoute legacySettings={<span>Legacy settings</span>} />
+                <CurrentPath />
+                <CurrentCatalogProvider />
+              </>
+            }
+          />
+          <Route path="/platform/:appId" element={<CurrentPath />} />
+        </Routes>
+      </TestLocalLiveAppProvider>
     </RemoteLiveAppProvider>,
     {
       initialRoute,
@@ -109,12 +136,20 @@ function renderDeveloper({
   );
 }
 
+async function browse(user: ReturnType<typeof renderDeveloper>["user"], contents: string) {
+  await user.click(screen.getByRole("button", { name: "Browse" }));
+  const input = screen.getByTestId<HTMLInputElement>("settings-import-local-manifest-input");
+  const file = new File([contents], "manifest.json", { type: "application/json" });
+  await user.upload(input, file);
+}
+
 const customCatalog = jest.fn(() => HttpResponse.json([MANIFEST]));
 const emptyCatalog = jest.fn(() => HttpResponse.json([]));
 
 beforeEach(() => {
   jest.mocked(track).mockClear();
   jest.mocked(trackPage).mockClear();
+  jest.mocked(downloadJson).mockClear();
   customCatalog.mockClear();
   emptyCatalog.mockClear();
   server.use(
@@ -370,6 +405,87 @@ describe("Developer section with newSettings on", () => {
 
     expect(screen.getByText("Legacy settings")).toBeInTheDocument();
     expect(screen.queryByTestId("settings-developer")).not.toBeInTheDocument();
+  });
+  describe("local apps", () => {
+    const LOCAL_APP: LiveAppManifest = {
+      ...MANIFEST,
+      id: "my-dapp",
+      name: "My dapp",
+      url: "http://localhost:3000",
+    };
+
+    it("shows the add row only while there is no local app", () => {
+      renderDeveloper();
+
+      expect(screen.getByText("Add a local app")).toBeInTheDocument();
+      expect(
+        screen.getByText("Browse local files and add a local app using a local manifest"),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId(/^settings-developer-local-app-/)).toBeNull();
+    });
+
+    it("adds the apps of a picked manifest file, one row each", async () => {
+      const { user } = renderDeveloper();
+
+      await browse(
+        user,
+        JSON.stringify([LOCAL_APP, { ...LOCAL_APP, id: "other-app", name: "Other app" }]),
+      );
+
+      expect(await screen.findByText("My dapp")).toBeInTheDocument();
+      expect(screen.getByText("Other app")).toBeInTheDocument();
+      expect(screen.getAllByText("http://localhost:3000")).toHaveLength(2);
+      expect(screen.queryByTestId("settings-import-local-manifest-input")).toBeNull();
+    });
+
+    it("adds nothing from a file that is not JSON", async () => {
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const { user } = renderDeveloper();
+
+      await browse(user, "not json");
+
+      await waitFor(() => expect(warn).toHaveBeenCalled());
+      expect(screen.queryByTestId(/^settings-developer-local-app-/)).toBeNull();
+      warn.mockRestore();
+    });
+
+    it("opens the create form", async () => {
+      const { user, store } = renderDeveloper();
+
+      await user.click(screen.getByRole("button", { name: "Create" }));
+
+      expect(isModalOpened(store.getState(), "MODAL_CREATE_LOCAL_APP")).toBe(true);
+    });
+
+    it("opens a local app", async () => {
+      const { user } = renderDeveloper({ localApps: [LOCAL_APP] });
+
+      await user.click(screen.getByTestId("settings-developer-local-app-my-dapp-open"));
+
+      expect(screen.getByTestId("current-path")).toHaveTextContent("/platform/my-dapp");
+    });
+
+    it("exports the manifest of a local app from its menu", async () => {
+      const { user } = renderDeveloper({ localApps: [LOCAL_APP] });
+
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Export" }));
+
+      expect(downloadJson).toHaveBeenCalledWith(
+        "My dapp-manifest.json",
+        JSON.stringify(LOCAL_APP, null, 2),
+      );
+    });
+
+    it("deletes a local app from its menu", async () => {
+      const { user } = renderDeveloper({ localApps: [LOCAL_APP] });
+
+      await user.click(screen.getByRole("button", { name: "More actions" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+
+      await waitFor(() => expect(screen.queryByText("My dapp")).toBeNull());
+      expect(screen.getByText("Add a local app")).toBeInTheDocument();
+    });
   });
 });
 

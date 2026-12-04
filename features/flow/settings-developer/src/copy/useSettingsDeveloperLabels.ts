@@ -20,6 +20,16 @@ export type SettingsDeveloperLabels = Readonly<{
     valid: string;
   }>;
   enablePlatformDevTools: TitleAndDescription;
+  localApps: Readonly<{
+    title: string;
+    description: string;
+    browse: string;
+    create: string;
+    open: string;
+    more: string;
+    export: string;
+    delete: string;
+  }>;
   exchangeDevMode: TitleAndDescription;
   exchangeProviderInfo: Readonly<{
     title: string;
@@ -28,6 +38,7 @@ export type SettingsDeveloperLabels = Readonly<{
     apply: string;
   }>;
   exchangeTestPartnerMode: TitleAndDescription;
+  calReference: TitleAndDescription;
 }>;
 
 export function useSettingsDeveloperLabels(): SettingsDeveloperLabels {
@@ -65,6 +76,16 @@ export function useSettingsDeveloperLabels(): SettingsDeveloperLabels {
         title: t("settings.developerSection.enablePlatformDevTools.title"),
         description: t("settings.developerSection.enablePlatformDevTools.description"),
       },
+      localApps: {
+        title: t("settings.developerSection.localApps.title"),
+        description: t("settings.developerSection.localApps.description"),
+        browse: t("settings.developerSection.localApps.browse"),
+        create: t("settings.developerSection.localApps.create"),
+        open: t("settings.developerSection.localApps.open"),
+        more: t("settings.developerSection.localApps.more"),
+        export: t("settings.developerSection.localApps.export"),
+        delete: t("settings.developerSection.localApps.delete"),
+      },
       exchangeDevMode: {
         title: t("settings.developerSection.exchangeDevMode.title"),
         description: t("settings.developerSection.exchangeDevMode.description"),
@@ -78,6 +99,10 @@ export function useSettingsDeveloperLabels(): SettingsDeveloperLabels {
       exchangeTestPartnerMode: {
         title: t("settings.developerSection.exchangeTestPartnerMode.title"),
         description: t("settings.developerSection.exchangeTestPartnerMode.description"),
+      },
+      calReference: {
+        title: t("settings.developerSection.calReference.title"),
+        description: t("settings.developerSection.calReference.description"),
       },
     }),
     [t],

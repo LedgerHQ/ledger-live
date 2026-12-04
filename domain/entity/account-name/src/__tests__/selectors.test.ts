@@ -3,10 +3,13 @@ import {
   accountsSlice,
   legacyAccountsSynced,
   LegacyAccountEntrySchema,
+  remoteAccountsAdded,
+  type AccountUUID,
 } from "@domain/entity-account";
 import { mockAccountEntry } from "@domain/entity-account/schema.mock";
+import { DerivationPathSchema } from "@domain/entity-derivation";
 import { accountNamesSlice, accountNameWithDefaultSelector, setAccountName } from "../slice";
-import { selectAccountNameByUUID } from "../selectors";
+import { selectAccountDisplayNameByUUID, selectAccountNameByUUID } from "../selectors";
 
 function makeStore() {
   return configureStore({ reducer: { accountNames: accountNamesSlice.reducer } });
@@ -77,5 +80,105 @@ describe("selectAccountNameByUUID", () => {
     expect(
       selectAccountNameByUUID(accountNames, accountEntries, remoteOnly.accountUUID),
     ).toBeUndefined();
+  });
+});
+
+describe("selectAccountDisplayNameByUUID", () => {
+  const baseDescriptor = mockAccountEntry().descriptor;
+
+  function makeStores(descriptorOverrides?: Partial<typeof baseDescriptor>) {
+    const descriptor = { ...baseDescriptor, ...descriptorOverrides };
+    const entry = LegacyAccountEntrySchema.parse(mockAccountEntry({ descriptor }));
+    const store = configureStore({
+      reducer: {
+        accountNames: accountNamesSlice.reducer,
+        accountEntries: accountsSlice.reducer,
+      },
+    });
+    store.dispatch(legacyAccountsSynced([entry]));
+    return { store, entry };
+  }
+
+  const displayName = (store: ReturnType<typeof makeStores>["store"], uuid: AccountUUID) => {
+    const { accountNames, accountEntries } = store.getState();
+    return selectAccountDisplayNameByUUID(accountNames, accountEntries, uuid);
+  };
+
+  it("returns the custom name when the account has one", () => {
+    const { store, entry } = makeStores();
+    store.dispatch(setAccountName({ accountId: entry.legacyId, name: "Savings" }));
+    expect(displayName(store, entry.accountUUID)).toBe("Savings");
+  });
+
+  it("falls back to the currency name and account number derived from the descriptor path", () => {
+    const { store, entry } = makeStores({ path: DerivationPathSchema.parse("m/44h/60h/2h/0/0") });
+    expect(displayName(store, entry.accountUUID)).toBe("Ethereum 3");
+  });
+
+  it("derives the default name for a remote-only account without a legacy id", () => {
+    const remote = mockAccountEntry({
+      legacyId: undefined,
+      descriptor: { ...baseDescriptor, path: DerivationPathSchema.parse("m/44h/60h/1h/0/0") },
+    });
+    const store = configureStore({
+      reducer: {
+        accountNames: accountNamesSlice.reducer,
+        accountEntries: accountsSlice.reducer,
+      },
+    });
+    store.dispatch(remoteAccountsAdded([remote]));
+    expect(displayName(store, remote.accountUUID)).toBe("Ethereum 2");
+  });
+
+  it("is undefined when the descriptor path matches no derivation mode", () => {
+    const { store, entry } = makeStores({ path: DerivationPathSchema.parse("m/99h/60h/0h/0/0") });
+    expect(displayName(store, entry.accountUUID)).toBeUndefined();
+  });
+
+  it("is undefined when the descriptor network names a currency that does not exist", () => {
+    const { store, entry } = makeStores({
+      network: "not_a_currency" as typeof baseDescriptor.network,
+    });
+    expect(displayName(store, entry.accountUUID)).toBeUndefined();
+  });
+
+  it("numbers accounts sharing a path without an account segment by their order on that network", () => {
+    const hederaPath = DerivationPathSchema.parse("m/44/3030");
+    const hederaNetwork = "hedera" as typeof baseDescriptor.network;
+    const first = mockAccountEntry({
+      legacyId: undefined,
+      descriptor: {
+        ...baseDescriptor,
+        network: hederaNetwork,
+        key: "0.0.123" as typeof baseDescriptor.key,
+        path: hederaPath,
+      },
+    });
+    const second = mockAccountEntry({
+      legacyId: undefined,
+      descriptor: {
+        ...baseDescriptor,
+        network: hederaNetwork,
+        key: "0.0.456" as typeof baseDescriptor.key,
+        path: hederaPath,
+      },
+    });
+    const store = configureStore({
+      reducer: {
+        accountNames: accountNamesSlice.reducer,
+        accountEntries: accountsSlice.reducer,
+      },
+    });
+    store.dispatch(remoteAccountsAdded([first, second]));
+    expect(displayName(store, first.accountUUID)).toBe("Hedera 1");
+    expect(displayName(store, second.accountUUID)).toBe("Hedera 2");
+  });
+
+  it("is undefined when the account uuid is unknown", () => {
+    const { store } = makeStores();
+    const other = mockAccountEntry({
+      descriptor: { ...baseDescriptor, path: DerivationPathSchema.parse("m/44h/60h/5h/0/0") },
+    });
+    expect(displayName(store, other.accountUUID)).toBeUndefined();
   });
 });

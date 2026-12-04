@@ -8,7 +8,9 @@ import {
   TextInput,
 } from "@ledgerhq/lumen-ui-react";
 import { ChevronRight, ExternalLink } from "@ledgerhq/lumen-ui-react/symbols";
+import { SettingsRowActions } from "../SettingsRowActions/SettingsRowActions";
 import { SettingsRowSelect } from "../SettingsRowSelect/SettingsRowSelect";
+import { SettingsRowStepper } from "../SettingsRowStepper/SettingsRowStepper";
 import type { SettingsRowTrailingProps } from "./SettingsRowTrailing.types";
 
 export function SettingsRowTrailing({
@@ -37,6 +39,15 @@ export function SettingsRowTrailing({
       return <span className="body-2 text-muted">{trailing.text}</span>;
     case "select":
       return <SettingsRowSelect trailing={trailing} rowTitle={rowTitle} disabled={disabled} />;
+    case "stepper":
+      return (
+        <SettingsRowStepper
+          trailing={trailing}
+          rowTitle={rowTitle}
+          disabled={disabled}
+          testID={testID}
+        />
+      );
     case "button":
       return (
         <Button appearance="gray" size="sm" onClick={trailing.onSelect} disabled={disabled}>
@@ -68,7 +79,7 @@ export function SettingsRowTrailing({
             data-testid={testID && `${testID}-input`}
           />
           <Button
-            appearance="accent"
+            appearance={trailing.submit.appearance ?? "accent"}
             size="sm"
             onClick={trailing.submit.onSelect}
             disabled={disabled || trailing.submit.disabled}
@@ -97,6 +108,16 @@ export function SettingsRowTrailing({
             </SegmentedControlButton>
           ))}
         </SegmentedControl>
+      );
+    case "actions":
+      return (
+        <SettingsRowActions
+          buttons={trailing.buttons}
+          menu={trailing.menu}
+          rowTitle={rowTitle}
+          disabled={disabled}
+          testID={testID}
+        />
       );
   }
 }

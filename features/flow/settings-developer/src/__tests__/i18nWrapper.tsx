@@ -38,6 +38,16 @@ const resources = {
             title: "Enable platform dev tools",
             description: "Enable opening platform apps dev tools window",
           },
+          localApps: {
+            title: "Add a local app",
+            description: "Browse local files and add a local app using a local manifest",
+            browse: "Browse",
+            create: "Create",
+            open: "Open",
+            more: "More actions",
+            export: "Export",
+            delete: "Delete",
+          },
           exchangeDevMode: {
             title: "Exchange dev mode",
             description: "Add exchange provider's info",
@@ -51,6 +61,10 @@ const resources = {
           exchangeTestPartnerMode: {
             title: "Exchange in Test Partner Mode",
             description: "Enable use of the partner stage public key",
+          },
+          calReference: {
+            title: "Custom CAL reference",
+            description: "Specify a custom branch, commit or tag to use for all CAL requests",
           },
         },
       },

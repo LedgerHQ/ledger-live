@@ -1,4 +1,5 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
+import type { z } from "zod";
 import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountContext } from "@domain/entity-account-context";
 import type { CompositeAccountKey } from "../coin-modules/types";
@@ -203,7 +204,7 @@ function descriptorKeyOf(
     : account.freshAddress;
 }
 
-function buildDescriptor(account: LegacyAccountIdentity): AccountDescriptor {
+function buildDescriptor(account: LegacyAccountIdentity): z.input<typeof AccountDescriptorSchema> {
   const currency = getCryptoCurrencyById(account.currency.id);
   const network = networkFromCurrencyId(CryptoCurrencyIdSchema.parse(account.currency.id));
   const derivationMode = asDerivationMode(account.derivationMode);

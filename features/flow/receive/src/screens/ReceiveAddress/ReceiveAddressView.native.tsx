@@ -118,6 +118,7 @@ export function ReceiveAddressView({
         </Box>
       ) : (
         <ScrollView
+          testID="receive-address-scrollView"
           alwaysBounceVertical={false}
           showsVerticalScrollIndicator={false}
           // The scroll runs to the screen edge: the inset keeps the last zone above the home indicator.

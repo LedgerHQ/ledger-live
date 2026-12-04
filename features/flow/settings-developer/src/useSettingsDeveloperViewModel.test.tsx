@@ -1,6 +1,9 @@
 import React, { type ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
-import { createFakeSettingsDeveloperPort } from "./__tests__/fakeSettingsDeveloperPort";
+import {
+  createFakeScreenSettingsDeveloperPort,
+  createFakeSettingsDeveloperPort,
+} from "./__tests__/fakeSettingsDeveloperPort";
 import { I18nWrapper } from "./__tests__/i18nWrapper";
 import type { SettingsDeveloperPort } from "./ports";
 import { useSettingsDeveloperViewModel } from "./useSettingsDeveloperViewModel";
@@ -35,6 +38,12 @@ function segmentsOf(rows: Rows) {
   return trailing;
 }
 
+function actionsOf(rows: Rows, id: string) {
+  const trailing = getRow(rows, id)?.trailing;
+  if (trailing?.type !== "actions") throw new Error(`the ${id} row has no actions`);
+  return trailing;
+}
+
 async function type(result: ViewModelResult, value: string): Promise<void> {
   const field = catalogField(result.current.rows);
   if (!field) throw new Error("the catalog provider field is not shown");
@@ -58,7 +67,7 @@ function createDeferredCheck() {
 }
 
 describe("useSettingsDeveloperViewModel", () => {
-  it("lists the seven Developer rows in order, with the wording shared by both apps", () => {
+  it("lists the Developer rows in order, with the wording shared by both apps", () => {
     const { result } = renderViewModel();
 
     expect(result.current.testID).toBe("settings-developer");
@@ -69,6 +78,7 @@ describe("useSettingsDeveloperViewModel", () => {
       { id: "mockAppUpdate", title: "Mock app update" },
       { id: "catalogProvider", title: "Set the catalog apps provider" },
       { id: "enablePlatformDevTools", title: "Enable platform dev tools" },
+      { id: "addLocalApp", title: "Add a local app" },
       { id: "exchangeDevMode", title: "Exchange dev mode" },
       { id: "exchangeTestPartnerMode", title: "Exchange in Test Partner Mode" },
     ]);
@@ -355,6 +365,126 @@ describe("useSettingsDeveloperViewModel", () => {
       const cleared = providerInfoRow(result.current.rows)?.trailing;
       if (cleared?.type !== "textInput") throw new Error("not a text input");
       expect(cleared.value).toBe("");
+    });
+  });
+
+  describe("local apps", () => {
+    const LOCAL_APPS = [
+      { id: "my-dapp", name: "My dapp", url: "http://localhost:3000" },
+      { id: "other-app", name: "Other app", url: "http://localhost:5173" },
+    ];
+
+    it("browses for a manifest or creates one from the add row", () => {
+      const port = createFakeSettingsDeveloperPort();
+      const { result } = renderViewModel(port);
+
+      const { buttons, menu } = actionsOf(result.current.rows, "addLocalApp");
+      expect(buttons.map(({ label, appearance }) => ({ label, appearance }))).toEqual([
+        { label: "Browse", appearance: undefined },
+        { label: "Create", appearance: "accent" },
+      ]);
+      expect(menu).toBeUndefined();
+
+      buttons[0].onSelect();
+      buttons[1].onSelect();
+      expect(port.importLocalApps).toHaveBeenCalledTimes(1);
+      expect(port.createLocalApp).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows one row per local app, with its name and URL, after the add row", () => {
+      const { result } = renderViewModel(
+        createFakeSettingsDeveloperPort({ localApps: LOCAL_APPS }),
+      );
+
+      const ids = result.current.rows.map(row => row.id);
+      expect(ids.slice(ids.indexOf("addLocalApp"), ids.indexOf("addLocalApp") + 3)).toEqual([
+        "addLocalApp",
+        "localApp-my-dapp",
+        "localApp-other-app",
+      ]);
+      expect(getRow(result.current.rows, "localApp-my-dapp")).toEqual(
+        expect.objectContaining({
+          title: "My dapp",
+          description: "http://localhost:3000",
+          testID: "settings-developer-local-app-my-dapp",
+        }),
+      );
+    });
+
+    it("opens, exports and deletes the local app of its row", () => {
+      const port = createFakeSettingsDeveloperPort({ localApps: LOCAL_APPS });
+      const { result } = renderViewModel(port);
+
+      const { buttons, menu } = actionsOf(result.current.rows, "localApp-other-app");
+      expect(buttons.map(({ label }) => label)).toEqual(["Open"]);
+      expect(menu?.label).toBe("More actions");
+      expect(menu?.items.map(({ label, appearance }) => ({ label, appearance }))).toEqual([
+        { label: "Export", appearance: undefined },
+        { label: "Delete", appearance: "red" },
+      ]);
+
+      buttons[0].onSelect();
+      menu?.items[0].onSelect();
+      menu?.items[1].onSelect();
+      expect(port.openLocalApp).toHaveBeenCalledWith("other-app");
+      expect(port.exportLocalApp).toHaveBeenCalledWith("other-app");
+      expect(port.removeLocalApp).toHaveBeenCalledWith("other-app");
+    });
+  });
+
+  describe("with local apps and the CAL reference in screens of the app", () => {
+    it("lists the mobile rows: no platform dev tools, one add row and the CAL reference", () => {
+      const { result } = renderViewModel(createFakeScreenSettingsDeveloperPort());
+
+      expect(result.current.rows.map(({ id, title }) => ({ id, title }))).toEqual([
+        { id: "developerMode", title: "Developer mode" },
+        { id: "allowDebugApps", title: "Allow debug apps" },
+        { id: "allowExperimentalApps", title: "Allow experimental apps" },
+        { id: "mockAppUpdate", title: "Mock app update" },
+        { id: "catalogProvider", title: "Set the catalog apps provider" },
+        { id: "addLocalApp", title: "Add a local app" },
+        { id: "calReference", title: "Custom CAL reference" },
+        { id: "exchangeDevMode", title: "Exchange dev mode" },
+        { id: "exchangeTestPartnerMode", title: "Exchange in Test Partner Mode" },
+      ]);
+    });
+
+    it("opens the local apps screen from the add row, whose description mentions the manifest", () => {
+      const port = createFakeScreenSettingsDeveloperPort();
+      const { result } = renderViewModel(port);
+
+      const row = getRow(result.current.rows, "addLocalApp");
+      expect(row?.description).toContain("manifest");
+      if (row?.trailing?.type !== "chevron") throw new Error("the add row has no chevron");
+      row.trailing.onSelect();
+
+      expect(port.openLocalApps).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the CAL reference screen from its row", () => {
+      const port = createFakeScreenSettingsDeveloperPort();
+      const { result } = renderViewModel(port);
+
+      const trailing = getRow(result.current.rows, "calReference")?.trailing;
+      if (trailing?.type !== "chevron") throw new Error("the CAL reference row has no chevron");
+      trailing.onSelect();
+
+      expect(port.openCalReference).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves out the CAL reference row when the app has no such screen", () => {
+      const { openCalReference: _omitted, ...port } = createFakeScreenSettingsDeveloperPort();
+      const { result } = renderViewModel(port);
+
+      expect(getRow(result.current.rows, "calReference")).toBeUndefined();
+    });
+
+    it("shows the platform dev tools row once the app gives its value", () => {
+      const { result } = renderViewModel(
+        createFakeScreenSettingsDeveloperPort({ enablePlatformDevTools: true }),
+      );
+
+      expect(getRow(result.current.rows, "enablePlatformDevTools")).toBeDefined();
     });
   });
 });

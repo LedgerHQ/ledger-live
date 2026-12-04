@@ -1,6 +1,12 @@
 import React from "react";
+import { useLocation } from "react-router";
 import { render, screen } from "tests/testSetup";
 import DevToolsScreen from "../screens/DevToolsScreen";
+import { DESKTOP_DEBUG_SCREEN_ROUTES } from "../../Settings/sections/debugScreenRoutes";
+
+function CurrentSearch() {
+  return <span data-testid="current-search">{useLocation().search}</span>;
+}
 
 const mockNavigate = jest.fn();
 jest.mock("react-router", () => ({
@@ -162,6 +168,43 @@ describe("DevToolsScreen", () => {
     store.dispatch({ type: "DEVTOOLS_TEST_ACTION" });
 
     expect(mockRecordedAction).toHaveBeenCalledWith({ type: "DEVTOOLS_TEST_ACTION" });
+  });
+
+  it.each(Object.values(DESKTOP_DEBUG_SCREEN_ROUTES).filter(route => route.includes("?tool=")))(
+    "opens DevTools on the tool of the Debug shortcut %s",
+    route => {
+      render(<DevToolsScreen />, { initialRoute: route });
+
+      const toolId = new URL(route, "app://ledger").searchParams.get("tool");
+      expect(devToolsSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ initialToolId: toolId }),
+      );
+    },
+  );
+
+  it("removes the tool from the address once DevTools opens on it", async () => {
+    render(
+      <>
+        <DevToolsScreen />
+        <CurrentSearch />
+      </>,
+      { initialRoute: "/devtools?tool=env" },
+    );
+
+    expect(await screen.findByTestId("current-search")).toBeEmptyDOMElement();
+    expect(devToolsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ initialToolId: "env" }));
+  });
+
+  it("opens DevTools on its overview when the address names an unknown tool", () => {
+    render(<DevToolsScreen />, { initialRoute: "/devtools?tool=unknown-tool" });
+
+    expect(devToolsSpy).toHaveBeenCalledWith(expect.objectContaining({ initialToolId: undefined }));
+  });
+
+  it("ignores the tool in the address when DevTools opens in its own window", () => {
+    render(<DevToolsScreen onClose={jest.fn()} />, { initialRoute: "/devtools?tool=env" });
+
+    expect(devToolsSpy).toHaveBeenCalledWith(expect.objectContaining({ initialToolId: undefined }));
   });
 
   it("navigates back when DevTools requests close", async () => {

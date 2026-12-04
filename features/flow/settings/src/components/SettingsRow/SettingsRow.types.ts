@@ -8,9 +8,34 @@ export type SettingsRowSelectOption = Readonly<{
   description?: string;
   /** Shorter text the closed select shows instead of `label`, e.g. a currency ticker. */
   shortLabel?: string;
+  /** Visual before the option, in the list and on the closed select, e.g. a crypto icon. */
+  leading?: ReactNode;
 }>;
 
 export type SettingsRowSegment = Readonly<{ value: string; label: string }>;
+
+export type SettingsRowAction = Readonly<{
+  label: string;
+  onSelect: () => void;
+  /** Defaults to `gray`. */
+  appearance?: "gray" | "accent";
+  testID?: string;
+}>;
+
+export type SettingsRowMenuItem = Readonly<{
+  label: string;
+  onSelect: () => void;
+  /** `red` for an action that cannot be undone. Defaults to `base`. */
+  appearance?: "base" | "red";
+  testID?: string;
+}>;
+
+/** Secondary actions behind a "more" button. */
+export type SettingsRowMenu = Readonly<{
+  /** Names the "more" button for assistive technologies. */
+  label: string;
+  items: readonly SettingsRowMenuItem[];
+}>;
 
 /** Search field of a long select: options match on label, description or value as the user types. */
 export type SettingsRowSearch = Readonly<{ placeholder: string; emptyLabel: string }>;
@@ -26,6 +51,17 @@ export type SettingsRowTrailing =
       options: readonly SettingsRowSelectOption[];
       onSelectOption: (value: string) => void;
       search?: SettingsRowSearch;
+      /** Shown while `value` matches no option. */
+      placeholder?: string;
+    }>
+  | Readonly<{
+      type: "stepper";
+      value: number;
+      min: number;
+      max: number;
+      onValueChange: (value: number) => void;
+      decrementLabel: string;
+      incrementLabel: string;
     }>
   | Readonly<{ type: "picker"; label: string; onSelect: () => void }>
   | Readonly<{ type: "button"; label: string; onSelect: () => void }>
@@ -34,14 +70,20 @@ export type SettingsRowTrailing =
       value: string;
       placeholder: string;
       onValueChange: (value: string) => void;
-      submit: Readonly<{ label: string; onSelect: () => void; disabled?: boolean }>;
+      submit: Readonly<{
+        label: string;
+        onSelect: () => void;
+        disabled?: boolean;
+        appearance?: SettingsRowAction["appearance"];
+      }>;
     }>
   | Readonly<{
       type: "segmented";
       value: string;
       options: readonly SettingsRowSegment[];
       onSelectOption: (value: string) => void;
-    }>;
+    }>
+  | Readonly<{ type: "actions"; buttons: readonly SettingsRowAction[]; menu?: SettingsRowMenu }>;
 
 export type SettingsRowLink = Readonly<{ label: string; onSelect: () => void }>;
 
@@ -74,6 +116,8 @@ export type SettingsRowProps = Readonly<{
   icon?: ReactNode;
   trailing?: SettingsRowTrailing;
   field?: SettingsRowField;
+  /** Mobile only: `compact` for a short row with a title alone. Defaults to `expanded`. */
+  density?: "expanded" | "compact";
   /** Selects the whole row when its trailing does not handle the selection itself. */
   onSelect?: () => void;
   /** Lets the app hide the row through HiddenSettingsProvider. */

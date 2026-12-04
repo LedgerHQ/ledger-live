@@ -61,6 +61,7 @@ A sheet whose screen loses focus is closed and reported through `onClose`, like 
 | `IsInBottomSheetContext` / `IsInBottomSheetProvider`             | Know whether a subtree is inside a bottom sheet                     |
 | `BottomSheetBackgroundContext`                                   | Descendants request a status-tone background                        |
 | `useBottomSheetBackgroundTone`                                   | Descendants request a status-tone background on the enclosing sheet |
+| `useAreBottomSheetsLocked`                                       | Whether the app locks its sheets, as during a device action         |
 | `useBottomSheetFooterInset`                                      | Reserve space occupied by a sticky sheet footer                     |
 | `@shared/ui-queued-bottom-sheet/keyboard`                        | Keyboard hook entry                                                 |
 | `useBottomSheetKeyboardAwareInput` (from `/keyboard`)            | A plain `TextInput` lets the enclosing sheet react to the keyboard  |
@@ -149,3 +150,7 @@ fireEvent.press(screen.getByTestId("card-more-sheet-dismiss"));
 
 Only the sheet is replaced. A test that needs `QueuedBottomSheetsProvider`, the adapters or the
 queue hooks — an app-level concern — should `jest.mock` the module itself.
+
+`useAreBottomSheetsLocked` stays the real hook, which reads the default adapters and so never
+reports a lock: a test of a consumer that holds something back while the app locks its sheets mocks
+that export.

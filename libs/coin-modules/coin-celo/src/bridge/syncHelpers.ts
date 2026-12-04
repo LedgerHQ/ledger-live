@@ -1,6 +1,5 @@
 import { getSyncHash as baseGetSyncHash } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
-import { isNFTActive } from "@ledgerhq/ledger-wallet-framework/nft/support";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { Account, TokenAccount } from "@ledgerhq/types-live";
 import murmurhash from "imurmurhash";
@@ -88,8 +87,7 @@ const SYNC_VERSION = "1";
 
 /**
  * Method creating a hash that will help triggering or not a full synchronization on an account.
- * As of now, it's checking if a token has been added, removed of changed regarding important properties
- * and if the NFTs are activated/supported on this chain
+ * As of now, it's checking if a token has been added, removed of changed regarding important properties.
  *
  * The hashing algorithm selected to create this hash is murmurhash.
  * It's a fast non cryptographic algorithm with low collisions.
@@ -104,7 +102,6 @@ export const getSyncHash = async (
   blacklistedTokenIds: string[] = [],
 ): Promise<string> => {
   const syncHash = await baseGetSyncHash(currency.id, blacklistedTokenIds);
-  const isNftSupported = isNFTActive(currency.id);
 
   // The cache lifetimes change no synced data, so they stay out of the hash.
   const {
@@ -117,12 +114,7 @@ export const getSyncHash = async (
   const tokensOff = isTokensEnabled(config) ? "" : "tokensOff";
 
   const stringToHash =
-    syncHash +
-    isNftSupported +
-    JSON.stringify(node) +
-    JSON.stringify(explorer) +
-    tokensOff +
-    SYNC_VERSION;
+    syncHash + JSON.stringify(node) + JSON.stringify(explorer) + tokensOff + SYNC_VERSION;
   return `0x${murmurhash(stringToHash).result().toString(16).padStart(8, "0")}`;
 };
 

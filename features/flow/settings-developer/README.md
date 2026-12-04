@@ -22,7 +22,10 @@ Each row has one id, one title and one description, written once in `copy/` for 
 | `allowExperimentalApps`   | Allow experimental apps       | toggle                                                               |
 | `mockAppUpdate`           | Mock app update               | toggle                                                               |
 | `catalogProvider`         | Set the catalog apps provider | Production / Custom segments; on Custom, a URL field with Apply      |
-| `enablePlatformDevTools`  | Enable platform dev tools     | toggle                                                               |
+| `enablePlatformDevTools`  | Enable platform dev tools     | toggle, shown when the app gives its value (desktop)                 |
+| `addLocalApp`             | Add a local app               | Browse and Create buttons (desktop), or opens a screen (mobile)      |
+| `localApp-<id>`           | name of the local app         | Open, and a menu with Export and Delete; one row per local app       |
+| `calReference`            | Custom CAL reference          | opens a screen, shown when the app has one (mobile)                  |
 | `exchangeDevMode`         | Exchange dev mode             | toggle                                                               |
 | `exchangeProviderInfo`    | Exchange provider info        | text input with an Apply button, shown while Exchange dev mode is on |
 | `exchangeTestPartnerMode` | Exchange in Test Partner Mode | toggle                                                               |
@@ -38,6 +41,17 @@ a newer one is ignored.
 The provider info row uses the `textInput` trailing of the shell: Apply is disabled while the field is
 empty or already applied, and switching Exchange dev mode clears the field. The app registers the
 info through `port.applyExchangeProviderInfo`.
+
+The local apps come in two shapes, picked by the port:
+
+- `LocalAppsListPort` (desktop): the rows list `values.localApps`. Browse and Create call
+  `port.importLocalApps` and `port.createLocalApp`; `openLocalApp`, `exportLocalApp` and
+  `removeLocalApp` take the app id. The app picks the file, opens the form, navigates and saves the
+  manifest.
+- `LocalAppsScreenPort` (mobile): one `addLocalApp` row that calls `port.openLocalApps`, which opens
+  the local apps screen of the app.
+
+`port.openCalReference`, when given, adds the `calReference` row.
 
 ## The port
 
@@ -64,5 +78,5 @@ without the section changing. `developerModeReadOnly` tells the section that the
 
 ## Consumers
 
-Ledger Wallet Desktop (`src/mvvm/features/Settings/sections/developer.tsx`). Ledger Wallet Mobile
-wires the same section in its own ticket.
+- Ledger Wallet Desktop: `src/mvvm/features/Settings/sections/developer.tsx`.
+- Ledger Wallet Mobile: `src/mvvm/features/Settings/sections/developer/`.

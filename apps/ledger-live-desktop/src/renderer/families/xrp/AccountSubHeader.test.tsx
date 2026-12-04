@@ -49,6 +49,16 @@ describe("xrp AccountSubHeader", () => {
     expect(screen.queryByTestId("xrp-frozen-tokens-banner")).not.toBeInTheDocument();
   });
 
+  it("shows the frozen banner on the XRP account page when one of its tokens is frozen", () => {
+    const account = {
+      ...XRP_ACCOUNT,
+      subAccounts: [XRP_IOU_TOKEN_ACCOUNT, makeXrpTokenAccount({ isLocked: true })],
+    };
+    render(<AccountSubHeader account={account} parentAccount={null} />);
+
+    expect(screen.getByTestId("xrp-frozen-tokens-banner")).toBeVisible();
+  });
+
   it("shows nothing on the XRP account page", () => {
     render(<AccountSubHeader account={XRP_ACCOUNT} parentAccount={null} />);
 

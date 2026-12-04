@@ -4,6 +4,7 @@
  * and APY formulas and guards against Mysten schema drift.
  */
 import { ONE_SUI } from "../../constants";
+import { noopLogger } from "../../test/context";
 import { RATE_BATCH_CHUNK_SIZE } from "./constants";
 import {
   BATCH_RATES_15,
@@ -264,7 +265,7 @@ describe("groupStakedSuiByPool", () => {
 
   it("should return empty array for empty input", () => {
     // GIVEN / WHEN
-    const result = groupStakedSuiByPool([], 100, new Map(), "graphql");
+    const result = groupStakedSuiByPool([], 100, new Map(), "graphql", noopLogger);
 
     // THEN
     expect(result).toEqual([]);
@@ -283,7 +284,7 @@ describe("groupStakedSuiByPool", () => {
     ];
 
     // WHEN
-    const result = groupStakedSuiByPool(items, 100, pools, "graphql");
+    const result = groupStakedSuiByPool(items, 100, pools, "graphql", noopLogger);
 
     // THEN
     expect(result).toHaveLength(2);
@@ -297,7 +298,13 @@ describe("groupStakedSuiByPool", () => {
 
   it("should fall back to UNKNOWN_VALIDATOR for pools missing from the map (orphan pool)", () => {
     // GIVEN / WHEN
-    const result = groupStakedSuiByPool([stake("0xs1", "0xorphan", 50)], 100, new Map(), "graphql");
+    const result = groupStakedSuiByPool(
+      [stake("0xs1", "0xorphan", 50)],
+      100,
+      new Map(),
+      "graphql",
+      noopLogger,
+    );
 
     // THEN
     expect(result[0].validatorAddress).toBe(UNKNOWN_VALIDATOR);
@@ -309,7 +316,7 @@ describe("groupStakedSuiByPool", () => {
     const pools = new Map([["0xp", "0xv"]]);
 
     // WHEN
-    const result = groupStakedSuiByPool(items, 100, pools, "graphql");
+    const result = groupStakedSuiByPool(items, 100, pools, "graphql", noopLogger);
 
     // THEN
     const stakes = result[0].stakes;
@@ -326,6 +333,7 @@ describe("groupStakedSuiByPool", () => {
       100,
       new Map([["0xp", "0xv"]]),
       "graphql",
+      noopLogger,
     );
 
     // THEN
@@ -339,6 +347,7 @@ describe("groupStakedSuiByPool", () => {
       100,
       new Map([["0xp", "0xv"]]),
       "graphql",
+      noopLogger,
     );
 
     // THEN
@@ -352,7 +361,14 @@ describe("groupStakedSuiByPool", () => {
     const items = [stake("0xWithReward", "0xp", 50), stake("0xNoReward", "0xp", 50)];
 
     // WHEN
-    const result = groupStakedSuiByPool(items, 100, new Map([["0xp", "0xv"]]), "graphql", rewards);
+    const result = groupStakedSuiByPool(
+      items,
+      100,
+      new Map([["0xp", "0xv"]]),
+      "graphql",
+      noopLogger,
+      rewards,
+    );
 
     // THEN
     const stakes = result[0].stakes;
@@ -372,6 +388,7 @@ describe("groupStakedSuiByPool", () => {
       100,
       new Map([["0xp", "0xv"]]),
       "graphql",
+      noopLogger,
     );
 
     // THEN

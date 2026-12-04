@@ -21,6 +21,7 @@ import DebugEnv from "~/screens/Settings/Debug/Configuration/DebugEnv";
 import DeviceSimulationDevToolScreen from "~/screens/Settings/Debug/Configuration/DeviceSimulationDevTool";
 import DebugLargeScreenUpsell from "LLM/features/LargeScreenUpsell/Debug";
 import { CustomLockScreenToolScreen } from "LLM/features/Settings/sections/debug/CustomLockScreenToolScreen";
+import { PerformanceToolScreen } from "LLM/features/Settings/sections/debug/PerformanceTool/PerformanceToolScreen";
 import { PostOnboardingToolScreen } from "LLM/features/Settings/sections/debug/PostOnboardingTool/PostOnboardingToolScreen";
 import DebugOsUpdateOrchestrator from "LLM/features/OsUpdate/Debug";
 import DebugOsUpdates from "LLM/features/OsUpdate/Debug/OsUpdatesDebugHub";
@@ -37,7 +38,6 @@ import DebugContentCards from "~/screens/Settings/Debug/ContentCards";
 import DebugHttpTransport from "~/screens/Settings/Debug/Connectivity/DebugHttpTransport";
 import DebugInformation from "~/screens/Settings/Debug/Information";
 import DebugInstallSetOfApps from "~/screens/Settings/Debug/Features/InstallSetOfApps";
-import DebugPerformance from "~/screens/Settings/Debug/Performance";
 import DebugLogs from "~/screens/Settings/Debug/Debugging/Logs";
 import DebugLottie from "~/screens/Settings/Debug/Features/Lottie";
 import DebugDevTools from "LLM/features/DevTools/screens/DevToolsScreen";
@@ -101,7 +101,6 @@ import {
   TestScreenWithDrawerRequestingToBeOpened,
 } from "LLM/components/QueuedDrawer/TestScreens";
 import { LargeMoverLandingPage } from "LLM/features/LandingPages/screens/LargeMoverLandingPage";
-import SwiperScreenDebug from "~/screens/Settings/Debug/Features/SwiperScreenDebug";
 import { DebugStorageMigration } from "~/screens/Settings/Debug/Debugging/StorageMigration";
 import CustomCALRefInput from "~/screens/Settings/Developer/CustomCALRefInput";
 import ProductTourScreenDebug from "LLM/features/ProductTour/Debug";
@@ -729,9 +728,10 @@ export default function SettingsNavigator() {
       <Stack.Screen name={ScreenName.DebugCameraPermissions} component={CameraPermissions} />
       <Stack.Screen
         name={ScreenName.DebugPerformance}
-        component={DebugPerformance}
+        component={PerformanceToolScreen}
         options={{
-          title: "Performance",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.startupPerformance"),
         }}
       />
       <Stack.Screen
@@ -767,13 +767,6 @@ export default function SettingsNavigator() {
         component={LargeMoverLandingPage}
         options={{
           headerShown: false,
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.DebugSwipe}
-        component={SwiperScreenDebug}
-        options={{
-          title: "Swiper Screen Debug",
         }}
       />
 

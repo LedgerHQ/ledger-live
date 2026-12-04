@@ -20,6 +20,7 @@ import { useNotificationsSettingsAdapter } from "../sections/notifications";
 import { AboutSection } from "../sections/about/AboutSection";
 import { usePrivacySettingsAdapter } from "../sections/privacy";
 import { DebugSection } from "../sections/debug/DebugSection";
+import { DeveloperSection } from "../sections/developer/DeveloperSection";
 
 type SettingsSectionScreenProps = StackNavigatorProps<
   SettingsNavigatorStackParamList,
@@ -53,6 +54,11 @@ function GatedDebugSection({ debugSection }: Readonly<{ debugSection?: DebugSect
   return isDebugVisible ? <DebugSection debugSection={debugSection} /> : null;
 }
 
+function GatedDeveloperSection() {
+  const isDeveloperVisible = useIsDebugVisible();
+  return isDeveloperVisible ? <DeveloperSection /> : null;
+}
+
 function SectionContent({
   section,
   debugSection,
@@ -83,6 +89,8 @@ function SectionContent({
       return <AboutSection />;
     case "privacy":
       return <PrivacySection />;
+    case "developer":
+      return <GatedDeveloperSection />;
     case "debug":
       return <GatedDebugSection debugSection={debugSection} />;
     default:

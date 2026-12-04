@@ -64,11 +64,27 @@ describe("HelpPage", () => {
       "Clear cache",
       "View user data",
       "Repair your Ledger device",
-      "Device setup",
       "Reset Ledger Wallet",
     ]) {
       expect(within(more).getByText(title)).toBeVisible();
     }
+  });
+
+  it("leaves device setup out, as My Wallet already offers it", () => {
+    renderHelpPage();
+
+    expect(screen.queryByTestId("settings-help-launchOnboarding")).toBeNull();
+  });
+
+  it("titles each group in its own section", () => {
+    renderHelpPage();
+
+    expect(
+      within(screen.getByTestId("settings-help-group-supportAndLearning")).getByText(
+        "Support and learning",
+      ),
+    ).toBeVisible();
+    expect(within(screen.getByTestId("settings-help-group-more")).getByText("More")).toBeVisible();
   });
 
   it("opens the support page from the support row", async () => {
@@ -97,15 +113,6 @@ describe("HelpPage", () => {
     await user.click(screen.getByTestId("settings-help-viewUserData-button"));
 
     expect(port.viewUserData).toHaveBeenCalledTimes(1);
-  });
-
-  it("launches the onboarding from its button", async () => {
-    const user = userEvent.setup();
-    const { port } = renderHelpPage();
-
-    await user.click(screen.getByTestId("settings-help-launchOnboarding-button"));
-
-    expect(port.launchOnboarding).toHaveBeenCalledTimes(1);
   });
 
   it("renders the app slots in the rows of save logs and repair", () => {
@@ -173,47 +180,52 @@ describe("HelpPage", () => {
   });
 
   it.each([
-    ["clearCache", "ClearCacheIntent"],
-    ["viewUserData", "View user data"],
-    ["resetApp", "HardResetIntent"],
-    ["launchOnboarding", "Launch Onboarding from Settings"],
-  ])("tracks %s as %s when its button is pressed", async (id, event) => {
+    ["settings-help-support", "ledger support"],
+    ["settings-help-academy", "ledger academy"],
+    ["settings-help-status", "ledger status"],
+    ["settings-help-clearCache-button", "clear cache"],
+    ["settings-help-viewUserData-button", "view user data"],
+    ["settings-help-resetApp-button", "reset ledger wallet"],
+  ])("sends the tracking plan button when %s is pressed", async (testID, button) => {
+    const user = userEvent.setup();
+    renderHelpPage();
+
+    await user.click(screen.getByTestId(testID));
+
+    expect(mockTrack.mock.calls).toEqual([
+      ["button_clicked", { button, page: "Page Settings Help" }],
+    ]);
+  });
+
+  it.each([
+    ["clearCache", "Clear Cache"],
+    ["resetApp", "Reset Ledger Wallet"],
+  ])("tracks the %s confirmation screen while it is open", async (id, name) => {
     const user = userEvent.setup();
     renderHelpPage();
 
     await user.click(screen.getByTestId(`settings-help-${id}-button`));
 
-    expect(mockTrack.mock.calls).toEqual([[event]]);
-  });
-
-  it("tracks no event for the rows that had none", async () => {
-    const user = userEvent.setup();
-    renderHelpPage();
-
-    await user.click(screen.getByTestId("settings-help-support"));
-
-    expect(mockTrack).not.toHaveBeenCalled();
-  });
-
-  it("tracks the confirmation screen while it is open", async () => {
-    const user = userEvent.setup();
-    renderHelpPage();
-
-    await user.click(screen.getByTestId("settings-help-resetApp-button"));
-
     expect(mockTrackScreen).toHaveBeenLastCalledWith(
-      { category: "Modal", name: "HardReset", refreshSource: true },
+      { category: "Modal", name, refreshSource: true },
       undefined,
     );
+  });
 
-    await user.click(screen.getByTestId("settings-help-cancel-button"));
-    mockTrackScreen.mockClear();
-    await user.click(screen.getByTestId("settings-help-clearCache-button"));
+  it.each([
+    ["clearCache", "confirm", "confirm clear cache", "Modal Clear Cache"],
+    ["clearCache", "cancel", "cancel clear cache", "Modal Clear Cache"],
+    ["resetApp", "confirm", "confirm reset", "Modal Reset Ledger Wallet"],
+    ["resetApp", "cancel", "cancel reset", "Modal Reset Ledger Wallet"],
+  ])("sends the %s %s button of the confirmation", async (id, choice, button, page) => {
+    const user = userEvent.setup();
+    renderHelpPage();
+    await user.click(screen.getByTestId(`settings-help-${id}-button`));
+    mockTrack.mockClear();
 
-    expect(mockTrackScreen).toHaveBeenLastCalledWith(
-      { category: "Modal", name: "CleanCache", refreshSource: true },
-      undefined,
-    );
+    await user.click(screen.getByTestId(`settings-help-${choice}-button`));
+
+    expect(mockTrack.mock.calls).toEqual([["button_clicked", { button, page }]]);
   });
 
   it("renders what the app gives for the time of a confirmation", async () => {

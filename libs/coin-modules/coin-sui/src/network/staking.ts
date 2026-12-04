@@ -6,7 +6,7 @@
  * the Move JSON of `SuiSystemStateInner` / `StakedSui`, which every transport can produce, so no
  * transport *client* is reachable from this module.
  */
-import { log } from "@ledgerhq/logs";
+import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type { DelegatedStake, StakeObject, SuiValidatorSummary } from "../types";
 
 /**
@@ -166,6 +166,7 @@ export function groupStakedSuiByPool(
   epoch: string | number,
   pools: Map<string, string>,
   transport: TelemetryTransport,
+  logger: Logger,
   rewards?: Map<string, bigint>,
 ): DelegatedStake[] {
   const currentEpoch = BigInt(epoch);
@@ -198,7 +199,7 @@ export function groupStakedSuiByPool(
       const validatorAddress = pools.get(item.pool_id);
       if (validatorAddress === undefined && !warnedOrphans.has(item.pool_id)) {
         warnedOrphans.add(item.pool_id);
-        log("warn", telemetryKey(transport, "orphan-pool"), {
+        logger("warn", telemetryKey(transport, "orphan-pool"), {
           poolId: item.pool_id,
           firstStakeId: item.id,
         });
@@ -426,6 +427,7 @@ export function applyValidatorApy(
   currentEpoch: number,
   chunksFailed: number,
   transport: TelemetryTransport,
+  logger: Logger,
   firstError?: string,
 ): Map<string, number> {
   const apyByAddress = new Map<string, number>();
@@ -440,7 +442,7 @@ export function applyValidatorApy(
     apyByAddress.set(p.suiAddress, computeApy(p.currentRate, rate, epochsBetween));
   });
   if (rateMissing > 0 || chunksFailed > 0) {
-    log("warn", telemetryKey(transport, "rate-fetch-degraded"), {
+    logger("warn", telemetryKey(transport, "rate-fetch-degraded"), {
       source: "validator-apy",
       missing: rateMissing,
       chunksFailed,

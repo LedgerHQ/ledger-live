@@ -1,15 +1,15 @@
 import { useEffect, useRef } from "react";
-import { useIsNewSettingsEnabled } from "@features/flow-settings";
+import { useNewSettingsTrackingValue } from "@features/flow-settings";
 import { updateIdentify } from "~/analytics";
 
-/** Sends `newSettings` to the user properties again each time the flag resolves or changes. */
+/** Sends `newSettings` to the user properties again each time the flag or its params change. */
 export function useNewSettingsIdentify(): void {
-  const isNewSettingsEnabled = useIsNewSettingsEnabled();
-  const identifiedValue = useRef(isNewSettingsEnabled);
+  const trackingValue = useNewSettingsTrackingValue();
+  const identifiedValue = useRef(trackingValue);
 
   useEffect(() => {
-    if (identifiedValue.current === isNewSettingsEnabled) return;
-    identifiedValue.current = isNewSettingsEnabled;
+    if (identifiedValue.current === trackingValue) return;
+    identifiedValue.current = trackingValue;
     void updateIdentify();
-  }, [isNewSettingsEnabled]);
+  }, [trackingValue]);
 }

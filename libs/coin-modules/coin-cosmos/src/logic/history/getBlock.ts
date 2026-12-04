@@ -21,6 +21,7 @@ import { BlockTxSDK } from "../../network/types";
 import { toBlockInfo } from "../../network/utils";
 import { assertValidBlockHeight } from "./assertValidBlockHeight";
 import { describeCause } from "./describeCause";
+import { feesPayerOf } from "./feesPayer";
 
 const MSG_SEND_TYPE = "/cosmos.bank.v1beta1.MsgSend";
 
@@ -110,7 +111,7 @@ function toBlockTransaction(
   const fees = fee.amount
     .filter(coin => coin.denom === denom)
     .reduce((total, coin) => total + BigInt(coin.amount), 0n);
-  const feesPayer = fee.granter || fee.payer || firstSigner(tx.body.messages[0]);
+  const feesPayer = feesPayerOf(fee, tx.body.messages[0]);
 
   return {
     hash,
@@ -119,20 +120,6 @@ function toBlockTransaction(
     ...(feesPayer ? { feesPayer } : {}),
     operations: tx.body.messages.flatMap(message => toBlockOperations(denom, message)),
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function firstSigner(message: Message | undefined): string | undefined {
-  if (!message) return undefined;
-  const owner =
-    message["@type"].startsWith("/babylon.epoching.") && isRecord(message.msg)
-      ? message.msg
-      : message;
-  const signer = owner.from_address ?? owner.delegator_address ?? owner.sender;
-  return typeof signer === "string" ? signer : undefined;
 }
 
 function toBlockOperations(denom: string, message: Message): BlockOperation[] {

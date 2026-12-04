@@ -332,6 +332,32 @@ describe("XRP AddTokenFlow (integration)", () => {
       expect(screen.queryByTestId("xrp-token-list-loading")).toBeNull();
     });
 
+    it("tracks the tapped asset", async () => {
+      const { user } = renderSelectAsset();
+
+      await user.press(await screen.findByTestId(`xrp-token-row-${xrpIouToken.id}`));
+      await screen.findByTestId("xrp-review-continue");
+
+      const clickEvents = jest
+        .mocked(track)
+        .mock.calls.filter(([event]) => event === "button_clicked");
+      expect(clickEvents).toEqual([
+        [
+          "button_clicked",
+          {
+            button: "select token",
+            page: "step token",
+            flow: "xrp_token",
+            action: "add",
+            currency: XRP_ACCOUNT.currency.ticker,
+            currency_id: XRP_ACCOUNT.currency.id,
+            asset: xrpIouToken.ticker,
+            token_type: "iou",
+          },
+        ],
+      ]);
+    });
+
     it("hides the assets the account already holds", async () => {
       renderSelectAsset(XRP_ACCOUNT_WITH_TOKEN);
 
@@ -433,7 +459,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       renderReview(xrpMptToken);
       await waitForReview();
 
-      expect(screen.getByText("Multi-Purpose Token (MPT)")).toBeVisible();
+      expect(screen.getByText("Multi-Purpose Token")).toBeVisible();
       expect(screen.queryByText("Balance limit")).toBeNull();
       expect(screen.queryByText("Rippling")).toBeNull();
     });
@@ -659,7 +685,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       });
       const { user } = renderReview(xrpMptToken);
 
-      const notEnoughTitle = await screen.findByText("Not enough balance");
+      const notEnoughTitle = await screen.findByText("Insufficient balance");
       expect(notEnoughTitle).toBeVisible();
       expect(screen.getByText("You need at least 1.2 XRP to add this asset.")).toBeVisible();
       expect(getContinueButton()).toBeDisabled();
@@ -685,7 +711,7 @@ describe("XRP AddTokenFlow (integration)", () => {
         amount: makeNamedError("NotEnoughSpendableBalance", { minimumAmount: "1.2 XRP" }),
       });
       const { store } = renderReview(xrpMptToken);
-      await screen.findByText("Not enough balance");
+      await screen.findByText("Insufficient balance");
 
       mockStatus({});
       await act(async () => {
@@ -826,10 +852,13 @@ describe("XRP AddTokenFlow (integration)", () => {
         [
           "error_displayed",
           {
+            flow: "xrp_token",
             action: "add",
-            currency: XRP_ACCOUNT.currency.id,
-            tokenType: "mpt",
-            step: "signature",
+            currency: XRP_ACCOUNT.currency.ticker,
+            currency_id: XRP_ACCOUNT.currency.id,
+            asset: xrpMptToken.ticker,
+            token_type: "mpt",
+            step: "SIGNATURE",
             message_id: "TransportStatusError",
             message_type: "error",
           },

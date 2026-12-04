@@ -7,6 +7,7 @@ import {
   getShieldedAccountAttributes,
   getShieldedUserAttributes,
   zcashBalanceTypeConfig,
+  zcashRecipientAccount,
 } from "./balanceType";
 import { memo } from "./memo";
 
@@ -72,6 +73,7 @@ export const descriptor: CoinDescriptor = {
     },
     selfTransfer: "free",
     balanceType: zcashBalanceTypeConfig,
+    recipientAccount: zcashRecipientAccount,
     getTrackingAttributes: transaction => getPrivacyAttributes(transaction) ?? {},
   },
   getAccountTrackingAttributes: getShieldedAccountAttributes,

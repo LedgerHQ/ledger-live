@@ -71,14 +71,17 @@ describe("useDevToolsStorage", () => {
       expect(stored.recentToolIds).toEqual(["feature-flags"]);
     });
 
-    it("skips the storage write when the tool is already first in recents", () => {
-      localStorage.setItem(STORAGE_KEY, serialize({ recentToolIds: ["feature-flags"] }));
+    it("stores the tool reopened from the overview when it is already first in recents", () => {
       const { rerender } = renderHook(({ id }) => useDevToolsStorage(id, jest.fn()), {
         initialProps,
       });
-      localStorage.clear();
       rerender({ id: "feature-flags" });
-      expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+      rerender({ id: undefined });
+      rerender({ id: "feature-flags" });
+
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+      expect(stored.activeToolId).toBe("feature-flags");
+      expect(stored.recentToolIds).toEqual(["feature-flags"]);
     });
 
     it("does not restore a cleared tool on the next mount", () => {

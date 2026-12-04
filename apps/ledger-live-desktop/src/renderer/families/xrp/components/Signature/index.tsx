@@ -4,6 +4,7 @@ import { SyncOneAccountOnMount } from "@ledgerhq/live-common/bridge/react/index"
 import type { SignatureRequest } from "@ledgerhq/live-common/flows/send/hooks/useSendFlowSignatureCore";
 import type { SignTransactionIntentWithResultJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
 import type { SignedOperation } from "@ledgerhq/types-live";
+import { TrackScreen } from "@shared/analytics-react";
 import { InfoState } from "@shared/ui-info-state";
 import { DeviceIntentExecutor } from "LLD/components/DeviceIntentExecutor";
 import { SignatureBroadcastPending } from "LLD/features/Send/screens/Signature/components/SignatureBroadcastPending";
@@ -22,6 +23,8 @@ type Props = Readonly<{
   successDescription?: string;
   hideViewDetails?: boolean;
   errorTitle?: string;
+  trackCategory: string;
+  trackNames: Readonly<{ success: string; error: string }>;
   onClose: () => void;
 }>;
 
@@ -62,6 +65,8 @@ export function SignatureSteps({
   successDescription,
   hideViewDetails,
   errorTitle,
+  trackCategory,
+  trackNames,
   onClose,
 }: Props) {
   const { t } = useTranslation();
@@ -79,10 +84,12 @@ export function SignatureSteps({
       >
         enabled
         sourceFlow="manage_assets"
+        analyticsProperties={signature.analyticsProperties}
         deviceConnectionParams={DEVICE_CONNECTION_PARAMS}
         deviceInitializationInput={executorInput.deviceInitializationInput}
         intent={executorInput.intent}
         intentComponentExtraProps={signature.extraProps}
+        onIntentJobStateChanged={signature.onIntentJobStateChanged}
         onIntentJobComplete={signature.onIntentJobComplete}
         onExecutorStateChanged={signature.onExecutorStateChanged}
         cancelIntentRequestId={undefined}
@@ -107,6 +114,7 @@ export function SignatureSteps({
 
     return (
       <StepScreen onClose={onClose}>
+        <TrackScreen category={trackCategory} name={trackNames.success} />
         <SyncOneAccountOnMount
           reason="transaction-flow-confirmation"
           priority={10}
@@ -138,6 +146,7 @@ export function SignatureSteps({
 
     return (
       <StepScreen onClose={onClose}>
+        <TrackScreen category={trackCategory} name={trackNames.error} />
         <InfoState
           preset="error"
           size="hug"

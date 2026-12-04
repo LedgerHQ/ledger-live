@@ -1,16 +1,31 @@
-import React from "react";
+import React, { Suspense } from "react";
 import type { Account } from "@ledgerhq/types-live";
+import { useLLDCoinFamily } from "~/renderer/families";
 import { AssetsSectionHeader } from "./AssetsSectionHeader";
 import { AssetsSectionView } from "./AssetsSectionView";
-import { useAssetsSectionViewModel } from "./useAssetsSectionViewModel";
+import { useAssetsSectionViewModel, type AssetsSectionFamily } from "./useAssetsSectionViewModel";
 
 type Props = Readonly<{ account: Account }>;
+type ContentProps = Props & Readonly<{ family?: AssetsSectionFamily }>;
+
+function AssetsSectionContent({ account, family }: ContentProps) {
+  const viewModel = useAssetsSectionViewModel(account, family);
+
+  return (
+    <AssetsSectionView viewModel={viewModel} header={<AssetsSectionHeader account={account} />} />
+  );
+}
+
+function AssetsSectionWithFamily({ account }: Props) {
+  const family = useLLDCoinFamily(account.currency.family);
+
+  return <AssetsSectionContent account={account} family={family} />;
+}
 
 export function AssetsSection({ account }: Props) {
   return (
-    <AssetsSectionView
-      viewModel={useAssetsSectionViewModel(account)}
-      header={<AssetsSectionHeader account={account} />}
-    />
+    <Suspense fallback={<AssetsSectionContent account={account} />}>
+      <AssetsSectionWithFamily account={account} />
+    </Suspense>
   );
 }

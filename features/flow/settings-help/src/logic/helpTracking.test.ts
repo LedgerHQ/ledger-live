@@ -9,8 +9,8 @@ import {
 } from "./helpTracking";
 
 describe("getHelpTrackingScheme", () => {
-  it("keeps the legacy events on desktop", () => {
-    expect(getHelpTrackingScheme(createFakeHelpPort())).toBe("desktop");
+  it("sends the tracking plan events on desktop", () => {
+    expect(getHelpTrackingScheme(createFakeHelpPort())).toBe("settings");
   });
 
   it("follows the port on mobile", () => {
@@ -22,17 +22,8 @@ describe("getHelpTrackingScheme", () => {
 });
 
 describe("getHelpItemEvent", () => {
-  it.each([
-    ["clearCache", "ClearCacheIntent"],
-    ["viewUserData", "View user data"],
-    ["resetApp", "HardResetIntent"],
-    ["launchOnboarding", "Launch Onboarding from Settings"],
-  ] as const)("sends the legacy desktop event of %s", (id, event) => {
-    expect(getHelpItemEvent(id, "desktop")).toEqual({ event });
-  });
-
-  it("sends nothing for the desktop links", () => {
-    expect(getHelpItemEvent("support", "desktop")).toBeNull();
+  it("leaves the repair device slot to the app", () => {
+    expect(getHelpItemEvent("repairDevice", "settings")).toBeNull();
   });
 
   it.each([
@@ -71,14 +62,11 @@ describe("getHelpItemEvent", () => {
 
 describe("screens", () => {
   it("tracks the Help screen of each scheme", () => {
-    expect(HELP_SCREENS.desktop).toEqual({ category: "Settings", name: "Help" });
     expect(HELP_SCREENS.myWallet).toEqual({ category: "My Wallet", name: "Help" });
     expect(HELP_SCREENS.settings).toEqual({ category: "Settings", name: "Help" });
   });
 
-  it("tracks the confirmation modals on desktop and in the tracking plan", () => {
-    expect(getHelpConfirmationScreen("clearCache", "desktop")).toBe("CleanCache");
-    expect(getHelpConfirmationScreen("resetApp", "desktop")).toBe("HardReset");
+  it("tracks the confirmation modals of the tracking plan only", () => {
     expect(getHelpConfirmationScreen("clearCache", "settings")).toBe("Clear Cache");
     expect(getHelpConfirmationScreen("resetApp", "settings")).toBe("Reset Ledger Wallet");
     expect(getHelpConfirmationScreen("clearCache", "myWallet")).toBeNull();
@@ -98,7 +86,7 @@ describe("getHelpConfirmationEvent", () => {
     });
   });
 
-  it.each(["desktop", "myWallet"] as const)("sends nothing for the %s scheme", scheme => {
-    expect(getHelpConfirmationEvent("clearCache", "confirm", scheme)).toBeNull();
+  it("sends nothing for My Wallet Help", () => {
+    expect(getHelpConfirmationEvent("clearCache", "confirm", "myWallet")).toBeNull();
   });
 });

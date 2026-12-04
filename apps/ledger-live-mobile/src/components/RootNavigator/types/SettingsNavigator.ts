@@ -9,7 +9,7 @@ import { LargeMoverLandingPageParams } from "./LandingPagesNavigator";
 export type SettingsNavigatorStackParamList = {
   [ScreenName.SettingsScreen]: undefined;
   [ScreenName.SettingsSection]: {
-    section: SettingsHomeSectionId | "debug";
+    section: SettingsHomeSectionId | "developer" | "debug";
     debugSection?: DebugSectionId;
   };
   [ScreenName.CountervalueSettings]: undefined;
@@ -88,7 +88,7 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugHttpTransport]: undefined;
   [ScreenName.DebugLogs]: undefined;
   [ScreenName.DebugLottie]: undefined;
-  [ScreenName.DebugDevTools]: undefined;
+  [ScreenName.DebugDevTools]: { toolId?: string } | undefined;
   [ScreenName.DebugDeviceOnboarding]: undefined;
   [ScreenName.DebugPayContactSuccess]: { recipient?: "me" } | undefined;
   [ScreenName.DebugSendSuccess]: undefined;
@@ -112,7 +112,6 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugQueuedDrawerScreen1]: undefined;
   [ScreenName.DebugQueuedDrawerScreen2]: undefined;
   [ScreenName.LargeMoverLandingPage]: LargeMoverLandingPageParams;
-  [ScreenName.DebugSwipe]: undefined;
   [ScreenName.DebugTooltip]: undefined;
   [ScreenName.DebugProductTour]: undefined;
   [ScreenName.DebugQ2WalletV4Tour]: undefined;

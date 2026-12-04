@@ -1,20 +1,71 @@
-import { DESKTOP_DEBUG_SCREEN_ROUTES, getDesktopDebugRoute } from "./debugScreenRoutes";
+import { DEBUG_SECTIONS, getEntriesOfSection } from "@features/flow-settings-debug";
+import { setDrawer } from "~/renderer/drawers/Provider";
+import { StyledOnboardingAppInstallDebugScreen } from "~/renderer/screens/settings/sections/Developer/OnboardingAppInstallDebug";
+import { isDesktopDebugPage } from "./debugPages";
+import {
+  DESKTOP_DEBUG_SCREEN_DRAWERS,
+  DESKTOP_DEBUG_SCREEN_MODALS,
+  DESKTOP_DEBUG_SCREEN_ROUTES,
+  getDesktopDebugDrawer,
+  getDesktopDebugModal,
+  getDesktopDebugRoute,
+} from "./debugScreenRoutes";
+
+jest.mock("~/renderer/drawers/Provider", () => ({
+  ...jest.requireActual<object>("~/renderer/drawers/Provider"),
+  setDrawer: jest.fn(),
+}));
+
+const desktopScreens = DEBUG_SECTIONS.flatMap(({ id }) =>
+  getEntriesOfSection(id, "desktop").map(entry => entry.id),
+);
 
 describe("the desktop Debug screen routes", () => {
-  it("send each shared tool to its page", () => {
+  it("send the tools that leave the Debug section to their page", () => {
     expect(DESKTOP_DEBUG_SCREEN_ROUTES).toEqual({
       devTools: "/devtools",
-      deviceIntentExecutor: "/settings/developer/device-intent-executor-qa",
-      largeScreenUpsell: "/settings/developer/large-screen-upsell-qa",
-      customLockScreen: "/settings/developer/custom-lock-screen-qa",
-      postOnboarding: "/settings/developer/post-onboarding-qa",
-      analyticsConsentQa: "/settings/developer/analytics-consent-opt-in-qa",
+      featureFlags: "/devtools?tool=feature-flags",
+      appToggles: "/devtools?tool=app-toggles",
+      env: "/devtools?tool=env",
+      coinConfig: "/devtools?tool=coin-config",
       moreConfiguration: "/settings/developer",
-      moreGenerators: "/settings/developer",
     });
   });
 
-  it("have no route for a tool that only exists on mobile", () => {
+  it("open the Braze tools modal for Braze content cards instead of a page", () => {
+    expect(DESKTOP_DEBUG_SCREEN_MODALS).toEqual({ contentCards: "MODAL_BRAZE_TOOLS" });
+    expect(getDesktopDebugModal("contentCards")).toBe("MODAL_BRAZE_TOOLS");
+    expect(getDesktopDebugRoute("contentCards")).toBeUndefined();
+  });
+
+  it("opens the onboarding apps installer drawer for install set of apps", () => {
+    getDesktopDebugDrawer("installSetOfApps")?.();
+
+    expect(jest.mocked(setDrawer)).toHaveBeenCalledWith(
+      StyledOnboardingAppInstallDebugScreen,
+      {},
+      { style: { maxWidth: "640px" }, forceDisableFocusTrap: true },
+    );
+    expect(getDesktopDebugRoute("installSetOfApps")).toBeUndefined();
+    expect(getDesktopDebugModal("installSetOfApps")).toBeUndefined();
+  });
+
+  it.each(desktopScreens)(
+    "give %s exactly one target among pages, modals, drawers and routes",
+    screen => {
+      const targets = [
+        isDesktopDebugPage(screen),
+        screen in DESKTOP_DEBUG_SCREEN_MODALS,
+        screen in DESKTOP_DEBUG_SCREEN_DRAWERS,
+        screen in DESKTOP_DEBUG_SCREEN_ROUTES,
+      ].filter(Boolean);
+
+      expect(targets).toHaveLength(1);
+    },
+  );
+
+  it("have no route nor modal for a tool that only exists on mobile", () => {
     expect(getDesktopDebugRoute("logs")).toBeUndefined();
+    expect(getDesktopDebugModal("logs")).toBeUndefined();
   });
 });

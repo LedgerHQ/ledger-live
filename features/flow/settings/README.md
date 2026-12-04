@@ -29,10 +29,6 @@ The sections come with the next tickets of the
 | `LegacySettingsGate`       | `/native` | Screen of a legacy address: what it leads to behind `newSettings`, the legacy screen otherwise |
 | `toNewSettingsDestination` | `.`       | Section or standalone page a legacy address leads to, `null` for any other address             |
 
-On mobile, `onSwitchToLegacySettings` adds a last row to the home, "Back to previous Settings",
-for users without the Debug menu. The app turns `newSettings` off on that device with a local
-override, so the legacy home shows right away and stays after a restart.
-
 Help is a standalone page, not a section: with `newSettings` on, `getSettingsRoute` returns
 `standalonePage: "help"` for `/settings/help`, and `SettingsGate` renders what the app's
 `renderStandalonePage` gives, without the section tabs. It is the page of
@@ -59,11 +55,14 @@ shows the page `renderStandalonePage` gives. With the flag on, a section then ha
 Experimental and Developer keep their legacy pages.
 
 A row's trailing element is a chevron, an external link, a toggle, a value, a select, a button,
-segments (Lumen `SegmentedControl`), a text input with an apply button, or a picker (a value that
-opens the section's own picker, e.g. the desktop region dialog). A row can also show a `field`
+segments (Lumen `SegmentedControl`), a text input with an apply button, a stepper (minus and plus
+buttons around a number field, kept between `min` and `max`), a picker (a value that
+opens the section's own picker, e.g. the desktop region dialog), or actions: buttons, then an
+optional "more" menu (a Lumen `Menu` on web, a `MenuList` in a sheet on mobile). A row can also show a `field`
 under its title and description: a full-width text input with an apply button and a message. A select can
 carry a search field (`search`, matching the label, description or value with
-`matchesSettingsOption`), and each option a `description` and a `shortLabel` for the closed select.
+`matchesSettingsOption`), a `placeholder` shown while no option is selected, and each option a
+`description` and a `shortLabel` for the closed select.
 On mobile, the select opens its options in a bottom sheet (Lumen `SelectList`), like the web
 select opens its list: render the Settings under `QueuedBottomSheetsProvider`.
 

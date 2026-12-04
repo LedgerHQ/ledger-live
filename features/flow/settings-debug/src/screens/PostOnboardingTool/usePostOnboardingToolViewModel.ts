@@ -109,7 +109,6 @@ function optionalGroups(
 
 export function usePostOnboardingToolViewModel({
   port,
-  onBack,
   testID = TEST_IDS.screen,
 }: PostOnboardingToolProps): PostOnboardingToolViewProps {
   const labels = usePostOnboardingToolLabels();
@@ -124,7 +123,6 @@ export function usePostOnboardingToolViewModel({
       },
       ...optionalGroups(port, labels),
     ],
-    header: onBack && { title: labels.title, backLabel: labels.back, onBack },
     testID,
   };
 }

@@ -1,4 +1,5 @@
-import { track } from "@shared/analytics";
+import { DeviceModelId } from "@ledgerhq/types-devices";
+import { track, trackPage } from "@shared/analytics";
 import { act, renderHook, waitFor } from "@tests/test-renderer";
 import { buildDeviceInitializationInput } from "LLM/components/DeviceIntentExecutor";
 import {
@@ -27,6 +28,15 @@ jest.mock("~/datadog", () => {
 const transaction = makeMockAccountBridge().createTransaction(XRP_ACCOUNT_WITH_TOKEN);
 
 const SIGNED_OPERATION = { operation: XRP_IOU_REMOVAL, signature: "sig" };
+
+const ANALYTICS_PROPERTIES = {
+  flow: "xrp_token",
+  action: "edit",
+  currency: XRP_ACCOUNT_WITH_TOKEN.currency.ticker,
+  currency_id: XRP_ACCOUNT_WITH_TOKEN.currency.id,
+  asset: XRP_IOU_TOKEN_ACCOUNT.token.ticker,
+  token_type: XRP_IOU_TOKEN_ACCOUNT.token.tokenType,
+};
 
 const onExit = jest.fn();
 const onCancel = jest.fn();
@@ -216,7 +226,7 @@ describe("useSignAndBroadcast", () => {
   });
 
   it.each(["add", "edit", "delete"] as const)(
-    "tracks a signing error with the %s action and the token type",
+    "tracks a signing error with the %s action and the token",
     action => {
       const { result } = renderSignAndBroadcast(action);
 
@@ -229,23 +239,151 @@ describe("useSignAndBroadcast", () => {
       });
 
       expect(track).toHaveBeenCalledTimes(1);
-      expect(track).toHaveBeenCalledWith(
-        "error_displayed",
-        expect.objectContaining({
-          action,
-          tokenType: "iou",
-          step: "signature",
-          message_id: "Error",
-        }),
-      );
+      expect(track).toHaveBeenCalledWith("error_displayed", {
+        ...ANALYTICS_PROPERTIES,
+        action,
+        step: "SIGNATURE",
+        message_id: "Error",
+        message_type: "error",
+      });
     },
   );
 
-  it("does not track a job state that is not an error", () => {
+  it("tracks a failure to prepare the device as a signing error", async () => {
+    jest.mocked(buildDeviceInitializationInput).mockRejectedValueOnce(new Error("No device"));
+    const { result } = renderSignAndBroadcast();
+
+    act(() => result.current.onSign());
+
+    await waitFor(() => expect(result.current.infoStep).toBe("error"));
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("error_displayed", {
+      ...ANALYTICS_PROPERTIES,
+      step: "SIGNATURE",
+      message_id: "Error",
+      message_type: "error",
+    });
+  });
+
+  it("tracks the same signing error once across retries", () => {
+    const { result } = renderSignAndBroadcast();
+    const jobState = { type: "error", error: new Error("Device busy"), retry: jest.fn() } as const;
+
+    act(() => result.current.onIntentJobStateChanged(jobState));
+    act(() => result.current.onIntentJobStateChanged(jobState));
+
+    expect(track).toHaveBeenCalledTimes(1);
+  });
+
+  it("tracks the device review when the device shows the transaction", () => {
+    const { result } = renderSignAndBroadcast();
+
+    act(() => {
+      result.current.onIntentJobStateChanged({
+        type: "device-signature-requested",
+        deviceModelId: DeviceModelId.nanoX,
+      });
+    });
+
+    expect(trackPage).toHaveBeenCalledTimes(1);
+    expect(trackPage).toHaveBeenCalledWith({
+      category: "XRP token - step device review",
+      props: ANALYTICS_PROPERTIES,
+    });
+  });
+
+  it("tracks a rejection on the device", () => {
     const { result } = renderSignAndBroadcast();
 
     act(() => result.current.onIntentJobStateChanged({ type: "cancelled", retry: jest.fn() }));
 
+    expect(trackPage).toHaveBeenCalledTimes(1);
+    expect(trackPage).toHaveBeenCalledWith({
+      category: "XRP token - action rejected",
+      props: ANALYTICS_PROPERTIES,
+    });
     expect(track).not.toHaveBeenCalled();
+  });
+
+  it("tracks nothing while the transaction is prepared, before the device shows it", () => {
+    const { result } = renderSignAndBroadcast();
+
+    act(() => {
+      result.current.onIntentJobStateChanged({
+        type: "pending",
+        deviceModelId: DeviceModelId.nanoX,
+      });
+    });
+
+    expect(trackPage).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("tracks the confirmation on the device when the signature then fails to combine", () => {
+    const { result } = renderSignAndBroadcast();
+
+    act(() => {
+      result.current.onIntentJobStateChanged({
+        type: "device-signature-granted",
+        deviceModelId: DeviceModelId.nanoX,
+      });
+    });
+    act(() => {
+      result.current.onIntentJobStateChanged({
+        type: "error",
+        error: new Error("Combine failed"),
+        retry: jest.fn(),
+      });
+    });
+
+    expect(track).toHaveBeenCalledTimes(2);
+    expect(track).toHaveBeenNthCalledWith(1, "button_clicked", {
+      ...ANALYTICS_PROPERTIES,
+      button: "confirm on device",
+      page: "step signature",
+    });
+    expect(track).toHaveBeenNthCalledWith(2, "error_displayed", {
+      ...ANALYTICS_PROPERTIES,
+      step: "SIGNATURE",
+      message_id: "Error",
+      message_type: "error",
+    });
+  });
+
+  it.each([
+    ["add", "token_added"],
+    ["edit", "token_edited"],
+    ["delete", "token_removed"],
+  ] as const)("tracks a broadcast %s as %s", async (action, event) => {
+    const { result } = renderSignAndBroadcast(action);
+    await startSigning(result);
+
+    signAndComplete(result);
+
+    await waitFor(() => expect(result.current.infoStep).toBe("success"));
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith(event, {
+      ...ANALYTICS_PROPERTIES,
+      action,
+      page: "step success",
+    });
+  });
+
+  it("tracks a broadcast failure with the name of the shown error", async () => {
+    mockBroadcast.mockRejectedValue({ name: "LedgerAPIError", message: "Network down" });
+    const { result } = renderSignAndBroadcast();
+    await startSigning(result);
+
+    signAndComplete(result);
+
+    await waitFor(() => expect(result.current.infoStep).toBe("error"));
+    expect(result.current.signError?.name).toBe("LedgerAPIError");
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("error_displayed", {
+      ...ANALYTICS_PROPERTIES,
+      step: "BROADCAST",
+      message_id: "LedgerAPIError",
+      message_type: "error",
+    });
   });
 });

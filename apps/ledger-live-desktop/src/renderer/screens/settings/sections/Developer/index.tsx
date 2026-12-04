@@ -44,11 +44,14 @@ import DeviceActionContentDevTool from "./DeviceActionContentDevTool";
 import DeviceActionContentDevScreen from "./DeviceActionContentDevTool/screens/DeviceActionContentDevScreen";
 import DeviceIntentExecutorDevTool from "./DeviceIntentExecutorDevTool";
 import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens/DeviceIntentExecutorDevScreen";
+import DeviceOnboardingQaDevTool from "./DeviceOnboardingQaDevTool";
+import { DeviceOnboardingQa } from "LLD/features/DeviceOnboarding";
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
-import { CustomLockScreenToolScreen } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
-import { PostOnboardingToolScreen } from "LLD/features/Settings/sections/postOnboardingTool/PostOnboardingToolScreen";
+import { LegacyCustomLockScreenToolRoute } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
+import { LegacyMockAccountsToolRoute } from "LLD/features/Settings/sections/mockAccountsTool/MockAccountsToolScreen";
+import { DeveloperQaScreen } from "./components/DeveloperQaScreen";
 
 const Default = () => {
   const { t } = useTranslation();
@@ -156,6 +159,7 @@ const Default = () => {
       <InfoStateDevTool />
       <DeviceActionContentDevTool />
       <DeviceIntentExecutorDevTool />
+      <DeviceOnboardingQaDevTool />
       <MockAccountGeneratorSection />
       <AppJsonImporter />
     </Body>
@@ -166,14 +170,63 @@ const SectionDeveloper = () => (
     <TrackScreen category="Settings" name="Developer" />
     <Routes>
       <Route path="custom-locksscreen-assets" element={<CustomLockScreenAssets />} />
-      <Route path="analytics-consent-opt-in-qa" element={<AnalyticsConsentOptInDevScreen />} />
-      <Route path="generic-awareness-modal-qa" element={<GenericAwarenessModalDevScreen />} />
-      <Route path="large-screen-upsell-qa" element={<LargeScreenUpsellQa />} />
-      <Route path="custom-lock-screen-qa" element={<CustomLockScreenToolScreen />} />
-      <Route path="post-onboarding-qa" element={<PostOnboardingToolScreen />} />
-      <Route path="info-state-qa" element={<InfoStateDevScreen />} />
-      <Route path="device-action-content-qa" element={<DeviceActionContentDevScreen />} />
-      <Route path="device-intent-executor-qa" element={<DeviceIntentExecutorDevScreen />} />
+      <Route
+        path="analytics-consent-opt-in-qa"
+        element={
+          <DeveloperQaScreen title="Analytics consent QA">
+            <AnalyticsConsentOptInDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route
+        path="generic-awareness-modal-qa"
+        element={
+          <DeveloperQaScreen title="Generic awareness modal — QA">
+            <GenericAwarenessModalDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route
+        path="large-screen-upsell-qa"
+        element={
+          <DeveloperQaScreen title="Large-screen upsell">
+            <LargeScreenUpsellQa />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route path="custom-lock-screen-qa" element={<LegacyCustomLockScreenToolRoute />} />
+      <Route path="mock-accounts-qa" element={<LegacyMockAccountsToolRoute />} />
+      <Route
+        path="info-state-qa"
+        element={
+          <DeveloperQaScreen title="InfoState playground" testId="info-state-dev-screen">
+            <InfoStateDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route
+        path="device-action-content-qa"
+        element={
+          <DeveloperQaScreen
+            title="DeviceActionContent playground"
+            testId="device-action-content-dev-screen"
+          >
+            <DeviceActionContentDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route
+        path="device-intent-executor-qa"
+        element={
+          <DeveloperQaScreen
+            title="Device Intent Executor playground"
+            testId="device-intent-executor-dev-screen"
+          >
+            <DeviceIntentExecutorDevScreen />
+          </DeveloperQaScreen>
+        }
+      />
+      <Route path="device-onboarding-qa" element={<DeviceOnboardingQa />} />
       <Route path="*" element={<Default />} />
     </Routes>
   </>

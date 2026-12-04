@@ -7,8 +7,9 @@
  * gRPC is the reference leg, and the `rpc`-prefixed locals below hold it.
  */
 import BigNumber from "bignumber.js";
-import coinConfig, { suiDefaults } from "../config";
-import { FIGMENT_SUI_VALIDATOR_ADDRESS } from "../constants";
+import { type SuiResolvedContext, suiDefaults } from "../config";
+import { makeResolvedContext } from "../test/context";
+import { DEFAULT_LEDGER_VALIDATOR } from "../tuning";
 import { getStakes as logicGetStakes } from "../logic/staking";
 import { ACTIVE_ACCOUNT, STAKE_DELEGATOR, STEADY_ACCOUNT } from "../test/fixtures";
 import { createFixtureTransaction } from "../types/bridge.fixture";
@@ -30,6 +31,28 @@ import {
 const GRPC_ID = "sui-grpc-mig";
 const GRAPHQL_ID = "sui-graphql-mig";
 
+/** Both ids carry the gRPC and GraphQL URLs and differ only in `features.transport`, so a parity failure can only come from the arm, never from the endpoints. */
+const contexts: Record<string, SuiResolvedContext> = {
+  [GRPC_ID]: makeResolvedContext({
+    ...suiDefaults.sui,
+    status: { type: "active" },
+    features: { transport: "grpc" },
+    ledgerClientVersion: "lld/2.124.0-dev",
+  }),
+  [GRAPHQL_ID]: makeResolvedContext({
+    ...suiDefaults.sui,
+    status: { type: "active" },
+    features: { transport: "graphql" },
+    ledgerClientVersion: "lld/2.124.0-dev",
+  }),
+};
+
+const getContext = (id: string): SuiResolvedContext => {
+  const context = contexts[id];
+  if (!context) throw new Error(`Unknown currency id in integ test: ${id}`);
+  return context;
+};
+
 /** ~5 min lookback at ~3 cps: comfortably past finality on both transports. */
 const STABLE_CHECKPOINT_LOOKBACK = 1000n;
 
@@ -40,25 +63,13 @@ const STABLE_CHECKPOINT_LOOKBACK = 1000n;
 let stableCheckpointSequence: string;
 
 beforeAll(async () => {
-  coinConfig.setCoinConfig(id => {
-    // Both ids carry the gRPC and GraphQL URLs — `SuiCoinConfig` requires them — and differ only in
-    // `features.transport`, so a parity failure can only come from the arm, never from the endpoints.
-    if (id === GRPC_ID) {
-      return { ...suiDefaults.sui, status: { type: "active" }, features: { transport: "grpc" } };
-    }
-    if (id === GRAPHQL_ID) {
-      return { ...suiDefaults.sui, status: { type: "active" }, features: { transport: "graphql" } };
-    }
-    throw new Error(`Unknown currency id in migration integ test: ${id}`);
-  });
-
   // Anchor the stable checkpoint at the LAGGING endpoint's latest minus the lookback — so both
   // transports definitely have it indexed. The two are served by different backends and either can
   // lag the other by hundreds of checkpoints during re-index; taking the minimum avoids spurious
   // "not found" failures.
   const [rpcLatest, gqlLatest] = await Promise.all([
-    getLastBlock(coinConfig.getCoinConfig(GRPC_ID)),
-    getLastBlock(coinConfig.getCoinConfig(GRAPHQL_ID)),
+    getLastBlock(getContext(GRPC_ID)),
+    getLastBlock(getContext(GRAPHQL_ID)),
   ]);
   const lagging =
     BigInt(rpcLatest.sequenceNumber) < BigInt(gqlLatest.sequenceNumber)
@@ -212,14 +223,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     };
 
     it("each entry has the same shape across transports; coin-type sets overlap", async () => {
-      const rpc = await getAllBalancesCached(
-        coinConfig.getCoinConfig(GRPC_ID),
-        FIGMENT_SUI_VALIDATOR_ADDRESS,
-      );
-      const gql = await getAllBalancesCached(
-        coinConfig.getCoinConfig(GRAPHQL_ID),
-        FIGMENT_SUI_VALIDATOR_ADDRESS,
-      );
+      const rpc = await getAllBalancesCached(getContext(GRPC_ID), DEFAULT_LEDGER_VALIDATOR);
+      const gql = await getAllBalancesCached(getContext(GRAPHQL_ID), DEFAULT_LEDGER_VALIDATOR);
 
       assertShapeBoth(rpc, gql, { array: balanceItem, minLen: 1 }, "getAllBalancesCached");
 
@@ -241,14 +246,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     };
 
     it("each entry has the same bridge-shape across transports", async () => {
-      const rpc = await getAccountBalances(
-        coinConfig.getCoinConfig(GRPC_ID),
-        FIGMENT_SUI_VALIDATOR_ADDRESS,
-      );
-      const gql = await getAccountBalances(
-        coinConfig.getCoinConfig(GRAPHQL_ID),
-        FIGMENT_SUI_VALIDATOR_ADDRESS,
-      );
+      const rpc = await getAccountBalances(getContext(GRPC_ID), DEFAULT_LEDGER_VALIDATOR);
+      const gql = await getAccountBalances(getContext(GRAPHQL_ID), DEFAULT_LEDGER_VALIDATOR);
       assertShapeBoth(rpc, gql, { array: accountBalanceItem, minLen: 1 }, "getAccountBalances");
 
       const rpcByCoin = new Map(rpc.map(b => [b.coinType, b]));
@@ -269,8 +268,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     };
 
     it("returns the same shape on both transports", async () => {
-      const rpc = await getLastBlock(coinConfig.getCoinConfig(GRPC_ID));
-      const gql = await getLastBlock(coinConfig.getCoinConfig(GRAPHQL_ID));
+      const rpc = await getLastBlock(getContext(GRPC_ID));
+      const gql = await getLastBlock(getContext(GRAPHQL_ID));
       assertShapeBoth(rpc, gql, lastBlockShape, "getLastBlock");
       // Both should report a positive sequence; exact value drifts between calls.
       expect(BigInt(rpc.sequenceNumber)).toBeGreaterThan(0n);
@@ -288,11 +287,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     };
 
     it("returns the same shape on both transports for a finalised historical checkpoint", async () => {
-      const rpc = await getCheckpoint(coinConfig.getCoinConfig(GRPC_ID), stableCheckpointSequence);
-      const gql = await getCheckpoint(
-        coinConfig.getCoinConfig(GRAPHQL_ID),
-        stableCheckpointSequence,
-      );
+      const rpc = await getCheckpoint(getContext(GRPC_ID), stableCheckpointSequence);
+      const gql = await getCheckpoint(getContext(GRAPHQL_ID), stableCheckpointSequence);
       assertShapeBoth(rpc, gql, checkpointShape, "getCheckpoint");
       // Historical checkpoint is immutable: digest+seq+timestamp are deterministic.
       // If one endpoint lags the other's indexing, this exact match fails — that is a real
@@ -303,15 +299,13 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     });
 
     it("GraphQL rejects digest input; gRPC accepts it", async () => {
-      const latest = await getLastBlock(coinConfig.getCoinConfig(GRPC_ID));
-      await expect(
-        getCheckpoint(coinConfig.getCoinConfig(GRPC_ID), latest.digest),
-      ).resolves.toMatchObject({
+      const latest = await getLastBlock(getContext(GRPC_ID));
+      await expect(getCheckpoint(getContext(GRPC_ID), latest.digest)).resolves.toMatchObject({
         digest: latest.digest,
       });
-      await expect(
-        getCheckpoint(coinConfig.getCoinConfig(GRAPHQL_ID), latest.digest),
-      ).rejects.toThrow(/sequence number/i);
+      await expect(getCheckpoint(getContext(GRAPHQL_ID), latest.digest)).rejects.toThrow(
+        /sequence number/i,
+      );
     });
   });
 
@@ -328,11 +322,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     };
 
     it("returns the same shape on both transports for a finalised checkpoint", async () => {
-      const rpc = await getBlockInfo(coinConfig.getCoinConfig(GRPC_ID), stableCheckpointSequence);
-      const gql = await getBlockInfo(
-        coinConfig.getCoinConfig(GRAPHQL_ID),
-        stableCheckpointSequence,
-      );
+      const rpc = await getBlockInfo(getContext(GRPC_ID), stableCheckpointSequence);
+      const gql = await getBlockInfo(getContext(GRAPHQL_ID), stableCheckpointSequence);
       assertShapeBoth(rpc, gql, blockInfoShape, "getBlockInfo");
       expect(gql.height).toBe(rpc.height);
       expect(gql.hash).toBe(rpc.hash);
@@ -348,7 +339,7 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
       // that bound to compare exact tx-set membership.
       let seq = BigInt(stableCheckpointSequence);
       for (let i = 0; i < 50; i++) {
-        const block = await getBlock(coinConfig.getCoinConfig(GRPC_ID), seq.toString());
+        const block = await getBlock(getContext(GRPC_ID), seq.toString());
         if (block.transactions.length <= 50) {
           smallBlockSequence = seq.toString();
           break;
@@ -385,8 +376,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     };
 
     it("returns the same shape on both transports; tx digest sets overlap", async () => {
-      const rpc = await getBlock(coinConfig.getCoinConfig(GRPC_ID), smallBlockSequence);
-      const gql = await getBlock(coinConfig.getCoinConfig(GRAPHQL_ID), smallBlockSequence);
+      const rpc = await getBlock(getContext(GRPC_ID), smallBlockSequence);
+      const gql = await getBlock(getContext(GRAPHQL_ID), smallBlockSequence);
       assertShapeBoth(rpc, gql, blockShape, "getBlock");
       // Historical block is immutable: tx digest set is deterministic.
       const rpcByHash = new Map(rpc.transactions.map(t => [t.hash, t]));
@@ -417,8 +408,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     };
 
     it("returns the same shape on both transports; stake IDs and principals match", async () => {
-      const rpc = await getDelegatedStakes(coinConfig.getCoinConfig(GRPC_ID), STAKE_DELEGATOR);
-      const gql = await getDelegatedStakes(coinConfig.getCoinConfig(GRAPHQL_ID), STAKE_DELEGATOR);
+      const rpc = await getDelegatedStakes(getContext(GRPC_ID), STAKE_DELEGATOR);
+      const gql = await getDelegatedStakes(getContext(GRAPHQL_ID), STAKE_DELEGATOR);
       assertShapeBoth(rpc, gql, { array: delegationItem, minLen: 1 }, "getDelegatedStakes");
 
       // stakedSuiId + principal are deterministic (deposits don't change post-stake).
@@ -457,8 +448,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     };
 
     it("returns the same shape on both transports; active set is identical at the same checkpoint", async () => {
-      const rpc = await getValidators(coinConfig.getCoinConfig(GRPC_ID));
-      const gql = await getValidators(coinConfig.getCoinConfig(GRAPHQL_ID));
+      const rpc = await getValidators(getContext(GRPC_ID));
+      const gql = await getValidators(getContext(GRAPHQL_ID));
       assertShapeBoth(rpc, gql, { array: validatorItem, minLen: 1 }, "getValidators");
 
       const rpcByAddr = new Map(rpc.map(v => [v.suiAddress, v]));
@@ -501,18 +492,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
 
     it("returns the same op shape on both transports; digest sets overlap", async () => {
       const accountId = `js:2:sui:${STEADY_ACCOUNT}:sui`;
-      const rpc = await getOperations(
-        coinConfig.getCoinConfig(GRPC_ID),
-        accountId,
-        STEADY_ACCOUNT,
-        undefined,
-      );
-      const gql = await getOperations(
-        coinConfig.getCoinConfig(GRAPHQL_ID),
-        accountId,
-        STEADY_ACCOUNT,
-        undefined,
-      );
+      const rpc = await getOperations(getContext(GRPC_ID), accountId, STEADY_ACCOUNT, undefined);
+      const gql = await getOperations(getContext(GRAPHQL_ID), accountId, STEADY_ACCOUNT, undefined);
       assertShapeBoth(rpc, gql, { array: opItem, minLen: 1 }, "getOperations");
 
       const rpcByHash = new Map(rpc.map(o => [o.hash, o]));
@@ -558,13 +539,13 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
 
     it("first page: returns the same op shape on both transports; id sets overlap", async () => {
       const rpcPage = await getListOperations(
-        coinConfig.getCoinConfig(GRPC_ID),
+        getContext(GRPC_ID),
         STEADY_ACCOUNT,
         "desc",
         undefined,
       );
       const gqlPage = await getListOperations(
-        coinConfig.getCoinConfig(GRAPHQL_ID),
+        getContext(GRAPHQL_ID),
         STEADY_ACCOUNT,
         "desc",
         undefined,
@@ -595,12 +576,7 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     });
 
     it("second page (cursor-driven): both transports return strictly older items than the cursor", async () => {
-      const first = await getListOperations(
-        coinConfig.getCoinConfig(GRPC_ID),
-        STEADY_ACCOUNT,
-        "desc",
-        undefined,
-      );
+      const first = await getListOperations(getContext(GRPC_ID), STEADY_ACCOUNT, "desc", undefined);
       // Multi-page precondition: if the address's history is below one page, the
       // cursor-mapping path can't be exercised. Fail loudly so the test summary
       // names the stale fixture rather than burying it in stderr or going green.
@@ -613,13 +589,13 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
       const cursorTs = Number(first.next.split(":")[0]);
 
       const rpcPage = await getListOperations(
-        coinConfig.getCoinConfig(GRPC_ID),
+        getContext(GRPC_ID),
         STEADY_ACCOUNT,
         "desc",
         first.next,
       );
       const gqlPage = await getListOperations(
-        coinConfig.getCoinConfig(GRAPHQL_ID),
+        getContext(GRAPHQL_ID),
         STEADY_ACCOUNT,
         "desc",
         first.next,
@@ -646,8 +622,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
 
     it("returns the same shape on both transports for the same dry-run input", async () => {
       const fakeTx = createFixtureTransaction();
-      const rpc = await paymentInfo(coinConfig.getCoinConfig(GRPC_ID), ACTIVE_ACCOUNT, fakeTx);
-      const gql = await paymentInfo(coinConfig.getCoinConfig(GRAPHQL_ID), ACTIVE_ACCOUNT, fakeTx);
+      const rpc = await paymentInfo(getContext(GRPC_ID), ACTIVE_ACCOUNT, fakeTx);
+      const gql = await paymentInfo(getContext(GRAPHQL_ID), ACTIVE_ACCOUNT, fakeTx);
       assertShapeBoth(rpc, gql, paymentInfoShape, "paymentInfo");
       // Budgets are not compared across transports: each arm builds its own transaction and derives
       // the budget from its own simulation, so the value is resolver-determined. Same exclusion as
@@ -679,16 +655,8 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
     };
 
     it("Page<Stake> shape matches across transports; uid + amountDeposited identical for matched stakes", async () => {
-      const rpc = await logicGetStakes(
-        coinConfig.getCoinConfig(GRPC_ID),
-        STAKE_DELEGATOR,
-        undefined,
-      );
-      const gql = await logicGetStakes(
-        coinConfig.getCoinConfig(GRAPHQL_ID),
-        STAKE_DELEGATOR,
-        undefined,
-      );
+      const rpc = await logicGetStakes(getContext(GRPC_ID), STAKE_DELEGATOR, undefined);
+      const gql = await logicGetStakes(getContext(GRAPHQL_ID), STAKE_DELEGATOR, undefined);
       assertShapeBoth(rpc, gql, pageShape, "logic.getStakes");
 
       const rpcById = new Map(rpc.items.map(s => [s.uid, s]));
@@ -711,15 +679,15 @@ describe("gRPC vs GraphQL shape parity (live mainnet)", () => {
   describe("unused-address parity", () => {
     // Empty-page semantics — most likely silent divergence between transports.
     it("getDelegatedStakes returns an empty array on both transports", async () => {
-      const rpc = await getDelegatedStakes(coinConfig.getCoinConfig(GRPC_ID), ACCOUNT_EMPTY);
-      const gql = await getDelegatedStakes(coinConfig.getCoinConfig(GRAPHQL_ID), ACCOUNT_EMPTY);
+      const rpc = await getDelegatedStakes(getContext(GRPC_ID), ACCOUNT_EMPTY);
+      const gql = await getDelegatedStakes(getContext(GRAPHQL_ID), ACCOUNT_EMPTY);
       expect(rpc).toEqual([]);
       expect(gql).toEqual([]);
     });
 
     it("getAllBalancesCached returns an empty array on both transports", async () => {
-      const rpc = await getAllBalancesCached(coinConfig.getCoinConfig(GRPC_ID), ACCOUNT_EMPTY);
-      const gql = await getAllBalancesCached(coinConfig.getCoinConfig(GRAPHQL_ID), ACCOUNT_EMPTY);
+      const rpc = await getAllBalancesCached(getContext(GRPC_ID), ACCOUNT_EMPTY);
+      const gql = await getAllBalancesCached(getContext(GRAPHQL_ID), ACCOUNT_EMPTY);
       expect(rpc).toEqual([]);
       expect(gql).toEqual([]);
     });

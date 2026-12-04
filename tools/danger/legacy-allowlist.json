@@ -24,6 +24,18 @@
     "ticket": "LIVE-40903"
   },
   {
+    "path": "libs/ledger-live-common/src/bridge/descriptor/",
+    "reason": "Declarative send and stake flow descriptors until flow-send and coin family contracts move to the new layers",
+    "target": "@features/flow-send",
+    "ticket": "LIVE-40907"
+  },
+  {
+    "path": "libs/live-signer-zcash/",
+    "reason": "Zcash DMK signer adapter until coin signers move out of libs with the coin family contract",
+    "target": "@features/platform-coin-modules",
+    "ticket": "LIVE-40903"
+  },
+  {
     "path": "libs/ledger-live-common/src/families/",
     "reason": "Coin families stay in live-common until each one moves out",
     "target": "@features/platform-coin-family-*",
@@ -246,6 +258,12 @@
     "ticket": "LIVE-42447"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/DeviceOnboarding/",
+    "reason": "Desktop device onboarding host adapter (USB connector, ports) and the adapter of the developer QA tool. The tool itself lives in @features/flow-settings-debug. They stay in the app because the flow packages import no libs/",
+    "target": "@features/flow-device-onboarding",
+    "ticket": "LIVE-42669"
+  },
+  {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Perps/",
     "reason": "Desktop perps views until the perps deposit flow and handlers are defined once for both apps",
     "target": "@features/flow-perps-deposit",
@@ -289,9 +307,15 @@
   },
   {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugScreenRoutes.ts",
-    "reason": "Maps each Debug tool to a desktop route until the tools move into the package",
+    "reason": "Maps each Debug tool to a desktop route or modal until the tools move into the package",
     "target": "features/flow/settings-debug",
     "ticket": "LIVE-42774"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/debugPages.tsx",
+    "reason": "Maps each Debug tool shown inside the Debug section to its desktop content until the tools move into the package",
+    "target": "features/flow/settings-debug",
+    "ticket": "LIVE-42798"
   },
   {
     "path": "apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/",

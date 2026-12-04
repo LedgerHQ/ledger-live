@@ -24,7 +24,7 @@ import type {
   TransactionDetailsRequest,
   TransactionDetailsResult,
 } from "./types";
-import type { PcztTransaction } from "@ledgerhq/live-signer-zcash";
+import type { PcztTransaction } from "../types/signer";
 
 let nativeModulePromise: Promise<typeof import("@ledgerhq/zcash-utils")> | null = null;
 

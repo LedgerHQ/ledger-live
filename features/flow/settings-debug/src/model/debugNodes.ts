@@ -1,5 +1,7 @@
 import {
   alphabeticalMenuSection,
+  desktopTool,
+  leadingSharedTool,
   menuSection,
   mobileTool,
   redirectSection,
@@ -15,23 +17,26 @@ export const DEBUG_NODES = [
     mobileTool("tooltip", "Information", ["ui"]),
     mobileTool("termsOfUse", "File", ["ui"]),
     mobileTool("transactionsAlerts", "Bell", ["ui"]),
-    mobileTool("startTour", "Compass", ["qa"]),
-    mobileTool("lottie", "Play", ["ui"]),
+    sharedTool("startTour", "Compass", ["qa"]),
+    sharedTool("lottie", "Play", ["ui"]),
     mobileTool("videos", "Play", ["ui"]),
-    mobileTool("swiper", "Grid2", ["ui"]),
     mobileTool("queuedDrawers", "Grid2", ["ui"]),
     mobileTool("payContactSuccess", "LockCheckSuccess", ["ui"]),
     mobileTool("sendSuccess", "LockCheckSuccess", ["ui"]),
     sharedTool("deviceIntentExecutor", "Nano", ["device", "qa"]),
+    sharedTool("infoState", "Information", ["ui"]),
+    sharedTool("deviceActionContent", "Nano", ["device", "ui"]),
     mobileTool("deviceOnboarding", "Nano", ["device", "qa"]),
     mobileTool("osUpdates", "Download", ["device"]),
     mobileTool("firmwareUpdate", "Download", ["device"]),
-    mobileTool("installSetOfApps", "Download", ["device"]),
+    sharedTool("installSetOfApps", "Download", ["device"]),
     sharedTool("largeScreenUpsell", "Mobile", ["qa"]),
     sharedTool("customLockScreen", "Devices", ["device", "tester", "assets", "graphics"]),
     sharedTool("postOnboarding", "Compass", ["qa"]),
+    sharedTool("deviceSimulation", "Devices", ["device", "qa"]),
     mobileTool("productTour", "Compass", ["qa"]),
-    mobileTool("contentCards", "Grid2", ["qa"]),
+    sharedTool("contentCards", "Grid2", ["qa"]),
+    desktopTool("genericAwarenessModal", "Slideshow", ["qa"]),
     sharedTool("analyticsConsentQa", "ShieldCheck", ["qa"]),
     mobileTool("notificationsPromptQa", "Bell", ["qa"]),
     mobileTool("playground", "Code"),
@@ -39,7 +44,10 @@ export const DEBUG_NODES = [
   ]),
 
   ...menuSection("configuration", "Settings", [
-    mobileTool("deviceSimulation", "Devices", ["device"]),
+    leadingSharedTool("featureFlags", "Switch"),
+    leadingSharedTool("appToggles", "Switch"),
+    leadingSharedTool("env", "Code"),
+    leadingSharedTool("coinConfig", "Coins"),
     sharedTool("moreConfiguration", "Settings"),
   ]),
 
@@ -62,9 +70,8 @@ export const DEBUG_NODES = [
 
   ...menuSection("performance", "SpeedFast", [mobileTool("startupPerformance", "SpeedFast")]),
 
-  ...menuSection("generators", "Refresh", [
-    mobileTool("mockAccounts", "Download", ["destructive"]),
+  ...menuSection("generators", "Experiment", [
+    sharedTool("mockAccounts", "Wallet", ["destructive"]),
     mobileTool("mockAccountsByType", "Grid", ["destructive"]),
-    sharedTool("moreGenerators", "P2p", ["destructive"]),
   ]),
 ] as const;

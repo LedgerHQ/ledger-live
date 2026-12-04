@@ -324,7 +324,7 @@ describe("XRP edit token flow (integration)", () => {
     it("has no Edit button on an MPT card", async () => {
       renderManageAssets({ ...XRP_ACCOUNT, subAccounts: [XRP_MPT_TOKEN_ACCOUNT] });
 
-      await screen.findByText("Multi-Purpose Token (MPT)");
+      await screen.findByText("Multi-Purpose Token");
 
       expect(screen.queryByTestId(`xrp-manage-asset-edit-${xrpMptToken.id}`)).toBeNull();
     });
@@ -953,10 +953,13 @@ describe("XRP edit token flow (integration)", () => {
         [
           "error_displayed",
           {
+            flow: "xrp_token",
             action: "edit",
-            currency: XRP_ACCOUNT.currency.id,
-            tokenType: "iou",
-            step: "signature",
+            currency: XRP_ACCOUNT.currency.ticker,
+            currency_id: XRP_ACCOUNT.currency.id,
+            asset: xrpIouToken.ticker,
+            token_type: "iou",
+            step: "SIGNATURE",
             message_id: "TransportStatusError",
             message_type: "error",
           },

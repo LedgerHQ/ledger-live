@@ -6,6 +6,7 @@ import {
 } from "../../testing/fakeSettingsDebugPort";
 import { I18nWrapper } from "../../testing/i18nWrapper";
 import type { DebugSectionId } from "../../model/debugCatalog";
+import type { DebugPlatform } from "../../model/debugVocabulary";
 import { useDebugSectionMenuViewModel } from "./useDebugSectionMenuViewModel";
 
 function renderSectionMenu(section: DebugSectionId) {
@@ -17,9 +18,12 @@ function renderSectionMenu(section: DebugSectionId) {
   return { viewModel: result.current, open };
 }
 
+const PROD_RECOVER = { id: "protect-prod", isProd: true } as const;
+
 const rowIdsOf = (
   section: DebugSectionId,
   values: Partial<Omit<SettingsDebugValues, "userId">>,
+  platform: DebugPlatform = "desktop",
 ) => {
   const { port } = createFakeDebugPort();
   const settings = createFakeSettingsDebugPort(values);
@@ -27,7 +31,7 @@ const rowIdsOf = (
     () =>
       useDebugSectionMenuViewModel({
         section,
-        platform: "desktop",
+        platform,
         port: { ...port, settings },
       }),
     { wrapper: I18nWrapper },
@@ -41,7 +45,7 @@ const tagOf = (section: DebugSectionId, entryId: string) =>
 describe("useDebugSectionMenuViewModel", () => {
   it("marks the destructive tools with a warning tag", () => {
     expect(tagOf("generators", "mockAccounts")).toEqual({
-      label: "Destructive",
+      label: "Erases data",
       appearance: "warning",
     });
   });
@@ -57,7 +61,7 @@ describe("useDebugSectionMenuViewModel", () => {
       "analyticsConsentQa",
       "contentCards",
       "customLockScreen",
-      "deviceIntentExecutor",
+      "deviceActionContent",
     ]);
     expect(titles.slice(-3)).toEqual(["transactionsAlerts", "videos", "moreFeatures"]);
   });
@@ -70,10 +74,51 @@ describe("useDebugSectionMenuViewModel", () => {
     ]);
   });
 
+  it("lists the DevTools shortcuts first in Configuration, then the settings rows, and More configuration last", () => {
+    expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER }, "mobile")).toEqual([
+      "featureFlags",
+      "appToggles",
+      "env",
+      "coinConfig",
+      "analyticsConsole",
+      "themeToggle",
+      "recoverDeeplinks",
+      "forceProvider",
+      "eip1559MinimumFeesGate",
+      "eip1559PriorityFeeLowerGate",
+      "networkLogs",
+      "moreConfiguration",
+    ]);
+  });
+
+  it("lists the onboarding state rows in Configuration, before the toggles, when the app provides them", () => {
+    const { port } = createFakeDebugPort();
+    const settings = {
+      ...createFakeSettingsDebugPort(),
+      resetOnboardingState: jest.fn(),
+      skipOnboarding: jest.fn(),
+    };
+    const { result } = renderHook(
+      () =>
+        useDebugSectionMenuViewModel({
+          section: "configuration",
+          platform: "mobile",
+          port: { ...port, settings },
+        }),
+      { wrapper: I18nWrapper },
+    );
+
+    expect(result.current.rows.map(({ id }) => id).slice(4, 7)).toEqual([
+      "resetOnboardingState",
+      "skipOnboarding",
+      "analyticsConsole",
+    ]);
+  });
+
   it("lists the Recover deeplinks row in Configuration only when the app has a Recover flag", () => {
-    expect(
-      rowIdsOf("configuration", { recoverDeeplinks: { id: "protect-prod", isProd: true } }),
-    ).toContain("recoverDeeplinks");
+    expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER })).toContain(
+      "recoverDeeplinks",
+    );
     expect(rowIdsOf("configuration", { recoverDeeplinks: undefined })).not.toContain(
       "recoverDeeplinks",
     );
@@ -84,6 +129,16 @@ describe("useDebugSectionMenuViewModel", () => {
       "mockServerTransport",
     ]);
     expect(rowIdsOf("connectivity", { mockServerTransport: undefined })).toEqual([]);
+  });
+
+  it("lists the JS thread monitor row in Performance, before the startup tool, when the app has the monitor", () => {
+    expect(rowIdsOf("performance", { jsThreadMonitor: false }, "mobile")).toEqual([
+      "jsThreadMonitor",
+      "startupPerformance",
+    ]);
+    expect(rowIdsOf("performance", { jsThreadMonitor: undefined }, "mobile")).toEqual([
+      "startupPerformance",
+    ]);
   });
 
   it("goes back to the hub from the header", () => {

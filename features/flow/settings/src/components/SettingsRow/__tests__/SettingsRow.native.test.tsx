@@ -1,8 +1,33 @@
-import React from "react";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import React, { useState } from "react";
+import { View } from "react-native";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import { HiddenSettingsProvider } from "../../HiddenSettingsProvider/HiddenSettingsProvider";
 import { matchesSettingsOption } from "../../../logic/settingsOptionSearch";
 import { SettingsRow } from "../SettingsRow";
+
+function ControlledStepper({
+  onValueChange,
+}: Readonly<{ onValueChange: (value: number) => void }>) {
+  const [value, setValue] = useState(2);
+  return (
+    <SettingsRow
+      title="Number of confirmations"
+      trailing={{
+        type: "stepper",
+        value,
+        min: 1,
+        max: 6,
+        onValueChange: next => {
+          onValueChange(next);
+          setValue(next);
+        },
+        decrementLabel: "Decrease",
+        incrementLabel: "Increase",
+      }}
+      testID="row"
+    />
+  );
+}
 
 describe("SettingsRow", () => {
   it("shows the title and the description", () => {
@@ -43,6 +68,44 @@ describe("SettingsRow", () => {
     await user.press(screen.getByTestId("row"));
 
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("steps the value of a stepper and reports the typed one in bounds", async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    render(
+      <SettingsRow
+        title="Number of confirmations"
+        trailing={{
+          type: "stepper",
+          value: 2,
+          min: 1,
+          max: 6,
+          onValueChange,
+          decrementLabel: "Decrease",
+          incrementLabel: "Increase",
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.press(screen.getByTestId("row-increment"));
+    await user.clear(screen.getByTestId("row-input"));
+    await user.type(screen.getByTestId("row-input"), "42", { submitEditing: true });
+
+    expect(onValueChange.mock.calls).toEqual([[3], [6]]);
+  });
+
+  it("steps from the typed value when a button is pressed while the field keeps focus", async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    render(<ControlledStepper onValueChange={onValueChange} />);
+
+    await user.type(screen.getByTestId("row-input"), "4", { skipBlur: true });
+    await user.press(screen.getByTestId("row-decrement"));
+
+    expect(onValueChange.mock.calls).toEqual([[5]]);
+    expect(screen.getByTestId("row-input")).toHaveDisplayValue("5");
   });
 
   it("reports what is typed in the text input and submits it", async () => {
@@ -217,6 +280,23 @@ describe("SettingsRow", () => {
     expect(onSelectLink).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the description link under the row, out of its fixed height", async () => {
+    const user = userEvent.setup();
+    const onSelectLink = jest.fn();
+    render(
+      <SettingsRow
+        title="MEV protection"
+        description="Enable for more reliable transactions on Ethereum."
+        descriptionLink={{ label: "Learn more", onSelect: onSelectLink }}
+        testID="mev-row"
+      />,
+    );
+
+    expect(within(screen.getByTestId("mev-row")).queryByText("Learn more")).toBeNull();
+    await user.press(screen.getByText("Learn more"));
+    expect(onSelectLink).toHaveBeenCalledTimes(1);
+  });
+
   it("shows a value", () => {
     render(<SettingsRow title="Version" trailing={{ type: "value", text: "4.2.0" }} />);
 
@@ -292,6 +372,35 @@ describe("SettingsRow", () => {
     expect(screen.getByText("BTC")).toBeVisible();
   });
 
+  it("shows the visual of each option, and of the selected one on the select", async () => {
+    const user = userEvent.setup();
+    render(
+      <SettingsRow
+        title="Crypto assets"
+        trailing={{
+          type: "select",
+          value: "bitcoin",
+          options: [
+            { value: "bitcoin", label: "Bitcoin", leading: <View testID="bitcoin-icon" /> },
+            { value: "ethereum", label: "Ethereum", leading: <View testID="ethereum-icon" /> },
+          ],
+          onSelectOption: jest.fn(),
+        }}
+      />,
+    );
+
+    const trigger = screen.getByLabelText("Crypto assets");
+    expect(within(trigger).getByTestId("bitcoin-icon")).toBeVisible();
+
+    await user.press(trigger);
+    const [content] = screen.UNSAFE_root.findAll(
+      (node: Readonly<{ props: Readonly<{ renderItem?: unknown }> }>) =>
+        typeof node.props.renderItem === "function",
+    );
+    render(content.props.renderItem({ value: "ethereum", label: "Ethereum" }));
+    expect(screen.getByTestId("ethereum-icon")).toBeVisible();
+  });
+
   it("runs the button action", async () => {
     const user = userEvent.setup();
     const onSelect = jest.fn();
@@ -318,5 +427,45 @@ describe("SettingsRow", () => {
     await user.press(screen.getByTestId("support"));
 
     expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the action buttons and the items of the more menu sheet", async () => {
+    const user = userEvent.setup();
+    const onOpen = jest.fn();
+    const onDelete = jest.fn();
+    render(
+      <SettingsRow
+        title="My dapp"
+        trailing={{
+          type: "actions",
+          buttons: [{ label: "Open", onSelect: onOpen, appearance: "accent" }],
+          menu: {
+            label: "More actions",
+            items: [
+              { label: "Export", onSelect: jest.fn(), testID: "row-export" },
+              { label: "Delete", onSelect: onDelete, appearance: "red", testID: "row-delete" },
+            ],
+          },
+        }}
+        testID="row"
+      />,
+    );
+
+    await user.press(screen.getByText("Open"));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    const menuButton = screen.getByTestId("row-menu");
+    expect(menuButton).toHaveProp("accessibilityLabel", "More actions");
+    await user.press(menuButton);
+    expect(screen.getByTestId("row-menu-sheet")).toHaveProp("accessibilityState", {
+      expanded: true,
+    });
+    expect(screen.getByTestId("row-delete")).toHaveProp("appearance", "red");
+
+    await user.press(screen.getByTestId("row-delete"));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("row-menu-sheet")).toHaveProp("accessibilityState", {
+      expanded: false,
+    });
   });
 });

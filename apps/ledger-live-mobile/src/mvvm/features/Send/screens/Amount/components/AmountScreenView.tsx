@@ -1,6 +1,6 @@
 import React, { useCallback, useState, type ReactNode } from "react";
-import { ScrollView, View, type LayoutChangeEvent } from "react-native";
-import { Button, Divider } from "@ledgerhq/lumen-ui-rnative";
+import { Keyboard, ScrollView, View, type LayoutChangeEvent } from "react-native";
+import { Button } from "@ledgerhq/lumen-ui-rnative";
 import { LedgerLogo } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useStyleSheet, useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { AmountInputSection, getAmountInputCompactSaving } from "./AmountInputSection";
@@ -96,6 +96,12 @@ export function AmountScreenView({ viewModel, feesFooterRow }: AmountScreenViewP
     [viewModel.amountInput],
   );
 
+  const { onPress: onReviewPress } = viewModel.reviewButton;
+  const handleReviewPress = useCallback(() => {
+    Keyboard.dismiss();
+    onReviewPress();
+  }, [onReviewPress]);
+
   return (
     <View style={styles.container}>
       <View style={styles.flexible} onLayout={onAvailableLayout}>
@@ -125,7 +131,6 @@ export function AmountScreenView({ viewModel, feesFooterRow }: AmountScreenViewP
                 sponsoredRentNotice={viewModel.sponsoredRentNotice}
               />
               {feesFooterRow}
-              <Divider />
             </View>
 
             {!pinQuickActions && quickActions}
@@ -152,7 +157,7 @@ export function AmountScreenView({ viewModel, feesFooterRow }: AmountScreenViewP
           }
           appearance="base"
           size="lg"
-          onPress={viewModel.reviewButton.onPress}
+          onPress={handleReviewPress}
           disabled={viewModel.reviewButton.disabled}
           loading={viewModel.reviewButton.loading}
           icon={viewModel.reviewButton.showIcon ? LedgerLogo : undefined}

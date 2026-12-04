@@ -16,7 +16,8 @@ export type ReceiveNoticeId =
   | "tronInactiveAccount"
   | "tezosDelegation"
   | "zcashPrivateNotEnabled"
-  | "hederaTokenAssociation";
+  | "hederaTokenAssociation"
+  | "xrpAddToken";
 
 /** What a coin family adds to the receive address screen, on top of the account data kinds. */
 export type ReceiveFamilyConfig = Readonly<{

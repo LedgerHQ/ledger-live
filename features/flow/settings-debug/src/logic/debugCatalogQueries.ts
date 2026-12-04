@@ -2,6 +2,7 @@ import {
   DEBUG_ENTRIES,
   DEBUG_SECTIONS,
   SETTINGS_DEBUG_ROWS,
+  type DebugEntryId,
   type DebugEntryNode,
   type DebugNode,
   type DebugSectionId,
@@ -10,9 +11,7 @@ import {
 import { DEBUG_NODES } from "../model/debugNodes";
 import type { DebugPlatform, DebugTag, SettingsDebugRowId } from "../model/debugVocabulary";
 
-const SECTIONS_WITH_SETTINGS_ROWS: ReadonlySet<DebugSectionId> = new Set(
-  Object.values(SETTINGS_DEBUG_ROWS).map(({ section }) => section),
-);
+const SETTINGS_ROWS = Object.values(SETTINGS_DEBUG_ROWS);
 const NODES_BY_ID: ReadonlyMap<string, DebugNode> = new Map(
   DEBUG_NODES.map(node => [node.id, node]),
 );
@@ -33,6 +32,10 @@ export function getEntriesOfSection(
   return DEBUG_ENTRIES.filter(entry => entry.parent === section && isAvailableOn(entry, platform));
 }
 
+export function getSectionOfEntry(entry: DebugEntryId): DebugSectionId | undefined {
+  return DEBUG_ENTRIES.find(({ id }) => id === entry)?.parent;
+}
+
 export function isSortedByTitle(section: DebugSectionId): boolean {
   return DEBUG_SECTIONS.some(({ id, toolOrder }) => id === section && toolOrder === "alphabetical");
 }
@@ -41,9 +44,16 @@ export function isSettingsRowOfSection(row: SettingsDebugRowId, section: DebugSe
   return SETTINGS_DEBUG_ROWS[row].section === section;
 }
 
+function hasSettingsRowOn(section: DebugSectionId, platform: DebugPlatform): boolean {
+  return SETTINGS_ROWS.some(row => {
+    const platforms: readonly DebugPlatform[] = row.platforms;
+    return row.section === section && platforms.includes(platform);
+  });
+}
+
 export function getVisibleSections(platform: DebugPlatform): readonly DebugSectionNode[] {
   return DEBUG_SECTIONS.filter(
-    ({ id }) => SECTIONS_WITH_SETTINGS_ROWS.has(id) || getEntriesOfSection(id, platform).length > 0,
+    ({ id }) => hasSettingsRowOn(id, platform) || getEntriesOfSection(id, platform).length > 0,
   );
 }
 

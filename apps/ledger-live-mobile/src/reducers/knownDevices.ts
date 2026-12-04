@@ -126,6 +126,7 @@ const knownDevicesSlice = createSlice({
   name: "knownDevices",
   initialState: INITIAL_STATE,
   reducers: {
+    forgetAllKnownDevices: () => INITIAL_STATE,
     importKnownDevices: (_state, action: PayloadAction<KnownDevicesState>) => action.payload,
     addKnownDevice: (state, action: PayloadAction<KnownDevice>) => {
       upsertKnownDeviceById(state, action.payload);
@@ -173,6 +174,7 @@ const knownDevicesSlice = createSlice({
 });
 
 export const {
+  forgetAllKnownDevices,
   importKnownDevices,
   addKnownDevice,
   upsertKnownDevice,

@@ -17,7 +17,7 @@ export function useSettingsDevTools(navigation: SettingsNavigation): SettingsHom
   return useMemo(
     () => ({
       onOpenDeveloper: isDevToolsVisible
-        ? () => navigation.navigate(ScreenName.DeveloperSettings)
+        ? () => navigation.navigate(ScreenName.SettingsSection, { section: "developer" })
         : undefined,
       onOpenDebug: isDevToolsVisible
         ? () => navigation.navigate(ScreenName.SettingsSection, { section: "debug" })

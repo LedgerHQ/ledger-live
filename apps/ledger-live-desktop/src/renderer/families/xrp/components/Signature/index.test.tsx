@@ -5,6 +5,7 @@ import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/famil
 import type { Operation, SignedOperation } from "@ledgerhq/types-live";
 import { buildDeviceInitializationInput } from "LLD/components/DeviceIntentExecutor";
 import { XRP_ACCOUNT } from "../../__mocks__/account.mock";
+import { xrpIouToken } from "../../__mocks__/currency.mock";
 import { SignatureSteps } from "./index";
 import { useSignatureSteps } from "./useSignatureSteps";
 
@@ -48,7 +49,13 @@ const transaction = { family: "xrp" } as Transaction;
 const status = { errors: {}, warnings: {} } as TransactionStatus;
 
 function Signing({ errorTitle }: Readonly<{ errorTitle?: string }>) {
-  const signature = useSignatureSteps(XRP_ACCOUNT, transaction, status);
+  const signature = useSignatureSteps({
+    action: "add",
+    account: XRP_ACCOUNT,
+    token: xrpIouToken,
+    transaction,
+    status,
+  });
 
   return (
     <Dialog open>
@@ -58,6 +65,8 @@ function Signing({ errorTitle }: Readonly<{ errorTitle?: string }>) {
           signature={signature}
           successTitle="Done"
           errorTitle={errorTitle}
+          trackCategory="XRP add token"
+          trackNames={{ success: "Step Confirmed", error: "Step Confirmation Error" }}
           onClose={() => {}}
         />
       </DialogContent>

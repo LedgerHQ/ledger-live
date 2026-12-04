@@ -28,9 +28,15 @@ describe("toReceiveNotices", () => {
       expect.objectContaining({
         id: "hederaTokenAssociation",
         tone: "info",
-        hasGateAction: true,
+        gateAction: "associateToken",
         learnMoreUrl: RECEIVE_URLS.hederaTokenAssociation,
       }),
+    ]);
+  });
+
+  it("gives the XRP notice a gate action", () => {
+    expect(toReceiveNotices({ familyNotices: ["xrpAddToken"], canVerifyOnDevice: true })).toEqual([
+      { id: "xrpAddToken", tone: "info", gateAction: "addToken" },
     ]);
   });
 

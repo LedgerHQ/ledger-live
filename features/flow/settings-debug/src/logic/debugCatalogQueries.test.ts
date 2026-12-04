@@ -47,6 +47,34 @@ describe("isSortedByTitle", () => {
       "featuresAndFlows",
     ]);
   });
+
+  it("lists the desktop tools of Features and flows", () => {
+    expect(getEntriesOfSection("featuresAndFlows", "desktop").map(({ id }) => id)).toEqual([
+      "startTour",
+      "lottie",
+      "deviceIntentExecutor",
+      "infoState",
+      "deviceActionContent",
+      "installSetOfApps",
+      "largeScreenUpsell",
+      "customLockScreen",
+      "postOnboarding",
+      "deviceSimulation",
+      "contentCards",
+      "genericAwarenessModal",
+      "analyticsConsentQa",
+    ]);
+  });
+
+  it("leaves the DevTools shortcuts and the legacy menu as the tools of Configuration", () => {
+    expect(getEntriesOfSection("configuration", "mobile").map(({ id }) => id)).toEqual([
+      "featureFlags",
+      "appToggles",
+      "env",
+      "coinConfig",
+      "moreConfiguration",
+    ]);
+  });
 });
 
 describe("getVisibleSections", () => {
@@ -60,9 +88,21 @@ describe("getVisibleSections", () => {
       "featuresAndFlows",
       "configuration",
       "connectivity",
+      "debugging",
       "information",
       "generators",
     ]);
+  });
+});
+
+describe("the JS thread monitor row", () => {
+  it("shows Performance on mobile only", () => {
+    expect(getVisibleSections("mobile").map(({ id }) => id)).toContain("performance");
+    expect(getVisibleSections("desktop").map(({ id }) => id)).not.toContain("performance");
+  });
+
+  it("is a row of Performance", () => {
+    expect(isSettingsRowOfSection("jsThreadMonitor", "performance")).toBe(true);
   });
 });
 
@@ -72,7 +112,7 @@ describe("isOpenableMenu", () => {
   });
 
   it("rejects a section the platform hides, a redirect section and anything else", () => {
-    expect(isOpenableMenu("debugging", "desktop")).toBe(false);
+    expect(isOpenableMenu("performance", "desktop")).toBe(false);
     expect(isOpenableMenu("devtools", "mobile")).toBe(false);
     expect(isOpenableMenu("unknown", "mobile")).toBe(false);
   });
@@ -98,6 +138,15 @@ describe("isAvailableOn", () => {
     expect(isAvailableOn(logs, "mobile")).toBe(true);
     expect(isAvailableOn(logs, "desktop")).toBe(false);
     expect(isAvailableOn(devTools, "desktop")).toBe(true);
+  });
+
+  it("keeps a desktop tool off mobile", () => {
+    const genericAwarenessModal = findDebugNode("genericAwarenessModal");
+
+    if (genericAwarenessModal?.kind !== "entry") throw new Error("missing entry");
+
+    expect(isAvailableOn(genericAwarenessModal, "desktop")).toBe(true);
+    expect(isAvailableOn(genericAwarenessModal, "mobile")).toBe(false);
   });
 });
 

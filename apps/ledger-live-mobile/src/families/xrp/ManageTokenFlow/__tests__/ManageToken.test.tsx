@@ -114,7 +114,7 @@ describe("XRP Manage assets", () => {
     const transferFee = await screen.findByText("0.5%");
 
     expect(transferFee).toBeVisible();
-    expect(await screen.findByText(/0\.3 XRP/)).toBeVisible();
+    expect(await screen.findByText(/0\.300000 XRP/)).toBeVisible();
   });
 
   it("shows a skeleton until the transfer fee loads", async () => {
@@ -146,7 +146,7 @@ describe("XRP Manage assets", () => {
 
   it("shows an error instead of the last locked amount when a refetch fails", async () => {
     const { store } = renderManageToken(makeAccountWithIssuer("rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"));
-    expect(await screen.findByText(/0\.3 XRP/)).toBeVisible();
+    expect(await screen.findByText(/0\.300000 XRP/)).toBeVisible();
 
     jest.mocked(getNetworkReservesForCurrency).mockRejectedValueOnce(new Error("timeout"));
     await act(async () => {
@@ -160,7 +160,7 @@ describe("XRP Manage assets", () => {
     const lockedAmount = await screen.findByText("Couldn't load");
 
     expect(lockedAmount).toBeVisible();
-    expect(screen.queryByText(/0\.3 XRP/)).toBeNull();
+    expect(screen.queryByText(/0\.300000 XRP/)).toBeNull();
   });
 
   it("shows an error for the transfer fee when it can't be fetched", async () => {
@@ -230,7 +230,7 @@ describe("XRP Manage assets", () => {
   it("lists an MPT token with Delete only, without limit, rippling or Edit", async () => {
     renderManageToken({ ...XRP_ACCOUNT, subAccounts: [XRP_MPT_TOKEN_ACCOUNT] });
 
-    const tokenType = await screen.findByText("Multi-Purpose Token (MPT)");
+    const tokenType = await screen.findByText("Multi-Purpose Token");
 
     expect(tokenType).toBeVisible();
     expect(screen.queryByText("Rippling")).toBeNull();

@@ -1,12 +1,7 @@
 import type { SignerContext as FrameworkSignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import type {
-  BitcoinCreateTransactionLike,
-  PcztTransaction,
-  SignPcztTransactionResult,
-  ZcashAddress,
-  ZcashShieldedAddress,
-  ZcashViewKey,
-} from "@ledgerhq/live-signer-zcash";
+import type { PcztTransaction, SignPcztTransactionResult } from "@ledgerhq/device-signer-kit-zcash";
+
+export type { PcztTransaction, SignPcztTransactionResult };
 
 // Option D: coin-zcash carries its own signer type contracts instead of
 // importing them from @ledgerhq/coin-bitcoin. Unlike coin-bitcoin's
@@ -25,6 +20,82 @@ export type BitcoinAddress = {
   publicKey: string;
   bitcoinAddress: string;
   chainCode: string;
+};
+
+export type ZcashAddress = {
+  publicKey: string;
+  address: string;
+  chainCode: string;
+};
+
+export type ZcashViewKey = {
+  viewKey: string;
+};
+
+export type ZcashShieldedAddress = {
+  address: string;
+};
+
+/**
+ * Structural mirror of the previous-transaction shape produced by the Bitcoin
+ * signer's `splitTransaction` (`@ledgerhq/coin-bitcoin`'s `SignerTransaction`).
+ */
+export type SignerTransactionLike = {
+  version: Uint8Array;
+  inputs: {
+    prevout: Uint8Array;
+    script: Uint8Array;
+    sequence: Uint8Array;
+    tree?: Uint8Array;
+  }[];
+  outputs?: { amount: Uint8Array; script: Uint8Array }[];
+  locktime?: Uint8Array;
+  timestamp?: Uint8Array;
+  nVersionGroupId?: Uint8Array;
+  nExpiryHeight?: Uint8Array;
+  extraData?: Uint8Array;
+  // Raw hex of the source transaction. Set by the Zcash createSigner wrapper
+  // around splitTransaction so toLegacyTransaction can populate
+  // serializedPreviousTransactionOverride — required for any source tx that
+  // carries a shielded bundle (Orchard), whose bytes are stripped by
+  // serializeTransaction, causing the device to compute a wrong ZIP-244 txid.
+  rawTxHex?: string;
+};
+
+/**
+ * Structural mirror of `@ledgerhq/coin-bitcoin`'s `CreateTransaction` (the
+ * argument of `BitcoinSigner.createPaymentTransaction`). Only the fields the
+ * Zcash transparent signing flow needs are modelled. The 5th element of each
+ * input tuple is the previous output's block height — the DMK signer derives
+ * the Zcash consensus branch id from it.
+ */
+export type BitcoinCreateTransactionLike = {
+  inputs: Array<
+    [
+      SignerTransactionLike,
+      number,
+      string | null | undefined,
+      number | null | undefined,
+      (number | null | undefined)?,
+    ]
+  >;
+  associatedKeysets: string[];
+  changePath?: string;
+  outputScriptHex: string;
+  lockTime?: number;
+  blockHeight?: number;
+  sigHashType?: number;
+  segwit?: boolean;
+  additionals: string[];
+  expiryHeight?: Uint8Array;
+  /**
+   * Network the transaction belongs to; the signer picks the consensus branch id
+   * from that network's activation heights. Mainnet when omitted.
+   */
+  network?: "mainnet" | "testnet";
+  onDeviceStreaming?: (arg: { progress: number; total: number; index: number }) => void;
+  onDeviceSignatureRequested?: () => void;
+  onDeviceSignatureGranted?: () => void;
 };
 
 export interface BitcoinSigner {

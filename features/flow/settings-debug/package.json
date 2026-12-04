@@ -11,6 +11,7 @@
       "react-native": "./src/index.native.ts",
       "default": "./src/index.ts"
     },
+    "./native": "./src/nativeExports.native.ts",
     "./web": "./src/webExports.web.ts",
     "./package.json": "./package.json"
   },
@@ -24,6 +25,7 @@
     "coverage": "jest --coverage"
   },
   "devDependencies": {
+    "@ledgerhq/crypto-icons": "catalog:",
     "@ledgerhq/lumen-design-core": "catalog:",
     "@ledgerhq/lumen-ui-react": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
@@ -53,10 +55,12 @@
   "dependencies": {
     "@domain/entity-client-identity": "workspace:*",
     "@features/flow-settings": "workspace:*",
+    "@features/platform-device-onboarding": "workspace:*",
     "@shared/clipboard": "workspace:*",
     "@shared/i18n": "workspace:*"
   },
   "peerDependencies": {
+    "@ledgerhq/crypto-icons": "catalog:",
     "@ledgerhq/lumen-design-core": "catalog:",
     "@ledgerhq/lumen-ui-react": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
@@ -64,6 +68,9 @@
     "react-native": "catalog:"
   },
   "peerDependenciesMeta": {
+    "@ledgerhq/crypto-icons": {
+      "optional": true
+    },
     "react-native": {
       "optional": true
     },

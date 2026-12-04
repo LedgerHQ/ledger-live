@@ -31,6 +31,7 @@ export const SEND_STEP_CONFIGS: Record<SendFlowStep, SendStepConfig> = {
   [SEND_FLOW_STEP.BALANCE_TYPE_SYNC]: {
     id: SEND_FLOW_STEP.BALANCE_TYPE_SYNC,
     canGoBack: false,
+    floating: true,
     showHeaderRight: false,
     showTitle: false,
   },

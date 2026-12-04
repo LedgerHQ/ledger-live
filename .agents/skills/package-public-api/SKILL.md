@@ -37,8 +37,8 @@ through any number of files, resolved as the web and native bundlers do, and it 
 source file named in `package.json#exports`, under any condition. Test support entries (a subpath
 segment starting with `test` or `mock`) are left out. Such a module may declare
 anything, but it re-exports like a barrel: `export *` from a relative file and an optional default
-re-export only. So `export * from "./exports"` in the index with the sorting or the proxy in
-`exports.ts` fails the same way (`hidden-barrel`, `cross-package-reexport`, …).
+re-export only. The `export *` list of an entry lives in the entry, never in a module next to it
+that the entry re-exports whole, whatever its name; each platform entry holds its own list.
 
 ## Where a barrel may sit
 

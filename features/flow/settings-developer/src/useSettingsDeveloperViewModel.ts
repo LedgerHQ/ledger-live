@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSettingsDeveloperLabels } from "./copy/useSettingsDeveloperLabels";
 import { useCatalogProviderRow } from "./useCatalogProviderRow";
+import { useLocalAppRows } from "./useLocalAppRows";
 import type {
   SettingsDeveloperProps,
   SettingsDeveloperRowViewProps,
@@ -19,9 +20,10 @@ export function useSettingsDeveloperViewModel({
   port,
   testID,
 }: SettingsDeveloperProps): SettingsDeveloperViewProps {
-  const { values, setValue, applyExchangeProviderInfo } = port;
+  const { values, setValue, applyExchangeProviderInfo, openCalReference } = port;
   const labels = useSettingsDeveloperLabels();
   const catalogProviderRow = useCatalogProviderRow({ port, labels });
+  const localAppRows = useLocalAppRows({ port, labels });
   const [providerInfo, setProviderInfo] = useState("");
   const [isProviderInfoApplied, setIsProviderInfoApplied] = useState(false);
 
@@ -98,17 +100,33 @@ export function useSettingsDeveloperViewModel({
         testID: "settings-developer-mock-app-update",
       },
       catalogProviderRow,
-      {
-        id: "enablePlatformDevTools",
-        title: labels.enablePlatformDevTools.title,
-        description: labels.enablePlatformDevTools.description,
-        trailing: {
-          type: "toggle",
-          value: values.enablePlatformDevTools,
-          onToggle: toggle("enablePlatformDevTools"),
-        },
-        testID: "settings-developer-enable-platform-dev-tools",
-      },
+      ...(values.enablePlatformDevTools === undefined
+        ? []
+        : [
+            {
+              id: "enablePlatformDevTools" as const,
+              title: labels.enablePlatformDevTools.title,
+              description: labels.enablePlatformDevTools.description,
+              trailing: {
+                type: "toggle" as const,
+                value: values.enablePlatformDevTools,
+                onToggle: toggle("enablePlatformDevTools"),
+              },
+              testID: "settings-developer-enable-platform-dev-tools",
+            },
+          ]),
+      ...localAppRows,
+      ...(openCalReference
+        ? [
+            {
+              id: "calReference" as const,
+              title: labels.calReference.title,
+              description: labels.calReference.description,
+              trailing: { type: "chevron" as const, onSelect: openCalReference },
+              testID: "settings-developer-cal-reference",
+            },
+          ]
+        : []),
       {
         id: "exchangeDevMode",
         title: labels.exchangeDevMode.title,
@@ -157,6 +175,8 @@ export function useSettingsDeveloperViewModel({
       labels,
       values,
       catalogProviderRow,
+      localAppRows,
+      openCalReference,
       toggle,
       onToggleExchangeDevMode,
       providerInfo,
