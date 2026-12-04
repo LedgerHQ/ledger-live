@@ -25905,9 +25905,6 @@ importers:
       '@ledgerhq/device-signer-kit-ethereum':
         specifier: 'catalog:'
         version: 1.19.1(@ledgerhq/context-module@2.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
-      '@ledgerhq/hw-app-eth':
-        specifier: workspace:^
-        version: link:../ledgerjs/packages/hw-app-eth
       '@ledgerhq/hw-transport':
         specifier: 6.37.0
         version: 6.37.0
