@@ -1,0 +1,207 @@
+import { DeviceModelId } from "@ledgerhq/devices";
+import type {
+  DeviceOnboardingContext,
+  DeviceOnboardingExitReason,
+} from "@features/platform-device-onboarding";
+import { act, renderHook } from "tests/testSetup";
+import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
+import { useFunnelExits } from "./useFunnelExits";
+
+const mockNavigate = jest.fn();
+jest.mock("react-router", () => ({
+  ...jest.requireActual("react-router"),
+  useNavigate: () => mockNavigate,
+}));
+
+const mockRedirectToPostOnboarding = jest.fn();
+jest.mock("~/renderer/hooks/useAutoRedirectToPostOnboarding", () => ({
+  useRedirectToPostOnboardingCallback: () => mockRedirectToPostOnboarding,
+}));
+
+const mockExitOutcome = jest.fn();
+jest.mock("@features/flow-device-onboarding", () => ({
+  exitOutcome: (...args: unknown[]) => mockExitOutcome(...args),
+}));
+
+const context = {} as DeviceOnboardingContext;
+const device = { deviceId: "", modelId: DeviceModelId.stax, wired: true };
+const nano = { deviceId: "", modelId: DeviceModelId.nanoX, wired: true };
+
+function render({
+  wasReadOnlyAtEntry = true,
+  applyExits = true,
+  currentDevice = device,
+}: { wasReadOnlyAtEntry?: boolean; applyExits?: boolean; currentDevice?: typeof device } = {}) {
+  const onExit = jest.fn();
+  const onOfferLedgerSync = jest.fn();
+  const view = renderHook(
+    () => useFunnelExits({ wasReadOnlyAtEntry, applyExits, onExit, onOfferLedgerSync }),
+    {
+      initialState: {
+        devices: { currentDevice, devices: [currentDevice] },
+        settings: {
+          hasCompletedOnboarding: false,
+          lastOnboardedDevice: null,
+          hasBeenRedirectedToPostOnboarding: true,
+          hasBeenUpsoldRecover: true,
+        },
+      },
+    },
+  );
+  const leave = (reason: DeviceOnboardingExitReason) =>
+    act(() => view.result.current(reason, context));
+  return { ...view, leave, onExit, onOfferLedgerSync };
+}
+
+function settings(store: { getState: () => { settings: Record<string, unknown> } }) {
+  return store.getState().settings;
+}
+
+describe("useFunnelExits", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRedirectToPostOnboarding.mockReturnValue(true);
+    mockExitOutcome.mockReturnValue("done");
+  });
+
+  describe("applyExits off", () => {
+    it.each<DeviceOnboardingExitReason>([
+      "completed",
+      "offerLedgerSync",
+      "resumeFirmwareUpdate",
+      "legacyFallback",
+      "userQuit",
+    ])("only reports the %s exit", reason => {
+      const { leave, onExit, onOfferLedgerSync, store } = render({ applyExits: false });
+
+      leave(reason);
+
+      expect(onExit).toHaveBeenCalledWith({ reason, context });
+      expect(onOfferLedgerSync).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
+      expect(settings(store).hasCompletedOnboarding).toBe(false);
+      expect(settings(store).lastOnboardedDevice).toBeNull();
+    });
+  });
+
+  describe("applyExits on", () => {
+    it("completes onboarding on completed, then lands on the Recover upsell for a read-only user", () => {
+      const { leave, store } = render();
+
+      leave("completed");
+
+      expect(settings(store)).toMatchObject({
+        hasCompletedOnboarding: true,
+        lastOnboardedDevice: device,
+        hasBeenRedirectedToPostOnboarding: false,
+        hasBeenUpsoldRecover: false,
+        onboardingUseCase: OnboardingUseCase.connectDevice,
+      });
+      expect(mockRedirectToPostOnboarding).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("lands on the portfolio when the Recover upsell does not apply", () => {
+      mockRedirectToPostOnboarding.mockReturnValue(false);
+      const { leave } = render();
+
+      leave("completed");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+    });
+
+    it("does not touch the Recover state or redirect when the user was not read-only", () => {
+      const { leave, store } = render({ wasReadOnlyAtEntry: false });
+
+      leave("completed");
+
+      expect(settings(store)).toMatchObject({ hasCompletedOnboarding: true });
+      expect(settings(store).onboardingUseCase).not.toBe(OnboardingUseCase.connectDevice);
+      expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+    });
+
+    it("completes only once when several exits complete", () => {
+      const { leave } = render();
+
+      leave("completed");
+      leave("userQuit");
+
+      expect(mockRedirectToPostOnboarding).toHaveBeenCalledTimes(1);
+    });
+
+    it("hands the offer to the host", () => {
+      mockExitOutcome.mockReturnValue("syncOffer");
+      const { leave, onOfferLedgerSync, store } = render();
+
+      leave("offerLedgerSync");
+
+      expect(onOfferLedgerSync).toHaveBeenCalledTimes(1);
+      expect(settings(store).hasCompletedOnboarding).toBe(false);
+    });
+
+    it("opens the My Ledger firmware update", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave } = render();
+
+      leave("resumeFirmwareUpdate");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/manager?firmwareUpdate=true");
+    });
+
+    it("completes on legacyFallback when the outcome is done", () => {
+      const { leave, store } = render();
+
+      leave("legacyFallback");
+
+      expect(settings(store).hasCompletedOnboarding).toBe(true);
+    });
+
+    it("goes back on legacyFallback when the outcome is aborted", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave, store } = render();
+
+      leave("legacyFallback");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+      expect(settings(store).hasCompletedOnboarding).toBe(false);
+    });
+
+    it("sends a touchscreen to the sync onboarding on a legacy outcome", () => {
+      mockExitOutcome.mockReturnValue("legacy");
+      const { leave } = render();
+
+      leave("legacyFallback");
+
+      expect(mockNavigate).toHaveBeenCalledWith(`/onboarding/sync/${DeviceModelId.stax}`);
+    });
+
+    it("sends a Nano to the device selection on a legacy outcome", () => {
+      mockExitOutcome.mockReturnValue("legacy");
+      const { leave } = render({ currentDevice: nano });
+
+      leave("legacyFallback");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+    });
+
+    it("completes on userQuit when the outcome is done", () => {
+      const { leave, store } = render();
+
+      leave("userQuit");
+
+      expect(settings(store).hasCompletedOnboarding).toBe(true);
+    });
+
+    it("goes back on userQuit when the outcome is aborted", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave, store } = render();
+
+      leave("userQuit");
+
+      expect(settings(store).hasCompletedOnboarding).toBe(false);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+    });
+  });
+});

@@ -1,0 +1,208 @@
+import React from "react";
+import type { MemberCredentials, TrustchainResult } from "@ledgerhq/ledger-key-ring-protocol/types";
+import { act, render, renderHook } from "tests/testSetup";
+import { useLedgerSyncActivation } from "./useLedgerSyncActivation";
+
+type RunHandlers = {
+  onResult: (result: TrustchainResult) => void;
+  onJobStateChanged: (jobState: { type: string }) => void;
+};
+
+const credentials = { pubkey: "pubkey", privatekey: "privatekey" } as MemberCredentials;
+const trustchainResult = {
+  type: "created",
+  trustchain: { rootId: "rootId", applicationPath: "path", walletSyncEncryptionKey: "key" },
+} as unknown as TrustchainResult;
+
+let handlers: RunHandlers | null = null;
+let userCancel: (() => void) | null = null;
+let runMountCount = 0;
+let mockCredentials: MemberCredentials | null = credentials;
+let mockVisualPending = false;
+const mockTrackActivated = jest.fn();
+
+jest.mock("@features/platform-device-intent", () => ({
+  createIntent: (_definition: unknown, _input: unknown, runHandlers: RunHandlers) => {
+    handlers = runHandlers;
+    return {};
+  },
+}));
+
+jest.mock("@features/platform-intent-wallet-sync", () => ({
+  acceptLedgerSyncResult: (action: unknown) => (dispatch: (action: unknown) => void) => {
+    dispatch(action);
+    return true;
+  },
+}));
+
+jest.mock("LLD/features/WalletSync/deviceIntents/LedgerSyncIntentRun", () => ({
+  LedgerSyncIntentRun: ({
+    createRunIntent,
+    onUserCancel,
+  }: {
+    createRunIntent: () => unknown;
+    onUserCancel: () => void;
+  }) => {
+    React.useState(createRunIntent);
+    runMountCount += 1;
+    userCancel = onUserCancel;
+    return <div data-testid="ledger-sync-run" />;
+  },
+}));
+
+jest.mock("LLD/features/WalletSync/deviceIntents/addMemberIntent/intentLWDDefinition", () => ({
+  addMemberIntentLWDDefinition: {},
+}));
+jest.mock("LLD/features/WalletSync/deviceIntents/ledgerSyncResultOrder", () => ({
+  ledgerSyncResultOrder: {},
+}));
+jest.mock("LLD/features/WalletSync/deviceIntents/useCreateSessionSdk", () => ({
+  useCreateSessionSdk: () => jest.fn(),
+}));
+jest.mock("LLD/features/WalletSync/hooks/useInitMemberCredentials", () => ({
+  useInitMemberCredentials: () => ({ memberCredentials: mockCredentials }),
+}));
+jest.mock("LLD/features/WalletSync/hooks/useOnTrustchainJoined", () => ({
+  trackLedgerSyncActivated: () => mockTrackActivated(),
+}));
+jest.mock("LLD/features/WalletSync/components/WalletSyncContext", () => ({
+  useWalletSyncUserState: () => ({ visualPending: mockVisualPending }),
+}));
+
+const SETTLE_MS = 1000 + 1000 + 500;
+
+function renderActivation() {
+  return renderHook(() => useLedgerSyncActivation());
+}
+
+describe("useLedgerSyncActivation", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.clearAllMocks();
+    handlers = null;
+    userCancel = null;
+    runMountCount = 0;
+    mockCredentials = credentials;
+    mockVisualPending = false;
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("is idle and mounts no run before start", () => {
+    const { result } = renderActivation();
+
+    expect(result.current.status).toBe("idle");
+    expect(result.current.activationRun).toBeNull();
+  });
+
+  it("mounts the run on start and never reports synchronizing before the trustchain exists", () => {
+    const { result } = renderActivation();
+
+    act(() => result.current.start());
+    act(() => {
+      jest.advanceTimersByTime(SETTLE_MS * 2);
+    });
+
+    expect(result.current.status).toBe("running");
+    expect(result.current.activationRun).not.toBeNull();
+  });
+
+  it("reports synchronizing once the trustchain exists, then success after the watch loop settled", () => {
+    const { result } = renderActivation();
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+
+    act(() => handlers?.onResult(trustchainResult));
+
+    expect(result.current.status).toBe("synchronizing");
+    expect(result.current.activationRun).toBeNull();
+    expect(mockTrackActivated).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      jest.advanceTimersByTime(SETTLE_MS);
+    });
+
+    expect(result.current.status).toBe("success");
+  });
+
+  it("stays synchronizing while the watch loop is visually pending", () => {
+    mockVisualPending = true;
+    const { result } = renderActivation();
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+
+    act(() => handlers?.onResult(trustchainResult));
+    act(() => {
+      jest.advanceTimersByTime(SETTLE_MS);
+    });
+
+    expect(result.current.status).toBe("synchronizing");
+  });
+
+  it("tracks the activation once when the result is delivered twice", () => {
+    const { result } = renderActivation();
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+
+    act(() => handlers?.onResult(trustchainResult));
+    act(() => handlers?.onResult(trustchainResult));
+
+    expect(mockTrackActivated).toHaveBeenCalledTimes(1);
+  });
+
+  it("abandons when the job fails, a seed mismatch included", () => {
+    const { result } = renderActivation();
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+
+    act(() => handlers?.onJobStateChanged({ type: "failed" }));
+
+    expect(result.current.status).toBe("abandoned");
+    expect(result.current.activationRun).toBeNull();
+  });
+
+  it("keeps the run open when the device rejected, so the executor offers Retry", () => {
+    const { result } = renderActivation();
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+
+    act(() => handlers?.onJobStateChanged({ type: "device-rejected" }));
+
+    expect(result.current.status).toBe("running");
+  });
+
+  it("abandons when the user closes the run", () => {
+    const { result } = renderActivation();
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+
+    act(() => userCancel?.());
+
+    expect(result.current.status).toBe("abandoned");
+    expect(mockTrackActivated).not.toHaveBeenCalled();
+  });
+
+  it("starts a new run after an abandon", () => {
+    const { result } = renderActivation();
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+    act(() => userCancel?.());
+
+    act(() => result.current.start());
+
+    expect(result.current.status).toBe("running");
+    expect(result.current.activationRun).not.toBeNull();
+  });
+
+  it("waits for the member credentials before mounting the run", () => {
+    mockCredentials = null;
+    const { result } = renderActivation();
+
+    act(() => result.current.start());
+
+    expect(result.current.activationRun).toBeNull();
+    expect(runMountCount).toBe(0);
+  });
+});

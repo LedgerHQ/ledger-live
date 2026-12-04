@@ -1316,6 +1316,9 @@ importers:
       '@features/flow-contacts-list':
         specifier: workspace:^
         version: link:../../features/flow/flow-contacts-list
+      '@features/flow-device-onboarding':
+        specifier: workspace:^
+        version: link:../../features/flow/device-onboarding
       '@features/flow-fear-and-greed':
         specifier: workspace:^
         version: link:../../features/flow/fear-and-greed
