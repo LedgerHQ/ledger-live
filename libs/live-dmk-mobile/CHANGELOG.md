@@ -296,18 +296,4 @@
   - @ledgerhq/types-devices@7.1.0-next.0
   - @ledgerhq/live-dmk-shared@0.33.0-next.0
 
-## 0.29.8
-
-### Patch Changes
-
-- Updated dependencies [[`da3d09d`](https://github.com/LedgerHQ/ledger-live/commit/da3d09d75d7dcae659611cd371c48d75c03f7ae4)]:
-  - @shared/env@0.7.0
-
-## 0.29.8-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`da3d09d`](https://github.com/LedgerHQ/ledger-live/commit/da3d09d75d7dcae659611cd371c48d75c03f7ae4)]:
-  - @shared/env@0.7.0-next.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

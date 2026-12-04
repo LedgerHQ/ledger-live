@@ -160,20 +160,4 @@
   - @ledgerhq/coin-internet_computer@1.31.0
   - @ledgerhq/ledger-wallet-framework@3.5.0
 
-## 0.1.7-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68), [`5d2f40f`](https://github.com/LedgerHQ/ledger-live/commit/5d2f40f470f859960e43a2a08755a962796f6beb), [`e2134f5`](https://github.com/LedgerHQ/ledger-live/commit/e2134f5cffe4669ff5896e2b52904fe22218461b)]:
-  - @ledgerhq/coin-internet_computer@1.31.0-next.0
-  - @ledgerhq/ledger-wallet-framework@3.5.0-next.0
-
-## 0.1.6
-
-### Patch Changes
-
-- Updated dependencies [[`0c413f3`](https://github.com/LedgerHQ/ledger-live/commit/0c413f3dcf65071bf963933f446fc24c9711a996), [`5ddb9ab`](https://github.com/LedgerHQ/ledger-live/commit/5ddb9ab2874a6715d706042701e8b2242b1c14b9), [`c6a569d`](https://github.com/LedgerHQ/ledger-live/commit/c6a569d5848e6c0fd7973cb5ab7241b39d47f77b)]:
-  - @ledgerhq/coin-internet_computer@1.30.0
-  - @ledgerhq/ledger-wallet-framework@3.4.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

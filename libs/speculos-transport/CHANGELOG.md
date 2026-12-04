@@ -230,22 +230,4 @@
   - @shared/env@0.2.0-next.0
   - @ledgerhq/live-dmk-speculos@0.10.4-next.0
 
-## 0.10.9
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport-node-speculos@6.34.7
-  - @shared/env@0.1.1
-  - @ledgerhq/live-dmk-speculos@0.10.3
-
-## 0.10.9-next.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport-node-speculos@6.34.7-next.0
-  - @shared/env@0.1.1-next.0
-  - @ledgerhq/live-dmk-speculos@0.10.3-next.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

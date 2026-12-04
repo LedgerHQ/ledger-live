@@ -1,6 +1,6 @@
 ---
 "@features/flow-receive": minor
-"@features/flow-account-detail": patch
+"@features/flow-account-detail": minor
 "ledger-live-desktop": minor
 "live-mobile": minor
 ---

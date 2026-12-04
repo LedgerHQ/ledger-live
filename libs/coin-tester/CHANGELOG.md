@@ -178,18 +178,4 @@
 - Updated dependencies [[`adbabc7`](https://github.com/LedgerHQ/ledger-live/commit/adbabc7d3b7ed8915503120a027d19304adc1fc8), [`aadb3d5`](https://github.com/LedgerHQ/ledger-live/commit/aadb3d57f5719cc2cc397975eafec8094b160afe)]:
   - @ledgerhq/live-dmk-speculos@0.3.0-next.0
 
-## 0.13.1
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/live-dmk-speculos@0.2.1
-
-## 0.13.1-hotfix.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/live-dmk-speculos@0.2.1-hotfix.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

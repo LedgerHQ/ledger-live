@@ -262,20 +262,4 @@
   - @domain/entity-currency@0.4.4-next.0
   - @domain/entity-currency-token@0.5.3-next.0
 
-## 0.5.1
-
-### Patch Changes
-
-- Updated dependencies [[`da3d09d`](https://github.com/LedgerHQ/ledger-live/commit/da3d09d75d7dcae659611cd371c48d75c03f7ae4)]:
-  - @shared/env@0.7.0
-  - @shared/api-services@0.7.0
-
-## 0.5.1-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`da3d09d`](https://github.com/LedgerHQ/ledger-live/commit/da3d09d75d7dcae659611cd371c48d75c03f7ae4)]:
-  - @shared/env@0.7.0-next.0
-  - @shared/api-services@0.7.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

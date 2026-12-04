@@ -214,20 +214,4 @@
   - @domain/api-aggregated-assets@0.5.2-next.0
   - @domain/entity-currency@0.4.4-next.0
 
-## 0.5.3
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @domain/api-aggregated-assets@0.5.1
-  - @features/platform-env@0.3.1
-
-## 0.5.3-next.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @domain/api-aggregated-assets@0.5.1-next.0
-  - @features/platform-env@0.3.1-next.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->
