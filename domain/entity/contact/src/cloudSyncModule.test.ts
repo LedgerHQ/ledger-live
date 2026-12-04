@@ -1,5 +1,5 @@
 import { describeCloudSyncModuleContract } from "@shared/cloud-sync-module/moduleRequirements";
-import { ContactsDistantSchema, contactsSyncModule } from "./module";
+import { ContactsDistantSchema, contactsSyncModule } from "./cloudSyncModule";
 import {
   mockContact,
   mockContactAddress,
@@ -8,8 +8,8 @@ import {
   mockMeContact,
   mockMeContactWithAddresses,
   mockPopulatedContacts,
-} from "../schema.mock";
-import type { Contact } from "../types";
+} from "./schema.mock";
+import type { Contact } from "./types";
 
 function toWire(contacts: Contact[]) {
   return ContactsDistantSchema.parse(
