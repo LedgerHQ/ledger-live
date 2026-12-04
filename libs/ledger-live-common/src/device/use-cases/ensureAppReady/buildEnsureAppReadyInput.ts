@@ -11,6 +11,7 @@ export type BuildEnsureAppReadyInputParams = {
   flow?: FlowName;
   currencyName?: string;
   skipWrongDeviceCheck?: boolean;
+  minVersion?: string;
 };
 
 /**
@@ -54,6 +55,7 @@ export async function buildEnsureAppReadyInput(
 
   return {
     ...baseInput,
+    ...(params.minVersion !== undefined && { minVersion: params.minVersion }),
     expectedAccount,
     deprecation,
   };

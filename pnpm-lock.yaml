@@ -402,6 +402,9 @@ catalogs:
     '@ledgerhq/zcash-utils-win32-x64-msvc':
       specifier: 2.11.0
       version: 2.11.0
+    '@noble/ciphers':
+      specifier: 2.4.0
+      version: 2.4.0
     '@noble/curves':
       specifier: 2.4.0
       version: 2.4.0
@@ -16393,6 +16396,15 @@ importers:
       '@domain/entity-agent-intent-identity':
         specifier: workspace:*
         version: link:../../../domain/entity/agent-intent-identity
+      '@noble/ciphers':
+        specifier: 'catalog:'
+        version: 2.4.0
+      '@noble/curves':
+        specifier: 'catalog:'
+        version: 2.4.0
+      '@noble/hashes':
+        specifier: 'catalog:'
+        version: 1.8.0
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -16415,6 +16427,9 @@ importers:
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
