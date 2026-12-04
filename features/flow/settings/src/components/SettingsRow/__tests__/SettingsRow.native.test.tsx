@@ -280,6 +280,22 @@ describe("SettingsRow", () => {
     expect(onSelectLink).toHaveBeenCalledTimes(1);
   });
 
+  it("ends the description with its link so the row keeps its height", async () => {
+    const user = userEvent.setup();
+    const onSelectLink = jest.fn();
+    render(
+      <SettingsRow
+        title="MEV protection"
+        description="Enable for more reliable transactions on Ethereum."
+        descriptionLink={{ label: "Learn more", onSelect: onSelectLink }}
+      />,
+    );
+
+    const description = screen.UNSAFE_getByProps({ numberOfLines: 2 });
+    await user.press(within(description).getByText("Learn more"));
+    expect(onSelectLink).toHaveBeenCalledTimes(1);
+  });
+
   it("shows a value", () => {
     render(<SettingsRow title="Version" trailing={{ type: "value", text: "4.2.0" }} />);
 
