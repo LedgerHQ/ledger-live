@@ -31,9 +31,9 @@ describe("ToolShell", () => {
     expect(screen.getByText("Manage feature flags")).toBeInTheDocument();
   });
 
-  it("renders the owner tag when provided", () => {
+  it("hides the owner tag when owner metadata is provided", () => {
     render(<ToolShell tool={{ ...baseTool, owner: "wallet-api" }} onBack={jest.fn()} />);
-    expect(screen.getByText("wallet-api")).toBeInTheDocument();
+    expect(screen.queryByText("wallet-api")).not.toBeInTheDocument();
   });
 
   it("renders the tool component and forwards host-provided props via context", () => {
