@@ -30,6 +30,7 @@ import { lldRTKApiReducers, LLDRTKApiState } from "./rtkQueryApi";
 import { accountAliasSlice, type AccountAliasState } from "@domain/entity-account-alias";
 import agentIntentIdentityReducer, {
   AGENT_INTENT_IDENTITY_KEY,
+  redactAgentIntentIdentityAction,
   type AgentIntentIdentityState,
 } from "@domain/entity-agent-intent-identity";
 import { identitiesSlice, type IdentitiesState } from "@domain/entity-client-identity";
@@ -275,7 +276,7 @@ const appReducer = combineReducers({
   payCardLoginIntro: payCardLoginIntroSlice.reducer,
   ...lldRTKApiReducers,
   ...(getEnv("PLAYWRIGHT_RUN") && {
-    lastAction: (_: unknown, action: PayloadAction) => action,
+    lastAction: (_: unknown, action: PayloadAction) => redactAgentIntentIdentityAction(action),
   }),
 });
 
