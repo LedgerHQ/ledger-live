@@ -21,6 +21,16 @@ import {
   useAfterDelay,
   useSeededFunnelTracking,
   useUnseededFunnelTracking,
+  blockBack,
+  quitOrLeaveSession,
+  setupQuit,
+  genuineCheckCompleted,
+  leaveRules,
+  quitConfirmationWhileUnlocked,
+  type HeldState,
+  isHoldingLockedScreen,
+  nextHeldState,
+  awaitingSessionAfterFirmwareUpdateState,
 } from "@features/flow-device-onboarding";
 import {
   deviceReportsRecoveryKey,
@@ -58,19 +68,7 @@ import {
 } from "LLM/features/DeviceOnboarding/utils/deviceOff";
 import { selectPairedKnownDevices } from "LLM/features/DeviceOnboarding/utils/pairedDevice";
 import { useRestoreDismissal, useUnseededFunnelViewModel } from "./useUnseededFunnelViewModel";
-import {
-  awaitingSessionAfterFirmwareUpdateState,
-  type DeviceOnboardingFunnelModel,
-} from "./funnelModel";
-import {
-  blockBack,
-  quitOrLeaveSession,
-  setupQuit,
-  genuineCheckCompleted,
-  leaveRules,
-  quitConfirmationWhileUnlocked,
-} from "./funnelLeave";
-import { type HeldState, isHoldingLockedScreen, nextHeldState } from "./heldScreen";
+import { type DeviceOnboardingFunnelModel } from "./funnelModel";
 import {
   successScreen,
   earlyScreen,
@@ -82,7 +80,7 @@ import {
 } from "./funnelScreens";
 import { useRestoreRecoverHandoff } from "./useRestoreRecoverHandoff";
 
-export type { DeviceOnboardingFunnelModel, QuitConfirmationModel } from "./funnelModel";
+export type { DeviceOnboardingFunnelModel } from "./funnelModel";
 
 /** Dedicated so Braze can tell a deferred Recover from a plain skip. The tracking-plan name is still open. */
 const recoverDeferredEvent = "recover_deferred_from_new_seed";

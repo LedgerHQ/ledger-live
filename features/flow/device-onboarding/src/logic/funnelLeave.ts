@@ -4,8 +4,9 @@ import {
   isHeldBackUpdatePending,
   SeedPath,
 } from "@features/platform-device-onboarding";
-import { type DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
-import { awaitingSessionAfterFirmwareUpdateState, type QuitConfirmationModel } from "./funnelModel";
+import type { OnboardingRun } from "@features/platform-device-onboarding";
+import type { QuitConfirmationModel } from "../types";
+import { awaitingSessionAfterFirmwareUpdateState } from "./sessionStates";
 
 export type BackEvent = {
   preventDefault: () => void;
@@ -38,7 +39,7 @@ export function showsUnseededSuccess({
   return unseeded && state === "done" && seedPath !== SeedPath.NewSeed;
 }
 
-export function isRunning({ status, state }: LeaveActions) {
+function isRunning({ status, state }: LeaveActions) {
   return status === "running" || state === "awaitingSession";
 }
 
@@ -103,14 +104,14 @@ export function setupQuit(
   return actions.quitMachine;
 }
 
-export function genuineCheckCompleted(context: DeviceOnboardingSession["context"]): boolean {
+export function genuineCheckCompleted(context: OnboardingRun["context"]): boolean {
   return context?.verdictMatchesSession === true;
 }
 
 /** When leaving asks first, and whether the held-back update still waits for an answer. */
 export function leaveRules(
-  flat: DeviceOnboardingSession["context"],
-  machine: NonNullable<DeviceOnboardingSession["snapshot"]>["context"] | undefined,
+  flat: OnboardingRun["context"],
+  machine: NonNullable<OnboardingRun["snapshot"]>["context"] | undefined,
 ) {
   const onboardedOnEntry = flat?.onboardedOnEntry ?? null;
   // Leaving after setup ends it instead of losing it, as the machine does on QUIT.

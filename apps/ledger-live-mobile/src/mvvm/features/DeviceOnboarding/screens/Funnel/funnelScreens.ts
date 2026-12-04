@@ -6,6 +6,8 @@ import {
   toChecksError,
   toDeviceUnlockSheetProps,
   toFirmwareUpdate,
+  showsUnseededSuccess,
+  awaitingSessionAfterFirmwareUpdateState,
 } from "@features/flow-device-onboarding";
 import {
   isFirmwareCheckFailed,
@@ -15,12 +17,8 @@ import {
 import { type ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
 import { type UnseededFunnelModel } from "./useUnseededFunnelViewModel";
-import {
-  awaitingSessionAfterFirmwareUpdateState,
-  type QuitConfirmationModel,
-  type DeviceOnboardingFunnelModel,
-} from "./funnelModel";
-import { showsUnseededSuccess } from "./funnelLeave";
+import { type QuitConfirmationModel } from "@features/flow-device-onboarding";
+import { type DeviceOnboardingFunnelModel } from "./funnelModel";
 
 export type ScreenCopy = {
   failedTitle: string;

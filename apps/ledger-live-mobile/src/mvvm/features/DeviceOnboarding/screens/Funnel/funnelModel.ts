@@ -1,4 +1,5 @@
 import {
+  type QuitConfirmationModel,
   type ReconnectSheetProps,
   type SuccessScreenProps,
 } from "@features/flow-device-onboarding";
@@ -10,15 +11,6 @@ import { type UnseededIntroKaraokeScreenProps } from "LLM/features/DeviceOnboard
 import { type UnseededSuccessKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/UnseededSuccessKaraoke";
 import { type RecoverNewSeedScreenProps } from "LLM/features/DeviceOnboarding/screens/Recover/NewSeed";
 import { type RecoverRestoreScreenProps } from "LLM/features/DeviceOnboarding/screens/Recover/Restore";
-
-export const awaitingSessionAfterFirmwareUpdateState = "awaitingSessionAfterFirmwareUpdate";
-
-export type QuitConfirmationModel = {
-  isOpen: boolean;
-  stepName: string;
-  onContinue: () => void;
-  onLeave: () => void;
-};
 
 export type DeviceOnboardingFunnelModel = (
   | {

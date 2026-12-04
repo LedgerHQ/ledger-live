@@ -1,4 +1,4 @@
-import { deviceLockedState } from "@features/flow-device-onboarding";
+import { deviceLockedState } from "./deviceLocked";
 
 export type HeldState = Readonly<{ state: string; afterLock: boolean }>;
 
