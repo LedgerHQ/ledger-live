@@ -12,8 +12,8 @@
     },
     "label": {
       "type": "string",
-      "description": "Human-readable label shown in the DevTools UI",
-      "x-prompt": "Display label (e.g. My Tool)?"
+      "description": "Human-readable label shown in the DevTools UI, in sentence case",
+      "x-prompt": "Display label, in sentence case (e.g. Feature flags)?"
     },
     "owner": {
       "type": "string",
