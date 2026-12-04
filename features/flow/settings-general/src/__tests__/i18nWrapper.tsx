@@ -7,8 +7,8 @@ const resources = {
       settings: {
         general: {
           ledgerSync: {
-            title: "Wallet sync",
-            description: "Keep your wallet up to date",
+            title: "Ledger Sync",
+            description: "Keep your wallet up to date on all your devices",
             manage: "Manage",
             activate: "Sync",
           },

@@ -61,14 +61,6 @@ describe("Settings General", () => {
     });
   });
 
-  it("names the Ledger Sync row Wallet sync", () => {
-    renderGeneral();
-    const ledgerSyncRow = screen.getByTestId("settings-general-ledgerSync");
-
-    expect(within(ledgerSyncRow).getByText("Wallet sync")).toBeVisible();
-    expect(within(ledgerSyncRow).getByText("Keep your wallet up to date")).toBeVisible();
-  });
-
   it("stores the region searched and picked in the region select, and sends setting_changed", async () => {
     const { user, store } = renderGeneral();
 

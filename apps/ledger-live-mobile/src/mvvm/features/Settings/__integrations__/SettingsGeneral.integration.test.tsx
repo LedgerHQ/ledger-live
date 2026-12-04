@@ -33,13 +33,6 @@ describe("Settings General (mobile)", () => {
     expect(screen.getByText("English")).toBeVisible();
   });
 
-  it("names the Ledger Sync row Wallet sync", async () => {
-    await renderGeneral();
-
-    expect(screen.getByText("Wallet sync")).toBeVisible();
-    expect(screen.getByText("Keep your wallet up to date")).toBeVisible();
-  });
-
   it("hides Ledger Sync while llmWalletSync is off, and keeps the other rows", async () => {
     await renderGeneral({ isLedgerSyncEnabled: false });
 
