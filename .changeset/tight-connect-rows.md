@@ -4,4 +4,4 @@
 "live-mobile": minor
 ---
 
-Stack the Connect with us rows of the new Settings About page on mobile without extra spacing
+Space the Connect with us rows of the new Settings About page on mobile as in the design

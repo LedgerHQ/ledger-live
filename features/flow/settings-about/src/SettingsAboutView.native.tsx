@@ -9,7 +9,7 @@ import {
   StarFill,
   Twitter,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
-import { SettingsRow, SettingsSection } from "@features/flow-settings";
+import { SettingsRow } from "@features/flow-settings";
 import type { SettingsRowProps } from "@features/flow-settings";
 import type {
   SettingsAboutRowId,
@@ -27,40 +27,50 @@ const ROW_ICONS = {
   github: Github,
 } as const satisfies Record<SettingsAboutRowId, unknown>;
 
-const ROW_DENSITY = {
-  legal: "expanded",
-  social: "compact",
-} as const satisfies Record<SettingsAboutSectionId, SettingsRowProps["density"]>;
+/**
+ * Lumen rows are 40pt (compact) or 64pt (expanded); the Figma social rows are 48pt, 8pt apart.
+ * Compact rows 16pt apart, 16pt under the subheader, land each title where the design puts it.
+ */
+const SECTION_LAYOUT = {
+  legal: { density: "expanded", gap: "s8", rowGap: "s4" },
+  social: { density: "compact", gap: "s16", rowGap: "s16" },
+} as const satisfies Record<
+  SettingsAboutSectionId,
+  { density: SettingsRowProps["density"]; gap: string; rowGap: string }
+>;
 
 export function SettingsAboutView({ sections, testID }: SettingsAboutViewProps) {
   return (
     <Box lx={{ gap: "s24" }} testID={testID}>
-      {sections.map(section => (
-        <Box key={section.id} lx={{ gap: "s8" }}>
-          {section.title ? (
-            <Box lx={{ paddingHorizontal: "s8" }}>
-              <Subheader>
-                <SubheaderRow>
-                  <SubheaderTitle>{section.title}</SubheaderTitle>
-                </SubheaderRow>
-              </Subheader>
+      {sections.map(section => {
+        const layout = SECTION_LAYOUT[section.id];
+        return (
+          <Box key={section.id} lx={{ gap: layout.gap }}>
+            {section.title ? (
+              <Box lx={{ paddingHorizontal: "s8" }}>
+                <Subheader>
+                  <SubheaderRow>
+                    <SubheaderTitle>{section.title}</SubheaderTitle>
+                  </SubheaderRow>
+                </Subheader>
+              </Box>
+            ) : null}
+            <Box lx={{ gap: layout.rowGap }} testID={testID && `${testID}-${section.id}`}>
+              {section.rows.map(({ id, ...row }) => {
+                const Icon = ROW_ICONS[id];
+                return (
+                  <SettingsRow
+                    key={id}
+                    icon={<Icon size={24} />}
+                    density={layout.density}
+                    {...row}
+                  />
+                );
+              })}
             </Box>
-          ) : null}
-          <SettingsSection testID={testID && `${testID}-${section.id}`}>
-            {section.rows.map(({ id, ...row }) => {
-              const Icon = ROW_ICONS[id];
-              return (
-                <SettingsRow
-                  key={id}
-                  icon={<Icon size={24} />}
-                  density={ROW_DENSITY[section.id]}
-                  {...row}
-                />
-              );
-            })}
-          </SettingsSection>
-        </Box>
-      ))}
+          </Box>
+        );
+      })}
     </Box>
   );
 }
