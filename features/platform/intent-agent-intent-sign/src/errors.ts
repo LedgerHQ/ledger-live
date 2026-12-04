@@ -15,6 +15,10 @@ export class AgentIntentCraftMismatchError extends Error {
   override name = "AgentIntentCraftMismatchError";
 }
 
+export class AgentIntentCraftExpiredError extends Error {
+  override name = "AgentIntentCraftExpiredError";
+}
+
 export class AgentIntentSignatureFormatError extends Error {
   override name = "AgentIntentSignatureFormatError";
 }
