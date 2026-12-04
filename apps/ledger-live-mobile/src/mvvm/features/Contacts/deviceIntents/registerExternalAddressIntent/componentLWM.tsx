@@ -1,10 +1,32 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { View } from "react-native";
+import { log } from "@ledgerhq/logs";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import type { RegisterExternalAddressJobState } from "@features/platform-contacts/device/intents";
 import { Trans } from "~/context/Locale";
 import { ContinueOnDevice } from "LLM/components/DeviceIntentExecutor/components/DeviceGenericStates/ContinueOnDevice";
 import { LoadingContent } from "LLM/components/DeviceIntentExecutor/components/DeviceGenericStates/LoadingContent";
 import { InfoState } from "@shared/ui-info-state";
+
+// TEMPORARY probe (throwaway branch): traces job states and the layout of what the sheet renders.
+const PROBE = "probe-die-sheet";
+
+function ProbeView({ name, children }: Readonly<{ name: string; children: React.ReactNode }>) {
+  const ref = useRef<View>(null);
+  return (
+    <View
+      ref={ref}
+      onLayout={event => {
+        log(PROBE, `layout ${name}`, event.nativeEvent.layout);
+        ref.current?.measureInWindow((x, y, width, height) =>
+          log(PROBE, `window ${name}`, { x, y, width, height }),
+        );
+      }}
+    >
+      {children}
+    </View>
+  );
+}
 
 type RegisterExternalAddressComponentLWMProps = Readonly<{
   jobState: RegisterExternalAddressJobState | undefined;
@@ -23,6 +45,11 @@ export function RegisterExternalAddressComponentLWM({
   jobState,
   onClose,
 }: RegisterExternalAddressComponentLWMProps) {
+  log(PROBE, `render jobState=${jobState?.type ?? "undefined"}`);
+  useEffect(() => {
+    log(PROBE, `committed jobState=${jobState?.type ?? "undefined"}`);
+  }, [jobState]);
+
   const closeCta = {
     label: <Trans i18nKey="common.close" />,
     onPress: onClose,
@@ -30,10 +57,12 @@ export function RegisterExternalAddressComponentLWM({
   };
 
   const pending = (
-    <LoadingContent
-      title={<Trans i18nKey="contacts.deviceIntents.registerExternalAddress.pending.title" />}
-      testID="contacts-register-external-address-pending"
-    />
+    <ProbeView name="pending">
+      <LoadingContent
+        title={<Trans i18nKey="contacts.deviceIntents.registerExternalAddress.pending.title" />}
+        testID="contacts-register-external-address-pending"
+      />
+    </ProbeView>
   );
 
   if (jobState === undefined) return pending;
@@ -45,11 +74,13 @@ export function RegisterExternalAddressComponentLWM({
 
     case "awaiting-device-confirmation":
       return (
-        <ContinueOnDevice
-          deviceModelId={dmkToLedgerDeviceIdMap[jobState.deviceModelId]}
-          deviceName={jobState.deviceName}
-          testID="contacts-register-external-address-continue-on-device"
-        />
+        <ProbeView name="continue-on-device">
+          <ContinueOnDevice
+            deviceModelId={dmkToLedgerDeviceIdMap[jobState.deviceModelId]}
+            deviceName={jobState.deviceName}
+            testID="contacts-register-external-address-continue-on-device"
+          />
+        </ProbeView>
       );
 
     case "device-rejected": {

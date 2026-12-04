@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { log } from "@ledgerhq/logs";
 import { DeviceStatus, type DeviceSessionState } from "@ledgerhq/device-management-kit";
 import type { DeviceConnectionResult, DeviceExtractedContext } from "./core";
 import type { DeviceIntentExecutorProps, ExecutorState } from "./executor";
@@ -126,6 +127,8 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
           }
         },
         onIntentJobStateChanged: (intent, jobState) => {
+          // TEMPORARY probe (throwaway branch).
+          log("probe-die-sheet", "onIntentJobStateChanged", { jobState });
           setLatestJobState(jobState);
           onIntentJobStateChangedRef.current?.(jobState);
           lastIntentSnapshotRef.current = {
