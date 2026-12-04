@@ -13,9 +13,17 @@ jest.mock("@ledgerhq/live-common/notifications/ToastProvider/index", () => ({
   useToasts: () => ({ pushToast: mockPushToast }),
 }));
 
-type RenderAboutOptions = Readonly<{ isFlagEnabled?: boolean; developerMode?: boolean }>;
+type RenderAboutOptions = Readonly<{
+  isFlagEnabled?: boolean;
+  developerMode?: boolean;
+  isRatingsPromptEnabled?: boolean;
+}>;
 
-function renderAbout({ isFlagEnabled = true, developerMode = false }: RenderAboutOptions = {}) {
+function renderAbout({
+  isFlagEnabled = true,
+  developerMode = false,
+  isRatingsPromptEnabled = false,
+}: RenderAboutOptions = {}) {
   const openExternal = jest.fn();
   const rendered = render(
     <LinkingProvider config={{ openExternal }}>
@@ -29,7 +37,10 @@ function renderAbout({ isFlagEnabled = true, developerMode = false }: RenderAbou
     {
       initialRoute: "/settings/about",
       initialState: {
-        ...withFlagOverrides({ newSettings: { enabled: isFlagEnabled } }),
+        ...withFlagOverrides({
+          newSettings: { enabled: isFlagEnabled },
+          ratingsPrompt: { enabled: isRatingsPromptEnabled },
+        }),
         settings: { ...SETTINGS_INITIAL_STATE, developerMode },
       },
     },
@@ -97,6 +108,28 @@ describe("About section with newSettings on", () => {
       ["button_clicked", { button: "follow us on x", page: "Page Settings About" }],
       ["button_clicked", { button: "review our github", page: "Page Settings About" }],
     ]);
+  });
+
+  it("hides the feedback row when the ratings prompt is off", () => {
+    renderAbout();
+
+    expect(screen.queryByTestId("settings-about-feedback")).not.toBeInTheDocument();
+  });
+
+  it("opens the feedback form in the browser from the feedback row when the ratings prompt is on", async () => {
+    const { user, openExternal } = renderAbout({ isRatingsPromptEnabled: true });
+
+    await user.click(screen.getByTestId("settings-about-feedback"));
+
+    expect(openExternal).toHaveBeenCalledTimes(1);
+    expect(openExternal).toHaveBeenCalledWith(
+      expect.stringContaining("https://form.typeform.com/to/"),
+    );
+    expect(screen.queryByTestId("settings-about-rate")).not.toBeInTheDocument();
+    expect(jest.mocked(track)).toHaveBeenCalledWith("button_clicked", {
+      button: "give us feedback",
+      page: "Page Settings About",
+    });
   });
 
   it("keeps the developer mode off until the fifth tap of the version", async () => {

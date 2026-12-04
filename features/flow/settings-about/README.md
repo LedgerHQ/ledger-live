@@ -16,12 +16,12 @@ shell package `@features/flow-settings`. Desktop and mobile render it.
 | --------------- | ---------------------- | ------------------------------------------------------------------- |
 | (none)          | Version                | Shows the app version; 5 taps unlock Developer tools                |
 | (none)          | Terms and conditions   | Opens the localized terms page                                      |
-| Connect with us | Give us feedback on the app | Opens the in-app feedback flow; mobile only, when the app provides it |
+| Connect with us | Give us feedback on the app | Opens the feedback flow (ratings modal on mobile, feedback form in the browser on desktop), when the app provides it |
 | Connect with us | Rate us on {store}     | Opens the store page to rate the app; mobile only, when the app gives `storeReview` |
 | Connect with us | X, Instagram, GitHub   | Opens the link                                                      |
 
 There is no release notes button and no Privacy policy row. The feedback row is shown only when
-the app provides `feedback`, so desktop has none.
+the app provides `feedback`; both apps do it behind the `ratingsPrompt` flag.
 
 ## Port
 
