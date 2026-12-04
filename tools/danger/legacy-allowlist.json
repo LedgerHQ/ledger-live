@@ -258,6 +258,12 @@
     "ticket": "LIVE-42447"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/DeviceOnboarding/",
+    "reason": "Desktop device onboarding host adapter (USB connector, ports) and the adapter of the developer QA tool. The tool itself lives in @features/flow-settings-debug. They stay in the app because the flow packages import no libs/",
+    "target": "@features/flow-device-onboarding",
+    "ticket": "LIVE-42669"
+  },
+  {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Perps/",
     "reason": "Desktop perps views until the perps deposit flow and handlers are defined once for both apps",
     "target": "@features/flow-perps-deposit",

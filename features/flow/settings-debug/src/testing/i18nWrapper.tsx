@@ -84,6 +84,26 @@ const resources = {
             description: "Enable network logs in the console.",
           },
           stepper: { decrease: "Decrease", increase: "Increase" },
+          deviceOnboardingQa: {
+            title: "Device onboarding (QA)",
+            connect: "Connect",
+            machineInputs: {
+              offerSync: "Offer Ledger Sync",
+              connectSeededDevice: "Connect a seeded device",
+              connectUnseededDevice: "Connect an unseeded device",
+            },
+            applyExits: {
+              label: "Apply exits",
+              hint: "Off: the exit is only shown. On: the exit is applied by the host.",
+            },
+            exit: {
+              title: "Last exit",
+              none: "No exit yet",
+              reason: "Reason",
+              model: "Model",
+              session: "Session",
+            },
+          },
           postOnboarding: {
             start: { button: "Start" },
             onboardingDate: { setButton: "Set", resetButton: "Reset" },
