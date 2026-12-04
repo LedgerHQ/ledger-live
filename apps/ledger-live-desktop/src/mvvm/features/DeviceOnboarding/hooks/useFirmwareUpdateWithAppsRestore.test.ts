@@ -48,6 +48,7 @@ type DrawerProps = {
 };
 
 const device: Device = { deviceId: "device-1", modelId: DeviceModelId.stax, wired: true };
+const mockConnect = jest.fn();
 const onboardedInfo = { onboarded: true, isRecoveryMode: false } as DeviceInfo;
 const update: FirmwareUpdateRequest = {
   deviceInfo: onboardedInfo,
@@ -86,7 +87,9 @@ function installedApps(...names: string[]) {
 
 function renderUpdate(initialDevice: Device | null = device) {
   const onReturn = jest.fn();
-  const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device: initialDevice }));
+  const hook = renderHook(() =>
+    useFirmwareUpdateWithAppsRestore({ device: initialDevice, connect: mockConnect }),
+  );
   return { ...hook, onReturn };
 }
 
@@ -387,7 +390,9 @@ describe("useFirmwareUpdateWithAppsRestore", () => {
   it("should go back once as not updated when the device is lost in the render that lists its apps", () => {
     let currentDevice: Device | null = device;
     const onReturn = jest.fn();
-    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device: currentDevice }));
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device: currentDevice, connect: mockConnect }),
+    );
     act(() => hook.result.current.openFirmwareUpdate(update, onReturn));
 
     currentDevice = null;

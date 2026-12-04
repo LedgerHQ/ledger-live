@@ -56,6 +56,7 @@ type DrawerProps = {
 };
 
 const device: Device = { deviceId: "device-1", modelId: DeviceModelId.stax, wired: true };
+const mockConnect = jest.fn();
 const update: FirmwareUpdateRequest = {
   deviceInfo: { onboarded: true, isRecoveryMode: false } as DeviceInfo,
   firmwareUpdateContext: {} as FirmwareUpdateContext,
@@ -117,7 +118,9 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
 
   it("should reinstall the apps on the updated device and go back as updated", async () => {
     const onReturn = jest.fn();
-    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device, connect: mockConnect }),
+    );
 
     await openAndListApps(hook.result, ["Bitcoin", "Ethereum"], onReturn);
     await completeUpdate();
@@ -148,7 +151,9 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
 
   it("should reinstall the apps again when a second update restores them in the same mount", async () => {
     const firstOnReturn = jest.fn();
-    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device, connect: mockConnect }),
+    );
     await openAndListApps(hook.result, ["Bitcoin"], firstOnReturn);
     await completeUpdate();
     await emitApp(
@@ -192,7 +197,9 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
 
   it("should expose a locked device during the reinstall and restart the action on retry", async () => {
     const onReturn = jest.fn();
-    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device, connect: mockConnect }),
+    );
     await openAndListApps(hook.result, ["Bitcoin"], onReturn);
     await completeUpdate();
 
@@ -211,7 +218,9 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
 
   it("should skip an app the device cannot install and carry on with the others", async () => {
     const onReturn = jest.fn();
-    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device, connect: mockConnect }),
+    );
     await openAndListApps(hook.result, ["Bitcoin", "Ethereum"], onReturn);
     await completeUpdate();
 
@@ -254,7 +263,9 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
 
   it("should keep the update closed when the listing fails, and go back when cancelled", async () => {
     const onReturn = jest.fn();
-    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device, connect: mockConnect }),
+    );
     act(() => hook.result.current.openFirmwareUpdate(update, onReturn));
     await flush();
 
@@ -274,7 +285,9 @@ describe("useFirmwareUpdateWithAppsRestore with the real action hooks", () => {
   it("should go back as not updated when the device is lost while its apps are listed", async () => {
     const onReturn = jest.fn();
     let currentDevice: Device | null = device;
-    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device: currentDevice }));
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device: currentDevice, connect: mockConnect }),
+    );
     act(() => hook.result.current.openFirmwareUpdate(update, onReturn));
     expect(hook.result.current.phase).toBe("listing");
 
@@ -295,7 +308,9 @@ describe("useFirmwareUpdateWithAppsRestore install failure with the real action"
 
   it("should stop the restore on an install error and retry it without skipping the app", async () => {
     const onReturn = jest.fn();
-    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device, connect: mockConnect }),
+    );
     await openAndListApps(hook.result, ["Bitcoin", "Ethereum"], onReturn);
     await completeUpdate();
 
@@ -328,9 +343,12 @@ describe("useFirmwareUpdateWithAppsRestore install failure with the real action"
     expect(hook.result.current.restoreError).toBeNull();
   });
 
-  it("should not skip an app whose install lost the device, and retry it", async () => {
+  it("should wait for the device when the connection drops during an install, and resume it", async () => {
     const onReturn = jest.fn();
-    const hook = renderHook(() => useFirmwareUpdateWithAppsRestore({ device }));
+    let currentDevice: Device | null = device;
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device: currentDevice, connect: mockConnect }),
+    );
     await openAndListApps(hook.result, ["Bitcoin"], onReturn);
     await completeUpdate();
 
@@ -352,16 +370,136 @@ describe("useFirmwareUpdateWithAppsRestore install failure with the real action"
       },
       { type: "error", error: secureChannelError },
     );
-    await waitFor(() =>
-      expect(hook.result.current.restoreError?.message).toBe("secure channel lost"),
-    );
+    await waitFor(() => expect(hook.result.current.phase).toBe("reconnecting"));
+    expect(hook.result.current.restoreError).toBeNull();
     expect(hook.result.current.apps).toEqual([{ name: "Bitcoin", state: "waiting" }]);
     expect(onReturn).not.toHaveBeenCalled();
+    expect(mockConnect).toHaveBeenCalledWith(device);
 
-    const execsBeforeRetry = mockConnectAppExec.mock.calls.length;
-    act(() => hook.result.current.retry());
-    await flush();
+    const reconnectedDevice: Device = { ...device };
+    currentDevice = reconnectedDevice;
+    hook.rerender();
 
-    expect(mockConnectAppExec.mock.calls.length).toBeGreaterThan(execsBeforeRetry);
+    expect(hook.result.current.phase).toBe("restoring");
+    expect(mockConnectAppExec).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({ dependencies: ["Bitcoin"] }),
+      }),
+    );
+
+    await emitApp({ type: "listing-apps" }, { type: "opened" });
+
+    expect(onReturn).toHaveBeenCalledWith({ updated: true });
+    expect(hook.result.current.phase).toBe("idle");
+  });
+
+  it("should wait for the device when the action drops it without an error, and resume it", async () => {
+    const onReturn = jest.fn();
+    let currentDevice: Device | null = device;
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device: currentDevice, connect: mockConnect }),
+    );
+    await openAndListApps(hook.result, ["Bitcoin"], onReturn);
+    await completeUpdate();
+
+    await emitApp(
+      { type: "listing-apps" },
+      { type: "listed-apps", installQueue: ["Bitcoin"] },
+      { type: "deviceChange", device },
+      { type: "disconnected", expected: false },
+    );
+
+    await waitFor(() => expect(hook.result.current.phase).toBe("reconnecting"));
+    expect(hook.result.current.restoreError).toBeNull();
+    expect(hook.result.current.apps).toEqual([{ name: "Bitcoin", state: "waiting" }]);
+    expect(onReturn).not.toHaveBeenCalled();
+    expect(mockConnect).toHaveBeenCalledWith(device);
+
+    currentDevice = { ...device };
+    hook.rerender();
+
+    expect(hook.result.current.phase).toBe("restoring");
+    expect(mockConnectAppExec).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({ dependencies: ["Bitcoin"] }),
+      }),
+    );
+
+    await emitApp({ type: "listing-apps" }, { type: "opened" });
+
+    expect(onReturn).toHaveBeenCalledWith({ updated: true });
+  });
+
+  it("should not treat the action's first empty device as a drop", async () => {
+    const onReturn = jest.fn();
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device, connect: mockConnect }),
+    );
+    await openAndListApps(hook.result, ["Bitcoin"], onReturn);
+    await completeUpdate();
+
+    await emitApp({ type: "listing-apps" }, { type: "listed-apps", installQueue: ["Bitcoin"] });
+
+    expect(hook.result.current.phase).toBe("restoring");
+    expect(mockConnect).not.toHaveBeenCalled();
+  });
+
+  it("should wait for the device when it is unplugged during the reinstall", async () => {
+    const onReturn = jest.fn();
+    let currentDevice: Device | null = device;
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device: currentDevice, connect: mockConnect }),
+    );
+    await openAndListApps(hook.result, ["Bitcoin", "Ethereum"], onReturn);
+    await completeUpdate();
+
+    currentDevice = null;
+    hook.rerender();
+
+    expect(hook.result.current.phase).toBe("reconnecting");
+    expect(hook.result.current.restoreError).toBeNull();
+    expect(onReturn).not.toHaveBeenCalled();
+
+    currentDevice = { ...device };
+    hook.rerender();
+
+    expect(hook.result.current.phase).toBe("restoring");
+    expect(mockConnectAppExec).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        request: expect.objectContaining({ dependencies: ["Bitcoin", "Ethereum"] }),
+      }),
+    );
+  });
+
+  it("should stop with a retryable error when the device does not come back in 30 s", async () => {
+    const onReturn = jest.fn();
+    let currentDevice: Device | null = device;
+    const hook = renderHook(() =>
+      useFirmwareUpdateWithAppsRestore({ device: currentDevice, connect: mockConnect }),
+    );
+    await openAndListApps(hook.result, ["Bitcoin"], onReturn);
+    await completeUpdate();
+
+    jest.useFakeTimers();
+    try {
+      currentDevice = null;
+      hook.rerender();
+      expect(hook.result.current.phase).toBe("reconnecting");
+
+      act(() => {
+        jest.advanceTimersByTime(30_000);
+      });
+      expect(hook.result.current.restoreError?.message).toBe(
+        "The device did not reconnect in time",
+      );
+
+      const connectsBeforeRetry = mockConnect.mock.calls.length;
+      act(() => hook.result.current.retry());
+      expect(mockConnect.mock.calls.length).toBeGreaterThan(connectsBeforeRetry);
+      expect(hook.result.current.restoreError).toBeNull();
+      expect(onReturn).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

@@ -4,6 +4,7 @@ import type { AppRequest } from "@ledgerhq/live-common/hw/actions/app";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { InstalledItem } from "@ledgerhq/live-common/apps/types";
 import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
+import { useReconnectWhileDeviceOff, useSessionReconnect } from "@features/flow-device-onboarding";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import useConnectAppAction, { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
 import { useKeepScreenAwake } from "~/renderer/hooks/useKeepScreenAwake";
@@ -18,7 +19,7 @@ export type FirmwareUpdateRequest = Readonly<{
 
 export type FirmwareUpdateReturn = Readonly<{ updated: boolean }>;
 
-export type FirmwareUpdatePhase = "idle" | "listing" | "updating" | "restoring";
+export type FirmwareUpdatePhase = "idle" | "listing" | "updating" | "restoring" | "reconnecting";
 
 export type FirmwareUpdateWithAppsRestore = Readonly<{
   phase: FirmwareUpdatePhase;
@@ -41,6 +42,14 @@ type OnReturn = (result: FirmwareUpdateReturn) => void;
 // accepts a result or an error that appears after it starts.
 type ListSnapshot = Readonly<{ result: unknown; error: unknown }>;
 
+type RestoreSession = Readonly<{
+  onReturn: OnReturn;
+  apps: readonly string[];
+  pending: readonly string[];
+  failed: readonly string[];
+  expectedDevice: Device | null;
+}>;
+
 type Session =
   | {
       phase: "listing";
@@ -49,19 +58,16 @@ type Session =
       stale: ListSnapshot;
     }
   | { phase: "updating"; onReturn: OnReturn }
-  | {
-      phase: "restoring";
-      onReturn: OnReturn;
-      apps: readonly string[];
-      pending: readonly string[];
-      failed: readonly string[];
-    };
+  | ({ phase: "restoring" } & RestoreSession)
+  | ({ phase: "reconnecting"; droppedDevice: Device | null } & RestoreSession);
 
 const noApps: readonly string[] = [];
 const noRestoreApps: readonly AppRestoreItem[] = [];
 const idleListRequest = { cancelExecution: true };
 const listRequest = {};
 const userRefusedAllowManager = "UserRefusedAllowManager";
+const disconnectedWhileSendingTag = "DeviceDisconnectedWhileSendingError";
+const reconnectFailedMessage = "The device did not reconnect in time";
 const drawerOptions = {
   preventBackdropClick: true,
   forceDisableFocusTrap: true,
@@ -81,9 +87,19 @@ function canListInstalledApps({
   return Boolean(onboarded || isRecoveryMode);
 }
 
+function isDisconnectedWhileSending(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { _tag, originalError } = error as { _tag?: unknown; originalError?: unknown };
+  return _tag === disconnectedWhileSendingTag || isDisconnectedWhileSending(originalError);
+}
+
 export function useFirmwareUpdateWithAppsRestore({
   device,
-}: Readonly<{ device: Device | null }>): FirmwareUpdateWithAppsRestore {
+  connect,
+}: Readonly<{
+  device: Device | null;
+  connect: (expectedDevice: Device) => void;
+}>): FirmwareUpdateWithAppsRestore {
   const [session, setSession] = useState<Session | null>(null);
   useKeepScreenAwake(session !== null);
   const [listingError, setListingError] = useState<Error | null>(null);
@@ -139,6 +155,7 @@ export function useFirmwareUpdateWithAppsRestore({
             apps: appNames,
             pending: appNames,
             failed: noApps,
+            expectedDevice: deviceRef.current,
           });
           return;
         }
@@ -219,8 +236,12 @@ export function useFirmwareUpdateWithAppsRestore({
   }, [listError, listedInstalled, listState.error, listState.result, openUpdateModal, session]);
 
   const connectAppAction = useConnectAppAction();
+  const restoreSession =
+    session?.phase === "restoring" || session?.phase === "reconnecting" ? session : null;
   const restoring = session?.phase === "restoring" ? session : null;
-  const pending = restoring?.pending ?? noApps;
+  const reconnecting = session?.phase === "reconnecting" ? session : null;
+  // Not from `restoring`: its request would change while the device is away and restart the action.
+  const pending = restoreSession?.pending ?? noApps;
   const restoreRequest = useMemo<AppRequest>(
     () => ({
       appName: "BOLOS",
@@ -238,7 +259,32 @@ export function useFirmwareUpdateWithAppsRestore({
     requiresAppInstallation,
     isLocked: isRestoreLocked,
     onRetry: retryRestore,
+    device: restoredDevice,
   } = restoreState;
+  // A `disconnected` event clears the action's device without an error. Only a device the action
+  // has already seen counts, since it also starts without one until its first `deviceChange`.
+  const restoreDeviceSeenRef = useRef(false);
+
+  useEffect(() => {
+    if (!restoring) {
+      restoreDeviceSeenRef.current = false;
+      return;
+    }
+    if (restoredDevice) restoreDeviceSeenRef.current = true;
+  }, [restoredDevice, restoring]);
+
+  const reconnect = useReconnectWhileDeviceOff({
+    deviceOff: reconnecting !== null,
+    expectedDevice: restoreSession?.expectedDevice ?? null,
+    connect,
+  });
+  const sessionReconnect = useSessionReconnect(reconnect);
+  const reconnectRetry = sessionReconnect?.retry;
+  const reconnectTimedOut = reconnecting !== null && sessionReconnect?.state === "failed";
+  const reconnectError = useMemo(
+    () => (reconnectTimedOut ? new Error(reconnectFailedMessage) : null),
+    [reconnectTimedOut],
+  );
 
   useEffect(() => {
     if (currentAppOp) lastAppOpRef.current = currentAppOp.name;
@@ -261,6 +307,13 @@ export function useFirmwareUpdateWithAppsRestore({
     }
     if (restoreError?.name === userRefusedAllowManager) {
       finish(restoring.onReturn, true);
+      return;
+    }
+    const droppedInAction = restoreDeviceSeenRef.current && restoredDevice === null;
+    const deviceLost =
+      device === null || droppedInAction || isDisconnectedWhileSending(restoreError);
+    if (deviceLost) {
+      setSession({ ...restoring, phase: "reconnecting", droppedDevice: device });
       return;
     }
     const errorStopsRestore = restoreError != null;
@@ -289,13 +342,29 @@ export function useFirmwareUpdateWithAppsRestore({
     });
   }, [
     currentAppOp,
+    device,
     finish,
     opened,
     requiresAppInstallation,
     restoreError,
+    restoredDevice,
     restoring,
     retryRestore,
   ]);
+
+  useEffect(() => {
+    if (!reconnecting) return;
+    const deviceIsBack = device !== null && device !== reconnecting.droppedDevice;
+    if (!deviceIsBack) return;
+    setSession({
+      phase: "restoring",
+      onReturn: reconnecting.onReturn,
+      apps: reconnecting.apps,
+      pending: reconnecting.pending,
+      failed: reconnecting.failed,
+      expectedDevice: device,
+    });
+  }, [device, reconnecting]);
 
   useEffect(
     () => () => {
@@ -309,8 +378,8 @@ export function useFirmwareUpdateWithAppsRestore({
   const { listedApps, skippedAppOps, installQueue } = restoreState;
   const apps = useMemo(
     () =>
-      restoring
-        ? toAppRestoreItems(restoring.apps, restoring.failed, {
+      restoreSession
+        ? toAppRestoreItems(restoreSession.apps, restoreSession.failed, {
             opened,
             listedApps,
             currentAppOp,
@@ -318,7 +387,7 @@ export function useFirmwareUpdateWithAppsRestore({
             installQueue,
           })
         : noRestoreApps,
-    [currentAppOp, installQueue, listedApps, opened, restoring, skippedAppOps],
+    [currentAppOp, installQueue, listedApps, opened, restoreSession, skippedAppOps],
   );
 
   const isAllowManagerOpen = restoring
@@ -332,16 +401,20 @@ export function useFirmwareUpdateWithAppsRestore({
       !listedInstalled;
 
   // A locked device stops the action without an error, and unlocking does not restart it.
-  // `retry` restarts the action that is running.
+  // `retry` restarts the action that is running, or the wait for the device.
   const isLocked = restoring ? isRestoreLocked : isListing && listState.isLocked;
   const listRetry = listState.onRetry;
   const retry = useCallback(() => {
-    if (restoring) retryRestore();
+    if (restoring) {
+      // The retry clears the action's device until it connects again: that is not a drop.
+      restoreDeviceSeenRef.current = false;
+      retryRestore();
+    } else if (reconnecting) reconnectRetry?.();
     else if (isListing) {
       setListingError(null);
       listRetry();
     }
-  }, [isListing, listRetry, restoring, retryRestore]);
+  }, [isListing, listRetry, reconnectRetry, reconnecting, restoring, retryRestore]);
 
   const cancel = useCallback(() => {
     if (session?.phase === "listing") finish(session.onReturn, false);
@@ -355,7 +428,7 @@ export function useFirmwareUpdateWithAppsRestore({
     cancel,
     apps,
     listingError,
-    restoreError: restoring ? (restoreError ?? null) : null,
+    restoreError: restoring ? (restoreError ?? null) : reconnectError,
     openFirmwareUpdate,
   };
 }

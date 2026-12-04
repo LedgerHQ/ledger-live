@@ -17,6 +17,5 @@ export * from "./logic/toSetupInfoCard";
 export * from "./logic/toSetupStage";
 export * from "./logic/updateOfferTracking";
 export type * from "./components/ReconnectSheet/types";
-export type * from "./screens/Setup/components/SetupInfo/types";
 export type * from "./screens/Setup/components/SetupStepper/types";
 export type * from "./screens/Setup/components/UpdateOfferSheets/types";
