@@ -22,14 +22,6 @@ type Props = Readonly<{
   onConfirm: (limit: BigNumber) => void;
 }>;
 
-// Typing after the label keeps what follows it, deleting into the label clears it,
-// and a replacement of the whole text keeps all of it
-function removeMaximumText(text: string, maximumText: string) {
-  if (text.startsWith(maximumText)) return text.slice(maximumText.length);
-
-  return maximumText.startsWith(text) ? "" : text;
-}
-
 // The decimal-pad keyboard follows the phone region: either "," or "." is the decimal point.
 // Several separators mean a grouped number such as "1,234,567", and any other character a
 // notation such as "1e3" or "-5": neither has a safe reading.
@@ -54,7 +46,6 @@ export function useBalanceLimitViewModel(props: Props) {
   const { locale } = useLocale();
 
   const unit = token.units[0];
-  const maximumText = t("xrp.tokenSettings.maximum");
   const initialLimit = new BigNumber(initialLimitText);
 
   const [isMaximum, setIsMaximum] = useState(() => isMaxTrustLimit(initialLimit));
@@ -84,15 +75,14 @@ export function useBalanceLimitViewModel(props: Props) {
 
   const onChangeLimitText = useCallback(
     (text: string) => {
-      const typedText = isMaximum ? removeMaximumText(text, maximumText) : text;
-      const nextLimitText = toLimitText(typedText, unit.magnitude);
+      const nextLimitText = toLimitText(text, unit.magnitude);
       if (nextLimitText === undefined) return;
 
       setIsMaximum(false);
       setLimitText(nextLimitText);
       updateTransactionLimit(parseCurrencyUnit(unit, nextLimitText));
     },
-    [isMaximum, maximumText, updateTransactionLimit, unit],
+    [updateTransactionLimit, unit],
   );
 
   const onSetMaximum = useCallback(() => {
@@ -145,7 +135,8 @@ export function useBalanceLimitViewModel(props: Props) {
     errorDescription,
     warningText,
     onConfirm: onConfirmLimit,
-    inputText: isMaximum ? maximumText : limitText,
+    limitText,
+    limitPlaceholder: isMaximum ? t("xrp.tokenSettings.maximum") : undefined,
     isConfirmLoading: bridgePending && !bridgeError,
     isConfirmDisabled: !isLimitPositive || Boolean(limitError) || bridgePending,
   };

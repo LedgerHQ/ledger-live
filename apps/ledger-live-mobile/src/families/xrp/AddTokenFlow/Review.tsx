@@ -9,6 +9,7 @@ import SafeAreaView from "~/components/SafeAreaView";
 import { useTranslation } from "~/context/Locale";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FullTextBanner } from "../components/FullTextBanner";
+import { IssuerLink } from "../components/IssuerLink";
 import { DetailRow } from "../components/DetailRow";
 import { AmountWithCounterValue } from "../components/AmountWithCounterValue";
 import { LockedAmount } from "../components/LockedAmount";
@@ -80,7 +81,13 @@ export default function Review() {
             label={t("xrp.addToken.steps.review.asset")}
             accessory={<CurrencyIcon currency={token} size={16} hideNetwork />}
           >
-            {token.ticker}
+            <IssuerLink
+              label={token.ticker}
+              explorerUrl={viewModel.explorerUrl}
+              appearance="base"
+              hasIcon={false}
+              testID="xrp-review-issuer-link"
+            />
           </DetailRow>
         </Box>
         <Divider lx={{ marginVertical: "s16" }} />
