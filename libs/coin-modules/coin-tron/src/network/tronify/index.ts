@@ -40,6 +40,10 @@ export function getTronifyConfig(config: TronCoinConfig): TronifyProviderConfig 
   return tronify;
 }
 
+function safeResCode(resCode: unknown): number | undefined {
+  return typeof resCode === "number" && Number.isFinite(resCode) ? resCode : undefined;
+}
+
 async function post<Body extends object, Data>(
   logger: Logger,
   config: TronCoinConfig,
@@ -56,10 +60,16 @@ async function post<Body extends object, Data>(
   });
 
   if (data.resCode !== TRONIFY_SUCCESS) {
-    // The eligibility message may name the user's country; live-network's own logging is outside our reach.
-    const message = redactMessage ? `Tronify error ${data.resCode}` : data.resMsg;
-    logger("tronify-error", message, { endpoint, resCode: data.resCode });
-    throw new TronifyApiError(message, { resCode: data.resCode });
+    // The eligibility answer may name the user's country, in resMsg or in an unvalidated resCode.
+    if (redactMessage) {
+      const resCode = safeResCode(data.resCode);
+      const message = ["Tronify error", resCode].join(" ").trim();
+      const resCodeField = resCode === undefined ? {} : { resCode };
+      logger("tronify-error", message, { endpoint, ...resCodeField });
+      throw new TronifyApiError(message, resCodeField);
+    }
+    logger("tronify-error", data.resMsg, { endpoint, resCode: data.resCode });
+    throw new TronifyApiError(data.resMsg, { resCode: data.resCode });
   }
 
   return data.data;

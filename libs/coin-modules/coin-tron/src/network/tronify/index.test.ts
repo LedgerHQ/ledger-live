@@ -224,6 +224,24 @@ describe("tronify network client", () => {
       });
     });
 
+    it.each([["Country FR"], [["Country FR"]], [{ city: "Country FR" }], [null], ["132"]])(
+      "drops a non-numeric resCode (%j) from the error and the log",
+      async resCode => {
+        mockedNetwork.mockResolvedValueOnce(
+          envelope({ blocked: false }, resCode as never, "Country FR") as never,
+        );
+
+        const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
+
+        expect(error).toMatchObject({ name: "TronifyApiError" });
+        expect((error as { resCode?: unknown }).resCode).toBeUndefined();
+        expect(JSON.stringify(error)).not.toContain("Country FR");
+        expect((error as Error).message).not.toContain("Country FR");
+        expect(JSON.stringify((mockLogger as jest.Mock).mock.calls)).not.toContain("Country FR");
+        expect(JSON.stringify((mockLogger as jest.Mock).mock.calls)).not.toContain("132");
+      },
+    );
+
     it("rejects on a transport error without echoing the original message", async () => {
       mockedNetwork.mockRejectedValueOnce(new Error("Network Error: Country FR"));
 
