@@ -8,7 +8,7 @@ export type PersistedAgentIntentIdentity = NonNullable<
 
 export type AgentIntentIdentityStorage = {
   get(key: string): Promise<unknown>;
-  set(key: string, value: unknown): Promise<void>;
+  set(key: string, value: PersistedAgentIntentIdentity): Promise<void>;
 };
 
 export function readStoredAgentIntentIdentity(

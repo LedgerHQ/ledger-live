@@ -1436,6 +1436,9 @@ importers:
       '@features/platform-account-source-coin-module':
         specifier: workspace:^
         version: link:../../features/platform/account-source-coin-module
+      '@features/platform-agent-intent':
+        specifier: workspace:*
+        version: link:../../features/platform/agent-intent
       '@features/platform-aggregated-assets':
         specifier: workspace:*
         version: link:../../features/platform/aggregated-assets
@@ -2494,6 +2497,9 @@ importers:
       '@features/platform-account-source-coin-module':
         specifier: workspace:^
         version: link:../../features/platform/account-source-coin-module
+      '@features/platform-agent-intent':
+        specifier: workspace:*
+        version: link:../../features/platform/agent-intent
       '@features/platform-aggregated-assets':
         specifier: workspace:*
         version: link:../../features/platform/aggregated-assets

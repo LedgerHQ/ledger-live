@@ -1,5 +1,5 @@
 import { configureStore, createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { AuthProviderMissingError } from "./errors";
+import { AuthIdentityChangedError, AuthProviderMissingError } from "./errors";
 import { createAuthMiddleware, getAuthProvider } from "./middleware";
 import type { AuthProvider } from "./types";
 
@@ -85,6 +85,123 @@ describe("createAuthMiddleware", () => {
     expect(createAuthProvider).toHaveBeenCalledTimes(1);
     const [getState] = createAuthProvider.mock.calls[0];
     expect(getState()).toBe(store.getState());
+  });
+
+  it("should create the auth provider again when the identity it signs in as changes", async () => {
+    const store = configureStore({
+      reducer: { authFeature: authFeature.reducer },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware().concat(
+          createAuthMiddleware<State>({
+            createAuthProvider,
+            isFeatureEnabled: () => true,
+            identityOf: state => (state.authFeature.enabled ? "B" : "A"),
+          }),
+        ),
+    });
+    const authProvider = getAuthProvider(store.dispatch);
+
+    await authProvider.withToken({ queryFn });
+    await authProvider.withToken({ queryFn });
+    expect(createAuthProvider).toHaveBeenCalledTimes(1);
+
+    store.dispatch(setEnabled(true));
+    await authProvider.withToken({ queryFn });
+
+    expect(createAuthProvider).toHaveBeenCalledTimes(2);
+  });
+
+  it("should refuse, not send the old token, when the identity changes while a request waits", async () => {
+    let releaseFirst: () => void = () => undefined;
+    let waiting = false;
+    const oldToken = { accessToken: "old", tokenType: "Bearer" };
+    const providers: AuthProvider[] = [
+      {
+        async withToken({ queryFn }) {
+          await new Promise<void>(resolve => {
+            releaseFirst = resolve;
+            waiting = true;
+          });
+          return queryFn(oldToken);
+        },
+      },
+      { withToken: ({ queryFn }) => queryFn(EXPECTED_TOKEN) },
+    ];
+    let created = 0;
+    const createProvider = jest.fn((): AuthProvider => providers[created++]);
+    const store = configureStore({
+      reducer: { authFeature: authFeature.reducer },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware().concat(
+          createAuthMiddleware<State>({
+            createAuthProvider: createProvider,
+            isFeatureEnabled: () => true,
+            identityOf: state => (state.authFeature.enabled ? "B" : "A"),
+          }),
+        ),
+    });
+
+    const request = getAuthProvider(store.dispatch).withToken({ queryFn });
+    while (created === 0 || !waiting) await Promise.resolve();
+    store.dispatch(setEnabled(true));
+    releaseFirst();
+    await expect(request).rejects.toBeInstanceOf(AuthIdentityChangedError);
+    expect(queryFn).not.toHaveBeenCalled();
+
+    await getAuthProvider(store.dispatch).withToken({ queryFn });
+    expect(createProvider).toHaveBeenCalledTimes(2);
+    expect(queryFn).toHaveBeenCalledWith(EXPECTED_TOKEN);
+  });
+
+  it("should refuse, not let the caller go on without a token, when the sign-in fails after the identity changed", async () => {
+    let failSignIn: (() => void) | undefined;
+    const failure = new Error("sign-in failed");
+    const createProvider = jest.fn((): AuthProvider => ({
+      withToken: () =>
+        new Promise((_, reject) => {
+          failSignIn = () => reject(failure);
+        }),
+    }));
+    const store = configureStore({
+      reducer: { authFeature: authFeature.reducer },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware().concat(
+          createAuthMiddleware<State>({
+            createAuthProvider: createProvider,
+            isFeatureEnabled: () => true,
+            identityOf: state => (state.authFeature.enabled ? "B" : "A"),
+          }),
+        ),
+    });
+
+    const request = getAuthProvider(store.dispatch).withToken({ queryFn });
+    store.dispatch(setEnabled(true));
+    failSignIn?.();
+
+    const refusal = await request.then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(refusal).toBeInstanceOf(AuthIdentityChangedError);
+    expect((refusal as Error).cause).toBe(failure);
+    expect(queryFn).not.toHaveBeenCalled();
+  });
+
+  it("should pass the sign-in error on when the identity did not change", async () => {
+    const failure = new Error("sign-in failed");
+    const store = configureStore({
+      reducer: { authFeature: authFeature.reducer },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware().concat(
+          createAuthMiddleware<State>({
+            createAuthProvider: () => ({ withToken: () => Promise.reject(failure) }),
+            isFeatureEnabled: () => true,
+            identityOf: () => "A",
+          }),
+        ),
+    });
+
+    await expect(getAuthProvider(store.dispatch).withToken({ queryFn })).rejects.toBe(failure);
   });
 
   it("should pass other actions on to the reducers", () => {
