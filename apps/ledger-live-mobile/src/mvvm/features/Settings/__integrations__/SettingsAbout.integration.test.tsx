@@ -112,15 +112,12 @@ describe("Settings About section", () => {
     ).toBe(true);
   });
 
-  it("unlocks the Debug menu on the fifth tap of the version, and not before", async () => {
+  it("does not unlock the Debug menu from the version, which the Settings title does", async () => {
     const { user, store } = await openAbout();
     const version = screen.getByTestId("settings-about-version");
 
-    for (let tap = 0; tap < 4; tap++) await user.press(version);
+    for (let tap = 0; tap < 5; tap++) await user.press(version);
     expect(store.getState().appstate.debugMenuVisible).toBe(false);
-
-    await user.press(version);
-    expect(store.getState().appstate.debugMenuVisible).toBe(true);
   });
 });
 

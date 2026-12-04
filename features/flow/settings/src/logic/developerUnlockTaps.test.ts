@@ -1,18 +1,18 @@
-import { nextVersionTapState, VERSION_TAPS_TO_UNLOCK } from "./versionTaps";
+import { nextDeveloperUnlockTapState, DEVELOPER_UNLOCK_TAPS } from "./developerUnlockTaps";
 
 function tapTimes(times: number) {
   let state = { count: 0, unlocked: false };
   const unlocks: boolean[] = [];
   for (let i = 0; i < times; i++) {
-    state = nextVersionTapState(state.count);
+    state = nextDeveloperUnlockTapState(state.count);
     unlocks.push(state.unlocked);
   }
   return unlocks;
 }
 
-describe("nextVersionTapState", () => {
+describe("nextDeveloperUnlockTapState", () => {
   it("unlocks on the tap that reaches the threshold, and only there", () => {
-    expect(VERSION_TAPS_TO_UNLOCK).toBe(5);
+    expect(DEVELOPER_UNLOCK_TAPS).toBe(5);
     expect(tapTimes(5)).toEqual([false, false, false, false, true]);
   });
 

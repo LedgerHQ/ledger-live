@@ -106,6 +106,7 @@ import CustomCALRefInput from "~/screens/Settings/Developer/CustomCALRefInput";
 import ProductTourScreenDebug from "LLM/features/ProductTour/Debug";
 import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
 import Q3WalletV4TourScreenDebug from "LLM/features/Q3WalletV4Tour/Debug";
+import { SettingsHomeHeaderTitle } from "LLM/features/Settings/components/SettingsHomeHeaderTitle/SettingsHomeHeaderTitle";
 import { SettingsHomeScreen } from "LLM/features/Settings/screens/SettingsHomeScreen";
 import { SettingsSectionScreen } from "LLM/features/Settings/screens/SettingsSectionScreen";
 import { useSettingsLabels } from "@features/flow-settings";
@@ -119,6 +120,9 @@ const unmountOnBlur = ({ children }: { children: React.ReactNode }) => (
 );
 
 const renderHelpButton = () => <HelpButton />;
+const renderSettingsHomeTitle = ({ title }: { title: string }) => (
+  <SettingsHomeHeaderTitle title={title} />
+);
 
 type LegacySettingsScreen = Readonly<{
   name:
@@ -184,7 +188,11 @@ export default function SettingsNavigator() {
         component={SettingsHomeScreen}
         options={
           isSettingsHomeEnabled
-            ? { ...settingsNavConfig, title: t("settings.title") }
+            ? {
+                ...settingsNavConfig,
+                title: t("settings.title"),
+                lumenNavBar: { renderCenter: renderSettingsHomeTitle },
+              }
             : { title: t("settings.header"), headerRight: renderHelpButton }
         }
       />
