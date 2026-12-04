@@ -154,6 +154,7 @@ type ParsedLogsPayload = {
       argKeys: string[];
       received: boolean;
       length: number;
+      preset?: string;
       applied?: number;
       error?: string;
     };
@@ -188,6 +189,14 @@ export async function attachNetworkLogsToAllure(logsPayload: string): Promise<vo
       "application/json",
     );
   }
+}
+
+/** For every spec of a run: only a run whose app applied in-app mocks has anything to report. */
+export async function attachNetworkLogsToAllureWhenMocked(logsPayload: string): Promise<void> {
+  if (!logsPayload) return;
+  const parsed: ParsedLogsPayload = JSON.parse(logsPayload);
+  if (!parsed.appNetworkSummary?.mocks) return;
+  await attachNetworkLogsToAllure(logsPayload);
 }
 
 /** Parse a serialized logs payload and attach each section it carries to Allure. */

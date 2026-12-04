@@ -109,6 +109,7 @@ export interface AppLaunchRulesStatus {
   argKeys: string[];
   received: boolean;
   length: number;
+  preset?: string;
   applied?: number;
   error?: string;
 }
