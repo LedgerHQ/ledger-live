@@ -399,7 +399,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Yoga
-  - NitroModules (0.35.9):
+  - NitroModules (0.36.5):
     - boost
     - DoubleConversion
     - fast_float
@@ -3996,8 +3996,8 @@ DEPENDENCIES:
   - "glog (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/glog.podspec`)"
   - "hermes-engine (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)"
   - "lottie-react-native (from `../../../node_modules/.pnpm/lottie-react-native@7.3.8_@lottiefiles+dotlotti_a9c3fa93eb7f3cc2480affba01d07bc7/node_modules/lottie-react-native`)"
-  - "NitroMmkv (from `../../../node_modules/.pnpm/react-native-mmkv@4.3.2_react-native-nitro-modu_4fbfc85afcfc290aa91ec7f2a3aeede0/node_modules/react-native-mmkv`)"
-  - "NitroModules (from `../../../node_modules/.pnpm/react-native-nitro-modules@0.35.9_react-native@_b2290caa40ad36d7fb34bf700c53d27a/node_modules/react-native-nitro-modules`)"
+  - "NitroMmkv (from `../../../node_modules/.pnpm/react-native-mmkv@4.3.2_react-native-nitro-modu_d23162ed818516609c0bd9e3386317aa/node_modules/react-native-mmkv`)"
+  - "NitroModules (from `../../../node_modules/.pnpm/react-native-nitro-modules@0.36.5_react-native@_43d3c4b66eb6cd759248d13401bb722f/node_modules/react-native-nitro-modules`)"
   - "RCT-Folly (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/RCT-Folly.podspec`)"
   - "RCTDeprecation (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation`)"
   - "RCTRequired (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/Libraries/Required`)"
@@ -4220,9 +4220,9 @@ EXTERNAL SOURCES:
   lottie-react-native:
     :path: "../../../node_modules/.pnpm/lottie-react-native@7.3.8_@lottiefiles+dotlotti_a9c3fa93eb7f3cc2480affba01d07bc7/node_modules/lottie-react-native"
   NitroMmkv:
-    :path: "../../../node_modules/.pnpm/react-native-mmkv@4.3.2_react-native-nitro-modu_4fbfc85afcfc290aa91ec7f2a3aeede0/node_modules/react-native-mmkv"
+    :path: "../../../node_modules/.pnpm/react-native-mmkv@4.3.2_react-native-nitro-modu_d23162ed818516609c0bd9e3386317aa/node_modules/react-native-mmkv"
   NitroModules:
-    :path: "../../../node_modules/.pnpm/react-native-nitro-modules@0.35.9_react-native@_b2290caa40ad36d7fb34bf700c53d27a/node_modules/react-native-nitro-modules"
+    :path: "../../../node_modules/.pnpm/react-native-nitro-modules@0.36.5_react-native@_43d3c4b66eb6cd759248d13401bb722f/node_modules/react-native-nitro-modules"
   RCT-Folly:
     :podspec: "../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/RCT-Folly.podspec"
   RCTDeprecation:
@@ -4505,7 +4505,7 @@ SPEC CHECKSUMS:
   MultiplatformBleAdapter: b1fddd0d499b96b607e00f0faa8e60648343dc1d
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   NitroMmkv: 5d6c3a5cca0e47be9a4dd3f66262dbad0799c087
-  NitroModules: d2d7b8a417d5f498ef5affa78d82113ad8c35c59
+  NitroModules: d52aaa5db99af2be4c2b171460e3a7541d78fe4d
   OpenTelemetry-Swift-Api: 3be9043f6288eb4ac3cbe7548b5bd45fb4ed5849
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   RCT-Folly: 36c4f904fb6cd0219dcb76b94e9502d2a72fab0b

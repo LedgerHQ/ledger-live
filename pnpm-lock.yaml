@@ -2949,10 +2949,10 @@ importers:
         version: 10.0.0
       react-native-mmkv:
         specifier: 4.3.2
-        version: 4.3.2(react-native-nitro-modules@0.35.9(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
+        version: 4.3.2(react-native-nitro-modules@0.36.5(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
       react-native-nitro-modules:
-        specifier: 0.35.9
-        version: 0.35.9(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
+        specifier: 0.36.5
+        version: 0.36.5(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
       react-native-reanimated:
         specifier: 'catalog:'
         version: 4.5.1(patch_hash=a160184346a1ab617cbd096e94a8e11f9ce5c1347343726ecd052705f126cadb)(react-native-worklets@0.10.1(@babel/core@7.28.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
@@ -3166,7 +3166,7 @@ importers:
         version: 2.4.0(@callstack/repack@5.4.6(patch_hash=5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c)(@babel/core@7.28.5)(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@swc/core@1.15.11(@swc/helpers@0.5.23))(bufferutil@4.1.0)(esbuild@0.25.5)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(tslib@2.6.2)(uglify-js@3.19.3)(utf-8-validate@6.0.6))(@types/react@19.2.17)(bufferutil@4.1.0)(date-fns@2.30.0)(utf-8-validate@6.0.6)
       '@rozenite/storage-plugin':
         specifier: 2.4.0
-        version: 2.4.0(9c707cf6272a94c0ecea6f100f2453f6)
+        version: 2.4.0(012988fda73edc4ca4ae5a9ff5aeb59e)
       '@rsdoctor/core':
         specifier: 'catalog:'
         version: 2.0.3(@rspack/core@2.3.4(@swc/helpers@0.5.23))(@types/node@24.12.4)
@@ -44872,8 +44872,8 @@ packages:
       react-native: '*'
       react-native-nitro-modules: '*'
 
-  react-native-nitro-modules@0.35.9:
-    resolution: {integrity: sha512-yCO6eJ85SPPUo4a4an7H5oj6wPCSIT72fbjr5WZ/20n6zswaJ2gNNpnWtg2We0AZwkAOjSqkOJ0Vjc05p6kGiA==}
+  react-native-nitro-modules@0.36.5:
+    resolution: {integrity: sha512-SJby84+hovD70JmQ1fq+56tw3oapJeChehUqXA4Gqjm+ktJhMAcj8LGwoAjStSOUwRaK7czbzBPB0Widj+EDoQ==}
     peerDependencies:
       react: 19.2.3
       react-native: '*'
@@ -54990,7 +54990,7 @@ snapshots:
       - '@types/react'
       - date-fns
 
-  '@rozenite/storage-plugin@2.4.0(9c707cf6272a94c0ecea6f100f2453f6)':
+  '@rozenite/storage-plugin@2.4.0(012988fda73edc4ca4ae5a9ff5aeb59e)':
     dependencies:
       '@rozenite/agent-bridge': 2.4.0(react@19.2.3)
       '@rozenite/agent-shared': 2.4.0
@@ -55000,7 +55000,7 @@ snapshots:
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
     optionalDependencies:
       '@react-native-async-storage/async-storage': 2.2.0(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))
-      react-native-mmkv: 4.3.2(react-native-nitro-modules@0.35.9(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
+      react-native-mmkv: 4.3.2(react-native-nitro-modules@0.36.5(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
     transitivePeerDependencies:
       - '@date-fns/tz'
       - '@types/react'
@@ -66659,13 +66659,13 @@ snapshots:
       react: 19.2.3
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
 
-  react-native-mmkv@4.3.2(react-native-nitro-modules@0.35.9(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3):
+  react-native-mmkv@4.3.2(react-native-nitro-modules@0.36.5(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3):
     dependencies:
       react: 19.2.3
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
-      react-native-nitro-modules: 0.35.9(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
+      react-native-nitro-modules: 0.36.5(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
 
-  react-native-nitro-modules@0.35.9(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3):
+  react-native-nitro-modules@0.36.5(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3):
     dependencies:
       react: 19.2.3
       react-native: 0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6)
