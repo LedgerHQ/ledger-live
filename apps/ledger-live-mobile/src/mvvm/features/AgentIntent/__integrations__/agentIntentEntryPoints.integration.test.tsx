@@ -50,7 +50,7 @@ describe("Agent Intent", () => {
 
       await user.press(screen.getByText("Manage your agents"));
 
-      expect(await screen.findByText("Oscar’s agent")).toBeVisible();
+      expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
       expect(track).toHaveBeenCalledWith(
         "button_clicked",
         expect.objectContaining({ button: "agent_intent", source: "profile" }),
@@ -82,7 +82,7 @@ describe("Agent Intent", () => {
     it("should render the agents in the Agents tab", async () => {
       render(<AgentIntentTabNavigator />);
 
-      expect(await screen.findByText("Oscar’s agent")).toBeVisible();
+      expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
     });
   });
 
@@ -92,21 +92,30 @@ describe("Agent Intent", () => {
       render(<AgentIntentTabNavigator />);
 
       expect(await screen.findByTestId("agent-intent-placeholder")).toBeVisible();
-      expect(screen.queryByText("Oscar’s agent")).toBeNull();
+      expect(screen.queryByText("Oscar\u2019s agent")).toBeNull();
     });
   });
 
   describe("agents", () => {
+    let openURL: jest.SpyInstance;
+
+    beforeEach(() => {
+      openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+      openURL.mockRestore();
+    });
+
     it("should list the agents with an add button", async () => {
       render(<AgentIntentNavigator />);
 
-      expect(await screen.findByText("Oscar’s agent")).toBeVisible();
+      expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
       expect(screen.getByText("Treasury agent")).toBeVisible();
       expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
     });
 
     it("should open the setup guide from the empty list", async () => {
-      const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
       server.use(
         http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
       );
@@ -115,7 +124,7 @@ describe("Agent Intent", () => {
       await user.press(await screen.findByText("See how it works"));
 
       expect(openURL).toHaveBeenCalledWith(urls.agentIntentSetup);
-      openURL.mockRestore();
+      expect(openURL).toHaveBeenCalledTimes(1);
     });
   });
 });

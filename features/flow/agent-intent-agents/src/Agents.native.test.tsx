@@ -9,10 +9,13 @@ import {
 import { mockAgentProfileRecord } from "@domain/entity-agent-intent/schema.mock";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { Agents } from "./Agents";
+import { buildAgentSetupPrompt } from "./agentSetupPrompt";
+
+const AGENT_APP_URL = "https://app.agents.ledger.com";
 
 const profile = mockAgentProfileRecord({
   profile: {
-    name: "Oscar’s agent",
+    name: "Oscar\u2019s agent",
     description: "d",
     source: "openclaw",
     iconRef: "agent-mark:v1:1:1",
@@ -25,6 +28,7 @@ const server = listenToAgentIntentApi();
 
 function renderAgents() {
   const props = {
+    agentAppUrl: AGENT_APP_URL,
     onOpenAgent: jest.fn(),
     onCopyPrompt: jest.fn(),
     onHowItWorks: jest.fn(),
@@ -49,8 +53,8 @@ describe("Agents (Native)", () => {
   it("should list the agents of the user", async () => {
     renderAgents();
 
-    expect(await screen.findByText("Oscar’s agent")).toBeVisible();
-    expect(screen.getByText("OpenClaw · Active since 16 Apr 2026")).toBeVisible();
+    expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
+    expect(screen.getByText("OpenClaw \u00b7 Active since 16 Apr 2026")).toBeVisible();
   });
 
   it("should open an agent when its card is pressed", async () => {
@@ -59,7 +63,7 @@ describe("Agents (Native)", () => {
 
     await user.press(await screen.findByTestId(`agent-intent-agent-${profile.agentPubkey}`));
 
-    expect(onOpenAgent).toHaveBeenCalledWith(profile.agentPubkey, "Oscar’s agent");
+    expect(onOpenAgent).toHaveBeenCalledWith(profile.agentPubkey, "Oscar\u2019s agent");
     expect(onOpenAgent).toHaveBeenCalledTimes(1);
   });
 
@@ -72,7 +76,7 @@ describe("Agents (Native)", () => {
   it("should offer to add an agent once the list is shown", async () => {
     const { onAddAgentAvailabilityChange } = renderAgents();
 
-    await screen.findByText("Oscar’s agent");
+    await screen.findByText("Oscar\u2019s agent");
     expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(true);
   });
 
@@ -89,7 +93,7 @@ describe("Agents (Native)", () => {
     renderAgents();
 
     expect(await screen.findByText("1 agent could not be displayed.")).toBeVisible();
-    expect(screen.getByText("Oscar’s agent")).toBeVisible();
+    expect(screen.getByText("Oscar\u2019s agent")).toBeVisible();
   });
 
   it("should report unreadable agents instead of the empty state when none can be read", async () => {
@@ -105,7 +109,7 @@ describe("Agents (Native)", () => {
     renderAgents();
 
     expect(await screen.findByText("Add your first agent")).toBeVisible();
-    expect(screen.getByText("Enroll an agent on app.agents.ledger.com")).toBeVisible();
+    expect(screen.getByText(buildAgentSetupPrompt(AGENT_APP_URL))).toBeVisible();
   });
 
   it("should copy the prompt of the empty state", async () => {
@@ -115,7 +119,8 @@ describe("Agents (Native)", () => {
 
     await user.press(await screen.findByTestId("agent-intent-copy-prompt"));
 
-    expect(onCopyPrompt).toHaveBeenCalledWith("Enroll an agent on app.agents.ledger.com");
+    expect(onCopyPrompt).toHaveBeenCalledWith(buildAgentSetupPrompt(AGENT_APP_URL));
+    expect(onCopyPrompt).toHaveBeenCalledTimes(1);
   });
 
   it("should open the guide from the empty state", async () => {
@@ -135,7 +140,19 @@ describe("Agents (Native)", () => {
 
     await user.press(await screen.findByText("Try again"));
 
-    expect(await screen.findByText("Oscar’s agent")).toBeVisible();
+    expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
     expect(listProfiles).toHaveBeenCalledTimes(2);
+  });
+
+  it("should show a placeholder while it retries", async () => {
+    listProfiles.mockImplementationOnce(() => agentIntentErrorResponse(500, "Boom"));
+    const user = userEvent.setup();
+    renderAgents();
+    await screen.findByText("Try again");
+    server.use(http.get(AGENT_PROFILES_URL, () => new Promise<never>(() => undefined)));
+
+    await user.press(screen.getByText("Try again"));
+
+    expect(await screen.findByTestId("agent-intent-loading")).toBeVisible();
   });
 });
