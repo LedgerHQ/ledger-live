@@ -5,7 +5,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import asyncStorageWrapper, { CHUNK_SIZE, CHUNKED_KEY } from "LLM/storage/asyncStorageWrapper";
 import { STORAGE_TYPE } from "LLM/storage/constants";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
-import { accountPrivateInfoStore } from "LLM/storage/accountPrivateInfoStore";
+import { accountPrivateInfoStore } from "@features/platform-account-private-info";
 import { getAccounts, getCountervalues, saveAccounts, saveCryptoAssetsCacheState } from "./db";
 
 describe("saveCryptoAssetsCacheState", () => {

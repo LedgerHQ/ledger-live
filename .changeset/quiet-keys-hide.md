@@ -1,4 +1,5 @@
 ---
+"@features/platform-account-private-info": minor
 "live-mobile": minor
 ---
 

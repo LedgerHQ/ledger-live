@@ -1,6 +1,6 @@
 import { createMMKV, deleteMMKV, existsMMKV, type MMKV } from "react-native-mmkv";
 import { log } from "@ledgerhq/logs";
-import { createEncryptionKey, readEncryptionKey } from "./encryptionKey";
+import { createEncryptionKey, readEncryptionKey } from "./internals/encryptionKey";
 
 const STORE_ID = "account-private-info";
 

@@ -11,7 +11,7 @@ import { useCallback } from "react";
 import storage from "LLM/storage";
 import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
 import { STORAGE_TYPE } from "LLM/storage/constants";
-import { accountPrivateInfoStore } from "LLM/storage/accountPrivateInfoStore";
+import { accountPrivateInfoStore } from "@features/platform-account-private-info";
 import type { User } from "./types/store";
 import type {
   MarketListConfigState,

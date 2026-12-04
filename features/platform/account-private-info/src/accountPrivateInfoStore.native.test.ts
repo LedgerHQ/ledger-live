@@ -1,7 +1,49 @@
 import * as Keychain from "react-native-keychain";
 import { createMMKV, deleteMMKV, existsMMKV } from "react-native-mmkv";
-import { createAccountPrivateInfoStore } from "..";
-import { createEncryptionKey } from "../encryptionKey";
+import { createAccountPrivateInfoStore } from "./accountPrivateInfoStore";
+import { createEncryptionKey } from "./internals/encryptionKey";
+
+// One in-memory file per id, as the native module keeps them.
+jest.mock("react-native-mmkv", () => {
+  const files = new Map<string, Map<string, string>>();
+  return {
+    createMMKV: jest.fn(({ id }: { id: string }) => {
+      const store = files.get(id) ?? new Map<string, string>();
+      files.set(id, store);
+      return {
+        getString: (key: string) => store.get(key),
+        set: (key: string, value: string) => store.set(key, value),
+        remove: (key: string) => store.delete(key),
+        getAllKeys: () => [...store.keys()],
+      };
+    }),
+    existsMMKV: jest.fn((id: string) => files.has(id)),
+    deleteMMKV: jest.fn((id: string) => files.delete(id)),
+  };
+});
+
+// One entry per service, in memory: a device whose keychain starts empty. Plain functions, as in the
+// real module, so each test spies on them afresh. `__esModule` gives the store and the test the same
+// module object, so a spy set here is the function the store calls.
+jest.mock("react-native-keychain", () => {
+  const entries = new Map<string, { username: string; password: string }>();
+  return {
+    __esModule: true,
+    ACCESSIBLE: { AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: "AccessibleAfterFirstUnlockThisDeviceOnly" },
+    STORAGE_TYPE: { AES_GCM_NO_AUTH: "KeystoreAESGCM_NoAuth" },
+    async getGenericPassword({ service }: { service: string }) {
+      const entry = entries.get(service);
+      return entry ? { ...entry, service } : false;
+    },
+    async setGenericPassword(username: string, password: string, { service }: { service: string }) {
+      entries.set(service, { username, password });
+      return { service };
+    },
+    async resetGenericPassword({ service }: { service: string }) {
+      return entries.delete(service);
+    },
+  };
+});
 
 const STORE_ID = "account-private-info";
 const KEY_SERVICE = "llm.accountPrivateInfo.encryptionKey";
