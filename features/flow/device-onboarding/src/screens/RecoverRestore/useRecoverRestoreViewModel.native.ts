@@ -1,5 +1,6 @@
 import { track } from "@shared/analytics";
-import { useTranslation } from "~/context/Locale";
+import { useRecoverRestoreCopy } from "../../copy/useRecoverCopy";
+import type { RecoverRestoreScreenProps, RecoverRestoreViewProps } from "./types";
 
 export const restoreWithRecoverPage = "Onboarding - Restore with Recover";
 const continueToRecoverButton = "Continue to Ledger Recover";
@@ -10,31 +11,6 @@ const restoreEventProps = {
   source: "Onboarding - Restore",
   seedConfiguration: "recover_seed",
 } as const;
-
-export type RecoverRestoreScreenProps = Readonly<{
-  deviceType: string | null;
-  deviceVersion: string | null;
-  onClose: () => void;
-  onContinue: () => void;
-}>;
-
-export type RecoverRestoreRow = Readonly<{
-  id: "identity" | "phrase";
-  number: 1 | 2;
-  description: string;
-}>;
-
-export type RecoverRestoreViewProps = Readonly<{
-  title: string;
-  description: string;
-  rows: readonly RecoverRestoreRow[];
-  continueLabel: string;
-  closeLabel: string;
-  onClose: () => void;
-  onContinue: () => void;
-  deviceType: string | null;
-  deviceVersion: string | null;
-}>;
 
 function trackRestoreButton(
   button: string,
@@ -56,25 +32,17 @@ export function useRecoverRestoreViewModel({
   onClose,
   onContinue,
 }: RecoverRestoreScreenProps): RecoverRestoreViewProps {
-  const { t } = useTranslation();
+  const copy = useRecoverRestoreCopy();
 
   return {
-    title: t("deviceOnboarding.recover.restore.title"),
-    description: t("deviceOnboarding.recover.restore.description"),
+    title: copy.title,
+    description: copy.description,
     rows: [
-      {
-        id: "identity",
-        number: 1,
-        description: t("deviceOnboarding.recover.restore.identity"),
-      },
-      {
-        id: "phrase",
-        number: 2,
-        description: t("deviceOnboarding.recover.restore.phrase"),
-      },
+      { id: "identity", number: 1, description: copy.identity },
+      { id: "phrase", number: 2, description: copy.phrase },
     ],
-    continueLabel: t("deviceOnboarding.recover.restore.cta"),
-    closeLabel: t("deviceOnboarding.checks.close"),
+    continueLabel: copy.continueLabel,
+    closeLabel: copy.closeLabel,
     deviceType,
     deviceVersion,
     onClose: () => {

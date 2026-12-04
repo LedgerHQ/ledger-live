@@ -1,5 +1,7 @@
 import {
   type QuitConfirmationModel,
+  type RecoverNewSeedScreenProps,
+  type RecoverRestoreScreenProps,
   type ReconnectSheetProps,
   type SuccessScreenProps,
 } from "@features/flow-device-onboarding";
@@ -9,8 +11,6 @@ import { type ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Ch
 import { type SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup";
 import { type UnseededIntroKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
 import { type UnseededSuccessKaraokeScreenProps } from "LLM/features/DeviceOnboarding/screens/UnseededSuccessKaraoke";
-import { type RecoverNewSeedScreenProps } from "LLM/features/DeviceOnboarding/screens/Recover/NewSeed";
-import { type RecoverRestoreScreenProps } from "LLM/features/DeviceOnboarding/screens/Recover/Restore";
 
 export type DeviceOnboardingFunnelModel = (
   | {

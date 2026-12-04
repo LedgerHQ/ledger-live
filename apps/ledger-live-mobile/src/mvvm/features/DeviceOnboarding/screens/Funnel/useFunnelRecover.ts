@@ -51,6 +51,7 @@ export function useFunnelRecover({
 }: Input) {
   const dispatch = useDispatch();
   const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
+  const showsRecoverDetail = useFeature("recoverDetailedDrawerOnboarding")?.enabled === true;
   const recoverFeature = useFeature("protectServicesMobile");
   const recoverAvailable = recoverInOnboarding && recoverFeature?.enabled === true;
   const protectId = recoverFeature?.params?.protectId ?? defaultProtectId;
@@ -138,6 +139,7 @@ export function useFunnelRecover({
   }, [dispatch]);
 
   return {
+    showsRecoverDetail,
     recoverAvailable,
     pastRecover,
     skipRecover: useCallback(() => setPastRecover(true), []),

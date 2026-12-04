@@ -13,15 +13,12 @@ import {
   Text,
   useTheme,
 } from "@ledgerhq/lumen-ui-rnative";
-import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { recoverRestoreTestIds } from "@features/flow-device-onboarding/testing";
-import recoverShieldDark from "../../../Debug/assets/recoverShieldDark.webp";
-import recoverShieldLight from "../../../Debug/assets/recoverShieldLight.webp";
-import {
-  type RecoverRestoreViewProps,
-  restoreEventProps,
-  restoreWithRecoverPage,
-} from "./useRecoverRestoreViewModel";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
+import { recoverRestoreTestIds } from "../../testIds";
+import recoverShieldDark from "../../assets/recoverShieldDark.webp";
+import recoverShieldLight from "../../assets/recoverShieldLight.webp";
+import type { RecoverRestoreViewProps } from "./types";
+import { restoreEventProps, restoreWithRecoverPage } from "./useRecoverRestoreViewModel";
 
 function RecoverIllustration() {
   const { colorScheme } = useTheme();
