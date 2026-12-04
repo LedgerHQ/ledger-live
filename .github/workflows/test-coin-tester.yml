@@ -143,6 +143,13 @@ jobs:
         chain: ${{ fromJson(needs.is-affected.outputs.matrix).chain }}
 
     steps:
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo du -xsh /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/local/julia* /usr/share/swift 2>/dev/null
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift
+          df -h /
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup the caches
