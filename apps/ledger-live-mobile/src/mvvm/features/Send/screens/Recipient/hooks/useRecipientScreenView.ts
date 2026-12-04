@@ -20,6 +20,7 @@ import type { Account, AccountLike } from "@ledgerhq/types-live";
 import type { Memo } from "@ledgerhq/live-common/flows/send/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
 import { useSendFlowTrackingProperties } from "../../../hooks/useSendFlowTrackingProperties";
 import type { ContactAddressPickerProps } from "@features/flow-pay-contact";
 import { useContactAddressPicker } from "LLM/features/Contacts/hooks/useContactAddressPicker";
@@ -97,6 +98,7 @@ export function useRecipientScreenView({
     config,
   );
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
+  const isScreenFocused = useIsFocused();
 
   const selfTransferTarget = useMemo(
     () => getAccountSelfTransferTarget(account, transaction, parentAccount),
@@ -156,7 +158,7 @@ export function useRecipientScreenView({
   }, [contactsOnNetwork.length, hasAddressBook, isContactsFeatureEnabled, showInitialState]);
 
   const { clipboardAddress } = useClipboardRecipient({
-    enabled: showInitialState,
+    enabled: showInitialState && isScreenFocused,
     currency,
     account,
     parentAccount,
