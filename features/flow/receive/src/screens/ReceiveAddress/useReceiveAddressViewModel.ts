@@ -22,6 +22,7 @@ import { useReceiveAddressNotices } from "./useReceiveAddressNotices";
 import { useReceiveAddressPageEvent } from "./useReceiveAddressPageEvent";
 import { useReceiveAddressSelection } from "./useReceiveAddressSelection";
 import { useReceiveAddressServiceStatus } from "./useReceiveAddressServiceStatus";
+import { useReceiveAccountExistence } from "./useReceiveAccountExistence";
 import { useReceiveFamilyConfig } from "./useReceiveFamilyConfig";
 import { useReceiveScreenData, type ReceiveScreenData } from "./useReceiveScreenData";
 
@@ -61,17 +62,26 @@ export function useReceiveAddressViewModel({
   checkAddressSanctioned,
   source,
 }: ReceiveAddressProps): ReceiveAddressViewModel {
-  const { data, accountStatus, refreshGate } = useReceiveScreenData(accountUUID, assetId);
+  const { data, refreshGate: refreshGates } = useReceiveScreenData(accountUUID, assetId);
   const header = useReceiveAddressHeader(assetId);
   const { network } = useReceiveNetwork(assetId);
   const tracking = useReceiveTracking({ asset: assetId, network: network?.id, source });
   const receive = data.type === "ready" ? data.receive : undefined;
   const selection = useReceiveAddressSelection(receive, tracking);
+  const { accountExistence, refreshAccountExistence } = useReceiveAccountExistence({
+    accountUUID,
+    getFamilyConfig,
+    asset: header.asset,
+  });
+  const refreshGate = useCallback(() => {
+    refreshGates();
+    refreshAccountExistence();
+  }, [refreshGates, refreshAccountExistence]);
   const familyConfig = useReceiveFamilyConfig({
     getFamilyConfig,
     asset: header.asset,
     receive,
-    accountStatus,
+    accountExistence,
   });
   const { copy } = header;
   const { selected: picked } = selection;

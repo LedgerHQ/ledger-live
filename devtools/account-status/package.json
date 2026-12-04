@@ -2,7 +2,7 @@
   "name": "@devtools/account-status",
   "version": "0.1.0",
   "private": true,
-  "description": "DevTools page for the accountStatus and assetStatus kinds: read them per account and asset, see the gates they make",
+  "description": "DevTools page for the accountExistence, accountGate and assetGate kinds: read them per account and asset, see the gates they make",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {

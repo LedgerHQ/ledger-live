@@ -12,10 +12,12 @@ import { AccountDataSourceIdSchema, accountDataSlice } from "@domain/entity-acco
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
 import { accountReceivesSlice } from "@domain/entity-account-receive";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
-import { accountStatusSlice } from "@domain/entity-account-status";
+import { accountExistenceSlice } from "@domain/entity-account-existence";
+import { mockAccountExistence } from "@domain/entity-account-existence/schema.mock";
+import { accountGateSlice } from "@domain/entity-account-gate";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import { receiveVerifyHintSlice } from "../state";
-import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
+import { mockAccountGate, mockAssetGate } from "@domain/entity-account-gate/schema.mock";
 import { calApiExtra } from "@shared/api-services";
 import { I18nTestProvider } from "@shared/i18n/testing";
 import { LinkingProvider, type LinkingConfig } from "@shared/linking";
@@ -26,12 +28,12 @@ export const testReceive = mockAccountReceive();
 
 type ReceiveReads = Pick<
   Required<NonNullable<AccountDataSource["read"]>>,
-  "receive" | "accountStatus" | "assetStatus"
+  "receive" | "accountExistence" | "accountGate" | "assetGate"
 >;
 
 /**
  * A store holding the account data the receive screens read, for the mock address account, with a
- * source answering `reads`: the mock receive, a used account and no asset gate by default.
+ * source answering `reads`: the mock receive, no gate and a used account by default.
  */
 export function makeReceiveTestStore(reads: Partial<ReceiveReads> = {}) {
   const source: AccountDataSource = {
@@ -39,10 +41,11 @@ export function makeReceiveTestStore(reads: Partial<ReceiveReads> = {}) {
     supports: () => true,
     read: {
       receive: async () => testReceive,
-      accountStatus: async () => mockAccountStatus(),
-      assetStatus: async (_target, query) => ({
+      accountExistence: async () => mockAccountExistence(),
+      accountGate: async () => mockAccountGate(),
+      assetGate: async (_target, query) => ({
         assetId: query!.assetId,
-        status: mockAssetStatus(),
+        ...mockAssetGate(),
       }),
       ...reads,
     },
@@ -53,7 +56,8 @@ export function makeReceiveTestStore(reads: Partial<ReceiveReads> = {}) {
       accountEntries: accountsSlice.reducer,
       discoveredAccounts: discoveredAccountsSlice.reducer,
       accountReceives: accountReceivesSlice.reducer,
-      accountStatus: accountStatusSlice.reducer,
+      accountExistence: accountExistenceSlice.reducer,
+      accountGate: accountGateSlice.reducer,
       receiveVerifyHint: receiveVerifyHintSlice.reducer,
       [cryptoAssetsApi.reducerPath]: cryptoAssetsApi.reducer,
     },

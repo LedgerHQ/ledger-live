@@ -6,7 +6,7 @@ export const accountStatus: ToolMetadata = {
   kind: ToolKind.ENTITY,
   category: Category.ACCOUNTS,
   owner: "Platform",
-  desc: "The accountStatus and assetStatus kinds of each account: ever used, its gate, and per asset read its gate and receive gate.",
+  desc: "The accountExistence, accountGate and assetGate kinds of each account: ever used, its gate, and per asset read its gate and receive gate.",
   loader: () => import("@devtools/account-status"),
   platform: "web",
 };

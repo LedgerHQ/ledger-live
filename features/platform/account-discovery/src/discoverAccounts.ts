@@ -1,6 +1,6 @@
 import { Observable } from "rxjs";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { AccountStatus } from "@domain/entity-account-status";
+import type { AccountExistence } from "@domain/entity-account-existence";
 import { findCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import {
   candidateOf,
@@ -23,8 +23,8 @@ export type DiscoverOptions = ScanRules & {
 export type DiscoveredAccount = {
   readonly descriptor: AccountDescriptor;
   readonly candidate: AccountCandidate;
-  /** `used: false` for the first empty account of a mode, offered for the user to create; its gate tells an onboarding first (Canton, Concordium). */
-  readonly status: AccountStatus;
+  /** `used: false` for the first empty account of a mode, offered for the user to create. */
+  readonly existence: AccountExistence;
 };
 
 // By name, as the legacy scan: an error crossing a process boundary loses its prototype.
@@ -106,11 +106,11 @@ export function discoverAccounts(
           if (next !== undefined && !gapRule.stopsIfEmpty(keyHasMoreAccounts)) {
             prefetched = deriveAt(next);
           }
-          const status = await host.readStatus(descriptor, modeController.signal);
+          const existence = await host.readExistence(descriptor, modeController.signal);
           if (signal.aborted) return;
           first = false;
-          const { emit, stop } = gapRule.settle(status.used, keyHasMoreAccounts);
-          if (emit) subscriber.next({ candidate, descriptor, status });
+          const { emit, stop } = gapRule.settle(existence.used, keyHasMoreAccounts);
+          if (emit) subscriber.next({ candidate, descriptor, existence });
           // A subscriber can unsubscribe while handling an account.
           if (stop || signal.aborted) return;
         }
