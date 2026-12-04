@@ -3,6 +3,7 @@ import { getDeviceModel } from "@ledgerhq/devices";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { PostOnboardingTool, type DebugScreenId } from "@features/flow-settings-debug";
 import { LottieDebugger } from "@features/flow-settings-debug/web";
+import { DeviceOnboardingQa } from "LLD/features/DeviceOnboarding";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
 import Animation from "~/renderer/animations";
 import { getDeviceAnimation } from "~/renderer/components/DeviceAction/animations";
@@ -38,6 +39,7 @@ function ExpandedDeviceSimulation() {
 /** The content of each tool the Debug section shows at `/settings/debug/<tool>`, below its `DebugToolPage` header. */
 export const DESKTOP_DEBUG_PAGES = {
   mockAccounts: <MockAccountsToolScreen />,
+  deviceOnboarding: <DeviceOnboardingQa />,
   customLockScreen: <CustomLockScreenToolScreen />,
   startTour: <ReleaseToursDevToolContent expanded />,
   lottie: (

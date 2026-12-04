@@ -202,28 +202,35 @@ describe("Debug hub with newSettings on", () => {
     );
   });
 
-  it.each([
-    [true, "/settings/debug/customLockScreen", "/settings/debug/featuresAndFlows"],
-    [false, "/settings/developer/custom-lock-screen-qa", "/settings/developer"],
-  ] as const)(
-    "opens the old custom lock-screen address and returns to its menu with newSettings=%s",
-    async (isFlagEnabled, toolPath, backPath) => {
-      const { user } = renderDebug({
-        isFlagEnabled,
-        route: "/settings/developer/custom-lock-screen-qa",
-        legacySettings: (
-          <Routes>
-            <Route path="developer/*" element={<SectionDeveloper />} />
-          </Routes>
-        ),
-      });
+  describe.each([
+    ["custom-lock-screen-qa", "customLockScreen", "Test lock screen"],
+    ["device-onboarding-qa", "deviceOnboarding", "Connect"],
+  ])("legacy Developer route %s", (slug, tool, action) => {
+    it.each([true, false])(
+      "opens the tool and returns to its menu with newSettings=%s",
+      async isFlagEnabled => {
+        const legacyPath = `/settings/developer/${slug}`;
+        const { user } = renderDebug({
+          isFlagEnabled,
+          route: legacyPath,
+          legacySettings: (
+            <Routes>
+              <Route path="developer/*" element={<SectionDeveloper />} />
+            </Routes>
+          ),
+        });
 
-      expect(screen.getByTestId("current-path").textContent).toBe(toolPath);
-      expect(screen.getByRole("button", { name: "Test lock screen" })).toBeVisible();
-      await user.click(screen.getByRole("button", { name: "Back" }));
-      expect(screen.getByTestId("current-path").textContent).toBe(backPath);
-    },
-  );
+        expect(screen.getByTestId("current-path").textContent).toBe(
+          isFlagEnabled ? `/settings/debug/${tool}` : legacyPath,
+        );
+        expect(screen.getByRole("button", { name: action })).toBeVisible();
+        await user.click(screen.getByRole("button", { name: "Back" }));
+        expect(screen.getByTestId("current-path").textContent).toBe(
+          isFlagEnabled ? "/settings/debug/featuresAndFlows" : "/settings/developer",
+        );
+      },
+    );
+  });
 
   it("opens a section at its own address", async () => {
     const { user } = renderDebug();
@@ -240,7 +247,7 @@ describe("Debug hub with newSettings on", () => {
   it("lists the desktop tools of Features and flows", () => {
     renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    expect(screen.getByText("(13)")).toBeVisible();
+    expect(screen.getByText("(14)")).toBeVisible();
     [
       "Product and release tours",
       "Install set of apps",
@@ -249,6 +256,7 @@ describe("Debug hub with newSettings on", () => {
       "Device Intent Executor",
       "Info state playground",
       "Device action content playground",
+      "Device onboarding",
       "Large-screen upsell",
       "Device simulation",
       "Braze content cards",

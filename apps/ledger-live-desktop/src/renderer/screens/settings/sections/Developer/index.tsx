@@ -45,7 +45,7 @@ import DeviceActionContentDevScreen from "./DeviceActionContentDevTool/screens/D
 import DeviceIntentExecutorDevTool from "./DeviceIntentExecutorDevTool";
 import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens/DeviceIntentExecutorDevScreen";
 import DeviceOnboardingQaDevTool from "./DeviceOnboardingQaDevTool";
-import { DeviceOnboardingQa } from "LLD/features/DeviceOnboarding";
+import { LegacyDeviceOnboardingQaRoute } from "LLD/features/DeviceOnboarding";
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
@@ -226,7 +226,7 @@ const SectionDeveloper = () => (
           </DeveloperQaScreen>
         }
       />
-      <Route path="device-onboarding-qa" element={<DeviceOnboardingQa />} />
+      <Route path="device-onboarding-qa" element={<LegacyDeviceOnboardingQaRoute />} />
       <Route path="*" element={<Default />} />
     </Routes>
   </>
