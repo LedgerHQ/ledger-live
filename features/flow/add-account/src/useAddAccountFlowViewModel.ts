@@ -43,9 +43,11 @@ import {
 } from "./logic/addAccountJourney";
 import { ADD_ACCOUNT_OPERATION, addAccountStartAttributes } from "./logic/addAccountOperation";
 import {
+  accountsToPersist,
   asDiscovered,
   asError,
   askAgain,
+  completionFailure,
   continuationPlan,
   settleScan,
   type SelectedDiscoveredAccount,
@@ -170,7 +172,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
 
   const leave = useCallback(
     (trigger: LeaveTrigger) => {
-      if (left.current) return;
+      if (left.current || adding.current) return;
       left.current = true;
       activeRun.current = 0;
       setAttemptOpen(false);
@@ -275,8 +277,19 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     setRun(null);
     setJourney(current => ({ ...current, phase: "selecting" }));
     const plan = currentPlan();
-    if (plan.toAdd.length > 0) void addSelected(plan.toAdd);
-  }, [addSelected, currentPlan]);
+    const persisted = accountsToPersist(plan);
+    if (persisted.length > 0) {
+      void addSelected(persisted);
+      return;
+    }
+    const failure = completionFailure(
+      selectedFound(journeyRef.current)
+        .filter(account => !isHeld(account.descriptor))
+        .map(account => account.descriptor),
+      completionRef.current,
+    );
+    if (failure) setNotice("completion-failed");
+  }, [addSelected, currentPlan, isHeld]);
 
   const beginScan = useCallback(() => {
     const id = ++runId.current;
@@ -333,11 +346,19 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
             ),
           );
         },
-        onFinished: jobState => {
+        onFinished: events => {
           if (activeRun.current !== id) return;
           activeRun.current = 0;
-          if (jobState.type === "error") failCompletion(jobState.error);
-          else finishCompletion();
+          storeCompletion(
+            mergeCompletionStates(
+              completionRef.current,
+              completionStates(
+                events.map(event => event.source),
+                events,
+              ),
+            ),
+          );
+          finishCompletion();
         },
         onFailed: error => {
           if (activeRun.current !== id) return;
@@ -442,10 +463,12 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         setJourney(current => toggleSelected(current, accountUUID));
       },
       onContinue: () => {
+        setNotice(undefined);
         if (plan.toComplete.length > 0) beginCompletion(plan.toComplete);
-        else void addSelected(plan.toAdd);
+        else void addSelected(accountsToPersist(plan));
       },
       onRescan: () => {
+        if (busy) return;
         const ended = !attemptOpen;
         const attempt = ended ? attemptRef.current + 1 : attemptRef.current;
         attemptRef.current = attempt;
@@ -459,7 +482,10 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         setJourney(current => rescan(current, ended));
         beginScan();
       },
-      onBack: () => leave("back"),
+      onBack: () => {
+        if (busy) return;
+        leave("back");
+      },
     },
   };
 }

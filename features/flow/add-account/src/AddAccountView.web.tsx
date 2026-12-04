@@ -53,7 +53,7 @@ export function AddAccountView({
       <Button appearance="gray" onClick={onRescan} disabled={busy} data-testid="add-account-rescan">
         {rescanLabel}
       </Button>
-      <Button appearance="gray" onClick={onBack} data-testid="add-account-back">
+      <Button appearance="gray" onClick={onBack} disabled={busy} data-testid="add-account-back">
         {backLabel}
       </Button>
     </section>

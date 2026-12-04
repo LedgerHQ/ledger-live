@@ -1,6 +1,19 @@
+import { computeAccountUUID } from "@domain/entity-account/descriptor";
+import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import { mockCryptoCurrency } from "@domain/entity-currency-crypto/schema.mock";
+import { candidateOf } from "@domain/entity-derivation";
+import type { ScannedAccount } from "@features/platform-account-discovery";
 import { createScanIntent } from "./createScanIntent";
 
-function scanIntent(onFinished: (items: readonly unknown[], error?: unknown) => void) {
+const reported: readonly ScannedAccount[] = [
+  {
+    accountUUID: computeAccountUUID(mockAddressAccountDescriptor({ key: "found" })),
+    candidate: candidateOf(mockCryptoCurrency(), "native_segwit", 0),
+    status: { used: false, gate: null },
+  },
+];
+
+function scanIntent(onFinished: (items: readonly ScannedAccount[], error?: unknown) => void) {
   return createScanIntent({
     currencyId: "bitcoin",
     rules: undefined,
@@ -19,15 +32,28 @@ function scanIntent(onFinished: (items: readonly unknown[], error?: unknown) => 
 }
 
 describe("the scan intent", () => {
-  it("finishes the scan when the job completes, not when it reports a result", () => {
+  it("finishes from the reported accounts when the job completes", () => {
     const onFinished = jest.fn();
     const intent = scanIntent(onFinished);
 
+    intent.onResult?.(reported);
     intent.onJobStateChanged?.({ type: "done", items: [] });
 
     expect(onFinished).not.toHaveBeenCalled();
     intent.onJobComplete?.();
-    expect(onFinished).toHaveBeenCalledWith([], undefined);
+    expect(onFinished).toHaveBeenCalledWith(reported, undefined);
+  });
+
+  it("keeps a scan error until the job completes", () => {
+    const onFinished = jest.fn();
+    const intent = scanIntent(onFinished);
+    const error = new Error("boom");
+
+    intent.onJobStateChanged?.({ type: "error", error, items: reported });
+
+    expect(onFinished).not.toHaveBeenCalled();
+    intent.onJobComplete?.();
+    expect(onFinished).toHaveBeenCalledWith([], error);
   });
 
   it("keeps the scan open when the device disconnects", () => {

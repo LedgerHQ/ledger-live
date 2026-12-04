@@ -8,7 +8,9 @@ import { candidateOf } from "@domain/entity-derivation";
 import { completionStates } from "@features/platform-account-discovery/descriptor";
 import type { FoundAccount } from "./addAccountJourney";
 import {
+  accountsToPersist,
   askAgain,
+  completionFailure,
   continuationPlan,
   isRegionRestricted,
   settleScan,
@@ -130,5 +132,28 @@ describe("the accounts the user can go on with", () => {
     expect(next.get(accountDescriptorKey(done.descriptor))?.type).toBe("completed");
     expect(next.has(accountDescriptorKey(pending.descriptor))).toBe(false);
     expect(unsettled([pending.descriptor, done.descriptor], next)).toEqual([pending.descriptor]);
+  });
+
+  it("keeps a completed account on screen while another still needs the device", () => {
+    const states = completionStates(
+      [done.descriptor],
+      [{ source: done.descriptor, state: { type: "completed", context: secret } }],
+    );
+    const plan = continuationPlan([done, pending], needsCompletion, states);
+
+    expect(plan.toAdd).toEqual([{ descriptor: done.descriptor, context: secret }]);
+    expect(accountsToPersist(plan)).toEqual([]);
+  });
+
+  it("names the account the device could not complete", () => {
+    const error = new Error("wrong seed");
+    const states = completionStates(
+      [pending.descriptor],
+      [{ source: pending.descriptor, state: { type: "failed", error } }],
+    );
+
+    expect(completionFailure([pending.descriptor, done.descriptor], states)).toBe(error);
+    expect(completionFailure([done.descriptor], states)).toBeUndefined();
+    expect(accountsToPersist(continuationPlan([pending], needsCompletion, states))).toEqual([]);
   });
 });

@@ -41,7 +41,7 @@ export function createCompleteIntent({
   readonly states: { readonly current: CompletionStates };
   readonly complete: (connection: DeviceConnectionResult) => CompleteAccounts;
   readonly onProgress: (prompted: readonly AccountDescriptor[], jobState: JobState) => void;
-  readonly onFinished: (jobState: JobState) => void;
+  readonly onFinished: (events: readonly AccountCompletionEvent[]) => void;
   readonly onFailed: (error: unknown) => void;
 }): CompleteIntent {
   let prompted = asked;
@@ -53,16 +53,17 @@ export function createCompleteIntent({
   };
 
   let settled = false;
-  let terminal: JobState | undefined;
-  const finish = (jobState: JobState) => {
+  let result: readonly AccountCompletionEvent[] | undefined;
+  let error: unknown;
+  const finish = (events: readonly AccountCompletionEvent[]) => {
     if (settled) return;
     settled = true;
-    onFinished(jobState);
+    onFinished(events);
   };
-  const fail = (error: unknown) => {
+  const fail = (failure: unknown) => {
     if (settled) return;
     settled = true;
-    onFailed(error);
+    onFailed(failure);
   };
 
   return createIntent(
@@ -72,18 +73,23 @@ export function createCompleteIntent({
     },
     input,
     {
+      onResult: events => {
+        result = events;
+      },
       onJobStateChanged: (jobState: JobState) => {
-        onProgress(prompted, jobState);
-        if (jobState.type === "scanning") return;
-        terminal = jobState;
+        if (jobState.type === "scanning") {
+          onProgress(prompted, jobState);
+          return;
+        }
+        if (jobState.type === "error") error = jobState.error;
       },
       onJobComplete: () => {
-        if (terminal) finish(terminal);
-        else fail(new Error("Add account completion ended without a result"));
+        if (error !== undefined) fail(error);
+        else finish(result ?? []);
       },
-      onJobError: error => {
-        if (isDeviceDisconnectedError(error)) return;
-        fail(error);
+      onJobError: failure => {
+        if (isDeviceDisconnectedError(failure)) return;
+        fail(failure);
       },
     },
   );

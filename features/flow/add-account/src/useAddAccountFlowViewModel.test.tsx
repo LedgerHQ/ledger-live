@@ -120,7 +120,8 @@ function publishScan(result: ReturnType<typeof renderFlow>["result"]) {
   const { item } = scannedAccount();
   act(() => {
     result.current.scan?.intent.input.startScan(device()).subscribe();
-    result.current.scan?.intent.onJobStateChanged?.({ type: "done", items: [item] });
+    result.current.scan?.intent.onResult?.([item]);
+    result.current.scan?.intent.onJobStateChanged?.({ type: "done", items: [] });
   });
   return item;
 }

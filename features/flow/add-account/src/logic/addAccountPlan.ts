@@ -65,6 +65,22 @@ export function continuationPlan(
   return { toComplete, toAdd };
 }
 
+export function accountsToPersist(plan: ContinuationPlan): readonly SelectedDiscoveredAccount[] {
+  if (plan.toComplete.length > 0) return [];
+  return plan.toAdd;
+}
+
+export function completionFailure(
+  selected: readonly AccountDescriptor[],
+  states: CompletionStates,
+): Error | undefined {
+  for (const descriptor of selected) {
+    const state = states.get(accountDescriptorKey(descriptor));
+    if (state?.type === "failed") return state.error;
+  }
+  return undefined;
+}
+
 export function asDiscovered(account: FoundAccount<AccountDescriptor>): DiscoveredAccount {
   return {
     descriptor: account.descriptor,
