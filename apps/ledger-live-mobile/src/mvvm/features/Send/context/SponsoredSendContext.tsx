@@ -105,6 +105,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const {
     mainAccount,
     seam,
+    eligibility,
     intent,
     intentFailed,
     state: sponsoredState,
@@ -133,6 +134,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     mainAccount,
     seam: seamForNewRent,
     intent,
+    eligibility,
     intentFailed,
     refresh: sponsoredState.phase === SPONSORED_PHASE.IDLE,
     counterValueCurrency,

@@ -3,7 +3,8 @@
  */
 import { act, renderHook, waitFor } from "@testing-library/react";
 import BigNumber from "bignumber.js";
-import type { Account, TokenAccount } from "@ledgerhq/types-live";
+import { log } from "@ledgerhq/logs";
+import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
@@ -24,6 +25,7 @@ import { useSponsoredSendSession } from "./useSponsoredSendSession";
 jest.mock("../../../bridge/generic-coin-framework/sponsored", () => ({
   getSponsoredCoinApi: jest.fn(),
 }));
+jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
 jest.mock("../../../bridge/generic-coin-framework/buildIntent", () => ({
   buildGenericTransactionIntent: jest.fn(),
 }));
@@ -31,6 +33,7 @@ jest.mock("./useSponsoredSendOrchestration", () => ({
   useSponsoredSendOrchestration: jest.fn(),
 }));
 
+const mockLog = jest.mocked(log);
 const mockGetSponsoredCoinApi = jest.mocked(getSponsoredCoinApi);
 const mockBuildIntent = jest.mocked(buildGenericTransactionIntent);
 const mockOrchestration = jest.mocked(useSponsoredSendOrchestration);
@@ -38,7 +41,7 @@ const mockOrchestration = jest.mocked(useSponsoredSendOrchestration);
 const usdtAccount = {
   type: "TokenAccount",
   id: "usdt-account",
-  token: { contractAddress: USDT_CONTRACT },
+  token: { contractAddress: USDT_CONTRACT, tokenType: "trc20" },
 } as unknown as TokenAccount;
 
 const tronAccount: Account = {
@@ -58,9 +61,12 @@ const makeTransaction = (overrides: Record<string, unknown> = {}) =>
   }) as unknown as Transaction;
 
 const seam = {
+  providerName: "Provider",
   reservationDedupKey: jest.fn().mockReturnValue("7.5"),
   isEnergyDelivered: jest.fn(),
   awaitEnergyDelivery: jest.fn(),
+  checkEligibility: jest.fn(),
+  paysFeeIn: jest.fn(),
 };
 const reset = jest.fn();
 
@@ -94,20 +100,24 @@ beforeEach(() => {
   resetPendingRentsForTests();
   seam.isEnergyDelivered.mockResolvedValue(false);
   seam.awaitEnergyDelivery.mockReturnValue(new Promise<void>(() => {}));
+  seam.checkEligibility.mockResolvedValue("allowed");
+  seam.paysFeeIn.mockImplementation(
+    (asset: { type: string; assetReference?: string }) => asset.assetReference === USDT_CONTRACT,
+  );
   mockGetSponsoredCoinApi.mockResolvedValue(seam as never);
   mockBuildIntent.mockResolvedValue({ built: true } as never);
   mockOrchestration.mockReturnValue({ state: {}, actions: { reset } } as never);
 });
 
 const renderSession = (
-  initial: { enabled?: boolean; transaction?: Transaction } = {},
+  initial: { enabled?: boolean; transaction?: Transaction; account?: AccountLike } = {},
   reservePendingOperation = jest.fn(),
 ) =>
   renderHook(
     ({ enabled, transaction }) =>
       useSponsoredSendSession({
         enabled,
-        account: usdtAccount,
+        account: initial.account ?? usdtAccount,
         parentAccount: tronAccount,
         transaction,
         reservePendingOperation,
@@ -460,6 +470,286 @@ describe("useSponsoredSendSession", () => {
       await waitFor(() => expect(result.current.intent).not.toBeNull());
 
       expect(reset).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the eligibility check", () => {
+    it("is pending until the check answers, and does not call it without a seam", async () => {
+      const check = deferred<"allowed" | "blocked">();
+      seam.checkEligibility.mockReturnValue(check.promise);
+      const { result } = renderSession();
+
+      expect(result.current.eligibility).toBe("pending");
+      await waitFor(() => expect(seam.checkEligibility).toHaveBeenCalledTimes(1));
+      expect(result.current.eligibility).toBe("pending");
+
+      await act(async () => check.resolve("allowed"));
+      expect(result.current.eligibility).toBe("allowed");
+    });
+
+    it("stays pending and makes no call while sponsorship is off", () => {
+      const { result } = renderSession({ enabled: false });
+
+      expect(result.current.eligibility).toBe("pending");
+      expect(seam.checkEligibility).not.toHaveBeenCalled();
+    });
+
+    it("is allowed when Tronify allows", async () => {
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("allowed"));
+    });
+
+    it("is blocked when Tronify blocks", async () => {
+      seam.checkEligibility.mockResolvedValue("blocked");
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+    });
+
+    it.each([
+      ["errors", new Error("500")],
+      [
+        "times out",
+        Object.assign(new Error("timeout of 5000ms exceeded"), { code: "ECONNABORTED" }),
+      ],
+    ])("fails closed and logs when the check %s", async (_name, failure) => {
+      seam.checkEligibility.mockRejectedValue(failure);
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+      expect(mockLog).toHaveBeenCalledWith(
+        "sponsored-send",
+        "sponsored eligibility check failed",
+        expect.objectContaining({ network: "tron", errorName: "Error" }),
+      );
+    });
+
+    it("logs no detail of a refusal that names the user's country", async () => {
+      class LedgerAPI4xx extends Error {
+        name = "LedgerAPI4xx";
+        status = 403;
+        msg = "Country FR";
+      }
+      seam.checkEligibility.mockRejectedValue(new LedgerAPI4xx("Country FR"));
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+      expect(mockLog).toHaveBeenCalledWith("sponsored-send", "sponsored eligibility check failed", {
+        network: "tron",
+        provider: "Provider",
+        errorName: "LedgerAPI4xx",
+        status: 403,
+      });
+      expect(JSON.stringify(mockLog.mock.calls)).not.toContain("Country FR");
+    });
+
+    it("logs the rule and resCode of a coin-tron refusal", async () => {
+      const refusal = Object.assign(new Error("Country FR"), {
+        name: "TronifyRefused",
+        rule: "geo",
+        resCode: 403,
+      });
+      seam.checkEligibility.mockRejectedValueOnce(refusal);
+      const { result } = renderSession();
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+
+      expect(mockLog).toHaveBeenCalledWith("sponsored-send", "sponsored eligibility check failed", {
+        network: "tron",
+        provider: "Provider",
+        errorName: "TronifyRefused",
+        rule: "geo",
+        resCode: 403,
+      });
+      expect(JSON.stringify(mockLog.mock.calls)).not.toContain("Country FR");
+    });
+
+    it("logs no rule or resCode that is not a string or a number", async () => {
+      seam.checkEligibility.mockRejectedValueOnce(
+        Object.assign(new Error("x"), { rule: { text: "Country FR" }, resCode: ["Country FR"] }),
+      );
+      const { result } = renderSession();
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+
+      expect(mockLog).toHaveBeenCalledWith("sponsored-send", "sponsored eligibility check failed", {
+        network: "tron",
+        provider: "Provider",
+        errorName: "Error",
+      });
+    });
+
+    it("fails closed on an answer that is neither allowed nor blocked", async () => {
+      seam.checkEligibility.mockResolvedValue(undefined);
+      const { result } = renderSession();
+
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+    });
+
+    it("checks once per session: editing the recipient or the amount asks nothing new", async () => {
+      const { result, rerender } = renderSession();
+      await waitFor(() => expect(result.current.eligibility).toBe("allowed"));
+
+      rerender({ enabled: true, transaction: makeTransaction({ recipient: "TOther" }) });
+      rerender({ enabled: true, transaction: makeTransaction({ amount: new BigNumber(7) }) });
+      await waitFor(() => expect(mockBuildIntent).toHaveBeenCalledTimes(3));
+
+      expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+      expect(result.current.eligibility).toBe("allowed");
+    });
+
+    it("asks again for a re-created seam, and the older answer cannot win", async () => {
+      const first = deferred<"allowed" | "blocked">();
+      const seamA = { ...seam, checkEligibility: jest.fn().mockReturnValue(first.promise) };
+      const seamB = { ...seam, checkEligibility: jest.fn().mockResolvedValue("blocked") };
+      mockGetSponsoredCoinApi.mockResolvedValueOnce(seamA as never);
+      const { result, rerender } = renderSession();
+      await waitFor(() => expect(seamA.checkEligibility).toHaveBeenCalledTimes(1));
+
+      rerender({ enabled: false, transaction: makeTransaction() });
+      mockGetSponsoredCoinApi.mockResolvedValueOnce(seamB as never);
+      rerender({ enabled: true, transaction: makeTransaction() });
+      await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+      await act(async () => first.resolve("allowed"));
+
+      expect(seamB.checkEligibility).toHaveBeenCalledTimes(1);
+      expect(result.current.eligibility).toBe("blocked");
+    });
+
+    it("drops a late answer once the session is gone", async () => {
+      const check = deferred<"allowed" | "blocked">();
+      seam.checkEligibility.mockReturnValue(check.promise);
+      const { result, rerender } = renderSession();
+      await waitFor(() => expect(seam.checkEligibility).toHaveBeenCalledTimes(1));
+
+      rerender({ enabled: false, transaction: makeTransaction() });
+      await act(async () => check.resolve("allowed"));
+
+      expect(result.current.eligibility).toBe("pending");
+    });
+
+    describe("an asset the provider does not take as payment", () => {
+      const trc20Other = {
+        type: "TokenAccount",
+        id: "other-trc20",
+        token: { contractAddress: "TOther", tokenType: "trc20" },
+      } as unknown as TokenAccount;
+      const trc10 = {
+        type: "TokenAccount",
+        id: "trc10",
+        token: { contractAddress: "TIssuer", tokenType: "trc10" },
+      } as unknown as TokenAccount;
+
+      it.each([
+        ["TRX", tronAccount],
+        ["another TRC20", trc20Other],
+        ["a TRC10", trc10],
+      ])("is not applicable for %s, with no call to the provider", async (_name, account) => {
+        const { result } = renderSession({ account });
+
+        await waitFor(() => expect(result.current.seam).not.toBeNull());
+        await waitFor(() => expect(result.current.eligibility).toBe("notApplicable"));
+        expect(seam.checkEligibility).not.toHaveBeenCalled();
+      });
+
+      it("asks the seam about the selected asset", async () => {
+        renderSession({ account: trc20Other });
+
+        await waitFor(() =>
+          expect(seam.paysFeeIn).toHaveBeenCalledWith({ type: "trc20", assetReference: "TOther" }),
+        );
+      });
+
+      it("is never pending on a send that does not pay the fee, even in the render that loads the seam", async () => {
+        const seen: { seam: unknown; eligibility: string }[] = [];
+        const { result } = renderHook(() => {
+          const session = useSponsoredSendSession({
+            enabled: true,
+            account: tronAccount,
+            parentAccount: tronAccount,
+            transaction: makeTransaction(),
+            reservePendingOperation: jest.fn(),
+          });
+          seen.push({ seam: session.seam, eligibility: session.eligibility });
+          return session;
+        });
+        await waitFor(() => expect(result.current.eligibility).toBe("notApplicable"));
+
+        expect(seen.filter(frame => frame.seam && frame.eligibility === "pending")).toEqual([]);
+      });
+
+      describe("the verdict belongs to the seam, not to the asset", () => {
+        const renderSwitching = () =>
+          renderHook(
+            ({ account }: { account: AccountLike }) =>
+              useSponsoredSendSession({
+                enabled: true,
+                account,
+                parentAccount: tronAccount,
+                transaction: makeTransaction(),
+                reservePendingOperation: jest.fn(),
+              }),
+            { initialProps: { account: usdtAccount as AccountLike } },
+          );
+
+        it("asks once across USDT, TRX and USDT again", async () => {
+          const { result, rerender } = renderSwitching();
+          await waitFor(() => expect(result.current.eligibility).toBe("allowed"));
+
+          rerender({ account: tronAccount });
+          expect(result.current.eligibility).toBe("notApplicable");
+          rerender({ account: usdtAccount });
+
+          expect(result.current.eligibility).toBe("allowed");
+          expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps a blocked verdict after switching away and back", async () => {
+          seam.checkEligibility.mockResolvedValue("blocked");
+          const { result, rerender } = renderSwitching();
+          await waitFor(() => expect(result.current.eligibility).toBe("blocked"));
+
+          rerender({ account: tronAccount });
+          rerender({ account: usdtAccount });
+
+          expect(result.current.eligibility).toBe("blocked");
+          expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps an answer that lands while another asset is selected", async () => {
+          const check = deferred<"allowed" | "blocked">();
+          seam.checkEligibility.mockReturnValue(check.promise);
+          const { result, rerender } = renderSwitching();
+          await waitFor(() => expect(seam.checkEligibility).toHaveBeenCalledTimes(1));
+
+          rerender({ account: tronAccount });
+          await act(async () => check.resolve("blocked"));
+          expect(result.current.eligibility).toBe("notApplicable");
+          rerender({ account: usdtAccount });
+
+          expect(result.current.eligibility).toBe("blocked");
+          expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+        });
+      });
+
+      it("asks once the user switches to USDT, and not before", async () => {
+        const { result, rerender } = renderHook(
+          ({ account }: { account: AccountLike }) =>
+            useSponsoredSendSession({
+              enabled: true,
+              account,
+              parentAccount: tronAccount,
+              transaction: makeTransaction(),
+              reservePendingOperation: jest.fn(),
+            }),
+          { initialProps: { account: tronAccount as AccountLike } },
+        );
+        await waitFor(() => expect(result.current.eligibility).toBe("notApplicable"));
+        expect(seam.checkEligibility).not.toHaveBeenCalled();
+
+        rerender({ account: usdtAccount });
+        await waitFor(() => expect(result.current.eligibility).toBe("allowed"));
+        expect(seam.checkEligibility).toHaveBeenCalledTimes(1);
+      });
     });
   });
 });

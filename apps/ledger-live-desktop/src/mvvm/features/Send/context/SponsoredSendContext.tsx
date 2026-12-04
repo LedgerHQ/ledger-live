@@ -94,6 +94,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const {
     mainAccount,
     seam,
+    eligibility,
     intent,
     intentFailed,
     state: sponsoredState,
@@ -122,6 +123,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     // No seam, no offer: a second rent would pay twice for the energy that is on its way.
     seam: rentArriving ? null : seam,
     intent,
+    eligibility,
     intentFailed,
     refresh: sponsoredState.phase === SPONSORED_PHASE.IDLE,
     counterValueCurrency,

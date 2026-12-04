@@ -66,6 +66,15 @@ export const TRONIFY_PAY_ASSET = {
   unit: { name: "USDT", code: "USDT", magnitude: 6 },
 } as const;
 
+/** Whether `asset` is the one Tronify takes as payment. */
+export function isTronifyPayAsset(asset: AssetInfo): boolean {
+  return (
+    asset.type === TRONIFY_PAY_ASSET.type &&
+    "assetReference" in asset &&
+    asset.assetReference === TRONIFY_PAY_ASSET.assetReference
+  );
+}
+
 /** A fresh copy per call, so a caller mutating the result never leaks into the shared constant. */
 export function tronifyPayAsset(): SponsoredFeeAsset {
   return { ...TRONIFY_PAY_ASSET, unit: { ...TRONIFY_PAY_ASSET.unit } };

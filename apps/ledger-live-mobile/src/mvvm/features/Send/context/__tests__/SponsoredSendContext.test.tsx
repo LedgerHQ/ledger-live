@@ -4,6 +4,7 @@ import BigNumber from "bignumber.js";
 import { track } from "@shared/analytics";
 import {
   SPONSORED_PHASE,
+  type SponsoredEligibility,
   type SponsoredPhase,
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import {
@@ -23,6 +24,7 @@ let mockPhase: SponsoredPhase;
 let mockRentPayment: { asset: unknown; amount: bigint } | null;
 let mockIsSigning: boolean;
 let mockRentArriving: boolean;
+let mockEligibility: SponsoredEligibility;
 let mockRentDeliveredAt: number | null;
 let mockUnmemoizedUpdateTransaction: boolean;
 let mockQuoteResult: Record<string, unknown>;
@@ -161,6 +163,7 @@ beforeEach(() => {
   mockRentPayment = null;
   mockIsSigning = false;
   mockRentArriving = false;
+  mockEligibility = "allowed";
   mockRentDeliveredAt = null;
   mockUnmemoizedUpdateTransaction = false;
   mockQuoteResult = {
@@ -176,6 +179,7 @@ beforeEach(() => {
   (useSponsoredSendSession as jest.Mock).mockImplementation(() => ({
     mainAccount: { id: "tron" },
     seam: SEAM,
+    eligibility: mockEligibility,
     intent: { built: true },
     intentFailed: false,
     state: { phase: mockPhase, rentPayment: mockRentPayment },
@@ -192,6 +196,15 @@ describe("SponsoredSendProvider", () => {
     expect(result.current.selected).toBe(false);
     expect(result.current.value.selectedFeeOptionId).toBe(STANDARD_FEE_OPTION_ID);
     expect(mockUpdateTransaction).not.toHaveBeenCalled();
+  });
+
+  it("hands the session's eligibility to useSponsoredFeeQuote", () => {
+    mockEligibility = "blocked";
+    renderContext();
+
+    expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(
+      expect.objectContaining({ eligibility: "blocked" }),
+    );
   });
 
   it("exposes the seam's identity and the quote's availability", () => {
