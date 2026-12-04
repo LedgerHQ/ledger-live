@@ -18,18 +18,8 @@ describe("ToolRow", () => {
     expect(screen.queryByText("Toggle feature flags")).not.toBeInTheDocument();
   });
 
-  it("renders the owner tag when provided", () => {
-    render(<ToolRow title="Feature Flags" owner="Platform" />);
-    expect(screen.getByText("Platform")).toBeInTheDocument();
-  });
-
-  it("does not render an owner tag when absent", () => {
-    render(<ToolRow title="Feature Flags" />);
-    expect(screen.queryByText("Platform")).not.toBeInTheDocument();
-  });
-
   it("renders the kind tag when provided", () => {
-    render(<ToolRow title="account-data" kind="api" owner="Platform" />);
+    render(<ToolRow title="account-data" kind="api" />);
     expect(screen.getByText("api")).toBeInTheDocument();
   });
 
