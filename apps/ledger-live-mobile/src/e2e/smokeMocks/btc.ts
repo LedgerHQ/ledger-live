@@ -79,15 +79,15 @@ const handlers = [
     return HttpResponse.json({ data, token: null });
   }),
   http.get(`${EXPLORER}/address/:address/txs/pending`, () => HttpResponse.json([])),
+  // A txid this file does not know belongs to the account the app restored from its userdata, whose
+  // real hex the device needs to sign, so it reaches the real explorer.
   http.get(`${EXPLORER}/tx/:txid/hex`, ({ params }) => {
     const funding = FUNDING.find(tx => tx.id === params.txid);
-    return funding
-      ? HttpResponse.json({ hex: funding.hex })
-      : new HttpResponse(null, { status: 404 });
+    return funding ? HttpResponse.json({ hex: funding.hex }) : undefined;
   }),
   http.get(`${EXPLORER}/tx/:txid`, ({ params }) => {
     const funding = FUNDING.find(tx => tx.id === params.txid);
-    if (!funding) return new HttpResponse(null, { status: 404 });
+    if (!funding) return undefined;
     return HttpResponse.json({
       ...explorerTx(funding),
       outputs: explorerTx(funding).outputs.map(output => ({ ...output, spent_at_height: null })),

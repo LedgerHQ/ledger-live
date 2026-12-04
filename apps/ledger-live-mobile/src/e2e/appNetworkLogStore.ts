@@ -250,6 +250,10 @@ export const appNetworkLogStore = {
     unclaimedMockMatches.set(key, (unclaimedMockMatches.get(key) ?? 0) + 1);
   },
 
+  setFetchRoutedPrefixes(prefixes: readonly string[]) {
+    fetchRoutedPrefixes = prefixes;
+  },
+
   recordMockError(message: string) {
     if (mockErrors.length < MAX_MOCK_ERRORS) mockErrors.push(message);
   },
@@ -282,8 +286,15 @@ function requestFinished(): void {
 }
 
 type WithMetadata = InternalAxiosRequestConfig & {
-  metadata?: { startTime: number; inFlight?: number };
+  metadata?: { startTime: number; inFlight?: number; loggedByFetch?: boolean };
 };
+
+let fetchRoutedPrefixes: readonly string[] = [];
+
+/** Axios requests to these prefixes travel through `fetch`, which records them, so axios must not record them again. */
+function isFetchRouted(url: string): boolean {
+  return fetchRoutedPrefixes.some(prefix => url.startsWith(prefix));
+}
 
 function toNetworkLog(
   config: WithMetadata | undefined,
@@ -312,7 +323,9 @@ export function initAppNetworkLogging(): void {
 
   axios.interceptors.request.use(function (config) {
     const url = sanitizeUrl(`${config.baseURL ?? ""}${config.url ?? ""}`);
-    (config as WithMetadata).metadata = { startTime: Date.now(), inFlight: requestStarted(url) };
+    (config as WithMetadata).metadata = isFetchRouted(url)
+      ? { startTime: Date.now(), loggedByFetch: true }
+      : { startTime: Date.now(), inFlight: requestStarted(url) };
     return config;
   });
 
@@ -320,6 +333,7 @@ export function initAppNetworkLogging(): void {
 
   axios.interceptors.response.use(
     function (response: AxiosResponse) {
+      if ((response.config as WithMetadata).metadata?.loggedByFetch) return response;
       requestFinished();
       try {
         appNetworkLogStore.addNetworkLog(
@@ -331,6 +345,9 @@ export function initAppNetworkLogging(): void {
       return response;
     },
     function (error: AxiosError) {
+      if ((error.config as WithMetadata | undefined)?.metadata?.loggedByFetch) {
+        return Promise.reject(error);
+      }
       requestFinished();
       try {
         appNetworkLogStore.addNetworkLog(
