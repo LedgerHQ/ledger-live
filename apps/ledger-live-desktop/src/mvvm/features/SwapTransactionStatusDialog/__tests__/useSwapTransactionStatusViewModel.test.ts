@@ -7,6 +7,7 @@ import { useSelector } from "LLD/hooks/redux";
 import { accountsSelector } from "~/renderer/reducers/accounts";
 import { localeSelector } from "~/renderer/reducers/settings";
 import { useMaybeAccountName } from "~/renderer/reducers/wallet";
+import { importLLDCoinFamily } from "~/renderer/families";
 import { useSwapTransactionStatus } from "../hooks/useSwapTransactionStatus";
 import { useSwapTransactionStatusViewModel } from "../hooks/useSwapTransactionStatusViewModel";
 
@@ -19,7 +20,7 @@ jest.mock("@ledgerhq/live-common/exchange/providers/swap", () => ({
   getSwapProvider: jest.fn(),
 }));
 jest.mock("~/renderer/families", () => ({
-  useLLDCoinFamily: jest.fn(() => ({})),
+  importLLDCoinFamily: jest.fn(),
 }));
 jest.mock("../hooks/useSwapTransactionStatus", () => ({
   useSwapTransactionStatus: jest.fn(),
@@ -49,6 +50,8 @@ const mockedUseSelector = jest.mocked(useSelector);
 const mockedUseMaybeAccountName = jest.mocked(useMaybeAccountName);
 const mockedUseSwapTransactionStatus = jest.mocked(useSwapTransactionStatus);
 const mockedGetSwapProvider = jest.mocked(getSwapProvider);
+const mockedImportLLDCoinFamily = jest.mocked(importLLDCoinFamily);
+const familyNeverLoads = () => new Promise<never>(() => {});
 
 function normalizeSpaces(value: string | undefined): string | undefined {
   return value?.replace(/\u00a0/g, " ");
@@ -63,6 +66,7 @@ describe("useSwapTransactionStatusViewModel", () => {
       return undefined;
     });
     mockedUseMaybeAccountName.mockReturnValue("Ethereum 1");
+    mockedImportLLDCoinFamily.mockImplementation(familyNeverLoads);
     mockedGetSwapProvider.mockResolvedValue({
       type: "CEX",
       name: "provider",
@@ -251,4 +255,52 @@ describe("useSwapTransactionStatusViewModel", () => {
     expect(result.current.receiveCurrency).toBe(usdtEthereum);
     expect(normalizeSpaces(result.current.receivedAmount)).toBe("2.5 USDT");
   });
+
+  it("should keep the details on screen while the coin family of the explorer loads", () => {
+    mockedUseSwapTransactionStatus.mockReturnValue(makeSettledChangellyStatus());
+
+    const { result } = renderHook(() =>
+      useSwapTransactionStatusViewModel({ swapId: "swap-1", provider: "changelly" }),
+    );
+
+    expect(mockedImportLLDCoinFamily).toHaveBeenCalledWith("bitcoin");
+    expect(normalizeSpaces(result.current.sentAmount)).toBe("1.23456789 BTC");
+    expect(result.current.explorerUrl).toContain("hash-1");
+  });
+
+  it("should use the coin family explorer once the family loads", async () => {
+    mockedImportLLDCoinFamily.mockResolvedValue({
+      getTransactionExplorer: () => "https://family-explorer.test/tx/hash-1",
+    });
+    mockedUseSwapTransactionStatus.mockReturnValue(makeSettledChangellyStatus());
+
+    const { result } = renderHook(() =>
+      useSwapTransactionStatusViewModel({ swapId: "swap-1", provider: "changelly" }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.explorerUrl).toBe("https://family-explorer.test/tx/hash-1");
+    });
+  });
 });
+
+function makeSettledChangellyStatus(): ReturnType<typeof useSwapTransactionStatus> {
+  return {
+    phase: "settled_visible",
+    latestStatus: { provider: "changelly", swapId: "swap-1", status: "finished" },
+    details: {
+      provider: "changelly",
+      swapId: "swap-1",
+      status: "finished",
+      sendStatus: "finished",
+      receiveStatus: "finished",
+      fromAccountId: sendAccount.id,
+      toAccountId: receiveAccount.id,
+      sentAmount: "123456789",
+      receivedAmount: "2000000000000000000",
+      operationHash: "hash-1",
+    },
+    isInitialLoading: false,
+    isSettled: true,
+  };
+}
