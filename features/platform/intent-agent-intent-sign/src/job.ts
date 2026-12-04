@@ -5,7 +5,7 @@ import type {
 } from "@domain/entity-agent-intent";
 import { isDeviceDisconnectedError, type Job } from "@features/platform-device-intent";
 import { Observable } from "rxjs";
-import { AgentIntentRequestError } from "./errors";
+import { AgentIntentCraftExpiredError, AgentIntentRequestError } from "./errors";
 import { decodeRawTransaction } from "./rawTransaction";
 import { toEvmIntentSignature, toSolanaIntentSignature } from "./signature";
 import type {
@@ -198,17 +198,47 @@ export const agentIntentSignIntentJob: Job<
       const signature = await sign(crafted);
       const isExpired =
         signer.family === "solana" && Date.now() - craftedAt > SOLANA_CRAFT_LIFETIME_MS;
-      if (isExpired && !isRetry) return signAndSubmit(true);
+      if (isExpired && isRetry) {
+        throw new AgentIntentCraftExpiredError(
+          "The transaction was signed too late to be submitted: start a new review",
+        );
+      }
+      if (isExpired) return signAndSubmit(true);
 
       emit({ type: "submitting" });
+      const request = submitSignature(signature, crafted.revision);
+      submission.inFlight = request;
       try {
-        submission.current = await submitSignature(signature, crafted.revision);
+        submission.current = await request;
       } catch (error) {
         if (isBroadcastRejected(error)) return finish("failed");
         if (isStaleRevision(error) && !isRetry) return signAndSubmit(true);
         throw error;
+      } finally {
+        if (submission.inFlight === request) submission.inFlight = null;
       }
       return followSubmission();
+    };
+
+    const settlePreviousSubmit = async (): Promise<boolean> => {
+      const previous = submission.inFlight;
+      if (!previous) return false;
+      emit({ type: "submitting" });
+      try {
+        submission.current = await previous;
+      } catch (error) {
+        if (!isBroadcastRejected(error)) return false;
+        finish("failed");
+        return true;
+      }
+      await followSubmission();
+      return true;
+    };
+
+    const start = async () => {
+      if (submission.current) return followSubmission();
+      if (await settlePreviousSubmit()) return;
+      return signAndSubmit(false);
     };
 
     const fail = (error: unknown) => {
@@ -228,7 +258,7 @@ export const agentIntentSignIntentJob: Job<
       subscriber.complete();
     };
 
-    (submission.current ? followSubmission() : signAndSubmit(false)).catch(fail);
+    start().catch(fail);
 
     return () => controller.abort();
   });
