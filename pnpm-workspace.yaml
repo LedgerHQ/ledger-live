@@ -164,7 +164,7 @@ catalog:
   "@typescript/native": "npm:typescript@^7.0.2"
   "@types/node": 24.12.4
   "@gorhom/bottom-sheet": 5.2.9
-  axios: 1.21.1
+  axios: 1.22.0
   babel-jest: 30.5.2
   bs58: 6.0.0
   bs58check: 4.0.0
