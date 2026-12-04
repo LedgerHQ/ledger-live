@@ -2,12 +2,21 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
+import * as ts from "@typescript/native/ast";
+import { API } from "@typescript/native/sync";
 
-// Loaded on the two mirrored files only, so every other lint run skips the TypeScript parser.
-const require = createRequire(import.meta.url);
-/** @type {typeof import("typescript")} */
-let ts;
+/** @type {API | undefined} */
+let api;
+
+/** Started on the two mirrored files only, so every other lint run skips the TypeScript parser. */
+function server() {
+  if (!api) {
+    const started = new API({ cwd: process.cwd() });
+    process.once("exit", () => started.close());
+    api = started;
+  }
+  return api;
+}
 
 const LEGACY = "libs/ledger-wallet-framework/src/derivation.ts";
 const MIRROR = "domain/entity/derivation/src/modes.internals.ts";
@@ -60,7 +69,7 @@ const isUnwrapped = node =>
   ts.isAsExpression(node) ||
   ts.isSatisfiesExpression(node) ||
   ts.isParenthesizedExpression(node) ||
-  ts.isTypeAssertionExpression(node);
+  ts.isTypeAssertion(node);
 
 // The calls a mirrored table is written with: a list of ids, or a wrapper that keeps its one argument.
 const LIST_CALLS = new Set(["currencies"]);
@@ -97,7 +106,9 @@ function evaluate(node) {
 
 /** The top-level `const` tables of a file, by name. */
 function readTables(fileName, text) {
-  const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
+  const retained = server().createSourceFile(fileName, text);
+  retained.dispose();
+  const source = retained.sourceFile;
   const tables = new Map();
   for (const statement of source.statements) {
     if (!ts.isVariableStatement(statement)) continue;
@@ -152,7 +163,6 @@ const inStep = {
     const filename = (context.physicalFilename ?? context.filename ?? "").split(path.sep).join("/");
     const side = filename.endsWith(LEGACY) ? "legacy" : filename.endsWith(MIRROR) ? "mirror" : null;
     if (!side) return {};
-    ts ??= require("typescript");
     const root = filename.slice(0, -(side === "legacy" ? LEGACY : MIRROR).length);
     const otherFile = path.join(root, side === "legacy" ? MIRROR : LEGACY);
     let otherText;
