@@ -177,12 +177,32 @@ describe("buildConnectAppDeviceActionInput", () => {
     ).toBe(true);
   });
 
-  it("refuses a flow floor that is not a semver version", () => {
+  it.each([
+    ["a prerelease floor at the same version", "1.3.0-rc2", "1.3.0-rc2"],
+    ["the latest version", "latest", "latest"],
+  ])("keeps a configured floor that names %s", (_, configured, expected) => {
+    mockGetMinVersion.mockReturnValue(configured);
+
+    const result = buildConnectAppDeviceActionInput({
+      dmk: makeDmk(),
+      sessionId: "session-1",
+      ensureAppReadyInput: makeInput({ appName: "Ledger Sync", minVersion: "1.3.0" }),
+      getDeprecationConfig: mockGetDeprecationConfig,
+      getMinVersion: mockGetMinVersion,
+      unlockTimeout: 0,
+    });
+
+    expect(result.application.constraints?.every(({ minVersion }) => minVersion === expected)).toBe(
+      true,
+    );
+  });
+
+  it.each(["1.3", "v1.3.0"])("refuses a flow floor %s the device kit cannot take", minVersion => {
     expect(() =>
       buildConnectAppDeviceActionInput({
         dmk: makeDmk(),
         sessionId: "session-1",
-        ensureAppReadyInput: makeInput({ appName: "Ledger Sync", minVersion: "1.3" }),
+        ensureAppReadyInput: makeInput({ appName: "Ledger Sync", minVersion }),
         getDeprecationConfig: mockGetDeprecationConfig,
         getMinVersion: mockGetMinVersion,
         unlockTimeout: 0,

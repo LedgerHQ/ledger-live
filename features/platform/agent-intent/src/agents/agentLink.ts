@@ -10,6 +10,8 @@ import {
   validateAgentRecovery,
 } from "../internals/agentIntentSdk/recovery";
 
+const COMPRESSED_PUBLIC_KEY = /^0[23][0-9a-f]{64}$/i;
+
 /** A signed request with a relay channel: the only kind the completion can be delivered for. */
 export type AgentLinkRequest = AgentEnrollmentChannelRequest;
 
@@ -20,7 +22,8 @@ export type AgentLinkValidation =
       readonly reason:
         | Extract<AgentEnrollmentValidation, { status: "invalid" }>["reason"]
         | "channel-required"
-        | "environment-mismatch";
+        | "environment-mismatch"
+        | "unsupported-public-key";
       readonly message: string;
     };
 
@@ -30,7 +33,10 @@ export function isAgentRecoveryRequest(
   return "recovery" in request;
 }
 
-/** Validates the query parameters of an enrollment (v2) or recovery (v3) link, as the web app does. */
+/**
+ * Validates the query parameters of an enrollment (v2) or recovery (v3) link, as the web app does,
+ * and also refuses an uncompressed agent key, which the web app accepts but cannot add.
+ */
 export function validateAgentLink(
   search: Record<string, unknown>,
   environment: AgentIntentEnvironment,
@@ -45,6 +51,14 @@ export function validateAgentLink(
   }
 
   const { request } = validation;
+  // Agent streams take a compressed key only, and the agent checks the key it signed.
+  if (!COMPRESSED_PUBLIC_KEY.test(request.publicKey)) {
+    return {
+      status: "invalid",
+      reason: "unsupported-public-key",
+      message: `This ${kind} link uses an uncompressed agent key, which Ledger Wallet can't add: ask the agent for a new link`,
+    };
+  }
   const channelRequest = withChannel(request);
   if (channelRequest === undefined) return outdatedCli(kind);
   // The agent waits on the relay of the environment it signed into the link.
