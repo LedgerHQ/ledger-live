@@ -95,7 +95,7 @@ describe("Contacts device intents integration", () => {
     await user.press(screen.getByTestId("my-wallet-contacts-button"));
     await user.press(await screen.findByTestId("contacts-saved-contact-contact-ada"));
     await user.press(await screen.findByTestId("contacts-detail-add-address"));
-    await user.press(await screen.findByTestId("asset-item-USDT"));
+    await user.press(await screen.findByTestId("asset-item-meta-urn:crypto:meta-currency:tether"));
     await user.press(await screen.findByTestId("network-item-Ethereum"));
 
     const addressInput = await screen.findByTestId("contacts-add-address-input");

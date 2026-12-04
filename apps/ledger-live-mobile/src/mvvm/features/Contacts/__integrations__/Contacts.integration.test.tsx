@@ -941,8 +941,8 @@ describe("Contacts integration", () => {
 
     await user.press(screen.getByTestId("contacts-detail-add-address"));
 
-    const bitcoinAsset = await screen.findByTestId("asset-item-explanation-BTC");
-    const tetherAsset = screen.getByTestId("asset-item-USDT");
+    const bitcoinAsset = await screen.findByTestId("asset-item-explanation-meta-bitcoin");
+    const tetherAsset = screen.getByTestId("asset-item-meta-urn:crypto:meta-currency:tether");
     expect(bitcoinAsset).toBeEnabled();
     expect(tetherAsset).toBeEnabled();
 
@@ -1009,13 +1009,15 @@ describe("Contacts integration", () => {
 
     await user.press(screen.getByTestId("contacts-detail-add-address"));
 
-    await screen.findByTestId("asset-item-explanation-BTC");
+    await screen.findByTestId("asset-item-explanation-meta-bitcoin");
     expect(screen.getByTestId("modular-drawer-unavailable-assets-header")).toBeVisible();
 
-    const assetTickers = getRenderedRowLabels("asset-item");
-    expect(assetTickers.indexOf("USDT")).toBeLessThan(assetTickers.indexOf("BTC"));
+    const assetIds = getRenderedRowLabels("asset-item");
+    expect(assetIds.indexOf("meta-urn:crypto:meta-currency:tether")).toBeLessThan(
+      assetIds.indexOf("meta-bitcoin"),
+    );
 
-    await user.press(screen.getByTestId("asset-item-USDT"));
+    await user.press(screen.getByTestId("asset-item-meta-urn:crypto:meta-currency:tether"));
 
     await screen.findByTestId("network-item-explanation-Solana");
     expect(screen.getByTestId("modular-drawer-unavailable-networks-header")).toBeVisible();

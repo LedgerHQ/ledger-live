@@ -121,7 +121,7 @@ export default class ContactDetailPage {
     // POL sits below the drawer's top assets. The search field is a single line; once the
     // sheet expands it sits under the header, and typing Enter there never lands.
     await app.modularDrawer.performSearchByTickerKeepKeyboard(data.ticker);
-    await app.modularDrawer.selectCurrencyByTicker(data.ticker);
+    await app.modularDrawer.selectCurrency(data);
     await app.modularDrawer.selectNetworkIfAsked(data.networkName);
     await this.addAddressInput.waitFullyVisible();
     // The action stays above the keyboard, and a newline would land in the field.

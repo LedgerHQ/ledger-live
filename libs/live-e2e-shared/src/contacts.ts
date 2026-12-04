@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ContactSchema, type Contact } from "@domain/entity-contact";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { Addresses } from "./enum/Addresses";
+import { Currency } from "./enum/Currency";
 
 const CONTACT_NAME_FORMAT_SAMPLE = "O Neil Zoe";
 
@@ -116,6 +117,7 @@ export const CONTACTS_OS_VERSION_BY_MODEL: Partial<Record<DeviceModelId, string>
 
 export type ContactAddressTestData = Readonly<{
   ticker: string;
+  metaCurrencyId: string;
   networkId: string;
   networkName: string;
   addressInput: string;
@@ -129,6 +131,7 @@ export type ContactAddressTestData = Readonly<{
 export const CONTACT_ADDRESS_DATASET: readonly ContactAddressTestData[] = [
   {
     ticker: "ETH",
+    metaCurrencyId: Currency.ETH.metaCurrencyId,
     networkId: "ethereum",
     networkName: "Ethereum",
     addressInput: Addresses.ETH_OTHER_SEED,
@@ -138,6 +141,7 @@ export const CONTACT_ADDRESS_DATASET: readonly ContactAddressTestData[] = [
   },
   {
     ticker: "ETH",
+    metaCurrencyId: Currency.ETH.metaCurrencyId,
     networkId: "ethereum",
     networkName: "Ethereum",
     addressInput: "speculos-qaa.eth",
@@ -148,6 +152,7 @@ export const CONTACT_ADDRESS_DATASET: readonly ContactAddressTestData[] = [
   },
   {
     ticker: "BNB",
+    metaCurrencyId: Currency.BSC.metaCurrencyId,
     networkId: "bsc",
     networkName: "BNB Smart Chain",
     addressInput: Addresses.SWAP_HISTORY_ETH_TO,
@@ -157,6 +162,7 @@ export const CONTACT_ADDRESS_DATASET: readonly ContactAddressTestData[] = [
   },
   {
     ticker: "POL",
+    metaCurrencyId: Currency.POL.metaCurrencyId,
     networkId: "polygon",
     networkName: "Polygon",
     addressInput: Addresses.SWAP_HISTORY_ERC20_ETH_USDT_TO,

@@ -67,7 +67,7 @@ export function runSelectCryptoWithoutNetworkAndAccountTest(options: DepositTest
       await app.portfolio.pressQuickActionTransferButton();
       await app.portfolio.pressTransferBottomSheetReceiveButton();
 
-      await app.modularDrawer.validateAssetsScreen([account.currency.ticker]);
+      await app.modularDrawer.validateAssetsScreen([account.currency]);
       await app.modularDrawer.selectCurrency(account.currency);
       await app.modularDrawer.tapAddNewOrExistingAccountButtonMAD();
       await app.receive.expectDeviceConnectionScreen();

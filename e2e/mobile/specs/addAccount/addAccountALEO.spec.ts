@@ -26,7 +26,7 @@ describeIfNanoSSupports(Currency.ALEO.id)("Add account", () => {
   it(`[${Currency.ALEO.testLabel}] - Add account`, async () => {
     await app.portfolio.addAccount();
     await app.addAccount.importWithYourLedger();
-    await app.modularDrawer.selectCurrencyByTicker(Currency.ALEO.ticker);
+    await app.modularDrawer.selectCurrency(Currency.ALEO);
     await app.modularDrawer.selectNetworkIfAsked(Currency.ALEO.name);
 
     await app.addAccount.allowAleoViewKey();

@@ -45,29 +45,24 @@ export const AssetRow = ({
   onDisabledPress,
 }: Props) => {
   const listItem = (
-    <Box
+    <ListItem
+      disabled={disabled}
+      onPress={disabled ? undefined : () => onClick({ id, name, ticker, disabled })}
       testID={metaCurrencyId ? `asset-item-meta-${metaCurrencyId}` : undefined}
-      collapsable={false}
       lx={NEGATIVE_MARGIN_OFFSET}
     >
-      <ListItem
-        disabled={disabled}
-        onPress={disabled ? undefined : () => onClick({ id, name, ticker, disabled })}
-        testID={`asset-item-${ticker}`}
-      >
-        <ListItemLeading>
-          <Icon ledgerId={id} ticker={ticker} size={48} />
-          <ListItemContent style={{ flex: 1, minWidth: 0 }}>
-            <ListItemTitle numberOfLines={1}>{name}</ListItemTitle>
-            <ListItemContentRow>
-              <ListItemDescription numberOfLines={1}>{ticker}</ListItemDescription>
-              {leftElement}
-            </ListItemContentRow>
-          </ListItemContent>
-        </ListItemLeading>
-        {rightElement ? <ListItemTrailing>{rightElement}</ListItemTrailing> : null}
-      </ListItem>
-    </Box>
+      <ListItemLeading>
+        <Icon ledgerId={id} ticker={ticker} size={48} />
+        <ListItemContent style={{ flex: 1, minWidth: 0 }}>
+          <ListItemTitle numberOfLines={1}>{name}</ListItemTitle>
+          <ListItemContentRow>
+            <ListItemDescription numberOfLines={1}>{ticker}</ListItemDescription>
+            {leftElement}
+          </ListItemContentRow>
+        </ListItemContent>
+      </ListItemLeading>
+      {rightElement ? <ListItemTrailing>{rightElement}</ListItemTrailing> : null}
+    </ListItem>
   );
 
   if (!disabled || !disabledExplanation || !onDisabledPress) return listItem;
@@ -79,7 +74,7 @@ export const AssetRow = ({
       accessibilityLabel={disabledExplanation.title}
       accessibilityHint={disabledExplanation.content}
       style={{ width: "100%" }}
-      testID={`asset-item-explanation-${ticker}`}
+      testID={metaCurrencyId ? `asset-item-explanation-meta-${metaCurrencyId}` : undefined}
       onPress={() => onDisabledPress(disabledExplanation)}
     >
       <Box
