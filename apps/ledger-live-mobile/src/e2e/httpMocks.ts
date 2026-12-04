@@ -52,13 +52,18 @@ function listenWithoutWebSocketInterception(): void {
   else Reflect.deleteProperty(globalThis, "WebSocket");
 }
 
-/** Replaces every previously applied rule. Requests no rule matches reach the network untouched. */
-export function applyHttpMocks(rules: HttpMockRule[]): void {
+/** Replaces every previously applied handler. Requests none matches reach the network untouched. */
+export function applyHttpHandlers(handlers: RequestHandler[]): void {
   appNetworkLogStore.setMockingActive();
   if (!listening) {
     listenWithoutWebSocketInterception();
     listening = true;
   }
   server.resetHandlers();
-  server.use(...buildHttpMockHandlers(rules));
+  server.use(...handlers);
+}
+
+/** Replaces every previously applied rule. Requests no rule matches reach the network untouched. */
+export function applyHttpMocks(rules: HttpMockRule[]): void {
+  applyHttpHandlers(buildHttpMockHandlers(rules));
 }

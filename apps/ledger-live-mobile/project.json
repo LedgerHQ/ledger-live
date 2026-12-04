@@ -75,7 +75,7 @@
         "cwd": "{projectRoot}",
         "env": {
           "DETOX": "1",
-          "E2E_HTTP_MOCKS": "observe"
+          "E2E_HTTP_MOCKS": "smoke"
         }
       },
       "configurations": {

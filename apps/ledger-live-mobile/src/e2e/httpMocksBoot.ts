@@ -1,6 +1,6 @@
 import { LaunchArguments } from "react-native-launch-arguments";
 import { appNetworkLogStore } from "./appNetworkLogStore";
-import { selectBootRules } from "./bootRules";
+import { selectBootMocks } from "./bootRules";
 
 if (process.env.DETOX === "1") {
   const args = LaunchArguments.value<Record<string, unknown>>();
@@ -16,14 +16,23 @@ if (process.env.DETOX === "1") {
 
   if (launchRules !== undefined || preset) {
     import("./httpMocks")
-      .then(({ applyHttpMocks, parseHttpMockRules }) => {
-        const rules = parseHttpMockRules(selectBootRules(launchRules, preset));
-        applyHttpMocks(rules);
-        appNetworkLogStore.setLaunchRulesStatus({ ...status, applied: rules.length });
+      .then(async ({ applyHttpHandlers, applyHttpMocks, parseHttpMockRules }) => {
+        const mocks = selectBootMocks(launchRules, preset);
+        let applied = 0;
+        if (mocks?.kind === "launch-rules") {
+          const rules = parseHttpMockRules(mocks.rules);
+          applyHttpMocks(rules);
+          applied = rules.length;
+        } else if (mocks?.kind === "smoke-handlers") {
+          const { default: handlers } = await import("./smokeHandlers");
+          applyHttpHandlers(handlers);
+          applied = handlers.length;
+        }
+        appNetworkLogStore.setLaunchRulesStatus({ ...status, applied });
       })
       .catch(error => {
         appNetworkLogStore.setLaunchRulesStatus({ ...status, error: String(error) });
-        console.error("[E2E httpMocks] could not apply the boot rules", error);
+        console.error("[E2E httpMocks] could not apply the boot mocks", error);
       });
   }
 }

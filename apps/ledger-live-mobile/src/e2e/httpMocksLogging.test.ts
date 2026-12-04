@@ -1,4 +1,5 @@
-import { applyHttpMocks } from "./httpMocks";
+import { http, HttpResponse } from "msw";
+import { applyHttpHandlers, applyHttpMocks } from "./httpMocks";
 import { appNetworkLogStore } from "./appNetworkLogStore";
 
 const originalWebSocket = globalThis.WebSocket;
@@ -30,5 +31,16 @@ describe("applyHttpMocks and the network log", () => {
     applyHttpMocks([{ url: "https://mocked.test/v1/other", json: {} }]);
 
     expect(globalThis.WebSocket).toBe(originalWebSocket);
+  });
+
+  it("serves ready-made handlers and drops the rules applied before", async () => {
+    applyHttpMocks([{ url: "https://mocked.test/v1/old", json: { from: "rule" } }]);
+
+    applyHttpHandlers([http.get("https://mocked.test/v1/new", () => HttpResponse.json({ ok: 1 }))]);
+
+    const served = await fetch("https://mocked.test/v1/new");
+    const dropped = await fetch("https://mocked.test/v1/old").catch(() => undefined);
+    expect(await served.json()).toEqual({ ok: 1 });
+    expect(dropped?.status).not.toBe(200);
   });
 });
