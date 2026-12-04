@@ -112,13 +112,13 @@ export function filterTokenOptions(
   hiddenTokenIds: readonly string[] = [],
 ): TokenCurrency[] {
   const standards = enabledXrpTokenStandards(account.currency.id);
-  const addedTokenIds = new Set([...heldXrpTokenIds(account), ...hiddenTokenIds]);
+  const excludedTokenIds = new Set([...heldXrpTokenIds(account), ...hiddenTokenIds]);
 
   return tokens.filter(token => {
     if (token.parentCurrencyId !== account.currency.id) return false;
     if (token.delisted) return false;
     if (!standardOf(standards, token)) return false;
-    if (addedTokenIds.has(token.id)) return false;
+    if (excludedTokenIds.has(token.id)) return false;
     if (hasPendingXrpTokenOperation(account, token, "OPT_IN")) return false;
 
     return token.contractAddress !== account.freshAddress;

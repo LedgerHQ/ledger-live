@@ -62,6 +62,7 @@ export default function StepToken({
   t,
 }: StepProps) {
   invariant(account, "xrp: account required");
+
   const hiddenTokenIds = useSelector(blacklistedTokenIdsSelector);
   const { options, isLoading, isError, loadNext, retry } = useTokenOptions(
     getMainAccount(account, parentAccount),

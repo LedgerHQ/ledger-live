@@ -62,12 +62,7 @@ const SendAmountFooterRow: NonNullable<XrpFamily["SendAmountFooterRow"]> = ({
   );
 };
 
-function IssuerFeeRow(
-  props: Readonly<{
-    label: React.ReactNode;
-    children?: React.ReactNode;
-  }>,
-) {
+function IssuerFeeRow(props: Readonly<{ label: React.ReactNode; children?: React.ReactNode }>) {
   return (
     <DescriptionItem size="sm" data-testid="xrp-send-issuer-fee-row" className="items-center pb-16">
       <DescriptionItemLeading>

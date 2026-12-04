@@ -22,6 +22,7 @@ jest.mock("@features/platform-currencies", () => ({
 const mockUseTokensData = jest.mocked(useTokensData);
 
 describe("useTokenOptions", () => {
+  const noHiddenTokenIds: string[] = [];
   const loadNext = jest.fn();
   const refetch = jest.fn();
 
@@ -38,7 +39,7 @@ describe("useTokenOptions", () => {
   function renderTokenOptions(tokens: TokenCurrency[] | undefined, hasMore: boolean) {
     mockTokens(tokens, hasMore);
 
-    return renderHook(() => useTokenOptions(XRP_ACCOUNT)).result;
+    return renderHook(() => useTokenOptions(XRP_ACCOUNT, noHiddenTokenIds)).result;
   }
 
   beforeEach(() => {
@@ -55,7 +56,7 @@ describe("useTokenOptions", () => {
 
   it("keeps loading pages while each new page has no token for the account", () => {
     mockTokens([xrpMainnetToken], true);
-    const { rerender } = renderHook(() => useTokenOptions(XRP_ACCOUNT));
+    const { rerender } = renderHook(() => useTokenOptions(XRP_ACCOUNT, noHiddenTokenIds));
 
     const otherToken = { ...xrpMainnetToken, id: TokenCurrencyIdSchema.parse("ripple/iou/other") };
     mockTokens([xrpMainnetToken, otherToken], true);
