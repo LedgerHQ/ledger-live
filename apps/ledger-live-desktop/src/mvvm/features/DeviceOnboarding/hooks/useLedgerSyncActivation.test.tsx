@@ -1,6 +1,6 @@
 import React from "react";
 import type { MemberCredentials, TrustchainResult } from "@ledgerhq/ledger-key-ring-protocol/types";
-import { act, render, renderHook } from "tests/testSetup";
+import { act, render, renderHook, withFlagOverrides } from "tests/testSetup";
 import { useLedgerSyncActivation } from "./useLedgerSyncActivation";
 
 type RunHandlers = {
@@ -71,8 +71,12 @@ jest.mock("LLD/features/WalletSync/components/WalletSyncContext", () => ({
 
 const SETTLE_MS = 1000 + 1000 + 500;
 
-function renderActivation() {
-  return renderHook(() => useLedgerSyncActivation());
+function renderActivation(initialTimeout?: number) {
+  return renderHook(() => useLedgerSyncActivation(), {
+    initialState: withFlagOverrides({
+      lldWalletSync: { enabled: true, params: { watchConfig: { initialTimeout } } },
+    }),
+  });
 }
 
 describe("useLedgerSyncActivation", () => {
@@ -122,6 +126,25 @@ describe("useLedgerSyncActivation", () => {
 
     act(() => {
       jest.advanceTimersByTime(SETTLE_MS);
+    });
+
+    expect(result.current.status).toBe("success");
+  });
+
+  it("falls back to the watcher's initial timeout when the flag sets it to 0", () => {
+    const { result } = renderActivation(0);
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+
+    act(() => handlers?.onResult(trustchainResult));
+    act(() => {
+      jest.advanceTimersByTime(1500);
+    });
+
+    expect(result.current.status).toBe("synchronizing");
+
+    act(() => {
+      jest.advanceTimersByTime(1000);
     });
 
     expect(result.current.status).toBe("success");

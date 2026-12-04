@@ -40,7 +40,7 @@ export function useLedgerSyncActivation() {
   const trustchain = useSelector(trustchainSelector);
   const { visualPending } = useWalletSyncUserState();
   const initialTimeout =
-    useFeature("lldWalletSync")?.params?.watchConfig?.initialTimeout ??
+    useFeature("lldWalletSync")?.params?.watchConfig?.initialTimeout ||
     DEFAULT_WATCH_INITIAL_TIMEOUT;
 
   const [run, setRun] = useState<"idle" | "running" | "abandoned">("idle");
