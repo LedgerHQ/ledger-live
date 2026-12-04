@@ -6,6 +6,79 @@
 
 @config "../../tailwind.config.ts";
 
+:root,
+.dark {
+  --color-background-canvas: var(--color-light-yellow-050);
+  --color-background-canvas-muted: var(--color-light-yellow-100);
+  --color-background-canvas-sheet: var(--color-light-yellow-050);
+  --color-background-section: var(--color-light-yellow-075);
+  --color-background-surface: var(--color-light-yellow-100);
+  --color-background-surface-hover: var(--color-light-yellow-200);
+  --color-background-surface-pressed: var(--color-light-yellow-300);
+  --color-background-base: var(--color-light-yellow-050);
+  --color-background-base-hover: var(--color-light-yellow-100);
+  --color-background-base-pressed: var(--color-light-yellow-200);
+  --color-background-muted: var(--color-light-yellow-200);
+  --color-background-muted-hover: var(--color-light-yellow-300);
+  --color-background-muted-pressed: var(--color-light-yellow-400);
+  --color-background-muted-strong: var(--color-light-yellow-600);
+  --color-background-muted-strong-hover: var(--color-light-yellow-700);
+  --color-background-muted-strong-pressed: var(--color-light-yellow-800);
+  --color-background-accent-ledger-live: var(--color-light-yellow-600);
+  --color-background-accent-ledger-live-hover: var(--color-light-yellow-700);
+  --color-background-accent-ledger-live-pressed: var(--color-light-yellow-800);
+  --color-background-active-ledger-live: var(--color-light-yellow-600);
+  --color-background-active-ledger-live-hover: var(--color-light-yellow-700);
+  --color-background-active-ledger-live-pressed: var(--color-light-yellow-800);
+  --color-background-active-subtle-ledger-live: var(--color-light-yellow-050);
+  --color-background-active-subtle-ledger-live-hover: var(--color-light-yellow-100);
+  --color-background-active-subtle-ledger-live-pressed: var(--color-light-yellow-200);
+  --color-text-active-ledger-live: var(--color-light-yellow-800);
+  --color-text-interactive-ledger-live: var(--color-light-yellow-800);
+  --color-text-interactive-ledger-live-hover: var(--color-light-yellow-900);
+  --color-text-interactive-ledger-live-pressed: var(--color-light-yellow-950);
+  --color-border-active-ledger-live: var(--color-light-yellow-600);
+  --color-border-active-ledger-live-hover: var(--color-light-yellow-700);
+  --color-border-active-ledger-live-pressed: var(--color-light-yellow-800);
+  --color-border-focus-ledger-live: var(--color-light-yellow-800);
+}
+
+.dark {
+  --color-background-canvas: var(--color-dark-yellow-050);
+  --color-background-canvas-muted: var(--color-dark-yellow-050);
+  --color-background-canvas-sheet: var(--color-dark-yellow-075);
+  --color-background-section: var(--color-dark-yellow-075);
+  --color-background-surface: var(--color-dark-yellow-100);
+  --color-background-surface-hover: var(--color-dark-yellow-200);
+  --color-background-surface-pressed: var(--color-dark-yellow-300);
+  --color-background-base: var(--color-dark-yellow-050);
+  --color-background-base-hover: var(--color-dark-yellow-100);
+  --color-background-base-pressed: var(--color-dark-yellow-200);
+  --color-background-muted: var(--color-dark-yellow-200);
+  --color-background-muted-hover: var(--color-dark-yellow-300);
+  --color-background-muted-pressed: var(--color-dark-yellow-400);
+  --color-background-muted-strong: var(--color-dark-yellow-600);
+  --color-background-muted-strong-hover: var(--color-dark-yellow-700);
+  --color-background-muted-strong-pressed: var(--color-dark-yellow-800);
+  --color-background-accent-ledger-live: var(--color-dark-yellow-400);
+  --color-background-accent-ledger-live-hover: var(--color-dark-yellow-500);
+  --color-background-accent-ledger-live-pressed: var(--color-dark-yellow-600);
+  --color-background-active-ledger-live: var(--color-dark-yellow-400);
+  --color-background-active-ledger-live-hover: var(--color-dark-yellow-500);
+  --color-background-active-ledger-live-pressed: var(--color-dark-yellow-600);
+  --color-background-active-subtle-ledger-live: var(--color-dark-yellow-050);
+  --color-background-active-subtle-ledger-live-hover: var(--color-dark-yellow-100);
+  --color-background-active-subtle-ledger-live-pressed: var(--color-dark-yellow-200);
+  --color-text-active-ledger-live: var(--color-dark-yellow-400);
+  --color-text-interactive-ledger-live: var(--color-dark-yellow-400);
+  --color-text-interactive-ledger-live-hover: var(--color-dark-yellow-500);
+  --color-text-interactive-ledger-live-pressed: var(--color-dark-yellow-600);
+  --color-border-active-ledger-live: var(--color-dark-yellow-400);
+  --color-border-active-ledger-live-hover: var(--color-dark-yellow-500);
+  --color-border-active-ledger-live-pressed: var(--color-dark-yellow-600);
+  --color-border-focus-ledger-live: var(--color-dark-yellow-800);
+}
+
 body {
   font-family: Inter;
 }
