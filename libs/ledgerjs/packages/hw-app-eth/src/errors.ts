@@ -12,7 +12,25 @@ export class EthAppNftNotSupported extends Error {
 }
 export class CeloAppPleaseEnableContractData extends Error {
   override name = "CeloAppPleaseEnableContractData";
-  constructor(message?: string) {
+  cause?: unknown;
+  constructor(message?: string, cause?: unknown) {
     super(message || "CeloAppPleaseEnableContractData");
+    this.cause = cause;
+  }
+}
+export class CeloAppTransactionSigningFailed extends Error {
+  override name = "CeloAppTransactionSigningFailed";
+  // Not `statusCode`: withDevice rebuilds any error carrying one as a bare TransportStatusError.
+  statusWord?: number;
+  blindSigningEnabled?: boolean;
+  cause?: unknown;
+  constructor(
+    message?: string,
+    details: { statusWord?: number; blindSigningEnabled?: boolean; cause?: unknown } = {},
+  ) {
+    super(message || "CeloAppTransactionSigningFailed");
+    this.statusWord = details.statusWord;
+    this.blindSigningEnabled = details.blindSigningEnabled;
+    this.cause = details.cause;
   }
 }
