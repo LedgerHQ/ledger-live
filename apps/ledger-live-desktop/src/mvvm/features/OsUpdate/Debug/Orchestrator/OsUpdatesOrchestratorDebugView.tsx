@@ -1,6 +1,5 @@
 import React, { useCallback } from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
-import { ArrowLeft } from "@ledgerhq/lumen-ui-react/symbols";
 import { OsUpdatesOrchestrator } from "@features/platform-device-os-update";
 import {
   CloseConfirmation,
@@ -13,20 +12,8 @@ export function OsUpdatesOrchestratorDebugView(
   viewModel: Readonly<OsUpdatesOrchestratorDebugViewModel>,
 ) {
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col p-8 pb-16"
-      data-testid="os-updates-orchestrator-debug"
-    >
-      <header className="mb-14 grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 py-6">
-        <div className="flex min-w-0 justify-start">
-          <Button size="sm" appearance="no-background" onClick={viewModel.onBack} icon={ArrowLeft}>
-            Back
-          </Button>
-        </div>
-        <span className="heading-2-semi-bold text-center text-base">OS update live flow</span>
-        <div aria-hidden className="min-w-0" />
-      </header>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-16 px-4">
+    <>
+      <div className="flex flex-col gap-16" data-testid="os-updates-orchestrator-debug">
         <Section
           title="Device & connection"
           subtitle="Connects straight to the device over WebHID, without the legacy flow and the bootloader recovery it runs. The session refresher is disabled, as it is for every reconnection the OS update performs."
@@ -128,7 +115,7 @@ export function OsUpdatesOrchestratorDebugView(
             <span className="body-3 text-error">{viewModel.errorMessage}</span>
           ) : null}
         </Section>
-      </main>
+      </div>
 
       {viewModel.whatsNew ? (
         <WhatsNewScreen
@@ -147,7 +134,7 @@ export function OsUpdatesOrchestratorDebugView(
           renderCloseConfirmation={props => <CloseConfirmation {...props} />}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 

@@ -5,6 +5,7 @@ import { SettingsGate } from "@features/flow-settings/web";
 import { General } from "@features/flow-settings-general/web";
 import { Privacy } from "@features/flow-settings-privacy";
 import { Security } from "@features/flow-settings-security";
+import { SettingsLedgerSyncBanner } from "./components/SettingsLedgerSyncBanner";
 import { DesktopSettingsPortProvider } from "./DesktopSettingsPortProvider";
 import { DesktopAboutSection } from "./sections/about";
 import { DesktopDebugSection } from "./sections/debug";
@@ -15,7 +16,12 @@ import type { SettingsRouteViewModel } from "./useSettingsRouteViewModel";
 function renderSection(section: SettingsSectionId, subPath: string) {
   switch (section) {
     case "general":
-      return <General testID="settings-general" />;
+      return (
+        <>
+          <SettingsLedgerSyncBanner />
+          <General testID="settings-general" />
+        </>
+      );
     case "security":
       return <Security testID="settings-security" />;
     case "privacy":

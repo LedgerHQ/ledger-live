@@ -44,15 +44,14 @@ import DeviceActionContentDevTool from "./DeviceActionContentDevTool";
 import DeviceActionContentDevScreen from "./DeviceActionContentDevTool/screens/DeviceActionContentDevScreen";
 import DeviceIntentExecutorDevTool from "./DeviceIntentExecutorDevTool";
 import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens/DeviceIntentExecutorDevScreen";
+import DeviceOnboardingQaDevTool from "./DeviceOnboardingQaDevTool";
+import { LegacyDeviceOnboardingQaRoute } from "LLD/features/DeviceOnboarding";
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
 import { LegacyCustomLockScreenToolRoute } from "LLD/features/Settings/sections/CustomLockScreenToolScreen";
 import { LegacyMockAccountsToolRoute } from "LLD/features/Settings/sections/mockAccountsTool/MockAccountsToolScreen";
 import { DeveloperQaScreen } from "./components/DeveloperQaScreen";
-import OsUpdatesDebugHub from "LLD/features/OsUpdate/Debug/OsUpdatesDebugHub";
-import OsUpdateGallery from "LLD/features/OsUpdate/Debug/Gallery";
-import OsUpdatesOrchestratorDebug from "LLD/features/OsUpdate/Debug/Orchestrator";
 
 const Default = () => {
   const { t } = useTranslation();
@@ -160,6 +159,7 @@ const Default = () => {
       <InfoStateDevTool />
       <DeviceActionContentDevTool />
       <DeviceIntentExecutorDevTool />
+      <DeviceOnboardingQaDevTool />
       <MockAccountGeneratorSection />
       <AppJsonImporter />
     </Body>
@@ -226,9 +226,7 @@ const SectionDeveloper = () => (
           </DeveloperQaScreen>
         }
       />
-      <Route path="os-updates-qa" element={<OsUpdatesDebugHub />} />
-      <Route path="os-updates-qa/gallery" element={<OsUpdateGallery />} />
-      <Route path="os-updates-qa/orchestrator" element={<OsUpdatesOrchestratorDebug />} />
+      <Route path="device-onboarding-qa" element={<LegacyDeviceOnboardingQaRoute />} />
       <Route path="*" element={<Default />} />
     </Routes>
   </>

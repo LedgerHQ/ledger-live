@@ -25,7 +25,6 @@
     "@ledgerhq/live-env": "catalog:",
     "@ledgerhq/device-signer-kit-ethereum": "catalog:",
     "@ledgerhq/device-management-kit": "catalog:",
-    "@ledgerhq/hw-app-eth": "workspace:^",
     "@ledgerhq/hw-transport": "catalog:",
     "@ledgerhq/live-dmk-shared": "workspace:^",
     "rxjs": "catalog:"

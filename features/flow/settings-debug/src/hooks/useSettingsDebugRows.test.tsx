@@ -46,14 +46,26 @@ describe("useSettingsDebugRows", () => {
           'Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is "protect-simu")',
         testID: "settings-debug-recover-deeplinks",
       }),
+      expect.objectContaining({ id: "forceProvider" }),
+      expect.objectContaining({ id: "eip1559MinimumFeesGate" }),
+      expect.objectContaining({ id: "eip1559PriorityFeeLowerGate" }),
+      expect.objectContaining({ id: "networkLogs" }),
       expect.objectContaining({
         id: "mockServerTransport",
         title: "Mock server transport",
         description: "Connect to a device mock server instead of a physical device.",
         testID: "settings-debug-mock-server-transport",
       }),
-      expect.objectContaining({ id: "restoreSettings" }),
-      expect.objectContaining({ id: "forgetDevices" }),
+      expect.objectContaining({
+        id: "restoreSettings",
+        title: "Restore all settings to their default values",
+        tag: { label: "Erases data", appearance: "warning" },
+      }),
+      expect.objectContaining({
+        id: "forgetDevices",
+        title: "Forget all seed devices",
+        tag: { label: "Erases data", appearance: "warning" },
+      }),
     ]);
   });
 
@@ -66,6 +78,10 @@ describe("useSettingsDebugRows", () => {
       "userId",
       "analyticsConsole",
       "themeToggle",
+      "forceProvider",
+      "eip1559MinimumFeesGate",
+      "eip1559PriorityFeeLowerGate",
+      "networkLogs",
       "mockServerTransport",
       "restoreSettings",
       "forgetDevices",

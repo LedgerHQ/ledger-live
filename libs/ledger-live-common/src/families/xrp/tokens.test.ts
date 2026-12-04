@@ -304,6 +304,10 @@ describe("filterTokenOptions", () => {
     expect(filterTokenOptions([xrpIouToken, usdc], account)).toEqual([usdc]);
   });
 
+  it("drops a hidden token", () => {
+    expect(filterTokenOptions([xrpIouToken, usdc], XRP_ACCOUNT, [xrpIouToken.id])).toEqual([usdc]);
+  });
+
   it("drops a token whose opt-in is pending", () => {
     const optIn: Operation = { ...XRP_IOU_REMOVAL, type: "OPT_IN" };
 

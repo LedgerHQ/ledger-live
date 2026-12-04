@@ -83,6 +83,10 @@ describe("useDebugSectionMenuViewModel", () => {
       "analyticsConsole",
       "themeToggle",
       "recoverDeeplinks",
+      "forceProvider",
+      "eip1559MinimumFeesGate",
+      "eip1559PriorityFeeLowerGate",
+      "networkLogs",
       "moreConfiguration",
     ]);
   });

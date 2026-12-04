@@ -249,6 +249,39 @@ describe("SettingsRow", () => {
     );
   });
 
+  it("flips the toggle when the whole row is pressed", async () => {
+    const user = userEvent.setup();
+    const onToggle = jest.fn();
+    render(
+      <SettingsRow
+        title="Hide balance"
+        trailing={{ type: "toggle", value: true, onToggle }}
+        testID="hide-balance"
+      />,
+    );
+
+    await user.press(screen.getByTestId("hide-balance"));
+
+    expect(onToggle).toHaveBeenCalledWith(false);
+  });
+
+  it("does not flip the toggle of a disabled row", async () => {
+    const user = userEvent.setup();
+    const onToggle = jest.fn();
+    render(
+      <SettingsRow
+        title="Hide balance"
+        trailing={{ type: "toggle", value: true, onToggle }}
+        disabled
+        testID="hide-balance"
+      />,
+    );
+
+    await user.press(screen.getByTestId("hide-balance"));
+
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
   it("keeps the description link inert in a disabled row", async () => {
     const user = userEvent.setup();
     const onSelectLink = jest.fn();
@@ -277,6 +310,23 @@ describe("SettingsRow", () => {
 
     await user.press(screen.getByText("Learn more"));
 
+    expect(onSelectLink).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the description link under the row, out of its fixed height", async () => {
+    const user = userEvent.setup();
+    const onSelectLink = jest.fn();
+    render(
+      <SettingsRow
+        title="MEV protection"
+        description="Enable for more reliable transactions on Ethereum."
+        descriptionLink={{ label: "Learn more", onSelect: onSelectLink }}
+        testID="mev-row"
+      />,
+    );
+
+    expect(within(screen.getByTestId("mev-row")).queryByText("Learn more")).toBeNull();
+    await user.press(screen.getByText("Learn more"));
     expect(onSelectLink).toHaveBeenCalledTimes(1);
   });
 

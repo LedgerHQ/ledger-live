@@ -2,7 +2,6 @@ import type { DebugPlatform, SettingsDebugRowId } from "../model/debugVocabulary
 import { searchDebug, type DebugSearchHit } from "./searchDebug";
 
 const texts = {
-  sectionTitle: (section: string) => section,
   entryTitle: ({ id }: { id: string }) => id,
   settingsRows: [
     { id: "userId", title: "User ID" },
@@ -18,8 +17,6 @@ const texts = {
 
 function labelOf(hit: DebugSearchHit): string {
   switch (hit.kind) {
-    case "section":
-      return `section:${hit.section.id}`;
     case "entry":
       return `entry:${hit.entry.id}`;
     case "settingsRow":
@@ -30,18 +27,69 @@ function labelOf(hit: DebugSearchHit): string {
 const search = (query: string, platform: DebugPlatform = "mobile") =>
   searchDebug(query, platform, texts).map(labelOf);
 
+const englishTitles: Record<string, string> = {
+  featureFlags: "Feature flags",
+  firmwareUpdate: "Firmware update",
+  infoState: "Info state playground",
+  mockAccounts: "Generate mock accounts",
+  productTour: "Product tour",
+  startTour: "Product and release tours",
+};
+
+const searchEnglish = (query: string) =>
+  searchDebug(query, "mobile", {
+    ...texts,
+    entryTitle: ({ id }) => englishTitles[id] ?? id,
+  }).map(labelOf);
+
 describe("searchDebug", () => {
   it("returns nothing for an empty query", () => {
     expect(search("  ")).toEqual([]);
   });
 
-  it("finds a category by its title, followed by its tools", () => {
-    expect(search("connectivity")).toEqual([
-      "section:connectivity",
-      "entry:mockServer",
-      "entry:httpTransport",
-      "row:mockServerTransport",
+  it("matches short queries literally against titles alone", () => {
+    const hits = searchEnglish("fe");
+    expect(hits).toContain("entry:featureFlags");
+    expect(hits).not.toContain("entry:firmwareUpdate");
+    expect(hits).not.toContain("entry:infoState");
+    expect(search("sp")).not.toContain("entry:swap");
+    expect(search("connectivity")).toEqual([]);
+    expect(search("destructive")).toEqual([]);
+  });
+
+  it.each(["swa", "SwP", "sap", "swpa"])("finds Swap for %s", query => {
+    expect(search(query)).toContain("entry:swap");
+  });
+
+  it("ranks exact and prefix matches before substring and fuzzy matches", () => {
+    const hits = searchDebug("swap", "mobile", {
+      ...texts,
+      settingsRows: [
+        { id: "themeToggle", title: "Test swaps" },
+        { id: "analyticsConsole", title: "Swap tools" },
+        { id: "userId", title: "Swamp" },
+        { id: "skipOnboarding", title: "Swapper" },
+      ],
+    });
+    expect(hits.map(labelOf)).toEqual([
+      "entry:swap",
+      "row:analyticsConsole",
+      "row:skipOnboarding",
+      "row:themeToggle",
+      "row:userId",
     ]);
+  });
+
+  it("ranks the exact title before a longer prefix match", () => {
+    expect(searchEnglish("product tour")).toEqual(["entry:productTour", "entry:startTour"]);
+  });
+
+  it("keeps fuzzy letters within one title word", () => {
+    expect(searchEnglish("flag")).toEqual(["entry:featureFlags"]);
+  });
+
+  it("matches query words in any order", () => {
+    expect(searchEnglish("accounts mock")).toContain("entry:mockAccounts");
   });
 
   it("finds the JS thread monitor in Performance on mobile, not on desktop", () => {
@@ -58,27 +106,6 @@ describe("searchDebug", () => {
     expect(search("mockaccountsbytype")).toEqual(["entry:mockAccountsByType"]);
   });
 
-  it.each(["tester", "assets", "graphics"])(
-    "finds the same lock-screen tool by %s on both platforms",
-    tag => {
-      expect(search(tag, "desktop")).toEqual(["entry:customLockScreen"]);
-      expect(search(tag, "mobile")).toEqual(["entry:customLockScreen"]);
-    },
-  );
-
-  it("finds a tool by a tag", () => {
-    const hits = search("destructive");
-
-    expect(hits).toEqual(
-      expect.arrayContaining([
-        "entry:mockAccounts",
-        "entry:moreGenerators",
-        "entry:storageMigration",
-      ]),
-    );
-    expect(hits).not.toContain("entry:logs");
-  });
-
   it("finds the settings rows that already live in the package", () => {
     expect(search("theme toggle")).toEqual(["row:themeToggle"]);
     expect(search("analytics console")).toEqual(["row:analyticsConsole"]);
@@ -87,21 +114,12 @@ describe("searchDebug", () => {
     expect(search("user id")).toEqual(["row:userId"]);
   });
 
-  it("lists the settings rows of a category typed alone", () => {
-    expect(search("information")).toEqual(["section:information", "row:userId"]);
-  });
-
-  it("requires every word to match", () => {
-    const hits = search("device qa");
-
-    expect(hits).toEqual(
-      expect.arrayContaining(["entry:deviceIntentExecutor", "entry:deviceOnboarding"]),
-    );
-    expect(hits).not.toContain("entry:analyticsConsentQa");
+  it("requires every query word in the title", () => {
+    expect(search("theme missing")).toEqual([]);
   });
 
   it("does not list DevTools twice", () => {
-    expect(search("devtools")).toEqual(["section:devtools"]);
+    expect(search("devtools")).toEqual(["entry:devTools"]);
   });
 
   it("leaves out what the platform does not have", () => {
@@ -112,12 +130,5 @@ describe("searchDebug", () => {
 
   it("finds a desktop tool on desktop", () => {
     expect(search("genericawarenessmodal", "desktop")).toEqual(["entry:genericAwarenessModal"]);
-  });
-
-  it("shows Connectivity on desktop with its settings row alone", () => {
-    expect(search("connectivity", "desktop")).toEqual([
-      "section:connectivity",
-      "row:mockServerTransport",
-    ]);
   });
 });

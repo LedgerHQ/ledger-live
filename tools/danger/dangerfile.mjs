@@ -1,3 +1,4 @@
+import validateCodeownersFirst from "./validation/codeowners-first.ts";
 import validateCommits from "./validation/commits.ts";
 import validateDependencyChecks from "./validation/dependency-checks.ts";
 import validateLegacyScore from "./validation/legacy-score.ts";
@@ -11,3 +12,4 @@ schedule(validateNodeModulesSize);
 schedule(validateDependencyChecks);
 schedule(validateLegacyScore);
 schedule(validateSmokeTag);
+schedule(validateCodeownersFirst);

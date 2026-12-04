@@ -173,6 +173,7 @@ features/flow/agent-intent-entry-points/                 @ledgerhq/wallet-xp
 
 # Wallet — Intents
 features/platform/device-intent-session/                 @ledgerhq/wallet-xp
+features/platform/intent-complete-accounts/              @ledgerhq/wallet-xp
 features/platform/intent-scan-accounts/                  @ledgerhq/wallet-xp
 features/platform/intent-verify-address/                 @ledgerhq/wallet-xp
 features/platform/intent-wallet-sync/                    @ledgerhq/wallet-xp
@@ -450,6 +451,12 @@ apps/ledger-live-mobile/src/mvvm/utils/__tests__/getSwapTermsCopy.test.ts       
 # wallet-cli
 apps/wallet-cli/                                                              @ledgerhq/agentic-core
 apps/wallet-cli/src/commands/swap/                                            @ledgerhq/ptx @ledgerhq/agentic-core
+
+# Agent Intent
+domain/api/agent-intent/                                                      @ledgerhq/agentic-core
+domain/entity/agent-intent/                                                   @ledgerhq/agentic-core
+domain/entity/agent-intent-identity/                                          @ledgerhq/agentic-core
+features/platform/agent-intent/                                               @ledgerhq/agentic-core
 
 # Wallet API team > coin-integration
 **/PlatformAppProviderWrapper.tsx                        @ledgerhq/coin-integration

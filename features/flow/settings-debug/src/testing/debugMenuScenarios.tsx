@@ -98,22 +98,11 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
         expect(open).toHaveBeenCalledWith({ kind: "screen", screen: "deviceIntentExecutor" });
       });
 
-      it("finds a category by its title and opens it", async () => {
+      it("opens DevTools from a fuzzy title match", async () => {
         const { open } = renderHub();
-
-        await search("configuration");
-        await select(DEBUG_TEST_IDS.node("section", "configuration"));
-
-        expect(queries.getByText("Category")).toBeTruthy();
-        expect(open).toHaveBeenCalledWith({ kind: "menu", section: "configuration" });
-      });
-
-      it("lists the tools of a category typed alone", async () => {
-        renderHub();
-
-        await search("configuration");
-
-        expect(queries.getByText("moreConfiguration")).toBeTruthy();
+        await search("devtols");
+        await select(DEBUG_TEST_IDS.node("entry", "devTools"));
+        expect(open).toHaveBeenCalledWith({ kind: "screen", screen: "devTools" });
       });
 
       it.each([
@@ -144,6 +133,20 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
 
         expect(queries.getByText("Mock server transport")).toBeTruthy();
         expect(queries.queryByText("mockServer")).toBeNull();
+      });
+
+      it.each([
+        ["eip1559", ["Deactivate EIP1559 minimum priority fee gate"], "Enable network logs"],
+        ["provider", ["My Ledger provider"], "Custom priority fee gate"],
+        ["network logs", ["Enable network logs"], "My Ledger provider"],
+        ["priority fee", ["Custom priority fee gate"], "Enable network logs"],
+      ])("finds the %s rows moved from Experimental", async (query, found, notFound) => {
+        renderHub();
+
+        await search(query);
+
+        found.forEach(title => expect(queries.getByText(title)).toBeTruthy());
+        expect(queries.queryByText(notFound)).toBeNull();
       });
 
       it("says when nothing matches", async () => {
@@ -211,6 +214,21 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
       expect(queries.getByText("Theme toggle")).toBeTruthy();
       expect(queries.getByText("Ledger Recover deeplinks environment")).toBeTruthy();
       expect(queries.queryByText("User ID")).toBeNull();
+    });
+
+    it("shows the rows moved from Experimental in the Configuration section", () => {
+      renderSection("configuration");
+
+      expect(queries.getByText("My Ledger provider")).toBeTruthy();
+      expect(queries.getByText("Deactivate EIP1559 minimum priority fee gate")).toBeTruthy();
+      expect(queries.getByText("Custom priority fee gate")).toBeTruthy();
+      expect(queries.getByText("Enable network logs")).toBeTruthy();
+    });
+
+    it("lists the install set of apps tool on both platforms", () => {
+      renderSection("featuresAndFlows");
+
+      expect(queries.getByText("installSetOfApps")).toBeTruthy();
     });
 
     it("shows the mock server transport toggle in the Connectivity section", () => {

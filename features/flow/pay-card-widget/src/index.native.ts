@@ -1,1 +1,1 @@
-export * from "./exports";
+export * from "./components/CardOnboardingWidget/CardOnboardingWidget";

@@ -1,4 +1,5 @@
 import React from "react";
+import { Text } from "react-native";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { I18nWrapper } from "../../__tests__/i18nWrapper";
 import { SettingsHome } from "./SettingsHome";
@@ -62,5 +63,15 @@ describe("SettingsHome", () => {
 
     await user.press(screen.getByTestId("settings-home-debug"));
     expect(onOpenDebug).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the banner the app gives above the section rows", () => {
+    render(<SettingsHome onSelectSection={jest.fn()} banner={<Text>Sync banner</Text>} />, {
+      wrapper: I18nWrapper,
+    });
+
+    expect(screen.getAllByText(/^(Sync banner|General)$/).map(node => node.props.children)).toEqual(
+      ["Sync banner", "General"],
+    );
   });
 });

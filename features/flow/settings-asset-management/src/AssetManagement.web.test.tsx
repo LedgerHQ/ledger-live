@@ -78,10 +78,10 @@ describe("AssetManagement (web)", () => {
     renderSection();
 
     expect(screen.getByTestId("settings-assets")).toBeVisible();
-    expect(screen.getByText("Hide empty token accounts")).toBeVisible();
-    expect(screen.getByText("Hide token accounts with zero balance.")).toBeVisible();
-    expect(screen.getByText("Hide token transactions when value is 0")).toBeVisible();
-    expect(screen.getByText("Hidden tokens")).toBeVisible();
+    expect(screen.getByText("Hide empty accounts")).toBeVisible();
+    expect(screen.getByText("Hide accounts with zero balance.")).toBeVisible();
+    expect(screen.getByText("Hide transactions if value is 0")).toBeVisible();
+    expect(screen.getByText("Hidden assets")).toBeVisible();
   });
 
   it("names each toggle after its row", () => {
@@ -89,23 +89,30 @@ describe("AssetManagement (web)", () => {
 
     expect(screen.getByTestId("setting-hideEmptyTokenAccounts-toggle")).toHaveAttribute(
       "aria-label",
-      "Hide empty token accounts",
+      "Hide empty accounts",
     );
     expect(screen.getByTestId("setting-filterTokenOperationsZeroAmount-toggle")).toHaveAttribute(
       "aria-label",
-      "Hide token transactions when value is 0",
+      "Hide transactions if value is 0",
     );
   });
 
-  it("lists the hidden tokens under their network in the Manage dialog", async () => {
+  it("lists the hidden assets of every network in the Manage dialog", async () => {
     const user = userEvent.setup();
     renderSection(undefined, HIDDEN_TOKENS);
 
     const dialog = await openHiddenTokens(user);
 
-    expect(within(dialog).getByText("Select a token to display it in Ledger Wallet")).toBeVisible();
-    expect(within(dialog).getByText("Ethereum")).toBeVisible();
-    expect(within(dialog).getByText("Polygon")).toBeVisible();
+    expect(within(dialog).getByText("Hidden assets")).toBeVisible();
+    expect(
+      within(dialog).getByText("Remove an asset to display it in Ledger Wallet."),
+    ).toBeVisible();
+    expect(within(dialog).queryByText("Ethereum")).not.toBeInTheDocument();
+    expect(
+      within(
+        within(dialog).getByTestId("hidden-token-ethereum/erc20/usd_tether__erc20_"),
+      ).getByText("Tether USD"),
+    ).toBeVisible();
     expect(
       within(within(dialog).getByTestId("hidden-token-polygon/erc20/usd_coin")).getByText(
         "USD Coin",
@@ -113,7 +120,7 @@ describe("AssetManagement (web)", () => {
     ).toBeVisible();
   });
 
-  it("shows a hidden token again from its action", async () => {
+  it("shows a hidden asset again from its remove action", async () => {
     const user = userEvent.setup();
     const { showToken } = renderSection(undefined, HIDDEN_TOKENS);
 
@@ -123,13 +130,13 @@ describe("AssetManagement (web)", () => {
     expect(showToken.mock.calls).toEqual([["ethereum/erc20/usd_tether__erc20_"]]);
   });
 
-  it("says when no token is hidden", async () => {
+  it("says when no asset is hidden", async () => {
     const user = userEvent.setup();
     renderSection();
 
     const dialog = await openHiddenTokens(user);
 
-    expect(within(dialog).getByText("You have no hidden tokens.")).toBeVisible();
+    expect(within(dialog).getByText("You have no hidden assets.")).toBeVisible();
   });
 
   it("tells the app once the dialog closes", async () => {

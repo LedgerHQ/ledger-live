@@ -116,6 +116,8 @@ export type SettingsRowProps = Readonly<{
   icon?: ReactNode;
   trailing?: SettingsRowTrailing;
   field?: SettingsRowField;
+  /** Mobile only: `compact` for a short row with a title alone. Defaults to `expanded`. */
+  density?: "expanded" | "compact";
   /** Selects the whole row when its trailing does not handle the selection itself. */
   onSelect?: () => void;
   /** Lets the app hide the row through HiddenSettingsProvider. */

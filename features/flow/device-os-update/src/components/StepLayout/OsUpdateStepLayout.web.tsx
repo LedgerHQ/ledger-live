@@ -40,7 +40,7 @@ export function OsUpdateStepLayout({
         aria-describedby={undefined}
         onEscapeKeyDown={event => {
           event.preventDefault();
-          onUserClose();
+          onPressClose();
         }}
         onInteractOutside={event => event.preventDefault()}
         data-testid="os-update-step-layout"

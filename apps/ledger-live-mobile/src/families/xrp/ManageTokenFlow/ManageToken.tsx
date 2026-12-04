@@ -117,7 +117,12 @@ function LockedAmount(props: Readonly<{ currency: CryptoCurrency }>) {
     return (
       <>
         <Text typography="body3" lx={{ color: "muted" }}>
-          <CurrencyUnitValue unit={props.currency.units[0]} value={ownerReserve.value} showCode />
+          <CurrencyUnitValue
+            unit={props.currency.units[0]}
+            value={ownerReserve.value}
+            showCode
+            showAllDigits
+          />
         </Text>
         <CounterValue
           currency={props.currency}

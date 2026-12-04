@@ -3,7 +3,7 @@ import type {
   AssetManagementProps,
   AssetManagementRowViewProps,
   AssetManagementViewProps,
-  HiddenTokenGroupViewProps,
+  HiddenTokenViewProps,
 } from "./AssetManagement.types";
 import type { AssetManagementLabels } from "./copy/useAssetManagementLabels";
 import { useAssetManagementLabels } from "./copy/useAssetManagementLabels";
@@ -175,17 +175,16 @@ export function useAssetManagementViewModel({
     [port, labels, openHiddenTokens, selectedAsset],
   );
 
-  const groups = useMemo<readonly HiddenTokenGroupViewProps[]>(
+  const tokens = useMemo<readonly HiddenTokenViewProps[]>(
     () =>
-      hiddenTokens.map(({ network, tokens }) => ({
-        network,
-        tokens: tokens.map(token => ({
+      hiddenTokens.flatMap(group =>
+        group.tokens.map(token => ({
           ...token,
           showLabel: labels.hiddenTokens.showToken(token.name),
           onShow: () => showToken(token.id),
           testID: `hidden-token-${token.id}`,
         })),
-      })),
+      ),
     [hiddenTokens, labels, showToken],
   );
 
@@ -196,7 +195,7 @@ export function useAssetManagementViewModel({
       title: labels.hiddenTokens.sheetTitle,
       description: labels.hiddenTokens.sheetDescription,
       emptyLabel: labels.hiddenTokens.empty,
-      groups,
+      tokens,
       onClose: closeHiddenTokens,
     },
     testID,

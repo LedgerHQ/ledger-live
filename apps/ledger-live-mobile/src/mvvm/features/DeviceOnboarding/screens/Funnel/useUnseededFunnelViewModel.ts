@@ -17,7 +17,8 @@ import {
   toSetupStage,
   useSessionReconnect,
 } from "@features/flow-device-onboarding";
-import type { SetupChecksProps, SetupScreenProps, SetupScreenStage } from "../Setup/types";
+import type { SetupChecksProps, SetupScreenStage } from "@features/flow-device-onboarding";
+import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup";
 
 const checksSucceededState = "checks.checksSucceeded";
 const waitingState = "deviceSetup.waiting";

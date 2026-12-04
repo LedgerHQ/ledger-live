@@ -20,4 +20,18 @@ describe("SettingsAbout on mobile", () => {
     expect(screen.getByTestId("settings-about-legal")).toBeTruthy();
     expect(screen.getByTestId("settings-about-social")).toBeTruthy();
   });
+
+  it("keeps the Connect with us rows compact and the legal rows expanded", () => {
+    render(
+      <I18nWrapper>
+        <LinkingWrapper>
+          <SettingsAbout port={createFakeSettingsAboutPort()} testID="settings-about" />
+        </LinkingWrapper>
+      </I18nWrapper>,
+    );
+
+    expect(screen.getByTestId("settings-about-x")).toHaveProp("density", "compact");
+    expect(screen.getByTestId("settings-about-github")).toHaveProp("density", "compact");
+    expect(screen.getByTestId("settings-about-terms")).toHaveProp("density", "expanded");
+  });
 });

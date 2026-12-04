@@ -178,6 +178,7 @@
     "@features/platform-env": "workspace:*",
     "@features/platform-feature-flags": "workspace:^",
     "@features/platform-feature-flags-firebase": "workspace:^",
+    "@features/platform-intent-complete-accounts": "workspace:^",
     "@features/platform-intent-hyperliquid-sign": "workspace:^",
     "@features/platform-market-countervalues": "workspace:^",
     "@features/platform-observability-redaction": "workspace:^",

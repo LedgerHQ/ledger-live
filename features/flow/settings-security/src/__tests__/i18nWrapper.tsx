@@ -12,7 +12,7 @@ const resources = {
               "Hide amounts for all balances. You can also access it from your top main navigation.",
           },
           appLock: {
-            title: "App lock",
+            title: "Password",
             description: "Set a password to open the app.",
           },
           changePassword: {
@@ -33,7 +33,7 @@ const resources = {
           },
           biometrics: {
             description: "Use {{biometric}} to open the app.",
-            disabledDescription: 'To enable {{biometric}}, turn on "App lock".',
+            disabledDescription: 'To enable {{biometric}}, turn on "Password".',
             kind: {
               faceId: "Face ID",
               touchId: "Touch ID",

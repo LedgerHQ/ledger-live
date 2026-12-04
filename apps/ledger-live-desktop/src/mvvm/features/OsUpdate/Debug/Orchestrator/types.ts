@@ -46,7 +46,6 @@ export type OsUpdatesOrchestratorDebugViewModel = {
   orchestratorRun: OrchestratorRun | null;
   whatsNew: WhatsNew | null;
   errorMessage: string | null;
-  onBack: () => void;
   onToggleScan: () => void;
   onConnectDevice: (deviceId: string) => void;
   onDisconnect: () => void;

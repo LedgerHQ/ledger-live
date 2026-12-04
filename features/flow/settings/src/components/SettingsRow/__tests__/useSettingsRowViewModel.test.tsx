@@ -74,6 +74,28 @@ describe("useSettingsRowViewModel", () => {
     expect(viewModel?.onPress).toBeUndefined();
   });
 
+  it("flips the toggle of an enabled toggle row", () => {
+    const onToggle = jest.fn();
+    const viewModel = renderViewModel({
+      title: "Hide balance",
+      trailing: { type: "toggle", value: false, onToggle },
+    });
+
+    viewModel?.onTogglePress?.();
+
+    expect(onToggle).toHaveBeenCalledWith(true);
+  });
+
+  it("does not flip the toggle of a disabled row", () => {
+    const viewModel = renderViewModel({
+      title: "Hide balance",
+      disabled: true,
+      trailing: { type: "toggle", value: true, onToggle: jest.fn() },
+    });
+
+    expect(viewModel?.onTogglePress).toBeUndefined();
+  });
+
   it("derives the toggle test id from the row test id", () => {
     expect(renderViewModel({ title: "Hide balance", testID: "hide-balance" })?.toggleTestID).toBe(
       "hide-balance-toggle",

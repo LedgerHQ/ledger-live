@@ -10,10 +10,11 @@ import {
 } from "@ledgerhq/live-common/families/xrp/logicPublic";
 import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import type { Account } from "@ledgerhq/types-live";
-import { trackPage } from "@shared/analytics";
+import { track } from "@shared/analytics";
 import { mockDomMeasurements } from "LLD/features/__tests__/shared";
 import AccountDialogs from "../AccountDialogs";
 import { XRP_ACCOUNT, XRP_IOU_TOKEN_ACCOUNT } from "../__mocks__/account.mock";
+import { getTrackedScreens } from "../__mocks__/tracking.mock";
 import { xrpIouToken, xrpMptToken, xrpRlusdToken } from "../__mocks__/currency.mock";
 import {
   makeNamedError,
@@ -100,13 +101,19 @@ function mockTokens(tokens: TokenCurrency[]) {
   } as unknown as ReturnType<typeof useTokensData>);
 }
 
-function renderAddAsset(params: object = { screen: "addAsset" }, account: Account = XRP_ACCOUNT) {
+function renderAddAsset(
+  params: object = { screen: "addAsset" },
+  account: Account = XRP_ACCOUNT,
+  hiddenTokenIds: string[] = [],
+) {
   const onClose = jest.fn();
   const getDialog = () => (
     <AccountDialogs account={account} parentAccount={null} params={params} onClose={onClose} />
   );
 
-  const rendered = render(getDialog(), { initialState: { accounts: [account] } });
+  const rendered = render(getDialog(), {
+    initialState: { accounts: [account], settings: { blacklistedTokenIds: hiddenTokenIds } },
+  });
 
   return { ...rendered, onClose, rerenderDialog: () => rendered.rerender(getDialog()) };
 }
@@ -126,10 +133,6 @@ function getContinue() {
 async function continueToDevice(user: UserEvent) {
   await waitFor(() => expect(getContinue()).toBeEnabled());
   await user.click(getContinue());
-}
-
-function getTrackedScreens() {
-  return jest.mocked(trackPage).mock.calls.map(([page]) => `${page.category} ${page.name}`);
 }
 
 async function activateRippling(user: UserEvent) {
@@ -162,6 +165,13 @@ describe("xrp AddAssetDialog", () => {
       expect(screen.getByText(rlusd.name)).toBeVisible();
       expect(screen.getByText(xrpMptToken.name)).toBeVisible();
       expect(screen.queryByText(heldRlusd.name)).not.toBeInTheDocument();
+    });
+
+    it("leaves out the tokens the user hid, as their trust line is still on the account", () => {
+      renderAddAsset({ screen: "addAsset" }, XRP_ACCOUNT, [rlusd.id]);
+
+      expect(screen.getByText(xrpMptToken.name)).toBeVisible();
+      expect(screen.queryByText(rlusd.name)).not.toBeInTheDocument();
     });
 
     it("filters the tokens by name, ticker and issuer", async () => {
@@ -248,6 +258,24 @@ describe("xrp AddAssetDialog", () => {
       expect(screen.getByText("No assets available")).toBeVisible();
       expect(getTrackedScreens()).toEqual(["XRP add token Step Token"]);
     });
+
+    it("tracks the selected token", async () => {
+      const { user } = renderAddAsset();
+
+      await openReview(user, rlusd);
+
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "select token",
+        page: "step token",
+        flow: "xrp_token",
+        action: "add",
+        currency: XRP_ACCOUNT.currency.ticker,
+        currency_id: XRP_ACCOUNT.currency.id,
+        asset: rlusd.ticker,
+        token_type: rlusd.tokenType,
+      });
+    });
   });
 
   describe("Review asset details", () => {
@@ -263,7 +291,7 @@ describe("xrp AddAssetDialog", () => {
       const issuerFee = await screen.findByText("1% per transaction");
       expect(issuerFee).toBeVisible();
       expect(screen.getByTestId("xrp-add-asset-network-fee")).toHaveTextContent("0.000012 XRP");
-      const lockedAmount = await screen.findByText("0.2 XRP");
+      const lockedAmount = await screen.findByText("0.200000 XRP");
       expect(lockedAmount).toBeVisible();
       expect(screen.getByTestId("xrp-trust-limit-row")).toHaveTextContent("Maximum");
       expect(screen.getByTestId("xrp-trust-rippling-row")).toHaveTextContent("Disabled");
@@ -288,7 +316,7 @@ describe("xrp AddAssetDialog", () => {
       await openReview(user, xrpMptToken);
 
       expect(screen.getByText("Multi-Purpose Token")).toBeVisible();
-      const lockedAmount = await screen.findByText("0.2 XRP");
+      const lockedAmount = await screen.findByText("0.200000 XRP");
       expect(lockedAmount).toBeVisible();
       expect(screen.queryByTestId("xrp-trust-limit-row")).not.toBeInTheDocument();
       expect(screen.queryByTestId("xrp-trust-rippling-row")).not.toBeInTheDocument();

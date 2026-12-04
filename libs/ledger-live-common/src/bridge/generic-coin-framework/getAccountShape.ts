@@ -96,8 +96,12 @@ function hasDeactivatingStake(balance: Balance): balance is Balance & {
   return state === "deactivating" || state === "withdrawable" || state === "inactive";
 }
 
-function delegatedAmountForStakingResources(b: Balance): bigint {
-  return b.stake?.amount ?? 0n;
+function delegatedAmountForStakingResources(
+  b: Balance,
+  getDelegatedAmount?: (stake: Stake) => bigint,
+): bigint {
+  if (!b.stake) return 0n;
+  return getDelegatedAmount?.(b.stake) ?? b.stake.amount;
 }
 
 function deriveDelegationStatus(
@@ -1360,11 +1364,11 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       const deactivatingStakes = balanceRes.filter(hasDeactivatingStake);
 
       const delegatedBalance = activeStakes.reduce(
-        (acc, b) => acc + delegatedAmountForStakingResources(b),
+        (acc, b) => acc + delegatedAmountForStakingResources(b, bridgeApi.getDelegatedAmount),
         0n,
       );
       const unbondingBalance = deactivatingStakes.reduce(
-        (acc, b) => acc + delegatedAmountForStakingResources(b),
+        (acc, b) => acc + delegatedAmountForStakingResources(b, bridgeApi.getDelegatedAmount),
         0n,
       );
       const pendingRewardsBalance = activeStakes.reduce(
@@ -1373,7 +1377,10 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       );
 
       const delegations: StakingDelegation[] = activeStakes.map(b => {
-        const delegated: bigint = delegatedAmountForStakingResources(b);
+        const delegated: bigint = delegatedAmountForStakingResources(
+          b,
+          bridgeApi.getDelegatedAmount,
+        );
         const rewarded: bigint = b.stake.amountRewarded ?? 0n;
         const validatorId = b.stake.details?.validatorId;
         const validatorName = b.stake.details?.validatorName;
@@ -1391,7 +1398,10 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
         };
       });
       const unbondings: StakingUnbonding[] = deactivatingStakes.map(b => {
-        const delegated: bigint = delegatedAmountForStakingResources(b);
+        const delegated: bigint = delegatedAmountForStakingResources(
+          b,
+          bridgeApi.getDelegatedAmount,
+        );
         const validatorId = b.stake.details?.validatorId;
         const validatorName = b.stake.details?.validatorName;
         const withdrawId = b.stake.details?.withdrawId;

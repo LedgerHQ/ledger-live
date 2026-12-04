@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
 import {
   DeviceStatus,
   GetOsVersionCommand,
@@ -18,7 +17,6 @@ import {
 import { openURL } from "~/renderer/linking";
 import { useKeepScreenAwake } from "~/renderer/hooks/useKeepScreenAwake";
 import { deviceBackupStorage } from "../../storage/deviceBackupStorage";
-import { OS_UPDATES_DEBUG_ROUTES } from "../debugRoutes";
 import type {
   DebugDiscoveredDevice,
   OrchestratorRun,
@@ -73,7 +71,6 @@ function formatUnknown(value: unknown): string {
 }
 
 export function useOsUpdatesOrchestratorDebugViewModel(): OsUpdatesOrchestratorDebugViewModel {
-  const navigate = useNavigate();
   const dmk = useDeviceManagementKit();
   const [connectedDevice, setConnectedDevice] = useState<ConnectedDevice | null>(() =>
     getFirstConnectedDevice(dmk),
@@ -376,8 +373,6 @@ export function useOsUpdatesOrchestratorDebugViewModel(): OsUpdatesOrchestratorD
     setPhase("stopped");
   }, [stopRun]);
 
-  const onBack = useCallback(() => navigate(OS_UPDATES_DEBUG_ROUTES.hub), [navigate]);
-
   const isBusy = phase === "resolving" || phase === "reviewing" || phase === "running";
   useKeepScreenAwake(phase === "running");
   const shownBackup = connectedDevice === null ? undefined : backup;
@@ -400,7 +395,6 @@ export function useOsUpdatesOrchestratorDebugViewModel(): OsUpdatesOrchestratorD
     orchestratorRun,
     whatsNew,
     errorMessage,
-    onBack,
     onToggleScan,
     onConnectDevice,
     onDisconnect,

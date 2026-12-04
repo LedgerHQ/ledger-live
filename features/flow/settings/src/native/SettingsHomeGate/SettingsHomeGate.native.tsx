@@ -15,6 +15,8 @@ export type SettingsHomeGateProps = Readonly<{
   rowsToHide: unknown;
   /** Rows to the developer tools, after the sections. */
   devTools?: SettingsHomeDevTools;
+  /** Shown above the section rows of the new home. */
+  banner?: ReactNode;
   testID?: string;
 }>;
 
@@ -24,6 +26,7 @@ export function SettingsHomeGate({
   legacySettings,
   rowsToHide,
   devTools,
+  banner,
   testID,
 }: SettingsHomeGateProps) {
   const { showLegacySettings } = useSettingsHomeGateViewModel();
@@ -34,7 +37,12 @@ export function SettingsHomeGate({
     <HiddenSettingsProvider rowsToHide={rowsToHide}>
       <TrackScreen category="Settings" />
       <SettingsScrollView>
-        <SettingsHome onSelectSection={onSelectSection} devTools={devTools} testID={testID} />
+        <SettingsHome
+          onSelectSection={onSelectSection}
+          devTools={devTools}
+          banner={banner}
+          testID={testID}
+        />
       </SettingsScrollView>
     </HiddenSettingsProvider>
   );

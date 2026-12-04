@@ -26,10 +26,10 @@ export const DEBUG_NODES = [
     sharedTool("deviceIntentExecutor", "Nano", ["device", "qa"]),
     sharedTool("infoState", "Information", ["ui"]),
     sharedTool("deviceActionContent", "Nano", ["device", "ui"]),
-    mobileTool("deviceOnboarding", "Nano", ["device", "qa"]),
+    sharedTool("deviceOnboarding", "Nano", ["device", "qa"]),
     sharedTool("osUpdates", "Download", ["device"]),
     mobileTool("firmwareUpdate", "Download", ["device"]),
-    mobileTool("installSetOfApps", "Download", ["device"]),
+    sharedTool("installSetOfApps", "Download", ["device"]),
     sharedTool("largeScreenUpsell", "Mobile", ["qa"]),
     sharedTool("customLockScreen", "Devices", ["device", "tester", "assets", "graphics"]),
     sharedTool("postOnboarding", "Compass", ["qa"]),
@@ -73,6 +73,5 @@ export const DEBUG_NODES = [
   ...menuSection("generators", "Experiment", [
     sharedTool("mockAccounts", "Wallet", ["destructive"]),
     mobileTool("mockAccountsByType", "Grid", ["destructive"]),
-    mobileTool("moreGenerators", "P2p", ["destructive"]),
   ]),
 ] as const;

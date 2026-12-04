@@ -2,7 +2,7 @@ import React from "react";
 import { TrackScreen } from "@shared/analytics-react";
 import { useGeneralSectionViewModel } from "../useGeneralSectionViewModel";
 import { GeneralView } from "./GeneralView";
-import { useRegionPickerViewModel } from "./useRegionPickerViewModel";
+import { useRegionSelectViewModel } from "./useRegionSelectViewModel";
 
 type GeneralProps = Readonly<{ testID?: string }>;
 
@@ -13,7 +13,7 @@ export function General({ testID }: GeneralProps) {
       <TrackScreen category="Settings" name="General" />
       <GeneralView
         {...useGeneralSectionViewModel()}
-        region={useRegionPickerViewModel()}
+        region={useRegionSelectViewModel()}
         testID={testID}
       />
     </>

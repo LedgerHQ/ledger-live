@@ -1,5 +1,6 @@
 import network from "@ledgerhq/live-network";
-import type { TonConfig } from "../config";
+import type { TonCoinConfig } from "../config";
+import { getNodeUrl } from "../tuning";
 import type {
   TonFee,
   TonHistoryWindow,
@@ -20,12 +21,10 @@ import type {
 
 const JETTON_WALLETS_PAGE_SIZE = 1000;
 
-const endpoint = (config: TonConfig): string => config.infra.API_TON_ENDPOINT;
-
 type QueryValue = string | number | undefined | string[];
 
 async function get<T>(
-  config: TonConfig,
+  config: TonCoinConfig,
   path: string,
   query: Record<string, QueryValue> = {},
 ): Promise<T> {
@@ -38,15 +37,19 @@ async function get<T>(
   const queryString = search ? `?${search}` : "";
   const { data } = await network<T>({
     method: "GET",
-    url: `${endpoint(config)}${path}${queryString}`,
+    url: `${getNodeUrl(config)}${path}${queryString}`,
   });
   return data;
 }
 
-async function post<T>(config: TonConfig, path: string, body: Record<string, unknown>): Promise<T> {
+async function post<T>(
+  config: TonCoinConfig,
+  path: string,
+  body: Record<string, unknown>,
+): Promise<T> {
   const { data } = await network<T>({
     method: "POST",
-    url: `${endpoint(config)}${path}`,
+    url: `${getNodeUrl(config)}${path}`,
     data: body,
     headers: { "Content-Type": "application/json" },
   });
@@ -60,13 +63,15 @@ const windowQuery = (window: TonHistoryWindow): Record<string, QueryValue> => ({
   sort: window.sort,
 });
 
-export async function fetchMasterchainInfo(config: TonConfig): Promise<TonResponseMasterchainInfo> {
+export async function fetchMasterchainInfo(
+  config: TonCoinConfig,
+): Promise<TonResponseMasterchainInfo> {
   return get<TonResponseMasterchainInfo>(config, "/masterchainInfo");
 }
 
 /** `undefined` when the block is not produced (or not indexed) yet. */
 export async function fetchMasterchainBlock(
-  config: TonConfig,
+  config: TonCoinConfig,
   seqno: number,
 ): Promise<TonMasterchainBlock | undefined> {
   const { blocks } = await get<TonResponseBlocks>(config, "/blocks", {
@@ -78,21 +83,21 @@ export async function fetchMasterchainBlock(
 }
 
 export async function fetchAccount(
-  config: TonConfig,
+  config: TonCoinConfig,
   address: string,
 ): Promise<TonResponseAccountInfo> {
   return get<TonResponseAccountInfo>(config, "/account", { address });
 }
 
 export async function fetchWallet(
-  config: TonConfig,
+  config: TonCoinConfig,
   address: string,
 ): Promise<TonResponseWalletInfo> {
   return get<TonResponseWalletInfo>(config, "/wallet", { address });
 }
 
 export async function fetchJettonWallets(
-  config: TonConfig,
+  config: TonCoinConfig,
   owner: string,
   jettonMaster?: string,
 ): Promise<TonJettonWallet[]> {
@@ -114,7 +119,7 @@ export async function fetchJettonWallets(
 }
 
 export async function fetchTransactions(
-  config: TonConfig,
+  config: TonCoinConfig,
   account: string,
   window: TonHistoryWindow,
 ): Promise<TonTransactionsList> {
@@ -123,7 +128,7 @@ export async function fetchTransactions(
 
 /** Transfers in which `owner` is either the sender or the recipient, sorted by `utime`. */
 export async function fetchJettonTransfers(
-  config: TonConfig,
+  config: TonCoinConfig,
   owner: string,
   window: TonHistoryWindow,
 ): Promise<TonJettonTransfersList> {
@@ -133,7 +138,7 @@ export async function fetchJettonTransfers(
   });
 }
 
-export async function fetchTraces(config: TonConfig, traceIds: string[]): Promise<TonTrace[]> {
+export async function fetchTraces(config: TonCoinConfig, traceIds: string[]): Promise<TonTrace[]> {
   const { traces } = await get<TonResponseTraces>(config, "/traces", {
     trace_id: traceIds,
     limit: traceIds.length,
@@ -142,7 +147,7 @@ export async function fetchTraces(config: TonConfig, traceIds: string[]): Promis
 }
 
 export async function estimateFee(
-  config: TonConfig,
+  config: TonCoinConfig,
   request: { address: string; body: string; initCode?: string; initData?: string },
 ): Promise<TonFee> {
   const { source_fees } = await post<TonResponseEstimateFee>(config, "/estimateFee", {
@@ -155,6 +160,6 @@ export async function estimateFee(
   return source_fees;
 }
 
-export async function sendMessage(config: TonConfig, boc: string): Promise<TonResponseMessage> {
+export async function sendMessage(config: TonCoinConfig, boc: string): Promise<TonResponseMessage> {
   return post<TonResponseMessage>(config, "/message", { boc });
 }

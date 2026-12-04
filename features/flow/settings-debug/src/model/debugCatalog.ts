@@ -28,10 +28,10 @@ export const DEBUG_ENTRIES: readonly DebugEntryNode[] = DEBUG_NODES.filter(
 export const LEGACY_MENU_ENTRIES: ReadonlySet<string> = new Set<DebugEntryId>([
   "moreFeatures",
   "moreConfiguration",
-  "moreGenerators",
 ]);
 
 const MOBILE_ONLY = ["mobile"] as const satisfies readonly DebugPlatform[];
+const DESKTOP_ONLY = ["desktop"] as const satisfies readonly DebugPlatform[];
 
 export const SETTINGS_DEBUG_ROWS = {
   userId: { section: "information", icon: "IdCard", platforms: DEBUG_PLATFORMS },
@@ -43,6 +43,15 @@ export const SETTINGS_DEBUG_ROWS = {
   recoverDeeplinks: { section: "configuration", icon: "ShieldCheck", platforms: DEBUG_PLATFORMS },
   restoreSettings: { section: "debugging", icon: "Settings", platforms: DEBUG_PLATFORMS },
   forgetDevices: { section: "debugging", icon: "Devices", platforms: DEBUG_PLATFORMS },
+  extendedAccountSearch: { section: "configuration", icon: "Wallet", platforms: DESKTOP_ONLY },
+  forceProvider: { section: "configuration", icon: "Servers", platforms: DEBUG_PLATFORMS },
+  eip1559MinimumFeesGate: { section: "configuration", icon: "Coins", platforms: DEBUG_PLATFORMS },
+  eip1559PriorityFeeLowerGate: {
+    section: "configuration",
+    icon: "Coins",
+    platforms: DEBUG_PLATFORMS,
+  },
+  networkLogs: { section: "configuration", icon: "ListEye", platforms: DEBUG_PLATFORMS },
   mockServerTransport: { section: "connectivity", icon: "Servers", platforms: DEBUG_PLATFORMS },
   jsThreadMonitor: { section: "performance", icon: "SpeedFast", platforms: MOBILE_ONLY },
 } as const satisfies Record<

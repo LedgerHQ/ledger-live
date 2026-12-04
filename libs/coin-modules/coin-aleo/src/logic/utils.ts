@@ -1539,6 +1539,29 @@ export function getMaxPrivateRecordsForAccount(account: AleoAccount | AleoTokenA
     : MAX_PRIVATE_RECORDS_PER_TRANSACTION;
 }
 
+export function getUnspentPrivateRecords(
+  account: AleoAccount | AleoTokenAccount,
+): AleoUnspentRecord[] {
+  return (
+    (account.type === "TokenAccount"
+      ? account.unspentPrivateRecords
+      : account.aleoResources?.unspentPrivateRecords) ?? []
+  );
+}
+
+export function getRecordLimitedAmount(account: AleoAccount | AleoTokenAccount): BigNumber | null {
+  const unspentRecords = getUnspentPrivateRecords(account);
+  const maxRecords = getMaxPrivateRecordsForAccount(account);
+  const spendableRecordCount = unspentRecords.filter(record =>
+    new BigNumber(record.microcredits).isGreaterThan(0),
+  ).length;
+  if (spendableRecordCount <= maxRecords) return null;
+
+  return sumPrivateRecords(
+    selectPrivateRecordsForAmount({ unspentRecords, targetAmount: null, maxRecords }),
+  );
+}
+
 export function getStrategyConfig(
   account: AleoAccount | AleoTokenAccount,
 ): Record<SigningStrategy, StrategyConfig> {

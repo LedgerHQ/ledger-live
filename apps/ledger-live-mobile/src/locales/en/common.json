@@ -1,4 +1,10 @@
 {
+  "addAccount": {
+    "completion": {
+      "approve": "Approve on your device…",
+      "pending": "Completing accounts…"
+    }
+  },
   "internetComputer": {
     "stakeBanner": {
       "stakeICP": {
@@ -1670,7 +1676,7 @@
     },
     "XrpTransactionWouldFail": {
       "title": "This transaction would fail",
-      "description": "The XRP Ledger rejected it with {{code}}."
+      "description": "The XRPL rejected it with {{code}}."
     },
     "XrpUnsupportedIntent": {
       "title": "This transaction is not supported"
@@ -1721,7 +1727,7 @@
     },
     "XrpOptOutIncomplete": {
       "title": "This token can't be removed",
-      "description": "The XRP Ledger would keep it on your account, with its locked XRP."
+      "description": "The XRPL would keep it on your account, with its locked XRP."
     },
     "XrpReserveRelease": {
       "title": "{{amount}} locked for this token will be released.",
@@ -1791,6 +1797,10 @@
       "title": "Sequence number error",
       "description": "Please close the window and try again later"
     },
+    "TonInvalidConfigError": {
+      "title": "TON is unavailable right now",
+      "description": "The app received an invalid TON configuration. Please retry later or contact Ledger Support."
+    },
     "TonCommentInvalid": {
       "title": "Comment must not exceed 120 characters without special characters"
     },
@@ -1815,13 +1825,13 @@
       "description": "Please try again or contact Ledger Support."
     },
     "TonExcessFee": {
-      "title": "It constitutes a token transfer. You will pay 0.1 GRAM in fees, and any extra will be returned to you."
+      "title": "It constitutes a token transfer. You will pay {{amount}} GRAM in fees, and any extra will be returned to you."
     },
     "TonNotEnoughBalanceInParentAccount": {
-      "title": "Insufficient funds in main account (GRAM) to calculate fees. The minimum required balance is 0.1 GRAM."
+      "title": "Insufficient funds in main account (GRAM) to calculate fees. The minimum required balance is {{amount}} GRAM."
     },
     "TonMinimumRequired": {
-      "title": "Insufficient funds. The minimum required balance is 0.02 GRAM."
+      "title": "Insufficient funds. The minimum required balance is {{amount}} GRAM."
     },
     "BackupAppDataError": {
       "title": "Error during app data backup"
@@ -2484,6 +2494,8 @@
       "zcashPrivateNotEnabled": "Private (shielded) receiving isn't enabled on this account yet. Enable it from the account page to get a private address.",
       "hederaTokenAssociation": "In order to receive HTS tokens, your account needs to be associated. If you did not already associate your account with the HTS token that you want to receive, start the token association flow.",
       "hederaTokenAssociationAction": "Associate token",
+      "xrpAddToken": "To receive a new XRPL token, add it to your account first.",
+      "xrpAddTokenAction": "Add token",
       "unverifiableAddress": "Your Ledger device can't display this address. Check it on the explorer before sharing it.",
       "learnMore": "Learn more"
     },
@@ -2795,6 +2807,10 @@
     }
   },
   "deviceOnboarding": {
+    "continueOnDevice": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure Screen."
+    },
     "karaoke": {
       "tapToContinue": "Tap to continue",
       "intro": {
@@ -4625,20 +4641,20 @@
     },
     "assetManagement": {
       "hideEmptyTokenAccounts": {
-        "title": "Hide empty token accounts",
-        "description": "Hide token accounts with zero balance."
+        "title": "Hide empty accounts",
+        "description": "Hide accounts with zero balance."
       },
       "filterTokenOperationsZeroAmount": {
-        "title": "Hide token transactions when value is 0",
-        "description": "Hiding token transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
+        "title": "Hide transactions if value is 0",
+        "description": "Hiding transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
       },
       "hiddenTokens": {
-        "title": "Hidden tokens",
-        "description": "You can hide tokens by going to the accounts list then long-pressing on the token and selecting 'Hide token'.",
+        "title": "Hidden assets",
+        "description": "You can hide assets by going to the accounts list then long-pressing on the asset and selecting 'Hide token'.",
         "manage": "Manage",
-        "sheetTitle": "Hidden tokens",
-        "sheetDescription": "Select a token to display it in Ledger Wallet",
-        "empty": "You have no hidden tokens.",
+        "sheetTitle": "Hidden assets",
+        "sheetDescription": "Remove an asset to display it in Ledger Wallet.",
+        "empty": "You have no hidden assets.",
         "showToken": "Show {{token}}"
       },
       "cryptoAssets": {
@@ -4666,7 +4682,7 @@
         "description": "Hide amounts for all balances. Also accessible via a long press on your home balance amount."
       },
       "appLock": {
-        "title": "App lock",
+        "title": "Password",
         "description": "Set a password to open the app."
       },
       "changePassword": {
@@ -4687,7 +4703,7 @@
       },
       "biometrics": {
         "description": "Use {{biometric}} to open the app.",
-        "disabledDescription": "To enable {{biometric}}, turn on \"App lock\".",
+        "disabledDescription": "To enable {{biometric}}, turn on \"Password\".",
         "kind": {
           "faceId": "Face ID",
           "touchId": "Touch ID",
@@ -5165,6 +5181,30 @@
       },
       "restoreSettings": "Restore all settings to their default values",
       "forgetDevices": "Forget all seed devices",
+      "extendedAccountSearch": {
+        "title": "Extended account search",
+        "description": "Scan for accounts with erroneous derivation paths. Please send potentially found assets to a regular account."
+      },
+      "forceProvider": {
+        "title": "My Ledger provider",
+        "description": "Changing the app provider in My Ledger may make it impossible to install or uninstall apps on your Ledger device."
+      },
+      "eip1559MinimumFeesGate": {
+        "title": "Deactivate EIP1559 minimum priority fee gate",
+        "description": "This will allow a transaction to be sent without any minimum priority fee expected. This may result in a transaction getting stuck in the mempool forever."
+      },
+      "eip1559PriorityFeeLowerGate": {
+        "title": "Custom priority fee gate",
+        "description": "Customize the percentage of our estimated minimal priority fee allowed for an advanced EIP1559 transaction"
+      },
+      "networkLogs": {
+        "title": "Enable network logs",
+        "description": "Enable network logs in the console (error logs are always enabled)"
+      },
+      "stepper": {
+        "decrease": "Decrease",
+        "increase": "Increase"
+      },
       "mockServerTransport": {
         "title": "Mock server transport",
         "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."
@@ -5306,8 +5346,7 @@
         "cameraPermission": "Camera permission",
         "startupPerformance": "Startup performance",
         "mockAccounts": "Generate mock accounts",
-        "mockAccountsByType": "Mock accounts by type",
-        "moreGenerators": "More mock tools"
+        "mockAccountsByType": "Mock accounts by type"
       },
       "featureFlagsTitle": "Defined feature flags used in Ledger Wallet",
       "featureFlagsDesc": "Overridden values will be reset if the app is relaunched. Only valid JSON strings will be accepted.",
@@ -9158,6 +9197,7 @@
       "cta": "Add token",
       "addAsset": "Add",
       "receiveAlert": "Add this token to your account before you receive it.",
+      "addTokenFirst": "To receive a new XRPL token, add it to your account first.",
       "steps": {
         "token": {
           "title": "Select asset",
@@ -9253,7 +9293,8 @@
       }
     },
     "send": {
-      "issuerFee": "Issuer fee"
+      "issuerFee": "Issuer fee",
+      "issuerFeeTooltip": "A fee set by the asset's issuer, charged in this asset each time it's transferred"
     },
     "rippling": {
       "label": "Rippling",
@@ -13003,6 +13044,14 @@
         "desc": "Please wait",
         "errorTitle": "Private sync failed",
         "errorDesc": "Something went wrong, please try again"
+      },
+      "balanceTypeSync": {
+        "title": "Refreshing your private balance",
+        "progress": "{{percentage}}%",
+        "errorTitle": "Private sync failed",
+        "errorDescription": "Something went wrong, please try again",
+        "recordLimitTitle": "You can send up to {{amount}}",
+        "recordLimitDescription": "Your balance is split across several records, and one transaction can use a maximum of {{maxRecords}}. To send more, make multiple transactions."
       },
       "quickAmountSelector": {
         "title": "Quick select",

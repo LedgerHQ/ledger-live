@@ -6,11 +6,10 @@ import { Box, Button, NavBar, NavBarBackButton, Text } from "@ledgerhq/lumen-ui-
 import { ChecksScreen } from "LLM/features/DeviceOnboarding/screens/Checks";
 import { UnseededIntroKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
 import { SyncOfferScreen } from "LLM/features/DeviceOnboarding/screens/SyncOffer";
-import { UnseededSuccessKaraokeView } from "LLM/features/DeviceOnboarding/screens/UnseededSuccessKaraoke";
-import { useTranslation } from "~/context/Locale";
+import { UnseededSuccessScreen } from "@features/flow-device-onboarding/native";
 import { RecoverKaraokePreview } from "./RecoverKaraokePreview";
 import type { SyncOfferScreenProps } from "LLM/features/DeviceOnboarding/screens/SyncOffer/useSyncOfferScreenViewModel";
-import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
 import type { ChecksScreenState, GenuineErrorKind } from "@features/flow-device-onboarding";
 
 const checkPreviews: readonly ChecksScreenState[] = [
@@ -132,18 +131,7 @@ export function DeviceOnboardingDebugView({
 }
 
 function UnseededOutroPreview({ onClose }: Readonly<{ onClose: () => void }>) {
-  const { t } = useTranslation();
-  return (
-    <UnseededSuccessKaraokeView
-      phrases={[
-        t("deviceOnboarding.karaoke.success.allSet"),
-        t("deviceOnboarding.karaoke.success.timeToExplore"),
-      ]}
-      tapLabel={t("deviceOnboarding.karaoke.tapToContinue")}
-      actionLabel={t("deviceOnboarding.karaoke.success.cta")}
-      onAction={onClose}
-    />
-  );
+  return <UnseededSuccessScreen onDone={onClose} />;
 }
 
 function PreviewGroup({

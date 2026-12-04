@@ -36,7 +36,13 @@ export function useDeleteAssetViewModel(
   });
   const { transaction, status, bridgePending, bridgeError } = bridgeTransaction;
 
-  const signature = useSignatureSteps(account, transaction, status);
+  const signature = useSignatureSteps({
+    action: "delete",
+    account,
+    token: tokenAccount.token,
+    transaction,
+    status,
+  });
 
   const feeMinimum = getMinimumAmount(status.errors.amount);
   const refusal = feeMinimum ? undefined : Object.values(status.errors)[0];

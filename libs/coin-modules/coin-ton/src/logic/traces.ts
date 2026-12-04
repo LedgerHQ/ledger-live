@@ -1,7 +1,7 @@
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import { Cell, type Slice } from "@ton/core";
 import chunk from "lodash/chunk";
-import type { TonConfig } from "../config";
+import type { TonCoinConfig } from "../config";
 import { JettonOpCode } from "../constants";
 import { fetchTraces } from "../network";
 import type { TonTrace, TonTraceNode, TonTraceTransaction, TonTransaction } from "../network/types";
@@ -26,7 +26,7 @@ export type RejectedJettonTransfer = {
 };
 
 export async function fetchTracesById(
-  config: TonConfig,
+  config: TonCoinConfig,
   traceIds: Iterable<string>,
 ): Promise<Map<string, TonTrace>> {
   const batches = chunk([...new Set(traceIds)], TRACES_PER_REQUEST);

@@ -40,30 +40,32 @@ function deserialize(raw: string): Backup | undefined {
   }
 }
 
-const toPromise = <T>(run: () => T): Promise<T> => new Promise(resolve => resolve(run()));
-
 /**
  * Persists one backup per device model in the renderer's local storage, so that an interrupted OS
  * update can restore it after the app restarts. Unreadable data is treated as "no backup".
  */
 export const deviceBackupStorage: DeviceBackupStorage = {
   getBackup(deviceModelId) {
-    return toPromise(() => {
+    return new Promise(resolve => {
       const raw = window.localStorage.getItem(storageKey(deviceModelId));
 
-      return raw === null ? undefined : deserialize(raw);
+      resolve(raw === null ? undefined : deserialize(raw));
     });
   },
 
   saveBackup(deviceModelId, backup) {
-    return toPromise(() => {
+    return new Promise(resolve => {
       const stored: StoredBackup = { ...backup, createdAt: backup.createdAt.toISOString() };
 
       window.localStorage.setItem(storageKey(deviceModelId), JSON.stringify(stored));
+      resolve();
     });
   },
 
   removeBackup(deviceModelId) {
-    return toPromise(() => window.localStorage.removeItem(storageKey(deviceModelId)));
+    return new Promise(resolve => {
+      window.localStorage.removeItem(storageKey(deviceModelId));
+      resolve();
+    });
   },
 };

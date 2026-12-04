@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import {
   OsUpdatesSteps,
   type OsUpdateStepProps,
   type OsUpdatesProgress,
 } from "@features/platform-device-os-update";
-import { OS_UPDATES_DEBUG_ROUTES } from "../debugRoutes";
 import {
   noop,
   previewConnectedDevice,
@@ -42,7 +40,6 @@ function getProgressBackground(
 }
 
 export function useOsUpdateGalleryViewModel() {
-  const navigate = useNavigate();
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [modelId, setModelId] = useState<PreviewModelId>(previewModels[0].modelId);
   const [updateCount, setUpdateCount] = useState<UpdateCount>(1);
@@ -86,7 +83,6 @@ export function useOsUpdateGalleryViewModel() {
     onSelectProgress: setProgress,
     onSelectPreview: (next: Preview) => setPreviewId(next.id),
     onClosePreview,
-    onBack: () => navigate(OS_UPDATES_DEBUG_ROUTES.hub),
     step: preview?.kind === "step" ? buildStep(preview) : undefined,
     whatsNewProps: {
       name: previewTargetVersion,

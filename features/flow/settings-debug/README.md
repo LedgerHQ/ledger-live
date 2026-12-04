@@ -22,8 +22,9 @@ display order. Everything else derives from it: the ids, the platform-specific s
 
 `resolveDestination(node, platform)` follows redirects and returns what the app opens: `hub`,
 `menu` or `screen`. The package never navigates: the app provides `DebugNavigationPort.open`, and
-maps each `screen` to a route or an address, or on desktop to a modal that takes no data. Both maps
-are typed on the screens of their platform, so a tool without a target does not compile.
+maps each `screen` to a route or an address, or on desktop to a modal that takes no data or a
+drawer. Both maps are typed on the screens of their platform, so a tool without a target does not
+compile.
 
 The leading tools of Configuration (Feature flags, App toggles, Environment variables, Coin config) are
 shortcuts: each opens DevTools on one of its tools. The package knows only their screen ids; the
@@ -39,9 +40,9 @@ go anywhere in its list, and a leading tool cannot go there. The "More ..." tool
 
 ## Search
 
-Every word must match the title of a category, or the title, a tag (English id) or the category of
-a tool. Typing a category lists it, then its tools. The rows this package already shows (User ID,
-Analytics Console, Theme Toggle) are found too and stay usable in the results.
+Search matches every query word, in any order, against a visible tool or setting title. Exact words
+rank first, then prefixes, then substrings. From three letters, a word can also skip letters or swap
+two adjacent ones within a title word. Inline settings stay usable in the results.
 
 ## Port
 
@@ -52,7 +53,7 @@ Analytics Console, Theme Toggle) are found too and stay usable in the results.
   `hooks/useSettingsDebugRows.ts`, the file allowed in
   `domain/entity/client-identity/export-rules.json`), `values.analyticsConsole`,
   `values.themeToggle`, `values.recoverDeeplinks`, `values.mockServerTransport`,
-  `values.jsThreadMonitor`, and
+  `values.jsThreadMonitor`, the env values of Configuration below, and
   `setValue({ key, value })`, which the app stores.
 - `resetOnboardingState?()`, `skipOnboarding?()`: optional actions of Configuration.
 
@@ -70,6 +71,13 @@ onboarding as never completed or as completed, then restarts. Reset is tagged as
 device mock server transport on or off, and restarts if it needs to. The row is hidden when the app
 leaves it undefined, as mobile does. Connectivity shows on desktop because the catalog lists this row
 in it (`SETTINGS_DEBUG_ROWS`), even when the row is hidden.
+
+Configuration also holds the env rows of the legacy Experimental settings, each bound to its env
+variable by the app: `extendedAccountSearch` (`SCAN_FOR_INVALID_PATHS`, hidden when undefined, as
+on mobile), `forceProvider` (`FORCE_PROVIDER`, a stepper; the app also sets the provider of the
+Device Management Kit), `eip1559MinimumFeesGate` (`EIP1559_MINIMUM_FEES_GATE`, shown as a
+"Deactivate" switch), `eip1559PriorityFeeLowerGate` (`EIP1559_PRIORITY_FEE_LOWER_GATE`, a ratio the
+row steps as a percentage) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
 
 `values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
 JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
@@ -132,6 +140,17 @@ store. The sheet stays open, both actions disabled, until it settles.
 
 `MockAccountsTool` is the mock accounts tool above, with its `MockAccountsToolProps` (`port`,
 `onBack`).
+
+`DeviceOnboardingQaTool` is the device onboarding QA panel: the switches that feed the onboarding
+machine, the Connect button, the last exit and the funnel slot. It runs `useDeviceOnboardingRun`
+from `@features/platform-device-onboarding`. Its props are `port`, `renderFunnel(funnel)` (the app
+mounts the funnel, `funnel` being a `DeviceOnboardingQaFunnelProps`) and the optional `onBack` and
+`testID`. Its `DeviceOnboardingQaToolPort`, generic over the device type:
+
+- `dmk`, `connector`, `createPorts`: the Device Management Kit, the device connector and the ports
+  factory the run needs. The app owns them because they depend on its device stack.
+- `initialMachineInputs`: the starting state of the three machine switches.
+- `isReadOnly`: whether no device was onboarded yet, reported to the funnel at entry.
 
 `AppJsonImporter` is the "Load app.json" row. The desktop app passes it as a child of the Mock accounts
 `DebugSectionMenu`, which shows the children of a section after its catalog rows, in the same
