@@ -1,1 +1,4 @@
-export { default as DeviceOnboardingQa } from "./screens/DeviceOnboardingQa";
+export {
+  default as DeviceOnboardingQa,
+  LegacyDeviceOnboardingQaRoute,
+} from "./screens/DeviceOnboardingQa";
