@@ -33,7 +33,10 @@ import {
   saveAgentIntentIdentity,
   saveWalletExportState,
 } from "~/db";
-import { selectPersistedAgentIntentIdentity } from "@domain/entity-agent-intent-identity";
+import {
+  hasPersistedAgentIntentIdentityChanged,
+  selectPersistedAgentIntentIdentity,
+} from "@domain/entity-agent-intent-identity";
 import { exportSelector as accountsExportSelector } from "~/reducers/accounts";
 import { countervaluesStateSelector } from "@features/platform-market-countervalues";
 import { exportSelector as bleSelector } from "~/reducers/ble";
@@ -243,8 +246,6 @@ const receiveVerifyHintNotEquals = (a: State, b: State) =>
 const accountAnalyticsIntroductionNotEquals = (a: State, b: State) =>
   a.accountAnalyticsIntroduction !== b.accountAnalyticsIntroduction;
 const trustchainNotEquals = (a: State, b: State) => a.trustchain !== b.trustchain;
-const agentIntentIdentityNotEquals = (a: State, b: State) =>
-  selectPersistedAgentIntentIdentity(a) !== selectPersistedAgentIntentIdentity(b);
 const largeMoverNotEquals = (a: State, b: State) => a.largeMover !== b.largeMover;
 
 const cryptoAssetsNotEquals = (a: State, b: State) =>
@@ -397,7 +398,7 @@ export const ConfigureDBSaveEffects = () => {
     stateSelector: (state: State) => state.agentIntentIdentity,
     save: saveAgentIntentIdentity,
     throttle: 500,
-    getChangesStats: agentIntentIdentityNotEquals,
+    getChangesStats: hasPersistedAgentIntentIdentityChanged,
     lense: selectPersistedAgentIntentIdentity,
   });
 
