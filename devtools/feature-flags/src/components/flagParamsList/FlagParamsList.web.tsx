@@ -30,13 +30,10 @@ export function FlagParamsList({ params }: FlagParamsListProps) {
   const activeCount = params.filter(isActiveFlagParam).length;
 
   return (
-    <section aria-label="Params" className="flex flex-col rounded-md bg-canvas-muted py-8">
-      <div className="flex items-center justify-between px-16 py-8">
-        <span className="body-2-semi-bold text-base">Params</span>
-        <span className="body-3 text-muted">
-          {activeCount} active of {params.length}
-        </span>
-      </div>
+    <section aria-label="Params" className="flex flex-col py-8">
+      <span className="body-3 px-16 py-8 text-muted">
+        {activeCount} active of {params.length}
+      </span>
       <ul className="flex flex-col">
         {params.map(param => (
           <li key={param.key} className="flex items-center justify-between gap-16 px-16 py-8">
