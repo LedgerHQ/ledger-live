@@ -1,5 +1,3 @@
-export * from "./derivationPath";
-export * from "./legacyPath";
-export * from "./paths";
+export * from "@domain/entity-derivation-path";
 export * from "./scan";
 export * from "./schema";

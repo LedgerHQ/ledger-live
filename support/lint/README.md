@@ -207,10 +207,10 @@ Each preset waives its remaining violators through `sliceSelectorsWaivers` in
 
 [`src/derivation-mirror.js`](src/derivation-mirror.js) compares the derivation tables of
 `libs/ledger-wallet-framework/src/derivation.ts` with their mirror in
-`domain/entity/derivation/src/modes.internals.ts`, and reports each table that differs on the file
+`domain/entity/derivation-mode/src/modes.internals.ts`, and reports each table that differs on the file
 being linted, so either side fails on its own. It reads the other file from disk with the
 TypeScript parser, loaded only for these two files. `base` turns it on as an error and `libs`
-inherits it. The [`@domain/entity-derivation` README](../../domain/entity/derivation/README.md#a-mirror-of-derivationts)
+inherits it. The [`@domain/entity-derivation-mode` README](../../domain/entity/derivation-mode/README.md#a-mirror-of-derivationts)
 says why both copies exist and how to change them.
 
 ### `coin-families/no-coin-specific-import`
