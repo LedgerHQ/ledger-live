@@ -49,6 +49,11 @@ const resources = {
             inputLabel: "Enter password",
             reveal: "Show password",
             hide: "Hide password",
+            current: {
+              title: "Change password",
+              description: "Enter your current password.",
+              submit: "Continue",
+            },
             set: {
               title: "Enter password",
               description:

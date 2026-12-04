@@ -206,12 +206,69 @@ describe("useAppLockFlow on desktop", () => {
     expect(dialog()).toMatchObject({ isOpen: false, password: "" });
   });
 
-  it("leaves Change password to the app", () => {
+  it("opens Change password on the current password, without asking the app", () => {
     const { dialog, open, requestAppLock } = renderFlow();
 
     open("change");
 
-    expect(requestAppLock.mock.calls).toEqual([["change"]]);
+    expect(dialog()).toMatchObject({
+      isOpen: true,
+      onBack: undefined,
+      labels: {
+        title: "Change password",
+        description: "Enter your current password.",
+        submit: "Continue",
+      },
+    });
+    expect(requestAppLock).not.toHaveBeenCalled();
+  });
+
+  it("checks the current password, then changes it to the confirmed new one", async () => {
+    const { dialog, open, type, submit, isPasswordCorrect, changePassword, setPassword } =
+      renderFlow();
+
+    open("change");
+    type("old");
+    await submit();
+
+    expect(isPasswordCorrect.mock.calls).toEqual([["old"]]);
+    expect(dialog()).toMatchObject({ password: "", labels: { title: "Enter password" } });
+    expect(dialog().onBack).toEqual(expect.any(Function));
+
+    type("new");
+    await submit();
+    type("new");
+    await submit();
+
+    expect(changePassword.mock.calls).toEqual([["old", "new"]]);
+    expect(setPassword).not.toHaveBeenCalled();
     expect(dialog().isOpen).toBe(false);
+  });
+
+  it("shows an incorrect current password and stays on it", async () => {
+    const { dialog, open, type, submit, isPasswordCorrect, changePassword } = renderFlow();
+    isPasswordCorrect.mockResolvedValueOnce(false);
+
+    open("change");
+    type("wrong");
+    await submit();
+
+    expect(dialog()).toMatchObject({
+      isOpen: true,
+      password: "wrong",
+      labels: { title: "Change password", error: "Incorrect password" },
+    });
+    expect(changePassword).not.toHaveBeenCalled();
+  });
+
+  it("goes back from the new password to the current one", async () => {
+    const { dialog, open, type, submit } = renderFlow();
+
+    open("change");
+    type("old");
+    await submit();
+    act(() => dialog().onBack?.());
+
+    expect(dialog()).toMatchObject({ password: "old", labels: { title: "Change password" } });
   });
 });
