@@ -26,6 +26,7 @@ import {
   isHoldingLockedScreen,
   nextHeldState,
   awaitingSessionAfterFirmwareUpdateState,
+  useRestoreDismissal,
 } from "@features/flow-device-onboarding";
 import {
   deviceReportsRecoveryKey,
@@ -49,7 +50,7 @@ import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
 import { useUnseededDoneTracking } from "LLM/features/DeviceOnboarding/analytics/useUnseededDoneTracking";
 import { selectPairedKnownDevices } from "LLM/features/DeviceOnboarding/utils/pairedDevice";
-import { useRestoreDismissal, useUnseededFunnelViewModel } from "./useUnseededFunnelViewModel";
+import { useUnseededFunnelViewModel } from "./useUnseededFunnelViewModel";
 import { type DeviceOnboardingFunnelModel } from "./funnelModel";
 import {
   successScreen,

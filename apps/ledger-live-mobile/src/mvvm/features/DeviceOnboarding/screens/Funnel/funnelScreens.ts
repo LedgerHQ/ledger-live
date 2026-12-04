@@ -4,6 +4,7 @@ import {
   type UnseededFunnel,
   phaseOf,
   toChecksError,
+  toChecksHandlers,
   toDeviceUnlockSheetProps,
   toFirmwareUpdate,
   showsUnseededSuccess,
@@ -236,7 +237,6 @@ export function checksScreen(actions: ScreenActions): DeviceOnboardingFunnelMode
       quitConfirmation: actions.quitConfirmation,
     };
   }
-  const startEvent = actions.state === "checks.checksIdle" ? "RETRY" : "CONTINUE";
   const { tracking } = actions;
   return {
     status: "checks",
@@ -255,21 +255,16 @@ export function checksScreen(actions: ScreenActions): DeviceOnboardingFunnelMode
           ? toFirmwareUpdate(actions.firmwareVersion, actions.availableFirmwareVersion)
           : null,
       firmwareUpToDate: actions.firmwareUpToDate,
-      onStart: () => {
-        tracking.trackClick(onboardingButtons.initiateGenuineCheck);
-        actions.send({ type: startEvent });
-      },
-      onRetry: () => actions.send({ type: "RETRY" }),
+      ...toChecksHandlers({
+        machineState: actions.state,
+        send: actions.send,
+        beforeStart: () => tracking.trackClick(onboardingButtons.initiateGenuineCheck),
+        beforeDeclineUpdate: () => tracking.trackClick(onboardingButtons.skipUpdate),
+      }),
       onSkipFirmwareCheck:
         actions.updateAfterSetup && isFirmwareCheckFailed(actions.state)
           ? () => actions.send({ type: "SKIP" })
           : undefined,
-      onCloseSheet: () => actions.send({ type: "CLOSE" }),
-      onAcceptUpdate: () => actions.send({ type: "USER_ACCEPT" }),
-      onDeclineUpdate: () => {
-        tracking.trackClick(onboardingButtons.skipUpdate);
-        actions.send({ type: "USER_DECLINE" });
-      },
       onUpdatePressed: () => {
         tracking.trackClick(onboardingButtons.continue);
         actions.markUpdateAccepted();
