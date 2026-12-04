@@ -261,12 +261,12 @@ catalog:
   rimraf: 4.4.1
   zx: 8.8.5
   # Modules published by coin-modules
-  "@ledgerhq/coin-evm": 19.2.0
-  "@ledgerhq/coin-hypercore": 4.2.2
-  "@ledgerhq/coin-module-framework": 13.4.0
-  "@ledgerhq/coin-stellar": 12.3.5
-  "@ledgerhq/coin-tezos": 14.3.3
-  "@ledgerhq/coin-xrp": 13.11.0
+  "@ledgerhq/coin-evm": 19.2.1
+  "@ledgerhq/coin-hypercore": 4.2.3
+  "@ledgerhq/coin-module-framework": 13.5.0
+  "@ledgerhq/coin-stellar": 12.3.6
+  "@ledgerhq/coin-tezos": 14.3.4
+  "@ledgerhq/coin-xrp": 13.11.1
 
 minimumReleaseAge: 3000
 minimumReleaseAgeExclude:
