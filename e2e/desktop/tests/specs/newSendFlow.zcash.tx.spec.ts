@@ -157,10 +157,6 @@ for (const entry of zcashSends) {
   });
   const sendLock = exclusiveLockFor({ broadcastAccounts: [account] });
   const signsTransparentSend = entry.balanceType === "public" && entry.recipient === "transparent";
-  const recipientAddress =
-    entry.recipient === "transparent"
-      ? requireRecipientAddress(tx)
-      : Addresses.ZEC_1_SHIELDED_ADDRESS;
 
   test.describe("Send - new flow - Zcash shielded", { lock: sendLock.names, ...owner }, () => {
     test.use({
@@ -182,6 +178,10 @@ for (const entry of zcashSends) {
         if (entry.balanceType === "private") {
           test.setTimeout(test.info().timeout + PRIVATE_BALANCE_SYNC_TIMEOUT);
         }
+        const recipientAddress =
+          entry.recipient === "transparent"
+            ? requireRecipientAddress(tx)
+            : Addresses.ZEC_1_SHIELDED_ADDRESS;
         if (signsTransparentSend) {
           await reachAmountStep(app, tx, entry.balanceType);
         } else {
