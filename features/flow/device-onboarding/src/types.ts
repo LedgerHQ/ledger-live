@@ -33,3 +33,10 @@ export type OnboardingDevice = Readonly<{
   modelId: DeviceModelId;
   wired: boolean;
 }>;
+
+export type QuitConfirmationModel = {
+  isOpen: boolean;
+  stepName: string;
+  onContinue: () => void;
+  onLeave: () => void;
+};

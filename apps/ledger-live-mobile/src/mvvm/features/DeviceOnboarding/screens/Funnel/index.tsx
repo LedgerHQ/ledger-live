@@ -1,13 +1,9 @@
 import React from "react";
-import { getDeviceModel } from "@ledgerhq/devices";
 import { ReconnectSheet, SuccessScreen } from "@features/flow-device-onboarding/native";
 import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
-import { useTranslation } from "~/context/Locale";
-import { DeviceActionContent } from "LLM/components/DeviceActionContent";
 import { DeviceUnlockSheet } from "LLM/features/DeviceOnboarding/components/DeviceUnlockSheet";
-import { FunnelSheet } from "LLM/features/DeviceOnboarding/components/FunnelSheet";
+import { PowerOnSheet } from "LLM/features/DeviceOnboarding/components/PowerOnSheet";
 import { QuitConfirmation } from "LLM/features/DeviceOnboarding/components/QuitConfirmation";
-import { funnelTestIds } from "@features/flow-device-onboarding/testing";
 import { ChecksScreen } from "LLM/features/DeviceOnboarding/screens/Checks";
 import { SetupScreen } from "LLM/features/DeviceOnboarding/screens/Setup";
 import { UnseededIntroKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
@@ -17,7 +13,6 @@ import { RecoverRestoreScreen } from "LLM/features/DeviceOnboarding/screens/Reco
 import {
   useDeviceOnboardingFunnelViewModel,
   type DeviceOnboardingFunnelModel,
-  type PowerOnSheetModel,
 } from "./useDeviceOnboardingFunnelViewModel";
 import { WithDeviceOnboardingFlowPorts } from "LLM/features/DeviceOnboarding/ports/WithDeviceOnboardingFlowPorts";
 
@@ -102,23 +97,5 @@ export function DeviceOnboardingFunnel() {
       <FunnelBody screen={screen} />
       {screen.quitConfirmation ? <QuitConfirmation {...screen.quitConfirmation} /> : null}
     </WithDeviceOnboardingFlowPorts>
-  );
-}
-
-function PowerOnSheet({ deviceModelId, deviceName, onQuit }: PowerOnSheetModel) {
-  const { t } = useTranslation();
-  const { productName } = getDeviceModel(deviceModelId);
-
-  return (
-    <FunnelSheet testID={funnelTestIds.powerOnSheet} onQuit={onQuit}>
-      <DeviceActionContent
-        action="power-and-unlock"
-        deviceModelId={deviceModelId}
-        deviceName={deviceName}
-        title={t("deviceIntentExecutor.connectDevice.states.waitingForSelectedDevice.title", {
-          productName,
-        })}
-      />
-    </FunnelSheet>
   );
 }
