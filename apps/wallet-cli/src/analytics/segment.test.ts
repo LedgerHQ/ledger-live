@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { track } from "@shared/analytics";
 import {
   ANALYTICS_FLUSH_TIMEOUT_MS,
@@ -9,6 +9,16 @@ import {
 } from "./segment";
 
 const STATIC_IP = "0.0.0.0";
+
+const ambientDoNotTrack = process.env.DO_NOT_TRACK;
+
+beforeEach(() => {
+  delete process.env.DO_NOT_TRACK;
+});
+
+afterAll(() => {
+  if (ambientDoNotTrack !== undefined) process.env.DO_NOT_TRACK = ambientDoNotTrack;
+});
 
 type AnalyticsCall = {
   userId?: unknown;
@@ -75,6 +85,34 @@ describe("wallet-cli analytics privacy", () => {
     expect(trackCalls[0].userId).toBe(WALLET_CLI_USER_ID);
     expect(trackCalls[0].context?.ip).toBe(STATIC_IP);
     expect(Object.keys(trackCalls[0].context ?? {})).toEqual(["ip"]);
+  });
+});
+
+describe("DO_NOT_TRACK", () => {
+  beforeEach(() => {
+    identifyCalls.length = 0;
+    trackCalls.length = 0;
+  });
+
+  afterEach(async () => {
+    await disposeAnalytics();
+  });
+
+  it("sends nothing to Segment when set", async () => {
+    process.env.DO_NOT_TRACK = "1";
+    startAnalytics(() => new FakeSegmentClient());
+    await track("some-event");
+
+    expect(identifyCalls).toHaveLength(0);
+    expect(trackCalls).toHaveLength(0);
+  });
+
+  it("keeps analytics on when set to 0", async () => {
+    process.env.DO_NOT_TRACK = "0";
+    startAnalytics(() => new FakeSegmentClient());
+    await track("some-event");
+
+    expect(trackCalls).toHaveLength(1);
   });
 });
 
