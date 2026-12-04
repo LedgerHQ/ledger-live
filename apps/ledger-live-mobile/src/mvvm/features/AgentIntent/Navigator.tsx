@@ -8,7 +8,7 @@ import {
   createLumenNativeStackNavigator,
   getStackNavigationConfigV4,
 } from "LLM/components/Navigation";
-import { getAgentIntentBffUrl } from "./agentIntentBffUrl";
+import { isAgentIntentBffConfigured } from "./agentIntentBffUrl";
 import { AgentIntentAgentsScreen } from "./screens/AgentIntentAgents";
 import { AgentIntentPlaceholderScreen } from "./screens/AgentIntentPlaceholder";
 import type { AgentIntentNavigatorParamList } from "./types";
@@ -21,7 +21,7 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
   const { t } = useTranslation();
   const { theme } = useLumenTheme();
   const stackNavigationConfig = useMemo(() => getStackNavigationConfigV4(theme), [theme]);
-  const isBffConfigured = getAgentIntentBffUrl() !== "";
+  const isBffConfigured = isAgentIntentBffConfigured();
 
   return (
     <Stack.Navigator
@@ -32,7 +32,7 @@ function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean 
         component={isBffConfigured ? AgentIntentAgentsScreen : AgentIntentPlaceholderScreen}
         initialParams={isTabRoot ? { source: AGENT_INTENT_SOURCE.navBar } : undefined}
         options={{
-          headerShown: true,
+          headerShown: isBffConfigured || !isTabRoot,
           title: isBffConfigured ? t("agentIntent.title") : "",
           lumenNavBar: isTabRoot ? withoutBackButton : undefined,
         }}

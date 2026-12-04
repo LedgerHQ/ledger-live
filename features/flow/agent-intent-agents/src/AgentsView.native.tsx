@@ -8,6 +8,7 @@ import { AgentAvatar, ErrorState, LoadingState } from "@features/platform-agent-
 import type { AgentCardData, AgentsViewProps } from "./Agents.types";
 
 function EmptyAgents({
+  prompt,
   onCopyPrompt,
   onHowItWorks,
 }: Extract<AgentsViewProps, { status: "empty" }>) {
@@ -41,7 +42,7 @@ function EmptyAgents({
             lx={{ flex: 1, color: "base" }}
             testID="agent-intent-empty-prompt"
           >
-            {t("agentIntent.hub.empty.prompt")}
+            {prompt}
           </Text>
           <IconButton
             icon={Copy}
