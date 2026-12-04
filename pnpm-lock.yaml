@@ -26140,24 +26140,9 @@ importers:
       '@ledgerhq/device-signer-kit-solana':
         specifier: 'catalog:'
         version: 1.17.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
-      '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
-      '@ledgerhq/hw-app-solana':
-        specifier: workspace:^
-        version: link:../ledgerjs/packages/hw-app-solana
-      '@ledgerhq/hw-bolos':
-        specifier: workspace:^
-        version: link:../ledgerjs/packages/hw-bolos
       '@ledgerhq/hw-transport':
         specifier: 6.37.0
         version: 6.37.0
-      '@ledgerhq/ledger-cal-service':
-        specifier: workspace:^
-        version: link:../ledger-services/cal
-      '@ledgerhq/ledger-trust-service':
-        specifier: workspace:^
-        version: link:../ledger-services/trust
       '@ledgerhq/live-env':
         specifier: 'catalog:'
         version: 4.2.0
@@ -26167,9 +26152,6 @@ importers:
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
-      semver:
-        specifier: 'catalog:'
-        version: 7.8.5
     devDependencies:
       '@ledgerhq/disable-network-setup':
         specifier: workspace:^
@@ -26192,9 +26174,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
-      '@types/semver':
-        specifier: 'catalog:'
-        version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
