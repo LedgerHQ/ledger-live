@@ -39,9 +39,7 @@ test.describe(`Onboarding an initialised Nano (mock server)`, () => {
       await app.onboarding.continueTutorial("genuine-check");
 
       await app.portfolio.expectPortfolioEmptyState();
-      await app.postOnboarding.expectDialogHidden();
-      await app.postOnboarding.openDialogFromWidget();
-      await app.postOnboarding.expectActions(mockDevice.modelId);
+      await app.postOnboarding.expectFinishOnboardingEntry(mockDevice.modelId);
     },
   );
 });

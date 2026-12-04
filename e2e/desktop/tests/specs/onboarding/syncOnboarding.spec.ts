@@ -43,7 +43,7 @@ test.describe(`Onboarding (mock server)`, () => {
       await app.portfolio.expectPortfolioEmptyState();
       await app.postOnboarding.expectDialogHidden();
       await app.postOnboarding.openDialogFromWidget();
-      await app.postOnboarding.expectActions(mockDevice.modelId);
+      await app.postOnboarding.expectActions();
     },
   );
 });
