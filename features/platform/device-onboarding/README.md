@@ -213,9 +213,12 @@ How each host wires it:
   `useFocusEffect`. `DeviceOnboardingProvider` shares the session with the screens, and the funnel
   reads the machine through the helpers of this package (`asChecksState`, `isFirmwareUpdateDelegated`).
 - **Desktop** (`LLD/features/DeviceOnboarding`): the QA screen and the devtool (`DevTools/DeviceOnboarding`)
-  call `useDeviceOnboardingRun` with a connector (`utils/deviceConnector.ts`, on `live-dmk-desktop`) and a
-  ports factory (`utils/ports.ts`). `hooks/useFirmwareUpdateHandoverAdapter.ts` adapts
-  `useFirmwareUpdateHandover` to `useGetLatestAvailableFirmware` and the `UpdateFirmwareModal` drawer.
+  run `useDeviceOnboardingRun` with a connector (`utils/deviceConnector.ts`, on `live-dmk-desktop`) and a
+  ports factory (`utils/ports.ts`). The QA screen runs it inside `DeviceOnboardingQaTool` of
+  `@features/flow-settings-debug` and passes the desktop wiring as the `useRunHost` of its port.
+  `hooks/useFirmwareUpdateHandoverAdapter.ts` adapts `useFirmwareUpdateHandover` to
+  `useGetLatestAvailableFirmware` and the `UpdateFirmwareModal` drawer, and
+  `hooks/useResumeAfterReconnect.ts` sends `SESSION_READY` once a lost session is replaced.
 
 ## Validation
 

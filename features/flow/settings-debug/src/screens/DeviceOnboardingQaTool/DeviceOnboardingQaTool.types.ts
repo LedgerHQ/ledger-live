@@ -3,6 +3,7 @@ import type {
   DeviceOnboardingExitReason,
   DeviceOnboardingStatus,
   OnboardingDevice,
+  OnboardingRun,
   UseDeviceOnboardingRunInput,
 } from "@features/platform-device-onboarding";
 
@@ -38,6 +39,8 @@ export type DeviceOnboardingQaToolPort<TDevice extends OnboardingDevice = Onboar
     createPorts: UseDeviceOnboardingRunInput<TDevice>["createPorts"];
     initialMachineInputs: MachineInputs;
     isReadOnly: boolean;
+    /** A stable hook the tool calls every render with the run, for what the app does around it. */
+    useRunHost: (run: OnboardingRun<TDevice>) => void;
   }>;
 
 export type DeviceOnboardingQaToolProps<TDevice extends OnboardingDevice = OnboardingDevice> =

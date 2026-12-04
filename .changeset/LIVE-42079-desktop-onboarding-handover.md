@@ -1,5 +1,6 @@
 ---
 "ledger-live-desktop": minor
+"@features/flow-settings-debug": minor
 "@features/platform-device-onboarding": minor
 "live-mobile": minor
 ---
