@@ -45,7 +45,7 @@ const derive: DeriveAccount = async candidate =>
     version: "2",
     type: "address",
     network: candidate.network,
-    key: `0x${candidate.derivationMode}${candidate.index}`,
+    key: `0x${candidate.legacyDerivationMode}${candidate.index}`,
     path: candidate.addressPath,
   });
 
@@ -186,7 +186,9 @@ describe("useAccountDiscoveryToolState", () => {
     expect(result.current.toolProps.state.status).toBe("done");
     expect(createDerive).toHaveBeenCalledWith(connection);
     const { rows, counters } = result.current.toolProps.state;
-    expect(rows.map(({ derivationMode, index, used }) => [derivationMode, index, used])).toEqual([
+    expect(
+      rows.map(({ legacyDerivationMode, index, used }) => [legacyDerivationMode, index, used]),
+    ).toEqual([
       ["", 0, true],
       ["", 1, false],
     ]);

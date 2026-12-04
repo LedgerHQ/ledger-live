@@ -57,7 +57,7 @@ describe("AccountDiscovery", () => {
       rows: [
         {
           key: "a",
-          derivationMode: "",
+          legacyDerivationMode: "",
           index: 0,
           used: true,
           descriptor: "account:2:address:ethereum:main:0xabc:m/44h/60h/0h/0/0",
@@ -65,7 +65,7 @@ describe("AccountDiscovery", () => {
         },
         {
           key: "b",
-          derivationMode: "ethM",
+          legacyDerivationMode: "ethM",
           index: 1,
           used: false,
           gate: "onboarding",
@@ -87,7 +87,7 @@ describe("AccountDiscovery", () => {
 
   describe("selection, completion and add", () => {
     const row = {
-      derivationMode: "",
+      legacyDerivationMode: "",
       used: true,
       descriptor: "account:2:address:ethereum:main:0xa:m/44h/60h/0h/0/0",
       foundAtMs: 10,

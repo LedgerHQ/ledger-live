@@ -19,7 +19,7 @@ import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountReceive } from "@domain/entity-account-receive";
 import type { AccountStatus, AssetStatus } from "@domain/entity-account-status";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { AccountCandidate } from "@domain/entity-derivation";
+import type { AccountCandidate } from "@features/platform-account-discovery";
 import type { AccountCompletionEvent } from "@features/platform-account-discovery/descriptor";
 import type { Transaction as WalletAPITransaction } from "@ledgerhq/wallet-api-core";
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";

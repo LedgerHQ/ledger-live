@@ -1,10 +1,10 @@
 import type { AccountGate } from "@domain/entity-account-status";
 import type { CryptoCurrencyId } from "@domain/entity-currency-crypto";
-import type { DerivationMode } from "@domain/entity-derivation";
 
 export interface DiscoveredRow {
   readonly key: string;
-  readonly derivationMode: DerivationMode;
+  /** The legacy mode key of the candidate, shown as is. */
+  readonly legacyDerivationMode: string;
   readonly index: number;
   /** `false` for the first empty account of a mode, offered for creation. */
   readonly used: boolean;

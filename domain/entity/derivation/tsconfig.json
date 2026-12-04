@@ -1,6 +1,3 @@
 {
-  "extends": "@support/tsconfig/logic",
-  "compilerOptions": {
-    "types": ["jest"]
-  }
+  "extends": "@support/tsconfig/logic"
 }

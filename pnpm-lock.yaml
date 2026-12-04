@@ -4170,9 +4170,6 @@ importers:
       '@domain/entity-currency-crypto':
         specifier: workspace:*
         version: link:../../domain/entity/currency-crypto
-      '@domain/entity-derivation':
-        specifier: workspace:*
-        version: link:../../domain/entity/derivation
     devDependencies:
       '@support/jest':
         specifier: workspace:*
@@ -9223,40 +9220,13 @@ importers:
 
   domain/entity/derivation:
     dependencies:
-      '@domain/entity-currency-crypto':
-        specifier: workspace:*
-        version: link:../currency-crypto
-      '@domain/entity-derivation-mode':
-        specifier: workspace:*
-        version: link:../derivation-mode
       '@domain/entity-derivation-path':
         specifier: workspace:*
         version: link:../derivation-path
-      '@domain/entity-network':
-        specifier: workspace:*
-        version: link:../network
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
     devDependencies:
-      '@ledgerhq/test-quarantine':
-        specifier: workspace:*
-        version: link:../../../support/test-quarantine
-      '@swc/core':
-        specifier: 'catalog:'
-        version: 1.15.11(@swc/helpers@0.5.24)
-      '@swc/jest':
-        specifier: 'catalog:'
-        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
-      '@types/jest':
-        specifier: 'catalog:'
-        version: 30.0.0
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
-      jest:
-        specifier: 'catalog:'
-        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
@@ -16226,12 +16196,21 @@ importers:
       '@domain/entity-currency-crypto':
         specifier: workspace:*
         version: link:../../../domain/entity/currency-crypto
-      '@domain/entity-derivation':
+      '@domain/entity-derivation-mode':
         specifier: workspace:*
-        version: link:../../../domain/entity/derivation
+        version: link:../../../domain/entity/derivation-mode
+      '@domain/entity-derivation-path':
+        specifier: workspace:*
+        version: link:../../../domain/entity/derivation-path
+      '@domain/entity-network':
+        specifier: workspace:*
+        version: link:../../../domain/entity/network
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
@@ -23057,6 +23036,9 @@ importers:
       '@domain/entity-derivation':
         specifier: workspace:^
         version: link:../../domain/entity/derivation
+      '@domain/entity-derivation-path':
+        specifier: workspace:^
+        version: link:../../domain/entity/derivation-path
       '@domain/entity-interest-rate':
         specifier: workspace:^
         version: link:../../domain/entity/interest-rate
@@ -23526,6 +23508,9 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@domain/entity-derivation-mode':
+        specifier: workspace:^
+        version: link:../../domain/entity/derivation-mode
       '@features/platform-currencies':
         specifier: workspace:^
         version: link:../../features/platform/currencies

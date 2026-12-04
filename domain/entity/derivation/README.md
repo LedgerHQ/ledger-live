@@ -1,6 +1,6 @@
 # @domain/entity-derivation
 
 > [!CAUTION]
-> **Status: DEPRECATED.** Being split: paths into [`@domain/entity-derivation-path`](../derivation-path), what a mode means for a currency into [`@domain/entity-derivation-mode`](../derivation-mode), and the scan policy into [`@features/platform-account-discovery`](../../../features/platform/account-discovery). Import from those instead.
+> **Status: DEPRECATED.** Import [`@domain/entity-derivation-path`](../derivation-path) instead. This package only re-exports it and goes away once no import of it is left.
 
-Until its imports are gone, it re-exports `@domain/entity-derivation-path` and keeps the scan API (`derivationModesOf(currency, rules)`, `scanOf`, `offersNewAccount`, `candidateOf`, `AccountCandidate`) on top of `@domain/entity-derivation-mode`.
+What a derivation mode means for a currency is in [`@domain/entity-derivation-mode`](../derivation-mode), and the scan policy in [`@features/platform-account-discovery`](../../../features/platform/account-discovery).
