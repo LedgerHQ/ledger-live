@@ -34,6 +34,7 @@ import { getAccountIdFromWalletAccountId } from "../converters";
 import type { GetFeatureFn } from "../FeatureFlags/resolver";
 import {
   createAccounIdNotFound,
+  createTronifyBlocked,
   createTronifyDisabled,
   createTronifyInsufficientBalance,
   createTronifyOrderFailed,
@@ -99,6 +100,19 @@ async function loadTronifySeam(payer: Account): Promise<SponsoredCoinApi> {
   });
   if (!seam) throw new ExchangeError(createTronifyUnavailable());
   return seam;
+}
+
+/** Fail closed: any answer but "allowed" refuses. The provider's reply, a country included, is never kept. */
+async function assertTronifyEligible(seam: SponsoredCoinApi): Promise<void> {
+  try {
+    if ((await seam.checkEligibility()) === "allowed") return;
+  } catch (error) {
+    // No provider settings is the integration missing, not the user blocked: Swap tells them apart.
+    if (error instanceof Error && error.name === "EnergyRentProviderNotConfigured") {
+      throw new ExchangeError(createTronifyUnavailable());
+    }
+  }
+  throw new ExchangeError(createTronifyBlocked());
 }
 
 function isTransferParams(
@@ -176,6 +190,7 @@ export async function getTronifyQuote(
 
   const sender = resolveTronSender(params.fromAccountId, accounts);
   const seam = await loadTronifySeam(sender.payer);
+  await assertTronifyEligible(seam);
   const intent = await buildTransferIntent(sender, params);
 
   const quote = await seam.estimateSponsoredFeeQuote(intent).catch(error => {
@@ -293,10 +308,13 @@ export async function createTronifyRentRecord(
   assertTronifyEnabled(getFeature);
 
   const sender = resolveTronSender(params.fromAccountId, accounts);
-  // A rent the Send flow paid has not landed yet: a second one would pay for the same energy.
-  if (getPendingRent(sender.payer.id)) throw new ExchangeError(createTronifyRentPending());
+  // On arrival, before any await, so the newest call wins whatever order the checks finish in.
   const isLatestRentRequest = startRentRequest(sender.payer.id);
   const seam = await loadTronifySeam(sender.payer);
+  // Before the pending check, so a blocked user hears TRONIFY_BLOCKED even with a rent pending.
+  await assertTronifyEligible(seam);
+  // A rent the Send flow paid has not landed yet: a second one would pay for the same energy.
+  if (getPendingRent(sender.payer.id)) throw new ExchangeError(createTronifyRentPending());
 
   const { request, order, toSign, paymentTxId, signableUntilMs } = await orderRentPayment(
     seam,
