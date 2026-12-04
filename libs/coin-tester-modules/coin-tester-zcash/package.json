@@ -52,7 +52,8 @@
     "bs58": "catalog:",
     "chalk": "catalog:",
     "docker-compose": "^1.1.0",
-    "msw": "catalog:"
+    "msw": "catalog:",
+    "rxjs": "catalog:"
   },
   "devDependencies": {
     "@ledgerhq/wallet-framework-test-setup": "workspace:^",
