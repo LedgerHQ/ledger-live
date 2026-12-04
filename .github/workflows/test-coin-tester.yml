@@ -11,6 +11,10 @@ on:
         description: 'Coin family to test, separated with commas (,), or "all" to run all coins (default)'
         required: false
         default: "all"
+      runner:
+        description: "Runner label for the coin-tester job"
+        required: false
+        default: "public-ledgerhq-shared-small"
 
 permissions:
   contents: read
@@ -127,7 +131,7 @@ jobs:
     name: Coin Tester - ${{ matrix.chain }}
     needs: is-affected
     if: ${{ needs.is-affected.outputs.is-affected == 'true' }}
-    runs-on: public-ledgerhq-shared-small
+    runs-on: ${{ github.event.inputs.runner || 'public-ledgerhq-shared-small' }}
     permissions:
       id-token: write
       contents: read
@@ -258,9 +262,11 @@ jobs:
 
       - name: Watch the disk
         run: |
+          echo "runner: $RUNNER_NAME / $(nproc) cpu / $(free -g | awk '/Mem/{print $2}') GiB"
           df -h
           docker system df
           docker images --format '{{.Size}} {{.Repository}}:{{.Tag}}' | sort -hr | head -30
+          sudo du -xh --max-depth=2 / 2>/dev/null | sort -hr | head -30
           nohup sh -c 'while true; do echo "disk-watch $(date +%T) used/avail: $(df --output=used,avail -h / | tail -1)"; sleep 15; done' > /tmp/disk-watch.log 2>&1 &
 
       - name: Run Coin Tester
