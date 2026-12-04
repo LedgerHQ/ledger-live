@@ -11,7 +11,7 @@ import type { StorageState } from "LLM/storage/types";
 import { MIGRATION_STATUS } from "LLM/storage/utils/migrations/constants";
 import type { MigrationStatus } from "LLM/storage/utils/migrations/types";
 import { rejectWithError } from "LLM/utils/rejectWithError";
-import { redactPrivateValues } from "./shareableStorage";
+import { redactAgentIntentIdentityJson } from "@domain/entity-agent-intent-identity";
 
 export function DebugStorageMigration() {
   const { colors } = useTheme();
@@ -36,7 +36,7 @@ export function DebugStorageMigration() {
 
   async function handleCopyBtnPress() {
     const json = await storage.stringify();
-    await copyToClipboard(redactPrivateValues(json));
+    await copyToClipboard(redactAgentIntentIdentityJson(json));
   }
 
   return (
