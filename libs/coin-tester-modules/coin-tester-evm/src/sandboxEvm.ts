@@ -2,6 +2,7 @@
  * What the scenarios that run on coin-sandbox share: Atlas, which the sandbox starts as the explorer and the gas
  * tracker of the chain, and the in-memory token store.
  */
+import { spawnSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   getCryptoAssetsStore,
@@ -145,8 +146,34 @@ export function blockscoutOf(uri: string, nodeUri?: string) {
             signal: AbortSignal.timeout(10_000),
           })
             .then(response => response.text())
-            .catch((reason: unknown) => `failed: ${String(reason)}`);
+            .catch(
+              (reason: unknown) =>
+                `failed: ${String(reason)} cause: ${String((reason as { cause?: unknown }).cause)}`,
+            );
           console.log(`[blockscout-debug] debug_traceBlockByNumber ${block} -> ${trace}`);
+          const height = await fetch(nodeUri, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
+            signal: AbortSignal.timeout(10_000),
+          })
+            .then(response => response.text())
+            .catch(
+              (reason: unknown) =>
+                `failed: ${String(reason)} cause: ${String((reason as { cause?: unknown }).cause)}`,
+            );
+          console.log(`[blockscout-debug] eth_blockNumber -> ${height}`);
+        }
+        const docker = (...args: string[]) =>
+          spawnSync("docker", args, { encoding: "utf8", timeout: 30_000 });
+        console.log(`[blockscout-debug] docker ps -a\n${docker("ps", "-a").stdout}`);
+        console.log(`[blockscout-debug] docker stats\n${docker("stats", "--no-stream").stdout}`);
+        const names = docker("ps", "-a", "--format", "{{.Names}}")
+          .stdout.split("\n")
+          .filter(Boolean);
+        for (const name of names) {
+          const logs = docker("logs", "--tail", "400", name);
+          console.log(`[blockscout-debug] docker logs ${name}\n${logs.stdout}${logs.stderr}`);
         }
         throw error;
       }

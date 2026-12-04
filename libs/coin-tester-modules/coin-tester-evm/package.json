@@ -30,7 +30,7 @@
     "format": "oxfmt src",
     "format:check": "oxfmt src --check",
     "typecheck": "tsc --noEmit --customConditions node",
-    "start": "pnpm jest --runTestsByPath src/*.test.ts --runInBand"
+    "start": "pnpm jest --runTestsByPath src/*.test.ts --runInBand -t 'scenario Robinhood'"
   },
   "dependencies": {
     "@features/platform-currencies": "workspace:^",
