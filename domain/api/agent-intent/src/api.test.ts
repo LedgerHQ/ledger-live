@@ -1,6 +1,6 @@
 import { configureStore, type SerializedError } from "@reduxjs/toolkit";
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
-import type { AgentIntentSignature } from "@domain/entity-agent-intent";
+import type { AgentIntentSignature, AgentPubkey } from "@domain/entity-agent-intent";
 import {
   mockAgentIntentRecord,
   mockAgentIntentSignatureReceipt,
@@ -254,6 +254,15 @@ describe("getAgentIntentStats", () => {
     await makeStore().dispatch(endpoints.getAgentIntentStats.initiate());
 
     expect(new URL(sent(routes.stats).url).search).toBe("");
+  });
+
+  it("should refuse a malformed agent key without a request", async () => {
+    const result = await makeStore().dispatch(
+      endpoints.getAgentIntentStats.initiate({ agentPubkey: "" as AgentPubkey }),
+    );
+
+    expect(readAgentIntentFailure(result.error)).toMatchObject({ kind: "invalid-request" });
+    expect(routes.stats).not.toHaveBeenCalled();
   });
 
   it("should fail on counts it can't read", async () => {

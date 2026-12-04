@@ -1,3 +1,4 @@
+import type { SerializedError } from "@reduxjs/toolkit";
 import { readAgentIntentFailure } from "./failure";
 
 describe("readAgentIntentFailure", () => {
@@ -109,5 +110,11 @@ describe("readAgentIntentFailure", () => {
       kind: "unknown",
       message: "boom",
     });
+  });
+
+  it("should read an error with a status RTK doesn't use as unknown", () => {
+    const error = { status: "ABORTED", message: "aborted" } as SerializedError;
+
+    expect(readAgentIntentFailure(error)).toEqual({ kind: "unknown", message: "aborted" });
   });
 });

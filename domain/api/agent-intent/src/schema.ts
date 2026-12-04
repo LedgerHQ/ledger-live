@@ -29,6 +29,10 @@ export const AgentIntentListPageRequestSchema = z.object({
   pageParam: z.string().min(1).nullable(),
 });
 
+export const AgentIntentStatsArgsSchema = z
+  .object({ agentPubkey: AgentPubkeyArgSchema.optional() })
+  .optional();
+
 export const AgentIntentSignatureSubmissionSchema = z.object({
   intentId: AgentIntentIdArgSchema,
   signature: alreadyParsed(AgentIntentSignatureSchema),

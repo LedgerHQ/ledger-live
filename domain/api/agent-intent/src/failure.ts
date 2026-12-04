@@ -1,6 +1,7 @@
 import type { SerializedError } from "@reduxjs/toolkit";
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { AgentIntentErrorTypeSchema } from "@domain/entity-agent-intent";
+import { isFetchBaseQueryError } from "@shared/api-services";
 import { AgentIntentErrorBodySchema } from "./schema";
 import type { AgentIntentFailure } from "./types";
 
@@ -8,7 +9,7 @@ export function readAgentIntentFailure(
   error: FetchBaseQueryError | SerializedError | undefined,
 ): AgentIntentFailure | undefined {
   if (error === undefined) return undefined;
-  if (!("status" in error)) return { kind: "unknown", message: error.message };
+  if (!isFetchBaseQueryError(error)) return { kind: "unknown", message: error.message };
 
   switch (error.status) {
     case "FETCH_ERROR":

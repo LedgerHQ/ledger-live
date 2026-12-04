@@ -24,6 +24,7 @@ import {
   AgentIntentListPageRequestSchema,
   AgentPubkeyArgSchema,
   AgentIntentSignatureSubmissionSchema,
+  AgentIntentStatsArgsSchema,
   CreateAgentProfileArgsSchema,
   MissingAgentProfileBodySchema,
   UpdateAgentProfileArgsSchema,
@@ -130,6 +131,7 @@ export const agentIntentReviewerApi = agentIntentApi
 
       getAgentIntentStats: build.query<AgentIntentStats, AgentIntentStatsArgs>({
         query: args => ({ url: "v1/intents/stats", params: { agentPubkey: args?.agentPubkey } }),
+        argSchema: AgentIntentStatsArgsSchema,
         responseSchema: AgentIntentStatsSchema,
         catchSchemaFailure: describeSchemaFailure,
         providesTags: ["AgentIntentStats"],

@@ -2,18 +2,18 @@ import type {
   AgentIntentErrorType,
   AgentIntentRecord,
   AgentProfileRecord,
-  AgentPubkey,
 } from "@domain/entity-agent-intent";
 import type { z } from "zod";
 import type {
   AgentIntentListArgsSchema,
   AgentIntentSignatureSubmissionSchema,
+  AgentIntentStatsArgsSchema,
   CreateAgentProfileArgsSchema,
   UpdateAgentProfileArgsSchema,
 } from "./schema";
 
 export type AgentIntentListArgs = z.infer<typeof AgentIntentListArgsSchema>;
-export type AgentIntentStatsArgs = { agentPubkey?: AgentPubkey } | void;
+export type AgentIntentStatsArgs = z.infer<typeof AgentIntentStatsArgsSchema> | void;
 export type AgentIntentSignatureSubmission = z.infer<typeof AgentIntentSignatureSubmissionSchema>;
 export type CreateAgentProfileArgs = z.infer<typeof CreateAgentProfileArgsSchema>;
 export type UpdateAgentProfileArgs = z.infer<typeof UpdateAgentProfileArgsSchema>;
