@@ -1,30 +1,26 @@
 import { act } from "react";
-import { DeviceModelId } from "@ledgerhq/devices";
-import { DeviceModelId as DmkDeviceModelId } from "@ledgerhq/device-management-kit";
+import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { track } from "@shared/analytics";
 import { unseededProps } from "@features/platform-device-onboarding-analytics";
-import { renderHook, withFlagOverrides } from "@tests/test-renderer";
-import {
-  useUnseededIntroKaraokeViewModel,
-  type UnseededIntroKaraokeScreenProps,
-} from "./useUnseededIntroKaraokeViewModel";
+import { renderIntroHook, type IntroProps } from "./renderIntroHook";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
 }));
 
-describe("useUnseededIntroKaraokeViewModel", () => {
+describe("useUnseededIntroViewModel", () => {
   it("should send the karaoke events of the tracking plan", () => {
     jest.mocked(track).mockClear();
-    const funnelProps = unseededProps(DmkDeviceModelId.STAX, null);
-    const { result } = renderHook(() =>
-      useUnseededIntroKaraokeViewModel({
-        deviceModelId: DeviceModelId.stax,
+    const funnelProps = unseededProps(DeviceModelId.STAX, null);
+    const { result } = renderIntroHook(
+      () => ({
+        deviceModelId: DeviceModelId.STAX,
         funnelProps,
         onFinish: () => true,
         onClose: jest.fn(),
       }),
+      false,
     );
 
     expect(result.current.screenTracking).toMatchObject({
@@ -55,16 +51,12 @@ describe("useUnseededIntroKaraokeViewModel", () => {
 
   it("should resume the counterfeit warning after another sheet was on top", () => {
     const onFinish = jest.fn(() => true);
-    let props: UnseededIntroKaraokeScreenProps = {
-      deviceModelId: DeviceModelId.nanoX,
+    let props: IntroProps = {
+      deviceModelId: DeviceModelId.NANO_X,
       onFinish,
       onClose: jest.fn(),
     };
-    const { result, rerender } = renderHook(() => useUnseededIntroKaraokeViewModel(props), {
-      overrideInitialState: withFlagOverrides({
-        lwmOnboardingCounterfeitWarning: { enabled: true },
-      }),
-    });
+    const { result, rerender } = renderIntroHook(() => props, true);
 
     act(() => result.current.onAction());
     expect(result.current.counterfeitWarning?.isOpen).toBe(true);
@@ -83,18 +75,13 @@ describe("useUnseededIntroKaraokeViewModel", () => {
   });
 
   it("should close the counterfeit warning when the user dismisses it", () => {
-    const { result } = renderHook(
-      () =>
-        useUnseededIntroKaraokeViewModel({
-          deviceModelId: DeviceModelId.nanoX,
-          onFinish: jest.fn(),
-          onClose: jest.fn(),
-        }),
-      {
-        overrideInitialState: withFlagOverrides({
-          lwmOnboardingCounterfeitWarning: { enabled: true },
-        }),
-      },
+    const { result } = renderIntroHook(
+      () => ({
+        deviceModelId: DeviceModelId.NANO_X,
+        onFinish: jest.fn(),
+        onClose: jest.fn(),
+      }),
+      true,
     );
 
     act(() => result.current.onAction());
@@ -106,18 +93,13 @@ describe("useUnseededIntroKaraokeViewModel", () => {
 
   it("should finish once, and not after a dismiss", () => {
     const onFinish = jest.fn(() => true);
-    const { result } = renderHook(
-      () =>
-        useUnseededIntroKaraokeViewModel({
-          deviceModelId: DeviceModelId.nanoX,
-          onFinish,
-          onClose: jest.fn(),
-        }),
-      {
-        overrideInitialState: withFlagOverrides({
-          lwmOnboardingCounterfeitWarning: { enabled: true },
-        }),
-      },
+    const { result } = renderIntroHook(
+      () => ({
+        deviceModelId: DeviceModelId.NANO_X,
+        onFinish,
+        onClose: jest.fn(),
+      }),
+      true,
     );
 
     act(() => result.current.onAction());
@@ -136,17 +118,13 @@ describe("useUnseededIntroKaraokeViewModel", () => {
 
   it("should finish once without a warning, and not while another sheet is on top", () => {
     const onFinish = jest.fn(() => true);
-    let props: UnseededIntroKaraokeScreenProps = {
-      deviceModelId: DeviceModelId.stax,
+    let props: IntroProps = {
+      deviceModelId: DeviceModelId.STAX,
       suspendSheets: true,
       onFinish,
       onClose: jest.fn(),
     };
-    const { result, rerender } = renderHook(() => useUnseededIntroKaraokeViewModel(props), {
-      overrideInitialState: withFlagOverrides({
-        lwmOnboardingCounterfeitWarning: { enabled: true },
-      }),
-    });
+    const { result, rerender } = renderIntroHook(() => props, true);
 
     act(() => result.current.onAction());
     expect(onFinish).not.toHaveBeenCalled();
@@ -162,18 +140,13 @@ describe("useUnseededIntroKaraokeViewModel", () => {
 
   it("should let the user retry when the funnel did not take the step", () => {
     const onFinish = jest.fn().mockReturnValueOnce(false).mockReturnValue(true);
-    const { result } = renderHook(
-      () =>
-        useUnseededIntroKaraokeViewModel({
-          deviceModelId: DeviceModelId.stax,
-          onFinish,
-          onClose: jest.fn(),
-        }),
-      {
-        overrideInitialState: withFlagOverrides({
-          lwmOnboardingCounterfeitWarning: { enabled: false },
-        }),
-      },
+    const { result } = renderIntroHook(
+      () => ({
+        deviceModelId: DeviceModelId.STAX,
+        onFinish,
+        onClose: jest.fn(),
+      }),
+      false,
     );
 
     act(() => result.current.onAction());

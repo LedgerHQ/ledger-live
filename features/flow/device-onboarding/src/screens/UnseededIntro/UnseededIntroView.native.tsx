@@ -1,23 +1,24 @@
 import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-rnative";
 import { TrackScreen } from "@shared/analytics-react";
-import CounterfeitWarningDrawer from "LLM/features/Onboarding/components/CounterfeitWarningDrawer";
-import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { Karaoke } from "@shared/ui-karaoke/native";
-import { unseededIntroKaraokeTestIds } from "@features/flow-device-onboarding/testing";
-import type { UnseededIntroKaraokeViewProps } from "./useUnseededIntroKaraokeViewModel";
+import { unseededIntroKaraokeTestIds } from "../../testIds";
+import type { UnseededIntroViewProps } from "./types";
 
-export function UnseededIntroKaraokeView({
+export function UnseededIntroView({
   phrases,
   tapLabel,
   actionLabel,
   closeLabel,
+  hasExperimentalHeader,
   screenTracking,
   onAdvance,
   onAction,
   onClose,
   counterfeitWarning,
-}: UnseededIntroKaraokeViewProps) {
+  renderCounterfeitWarning,
+}: UnseededIntroViewProps) {
   return (
     <Karaoke.Root
       phrases={phrases}
@@ -42,8 +43,9 @@ export function UnseededIntroKaraokeView({
         label={closeLabel}
         testID={unseededIntroKaraokeTestIds.close}
         onPress={onClose}
+        hasExperimentalHeader={hasExperimentalHeader}
       />
-      {counterfeitWarning ? <CounterfeitWarningDrawer {...counterfeitWarning} /> : null}
+      {counterfeitWarning ? renderCounterfeitWarning(counterfeitWarning) : null}
     </Karaoke.Root>
   );
 }

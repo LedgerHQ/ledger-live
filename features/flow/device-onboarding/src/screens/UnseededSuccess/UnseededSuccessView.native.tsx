@@ -1,15 +1,15 @@
 import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-rnative";
 import { Karaoke } from "@shared/ui-karaoke/native";
-import { unseededSuccessKaraokeTestIds } from "@features/flow-device-onboarding/testing";
-import type { UnseededSuccessKaraokeViewProps } from "./useUnseededSuccessKaraokeViewModel";
+import { unseededSuccessKaraokeTestIds } from "../../testIds";
+import type { UnseededSuccessViewProps } from "./types";
 
-export function UnseededSuccessKaraokeView({
+export function UnseededSuccessView({
   phrases,
   tapLabel,
   actionLabel,
   onAction,
-}: UnseededSuccessKaraokeViewProps) {
+}: UnseededSuccessViewProps) {
   return (
     <Karaoke.Root
       phrases={phrases}
