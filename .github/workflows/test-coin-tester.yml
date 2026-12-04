@@ -127,7 +127,7 @@ jobs:
     name: Coin Tester - ${{ matrix.chain }}
     needs: is-affected
     if: ${{ needs.is-affected.outputs.is-affected == 'true' }}
-    runs-on: public-ledgerhq-shared-small
+    runs-on: ledger-wallet-4cpu-aws-public-docker-base
     permissions:
       id-token: write
       contents: read
