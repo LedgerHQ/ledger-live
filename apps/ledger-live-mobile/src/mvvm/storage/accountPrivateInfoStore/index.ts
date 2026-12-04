@@ -5,7 +5,8 @@ import { createEncryptionKey, readEncryptionKey } from "./encryptionKey";
 const STORE_ID = "account-private-info";
 
 export type AccountPrivateInfoStore = {
-  get(accountId: string): Promise<unknown | undefined>;
+  /** Resolves `undefined` when the account has no entry or the store is unavailable. */
+  get(accountId: string): Promise<unknown>;
   /** Rejects when the store is unavailable, so a caller never falls back to plain storage. */
   set(entries: [accountId: string, privateInfo: unknown][]): Promise<void>;
   remove(accountIds: string[]): Promise<void>;

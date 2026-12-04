@@ -163,38 +163,45 @@ const hasPrivateInfo = (data: AccountRawWithPrivateInfo) => data.privateInfo != 
  * the record is rewritten without it. An account with no private info is loaded without one.
  */
 async function attachPrivateInfo(active: StoredAccount[]): Promise<StoredAccount[]> {
-  const attached: StoredAccount[] = [];
-  const scrubbed: [string, StoredAccount][] = [];
+  const loaded = await Promise.all(
+    active.map(async account => {
+      const { privateInfo: legacyPrivateInfo, ...rest } = account.data as AccountRawWithPrivateInfo;
+      const storedPrivateInfo = await accountPrivateInfoStore.get(account.data.id);
+      return { account, rest, legacyPrivateInfo, storedPrivateInfo };
+    }),
+  );
 
-  for (const account of active) {
-    const { privateInfo: legacyPrivateInfo, ...rest } = account.data as AccountRawWithPrivateInfo;
-    const storedPrivateInfo = await accountPrivateInfoStore.get(account.data.id);
-    let privateInfo = storedPrivateInfo;
+  // The store takes every legacy copy in one write: it fails only when it is unavailable.
+  const toProtect = loaded.filter(
+    ({ legacyPrivateInfo, storedPrivateInfo }) =>
+      legacyPrivateInfo != null && storedPrivateInfo === undefined,
+  );
+  const legacyCopiesProtected =
+    toProtect.length === 0 ||
+    (await accountPrivateInfoStore
+      .set(toProtect.map(({ account, legacyPrivateInfo }) => [account.data.id, legacyPrivateInfo]))
+      .then(
+        () => true,
+        () => false,
+      ));
 
-    if (legacyPrivateInfo != null) {
-      privateInfo = storedPrivateInfo ?? legacyPrivateInfo;
-      const isProtected =
-        storedPrivateInfo !== undefined ||
-        (await accountPrivateInfoStore.set([[account.data.id, legacyPrivateInfo]]).then(
-          () => true,
-          () => false,
-        ));
-      if (isProtected) {
-        scrubbed.push([formatAccountDBKey(account.data.id), { ...account, data: rest }]);
-      }
-    }
-
-    attached.push(
-      privateInfo === undefined
-        ? { ...account, data: rest }
-        : { ...account, data: { ...rest, privateInfo } as AccountRaw },
-    );
-  }
+  const scrubbed: [string, StoredAccount][] = loaded
+    .filter(
+      ({ legacyPrivateInfo, storedPrivateInfo }) =>
+        legacyPrivateInfo != null && (storedPrivateInfo !== undefined || legacyCopiesProtected),
+    )
+    .map(({ account, rest }) => [formatAccountDBKey(account.data.id), { ...account, data: rest }]);
 
   if (scrubbed.length > 0) {
     await saveScrubbedRecords(scrubbed);
   }
-  return attached;
+
+  return loaded.map(({ account, rest, legacyPrivateInfo, storedPrivateInfo }) => {
+    const privateInfo = storedPrivateInfo ?? legacyPrivateInfo ?? undefined;
+    return privateInfo === undefined
+      ? { ...account, data: rest }
+      : { ...account, data: { ...rest, privateInfo } as AccountRaw };
+  });
 }
 
 const withoutPrivateInfo = (data: AccountRawWithPrivateInfo): AccountRaw => {
@@ -223,14 +230,19 @@ async function saveScrubbedRecords(records: [string, StoredAccount][]): Promise<
 
 async function scrubRetainedAsyncStorageRecords(keys: string[]): Promise<void> {
   const retainedKeys = new Set(await asyncStorageWrapper.keys());
-  const scrubbed: [string, StoredAccount][] = [];
-
-  for (const key of keys.filter(k => retainedKeys.has(k))) {
-    const record = (await asyncStorageWrapper.get<StoredAccount>(key)) as StoredAccount | undefined;
-    if (record?.data && hasPrivateInfo(record.data)) {
-      scrubbed.push([key, { ...record, data: withoutPrivateInfo(record.data) }]);
-    }
-  }
+  const records = await Promise.all(
+    keys
+      .filter(key => retainedKeys.has(key))
+      .map(async key => {
+        const record = await asyncStorageWrapper.get<StoredAccount>(key);
+        return [key, record as StoredAccount | undefined] as const;
+      }),
+  );
+  const scrubbed = records.flatMap<[string, StoredAccount]>(([key, record]) =>
+    record?.data && hasPrivateInfo(record.data)
+      ? [[key, { ...record, data: withoutPrivateInfo(record.data) }]]
+      : [],
+  );
 
   if (scrubbed.length > 0) {
     await asyncStorageWrapper.save(scrubbed);
