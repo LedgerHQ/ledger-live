@@ -2880,10 +2880,10 @@
       }
     },
     "quitConfirmation": {
-      "title": "Pause setup for now?",
+      "title": "Pause setup now?",
       "description": "Any unsaved progress on this step will be lost.",
       "restart": "You'll need to restart from {{step}} next time.",
-      "leave": "Leave without saving",
+      "leave": "Leave",
       "continue": "Continue setup",
       "steps": {
         "intro": "Introduction",
