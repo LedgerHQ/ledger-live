@@ -30,6 +30,14 @@ function styleText(entries: readonly StyleEntry[]): string {
   return `style={{ ${body} }}`;
 }
 
+// A shorthand (margin, padding) written after one of its sides (marginTop, paddingLeft) overrides it
+// in styled-components but loses to it in a React Native style object, so the two orders differ.
+function clashesWithSeen(key: string, seen: ReadonlySet<string>): boolean {
+  if (seen.has(key)) return true;
+  if (key !== "margin" && key !== "padding") return false;
+  return [...seen].some(seenKey => seenKey.startsWith(key));
+}
+
 function isStyledCall(identifier: ts.Identifier): boolean {
   const parent = identifier.parent;
   return (
@@ -67,9 +75,13 @@ function convertScrollContainers(context: RecipeContext): void {
 
   for (const binding of keptBindings) {
     for (const reference of references.get(binding.local) ?? []) {
-      if (reference.kind !== "element") continue;
-      const reason = KEPT_COMPONENTS[binding.component];
-      context.leftInPlace.push(report(reference.element, binding.component, "*", reason));
+      if (reference.kind === "element") {
+        const reason = KEPT_COMPONENTS[binding.component];
+        context.leftInPlace.push(report(reference.element, binding.component, "*", reason));
+      } else {
+        const reason = isStyledCall(reference.node) ? "styled-wrapper" : "non-jsx-reference";
+        context.leftInPlace.push(report(reference.node, binding.component, "*", reason));
+      }
     }
   }
 
@@ -101,7 +113,7 @@ function convertScrollContainers(context: RecipeContext): void {
       if (isSpaceProp(name)) {
         const value = literalValue(attribute);
         const resolution = value === undefined ? undefined : resolveSpace(name, value);
-        const clashes = resolution?.styles.some(([key]) => seenStyleKeys.has(key));
+        const clashes = resolution?.styles.some(([key]) => clashesWithSeen(key, seenStyleKeys));
         if (!resolution || clashes) {
           kept.push(report(attribute, COMPONENT, name, "unlisted-prop"));
           continue;
