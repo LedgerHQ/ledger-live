@@ -481,6 +481,9 @@ test("checkSiblingBarrel words the code once and names the entries", () => {
   const [folder] = checkSiblingBarrel("shared/thing", "folder", ["a.ts", "b.ts"]);
   assert.ok(folder.message.includes("all leave its folder"), folder.message);
   assert.ok(folder.message.includes("`a.ts`, `b.ts`"), folder.message);
+  assert.ok(!folder.message.includes("same folder"), folder.message);
+  assert.ok(folder.message.includes("folder above"), folder.message);
+  assert.ok(folder.message.includes("paths rewritten from the entry's folder"), folder.message);
 });
 
 test("a BARREL_LOCATION wording ends without a period, as its consumers add it", () => {

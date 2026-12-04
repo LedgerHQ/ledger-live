@@ -316,8 +316,12 @@ const BARREL_LOCATION = {
       "breaks the chain), or re-export the files from a barrel nearer the entry",
   },
   "sibling-barrel": {
-    rule: "This module holds only `export *` / `export type *` lines and an entry in the same folder re-exports it whole",
-    fix: "move its lines into each entry that re-exports it (index.ts, index.native.ts, ...) and delete it",
+    rule:
+      "This module holds only `export *` / `export type *` lines and an entry re-exports it whole " +
+      "from its own folder or, for an `index.*`, from the folder above",
+    fix:
+      "move its lines, with paths rewritten from the entry's folder, into each entry that " +
+      "re-exports it (index.ts, index.native.ts, ...) and delete it",
   },
 };
 
