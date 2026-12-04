@@ -45,6 +45,7 @@ function renderOrchestration(
         .concat(agentIntentApi.middleware),
   });
   const onFinish = jest.fn<void, [AgentIntentSignIntentResult]>();
+  const onInitializationFailed = jest.fn<void, [Error]>();
   const onCancel = jest.fn();
   const wrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
     <Provider store={store}>{children}</Provider>
@@ -58,11 +59,12 @@ function renderOrchestration(
         platformDefinition: PLATFORM_DEFINITION,
         buildDeviceInitializationInput,
         onFinish,
+        onInitializationFailed,
         onCancel,
       }),
     { wrapper },
   );
-  return { ...view, onFinish, onCancel };
+  return { ...view, onFinish, onInitializationFailed, onCancel };
 }
 
 async function settleInAct<T>(request: () => Promise<T>): Promise<T> {
@@ -90,11 +92,13 @@ describe("useAgentIntentSignOrchestration", () => {
     expect(result.current.intent.input.signer).toBe(SIGNER);
   });
 
-  it("should finish as failed when the device initialization input cannot be built", async () => {
+  it("should report an initialization failure, not a job result, when the device initialization input cannot be built", async () => {
     const error = new Error("no currency");
-    const { onFinish } = renderOrchestration(() => Promise.reject(error));
+    const { onFinish, onInitializationFailed } = renderOrchestration(() => Promise.reject(error));
 
-    await waitFor(() => expect(onFinish).toHaveBeenCalledWith({ type: "failed", error }));
+    await waitFor(() => expect(onInitializationFailed).toHaveBeenCalledWith(error));
+    expect(onInitializationFailed).toHaveBeenCalledTimes(1);
+    expect(onFinish).not.toHaveBeenCalled();
   });
 
   it("should craft, submit and read the status of the intent through the BFF", async () => {

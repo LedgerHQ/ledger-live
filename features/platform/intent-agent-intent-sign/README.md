@@ -37,6 +37,7 @@ const { deviceInitializationInput, intent, onIntentJobComplete, onUserCancel } =
     platformDefinition: agentIntentSignIntentLWMDefinition,
     buildDeviceInitializationInput: () => buildDeviceInitializationInput({ appRequest: { account } }),
     onFinish,
+    onInitializationFailed,
     onCancel,
   });
 ```
