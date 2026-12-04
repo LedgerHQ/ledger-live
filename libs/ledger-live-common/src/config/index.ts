@@ -11,6 +11,11 @@ const getCurrencyConfiguration = <T extends CurrencyConfig>(
     throw new Error(`No currency configuration available for ${currencyId}`);
   }
 
+  // TEMP prototype: QA cannot override the coin config on mobile
+  if (currencyId === "ripple" || currencyId === "ripple_testnet") {
+    return { ...currencyData, enabledTokenStandards: ["iou", "mpt"] };
+  }
+
   return currencyData;
 };
 

@@ -10,6 +10,7 @@ import { useSelector } from "~/context/hooks";
 import { modularDrawerFlowSelector } from "~/reducers/modularDrawer";
 import useEnv from "@features/platform-env";
 import type { AssetCategory } from "@domain/api-aggregated-assets";
+import { withXrpDevAssets } from "@ledgerhq/live-common/families/xrp/devTokens";
 
 interface AssetsProps {
   currencyIds?: string[];
@@ -41,19 +42,31 @@ export function useAssets({
 
   const resolvedCategories = categories?.length ? categories : undefined;
 
-  const { data, isLoading, isSuccess, isError, isCurrentResultReady, error, refetch, loadNext } =
-    useAssetsData({
-      search: searchedValue,
-      currencyIds: resolvedNetworkIds === undefined ? currencyIds : undefined,
-      networkIds: resolvedNetworkIds,
-      categories: resolvedCategories,
-      product: "llm",
-      version: appVersion,
-      useCase,
-      areCurrenciesFiltered: resolvedNetworkIds === undefined ? areCurrenciesFiltered : false,
-      isStaging,
-      includeTestNetworks: devMode,
-    });
+  const {
+    data: apiData,
+    isLoading,
+    isSuccess,
+    isError,
+    isCurrentResultReady,
+    error,
+    refetch,
+    loadNext,
+  } = useAssetsData({
+    search: searchedValue,
+    currencyIds: resolvedNetworkIds === undefined ? currencyIds : undefined,
+    networkIds: resolvedNetworkIds,
+    categories: resolvedCategories,
+    product: "llm",
+    version: appVersion,
+    useCase,
+    areCurrenciesFiltered: resolvedNetworkIds === undefined ? areCurrenciesFiltered : false,
+    isStaging,
+    includeTestNetworks: devMode,
+  });
+  const data = useMemo(
+    () => (apiData ? withXrpDevAssets(apiData, currencyIds) : undefined),
+    [apiData, currencyIds],
+  );
 
   const assetsSorted = useMemo(
     () =>

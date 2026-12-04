@@ -1,6 +1,7 @@
 import { buildCryptoAssetsStore } from "@features/platform-currencies";
 import { setCountervaluesLogger } from "@features/platform-market-countervalues";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import { withXrpDevTokens } from "@ledgerhq/live-common/families/xrp/devTokens";
 import { log } from "@ledgerhq/logs";
 import { setRateLookup as setAssetAggregationRateLookup } from "@ledgerhq/asset-aggregation/rateLookup";
 import { setRateLookup as setWalletAnalyticsRateLookup } from "@ledgerhq/wallet-analytics";
@@ -15,7 +16,7 @@ import type { StoreType } from "~/state-manager/configureStore";
 
 export function setupCryptoAssetsStore(store: StoreType) {
   const cryptoAssetsStore = buildCryptoAssetsStore({ dispatch: store.dispatch });
-  setCryptoAssetsStore(cryptoAssetsStore);
+  setCryptoAssetsStore(withXrpDevTokens(cryptoAssetsStore));
 }
 
 /**

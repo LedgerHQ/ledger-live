@@ -14,6 +14,7 @@ import { useSelector } from "LLD/hooks/redux";
 import { useFeature } from "@features/platform-feature-flags";
 import { buildAssetsSorted } from "@ledgerhq/live-common/modularDrawer/utils/buildAssetsSorted";
 import useEnv from "@features/platform-env";
+import { withXrpDevAssets } from "@ledgerhq/live-common/families/xrp/devTokens";
 
 export function useModularDialogData() {
   const modularDrawerFeature = useFeature("lldModularDrawer");
@@ -39,7 +40,15 @@ export function useModularDialogData() {
   const useCase = useSelector(modularDialogUseCaseSelector);
   const areCurrenciesFiltered = useSelector(modularDialogAreCurrenciesFilteredSelector);
 
-  const { data, isLoading, isSuccess, error, queryError, loadNext, refetch } = useAssetsData({
+  const {
+    data: apiData,
+    isLoading,
+    isSuccess,
+    error,
+    queryError,
+    loadNext,
+    refetch,
+  } = useAssetsData({
     search: searchedValue,
     currencyIds: resolvedNetworkIds === undefined ? currencyIds : undefined,
     networkIds: resolvedNetworkIds,
@@ -51,6 +60,10 @@ export function useModularDialogData() {
     isStaging,
     includeTestNetworks: devMode,
   });
+  const data = useMemo(
+    () => (apiData ? withXrpDevAssets(apiData, currencyIds) : undefined),
+    [apiData, currencyIds],
+  );
 
   const assetsSorted = useMemo(
     () =>
