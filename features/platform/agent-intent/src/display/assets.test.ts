@@ -10,6 +10,7 @@ describe("assetTicker", () => {
     ["ethereum/erc20/usd__coin", "USDC"],
     ["ethereum/erc20/some_token", "SOME_TOKEN"],
     ["unknownchain", "UNKNOWNCHAIN"],
+    ["constructor", "CONSTRUCTOR"],
   ])("should name %s as %s", (assetId, ticker) => {
     expect(assetTicker(assetId)).toBe(ticker);
   });
