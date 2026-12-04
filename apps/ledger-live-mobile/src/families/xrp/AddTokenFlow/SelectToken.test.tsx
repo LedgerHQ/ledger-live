@@ -192,7 +192,7 @@ describe("XRP add token - select asset", () => {
 
     expect(screen.getByText("No assets available")).toBeVisible();
     expect(
-      screen.getByText("There are no assets currently available to add to this account."),
+      screen.getByText("You've already added all assets available on XRPL for this account."),
     ).toBeVisible();
 
     await user.press(screen.getByText("Got it"));
