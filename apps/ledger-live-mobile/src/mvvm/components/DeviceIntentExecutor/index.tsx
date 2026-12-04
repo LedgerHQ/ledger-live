@@ -49,6 +49,8 @@ type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
    * while the sheet closes sets this to false and unmounts from `onDeviceSheetDismissed`.
    */
   isRequestingToBeOpened?: boolean;
+  /** Fires once the sheet has settled open, which is when the user sees it. */
+  onDeviceSheetOpened?: () => void;
   /** Fires once the sheet has left the screen, including when it never opened. */
   onDeviceSheetDismissed?: () => void;
 };
@@ -71,7 +73,8 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
   const { top: topInset, bottom: bottomInset } = useSafeAreaInsets();
   // Lumen's static preset can force Android dynamic sheets full height, so use the live window cap.
   const maxDynamicContentSize = Platform.OS === "ios" ? "fullWithOffset" : windowHeight - topInset;
-  const { isRequestingToBeOpened, onDeviceSheetDismissed, ...executorProps } = props;
+  const { isRequestingToBeOpened, onDeviceSheetOpened, onDeviceSheetDismissed, ...executorProps } =
+    props;
   const {
     wrappedProps,
     hasHeaderOverride,
@@ -85,6 +88,7 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
     <QueuedBottomSheet
       isRequestingToBeOpened={isRequestingToBeOpened ?? wrappedProps.enabled}
       onClose={wrappedProps.onUserCancel}
+      onOpened={onDeviceSheetOpened}
       onModalHide={onDeviceSheetDismissed}
       onHeaderClosePressed={onHeaderClosePressed}
       onBackdropPress={onBackdropPress}
