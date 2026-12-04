@@ -22,7 +22,9 @@ import {
   importAgentIntentIdentity,
   isAgentIntentIdentityAction,
   selectPersistedAgentIntentIdentity,
+  writeStoredAgentIntentIdentity,
 } from "@domain/entity-agent-intent-identity";
+import { agentIntentIdentityStorage } from "~/renderer/agentIntentIdentityStorage";
 import {
   cryptoAssetsApi,
   extractPersistedCALFromState,
@@ -121,10 +123,11 @@ const DBMiddleware: Middleware<object, State> = store => next => action => {
 
   if (isAgentIntentIdentityAction(action)) {
     const res = next(action);
-    const state = store.getState();
-    const persisted = selectPersistedAgentIntentIdentity(state);
-    if (!importAgentIntentIdentity.match(action) && persisted !== undefined) {
-      setKey("app", "agentIntentIdentity", persisted);
+    if (!importAgentIntentIdentity.match(action)) {
+      void writeStoredAgentIntentIdentity(
+        agentIntentIdentityStorage,
+        selectPersistedAgentIntentIdentity(store.getState()),
+      );
     }
     return res;
   }
