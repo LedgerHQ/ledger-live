@@ -18,17 +18,38 @@ export const englishCopy = {
   },
   deviceOnboarding: {
     checks: {
+      checking: {
+        cta: "Checking...",
+        description:
+          "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
+        title: "Ledger Genuine Check",
+      },
       close: "Close",
       idle: {
         cta: "Start Genuine Check",
+        description:
+          "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+        title: "Ledger Genuine Check",
       },
       network: {
         description:
           "Check your internet connection. Contact Ledger Support if the problem continues.",
         title: "Network error",
       },
+      succeeded: {
+        cta: "Continue",
+        genuineTitle: "Ledger OS is authentic but not up to date",
+        title: "Ledger OS is authentic and up to date",
+      },
+      synchronizing: {
+        title: "Synchronizing...",
+      },
       updating: {
+        description:
+          "Install the latest Ledger OS now, or skip it and finish checking your device.",
+        installCta: "Install Ledger OS update",
         skipCta: "Skip Ledger OS update",
+        title: "Ledger OS update available",
       },
     },
     continueOnDevice: {

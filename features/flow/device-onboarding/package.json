@@ -33,6 +33,7 @@
     "@shared/analytics-react": "workspace:*",
     "@shared/i18n": "workspace:*",
     "@shared/linking": "workspace:*",
+    "@shared/lottie": "workspace:*",
     "@shared/ui-glow": "workspace:*",
     "@shared/ui-info-state": "workspace:*",
     "@shared/ui-karaoke": "workspace:*",
@@ -44,6 +45,7 @@
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
+    "react-native-config": "catalog:",
     "react-native-safe-area-context": "catalog:",
     "rxjs": "catalog:"
   },
@@ -58,6 +60,9 @@
       "optional": true
     },
     "react-native-safe-area-context": {
+      "optional": true
+    },
+    "react-native-config": {
       "optional": true
     }
   },
@@ -85,6 +90,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-native": "catalog:",
+    "react-native-config": "catalog:",
     "react-native-safe-area-context": "catalog:",
     "react-test-renderer": "catalog:",
     "rxjs": "catalog:",

@@ -1,6 +1,6 @@
-import React from "react";
-import { Text } from "react-native";
-import type { DeviceModelId } from "@ledgerhq/device-management-kit";
+import React, { useEffect, useRef } from "react";
+import { Pressable, Text } from "react-native";
+import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { DeviceOnboardingFlowPorts } from "../model/ports";
 
 const productNames: Partial<Record<DeviceModelId, string>> = {
@@ -11,6 +11,52 @@ const productNames: Partial<Record<DeviceModelId, string>> = {
   flex: "Ledger Flex",
   apexp: "Ledger Nano Gen5",
 };
+
+/** Like the app's queued drawer: it reports a close when it hides or unmounts while requested. */
+function FirmwareUpdateAvailable({
+  isOpen,
+  productName,
+  firmwareVersion,
+  onUpdate,
+  onClose,
+}: Readonly<{
+  isOpen: boolean;
+  productName: string;
+  firmwareVersion: string;
+  onUpdate: () => void;
+  onClose: () => void;
+}>) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const requestingRef = useRef(isOpen);
+  useEffect(() => {
+    if (requestingRef.current && !isOpen) onCloseRef.current();
+    requestingRef.current = isOpen;
+  }, [isOpen]);
+  useEffect(
+    () => () => {
+      onCloseRef.current();
+    },
+    [],
+  );
+
+  if (!isOpen) return null;
+  return (
+    <>
+      <Pressable testID="modal-close-button" onPress={onClose}>
+        <Text>Close drawer</Text>
+      </Pressable>
+      <Text>{`${productName} OS update available`}</Text>
+      <Text>{`Version ${firmwareVersion}`}</Text>
+      <Pressable accessibilityRole="button" onPress={onUpdate}>
+        <Text>Update now</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={onUpdate}>
+        <Text>See what's in the update</Text>
+      </Pressable>
+    </>
+  );
+}
 
 const bluetoothUpdateMinimum = [2, 4, 0];
 
@@ -23,7 +69,10 @@ function isAtLeast(version: string, minimum: readonly number[]) {
   return true;
 }
 
-/** Ports that render each app slot as a text marker, so a test can see which drawer opened. */
+/**
+ * Ports for tests. The app drawers show as small views with the same wording and buttons, so a test
+ * can see which one opened and press its actions.
+ */
 export function createFakePorts(
   overrides: Partial<DeviceOnboardingFlowPorts> = {},
 ): DeviceOnboardingFlowPorts {
@@ -40,10 +89,22 @@ export function createFakePorts(
     isNewFirmwareUpdateUxSupported: () => true,
     isAndroid: false,
     renderCounterfeitWarning: ({ isOpen }) => (isOpen ? <Text>counterfeit-warning</Text> : null),
-    renderFirmwareUpdateAvailable: ({ isOpen, firmwareVersion }) =>
-      isOpen ? <Text>{`firmware-update-available ${firmwareVersion}`}</Text> : null,
-    renderUnsupportedUpdate: ({ isOpen, isUsbRequired }) =>
-      isOpen ? <Text>{`unsupported-update usb=${isUsbRequired}`}</Text> : null,
+    renderFirmwareUpdateAvailable: props => <FirmwareUpdateAvailable {...props} />,
+    renderUnsupportedUpdate: ({ isOpen, isUsbRequired, onClose, onClosePressed }) =>
+      isOpen ? (
+        <>
+          <Text>{isUsbRequired ? "USB cable needed" : "Firmware Update"}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              onClosePressed?.();
+              onClose();
+            }}
+          >
+            <Text>Close</Text>
+          </Pressable>
+        </>
+      ) : null,
     ...overrides,
   };
 }

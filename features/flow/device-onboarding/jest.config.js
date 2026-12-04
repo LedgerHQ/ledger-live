@@ -11,6 +11,8 @@ module.exports = createFlowJestConfig({
       // The device animation: no native Lottie module in a node env.
       "^@shared/lottie/native$": testMock("lottie.native.tsx"),
       "^react-native-config$": testMock("reactNativeConfig.ts"),
+      // The animations are zip archives: no JS to parse.
+      "\\.lottie$": require.resolve("@support/jest/shared/mocks/file-stub"),
     },
   },
 });

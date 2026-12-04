@@ -1,52 +1,84 @@
-import { DeviceModelId as DmkDeviceModelId } from "@ledgerhq/device-management-kit";
 import React from "react";
-import { Linking, Platform } from "react-native";
-import { DeviceModelId } from "@ledgerhq/types-devices";
+import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { getPreviousTrackingPage, track } from "@shared/analytics";
 import { TrackScreen } from "@shared/analytics-react";
-import { render, screen, within } from "@tests/test-renderer";
-import { NavigatorName, ScreenName } from "~/const";
-
-import { checksTestIds } from "@features/flow-device-onboarding/testing";
-import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
-import type {
-  ChecksScreenState,
-  GenuineErrorKind,
-  UpdateStep,
-} from "@features/flow-device-onboarding";
+import { LinkingProvider } from "@shared/linking";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
 import {
   onboardingPages,
   onboardingScreen,
   seededProps,
 } from "@features/platform-device-onboarding-analytics";
-import { LinkingProvider } from "@shared/linking";
-import { WithDeviceOnboardingFlowPorts } from "../../ports/WithDeviceOnboardingFlowPorts";
-import { ChecksScreen as ChecksRouteScreen } from "./index";
+import { TestProviders } from "../../__tests__/TestProviders";
+import { createFakePorts } from "../../__tests__/fakePorts";
+import { englishCopy } from "../../__tests__/englishCopy";
+import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
+import { checksTestIds } from "../../testIds";
+import type {
+  ChecksScreenState,
+  GenuineErrorKind,
+  OnboardingDevice,
+  UpdateStep,
+} from "../../types";
+import { ChecksScreen } from "./Checks";
+import type { ChecksScreenProps } from "./types";
 
-const appLinking = { openExternal: (url: string) => Linking.openURL(url) };
+const openExternal = jest.fn();
 
-function ChecksScreen(props: ChecksScreenProps) {
+/** The Lumen test stub gives buttons no role: find an icon button by label, a text button by text. */
+function queryButton(name: string) {
+  const matches = [...screen.queryAllByLabelText(name), ...screen.queryAllByText(name)];
+  return matches.at(-1) ?? null;
+}
+
+/** The Lumen test stub passes `loading` to its button element instead of drawing a spinner. */
+function isButtonLoading(node: ReturnType<typeof getButton>) {
+  let current: typeof node | null = node;
+  while (current && current.props.loading === undefined) current = current.parent;
+  return current?.props.loading === true;
+}
+
+function getButton(name: string) {
+  const button = queryButton(name);
+  if (!button) throw new Error(`No button named "${name}"`);
+  return button;
+}
+let isAndroid = false;
+
+const ports = createFakePorts();
+Object.defineProperty(ports, "isAndroid", { get: () => isAndroid });
+
+function androidPlatform() {
+  isAndroid = true;
+  return {
+    restore: () => {
+      isAndroid = false;
+    },
+  };
+}
+
+function Providers({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <LinkingProvider config={appLinking}>
-      <WithDeviceOnboardingFlowPorts>
-        <ChecksRouteScreen {...props} />
-      </WithDeviceOnboardingFlowPorts>
-    </LinkingProvider>
+    <TestProviders resources={{ en: { translation: englishCopy } }}>
+      <LinkingProvider config={{ openExternal }}>
+        <DeviceOnboardingFlowPortsProvider ports={ports}>
+          {children}
+        </DeviceOnboardingFlowPortsProvider>
+      </LinkingProvider>
+    </TestProviders>
   );
 }
 
-const mockNavigate = jest.fn();
+jest.mock("@shared/analytics-react", () => ({
+  ...jest.requireActual("@shared/analytics-react"),
+  TrackScreen: jest.fn(() => null),
+}));
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
   trackPage: jest.fn(),
   getPreviousTrackingPage: jest.fn(() => ""),
-}));
-
-jest.mock("@react-navigation/native", () => ({
-  ...jest.requireActual("@react-navigation/native"),
-  useNavigation: () => ({ navigate: mockNavigate }),
 }));
 
 const errorSheetIds: Record<GenuineErrorKind, string> = {
@@ -56,62 +88,6 @@ const errorSheetIds: Record<GenuineErrorKind, string> = {
   provider: checksTestIds.providerSheet,
   notGenuine: checksTestIds.notGenuineSheet,
 };
-
-jest.mock("~/components/QueuedDrawer", () => {
-  const { Pressable, Text, View } = jest.requireActual("react-native");
-
-  return function QueuedDrawerMock({
-    isRequestingToBeOpened,
-    onClose,
-    noCloseButton,
-    children,
-  }: {
-    isRequestingToBeOpened?: boolean;
-    onClose?: () => void;
-    noCloseButton?: boolean;
-    children?: React.ReactNode;
-  }) {
-    const onCloseRef = React.useRef(onClose);
-    onCloseRef.current = onClose;
-    const requestingRef = React.useRef(isRequestingToBeOpened);
-    React.useEffect(() => {
-      if (requestingRef.current && !isRequestingToBeOpened) onCloseRef.current?.();
-      requestingRef.current = isRequestingToBeOpened;
-    }, [isRequestingToBeOpened]);
-    React.useEffect(() => {
-      return () => {
-        onCloseRef.current?.();
-      };
-    }, []);
-
-    if (!isRequestingToBeOpened) return null;
-
-    return (
-      <View>
-        {!noCloseButton && onClose ? (
-          <Pressable testID="modal-close-button" onPress={onClose}>
-            <Text>Close drawer</Text>
-          </Pressable>
-        ) : null}
-        {children}
-      </View>
-    );
-  };
-});
-
-jest.mock("@ledgerhq/lumen-ui-rnative", () => {
-  const actual = jest.requireActual("@ledgerhq/lumen-ui-rnative");
-  const RN = jest.requireActual("react-native");
-
-  return {
-    ...actual,
-    BottomSheetHeader: ({ title }: { title?: string }) =>
-      title ? <RN.Text>{title}</RN.Text> : null,
-    BottomSheetView: ({ children, testID }: { children?: React.ReactNode; testID?: string }) => (
-      <RN.View testID={testID}>{children}</RN.View>
-    ),
-  };
-});
 
 jest.mock("@shared/ui-queued-bottom-sheet", () => {
   const React = jest.requireActual<typeof import("react")>("react");
@@ -146,17 +122,17 @@ jest.mock("@shared/ui-queued-bottom-sheet", () => {
   };
 });
 
-const device = {
-  deviceId: "device-id",
-  deviceName: "Lily's Stax",
-  modelId: DeviceModelId.stax,
+const device: OnboardingDevice = {
+  id: "device-id",
+  name: "Lily's Stax",
+  modelId: DeviceModelId.STAX,
   wired: false,
 };
 
-const nanoX = {
+const nanoX: OnboardingDevice = {
   ...device,
-  deviceName: "Nano X",
-  modelId: DeviceModelId.nanoX,
+  name: "Nano X",
+  modelId: DeviceModelId.NANO_X,
   wired: false,
 };
 
@@ -167,7 +143,7 @@ function updateScreensFor(step: UpdateStep | null) {
         key: "update:sheet",
         tracking: onboardingScreen(
           onboardingPages.osUpdateRequired,
-          seededProps(DmkDeviceModelId.STAX),
+          seededProps(DeviceModelId.STAX),
         ),
       },
     ];
@@ -178,7 +154,7 @@ function updateScreensFor(step: UpdateStep | null) {
         key: "update:refusal",
         tracking: onboardingScreen(
           onboardingPages.osUpdateRefusal,
-          seededProps(DmkDeviceModelId.STAX),
+          seededProps(DeviceModelId.STAX),
         ),
       },
     ];
@@ -195,6 +171,7 @@ function renderChecks(state: ChecksScreenState, overrides: Partial<ChecksScreenP
   const onDeclineUpdate = jest.fn();
   const onCloseSheet = jest.fn();
   const onQuit = jest.fn();
+  const onOpenExperimentalSettings = jest.fn();
   const props: ChecksScreenProps = {
     device,
     state,
@@ -207,12 +184,15 @@ function renderChecks(state: ChecksScreenState, overrides: Partial<ChecksScreenP
     onDeclineUpdate,
     onCloseSheet,
     onQuit,
+    onOpenExperimentalSettings,
     ...overrides,
   };
-  const view = render(<ChecksScreen {...props} />);
+  const view = render(<ChecksScreen {...props} />, { wrapper: Providers });
 
   return {
     ...view,
+    user: userEvent.setup(),
+    onOpenExperimentalSettings,
     onStart,
     onRetry,
     onAcceptUpdate,
@@ -226,15 +206,20 @@ function renderChecks(state: ChecksScreenState, overrides: Partial<ChecksScreenP
   };
 }
 
+beforeEach(() => {
+  openExternal.mockClear();
+  isAndroid = false;
+});
+
 describe("ChecksView", () => {
   it("should only let the user leave while the device is synchronizing", async () => {
     const { user, onQuit, onStart } = renderChecks("synchronizing");
 
     expect(screen.getByText("Synchronizing...")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    expect(queryButton("Start Genuine Check")).toBeNull();
+    expect(queryButton("Continue")).toBeNull();
 
-    await user.press(screen.getByRole("button", { name: "Close" }));
+    await user.press(getButton("Close"));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
     expect(onStart).not.toHaveBeenCalled();
@@ -250,7 +235,7 @@ describe("ChecksView", () => {
     ).toBeVisible();
     expect(screen.queryByText("Continue on your Ledger Stax")).toBeNull();
 
-    await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
+    await user.press(getButton("Start Genuine Check"));
 
     expect(onStart).toHaveBeenCalledTimes(1);
   });
@@ -264,14 +249,14 @@ describe("ChecksView", () => {
         "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
       ),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+    expect(queryButton("Start Genuine Check")).toBeNull();
+    expect(queryButton("Continue")).toBeNull();
 
     await user.press(screen.getByText("Checking..."));
 
     expect(onStart).not.toHaveBeenCalled();
 
-    await user.press(screen.getByRole("button", { name: "Close" }));
+    await user.press(getButton("Close"));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
     expect(onStart).not.toHaveBeenCalled();
@@ -325,20 +310,20 @@ describe("ChecksView", () => {
 
   it("should keep continue waiting while the success screen cannot be left yet", () => {
     renderChecks("succeeded");
-    const continueButton = screen.getByRole("button", { name: "Continue" });
+    const continueButton = getButton("Continue");
 
     expect(screen.getByText("Ledger OS is authentic and up to date")).toBeVisible();
-    expect(within(continueButton).getByLabelText("Loading")).toBeVisible();
+    expect(isButtonLoading(continueButton)).toBe(true);
   });
 
   it("should continue when the user leaves the success screen", async () => {
     const onContinue = jest.fn();
     const { user, onQuit, onStart, onRetry, onCloseSheet, onAcceptUpdate, onDeclineUpdate } =
       renderChecks("succeeded", { onContinue });
-    const continueButton = screen.getByRole("button", { name: "Continue" });
+    const continueButton = getButton("Continue");
 
     expect(screen.getByText("Ledger OS is authentic and up to date")).toBeVisible();
-    expect(within(continueButton).queryByLabelText("Loading")).toBeNull();
+    expect(isButtonLoading(continueButton)).toBe(false);
 
     await user.press(continueButton);
 
@@ -360,11 +345,11 @@ describe("ChecksView", () => {
 
   it("should hide the close button while the onboarding cannot be left", () => {
     const { rerender } = renderChecks("checking");
-    expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
+    expect(getButton("Close")).toBeVisible();
 
     rerender({ onQuit: undefined });
 
-    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(queryButton("Close")).toBeNull();
   });
 
   it("should show the available OS version while an update is offered", () => {
@@ -372,7 +357,7 @@ describe("ChecksView", () => {
 
     expect(screen.getByText(/Version 1\.1\.0/)).toBeVisible();
     expect(screen.getByText(/Ledger\s+Stax OS update available/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(queryButton("Close")).toBeNull();
   });
 
   it("should hide the firmware offer while sheets are suspended", () => {
@@ -399,9 +384,9 @@ describe("ChecksView", () => {
 
     await user.press(screen.getByTestId("modal-close-button"));
 
-    expect(screen.getByRole("button", { name: "Install Ledger OS update" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Skip Ledger OS update" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
+    expect(getButton("Install Ledger OS update")).toBeVisible();
+    expect(getButton("Skip Ledger OS update")).toBeVisible();
+    expect(getButton("Close")).toBeVisible();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
     expect(onAcceptUpdate).not.toHaveBeenCalled();
     expect(onCloseSheet).not.toHaveBeenCalled();
@@ -414,11 +399,11 @@ describe("ChecksView", () => {
     });
 
     await user.press(screen.getByTestId("modal-close-button"));
-    await user.press(screen.getByRole("button", { name: "Install Ledger OS update" }));
+    await user.press(getButton("Install Ledger OS update"));
 
     expect(screen.getByText(/Version 1\.1\.0/)).toBeVisible();
     expect(screen.getByText(/Ledger\s+Stax OS update available/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(queryButton("Close")).toBeNull();
     expect(onAcceptUpdate).not.toHaveBeenCalled();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
   });
@@ -429,7 +414,7 @@ describe("ChecksView", () => {
     });
 
     await user.press(screen.getByTestId("modal-close-button"));
-    await user.press(screen.getByRole("button", { name: "Skip Ledger OS update" }));
+    await user.press(getButton("Skip Ledger OS update"));
 
     expect(onDeclineUpdate).toHaveBeenCalledTimes(1);
     expect(onAcceptUpdate).not.toHaveBeenCalled();
@@ -452,7 +437,7 @@ describe("ChecksView", () => {
     expect(onUpdateSheetClosed).toHaveBeenCalledTimes(1);
     expect(trackedScreens().at(-1)).toBe("OS update required refusal screen");
 
-    await user.press(screen.getByRole("button", { name: "Install Ledger OS update" }));
+    await user.press(getButton("Install Ledger OS update"));
     expect(onInstallUpdate).toHaveBeenCalledTimes(1);
     expect(trackedScreens().at(-1)).toBe("OS update required");
     expect(onUpdateSheetClosed).toHaveBeenCalledTimes(1);
@@ -463,8 +448,8 @@ describe("ChecksView", () => {
 
     expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
     expect(screen.getByText("Checking...")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Install Ledger OS update" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Skip Ledger OS update" })).toBeNull();
+    expect(queryButton("Install Ledger OS update")).toBeNull();
+    expect(queryButton("Skip Ledger OS update")).toBeNull();
   });
 
   it("should keep the allow sheet mounted and closed while sheets are suspended", () => {
@@ -508,7 +493,7 @@ describe("ChecksView", () => {
     expect(onAcceptUpdate).not.toHaveBeenCalled();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
 
-    await user.press(screen.getByRole("button", { name: "Close" }));
+    await user.press(getButton("Close"));
     await user.press(screen.getByText("See what's in the update"));
 
     expect(screen.getByText("Firmware Update")).toBeVisible();
@@ -517,7 +502,7 @@ describe("ChecksView", () => {
   });
 
   it("should ask for a USB cable when that Nano X is on Android", async () => {
-    const platform = jest.replaceProperty(Platform, "OS", "android");
+    const platform = androidPlatform();
 
     try {
       const { user, onAcceptUpdate } = renderChecks("updating", {
@@ -535,7 +520,7 @@ describe("ChecksView", () => {
   });
 
   it("should say the update is not possible, without a USB cable, for that Nano X after setup on Android", async () => {
-    const platform = jest.replaceProperty(Platform, "OS", "android");
+    const platform = androidPlatform();
 
     try {
       const { user, onAcceptUpdate } = renderChecks("updating", {
@@ -611,7 +596,7 @@ describe("ChecksView", () => {
   });
 
   it("should keep the unsupported update drawer when sheets are suspended", async () => {
-    const platform = jest.replaceProperty(Platform, "OS", "android");
+    const platform = androidPlatform();
 
     try {
       const { onAcceptUpdate, onDeclineUpdate, rerender, user } = renderChecks("updating", {
@@ -645,7 +630,7 @@ describe("ChecksView", () => {
     });
 
     await user.press(screen.getByText("Update now"));
-    await user.press(screen.getByRole("button", { name: "Close" }));
+    await user.press(getButton("Close"));
 
     expect(screen.getByText("Update now")).toBeVisible();
     expect(onDeclineUpdate).not.toHaveBeenCalled();
@@ -701,9 +686,7 @@ describe("ChecksView", () => {
       expect(screen.getByText(title)).toBeVisible();
       expect(screen.queryByText("Go to settings") !== null).toBe(showsSettings);
 
-      await user.press(
-        within(screen.getByTestId(sheetId)).getByRole("button", { name: cancelLabel }),
-      );
+      await user.press(within(screen.getByTestId(sheetId)).getByText(cancelLabel));
 
       expect(onQuit).toHaveBeenCalledTimes(1);
       expect(onCloseSheet).not.toHaveBeenCalled();
@@ -711,10 +694,11 @@ describe("ChecksView", () => {
   );
 
   it("should open experimental settings from the provider sheet", async () => {
-    mockNavigate.mockClear();
     jest.mocked(track).mockClear();
     jest.mocked(TrackScreen).mockClear();
-    const { user } = renderChecks("checking", { error: { kind: "provider" } });
+    const { user, onOpenExperimentalSettings } = renderChecks("checking", {
+      error: { kind: "provider" },
+    });
 
     expect(screen.getByText("Initiate Ledger Genuine Check again")).toBeVisible();
     expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
@@ -727,29 +711,24 @@ describe("ChecksView", () => {
     );
 
     await user.press(
-      within(screen.getByTestId(checksTestIds.providerSheet)).getByRole("button", {
-        name: "Go to settings",
-      }),
+      within(screen.getByTestId(checksTestIds.providerSheet)).getByText("Go to settings"),
     );
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "Go to settings",
       page: "Error: Ledger Stax OS version not recognized",
     });
-    expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.Base, {
-      screen: NavigatorName.Settings,
-      params: { screen: ScreenName.ExperimentalSettings },
-    });
+    expect(onOpenExperimentalSettings).toHaveBeenCalledTimes(1);
   });
 
   it("should track the cancel of the provider sheet on its own page", async () => {
     jest.mocked(track).mockClear();
-    const { user } = renderChecks("checking", { error: { kind: "provider" } });
+    const { user, onOpenExperimentalSettings } = renderChecks("checking", {
+      error: { kind: "provider" },
+    });
 
     await user.press(
-      within(screen.getByTestId(checksTestIds.providerSheet)).getByRole("button", {
-        name: "Cancel set up",
-      }),
+      within(screen.getByTestId(checksTestIds.providerSheet)).getByText("Cancel set up"),
     );
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -768,7 +747,7 @@ describe("ChecksView", () => {
     const sheet = within(screen.getByTestId(checksTestIds.unknownSheet));
 
     expect(sheet.queryByRole("button", { name: "Cancel set up" })).toBeNull();
-    await user.press(sheet.getByRole("button", { name: "Skip Ledger OS update" }));
+    await user.press(sheet.getByText("Skip Ledger OS update"));
 
     expect(onSkipFirmwareCheck).toHaveBeenCalledTimes(1);
     expect(onQuit).not.toHaveBeenCalled();
@@ -781,11 +760,7 @@ describe("ChecksView", () => {
   it("should retry the genuine check from the unknown sheet", async () => {
     const { user, onRetry, onQuit } = renderChecks("checking", { error: { kind: "unknown" } });
 
-    await user.press(
-      within(screen.getByTestId(checksTestIds.unknownSheet)).getByRole("button", {
-        name: "Try again",
-      }),
-    );
+    await user.press(within(screen.getByTestId(checksTestIds.unknownSheet)).getByText("Try again"));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onQuit).not.toHaveBeenCalled();
@@ -827,16 +802,8 @@ describe("ChecksView", () => {
       undefined,
     );
 
-    await user.press(
-      within(screen.getByTestId(checksTestIds.declinedSheet)).getByRole("button", {
-        name: "Retry",
-      }),
-    );
-    await user.press(
-      within(screen.getByTestId(checksTestIds.declinedSheet)).getByRole("button", {
-        name: "Close",
-      }),
-    );
+    await user.press(within(screen.getByTestId(checksTestIds.declinedSheet)).getByText("Retry"));
+    await user.press(within(screen.getByTestId(checksTestIds.declinedSheet)).getByText("Close"));
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "Try again",
@@ -854,9 +821,7 @@ describe("ChecksView", () => {
     const { user } = renderChecks("checking", { error: { kind: "network" } });
 
     await user.press(
-      within(screen.getByTestId(checksTestIds.networkSheet)).getByRole("button", {
-        name: "Contact Ledger support",
-      }),
+      within(screen.getByTestId(checksTestIds.networkSheet)).getByText("Contact Ledger support"),
     );
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -872,7 +837,6 @@ describe("ChecksView", () => {
   it("should track support from the non genuine sheet on its own", async () => {
     jest.mocked(track).mockClear();
     jest.mocked(TrackScreen).mockClear();
-    jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     const { user } = renderChecks("checking", { error: { kind: "notGenuine" } });
 
     expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
@@ -885,15 +849,13 @@ describe("ChecksView", () => {
     );
 
     await user.press(
-      within(screen.getByTestId(checksTestIds.notGenuineSheet)).getByRole("button", {
-        name: "Contact Ledger Support",
-      }),
+      within(screen.getByTestId(checksTestIds.notGenuineSheet)).getByText("Contact Ledger Support"),
     );
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "Contacting support about non genuine device",
     });
-    expect(Linking.openURL).toHaveBeenCalledWith(
+    expect(openExternal).toHaveBeenCalledWith(
       "https://support.ledger.com/article/4423020306705-zd",
     );
   });
@@ -906,11 +868,7 @@ describe("ChecksView", () => {
       rerender({ error: null });
     });
 
-    await user.press(
-      within(screen.getByTestId(checksTestIds.declinedSheet)).getByRole("button", {
-        name: "Retry",
-      }),
-    );
+    await user.press(within(screen.getByTestId(checksTestIds.declinedSheet)).getByText("Retry"));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onCloseSheet).not.toHaveBeenCalled();
@@ -938,7 +896,7 @@ describe("ChecksView", () => {
   });
 
   describe("with the seeded funnel page names", () => {
-    const funnelProps = seededProps(DmkDeviceModelId.STAX);
+    const funnelProps = seededProps(DeviceModelId.STAX);
     const seeded = {
       sourceFlow: "onboarding",
       "onboarding type": "seeded device",
@@ -966,11 +924,7 @@ describe("ChecksView", () => {
         undefined,
       );
 
-      await user.press(
-        within(screen.getByTestId(checksTestIds.declinedSheet)).getByRole("button", {
-          name: "Retry",
-        }),
-      );
+      await user.press(within(screen.getByTestId(checksTestIds.declinedSheet)).getByText("Retry"));
 
       expect(onRetry).toHaveBeenCalledTimes(1);
       expect(track).toHaveBeenCalledTimes(1);
@@ -986,9 +940,7 @@ describe("ChecksView", () => {
       const { user } = renderChecks("checking", { error: { kind: "unknown" }, funnelProps });
 
       await user.press(
-        within(screen.getByTestId(checksTestIds.unknownSheet)).getByRole("button", {
-          name: "Cancel set up",
-        }),
+        within(screen.getByTestId(checksTestIds.unknownSheet)).getByText("Cancel set up"),
       );
 
       expect(track).toHaveBeenCalledWith(
@@ -999,16 +951,15 @@ describe("ChecksView", () => {
 
     it("should send the seeded props with the non genuine support click", async () => {
       jest.mocked(track).mockClear();
-      jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
       const { user } = renderChecks("checking", {
         error: { kind: "notGenuine" },
         funnelProps,
       });
 
       await user.press(
-        within(screen.getByTestId(checksTestIds.notGenuineSheet)).getByRole("button", {
-          name: "Contact Ledger Support",
-        }),
+        within(screen.getByTestId(checksTestIds.notGenuineSheet)).getByText(
+          "Contact Ledger Support",
+        ),
       );
 
       expect(track).toHaveBeenCalledWith("button_clicked", {
@@ -1046,7 +997,7 @@ describe("ChecksView", () => {
       });
 
       await user.press(screen.getByText("Update now"));
-      await user.press(screen.getByRole("button", { name: "Close" }));
+      await user.press(getButton("Close"));
 
       expect(onUpdateSheetClosed).toHaveBeenCalledTimes(1);
     });
@@ -1057,9 +1008,7 @@ describe("ChecksView", () => {
       const { user } = renderChecks("checking", { error: { kind: "unknown" }, funnelProps });
 
       await user.press(
-        within(screen.getByTestId(checksTestIds.unknownSheet)).getByRole("button", {
-          name: "Cancel set up",
-        }),
+        within(screen.getByTestId(checksTestIds.unknownSheet)).getByText("Cancel set up"),
       );
 
       expect(track).toHaveBeenCalledWith(
@@ -1077,9 +1026,7 @@ describe("ChecksView", () => {
       });
 
       await user.press(
-        within(screen.getByTestId(checksTestIds.unknownSheet)).getByRole("button", {
-          name: "Cancel set up",
-        }),
+        within(screen.getByTestId(checksTestIds.unknownSheet)).getByText("Cancel set up"),
       );
 
       expect(onQuit).toHaveBeenCalledTimes(1);

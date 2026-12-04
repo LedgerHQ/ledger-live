@@ -46,10 +46,8 @@ import { NavigatorName, ScreenName } from "~/const";
 import { hasCompletedOnboardingSelector } from "~/reducers/settings";
 import { knownDevicesSelector } from "~/reducers/knownDevices";
 import type { DeviceOnboardingNavigatorParamList } from "LLM/features/DeviceOnboarding/navigation/types";
-import type {
-  ChecksScreenProps,
-  DeviceUnlockSheetProps,
-} from "LLM/features/DeviceOnboarding/types";
+import type { DeviceUnlockSheetProps } from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
 import {
   useDeviceOnboardingHost,
   useDeviceOnboardingSession,

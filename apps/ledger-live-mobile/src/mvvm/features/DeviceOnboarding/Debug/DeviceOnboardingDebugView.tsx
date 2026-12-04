@@ -9,7 +9,7 @@ import { SyncOfferScreen } from "LLM/features/DeviceOnboarding/screens/SyncOffer
 import { UnseededSuccessScreen } from "@features/flow-device-onboarding/native";
 import { RecoverKaraokePreview } from "./RecoverKaraokePreview";
 import type { SyncOfferScreenProps } from "LLM/features/DeviceOnboarding/screens/SyncOffer/useSyncOfferScreenViewModel";
-import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/types";
+import type { ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
 import type { ChecksScreenState, GenuineErrorKind } from "@features/flow-device-onboarding";
 
 const checkPreviews: readonly ChecksScreenState[] = [

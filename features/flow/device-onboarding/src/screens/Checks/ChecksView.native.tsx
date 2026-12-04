@@ -3,32 +3,15 @@ import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrackScreen } from "@shared/analytics-react";
-import { Lottie, resolveLottieSource, type LottieSource } from "LLM/components/Lottie";
-import { ChecksDrawers } from "@features/flow-device-onboarding/native";
-import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { checksTestIds } from "@features/flow-device-onboarding/testing";
-import type { ChecksIllustration, ChecksViewProps } from "./useChecksScreenViewModel";
-import darkLoadingAnimation from "./animations/dark/loading.lottie";
-import darkScanAnimation from "./animations/dark/security-check.lottie";
-import darkSuccessAnimation from "./animations/dark/success.lottie";
-import lightLoadingAnimation from "./animations/light/loading.lottie";
-import lightScanAnimation from "./animations/light/security-check.lottie";
-import lightSuccessAnimation from "./animations/light/success.lottie";
+import { ChecksDrawers } from "../../components/ChecksDrawers/ChecksDrawers";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
+import { Lottie } from "../../components/Lottie/Lottie";
+import { checksTestIds } from "../../testIds";
+import type { ChecksIllustration, ChecksViewProps } from "./types";
+import { checksAnimationSources } from "./checksAnimations";
 
 const illustrationHeight = 200;
 const illustrationSize = 96;
-const illustrationSources: Record<"light" | "dark", Record<ChecksIllustration, LottieSource>> = {
-  light: {
-    loading: resolveLottieSource(lightLoadingAnimation),
-    scan: resolveLottieSource(lightScanAnimation),
-    success: resolveLottieSource(lightSuccessAnimation),
-  },
-  dark: {
-    loading: resolveLottieSource(darkLoadingAnimation),
-    scan: resolveLottieSource(darkScanAnimation),
-    success: resolveLottieSource(darkSuccessAnimation),
-  },
-};
 
 function Illustration({ kind }: Readonly<{ kind: ChecksIllustration }>) {
   const { colorScheme } = useTheme();
@@ -46,7 +29,7 @@ function Illustration({ kind }: Readonly<{ kind: ChecksIllustration }>) {
     >
       <Lottie
         key={`${theme}-${kind}`}
-        source={illustrationSources[theme][kind]}
+        source={checksAnimationSources[theme][kind]}
         loop={kind !== "success"}
         style={{ width: illustrationSize, height: illustrationSize }}
       />
@@ -65,6 +48,7 @@ export function ChecksView({
   secondary,
   onQuit,
   closeLabel,
+  hasExperimentalHeader,
   screenTracking,
   allowSheet,
   firmwareUpdate,
@@ -80,7 +64,12 @@ export function ChecksView({
         <TrackScreen key={key} {...tracking} />
       ))}
       <Box lx={{ flex: 1, gap: "s24" }}>
-        <DeviceOnboardingCloseBar label={closeLabel} testID={checksTestIds.quit} onPress={onQuit} />
+        <DeviceOnboardingCloseBar
+          label={closeLabel}
+          testID={checksTestIds.quit}
+          onPress={onQuit}
+          hasExperimentalHeader={hasExperimentalHeader}
+        />
         {illustration ? <Illustration kind={illustration} /> : null}
         <Box lx={{ flexGrow: 1, gap: "s8", paddingHorizontal: "s16", paddingBottom: "s16" }}>
           <Text typography="heading3SemiBold" lx={{ color: "base", textAlign: "center" }}>

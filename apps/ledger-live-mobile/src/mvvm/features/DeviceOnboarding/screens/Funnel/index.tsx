@@ -19,7 +19,7 @@ import {
   type DeviceOnboardingFunnelModel,
   type PowerOnSheetModel,
 } from "./useDeviceOnboardingFunnelViewModel";
-import { WithDeviceOnboardingFlowPorts } from "../../ports/WithDeviceOnboardingFlowPorts";
+import { WithDeviceOnboardingFlowPorts } from "LLM/features/DeviceOnboarding/ports/WithDeviceOnboardingFlowPorts";
 
 function FunnelBody({ screen }: Readonly<{ screen: DeviceOnboardingFunnelModel }>) {
   return <>{openingScreen(screen) ?? setupScreen(screen)}</>;
