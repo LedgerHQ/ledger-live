@@ -10,3 +10,8 @@ export function selectBootMocks(
   if (preset === "smoke") return { kind: "smoke-handlers" };
   throw new Error(`httpMocks: unknown bundle preset "${preset}"`);
 }
+
+/** The preset also keeps the app's in-process countervalues mock, which the e2e bridge otherwise clears. */
+export function mocksCountervalues(preset: string | undefined): boolean {
+  return preset === "smoke";
+}

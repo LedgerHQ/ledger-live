@@ -1,6 +1,7 @@
 import { LaunchArguments } from "react-native-launch-arguments";
+import { setEnv } from "@shared/env";
 import { appNetworkLogStore } from "./appNetworkLogStore";
-import { selectBootMocks } from "./bootRules";
+import { mocksCountervalues, selectBootMocks } from "./bootRules";
 
 if (process.env.DETOX === "1") {
   const args = LaunchArguments.value<Record<string, unknown>>();
@@ -13,6 +14,7 @@ if (process.env.DETOX === "1") {
     ...(preset ? { preset } : {}),
   };
   appNetworkLogStore.setLaunchRulesStatus(status);
+  if (mocksCountervalues(preset)) setEnv("MOCK_COUNTERVALUES", "1");
 
   if (launchRules !== undefined || preset) {
     import("./httpMocks")

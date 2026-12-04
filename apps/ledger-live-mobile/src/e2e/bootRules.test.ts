@@ -1,4 +1,4 @@
-import { selectBootMocks } from "./bootRules";
+import { mocksCountervalues, selectBootMocks } from "./bootRules";
 
 describe("selectBootMocks", () => {
   it("asks for no mocks when there is neither a launch argument nor a preset", () => {
@@ -18,5 +18,13 @@ describe("selectBootMocks", () => {
 
   it("rejects a preset the bundle does not know", () => {
     expect(() => selectBootMocks(undefined, "missing")).toThrow(/unknown bundle preset/);
+  });
+});
+
+describe("mocksCountervalues", () => {
+  it("is on for the smoke preset only", () => {
+    expect(mocksCountervalues("smoke")).toBe(true);
+    expect(mocksCountervalues(undefined)).toBe(false);
+    expect(mocksCountervalues("")).toBe(false);
   });
 });
