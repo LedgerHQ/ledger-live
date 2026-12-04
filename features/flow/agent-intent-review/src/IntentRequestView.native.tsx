@@ -6,7 +6,7 @@ import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { ArrowDown, LedgerLogo, SparksFill } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useTranslation } from "@shared/i18n";
 import { ErrorState, LoadingState, StateMessage } from "@features/platform-agent-intent/native";
-import { ProviderMark } from "./ProviderMark";
+import { ProviderMark } from "./ProviderMark/ProviderMark";
 import { displayAmount } from "@features/platform-agent-intent";
 import type { IntentRequestViewProps, RequestLeg } from "./IntentRequest.types";
 
@@ -150,12 +150,17 @@ function ReadyRequest({ request, onReview, onReject }: ReadyProps) {
           </Box>
         ) : (
           <Box
-            lx={{ padding: "s16", borderRadius: "lg", backgroundColor: "muted" }}
+            lx={{ gap: "s4", padding: "s16", borderRadius: "lg", backgroundColor: "muted" }}
             testID="agent-intent-request-recipient"
           >
             <Text typography="body2" lx={{ color: "muted" }}>
               {t("agentIntent.request.recipient", { address: request.recipient })}
             </Text>
+            {request.memo ? (
+              <Text typography="body2" lx={{ color: "muted" }}>
+                {t("agentIntent.request.memo", { memo: request.memo })}
+              </Text>
+            ) : null}
           </Box>
         )}
         {request.description ? <AgentDescription description={request.description} /> : null}

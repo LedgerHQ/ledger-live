@@ -7,7 +7,7 @@ type SwapProvider = Readonly<{
 }>;
 
 const SWAP_PROVIDERS: Readonly<Record<string, SwapProvider>> = {
-  oneinch: { displayName: "One Inch", iconSlug: "oneinch", aliases: ["1inch"] },
+  oneinch: { displayName: "1inch", iconSlug: "oneinch", aliases: ["1inch"] },
   velora: { displayName: "Velora", iconSlug: "velora" },
   okx: { displayName: "OKX", iconSlug: "okx" },
   paraswap: { displayName: "ParaSwap", iconSlug: "velora" },
