@@ -53,7 +53,7 @@ const chain: AccountDataSource = {
   id: AccountDataSourceIdSchema.parse("chain"),
   supports: () => true,
   read: {
-    accountStatus: async ({ descriptor }) => ({ used: descriptor.key === "0x0", gate: null }),
+    accountExistence: async ({ descriptor }) => ({ used: descriptor.key === "0x0" }),
   },
 };
 
@@ -190,7 +190,7 @@ describe("useAccountDiscoveryToolState", () => {
       ["", 0, true],
       ["", 1, false],
     ]);
-    expect(counters).toEqual({ derivations: 14, statusReads: 14 });
+    expect(counters).toEqual({ derivations: 14, existenceReads: 14 });
     expect(result.current.run).toBeNull();
   });
 
@@ -207,7 +207,7 @@ describe("useAccountDiscoveryToolState", () => {
     expect(result.current.toolProps.state).toMatchObject({
       status: "scanning",
       rows: [],
-      counters: { derivations: 0, statusReads: 0 },
+      counters: { derivations: 0, existenceReads: 0 },
     });
     retry?.unsubscribe();
   });
@@ -240,7 +240,7 @@ describe("useAccountDiscoveryToolState", () => {
     expect(result.current.toolProps.state).toMatchObject({
       status: "scanning",
       rows: [],
-      counters: { derivations: 0, statusReads: 0 },
+      counters: { derivations: 0, existenceReads: 0 },
     });
   });
 

@@ -1187,6 +1187,12 @@ importers:
       '@domain/entity-account-data':
         specifier: workspace:*
         version: link:../../domain/entity/account-data
+      '@domain/entity-account-existence':
+        specifier: workspace:*
+        version: link:../../domain/entity/account-existence
+      '@domain/entity-account-gate':
+        specifier: workspace:*
+        version: link:../../domain/entity/account-gate
       '@domain/entity-account-name':
         specifier: workspace:^
         version: link:../../domain/entity/account-name
@@ -1199,9 +1205,6 @@ importers:
       '@domain/entity-account-staking':
         specifier: workspace:*
         version: link:../../domain/entity/account-staking
-      '@domain/entity-account-status':
-        specifier: workspace:*
-        version: link:../../domain/entity/account-status
       '@domain/entity-aggregated-asset':
         specifier: workspace:*
         version: link:../../domain/entity/aggregated-asset
@@ -2179,6 +2182,12 @@ importers:
       '@domain/entity-account-data':
         specifier: workspace:*
         version: link:../../domain/entity/account-data
+      '@domain/entity-account-existence':
+        specifier: workspace:*
+        version: link:../../domain/entity/account-existence
+      '@domain/entity-account-gate':
+        specifier: workspace:*
+        version: link:../../domain/entity/account-gate
       '@domain/entity-account-name':
         specifier: workspace:^
         version: link:../../domain/entity/account-name
@@ -2191,9 +2200,6 @@ importers:
       '@domain/entity-account-staking':
         specifier: workspace:*
         version: link:../../domain/entity/account-staking
-      '@domain/entity-account-status':
-        specifier: workspace:*
-        version: link:../../domain/entity/account-status
       '@domain/entity-analytics-consent':
         specifier: workspace:*
         version: link:../../domain/entity/analytics-consent
@@ -4155,9 +4161,6 @@ importers:
 
   devtools/account-discovery:
     dependencies:
-      '@domain/entity-account-status':
-        specifier: workspace:*
-        version: link:../../domain/entity/account-status
       '@domain/entity-currency-crypto':
         specifier: workspace:*
         version: link:../../domain/entity/currency-crypto
@@ -4907,6 +4910,12 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../../domain/entity/account-descriptor
+      '@domain/entity-account-existence':
+        specifier: workspace:*
+        version: link:../../domain/entity/account-existence
+      '@domain/entity-account-gate':
+        specifier: workspace:*
+        version: link:../../domain/entity/account-gate
       '@domain/entity-account-name':
         specifier: workspace:*
         version: link:../../domain/entity/account-name
@@ -4919,9 +4928,6 @@ importers:
       '@domain/entity-account-staking':
         specifier: workspace:*
         version: link:../../domain/entity/account-staking
-      '@domain/entity-account-status':
-        specifier: workspace:*
-        version: link:../../domain/entity/account-status
       '@domain/entity-card-asset-mapping':
         specifier: workspace:*
         version: link:../../domain/entity/card-asset-mapping
@@ -5974,15 +5980,18 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../../domain/entity/account-descriptor
+      '@domain/entity-account-existence':
+        specifier: workspace:*
+        version: link:../../domain/entity/account-existence
+      '@domain/entity-account-gate':
+        specifier: workspace:*
+        version: link:../../domain/entity/account-gate
       '@domain/entity-account-operation':
         specifier: workspace:*
         version: link:../../domain/entity/account-operation
       '@domain/entity-account-receive':
         specifier: workspace:*
         version: link:../../domain/entity/account-receive
-      '@domain/entity-account-status':
-        specifier: workspace:*
-        version: link:../../domain/entity/account-status
       '@domain/entity-currency-crypto':
         specifier: workspace:*
         version: link:../../domain/entity/currency-crypto
@@ -8480,6 +8489,107 @@ importers:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
 
+  domain/entity/account-existence:
+    dependencies:
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../account
+      '@domain/entity-account-data':
+        specifier: workspace:*
+        version: link:../account-data
+      '@domain/entity-account-descriptor':
+        specifier: workspace:*
+        version: link:../account-descriptor
+      '@reduxjs/toolkit':
+        specifier: 'catalog:'
+        version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@ledgerhq/test-quarantine':
+        specifier: workspace:*
+        version: link:../../../support/test-quarantine
+      '@support/jest':
+        specifier: workspace:*
+        version: link:../../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
+  domain/entity/account-gate:
+    dependencies:
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../account
+      '@domain/entity-account-data':
+        specifier: workspace:*
+        version: link:../account-data
+      '@domain/entity-account-descriptor':
+        specifier: workspace:*
+        version: link:../account-descriptor
+      '@domain/entity-currency':
+        specifier: workspace:*
+        version: link:../currency
+      '@reduxjs/toolkit':
+        specifier: 'catalog:'
+        version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@ledgerhq/test-quarantine':
+        specifier: workspace:*
+        version: link:../../../support/test-quarantine
+      '@support/jest':
+        specifier: workspace:*
+        version: link:../../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
   domain/entity/account-name:
     dependencies:
       '@domain/entity-account':
@@ -8693,58 +8803,6 @@ importers:
       '@swc/jest':
         specifier: 'catalog:'
         version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
-      '@types/jest':
-        specifier: 'catalog:'
-        version: 30.0.0
-      '@typescript/native':
-        specifier: 'catalog:'
-        version: typescript@7.0.2
-      jest:
-        specifier: 'catalog:'
-        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
-      oxfmt:
-        specifier: 'catalog:'
-        version: 0.79.0
-      oxlint:
-        specifier: 'catalog:'
-        version: 1.94.0
-      typescript:
-        specifier: 'catalog:'
-        version: '@typescript/typescript6@6.0.2'
-
-  domain/entity/account-status:
-    dependencies:
-      '@domain/entity-account':
-        specifier: workspace:*
-        version: link:../account
-      '@domain/entity-account-data':
-        specifier: workspace:*
-        version: link:../account-data
-      '@domain/entity-account-descriptor':
-        specifier: workspace:*
-        version: link:../account-descriptor
-      '@domain/entity-currency':
-        specifier: workspace:*
-        version: link:../currency
-      '@reduxjs/toolkit':
-        specifier: 'catalog:'
-        version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      '@ledgerhq/test-quarantine':
-        specifier: workspace:*
-        version: link:../../../support/test-quarantine
-      '@support/jest':
-        specifier: workspace:*
-        version: link:../../../support/jest
-      '@swc/core':
-        specifier: 'catalog:'
-        version: 1.15.11(@swc/helpers@0.5.23)
-      '@swc/jest':
-        specifier: 'catalog:'
-        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.23))
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0
@@ -14776,12 +14834,15 @@ importers:
       '@domain/entity-account-data':
         specifier: workspace:*
         version: link:../../../domain/entity/account-data
+      '@domain/entity-account-existence':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-existence
+      '@domain/entity-account-gate':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-gate
       '@domain/entity-account-receive':
         specifier: workspace:*
         version: link:../../../domain/entity/account-receive
-      '@domain/entity-account-status':
-        specifier: workspace:*
-        version: link:../../../domain/entity/account-status
       '@domain/entity-currency':
         specifier: workspace:*
         version: link:../../../domain/entity/currency
@@ -16116,9 +16177,9 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../../../domain/entity/account-descriptor
-      '@domain/entity-account-status':
+      '@domain/entity-account-existence':
         specifier: workspace:*
-        version: link:../../../domain/entity/account-status
+        version: link:../../../domain/entity/account-existence
       '@domain/entity-currency-crypto':
         specifier: workspace:*
         version: link:../../../domain/entity/currency-crypto
@@ -16180,15 +16241,18 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../../../domain/entity/account-descriptor
+      '@domain/entity-account-existence':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-existence
+      '@domain/entity-account-gate':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-gate
       '@domain/entity-account-operation':
         specifier: workspace:*
         version: link:../../../domain/entity/account-operation
       '@domain/entity-account-staking':
         specifier: workspace:*
         version: link:../../../domain/entity/account-staking
-      '@domain/entity-account-status':
-        specifier: workspace:*
-        version: link:../../../domain/entity/account-status
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../../domain/entity/network
@@ -22914,6 +22978,12 @@ importers:
       '@domain/entity-account-descriptor':
         specifier: workspace:^
         version: link:../../domain/entity/account-descriptor
+      '@domain/entity-account-existence':
+        specifier: workspace:^
+        version: link:../../domain/entity/account-existence
+      '@domain/entity-account-gate':
+        specifier: workspace:^
+        version: link:../../domain/entity/account-gate
       '@domain/entity-account-name':
         specifier: workspace:^
         version: link:../../domain/entity/account-name
@@ -22926,9 +22996,6 @@ importers:
       '@domain/entity-account-staking':
         specifier: workspace:^
         version: link:../../domain/entity/account-staking
-      '@domain/entity-account-status':
-        specifier: workspace:^
-        version: link:../../domain/entity/account-status
       '@domain/entity-client-identity':
         specifier: workspace:^
         version: link:../../domain/entity/client-identity
@@ -41762,13 +41829,13 @@ packages:
     resolution: {integrity: sha512-/8UvqAPU9DGTI9k4mxtf49U37Isfwr8Uts96+SBHIkFxPJnHS0Ew4f00sM4Scd8V8EjM0jUNtVDdv1kPdt35lg==}
     engines: {node: '>= 4'}
 
-  image-size@2.3.0:
-    resolution: {integrity: sha512-OirTT5/ya5cES3zMK1MHMIZMI+ibRSbLLoggn6dKJxdGI257GjXjmTz2+a5DzCSXrItGJuJb9H4pWYVMtUQ5JQ==}
+  image-size@2.2.0:
+    resolution: {integrity: sha512-93QTtmEv0UD26RTJfmxQvWzhlauWO1TizNPjCumqzlACXYmI7TlwRWWT2+M4at7kZwnj+WkMOW9XKI76eX0dWw==}
     engines: {node: '>=22'}
     hasBin: true
 
-  image-size@2.2.0:
-    resolution: {integrity: sha512-93QTtmEv0UD26RTJfmxQvWzhlauWO1TizNPjCumqzlACXYmI7TlwRWWT2+M4at7kZwnj+WkMOW9XKI76eX0dWw==}
+  image-size@2.3.0:
+    resolution: {integrity: sha512-OirTT5/ya5cES3zMK1MHMIZMI+ibRSbLLoggn6dKJxdGI257GjXjmTz2+a5DzCSXrItGJuJb9H4pWYVMtUQ5JQ==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -62874,9 +62941,9 @@ snapshots:
 
   ignore@7.0.12: {}
 
-  image-size@2.3.0: {}
-
   image-size@2.2.0: {}
+
+  image-size@2.3.0: {}
 
   immediate@3.0.6: {}
 

@@ -10,9 +10,9 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 /** What the scan found, what it cost, how long it took. */
 export function summaryLine(state: AccountDiscoveryState): string {
   const used = state.rows.filter(row => row.used).length;
-  const { derivations, statusReads } = state.counters;
+  const { derivations, existenceReads } = state.counters;
   const time = state.elapsedMs === undefined ? "" : ` · ${formatDuration(state.elapsedMs)}`;
-  return `${plural(used, "used account")} · ${plural(derivations, "derivation")}, ${plural(statusReads, "status read")}${time}`;
+  return `${plural(used, "used account")} · ${plural(derivations, "derivation")}, ${plural(existenceReads, "existence read")}${time}`;
 }
 
 export function statusLine(state: AccountDiscoveryState): string {

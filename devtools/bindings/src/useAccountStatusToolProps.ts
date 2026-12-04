@@ -11,20 +11,25 @@ import {
 } from "@domain/entity-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import {
-  accountStatusSlice,
+  accountExistenceSlice,
+  type AccountExistenceState,
+} from "@domain/entity-account-existence";
+import {
+  accountGateSlice,
   receiveGate,
   sendGate,
   type AccountGate,
-  type AccountStatusState,
+  type AccountGateState,
   type AssetGate,
-} from "@domain/entity-account-status";
+} from "@domain/entity-account-gate";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 
 type AccountStatusToolProps = Extract<DevToolsConfig[number], { id: "account-status" }>["config"];
 
 /** Both apps mount the accounts slice at `accountEntries`. */
 type State = AccountDataRootState & {
-  accountStatus: AccountStatusState;
+  accountExistence: AccountExistenceState;
+  accountGate: AccountGateState;
   accountEntries: AccountsState;
 };
 
@@ -36,19 +41,25 @@ function describeGate(gate: AccountGate | AssetGate | null): string {
   return gate === null ? "none" : gate.type;
 }
 
-const describeRead = (status: AccountDataStatus | undefined) => ({
-  reading: status?.request !== undefined,
-  error: status?.error && `${status.error.name}: ${status.error.message}`,
-  sourceId: status?.sourceId,
-  readAt: status?.readAt,
-});
+const describeRead = (...statuses: readonly (AccountDataStatus | undefined)[]) => {
+  const failed = statuses.find(status => status?.error);
+  const answered = statuses.find(status => status?.sourceId);
+  return {
+    reading: statuses.some(status => status?.request !== undefined),
+    error: failed?.error && `${failed.error.name}: ${failed.error.message}`,
+    sourceId: answered?.sourceId,
+    readAt: answered?.readAt,
+  };
+};
 
 export function useAccountStatusToolProps(): AccountStatusToolProps {
   const dispatch = useDispatch<Dispatch>();
   const entries = useSelector(selectAccountEntries);
-  const statuses = useSelector(accountStatusSlice.selectSlice);
-  const accountReads = useSelector((state: State) => state.accountData.accountStatus);
-  const assetReads = useSelector((state: State) => state.accountData.assetStatus);
+  const existences = useSelector(accountExistenceSlice.selectSlice);
+  const gates = useSelector(accountGateSlice.selectSlice);
+  const existenceReads = useSelector((state: State) => state.accountData.accountExistence);
+  const gateReads = useSelector((state: State) => state.accountData.accountGate);
+  const assetReads = useSelector((state: State) => state.accountData.assetGate);
   // The assets asked per account, so a read that failed or is pending still shows.
   const [asked, setAsked] = useState<Record<string, readonly string[]>>({});
 
@@ -62,8 +73,10 @@ export function useAccountStatusToolProps(): AccountStatusToolProps {
   );
 
   const read = useCallback(
-    (descriptor: AccountDescriptor) =>
-      dispatch(fetchAccountData("accountStatus", descriptor, { maxAge: 0 })),
+    (descriptor: AccountDescriptor) => {
+      dispatch(fetchAccountData("accountExistence", descriptor, { maxAge: 0 }));
+      dispatch(fetchAccountData("accountGate", descriptor, { maxAge: 0 }));
+    },
     [dispatch],
   );
 
@@ -89,7 +102,7 @@ export function useAccountStatusToolProps(): AccountStatusToolProps {
           : { ...previous, [accountUUID]: [...assets, assetId] };
       });
       dispatch(
-        fetchAccountData("assetStatus", descriptor, {
+        fetchAccountData("assetGate", descriptor, {
           query: { assetId: parsed.data },
           maxAge: 0,
         }),
@@ -101,19 +114,23 @@ export function useAccountStatusToolProps(): AccountStatusToolProps {
   const accounts = useMemo(
     () =>
       entries.map(({ accountUUID }) => {
-        const stored = statuses[accountUUID];
-        const account = stored?.account?.status;
+        const stored = gates[accountUUID];
+        const existence = existences[accountUUID]?.existence;
+        const account = stored?.account && { gate: stored.account.gate };
         const storedAssets = new Map(Object.entries(stored?.assets ?? {}));
         const assetIds = [...new Set([...storedAssets.keys(), ...(asked[accountUUID] ?? [])])];
         return {
           accountUUID,
           descriptor: descriptorsJson.get(accountUUID),
-          ...describeRead(accountReads?.[accountUUID]?.[accountDataQueryKey(undefined)]),
-          used: account?.used,
+          ...describeRead(
+            existenceReads?.[accountUUID]?.[accountDataQueryKey(undefined)],
+            gateReads?.[accountUUID]?.[accountDataQueryKey(undefined)],
+          ),
+          used: existence?.used,
           gate: account && describeGate(account.gate),
           sendGate: account && describeGate(sendGate(account)),
           assets: assetIds.map(assetId => {
-            const asset = storedAssets.get(assetId)?.status;
+            const asset = storedAssets.get(assetId);
             return {
               assetId,
               ...describeRead(assetReads?.[accountUUID]?.[accountDataQueryKey({ assetId })]),
@@ -123,7 +140,7 @@ export function useAccountStatusToolProps(): AccountStatusToolProps {
           }),
         };
       }),
-    [entries, descriptorsJson, statuses, accountReads, assetReads, asked],
+    [entries, descriptorsJson, existences, gates, existenceReads, gateReads, assetReads, asked],
   );
 
   return { accounts, onRead, onReadAll, onReadAsset };

@@ -6,11 +6,12 @@ import { accountDataExtra } from "@domain/api-account-data";
 import { AccountIdSchema, accountsSlice, legacyAccountsSynced } from "@domain/entity-account";
 import { AccountDataSourceIdSchema, accountDataSlice } from "@domain/entity-account-data";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import { accountExistenceSlice, type AccountExistence } from "@domain/entity-account-existence";
 import {
-  accountStatusSlice,
-  type AccountStatus,
-  type AssetStatus,
-} from "@domain/entity-account-status";
+  accountGateSlice,
+  type AccountGateResult,
+  type AssetGateResult,
+} from "@domain/entity-account-gate";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import { useAccountStatusToolProps } from "./useAccountStatusToolProps";
 
@@ -18,13 +19,18 @@ const stellar = mockAddressAccountDescriptor();
 const stellarUUID = computeAccountUUID(stellar);
 const USDC = "stellar/asset/USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
 
-type Answers = { account?: AccountStatus | Error; assets?: Record<string, AssetStatus | Error> };
+type Answers = {
+  existence?: AccountExistence | Error;
+  gate?: AccountGateResult | Error;
+  assets?: Record<string, AssetGateResult | Error>;
+};
 
-function setup({ account, assets = {} }: Answers) {
+function setup({ existence, gate, assets = {} }: Answers) {
   const store = configureStore({
     reducer: {
       accountEntries: accountsSlice.reducer,
-      accountStatus: accountStatusSlice.reducer,
+      accountExistence: accountExistenceSlice.reducer,
+      accountGate: accountGateSlice.reducer,
       accountData: accountDataSlice.reducer,
     },
     middleware: getDefault =>
@@ -35,16 +41,22 @@ function setup({ account, assets = {} }: Answers) {
               id: AccountDataSourceIdSchema.parse("controlled"),
               supports: () => true,
               read: {
-                accountStatus: async () => {
-                  if (!account || account instanceof Error) throw account ?? new Error("none");
-                  return account;
-                },
-                assetStatus: async (_target, query) => {
-                  const status = query && assets[query.assetId];
-                  if (!query || !status || status instanceof Error) {
-                    throw status ?? new Error("none");
+                accountExistence: async () => {
+                  if (!existence || existence instanceof Error) {
+                    throw existence ?? new Error("none");
                   }
-                  return { assetId: query.assetId, status };
+                  return existence;
+                },
+                accountGate: async () => {
+                  if (!gate || gate instanceof Error) throw gate ?? new Error("none");
+                  return gate;
+                },
+                assetGate: async (_target, query) => {
+                  const assetGate = query && assets[query.assetId];
+                  if (!query || !assetGate || assetGate instanceof Error) {
+                    throw assetGate ?? new Error("none");
+                  }
+                  return { assetId: query.assetId, ...assetGate };
                 },
               },
             },
@@ -73,7 +85,7 @@ describe("useAccountStatusToolProps", () => {
   });
 
   it("reads the account: used, its gate and send gate, and the source", async () => {
-    const result = setup({ account: { used: false, gate: { type: "onboarding" } } });
+    const result = setup({ existence: { used: false }, gate: { gate: { type: "onboarding" } } });
     act(() => result.current.onReadAll());
     await waitFor(() => expect(result.current.accounts[0].used).toBe(false));
     expect(result.current.accounts[0]).toMatchObject({
@@ -86,7 +98,8 @@ describe("useAccountStatusToolProps", () => {
 
   it("reads an asset typed in: its gate, and the receive gate with the account's", async () => {
     const result = setup({
-      account: { used: true, gate: null },
+      existence: { used: true },
+      gate: { gate: null },
       assets: { [USDC]: { gate: { type: "activation" } } },
     });
     act(() => result.current.onRead(stellarUUID));
@@ -113,7 +126,7 @@ describe("useAccountStatusToolProps", () => {
   });
 
   it("shows the error of a failed account read", async () => {
-    const result = setup({ account: new Error("down") });
+    const result = setup({ existence: new Error("down"), gate: { gate: null } });
     act(() => result.current.onRead(stellarUUID));
     await waitFor(() => expect(result.current.accounts[0].error).toBe("Error: down"));
   });

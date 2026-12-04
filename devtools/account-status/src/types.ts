@@ -27,9 +27,9 @@ export interface AccountStatusToolAccount extends AccountStatusToolRead {
 
 export interface AccountStatusToolProps {
   readonly accounts: readonly AccountStatusToolAccount[];
-  /** Reads the account's status again, whatever its age. */
+  /** Reads the account existence and gate again, whatever its age. */
   readonly onRead: (accountUUID: string) => void;
   readonly onReadAll: () => void;
-  /** Reads the status of one asset of the account, a token id or the native coin id. */
+  /** Reads the gate of one asset of the account, a token id or the native coin id. */
   readonly onReadAsset: (accountUUID: string, assetId: string) => void;
 }

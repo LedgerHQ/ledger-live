@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
+import { mockAccountExistence } from "@domain/entity-account-existence/schema.mock";
+import { mockAccountGate } from "@domain/entity-account-gate/schema.mock";
 import { track, trackPage } from "@shared/analytics";
 import { setOperationSink } from "@shared/observability-operations";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
@@ -94,7 +95,7 @@ describe("useReceiveAddressViewModel", () => {
       {
         wrapper: receiveTestWrapper(
           makeReceiveTestStore({
-            accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+            accountGate: async () => mockAccountGate({ gate: { type: "onboarding" } }),
           }),
         ),
       },
@@ -142,6 +143,43 @@ describe("useReceiveAddressViewModel", () => {
     );
 
     await waitFor(() => expect(result.current.notices.map(notice => notice.id)).toEqual(["utxo"]));
+  });
+
+  it("should read no accountExistence for a family that does not ask for it", async () => {
+    const accountExistence = jest.fn(async () => mockAccountExistence());
+    const getFamilyConfig = jest.fn(() => ({ notices: ["utxo" as const] }));
+    const { result } = renderViewModel(makeReceiveTestStore({ accountExistence }), {
+      getFamilyConfig,
+    });
+
+    await waitFor(() => expect(result.current.notices.map(notice => notice.id)).toEqual(["utxo"]));
+    await waitFor(() => expect(result.current.address).toBeDefined());
+
+    expect(accountExistence).not.toHaveBeenCalled();
+    expect(getFamilyConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({ accountExistence: undefined }),
+    );
+  });
+
+  it("should hand the family the accountExistence it asks for", async () => {
+    const accountExistence = jest.fn(async () => mockAccountExistence({ used: false }));
+    const getFamilyConfig = jest.fn(
+      ({ accountExistence: existence }: { accountExistence?: { used: boolean } }) => ({
+        readsAccountExistence: true,
+        notices: existence?.used === false ? ["tronInactiveAccount" as const] : [],
+      }),
+    );
+    const { result } = renderViewModel(makeReceiveTestStore({ accountExistence }), {
+      getFamilyConfig,
+    });
+
+    await waitFor(() =>
+      expect(result.current.notices.map(notice => notice.id)).toEqual(["tronInactiveAccount"]),
+    );
+    expect(accountExistence).toHaveBeenCalledTimes(1);
+    expect(getFamilyConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({ accountExistence: { used: false } }),
+    );
   });
 
   it("should show the service incident before the address, until the user continues", async () => {
@@ -207,7 +245,7 @@ describe("useReceiveAddressViewModel", () => {
       {
         wrapper: receiveTestWrapper(
           makeReceiveTestStore({
-            accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+            accountGate: async () => mockAccountGate({ gate: { type: "onboarding" } }),
           }),
         ),
       },
@@ -280,7 +318,7 @@ describe("useReceiveAddressViewModel", () => {
     it("should succeed as onboarding required once the gate shows", async () => {
       const { result } = renderViewModel(
         makeReceiveTestStore({
-          accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+          accountGate: async () => mockAccountGate({ gate: { type: "onboarding" } }),
         }),
       );
 

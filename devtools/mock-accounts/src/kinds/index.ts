@@ -1,7 +1,8 @@
 import type { MockReaders } from "../families/types";
 import { receive } from "./receive";
-import { accountStatus } from "./accountStatus";
-import { assetStatus } from "./assetStatus";
+import { accountExistence } from "./accountExistence";
+import { accountGate } from "./accountGate";
+import { assetGate } from "./assetGate";
 import { balance } from "./balance";
 import { balanceHistory } from "./balanceHistory";
 import { operations } from "./operations";
@@ -12,6 +13,7 @@ export const kinds: MockReaders = {
   operations,
   balanceHistory,
   receive,
-  accountStatus,
-  assetStatus,
+  accountExistence,
+  accountGate,
+  assetGate,
 };

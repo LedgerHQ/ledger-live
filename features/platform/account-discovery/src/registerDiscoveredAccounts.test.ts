@@ -25,12 +25,12 @@ const found: DiscoveredAccount[] = [
   {
     descriptor: mockUtxoAccountDescriptor(),
     candidate: candidateOf(bitcoin, "native_segwit", 0),
-    status: { used: true, gate: null },
+    existence: { used: true },
   },
   {
     descriptor: mockAddressAccountDescriptor(),
     candidate: candidateOf(bitcoin, "native_segwit", 1),
-    status: { used: false, gate: null },
+    existence: { used: false },
   },
 ];
 
@@ -54,7 +54,7 @@ describe("registerDiscoveredAccounts", () => {
     );
     const uuids = found.map(({ descriptor }) => computeAccountUUID(descriptor));
     expect(scanned).toEqual(
-      found.map(({ candidate, status }, i) => ({ accountUUID: uuids[i], candidate, status })),
+      found.map(({ candidate, existence }, i) => ({ accountUUID: uuids[i], candidate, existence })),
     );
     expect(scanned.some(account => "descriptor" in account)).toBe(false);
     expect(store.getState().discoveredAccounts).toEqual({
