@@ -3,14 +3,20 @@ import type { HostOnboardingEvent, SendableOnboardingEvent } from "./host";
 
 type UseResumeAfterReconnectInput = {
   sendableEvents: readonly SendableOnboardingEvent[];
+  /** False once the replacement session was lost again, even while the machine still offers the event. */
+  hasSession: boolean;
   send: (event: HostOnboardingEvent) => void;
 };
 
-/** Sends SESSION_READY as soon as the machine can take it, which is once a lost session is replaced. */
-export function useResumeAfterReconnect({ sendableEvents, send }: UseResumeAfterReconnectInput) {
+/** Sends SESSION_READY once the machine can take it and the replacement session is still there. */
+export function useResumeAfterReconnect({
+  sendableEvents,
+  hasSession,
+  send,
+}: UseResumeAfterReconnectInput) {
   const sessionReady = sendableEvents.some(({ event }) => event.type === "SESSION_READY");
 
   useEffect(() => {
-    if (sessionReady) send({ type: "SESSION_READY" });
-  }, [send, sessionReady]);
+    if (sessionReady && hasSession) send({ type: "SESSION_READY" });
+  }, [hasSession, send, sessionReady]);
 }

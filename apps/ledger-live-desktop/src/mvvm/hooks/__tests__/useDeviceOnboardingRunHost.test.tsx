@@ -44,6 +44,18 @@ describe("useDeviceOnboardingRunHost", () => {
   it("resumes the run once the machine can take the replacement session", () => {
     renderHook(() => useDeviceOnboardingRunHost(run));
 
-    expect(useResumeAfterReconnect).toHaveBeenCalledWith({ sendableEvents, send: run.send });
+    expect(useResumeAfterReconnect).toHaveBeenCalledWith({
+      sendableEvents,
+      hasSession: true,
+      send: run.send,
+    });
+  });
+
+  it("tells the resume hook when the replacement session is gone", () => {
+    renderHook(() => useDeviceOnboardingRunHost({ ...run, device: null }));
+
+    expect(useResumeAfterReconnect).toHaveBeenCalledWith(
+      expect.objectContaining({ hasSession: false }),
+    );
   });
 });

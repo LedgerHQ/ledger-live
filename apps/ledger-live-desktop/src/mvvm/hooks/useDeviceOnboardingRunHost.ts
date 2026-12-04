@@ -5,7 +5,11 @@ import { useFirmwareUpdateHandoverAdapter } from "LLD/features/DeviceOnboarding/
 
 /** The OS update goes to the update drawer, and a replacement session resumes the run. */
 export function useDeviceOnboardingRunHost(run: OnboardingRun<Device>) {
-  useResumeAfterReconnect({ sendableEvents: run.sendableEvents, send: run.send });
+  useResumeAfterReconnect({
+    sendableEvents: run.sendableEvents,
+    hasSession: run.device !== null,
+    send: run.send,
+  });
   useFirmwareUpdateHandoverAdapter({
     device: run.liveDevice,
     machineState: run.state,

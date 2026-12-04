@@ -125,7 +125,7 @@ goes away. It imports no transport, no navigation and no `live-dmk-*`. The host 
 | `flags` | `offerSync`, `connectSeededDevice` and `connectUnseededDevice`: the machine input flags, read by the host from its feature flag |
 
 The hook is generic over the host's device type, which only needs the fields of `OnboardingDevice`.
-A connection to another Ledger than the last one the run accepted (another device id or model, an OS update reboot included) discards the machine and starts a new one. The same Ledger on a new session keeps it. After a lost transport the machine waits in `awaitingSession`: the host sends `SESSION_READY` once the replacement session is watched: `useResumeAfterReconnect` sends it as soon as `sendableEvents` offers it.
+A connection to another Ledger than the last one the run accepted (another device id or model, an OS update reboot included) discards the machine and starts a new one. The same Ledger on a new session keeps it. After a lost transport the machine waits in `awaitingSession`: the host sends `SESSION_READY` once the replacement session is watched: `useResumeAfterReconnect` sends it once `sendableEvents` offers it and a session is still open.
 `isRebootedDevice` says whether a connection is the same device after an OS update. Its BLE name
 rule (an old "Ledger … 1A2B" matches the new "1A2B") mirrors `matchDeviceByName` in `live-dmk-mobile`,
 which this package cannot import: change both together.
