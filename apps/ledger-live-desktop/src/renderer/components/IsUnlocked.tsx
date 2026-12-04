@@ -7,6 +7,7 @@ import { setEncryptionKey, isEncryptionKeyCorrect, hasBeenDecrypted } from "~/re
 import IconTriangleWarning from "~/renderer/icons/TriangleWarning";
 import { useHardReset } from "~/renderer/reset";
 import { fetchAccounts } from "~/renderer/actions/accounts";
+import { fetchAgentIntentIdentity } from "~/renderer/actions/agentIntentIdentity";
 import { fetchTrustchain } from "~/renderer/actions/trustchain";
 import { unlock } from "~/renderer/actions/application";
 import { isLocked as isLockedSelector } from "~/renderer/reducers/application";
@@ -54,6 +55,7 @@ export default function IsUnlocked({ children }: { children: React.ReactNode }):
           await setEncryptionKey(inputValue.password);
           await dispatch(fetchAccounts());
           await dispatch(fetchTrustchain());
+          await dispatch(fetchAgentIntentIdentity());
         } else if (!(await isEncryptionKeyCorrect(inputValue.password))) {
           throw new PasswordIncorrectError();
         }

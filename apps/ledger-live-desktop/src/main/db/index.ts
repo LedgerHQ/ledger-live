@@ -116,6 +116,7 @@ const APP_NAMESPACE_ALLOWED_KEY_PATHS: ReadonlySet<string> = new Set([
   "postOnboarding",
   "settings",
   "trustchain",
+  "agentIntentIdentity",
   "wallet",
   "market",
   "marketBanner",
@@ -242,6 +243,7 @@ function waitForReload(): Promise<void> {
 const encryptedDataPaths = [
   ["app", "accounts"],
   ["app", "trustchain"],
+  ["app", "agentIntentIdentity"],
   ["app", "wallet"],
 ] as const;
 
@@ -251,6 +253,7 @@ type EncryptedAppKeyPath = (typeof encryptedDataPaths)[number][1];
 const ENCRYPTION_PATH_DEFAULTS: Record<EncryptedAppKeyPath, unknown> = {
   accounts: [],
   trustchain: trustchainInitialState,
+  agentIntentIdentity: {},
   wallet: exportWalletState({ wallet: walletInitialState, contacts: contactsInitialState }),
 };
 

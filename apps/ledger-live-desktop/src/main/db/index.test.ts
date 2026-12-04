@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import fs from "fs/promises";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 
 const readFileMock = jest.fn<(path: string) => Promise<Buffer>>();
 const writeFileMock = jest.fn<(path: string, data: string) => Promise<void>>();
@@ -43,6 +44,7 @@ describe("db (app namespace allow list + keepLegacy)", () => {
   function expectEncryptedAttributes(data: Record<string, unknown>) {
     expect(typeof data.accounts).toBe("string");
     expect(typeof data.trustchain).toBe("string");
+    expect(typeof data.agentIntentIdentity).toBe("string");
     expect(typeof data.wallet).toBe("string");
   }
 
@@ -51,6 +53,7 @@ describe("db (app namespace allow list + keepLegacy)", () => {
       expect(typeof data.accounts).toBe("object");
     }
     expect(typeof data.trustchain).toBe("object");
+    expect(typeof data.agentIntentIdentity).toBe("object");
     expect(typeof data.wallet).toBe("object");
   }
 
@@ -218,6 +221,50 @@ describe("db (app namespace allow list + keepLegacy)", () => {
     expect(await db.hasBeenDecrypted()).toBe(true);
     expect(typeof (await db.getKey("app", "trustchain", undefined))).toBe("object");
     expect(typeof (await db.getKey("app", "wallet", undefined))).toBe("object");
+    expect(await db.getKey("app", "agentIntentIdentity", undefined)).toEqual({});
+  });
+
+  describe("the Agent Intent identity", () => {
+    const records = { production: mockAgentIntentIdentityRecord() };
+
+    it("should be read back as stored when no password protects the data", async () => {
+      readFileMock.mockResolvedValueOnce(appJson({ agentIntentIdentity: records }));
+
+      expect(await db.getKey("app", "agentIntentIdentity", undefined)).toEqual(records);
+    });
+
+    it("should be written back unencrypted when no password protects the data", async () => {
+      readFileMock.mockResolvedValueOnce(appJson({}));
+
+      await db.setKey("app", "agentIntentIdentity", records);
+      await db.flush();
+
+      expect(getWrittenData().agentIntentIdentity).toEqual(records);
+    });
+
+    it("should be stored as ciphertext once a password protects the data", async () => {
+      readFileMock.mockResolvedValueOnce(appJson({ agentIntentIdentity: records }));
+
+      await db.setEncryptionKey("test-password");
+
+      const persisted = getWrittenData();
+      expect(typeof persisted.agentIntentIdentity).toBe("string");
+      expect(JSON.stringify(persisted)).not.toContain("privatekey");
+    });
+
+    it("should read back as ciphertext while locked and as the records after the unlock", async () => {
+      readFileMock.mockResolvedValueOnce(appJson({ agentIntentIdentity: records }));
+      await db.setEncryptionKey("test-password");
+      const persisted = getWrittenData();
+
+      readFileMock.mockResolvedValueOnce(appJson(persisted));
+      db.init(testDir);
+      await db.load("app");
+      expect(typeof (await db.getKey("app", "agentIntentIdentity", undefined))).toBe("string");
+
+      await db.setEncryptionKey("test-password");
+      expect(await db.getKey("app", "agentIntentIdentity", undefined)).toEqual(records);
+    });
   });
 
   it("rolls back a wrong password so it neither passes the check nor re-encrypts the data", async () => {
@@ -244,25 +291,31 @@ describe("db (app namespace allow list + keepLegacy)", () => {
     expect(typeof (await db.getKey("app", "wallet", undefined))).toBe("object");
   });
 
-  it("keeps every path encrypted when a later path fails to decrypt", async () => {
-    readFileMock.mockResolvedValueOnce(
-      appJson({ settings: { loaded: true }, accounts: [{ id: "account-1" }] }),
-    );
-    await db.setEncryptionKey("test-password");
-    const persisted: Record<string, unknown> = { ...getWrittenData(), trustchain: "corrupted" };
+  it.each(["trustchain", "agentIntentIdentity"])(
+    "should keep every path encrypted when a later path (%s) fails to decrypt",
+    async corruptedPath => {
+      readFileMock.mockResolvedValueOnce(
+        appJson({ settings: { loaded: true }, accounts: [{ id: "account-1" }] }),
+      );
+      await db.setEncryptionKey("test-password");
+      const persisted: Record<string, unknown> = {
+        ...getWrittenData(),
+        [corruptedPath]: "corrupted",
+      };
 
-    readFileMock.mockResolvedValueOnce(appJson(persisted));
-    db.init(testDir);
-    await db.load("app");
+      readFileMock.mockResolvedValueOnce(appJson(persisted));
+      db.init(testDir);
+      await db.load("app");
 
-    await expect(db.setEncryptionKey("test-password")).rejects.toMatchObject(wrongPassword);
-    expect(await db.getKey("app", "accounts", undefined)).toBe(persisted.accounts);
-    expect(db.hasEncryptionKey()).toBe(false);
+      await expect(db.setEncryptionKey("test-password")).rejects.toMatchObject(wrongPassword);
+      expect(await db.getKey("app", "accounts", undefined)).toBe(persisted.accounts);
+      expect(db.hasEncryptionKey()).toBe(false);
 
-    await db.setKey("app", "settings", { loaded: true, touched: true });
-    await db.flush();
-    expect(getWrittenData().accounts).toBe(persisted.accounts);
-  });
+      await db.setKey("app", "settings", { loaded: true, touched: true });
+      await db.flush();
+      expect(getWrittenData().accounts).toBe(persisted.accounts);
+    },
+  );
 
   it("rejects an empty ciphertext instead of committing the key", async () => {
     readFileMock.mockResolvedValueOnce(appJson({ settings: { loaded: true } }));
