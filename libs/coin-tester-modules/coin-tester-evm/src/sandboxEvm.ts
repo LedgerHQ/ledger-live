@@ -73,7 +73,7 @@ export function atlasOf(uri: string, explorerId: string) {
  * The Blockscout of a chain, which the sandbox starts as its explorer: `uri` is the indexer endpoint of the instance.
  * Live reads it as an explorer (`/api`), and its internal transactions block by block.
  */
-export function blockscoutOf(uri: string) {
+export function blockscoutOf(uri: string, nodeUri?: string) {
   const get = async (path: string, deadline: number): Promise<unknown> => {
     const signal = AbortSignal.timeout(Math.max(deadline - Date.now(), 1));
     try {
@@ -131,6 +131,22 @@ export function blockscoutOf(uri: string) {
             (reason: unknown) => `failed: ${String(reason)}`,
           );
           console.log(`[blockscout-debug] ${path} -> ${JSON.stringify(body)}`);
+        }
+        if (nodeUri !== undefined) {
+          const trace = await fetch(nodeUri, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: 1,
+              method: "debug_traceBlockByNumber",
+              params: [`0x${block.toString(16)}`, { tracer: "callTracer" }],
+            }),
+            signal: AbortSignal.timeout(10_000),
+          })
+            .then(response => response.text())
+            .catch((reason: unknown) => `failed: ${String(reason)}`);
+          console.log(`[blockscout-debug] debug_traceBlockByNumber ${block} -> ${trace}`);
         }
         throw error;
       }

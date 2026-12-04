@@ -131,7 +131,7 @@ export const scenarioRobinhood: Scenario<GenericTransaction, Account> = {
     if (rpc === undefined || explorer === undefined) {
       throw new Error("the sandbox instance has no node or indexer endpoint");
     }
-    blockscout = blockscoutOf(explorer);
+    blockscout = blockscoutOf(explorer, rpc);
 
     const info: EvmConfigInfo = {
       status: { type: "active" },
