@@ -6,6 +6,7 @@ import TranslatedError from "~/components/TranslatedError";
 import SupportLinkError from "~/components/SupportLinkError";
 import LText from "~/components/LText";
 import RecipientInput from "~/components/RecipientInput";
+import { useTranslation } from "~/context/Locale";
 
 type Props = {
   onChangeText: (value: string) => void;
@@ -22,9 +23,14 @@ const RecipientRow = ({
   warning,
   error,
 }: Props) => {
+  const { i18n } = useTranslation();
   const onPaste = useCallback(async () => {
     onChangeText(await readClipboard());
   }, [onChangeText]);
+
+  const shownIssue = error || warning;
+  const hasDescription = !!shownIssue && i18n.exists(`errors.${shownIssue.name}.description`);
+  const issueColor = error ? "alert" : "orange";
 
   return (
     <>
@@ -36,18 +42,18 @@ const RecipientRow = ({
           value={transaction.recipient}
         />
       </View>
-      {(error || warning) && (
+      {shownIssue && (
         <>
-          <LText
-            style={[styles.warningBox]}
-            color={error ? "alert" : warning ? "orange" : "darkBlue"}
-            testID="send-recipient-error"
-          >
-            <TranslatedError error={error || warning} />
+          <LText style={[styles.warningBox]} color={issueColor} testID="send-recipient-error">
+            <TranslatedError error={shownIssue} />
           </LText>
-          {error?.name === "AddressesSanctionedError" && (
-            <LText style={[styles.warningBox]} color="alert">
-              <TranslatedError error={error} field="description" />
+          {hasDescription && (
+            <LText
+              style={[styles.warningBox]}
+              color={issueColor}
+              testID="send-recipient-error-description"
+            >
+              <TranslatedError error={shownIssue} field="description" />
             </LText>
           )}
           <View
@@ -56,7 +62,7 @@ const RecipientRow = ({
               alignItems: "flex-start",
             }}
           >
-            <SupportLinkError error={error} type="alert" />
+            <SupportLinkError error={shownIssue} type="alert" />
           </View>
         </>
       )}

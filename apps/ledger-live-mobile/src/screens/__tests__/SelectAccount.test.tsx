@@ -10,6 +10,12 @@ import SelectAccount from "../SelectAccount";
 import type { State } from "~/reducers/types";
 import { ScreenName } from "~/const";
 import { getCustomSendFlow } from "~/screens/SendFunds/utils/customSendFlow";
+import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
+import {
+  XRP_ACCOUNT,
+  XRP_IOU_TOKEN_ACCOUNT,
+  makeFrozenTokenAccount,
+} from "~/families/xrp/__mocks__/account.mock";
 
 jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => {
   const { defaultIsAccountEmpty } = jest.requireActual(
@@ -43,6 +49,11 @@ jest.mock("~/components/AccountSelector", () => {
     );
   };
 });
+
+jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
+  getXrpEnabledTokenStandards: jest.fn(),
+}));
 
 jest.mock("~/screens/SendFunds/utils/customSendFlow", () => ({
   getCustomSendFlow: jest.fn(() => null),
@@ -188,6 +199,44 @@ describe("SelectAccount — families without transfer support", () => {
 
     expect(screen.queryByTestId(`account-${HYPERCORE.id}`)).toBeNull();
     expect(screen.queryByTestId(`account-${FUNDED_ETH.id}`)).not.toBeNull();
+  });
+
+  describe("a frozen XRPL token", () => {
+    const FROZEN_IOU = makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT);
+    const XRP_WITH_FROZEN_IOU: Account = { ...XRP_ACCOUNT, subAccounts: [FROZEN_IOU] };
+
+    beforeEach(() => {
+      jest.mocked(getXrpEnabledTokenStandards).mockReturnValue(["iou", "mpt"]);
+    });
+
+    it("is hidden in the send flow", () => {
+      render(
+        <SelectAccount
+          // oxlint-disable-next-line typescript/no-explicit-any
+          navigation={makeNavigation() as any}
+          // oxlint-disable-next-line typescript/no-explicit-any
+          route={makeRoute({ next: ScreenName.SendSelectRecipient }) as any}
+        />,
+        { overrideInitialState: withAccounts([XRP_WITH_FROZEN_IOU]) },
+      );
+
+      expect(screen.queryByTestId(`account-${FROZEN_IOU.id}`)).toBeNull();
+      expect(screen.queryByTestId(`account-${XRP_ACCOUNT.id}`)).not.toBeNull();
+    });
+
+    it("is shown in the receive flow", () => {
+      render(
+        <SelectAccount
+          // oxlint-disable-next-line typescript/no-explicit-any
+          navigation={makeNavigation() as any}
+          // oxlint-disable-next-line typescript/no-explicit-any
+          route={makeRoute({ next: ScreenName.ReceiveConfirmation }) as any}
+        />,
+        { overrideInitialState: withAccounts([XRP_WITH_FROZEN_IOU]) },
+      );
+
+      expect(screen.queryByTestId(`account-${FROZEN_IOU.id}`)).not.toBeNull();
+    });
   });
 });
 

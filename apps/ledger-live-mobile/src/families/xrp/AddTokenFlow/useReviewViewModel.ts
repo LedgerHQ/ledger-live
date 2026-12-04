@@ -4,7 +4,7 @@ import invariant from "invariant";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
-import { formatCurrencyUnit, parseCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
+import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { MAX_TRUST_LIMIT, isMaxTrustLimit } from "@ledgerhq/live-common/families/xrp/logicPublic";
 import { useGetIssuerFeeQuery } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
@@ -27,12 +27,6 @@ export type Props = BaseComposite<
 
 const ZERO_LIMIT = new BigNumber(0);
 
-function readErrorField(error: Error | undefined, field: string): string | undefined {
-  const value = (error as Record<string, unknown> | undefined)?.[field];
-
-  return typeof value === "string" ? value : undefined;
-}
-
 export function useReviewViewModel() {
   const navigation = useNavigation<Props["navigation"]>();
   const route = useRoute<Props["route"]>();
@@ -46,7 +40,6 @@ export function useReviewViewModel() {
 
   const { token, balanceLimit } = route.params;
   const isIou = token.tokenType === "iou";
-  const unit = account.currency.units[0];
 
   const limit = useMemo(() => {
     if (!isIou) return ZERO_LIMIT;
@@ -88,7 +81,7 @@ export function useReviewViewModel() {
   const issuerFee = useGetIssuerFeeQuery(token, { refetchOnReconnect: true });
   const transferFeeText = (() => {
     if (issuerFee.isError) return t("xrp.manageAssets.transferFeeUnavailable");
-    if (!issuerFee.data) return undefined;
+    if (issuerFee.data === undefined) return undefined;
 
     return t("xrp.addToken.steps.review.transferFeeValue", {
       fee: formatIssuerFee(issuerFee.data, locale),
@@ -134,12 +127,13 @@ export function useReviewViewModel() {
   const notEnoughBalanceError = statusErrors.find(
     error => error.name === "NotEnoughSpendableBalance",
   );
-  const otherErrors = statusErrors.filter(error => error !== notEnoughBalanceError);
+  const notActivatedError = statusErrors.find(error => error.name === "XrpAccountNotActivated");
+  const otherErrors = statusErrors.filter(
+    error => error !== notEnoughBalanceError && error !== notActivatedError,
+  );
 
   const statusWarnings = Object.values(status.warnings);
   const reserveError = statusWarnings.find(error => error.name === "XrpReserveIncrease");
-  const lockedAmountText = readErrorField(reserveError, "amount")?.match(/[\d.]+/)?.[0];
-  const lockedAmount = lockedAmountText ? parseCurrencyUnit(unit, lockedAmountText) : undefined;
 
   const hasNoError = statusErrors.length === 0 && !bridgeError;
   const isReadyToSign = !bridgePending && hasNoError;
@@ -151,7 +145,6 @@ export function useReviewViewModel() {
     isIou,
     isRippling,
     isRipplingSheetOpen,
-    lockedAmount,
     transferFeeText,
     onEditLimit,
     onChangeRippling,
@@ -167,6 +160,7 @@ export function useReviewViewModel() {
     isContinueLoading: bridgePending || signAndBroadcast.isBroadcasting,
     notEnoughAmount: notEnoughBalanceError && getMinimumAmount(notEnoughBalanceError),
     isNotEnoughBalance: !!notEnoughBalanceError,
+    notActivatedError,
     onOpenRipplingSheet: () => setIsRipplingSheetOpen(true),
     onCloseRipplingSheet: () => setIsRipplingSheetOpen(false),
     limitText: isMaximum

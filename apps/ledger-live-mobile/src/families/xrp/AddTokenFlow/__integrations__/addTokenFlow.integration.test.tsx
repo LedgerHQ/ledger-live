@@ -7,9 +7,12 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { BridgeSyncContext } from "@ledgerhq/live-common/bridge/react/index";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import { MAX_TRUST_LIMIT } from "@ledgerhq/live-common/families/xrp/logicPublic";
+import {
+  MAX_TRUST_LIMIT,
+  getNetworkReservesForCurrency,
+} from "@ledgerhq/live-common/families/xrp/logicPublic";
 import { track } from "@shared/analytics";
-import { HttpResponse, http, server } from "@tests/server";
+import { HttpResponse, delay, http, server } from "@tests/server";
 import { act, render, screen, waitFor, within } from "@tests/test-renderer";
 import { buildDeviceInitializationInput } from "LLM/components/DeviceIntentExecutor";
 import { updateAccount } from "~/actions/accounts";
@@ -22,6 +25,7 @@ import {
 } from "../../__mocks__/account.mock";
 import { xrpIouToken, xrpMptToken } from "../../__mocks__/currency.mock";
 import { makeMockAccountBridge, makeNamedError } from "../../__mocks__/bridge.mock";
+import { getNavBarTitles } from "../../__tests__/testUtils";
 
 type ExecutorProps = {
   intent: {
@@ -64,6 +68,16 @@ jest.mock("~/datadog", () => {
     customLogEventMapper: jest.fn(),
     viewNamePredicate: jest.fn(),
     broadcastLogger: jest.fn(),
+  };
+});
+
+// coin-xrp caches a fetched server_info: a test sets the reserves here instead of on the node
+jest.mock("@ledgerhq/live-common/families/xrp/logicPublic", () => {
+  const actual = jest.requireActual("@ledgerhq/live-common/families/xrp/logicPublic");
+
+  return {
+    ...actual,
+    getNetworkReservesForCurrency: jest.fn(),
   };
 });
 
@@ -190,6 +204,7 @@ function renderAt(
   screenName: ScreenName.XrpAddTokenSelectToken | ScreenName.XrpAddTokenReview,
   params: Record<string, unknown>,
   account = XRP_ACCOUNT,
+  hiddenTokenIds: string[] = [],
 ) {
   return render(<AddTokenFlowHarness />, {
     navigationInitialState: {
@@ -206,12 +221,17 @@ function renderAt(
         },
       ],
     },
-    overrideInitialState: overrideWithAccounts(account),
+    overrideInitialState: state => {
+      return {
+        ...overrideWithAccounts(account)(state),
+        settings: { ...state.settings, blacklistedTokenIds: hiddenTokenIds },
+      };
+    },
   });
 }
 
-function renderSelectAsset(account = XRP_ACCOUNT) {
-  return renderAt(ScreenName.XrpAddTokenSelectToken, {}, account);
+function renderSelectAsset(account = XRP_ACCOUNT, hiddenTokenIds: string[] = []) {
+  return renderAt(ScreenName.XrpAddTokenSelectToken, {}, account, hiddenTokenIds);
 }
 
 function renderReview(token: TokenCurrency) {
@@ -220,10 +240,6 @@ function renderReview(token: TokenCurrency) {
 
 function getContinueButton() {
   return screen.getByTestId("xrp-review-continue");
-}
-
-function getNavBarTitles() {
-  return screen.getAllByTestId("navigation-header-title").map(title => title.props.children);
 }
 
 function getRipplingRow() {
@@ -285,6 +301,9 @@ describe("XRP AddTokenFlow (integration)", () => {
           : undefined,
     });
     mockStatus({});
+    jest
+      .mocked(getNetworkReservesForCurrency)
+      .mockResolvedValue({ base: "1000000", increment: "200000" });
     calEndpoint.mockReset();
     mockTokensInCal([xrpIouToken, xrpMptToken]);
     nodeEndpoint.mockReset();
@@ -312,15 +331,18 @@ describe("XRP AddTokenFlow (integration)", () => {
 
     it("shows a spinner while the asset list loads and replaces it with the rows", async () => {
       let releaseCal!: () => void;
+
       const calGate = new Promise<void>(resolve => {
         releaseCal = resolve;
       });
+
       server.use(
         http.get("*/v1/tokens", async () => {
           await calGate;
           return makeCalPage([xrpIouToken]);
         }),
       );
+
       renderSelectAsset();
 
       const loading = await screen.findByTestId("xrp-token-list-loading");
@@ -360,6 +382,14 @@ describe("XRP AddTokenFlow (integration)", () => {
 
     it("hides the assets the account already holds", async () => {
       renderSelectAsset(XRP_ACCOUNT_WITH_TOKEN);
+
+      const mptRow = await screen.findByTestId(`xrp-token-row-${xrpMptToken.id}`);
+      expect(mptRow).toBeVisible();
+      expect(screen.queryByTestId(`xrp-token-row-${xrpIouToken.id}`)).toBeNull();
+    });
+
+    it("hides the assets the user hid, as their trust line is still on the account", async () => {
+      renderSelectAsset(XRP_ACCOUNT, [xrpIouToken.id]);
 
       const mptRow = await screen.findByTestId(`xrp-token-row-${xrpMptToken.id}`);
       expect(mptRow).toBeVisible();
@@ -415,14 +445,14 @@ describe("XRP AddTokenFlow (integration)", () => {
       expect(iouRow).toBeVisible();
     });
 
-    it("says no assets are currently available to add when every listed asset is held", async () => {
+    it("says every asset is already added when every listed asset is held", async () => {
       mockTokensInCal([xrpIouToken]);
       renderSelectAsset(XRP_ACCOUNT_WITH_TOKEN);
 
       const emptyTitle = await screen.findByText("No assets available");
       expect(emptyTitle).toBeVisible();
       const emptyText = screen.getByText(
-        "There are no assets currently available to add to this account.",
+        "You've already added all assets available on XRPL for this account.",
       );
       expect(emptyText).toBeVisible();
       expect(screen.getByText("Got it")).toBeVisible();
@@ -475,9 +505,10 @@ describe("XRP AddTokenFlow (integration)", () => {
       const networkFeeRow = screen.getByTestId("xrp-review-network-fee");
 
       expect(within(tokenTypeRow).getByText("Trust Line")).toBeVisible();
-      expect(within(transferFeeRow).getByText("1% per transaction")).toBeVisible();
+      expect(await within(transferFeeRow).findByText("1% per transaction")).toBeVisible();
       expect(within(networkFeeRow).getByText("Network fee")).toBeVisible();
-      expect(within(lockedAmountRow).getByText(/0\.200000 XRP/)).toBeVisible();
+      expect(await within(networkFeeRow).findByText(/0\.000012 XRP/)).toBeVisible();
+      expect(await within(lockedAmountRow).findByText(/0\.200000 XRP/)).toBeVisible();
     });
 
     it("shows the issuer's fee", async () => {
@@ -490,20 +521,36 @@ describe("XRP AddTokenFlow (integration)", () => {
       expect(screen.queryByText("Transfer fee")).toBeNull();
     });
 
-    it("shows the reserve the asset locks, from the reserve warning", async () => {
-      mockStatus({}, { reserve: reserveWarning });
+    it("shows the reserve the asset locks, from the network reserves", async () => {
       renderReview(xrpMptToken);
 
-      const lockedAmountLabel = await screen.findByText("Locked amount");
-      expect(lockedAmountLabel).toBeVisible();
-      expect(screen.getByText(/0\.200000 XRP/)).toBeVisible();
+      const lockedAmountRow = await screen.findByTestId("xrp-review-locked-amount");
+      expect(await within(lockedAmountRow).findByText(/0\.200000 XRP/)).toBeVisible();
     });
 
-    it("shows no locked amount without a reserve warning", async () => {
-      renderReview(xrpMptToken);
-      await waitForReview();
+    it("keeps the locked amount when the request is refused", async () => {
+      mockStatus({ amount: makeNamedError("XrpIssuerRefused") });
+      renderReview(xrpIouToken);
 
-      expect(screen.queryByText("Locked amount")).toBeNull();
+      const lockedAmountRow = await screen.findByTestId("xrp-review-locked-amount");
+      expect(await within(lockedAmountRow).findByText(/0\.200000 XRP/)).toBeVisible();
+    });
+
+    it("shows skeletons until the issuer fee and the locked amount load", async () => {
+      server.use(http.post(XRPL_TESTNET_NODE, () => delay("infinite")));
+      jest.mocked(getNetworkReservesForCurrency).mockReturnValueOnce(new Promise(() => {}));
+      renderReview(feeIouToken);
+
+      expect(await screen.findByTestId("xrp-review-transfer-fee-loading")).toBeVisible();
+      expect(screen.getByTestId("xrp-review-locked-amount-loading")).toBeVisible();
+    });
+
+    it("shows an error for the locked amount when the reserves can't be fetched", async () => {
+      jest.mocked(getNetworkReservesForCurrency).mockRejectedValueOnce(new Error("timeout"));
+      renderReview(xrpMptToken);
+
+      const lockedAmountRow = await screen.findByTestId("xrp-review-locked-amount");
+      expect(await within(lockedAmountRow).findByText("Couldn't load")).toBeVisible();
     });
 
     it("explains the token type in a tooltip", async () => {
@@ -578,9 +625,33 @@ describe("XRP AddTokenFlow (integration)", () => {
       await screen.findByTestId("xrp-limit-input");
 
       expect(getNavBarTitles()).toContain("Balance limit");
+
       expect(
         screen.getByText("Select the maximum amount of this asset your account can hold."),
       ).toBeVisible();
+    });
+
+    it("selects Maximum when the field gets focus", async () => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await user.press(screen.getByTestId("xrp-review-limit"));
+      const limitInput = await screen.findByTestId("xrp-limit-input");
+
+      expect(limitInput).toHaveDisplayValue("Maximum");
+      expect(limitInput.props.selectTextOnFocus).toBe(true);
+    });
+
+    it("keeps a typed limit unselected when the field gets focus", async () => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+      await setBalanceLimit(user, "55");
+
+      await user.press(screen.getByTestId("xrp-review-limit"));
+      const limitInput = await screen.findByTestId("xrp-limit-input");
+
+      expect(limitInput).toHaveDisplayValue("55");
+      expect(limitInput.props.selectTextOnFocus).toBe(false);
     });
 
     it("signs the limit set on the Balance limit screen", async () => {
@@ -593,6 +664,15 @@ describe("XRP AddTokenFlow (integration)", () => {
       await signFromReview(user);
       await screen.findByText("Asset added", {}, { timeout: 15000 });
       expect(getSignedTransaction().amount.toFixed()).toBe("1500");
+    });
+
+    it("shows a long limit in full digits, as the device does", async () => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await setBalanceLimit(user, "1".padEnd(21, "0"));
+
+      expect(screen.getByText("100,000,000,000,000,000,000 RLUSD")).toBeVisible();
     });
 
     it("goes back to the review from the Lumen header back button", async () => {
@@ -613,11 +693,56 @@ describe("XRP AddTokenFlow (integration)", () => {
 
       await user.press(screen.getByTestId("xrp-review-limit"));
       const limitInput = await screen.findByTestId("xrp-limit-input");
+      mockStatus({ amount: makeNamedError("XrpTrustLimitZero") });
       await user.type(limitInput, "0");
 
       const limitZeroMessage = await screen.findByText("The limit must be above 0");
       expect(limitZeroMessage).toBeVisible();
       expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
+    });
+
+    it.each([
+      ["XrpAmountPrecisionExceeded", "123456789012345678901234", "The amount has too many digits"],
+      ["XrpTrustLimitTooHigh", "1".padEnd(98, "0"), "The limit is above the maximum"],
+    ])("blocks Confirm on %s on the Balance limit screen", async (errorName, typed, message) => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await user.press(screen.getByTestId("xrp-review-limit"));
+      const limitInput = await screen.findByTestId("xrp-limit-input");
+      mockStatus({ amount: makeNamedError(errorName) });
+      await user.paste(limitInput, typed);
+
+      const limitMessage = await screen.findByText(message);
+      expect(limitMessage).toBeVisible();
+      expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
+    });
+
+    it("shows why the limit can't be checked and blocks Confirm", async () => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await user.press(screen.getByTestId("xrp-review-limit"));
+      const limitInput = await screen.findByTestId("xrp-limit-input");
+      mockAccountBridge.getTransactionStatus.mockRejectedValue(makeNamedError("NetworkDown"));
+      await user.type(limitInput, "5");
+
+      const networkMessage = await screen.findByText("Sorry, internet seems to be down");
+      expect(networkMessage).toBeVisible();
+      expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
+    });
+
+    it("ignores a limit far longer than the maximum instead of checking it", async () => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await user.press(screen.getByTestId("xrp-review-limit"));
+      const limitInput = await screen.findByTestId("xrp-limit-input");
+      mockAccountBridge.getTransactionStatus.mockClear();
+      await user.paste(limitInput, "9".repeat(20_000));
+
+      expect(limitInput).toHaveDisplayValue("Maximum");
+      expect(mockAccountBridge.getTransactionStatus).not.toHaveBeenCalled();
     });
 
     it("blocks Confirm while the field is empty", async () => {
@@ -704,6 +829,21 @@ describe("XRP AddTokenFlow (integration)", () => {
           },
         },
       });
+    });
+
+    it("blocks Continue when the account is not activated and offers Get XRP", async () => {
+      mockStatus({ amount: makeNamedError("XrpAccountNotActivated", { amount: "1.2 XRP" }) });
+      const { user } = renderReview(xrpMptToken);
+
+      const notActivatedTitle = await screen.findByText("Your account isn't activated yet");
+      expect(notActivatedTitle).toBeVisible();
+      expect(screen.getByText(/Receive at least 1\.2 XRP to activate it/)).toBeVisible();
+      expect(getContinueButton()).toBeDisabled();
+
+      await user.press(screen.getByTestId("xrp-go-to-swap"));
+
+      const swapTarget = await screen.findByTestId("main-target");
+      expect(JSON.parse(swapTarget.props.children).params.screen).toBe(NavigatorName.Swap);
     });
 
     it("unblocks once the account gets funded", async () => {

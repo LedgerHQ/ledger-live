@@ -251,7 +251,7 @@ describe("XRP Manage assets", () => {
     const frozenIou = makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT);
     renderManageToken({ ...XRP_ACCOUNT, subAccounts: [frozenIou, XRP_MPT_TOKEN_ACCOUNT] });
 
-    const bannerTitle = await screen.findByText("Your RLUSD has been frozen");
+    const bannerTitle = await screen.findByText("RLUSD has been frozen");
 
     expect(bannerTitle).toBeVisible();
     expect(

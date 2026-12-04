@@ -1691,7 +1691,7 @@
     },
     "XrpTrustLimitTooHigh": {
       "title": "The limit is above the maximum",
-      "description": "Use Max to set the highest limit."
+      "description": "Tap Set to maximum to use the highest limit."
     },
     "XrpTrustSetUnchanged": {
       "title": "These settings are already in place",
@@ -9203,7 +9203,7 @@
           "title": "Select asset",
           "noResults": "No asset found",
           "noAssetsTitle": "No assets available",
-          "noAssetsText": "There are no assets currently available to add to this account.",
+          "noAssetsText": "You've already added all assets available on XRPL for this account.",
           "gotIt": "Got it",
           "loadError": "The token list couldn't load."
         },
@@ -9241,7 +9241,6 @@
       "tokenTypeInfo": "The standard used to issue this asset on XRPL.",
       "iou": "Trust Line",
       "mpt": "Multi-Purpose Token",
-      "issuer": "Issuer",
       "transferFee": "Issuer fee",
       "transferFeeInfo": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred.",
       "transferFeeUnavailable": "Couldn't load",
@@ -9254,11 +9253,16 @@
       "delete": "Remove",
       "removalPending": "Removal pending",
       "frozen": "This token is frozen",
-      "notAuthorized": "Your account isn't approved to send this token",
+      "notAuthorized": "Your balance must be 0 to remove this asset, and your account isn't approved to send it.",
       "frozenTag": "Frozen",
       "deleteBlocked": {
         "title": "Unable to remove {{ticker}}",
         "description": "Your balance must be 0 to remove this asset. Send or swap your remaining {{ticker}} first."
+      },
+      "deleteFeeError": {
+        "title": "Insufficient balance",
+        "description": "You need at least {{minimumAmount}} to remove this asset.",
+        "swap": "Go to swap"
       },
       "deleteConfirm": {
         "title": "Remove {{ticker}}?",
@@ -9303,10 +9307,10 @@
       "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
     },
     "frozenBanner": {
-      "title_one": "Your {{tickers}} has been frozen",
-      "title_other": "Your {{tickers}} have been frozen",
-      "description_one": "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
-      "description_other": "The issuers have frozen these assets. You can't use them until the freeze is lifted."
+      "title_one": "{{tickers}} has been frozen",
+      "title_other": "{{tickers}} have been frozen",
+      "description_one": "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted.",
+      "description_other": "The issuers have frozen these assets. You can't use or transfer them until the freeze is lifted."
     }
   },
   "stellar": {

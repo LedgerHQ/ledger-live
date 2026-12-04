@@ -1,13 +1,17 @@
 import { useCallback, useEffect } from "react";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { Account } from "@ledgerhq/types-live";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
-import { makeOptOutTransaction } from "@ledgerhq/live-common/families/xrp/tokens";
+import { getMinimumAmount, makeOptOutTransaction } from "@ledgerhq/live-common/families/xrp/tokens";
 import type { Transaction, XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
+import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { useLocale } from "~/context/Locale";
+import { navigateToSwapTab } from "~/screens/Swap/navigation/navigateToSwapTab";
 import { useSignAndBroadcast } from "../components/SignAndBroadcast/useSignAndBroadcast";
-import { useOwnerReserve } from "./useManageTokenViewModel";
+import { useOwnerReserve } from "../components/useTokenNetworkData";
 
 export type Props = Readonly<{
   account: Account;
@@ -19,6 +23,7 @@ export type Props = Readonly<{
 export function useDeleteTokenViewModel(props: Props) {
   const { account, tokenAccount, onSuccess, onDone } = props;
 
+  const navigation = useNavigation<NativeStackNavigationProp<BaseNavigatorStackParamList>>();
   const { locale } = useLocale();
   const ownerReserve = useOwnerReserve(account.currency.id);
 
@@ -37,7 +42,7 @@ export function useDeleteTokenViewModel(props: Props) {
     updateTransaction(tx => ({ ...tx }));
   }, [account, bridgeAccount, updateAccount, updateTransaction]);
 
-  const signAndBroadcast = useSignAndBroadcast({
+  const signAndBroadcast = useSignAndBroadcast<"blocked" | "confirm" | "feeError">({
     account,
     transaction,
     token: tokenAccount.token,
@@ -52,8 +57,28 @@ export function useDeleteTokenViewModel(props: Props) {
   // The confirmation shows refusals and preparation that may have changed since the failure
   const onRetry = useCallback(() => showStep("confirm"), [showStep]);
 
-  const statusErrors = Object.values(bridgeTransaction.status.errors);
-  const statusError = bridgeTransaction.bridgeError ?? statusErrors[0];
+  const { status } = bridgeTransaction;
+  const feeMinimum = getMinimumAmount(status.errors.amount);
+  const refusal = Object.entries(status.errors).find(
+    ([key]) => !(feeMinimum && key === "amount"),
+  )?.[1];
+  const statusError = bridgeTransaction.bridgeError ?? refusal;
+
+  const onContinue = useCallback(() => {
+    if (feeMinimum) {
+      showStep("feeError");
+      return;
+    }
+
+    signAndBroadcast.onSign();
+  }, [feeMinimum, showStep, signAndBroadcast]);
+
+  const onSwap = useCallback(() => {
+    navigateToSwapTab({
+      navigation,
+      params: { toCurrencyId: account.currency.id, toAccountId: account.id },
+    });
+  }, [account, navigation]);
 
   const isTransactionReady = !bridgeTransaction.bridgePending && !!transaction;
 
@@ -65,9 +90,11 @@ export function useDeleteTokenViewModel(props: Props) {
     ...signAndBroadcast,
     unlockedAmount,
     statusError,
+    feeMinimum,
     onSuccess,
     onRetry,
-    onContinue: signAndBroadcast.onSign,
+    onSwap,
+    onContinue,
     token: tokenAccount.token,
     isContinueDisabled: !isTransactionReady || !!statusError,
     isContinueLoading: bridgeTransaction.bridgePending,

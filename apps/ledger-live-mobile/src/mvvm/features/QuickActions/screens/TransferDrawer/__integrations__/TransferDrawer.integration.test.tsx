@@ -19,6 +19,13 @@ import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { TransferDrawerScope } from "~/reducers/transferDrawer";
 import type { useOpenReceiveDrawer } from "LLM/features/Receive";
 import type { useOpenSendFlow } from "LLM/features/Send/hooks/useOpenSendFlow";
+import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
+import {
+  XRP_ACCOUNT,
+  XRP_IOU_TOKEN_ACCOUNT,
+  XRP_MPT_TOKEN_ACCOUNT,
+  makeFrozenTokenAccount,
+} from "~/families/xrp/__mocks__/account.mock";
 
 const mockNavigate = jest.fn();
 const mockHandleOpenReceiveDrawer = jest.fn();
@@ -40,6 +47,11 @@ jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => ({
   useAccountBridgeMany: jest.fn((accounts: Account[]) =>
     accounts.map(() => ({ isAccountEmpty: () => false })),
   ),
+}));
+
+jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
+  getXrpEnabledTokenStandards: jest.fn(),
 }));
 
 jest.mock("@react-navigation/native", () => ({
@@ -494,6 +506,37 @@ describe("TransferDrawer account scope", () => {
       expect(findAction(result, "receive").disabled).toBe(true);
       findAction(result, "receive").onPress();
       expect(mockOpenReceiveForAccount).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("frozen XRPL token", () => {
+    const frozenIou = makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT);
+    const xrpWithFrozenIou = (xrpSpendable: number, otherTokens: TokenAccount[] = []): Account => ({
+      ...withSpendable(XRP_ACCOUNT, xrpSpendable),
+      subAccounts: [withSpendable(frozenIou, 5), ...otherTokens],
+    });
+
+    beforeEach(() => {
+      jest.mocked(getXrpEnabledTokenStandards).mockReturnValue(["iou", "mpt"]);
+    });
+
+    it("is missing from the send picker", () => {
+      const { result } = renderForAccount(
+        xrpWithFrozenIou(1, [withSpendable(XRP_MPT_TOKEN_ACCOUNT, 3)]),
+      );
+
+      act(() => findAction(result, "send").onPress());
+
+      expect(result.current.assetPicker.rows.map(row => row.id)).toEqual([
+        XRP_ACCOUNT.currency.id,
+        XRP_MPT_TOKEN_ACCOUNT.token.id,
+      ]);
+    });
+
+    it("disables send when the account's only funds are in the frozen token", () => {
+      const { result } = renderForAccount(xrpWithFrozenIou(0));
+
+      expect(findAction(result, "send").disabled).toBe(true);
     });
   });
 

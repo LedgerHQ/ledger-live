@@ -16,6 +16,9 @@ import { useBalanceHistoryWithCountervalue } from "~/hooks/portfolio";
 import Delta from "./Delta";
 import { useAccountName } from "~/reducers/wallet";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
+import { Box as LumenBox, Tag } from "@ledgerhq/lumen-ui-rnative";
+import { useTranslation } from "~/context/Locale";
+import { getAssetTagI18nKey } from "~/utils/getAssetTagI18nKey";
 
 type Props = {
   account: TokenAccount;
@@ -39,8 +42,10 @@ function SubAccountRow({
   useCounterValue,
   testID,
 }: Props) {
+  const { t } = useTranslation();
   const currency = getAccountCurrency(account);
   const name = useAccountName(account);
+  const tagKey = getAssetTagI18nKey(account, parentAccount);
   const unit = useAccountUnit(account);
   const range = useSelector(selectedTimeRangeSelector);
   const { countervalueChange, cryptoChange } = useBalanceHistoryWithCountervalue({
@@ -74,9 +79,14 @@ function SubAccountRow({
             <CurrencyIcon size={32} currency={currency} />
           </Box>
           <Box ml={6} flex={1}>
-            <Text variant={"large"} fontWeight={"semiBold"} color={"neutral.c100"}>
-              {name}
-            </Text>
+            <LumenBox lx={{ flexDirection: "row", alignItems: "center", gap: "s8" }}>
+              <Text variant={"large"} fontWeight={"semiBold"} color={"neutral.c100"} flexShrink={1}>
+                {name}
+              </Text>
+              {tagKey ? (
+                <Tag appearance="gray" size="sm" label={t(tagKey)} testID={`${testID}-tag`} />
+              ) : null}
+            </LumenBox>
             <Text variant={"body"} fontWeight={"medium"} color={"neutral.c80"}>
               <CurrencyUnitValue showCode unit={unit} value={account.balance} />
             </Text>

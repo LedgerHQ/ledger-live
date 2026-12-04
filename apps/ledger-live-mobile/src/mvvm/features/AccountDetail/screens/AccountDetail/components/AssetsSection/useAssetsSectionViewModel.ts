@@ -22,6 +22,8 @@ import {
 import type { Asset } from "~/types/asset";
 import { getAccountTrackingFacts } from "../../../../utils/accountTracking";
 import { buildAccountAssets } from "../../../../utils/buildAccountAssets";
+import { useTranslation } from "~/context/Locale";
+import { getAssetTagI18nKey } from "~/utils/getAssetTagI18nKey";
 
 type AddAssetAction = ((
   navigation: NativeStackNavigationProp<ParamListBase>,
@@ -42,6 +44,7 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsEnabledSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const { t } = useTranslation();
 
   const assets = useMemo(
     () =>
@@ -49,8 +52,12 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
         hideEmptyTokenAccounts,
         blacklistedTokenIds: new Set(blacklistedTokenIds),
         calculateCountervalue,
+        getTag: shownAccount => {
+          const tagKey = getAssetTagI18nKey(shownAccount, account);
+          return tagKey ? t(tagKey) : undefined;
+        },
       }),
-    [account, hideEmptyTokenAccounts, blacklistedTokenIds, calculateCountervalue],
+    [account, hideEmptyTokenAccounts, blacklistedTokenIds, calculateCountervalue, t],
   );
 
   const addAssetAction = (perFamilyAddAssetAction as Record<string, AddAssetAction | undefined>)[

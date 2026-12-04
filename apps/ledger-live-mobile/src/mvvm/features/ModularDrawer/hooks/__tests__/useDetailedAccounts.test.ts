@@ -4,7 +4,21 @@ import { mockEthCryptoCurrency } from "@ledgerhq/live-common/modularDrawer/__moc
 import { ETH_ACCOUNT } from "@ledgerhq/live-common/modularDrawer/__mocks__/accounts.mock";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import BigNumber from "bignumber.js";
+import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
+import type { Account } from "@ledgerhq/types-live";
 import { State } from "~/reducers/types";
+import {
+  XRP_ACCOUNT,
+  XRP_IOU_TOKEN_ACCOUNT,
+  makeFrozenTokenAccount,
+  overrideWithAccounts,
+} from "~/families/xrp/__mocks__/account.mock";
+import { xrpIouToken, xrpTestnetCurrency } from "~/families/xrp/__mocks__/currency.mock";
+
+jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
+  getXrpEnabledTokenStandards: jest.fn(),
+}));
 
 describe("useDetailedAccounts", () => {
   it("should return an empty list when no accounts exist for the asset", () => {
@@ -58,6 +72,43 @@ describe("useDetailedAccounts", () => {
         result.current.accounts[1].account.balance,
       ),
     ).toBe(true);
+  });
+
+  describe("a frozen XRPL token", () => {
+    const frozenHolder: Account = {
+      ...XRP_ACCOUNT,
+      subAccounts: [makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT)],
+    };
+    const openHolderBase = genAccount("xrp-2", { currency: xrpTestnetCurrency });
+    const openHolder: Account = {
+      ...openHolderBase,
+      subAccounts: [{ ...XRP_IOU_TOKEN_ACCOUNT, parentId: openHolderBase.id }],
+    };
+    const withHolders = overrideWithAccounts(frozenHolder, openHolder);
+
+    beforeEach(() => {
+      jest.mocked(getXrpEnabledTokenStandards).mockReturnValue(["iou", "mpt"]);
+    });
+
+    it("is left out of the send flow", () => {
+      const { result } = renderHook(
+        () => useDetailedAccounts(xrpIouToken, "send", "test_source", undefined),
+        { overrideInitialState: withHolders },
+      );
+
+      expect(result.current.accounts.map(({ account }) => account.id)).toEqual([openHolder.id]);
+    });
+
+    it("stays in other flows", () => {
+      const { result } = renderHook(
+        () => useDetailedAccounts(xrpIouToken, "receive", "test_source", undefined),
+        { overrideInitialState: withHolders },
+      );
+
+      expect(result.current.accounts.map(({ account }) => account.id).sort()).toEqual(
+        [frozenHolder.id, openHolder.id].sort(),
+      );
+    });
   });
 
   it("should forward account and parentAccount to onAccountSelected", () => {
