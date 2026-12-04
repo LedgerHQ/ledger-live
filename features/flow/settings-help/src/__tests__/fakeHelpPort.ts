@@ -10,6 +10,7 @@ export function createFakeHelpPort(): DesktopHelpPort & {
   clearCache: jest.Mock;
   resetApp: jest.Mock;
   viewUserData: jest.Mock;
+  launchOnboarding: jest.Mock;
 } {
   return {
     platform: "desktop",
@@ -17,6 +18,7 @@ export function createFakeHelpPort(): DesktopHelpPort & {
     clearCache: jest.fn().mockResolvedValue(undefined),
     resetApp: jest.fn().mockResolvedValue(undefined),
     viewUserData: jest.fn(),
+    launchOnboarding: jest.fn(),
   };
 }
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { Route, Routes } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
 import { track, trackPage } from "@shared/analytics";
 import { LinkingProvider } from "@shared/linking";
 import { SettingsRoute } from "LLD/features/Settings";
@@ -33,6 +33,11 @@ jest.mock("~/renderer/modals/ResetFallbackModal", () => {
   };
 });
 
+function LocationProbe() {
+  const { pathname } = useLocation();
+  return <span data-testid="location">{pathname}</span>;
+}
+
 type FlagOverrides = Parameters<typeof withFlagOverrides>[0];
 
 function renderHelp(flags: FlagOverrides = {}) {
@@ -45,6 +50,7 @@ function renderHelp(flags: FlagOverrides = {}) {
           element={<SettingsRoute legacySettings={<span>Legacy settings</span>} />}
         />
       </Routes>
+      <LocationProbe />
     </LinkingProvider>,
     {
       initialRoute: "/settings/help",
@@ -104,10 +110,22 @@ describe("Help page actions", () => {
     expect(files.openUserDataDirectory).toHaveBeenCalledTimes(1);
   });
 
-  it("has no device setup row, as My Wallet already offers it", () => {
-    renderHelp();
+  it("launches the onboarding", async () => {
+    const { user } = renderHelp();
 
-    expect(screen.queryByTestId("settings-help-launchOnboarding")).toBeNull();
+    await user.click(screen.getByTestId("settings-help-launchOnboarding-button"));
+
+    expect(screen.getByTestId("location")).toHaveTextContent("/onboarding");
+  });
+
+  it("launches the lazy onboarding when the wallet flag asks for it", async () => {
+    const { user } = renderHelp({
+      lwdWallet40: { enabled: true, params: { lazyOnboarding: true } },
+    });
+
+    await user.click(screen.getByTestId("settings-help-launchOnboarding-button"));
+
+    expect(screen.getByTestId("location")).toHaveTextContent("/onboarding/select-device");
   });
 });
 
@@ -145,6 +163,14 @@ describe("Help page tracking", () => {
     await user.click(screen.getByRole("button", { name }));
 
     expect(jest.mocked(track).mock.calls).toEqual([helpButton(button)]);
+  });
+
+  it("keeps the launch onboarding event, which the tracking plan does not replace", async () => {
+    const { user } = renderHelp();
+
+    await user.click(screen.getByTestId("settings-help-launchOnboarding-button"));
+
+    expect(jest.mocked(track).mock.calls).toEqual([["Launch Onboarding from Settings"]]);
   });
 });
 
