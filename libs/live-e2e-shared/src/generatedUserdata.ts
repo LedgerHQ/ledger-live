@@ -113,14 +113,17 @@ export function getGeneratedAddress(account: Account | TokenAccount): string | n
   return address ?? null;
 }
 
-/** Any generated account of the same currency and derivation mode shares the seed identifier. */
+/** Generated accounts of one currency and derivation mode share a seed identifier. */
 export function getGeneratedSeedIdentifier(account: Account | TokenAccount): string | null {
   if (account.currency.id.includes("/")) return null;
   const accounts = loadCoinFile(account)?.data?.accounts;
   if (!Array.isArray(accounts)) return null;
   const derivationMode = account.derivationMode ?? "";
   const sameSeedPath = accounts.find(
-    e => (e.data.derivationMode ?? "") === derivationMode && e.data.seedIdentifier,
+    e =>
+      e.data.currencyId === account.currency.id &&
+      (e.data.derivationMode ?? "") === derivationMode &&
+      e.data.seedIdentifier,
   );
   return sameSeedPath?.data.seedIdentifier ?? null;
 }

@@ -77,6 +77,7 @@ export class HistoryPage extends AppPage {
       .first();
 
     await expect(this.operationRows.first()).toBeVisible();
+    await this.historyScrollContainer.evaluate(node => node.scrollTo(0, 0));
     await expect
       .poll(
         async () => {
