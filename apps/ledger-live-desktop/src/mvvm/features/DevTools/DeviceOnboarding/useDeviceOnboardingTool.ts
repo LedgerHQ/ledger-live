@@ -6,8 +6,7 @@ import {
   type OnboardingInspectionEvent,
 } from "@features/platform-device-onboarding";
 import { getDeviceManagementKit } from "@ledgerhq/live-dmk-desktop";
-import { useResumeAfterReconnect } from "LLD/features/DeviceOnboarding/hooks/useResumeAfterReconnect";
-import { useFirmwareUpdateHandoverAdapter } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
+import { useDeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
 import { createDeviceOnboardingConnector } from "LLD/features/DeviceOnboarding/utils/deviceConnector";
 import { createDeviceOnboardingPorts } from "LLD/features/DeviceOnboarding/utils/ports";
 import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
@@ -41,18 +40,7 @@ export function useDeviceOnboardingToolSession() {
     flags,
     inspect,
   });
-  useFirmwareUpdateHandoverAdapter({
-    device: session.liveDevice,
-    machineState: session.state,
-    currentSessionId: session.device?.sessionId ?? null,
-    send: session.send,
-    onReconnectRequired: session.reconnectAfterUpdate,
-  });
-  useResumeAfterReconnect({
-    machineState: session.state,
-    hasSession: session.device !== null,
-    send: session.send,
-  });
+  useDeviceOnboardingRunHost(session);
   const toolState = useDeviceOnboardingToolState({
     snapshot: session.snapshot,
     portsRef: session.portsRef,

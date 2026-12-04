@@ -1,6 +1,6 @@
 import { renderHook } from "tests/testSetup";
 import { useDeviceOnboardingRun } from "@features/platform-device-onboarding";
-import { useFirmwareUpdateHandoverAdapter } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
+import { useDeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
 import { createDeviceOnboardingConnector } from "LLD/features/DeviceOnboarding/utils/deviceConnector";
 import { createDeviceOnboardingPorts } from "LLD/features/DeviceOnboarding/utils/ports";
 import { useDeviceOnboardingToolSession } from "./useDeviceOnboardingTool";
@@ -29,8 +29,8 @@ jest.mock("@ledgerhq/live-dmk-desktop", () => ({
   getDeviceManagementKit: () => dmk,
 }));
 
-jest.mock("LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter", () => ({
-  useFirmwareUpdateHandoverAdapter: jest.fn(),
+jest.mock("LLD/hooks/useDeviceOnboardingRunHost", () => ({
+  useDeviceOnboardingRunHost: jest.fn(),
 }));
 
 jest.mock("LLD/features/DeviceOnboarding/utils/deviceConnector", () => ({
@@ -62,16 +62,10 @@ describe("useDeviceOnboardingToolSession", () => {
     );
   });
 
-  it("hands the OS update over to the desktop update flow", () => {
+  it("runs the desktop wiring around the session through the run host", () => {
     renderHook(() => useDeviceOnboardingToolSession());
 
-    expect(useFirmwareUpdateHandoverAdapter).toHaveBeenCalledWith({
-      device: liveDevice,
-      machineState: "checks.firmwareUpdateDelegated",
-      currentSessionId: "session-1",
-      send: session.send,
-      onReconnectRequired: session.reconnectAfterUpdate,
-    });
+    expect(useDeviceOnboardingRunHost).toHaveBeenCalledWith(session);
   });
 
   it("lets the tool watch every machine update from the actor's creation", () => {

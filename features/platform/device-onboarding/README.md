@@ -125,7 +125,7 @@ goes away. It imports no transport, no navigation and no `live-dmk-*`. The host 
 | `flags` | `offerSync`, `connectSeededDevice` and `connectUnseededDevice`: the machine input flags, read by the host from its feature flag |
 
 The hook is generic over the host's device type, which only needs the fields of `OnboardingDevice`.
-A connection to another Ledger than the last one the run accepted (another device id or model, an OS update reboot included) discards the machine and starts a new one. The same Ledger on a new session keeps it. After a lost transport the machine waits in `awaitingSession`: the host sends `SESSION_READY` once the replacement session is watched.
+A connection to another Ledger than the last one the run accepted (another device id or model, an OS update reboot included) discards the machine and starts a new one. The same Ledger on a new session keeps it. After a lost transport the machine waits in `awaitingSession`: the host sends `SESSION_READY` once the replacement session is watched: `useResumeAfterReconnect` sends it as soon as `sendableEvents` offers it.
 `isRebootedDevice` says whether a connection is the same device after an OS update. Its BLE name
 rule (an old "Ledger … 1A2B" matches the new "1A2B") mirrors `matchDeviceByName` in `live-dmk-mobile`,
 which this package cannot import: change both together.
@@ -208,7 +208,8 @@ How each host wires it:
 - **Mobile** (`LLM/features/DeviceOnboarding`): `hooks/useDeviceOnboarding.ts` calls
   `useDeviceOnboardingRun` with a connector (`utils/deviceConnector.ts`, on `connectDevice` of
   `live-dmk-mobile`), a ports factory (`utils/ports.ts`, BLE and HID transports), `useLeaveOnboarding`
-  as the exit action and the `deviceOnboarding` flag. `hooks/useResumeAfterReconnect.ts` sends `SESSION_READY` after a lost session is replaced. `hooks/useFirmwareUpdateHandoverAdapter.ts` adapts
+  as the exit action and the `deviceOnboarding` flag.
+  `hooks/useFirmwareUpdateHandoverAdapter.ts` adapts
   `useFirmwareUpdateHandover` to `useGetLatestAvailableFirmware`, the `FirmwareUpdate` screen and
   `useFocusEffect`. `DeviceOnboardingProvider` shares the session with the screens, and the funnel
   reads the machine through the helpers of this package (`asChecksState`, `isFirmwareUpdateDelegated`).
@@ -217,8 +218,8 @@ How each host wires it:
   ports factory (`utils/ports.ts`). The QA screen runs it inside `DeviceOnboardingQaTool` of
   `@features/flow-settings-debug` and passes the desktop wiring as the `useRunHost` of its port.
   `hooks/useFirmwareUpdateHandoverAdapter.ts` adapts `useFirmwareUpdateHandover` to
-  `useGetLatestAvailableFirmware` and the `UpdateFirmwareModal` drawer, and
-  `hooks/useResumeAfterReconnect.ts` sends `SESSION_READY` once a lost session is replaced.
+  `useGetLatestAvailableFirmware` and the `UpdateFirmwareModal` drawer. `useDeviceOnboardingRunHost`
+  (`LLD/hooks`) calls it and `useResumeAfterReconnect` for both desktop hosts.
 
 ## Validation
 

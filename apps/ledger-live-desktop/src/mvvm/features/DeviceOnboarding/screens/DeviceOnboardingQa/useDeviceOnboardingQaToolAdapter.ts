@@ -6,13 +6,11 @@ import {
   type DeviceOnboardingQaToolPort,
   type MachineInputs,
 } from "@features/flow-settings-debug/web";
-import type { OnboardingRun } from "@features/platform-device-onboarding";
 import { flagRegistry } from "@shared/feature-flags";
 import { useSelector } from "LLD/hooks/redux";
 import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
-import { useFirmwareUpdateHandoverAdapter } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
-import { useResumeAfterReconnect } from "LLD/features/DeviceOnboarding/hooks/useResumeAfterReconnect";
+import { useDeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
 import { createDeviceOnboardingConnector } from "../../utils/deviceConnector";
 import { createDeviceOnboardingPorts } from "../../utils/ports";
 
@@ -30,22 +28,6 @@ function toMachineInputs(params: DeviceOnboardingParams | undefined): MachineInp
     connectSeededDevice: params?.connectSeededDevice ?? false,
     connectUnseededDevice: params?.connectUnseededDevice ?? false,
   };
-}
-
-/** The OS update goes to the update drawer, and a replacement session resumes the run. */
-function useDesktopRunHost(run: OnboardingRun<Device>) {
-  useResumeAfterReconnect({
-    machineState: run.state,
-    hasSession: run.device !== null,
-    send: run.send,
-  });
-  useFirmwareUpdateHandoverAdapter({
-    device: run.liveDevice,
-    machineState: run.state,
-    currentSessionId: run.device?.sessionId ?? null,
-    send: run.send,
-    onReconnectRequired: run.reconnectAfterUpdate,
-  });
 }
 
 export function useDeviceOnboardingQaToolAdapter(): DeviceOnboardingQaToolPort<Device> {
@@ -70,7 +52,7 @@ export function useDeviceOnboardingQaToolAdapter(): DeviceOnboardingQaToolPort<D
       createPorts: createDeviceOnboardingPorts,
       initialMachineInputs,
       isReadOnly,
-      useRunHost: useDesktopRunHost,
+      useRunHost: useDeviceOnboardingRunHost,
     }),
     [dmk, connector, initialMachineInputs, isReadOnly],
   );
