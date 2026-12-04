@@ -11,7 +11,7 @@ import {
   type RouteProp,
 } from "@react-navigation/native";
 import { getDeviceModel } from "@ledgerhq/devices";
-import { useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
+import { DiscoveryErrorTypes, useDeviceManagementKit } from "@ledgerhq/live-dmk-mobile";
 import {
   type ChecksTracking,
   type ReconnectSheetProps,
@@ -897,6 +897,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     expectedDevice: onboarding.liveDevice,
     connect: device => connect(device.deviceId),
     connectionPending: onboarding.status === "connecting" && onboarding.error === null,
+    requiresUserRetry: onboarding.error === DiscoveryErrorTypes.BluetoothDisabledPromptable,
   });
   const phase = phaseOf(
     shownState,

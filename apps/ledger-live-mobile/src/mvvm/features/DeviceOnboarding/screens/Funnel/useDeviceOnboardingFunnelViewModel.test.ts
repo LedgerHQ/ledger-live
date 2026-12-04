@@ -944,7 +944,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(connect).toHaveBeenCalledTimes(2);
   });
 
-  it("should keep the checks and offer to try again on an error that needs the user when the device switches off after returning from an OS update", () => {
+  it("should wait for manual retry when the Bluetooth prompt was cancelled after an OS update", () => {
     const connect = jest.fn();
     useSession.mockReturnValue(session({ state: "readingState", context: returningContext }));
     const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
@@ -963,18 +963,14 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
 
     expect(model.powerOnSheet).toBeNull();
     expect(model.reconnectSheet?.connection?.state).toBe("failed");
-    expect(connect).toHaveBeenCalledTimes(1);
-
     act(() => {
       jest.advanceTimersByTime(10_000);
     });
-    expect(connect.mock.calls.length).toBeGreaterThan(1);
-    expect(connect).toHaveBeenLastCalledWith("device-id");
+    expect(connect).not.toHaveBeenCalled();
 
-    const callsBeforeRetry = connect.mock.calls.length;
     act(() => model.reconnectSheet?.connection?.retry());
 
-    expect(connect.mock.calls.length).toBe(callsBeforeRetry + 1);
+    expect(connect).toHaveBeenCalledTimes(1);
     expect(connect).toHaveBeenLastCalledWith("device-id");
   });
 
@@ -1245,10 +1241,25 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       expect(connect).toHaveBeenCalledTimes(1);
     });
 
-    it("should keep retrying an error that opens a system prompt while the checks stay up", () => {
+    it("should not reopen the Bluetooth prompt automatically if the user cancels it", () => {
       const { result, connect, poweredOff } = switchOff();
 
       poweredOff("bluetooth-disabled-promptable");
+      act(() => jest.advanceTimersByTime(10_000));
+
+      const connection = checksModel(result.current).reconnectSheet?.connection;
+      expect(connection?.state).toBe("failed");
+      expect(connect).toHaveBeenCalledTimes(1);
+
+      act(() => connection?.retry());
+      expect(connect).toHaveBeenCalledTimes(2);
+      expect(connect).toHaveBeenLastCalledWith("device-id");
+    });
+
+    it("should still retry other interactive errors automatically", () => {
+      const { result, connect, poweredOff } = switchOff();
+
+      poweredOff("ble-pairing-refused");
       act(() => {
         jest.advanceTimersByTime(2_000);
       });

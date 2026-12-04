@@ -83,6 +83,31 @@ describe("useReconnectWhileDeviceOff", () => {
     expect(connect).toHaveBeenCalledTimes(2);
   });
 
+  it("should only connect on manual retry when retries require user interaction", () => {
+    const { connect, result } = renderReconnect({ requiresUserRetry: true });
+
+    act(() => jest.advanceTimersByTime(reconnectRetryDelayMs * 2));
+    expect(connect).not.toHaveBeenCalled();
+
+    act(() => result.current.retry());
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect).toHaveBeenLastCalledWith(expectedDevice);
+
+    act(() => jest.advanceTimersByTime(reconnectRetryDelayMs * 2));
+    expect(connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not carry a manual retry into the next disconnect", () => {
+    const { connect, result, update } = renderReconnect();
+
+    act(() => result.current.retry());
+    expect(connect).toHaveBeenCalledTimes(2);
+
+    update({ deviceOff: false });
+    update({ requiresUserRetry: true });
+    expect(connect).toHaveBeenCalledTimes(2);
+  });
+
   it("should stop as soon as the device is back", () => {
     const { connect, update } = renderReconnect();
 

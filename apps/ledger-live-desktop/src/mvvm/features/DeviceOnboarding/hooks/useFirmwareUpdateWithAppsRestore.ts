@@ -51,7 +51,7 @@ type RestoreSession = Readonly<{
   apps: readonly string[];
   pending: readonly string[];
   failed: readonly string[];
-  expectedDevice: Device | null;
+  expectedDevice: Device;
 }>;
 
 type Session =
@@ -159,7 +159,7 @@ export function useFirmwareUpdateWithAppsRestore({
             apps: appNames,
             pending: appNames,
             failed: noApps,
-            expectedDevice: deviceRef.current,
+            expectedDevice: deviceRef.current ?? target,
           });
           return;
         }

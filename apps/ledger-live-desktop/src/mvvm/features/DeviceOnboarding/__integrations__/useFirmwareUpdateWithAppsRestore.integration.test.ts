@@ -471,20 +471,23 @@ describe("useFirmwareUpdateWithAppsRestore install failure with the real action"
     );
   });
 
-  it("should stop with a retryable error when the device does not come back in 30 s", async () => {
+  it("should keep the reconnect target and allow retry when unplugged before closing the update", async () => {
     const onReturn = jest.fn();
     let currentDevice: Device | null = device;
     const hook = renderHook(() =>
       useFirmwareUpdateWithAppsRestore({ device: currentDevice, connect: mockConnect }),
     );
     await openAndListApps(hook.result, ["Bitcoin"], onReturn);
-    await completeUpdate();
+    act(() => drawerProps().setFirmwareUpdateCompleted(true));
+    currentDevice = null;
+    hook.rerender();
 
     jest.useFakeTimers();
     try {
-      currentDevice = null;
-      hook.rerender();
+      act(() => drawerProps().onDrawerClose());
       expect(hook.result.current.phase).toBe("reconnecting");
+      expect(mockConnect).toHaveBeenCalledTimes(1);
+      expect(mockConnect).toHaveBeenLastCalledWith(device);
 
       act(() => {
         jest.advanceTimersByTime(30_000);

@@ -8,6 +8,7 @@ export type ReconnectWhileDeviceOffInput<TDevice> = Readonly<{
   expectedDevice: TDevice | null;
   connect: (expectedDevice: TDevice) => void;
   connectionPending?: boolean;
+  requiresUserRetry?: boolean;
 }>;
 
 export type ReconnectWhileDeviceOff = Readonly<{
@@ -20,20 +21,26 @@ export function useReconnectWhileDeviceOff<TDevice>({
   expectedDevice,
   connect,
   connectionPending = false,
+  requiresUserRetry = false,
 }: ReconnectWhileDeviceOffInput<TDevice>): ReconnectWhileDeviceOff {
   const connectRef = useRef(connect);
   const expectedDeviceRef = useRef(expectedDevice);
   const connectionPendingRef = useRef(connectionPending);
+  const requiresUserRetryRef = useRef(requiresUserRetry);
   const [attempt, setAttempt] = useState(0);
   const [timedOutAttempt, setTimedOutAttempt] = useState<number | null>(null);
 
-  if (!deviceOff && timedOutAttempt !== null) setTimedOutAttempt(null);
+  if (!deviceOff) {
+    if (attempt !== 0) setAttempt(0);
+    if (timedOutAttempt !== null) setTimedOutAttempt(null);
+  }
 
   useEffect(() => {
     connectRef.current = connect;
     expectedDeviceRef.current = expectedDevice;
     connectionPendingRef.current = connectionPending;
-  }, [connect, connectionPending, expectedDevice]);
+    requiresUserRetryRef.current = requiresUserRetry;
+  }, [connect, connectionPending, expectedDevice, requiresUserRetry]);
 
   const reconnectNow = useCallback(() => {
     const target = expectedDeviceRef.current;
@@ -44,9 +51,11 @@ export function useReconnectWhileDeviceOff<TDevice>({
     if (!deviceOff) return;
 
     const deadline = Date.now() + reconnectTimeoutMs;
-    reconnectNow();
+    if (attempt > 0 || !requiresUserRetryRef.current) reconnectNow();
     const interval = setInterval(() => {
-      if (!connectionPendingRef.current && Date.now() < deadline) reconnectNow();
+      if (!requiresUserRetryRef.current && !connectionPendingRef.current && Date.now() < deadline) {
+        reconnectNow();
+      }
     }, reconnectRetryDelayMs);
     const timeout = setTimeout(() => {
       clearInterval(interval);
