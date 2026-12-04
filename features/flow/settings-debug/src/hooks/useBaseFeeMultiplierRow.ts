@@ -14,7 +14,7 @@ function parseMultiplier(text: string): number | undefined {
   return isInRange ? multiplier : undefined;
 }
 
-/** The `EIP1559_BASE_FEE_MULTIPLIER` row: a decimal typed in a field, written on Apply. */
+/** The `EIP1559_BASE_FEE_MULTIPLIER` row: a decimal in a full-width field, written on Apply. */
 export function useBaseFeeMultiplierRow(
   port: SettingsDebugPort,
   labels: SettingsDebugLabels,
@@ -38,8 +38,7 @@ export function useBaseFeeMultiplierRow(
       id: "eip1559BaseFeeMultiplier",
       title: labels.eip1559BaseFeeMultiplier.title,
       description: labels.eip1559BaseFeeMultiplier.description,
-      trailing: {
-        type: "textInput",
+      field: {
         value: text,
         placeholder: labels.eip1559BaseFeeMultiplier.placeholder,
         onValueChange: setDraft,

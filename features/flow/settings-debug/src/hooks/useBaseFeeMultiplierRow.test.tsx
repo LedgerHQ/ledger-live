@@ -10,9 +10,9 @@ function renderRow(eip1559BaseFeeMultiplier = 1.6) {
     wrapper: I18nWrapper,
   });
   const field = () => {
-    const { trailing } = result.current;
-    if (trailing?.type !== "textInput") throw new Error(`expected a field, got ${trailing?.type}`);
-    return trailing;
+    const { field: rowField } = result.current;
+    if (!rowField) throw new Error("expected a field");
+    return rowField;
   };
   const type = (text: string) => act(() => field().onValueChange(text));
   const apply = () => act(() => field().submit.onSelect());

@@ -78,7 +78,7 @@ on mobile), `forceProvider` (`FORCE_PROVIDER`, a stepper; the app also sets the 
 Device Management Kit), `eip1559MinimumFeesGate` (`EIP1559_MINIMUM_FEES_GATE`, shown as a
 "Deactivate" switch), `eip1559PriorityFeeLowerGate` (`EIP1559_PRIORITY_FEE_LOWER_GATE`, a ratio the
 row steps as a percentage), `eip1559BaseFeeMultiplier` (`EIP1559_BASE_FEE_MULTIPLIER`, a decimal
-from 0 to 10 typed in a field and written on Apply) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
+from 0 to 10 typed in a full-width field and written on Apply) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
 
 `values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
 JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
