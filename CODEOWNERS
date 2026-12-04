@@ -793,6 +793,8 @@ features/platform/observability-redaction/            @ledgerhq/platform
 /domain/entity/currency-fiat/                            @ledgerhq/platform
 /domain/entity/currency-unit/                            @ledgerhq/platform
 /domain/entity/derivation/                               @ledgerhq/platform
+/domain/entity/derivation-mode/                          @ledgerhq/platform
+/domain/entity/derivation-path/                          @ledgerhq/platform
 /domain/entity/market-countervalues/                     @ledgerhq/platform
 /domain/entity/network/                                  @ledgerhq/platform
 /domain/entity/wallet-sync/                              @ledgerhq/platform
