@@ -1,5 +1,5 @@
 import React from "react";
-import { screen, userEvent } from "@testing-library/react-native";
+import { screen, userEvent, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import {
   AGENT_PROFILES_URL,
@@ -121,6 +121,16 @@ describe("Agents (Native)", () => {
 
     expect(onCopyPrompt).toHaveBeenCalledWith(buildAgentSetupPrompt(AGENT_APP_URL));
     expect(onCopyPrompt).toHaveBeenCalledTimes(1);
+  });
+
+  it("should keep the empty state actions in a scroll view for small screens", async () => {
+    listProfiles.mockImplementation(() => HttpResponse.json([]));
+    renderAgents();
+
+    const emptyState = await screen.findByTestId("agent-intent-empty");
+
+    expect(within(emptyState).getByTestId("agent-intent-copy-prompt")).toBeVisible();
+    expect(within(emptyState).getByTestId("agent-intent-how-it-works")).toBeVisible();
   });
 
   it("should open the guide from the empty state", async () => {
