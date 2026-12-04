@@ -9,6 +9,7 @@ import {
 import {
   mockAgentIntentRecord,
   mockEvmSendOperation,
+  mockSolanaSendOperation,
   mockSwapOperation,
 } from "@domain/entity-agent-intent/schema.mock";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
@@ -54,7 +55,7 @@ describe("IntentRequest (Native)", () => {
 
     expect(await screen.findByText("1 ETH")).toBeVisible();
     expect(screen.getByText("1,643.31 USDC")).toBeVisible();
-    expect(screen.getByText("with One Inch")).toBeVisible();
+    expect(screen.getByText("with 1inch")).toBeVisible();
     expect(screen.getByTestId("agent-intent-provider-icon")).toBeVisible();
     expect(screen.getAllByText("0x71C7656EC7ab88b098defB751B7401B5f6d8976F")).toHaveLength(2);
   });
@@ -70,6 +71,7 @@ describe("IntentRequest (Native)", () => {
     const { onTitleChange } = renderRequest();
 
     await waitFor(() => expect(onTitleChange).toHaveBeenCalledWith("Swap request"));
+    expect(onTitleChange).toHaveBeenCalledTimes(1);
   });
 
   it("should show a send with its recipient", async () => {
@@ -86,6 +88,36 @@ describe("IntentRequest (Native)", () => {
     expect(screen.getByText("To 0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF")).toBeVisible();
     expect(screen.queryByTestId("agent-intent-request-receive")).toBeNull();
     await waitFor(() => expect(onTitleChange).toHaveBeenCalledWith("Send request"));
+    expect(onTitleChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show EVM addresses with 0x, as the device does", async () => {
+    getIntent.mockImplementation(() =>
+      HttpResponse.json(
+        mockAgentIntentRecord({
+          intent: mockEvmSendOperation({
+            sender: "71c7656ec7ab88b098defb751b7401b5f6d8976f",
+            recipient: "2b5ad5c4795c026514f8317c7a215e218dccd6cf",
+          }),
+        }),
+      ),
+    );
+    renderRequest();
+
+    expect(await screen.findByText("0x71c7656ec7ab88b098defb751b7401b5f6d8976f")).toBeVisible();
+    expect(screen.getByText("To 0x2b5ad5c4795c026514f8317c7a215e218dccd6cf")).toBeVisible();
+  });
+
+  it("should show the memo of a send", async () => {
+    getIntent.mockImplementation(() =>
+      HttpResponse.json(
+        mockAgentIntentRecord({ intent: mockSolanaSendOperation({ memo: "Invoice 42" }) }),
+      ),
+    );
+    renderRequest();
+
+    expect(await screen.findByText("Memo: Invoice 42")).toBeVisible();
+    expect(screen.getByText("To 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM")).toBeVisible();
   });
 
   it("should say so when the request is of a kind the app does not know", async () => {
@@ -126,5 +158,17 @@ describe("IntentRequest (Native)", () => {
     await user.press(screen.getByText("Try again"));
 
     expect(await screen.findByText("1,643.31 USDC")).toBeVisible();
+  });
+
+  it("should show a placeholder while it retries", async () => {
+    getIntent.mockImplementationOnce(() => agentIntentErrorResponse(500, "Boom"));
+    const user = userEvent.setup();
+    renderRequest();
+    await screen.findByText("Try again");
+    server.use(http.get(AGENT_INTENT_URL, () => new Promise<never>(() => undefined)));
+
+    await user.press(screen.getByText("Try again"));
+
+    expect(await screen.findByTestId("agent-intent-loading")).toBeVisible();
   });
 });

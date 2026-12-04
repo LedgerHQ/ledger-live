@@ -142,11 +142,11 @@ describe("Agent Intent", () => {
     it("should open a proposal of an agent", async () => {
       const { user } = render(<AgentIntentNavigator />);
 
-      await user.press(await screen.findByText("Oscar’s agent"));
+      await user.press(await screen.findByText("Oscar\u2019s agent"));
       await user.press(await screen.findByTestId(`agent-intent-row-${swapIntent.id}`));
 
       expect(await screen.findByText("1,643.31 USDC")).toBeVisible();
-      expect(screen.getByText("with One Inch")).toBeVisible();
+      expect(screen.getByText("with 1inch")).toBeVisible();
     });
   });
 });

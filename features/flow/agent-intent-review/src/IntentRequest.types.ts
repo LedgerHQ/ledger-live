@@ -19,7 +19,13 @@ export type RequestData =
       provider: SwapProviderDisplay;
       description?: string;
     }>
-  | Readonly<{ kind: "send"; send: RequestLeg; recipient: string; description?: string }>
+  | Readonly<{
+      kind: "send";
+      send: RequestLeg;
+      recipient: string;
+      memo?: string;
+      description?: string;
+    }>
   | Readonly<{ kind: "unknown" }>;
 
 export type IntentRequestViewProps =
