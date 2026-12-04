@@ -5,13 +5,16 @@ import { isMatchingTokenSearch } from "@ledgerhq/live-common/families/xrp/tokens
 import type { Account } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import type { AssetType } from "LLD/features/ModularDialog/types";
+import { useSelector } from "LLD/hooks/redux";
+import { blacklistedTokenIdsSelector } from "~/renderer/reducers/settings";
 
 export function useSelectAssetViewModel(
   account: Account,
   onSelect: (token: TokenCurrency) => void,
 ) {
   const [search, setSearch] = useState("");
-  const { options, isLoading, isError, loadNext, retry } = useTokenOptions(account);
+  const hiddenTokenIds = useSelector(blacklistedTokenIdsSelector);
+  const { options, isLoading, isError, loadNext, retry } = useTokenOptions(account, hiddenTokenIds);
 
   const query = search.trim().toLowerCase();
   const tokens = options.filter(token => isMatchingTokenSearch(token, query));

@@ -4514,7 +4514,8 @@
       "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
     },
     "send": {
-      "issuerFee": "Issuer fee"
+      "issuerFee": "Issuer fee",
+      "issuerFeeTooltip": "A fee set by the asset's issuer, charged in this asset each time it's transferred"
     },
     "receive": {
       "addToken": "Add token",

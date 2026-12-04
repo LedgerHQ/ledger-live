@@ -147,6 +147,18 @@ describe("XRP add token - select asset", () => {
     expect(screen.getByTestId(`xrp-token-row-${xrpMptToken.id}`)).toBeVisible();
   });
 
+  it("does not list a hidden token", () => {
+    render(<SelectToken navigation={navigation} route={route} />, {
+      overrideInitialState: state => ({
+        ...overrideWithAccounts(XRP_ACCOUNT)(state),
+        settings: { ...state.settings, blacklistedTokenIds: [xrpIouToken.id] },
+      }),
+    });
+
+    expect(screen.queryByTestId(`xrp-token-row-${xrpIouToken.id}`)).toBeNull();
+    expect(screen.getByTestId(`xrp-token-row-${xrpMptToken.id}`)).toBeVisible();
+  });
+
   it("finds a token by its name", async () => {
     const { user } = renderScreen();
 

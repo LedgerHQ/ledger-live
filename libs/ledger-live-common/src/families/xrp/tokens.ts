@@ -105,16 +105,20 @@ export function getFrozenTokens(
     .map(tokenAccount => tokenAccount.token);
 }
 
-/** The tokens the account can add: held tokens are managed elsewhere. */
-export function filterTokenOptions(tokens: TokenCurrency[], account: Account): TokenCurrency[] {
+/** The tokens the account can add: held tokens are managed elsewhere, hidden ones would be added out of sight. */
+export function filterTokenOptions(
+  tokens: TokenCurrency[],
+  account: Account,
+  hiddenTokenIds: readonly string[] = [],
+): TokenCurrency[] {
   const standards = enabledXrpTokenStandards(account.currency.id);
-  const heldTokenIds = heldXrpTokenIds(account);
+  const addedTokenIds = new Set([...heldXrpTokenIds(account), ...hiddenTokenIds]);
 
   return tokens.filter(token => {
     if (token.parentCurrencyId !== account.currency.id) return false;
     if (token.delisted) return false;
     if (!standardOf(standards, token)) return false;
-    if (heldTokenIds.has(token.id)) return false;
+    if (addedTokenIds.has(token.id)) return false;
     if (hasPendingXrpTokenOperation(account, token, "OPT_IN")) return false;
 
     return token.contractAddress !== account.freshAddress;

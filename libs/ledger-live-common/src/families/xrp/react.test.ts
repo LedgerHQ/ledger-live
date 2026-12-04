@@ -71,6 +71,14 @@ describe("useTokenOptions", () => {
     expect(result.current).toMatchObject({ options: [xrpIouToken], isLoading: false });
   });
 
+  it("leaves out the hidden tokens", () => {
+    mockTokens([xrpIouToken], false);
+
+    const { result } = renderHook(() => useTokenOptions(XRP_ACCOUNT, [xrpIouToken.id]));
+
+    expect(result.current.options).toEqual([]);
+  });
+
   it("ends the loading once no page is left", () => {
     const result = renderTokenOptions([xrpMainnetToken], false);
 
