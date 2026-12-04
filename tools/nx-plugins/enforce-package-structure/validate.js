@@ -5,7 +5,7 @@
 // those barrels reach through `export *`, or that `package.json#exports` names, re-exports like
 // one, and that the public components of a dual-platform package keep one API, one neutral props
 // contract and one kind of entry (components.js). The barrel rule follows a file's role, not its
-// name: a module that only lists `export *` lines for an entry in its folder is a sibling barrel.
+// name.
 //
 // Run for one package (the inferred `lint:structure` target passes its project root) or for all
 // of them at once (no argument), which is handy to audit the workspace.
