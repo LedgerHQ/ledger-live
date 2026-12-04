@@ -196,6 +196,14 @@ export default class ModularDrawer {
     }
   }
 
+  @Step("Validate assets absent from the asset list {{{0}}}")
+  async validateAssetsNotPresent(assets: string[]): Promise<void> {
+    await this.assetScreen.waitVisible();
+    for (const asset of assets) {
+      await this.assetItem(asset).expectNotVisible();
+    }
+  }
+
   @Step("Tap on add new or existing account button")
   async tapAddNewOrExistingAccountButtonMAD(): Promise<void> {
     await this.addNewOrExistingAccountButton.tap();

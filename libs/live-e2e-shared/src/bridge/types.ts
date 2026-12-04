@@ -22,6 +22,19 @@ export type BridgePayloads = {
 
 export type OverrideFeatureFlagPayload = { id: FeatureId; value: Feature | undefined };
 
+/**
+ * One in-app HTTP mock. `url` is an MSW path: absolute, `*` wildcards allowed. A rule with neither
+ * `json` nor `networkError` answers an empty body.
+ */
+export type HttpMockRule = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "ALL";
+  url: string;
+  status?: number;
+  json?: unknown;
+  delayMs?: number;
+  networkError?: boolean;
+};
+
 export type ServerData =
   | {
       type: "walletAPIResponse";
@@ -87,6 +100,7 @@ export type MessageData<P extends BridgePayloads = BridgePayloads> =
   | { type: "overrideFeatureFlags"; id: string; payload: PartialFeatures }
   | { type: "overrideFeatureFlag"; id: string; payload: OverrideFeatureFlagPayload }
   | { type: "overrideLiveConfig"; id: string; payload: Record<string, unknown> }
+  | { type: "setHttpMocks"; id: string; payload: HttpMockRule[] }
   | { type: "setGlobals"; id: string; payload: { [key: string]: unknown } }
   | { type: "swapSetup"; id: string; swapApiBase?: string }
   | { type: "waitSwapReady"; id: string }

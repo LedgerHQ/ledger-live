@@ -17,6 +17,9 @@ import "expo";
 // https://github.com/facebook/react-native/issues/23922
 import "react-native-url-polyfill/auto";
 
+// Starts the Detox in-app HTTP mocks before the app code can issue a request.
+import "./src/e2e/httpMocksBoot";
+
 // cosmjs use TextEncoder that's not available in React Native but on Node
 import "text-encoding-polyfill";
 

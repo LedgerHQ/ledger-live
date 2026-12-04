@@ -8,6 +8,7 @@ import merge from "lodash/merge";
 
 import type { Contact } from "@domain/entity-contact";
 import type {
+  HttpMockRule,
   MessageData,
   OverrideFeatureFlagPayload,
   ServerData,
@@ -205,6 +206,14 @@ export async function importContacts(contacts: Contact[]) {
 /** Replaces the app's coin-config overrides (deep-merged over its default and remote config). */
 export async function overrideLiveConfig(payload: Record<string, unknown>) {
   await postAndAwaitAck({ type: "overrideLiveConfig", id: uniqueId(), payload });
+}
+
+/**
+ * Replaces the app's in-app HTTP mocks. Needs an e2e build that includes them; requests no rule
+ * matches reach the network untouched, and an empty list removes every mock.
+ */
+export async function setHttpMocks(rules: HttpMockRule[]) {
+  await postAndAwaitAck({ type: "setHttpMocks", id: uniqueId(), payload: rules });
 }
 
 /** Replaces the user id the app generated on a fresh install, e.g. to share it with a Manager API lookup. */

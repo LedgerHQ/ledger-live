@@ -2,9 +2,10 @@ import { getEnv, setEnv } from "@shared/env";
 import { device, log } from "detox";
 import { launchApp, setupEnvironment } from "@e2e/helpers/commonHelpers";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
-import { close as closeBridge } from "@e2e/bridge/server";
+import { close as closeBridge, getLogs } from "@e2e/bridge/server";
 import { setAllureDescription } from "@e2e/helpers/allure/allure-helper";
 import { deleteSpeculos } from "@e2e/utils/speculosUtils";
+import { attachNetworkLogsToAllureWhenMocked } from "@e2e/utils/loggingUtils";
 import {
   EXCLUSIVE_LOCK_ACQUIRE_HOOK_TIMEOUT,
   EXCLUSIVE_LOCK_RELEASE_HOOK_TIMEOUT,
@@ -37,6 +38,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   setEnv("DISABLE_TRANSACTION_BROADCAST", broadcastOriginalValue);
+
+  try {
+    await attachNetworkLogsToAllureWhenMocked(await getLogs());
+  } catch (e) {
+    log.warn(`setup afterAll network logs failed: ${sanitizeError(e)}`);
+  }
 
   if (process.env.CI) {
     try {
