@@ -1,5 +1,6 @@
 export type * from "./types";
 export * from "./hooks/useSessionReconnect";
+export * from "./hooks/useReconnectWhileDeviceOff";
 export * from "./logic/checksPage";
 export * from "./logic/checksPhase";
 export * from "./logic/checksTracking";
@@ -16,6 +17,5 @@ export * from "./logic/toSetupInfoCard";
 export * from "./logic/toSetupStage";
 export * from "./logic/updateOfferTracking";
 export type * from "./components/ReconnectSheet/types";
-export type * from "./screens/Setup/components/SetupInfo/types";
 export type * from "./screens/Setup/components/SetupStepper/types";
 export type * from "./screens/Setup/components/UpdateOfferSheets/types";
