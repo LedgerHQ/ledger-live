@@ -60,6 +60,12 @@
     "ticket": "LIVE-40907"
   },
   {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/StakePosition/",
+    "reason": "Mobile host wiring of the stake position flow (Wallet API request, device signing, account sync) until it moves out of the app",
+    "target": "features/flow/stake-position",
+    "ticket": "LIVE-38742"
+  },
+  {
     "path": "libs/ledger-wallet-framework/",
     "reason": "Bridge contract, account shape and helpers that the coin family contract moves out",
     "target": "@features/platform-coin-modules",
