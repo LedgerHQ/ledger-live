@@ -1,12 +1,28 @@
 // Bridge adapter: connects the legacy live-common Account stack to the clean CLI models.
 
-import { Observable, firstValueFrom, lastValueFrom } from "rxjs";
-import type { Subscriber, Subscription } from "rxjs";
-import { filter, map, reduce } from "rxjs/operators";
+import { Observable, defer, firstValueFrom, lastValueFrom } from "rxjs";
+import type { Subscriber } from "rxjs";
+import { concatMap, map, reduce, switchMap } from "rxjs/operators";
+import { createAccountDataRouter } from "@domain/api-account-data";
+import type { AccountUUID } from "@domain/entity-account";
+import { computeAccountUUID } from "@domain/entity-account/descriptor";
+import type {} from "@domain/entity-account-receive";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
-import { getAccountBridge, getCurrencyBridge } from "@ledgerhq/live-common/bridge/index";
-import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
+import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
+import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
+import { deriveOnTransport } from "@ledgerhq/live-common/account-data/discovery/deriveOnSession";
+import { legacyScanRules } from "@ledgerhq/live-common/account-data/discovery/legacyScanRules";
+import {
+  createFullSyncSource,
+  type FullSyncHost,
+} from "@ledgerhq/live-common/account-data/full-sync/createFullSyncSource";
+import { placeholderAccount } from "@ledgerhq/live-common/account-data/full-sync/placeholderAccount";
+import {
+  discoverAccounts,
+  statusThroughRouter,
+  type DiscoveryHost,
+} from "@features/platform-account-discovery/descriptor";
 import { getPendingNativeSpent } from "@ledgerhq/live-common/bridge/generic-coin-framework/utils";
 import { makeBridgeCacheSystem } from "@ledgerhq/live-common/bridge/cache";
 import { descriptorToAccount } from "@ledgerhq/live-wallet/accounts";
@@ -34,10 +50,12 @@ import {
 import BigNumber from "bignumber.js";
 import { BigNumberStrSchema, DateTimeIsoSchema } from "@shared/schema-primitives";
 import type { Unit } from "@domain/entity-currency-unit";
+import { toAccountDescriptorV1 } from "../../shared/accountDescriptor";
 import { tokenUnit, toAccountBalances } from "../models";
 import type {
   AccountBalances,
   AccountDescriptor,
+  DiscoveredAccountRaw,
   HeldToken,
   Operation,
   SendEvent,
@@ -135,32 +153,59 @@ export class BridgeAdapter {
     });
   })();
 
-  discoverAccounts(currencyId: string, deviceId: string): Observable<AccountDescriptor> {
+  discoverAccounts(currencyId: string, deviceId: string): Observable<DiscoveredAccountRaw> {
     const currency = getCryptoCurrencyById(currencyId);
-    return new Observable(subscriber => {
-      let sub: Subscription | null = null;
-      let torn = false;
-      BridgeAdapter.cache.prepareCurrency(currency).then(
-        async () => {
-          if (torn) return;
-          const currencyBridge = await getCurrencyBridge(currency);
-          sub = currencyBridge
-            .scanAccounts({ currency, deviceId, syncConfig: BridgeAdapter.SYNC_CONFIG })
+    return defer(() => BridgeAdapter.cache.prepareCurrency(currency)).pipe(
+      switchMap(() => {
+        const accounts = new Map<AccountUUID, Account>();
+        const uuidByLegacyId = new Map<string, AccountUUID>();
+        const fullSyncHost: FullSyncHost = {
+          findAccount: accountUUID => accounts.get(accountUUID),
+          prepareCurrency: c => BridgeAdapter.cache.prepareCurrency(c),
+          updateAccountWithUpdater: (accountId, updater) => {
+            const uuid = uuidByLegacyId.get(accountId);
+            if (!uuid) return;
+            const current = accounts.get(uuid);
+            if (current) accounts.set(uuid, updater(current));
+          },
+          blacklistedTokenIds: () => BridgeAdapter.SYNC_CONFIG.blacklistedTokenIds,
+        };
+        const router = createAccountDataRouter([createFullSyncSource(fullSyncHost)]);
+        const readStatus = statusThroughRouter(router);
+        const host: DiscoveryHost = {
+          derive: deriveOnTransport(job => withDevice(deviceId)(job)),
+          readStatus: async (descriptor, signal) => {
+            const accountUUID = computeAccountUUID(descriptor);
+            if (!accounts.has(accountUUID)) {
+              const placeholder = await placeholderAccount(descriptor);
+              accounts.set(accountUUID, placeholder);
+              uuidByLegacyId.set(placeholder.id, accountUUID);
+            }
+            return readStatus(descriptor, signal);
+          },
+        };
+        return new Observable<DiscoveredAccountRaw>(subscriber => {
+          const controller = new AbortController();
+          const sub = discoverAccounts(host, { currencyId, ...legacyScanRules() })
             .pipe(
-              filter((e): e is { type: "discovered"; account: Account } => e.type === "discovered"),
-              map(e => this.toDescriptor(e.account)),
+              map(({ descriptor }) => {
+                const receive = router.read("receive", descriptor, { signal: controller.signal });
+                receive.catch(() => undefined);
+                return { descriptor: toAccountDescriptorV1(descriptor), receive };
+              }),
+              concatMap(async ({ descriptor, receive }) => {
+                const { data } = await receive;
+                return { descriptor, freshAddress: data.address };
+              }),
             )
             .subscribe(subscriber);
-        },
-        err => {
-          if (!torn) subscriber.error(err);
-        },
-      );
-      return () => {
-        torn = true;
-        sub?.unsubscribe();
-      };
-    });
+          return () => {
+            controller.abort();
+            sub.unsubscribe();
+          };
+        });
+      }),
+    );
   }
 
   async getBalances(descriptor: AccountDescriptor): Promise<AccountBalances> {
@@ -414,21 +459,6 @@ export class BridgeAdapter {
         .sync(account, BridgeAdapter.SYNC_CONFIG)
         .pipe(reduce((acc, updater) => updater(acc), account)),
     );
-  }
-
-  private toDescriptor(account: Account): AccountDescriptor {
-    // Use xpubOrAddress from the encoded id — for UTXO families (bitcoin) this is the xpub,
-    // which is what V1 adapters and WalletSync expect. account.seedIdentifier is the raw
-    // compressed public key for bitcoin and cannot be used as an xpub.
-    const { xpubOrAddress: seedIdentifier } = decodeAccountId(account.id);
-    return {
-      id: account.id,
-      currencyId: account.currency.id,
-      freshAddress: account.freshAddress,
-      seedIdentifier,
-      derivationMode: account.derivationMode,
-      index: account.index,
-    };
   }
 
   private buildAccount(descriptor: AccountDescriptor): Account {

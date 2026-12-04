@@ -3,7 +3,7 @@
 // All returned types are serializable (see models.ts).
 
 import { Observable, from } from "rxjs";
-import { map, switchMap } from "rxjs/operators";
+import { switchMap } from "rxjs/operators";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import { AddressSchema, type Address } from "@domain/entity-network";
@@ -16,7 +16,7 @@ import type { CoinFrameworkAdapter, OperationsPage } from "./compatibility/coinf
 import type { EarnSolanaStake } from "./earn/types";
 import type { TransactionIntent } from "./intents";
 import type { NetworkId } from "../shared/accountDescriptor";
-import { currencyIdFromNetwork, toV1 } from "../shared/accountDescriptor";
+import { currencyIdFromNetwork } from "../shared/accountDescriptor";
 import { paginateOperations } from "./paginate-operations";
 
 export class WalletAdapter {
@@ -49,11 +49,7 @@ export class WalletAdapter {
   discoverAccounts(network: NetworkId, deviceId: string): Observable<DiscoveredAccountRaw> {
     const currencyId = currencyIdFromNetwork(network);
     return from(this.getBridge()).pipe(
-      switchMap(bridge =>
-        bridge
-          .discoverAccounts(currencyId, deviceId)
-          .pipe(map(v0 => ({ descriptor: toV1(v0), freshAddress: v0.freshAddress }))),
-      ),
+      switchMap(bridge => bridge.discoverAccounts(currencyId, deviceId)),
     );
   }
 

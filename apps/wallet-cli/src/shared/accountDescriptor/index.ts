@@ -10,6 +10,7 @@ export {
   AccountBasedDescriptorV1Schema,
   serializeV1,
   parseV1,
+  toAccountDescriptorV1,
   upgradeLegacyDescriptor,
 } from "./v1";
 
