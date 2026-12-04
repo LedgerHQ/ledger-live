@@ -9285,7 +9285,8 @@
       }
     },
     "send": {
-      "issuerFee": "Issuer fee"
+      "issuerFee": "Issuer fee",
+      "issuerFeeTooltip": "A fee set by the asset's issuer, charged in this asset each time it's transferred"
     },
     "rippling": {
       "label": "Rippling",

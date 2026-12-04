@@ -101,13 +101,19 @@ function mockTokens(tokens: TokenCurrency[]) {
   } as unknown as ReturnType<typeof useTokensData>);
 }
 
-function renderAddAsset(params: object = { screen: "addAsset" }, account: Account = XRP_ACCOUNT) {
+function renderAddAsset(
+  params: object = { screen: "addAsset" },
+  account: Account = XRP_ACCOUNT,
+  hiddenTokenIds: string[] = [],
+) {
   const onClose = jest.fn();
   const getDialog = () => (
     <AccountDialogs account={account} parentAccount={null} params={params} onClose={onClose} />
   );
 
-  const rendered = render(getDialog(), { initialState: { accounts: [account] } });
+  const rendered = render(getDialog(), {
+    initialState: { accounts: [account], settings: { blacklistedTokenIds: hiddenTokenIds } },
+  });
 
   return { ...rendered, onClose, rerenderDialog: () => rendered.rerender(getDialog()) };
 }
@@ -159,6 +165,13 @@ describe("xrp AddAssetDialog", () => {
       expect(screen.getByText(rlusd.name)).toBeVisible();
       expect(screen.getByText(xrpMptToken.name)).toBeVisible();
       expect(screen.queryByText(heldRlusd.name)).not.toBeInTheDocument();
+    });
+
+    it("leaves out the tokens the user hid, as their trust line is still on the account", () => {
+      renderAddAsset({ screen: "addAsset" }, XRP_ACCOUNT, [rlusd.id]);
+
+      expect(screen.getByText(xrpMptToken.name)).toBeVisible();
+      expect(screen.queryByText(rlusd.name)).not.toBeInTheDocument();
     });
 
     it("filters the tokens by name, ticker and issuer", async () => {
