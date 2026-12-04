@@ -131,16 +131,6 @@ describe("XRP Manage assets", () => {
     expect(within(card).getByText(formatAddress(xrpIouToken.contractAddress))).toBeVisible();
   });
 
-  it("opens the issuer in the explorer from the card", async () => {
-    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
-    const { user } = renderManageToken(XRP_ACCOUNT_WITH_TOKEN);
-
-    const issuerLink = await screen.findByTestId(`xrp-manage-asset-issuer-link-${xrpIouToken.id}`);
-    await user.press(issuerLink);
-
-    expect(openURL).toHaveBeenCalledWith(expect.stringContaining(xrpIouToken.contractAddress));
-  });
-
   it("shows the issuer's transfer fee and the locked owner reserve", async () => {
     mockTransferRate(1_005_000_000);
     renderManageToken(makeAccountWithIssuer("rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh"));
@@ -224,6 +214,18 @@ describe("XRP Manage assets", () => {
 
     expect(limit).toBeVisible();
     expect(screen.getByText("Enabled")).toBeVisible();
+  });
+
+  it("opens the token issuer in the explorer", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const { user } = renderManageToken(XRP_ACCOUNT_WITH_TOKEN);
+
+    await user.press(await screen.findByTestId(`xrp-manage-asset-issuer-link-${xrpIouToken.id}`));
+
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith(
+      `https://testnet.xrpl.org/accounts/${xrpIouToken.contractAddress}`,
+    );
   });
 
   it("shows Edit and Delete enabled on an IOU card", async () => {

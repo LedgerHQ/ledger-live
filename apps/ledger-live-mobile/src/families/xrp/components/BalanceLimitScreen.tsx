@@ -33,16 +33,13 @@ export default function BalanceLimitScreen({ trackCategory, ...input }: Props) {
         <Box lx={{ gap: "s8" }}>
           <TextInput
             label={balanceLimitLabel}
-            value={viewModel.inputText}
+            value={viewModel.limitText}
+            placeholder={viewModel.limitPlaceholder}
             onChangeText={viewModel.onChangeLimitText}
-            selectTextOnFocus={viewModel.isMaximum}
-            hideClearButton
             suffix={
-              viewModel.isMaximum ? undefined : (
-                <Text typography="body1" lx={{ color: "muted" }}>
-                  {viewModel.token.ticker}
-                </Text>
-              )
+              <Text typography="body1" lx={{ color: "muted" }}>
+                {viewModel.token.ticker}
+              </Text>
             }
             keyboardType="decimal-pad"
             status={viewModel.errorText ? "error" : undefined}

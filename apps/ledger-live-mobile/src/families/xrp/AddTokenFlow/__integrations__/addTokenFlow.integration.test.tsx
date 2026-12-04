@@ -1,7 +1,7 @@
 import React from "react";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
-import { Text } from "react-native";
+import { Linking, Text } from "react-native";
 import { useNavigationState } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { TokenCurrency } from "@domain/entity-currency-token";
@@ -471,6 +471,18 @@ describe("XRP AddTokenFlow (integration)", () => {
       expect(getRipplingRow().getByText("Disabled")).toBeVisible();
     });
 
+    it("opens the asset issuer in the explorer", async () => {
+      const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await user.press(screen.getByTestId("xrp-review-issuer-link"));
+
+      expect(openURL).toHaveBeenCalledWith(
+        `https://testnet.xrpl.org/accounts/${xrpIouToken.contractAddress}`,
+      );
+    });
+
     it("shows the rows of an MPT without balance limit or rippling", async () => {
       renderReview(xrpMptToken);
       await waitForReview();
@@ -617,18 +629,18 @@ describe("XRP AddTokenFlow (integration)", () => {
       ).toBeVisible();
     });
 
-    it("selects the maximum label when the field gets focus", async () => {
+    it("shows the maximum as the placeholder of an empty field", async () => {
       const { user } = renderReview(xrpIouToken);
       await waitForReview();
 
       await user.press(screen.getByTestId("xrp-review-limit"));
       const limitInput = await screen.findByTestId("xrp-limit-input");
 
-      expect(limitInput).toHaveDisplayValue("Maximum");
-      expect(limitInput.props.selectTextOnFocus).toBe(true);
+      expect(limitInput).toHaveDisplayValue("");
+      expect(screen.getByPlaceholderText("Maximum")).toBe(limitInput);
     });
 
-    it("keeps a typed limit unselected when the field gets focus", async () => {
+    it("shows a typed limit without the placeholder", async () => {
       const { user } = renderReview(xrpIouToken);
       await waitForReview();
       await setBalanceLimit(user, "55");
@@ -637,7 +649,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       const limitInput = await screen.findByTestId("xrp-limit-input");
 
       expect(limitInput).toHaveDisplayValue("55");
-      expect(limitInput.props.selectTextOnFocus).toBe(false);
+      expect(screen.queryByPlaceholderText("Maximum")).toBeNull();
     });
 
     it("signs the limit set on the Balance limit screen", async () => {
@@ -742,7 +754,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       mockAccountBridge.getTransactionStatus.mockClear();
       await user.paste(limitInput, "9".repeat(20_000));
 
-      expect(limitInput).toHaveDisplayValue("Maximum");
+      expect(limitInput).toHaveDisplayValue("");
       expect(mockAccountBridge.getTransactionStatus).not.toHaveBeenCalled();
     });
 

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Linking, Pressable, ScrollView } from "react-native";
+import { Pressable, ScrollView } from "react-native";
 import {
   Box,
   Button,
@@ -34,6 +34,7 @@ import SafeAreaView from "~/components/SafeAreaView";
 import { useTranslation } from "~/context/Locale";
 import { InfoSheet } from "../components/InfoSheet";
 import { FrozenTokensBanner } from "../components/FrozenTokensBanner";
+import { IssuerLink } from "../components/IssuerLink";
 import { DetailRow } from "../components/DetailRow";
 import { LockedAmount } from "../components/LockedAmount";
 import { ValueSkeleton } from "../components/ValueSkeleton";
@@ -60,25 +61,6 @@ function TransferFee(props: Readonly<{ token: TokenCurrency }>) {
   }
 
   return <ValueSkeleton testID="xrp-manage-asset-transfer-fee-loading" />;
-}
-
-function IssuerLink(props: Readonly<{ token: TokenCurrency; explorerUrl?: string }>) {
-  const { explorerUrl } = props;
-  const description = (
-    <CardContentDescription>{formatAddress(props.token.contractAddress)}</CardContentDescription>
-  );
-
-  if (!explorerUrl) return description;
-
-  return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={() => Linking.openURL(explorerUrl)}
-      testID={`xrp-manage-asset-issuer-link-${props.token.id}`}
-    >
-      {description}
-    </Pressable>
-  );
 }
 
 // A disabled button takes no press: the trigger around it shows why it is disabled
@@ -137,10 +119,10 @@ function TokenCard(
   const isIou = token.tokenType === "iou";
   const limit = xrpResources?.limit;
   const currency = props.account.currency;
-  const explorerUrl = getAddressExplorer(getDefaultExplorerView(currency), token.contractAddress);
 
   // A testnet has no network icon: badge it with its mainnet's
   const networkId = currency.isTestnetFor ?? currency.id;
+  const explorerUrl = getAddressExplorer(getDefaultExplorerView(currency), token.contractAddress);
 
   return (
     <Card type="info" testID={`xrp-manage-asset-${token.id}`}>
@@ -159,11 +141,19 @@ function TokenCard(
                 />
               ) : null}
             </Box>
-            <IssuerLink token={token} explorerUrl={explorerUrl} />
+            <CardContentDescription>
+              <IssuerLink
+                label={formatAddress(token.contractAddress)}
+                explorerUrl={explorerUrl}
+                appearance="gray"
+                hasIcon
+                testID={`xrp-manage-asset-issuer-link-${token.id}`}
+              />
+            </CardContentDescription>
           </CardContent>
         </CardLeading>
       </CardHeader>
-      <CardFooter>
+      <CardFooter lx={{ gap: "s10" }}>
         <Box lx={{ gap: "s12" }}>
           <DetailRow
             size="sm"
@@ -218,7 +208,7 @@ function TokenCard(
         <CardFooterActions>
           {isIou ? (
             <Button
-              appearance="gray"
+              appearance="transparent"
               size="sm"
               lx={{ flex: 1 }}
               onPress={() => props.onEdit(props.tokenAccount)}
