@@ -143,7 +143,17 @@ jobs:
         chain: ${{ fromJson(needs.is-affected.outputs.matrix).chain }}
 
     steps:
+      - name: Probe the runner
+        run: |
+          echo "runner: $RUNNER_NAME / $(nproc) cpu / $(free -g | awk '/Mem/{print $2}') GiB"
+          df -h
+          docker version --format '{{.Client.Version}} / {{.Server.Version}}' || true
+          docker compose version || true
+          docker info --format 'root={{.DockerRootDir}} driver={{.Driver}}' || true
+          command -v deno docker || true
+
       - name: Free disk space
+        if: github.event.inputs.runner == '' || github.event.inputs.runner == 'public-ledgerhq-shared-small'
         run: |
           df -h /
           sudo du -xsh /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/local/julia* /usr/share/swift 2>/dev/null || true
