@@ -4,20 +4,11 @@ import { mockEthCryptoCurrency } from "@ledgerhq/live-common/modularDrawer/__moc
 import { ETH_ACCOUNT } from "@ledgerhq/live-common/modularDrawer/__mocks__/accounts.mock";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import BigNumber from "bignumber.js";
-import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
-import type { Account } from "@ledgerhq/types-live";
+import { isTransferDisabled } from "~/utils/isTransferDisabled";
 import { State } from "~/reducers/types";
-import {
-  XRP_ACCOUNT,
-  XRP_IOU_TOKEN_ACCOUNT,
-  makeFrozenTokenAccount,
-  overrideWithAccounts,
-} from "~/families/xrp/__mocks__/account.mock";
-import { xrpIouToken, xrpTestnetCurrency } from "~/families/xrp/__mocks__/currency.mock";
 
-jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
-  getXrpEnabledTokenStandards: jest.fn(),
+jest.mock("~/utils/isTransferDisabled", () => ({
+  isTransferDisabled: jest.fn(() => false),
 }));
 
 describe("useDetailedAccounts", () => {
@@ -74,39 +65,39 @@ describe("useDetailedAccounts", () => {
     ).toBe(true);
   });
 
-  describe("a frozen XRPL token", () => {
-    const frozenHolder: Account = {
-      ...XRP_ACCOUNT,
-      subAccounts: [makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT)],
-    };
-    const openHolderBase = genAccount("xrp-2", { currency: xrpTestnetCurrency });
-    const openHolder: Account = {
-      ...openHolderBase,
-      subAccounts: [{ ...XRP_IOU_TOKEN_ACCOUNT, parentId: openHolderBase.id }],
-    };
-    const withHolders = overrideWithAccounts(frozenHolder, openHolder);
+  describe("an account its family blocks from sending", () => {
+    const blockedAccount = genAccount("blocked_eth", { currency: mockEthCryptoCurrency });
+    const openAccount = genAccount("open_eth", { currency: mockEthCryptoCurrency });
+    const withBothAccounts = (state: State): State => ({
+      ...state,
+      accounts: { active: [blockedAccount, openAccount] },
+    });
 
     beforeEach(() => {
-      jest.mocked(getXrpEnabledTokenStandards).mockReturnValue(["iou", "mpt"]);
+      jest.mocked(isTransferDisabled).mockImplementation(account => account === blockedAccount);
+    });
+
+    afterEach(() => {
+      jest.mocked(isTransferDisabled).mockImplementation(() => false);
     });
 
     it("is left out of the send flow", () => {
       const { result } = renderHook(
-        () => useDetailedAccounts(xrpIouToken, "send", "test_source", undefined),
-        { overrideInitialState: withHolders },
+        () => useDetailedAccounts(mockEthCryptoCurrency, "send", "test_source", undefined),
+        { overrideInitialState: withBothAccounts },
       );
 
-      expect(result.current.accounts.map(({ account }) => account.id)).toEqual([openHolder.id]);
+      expect(result.current.accounts.map(({ account }) => account.id)).toEqual([openAccount.id]);
     });
 
     it("stays in other flows", () => {
       const { result } = renderHook(
-        () => useDetailedAccounts(xrpIouToken, "receive", "test_source", undefined),
-        { overrideInitialState: withHolders },
+        () => useDetailedAccounts(mockEthCryptoCurrency, "receive", "test_source", undefined),
+        { overrideInitialState: withBothAccounts },
       );
 
       expect(result.current.accounts.map(({ account }) => account.id).sort()).toEqual(
-        [frozenHolder.id, openHolder.id].sort(),
+        [blockedAccount.id, openAccount.id].sort(),
       );
     });
   });

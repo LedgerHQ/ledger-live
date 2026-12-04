@@ -12,7 +12,7 @@ export function useIssuerFee(token: TokenCurrency) {
   const issuerFee = useGetIssuerFeeQuery(token, { refetchOnReconnect: true });
 
   return {
-    value: issuerFee.data ? formatIssuerFee(issuerFee.data, locale) : undefined,
+    value: typeof issuerFee.data === "string" ? formatIssuerFee(issuerFee.data, locale) : undefined,
     isError: issuerFee.isError,
   };
 }

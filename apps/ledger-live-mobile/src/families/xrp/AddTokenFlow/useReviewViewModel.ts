@@ -6,9 +6,7 @@ import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransact
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { MAX_TRUST_LIMIT, isMaxTrustLimit } from "@ledgerhq/live-common/families/xrp/logicPublic";
-import { useGetIssuerFeeQuery } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
-  formatIssuerFee,
   getMinimumAmount,
   makeChangeTrustTransaction,
 } from "@ledgerhq/live-common/families/xrp/tokens";
@@ -19,6 +17,7 @@ import { ScreenName } from "~/const";
 import { useLocale, useTranslation } from "~/context/Locale";
 import { navigateToSwapTab } from "~/screens/Swap/navigation/navigateToSwapTab";
 import { useSignAndBroadcast } from "../components/SignAndBroadcast/useSignAndBroadcast";
+import { useIssuerFee } from "../components/useTokenNetworkData";
 import type { XrpAddTokenFlowParamList } from "./types";
 
 export type Props = BaseComposite<
@@ -78,14 +77,12 @@ export function useReviewViewModel() {
     updateTransaction(tx => bridge.updateTransaction(tx, { amount: limit, noRipple: !isRippling }));
   }, [bridge, isRippling, limit, updateTransaction]);
 
-  const issuerFee = useGetIssuerFeeQuery(token, { refetchOnReconnect: true });
+  const issuerFee = useIssuerFee(token);
   const transferFeeText = (() => {
     if (issuerFee.isError) return t("xrp.manageAssets.transferFeeUnavailable");
-    if (issuerFee.data === undefined) return undefined;
+    if (!issuerFee.value) return undefined;
 
-    return t("xrp.addToken.steps.review.transferFeeValue", {
-      fee: formatIssuerFee(issuerFee.data, locale),
-    });
+    return t("xrp.addToken.steps.review.transferFeeValue", { fee: issuerFee.value });
   })();
 
   const onEditLimit = useCallback(() => {

@@ -6,21 +6,15 @@ import { ArrowEvolutionUpMedium } from "@ledgerhq/native-ui/assets/icons";
 import type { ValueChange } from "@ledgerhq/types-live";
 import { render, screen } from "@tests/test-renderer";
 import { useBalanceHistoryWithCountervalue } from "~/hooks/portfolio";
-import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
-import {
-  XRP_ACCOUNT,
-  XRP_IOU_TOKEN_ACCOUNT,
-  makeFrozenTokenAccount,
-} from "~/families/xrp/__mocks__/account.mock";
+import { getAssetTagI18nKey } from "~/utils/getAssetTagI18nKey";
 import SubAccountRow from "../SubAccountRow";
 
 jest.mock("~/hooks/portfolio", () => ({
   useBalanceHistoryWithCountervalue: jest.fn(),
 }));
 
-jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
-  getXrpEnabledTokenStandards: jest.fn(),
+jest.mock("~/utils/getAssetTagI18nKey", () => ({
+  getAssetTagI18nKey: jest.fn(),
 }));
 
 const mockUseBalanceHistoryWithCountervalue = jest.mocked(useBalanceHistoryWithCountervalue);
@@ -81,25 +75,19 @@ describe("SubAccountRow", () => {
     expect(screen.queryByText(/%$/)).toBeNull();
   });
 
-  it("shows the Frozen tag next to a frozen XRPL token", () => {
+  it("shows the tag its family gives the token", () => {
     mockChanges({ value: 0, percentage: null }, { value: 0, percentage: null });
-    jest.mocked(getXrpEnabledTokenStandards).mockReturnValue(["iou", "mpt"]);
+    jest.mocked(getAssetTagI18nKey).mockReturnValue("xrp.manageAssets.frozenTag");
 
-    render(
-      <SubAccountRow
-        account={makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT)}
-        parentAccount={XRP_ACCOUNT}
-        onSubAccountPress={jest.fn()}
-        onSubAccountLongPress={jest.fn()}
-        testID="sub-account-row"
-      />,
-    );
+    renderRow(true);
 
+    expect(getAssetTagI18nKey).toHaveBeenCalledWith(tokenAccount, parentAccount);
     expect(screen.getByTestId("sub-account-row-tag")).toHaveTextContent("Frozen");
   });
 
   it("shows no tag for a token its family does not tag", () => {
     mockChanges({ value: 12, percentage: 0.0123 }, { value: 12, percentage: null });
+    jest.mocked(getAssetTagI18nKey).mockReturnValue(undefined);
 
     renderRow(true);
 

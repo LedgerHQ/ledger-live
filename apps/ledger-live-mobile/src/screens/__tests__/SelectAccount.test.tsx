@@ -10,12 +10,7 @@ import SelectAccount from "../SelectAccount";
 import type { State } from "~/reducers/types";
 import { ScreenName } from "~/const";
 import { getCustomSendFlow } from "~/screens/SendFunds/utils/customSendFlow";
-import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
-import {
-  XRP_ACCOUNT,
-  XRP_IOU_TOKEN_ACCOUNT,
-  makeFrozenTokenAccount,
-} from "~/families/xrp/__mocks__/account.mock";
+import { isTransferDisabled } from "~/utils/isTransferDisabled";
 
 jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => {
   const { defaultIsAccountEmpty } = jest.requireActual(
@@ -50,9 +45,8 @@ jest.mock("~/components/AccountSelector", () => {
   };
 });
 
-jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
-  getXrpEnabledTokenStandards: jest.fn(),
+jest.mock("~/utils/isTransferDisabled", () => ({
+  isTransferDisabled: jest.fn(() => false),
 }));
 
 jest.mock("~/screens/SendFunds/utils/customSendFlow", () => ({
@@ -201,12 +195,15 @@ describe("SelectAccount — families without transfer support", () => {
     expect(screen.queryByTestId(`account-${FUNDED_ETH.id}`)).not.toBeNull();
   });
 
-  describe("a frozen XRPL token", () => {
-    const FROZEN_IOU = makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT);
-    const XRP_WITH_FROZEN_IOU: Account = { ...XRP_ACCOUNT, subAccounts: [FROZEN_IOU] };
+  describe("a token its family blocks from sending", () => {
+    const ETH_WITH_TOKEN: Account = { ...FUNDED_ETH, subAccounts: [FUNDED_TOKEN] };
 
     beforeEach(() => {
-      jest.mocked(getXrpEnabledTokenStandards).mockReturnValue(["iou", "mpt"]);
+      jest.mocked(isTransferDisabled).mockImplementation(account => account.id === FUNDED_TOKEN.id);
+    });
+
+    afterEach(() => {
+      jest.mocked(isTransferDisabled).mockImplementation(() => false);
     });
 
     it("is hidden in the send flow", () => {
@@ -217,11 +214,11 @@ describe("SelectAccount — families without transfer support", () => {
           // oxlint-disable-next-line typescript/no-explicit-any
           route={makeRoute({ next: ScreenName.SendSelectRecipient }) as any}
         />,
-        { overrideInitialState: withAccounts([XRP_WITH_FROZEN_IOU]) },
+        { overrideInitialState: withAccounts([ETH_WITH_TOKEN]) },
       );
 
-      expect(screen.queryByTestId(`account-${FROZEN_IOU.id}`)).toBeNull();
-      expect(screen.queryByTestId(`account-${XRP_ACCOUNT.id}`)).not.toBeNull();
+      expect(screen.queryByTestId(`account-${FUNDED_TOKEN.id}`)).toBeNull();
+      expect(screen.queryByTestId(`account-${FUNDED_ETH.id}`)).not.toBeNull();
     });
 
     it("is shown in the receive flow", () => {
@@ -232,10 +229,10 @@ describe("SelectAccount — families without transfer support", () => {
           // oxlint-disable-next-line typescript/no-explicit-any
           route={makeRoute({ next: ScreenName.ReceiveConfirmation }) as any}
         />,
-        { overrideInitialState: withAccounts([XRP_WITH_FROZEN_IOU]) },
+        { overrideInitialState: withAccounts([ETH_WITH_TOKEN]) },
       );
 
-      expect(screen.queryByTestId(`account-${FROZEN_IOU.id}`)).not.toBeNull();
+      expect(screen.queryByTestId(`account-${FUNDED_TOKEN.id}`)).not.toBeNull();
     });
   });
 });

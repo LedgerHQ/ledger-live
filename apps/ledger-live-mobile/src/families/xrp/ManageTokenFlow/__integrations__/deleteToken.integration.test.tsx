@@ -321,7 +321,7 @@ describe("XRP delete token (integration)", () => {
     expect(screen.getByTestId("xrp-delete-token-continue")).toBeDisabled();
   });
 
-  it("keeps a coin-xrp refusal and Continue disabled when the fee is also missing", async () => {
+  it("keeps a coin-xrp refusal and blocks continuing when the fee is also missing", async () => {
     mockStatus(mockAccountBridge, {
       amount: makeNamedError("NotEnoughSpendableBalance", { minimumAmount: "1.2 XRP" }),
       escrow: makeNamedError("XrpOptOutTokenInEscrow"),
@@ -336,7 +336,7 @@ describe("XRP delete token (integration)", () => {
     expect(screen.getByTestId("xrp-delete-token-continue")).toBeDisabled();
   });
 
-  it("asks for XRP when the account cannot pay the removal fee, and opens Swap", async () => {
+  it("asks for XRP when the account cannot pay the removal fee, and opens the swap", async () => {
     mockStatus(mockAccountBridge, {
       amount: makeNamedError("NotEnoughSpendableBalance", { minimumAmount: "1.2 XRP" }),
     });

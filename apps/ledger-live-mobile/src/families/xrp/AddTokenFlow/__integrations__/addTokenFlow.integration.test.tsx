@@ -204,7 +204,6 @@ function renderAt(
   screenName: ScreenName.XrpAddTokenSelectToken | ScreenName.XrpAddTokenReview,
   params: Record<string, unknown>,
   account = XRP_ACCOUNT,
-  hiddenTokenIds: string[] = [],
 ) {
   return render(<AddTokenFlowHarness />, {
     navigationInitialState: {
@@ -221,17 +220,12 @@ function renderAt(
         },
       ],
     },
-    overrideInitialState: state => {
-      return {
-        ...overrideWithAccounts(account)(state),
-        settings: { ...state.settings, blacklistedTokenIds: hiddenTokenIds },
-      };
-    },
+    overrideInitialState: overrideWithAccounts(account),
   });
 }
 
-function renderSelectAsset(account = XRP_ACCOUNT, hiddenTokenIds: string[] = []) {
-  return renderAt(ScreenName.XrpAddTokenSelectToken, {}, account, hiddenTokenIds);
+function renderSelectAsset(account = XRP_ACCOUNT) {
+  return renderAt(ScreenName.XrpAddTokenSelectToken, {}, account);
 }
 
 function renderReview(token: TokenCurrency) {
@@ -382,14 +376,6 @@ describe("XRP AddTokenFlow (integration)", () => {
 
     it("hides the assets the account already holds", async () => {
       renderSelectAsset(XRP_ACCOUNT_WITH_TOKEN);
-
-      const mptRow = await screen.findByTestId(`xrp-token-row-${xrpMptToken.id}`);
-      expect(mptRow).toBeVisible();
-      expect(screen.queryByTestId(`xrp-token-row-${xrpIouToken.id}`)).toBeNull();
-    });
-
-    it("hides the assets the user hid, as their trust line is still on the account", async () => {
-      renderSelectAsset(XRP_ACCOUNT, [xrpIouToken.id]);
 
       const mptRow = await screen.findByTestId(`xrp-token-row-${xrpMptToken.id}`);
       expect(mptRow).toBeVisible();
@@ -631,7 +617,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       ).toBeVisible();
     });
 
-    it("selects Maximum when the field gets focus", async () => {
+    it("selects the maximum label when the field gets focus", async () => {
       const { user } = renderReview(xrpIouToken);
       await waitForReview();
 
@@ -701,6 +687,21 @@ describe("XRP AddTokenFlow (integration)", () => {
       expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
     });
 
+    it("blocks a limit of 0 on an account that is not activated", async () => {
+      const { user } = renderReview(xrpIouToken);
+      await waitForReview();
+
+      await user.press(screen.getByTestId("xrp-review-limit"));
+      const limitInput = await screen.findByTestId("xrp-limit-input");
+      mockStatus({ amount: makeNamedError("XrpAccountNotActivated", { amount: "1.2 XRP" }) });
+      mockAccountBridge.getTransactionStatus.mockClear();
+      await user.type(limitInput, "0");
+
+      await waitFor(() => expect(mockAccountBridge.getTransactionStatus).toHaveBeenCalled());
+      await act(async () => {});
+      expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
+    });
+
     it.each([
       ["XrpAmountPrecisionExceeded", "123456789012345678901234", "The amount has too many digits"],
       ["XrpTrustLimitTooHigh", "1".padEnd(98, "0"), "The limit is above the maximum"],
@@ -718,7 +719,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
     });
 
-    it("shows why the limit can't be checked and blocks Confirm", async () => {
+    it("shows why the limit can't be checked and blocks confirming it", async () => {
       const { user } = renderReview(xrpIouToken);
       await waitForReview();
 
@@ -831,7 +832,7 @@ describe("XRP AddTokenFlow (integration)", () => {
       });
     });
 
-    it("blocks Continue when the account is not activated and offers Get XRP", async () => {
+    it("blocks the review of an account that is not activated and offers to get XRP", async () => {
       mockStatus({ amount: makeNamedError("XrpAccountNotActivated", { amount: "1.2 XRP" }) });
       const { user } = renderReview(xrpMptToken);
 

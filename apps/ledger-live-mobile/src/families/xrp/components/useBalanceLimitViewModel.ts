@@ -105,6 +105,7 @@ export function useBalanceLimitViewModel(props: Props) {
   const onConfirmLimit = useCallback(() => onConfirm(limit), [limit, onConfirm]);
 
   const isLimitEmpty = !isMaximum && limitText === "";
+  const isLimitPositive = limit.gt(0);
   const isLimitChecked = !isLimitEmpty && !bridgePending;
   // A failed check keeps `bridgePending` on while the bridge retries it
   const limitError = bridgeError ?? (isLimitChecked ? getLimitError(status) : undefined);
@@ -146,6 +147,6 @@ export function useBalanceLimitViewModel(props: Props) {
     onConfirm: onConfirmLimit,
     inputText: isMaximum ? maximumText : limitText,
     isConfirmLoading: bridgePending && !bridgeError,
-    isConfirmDisabled: isLimitEmpty || Boolean(limitError) || bridgePending,
+    isConfirmDisabled: !isLimitPositive || Boolean(limitError) || bridgePending,
   };
 }

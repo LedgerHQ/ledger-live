@@ -19,13 +19,7 @@ import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { TransferDrawerScope } from "~/reducers/transferDrawer";
 import type { useOpenReceiveDrawer } from "LLM/features/Receive";
 import type { useOpenSendFlow } from "LLM/features/Send/hooks/useOpenSendFlow";
-import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
-import {
-  XRP_ACCOUNT,
-  XRP_IOU_TOKEN_ACCOUNT,
-  XRP_MPT_TOKEN_ACCOUNT,
-  makeFrozenTokenAccount,
-} from "~/families/xrp/__mocks__/account.mock";
+import { isTransferDisabled } from "~/utils/isTransferDisabled";
 
 const mockNavigate = jest.fn();
 const mockHandleOpenReceiveDrawer = jest.fn();
@@ -49,9 +43,8 @@ jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => ({
   ),
 }));
 
-jest.mock("@ledgerhq/live-common/families/xrp/config", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/families/xrp/config"),
-  getXrpEnabledTokenStandards: jest.fn(),
+jest.mock("~/utils/isTransferDisabled", () => ({
+  isTransferDisabled: jest.fn(() => false),
 }));
 
 jest.mock("@react-navigation/native", () => ({
@@ -509,32 +502,27 @@ describe("TransferDrawer account scope", () => {
     });
   });
 
-  describe("frozen XRPL token", () => {
-    const frozenIou = makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT);
-    const xrpWithFrozenIou = (xrpSpendable: number, otherTokens: TokenAccount[] = []): Account => ({
-      ...withSpendable(XRP_ACCOUNT, xrpSpendable),
-      subAccounts: [withSpendable(frozenIou, 5), ...otherTokens],
-    });
-
+  describe("token its family blocks from sending", () => {
     beforeEach(() => {
-      jest.mocked(getXrpEnabledTokenStandards).mockReturnValue(["iou", "mpt"]);
+      jest.mocked(isTransferDisabled).mockImplementation(account => account.id === usdcAccount.id);
     });
 
-    it("is missing from the send picker", () => {
-      const { result } = renderForAccount(
-        xrpWithFrozenIou(1, [withSpendable(XRP_MPT_TOKEN_ACCOUNT, 3)]),
-      );
+    afterEach(() => {
+      jest.mocked(isTransferDisabled).mockImplementation(() => false);
+    });
+
+    it("is left out of the send choice", () => {
+      const account = withUsdc(1, 5);
+      const { result } = renderForAccount(account);
 
       act(() => findAction(result, "send").onPress());
 
-      expect(result.current.assetPicker.rows.map(row => row.id)).toEqual([
-        XRP_ACCOUNT.currency.id,
-        XRP_MPT_TOKEN_ACCOUNT.token.id,
-      ]);
+      expect(result.current.assetPicker.open).toBe(false);
+      expect(mockOpenSendFlowForAccount).toHaveBeenCalledWith(account, undefined);
     });
 
-    it("disables send when the account's only funds are in the frozen token", () => {
-      const { result } = renderForAccount(xrpWithFrozenIou(0));
+    it("disables send when the account's only funds are in the blocked token", () => {
+      const { result } = renderForAccount(withUsdc(0, 5));
 
       expect(findAction(result, "send").disabled).toBe(true);
     });

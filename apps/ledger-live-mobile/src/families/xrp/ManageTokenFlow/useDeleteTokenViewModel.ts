@@ -59,9 +59,8 @@ export function useDeleteTokenViewModel(props: Props) {
 
   const { status } = bridgeTransaction;
   const feeMinimum = getMinimumAmount(status.errors.amount);
-  const refusal = Object.entries(status.errors).find(
-    ([key]) => !(feeMinimum && key === "amount"),
-  )?.[1];
+  const feeError = feeMinimum ? status.errors.amount : undefined;
+  const refusal = Object.values(status.errors).find(error => error !== feeError);
   const statusError = bridgeTransaction.bridgeError ?? refusal;
 
   const onContinue = useCallback(() => {

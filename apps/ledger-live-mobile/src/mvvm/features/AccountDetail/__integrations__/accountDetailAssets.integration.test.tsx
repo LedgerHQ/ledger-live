@@ -229,7 +229,7 @@ describe("AccountDetail assets", () => {
     expect(within(section).queryByTestId(ACCOUNT_DETAIL_TEST_IDS.addAsset)).toBeNull();
   });
 
-  it("tags a frozen XRPL token as Frozen", async () => {
+  it("tags a frozen XRPL token", async () => {
     enableXrpTokenStandards(["iou", "mpt"]);
     renderAccount(xrpWithFrozenIou);
 
