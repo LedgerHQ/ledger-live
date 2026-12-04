@@ -11,29 +11,31 @@ import { attachNetworkLogsToAllure } from "@e2e/utils/loggingUtils";
 import { initReceiveApp } from "@e2e/specs/verifyAddress/receivePerTest/initReceiveApp";
 import { closeReceive } from "@e2e/specs/verifyAddress/receivePerTest/receiveAddress";
 
-const onlyBitcoin = <T extends Record<string, unknown>>(entries: T) =>
-  Object.fromEntries(Object.entries(entries).filter(([id]) => id === "bitcoin"));
+const servedAssetIds = ["bitcoin", "dogecoin"];
 
-const bitcoinOnlyAssets = {
+const onlyServedAssets = <T extends Record<string, unknown>>(entries: T) =>
+  Object.fromEntries(Object.entries(entries).filter(([id]) => servedAssetIds.includes(id)));
+
+const twoAssets = {
   ...mockData,
-  cryptoAssets: onlyBitcoin(mockData.cryptoAssets),
-  networks: onlyBitcoin(mockData.networks),
-  cryptoOrTokenCurrencies: onlyBitcoin(mockData.cryptoOrTokenCurrencies),
-  interestRates: onlyBitcoin(mockData.interestRates),
-  markets: onlyBitcoin(mockData.markets),
-  currenciesOrder: { ...mockData.currenciesOrder, metaCurrencyIds: ["bitcoin"] },
+  cryptoAssets: onlyServedAssets(mockData.cryptoAssets),
+  networks: onlyServedAssets(mockData.networks),
+  cryptoOrTokenCurrencies: onlyServedAssets(mockData.cryptoOrTokenCurrencies),
+  interestRates: onlyServedAssets(mockData.interestRates),
+  markets: onlyServedAssets(mockData.markets),
+  currenciesOrder: { ...mockData.currenciesOrder, metaCurrencyIds: servedAssetIds },
 };
 
-const dadaServesBitcoinOnly: HttpMockRule[] = [
-  { method: "GET", url: "https://dada.api.ledger.com/v1/assets", json: bitcoinOnlyAssets },
-  { method: "GET", url: "https://dada.api.ledger-test.com/v1/assets", json: bitcoinOnlyAssets },
+const dadaServesTwoAssets: HttpMockRule[] = [
+  { method: "GET", url: "https://dada.api.ledger.com/v1/assets", json: twoAssets },
+  { method: "GET", url: "https://dada.api.ledger-test.com/v1/assets", json: twoAssets },
 ];
 
 describe("Receive - assets from a mocked asset service", () => {
   beforeAll(async () => {
     const port = await launchApp({
       newInstance: true,
-      launchArgs: { httpMocks: JSON.stringify(dadaServesBitcoinOnly) },
+      launchArgs: { httpMocks: JSON.stringify(dadaServesTwoAssets) },
     });
     await device.reverseTcpPort(port);
     await initReceiveApp();
@@ -49,7 +51,7 @@ describe("Receive - assets from a mocked asset service", () => {
 
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   it("Receive - lists only the assets the asset service returns", async () => {
-    await app.modularDrawer.validateAssetsScreen([Currency.BTC.ticker]);
+    await app.modularDrawer.validateAssetsScreen([Currency.BTC.ticker, Currency.DOGE.ticker]);
     await app.modularDrawer.validateAssetsNotPresent([Currency.ETH.ticker]);
   });
 });
