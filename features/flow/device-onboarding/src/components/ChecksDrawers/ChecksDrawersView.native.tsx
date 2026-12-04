@@ -4,27 +4,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrackScreen } from "@shared/analytics-react";
 import { InfoState, type InfoStateCta } from "@shared/ui-info-state";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
-import { Trans } from "~/context/Locale";
-import { ContinueOnDevice } from "LLM/components/DeviceIntentExecutor/components/DeviceGenericStates/ContinueOnDevice";
-import FirmwareUpdateAvailableDrawer from "LLM/components/FirmwareUpdateAvailableDrawer";
-import UnsupportedUpdateDrawer from "LLM/components/UnsupportedUpdateDrawer";
-import type { ChecksDrawerProps, DrawerTracking } from "./useChecksDrawers";
-
-export type ChecksDrawerTestIds = Readonly<{
-  allowSheet: string;
-  declinedSheet: string;
-  networkSheet: string;
-  unknownSheet: string;
-  providerSheet: string;
-  notGenuineSheet: string;
-}>;
-
-type ChecksDrawersProps = Omit<ChecksDrawerProps, "allowSheet" | "firmwareUpdate"> &
-  Readonly<{
-    allowSheet?: ChecksDrawerProps["allowSheet"];
-    firmwareUpdate?: ChecksDrawerProps["firmwareUpdate"];
-    testIds: ChecksDrawerTestIds;
-  }>;
+import { DeviceActionContent } from "@features/platform-device-action-content";
+import type { DrawerTracking } from "./useChecksDrawers";
+import type { ChecksDrawersViewProps } from "./types";
 
 type ChecksSheetProps = Readonly<{
   isOpen: boolean;
@@ -123,14 +105,18 @@ function ChecksInfoSheet({
   );
 }
 
-export function ChecksDrawers({
+export function ChecksDrawersView({
   testIds,
   allowSheet,
   firmwareUpdate,
   unsupportedUpdate,
   errorDrawer,
   notGenuineDrawer,
-}: ChecksDrawersProps) {
+  allowSheetDevice,
+  renderFirmwareUpdateAvailable,
+  renderUnsupportedUpdate,
+  copy,
+}: ChecksDrawersViewProps) {
   return (
     <>
       {allowSheet ? (
@@ -139,9 +125,12 @@ export function ChecksDrawers({
           onHeaderClosePressed={allowSheet.onClose}
           testID={testIds.allowSheet}
         >
-          <ContinueOnDevice
-            deviceModelId={allowSheet.deviceModelId}
+          <DeviceActionContent
+            action="continue"
+            deviceModelId={allowSheetDevice.actionModelId}
             deviceName={allowSheet.deviceName}
+            title={copy.continueOnDeviceTitle}
+            description={copy.continueOnDeviceDescription}
           />
         </ChecksSheet>
       ) : null}
@@ -152,15 +141,13 @@ export function ChecksDrawers({
           testID={testIds.declinedSheet}
           {...errorDrawer.tracking}
           preset="info"
-          title={
-            <Trans i18nKey="deviceIntentExecutor.initialization.retryable.userRefused.title" />
-          }
+          title={copy.declinedTitle}
           primaryCta={{
-            label: <Trans i18nKey="common.close" />,
+            label: copy.close,
             onPress: errorDrawer.onCancel,
           }}
           secondaryCta={{
-            label: <Trans i18nKey="common.retry" />,
+            label: copy.retry,
             onPress: errorDrawer.onRetry,
           }}
         />
@@ -172,14 +159,14 @@ export function ChecksDrawers({
           testID={testIds.networkSheet}
           {...errorDrawer.tracking}
           preset="error"
-          title={<Trans i18nKey="deviceOnboarding.checks.network.title" />}
-          description={<Trans i18nKey="deviceOnboarding.checks.network.description" />}
+          title={copy.networkTitle}
+          description={copy.networkDescription}
           primaryCta={{
-            label: <Trans i18nKey="deviceIntentExecutor.initialization.cta.contactLedgerSupport" />,
+            label: copy.contactSupport,
             onPress: errorDrawer.onContactSupport,
           }}
           secondaryCta={{
-            label: <Trans i18nKey="common.close" />,
+            label: copy.close,
             onPress: errorDrawer.onCancel,
           }}
         />
@@ -191,25 +178,20 @@ export function ChecksDrawers({
           testID={testIds.unknownSheet}
           {...errorDrawer.tracking}
           preset="error"
-          title={<Trans i18nKey="earlySecurityCheck.genuineCheckErrorDrawer.title" />}
-          description={
-            <Trans
-              i18nKey="earlySecurityCheck.genuineCheckErrorDrawer.description"
-              values={{ productName: errorDrawer.productName }}
-            />
-          }
+          title={copy.unknownTitle}
+          description={copy.unknownDescription}
           primaryCta={{
-            label: <Trans i18nKey="earlySecurityCheck.genuineCheckErrorDrawer.retryCta" />,
+            label: copy.retryCta,
             onPress: errorDrawer.onRetry,
           }}
           secondaryCta={
             errorDrawer.onSkip
               ? {
-                  label: <Trans i18nKey="deviceOnboarding.checks.updating.skipCta" />,
+                  label: copy.skipUpdate,
                   onPress: errorDrawer.onSkip,
                 }
               : {
-                  label: <Trans i18nKey="earlySecurityCheck.genuineCheckErrorDrawer.cancelCta" />,
+                  label: copy.cancelSetup,
                   onPress: errorDrawer.onCancel,
                 }
           }
@@ -222,37 +204,28 @@ export function ChecksDrawers({
           testID={testIds.providerSheet}
           {...errorDrawer.tracking}
           preset="error"
-          title={
-            <Trans i18nKey="earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.title" />
-          }
-          description={
-            <Trans
-              i18nKey="earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.description"
-              values={{ productName: errorDrawer.productName }}
-            />
-          }
+          title={copy.providerTitle}
+          description={copy.providerDescription}
           primaryCta={{
-            label: (
-              <Trans i18nKey="earlySecurityCheck.genuineCheckErrorDrawer.notFoundEntity.settingsCta" />
-            ),
+            label: copy.goToSettings,
             onPress: errorDrawer.onGoToSettings,
           }}
           secondaryCta={{
-            label: <Trans i18nKey="earlySecurityCheck.genuineCheckErrorDrawer.cancelCta" />,
+            label: copy.cancelSetup,
             onPress: errorDrawer.onCancel,
           }}
         />
       ) : null}
-      {firmwareUpdate ? <FirmwareUpdateAvailableDrawer {...firmwareUpdate} /> : null}
-      {unsupportedUpdate.mounted ? (
-        <UnsupportedUpdateDrawer
-          isOpen={unsupportedUpdate.isOpen}
-          isUsbRequired={unsupportedUpdate.isUsbRequired}
-          productName={unsupportedUpdate.productName}
-          onClose={unsupportedUpdate.onClose}
-          onClosePressed={unsupportedUpdate.onClosePressed}
-        />
-      ) : null}
+      {firmwareUpdate ? renderFirmwareUpdateAvailable(firmwareUpdate) : null}
+      {unsupportedUpdate.mounted
+        ? renderUnsupportedUpdate({
+            isOpen: unsupportedUpdate.isOpen,
+            isUsbRequired: unsupportedUpdate.isUsbRequired,
+            productName: unsupportedUpdate.productName,
+            onClose: unsupportedUpdate.onClose,
+            onClosePressed: unsupportedUpdate.onClosePressed,
+          })
+        : null}
       <ChecksInfoSheet
         isOpen={notGenuineDrawer.isOpen}
         onDismiss={notGenuineDrawer.onClose}
@@ -261,20 +234,10 @@ export function ChecksDrawers({
         testID={testIds.notGenuineSheet}
         {...notGenuineDrawer.tracking}
         preset="info"
-        title={
-          <Trans
-            i18nKey="earlySecurityCheck.genuineCheckNonGenuineDrawer.title"
-            values={{ productName: notGenuineDrawer.productName }}
-          />
-        }
-        description={
-          <Trans
-            i18nKey="earlySecurityCheck.genuineCheckNonGenuineDrawer.description"
-            values={{ productName: notGenuineDrawer.productName }}
-          />
-        }
+        title={copy.notGenuineTitle}
+        description={copy.notGenuineDescription}
         primaryCta={{
-          label: <Trans i18nKey="earlySecurityCheck.genuineCheckNonGenuineDrawer.supportCta" />,
+          label: copy.notGenuineSupport,
           onPress: notGenuineDrawer.onContactSupport,
         }}
       />

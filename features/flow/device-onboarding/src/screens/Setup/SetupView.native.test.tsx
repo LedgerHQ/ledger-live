@@ -1,61 +1,15 @@
 import React from "react";
-import { DeviceModelId } from "@ledgerhq/types-devices";
+import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { Stepper } from "@ledgerhq/lumen-ui-rnative";
-import { render, screen, within } from "@tests/test-renderer";
-import { setupTestIds, updateOfferTestIds } from "@features/flow-device-onboarding/testing";
-import { SetupScreen } from "./index";
+import { render, screen, userEvent, within } from "@testing-library/react-native";
+import { TestProviders } from "../../__tests__/TestProviders";
+import { createFakePorts } from "../../__tests__/fakePorts";
+import { englishCopy } from "../../__tests__/englishCopy";
+import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
+import { setupTestIds, updateOfferTestIds } from "../../testIds";
+import type { OnboardingDevice } from "../../types";
+import { SetupScreen } from "./Setup";
 import type { SetupChecksProps, SetupScreenProps } from "./types";
-
-jest.mock("~/components/QueuedDrawer", () => {
-  const { Pressable, Text, View } = jest.requireActual("react-native");
-
-  return function QueuedDrawerMock({
-    isRequestingToBeOpened,
-    onClose,
-    noCloseButton,
-    children,
-  }: {
-    isRequestingToBeOpened?: boolean;
-    onClose?: () => void;
-    noCloseButton?: boolean;
-    children?: React.ReactNode;
-  }) {
-    const onCloseRef = React.useRef(onClose);
-    onCloseRef.current = onClose;
-    React.useEffect(() => {
-      return () => {
-        onCloseRef.current?.();
-      };
-    }, []);
-
-    if (!isRequestingToBeOpened) return null;
-
-    return (
-      <View>
-        {!noCloseButton && onClose ? (
-          <Pressable testID="modal-close-button" onPress={onClose}>
-            <Text>Close drawer</Text>
-          </Pressable>
-        ) : null}
-        {children}
-      </View>
-    );
-  };
-});
-
-jest.mock("@ledgerhq/lumen-ui-rnative", () => {
-  const actual = jest.requireActual("@ledgerhq/lumen-ui-rnative");
-  const RN = jest.requireActual("react-native");
-
-  return {
-    ...actual,
-    BottomSheetHeader: ({ title }: { title?: string }) =>
-      title ? <RN.Text>{title}</RN.Text> : null,
-    BottomSheetView: ({ children, testID }: { children?: React.ReactNode; testID?: string }) => (
-      <RN.View testID={testID}>{children}</RN.View>
-    ),
-  };
-});
 
 jest.mock("@shared/ui-queued-bottom-sheet", () => ({
   ...jest.requireActual("@shared/ui-queued-bottom-sheet"),
@@ -63,19 +17,31 @@ jest.mock("@shared/ui-queued-bottom-sheet", () => ({
     .QueuedBottomSheet,
 }));
 
-const device = {
-  deviceId: "device-id",
-  deviceName: "Lily's Stax",
-  modelId: DeviceModelId.stax,
+const device: OnboardingDevice = {
+  id: "device-id",
+  name: "Lily's Stax",
+  modelId: DeviceModelId.STAX,
   wired: false,
 };
 
-const nanoX = {
+const nanoX: OnboardingDevice = {
   ...device,
-  deviceName: "Nano X",
-  modelId: DeviceModelId.nanoX,
+  name: "Nano X",
+  modelId: DeviceModelId.NANO_X,
   wired: false,
 };
+
+const ports = createFakePorts();
+
+function Providers({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <TestProviders resources={{ en: { translation: englishCopy } }}>
+      <DeviceOnboardingFlowPortsProvider ports={ports}>
+        {children}
+      </DeviceOnboardingFlowPortsProvider>
+    </TestProviders>
+  );
+}
 
 function checks(overrides: Partial<SetupChecksProps> = {}): SetupChecksProps {
   return {
@@ -105,13 +71,15 @@ function renderSetup({
     device,
     stage: { index: 0, total: 5, kind: "checks", indicator: "loading" },
     onQuit,
+    onOpenExperimentalSettings: jest.fn(),
     ...overrides,
     checks: checkProps,
   };
-  const view = render(<SetupScreen {...props} />);
+  const view = render(<SetupScreen {...props} />, { wrapper: Providers });
 
   return {
     ...view,
+    user: userEvent.setup(),
     onQuit,
     onStart: checkProps.onStart,
     onRetry: checkProps.onRetry,
@@ -181,7 +149,7 @@ describe("SetupView", () => {
       const stepper = UNSAFE_getStepper();
       expect(stepper.props.currentStep).toBe(index);
       expect(stepper.props.totalSteps).toBe(5);
-      expect(within(screen.getByTestId(setupTestIds.stepper)).getByText(label)).toBeVisible();
+      expect(stepper.props.label).toBe(label);
     },
   );
 
@@ -334,7 +302,7 @@ describe("SetupView", () => {
 
     expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
 
-    await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
+    await user.press(screen.getByText("Start Genuine Check"));
 
     expect(onStart).toHaveBeenCalledTimes(1);
   });

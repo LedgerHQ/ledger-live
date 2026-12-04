@@ -4,7 +4,7 @@ import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TrackScreen } from "@shared/analytics-react";
 import { Lottie, resolveLottieSource, type LottieSource } from "LLM/components/Lottie";
-import { ChecksDrawers } from "LLM/features/DeviceOnboarding/components/ChecksDrawers";
+import { ChecksDrawers } from "@features/flow-device-onboarding/native";
 import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
 import { checksTestIds } from "@features/flow-device-onboarding/testing";
 import type { ChecksIllustration, ChecksViewProps } from "./useChecksScreenViewModel";

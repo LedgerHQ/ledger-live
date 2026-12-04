@@ -1,11 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
-import { Linking, Platform } from "react-native";
 import { track } from "@shared/analytics";
-import { getDeviceModel } from "@ledgerhq/devices";
-import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { DeviceModelInfo } from "@ledgerhq/types-live";
-import { useLocale } from "~/context/Locale";
-import { urls } from "~/utils/urls";
+import type { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { useTranslation } from "@shared/i18n";
+import { useOpenLink, useUrlLocalizer } from "@shared/linking";
 import {
   onboardingButtons,
   onboardingPages,
@@ -14,19 +11,18 @@ import {
   type OnboardingPage,
   type TrackingProps,
 } from "@features/platform-device-onboarding-analytics";
-import { useInitializerActions } from "LLM/components/DeviceIntentExecutor/ContextInitializer/hooks/useInitializerActions";
 import type {
   ChecksScreenState,
   GenuineErrorKind,
+  OnboardingDevice,
   UpdateStep,
-} from "@features/flow-device-onboarding";
-import {
-  isBleUpdateSupported,
-  isNewFirmwareUpdateUxSupported,
-} from "LLM/features/FirmwareUpdate/utils/isFirmwareUpdateSupported";
+} from "../../types";
+import type { DeviceOnboardingFlowPorts } from "../../model/ports";
+import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
+import { checksDrawerUrls } from "./urls";
 
 export type AllowSheetProps = Readonly<{
-  deviceModelId: Device["modelId"];
+  deviceModelId: DeviceModelId;
   deviceName: string;
   isOpen: boolean;
   onClose?: () => void;
@@ -93,7 +89,7 @@ export type ChecksDrawerProps = Readonly<{
 type OfferedUpdate = { current: string; available: string };
 
 type ChecksErrorDrawersInput = Readonly<{
-  device: Device;
+  device: OnboardingDevice;
   state: ChecksScreenState | null;
   error: { kind: GenuineErrorKind } | null;
   onRetry: () => void;
@@ -102,13 +98,14 @@ type ChecksErrorDrawersInput = Readonly<{
   onSkipFirmwareCheck?: () => void;
   onAllowDismiss: () => void;
   onNotGenuineClose: () => void;
+  onOpenExperimentalSettings: () => void;
   /** Set in a tracked funnel: the drawers then send the funnel page names with these props. */
   funnelProps?: FunnelProps | null;
   suspendSheets?: boolean;
 }>;
 
 type FirmwareUpdateRequestInput = Readonly<{
-  device: Device;
+  device: OnboardingDevice;
   update: OfferedUpdate | null;
   onAcceptUpdate: () => void;
   /** Runs on every update tap, before the eligibility check. */
@@ -192,40 +189,23 @@ function toUpdateStep(
   return offerOpen ? "offerSheet" : "decisionScreen";
 }
 
-function openUrl(url: string) {
-  const pending = Linking.openURL(url);
-  if (pending) pending.catch(() => undefined);
-}
-
-function contactSupportWebviewUrl(locale: string): string {
-  if (locale in urls.contactSupportWebview) {
-    return urls.contactSupportWebview[locale as keyof typeof urls.contactSupportWebview];
-  }
-  return urls.contactSupportWebview.en;
-}
-
 function recoverableKindOf(error: ChecksDrawerInput["error"]): RecoverableErrorKind | null {
   if (!error || error.kind === "notGenuine") return null;
   return error.kind;
 }
 
-function deviceModelInfo(device: Device, version: string): DeviceModelInfo {
-  return {
-    modelId: device.modelId,
-    deviceInfo: { version },
-    apps: [],
-  } as unknown as DeviceModelInfo;
-}
-
-function firmwareEligibility(device: Device, current: string, updateAfterSetup: boolean) {
-  const info = deviceModelInfo(device, current);
-  const newUxSupported = isNewFirmwareUpdateUxSupported(device, info);
-  const bleSupported = isBleUpdateSupported(device, info);
+function firmwareEligibility(
+  ports: DeviceOnboardingFlowPorts,
+  device: OnboardingDevice,
+  current: string,
+  updateAfterSetup: boolean,
+) {
+  const newUxSupported = ports.isNewFirmwareUpdateUxSupported(device, current);
+  const bleSupported = ports.isBleUpdateSupported(device, current);
 
   return {
     canUpdate: newUxSupported && (device.wired || bleSupported),
-    isUsbRequired:
-      Platform.OS === "android" && newUxSupported && !bleSupported && !updateAfterSetup,
+    isUsbRequired: ports.isAndroid && newUxSupported && !bleSupported && !updateAfterSetup,
   };
 }
 
@@ -238,8 +218,8 @@ function sheetOpen(active: boolean, suspendSheets: boolean) {
   return active && !suspendSheets;
 }
 
-function productNameOf(device: Device) {
-  return getDeviceModel(device.modelId).productName || device.modelId;
+function productNameOf(ports: DeviceOnboardingFlowPorts, device: OnboardingDevice) {
+  return ports.getDeviceModel(device.modelId).productName || device.modelId;
 }
 
 function updateKeyOf(update: OfferedUpdate | null) {
@@ -262,9 +242,12 @@ export function useFirmwareUpdateRequest({
   requestUpdate: () => void;
   unsupportedUpdate: UnsupportedUpdateDrawerProps;
 }> {
+  const ports = useDeviceOnboardingFlowPorts();
   const [unsupportedFor, setUnsupportedFor] = useState<string | null>(null);
   const updateKey = updateKeyOf(update);
-  const eligibility = update ? firmwareEligibility(device, update.current, updateAfterSetup) : null;
+  const eligibility = update
+    ? firmwareEligibility(ports, device, update.current, updateAfterSetup)
+    : null;
   const isUnsupportedUpdateOpen = unsupportedFor === updateKey && updateKey !== "";
 
   return {
@@ -278,7 +261,7 @@ export function useFirmwareUpdateRequest({
       isOpen: sheetOpen(isUnsupportedUpdateOpen, suspendSheets),
       mounted: isUnsupportedUpdateOpen,
       isUsbRequired: eligibility?.isUsbRequired ?? false,
-      productName: productNameOf(device),
+      productName: productNameOf(ports, device),
       onClose: () => {
         if (!suspendSheets) setUnsupportedFor(null);
       },
@@ -298,21 +281,22 @@ export function useChecksErrorDrawers({
   onSkipFirmwareCheck,
   onAllowDismiss,
   onNotGenuineClose,
+  onOpenExperimentalSettings,
   funnelProps,
   suspendSheets = false,
 }: ChecksErrorDrawersInput): Pick<
   ChecksDrawerProps,
   "allowSheet" | "errorDrawer" | "notGenuineDrawer"
 > {
-  const { locale } = useLocale();
-  const productName = productNameOf(device);
-  const { openSupport, openExperimentalSettings } = useInitializerActions({
-    id: device.deviceId,
-    name: device.deviceName ?? "",
-    modelId: device.modelId,
-    productName,
-    wired: device.wired,
-  });
+  const ports = useDeviceOnboardingFlowPorts();
+  const { i18n } = useTranslation();
+  const openLink = useOpenLink();
+  const localizeUrl = useUrlLocalizer();
+  const productName = productNameOf(ports, device);
+  const openSupport = useCallback(
+    () => openLink(localizeUrl(checksDrawerUrls.contactSupport)),
+    [openLink, localizeUrl],
+  );
   const recoverableKind = recoverableKindOf(error);
   const [retainedRecoverableKind, setRetainedRecoverableKind] = useState(recoverableKind);
   if (recoverableKind && recoverableKind !== retainedRecoverableKind) {
@@ -365,16 +349,16 @@ export function useChecksErrorDrawers({
     } else {
       track("button_clicked", { button });
     }
-    openUrl(contactSupportWebviewUrl(locale));
-  }, [locale, funnelProps]);
+    openLink(ports.getContactSupportUrl(i18n.language));
+  }, [openLink, ports, i18n.language, funnelProps]);
   const onNotGenuineClosePressed = useCallback(() => {
     if (!funnelProps) return;
     trackFunnelDrawerClick(onboardingButtons.close, onboardingPages.genuineCheckError, funnelProps);
   }, [funnelProps]);
   const onGoToSettings = useCallback(() => {
     trackRecoverableButton("Go to settings", providerSettingsPage, errorDrawerKind, funnelProps);
-    openExperimentalSettings();
-  }, [errorDrawerKind, openExperimentalSettings, funnelProps]);
+    onOpenExperimentalSettings();
+  }, [errorDrawerKind, onOpenExperimentalSettings, funnelProps]);
   const [allowClosed, setAllowClosed] = useState(false);
   if ((state !== "awaitingAllow" || suspendSheets) && allowClosed) setAllowClosed(false);
   const allowOpen = state === "awaitingAllow" && !allowClosed && !suspendSheets;
@@ -382,7 +366,7 @@ export function useChecksErrorDrawers({
   return {
     allowSheet: {
       deviceModelId: device.modelId,
-      deviceName: device.deviceName ?? "",
+      deviceName: device.name ?? "",
       isOpen: allowOpen,
       onClose: allowOpen
         ? () => {
@@ -428,6 +412,7 @@ export function useChecksDrawers({
   updateStep: UpdateStep | null;
 } {
   const suspendSheets = input.suspendSheets ?? false;
+  const ports = useDeviceOnboardingFlowPorts();
   const errorDrawers = useChecksErrorDrawers(input);
   const { requestUpdate, unsupportedUpdate } = useFirmwareUpdateRequest({
     device: input.device,
@@ -458,7 +443,7 @@ export function useChecksDrawers({
     firmwareUpdate: {
       isOpen: offerOpen,
       firmwareVersion: update?.available ?? "",
-      productName: productNameOf(input.device),
+      productName: productNameOf(ports, input.device),
       onUpdate: requestUpdate,
       onClose: () => {
         // onClose also fires after a close by code, when the offer is no longer open.

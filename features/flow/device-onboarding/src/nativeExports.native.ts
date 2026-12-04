@@ -6,3 +6,5 @@ export * from "./components/CloseBar/CloseBar";
 export * from "./screens/Success/Success";
 export * from "./screens/UnseededIntro/UnseededIntro";
 export * from "./screens/UnseededSuccess/UnseededSuccess";
+export * from "./screens/Setup/Setup";
+export * from "./components/ChecksDrawers/ChecksDrawers";

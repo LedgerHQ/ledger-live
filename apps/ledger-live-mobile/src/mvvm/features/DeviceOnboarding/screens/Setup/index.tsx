@@ -1,8 +1,26 @@
 import React from "react";
-import type { SetupScreenProps } from "./types";
-import { SetupView } from "./SetupView";
-import { useSetupScreenViewModel } from "./useSetupScreenViewModel";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import type { SetupScreenProps as FlowSetupScreenProps } from "@features/flow-device-onboarding";
+import { SetupScreen as FlowSetupScreen } from "@features/flow-device-onboarding/native";
+import { useExperimental } from "~/experimental";
+import { useOpenExperimentalSettings } from "../../hooks/useOpenExperimentalSettings";
+import { toOnboardingDevice } from "../../ports/onboardingDevice";
 
-export function SetupScreen(props: Readonly<SetupScreenProps>) {
-  return <SetupView {...useSetupScreenViewModel(props)} />;
+export type SetupScreenProps = Omit<
+  FlowSetupScreenProps,
+  "device" | "hasExperimentalHeader" | "onOpenExperimentalSettings"
+> & { device: Device };
+
+export function SetupScreen({ device, ...props }: Readonly<SetupScreenProps>) {
+  const hasExperimentalHeader = useExperimental();
+  const openExperimentalSettings = useOpenExperimentalSettings();
+
+  return (
+    <FlowSetupScreen
+      {...props}
+      device={toOnboardingDevice(device)}
+      hasExperimentalHeader={hasExperimentalHeader}
+      onOpenExperimentalSettings={openExperimentalSettings}
+    />
+  );
 }

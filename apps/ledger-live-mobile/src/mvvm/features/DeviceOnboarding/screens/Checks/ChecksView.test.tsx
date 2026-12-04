@@ -19,7 +19,21 @@ import {
   onboardingScreen,
   seededProps,
 } from "@features/platform-device-onboarding-analytics";
-import { ChecksScreen } from "./index";
+import { LinkingProvider } from "@shared/linking";
+import { WithDeviceOnboardingFlowPorts } from "../../ports/WithDeviceOnboardingFlowPorts";
+import { ChecksScreen as ChecksRouteScreen } from "./index";
+
+const appLinking = { openExternal: (url: string) => Linking.openURL(url) };
+
+function ChecksScreen(props: ChecksScreenProps) {
+  return (
+    <LinkingProvider config={appLinking}>
+      <WithDeviceOnboardingFlowPorts>
+        <ChecksRouteScreen {...props} />
+      </WithDeviceOnboardingFlowPorts>
+    </LinkingProvider>
+  );
+}
 
 const mockNavigate = jest.fn();
 

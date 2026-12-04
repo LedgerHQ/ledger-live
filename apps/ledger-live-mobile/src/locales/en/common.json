@@ -2807,6 +2807,10 @@
     }
   },
   "deviceOnboarding": {
+    "continueOnDevice": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure Screen."
+    },
     "karaoke": {
       "tapToContinue": "Tap to continue",
       "intro": {

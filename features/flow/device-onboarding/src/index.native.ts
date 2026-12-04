@@ -26,3 +26,6 @@ export type * from "./screens/Success/types";
 export type * from "./screens/UnseededIntro/types";
 export type * from "./screens/UnseededSuccess/types";
 export type * from "./components/CloseBar/types";
+export * from "./components/ChecksDrawers/useChecksDrawers";
+export type * from "./components/ChecksDrawers/types";
+export type * from "./screens/Setup/types";

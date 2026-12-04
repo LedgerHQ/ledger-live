@@ -1,18 +1,15 @@
 import React from "react";
-import { Text } from "react-native";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { karaokeTestIds } from "@shared/ui-karaoke/native";
 import { TestProviders } from "../../__tests__/TestProviders";
 import { karaokeCopy } from "../../__tests__/karaokeCopy";
 import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
-import type { DeviceOnboardingFlowPorts } from "../../model/ports";
+import { createFakePorts } from "../../__tests__/fakePorts";
 import { unseededIntroKaraokeTestIds } from "../../testIds";
 import { UnseededIntroScreen } from "./UnseededIntro";
 
-const ports: DeviceOnboardingFlowPorts = {
-  renderCounterfeitWarning: ({ isOpen }) => (isOpen ? <Text>counterfeit-warning</Text> : null),
-};
+const ports = createFakePorts();
 
 function renderIntro(counterfeitWarningEnabled: boolean) {
   const onFinish = jest.fn(() => true);

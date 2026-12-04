@@ -4,20 +4,19 @@ import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glow } from "@shared/ui-glow/native";
 import { KARAOKE_ACTION_GLOW_SIZE, KaraokeGlow } from "@shared/ui-karaoke/native";
-import { DeviceActionContent } from "LLM/components/DeviceActionContent";
-import { ChecksDrawers } from "LLM/features/DeviceOnboarding/components/ChecksDrawers";
-import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { setupTestIds } from "@features/flow-device-onboarding/testing";
-import {
-  ReconnectSheet,
-  SetupInfo,
-  SetupStepper,
-  UpdateOfferSheets,
-} from "@features/flow-device-onboarding/native";
-import type { SetupViewProps } from "./useSetupScreenViewModel";
+import { DeviceActionContent } from "@features/platform-device-action-content";
+import { ChecksDrawers } from "../../components/ChecksDrawers/ChecksDrawers";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
+import { ReconnectSheet } from "../../components/ReconnectSheet/ReconnectSheet";
+import { setupTestIds } from "../../testIds";
+import { SetupInfo } from "./components/SetupInfo/SetupInfo";
+import { SetupStepper } from "./components/SetupStepper/SetupStepper";
+import { UpdateOfferSheets } from "./components/UpdateOfferSheets/UpdateOfferSheets";
+import type { SetupViewProps } from "./types";
 
 export function SetupView({
-  deviceModelId,
+  actionModelId,
+  hasExperimentalHeader,
   deviceName,
   title,
   stepper,
@@ -57,11 +56,12 @@ export function SetupView({
         label={closeLabel}
         testID={setupTestIds.close}
         onPress={onAskLeave}
+        hasExperimentalHeader={hasExperimentalHeader}
       />
       <Box lx={{ flex: 1, justifyContent: "center", paddingHorizontal: "s16" }}>
         <DeviceActionContent
           action="continue"
-          deviceModelId={deviceModelId}
+          deviceModelId={actionModelId}
           deviceName={deviceName}
           title={title}
         />
