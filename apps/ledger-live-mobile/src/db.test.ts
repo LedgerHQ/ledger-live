@@ -239,6 +239,34 @@ describe("account private info", () => {
       expect(await asyncStorageWrapper.get("accounts.active.acc-1")).toEqual(olderCopy);
     });
 
+    it("clears the cleanup list once the AsyncStorage copy is scrubbed", async () => {
+      const legacy = { data: makeAccount("acc-1"), version: 1 };
+      await storage.save([["accounts.active.acc-1", legacy]]);
+      await asyncStorageWrapper.save([["accounts.active.acc-1", legacy]]);
+
+      await getAccounts();
+
+      expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
+    });
+
+    it("retries the AsyncStorage cleanup on the next load after it failed", async () => {
+      const legacy = { data: makeAccount("acc-1"), version: 1 };
+      await storage.save([["accounts.active.acc-1", legacy]]);
+      await asyncStorageWrapper.save([["accounts.active.acc-1", legacy]]);
+      jest.spyOn(asyncStorageWrapper, "save").mockRejectedValueOnce(new Error("io"));
+
+      await getAccounts();
+
+      expect(await rawAsyncStorageDump()).toContain("uview");
+      expect(await storage.get("accounts.asyncStorageCleanup")).toEqual(["accounts.active.acc-1"]);
+
+      const { active } = await getAccounts();
+
+      expect(active[0].data).toEqual(makeAccount("acc-1"));
+      expect(await rawAsyncStorageDump()).not.toContain("uview");
+      expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
+    });
+
     it("still loads the accounts when AsyncStorage cannot be scrubbed", async () => {
       await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);
       jest.spyOn(asyncStorageWrapper, "removeStaleChunks").mockRejectedValueOnce(new Error("io"));

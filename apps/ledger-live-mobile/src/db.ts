@@ -51,6 +51,7 @@ export type PayCardPersistedState = PayCardFeatureTourState &
 const ACCOUNTS_KEY = "accounts";
 const ACCOUNTS_KEY_SORT = "accounts.sort";
 const ACCOUNTS_DB_PREFIX = "accounts.active.";
+const ASYNC_STORAGE_CLEANUP_KEY = "accounts.asyncStorageCleanup";
 const COUNTERVALUES_DB_PREFIX = "countervalues.";
 /** Used only at boot for migration from legacy "user" into identities. */
 export async function getUser(): Promise<User> {
@@ -192,8 +193,16 @@ async function attachPrivateInfo(active: StoredAccount[]): Promise<StoredAccount
     )
     .map(({ account, rest }) => [formatAccountDBKey(account.data.id), { ...account, data: rest }]);
 
+  const legacyKeys = loaded
+    .filter(({ legacyPrivateInfo }) => legacyPrivateInfo != null)
+    .map(({ account }) => formatAccountDBKey(account.data.id));
+  const cleanupKeys = await markAsyncStorageCleanup(legacyKeys);
+
   if (scrubbed.length > 0) {
-    await saveScrubbedRecords(scrubbed);
+    await storage.save(scrubbed);
+  }
+  if (cleanupKeys.length > 0) {
+    await cleanUpAsyncStorage(cleanupKeys);
   }
 
   return loaded.map(({ account, rest, legacyPrivateInfo, storedPrivateInfo }) => {
@@ -210,19 +219,34 @@ const withoutPrivateInfo = (data: AccountRawWithPrivateInfo): AccountRaw => {
 };
 
 /**
- * Saves the records whose private info the private store now holds. AsyncStorage keeps its own
- * copies after the move to MMKV, so those are scrubbed too, and the chunks that the longer legacy
- * records leave behind in AsyncStorage are removed.
+ * Adds the legacy records to the list of records whose AsyncStorage copy still has to be cleaned
+ * up, and returns the whole list. The list is saved before any record is scrubbed, so a cleanup
+ * that a crash or an error interrupts runs again on the next load, when the records no longer
+ * show a legacy copy.
  */
-async function saveScrubbedRecords(records: [string, StoredAccount][]): Promise<void> {
-  await storage.save(records);
-  const keys = records.map(([key]) => key);
+async function markAsyncStorageCleanup(legacyKeys: string[]): Promise<string[]> {
+  const stored = await storage.get<string[]>(ASYNC_STORAGE_CLEANUP_KEY);
+  const pending = Array.isArray(stored) ? (stored as string[]) : [];
+  const newKeys = legacyKeys.filter(key => !pending.includes(key));
+  if (newKeys.length === 0) return pending;
 
+  const keys = [...pending, ...newKeys];
+  await storage.save(ASYNC_STORAGE_CLEANUP_KEY, keys);
+  return keys;
+}
+
+/**
+ * AsyncStorage keeps its own copies after the move to MMKV, so those are scrubbed too, and the
+ * chunks that the longer legacy records leave behind in AsyncStorage are removed. The list is
+ * cleared only once both steps succeed.
+ */
+async function cleanUpAsyncStorage(keys: string[]): Promise<void> {
   try {
     if (storage.getState().storageType === STORAGE_TYPE.MMKV) {
       await scrubRetainedAsyncStorageRecords(keys);
     }
     await asyncStorageWrapper.removeStaleChunks(keys);
+    await storage.delete(ASYNC_STORAGE_CLEANUP_KEY);
   } catch (e) {
     log("db", "could not scrub the account records left in AsyncStorage", e);
   }
