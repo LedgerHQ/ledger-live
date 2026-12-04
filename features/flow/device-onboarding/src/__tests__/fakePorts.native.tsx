@@ -126,6 +126,27 @@ export function createFakePorts(
           </Pressable>
         </>
       ) : null,
+    hasExperimentalHeader: false,
+    onOpenExperimentalSettings: () => undefined,
+    counterfeitWarningEnabled: false,
+    renderDeviceUnlockSheet: () => <Text>unlock-sheet</Text>,
+    renderPowerOnSheet: ({ onQuit }) => (
+      <Pressable accessibilityLabel="power-on-quit" onPress={onQuit}>
+        <Text>power-on-sheet</Text>
+      </Pressable>
+    ),
+    renderQuitConfirmation: ({ isOpen, stepName, onContinue, onLeave }) =>
+      isOpen ? (
+        <>
+          <Text>{`quit-confirmation: ${stepName}`}</Text>
+          <Pressable accessibilityLabel="quit-continue" onPress={onContinue}>
+            <Text>Continue setup</Text>
+          </Pressable>
+          <Pressable accessibilityLabel="quit-leave" onPress={onLeave}>
+            <Text>Leave</Text>
+          </Pressable>
+        </>
+      ) : null,
     ...overrides,
   };
 }
