@@ -31,7 +31,11 @@ import { sleepingListener } from "./sleepingListener";
 import { sanitizeDevToolsAction, sanitizeDevToolsState } from "./devToolsSanitizers";
 import { createMobileFeatureFlagsMiddleware } from "./middleware/feature-flags";
 import { createMobileCountervaluesMiddleware } from "./middleware/countervalues";
-import { createMobileAuthMiddleware } from "./middleware/auth";
+import { agentIntentEnvironmentOfSession } from "@features/platform-agent-intent";
+import {
+  createMobileAgentIntentAuthMiddleware,
+  createMobileAuthMiddleware,
+} from "./middleware/auth";
 
 export const store = configureStore({
   reducer: reducers,
@@ -57,6 +61,12 @@ export const store = configureStore({
       }),
     )
       .concat(createMobileAuthMiddleware(appConfig))
+      .concat(
+        createMobileAgentIntentAuthMiddleware(
+          appConfig,
+          agentIntentEnvironmentOfSession(appConfigSession),
+        ),
+      )
       .concat(rebootMiddleware)
       .concat(
         createIdentitiesSyncMiddleware({

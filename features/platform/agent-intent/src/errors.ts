@@ -92,6 +92,20 @@ export class App18IdentitySeedMismatchError extends AgentIntentError {
   }
 }
 
+export class App18IdentityCancelledError extends AgentIntentError {
+  override name = "App18IdentityCancelledError" as const;
+  constructor() {
+    super("The App-18 identity step was cancelled or replaced by a new one");
+  }
+}
+
+export class App18IdentityMockUnsupportedError extends AgentIntentError {
+  override name = "App18IdentityMockUnsupportedError" as const;
+  constructor() {
+    super("The mock Ledger Sync SDK creates keys an App-18 identity cannot store");
+  }
+}
+
 export class AgentRecoveryTrustchainMismatchError extends AgentIntentError {
   override name = "AgentRecoveryTrustchainMismatchError" as const;
   constructor() {

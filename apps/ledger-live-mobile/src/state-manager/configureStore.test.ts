@@ -8,6 +8,11 @@ import { CHALLENGE } from "@ledgerhq/ledger-key-ring-protocol/__mocks__/challeng
 import type { MemberCredentials } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { liveAuthentication } from "@ledgerhq/ledger-key-ring-protocol/utils";
 import { setOverride } from "@shared/feature-flags";
+import {
+  importAgentIntentIdentity,
+  setAgentIntentIdentityRecord,
+} from "@domain/entity-agent-intent-identity";
+import { agentIntentEnvironmentOfSession } from "@features/platform-agent-intent";
 
 jest.mock("~/config/bridge-setup", () => ({
   setupCryptoAssetsStore: jest.fn(),
@@ -137,6 +142,74 @@ describe("mobile store", () => {
           }),
         }),
       );
+    });
+
+    describe("agent-intent provider", () => {
+      const AGENT_INTENT_KEY = "agent-intent";
+      const APP_18_ROOT_ID = "APP18ROOTID";
+
+      function storeWithApp18Identity() {
+        const { store } = require("./configureStore");
+        const { appConfigSession } = require("~/setup");
+        store.dispatch(importAgentIntentIdentity(undefined));
+        store.dispatch(
+          setAgentIntentIdentityRecord({
+            environment: agentIntentEnvironmentOfSession(appConfigSession),
+            record: {
+              memberCredentials: MEMBER_CREDENTIALS,
+              trustchain: {
+                rootId: APP_18_ROOT_ID,
+                walletSyncEncryptionKey: "app-18-encryption-key",
+                applicationPath: "m/0'/18'/0'",
+              },
+            },
+          }),
+        );
+        return store;
+      }
+
+      it("should execute without a token while its flag is disabled, even with lwmAuth on", async () => {
+        const store = storeWithApp18Identity();
+        store.dispatch(setOverride({ key: "lwmAuth", value: { enabled: true } }));
+
+        await getAuthProvider(store.dispatch, AGENT_INTENT_KEY).withToken({ queryFn });
+
+        expect(queryFn).toHaveBeenCalledWith();
+        expect(endpoints.keycloakAuth).not.toHaveBeenCalled();
+      });
+
+      it("should sign in the App-18 identity on the agent-intent realm and client", async () => {
+        endpoints.keycloakAuth.mockImplementation(() =>
+          HttpResponse.json({ tlv: CHALLENGE.tlv, json: CHALLENGE.json }),
+        );
+        endpoints.lkrpAuth.mockImplementation(() => HttpResponse.json("auth-code-xyz"));
+        endpoints.lkrpToken.mockImplementation(() =>
+          HttpResponse.json({ access_token: LKRP_TOKEN, token_type: "Bearer" }),
+        );
+        endpoints.tokenExchange.mockImplementation(() =>
+          HttpResponse.json({ access_token: KEYCLOAK_JWT, token_type: "Bearer" }),
+        );
+        const store = storeWithApp18Identity();
+        store.dispatch(setOverride({ key: "lwmAgentIntentAuth", value: { enabled: true } }));
+
+        await getAuthProvider(store.dispatch, AGENT_INTENT_KEY).withToken({ queryFn });
+
+        expect(queryFn).toHaveBeenCalledWith(
+          expect.objectContaining({ accessToken: KEYCLOAK_JWT, tokenType: "Bearer" }),
+        );
+        const authorizeUrl = new URL(endpoints.keycloakAuth.mock.calls[0][0].request.url);
+        expect(authorizeUrl.pathname).toContain("/realms/agent-intent-customers/");
+        expect(authorizeUrl.searchParams.get("client_id")).toBe("agentic-client");
+        const challengeRequest = await endpoints.lkrpAuth.mock.calls.at(-1)?.[0].request.json();
+        expect(challengeRequest).toEqual(
+          expect.objectContaining({
+            signature: expect.objectContaining({
+              credential: expect.objectContaining({ publicKey: MEMBER_CREDENTIALS.pubkey }),
+              attestation: crypto.to_hex(liveAuthentication(APP_18_ROOT_ID)),
+            }),
+          }),
+        );
+      });
     });
   });
 
