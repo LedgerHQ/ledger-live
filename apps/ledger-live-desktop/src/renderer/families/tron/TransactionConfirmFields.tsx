@@ -2,18 +2,15 @@ import invariant from "invariant";
 import React from "react";
 import styled from "styled-components";
 import { Trans } from "react-i18next";
-import { getMainAccount } from "@ledgerhq/live-common/account/index";
+import { DeviceTransactionField } from "@ledgerhq/live-common/transaction/index";
+import type { CoinUIAccountProps } from "@features/platform-coin-ui";
 import TransactionConfirmField from "~/renderer/components/TransactionConfirm/TransactionConfirmField";
 import Text from "~/renderer/components/Text";
 import WarnBox from "~/renderer/components/WarnBox";
 import Box from "~/renderer/components/Box";
 import { OperationDetailsVotes } from "./operationDetails";
-import {
-  TronAccount,
-  Transaction,
-  TransactionStatus,
-} from "@ledgerhq/live-common/families/tron/types";
-import { FieldComponentProps } from "../types";
+import { Transaction } from "@ledgerhq/live-common/families/tron/types";
+import { fromCoinUI } from "../coinUI/coinUIGlue";
 
 const Info = styled(Box).attrs(() => ({
   ff: "Inter|SemiBold",
@@ -34,9 +31,7 @@ const AddressText = styled(Text).attrs(() => ({
   text-align: right;
   max-width: 50%;
 `;
-const TronResourceField = ({
-  field,
-}: FieldComponentProps<TronAccount, Transaction, TransactionStatus>) => {
+const TronResourceField = ({ field }: { field: DeviceTransactionField }) => {
   invariant(field.type === "tron.resource", "TronResourceField invalid");
   return (
     <TransactionConfirmField label={field.label}>
@@ -45,12 +40,10 @@ const TronResourceField = ({
   );
 };
 const TronVotesField = ({
-  account,
-  parentAccount,
+  accountUUID,
   transaction,
   field,
-}: FieldComponentProps<TronAccount, Transaction, TransactionStatus>) => {
-  const mainAccount = getMainAccount(account, parentAccount);
+}: CoinUIAccountProps & { transaction: Transaction; field: DeviceTransactionField }) => {
   invariant(transaction.family === "tron", "tron transaction");
   const votes = transaction.familySpecificData?.votes;
   // Length, not truthiness: `createTransaction` seeds `votes: []` and `[]` is truthy. Mirrors
@@ -60,7 +53,7 @@ const TronVotesField = ({
     <Box justifyContent="space-between" mb={2}>
       <TransactionConfirmField label={field.label} />
 
-      <OperationDetailsVotes votes={votes} account={mainAccount} isTransactionField />
+      <OperationDetailsVotes votes={votes} accountUUID={accountUUID} isTransactionField />
     </Box>
   );
 };
@@ -102,7 +95,7 @@ const Title = ({ transaction }: { transaction: Transaction }) => {
 };
 const fieldComponents = {
   "tron.resource": TronResourceField,
-  "tron.votes": TronVotesField,
+  "tron.votes": fromCoinUI(TronVotesField),
 };
 export default {
   fieldComponents,

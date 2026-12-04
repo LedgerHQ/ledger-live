@@ -13,6 +13,7 @@ import { toAccountBalances } from "./balance";
 import { toAccountBalanceHistory } from "./balanceHistory";
 import { toAccountOperations } from "./operations";
 import { toAccountStaking } from "./staking";
+import { toAccountTronResources } from "./tronResources";
 import { toAccountStatus } from "./accountStatus";
 import { toAssetStatus } from "./assetStatus";
 import { syncDetached } from "./syncDetached";
@@ -86,6 +87,7 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
       accountStatus: target => syncHeldOrDetached(target).then(toAccountStatus),
       assetStatus: (target, query) => toAssetStatus(target, query, sync),
       staking: target => sync(target).then(toAccountStaking),
+      "tron:resources": target => sync(target).then(toAccountTronResources),
     },
     sync,
   };

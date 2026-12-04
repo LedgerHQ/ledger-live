@@ -1,11 +1,10 @@
 /* eslint-disable consistent-return */
 import React, { useCallback } from "react";
 import BigNumber from "bignumber.js";
-import { Operation } from "@ledgerhq/types-live";
 import { Currency } from "@domain/entity-currency";
 import { Unit } from "@domain/entity-currency-unit";
-import { TronAccount, TronOperation, Vote } from "@ledgerhq/live-common/families/tron/types";
-import { getDefaultExplorerView, getAddressExplorer } from "@domain/entity-currency-crypto";
+import { TronOperation, Vote } from "@ledgerhq/live-common/families/tron/types";
+import { useCoinUIHost, type CoinUIAccountProps } from "@features/platform-coin-ui";
 import { openURL } from "~/renderer/linking";
 import {
   OpDetailsTitle,
@@ -25,19 +24,21 @@ import Text from "~/renderer/components/Text";
 import FormattedVal from "~/renderer/components/FormattedVal";
 import CounterValue from "~/renderer/components/CounterValue";
 import { useDiscreetMode } from "~/renderer/components/Discreet";
-import { OperationDetailsExtraProps } from "../types";
-import { useAccountUnit } from "~/renderer/hooks/useAccountUnit";
 import { urls } from "~/config/urls";
+import { useSelector } from "LLD/hooks/redux";
+import { unitForCurrencySelector } from "~/renderer/reducers/settings";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { fromCoinUI } from "../coinUI/coinUIGlue";
 
 const infoURL = urls.feesTron;
 
-function getURLFeesInfo({ op }: { op: Operation; currencyId: string }): string | undefined {
+function getURLFeesInfo({ op }: { op: TronOperation; currencyId: string }): string | undefined {
   if (op.fee.gt(200000)) {
     return infoURL;
   }
 }
 
-function getURLWhatIsThis({ op }: { op: Operation; currencyId: string }): string | undefined {
+function getURLWhatIsThis({ op }: { op: TronOperation; currencyId: string }): string | undefined {
   if (op.type !== "IN" && op.type !== "OUT") {
     return infoURL;
   }
@@ -45,24 +46,25 @@ function getURLWhatIsThis({ op }: { op: Operation; currencyId: string }): string
 
 type OperationsDetailsVotesProps = {
   votes: Array<Vote> | undefined | null;
-  account: TronAccount;
+  accountUUID: CoinUIAccountProps["accountUUID"];
   isTransactionField?: boolean;
 };
 export const OperationDetailsVotes = ({
   votes,
-  account,
+  accountUUID,
   isTransactionField,
 }: OperationsDetailsVotesProps) => {
   const sp = useTronSuperRepresentatives();
   // A just-submitted vote reaches the operation without a name; a synced one is returned untouched.
   const namedVotes = useVoteNames(votes);
   const formattedVotes = formatVotes(namedVotes, sp);
+  const explorerUrlOf = useCoinUIHost().useAddressExplorerUrl(accountUUID);
   const redirectAddress = useCallback(
     (address: string) => {
-      const url = getAddressExplorer(getDefaultExplorerView(account.currency), address);
+      const url = explorerUrlOf(address);
       if (url) openURL(url, "OpenURL", {}, { sensitive: true });
     },
-    [account],
+    [explorerUrlOf],
   );
   const discreet = useDiscreetMode();
   return (
@@ -108,12 +110,15 @@ export const OperationDetailsVotes = ({
   );
 };
 
-const OperationDetailsExtra = ({
-  operation,
-  type,
-  account,
-}: OperationDetailsExtraProps<TronAccount, TronOperation>) => {
-  const unit = useAccountUnit(account);
+type OperationDetailsExtraProps = CoinUIAccountProps & {
+  operation: TronOperation;
+  type: TronOperation["type"];
+};
+
+const OperationDetailsExtra = ({ operation, type, accountUUID }: OperationDetailsExtraProps) => {
+  const unit = useSelector(state =>
+    unitForCurrencySelector(state, { currency: getCryptoCurrencyById("tron") }),
+  );
   const frozenAmount = operation.extra?.frozenAmount
     ? (operation.extra.frozenAmount as BigNumber)
     : new BigNumber(0);
@@ -128,19 +133,20 @@ const OperationDetailsExtra = ({
 
   const receiverAddress = operation.extra?.receiverAddress ? operation.extra.receiverAddress : "";
 
+  const explorerUrlOf = useCoinUIHost().useAddressExplorerUrl(accountUUID);
   const redirectAddress = useCallback(
     (address: string) => {
-      const url = getAddressExplorer(getDefaultExplorerView(account.currency), address);
+      const url = explorerUrlOf(address);
       if (url) openURL(url, "OpenURL", {}, { sensitive: true });
     },
-    [account],
+    [explorerUrlOf],
   );
 
   switch (type) {
     case "VOTE": {
       const votes = operation.extra?.votes;
       if (!votes || !votes.length) return null;
-      return <OperationDetailsVotes votes={votes} account={account} />;
+      return <OperationDetailsVotes votes={votes} accountUUID={accountUUID} />;
     }
     case "FREEZE":
       return (
@@ -301,6 +307,6 @@ const amountCellExtra = {
 export default {
   getURLFeesInfo,
   getURLWhatIsThis,
-  OperationDetailsExtra,
+  OperationDetailsExtra: fromCoinUI(OperationDetailsExtra),
   amountCellExtra,
 };

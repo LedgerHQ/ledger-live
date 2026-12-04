@@ -1,16 +1,9 @@
-import React, { useMemo } from "react";
-import { useSelector } from "LLD/hooks/redux";
+import React from "react";
 import { Trans } from "react-i18next";
 import styled from "styled-components";
-import { TokenAccount } from "@ledgerhq/types-live";
-import {
-  useTronSuperRepresentatives,
-  getLastVotedDate,
-  formatVotes,
-  getNextRewardDate,
-} from "@ledgerhq/live-common/families/tron/react";
-import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
-import { getDefaultExplorerView } from "@domain/entity-currency-crypto";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import type { TronVotes } from "@features/flow-coin-ui-tron";
+import { useCoinUIHost, type CoinUIAccountProps } from "@features/platform-coin-ui";
 import { openURL } from "~/renderer/linking";
 import Text from "~/renderer/components/Text";
 import Button from "~/renderer/components/Button";
@@ -21,22 +14,13 @@ import Vote from "~/renderer/icons/Vote";
 import Header from "./Header";
 import Row from "./Row";
 import Footer from "./Footer";
-import BigNumber from "bignumber.js";
 import ToolTip from "~/renderer/components/Tooltip";
 import ClaimRewards from "~/renderer/icons/ClaimReward";
-import { useDiscreetMode } from "~/renderer/components/Discreet";
-import { localeSelector } from "~/renderer/reducers/settings";
 import TableContainer, { TableHeader } from "~/renderer/components/TableContainer";
-import { TronAccount } from "@ledgerhq/live-common/families/tron/types";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { urls } from "~/config/urls";
 import { useDateFromNow } from "~/renderer/hooks/useDateFormatter";
-import { useNavigate } from "react-router";
-import { stakeDefaultTrack } from "~/renderer/screens/stake/constants";
-import { track } from "@shared/analytics";
-import { useAccountUnit } from "~/renderer/hooks/useAccountUnit";
-import { getAccountUrl } from "~/renderer/utils";
-import { useTronEarnAction } from "../AccountDetailDelegations/useTronEarnAction";
+import { tronUI } from "../tronUI";
 
 const Wrapper = styled(Box).attrs(() => ({
   p: 3,
@@ -45,84 +29,32 @@ const Wrapper = styled(Box).attrs(() => ({
   justify-content: space-between;
   align-items: center;
 `;
-const Delegation = ({ account }: { account: TronAccount }) => {
-  const navigate = useNavigate();
-  const { canEarn, startEarning } = useTronEarnAction(account);
+const TRON_NAME = getCryptoCurrencyById("tron").name;
 
-  const locale = useSelector(localeSelector);
-  const superRepresentatives = useTronSuperRepresentatives();
+const Delegation = ({
+  accountUUID,
+  tronVotes,
+}: {
+  accountUUID: CoinUIAccountProps["accountUUID"];
+  tronVotes: TronVotes;
+}) => {
+  const canEarn = useCoinUIHost().useCanEarn(accountUUID);
+  const openStaking = tronUI.useOpenStaking();
   const stakingUrl = useLocalizedUrl(urls.stakingTron);
-  const lastVoteDate = getLastVotedDate(account);
-  const duration = useMemo(() => {
-    if (!lastVoteDate) return 0;
-    const diff = new Date().getTime() - lastVoteDate.getTime();
-    return Math.floor(diff / (1000 * 60 * 60 * 24));
-  }, [lastVoteDate]);
-  const unit = useAccountUnit(account);
-  const explorerView = getDefaultExplorerView(account.currency);
-  const { tronResources } = account;
-  const { votes, tronPower, unwithdrawnReward } = tronResources;
-
-  const discreet = useDiscreetMode();
-  const formattedUnwidthDrawnReward = formatCurrencyUnit(unit, BigNumber(unwithdrawnReward || 0), {
-    disableRounding: true,
-    alwaysShowSign: false,
-    showCode: true,
-    discreet,
-    locale,
-  });
-  const formattedVotes = formatVotes(votes, superRepresentatives);
-  const totalVotesUsed = votes.reduce((sum, { voteCount }) => sum + voteCount, 0);
+  const {
+    tronPower,
+    votes: formattedVotes,
+    totalVotesUsed,
+    unwithdrawnReward: formattedUnwidthDrawnReward,
+    hasRewards,
+    durationDays: duration,
+    nextRewardDate,
+  } = tronVotes;
   const hasVotes = formattedVotes.length > 0;
-  const hasRewards = unwithdrawnReward.gt(0);
-  const nextRewardDate = getNextRewardDate(account);
-  const nextRewardD = useMemo(
-    () => (nextRewardDate ? new Date(nextRewardDate) : undefined),
-    [nextRewardDate],
-  );
-  const formattedNextRewardDate = useDateFromNow(nextRewardD);
-
-  const voteOnClick = () => {
-    const value = "/platform/stakekit";
-
-    track("button_clicked2", {
-      ...stakeDefaultTrack,
-      delegation: "stake",
-      page: "Page Account",
-      button: "manage votes",
-      provider: "Stakekit",
-      currency: "TRX",
-    });
-    navigate(value, {
-      state: {
-        pendingaction: "REVOTE",
-        yieldId: "tron-trx-native-staking",
-        accountId: account.id,
-        returnTo: getAccountUrl(account.id),
-      },
-    });
-  };
-
-  const claimOnClick = () => {
-    const value = "/platform/stakekit";
-    track("button_clicked2", {
-      ...stakeDefaultTrack,
-      delegation: "stake",
-      page: "Page Account",
-      button: "claim rewards",
-      provider: "Stakekit",
-      currency: "TRX",
-    });
-    navigate(value, {
-      state: {
-        pendingaction: "CLAIM_REWARDS",
-        yieldId: "tron-trx-native-staking",
-        accountId: account.id,
-        returnTo: getAccountUrl(account.id),
-      },
-    });
-  };
-
+  const formattedNextRewardDate = useDateFromNow(nextRewardDate);
+  const startEarning = () => openStaking(accountUUID, "stake");
+  const voteOnClick = () => openStaking(accountUUID, "vote");
+  const claimOnClick = () => openStaking(accountUUID, "claim");
   const canClaimRewards = hasRewards && !formattedNextRewardDate;
   return (
     <TableContainer mb={6}>
@@ -189,7 +121,7 @@ const Delegation = ({ account }: { account: TronAccount }) => {
       {tronPower > 0 && formattedVotes.length > 0 ? (
         <>
           <Header />
-          {formattedVotes.map(({ name, address, voteCount, isSR }, index) => (
+          {formattedVotes.map(({ name, address, voteCount, isSR, explorerUrl }, index) => (
             <Row
               key={index}
               name={name}
@@ -210,7 +142,7 @@ const Delegation = ({ account }: { account: TronAccount }) => {
                 )
               }
               percentTP={String(Math.round(100 * Number((voteCount * 1e2) / tronPower)) / 100)}
-              explorerView={explorerView}
+              explorerUrl={explorerUrl}
             />
           ))}
           <Footer
@@ -235,7 +167,7 @@ const Delegation = ({ account }: { account: TronAccount }) => {
                     : "tron.voting.emptyState.description"
                 }
                 values={{
-                  name: account.currency.name,
+                  name: TRON_NAME,
                 }}
               />
             </Text>
@@ -263,8 +195,9 @@ const Delegation = ({ account }: { account: TronAccount }) => {
     </TableContainer>
   );
 };
-const Votes = ({ account }: { account: TronAccount | TokenAccount }) => {
-  if (account.type !== "Account") return null;
-  return <Delegation account={account} />;
+const Votes = (props: CoinUIAccountProps) => {
+  const tronVotes = tronUI.useTronVotes(props);
+  return tronVotes ? <Delegation accountUUID={props.accountUUID} tronVotes={tronVotes} /> : null;
 };
+
 export default Votes;
