@@ -131,8 +131,6 @@
     "apps/ledger-live-desktop/src/mvvm/features/WalletSync/screens/Synchronize/02-QRCodeStep.tsx",
     "apps/ledger-live-desktop/src/mvvm/features/WalletSync/screens/Synchronize/03-PinCodeStep.tsx",
     "apps/ledger-live-desktop/src/mvvm/features/WalletSync/screens/Synchronize/index.tsx",
-    "apps/ledger-live-desktop/src/preloader/index.test.ts",
-    "apps/ledger-live-desktop/src/preloader/index.ts",
     "apps/ledger-live-desktop/src/renderer/AppError.tsx",
     "apps/ledger-live-desktop/src/renderer/Default.tsx",
     "apps/ledger-live-desktop/src/renderer/ModalsLayer.tsx",
