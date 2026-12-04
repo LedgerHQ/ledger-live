@@ -55,6 +55,7 @@ const targets = [
   "customAddAccountFlow",
   "customSendFlow",
   "manageAssetsAction",
+  "agentIntentSigning",
 ];
 
 async function genTarget(target) {
