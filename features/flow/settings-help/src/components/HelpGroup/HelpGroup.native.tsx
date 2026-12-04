@@ -1,10 +1,7 @@
 import React from "react";
 import { SettingsSection } from "@features/flow-settings";
-import type { HelpSlots } from "../../types";
-import type { HelpGroupViewModel } from "../../useHelpViewModel";
 import { HelpRow } from "../HelpRow/HelpRow";
-
-export type HelpGroupProps = Readonly<{ group: HelpGroupViewModel; slots: HelpSlots }>;
+import type { HelpGroupProps } from "./HelpGroup.types";
 
 export function HelpGroup({ group, slots }: HelpGroupProps) {
   return (
