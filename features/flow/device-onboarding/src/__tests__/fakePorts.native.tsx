@@ -105,6 +105,27 @@ export function createFakePorts(
           </Pressable>
         </>
       ) : null,
+    renderSkipLedgerSync: ({ isOpen, onClose, onClosePressed, onActivate, onSkip }) =>
+      isOpen ? (
+        <>
+          <Pressable
+            testID="modal-close-button"
+            onPress={() => {
+              onClosePressed();
+              onClose();
+            }}
+          >
+            <Text>Close drawer</Text>
+          </Pressable>
+          <Text>Are you sure?</Text>
+          <Pressable accessibilityRole="button" onPress={onSkip}>
+            <Text>Yes skip</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={onActivate}>
+            <Text>No, enable sync</Text>
+          </Pressable>
+        </>
+      ) : null,
     ...overrides,
   };
 }

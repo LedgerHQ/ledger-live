@@ -56,6 +56,18 @@ export const englishCopy = {
       description: "Follow the instructions displayed on your Secure Screen.",
       title: "Continue on your {{productName}}",
     },
+    syncOffer: {
+      activate: "Activate",
+      description:
+        "Keep your balance and portfolio in sync when switching phones or using a computer.",
+      learnMore: "Learn more",
+      skip: "Skip for now",
+      success: {
+        cta: "Continue",
+        title: "Sync complete",
+      },
+      title: "Sync your wallet",
+    },
     recover: {
       restore: {
         cta: "Continue to Ledger Recover",

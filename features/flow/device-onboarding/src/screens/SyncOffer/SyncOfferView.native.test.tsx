@@ -1,50 +1,25 @@
 import React from "react";
-import { render, screen } from "@tests/test-renderer";
-import { syncOfferTestIds } from "@features/flow-device-onboarding/testing";
-import { SyncOfferScreen } from "./index";
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { TestProviders } from "../../__tests__/TestProviders";
+import { englishCopy } from "../../__tests__/englishCopy";
+import { createFakePorts } from "../../__tests__/fakePorts";
+import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
+import { syncOfferTestIds } from "../../testIds";
+import { SyncOfferScreen } from "./SyncOffer";
 
-function QueuedBottomSheetMock({
-  isRequestingToBeOpened,
-  onClose,
-  children,
-}: {
-  isRequestingToBeOpened?: boolean;
-  onClose?: () => void;
-  children?: React.ReactNode;
-}) {
-  const { Pressable, Text, View } = jest.requireActual("react-native");
+const ports = createFakePorts();
 
-  if (!isRequestingToBeOpened) return null;
-
-  return (
-    <View>
-      {onClose ? (
-        <Pressable testID="modal-close-button" onPress={onClose}>
-          <Text>Close drawer</Text>
-        </Pressable>
-      ) : null}
-      {children}
-    </View>
-  );
+/** The Lumen test stub gives buttons no role: find an icon button by label, a text button by text. */
+function getButton(name: string) {
+  const matches = [...screen.queryAllByLabelText(name), ...screen.queryAllByText(name)];
+  const button = matches.at(-1);
+  if (!button) throw new Error(`No button named "${name}"`);
+  return button;
 }
 
-jest.mock("@ledgerhq/lumen-ui-rnative", () => {
-  const actual = jest.requireActual("@ledgerhq/lumen-ui-rnative");
-  const RN = jest.requireActual("react-native");
-
-  return {
-    ...actual,
-    BottomSheetHeader: () => null,
-    BottomSheetView: ({ children }: { children?: React.ReactNode }) => (
-      <RN.View>{children}</RN.View>
-    ),
-  };
-});
-
-jest.mock("@shared/ui-queued-bottom-sheet", () => ({
-  ...jest.requireActual("@shared/ui-queued-bottom-sheet"),
-  QueuedBottomSheet: QueuedBottomSheetMock,
-}));
+function queryButton(name: string) {
+  return [...screen.queryAllByLabelText(name), ...screen.queryAllByText(name)].at(-1) ?? null;
+}
 
 type Phase = "offer" | "synchronizing" | "success";
 
@@ -55,18 +30,25 @@ function renderSyncOffer(phase: Phase = "offer", showGlow?: boolean) {
   const onQuit = jest.fn();
   const onContinue = jest.fn();
 
+  const user = userEvent.setup();
+
   return {
     ...render(
-      <SyncOfferScreen
-        onActivate={onActivate}
-        onSkip={onSkip}
-        onLearnMore={onLearnMore}
-        onQuit={onQuit}
-        onContinue={onContinue}
-        phase={phase}
-        showGlow={showGlow}
-      />,
+      <TestProviders resources={{ en: { translation: englishCopy } }}>
+        <DeviceOnboardingFlowPortsProvider ports={ports}>
+          <SyncOfferScreen
+            onActivate={onActivate}
+            onSkip={onSkip}
+            onLearnMore={onLearnMore}
+            onQuit={onQuit}
+            onContinue={onContinue}
+            phase={phase}
+            showGlow={showGlow}
+          />
+        </DeviceOnboardingFlowPortsProvider>
+      </TestProviders>,
     ),
+    user,
     onActivate,
     onSkip,
     onLearnMore,
@@ -86,7 +68,7 @@ describe("SyncOfferView", () => {
       ),
     ).toBeVisible();
 
-    await user.press(screen.getByRole("button", { name: "Activate" }));
+    await user.press(getButton("Activate"));
 
     expect(onActivate).toHaveBeenCalledTimes(1);
     expect(onSkip).not.toHaveBeenCalled();
@@ -95,7 +77,7 @@ describe("SyncOfferView", () => {
   it("should open the skip drawer without leaving the offer", async () => {
     const { user, onSkip, onActivate, onQuit } = renderSyncOffer();
 
-    await user.press(screen.getByRole("button", { name: "Skip for now" }));
+    await user.press(getButton("Skip for now"));
 
     expect(screen.getByText("Sync your wallet")).toBeVisible();
     expect(screen.getByText("Are you sure?")).toBeVisible();
@@ -107,8 +89,8 @@ describe("SyncOfferView", () => {
   it("should confirm the skip from the drawer", async () => {
     const { user, onSkip, onActivate } = renderSyncOffer();
 
-    await user.press(screen.getByRole("button", { name: "Skip for now" }));
-    await user.press(screen.getByRole("button", { name: "Yes skip" }));
+    await user.press(getButton("Skip for now"));
+    await user.press(getButton("Yes skip"));
 
     expect(onSkip).toHaveBeenCalledTimes(1);
     expect(onActivate).not.toHaveBeenCalled();
@@ -117,8 +99,8 @@ describe("SyncOfferView", () => {
   it("should activate synchronisation from the skip drawer", async () => {
     const { user, onSkip, onActivate } = renderSyncOffer();
 
-    await user.press(screen.getByRole("button", { name: "Skip for now" }));
-    await user.press(screen.getByRole("button", { name: "No, enable sync" }));
+    await user.press(getButton("Skip for now"));
+    await user.press(getButton("No, enable sync"));
 
     expect(onActivate).toHaveBeenCalledTimes(1);
     expect(onSkip).not.toHaveBeenCalled();
@@ -127,7 +109,7 @@ describe("SyncOfferView", () => {
   it("should close the skip drawer without leaving the offer", async () => {
     const { user, onSkip, onQuit } = renderSyncOffer();
 
-    await user.press(screen.getByRole("button", { name: "Skip for now" }));
+    await user.press(getButton("Skip for now"));
     await user.press(screen.getByTestId("modal-close-button"));
 
     expect(screen.queryByText("Are you sure?")).toBeNull();
@@ -139,10 +121,10 @@ describe("SyncOfferView", () => {
     const { user, onQuit, onContinue, onActivate } = renderSyncOffer("synchronizing");
 
     expect(screen.getByText("Synchronizing...")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Activate" })).toBeNull();
+    expect(queryButton("Continue")).toBeNull();
+    expect(queryButton("Activate")).toBeNull();
 
-    await user.press(screen.getByRole("button", { name: "Close" }));
+    await user.press(getButton("Close"));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
     expect(onContinue).not.toHaveBeenCalled();
@@ -153,18 +135,18 @@ describe("SyncOfferView", () => {
     const { user, onContinue, onQuit, onActivate, onSkip } = renderSyncOffer("success");
 
     expect(screen.getByText("Sync complete")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Activate" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
+    expect(getButton("Close")).toBeVisible();
+    expect(queryButton("Activate")).toBeNull();
+    expect(queryButton("Skip for now")).toBeNull();
 
-    await user.press(screen.getByRole("button", { name: "Continue" }));
+    await user.press(getButton("Continue"));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(onQuit).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
     expect(onSkip).not.toHaveBeenCalled();
 
-    await user.press(screen.getByRole("button", { name: "Close" }));
+    await user.press(getButton("Close"));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
@@ -173,7 +155,7 @@ describe("SyncOfferView", () => {
     const { user, onLearnMore, onQuit, onActivate } = renderSyncOffer();
 
     await user.press(screen.getByRole("link", { name: "Learn more" }));
-    await user.press(screen.getByRole("button", { name: "Close" }));
+    await user.press(getButton("Close"));
 
     expect(onLearnMore).toHaveBeenCalledTimes(1);
     expect(onQuit).toHaveBeenCalledTimes(1);
