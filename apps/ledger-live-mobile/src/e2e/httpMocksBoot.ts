@@ -26,7 +26,9 @@ if (process.env.DETOX === "1") {
           applyHttpMocks(rules);
           applied = rules.length;
         } else if (mocks?.kind === "smoke-handlers") {
-          const { default: handlers } = await import("./smokeHandlers");
+          const { default: handlers, fetchRoutedPrefixes } = await import("./smokeHandlers");
+          const { routeThroughFetch } = await import("./fetchRouting");
+          routeThroughFetch(fetchRoutedPrefixes);
           applyHttpHandlers(handlers);
           applied = handlers.length;
         }

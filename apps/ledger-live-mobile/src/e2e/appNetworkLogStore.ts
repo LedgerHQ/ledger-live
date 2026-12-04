@@ -120,6 +120,10 @@ export interface AppMockSummary {
   passthroughTotal: number;
   mockedUrls: Record<string, number>;
   passthroughUrls: Record<string, number>;
+  /** Answers the mock server gave whose request never completed, which tells a hung mock from a missed one. */
+  awaitingCompletion: number;
+  /** The first errors the mock server hit while answering, as text. */
+  errors: string[];
 }
 
 // A single `currency.list` can issue several hundred CAL lookups, which would evict
@@ -131,6 +135,7 @@ const MAX_NETWORK_LOGS = 1500;
 const MAX_TRACKED_URLS = 500;
 const MAX_REPORTED_PASSTHROUGH_URLS = 50;
 const OVERFLOW_KEY = "(other)";
+const MAX_MOCK_ERRORS = 5;
 
 const networkLogs: AppNetworkLog[] = [];
 let inFlight = 0;
@@ -143,6 +148,7 @@ let launchRules: AppLaunchRulesStatus | undefined;
 const unclaimedMockMatches = new Map<string, number>();
 const mockedUrls = new Map<string, number>();
 const passthroughUrls = new Map<string, number>();
+const mockErrors: string[] = [];
 
 /**
  * Drop the query string, the fragment and any `user:pass@` userinfo before a URL is
@@ -221,6 +227,8 @@ export const appNetworkLogStore = {
         passthroughTotal: sum(passthroughUrls),
         mockedUrls: Object.fromEntries(mockedUrls),
         passthroughUrls: topEntries(passthroughUrls, MAX_REPORTED_PASSTHROUGH_URLS),
+        awaitingCompletion: sum(unclaimedMockMatches),
+        errors: [...mockErrors],
       };
     }
     if (launchRules) summary.launchRules = { ...launchRules };
@@ -242,6 +250,10 @@ export const appNetworkLogStore = {
     unclaimedMockMatches.set(key, (unclaimedMockMatches.get(key) ?? 0) + 1);
   },
 
+  recordMockError(message: string) {
+    if (mockErrors.length < MAX_MOCK_ERRORS) mockErrors.push(message);
+  },
+
   clear() {
     networkLogs.length = 0;
     inFlight = 0;
@@ -251,6 +263,7 @@ export const appNetworkLogStore = {
     unclaimedMockMatches.clear();
     mockedUrls.clear();
     passthroughUrls.clear();
+    mockErrors.length = 0;
   },
 };
 

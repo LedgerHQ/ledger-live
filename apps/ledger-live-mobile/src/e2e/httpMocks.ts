@@ -42,6 +42,9 @@ const server = setupServer();
 server.events.on("request:match", ({ request }) => {
   appNetworkLogStore.recordMockAnswer(request.method, request.url);
 });
+server.events.on("unhandledException", ({ error }) => {
+  appNetworkLogStore.recordMockError(String(error));
+});
 let listening = false;
 
 /** `listen()` also swaps the global `WebSocket`, which would break the sockets the e2e bridge opens after boot. */

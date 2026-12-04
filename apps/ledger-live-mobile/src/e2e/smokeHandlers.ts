@@ -12,4 +12,7 @@ const smokeHandlers: RequestHandler[] = [
   ...btcExplorerHandlers,
 ];
 
+/** Endpoints that axios reaches through XMLHttpRequest, which cannot carry a mocked answer in the app. */
+export const fetchRoutedPrefixes = ["https://explorers.api.live.ledger.com/blockchain/v4/btc/"];
+
 export default smokeHandlers;

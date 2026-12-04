@@ -91,6 +91,8 @@ describe("appNetworkLogStore mock tracking", () => {
       passthroughTotal: 2,
       mockedUrls: { "GET https://api.test/v1/assets": 1 },
       passthroughUrls: { "GET https://api.test/v1/rates": 2 },
+      awaitingCompletion: 0,
+      errors: [],
     });
   });
 
@@ -127,5 +129,18 @@ describe("appNetworkLogStore mock tracking", () => {
       length: 0,
     });
     expect(store.getSummary()).not.toHaveProperty("mocks");
+  });
+  it("counts the answers whose request never completed and keeps the first mock errors", () => {
+    const store = freshStore();
+    store.setMockingActive();
+
+    store.recordMockAnswer("GET", "https://api.test/v1/hung");
+    store.recordMockAnswer("GET", "https://api.test/v1/done");
+    logRequest(store, "https://api.test/v1/done");
+    for (let i = 0; i < 8; i++) store.recordMockError(`error ${i}`);
+
+    const mocks = store.getSummary().mocks;
+    expect(mocks?.awaitingCompletion).toBe(1);
+    expect(mocks?.errors).toEqual(["error 0", "error 1", "error 2", "error 3", "error 4"]);
   });
 });
