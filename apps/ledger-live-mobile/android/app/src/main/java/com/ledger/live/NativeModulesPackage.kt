@@ -22,7 +22,6 @@ class NativeModulesPackage : ReactPackage {
         BluetoothHelperModule(reactContext),
         GoogleWalletModule(reactContext),
         LocationHelperModule(reactContext, coroutineDispatcher = Dispatchers.Default),
-        MeasureTransformModule(reactContext),
-        NavigationBarColorModule(reactContext)
+        MeasureTransformModule(reactContext)
     ).toMutableList()
 }

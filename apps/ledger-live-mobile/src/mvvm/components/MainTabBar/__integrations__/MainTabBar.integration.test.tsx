@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text } from "react-native";
+import { View, Text, Keyboard, Platform, type KeyboardEvent } from "react-native";
 import { act, render, screen } from "@tests/test-renderer";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { NavigatorName } from "~/const";
@@ -102,6 +102,48 @@ describe("MainTabBar Integration", () => {
     ["Home", "Earn", "Swap", "Card"].forEach(name =>
       expect(screen.getByRole("tab", { name })).toBeVisible(),
     );
+  });
+
+  describe("with the keyboard open", () => {
+    const keyboardListeners = new Map<string, (event: KeyboardEvent) => void>();
+
+    beforeEach(() => {
+      keyboardListeners.clear();
+      jest.spyOn(Keyboard, "addListener").mockImplementation((event, listener) => {
+        keyboardListeners.set(event, listener);
+        return { remove: jest.fn() } as unknown as ReturnType<typeof Keyboard.addListener>;
+      });
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    function showKeyboard(height: number) {
+      act(() => {
+        keyboardListeners.get("keyboardDidShow")?.({
+          endCoordinates: { height },
+        } as KeyboardEvent);
+      });
+    }
+
+    it("should lift the tab bar above the keyboard on edge-to-edge Android", () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      render(<TestNavigator />);
+
+      showKeyboard(300);
+
+      expect(screen.getByTestId("w40-tab-bar")).toHaveStyle({ bottom: 300 });
+    });
+
+    it("should keep the tab bar at the bottom on iOS", () => {
+      jest.replaceProperty(Platform, "OS", "ios");
+      render(<TestNavigator />);
+
+      showKeyboard(300);
+
+      expect(screen.getByTestId("w40-tab-bar")).toHaveStyle({ bottom: 0 });
+    });
   });
 
   it("should render the first tab screen by default", () => {

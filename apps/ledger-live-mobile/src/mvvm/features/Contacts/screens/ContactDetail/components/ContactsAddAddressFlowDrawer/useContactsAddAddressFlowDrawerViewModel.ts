@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { Linking, Platform } from "react-native";
-import { shouldUseKeyboardAvoidance, useKeyboardVisible } from "~/logic/keyboardVisible";
+import { resolveKeyboardBottomOffset, useKeyboardVisible } from "~/logic/keyboardVisible";
 import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
 import { urls } from "~/utils/urls";
 import { useContactsCurrencySelectionAdapter } from "LLM/features/Contacts/hooks/useContactsCurrencySelectionAdapter";
@@ -50,11 +50,11 @@ export function useContactsAddAddressFlowDrawerViewModel({
   const { isKeyboardVisible, keyboardHeight } = useKeyboardVisible({
     eventTiming: Platform.OS === "ios" ? "will" : "did",
   });
-  const iosKeyboardGap = 32;
-  const bottomOffset =
-    isKeyboardVisible && shouldUseKeyboardAvoidance(Platform.OS, Platform.Version)
-      ? keyboardHeight + (Platform.OS === "ios" ? iosKeyboardGap : 0)
-      : 0;
+  const bottomOffset = resolveKeyboardBottomOffset({
+    isKeyboardVisible,
+    keyboardHeight,
+    platform: Platform.OS,
+  });
   const currencySelection = useContactsCurrencySelectionAdapter({
     isOpen: state.status === "selectingCurrency",
     networkIds: eligibleNetworkIds,

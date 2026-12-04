@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { Platform, type KeyboardAvoidingViewProps } from "react-native";
+import type { KeyboardAvoidingViewProps } from "react-native";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
 import type { Account } from "@ledgerhq/types-live";
 import { MAX_ACCOUNT_NAME_LENGTH, validateNameEdition } from "@domain/entity-account-name";
@@ -8,7 +8,6 @@ import { useAccountSettingsTracking } from "../../hooks/useAccountSettingsTracki
 import { useDispatch } from "~/context/hooks";
 import { updateAccount } from "~/actions/accounts";
 import { setAccountName, useMaybeAccountName } from "~/reducers/wallet";
-import { shouldUseKeyboardAvoidance } from "~/logic/keyboardVisible";
 import type { ScreenName } from "~/const";
 import type { AccountDetailNavigatorParamsList } from "../../types";
 
@@ -55,9 +54,7 @@ export function useEditNameViewModel(): EditNameViewModel {
     name,
     maxLength: MAX_ACCOUNT_NAME_LENGTH,
     isSubmitDisabled,
-    keyboardBehavior: shouldUseKeyboardAvoidance(Platform.OS, Platform.Version)
-      ? "padding"
-      : undefined,
+    keyboardBehavior: "padding",
     onChangeName: setName,
     onClearName,
     onSubmit,
