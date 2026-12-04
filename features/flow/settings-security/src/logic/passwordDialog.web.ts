@@ -1,6 +1,6 @@
 export type PasswordDialogStep = "set" | "confirm" | "remove";
 
-export type PasswordDialogError = "mismatch" | "incorrectPassword";
+export type PasswordDialogError = "mismatch" | "incorrectPassword" | "failed";
 
 /**
  * The password dialogs of App lock. `newPassword` holds the password typed on the set step until
@@ -91,6 +91,6 @@ export function passwordDialogReducer(
     case "rejected":
       return { ...state, error: event.error, isSubmitting: false };
     case "failed":
-      return { ...state, isSubmitting: false };
+      return { ...state, error: "failed", isSubmitting: false };
   }
 }

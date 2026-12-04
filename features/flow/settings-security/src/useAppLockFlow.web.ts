@@ -45,7 +45,8 @@ export function useAppLockFlow(): AppLockFlow {
       }
       const result = await removePassword(request.password);
       dispatch(result === "removed" ? { type: "stored" } : { type: "rejected", error: result });
-    } catch {
+    } catch (error) {
+      console.warn("App lock: storing the password failed", error);
       dispatch({ type: "failed" });
     }
   }, [state, setPassword, removePassword]);

@@ -5807,7 +5807,8 @@
         },
         "errors": {
           "mismatch": "Passwords don't match",
-          "incorrectPassword": "Incorrect password"
+          "incorrectPassword": "Incorrect password",
+          "failed": "Something went wrong. Please try again."
         }
       }
     },

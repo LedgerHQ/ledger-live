@@ -114,10 +114,10 @@ describe("passwordDialogReducer", () => {
     });
   });
 
-  it("stays open without an error when storing fails", () => {
+  it("stays open with the failed error when storing fails", () => {
     const state = run(OPEN_SET, typed("a"), SUBMIT, typed("a"), SUBMIT, { type: "failed" });
 
-    expect(state).toMatchObject({ isOpen: true, error: null, isSubmitting: false });
+    expect(state).toMatchObject({ isOpen: true, error: "failed", isSubmitting: false });
   });
 
   it("reveals and hides the password", () => {

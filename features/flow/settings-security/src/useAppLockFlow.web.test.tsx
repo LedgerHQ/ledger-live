@@ -147,6 +147,34 @@ describe("useAppLockFlow on desktop", () => {
     });
   });
 
+  it.each([
+    ["setting", "set" as const, ["secret", "secret"]],
+    ["removing", "remove" as const, ["secret"]],
+  ])(
+    "shows and logs an error when %s the password fails, and keeps the dialog open",
+    async (_, action, passwords) => {
+      const { dialog, open, type, submit, setPassword, removePassword } = renderFlow();
+      const failure = new Error("disk full");
+      setPassword.mockRejectedValueOnce(failure);
+      removePassword.mockRejectedValueOnce(failure);
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+
+      open(action);
+      for (const password of passwords) {
+        type(password);
+        await submit();
+      }
+
+      expect(dialog()).toMatchObject({
+        isOpen: true,
+        isSubmitting: false,
+        labels: { error: "Something went wrong. Please try again." },
+      });
+      expect(warn).toHaveBeenCalledWith("App lock: storing the password failed", failure);
+      warn.mockRestore();
+    },
+  );
+
   it("removes the password and closes", async () => {
     const { dialog, open, type, submit, removePassword } = renderFlow();
 

@@ -69,6 +69,7 @@ const resources = {
             errors: {
               mismatch: "Passwords don't match",
               incorrectPassword: "Incorrect password",
+              failed: "Something went wrong. Please try again.",
             },
           },
         },
