@@ -28,11 +28,16 @@ describe("syncLegacyAccount", () => {
   it("applies every update of the bridge sync to the store", async () => {
     const sync = jest.fn(() => of(first, second));
     getAccountBridge.mockResolvedValue({ sync });
-    await syncLegacyAccount(account, options({ blacklistedTokenIds: ["blacklisted"] }));
-    expect(updateAccountWithUpdater.mock.calls).toEqual([
-      [account.id, first],
-      [account.id, second],
-    ]);
+    let stored = account;
+    const store = (id: string, updater: (a: Account) => Account) => {
+      expect(id).toBe(account.id);
+      stored = updater(stored);
+    };
+    await syncLegacyAccount(
+      account,
+      options({ blacklistedTokenIds: ["blacklisted"], updateAccountWithUpdater: store }),
+    );
+    expect(stored.blockHeight).toBe(account.blockHeight + 3);
     expect(sync).toHaveBeenCalledWith(account, {
       paginationConfig: {},
       blacklistedTokenIds: ["blacklisted"],
@@ -151,6 +156,53 @@ describe("syncLegacyAccount", () => {
     await expect(syncLegacyAccount(account, throwing)).rejects.toThrow("reducer");
     await syncLegacyAccount(account, options());
     expect(sync).toHaveBeenCalledTimes(2);
+  });
+
+  it("resolves, for every caller of the sync, the stored account before and after it", async () => {
+    const captured = { ...account, id: "captured" };
+    const updates = new Subject<(a: Account) => Account>();
+    getAccountBridge.mockResolvedValue({ sync: () => updates });
+    const store = (_id: string, updater: (a: Account) => Account) => updater(captured);
+    const starter = syncLegacyAccount(captured, options({ updateAccountWithUpdater: store }));
+    const joiner = syncLegacyAccount(captured, options());
+    await new Promise(resolve => setTimeout(resolve, 0));
+    updates.next(first);
+    updates.complete();
+
+    const expected = {
+      before: captured,
+      after: first(captured),
+      previousSuccessfulSyncAt: undefined,
+    };
+    await expect(starter).resolves.toEqual(expected);
+    await expect(joiner).resolves.toEqual(expected);
+  });
+
+  it("resolves no result when the sync emitted no update", async () => {
+    getAccountBridge.mockResolvedValue({ sync: () => of() });
+    await expect(
+      syncLegacyAccount({ ...account, id: "quiet" }, options()),
+    ).resolves.toBeUndefined();
+  });
+
+  it("keeps the last successful sync time across a failed resync", async () => {
+    const flaky = { ...account, id: "flaky" };
+    const store = (_id: string, updater: (a: Account) => Account) => updater(flaky);
+    jest.spyOn(Date, "now").mockReturnValueOnce(1_000);
+    getAccountBridge.mockResolvedValue({ sync: () => of(first) });
+    await syncLegacyAccount(flaky, options({ updateAccountWithUpdater: store }));
+    getAccountBridge.mockResolvedValue({
+      sync: () =>
+        concat(
+          of(second),
+          throwError(() => new Error("network")),
+        ),
+    });
+    await expect(syncLegacyAccount(flaky, options())).rejects.toThrow("network");
+    getAccountBridge.mockResolvedValue({ sync: () => of(first) });
+    await expect(
+      syncLegacyAccount(flaky, options({ updateAccountWithUpdater: store })),
+    ).resolves.toMatchObject({ previousSuccessfulSyncAt: 1_000 });
   });
 
   it("fails as the bridge sync fails", async () => {

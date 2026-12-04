@@ -10,7 +10,11 @@ import { BridgeSyncContext, BridgeSyncStateContext } from "./context";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { createSyncSessionManager } from "../syncSessionManager";
-import { syncLegacyAccount } from "../../account-data/full-sync/syncLegacyAccount";
+import {
+  syncLegacyAccount,
+  type SyncLegacyAccountResult,
+} from "../../account-data/full-sync/syncLegacyAccount";
+import { findLateOperations } from "./lateOperations";
 
 export type Props = {
   // this is a wrapping component that you need to put in your tree
@@ -200,13 +204,27 @@ function useSyncQueue({
           });
         };
 
+        const trackLateOperations = (result: SyncLegacyAccountResult | undefined) => {
+          if (!result) return;
+          const { before, after, previousSuccessfulSyncAt } = result;
+          const report = findLateOperations(before, after, { previousSuccessfulSyncAt });
+          if (!report) return;
+          trackAnalytics("SyncLateOperations", {
+            currencyName: after.currency.name,
+            derivationMode: after.derivationMode,
+            reason,
+            ...report,
+          });
+        };
+
         syncLegacyAccount(account, {
           prepareCurrency,
           blacklistedTokenIds: blacklistedTokenIds ?? [],
           updateAccountWithUpdater,
         }).then(
-          () => {
+          result => {
             trackSyncSuccessEnd();
+            trackLateOperations(result);
             setAccountSyncState(accountId, {
               pending: false,
               error: null,
