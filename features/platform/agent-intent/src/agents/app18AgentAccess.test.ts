@@ -15,6 +15,7 @@ import {
   AgentStreamNotListedError,
   AgentStreamStillOpenError,
   App18IdentityStaleError,
+  App18StreamClosedError,
 } from "../errors";
 import { addAgentToApp18, hasOpenAgentStream, removeAgentFromApp18 } from "./app18AgentAccess";
 
@@ -46,6 +47,26 @@ describe("addAgentToApp18", () => {
     await expect(
       addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
     ).resolves.toEqual({ trustchainId: "root-1", streamPath: STREAM_PATH });
+    expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a closed App-18 stream before any device step", async () => {
+    const harness = createAgentSession([[]]);
+    harness.sdk.getApplicationStream.mockResolvedValue({ ...buildStream(), closed: true });
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(App18StreamClosedError);
+    expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a new stream for an agent the web app left in the shared App-18 stream", async () => {
+    const harness = createAgentSession([[]]);
+    harness.sdk.getApplicationStream.mockResolvedValue(buildStream([buildMember(), agentMember()]));
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(AgentLegacyAccessError);
     expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
   });
 
@@ -196,6 +217,43 @@ describe("removeAgentFromApp18", () => {
         agentPublicKey: AGENT_PUBKEY,
       }),
     ).rejects.toBeInstanceOf(AgentStreamStillOpenError);
+  });
+
+  it.each([
+    ["another agent", [agentMember(), agentMember({ id: `02${"00000003"}${"0".repeat(56)}` })]],
+    ["another member", [agentMember(), buildMember({ id: OTHER_PUBKEY })]],
+  ])(
+    "should refuse to close a stream that also holds %s, before the hook",
+    async (_label, members) => {
+      const harness = createAgentSession([[agentStream(STREAM_PATH, members)]]);
+      const beforeClosing = jest.fn(async () => undefined);
+
+      await expect(
+        removeAgentFromApp18(harness.dependencies, {
+          identity: harness.identity,
+          agentPublicKey: AGENT_PUBKEY,
+          beforeClosing,
+        }),
+      ).rejects.toBeInstanceOf(AgentStreamMismatchError);
+      expect(beforeClosing).not.toHaveBeenCalled();
+      expect(harness.sdk.closeStreamWithDevice).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["the wallet member, as the web app created it", [agentMember(), buildMember()]],
+    ["the agent with other permissions", [agentMember({ permissions: 0x03 })]],
+    ["the wallet member with other permissions", [agentMember(), buildMember({ permissions: 0 })]],
+  ])("should close a stream that holds only the agent and %s", async (_label, members) => {
+    const open = agentStream(STREAM_PATH, members);
+    const harness = createAgentSession([[open], [{ ...open, closed: true }]]);
+
+    await expect(
+      removeAgentFromApp18(harness.dependencies, {
+        identity: harness.identity,
+        agentPublicKey: AGENT_PUBKEY,
+      }),
+    ).resolves.toEqual({ closedPaths: [STREAM_PATH] });
   });
 
   it("should run the hook after its checks and before closing a stream", async () => {
