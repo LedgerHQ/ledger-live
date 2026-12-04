@@ -16,16 +16,21 @@ import { isReceiveBlockedOnLNS } from "@ledgerhq/live-e2e-shared/nanoSSupport";
 import { getSpeculosModel } from "@ledgerhq/live-e2e-shared/speculosAppVersion";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { buildTags } from "tests/utils/tagsUtils";
-import { isAccountDetailEnabled } from "tests/utils/featureFlagUtils";
+import { isAccountDetailEnabled, isNewReceiveFlowEnabled } from "tests/utils/featureFlagUtils";
 
 type ReceiveTestCase = {
   account: Account;
   xrayTicket: string;
+  shouldSelectReceiveCryptoOption?: boolean;
 };
 
 const nativeAccounts: ReceiveTestCase[] = [
   { account: Account.BTC_NATIVE_SEGWIT_1, xrayTicket: "B2CQA-2559, B2CQA-2687" },
-  { account: Account.ETH_1, xrayTicket: "B2CQA-2561, B2CQA-2688, B2CQA-2697" },
+  {
+    account: Account.ETH_1,
+    xrayTicket: "B2CQA-2561, B2CQA-2688, B2CQA-2697",
+    shouldSelectReceiveCryptoOption: true,
+  },
   { account: Account.SOL_1, xrayTicket: "B2CQA-2563, B2CQA-2689" },
   { account: Account.TRX_1, xrayTicket: "B2CQA-2565, B2CQA-2690, B2CQA-2699" },
   { account: Account.DOT_1, xrayTicket: "B2CQA-2562, B2CQA-2691" },
@@ -39,14 +44,20 @@ const nativeAccounts: ReceiveTestCase[] = [
 
 const tokenAccount = { account: TokenAccount.ETH_USDT_1, xrayTicket: "B2CQA-5694" };
 
+async function verifyAddressOnNewReceiveFlow(app: Application, account: Account) {
+  await app.receiveAddress.expectAddressShown();
+  const displayedAddress = await app.receiveAddress.getAddressDisplayed();
+  await app.receiveAddress.clickVerify();
+  await app.speculos.expectValidAddressDevice(account, displayedAddress);
+  await app.receiveAddress.expectAddressSecurelyDisplayed();
+}
+
 async function verifySendCurrencyTokensWarning(app: Application, account: Account) {
   switch (account) {
     case Account.TRX_1:
       await app.receive.verifySendCurrencyTokensWarningMessage(account, "TRC10/TRC20");
       break;
     case Account.ETH_1:
-      await app.receive.expectReceiveMenu();
-      await app.receive.clickReceive();
       await app.receive.verifySendCurrencyTokensWarningMessage(account, "Ethereum");
       break;
     case Account.BSC_1:
@@ -81,11 +92,19 @@ for (const receive of nativeAccounts) {
           description: receive.xrayTicket,
         },
       },
-      async ({ app }) => {
+      async ({ app, page }) => {
         await app.mainNavigation.openTargetFromMainNavigation("accounts");
         await app.accounts.navigateToAccountByName(receive.account.accountName);
         await app.account.expectAccountVisibility(receive.account.accountName);
         await app.account.clickReceive();
+        if (receive.shouldSelectReceiveCryptoOption) {
+          await app.receive.expectReceiveMenu();
+          await app.receive.clickReceive();
+        }
+        if (await isNewReceiveFlowEnabled(page)) {
+          await verifyAddressOnNewReceiveFlow(app, receive.account);
+          return;
+        }
         await verifySendCurrencyTokensWarning(app, receive.account);
         await app.receive.continue();
         const displayedAddress = await app.receive.getAddressDisplayed();
@@ -115,7 +134,11 @@ test.describe("Receive", zecOwner, () => {
         description: "B2CQA-6604",
       },
     },
-    async ({ app }) => {
+    async ({ app, page }) => {
+      test.skip(
+        await isNewReceiveFlowEnabled(page),
+        "Zcash on the new receive dialog is covered by QA",
+      );
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
       await app.accounts.navigateToAccountByName(account.accountName);
       await app.account.expectAccountVisibility(account.accountName);
@@ -143,11 +166,15 @@ test.describe("Receive", trxOwner, () => {
         description: "B2CQA-1551",
       },
     },
-    async ({ app }) => {
+    async ({ app, page }) => {
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
       await app.accounts.navigateToAccountByName(account.accountName);
       await app.account.expectAccountVisibility(account.accountName);
       await app.account.clickReceive();
+      if (await isNewReceiveFlowEnabled(page)) {
+        await app.receiveAddress.expectTronInactiveAccountNotice();
+        return;
+      }
       await app.receive.continue();
       await app.receive.verifyTronAddressActivationWarningMessage();
     },
@@ -182,6 +209,10 @@ test.describe("Receive", tokenOwner, () => {
       if (await isAccountDetailEnabled(page)) {
         await app.receive.expectReceiveMenu();
         await app.receive.clickReceive();
+      }
+      if (await isNewReceiveFlowEnabled(page)) {
+        await verifyAddressOnNewReceiveFlow(app, tokenAccount.account);
+        return;
       }
       await app.receive.continue();
 

@@ -222,7 +222,7 @@ export const FF_NEW_SEND_FLOW_ENABLED = {
   },
 } satisfies PartialFeatures;
 
-const FF_NEW_RECEIVE_FLOW = {
+export const FF_NEW_RECEIVE_FLOW = {
   newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
 
