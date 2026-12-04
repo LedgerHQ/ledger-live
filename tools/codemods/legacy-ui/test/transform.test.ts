@@ -3,7 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { applyEdits } from "../src/edits.ts";
-import { collectNativeUiImports, collectReferences, createImportPlan } from "../src/imports.ts";
+import {
+  collectNativeUiImports,
+  collectReferences,
+  createImportPlan,
+  excludeShadowedElements,
+} from "../src/imports.ts";
 import { resolveSpace } from "../src/rows.ts";
 import { transform } from "../src/index.ts";
 import type { FileReport } from "../src/index.ts";
@@ -156,6 +161,58 @@ describe("import plan", () => {
     const plan = createImportPlan(sourceFile, references);
     expect(plan.bindDefault("react-native", "Box")).toBeUndefined();
     expect(plan.edits()).toEqual([]);
+  });
+});
+
+function exclude(source: string, handled: string[]) {
+  const sourceFile = ts.createSourceFile(
+    "input.tsx",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const imports = collectNativeUiImports(sourceFile);
+  const references = collectReferences(
+    sourceFile,
+    new Set(imports.components.map(binding => binding.local)),
+  );
+  return excludeShadowedElements(sourceFile, imports, references, new Set(handled));
+}
+
+describe("excludeShadowedElements", () => {
+  const shadowed = [
+    'import { Box as Local } from "@ledgerhq/native-ui";',
+    "export const Outer = () => <Local />;",
+    "export const Inner = () => {",
+    "  const Local = () => null;",
+    "  return <Local />;",
+    "};",
+    "",
+  ].join("\n");
+
+  it("reports each element of a shadowed binding and drops it from the references", () => {
+    const { references, conflicts } = exclude(shadowed, ["Box"]);
+    expect(conflicts).toEqual([
+      { component: "Box", prop: "*", line: 2, reason: "name-conflict", action: "kept" },
+      { component: "Box", prop: "*", line: 5, reason: "name-conflict", action: "kept" },
+    ]);
+    expect(references.get("Local")?.some(reference => reference.kind === "element")).toBe(false);
+  });
+
+  it("leaves a binding without a second declaration alone", () => {
+    const source = 'import { Box } from "@ledgerhq/native-ui";\nexport const A = () => <Box />;\n';
+    const { references, conflicts } = exclude(source, ["Box"]);
+    expect(conflicts).toEqual([]);
+    expect(references.get("Box")).toHaveLength(1);
+  });
+
+  it("ignores a component no recipe handles", () => {
+    const { references, conflicts } = exclude(shadowed, ["ScrollContainer"]);
+    expect(conflicts).toEqual([]);
+    expect(references.get("Local")?.filter(reference => reference.kind === "element")).toHaveLength(
+      2,
+    );
   });
 });
 

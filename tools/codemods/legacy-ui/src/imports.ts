@@ -1,6 +1,7 @@
 import ts from "typescript";
 import type { Edit } from "./edits.ts";
-import type { JsxElementNode } from "./jsx.ts";
+import { lineOf, type JsxElementNode } from "./jsx.ts";
+import type { LeftInPlaceEntry } from "./types.ts";
 
 export const NATIVE_UI = "@ledgerhq/native-ui";
 export const REANIMATED = "react-native-reanimated";
@@ -181,6 +182,41 @@ export function countDeclarations(sourceFile: ts.SourceFile, name: string): numb
   };
   visit(sourceFile);
   return count;
+}
+
+/**
+ * Takes the JSX elements of a handled native-ui binding out of `references` when another declaration
+ * of its local name exists in the file: references are matched on the identifier text, so such an
+ * element may belong to the inner declaration. Each one comes back as a `name-conflict` entry.
+ */
+export function excludeShadowedElements(
+  sourceFile: ts.SourceFile,
+  imports: NativeUiImports,
+  references: ReadonlyMap<string, readonly Reference[]>,
+  handledComponents: ReadonlySet<string>,
+): { references: Map<string, readonly Reference[]>; conflicts: LeftInPlaceEntry[] } {
+  const remaining = new Map(references);
+  const conflicts: LeftInPlaceEntry[] = [];
+  for (const binding of imports.components) {
+    if (!handledComponents.has(binding.component)) continue;
+    if (countDeclarations(sourceFile, binding.local) <= 1) continue;
+    const bindingReferences = remaining.get(binding.local) ?? [];
+    for (const reference of bindingReferences) {
+      if (reference.kind !== "element") continue;
+      conflicts.push({
+        component: binding.component,
+        prop: "*",
+        line: lineOf(sourceFile, reference.element),
+        reason: "name-conflict",
+        action: "kept",
+      });
+    }
+    remaining.set(
+      binding.local,
+      bindingReferences.filter(reference => reference.kind !== "element"),
+    );
+  }
+  return { references: remaining, conflicts };
 }
 
 function moduleImports(sourceFile: ts.SourceFile, module: string): ts.ImportClause[] {

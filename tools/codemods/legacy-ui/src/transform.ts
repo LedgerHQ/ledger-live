@@ -1,6 +1,11 @@
 import ts from "typescript";
 import { applyEdits } from "./edits.ts";
-import { collectNativeUiImports, collectReferences, createImportPlan } from "./imports.ts";
+import {
+  collectNativeUiImports,
+  collectReferences,
+  createImportPlan,
+  excludeShadowedElements,
+} from "./imports.ts";
 import { lineOf } from "./jsx.ts";
 import { RECIPES, type Recipe, type RecipeContext } from "./recipes.ts";
 import type { FileReport, TransformOptions } from "./types.ts";
@@ -51,9 +56,12 @@ export function transform(
     ts.ScriptKind.TSX,
   );
   const imports = collectNativeUiImports(sourceFile);
-  const references = collectReferences(
+  const recipes = [...new Set(options.recipes)].map(id => RECIPES[id]);
+  const { references, conflicts } = excludeShadowedElements(
     sourceFile,
-    new Set(imports.components.map(binding => binding.local)),
+    imports,
+    collectReferences(sourceFile, new Set(imports.components.map(binding => binding.local))),
+    new Set(recipes.flatMap(recipe => recipe.components)),
   );
   const context: RecipeContext = {
     sourceFile,
@@ -62,10 +70,9 @@ export function transform(
     plan: createImportPlan(sourceFile, references),
     edits: [],
     converted: [],
-    leftInPlace: [],
+    leftInPlace: [...conflicts],
   };
 
-  const recipes = [...new Set(options.recipes)].map(id => RECIPES[id]);
   for (const recipe of recipes) recipe.run(context);
   reportPropsTypeImports(context, recipes);
 

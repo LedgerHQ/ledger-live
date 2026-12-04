@@ -1,0 +1,26 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "ScrollContainer",
+      "prop": "*",
+      "line": 4,
+      "reason": "name-conflict",
+      "action": "kept"
+    },
+    {
+      "component": "ScrollContainer",
+      "prop": "*",
+      "line": 7,
+      "reason": "non-jsx-reference",
+      "action": "kept"
+    },
+    {
+      "component": "ScrollContainer",
+      "prop": "*",
+      "line": 8,
+      "reason": "name-conflict",
+      "action": "kept"
+    }
+  ]
+}
