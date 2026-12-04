@@ -18,8 +18,13 @@ export type { SelectedDiscoveredAccount };
 
 export type LeaveTrigger = "close" | "back";
 
-export type AddAccountExecutor<SetupInput> = <JobState, Input, ExtraProps, Result>(
-  props: { sourceFlow: string } & DeviceIntentSessionExecutorProps<
+export type AddAccountExecutor<SetupInput, Flow extends string> = <
+  JobState,
+  Input,
+  ExtraProps,
+  Result,
+>(
+  props: { sourceFlow: Flow } & DeviceIntentSessionExecutorProps<
     JobState,
     Input,
     ExtraProps,
@@ -28,16 +33,16 @@ export type AddAccountExecutor<SetupInput> = <JobState, Input, ExtraProps, Resul
   >,
 ) => ReactNode;
 
-export type AddAccountFlowProps<SetupInput> = {
+export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly currency: CryptoCurrency;
-  readonly sourceFlow: string;
+  readonly sourceFlow: Flow;
   readonly onComplete: (accounts: readonly SelectedDiscoveredAccount[]) => void;
   readonly onCancel: (trigger: LeaveTrigger) => void;
   readonly derive: (connection: DeviceConnectionResult) => DeriveAccount;
   readonly complete: (connection: DeviceConnectionResult) => CompleteAccounts;
   readonly needsCompletion: NeedsCompletion;
   readonly add: (accounts: readonly SelectedDiscoveredAccount[]) => Promise<void>;
-  readonly Executor: AddAccountExecutor<SetupInput>;
+  readonly Executor: AddAccountExecutor<SetupInput, Flow>;
   readonly buildSetupInput: () => Promise<SetupInput>;
   readonly scanRules?: () => ScanRules;
   readonly device?: AddAccountDevice;

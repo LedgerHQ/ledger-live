@@ -1,4 +1,5 @@
 import type { AccountUUID } from "@domain/entity-account";
+import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountStatus } from "@domain/entity-account-status";
 import { accountDescriptorKey } from "@domain/entity-account-descriptor";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
@@ -83,7 +84,7 @@ describe("the accounts the user can go on with", () => {
   const pending = discovered("pending");
   const done = discovered("done");
   const needsDevice = new Set([pending.descriptor.key, done.descriptor.key]);
-  const needsCompletion = (descriptor: { readonly key: string }) => needsDevice.has(descriptor.key);
+  const needsCompletion = (descriptor: AccountDescriptor) => needsDevice.has(descriptor.key);
 
   it("adds an account that needs nothing from the device", () => {
     expect(continuationPlan([ready], () => false, new Map())).toEqual({

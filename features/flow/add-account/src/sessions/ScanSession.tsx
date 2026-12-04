@@ -1,10 +1,11 @@
+import React from "react";
 import type { AddAccountExecutor } from "../AddAccount.types";
 import type { DeviceConnectionParams } from "@features/platform-device-intent";
 import { useDeviceIntentSession } from "@features/platform-device-intent-session";
 import { useAddAccountLabels } from "../copy/useAddAccountLabels";
 import type { ScanIntent } from "./createScanIntent";
 
-export function ScanSession<SetupInput>({
+export function ScanSession<SetupInput, Flow extends string>({
   sourceFlow,
   buildSetupInput,
   intent,
@@ -14,10 +15,10 @@ export function ScanSession<SetupInput>({
   onUserCancel,
   onSetupFailed,
 }: {
-  readonly sourceFlow: string;
+  readonly sourceFlow: Flow;
   readonly buildSetupInput: () => Promise<SetupInput>;
   readonly intent: ScanIntent;
-  readonly Executor: AddAccountExecutor<SetupInput>;
+  readonly Executor: AddAccountExecutor<SetupInput, Flow>;
   readonly deviceConnectionParams?: DeviceConnectionParams;
   readonly onStop: () => void;
   readonly onUserCancel: () => void;
@@ -45,5 +46,5 @@ export function ScanSession<SetupInput>({
     },
   });
   if (!executorProps) return null;
-  return Executor({ sourceFlow, ...executorProps });
+  return <Executor sourceFlow={sourceFlow} {...executorProps} />;
 }

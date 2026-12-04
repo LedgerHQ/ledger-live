@@ -13,8 +13,8 @@ Remount the component to add another currency. The scan and the completion each 
 
 ## What it keeps
 
-A scan registers the accounts it finds and clears that register when the user scans again, leaves, or the accounts are added. The list reads each account's status with `useAccountData`. The screen shows the index, the derivation mode, and whether the account is used. It does not show the descriptor.
+A scan registers the accounts it finds and clears that register when the user scans again, leaves, the flow unmounts, or the accounts are added. The list shows the status that scan already read. The screen shows the index, the derivation mode, and whether the account is used. It does not show the descriptor.
 
-`add_account` starts when the flow mounts. Desktop reads `source` and mobile reads `context`, so both attributes carry `sourceFlow`. A scan started while the operation is still open keeps the attempt. A scan after the operation has ended is the next attempt.
+`add_account` starts when the flow mounts. Desktop reads `source` and mobile reads `context`, so both attributes carry `sourceFlow`. The journey stays open until it ends, including when tracking does not start. A rescan during that attempt keeps the attempt. A rescan after it ended is the next attempt.
 
 The accounts the app receives are the descriptors the user selected, plus the context a completion run produced.

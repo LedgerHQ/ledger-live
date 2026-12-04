@@ -10940,9 +10940,6 @@ importers:
       '@domain/entity-derivation':
         specifier: workspace:*
         version: link:../../../domain/entity/derivation
-      '@features/platform-account-data':
-        specifier: workspace:*
-        version: link:../../platform/account-data
       '@features/platform-account-discovery':
         specifier: workspace:*
         version: link:../../platform/account-discovery
@@ -10998,6 +10995,9 @@ importers:
       '@testing-library/jest-dom':
         specifier: 'catalog:'
         version: 6.9.1
+      '@testing-library/react':
+        specifier: 'catalog:'
+        version: 16.3.1(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0

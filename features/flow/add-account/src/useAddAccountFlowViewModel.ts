@@ -10,7 +10,6 @@ import {
 } from "@domain/entity-account";
 import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
-import { useAccountDataBatch } from "@features/platform-account-data";
 import type { ScannedAccount } from "@features/platform-account-discovery";
 import {
   completionStates,
@@ -59,31 +58,34 @@ import { createScanIntent } from "./sessions/createScanIntent";
 const selectAccountEntries = (state: { accountEntries: AccountsState }) => state.accountEntries;
 const { selectAccountEntry } = accountsSlice.getSelectors();
 
-type Run<SetupInput> =
+type Run<SetupInput, Flow extends string> =
   | {
       readonly kind: "scan";
       readonly id: number;
       readonly intent: ScanIntent;
-      readonly sourceFlow: string;
+      readonly sourceFlow: Flow;
       readonly buildSetupInput: () => Promise<SetupInput>;
     }
   | {
       readonly kind: "complete";
       readonly id: number;
       readonly intent: CompleteIntent;
-      readonly sourceFlow: string;
+      readonly sourceFlow: Flow;
       readonly buildSetupInput: () => Promise<SetupInput>;
     };
 
-export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProps<SetupInput>) {
+export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
+  props: AddAccountFlowProps<SetupInput, Flow>,
+) {
   const dispatch = useDispatch<ThunkDispatch<unknown, unknown, UnknownAction>>();
   const accountEntries = useSelector(selectAccountEntries);
   const operation = useOperation(ADD_ACCOUNT_OPERATION);
   const labels = useAddAccountLabels();
   const [journey, setJourney] = useState<AddAccountJourney<AccountDescriptor>>(startJourney);
-  const [run, setRun] = useState<Run<SetupInput> | null>(null);
+  const [run, setRun] = useState<Run<SetupInput, Flow> | null>(null);
   const [notice, setNotice] = useState<AddAccountNotice | undefined>();
   const [busy, setBusy] = useState(false);
+  const [attemptOpen, setAttemptOpen] = useState(true);
 
   const propsRef = useRef(props);
   const journeyRef = useRef(journey);
@@ -97,7 +99,20 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
   const activeRun = useRef(0);
   const started = useRef(false);
   const left = useRef(false);
+  const handedOff = useRef(false);
+  const detached = useRef(false);
   const adding = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      const alreadyLeft = left.current || handedOff.current;
+      detached.current = true;
+      left.current = true;
+      activeRun.current = 0;
+      if (alreadyLeft) return;
+      dispatch(discoveredAccountsCleared());
+    };
+  }, [dispatch]);
 
   useEffect(() => {
     propsRef.current = props;
@@ -158,6 +173,7 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
       if (left.current) return;
       left.current = true;
       activeRun.current = 0;
+      setAttemptOpen(false);
       dispatch(discoveredAccountsCleared());
       if (operation.isActive()) operation.fail("ABANDONED", { trigger });
       propsRef.current.onCancel(trigger);
@@ -169,6 +185,7 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
     if (left.current || activeRun.current === 0) return;
     activeRun.current = 0;
     setRun(null);
+    setAttemptOpen(false);
     operation.fail("ERROR", toErrorAttributes(asError(new Error("Add account setup failed"))));
     setNotice("scan-failed");
     setJourney(current => scanFinished(current, current.found, isHeld));
@@ -182,6 +199,9 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
       try {
         await propsRef.current.add(accounts);
         if (left.current) return;
+        handedOff.current = true;
+        left.current = true;
+        setAttemptOpen(false);
         operation.succeed({ accounts_added: accounts.length });
         dispatch(discoveredAccountsCleared());
         setJourney(current => finished(current));
@@ -189,6 +209,7 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
         propsRef.current.onComplete(accounts);
       } catch (error) {
         if (left.current) return;
+        setAttemptOpen(false);
         operation.fail("ERROR", toErrorAttributes(error));
         setNotice("add-failed");
       } finally {
@@ -225,6 +246,7 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
       else operation.annotate({ step: "selecting" });
       const settled = settleScan(found, isHeld, error);
       if (settled.type === "choose") return;
+      setAttemptOpen(false);
       if (settled.type === "succeed") {
         operation.succeed({ outcome: settled.outcome });
         setNotice(settled.notice);
@@ -242,6 +264,7 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
       setCompletion(completionRef.current);
       setRun(null);
       setJourney(current => ({ ...current, phase: "selecting" }));
+      setAttemptOpen(false);
       operation.fail("ERROR", toErrorAttributes(error));
       setNotice("completion-failed");
     },
@@ -329,17 +352,18 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
   );
 
   useEffect(() => {
-    if (started.current) return;
+    if (detached.current && !handedOff.current) {
+      detached.current = false;
+      left.current = false;
+      beginScan();
+      return;
+    }
+    if (started.current || left.current || handedOff.current) return;
     started.current = true;
     operation.start(startAttributes(1));
     operation.annotate({ step: "preparing", accounts_scanned: 0 });
     beginScan();
   }, [beginScan, operation, startAttributes]);
-
-  useAccountDataBatch(
-    "accountStatus",
-    journey.found.map(account => account.accountUUID),
-  );
 
   const plan = continuationPlan(
     selectedFound(journey)
@@ -409,9 +433,9 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
       rescanLabel: labels.rescan,
       backLabel: labels.back,
       canContinue:
+        attemptOpen &&
         journey.phase === "selecting" &&
         !busy &&
-        operation.isActive() &&
         (plan.toAdd.length > 0 || plan.toComplete.length > 0),
       busy,
       onToggle: (accountUUID: AccountUUID) => {
@@ -422,10 +446,13 @@ export function useAddAccountFlowViewModel<SetupInput>(props: AddAccountFlowProp
         else void addSelected(plan.toAdd);
       },
       onRescan: () => {
-        const ended = !operation.isActive();
+        const ended = !attemptOpen;
         const attempt = ended ? attemptRef.current + 1 : attemptRef.current;
         attemptRef.current = attempt;
-        if (ended) operation.start(startAttributes(attempt));
+        if (ended) {
+          setAttemptOpen(true);
+          operation.start(startAttributes(attempt));
+        }
         operation.annotate({ step: "preparing", accounts_scanned: 0 });
         storeCompletion(new Map());
         setNotice(undefined);

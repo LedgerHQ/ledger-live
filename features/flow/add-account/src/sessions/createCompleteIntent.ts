@@ -52,6 +52,19 @@ export function createCompleteIntent({
     },
   };
 
+  let settled = false;
+  let terminal: JobState | undefined;
+  const finish = (jobState: JobState) => {
+    if (settled) return;
+    settled = true;
+    onFinished(jobState);
+  };
+  const fail = (error: unknown) => {
+    if (settled) return;
+    settled = true;
+    onFailed(error);
+  };
+
   return createIntent(
     {
       ...createCompleteAccountsIntentDefinition<AccountCompletionEvent>(),
@@ -62,11 +75,15 @@ export function createCompleteIntent({
       onJobStateChanged: (jobState: JobState) => {
         onProgress(prompted, jobState);
         if (jobState.type === "scanning") return;
-        onFinished(jobState);
+        terminal = jobState;
+      },
+      onJobComplete: () => {
+        if (terminal) finish(terminal);
+        else fail(new Error("Add account completion ended without a result"));
       },
       onJobError: error => {
         if (isDeviceDisconnectedError(error)) return;
-        onFailed(error);
+        fail(error);
       },
     },
   );

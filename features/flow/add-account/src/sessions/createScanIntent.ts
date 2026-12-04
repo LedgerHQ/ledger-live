@@ -81,6 +81,14 @@ export function createScanIntent({
     },
   };
 
+  let settled = false;
+  let terminal: { items: readonly ScannedAccount[]; error?: unknown } | undefined;
+  const finish = (items: readonly ScannedAccount[], error?: unknown) => {
+    if (settled) return;
+    settled = true;
+    onFinished(items, error);
+  };
+
   return createIntent(
     {
       ...createScanAccountsIntentDefinition<ScannedAccount>(),
@@ -91,11 +99,17 @@ export function createScanIntent({
       onJobStateChanged: (jobState: JobState) => {
         onItems(jobState.items);
         if (jobState.type === "scanning") return;
-        onFinished(jobState.items, jobState.type === "error" ? jobState.error : undefined);
+        terminal = {
+          items: jobState.items,
+          error: jobState.type === "error" ? jobState.error : undefined,
+        };
+      },
+      onJobComplete: () => {
+        finish(terminal?.items ?? [], terminal?.error);
       },
       onJobError: error => {
         if (isDeviceDisconnectedError(error)) return;
-        onFinished([], error);
+        finish(terminal?.items ?? [], error);
       },
     },
   );

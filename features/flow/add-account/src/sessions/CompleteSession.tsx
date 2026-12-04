@@ -1,10 +1,10 @@
-import type { ReactNode } from "react";
+import React, { type ReactNode } from "react";
 import type { AddAccountExecutor } from "../AddAccount.types";
 import type { DeviceConnectionParams } from "@features/platform-device-intent";
 import { useDeviceIntentSession } from "@features/platform-device-intent-session";
 import type { CompleteIntent } from "./createCompleteIntent";
 
-export function CompleteSession<SetupInput>({
+export function CompleteSession<SetupInput, Flow extends string>({
   sourceFlow,
   buildSetupInput,
   intent,
@@ -14,10 +14,10 @@ export function CompleteSession<SetupInput>({
   onUserCancel,
   onSetupFailed,
 }: {
-  readonly sourceFlow: string;
+  readonly sourceFlow: Flow;
   readonly buildSetupInput: () => Promise<SetupInput>;
   readonly intent: CompleteIntent;
-  readonly Executor: AddAccountExecutor<SetupInput>;
+  readonly Executor: AddAccountExecutor<SetupInput, Flow>;
   readonly deviceConnectionParams?: DeviceConnectionParams;
   readonly lock: ReactNode;
   readonly onUserCancel: () => void;
@@ -39,5 +39,5 @@ export function CompleteSession<SetupInput>({
     },
   });
   if (!executorProps) return null;
-  return Executor({ sourceFlow, ...executorProps });
+  return <Executor sourceFlow={sourceFlow} {...executorProps} />;
 }
