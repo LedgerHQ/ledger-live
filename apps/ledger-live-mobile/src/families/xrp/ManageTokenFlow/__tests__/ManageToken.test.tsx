@@ -1,6 +1,6 @@
 import React from "react";
 import BigNumber from "bignumber.js";
-import { Text } from "react-native";
+import { Linking, Text } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { Account } from "@ledgerhq/types-live";
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
@@ -9,6 +9,7 @@ import {
   MAX_TRUST_LIMIT,
   getNetworkReservesForCurrency,
 } from "@ledgerhq/live-common/families/xrp/logicPublic";
+import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import { HttpResponse, delay, http, server } from "@tests/server";
 import { act, render, screen, within } from "@tests/test-renderer";
 import { ScreenName } from "~/const";
@@ -105,6 +106,39 @@ describe("XRP Manage assets", () => {
     expect(screen.getByText("Trust Line")).toBeVisible();
     expect(screen.getByText("1,000 RLUSD")).toBeVisible();
     expect(screen.getByText("Disabled")).toBeVisible();
+  });
+
+  it("tells apart two tokens sharing a name by their issuer", async () => {
+    const otherTokenAccount = {
+      ...XRP_IOU_TOKEN_ACCOUNT,
+      id: `${XRP_IOU_TOKEN_ACCOUNT.id}-other-issuer`,
+      token: {
+        ...XRP_IOU_TOKEN_ACCOUNT.token,
+        id: `${XRP_IOU_TOKEN_ACCOUNT.token.id}-other-issuer`,
+        contractAddress: "rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe",
+      },
+    };
+
+    renderManageToken({
+      ...XRP_ACCOUNT,
+      subAccounts: [XRP_IOU_TOKEN_ACCOUNT, otherTokenAccount],
+    });
+
+    const otherCard = await screen.findByTestId(`xrp-manage-asset-${otherTokenAccount.token.id}`);
+    const card = screen.getByTestId(`xrp-manage-asset-${xrpIouToken.id}`);
+
+    expect(within(otherCard).getByText("rPT1...pAYe")).toBeVisible();
+    expect(within(card).getByText(formatAddress(xrpIouToken.contractAddress))).toBeVisible();
+  });
+
+  it("opens the issuer in the explorer from the card", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const { user } = renderManageToken(XRP_ACCOUNT_WITH_TOKEN);
+
+    const issuerLink = await screen.findByTestId(`xrp-manage-asset-issuer-link-${xrpIouToken.id}`);
+    await user.press(issuerLink);
+
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining(xrpIouToken.contractAddress));
   });
 
   it("shows the issuer's transfer fee and the locked owner reserve", async () => {

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView } from "react-native";
+import { Linking, Pressable, ScrollView } from "react-native";
 import {
   Box,
   Button,
@@ -16,9 +16,9 @@ import {
 } from "@ledgerhq/lumen-ui-rnative";
 import CryptoIcon from "@ledgerhq/crypto-icons/native";
 import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
+import { getAddressExplorer, getDefaultExplorerView } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Account } from "@ledgerhq/types-live";
-import { shortAddressPreview } from "@ledgerhq/live-common/account/helpers";
 import { isMaxTrustLimit } from "@ledgerhq/live-common/families/xrp/logicPublic";
 import {
   type RemoveBlocker,
@@ -27,6 +27,7 @@ import {
   isFrozenToken,
 } from "@ledgerhq/live-common/families/xrp/tokens";
 import type { XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
+import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import { TrackScreen } from "@shared/analytics-react";
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
 import SafeAreaView from "~/components/SafeAreaView";
@@ -58,6 +59,25 @@ function TransferFee(props: Readonly<{ token: TokenCurrency }>) {
   }
 
   return <ValueSkeleton testID="xrp-manage-asset-transfer-fee-loading" />;
+}
+
+function IssuerLink(props: Readonly<{ token: TokenCurrency; explorerUrl?: string }>) {
+  const { explorerUrl } = props;
+  const description = (
+    <CardContentDescription>{formatAddress(props.token.contractAddress)}</CardContentDescription>
+  );
+
+  if (!explorerUrl) return description;
+
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => Linking.openURL(explorerUrl)}
+      testID={`xrp-manage-asset-issuer-link-${props.token.id}`}
+    >
+      {description}
+    </Pressable>
+  );
 }
 
 // A disabled button takes no press: the trigger around it shows why it is disabled
@@ -116,6 +136,7 @@ function TokenCard(
   const isIou = token.tokenType === "iou";
   const limit = xrpResources?.limit;
   const currency = props.account.currency;
+  const explorerUrl = getAddressExplorer(getDefaultExplorerView(currency), token.contractAddress);
 
   // A testnet has no network icon: badge it with its mainnet's
   const networkId = currency.isTestnetFor ?? currency.id;
@@ -137,9 +158,7 @@ function TokenCard(
                 />
               ) : null}
             </Box>
-            <CardContentDescription>
-              {shortAddressPreview(props.account.freshAddress)}
-            </CardContentDescription>
+            <IssuerLink token={token} explorerUrl={explorerUrl} />
           </CardContent>
         </CardLeading>
       </CardHeader>
