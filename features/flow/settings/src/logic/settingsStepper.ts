@@ -21,6 +21,9 @@ export function parseStepperDraft(
   bounds: StepperBounds,
   step = 1,
 ): number {
-  const typed = Number.isInteger(step) ? Number.parseInt(draft, 10) : Number.parseFloat(draft);
+  const withDecimalPoint = draft.replace(",", ".");
+  const typed = Number.isInteger(step)
+    ? Number.parseInt(withDecimalPoint, 10)
+    : Number.parseFloat(withDecimalPoint);
   return Number.isNaN(typed) ? current : clampStepperValue(roundToStep(typed, step), bounds);
 }

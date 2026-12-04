@@ -43,6 +43,10 @@ describe("a decimal step", () => {
     expect(parseStepperDraft("12", 1.6, multiplierBounds, 0.1)).toBe(10);
   });
 
+  it("reads a comma as the decimal separator, as some decimal keyboards type it", () => {
+    expect(parseStepperDraft("2,5", 1.6, multiplierBounds, 0.1)).toBe(2.5);
+  });
+
   it("keeps whole numbers for a whole step", () => {
     expect(parseStepperDraft("2.5", 1, multiplierBounds)).toBe(2);
   });
