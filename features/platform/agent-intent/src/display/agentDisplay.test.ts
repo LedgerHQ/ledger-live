@@ -6,15 +6,15 @@ const PUBKEY = "02a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f
 describe("agentDisplay", () => {
   it("should name an agent by its profile", () => {
     const profile = mockAgentProfileRecord({
-      profile: { name: " Oscar’s agent ", description: "d", source: "openclaw" },
+      profile: { name: " Oscar\u2019s agent ", description: "d", source: "openclaw" },
     });
 
-    expect(agentName(PUBKEY, profile)).toBe("Oscar’s agent");
+    expect(agentName(PUBKEY, profile)).toBe("Oscar\u2019s agent");
   });
 
   it("should name an agent without a profile by its shortened key", () => {
     expect(agentName(PUBKEY)).toBe(shortenKey(PUBKEY));
-    expect(shortenKey(PUBKEY)).toBe("02a1b2…8f90");
+    expect(shortenKey(PUBKEY)).toBe("02a1b2\u20268f90");
   });
 
   it("should label a known source and keep an unknown one as is", () => {
@@ -34,6 +34,6 @@ describe("agentDisplay", () => {
   });
 
   it("should shorten a key that has no fingerprint", () => {
-    expect(formatAgentId("02a1b2c3d4e5")).toBe("02a1b2…d4e5");
+    expect(formatAgentId("02a1b2c3d4e5")).toBe("02a1b2\u2026d4e5");
   });
 });

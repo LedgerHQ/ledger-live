@@ -12,7 +12,7 @@ type AgentSourceLogoProps = Readonly<{ source: string; size: 16 }>;
 
 export function AgentSourceLogo({ source, size }: AgentSourceLogoProps) {
   const { theme } = useTheme();
-  const logo = AGENT_SOURCE_LOGOS[source];
+  const logo = Object.hasOwn(AGENT_SOURCE_LOGOS, source) ? AGENT_SOURCE_LOGOS[source] : undefined;
   if (!logo) {
     return (
       <Box

@@ -20,7 +20,7 @@ import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { AgentDetail } from "./AgentDetail";
 
 const profile = mockAgentProfileRecord({
-  profile: { name: "Oscar’s agent", description: "Trades for Oscar.", source: "openclaw" },
+  profile: { name: "Oscar\u2019s agent", description: "Trades for Oscar.", source: "openclaw" },
   createdAt: "2026-07-22T09:00:00Z",
 });
 const sendSol = mockAgentIntentRecord({
@@ -84,14 +84,14 @@ describe("AgentDetail (Native)", () => {
   it("should give the name of the agent to the title", async () => {
     const { onTitleChange } = renderDetail();
 
-    await waitFor(() => expect(onTitleChange).toHaveBeenCalledWith("Oscar’s agent"));
+    await waitFor(() => expect(onTitleChange).toHaveBeenCalledWith("Oscar\u2019s agent"));
     expect(onTitleChange).toHaveBeenCalledTimes(1);
   });
 
   it("should show how many proposals the user accepted", async () => {
     renderDetail();
 
-    expect(await screen.findByText("Total proposals: 30 · Total accepted: 5%")).toBeVisible();
+    expect(await screen.findByText("Total proposals: 30 \u00b7 Total accepted: 5%")).toBeVisible();
   });
 
   it("should split the acceptance bar between approved and rejected intents", async () => {
@@ -115,7 +115,20 @@ describe("AgentDetail (Native)", () => {
     );
     renderDetail();
 
-    expect(await screen.findByText("Total proposals: 10 · Total accepted: 75%")).toBeVisible();
+    expect(await screen.findByText("Total proposals: 10 \u00b7 Total accepted: 75%")).toBeVisible();
+  });
+
+  it("should show a dash and a neutral bar when no proposal was decided", async () => {
+    getStats.mockImplementation(() =>
+      HttpResponse.json(mockAgentIntentStats({ total: 4, approved: 0, rejected: 0 })),
+    );
+    renderDetail();
+
+    expect(
+      await screen.findByText("Total proposals: 4 \u00b7 Total accepted: \u2014"),
+    ).toBeVisible();
+    expect(screen.getByTestId("agent-intent-acceptance-undecided")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-acceptance-approved")).toBeNull();
   });
 
   it("should ask only for the pending proposals of this agent", async () => {
@@ -202,6 +215,7 @@ describe("AgentDetail (Native)", () => {
     await user.press(await screen.findByTestId(`agent-intent-row-${swap.id}`));
 
     expect(onOpenIntent).toHaveBeenCalledWith(swap.id);
+    expect(onOpenIntent).toHaveBeenCalledTimes(1);
   });
 
   it("should say so when no proposal is pending", async () => {
@@ -216,7 +230,8 @@ describe("AgentDetail (Native)", () => {
     const { onTitleChange } = renderDetail();
 
     expect(await screen.findByText("Proposals")).toBeVisible();
-    expect(onTitleChange).toHaveBeenCalledWith("02a1b2…8f90");
+    expect(onTitleChange).toHaveBeenCalledWith("02a1b2\u20268f90");
+    expect(onTitleChange).toHaveBeenCalledTimes(1);
   });
 
   it("should offer to retry when the pending proposals cannot be loaded", async () => {
@@ -239,5 +254,17 @@ describe("AgentDetail (Native)", () => {
     await user.press(screen.getByText("Try again"));
 
     expect(await screen.findByText("Send SOL")).toBeVisible();
+  });
+
+  it("should show a placeholder while it retries", async () => {
+    getStats.mockImplementationOnce(() => agentIntentErrorResponse(500, "Boom"));
+    const user = userEvent.setup();
+    renderDetail();
+    await screen.findByText("Try again");
+    server.use(http.get(AGENT_INTENT_STATS_URL, () => new Promise<never>(() => undefined)));
+
+    await user.press(screen.getByText("Try again"));
+
+    expect(await screen.findByTestId("agent-intent-loading")).toBeVisible();
   });
 });

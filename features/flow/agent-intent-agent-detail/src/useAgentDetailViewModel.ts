@@ -61,6 +61,9 @@ export function useAgentDetailViewModel({
   }
   const stats = statsQuery.data;
   if (profileQuery.data === undefined || !stats || !intentsQuery.data) {
+    if (profileQuery.isFetching || statsQuery.isFetching || intentsQuery.isFetching) {
+      return { status: "loading" };
+    }
     return {
       status: "error",
       onRetry: () => {

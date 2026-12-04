@@ -35,7 +35,7 @@ export type AgentDetailViewProps =
         total: number;
         approved: number;
         rejected: number;
-        acceptedPercent: number;
+        acceptedPercent: number | undefined;
       }>;
       proposals: readonly ProposalData[];
       unavailableProposalCount: number;
