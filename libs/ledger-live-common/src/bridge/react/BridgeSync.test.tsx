@@ -566,6 +566,74 @@ describe("BridgeSync", () => {
     });
   });
 
+  test("tracks SyncLateOperations when a background sync adds an operation older than the previous sync", async () => {
+    const hour = 60 * 60 * 1000;
+    const previousSync = Date.now() - hour;
+    const generated = createAccount("btc-late", bitcoin, { operationsSize: 2 });
+    const [newest, oldest] = generated.operations;
+    const account: Account = {
+      ...generated,
+      lastSyncDate: new Date(previousSync),
+      pendingOperations: [],
+      operations: [
+        { ...newest, date: new Date(previousSync - 2 * hour) },
+        { ...oldest, date: new Date(previousSync - 48 * hour) },
+      ],
+    };
+    const missed = {
+      ...newest,
+      id: `${newest.id}-missed`,
+      hash: `${newest.hash}-missed`,
+      date: new Date(previousSync - 5 * hour),
+    };
+    let stored = account;
+    const updateAccountWithUpdater = (_: string, updater: AccountUpdater) => {
+      stored = updater(stored);
+    };
+    const trackAnalytics = jest.fn();
+
+    mockBridgeSync(account, observer => {
+      act(() => {
+        observer.next(acc => ({
+          ...acc,
+          lastSyncDate: new Date(),
+          operations: [acc.operations[0], missed, acc.operations[1]],
+        }));
+        observer.complete();
+      });
+    });
+
+    function TestComponent() {
+      const sync = useBridgeSync();
+      useEffect(() => {
+        sync({
+          type: "SYNC_ONE_ACCOUNT",
+          accountId: account.id,
+          priority: 1,
+          reason: "background",
+        });
+      }, [sync]);
+      return null;
+    }
+
+    await renderBridgeSyncAsync(
+      { accounts: [account], trackAnalytics, updateAccountWithUpdater },
+      <TestComponent />,
+    );
+
+    await waitFor(() => {
+      expect(trackAnalytics).toHaveBeenCalledWith(
+        "SyncLateOperations",
+        expect.objectContaining({
+          reason: "background",
+          currencyName: bitcoin.name,
+          lateOperationsCount: 1,
+          minMissedBySeconds: 5 * 3600,
+        }),
+      );
+    });
+  });
+
   test("provides sync state context", async () => {
     const account = createAccount("btc1", bitcoin);
     const accounts = [account];
