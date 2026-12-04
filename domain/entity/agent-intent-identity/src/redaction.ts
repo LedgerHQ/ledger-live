@@ -34,3 +34,8 @@ export function redactAgentIntentIdentityState<S>(state: S): S {
   if (!isPlainObject(state) || !(AGENT_INTENT_IDENTITY_KEY in state)) return state;
   return { ...state, [AGENT_INTENT_IDENTITY_KEY]: REDACTED } as S;
 }
+
+/** For a JSON dump of the app storage, keyed like the root state. */
+export function redactAgentIntentIdentityJson(json: string): string {
+  return JSON.stringify(redactAgentIntentIdentityState(JSON.parse(json)));
+}
