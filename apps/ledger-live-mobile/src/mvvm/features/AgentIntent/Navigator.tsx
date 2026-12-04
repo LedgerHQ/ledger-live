@@ -1,22 +1,27 @@
 import React, { useMemo } from "react";
 import { Platform } from "react-native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useTheme as useLumenTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { AGENT_INTENT_SOURCE } from "@features/flow-agent-intent-entry-points";
 import { ScreenName } from "~/const";
+import { useTranslation } from "~/context/Locale";
 import {
   createLumenNativeStackNavigator,
   getStackNavigationConfigV4,
 } from "LLM/components/Navigation";
+import { isAgentIntentBffConfigured } from "./agentIntentBffUrl";
+import { AgentIntentAgentsScreen } from "./screens/AgentIntentAgents";
 import { AgentIntentPlaceholderScreen } from "./screens/AgentIntentPlaceholder";
 import type { AgentIntentNavigatorParamList } from "./types";
 
 const Stack = createLumenNativeStackNavigator<AgentIntentNavigatorParamList>();
-const TabStack = createNativeStackNavigator<AgentIntentNavigatorParamList>();
 
-export function AgentIntentNavigator() {
+const withoutBackButton = { renderLeading: () => null };
+
+function AgentIntentStack({ isTabRoot = false }: Readonly<{ isTabRoot?: boolean }>) {
+  const { t } = useTranslation();
   const { theme } = useLumenTheme();
   const stackNavigationConfig = useMemo(() => getStackNavigationConfigV4(theme), [theme]);
+  const isBffConfigured = isAgentIntentBffConfigured();
 
   return (
     <Stack.Navigator
@@ -24,21 +29,22 @@ export function AgentIntentNavigator() {
     >
       <Stack.Screen
         name={ScreenName.AgentIntent}
-        component={AgentIntentPlaceholderScreen}
-        options={{ headerShown: true, title: "" }}
+        component={isBffConfigured ? AgentIntentAgentsScreen : AgentIntentPlaceholderScreen}
+        initialParams={isTabRoot ? { source: AGENT_INTENT_SOURCE.navBar } : undefined}
+        options={{
+          headerShown: isBffConfigured || !isTabRoot,
+          title: isBffConfigured ? t("agentIntent.title") : "",
+          lumenNavBar: isTabRoot ? withoutBackButton : undefined,
+        }}
       />
     </Stack.Navigator>
   );
 }
 
+export function AgentIntentNavigator() {
+  return <AgentIntentStack />;
+}
+
 export function AgentIntentTabNavigator() {
-  return (
-    <TabStack.Navigator screenOptions={{ headerShown: false }}>
-      <TabStack.Screen
-        name={ScreenName.AgentIntent}
-        component={AgentIntentPlaceholderScreen}
-        initialParams={{ source: AGENT_INTENT_SOURCE.navBar }}
-      />
-    </TabStack.Navigator>
-  );
+  return <AgentIntentStack isTabRoot />;
 }

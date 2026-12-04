@@ -1,10 +1,16 @@
 import React from "react";
+import { Linking } from "react-native";
+import { http, HttpResponse } from "msw";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { track } from "@shared/analytics";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
+import { server } from "@tests/server";
 import { NavigatorName, ScreenName } from "~/const";
+import { urls } from "~/utils/urls";
+import agentIntentHandlers from "~/mocks/agentIntent/handler";
 import { ManageAgentsButton } from "LLM/features/MyWallet/views/ManageAgentsButton";
 import { AgentIntentNavigator, AgentIntentTabNavigator } from "../Navigator";
+import { AGENT_INTENT_MOCK_BFF_URL } from "../agentIntentBffUrl";
 
 const Stack = createNativeStackNavigator();
 
@@ -22,48 +28,103 @@ function renderFromMyWallet(profile: boolean, newBadge = false) {
   );
 }
 
-describe("Agent Intent entry points", () => {
+describe("Agent Intent", () => {
+  const initialMswEnabled = process.env.MSW_ENABLED;
+
+  beforeEach(() => {
+    process.env.MSW_ENABLED = "true";
+    server.use(...agentIntentHandlers);
+  });
+
+  afterAll(() => {
+    process.env.MSW_ENABLED = initialMswEnabled;
+  });
+
   afterEach(() => {
     jest.mocked(track).mockClear();
   });
 
-  it("should open Agent Intent from the My Wallet card and track the profile source", async () => {
-    const { user } = renderFromMyWallet(true);
-
-    await user.press(screen.getByText("Manage your agents"));
-
-    expect(await screen.findByTestId("agent-intent-placeholder")).toBeVisible();
-    expect(track).toHaveBeenCalledWith(
-      "button_clicked",
-      expect.objectContaining({ button: "agent_intent", source: "profile" }),
-    );
-  });
-
-  it.each([true, false])(
-    "should show the new badge and track it when the flag newBadge is %s",
-    async newBadge => {
-      const { user } = renderFromMyWallet(true, newBadge);
-
-      expect(screen.queryByTestId("manage-agents-card-new-badge") !== null).toBe(newBadge);
+  describe("entry points", () => {
+    it("should open the agents from the My Wallet card and track the profile source", async () => {
+      const { user } = renderFromMyWallet(true);
 
       await user.press(screen.getByText("Manage your agents"));
 
+      expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
       expect(track).toHaveBeenCalledWith(
         "button_clicked",
-        expect.objectContaining({ button: "agent_intent", newBadge }),
+        expect.objectContaining({ button: "agent_intent", source: "profile" }),
       );
-    },
-  );
+    });
 
-  it("should hide the My Wallet card when the profile entry point is off", () => {
-    renderFromMyWallet(false);
+    it.each([true, false])(
+      "should show the new badge and track it when the flag newBadge is %s",
+      async newBadge => {
+        const { user } = renderFromMyWallet(true, newBadge);
 
-    expect(screen.queryByText("Manage your agents")).toBeNull();
+        expect(screen.queryByTestId("manage-agents-card-new-badge") !== null).toBe(newBadge);
+
+        await user.press(screen.getByText("Manage your agents"));
+
+        expect(track).toHaveBeenCalledWith(
+          "button_clicked",
+          expect.objectContaining({ button: "agent_intent", newBadge }),
+        );
+      },
+    );
+
+    it("should hide the My Wallet card when the profile entry point is off", () => {
+      renderFromMyWallet(false);
+
+      expect(screen.queryByText("Manage your agents")).toBeNull();
+    });
+
+    it("should render the agents in the Agents tab", async () => {
+      render(<AgentIntentTabNavigator />);
+
+      expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
+    });
   });
 
-  it("should render Agent Intent in the Agents tab", async () => {
-    render(<AgentIntentTabNavigator />);
+  describe("without an Agent Intent backend", () => {
+    it("should keep the placeholder in the Agents tab", async () => {
+      process.env.MSW_ENABLED = "false";
+      render(<AgentIntentTabNavigator />);
 
-    expect(await screen.findByTestId("agent-intent-placeholder")).toBeVisible();
+      expect(await screen.findByTestId("agent-intent-placeholder")).toBeVisible();
+      expect(screen.queryByText("Oscar\u2019s agent")).toBeNull();
+    });
+  });
+
+  describe("agents", () => {
+    let openURL: jest.SpyInstance;
+
+    beforeEach(() => {
+      openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+      openURL.mockRestore();
+    });
+
+    it("should list the agents with an add button", async () => {
+      render(<AgentIntentNavigator />);
+
+      expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
+      expect(screen.getByText("Treasury agent")).toBeVisible();
+      expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
+    });
+
+    it("should open the setup guide from the empty list", async () => {
+      server.use(
+        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
+      );
+      const { user } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByText("See how it works"));
+
+      expect(openURL).toHaveBeenCalledWith(urls.agentIntentSetup);
+      expect(openURL).toHaveBeenCalledTimes(1);
+    });
   });
 });
