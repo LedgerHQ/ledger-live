@@ -28,6 +28,7 @@ function makeParams(
     lastIntentSnapshot: null,
     onConnected: noop,
     onContextInitialized: noop,
+    onDeviceDisconnected: noop,
     onRetry: noop,
     onUserCancel: noop,
     ...overrides,
@@ -74,11 +75,13 @@ describe("deriveHookState", () => {
 
   it("maps initializingDeviceContext to deviceInitialization phase with connectionResult and onClose", () => {
     const onContextInitialized = jest.fn();
+    const onDeviceDisconnected = jest.fn();
     const onUserCancel = jest.fn();
     const params = makeParams({
       connectionResult: defaultConnectionResult,
       deviceInitializationInput: defaultDeviceInitializationInput,
       onContextInitialized,
+      onDeviceDisconnected,
       onUserCancel,
     });
     const state: ExecutorState = {
@@ -93,6 +96,7 @@ describe("deriveHookState", () => {
       connectionResult: defaultConnectionResult,
       deviceInitializationInput: defaultDeviceInitializationInput,
       onContextInitialized,
+      onDeviceDisconnected,
       onClose: onUserCancel,
     });
   });

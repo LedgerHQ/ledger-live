@@ -1,6 +1,7 @@
 const DEVICE_DISCONNECTED_ERROR_TAGS = new Set([
   "DeviceDisconnectedWhileSendingError",
   "DeviceDisconnectedBeforeSendingApdu",
+  "SendApduEmptyResponseError",
   "DeviceSessionNotFound",
   "DisconnectError",
   "WebHidSendReportError",
