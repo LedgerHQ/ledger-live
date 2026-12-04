@@ -66,7 +66,7 @@ RUN cd /src && git apply /tmp/bitcoin-node-snapshot-host-copy.patch
 # `channel = "stable"` in its own `rust-toolchain`, so a pinned stable toolchain would likely do too.
 RUN cd /src && cargo +${RUST_TOOLCHAIN} build --release -p clarinet-cli
 
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/*
