@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { DeviceActionModelId } from "@features/platform-device-action-content";
+import type { TrackingProps } from "@features/platform-device-onboarding-analytics";
 import type { OnboardingDevice } from "../types";
 
 export type CounterfeitWarningSlotProps = Readonly<{
@@ -29,6 +30,17 @@ export type UnsupportedUpdateSlotProps = Readonly<{
   onClosePressed?: () => void;
 }>;
 
+export type SkipLedgerSyncSlotProps = Readonly<{
+  isOpen: boolean;
+  onClose: () => void;
+  /** The user closed it (header or backdrop), not code. */
+  onClosePressed: () => void;
+  onActivate: () => void;
+  onSkip: () => void;
+  /** Set in a tracked funnel: the drawer then sends its pages with these. */
+  trackingProps?: TrackingProps;
+}>;
+
 export type OnboardingDeviceModel = Readonly<{
   productName: string;
   /** Selects the device animation; null when the model has none. */
@@ -48,4 +60,6 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
   renderFirmwareUpdateAvailable: (props: FirmwareUpdateAvailableSlotProps) => ReactNode;
   renderUnsupportedUpdate: (props: UnsupportedUpdateSlotProps) => ReactNode;
+  /** The legacy Ledger Sync activation also uses this drawer, so it stays in the app. */
+  renderSkipLedgerSync: (props: SkipLedgerSyncSlotProps) => ReactNode;
 }>;

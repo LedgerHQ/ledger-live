@@ -1,16 +1,12 @@
+import React, { type ReactNode } from "react";
 import { DeviceModelId as DmkDeviceModelId } from "@ledgerhq/device-management-kit";
 import { track, trackPage } from "@shared/analytics";
-import { act, renderHook } from "@tests/test-renderer";
-import {
-  onboardingPages,
-  seededProps,
-  type FunnelProps,
-} from "@features/platform-device-onboarding-analytics";
-import {
-  useSyncOfferScreenViewModel,
-  type SyncOfferPhase,
-  type SyncOfferViewProps,
-} from "./useSyncOfferScreenViewModel";
+import { act, renderHook } from "@testing-library/react-native";
+import { seededProps, type FunnelProps } from "@features/platform-device-onboarding-analytics";
+import { TestProviders } from "../../__tests__/TestProviders";
+import { englishCopy } from "../../__tests__/englishCopy";
+import type { SyncOfferPhase, SyncOfferViewProps } from "./types";
+import { useSyncOfferScreenViewModel } from "./useSyncOfferScreenViewModel";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -26,6 +22,10 @@ const shared = {
   deviceType: "stax",
 };
 
+function Providers({ children }: Readonly<{ children: ReactNode }>) {
+  return <TestProviders resources={{ en: { translation: englishCopy } }}>{children}</TestProviders>;
+}
+
 function renderScreen(
   funnelProps: FunnelProps | null = seededProps(DmkDeviceModelId.STAX),
   phase: SyncOfferPhase = "offer",
@@ -38,8 +38,9 @@ function renderScreen(
     onQuit: jest.fn(),
     onContinue: jest.fn(),
   };
-  const view = renderHook(() =>
-    useSyncOfferScreenViewModel({ ...actions, phase, showGlow, funnelProps }),
+  const view = renderHook(
+    () => useSyncOfferScreenViewModel({ ...actions, phase, showGlow, funnelProps }),
+    { wrapper: Providers },
   );
   return { ...view, ...actions };
 }
