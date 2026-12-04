@@ -206,6 +206,15 @@ export class BorrowPage extends WebViewAppPage {
     await expect(webview.getByTestId(this.simulateLoanScreen)).toBeVisible();
   }
 
+  @step("Expect the Borrow deposit screen with $0 as the loan currency")
+  async expectDepositScreen(loanCurrencyTicker: string) {
+    const webview = await this.getWebView();
+    await expect(webview).toHaveURL(this.simulateLoanRoutePattern, { timeout: SCREEN_TIMEOUT_MS });
+    const screen = webview.getByTestId(this.simulateLoanScreen);
+    await expect(screen).toBeVisible();
+    await expect(screen).toContainText(loanCurrencyTicker);
+  }
+
   @step("Verify Introducing Crypto Loan modal is visible")
   async verifyIntroModalVisible() {
     await this.verifyElementIsVisible(this.introModal);

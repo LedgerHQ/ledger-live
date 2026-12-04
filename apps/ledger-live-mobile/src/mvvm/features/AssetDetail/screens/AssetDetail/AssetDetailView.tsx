@@ -7,6 +7,7 @@ import type { LumenViewStyle } from "@ledgerhq/lumen-ui-rnative/styles";
 import type { DistributionItem } from "@ledgerhq/types-live";
 import type { AssetDetailCurrencyProps } from "LLM/features/AssetDetail/types";
 import { TransferDrawer } from "LLM/features/QuickActions";
+import { AssetDetailBorrowCta } from "LLM/features/Borrow/components/AssetDetailBorrowCta";
 import { ASSET_DETAIL_TEST_IDS } from "../../testIds";
 import { BalanceGraph } from "./components/BalanceGraph";
 import { BalanceDetails } from "./components/BalanceDetails";
@@ -88,6 +89,7 @@ export function AssetDetailView({
             isLoading={isLoading}
             ledgerIds={ledgerIds}
           />
+          <AssetDetailBorrowCta distributionItem={distributionItem} trackingPage="Asset Detail" />
           <StockDisclaimerBanner show={showStockDisclaimerBanner} />
           <Addresses
             currency={currency}

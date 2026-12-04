@@ -149,6 +149,7 @@ export function createRoute(parsed: ParsedDeeplink): DeeplinkRoute {
       const route: BorrowRoute = {
         type: "borrow",
         path,
+        query,
         search,
       };
       return route;
