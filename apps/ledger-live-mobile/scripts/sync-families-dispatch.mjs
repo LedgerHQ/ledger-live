@@ -86,3 +86,22 @@ ${exprts}`;
 }
 
 targets.map(genTarget);
+
+// Lazy: each family's coin UI chunk loads on first use, through `createCoinUIMiddleware`.
+async function genCoinUILoaders() {
+  let entries = ``;
+  for (const family of families) {
+    if (fs.existsSync(path.join(basePath, "families", family, "coinUI.ts"))) {
+      entries += `
+  ${family}: () => import("../families/${family}/coinUI").then(m => m.default),`;
+    }
+  }
+  const str = `import type { CoinUILoaders } from "@features/platform-coin-ui";
+
+export const coinUILoaders: CoinUILoaders = {${entries}
+};
+`;
+  await fs.promises.writeFile(path.join(generatedPath, "coinUILoaders.ts"), str, "utf8");
+}
+
+genCoinUILoaders();
