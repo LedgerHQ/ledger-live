@@ -466,7 +466,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadLocalApi: () => import("../families/ton/coinModuleApi").then(m => m.createLocalTonApi),
     loadTransaction: () => import("@ledgerhq/coin-ton/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-ton/deviceTransactionConfig").then(m => m.default),
+      import("../families/ton/deviceTransactionConfig").then(m => m.default),
   },
   {
     family: "tron",

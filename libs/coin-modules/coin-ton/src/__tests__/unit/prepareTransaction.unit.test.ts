@@ -1,8 +1,8 @@
 import BigNumber from "bignumber.js";
 import { estimateFee, fetchAccountInfo } from "../../bridge/bridgeHelpers/api";
-import { setCoinConfig } from "../../config";
-import prepareTransaction from "../../prepareTransaction";
-import mockServer, { API_TON_ENDPOINT } from "../fixtures/api.fixtures";
+import { makePrepareTransaction } from "../../prepareTransaction";
+import { createMockTonContext } from "../../test/context";
+import mockServer from "../fixtures/api.fixtures";
 import {
   account,
   accountInfo,
@@ -14,6 +14,8 @@ import {
 
 jest.mock("../../bridge/bridgeHelpers/api");
 
+const prepareTransaction = makePrepareTransaction(createMockTonContext());
+
 describe("prepareTransaction", () => {
   beforeAll(() => {
     const fetchAccountInfoMock = jest.mocked(fetchAccountInfo);
@@ -21,17 +23,6 @@ describe("prepareTransaction", () => {
     const fetchEstimateFeeMock = jest.mocked(estimateFee);
     fetchEstimateFeeMock.mockReturnValue(Promise.resolve(fees));
 
-    setCoinConfig(() => ({
-      status: {
-        type: "active",
-      },
-      name: "Gram",
-      unit: { name: "GRAM", code: "GRAM", magnitude: 9 },
-      infra: {
-        API_TON_ENDPOINT: API_TON_ENDPOINT,
-        KNOWN_JETTONS: [],
-      },
-    }));
     mockServer.listen();
   });
 
