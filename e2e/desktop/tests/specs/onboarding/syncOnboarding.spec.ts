@@ -7,12 +7,15 @@ import {
 } from "@ledgerhq/live-e2e-shared/mockServer/onboardingFlags";
 import { FF_DEVICE_ONBOARDING } from "tests/utils/featureFlagUtils";
 import { FRESH_INSTALL_SETTINGS } from "tests/utils/userdata";
+import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { liveDataOnEachApp } from "tests/utils/cliFixtureUtils";
 
 const ONBOARDING_TAGS = ["@onboarding", ...deviceWithScreenTags()];
 
 const FRESH_INSTALL_ONBOARDING = {
   teamOwner: Team.WALLET_XP,
   featureFlags: FF_DEVICE_ONBOARDING,
+  freshInstall: true,
   settings: FRESH_INSTALL_SETTINGS,
 };
 
@@ -76,7 +79,16 @@ test.describe(`Restore a seed from a configured Ledger Live`, () => {
   test.use({
     teamOwner: Team.WALLET_XP,
     featureFlags: FF_DEVICE_ONBOARDING,
-    userdata: "1AccountBTC1AccountETH",
+    cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1, Account.ETH_1]),
+    // The restore step offers the apps of the last seen device.
+    settings: {
+      lastSeenDevice: {
+        apps: [
+          { name: "Bitcoin", version: "2.5.1" },
+          { name: "Ethereum", version: "1.22.4" },
+        ],
+      },
+    },
     mockDeviceParams: { onboarded: false },
   });
 
@@ -111,8 +123,8 @@ test.describe(`Restore a seed from a configured Ledger Live`, () => {
 
       await app.portfolio.expectBalanceVisibility();
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.expectAccountsCount(6);
-      await app.accounts.expectCryptoAccountRowVisible("Bitcoin 1 (legacy)");
+      await app.accounts.expectAccountsCount(2);
+      await app.accounts.expectCryptoAccountRowVisible("Bitcoin 1");
       await app.accounts.expectCryptoAccountRowVisible("Ethereum 1");
 
       await app.accounts.navigateToAccountByName("Ethereum 1");

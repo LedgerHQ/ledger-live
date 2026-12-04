@@ -9,7 +9,7 @@ Compare accounts produced by legacy `CurrencyBridge#scanAccounts` (Add Account d
 
 ## Setup
 
-Use two isolated config dirs seeded from `apps/ledger-live-desktop/tests/userdata/skip-onboarding.json` (never touch the user's real `Ledger Live` app data):
+Use two isolated config dirs, each seeded with an `app.json` holding `BASE_USERDATA` from `e2e/desktop/tests/fixtures/baseUserdata.ts` (never touch the user's real `Ledger Live` app data):
 
 ```bash
 DEV_TOOLS=1 LEDGER_CONFIG_DIRECTORY=<dir> ELECTRON_ARGS=--remote-debugging-port=8315 pnpm dev:lld

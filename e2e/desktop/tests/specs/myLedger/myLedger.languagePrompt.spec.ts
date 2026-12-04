@@ -8,7 +8,6 @@ const TARGET_LABEL = "Deutsch";
 // The prompt opens on a language change in Settings, not for a language set at launch.
 test.describe("My Ledger — device language prompt", () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     teamOwner: Team.MY_LEDGER_ONBOARDING,
   });
 
