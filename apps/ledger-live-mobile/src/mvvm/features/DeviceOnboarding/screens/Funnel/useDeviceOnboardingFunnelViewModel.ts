@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { addPostOnboardingAction } from "@ledgerhq/live-common/postOnboarding/actions";
-import { PostOnboardingActionId } from "@ledgerhq/types-live";
 import {
   useIsFocused,
   useNavigation,
@@ -18,11 +16,8 @@ import {
   lastSavedStepName,
   phaseOf,
   unseededChecksTracking,
-  useAfterDelay,
   useSeededFunnelTracking,
   useUnseededFunnelTracking,
-  blockBack,
-  quitOrLeaveSession,
   setupQuit,
   genuineCheckCompleted,
   leaveRules,
@@ -34,19 +29,14 @@ import {
 } from "@features/flow-device-onboarding";
 import {
   deviceReportsRecoveryKey,
-  isFirmwareUpdateDelegated,
-  SeedPath,
   updateWaitsForSeed,
   type DeviceOnboardingContext,
   type DeviceOnboardingExitReason,
 } from "@features/platform-device-onboarding";
 import { useFeature } from "@features/platform-feature-flags";
-import { track } from "@shared/analytics";
 import { useTranslation } from "~/context/Locale";
-import { useDispatch, useSelector } from "~/context/hooks";
-import { setHasBeenUpsoldProtect } from "~/actions/settings";
-import { NavigatorName, ScreenName } from "~/const";
-import { hasCompletedOnboardingSelector } from "~/reducers/settings";
+import { useSelector } from "~/context/hooks";
+import { ScreenName } from "~/const";
 import { knownDevicesSelector } from "~/reducers/knownDevices";
 import { type DeviceOnboardingNavigatorParamList } from "LLM/features/DeviceOnboarding/navigation/types";
 import {
@@ -56,16 +46,8 @@ import {
 import { type DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
-import { useReconnectWhileDeviceOff } from "LLM/features/DeviceOnboarding/hooks/useReconnectWhileDeviceOff";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
 import { useUnseededDoneTracking } from "LLM/features/DeviceOnboarding/analytics/useUnseededDoneTracking";
-import { completeSeededOnboarding } from "LLM/features/DeviceOnboarding/hooks/useCompleteSeededOnboarding";
-import { resetToPortfolio } from "LLM/features/DeviceOnboarding/utils/exitActions";
-import {
-  canRetryWithoutUser,
-  giveUpAfterPowerOnMs,
-  powerOnAfterUpdateDelayMs,
-} from "LLM/features/DeviceOnboarding/utils/deviceOff";
 import { selectPairedKnownDevices } from "LLM/features/DeviceOnboarding/utils/pairedDevice";
 import { useRestoreDismissal, useUnseededFunnelViewModel } from "./useUnseededFunnelViewModel";
 import { type DeviceOnboardingFunnelModel } from "./funnelModel";
@@ -78,13 +60,11 @@ import {
   restoreDismiss,
   screenForUnseeded,
 } from "./funnelScreens";
-import { useRestoreRecoverHandoff } from "./useRestoreRecoverHandoff";
+import { useDeviceOffRecovery } from "./useDeviceOffRecovery";
+import { useFunnelLeave } from "./useFunnelLeave";
+import { useFunnelRecover } from "./useFunnelRecover";
 
 export type { DeviceOnboardingFunnelModel } from "./funnelModel";
-
-/** Dedicated so Braze can tell a deferred Recover from a plain skip. The tracking-plan name is still open. */
-const recoverDeferredEvent = "recover_deferred_from_new_seed";
-const defaultProtectId = "protect-prod";
 
 type FunnelRoute = RouteProp<DeviceOnboardingNavigatorParamList, ScreenName.DeviceOnboardingFunnel>;
 
@@ -114,9 +94,6 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const offerSync = useOfferSync();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const { t } = useTranslation();
-  const allowLeave = useRef(false);
-  const quitSent = useRef(false);
-  const [quitConfirmationOpen, setQuitConfirmationOpen] = useState(false);
   const [firmwareUpdateStarted, setFirmwareUpdateStarted] = useState(false);
   const onboarding = useDeviceOnboardingSession();
   const started = useRef(false);
@@ -177,12 +154,43 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
           },
     [unseededFunnel, seededTracking.funnelProps, seededTracking.screensFor, trackClick],
   );
+  const unseeded = onboardedOnEntry === false;
+  const seedPath = onboarding.snapshot?.context.seedPath ?? null;
+  const { close: closeFirmwareHandover } = useFirmwareUpdateHandoverAdapter({
+    device: onboarding.liveDevice,
+    isDeviceOnboarded: onboarding.context?.isOnboarded ?? false,
+    machineState: onboarding.state,
+    currentSessionId: onboarding.device?.sessionId ?? null,
+    send: onboarding.send,
+    onReconnectRequired: onboarding.reconnectAfterUpdate,
+  });
+  const leaveState = useFunnelLeave({
+    navigation,
+    onboarding,
+    trackAbort,
+    confirmsQuit,
+    unseeded,
+    seedPath,
+    dismissRestore,
+    closeFirmwareHandover,
+  });
+  const {
+    allowLeave,
+    quitConfirmationOpen,
+    leaveFirmwareReconnect,
+    quitMachine,
+    requestQuit,
+    continueSetup,
+    leaveWithoutSaving,
+    quitOrLeave,
+    leaveFromHeader,
+  } = leaveState;
   const onLeave = useCallback(
     (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
       allowLeave.current = true;
       return trackExit(reason, context);
     },
-    [trackExit],
+    [allowLeave, trackExit],
   );
   const host = useMemo(
     () => ({ navigation, onLeave, dmk, knownDevices, offerSync, wasReadOnlyAtEntry }),
@@ -204,155 +212,12 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     send({ type: "SESSION_READY" });
   }, [send, sessionReady]);
 
-  const leave = useCallback(() => {
-    allowLeave.current = true;
-    trackAbort();
-    onboarding.reset();
-    navigation.goBack();
-  }, [navigation, onboarding, trackAbort]);
-
-  const leaveFinishedSetup = useCallback(() => {
-    allowLeave.current = true;
-    resetToPortfolio(navigation);
-  }, [navigation]);
-
-  const leaveFirmwareReconnect = useCallback(() => {
-    allowLeave.current = true;
-    onboarding.abortFirmwareReconnect();
-  }, [onboarding]);
-
-  const quitMachine = useCallback(() => {
-    send({ type: "QUIT" });
-  }, [send]);
-
-  const { close: closeFirmwareHandover } = useFirmwareUpdateHandoverAdapter({
-    device: onboarding.liveDevice,
-    isDeviceOnboarded: onboarding.context?.isOnboarded ?? false,
-    machineState: onboarding.state,
-    currentSessionId: onboarding.device?.sessionId ?? null,
-    send: onboarding.send,
-    onReconnectRequired: onboarding.reconnectAfterUpdate,
-  });
-
-  const requestQuit = useCallback(() => {
-    setQuitConfirmationOpen(true);
-  }, []);
-
-  const continueSetup = useCallback(() => {
-    setQuitConfirmationOpen(false);
-  }, []);
-
-  const leaveWithoutSaving = useCallback(() => {
-    if (quitSent.current) return;
-    quitSent.current = true;
-    setQuitConfirmationOpen(false);
-    // The machine is already final here: QUIT has nowhere to go, and completed did not navigate.
-    if (onboarding.state === "done") {
-      allowLeave.current = true;
-      resetToPortfolio(navigation);
-      return;
-    }
-    if (isFirmwareUpdateDelegated(onboarding.state)) closeFirmwareHandover();
-    send({ type: "QUIT" });
-  }, [closeFirmwareHandover, navigation, onboarding.state, send]);
-
-  const unseeded = onboardedOnEntry === false;
-  const seedPath = onboarding.snapshot?.context.seedPath ?? null;
   const updateAfterSetup = onboarding.snapshot?.context.updateAfterSetup === true;
-  if (!confirmsQuit && quitConfirmationOpen) setQuitConfirmationOpen(false);
-
-  const quitOrLeave = useCallback(() => {
-    quitOrLeaveSession({
-      allowLeave: allowLeave.current,
-      state: onboarding.state,
-      status: onboarding.status,
-      unseeded,
-      seedPath,
-      confirmsQuit,
-      quitConfirmationOpen,
-      leaveFirmwareReconnect,
-      closeFirmwareHandover,
-      requestQuit,
-      continueSetup,
-      quitMachine,
-      leave,
-      leaveFinishedSetup,
-      dismissRestore,
-    });
-  }, [
-    closeFirmwareHandover,
-    continueSetup,
-    dismissRestore,
-    leave,
-    leaveFinishedSetup,
-    leaveFirmwareReconnect,
-    onboarding.state,
-    onboarding.status,
-    quitConfirmationOpen,
-    quitMachine,
-    requestQuit,
-    confirmsQuit,
-    seedPath,
-    unseeded,
-  ]);
-
   const retry = useCallback(() => {
     onboarding.reset();
     onboarding.connect();
   }, [onboarding]);
 
-  const reconnect = useCallback(() => {
-    onboarding.connect();
-  }, [onboarding]);
-
-  useEffect(
-    () =>
-      navigation.addListener("beforeRemove", event => {
-        blockBack(event, {
-          allowLeave: allowLeave.current,
-          state: onboarding.state,
-          status: onboarding.status,
-          unseeded,
-          seedPath,
-          confirmsQuit,
-          quitConfirmationOpen,
-          leaveFirmwareReconnect,
-          closeFirmwareHandover,
-          requestQuit,
-          continueSetup,
-          quitMachine,
-          leave,
-          leaveFinishedSetup,
-          dismissRestore,
-        });
-      }),
-    [
-      closeFirmwareHandover,
-      continueSetup,
-      dismissRestore,
-      leave,
-      leaveFinishedSetup,
-      leaveFirmwareReconnect,
-      navigation,
-      onboarding.state,
-      onboarding.status,
-      quitConfirmationOpen,
-      quitMachine,
-      requestQuit,
-      confirmsQuit,
-      seedPath,
-      unseeded,
-    ],
-  );
-
-  const { connect } = onboarding;
-  const liveDeviceId = onboarding.liveDevice?.deviceId;
-  const reconnectToLiveDevice = useCallback(() => connect(liveDeviceId), [connect, liveDeviceId]);
-  useReconnectWhileDeviceOff({
-    deviceOff: deviceOffDuringChecks,
-    error: onboarding.error,
-    connect: reconnectToLiveDevice,
-  });
   const phase = phaseOf(
     shownState,
     onboardedOnEntry,
@@ -361,23 +226,13 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   );
   const waitingForUpdatedDevice =
     phase === "resumingChecks" && machineState === awaitingSessionAfterFirmwareUpdateState;
-  const waitedLongForDeviceAfterUpdate = useAfterDelay(
-    waitingForUpdatedDevice,
-    powerOnAfterUpdateDelayMs,
-  );
-  const [waitAttempt, setWaitAttempt] = useState(0);
-  const askingToPowerOn = waitedLongForDeviceAfterUpdate || deviceOffDuringChecks;
-  const gaveUpWaiting = useAfterDelay(askingToPowerOn, giveUpAfterPowerOnMs, waitAttempt);
-  const reconnectFailed =
-    gaveUpWaiting ||
-    (onboarding.error !== null &&
-      (waitingForUpdatedDevice ||
-        (deviceOffDuringChecks && !canRetryWithoutUser(onboarding.error))));
-  const retryAfterFailure = useCallback(() => {
-    setWaitAttempt(previous => previous + 1);
-    if (waitingForUpdatedDevice) reconnect();
-    else reconnectToLiveDevice();
-  }, [reconnect, reconnectToLiveDevice, waitingForUpdatedDevice]);
+  const {
+    reconnect,
+    reconnectToLiveDevice,
+    waitedLongForDeviceAfterUpdate,
+    reconnectFailed,
+    retryAfterFailure,
+  } = useDeviceOffRecovery({ onboarding, deviceOffDuringChecks, waitingForUpdatedDevice });
   const screenState = checksScreenForPhase(
     phase,
     shownState,
@@ -396,93 +251,34 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     continueSetup,
     leaveWithoutSaving,
   );
-  const leaveFromHeader = confirmsQuit ? requestQuit : quitMachine;
   const suspendSheets =
     holdingLockedScreen ||
     deviceOffDuringChecks ||
     waitedLongForDeviceAfterUpdate ||
     reconnectFailed ||
     quitConfirmation?.isOpen === true;
-  const dispatch = useDispatch();
-  const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
-  const recoverFeature = useFeature("protectServicesMobile");
-  const recoverAvailable = recoverInOnboarding && recoverFeature?.enabled === true;
-  const protectId = recoverFeature?.params?.protectId ?? defaultProtectId;
-  const [pastRecover, setPastRecover] = useState(false);
-  const awaitingRecoverReturn = useRef(false);
-
-  useEffect(() => {
-    if (!focused || !awaitingRecoverReturn.current) return;
-    awaitingRecoverReturn.current = false;
-    setPastRecover(true);
-  }, [focused]);
-
-  const finishUnseeded = useCallback(
-    (sawRecoverPitch: boolean) => {
-      trackUnseededDone();
-      completeSeededOnboarding(dispatch, wasReadOnlyAtEntry, hasCompletedOnboarding);
-      if (sawRecoverPitch) dispatch(setHasBeenUpsoldProtect(true));
-      allowLeave.current = true;
-      resetToPortfolio(navigation);
-    },
-    [dispatch, hasCompletedOnboarding, navigation, trackUnseededDone, wasReadOnlyAtEntry],
-  );
-
-  const syncOfferDecided = useRef(false);
-  const liveDevice = onboarding.liveDevice;
-  const recoverPitchBlocksKaraoke =
-    recoverAvailable && seedPath === SeedPath.NewSeed && !pastRecover;
-  const readyForKaraoke = unseeded && machineState === "done" && !recoverPitchBlocksKaraoke;
-  useEffect(() => {
-    if (!focused || !readyForKaraoke || syncOfferDecided.current) return;
-    syncOfferDecided.current = true;
-    if (!offerSync || !liveDevice) return;
-    navigation.navigate(ScreenName.DeviceOnboardingSyncOffer, {
-      device: liveDevice,
-      wasReadOnlyAtEntry,
-      unseeded: true,
-      seededResult: null,
-      ...(unseededFunnel ? { unseededProps: unseededFunnel.props } : {}),
-    });
-  }, [
-    focused,
-    liveDevice,
+  const {
+    recoverAvailable,
+    pastRecover,
+    skipRecover,
+    continueRestore,
+    openRecover,
+    remindRecoverLater,
+    finishUnseeded,
+  } = useFunnelRecover({
     navigation,
+    onboarding,
+    focused,
+    recoverInOnboarding,
+    unseeded,
+    seedPath,
     offerSync,
-    readyForKaraoke,
     unseededFunnel,
     wasReadOnlyAtEntry,
-  ]);
-
-  const continueRestore = useRestoreRecoverHandoff({
-    focused,
-    liveDevice: onboarding.liveDevice,
-    navigation,
-    pollingPaused: onboarding.context?.pollingPaused === true,
-    protectId,
+    trackUnseededDone,
+    allowLeave: leaveState.allowLeave,
     restoreShown,
-    send,
-    state: onboarding.state,
   });
-
-  const openRecover = useCallback(() => {
-    if (!recoverAvailable) return;
-    trackUnseededDone();
-    awaitingRecoverReturn.current = true;
-    navigation.navigate(NavigatorName.Base, {
-      screen: ScreenName.DeviceOnboardingRecover,
-      params: {
-        platform: protectId,
-        device: onboarding.liveDevice ?? undefined,
-      },
-    });
-  }, [navigation, onboarding.liveDevice, protectId, recoverAvailable, trackUnseededDone]);
-
-  const remindRecoverLater = useCallback(() => {
-    dispatch(addPostOnboardingAction({ actionId: PostOnboardingActionId.recover }));
-    track(recoverDeferredEvent, { page: "Recover new seed" });
-    setPastRecover(true);
-  }, [dispatch]);
 
   const unseededSetup = useUnseededFunnelViewModel({
     machineState: shownState,
@@ -576,7 +372,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
       unseededFunnel,
       deviceType: device?.modelId ?? null,
       deviceVersion: readString(onboarding.context?.firmwareVersion),
-      onSkip: () => setPastRecover(true),
+      onSkip: skipRecover,
       onRemindLater: remindRecoverLater,
       onOpenLiveApp: openRecover,
       onContinueRestore: continueRestore,
