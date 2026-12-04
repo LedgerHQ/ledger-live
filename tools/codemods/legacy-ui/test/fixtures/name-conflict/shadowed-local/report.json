@@ -11,13 +11,6 @@
     {
       "component": "ScrollContainer",
       "prop": "*",
-      "line": 7,
-      "reason": "non-jsx-reference",
-      "action": "kept"
-    },
-    {
-      "component": "ScrollContainer",
-      "prop": "*",
       "line": 8,
       "reason": "name-conflict",
       "action": "kept"

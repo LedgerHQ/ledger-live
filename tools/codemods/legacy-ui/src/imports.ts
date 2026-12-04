@@ -116,6 +116,7 @@ function isReferencePosition(node: ts.Identifier): boolean {
   if (ts.isJsxSelfClosingElement(parent) && parent.tagName === node) return false;
   if (ts.isPropertyAccessExpression(parent) && parent.name === node) return false;
   if (ts.isQualifiedName(parent) && parent.right === node) return false;
+  if (declarationName(parent) === node) return false;
   return !NAME_POSITION_PARENTS.some(is => is(parent) && parent.name === node);
 }
 

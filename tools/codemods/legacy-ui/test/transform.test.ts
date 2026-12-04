@@ -41,6 +41,27 @@ describe("fixtures", () => {
     expect(again.report.converted).toEqual([]);
   });
 
+  it.each(cases)("$label exports Fixture from both modules", ({ dir }) => {
+    for (const file of ["input.tsx", "expected.tsx"]) {
+      const sourceFile = ts.createSourceFile(
+        file,
+        fs.readFileSync(path.join(dir, file), "utf8"),
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      );
+      const exportsFixture = sourceFile.statements.some(
+        statement =>
+          ts.isVariableStatement(statement) &&
+          statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword) &&
+          statement.declarationList.declarations.some(
+            declaration => ts.isIdentifier(declaration.name) && declaration.name.text === "Fixture",
+          ),
+      );
+      expect(exportsFixture).toBe(true);
+    }
+  });
+
   it("covers every reason of the recipe", () => {
     const reasons = new Set(
       cases.flatMap(({ dir }) =>
@@ -198,6 +219,11 @@ describe("excludeShadowedElements", () => {
       { component: "Box", prop: "*", line: 5, reason: "name-conflict", action: "kept" },
     ]);
     expect(references.get("Local")?.some(reference => reference.kind === "element")).toBe(false);
+  });
+
+  it("does not count the name of the shadowing declaration as a reference", () => {
+    const { references } = exclude(shadowed, ["Box"]);
+    expect(references.get("Local") ?? []).toEqual([]);
   });
 
   it("leaves a binding without a second declaration alone", () => {
