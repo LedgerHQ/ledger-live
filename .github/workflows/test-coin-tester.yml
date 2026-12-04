@@ -126,7 +126,7 @@ jobs:
   coin-tester:
     name: Coin Tester - ${{ matrix.chain }}
     needs: is-affected
-    if: ${{ needs.is-affected.outputs.is-affected == 'true' }}
+    if: ${{ needs.is-affected.outputs.is-affected == 'true' && !github.event.pull_request.head.repo.fork }}
     runs-on: ledger-wallet-4cpu-aws-public-docker-base
     permissions:
       id-token: write
