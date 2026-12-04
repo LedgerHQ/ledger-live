@@ -16,10 +16,15 @@ The app:
    ignored until a later import),
 3. persists `selectPersistedAgentIntentIdentity` whenever it is defined.
 
+Over a key-value storage, `readStoredAgentIntentIdentity` reads the value for step 2 and
+`writeStoredAgentIntentIdentity` does step 3; `hasPersistedAgentIntentIdentityChanged` tells whether a
+store change needs a write.
+
 A record that fails the schema is flagged corrupt until cleared, and entries this version cannot read
 are kept in the persisted value.
 
 The identity holds the member private key and the application encryption key. Keep the persisted
 value encrypted where the app can, and keep the slice and its actions out of debug tools:
-`isAgentIntentIdentityAction`, `redactAgentIntentIdentityAction` and
-`redactAgentIntentIdentityState` help.
+`isAgentIntentIdentityAction`, `redactAgentIntentIdentityAction`,
+`redactAgentIntentIdentityState` and, for a JSON dump of the storage, `redactAgentIntentIdentityJson`
+help.
