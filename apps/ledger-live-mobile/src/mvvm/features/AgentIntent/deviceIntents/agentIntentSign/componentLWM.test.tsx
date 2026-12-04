@@ -46,6 +46,16 @@ describe("AgentIntentSignIntentComponentLWM", () => {
     expect(store.getState().appstate.modalLock).toBe(true);
   });
 
+  it("should let the user close after the transaction failed on the network", async () => {
+    const { user, onClose, store } = renderComponent({ type: "submitted", outcome: "failed" });
+
+    expect(screen.getByText("The transaction failed on the network")).toBeVisible();
+    expect(store.getState().appstate.modalLock).toBe(false);
+    await user.press(screen.getByText("Close"));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("should let the user close after refusing on the device", async () => {
     const { user, onClose } = renderComponent({ type: "refused" });
 

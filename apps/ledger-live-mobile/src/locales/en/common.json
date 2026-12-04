@@ -12576,7 +12576,8 @@
     "sign": {
       "preparing": "Preparing the transaction…",
       "sending": "Sending the transaction…",
-      "refused": "You rejected the transaction on your device"
+      "refused": "You rejected the transaction on your device",
+      "broadcastFailed": "The transaction failed on the network"
     }
   },
   "payTab": {

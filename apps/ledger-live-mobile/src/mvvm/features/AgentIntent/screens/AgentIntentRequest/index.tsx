@@ -5,8 +5,14 @@ import { AgentIntentSignDrawer } from "../../components/AgentIntentSignDrawer";
 import { useAgentIntentRequestScreenViewModel } from "./useAgentIntentRequestScreenViewModel";
 
 export function AgentIntentRequestScreen() {
-  const { request, signDrawer, onSignFinish, onSignCancel, onSignDismissed } =
-    useAgentIntentRequestScreenViewModel();
+  const {
+    request,
+    signDrawer,
+    onSignFinish,
+    onSignInitializationFailed,
+    onSignCancel,
+    onSignDismissed,
+  } = useAgentIntentRequestScreenViewModel();
 
   return (
     <SafeAreaView isFlex edges={["bottom"]}>
@@ -17,6 +23,7 @@ export function AgentIntentRequestScreen() {
           target={signDrawer.target}
           isOpen={signDrawer.isOpen}
           onFinish={onSignFinish}
+          onInitializationFailed={onSignInitializationFailed}
           onCancel={onSignCancel}
           onDismissed={onSignDismissed}
         />

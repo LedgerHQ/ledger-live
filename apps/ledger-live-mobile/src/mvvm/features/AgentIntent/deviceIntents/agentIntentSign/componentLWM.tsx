@@ -52,8 +52,24 @@ export function AgentIntentSignIntentComponentLWM({ jobState, onClose }: Props) 
           />
         </Locked>
       );
-    case "submitting":
     case "submitted":
+      if (jobState.outcome === "failed") {
+        return (
+          <InfoState
+            preset="error"
+            size="hug"
+            title={<Trans i18nKey="agentIntent.sign.broadcastFailed" />}
+            primaryCta={{ label: <Trans i18nKey="common.close" />, onPress: onClose }}
+            testID="agent-intent-sign-broadcast-failed"
+          />
+        );
+      }
+      return (
+        <Locked>
+          <Progress i18nKey="agentIntent.sign.sending" testID="agent-intent-sign-sending" />
+        </Locked>
+      );
+    case "submitting":
       return (
         <Locked>
           <Progress i18nKey="agentIntent.sign.sending" testID="agent-intent-sign-sending" />
