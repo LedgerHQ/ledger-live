@@ -18,12 +18,12 @@
 
 - EVM signatures are sent as `0x` + r‖s‖v with v 27/28; Solana signatures as 64-byte lowercase hex.
 - A `stale_revision` or `duplicate_event` from craft, and a `stale_revision` from submit, craft and sign once more.
-- A Solana transaction signed more than 45 s after its craft is crafted and signed again before submit.
+- A Solana transaction signed more than 45 s after its craft is crafted and signed again before submit; if that is too slow again, the job fails without submitting.
 - Every BFF request gives up after 15 s.
 - A submit that fails with a 5xx, a network error or a timeout may have reached the BFF: the intent is read again, and if it is signed, broadcast, successful or failed, the job follows it instead of failing.
 - `broadcast_rejected` from submit ends as `submitted { outcome: "failed" }`.
 - After submit, the intent status is read every second, 8 times at most.
-- A device disconnection errors the observable so the executor reconnects. A job restarted after the submit goes back to reading the status and never signs again.
+- A device disconnection errors the observable so the executor reconnects. A job restarted while the submit is in flight waits for its answer, and one restarted after the submit goes back to reading the status; neither signs again.
 
 ## The signer is injected
 

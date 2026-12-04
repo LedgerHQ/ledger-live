@@ -92,7 +92,7 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
   const [{ intent, readResult, updateRequests }] = useState(() => {
     let lastResult: AgentIntentSignIntentResult | null = null;
     let currentRequests = requests;
-    const submission: AgentIntentSubmission = { current: null };
+    const submission: AgentIntentSubmission = { current: null, inFlight: null };
     return {
       intent: createIntent(
         platformDefinition,
