@@ -74,7 +74,7 @@ for (const currency of currencies) {
         },
       },
       async ({ app, userdataFile }) => {
-        const firstAccountName = `${currency.currency.name} 1`;
+        const firstAccountName = `${currency.currency.accountNameOverride ?? currency.currency.name} 1`;
 
         await app.portfolio.expectPortfolioEmptyState();
         await app.portfolio.clickAddAccountButton();
