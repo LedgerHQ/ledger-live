@@ -1,11 +1,11 @@
+import { accountsSlice, remoteAccountsAdded } from "@domain/entity-account";
+import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import { renderHook, waitFor } from "tests/testSetup";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
 import type { VerifyAddressDeviceState } from "@features/platform-intent-verify-address";
-import {
-  getCryptoAssetsStore,
-  setCryptoAssetsStore,
-} from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import { readTokenById } from "@features/platform-currencies";
 import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
 import { createFixtureTokenAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import { NEVER } from "rxjs";
@@ -19,6 +19,11 @@ import {
   verifyFixture,
 } from "./verifyAddress.fixture";
 
+jest.mock("@features/platform-currencies", () => ({
+  ...jest.requireActual("@features/platform-currencies"),
+  readTokenById: jest.fn(),
+}));
+
 jest.mock("@ledgerhq/live-common/hw/getAddress/index", () => ({
   __esModule: true,
   default: jest.fn(),
@@ -29,16 +34,11 @@ const getAddressActual = jest.requireActual<{ default: typeof getAddress }>(
   "@ledgerhq/live-common/hw/getAddress/index",
 ).default;
 const GET_APP_AND_VERSION = [0xb0, 0x01];
-const defaultCryptoAssetsStore = getCryptoAssetsStore();
 const { token: USDT } = createFixtureTokenAccount();
 const TOKEN_SELECTION = {
   ...VERIFY_SELECTION,
   assetId: CryptoOrTokenCurrencyIdSchema.parse(USDT.id),
 };
-
-function withTokenStore(findTokenById: typeof defaultCryptoAssetsStore.findTokenById) {
-  setCryptoAssetsStore({ ...defaultCryptoAssetsStore, findTokenById });
-}
 
 function connectionToUnresponsiveDevice() {
   const silentLogger = { debug() {}, info() {}, warn() {}, error() {} };
@@ -86,10 +86,6 @@ describe("useVerifyAddressExecutorViewModel", () => {
     mockGetAddress.mockReset();
   });
 
-  afterEach(() => {
-    setCryptoAssetsStore(defaultCryptoAssetsStore);
-  });
-
   it("should check before the device shows anything that it derives the address shown, at its path", async () => {
     const shown = {
       type: "address",
@@ -111,8 +107,43 @@ describe("useVerifyAddressExecutorViewModel", () => {
     expect(executor().intent.input.expectedAddress).toBe(shown.address);
   });
 
+  it("derives the displayed address on OP for a descriptor-only account", async () => {
+    const descriptor = mockAddressAccountDescriptor({
+      network: "optimism",
+      path: "m/44h/60h/2h/0/0",
+      key: "0x00000000219ab540356cbb839cbe05303d7705fa",
+    });
+    const accountUUID = computeAccountUUID(descriptor);
+    const selection = {
+      accountUUID,
+      assetId: CryptoOrTokenCurrencyIdSchema.parse("optimism"),
+      verification: {
+        type: "address",
+        path: descriptor.path,
+        address: AddressSchema.parse(descriptor.key),
+      },
+    } as const;
+    const { executor } = await renderReadyViewModel(
+      { selection },
+      {
+        accounts: [],
+        accountEntries: accountsSlice.reducer(
+          undefined,
+          remoteAccountsAdded([{ accountUUID, descriptor }]),
+        ),
+      },
+    );
+    expect(executor().deviceInitializationInput).toMatchObject({
+      requiresDerivation: { currencyId: "optimism", path: "44'/60'/2'/0/0" },
+      expectedAccount: {
+        acceptableDerivedAddresses: ["0x00000000219ab540356cBB839Cbe05303d7705Fa"],
+      },
+    });
+    expect(executor().intent.input.expectedAddress).toBe(descriptor.key);
+  });
+
   it("should verify a token address in its parent app, tracked with the token's currency id", async () => {
-    withTokenStore(id => Promise.resolve(id === USDT.id ? USDT : undefined));
+    jest.mocked(readTokenById).mockResolvedValueOnce(USDT);
 
     const { executor } = await renderReadyViewModel({ selection: TOKEN_SELECTION });
 

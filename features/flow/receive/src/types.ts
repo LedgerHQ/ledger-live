@@ -125,7 +125,7 @@ export type VerifyAddressIntentComponentProps = Readonly<{
   onClose: () => void;
 }>;
 
-/** Asking the device to show the address: only legacy code can read the options and run it. */
+/** Prepares and runs the address request against the connected device. */
 export type VerifyOnDevicePorts<Account, Options> = Readonly<{
   getAddressOptions: (account: Account, verification: DeviceShownVerification) => Promise<Options>;
   /** `connection.dmk` reports the first device request and rejects the next ones once cancelled. */
@@ -135,10 +135,7 @@ export type VerifyOnDevicePorts<Account, Options> = Readonly<{
   ) => Promise<{ address: string }>;
 }>;
 
-/**
- * What the apps give the verification of a receive address: the legacy account and token reads,
- * the device operation, the executor's initialization input, and the intent screens.
- */
+/** App bindings for the account, currency and device used to verify an address. */
 export type VerifyAddressExecutorPorts<Account, Token, Options, InitInput> = VerifyOnDevicePorts<
   Account,
   Options

@@ -38,6 +38,7 @@ function appStore() {
   const sources = accountDataSources(
     () => store.getState(),
     action => store.dispatch(action),
+    jest.fn(),
   );
   const store = storeWith(sources, accountDataTaps.middleware);
   return store;

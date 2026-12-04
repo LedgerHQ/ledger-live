@@ -1,13 +1,19 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
-import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
+import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
+import { decodeTokenAccountIdSync } from "@ledgerhq/ledger-wallet-framework/account/accountId";
 import { selectFeature } from "@shared/feature-flags";
 import type { Account } from "@ledgerhq/types-live";
-import { resolveReceiveRoute, type GetReceiveFamilyConfig } from "@features/flow-receive";
+import {
+  findReceiveAccountEntry,
+  resolveReceiveRoute,
+  type GetReceiveFamilyConfig,
+} from "@features/flow-receive";
 import { NavigatorName, ScreenName } from "~/const";
 import receiveAddressConfigs from "~/generated/ReceiveAddressConfig";
 import type { ReceiveFundsStackParamList } from "~/components/RootNavigator/types/ReceiveFundsNavigator";
 import type { ReceiveNavigatorParamList } from "~/components/RootNavigator/types/ReceiveNavigator";
-import { accountsSelector } from "~/reducers/accounts";
+import { accountSelector } from "~/reducers/accounts";
 import type { State } from "~/reducers/types";
 
 // Each family's config reads its own account type; the routing gives it the account of its family.
@@ -42,28 +48,47 @@ export function getReceiveRoute(
   // The legacy screen adds the token account it is asked to create; the new flow stores none yet.
   if (!flag?.enabled || params.createTokenAccount) return legacy;
 
-  const accounts = accountsSelector(state);
-  const mainAccount =
-    accounts.find(({ id }) => id === params.parentId) ??
-    accounts.find(({ id }) => id === params.accountId) ??
-    accounts.find(({ subAccounts }) => subAccounts?.some(({ id }) => id === params.accountId));
-  if (!mainAccount) return legacy;
+  let selection;
+  try {
+    selection = decodeTokenAccountIdSync(params.accountId);
+  } catch {
+    return legacy;
+  }
+  const entry = findReceiveAccountEntry(
+    state.accountEntries,
+    params.parentId ?? selection.accountId,
+  );
+  const network = entry && findCryptoCurrencyById(entry.descriptor.network);
+  if (!entry || !network) return legacy;
 
-  const tokenAccount = mainAccount.subAccounts?.find(({ id }) => id === params.accountId);
-  const asset =
+  const familyConfig = familyConfigs[network.family];
+  const selectedCurrency =
     params.currency?.type === "CryptoCurrency" || params.currency?.type === "TokenCurrency"
       ? params.currency
-      : getAccountCurrency(tokenAccount ?? mainAccount);
-  const family = mainAccount.currency.family;
+      : undefined;
+  const needsStoredToken =
+    !selectedCurrency && selection.tokenId && !selection.tokenId.includes("/");
+  const storedAccount =
+    (familyConfig || needsStoredToken) && entry.legacyId
+      ? accountSelector(state, { accountId: entry.legacyId })
+      : undefined;
+  const tokenId = needsStoredToken
+    ? storedAccount?.subAccounts?.find(token => token.id === params.accountId)?.token.id
+    : selection.tokenId;
+  if (needsStoredToken && !tokenId) return legacy;
+  const asset =
+    selectedCurrency ??
+    (tokenId
+      ? { type: "TokenCurrency" as const, id: CryptoOrTokenCurrencyIdSchema.parse(tokenId) }
+      : network);
   const target = resolveReceiveRoute({
     flag,
-    accounts: state.accountEntries,
-    legacyAccountId: mainAccount.id,
+    accountUUID: entry.accountUUID,
     asset,
-    currencyId: mainAccount.currency.id,
-    familyConfig: familyConfigs[family],
+    currencyId: network.id,
+    familyConfig,
     featureFlags: state.featureFlags.resolved,
-    legacyAccount: mainAccount,
+    legacyAccount: storedAccount,
   });
   if (!target) return legacy;
 
@@ -71,7 +96,7 @@ export function getReceiveRoute(
     NavigatorName.Receive,
     {
       screen: ScreenName.ReceiveAddress,
-      params: { accountUUID: target.accountUUID, assetId: target.assetId, source },
+      params: { ...target, source },
     },
   ];
 }

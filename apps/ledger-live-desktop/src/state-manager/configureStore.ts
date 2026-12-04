@@ -1,3 +1,4 @@
+import { readTokenById } from "@features/platform-currencies";
 import { configureStore, type Middleware, type ThunkDispatch } from "@reduxjs/toolkit";
 import { UnknownAction } from "redux";
 import { getEnv } from "@shared/env";
@@ -68,6 +69,8 @@ const customCreateStore = ({
                 accountDataSources(
                   (): State => store.getState(),
                   (action): unknown => store.dispatch(action),
+                  async (id): Promise<string | undefined> =>
+                    (await readTokenById(store.dispatch, id))?.parentCurrencyId,
                 ),
               ),
               ...apiServices.createExtra({ ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION") }),

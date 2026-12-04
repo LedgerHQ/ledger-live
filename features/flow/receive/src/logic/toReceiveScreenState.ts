@@ -35,7 +35,7 @@ export function toReceiveScreenState({
   assetStatus,
 }: Readonly<{
   receive: ReceiveKindRead<AccountReceive>;
-  accountStatus: ReceiveKindRead<AccountStatus>;
+  accountStatus: ReceiveKindRead<Pick<AccountStatus, "gate">>;
   assetStatus: ReceiveKindRead<AssetStatus>;
 }>): ReceiveScreenState {
   if (accountStatus.data?.gate?.type === "onboarding") return { type: "onboardingRequired" };

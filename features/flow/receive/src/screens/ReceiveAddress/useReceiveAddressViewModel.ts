@@ -50,6 +50,7 @@ function toVisiblePage({
 
 export function useReceiveAddressViewModel({
   accountUUID,
+  needsAccountStatus,
   assetId,
   onClose,
   onCopyAddress,
@@ -61,7 +62,11 @@ export function useReceiveAddressViewModel({
   checkAddressSanctioned,
   source,
 }: ReceiveAddressProps): ReceiveAddressViewModel {
-  const { data, accountStatus, refreshGate } = useReceiveScreenData(accountUUID, assetId);
+  const { data, accountStatus, refreshGate } = useReceiveScreenData(
+    accountUUID,
+    assetId,
+    needsAccountStatus,
+  );
   const header = useReceiveAddressHeader(assetId);
   const { network } = useReceiveNetwork(assetId);
   const tracking = useReceiveTracking({ asset: assetId, network: network?.id, source });

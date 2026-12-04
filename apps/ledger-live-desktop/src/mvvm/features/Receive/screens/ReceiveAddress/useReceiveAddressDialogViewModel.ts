@@ -1,4 +1,6 @@
+import { getReceiveCapabilities } from "@ledgerhq/live-common/coin-modules/registry";
 import { useCallback, useMemo } from "react";
+import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { accountsSlice } from "@domain/entity-account";
 import {
   buildHtmlDisplaySegments,
@@ -27,9 +29,7 @@ const toIncidentTextPart = (segment: HtmlLinkSegment) =>
 const toIncidentTextParts = (html: string | undefined) =>
   html === undefined ? undefined : buildHtmlDisplaySegments(html).map(toIncidentTextPart);
 
-const { selectAccountLegacyId } = accountsSlice.getSelectors(
-  (state: State) => state.accountEntries,
-);
+const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
 
 /** What only the desktop app gives the receive address screen. */
 export function useReceiveAddressDialogViewModel({
@@ -41,13 +41,16 @@ export function useReceiveAddressDialogViewModel({
   const onClose = useCallback(() => dispatch(closeReceiveAddressDialog()), [dispatch]);
   const onCopyAddress = useCopyToClipboard();
 
-  const legacyId = useSelector(state => selectAccountLegacyId(state, accountUUID));
-  const legacyAccount = useSelector(state =>
-    legacyId ? accountSelector(state, { accountId: legacyId }) : undefined,
-  );
   const { asset, network } = useReceiveNetwork(assetId);
   const token = asset?.type === "TokenCurrency" ? asset : undefined;
   const { receiveAddressConfig, receiveGateAction } = useLLDCoinFamily(network?.family);
+  const entry = useSelector(state => selectAccountEntry(state, accountUUID));
+  const accountCurrency = entry && findCryptoCurrencyById(entry.descriptor.network);
+  const legacyAccount = useSelector(state => {
+    if (!(receiveAddressConfig || receiveGateAction)) return undefined;
+    const accountId = entry?.legacyId;
+    return accountId ? accountSelector(state, { accountId }) : undefined;
+  });
   const { incidents } = useFilteredServiceStatus({
     tickers: network ? [network.ticker] : [],
     entryPoint: "flow",
@@ -60,7 +63,6 @@ export function useReceiveAddressDialogViewModel({
       })),
     [incidents],
   );
-  const accountCurrency = legacyAccount?.currency;
   const checkAddressSanctioned = useMemo(
     () => accountCurrency && ((address: string) => isAddressSanctioned(accountCurrency, address)),
     [accountCurrency],
@@ -86,6 +88,8 @@ export function useReceiveAddressDialogViewModel({
   );
 
   return {
+    needsAccountStatus:
+      accountCurrency && getReceiveCapabilities(accountCurrency.family)?.requiresAccountStatus,
     accountUUID,
     assetId,
     source,

@@ -1,3 +1,4 @@
+import type { ReceiveMemo } from "@domain/entity-account-receive";
 import type { AssetInfo, Balance, Page, Stake } from "@ledgerhq/coin-module-framework/api/types";
 
 type CoinModuleTokenResolver = {
@@ -74,6 +75,15 @@ export type CoinModuleHost = {
   addressOf?(currencyId: string, key: string): Promise<string>;
   /** Synchronous: whether the currency's coin module reads a whole utxo account from its xpub. Absent, no utxo account is served: a coin module reads one address, not an xpub. */
   readsXpub?(currencyId: string): boolean;
+  receiveCapabilities?(currencyId: string):
+    | {
+        descriptorAddress: boolean;
+        hasAssetGate: boolean;
+        deviceAddress?: (address: string) => string;
+      }
+    | undefined;
+  receiveMemo?(currencyId: string, address: string): ReceiveMemo | undefined;
+  tokenParentId?(assetId: string): Promise<string | undefined>;
   /** The coin module of the currency, loaded on first use; `undefined` when it does not implement the balance read. */
   getApi(currencyId: string): Promise<CoinModuleBalanceApi | undefined>;
   /** Synchronous: whether the currency's coin module pages its operations newest first. Absent, no operations are served. */

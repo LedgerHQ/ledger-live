@@ -21,10 +21,13 @@ import {
 } from "../../bridge/generic-coin-framework/operationHistoryBound";
 import { getCurrencyConfiguration } from "../../config";
 import {
+  getReceiveCapabilities,
   loadBridgeApiForFamily,
   loadLocalApiForFamily,
   localApiServesAccountData,
 } from "../../coin-modules/registry";
+import { ReceiveMemoSchema } from "@domain/entity-account-receive";
+import { sendFeatures } from "../../bridge/descriptor/send/features";
 import { addressFromKey } from "../../account/accountDescriptor";
 
 // A currency with no configuration (MultiversX is configured as `multiversx`, not `elrond`) is left to the next source.
@@ -101,7 +104,10 @@ async function loadAccountStatusApi(
   };
 }
 
-export type CoinModuleHostOptions = Pick<CoinModuleHost, "blacklistedTokenIds"> & {
+export type CoinModuleHostOptions = Pick<
+  CoinModuleHost,
+  "blacklistedTokenIds" | "tokenParentId"
+> & {
   /** Off until the source lists pending operations: FullSync answers the operations meanwhile. */
   servesOperations?: boolean;
 };
@@ -122,6 +128,13 @@ export function createCoinModuleHost({
       } catch {
         return false;
       }
+    },
+    receiveCapabilities: id => getReceiveCapabilities(getCryptoCurrencyById(id).family),
+    receiveMemo(id, address) {
+      const currency = getCryptoCurrencyById(id);
+      if (!sendFeatures.hasMemoForRecipient(currency, address)) return undefined;
+      const memo = ReceiveMemoSchema.safeParse({ type: sendFeatures.getMemoType(currency) });
+      return memo.success ? memo.data : undefined;
     },
     addressOf: addressFromKey,
     async getApi(currencyId) {

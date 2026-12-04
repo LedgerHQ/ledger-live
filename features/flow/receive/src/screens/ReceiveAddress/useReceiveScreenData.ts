@@ -37,6 +37,8 @@ export type UseReceiveScreenDataResult = Readonly<{
   refreshGate: () => void;
 }>;
 
+const NO_ACCOUNT_GATE = { gate: null };
+
 const GATE_FOLLOW_UP_DELAY = 10_000;
 const GATE_FOLLOW_UPS = 6;
 
@@ -66,14 +68,20 @@ function useKindRead<T>(
 export function useReceiveScreenData(
   accountUUID: AccountUUID,
   assetId: CryptoOrTokenCurrencyId,
+  requiresAccountStatus = true,
 ): UseReceiveScreenDataResult {
-  const hasAccount = useSelector(
-    (state: ReceiveScreenRootState) => selectAccountEntry(state, accountUUID) !== undefined,
+  const entry = useSelector((state: ReceiveScreenRootState) =>
+    selectAccountEntry(state, accountUUID),
   );
+  const hasAccount = entry !== undefined;
+  const needsAccountStatus = requiresAccountStatus || entry?.descriptor.purpose === "mock";
   const assetQuery = useMemo(() => ({ assetId }), [assetId]);
 
   const receiveRead = useAccountData("receive", accountUUID);
-  const accountStatusRead = useAccountData("accountStatus", accountUUID);
+  const accountStatusRead = useAccountData(
+    "accountStatus",
+    needsAccountStatus ? accountUUID : undefined,
+  );
   const assetStatusRead = useAccountData("assetStatus", accountUUID, {
     query: assetQuery,
   });
@@ -90,7 +98,11 @@ export function useReceiveScreenData(
 
   const reads = {
     receive: useKindRead(receive, receiveRead, accountUUID),
-    accountStatus: useKindRead(accountStatus, accountStatusRead, accountUUID),
+    accountStatus: useKindRead(
+      needsAccountStatus ? accountStatus : NO_ACCOUNT_GATE,
+      accountStatusRead,
+      accountUUID,
+    ),
     assetStatus: useKindRead(assetStatus, assetStatusRead, `${accountUUID}/${assetId}`),
   };
   const accountNotFound = useMemo(
@@ -143,7 +155,7 @@ export function useReceiveScreenData(
 
   return {
     data: state.type === "error" ? { ...state, retry } : state,
-    accountStatus,
+    accountStatus: needsAccountStatus ? accountStatus : undefined,
     refreshGate,
   };
 }

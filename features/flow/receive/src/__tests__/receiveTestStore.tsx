@@ -20,7 +20,7 @@ import { calApiExtra } from "@shared/api-services";
 import { I18nTestProvider } from "@shared/i18n/testing";
 import { LinkingProvider, type LinkingConfig } from "@shared/linking";
 
-export const testDescriptor = mockAddressAccountDescriptor();
+export const testDescriptor = mockAddressAccountDescriptor({ purpose: "mock" });
 export const testAccountUUID = computeAccountUUID(testDescriptor);
 export const testReceive = mockAccountReceive();
 
@@ -36,6 +36,7 @@ type ReceiveReads = Pick<
 export function makeReceiveTestStore(reads: Partial<ReceiveReads> = {}) {
   const source: AccountDataSource = {
     id: AccountDataSourceIdSchema.parse("test"),
+    purposes: ["account", "mock"],
     supports: () => true,
     read: {
       receive: async () => testReceive,

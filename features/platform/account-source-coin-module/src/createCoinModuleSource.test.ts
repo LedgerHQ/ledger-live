@@ -62,6 +62,10 @@ const hostOf = (
   }));
   const host: CoinModuleHost = {
     isCurrencySupported: id => ["bitcoin", "ethereum"].includes(id),
+    receiveCapabilities: id => ({
+      descriptorAddress: id === "optimism",
+      hasAssetGate: id === "hedera",
+    }),
     readsXpub: id => (options.readsXpub ?? true) && id === "bitcoin",
     getApi,
     blacklistedTokenIds: () => options.blacklist ?? [],
@@ -116,6 +120,49 @@ const targetOf = (descriptor: AccountDescriptor) => ({
 describe("createCoinModuleSource", () => {
   it("is named after the coin module", () => {
     expect(createCoinModuleSource(hostOf({}).host).id).toBe("coin-module");
+  });
+
+  it("reads the OP Mainnet address and verification path from its descriptor alone", async () => {
+    const { host, getApi } = hostOf({});
+    const source = createCoinModuleSource({
+      ...host,
+      isCurrencySupported: () => true,
+    });
+    const descriptor = address("optimism", "0x0000000000000000000000000000000000000001");
+    const router = createAccountDataRouter([source]);
+    await expect(router.read("receive", descriptor)).resolves.toEqual({
+      sourceId: source.id,
+      data: {
+        address: descriptor.key,
+        verification: { type: "address", address: descriptor.key, path: descriptor.path },
+      },
+    });
+    expect(getApi).not.toHaveBeenCalled();
+    expect(source.supports(utxo, "receive")).toBe(false);
+    expect(source.supports(address("hedera", "0.0.123"), "receive")).toBe(false);
+  });
+
+  it("only clears the asset gate for the native asset or a token on the descriptor network", async () => {
+    const link = CryptoOrTokenCurrencyIdSchema.parse("optimism/erc20/chainlink");
+    const ether = CryptoOrTokenCurrencyIdSchema.parse("optimism");
+    const tokenParentId = jest.fn(async (id: string) => (id === link ? "optimism" : "ethereum"));
+    const source = createCoinModuleSource({ ...hostOf({}).host, tokenParentId });
+    const router = createAccountDataRouter([source]);
+    const descriptor = address("optimism", "0x0000000000000000000000000000000000000001");
+    for (const assetId of [ether, link]) {
+      await expect(router.read("assetStatus", descriptor, { query: { assetId } })).resolves.toEqual(
+        {
+          sourceId: source.id,
+          data: { assetId, status: { gate: null } },
+        },
+      );
+    }
+    expect(tokenParentId).toHaveBeenCalledTimes(1);
+    await expect(
+      router.read("assetStatus", descriptor, {
+        query: { assetId: CryptoOrTokenCurrencyIdSchema.parse(USDT) },
+      }),
+    ).rejects.toHaveProperty("name", "AssetNotOnNetworkError");
   });
 
   describe("supports", () => {

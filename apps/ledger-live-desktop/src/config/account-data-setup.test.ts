@@ -227,6 +227,7 @@ describe("accountDataTaps", () => {
     const sources = taps.accountDataSources(
       () => store.getState(),
       action => store.dispatch(action),
+      jest.fn(),
     );
     const store = configureStore({
       reducer: reducers,

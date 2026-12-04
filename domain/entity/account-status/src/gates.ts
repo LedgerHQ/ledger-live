@@ -2,7 +2,7 @@ import type { AccountGate, AccountStatus, AssetGate, AssetStatus } from "./schem
 
 /** What stops the account receiving: its onboarding first, then the asset gate. */
 export function receiveGate(
-  { gate }: AccountStatus,
+  { gate }: Pick<AccountStatus, "gate">,
   asset?: AssetStatus,
 ): AccountGate | AssetGate | null {
   if (gate) return gate;

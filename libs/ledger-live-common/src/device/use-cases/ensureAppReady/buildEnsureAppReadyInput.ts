@@ -7,11 +7,19 @@ import type { AppRequestInput, EnsureAppReadyInput } from "./types";
 import { buildExpectedAccountIdentity } from "../../../hw/deviceInitialization/helpers/wrongDeviceValidation";
 
 export type BuildEnsureAppReadyInputParams = {
-  appRequest: AppRequestInput;
   flow?: FlowName;
   currencyName?: string;
-  skipWrongDeviceCheck?: boolean;
-};
+} & (
+  | { appRequest: AppRequestInput; skipWrongDeviceCheck?: boolean; addressToVerify?: never }
+  | {
+      appRequest: AppRequestInput & {
+        currency: NonNullable<AppRequestInput["currency"]>;
+        account?: never;
+      };
+      addressToVerify: { address: string; path: string; accountName: string };
+      skipWrongDeviceCheck?: never;
+    }
+);
 
 /**
  * Build the `EnsureAppReadyInput` consumed by DIE from the
@@ -33,8 +41,12 @@ export async function buildEnsureAppReadyInput(
   const resolved = await resolveAppRequestRequirements(params.appRequest);
   const baseInput = toEnsureAppReadyInput(resolved);
 
-  const expectedAccount =
-    !params.skipWrongDeviceCheck && params.appRequest.account
+  const expectedAccount = params.addressToVerify
+    ? {
+        accountName: params.addressToVerify.accountName,
+        acceptableDerivedAddresses: [params.addressToVerify.address],
+      }
+    : !params.skipWrongDeviceCheck && params.appRequest.account
       ? buildExpectedAccountIdentity(params.appRequest.account)
       : undefined;
 
@@ -54,6 +66,10 @@ export async function buildEnsureAppReadyInput(
 
   return {
     ...baseInput,
+    ...(params.addressToVerify &&
+      baseInput.requiresDerivation && {
+        requiresDerivation: { ...baseInput.requiresDerivation, path: params.addressToVerify.path },
+      }),
     expectedAccount,
     deprecation,
   };

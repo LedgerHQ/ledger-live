@@ -7,8 +7,10 @@ import {
 import { AccountDataSourceIdSchema, type AccountDataKind } from "@domain/entity-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountStatus } from "@domain/entity-account-status";
+import { AccountReceiveSchema } from "@domain/entity-account-receive";
 import { currencyIdFromNetwork } from "@domain/entity-network";
 import type { Stake } from "@ledgerhq/coin-module-framework/api/types";
+import { AssetNotOnNetworkError } from "./internals/errors";
 import type { CoinModuleHost } from "./host";
 import { toAccountBalances } from "./internals/toAccountBalances";
 import { readOperationsPage } from "./internals/readOperationsPage";
@@ -25,6 +27,12 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
   const supports = ({ type, network }: AccountDescriptor, kind: AccountDataKind) => {
     try {
       const currencyId = currencyIdFromNetwork(network);
+      if (kind === "receive") {
+        return (
+          type === "address" && host.receiveCapabilities?.(currencyId)?.descriptorAddress === true
+        );
+      }
+      if (kind === "assetStatus") return host.receiveCapabilities?.(currencyId) !== undefined;
       return (
         host.isCurrencySupported(currencyId) &&
         (type !== "utxo" || host.readsXpub?.(currencyId) === true) &&
@@ -121,6 +129,31 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
     id: AccountDataSourceIdSchema.parse("coin-module"),
     supports,
     read: {
+      receive: async ({ descriptor: { network, key, path } }) => {
+        const currencyId = currencyIdFromNetwork(network);
+        const deviceAddress = host.receiveCapabilities?.(currencyId)?.deviceAddress?.(key) ?? key;
+        const memo = host.receiveMemo?.(currencyId, key);
+        return AccountReceiveSchema.parse({
+          address: key,
+          verification: { type: "address", address: deviceAddress, path },
+          ...(memo && { memo }),
+        });
+      },
+      assetStatus: async ({ descriptor }, query) => {
+        const network = currencyIdFromNetwork(descriptor.network);
+        if (!query) throw new AssetNotOnNetworkError("A receiving asset is required");
+        if (query.assetId !== network) {
+          if (!host.tokenParentId || host.receiveCapabilities?.(network)?.hasAssetGate) {
+            throw new AccountDataNotServedError("A token asset-status reader is required");
+          }
+          if ((await host.tokenParentId(query.assetId)) !== network) {
+            throw new AssetNotOnNetworkError(
+              "The selected asset does not belong to the receiving network",
+            );
+          }
+        }
+        return { assetId: query.assetId, status: { gate: null } };
+      },
       balance: readBalance,
       operations: readOperations,
       accountStatus: readAccountStatus,

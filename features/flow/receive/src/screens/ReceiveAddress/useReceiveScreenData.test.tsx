@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { remoteAccountsAdded } from "@domain/entity-account";
 import { fetchAccountData } from "@domain/api-account-data";
 import { selectAccountDataStatus } from "@domain/entity-account-data";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
@@ -47,6 +48,21 @@ const renderRecordingTypes = (wrapper: ReturnType<typeof receiveTestWrapper>) =>
 };
 
 describe("useReceiveScreenData", () => {
+  it("should show LINK on OP from a descriptor without reading account usage", async () => {
+    const descriptor = mockAddressAccountDescriptor({ network: "optimism" });
+    const uuid = computeAccountUUID(descriptor);
+    const accountStatus = jest.fn(async () => {
+      throw new Error("account usage is unavailable");
+    });
+    const { store, wrapper } = setup({ accountStatus });
+    store.dispatch(remoteAccountsAdded([{ descriptor, accountUUID: uuid }]));
+    const link = CryptoOrTokenCurrencyIdSchema.parse("optimism/erc20/chainlink");
+    const { result } = renderHook(() => useReceiveScreenData(uuid, link, false), { wrapper });
+    await waitFor(() => expect(result.current.data.type).toBe("ready"));
+    expect(accountStatus).not.toHaveBeenCalled();
+    expect(result.current.accountStatus).toBeUndefined();
+  });
+
   it("should load, then be ready with the account's receive", async () => {
     const { wrapper } = setup({});
     const { result } = renderHook(() => useReceiveScreenData(accountUUID, ETH), { wrapper });
