@@ -1,0 +1,51 @@
+import "~/mocks/polyfills";
+import { http, HttpResponse, delay, type RequestHandler } from "msw";
+import { setupServer } from "msw/native";
+import type { HttpMockRule } from "@ledgerhq/live-e2e-shared/bridge/types";
+
+const HANDLER_FACTORIES = {
+  GET: http.get,
+  POST: http.post,
+  PUT: http.put,
+  PATCH: http.patch,
+  DELETE: http.delete,
+  ALL: http.all,
+};
+
+export function parseHttpMockRules(value: unknown): HttpMockRule[] {
+  if (!Array.isArray(value)) throw new Error("httpMocks: expected an array of rules");
+  value.forEach(rule => {
+    if (typeof rule?.url !== "string") throw new Error("httpMocks: every rule needs a url");
+    if (rule.method !== undefined && !(rule.method in HANDLER_FACTORIES)) {
+      throw new Error(`httpMocks: unsupported method ${String(rule.method)}`);
+    }
+  });
+  return value;
+}
+
+export function buildHttpMockHandlers(rules: HttpMockRule[]): RequestHandler[] {
+  return rules.map(rule => {
+    const createHandler = HANDLER_FACTORIES[rule.method ?? "ALL"];
+    return createHandler(rule.url, async () => {
+      if (rule.delayMs) await delay(rule.delayMs);
+      if (rule.networkError) return HttpResponse.error();
+      const status = rule.status ?? 200;
+      return rule.json === undefined
+        ? new HttpResponse(null, { status })
+        : HttpResponse.json(rule.json, { status });
+    });
+  });
+}
+
+const server = setupServer();
+let listening = false;
+
+/** Replaces every previously applied rule. Requests no rule matches reach the network untouched. */
+export function applyHttpMocks(rules: HttpMockRule[]): void {
+  if (!listening) {
+    server.listen({ onUnhandledRequest: "bypass" });
+    listening = true;
+  }
+  server.resetHandlers();
+  server.use(...buildHttpMockHandlers(rules));
+}

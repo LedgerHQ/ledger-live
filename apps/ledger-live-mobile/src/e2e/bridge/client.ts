@@ -266,6 +266,13 @@ async function onMessage(event: WebSocketMessageEvent) {
         LiveConfig.setAllOverrides(msg.payload);
         break;
       }
+      case "setHttpMocks": {
+        if (process.env.DETOX === "1") {
+          const { applyHttpMocks, parseHttpMockRules } = await import("~/e2e/httpMocks");
+          applyHttpMocks(parseHttpMockRules(msg.payload));
+        }
+        break;
+      }
       case "navigate":
         navigate(msg.payload, {});
         break;
