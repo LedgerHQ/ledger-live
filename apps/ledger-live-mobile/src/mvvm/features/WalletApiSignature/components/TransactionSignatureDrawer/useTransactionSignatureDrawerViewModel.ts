@@ -1,39 +1,60 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AccountLike } from "@ledgerhq/types-live";
-import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
-import { createIntent, type ExecutorState } from "@features/platform-device-intent";
-import { getAccountCurrency, getMainAccount } from "@ledgerhq/live-common/account/index";
-import { getSendUiConfig } from "@ledgerhq/live-common/flows/send/uiConfig";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
+import { getAccountCurrency, getMainAccount } from "@ledgerhq/live-common/account/index";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
-import { dependenciesToAppRequests } from "@ledgerhq/live-common/hw/actions/app";
-import type { SignTransactionIntentJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
+import { getSendUiConfig } from "@ledgerhq/live-common/flows/send/uiConfig";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
+import { dependenciesToAppRequests } from "@ledgerhq/live-common/hw/actions/app";
+import type {
+  SignTransactionIntentInput,
+  SignTransactionIntentJobState,
+} from "@ledgerhq/live-common/intents/signTransactionIntent";
+import { WC_ID } from "@ledgerhq/live-common/wallet-api/constants";
+import { prepareSignTransaction } from "@ledgerhq/live-common/wallet-api/logic";
+import type { DeviceIntentTrackingProperties } from "@ledgerhq/live-dmk-shared";
+import type { AccountLike, SignedOperation } from "@ledgerhq/types-live";
+import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
+import { createIntent } from "@features/platform-device-intent";
+import {
+  getSignatureSourceFlow,
+  useDeviceIntentSignRequest,
+  type UseDeviceIntentSignRequestResult,
+} from "@features/platform-wallet-api-sign";
 import {
   buildDeviceInitializationInput,
   type InitializationInput,
+  type SourceFlow,
 } from "LLM/components/DeviceIntentExecutor";
-import { signTransactionIntentPlatformDefinition } from "./intentDefinition";
-import type { WalletApiDeviceIntentSignRequest } from "./types";
-import { getSignatureSourceFlow } from "../../utils/getSignatureSourceFlow";
 import { useDeviceIntentFeeSelectionEnabled } from "../../hooks/useDeviceIntentSignEnabled";
 import type { FeeSelectionStepProps } from "../FeeSelectionStep";
+import { signTransactionIntentPlatformDefinition } from "./intentDefinition";
+import type {
+  SignTransactionIntentComponentExtraProps,
+  WalletApiDeviceIntentSignRequest,
+} from "./types";
 
 type SignatureStep = "fees" | "device";
 
-type Props = {
+type Props = Readonly<{
   request: WalletApiDeviceIntentSignRequest;
-  /** Dismiss the drawer (clears the pending request in the webview host). */
   onClose: () => void;
-};
+}>;
 
-// A retry reconnects or restarts the job, which can take a while before the next job state.
-const RETRY_STARTED_STATE_TYPES = new Set<ExecutorState["type"]>([
-  "connectingDevice",
-  "initializingDeviceContext",
-  "executingIntent",
-]);
+export type TransactionSignatureDrawerViewModel = UseDeviceIntentSignRequestResult<
+  SignTransactionIntentJobState,
+  SignTransactionIntentInput,
+  SignTransactionIntentComponentExtraProps,
+  SignedOperation,
+  InitializationInput
+> &
+  Readonly<{
+    sourceFlow: SourceFlow;
+    feeStep: FeeSelectionStepProps | null;
+    isDeviceStep: boolean;
+    analyticsProperties: DeviceIntentTrackingProperties;
+    intentComponentExtraProps: SignTransactionIntentComponentExtraProps;
+  }>;
 
 // Cosmos, XRP and Polkadot have editable fees but no fee choice in Send
 function hasFeeChoices(currency: CryptoOrTokenCurrency): boolean {
@@ -49,161 +70,134 @@ function accountHasFeeChoices(account: AccountLike): boolean {
   }
 }
 
-function normalizeError(error: unknown): Error {
-  return error instanceof Error ? error : new Error(String(error));
+function createTransactionSignatureIntent(
+  input: SignTransactionIntentInput,
+  onResult: (signedOperation: SignedOperation) => void,
+) {
+  return createIntent(signTransactionIntentPlatformDefinition, input, { onResult });
 }
 
-export function useTransactionSignatureDrawerViewModel({ request, onClose }: Props) {
-  const {
-    account,
-    parentAccount,
-    transaction,
-    canEditFees,
-    hasFeesProvided,
-    appName,
-    dependencies,
-    manifestId,
-    manifestName,
-    onSuccess,
-    onError,
-  } = request;
-  const sourceFlow = getSignatureSourceFlow(manifestId);
+export function useTransactionSignatureDrawerViewModel({
+  request,
+  onClose,
+}: Props): TransactionSignatureDrawerViewModel {
+  const { account, parentAccount, liveTx, canEditFees, hasFeesProvided, manifestId, manifestName } =
+    request;
+  const sourceFlow = getSignatureSourceFlow(manifestId, WC_ID);
 
   const isFeeSelectionEnabled = useDeviceIntentFeeSelectionEnabled(manifestId);
   const [hasFeeStep] = useState(
-    () => isFeeSelectionEnabled && canEditFees && accountHasFeeChoices(account),
+    () => isFeeSelectionEnabled && Boolean(canEditFees) && accountHasFeeChoices(account),
   );
   const [step, setStep] = useState<SignatureStep>(hasFeeStep ? "fees" : "device");
   const stepRef = useRef(step);
   const [isFeeSheetMounted, setIsFeeSheetMounted] = useState(hasFeeStep);
-  const [isFeeBridgeLoaded, setIsFeeBridgeLoaded] = useState(false);
+  const [feeStepTransaction, setFeeStepTransaction] = useState<Transaction | null>(null);
+  const [feeStepDeviceInitInput, setFeeStepDeviceInitInput] = useState<InitializationInput | null>(
+    null,
+  );
+  const resolveFeeTransactionRef = useRef<((tx: Transaction) => void) | null>(null);
 
-  const [deviceInitializationInput, setDeviceInitializationInput] =
-    useState<InitializationInput | null>(null);
-  // The wallet-api transaction is not fee-prepared (the legacy summary screen used to do
-  // that). We prepare it here so gas/fees are estimated before signing directly on device,
-  // which lets us skip the buffer screen. Provided fees (feesStrategy "custom") are kept.
-  const [preparedTransaction, setPreparedTransaction] = useState<Transaction | null>(null);
-  // The wallet-api promise is settled once: success, failure and dismiss race each other.
-  const isSettledRef = useRef(false);
-  // The failure of the last signing attempt, returned to the dApp when the user closes its
-  // error screen. A retry starts a new attempt, whose job states clear it.
-  const lastJobErrorRef = useRef<Error | null>(null);
+  const prepare = useCallback(
+    async (
+      currentRequest: WalletApiDeviceIntentSignRequest,
+    ): Promise<{
+      deviceInitializationInput: InitializationInput;
+      intentInput: SignTransactionIntentInput;
+    }> => {
+      const {
+        account: reqAccount,
+        parentAccount: reqParentAccount,
+        liveTx: reqLiveTx,
+        appName,
+        dependencies,
+      } = currentRequest;
+      const mainAccount = getMainAccount(reqAccount, reqParentAccount ?? undefined);
+      const tokenCurrency = reqAccount.type === "TokenAccount" ? reqAccount.token : undefined;
 
-  const tokenCurrency = account.type === "TokenAccount" ? account.token : undefined;
-
-  useEffect(() => {
-    let cancelled = false;
-    isSettledRef.current = false;
-    lastJobErrorRef.current = null;
-    if (!hasFeeStep) setPreparedTransaction(null);
-    setDeviceInitializationInput(null);
-
-    // Resolve the main account inside the async chain (rather than in render) so an
-    // unexpected account shape rejects the wallet-api promise via onError/onClose instead
-    // of throwing during render and crashing the webview host.
-    const prepare = async () => {
-      const mainAccount = getMainAccount(account, parentAccount ?? undefined);
-      const [prepared, input] = await Promise.all([
-        getAccountBridge(mainAccount).then(bridge => {
-          if (hasFeeStep) {
-            if (!cancelled) setIsFeeBridgeLoaded(true);
-            return null;
-          }
-          return bridge.prepareTransaction(mainAccount, transaction);
-        }),
-        buildDeviceInitializationInput({
-          appRequest: {
-            account: mainAccount,
-            tokenCurrency,
-            appName,
-            dependencies: dependenciesToAppRequests(dependencies),
-          },
-          flow: FlowName.unknown,
-        }),
-      ]);
-      return { prepared, input };
-    };
-
-    prepare()
-      .then(({ prepared, input }) => {
-        if (cancelled) return;
-        if (prepared) setPreparedTransaction(prepared);
-        setDeviceInitializationInput(input);
-      })
-      .catch(error => {
-        if (cancelled || isSettledRef.current) return;
-        isSettledRef.current = true;
-        onError(normalizeError(error));
-        onClose();
+      const deviceInitPromise = buildDeviceInitializationInput({
+        appRequest: {
+          account: mainAccount,
+          tokenCurrency,
+          appName,
+          dependencies: dependenciesToAppRequests(dependencies),
+        },
+        flow: FlowName.unknown,
       });
 
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    account,
-    parentAccount,
-    tokenCurrency,
-    transaction,
-    appName,
-    dependencies,
-    hasFeeStep,
-    onError,
-    onClose,
-  ]);
-
-  const signatureIntent = useMemo(
-    () =>
-      preparedTransaction
-        ? createIntent(signTransactionIntentPlatformDefinition, {
-            account,
-            parentAccount: parentAccount ?? undefined,
-            transaction: preparedTransaction,
+      if (hasFeeStep) {
+        const [initialTransaction, deviceInitializationInput] = await Promise.all([
+          prepareSignTransaction(reqAccount, reqParentAccount ?? undefined, reqLiveTx),
+          deviceInitPromise,
+        ]);
+        const feeTransactionPromise = new Promise<Transaction>(resolve => {
+          resolveFeeTransactionRef.current = resolve;
+        });
+        setFeeStepTransaction(initialTransaction);
+        setFeeStepDeviceInitInput(deviceInitializationInput);
+        const confirmedTransaction = await feeTransactionPromise;
+        return {
+          deviceInitializationInput,
+          intentInput: {
+            account: reqAccount,
+            parentAccount: reqParentAccount ?? undefined,
+            transaction: confirmedTransaction,
             tokenCurrency,
-          })
-        : null,
-    [account, parentAccount, preparedTransaction, tokenCurrency],
-  );
+          },
+        };
+      }
 
-  const onIntentJobStateChanged = useCallback(
-    (jobState: SignTransactionIntentJobState) => {
-      lastJobErrorRef.current = null;
-      if (jobState.type !== "signed" || isSettledRef.current) return;
-      isSettledRef.current = true;
-      onSuccess(jobState.signedOperation);
-      onClose();
+      const [preparedTransaction, deviceInitializationInput] = await Promise.all([
+        prepareSignTransaction(reqAccount, reqParentAccount ?? undefined, reqLiveTx).then(
+          async transaction => {
+            const bridge = await getAccountBridge(mainAccount);
+            const prepared = await bridge.prepareTransaction(mainAccount, transaction);
+            const status = await bridge.getTransactionStatus(mainAccount, prepared);
+            const statusError = status.errors.sender ?? Object.values(status.errors).find(Boolean);
+            if (statusError) {
+              throw statusError;
+            }
+            return prepared;
+          },
+        ),
+        deviceInitPromise,
+      ]);
+
+      return {
+        deviceInitializationInput,
+        intentInput: {
+          account: reqAccount,
+          parentAccount: reqParentAccount ?? undefined,
+          transaction: preparedTransaction,
+          tokenCurrency,
+        },
+      };
     },
-    [onSuccess, onClose],
+    [hasFeeStep],
   );
 
-  // A signing failure keeps the executor's error screen open (Retry / Close), like Send does.
-  // A refusal is a `cancelled` job state, not a job error.
-  const onIntentJobError = useCallback((error: unknown) => {
-    lastJobErrorRef.current = normalizeError(error);
-  }, []);
+  // transaction.sign has no cancel channel: a dismissed request maps to UserRefusedOnDevice.
+  const onCancel = useCallback(() => {
+    request.onError(new UserRefusedOnDevice());
+  }, [request]);
 
-  // A retry that reconnects the device emits no job state before it is closed: the failure
-  // it replaces must not be returned for a close made during the reconnection.
-  const onExecutorStateChanged = useCallback((executorState: ExecutorState) => {
-    if (RETRY_STARTED_STATE_TYPES.has(executorState.type)) {
-      lastJobErrorRef.current = null;
-    }
-  }, []);
+  const baseViewModel = useDeviceIntentSignRequest({
+    request,
+    prepare,
+    createSignatureIntent: createTransactionSignatureIntent,
+    onSuccess: request.onSuccess,
+    onError: request.onError,
+    onCancel,
+    onClose,
+  });
 
-  // transaction.sign has no cancel channel: a dismiss without a failure is reported as
-  // UserRefusedOnDevice, the conventional "user backed out" signal.
-  const onUserCancel = useCallback(() => {
-    if (isSettledRef.current) return;
-    isSettledRef.current = true;
-    onError(lastJobErrorRef.current ?? new UserRefusedOnDevice());
-    onClose();
-  }, [onError, onClose]);
+  const { onUserCancel } = baseViewModel;
 
   const onFeesConfirmed = useCallback((feeTransaction: Transaction) => {
     stepRef.current = "device";
-    setPreparedTransaction(feeTransaction);
     setStep("device");
+    resolveFeeTransactionRef.current?.(feeTransaction);
+    resolveFeeTransactionRef.current = null;
   }, []);
 
   const onFeeStepRejected = useCallback(() => {
@@ -215,12 +209,12 @@ export function useTransactionSignatureDrawerViewModel({ request, onClose }: Pro
 
   const feeStep = useMemo<FeeSelectionStepProps | null>(
     () =>
-      isFeeSheetMounted && isFeeBridgeLoaded
+      isFeeSheetMounted && feeStepTransaction
         ? {
             account,
             parentAccount,
-            transaction,
-            hasFeesProvided,
+            transaction: feeStepTransaction,
+            hasFeesProvided: Boolean(hasFeesProvided),
             manifestId,
             manifestName,
             sourceFlow,
@@ -232,8 +226,8 @@ export function useTransactionSignatureDrawerViewModel({ request, onClose }: Pro
         : null,
     [
       account,
+      feeStepTransaction,
       hasFeesProvided,
-      isFeeBridgeLoaded,
       isFeeSheetMounted,
       manifestId,
       manifestName,
@@ -243,19 +237,32 @@ export function useTransactionSignatureDrawerViewModel({ request, onClose }: Pro
       parentAccount,
       sourceFlow,
       step,
-      transaction,
     ],
+  );
+
+  const analyticsProperties = useMemo<DeviceIntentTrackingProperties>(
+    () => ({ manifestId, manifestName }),
+    [manifestId, manifestName],
+  );
+
+  const recipient = baseViewModel.signatureIntent?.input.transaction.recipient ?? liveTx.recipient;
+
+  const intentComponentExtraProps = useMemo<SignTransactionIntentComponentExtraProps>(
+    () => ({
+      manifestId,
+      manifestName,
+      recipient,
+    }),
+    [manifestId, manifestName, recipient],
   );
 
   return {
     sourceFlow,
     feeStep,
     isDeviceStep: step === "device",
-    deviceInitializationInput,
-    signatureIntent,
-    onIntentJobStateChanged,
-    onIntentJobError,
-    onExecutorStateChanged,
-    onUserCancel,
+    analyticsProperties,
+    intentComponentExtraProps,
+    ...baseViewModel,
+    deviceInitializationInput: baseViewModel.deviceInitializationInput ?? feeStepDeviceInitInput,
   };
 }
