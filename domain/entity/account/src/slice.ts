@@ -1,4 +1,9 @@
 import { createEntityAdapter, createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import {
+  accountDescriptorKey,
+  type AccountDescriptor,
+  type AccountKey,
+} from "@domain/entity-account-descriptor";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { derivationFromPath, type DerivationTag } from "@domain/entity-derivation-mode";
 import type { AccountId } from "./legacy/schema";
@@ -56,6 +61,20 @@ export const accountsSlice = createSlice({
     /** The account behind a legacy account id, for the boundary with legacy screens. */
     selectAccountUUIDByLegacyId: (state, legacyId: AccountId): AccountUUID | undefined =>
       state.byLegacyId[legacyId],
+    /** The address account on the network with this address, none for an account the user does not have. */
+    selectAccountUUIDByAddress: (
+      state,
+      network: AccountDescriptor["network"],
+      address: AccountKey,
+    ): AccountUUID | undefined =>
+      adapterSelectors
+        .selectAll(state)
+        .find(
+          ({ descriptor }) =>
+            descriptor.type === "address" &&
+            accountDescriptorKey(descriptor) ===
+              accountDescriptorKey({ ...descriptor, network, key: address }),
+        )?.accountUUID,
     /** The derivation tag matching the account's descriptor path, or null when none does or the account has none. */
     selectAccountDerivationTag: (state, accountUUID: AccountUUID): DerivationTag | null => {
       const descriptor = state.entities[accountUUID]?.descriptor;

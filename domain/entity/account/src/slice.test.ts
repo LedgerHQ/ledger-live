@@ -1,4 +1,7 @@
-import { mockUtxoAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import {
+  mockAddressAccountDescriptor,
+  mockUtxoAccountDescriptor,
+} from "@domain/entity-account-descriptor/schema.mock";
 import { AccountIdSchema } from "./legacy/schema";
 import { AccountsStateSchema, LegacyAccountEntrySchema, initialAccountsState } from "./schema";
 import { mockAccountEntry } from "./schema.mock";
@@ -15,6 +18,7 @@ const {
   selectAccountEntries,
   selectAccountEntry,
   selectAccountLegacyId,
+  selectAccountUUIDByAddress,
   selectAccountUUIDByLegacyId,
   selectAccountUUIDs,
 } = accountsSlice.getSelectors();
@@ -29,6 +33,9 @@ const remote = mockAccountEntry({
   legacyId: undefined,
   descriptor: mockUtxoAccountDescriptor({ path: "m/84h/0h/1h" }),
 });
+
+const networkId = (id: string) => mockAddressAccountDescriptor({ network: id }).network;
+const addressKey = (key: string) => mockAddressAccountDescriptor({ key }).key;
 
 const withRemote = {
   ids: [remote.accountUUID],
@@ -116,5 +123,64 @@ describe("accountsSlice", () => {
     expect(selectAccountDerivationTag(state, customPath.accountUUID)).toBeNull();
     expect(selectAccountDerivationTag(state, unknownNetwork.accountUUID)).toBeNull();
     expect(selectAccountDerivationTag(state, remote.accountUUID)).toBeNull();
+  });
+
+  describe("selectAccountUUIDByAddress", () => {
+    const ethAddress = mockAddressAccountDescriptor().key;
+    const solanaAddress = addressKey("7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU");
+    const solana = mockAccountEntry({
+      legacyId: undefined,
+      descriptor: mockAddressAccountDescriptor({
+        network: "solana",
+        key: solanaAddress,
+        path: "m/44h/501h/0h",
+      }),
+    });
+    const state = reducer(
+      reducer(initialAccountsState, legacyAccountsSynced([btc, eth])),
+      remoteAccountsAdded([solana]),
+    );
+
+    it("finds the account of an address on its network", () => {
+      expect(selectAccountUUIDByAddress(state, networkId("ethereum"), ethAddress)).toBe(
+        eth.accountUUID,
+      );
+      expect(selectAccountUUIDByAddress(state, networkId("solana"), solanaAddress)).toBe(
+        solana.accountUUID,
+      );
+    });
+
+    it("ignores the case of a hex address and of the network", () => {
+      expect(
+        selectAccountUUIDByAddress(
+          state,
+          networkId("Ethereum"),
+          addressKey(ethAddress.toLowerCase()),
+        ),
+      ).toBe(eth.accountUUID);
+    });
+
+    it("keeps the case of a base58 address", () => {
+      expect(
+        selectAccountUUIDByAddress(
+          state,
+          networkId("solana"),
+          addressKey(solanaAddress.toLowerCase()),
+        ),
+      ).toBeUndefined();
+    });
+
+    it("finds nothing on another network or for an address the user does not have", () => {
+      expect(selectAccountUUIDByAddress(state, networkId("polygon"), ethAddress)).toBeUndefined();
+      expect(
+        selectAccountUUIDByAddress(state, networkId("ethereum"), solanaAddress),
+      ).toBeUndefined();
+    });
+
+    it("does not match a key that belongs to an account of another type", () => {
+      expect(
+        selectAccountUUIDByAddress(state, networkId("bitcoin"), btc.descriptor.key),
+      ).toBeUndefined();
+    });
   });
 });
