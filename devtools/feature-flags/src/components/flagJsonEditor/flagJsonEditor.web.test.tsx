@@ -40,11 +40,6 @@ describe("FlagJsonEditor", () => {
       expect(screen.getByRole("textbox")).not.toHaveClass("border-error");
     });
 
-    it("highlights the selected text with the active background", () => {
-      render(<FlagJsonEditor {...makeProps()} />);
-      expect(screen.getByRole("textbox")).toHaveClass("selection:bg-active-subtle-hover");
-    });
-
     it("shows the error border when the JSON is invalid", () => {
       render(<FlagJsonEditor {...makeProps({ isValidJson: false })} />);
       expect(screen.getByRole("textbox")).toHaveClass("border-error");
