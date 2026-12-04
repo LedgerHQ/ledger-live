@@ -385,7 +385,7 @@ jobs:
           test_filter: ${{ inputs.test_filter }}
           smoke_tests: ${{ inputs.smoke_tests }}
           team: ${{ inputs.team || 'all' }}
-          max_shards: ${{ inputs.max_shards || 0 }}
+          max_shards: ${{ inputs.max_shards || 1 }}
           tests_type: ${{ inputs.tests_type }}
           production_firebase: ${{ inputs.production_firebase }}
           feature_flags_json: ${{ env.E2E_FEATURE_FLAGS_JSON }}
@@ -575,7 +575,7 @@ jobs:
       contents: read
     needs: [build-ios, determine-builds]
     if: ${{ always() && !cancelled() && contains(fromJSON('["success","skipped"]'), needs.build-ios.result) && contains(fromJSON('["success","skipped"]'), needs.determine-builds.result) && inputs.tests_type != 'Android Only' && fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).test_files_for_sharding != '' }}
-    runs-on: ${{ fromJSON(inputs.macos_runner_label && format('["{0}","macOS","ARM64"]', inputs.macos_runner_label) || '["qaa","macOS","ARM64","performance-pool"]') }}
+    runs-on: ${{ fromJSON(inputs.macos_runner_label && format('["{0}","macOS","ARM64"]', inputs.macos_runner_label) || '["performance-pool","macOS","ARM64"]') }}
     env:
       NODE_OPTIONS: "--max-old-space-size=8192"
       LANG: en_US.UTF-8
