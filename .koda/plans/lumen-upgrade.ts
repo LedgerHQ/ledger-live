@@ -15,6 +15,9 @@ const openBranch = variable("openBranch", z.string(), {
 const versions = variable("versions", z.string(), {
   description: "Diff of the Lumen versions between the base branch and the working tree.",
 });
+const stamp = variable("stamp", z.string(), {
+  description: "Short hash of the Lumen versions this branch moves to.",
+});
 const prBody = variable("prBody", z.object({ body: z.string() }), {
   description: "The pull request body, in Markdown.",
 });
@@ -98,20 +101,30 @@ const bumpTask = task("bump").runs(
   `set -e\nnode .koda/lumen/bump.mjs\n${settings.relockCommand}\n${settings.afterBumpCommand}`,
 );
 
-/** Exit code 0 when the branch differs from the open PR, or from the base branch when there is none. */
+/** Every Lumen version line that differs from the base branch, wherever the manifests are. */
+const versionsCommand = `git diff -U0 -G'@ledgerhq/lumen-' origin/${settings.baseBranch} -- '*package.json' pnpm-workspace.yaml`;
+
+/** The PR body ends with this hash, so a run can tell whether the body matches the branch's versions. */
+const stampCommand = `${versionsCommand} | cksum | cut -d' ' -f1 | tr -d '\\n'`;
+
+/**
+ * Exit code 0 when the branch differs from the open PR, or from the base branch when there is none,
+ * or when the open PR's body lacks the stamp: a run cut off after its push must still update the body.
+ */
 const checkChangesTask = task("check-changes")
   .runs(
-    'test -n "$(git diff --name-only "origin/$(git branch --show-current)" 2>/dev/null || git diff --name-only HEAD)"',
+    `branch=$(git branch --show-current)
+[ -n "$(git diff --name-only "origin/$branch" 2>/dev/null || git diff --name-only HEAD)" ] && exit 0
+body=$(gh pr view "$branch" --json body --jq .body 2>/dev/null) || exit 1
+printf %s "$body" | grep -q "lumen-upgrade: $(${stampCommand})" && exit 1
+exit 0`,
   )
   .continueOnError()
   .writes({ exit_code: changesExitCode });
 
-/** Every Lumen version line that differs from the base branch, wherever the manifests are. */
-const versionsTask = task("versions")
-  .runs(
-    `git diff -U0 -G'@ledgerhq/lumen-' origin/${settings.baseBranch} -- '*package.json' pnpm-workspace.yaml`,
-  )
-  .writes({ stdout: versions });
+const versionsTask = task("versions").runs(versionsCommand).writes({ stdout: versions });
+
+const stampTask = task("stamp").runs(stampCommand).writes({ stdout: stamp });
 
 /** Always `@latest`: the index only knows releases published before the CLI version. */
 const migrationsCli = "npx --yes @ledgerhq/lumen-migrations@latest";
@@ -123,9 +136,9 @@ const migrateTask = task("migrate")
 1. For each package, run \`${migrationsCli} list --package <name> --from <previous> --to <new> --json\`.
 2. For each migration listed, run \`${migrationsCli} show <id>\` and follow it (Before → after, Decide). A previous run on this branch may have applied some already: leave those as they are.
 3. For each package, run \`${migrationsCli} check --package <name> --from <previous> --to <new>\` from the repo root, so every package using Lumen is scanned. Exit code 1 means \`expect: none\` patterns still have hits: fix them and run it again. Review hits need a judgment: settle them with the migration's Decide when the repo answers it, and leave the rest to a human.
-4. Write prBody: the template with <humanReview> replaced by one bullet per migration with review hits or anything left undone. Each bullet is one or two plain sentences for a reviewer: the migration id, what you checked and decided, and what a person must still do, if anything. Name at most 3 files, then "and N more". Never paste command output, JSON or a list of hits. Write \`Nothing.\` when no migration needs a bullet. Change nothing else.`,
+4. Write prBody: the template with <humanReview> replaced by one bullet per migration with review hits or anything left undone. Each bullet is one or two plain sentences for a reviewer: the migration id, what you checked and decided, and what a person must still do, if anything. Name at most 3 files, then "and N more". Never paste command output, JSON or a list of hits. Write \`Nothing.\` when no migration needs a bullet. End prBody with one last line, \`<!-- lumen-upgrade: <stamp> -->\`, where <stamp> is the stamp value, unchanged. Change nothing else.`,
   )
-  .with({ versions, template: literal(pullRequest.body) })
+  .with({ versions, stamp, template: literal(pullRequest.body) })
   .writes(prBody);
 
 const fixChecksTask = shellOutput =>
@@ -176,6 +189,7 @@ const recordUpToDateTask = record(
 const migrateAndPublish = b =>
   b
     .do(versionsTask)
+    .do(stampTask)
     .do(migrateTask)
     .retryShell("verify", {
       max: 3,
