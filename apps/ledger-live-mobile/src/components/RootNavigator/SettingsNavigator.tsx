@@ -6,6 +6,7 @@ import { useTranslation } from "~/context/Locale";
 import { useTheme } from "styled-components/native";
 import { useTheme as useLumenTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { getStackNavigationConfigV4 } from "LLM/components/Navigation/getStackNavigationConfigV4";
+import type { LumenNativeStackNavigationOptions } from "LLM/components/Navigation";
 import { ScreenName } from "~/const";
 import DebugBenchmarkQRStream from "~/screens/Settings/Debug/Broken/BenchmarkQRStream";
 import DebugConfiguration from "~/screens/Settings/Debug/Configuration";
@@ -180,21 +181,24 @@ export default function SettingsNavigator() {
     [lumenTheme],
   );
   const settingsLabels = useSettingsLabels();
+  const settingsHomeOptions = useMemo(
+    (): LumenNativeStackNavigationOptions =>
+      isSettingsHomeEnabled
+        ? {
+            ...settingsNavConfig,
+            title: t("settings.title"),
+            lumenNavBar: { renderCenter: renderSettingsHomeTitle },
+          }
+        : { title: t("settings.header"), headerRight: renderHelpButton },
+    [isSettingsHomeEnabled, settingsNavConfig, t],
+  );
 
   return (
     <Stack.Navigator screenOptions={stackNavConfig}>
       <Stack.Screen
         name={ScreenName.SettingsScreen}
         component={SettingsHomeScreen}
-        options={
-          isSettingsHomeEnabled
-            ? {
-                ...settingsNavConfig,
-                title: t("settings.title"),
-                lumenNavBar: { renderCenter: renderSettingsHomeTitle },
-              }
-            : { title: t("settings.header"), headerRight: renderHelpButton }
-        }
+        options={settingsHomeOptions}
       />
       <Stack.Screen
         name={ScreenName.SettingsSection}
