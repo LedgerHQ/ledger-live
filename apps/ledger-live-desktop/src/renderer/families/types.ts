@@ -735,6 +735,13 @@ export type LLDCoinFamily<
   modalsToPreload?: CoinModalKey[];
 };
 
+/** A family whose slots are written on the coin UI contract and reach the legacy Account through the glue. */
+export type LLDCoinUIFamily<
+  T extends TransactionCommon,
+  TS extends TransactionStatus,
+  O extends Operation,
+> = LLDCoinFamily<Account, T, TS, O>;
+
 export type FieldComponentProps<
   A extends Account,
   T extends TransactionCommon,

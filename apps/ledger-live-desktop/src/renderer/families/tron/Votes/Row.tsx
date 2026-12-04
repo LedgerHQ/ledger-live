@@ -1,6 +1,5 @@
 import React, { useCallback } from "react";
 import styled from "styled-components";
-import { getAddressExplorer, ExplorerView } from "@domain/entity-currency-crypto";
 import { openURL } from "~/renderer/linking";
 import Ellipsis from "~/renderer/components/Ellipsis";
 import { TableLine } from "./Header";
@@ -32,7 +31,7 @@ type Props = {
   amount: React.ReactNode;
   duration: React.ReactNode;
   percentTP: React.ReactNode;
-  explorerView: ExplorerView | undefined | null;
+  explorerUrl: string | undefined;
 };
 const IconContainer = styled.div<{ isSR: boolean }>`
   display: flex;
@@ -46,11 +45,10 @@ const IconContainer = styled.div<{ isSR: boolean }>`
     p.isSR ? p.theme.colors.opacityDefault.c10 : p.theme.colors.neutral.c40};
   color: ${p => (p.isSR ? p.theme.colors.primary.c80 : p.theme.colors.neutral.c70)};
 `;
-const Row = ({ name, address, amount, isSR, duration, percentTP, explorerView }: Props) => {
-  const srURL = explorerView && getAddressExplorer(explorerView, address);
+const Row = ({ name, address, amount, isSR, duration, percentTP, explorerUrl }: Props) => {
   const openSR = useCallback(() => {
-    if (srURL) openURL(srURL);
-  }, [srURL]);
+    if (explorerUrl) openURL(explorerUrl);
+  }, [explorerUrl]);
   return (
     <Wrapper>
       <Column strong clickable onClick={openSR}>

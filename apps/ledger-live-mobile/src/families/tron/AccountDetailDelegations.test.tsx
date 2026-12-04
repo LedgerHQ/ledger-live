@@ -1,51 +1,49 @@
 import React from "react";
-import { View } from "react-native";
-import { render, screen } from "@tests/test-renderer";
-import type { TronAccount } from "@ledgerhq/live-common/families/tron/types";
-import type { AccountLike } from "@ledgerhq/types-live";
+import { Text } from "react-native";
+import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import {
+  LegacyAccountEntrySchema,
+  accountsSlice,
+  legacyAccountsSynced,
+} from "@domain/entity-account";
+import { mockAccountEntry } from "@domain/entity-account/schema.mock";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { mockTokenCurrency } from "@domain/entity-currency-token/schema.mock";
+import type { CoinUIAccountProps } from "@features/platform-coin-ui";
+import { act, render, screen } from "@tests/test-renderer";
+import type { State } from "~/reducers/types";
 import AccountDetailDelegations from "./AccountDetailDelegations";
-import { useTronDelegationsViewModel } from "./useTronDelegationsViewModel";
 
-jest.mock("./useTronDelegationsViewModel");
-jest.mock("@features/flow-account-detail-delegations", () => ({
-  AccountDelegations: ({ testID }: { testID: string }) => <View testID={testID} />,
-}));
+const entry = LegacyAccountEntrySchema.parse(mockAccountEntry());
+const account = {
+  ...genAccount("tron", { currency: getCryptoCurrencyById("tron") }),
+  id: entry.legacyId,
+};
+const tokenAccount = genTokenAccount(0, account, mockTokenCurrency());
 
-const mockViewModel = jest.mocked(useTronDelegationsViewModel);
-const tronAccount = { type: "Account", tronResources: {} } as unknown as TronAccount;
+const Slot = ({ accountUUID }: CoinUIAccountProps) => <Text>{`delegations ${accountUUID}`}</Text>;
+
+const renderDelegations = (children: React.ReactElement) => {
+  return render(children, {
+    coinUILoaders: { tron: () => Promise.resolve({ accountDetail: { Delegations: Slot } }) },
+    overrideInitialState: (state: State): State => ({
+      ...state,
+      accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([entry])),
+    }),
+  });
+};
 
 describe("Tron AccountDetailDelegations", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockViewModel.mockReturnValue({ testID: "tron-votes" } as ReturnType<
-      typeof useTronDelegationsViewModel
-    >);
+  it("renders the coin UI delegations of a Tron account", async () => {
+    renderDelegations(<AccountDetailDelegations account={account} />);
+
+    expect(await screen.findByText(`delegations ${entry.accountUUID}`)).toBeVisible();
   });
 
-  it("renders the shared delegations of a Tron account", () => {
-    render(<AccountDetailDelegations account={tronAccount} />);
+  it("renders nothing for a token account", async () => {
+    renderDelegations(<AccountDetailDelegations account={tokenAccount} parentAccount={account} />);
+    await act(async () => undefined);
 
-    expect(screen.getByTestId("tron-votes")).toBeVisible();
-  });
-
-  it("renders nothing while the account has no Tron resources yet", () => {
-    render(<AccountDetailDelegations account={{ type: "Account" } as AccountLike} />);
-
-    expect(screen.queryByTestId("tron-votes")).toBeNull();
-    expect(mockViewModel).not.toHaveBeenCalled();
-  });
-
-  it("renders nothing when the view model has nothing to show", () => {
-    mockViewModel.mockReturnValue(undefined);
-
-    render(<AccountDetailDelegations account={tronAccount} />);
-
-    expect(screen.queryByTestId("tron-votes")).toBeNull();
-  });
-
-  it("renders nothing for a token account", () => {
-    render(<AccountDetailDelegations account={{ type: "TokenAccount" } as AccountLike} />);
-
-    expect(screen.queryByTestId("tron-votes")).toBeNull();
+    expect(screen.queryByText(/delegations/)).toBeNull();
   });
 });

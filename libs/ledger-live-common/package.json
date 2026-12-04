@@ -123,6 +123,7 @@
     "@domain/entity-account-data": "workspace:^",
     "@domain/entity-account-context": "workspace:^",
     "@domain/entity-account-descriptor": "workspace:^",
+    "@domain/entity-account-family-tron": "workspace:^",
     "@domain/entity-account-name": "workspace:^",
     "@domain/entity-account-operation": "workspace:^",
     "@domain/entity-account-receive": "workspace:^",

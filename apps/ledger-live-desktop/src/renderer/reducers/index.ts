@@ -34,6 +34,10 @@ import { supportedFiatsSlice, type SupportedFiatsState } from "@domain/entity-cu
 import { contactsSlice, type ContactsState } from "@domain/entity-contact";
 import { accountDataSlice, type AccountDataState } from "@domain/entity-account-data";
 import { accountReceivesSlice, type AccountReceivesState } from "@domain/entity-account-receive";
+import {
+  accountFamilyTronSlice,
+  type AccountFamilyTronState,
+} from "@domain/entity-account-family-tron";
 import { accountStakingSlice, type AccountStakingState } from "@domain/entity-account-staking";
 import { accountStatusSlice, type AccountStatusState } from "@domain/entity-account-status";
 import { accountBalancesSlice, type AccountBalancesState } from "@domain/entity-account-balance";
@@ -146,6 +150,7 @@ export type State = LLDRTKApiState & {
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
   accountStaking: AccountStakingState;
+  accountFamilyTron: AccountFamilyTronState;
   accountStatus: AccountStatusState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;
@@ -205,6 +210,7 @@ const appReducer = combineReducers({
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
   accountStaking: accountStakingSlice.reducer,
+  accountFamilyTron: accountFamilyTronSlice.reducer,
   accountStatus: accountStatusSlice.reducer,
   accountBalances: accountBalancesSlice.reducer,
   accountOperations: accountOperationsSlice.reducer,

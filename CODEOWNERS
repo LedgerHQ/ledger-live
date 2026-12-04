@@ -109,6 +109,7 @@ apps/ledger-live-mobile/src/screens/ReceiveFunds/        @ledgerhq/wallet-xp
 
 # Wallet — Contacts
 domain/entity/account-staking/                           @ledgerhq/wallet-xp
+domain/entity/account-family-tron/                       @ledgerhq/coin-integration
 domain/entity/contact/                                   @ledgerhq/wallet-xp
 domain/entity/card-asset-mapping/                            @ledgerhq/wallet-xp
 features/platform/contacts/                               @ledgerhq/wallet-xp
@@ -143,6 +144,7 @@ features/flow/account-detail/                            @ledgerhq/wallet-xp
 features/flow/account-detail-analytics-notice/      @ledgerhq/wallet-xp
 features/flow/account-detail-balance-summary/                   @ledgerhq/wallet-xp
 features/flow/account-detail-delegations/                @ledgerhq/wallet-xp
+features/flow/coin-ui-tron/                              @ledgerhq/coin-integration
 features/flow/account-detail-hero/                       @ledgerhq/wallet-xp
 features/flow/account-detail-notices/                    @ledgerhq/wallet-xp
 features/flow/account-detail-settings/                   @ledgerhq/wallet-xp

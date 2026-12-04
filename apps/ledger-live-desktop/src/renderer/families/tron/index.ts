@@ -1,30 +1,25 @@
-import {
-  TronAccount,
+import type {
   Transaction,
   TransactionStatus,
   TronOperation,
 } from "@ledgerhq/live-common/families/tron/types";
-import { LLDCoinFamily } from "../types";
+import type { LLDCoinUIFamily } from "../types";
+import { fromCoinUI } from "../coinUI/coinUIGlue";
+import { toLegacyFamily } from "../coinUI/toLegacyFamily";
 import operationDetails from "./operationDetails";
-import accountHeaderManageActions from "./AccountHeaderManageActions";
 import transactionConfirmFields from "./TransactionConfirmFields";
 import AccountBodyHeader from "./AccountBodyHeader";
-import AccountDetailDelegations from "./AccountDetailDelegations";
 import AccountBalanceSummaryFooter from "./AccountBalanceSummaryFooter";
-import AccountDetailBalanceSummary from "./AccountDetailBalanceSummary";
 import StepReceiveFundsPostAlert from "./StepReceiveFundsPostAlert";
-import { receiveAddressConfig } from "./receiveAddressConfig";
+import { tronUI } from "./tronUI";
 
-const family: LLDCoinFamily<TronAccount, Transaction, TransactionStatus, TronOperation> = {
+const family: LLDCoinUIFamily<Transaction, TransactionStatus, TronOperation> = {
   operationDetails,
-  accountHeaderManageActions,
   transactionConfirmFields,
   AccountBodyHeader,
-  AccountDetailDelegations,
-  AccountBalanceSummaryFooter,
-  AccountDetailBalanceSummary,
+  AccountBalanceSummaryFooter: fromCoinUI(AccountBalanceSummaryFooter),
   StepReceiveFundsPostAlert,
-  receiveAddressConfig,
+  ...toLegacyFamily(tronUI),
 };
 
 export default family;
