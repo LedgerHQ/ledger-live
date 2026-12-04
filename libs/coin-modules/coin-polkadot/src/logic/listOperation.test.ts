@@ -26,6 +26,22 @@ jest.mock("../network", () => {
   };
 });
 
+const polkadotOperation = (overrides: Partial<PolkadotOperation>): PolkadotOperation => ({
+  id: "1",
+  hash: "hash1",
+  type: "OUT",
+  value: new BigNumber(0),
+  fee: new BigNumber(0),
+  senders: ["signer"],
+  recipients: ["recipient"],
+  blockHeight: 10,
+  blockHash: null,
+  date: new Date("2025-03-13T00:00:00Z"),
+  accountId: "",
+  extra: { index: 1 } as PolkadotOperationExtra,
+  ...overrides,
+});
+
 describe("listOperations", () => {
   const fakeAddress = "iamamockaddressanddontmatteratall";
 
@@ -83,6 +99,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash1",
             fees: BigInt(1),
+            feesPayer: "sender1",
             block: {
               height: 10,
               hash: "blockHash1",
@@ -92,7 +109,7 @@ describe("listOperations", () => {
             failed: false,
           },
           type: "OUT",
-          value: BigInt(100),
+          value: BigInt(99),
           senders: ["sender1"],
           recipients: ["recipient1"],
         },
@@ -102,6 +119,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash2",
             fees: BigInt(5),
+            feesPayer: "sender2",
             block: {
               height: 11,
               hash: "blockHash2",
@@ -153,6 +171,84 @@ describe("listOperations", () => {
     expect(operation.tx.fees).toBe(BigInt(amount));
   });
 
+  it("leaves the fee out of an outgoing transfer value, as getBlock does", async () => {
+    mockGetOperations.mockResolvedValue([
+      polkadotOperation({
+        type: "OUT",
+        value: new BigNumber("18808355"),
+        fee: new BigNumber("8808355"),
+      }),
+    ]);
+
+    const [[operation]] = await listOperations(logger, config, fakeAddress, { startAt: 0 });
+
+    expect(operation.value).toBe(10000000n);
+    expect(operation.tx.fees).toBe(8808355n);
+    expect(operation.tx.feesPayer).toBe("signer");
+  });
+
+  it.each(["NOMINATE", "BOND", "FEES"] as const)(
+    "values a %s operation at zero, its fee alone being in tx.fees",
+    async type => {
+      mockGetOperations.mockResolvedValue([
+        polkadotOperation({ type, value: new BigNumber(42), fee: new BigNumber(42) }),
+      ]);
+
+      const [[operation]] = await listOperations(logger, config, fakeAddress, { startAt: 0 });
+
+      expect(operation.value).toBe(0n);
+      expect(operation.tx.fees).toBe(42n);
+      expect(operation.tx.feesPayer).toBe("signer");
+    },
+  );
+
+  it("values a failed outgoing transfer at zero", async () => {
+    mockGetOperations.mockResolvedValue([
+      polkadotOperation({
+        type: "OUT",
+        value: new BigNumber(42),
+        fee: new BigNumber(42),
+        hasFailed: true,
+      }),
+    ]);
+
+    const [[operation]] = await listOperations(logger, config, fakeAddress, { startAt: 0 });
+
+    expect(operation.value).toBe(0n);
+    expect(operation.tx.failed).toBe(true);
+    expect(operation.tx.feesPayer).toBe("signer");
+  });
+
+  it("keeps the full value of an incoming transfer, whose fee the sender paid", async () => {
+    mockGetOperations.mockResolvedValue([
+      polkadotOperation({
+        type: "IN",
+        value: new BigNumber(100),
+        fee: new BigNumber(7),
+        senders: ["sender"],
+      }),
+    ]);
+
+    const [[operation]] = await listOperations(logger, config, fakeAddress, { startAt: 0 });
+
+    expect(operation.value).toBe(100n);
+    expect(operation.tx.feesPayer).toBe("sender");
+  });
+
+  it.each(["REWARD_PAYOUT", "SLASH"] as const)(
+    "names no fees payer for a %s, which no account signed",
+    async type => {
+      mockGetOperations.mockResolvedValue([
+        polkadotOperation({ type, value: new BigNumber(100), senders: ["validatorStash"] }),
+      ]);
+
+      const [[operation]] = await listOperations(logger, config, fakeAddress, { startAt: 0 });
+
+      expect(operation.value).toBe(100n);
+      expect(operation.tx).not.toHaveProperty("feesPayer");
+    },
+  );
+
   it("should handle empty operations array", async () => {
     const limit = 5;
     const startAt = 0;
@@ -202,6 +298,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash1",
             fees: BigInt(1),
+            feesPayer: "sender1",
             block: {
               height: 0,
               hash: "blockHash1",
@@ -211,7 +308,7 @@ describe("listOperations", () => {
             failed: false,
           },
           type: "OUT",
-          value: BigInt(100),
+          value: BigInt(99),
           senders: ["sender1"],
           recipients: ["recipient1"],
         },
@@ -255,6 +352,7 @@ describe("listOperations", () => {
           tx: {
             hash: "hash1",
             fees: BigInt(1),
+            feesPayer: "sender1",
             block: {
               height: 10,
               hash: "blockHash1",
@@ -264,7 +362,7 @@ describe("listOperations", () => {
             failed: false,
           },
           type: "OUT",
-          value: BigInt(100),
+          value: BigInt(99),
           senders: ["sender1"],
           recipients: ["recipient1"],
         },
