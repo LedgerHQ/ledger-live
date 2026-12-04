@@ -51,7 +51,8 @@ function safeInt(
 /** The indexer base URL, normalized so that a path can be appended to it. */
 export const getNodeUrl = (config: TonCoinConfig): string => {
   const raw: unknown = config.node?.url;
-  const expected = "an https (or loopback http) URL without query, fragment or surrounding spaces";
+  const expected =
+    "an https (or loopback http) URL without credentials, query, fragment or surrounding spaces";
   if (typeof raw !== "string" || raw !== raw.trim() || /[?#]/.test(raw)) {
     return invalid("node.url", expected, raw);
   }
@@ -64,6 +65,10 @@ export const getNodeUrl = (config: TonCoinConfig): string => {
   const isLoopbackHttp = parsed.protocol === "http:" && LOOPBACK_HOSTS.has(parsed.hostname);
   if (parsed.protocol !== "https:" && !isLoopbackHttp) {
     return invalid("node.url", expected, raw);
+  }
+  // Not echoed: the error is logged, and the URL would carry the secret.
+  if (parsed.username || parsed.password) {
+    return invalid("node.url", expected, "a URL with credentials");
   }
   let href = parsed.href;
   while (href.endsWith("/")) href = href.slice(0, -1);

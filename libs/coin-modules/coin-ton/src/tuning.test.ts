@@ -40,6 +40,21 @@ describe("getNodeUrl", () => {
   ])("rejects %p", url => {
     expect(() => getNodeUrl(withNode({ url: url as string }))).toThrow(TonInvalidConfigError);
   });
+
+  it.each(["https://user:secret@h/api/v3", "https://secret@h/api/v3"])(
+    "rejects %s without echoing its credentials",
+    url => {
+      let error: unknown;
+      try {
+        getNodeUrl(withNode({ url }));
+      } catch (caught) {
+        error = caught;
+      }
+
+      expect(error).toBeInstanceOf(TonInvalidConfigError);
+      expect((error as Error).message).not.toContain("secret");
+    },
+  );
 });
 
 describe("getMaxTxQuery", () => {
