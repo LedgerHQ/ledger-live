@@ -3,4 +3,4 @@
 "live-mobile": minor
 ---
 
-Show a mobile settings row description link inline so the row title is no longer cropped
+Show a mobile settings row description link under the row so the row title is no longer cropped

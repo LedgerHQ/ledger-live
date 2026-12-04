@@ -280,7 +280,7 @@ describe("SettingsRow", () => {
     expect(onSelectLink).toHaveBeenCalledTimes(1);
   });
 
-  it("ends the description with its link so the row keeps its height", async () => {
+  it("shows the description link under the row, out of its fixed height", async () => {
     const user = userEvent.setup();
     const onSelectLink = jest.fn();
     render(
@@ -288,14 +288,12 @@ describe("SettingsRow", () => {
         title="MEV protection"
         description="Enable for more reliable transactions on Ethereum."
         descriptionLink={{ label: "Learn more", onSelect: onSelectLink }}
+        testID="mev-row"
       />,
     );
 
-    const description = screen.getByText(
-      "Enable for more reliable transactions on Ethereum.",
-    ).parent;
-    expect(description).toHaveProp("numberOfLines", 2);
-    await user.press(within(description!).getByText("Learn more"));
+    expect(within(screen.getByTestId("mev-row")).queryByText("Learn more")).toBeNull();
+    await user.press(screen.getByText("Learn more"));
     expect(onSelectLink).toHaveBeenCalledTimes(1);
   });
 
