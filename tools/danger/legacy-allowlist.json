@@ -258,6 +258,12 @@
     "ticket": "LIVE-42447"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/DeviceOnboarding/",
+    "reason": "Desktop device onboarding host logic (OS update with apps restore). It stays in the app because it drives the renderer update modal and the device actions of live-common",
+    "target": "@features/flow-device-onboarding",
+    "ticket": "LIVE-42670"
+  },
+  {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Perps/",
     "reason": "Desktop perps views until the perps deposit flow and handlers are defined once for both apps",
     "target": "@features/flow-perps-deposit",
