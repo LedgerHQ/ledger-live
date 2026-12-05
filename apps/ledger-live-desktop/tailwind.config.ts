@@ -2,6 +2,9 @@ import type { Config } from "tailwindcss";
 import { ledgerLivePreset } from "@ledgerhq/lumen-design-core";
 
 const SEARCH_PLACEHOLDER_SLIDE = "400ms cubic-bezier(0, 0, 0.58, 1) forwards";
+const LOADING_OVERLAY_STRIP_HEIGHT = 1249;
+const LOADING_OVERLAY_PATTERN_REPEAT_HEIGHT = 848.57;
+const LOADING_OVERLAY_PATTERN_REPEAT = "1.339s linear infinite";
 
 const config = {
   content: [
@@ -14,6 +17,11 @@ const config = {
   theme: {
     extend: {
       keyframes: {
+        "loading-overlay-rise": {
+          to: {
+            transform: `translateY(-${(LOADING_OVERLAY_PATTERN_REPEAT_HEIGHT / LOADING_OVERLAY_STRIP_HEIGHT) * 100}%)`,
+          },
+        },
         "search-placeholder-slide-in": {
           from: { transform: "translateY(48px)", opacity: "0" },
           to: { transform: "translateY(0)", opacity: "1" },
@@ -25,6 +33,7 @@ const config = {
         },
       },
       animation: {
+        "loading-overlay-rise": `loading-overlay-rise ${LOADING_OVERLAY_PATTERN_REPEAT}`,
         "search-placeholder-slide-in": `search-placeholder-slide-in ${SEARCH_PLACEHOLDER_SLIDE}`,
         "search-placeholder-slide-out": `search-placeholder-slide-out ${SEARCH_PLACEHOLDER_SLIDE}`,
       },

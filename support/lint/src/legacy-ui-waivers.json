@@ -1,6 +1,5 @@
 {
   "files": [
-    "apps/ledger-live-desktop/src/mvvm/components/LoadingOverlay/index.tsx",
     "apps/ledger-live-desktop/src/mvvm/components/ProviderInterstitial/index.tsx",
     "apps/ledger-live-desktop/src/mvvm/components/Slides/Slides.tsx",
     "apps/ledger-live-desktop/src/mvvm/components/Slides/useSlidesViewModel.ts",
