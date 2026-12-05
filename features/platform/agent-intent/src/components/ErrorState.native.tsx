@@ -2,15 +2,15 @@ import React from "react";
 import { useTranslation } from "@shared/i18n";
 import { StateMessage } from "./StateMessage";
 
-type ErrorStateProps = Readonly<{ onRetry: () => void }>;
+type ErrorStateProps = Readonly<{ description: string; onRetry: () => void }>;
 
-export function ErrorState({ onRetry }: ErrorStateProps) {
+export function ErrorState({ description, onRetry }: ErrorStateProps) {
   const { t } = useTranslation();
   return (
     <StateMessage
       testID="agent-intent-error"
       title={t("agentIntent.error.title")}
-      description={t("agentIntent.error.description")}
+      description={description}
       actionLabel={t("agentIntent.error.retry")}
       onAction={onRetry}
     />

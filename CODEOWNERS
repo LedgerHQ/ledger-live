@@ -171,6 +171,7 @@ features/platform/assets-table/                          @ledgerhq/wallet-xp
 # Wallet — Agent Intent entry points
 features/flow/agent-intent-entry-points/                 @ledgerhq/wallet-xp
 features/flow/agent-intent-agents/                           @ledgerhq/agentic-core
+features/flow/agent-intent-agent-detail/                     @ledgerhq/agentic-core
 
 # Wallet — Intents
 features/platform/device-intent-session/                 @ledgerhq/wallet-xp
