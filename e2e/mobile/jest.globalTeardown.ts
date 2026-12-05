@@ -52,7 +52,7 @@ export default async () => {
   if (process.env.CI && process.env.SHARD_INDEX === "1") {
     try {
       await initDetox();
-      await launchApp({ newInstance: true });
+      await launchApp({ newInstance: true, delete: true });
       await setFeatureFlags(getMergedFeatureFlags());
       await loadConfig("1AccountBTC1AccountETHReadOnlyFalse", true);
       await byId("topbar-discover").waitVisible(GLOBAL_TEARDOWN_APP_READY_TIMEOUT);
