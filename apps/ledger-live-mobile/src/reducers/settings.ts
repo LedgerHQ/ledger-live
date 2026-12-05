@@ -40,7 +40,6 @@ import type {
   SettingsSetLastConnectedDevicePayload,
   SettingsSetLastSeenCustomImagePayload,
   SettingsSetNotificationsPayload,
-  SettingsSetOrderAccountsPayload,
   SettingsSetOsThemePayload,
   SettingsSetPairsPayload,
   SettingsSetPrivacyBiometricsPayload,
@@ -293,11 +292,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
   [SettingsActionTypes.SETTINGS_SET_COUNTERVALUE]: (state, action) => ({
     ...state,
     counterValue: (action as Action<SettingsSetCountervaluePayload>).payload,
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_ORDER_ACCOUNTS]: (state, action) => ({
-    ...state,
-    orderAccounts: (action as Action<SettingsSetOrderAccountsPayload>).payload,
   }),
 
   [SettingsActionTypes.SETTINGS_SET_PAIRS]: (state, action) => {
