@@ -27705,8 +27705,8 @@ importers:
         specifier: 'catalog:'
         version: 24.12.4
       '@types/pako':
-        specifier: 2.0.3
-        version: 2.0.3
+        specifier: 2.0.4
+        version: 2.0.4
       '@types/ws':
         specifier: 'catalog:'
         version: 8.5.10
@@ -37644,9 +37644,6 @@ packages:
 
   '@types/object-hash@2.2.1':
     resolution: {integrity: sha512-i/rtaJFCsPljrZvP/akBqEwUP2y5cZLOmvO+JaYnz01aPknrQ+hB5MRcO7iqCUsFaYfTG8kGfKUyboA07xeDHQ==}
-
-  '@types/pako@2.0.3':
-    resolution: {integrity: sha512-bq0hMV9opAcrmE0Byyo0fY3Ew4tgOevJmQ9grUhpXQhYfyLJ1Kqg3P33JT5fdbT2AjeAjR51zqqVjAL/HMkx7Q==}
 
   '@types/pako@2.0.4':
     resolution: {integrity: sha512-VWDCbrLeVXJM9fihYodcLiIv0ku+AlOa/TQ1SvYOaBuyrSKgEcro95LJyIsJ4vSo6BXIxOKxiJAat04CmST9Fw==}
@@ -57885,8 +57882,6 @@ snapshots:
   '@types/numeral@2.0.5': {}
 
   '@types/object-hash@2.2.1': {}
-
-  '@types/pako@2.0.3': {}
 
   '@types/pako@2.0.4': {}
 
