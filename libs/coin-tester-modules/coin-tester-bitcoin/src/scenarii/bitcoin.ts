@@ -304,9 +304,9 @@ export const scenarioBitcoin: Scenario<BtcTransaction, BitcoinAccount> = {
     );
     const scenarioAccount = makeAccount(xpub, publicKey, address, BITCOIN, "segwit");
     // Fund it with 7 BTC in three airdrops to have 3 UTXOs
-    await sandbox.airdrop(address, 2);
-    await sandbox.airdrop(address, 3);
-    await sandbox.airdrop(address, 2);
+    await sandbox.airdrop(address, "2");
+    await sandbox.airdrop(address, "3");
+    await sandbox.airdrop(address, "2");
     return {
       accountBridge,
       currencyBridge,

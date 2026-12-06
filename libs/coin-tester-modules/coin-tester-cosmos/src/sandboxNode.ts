@@ -3,7 +3,7 @@ import type { Sandbox } from "@ledgerhq/coin-tester/sandbox";
 import { sandboxVersions } from "@ledgerhq/coin-tester/versions";
 
 // What the sandbox's airdrop gives the dev account: what the devnets used to fund at genesis, in whole units
-const FUNDING = 1_000_000;
+const FUNDING = "1000000";
 
 /**
  * A node that coin-sandbox runs, behind the `spawn` / `kill` the scenarios always had. Its version is the CI's:

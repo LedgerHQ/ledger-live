@@ -152,7 +152,7 @@ function makeTezosScenario({
       const { currencyBridge, accountBridge, getAddress } = await getBridges(signer);
       const { address } = await getAddress("", { path, currency: TEZOS, derivationMode });
 
-      const airdropHash = await sandbox.airdrop(address, AIRDROP_XTZ);
+      const airdropHash = await sandbox.airdrop(address, String(AIRDROP_XTZ));
       await waitForIndexedOperation(indexer, airdropHash);
 
       LiveConfig.setConfig({
