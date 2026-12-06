@@ -23547,8 +23547,8 @@ importers:
         specifier: 2.0.5
         version: 2.0.5
       '@types/qs':
-        specifier: 6.9.14
-        version: 6.9.14
+        specifier: 6.9.18
+        version: 6.9.18
       '@types/react':
         specifier: 19.2.17
         version: 19.2.17
@@ -37663,8 +37663,8 @@ packages:
   '@types/qrcode@1.5.6':
     resolution: {integrity: sha512-te7NQcV2BOvdj2b1hCAHzAoMNuj65kNBMz0KBaxM6c3VGBOhU0dURQKOtH8CFNI/dsKkwlv32p26qYQTWoB5bw==}
 
-  '@types/qs@6.9.14':
-    resolution: {integrity: sha512-5khscbd3SwWMhFqylJBLQ0zIu7c1K6Vz0uBIt915BI3zV0q1nfjRQD3RqSBcPaO6PHEF4ov/t9y89fSiyThlPA==}
+  '@types/qs@6.9.18':
+    resolution: {integrity: sha512-kK7dgTYDyGqS+e2Q4aK9X3D7q234CIZ1Bv0q/7Z5IwRDoADNU81xXJK/YVyLbLTZCoIwUoDoffFeF+p/eIklAA==}
 
   '@types/react-dom@19.2.7':
     resolution: {integrity: sha512-I8bPpDLcHBv1qiIiXDCy71Rt8eQDKJP0sMSWJphDdAcdqiJ1sGpZamavoEIRZmYzjia9LuEb2HlYdDpmoENpvQ==}
@@ -57900,7 +57900,7 @@ snapshots:
     dependencies:
       '@types/node': 24.12.4
 
-  '@types/qs@6.9.14': {}
+  '@types/qs@6.9.18': {}
 
   '@types/react-dom@19.2.7(@types/react@19.2.17)':
     dependencies:
