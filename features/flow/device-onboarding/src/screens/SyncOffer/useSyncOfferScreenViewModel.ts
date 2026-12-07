@@ -8,10 +8,17 @@ import {
   type OnboardingButton,
   type OnboardingPage,
 } from "@features/platform-device-onboarding-analytics";
-import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import { useSyncOfferCopy } from "../../copy/useSyncOfferCopy";
-import type { SyncOfferScreenProps, SyncOfferViewProps } from "./types";
+import type {
+  SyncOfferPromptViewProps,
+  SyncOfferViewModelInput,
+  SyncOfferViewProps,
+} from "./types";
 
+export function useSyncOfferScreenViewModel(
+  input: SyncOfferViewModelInput & Readonly<{ phase: "offer" }>,
+): SyncOfferPromptViewProps;
+export function useSyncOfferScreenViewModel(input: SyncOfferViewModelInput): SyncOfferViewProps;
 export function useSyncOfferScreenViewModel({
   onActivate,
   onSkip,
@@ -22,9 +29,9 @@ export function useSyncOfferScreenViewModel({
   showGlow = false,
   hasExperimentalHeader = false,
   funnelProps,
-}: SyncOfferScreenProps): SyncOfferViewProps {
+  renderSkipLedgerSync,
+}: SyncOfferViewModelInput): SyncOfferViewProps {
   const copy = useSyncOfferCopy();
-  const { renderSkipLedgerSync } = useDeviceOnboardingFlowPorts();
   const [isSkipDrawerOpen, setIsSkipDrawerOpen] = useState(false);
   const closeSkipDrawer = () => setIsSkipDrawerOpen(false);
   const trackingProps = funnelProps ?? undefined;
