@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DeviceStatus, type DeviceSessionState } from "@ledgerhq/device-management-kit";
-import type { DeviceConnectionResult, DeviceExtractedContext } from "./core";
+import type { DeviceConnectionResult, DeviceInitializerDefinition } from "./core";
 import type { DeviceIntentExecutorProps, ExecutorState } from "./executor";
 import {
   DefaultDeviceIntentExecutorStateMachine,
@@ -20,17 +20,42 @@ export type { DeviceIntentExecutorHookState } from "./deriveHookState";
  * @internal Test-only options for dependency injection. Not intended for
  * production use — the defaults are correct for all runtime scenarios.
  */
-type UseDeviceIntentExecutorOptions<JobState, Input, ExtraProps, Result> = {
+type UseDeviceIntentExecutorOptions<JobState, Input, ExtraProps, Result, InitJobState> = {
   /** Overrides the state machine constructor. Inject a mock class in unit tests. */
-  StateMachineClass?: StateMachineConstructor<JobState, Input, ExtraProps, Result>;
+  StateMachineClass?: StateMachineConstructor<JobState, Input, ExtraProps, Result, InitJobState>;
 };
 
-export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, Result = undefined>(
-  props: DeviceIntentExecutorProps<JobState, Input, ExtraProps, InitInput, Result>,
+export type DeviceIntentExecutorHookParams<
+  JobState,
+  Input,
+  ExtraProps,
+  InitInput,
+  Result = undefined,
+  InitJobState = unknown,
+> = DeviceIntentExecutorProps<JobState, Input, ExtraProps, InitInput, Result> & {
+  deviceInitializer: DeviceInitializerDefinition<InitJobState, InitInput>;
+};
+
+export function useDeviceIntentExecutor<
+  JobState,
+  Input,
+  ExtraProps,
+  InitInput,
+  Result = undefined,
+  InitJobState = unknown,
+>(
+  props: DeviceIntentExecutorHookParams<
+    JobState,
+    Input,
+    ExtraProps,
+    InitInput,
+    Result,
+    InitJobState
+  >,
   {
     StateMachineClass = DefaultDeviceIntentExecutorStateMachine,
-  }: UseDeviceIntentExecutorOptions<JobState, Input, ExtraProps, Result> = {},
-): DeviceIntentExecutorHookState<JobState, Input, ExtraProps, InitInput> | null {
+  }: UseDeviceIntentExecutorOptions<JobState, Input, ExtraProps, Result, InitJobState> = {},
+): DeviceIntentExecutorHookState<JobState, Input, ExtraProps, InitJobState> | null {
   // ---- 1. Refs for props ----
 
   // -- Callback refs --
@@ -55,6 +80,8 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
   deviceConnectionParamsRef.current = props.deviceConnectionParams;
   const deviceInitializationInputRef = useRef(props.deviceInitializationInput);
   deviceInitializationInputRef.current = props.deviceInitializationInput;
+  const deviceInitializerRef = useRef(props.deviceInitializer);
+  deviceInitializerRef.current = props.deviceInitializer;
   const intentRef = useRef(props.intent);
   intentRef.current = props.intent;
   const intentComponentExtraPropsRef = useRef(props.intentComponentExtraProps);
@@ -71,6 +98,9 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
   const [executorState, setExecutorState] = useState<ExecutorState>({
     type: "connectingDevice",
   });
+  const [latestDeviceInitializerJobState, setLatestDeviceInitializerJobState] = useState<
+    InitJobState | undefined
+  >(undefined);
   const [latestJobState, setLatestJobState] = useState<JobState | undefined>(undefined);
   const [connectionResult, setConnectionResult] = useState<DeviceConnectionResult | null>(null);
   const lastIntentSnapshotRef = useRef<IntentExecutionSnapshot<JobState, ExtraProps> | null>(null);
@@ -80,14 +110,6 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
   const onConnected = useCallback((result: DeviceConnectionResult) => {
     setConnectionResult(result);
     smRef.current?.deviceConnected(result);
-  }, []);
-
-  const onContextInitialized = useCallback((ctx: DeviceExtractedContext) => {
-    smRef.current?.deviceContextInitialized(ctx);
-  }, []);
-
-  const onDeviceDisconnected = useCallback((error: unknown) => {
-    smRef.current?.deviceDisconnected(error);
   }, []);
 
   const onRetry = useCallback(() => {
@@ -112,10 +134,18 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
     return new StateMachineClass({
       deviceConnectionParams: deviceConnectionParamsRef.current,
       intent: intentRef.current,
+      runDeviceInitializer: params =>
+        deviceInitializerRef.current.job({
+          ...params,
+          input: deviceInitializationInputRef.current,
+        }),
       listeners: {
         onExecutorStateChanged: state => {
           setExecutorState(state);
           onExecutorStateChangedRef.current?.(state);
+          if (state.type === "initializingDeviceContext") {
+            setLatestDeviceInitializerJobState(undefined);
+          }
           if (state.type === "executingIntent") {
             setLatestJobState(undefined);
             lastIntentSnapshotRef.current = {
@@ -128,6 +158,9 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
             setConnectionResult(null);
             setLatestJobState(undefined);
           }
+        },
+        onDeviceInitializerJobStateChanged: jobState => {
+          setLatestDeviceInitializerJobState(jobState);
         },
         onIntentJobStateChanged: (intent, jobState) => {
           setLatestJobState(jobState);
@@ -154,6 +187,7 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
       smRef.current = null;
       setExecutorState({ type: "connectingDevice" });
       setConnectionResult(null);
+      setLatestDeviceInitializerJobState(undefined);
       setLatestJobState(undefined);
       lastIntentSnapshotRef.current = null;
       return;
@@ -232,17 +266,15 @@ export function useDeviceIntentExecutor<JobState, Input, ExtraProps, InitInput, 
 
   if (!props.enabled) return null;
 
-  return deriveHookState<JobState, Input, ExtraProps, InitInput>(executorState, {
+  return deriveHookState<JobState, Input, ExtraProps, InitJobState>(executorState, {
     deviceConnectionParams: props.deviceConnectionParams,
-    deviceInitializationInput: props.deviceInitializationInput,
     connectionResult,
+    latestDeviceInitializerJobState,
     latestJobState,
     intentComponent: props.intent.component,
     intentComponentExtraProps: props.intentComponentExtraProps,
     lastIntentSnapshot: lastIntentSnapshotRef.current,
     onConnected,
-    onContextInitialized,
-    onDeviceDisconnected,
     onRetry,
     onUserCancel: props.onUserCancel,
   });

@@ -46,26 +46,78 @@ export type DeviceExtractedContext = {
   derivedAddress?: string;
 };
 
-// ---- Intents ----
+// ---- Jobs ----
+
+/** What every job run on a connected device receives. */
+export type DeviceJobParams<Input, Result> = {
+  deviceConnectionResult: DeviceConnectionResult;
+  input: Input;
+  onResult: (result: Result) => void;
+};
 
 /**
- * Execution logic for one step of a flow.
+ * Execution logic that runs on a connected device.
  *
- * A job is called with the connected device, the extracted device context,
- * step-specific input, and an `onResult` callback for reporting a typed
- * consumer-facing result. It returns an `Observable` that emits typed state
- * updates (`JobState`) as it progresses.
+ * It returns an `Observable` that emits typed state updates (`JobState`) as it
+ * progresses, and reports its consumer-facing result with `onResult`. A
+ * disconnection error makes the `Observable` fail with that error.
  *
  * @typeParam JobState - Discriminated union of states emitted by this job.
  * @typeParam Input - Data provided to the job at runtime (default `undefined`).
  * @typeParam Result - Final consumer-facing value produced by the job (default `undefined`).
  */
-export type Job<JobState, Input = undefined, Result = undefined> = (params: {
-  deviceConnectionResult: DeviceConnectionResult;
-  deviceExtractedContext: DeviceExtractedContext;
-  input: Input;
-  onResult: (result: Result) => void;
-}) => Observable<JobState>;
+export type DeviceJob<JobState, Input = undefined, Result = undefined> = (
+  params: DeviceJobParams<Input, Result>,
+) => Observable<JobState>;
+
+// ---- Device initializer ----
+
+/**
+ * Reusable, cross-platform definition of the step that prepares the connected
+ * device before any intent runs (e.g. opening the right app). Its job reports
+ * the {@link DeviceExtractedContext} with `onResult`.
+ *
+ * @typeParam JobState - Discriminated union of states emitted by the job.
+ * @typeParam Input - The executor's `deviceInitializationInput`.
+ */
+export interface DeviceInitializerDefinition<JobState, Input> {
+  /** Human-readable label identifying this initializer (used for logging / debugging). */
+  readonly label: string;
+  /** The execution logic for this initializer. */
+  readonly job: DeviceJob<JobState, Input, DeviceExtractedContext>;
+}
+
+/**
+ * Platform-specific definition of the device initializer, extending
+ * {@link DeviceInitializerDefinition} with the React component that renders
+ * its job's state.
+ */
+export interface DeviceInitializerPlatformDefinition<
+  JobState,
+  Input,
+> extends DeviceInitializerDefinition<JobState, Input> {
+  /** React component that renders the current {@link JobState}. */
+  readonly component: React.ComponentType<{
+    jobState: JobState | undefined;
+    connectionResult: DeviceConnectionResult;
+    /** Call to request the executor to close (forwards to `DeviceIntentExecutorProps.onUserCancel`). */
+    onClose: () => void;
+  }>;
+}
+
+// ---- Intents ----
+
+/**
+ * Execution logic for one step of a flow: a {@link DeviceJob} that also
+ * receives the device context extracted by the device initializer.
+ *
+ * @typeParam JobState - Discriminated union of states emitted by this job.
+ * @typeParam Input - Data provided to the job at runtime (default `undefined`).
+ * @typeParam Result - Final consumer-facing value produced by the job (default `undefined`).
+ */
+export type Job<JobState, Input = undefined, Result = undefined> = (
+  params: DeviceJobParams<Input, Result> & { deviceExtractedContext: DeviceExtractedContext },
+) => Observable<JobState>;
 
 /**
  * Reusable, cross-platform definition of one step of a flow.

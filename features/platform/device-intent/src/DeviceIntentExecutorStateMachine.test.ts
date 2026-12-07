@@ -11,6 +11,8 @@ import {
   makeIntent as makeBaseIntent,
   makeConnectionResult,
   flushMicrotasks,
+  makeControllableDeviceInitializer,
+  type ControllableDeviceInitializer,
 } from "./__tests__/test-utils";
 
 // ---- Test helpers ----
@@ -21,21 +23,27 @@ const makeIntent = (job: Job<unknown, unknown> = () => NEVER) => makeBaseIntent(
 
 function makeListeners(): StateMachineListeners<unknown, unknown, unknown> & {
   executorStates: ExecutorState[];
+  deviceInitializerJobStates: unknown[];
   jobStates: unknown[];
   jobCompletes: Intent<unknown, unknown, unknown>[];
   jobErrors: Array<{ intent: Intent<unknown, unknown, unknown>; error: unknown }>;
 } {
   const executorStates: ExecutorState[] = [];
+  const deviceInitializerJobStates: unknown[] = [];
   const jobStates: unknown[] = [];
   const jobCompletes: Intent<unknown, unknown, unknown>[] = [];
   const jobErrors: Array<{ intent: Intent<unknown, unknown, unknown>; error: unknown }> = [];
   return {
     executorStates,
+    deviceInitializerJobStates,
     jobStates,
     jobCompletes,
     jobErrors,
     onExecutorStateChanged: jest.fn((state: ExecutorState) => {
       executorStates.push(state);
+    }),
+    onDeviceInitializerJobStateChanged: jest.fn((jobState: unknown) => {
+      deviceInitializerJobStates.push(jobState);
     }),
     onIntentJobStateChanged: jest.fn(
       (_intent: Intent<unknown, unknown, unknown>, jobState: unknown) => {
@@ -51,6 +59,33 @@ function makeListeners(): StateMachineListeners<unknown, unknown, unknown> & {
   };
 }
 
+const deviceInitializers = new WeakMap<object, ControllableDeviceInitializer>();
+
+function constructSM<JobState, Input, ExtraProps, Result = undefined>(
+  params: Omit<
+    ConstructorParameters<
+      typeof DefaultDeviceIntentExecutorStateMachine<JobState, Input, ExtraProps, Result>
+    >[0],
+    "runDeviceInitializer"
+  >,
+) {
+  const deviceInitializer = makeControllableDeviceInitializer();
+  const sm = new DefaultDeviceIntentExecutorStateMachine<JobState, Input, ExtraProps, Result>({
+    ...params,
+    runDeviceInitializer: deviceInitializer.runner,
+  });
+  deviceInitializers.set(sm, deviceInitializer);
+  return sm;
+}
+
+function deviceInitializerOf(sm: object): ControllableDeviceInitializer {
+  return deviceInitializers.get(sm)!;
+}
+
+function initializeDevice(sm: object, extractedContext = makeExtractedContext()) {
+  deviceInitializerOf(sm).succeed(extractedContext);
+}
+
 function createSM(
   overrides: {
     job?: Job<unknown, unknown>;
@@ -60,7 +95,7 @@ function createSM(
 ) {
   const listeners = overrides.listeners ?? makeListeners();
   const intent = overrides.intent ?? makeIntent(overrides.job);
-  const sm = new DefaultDeviceIntentExecutorStateMachine({
+  const sm = constructSM({
     deviceConnectionParams: { acceptedDeviceModelIds: [] },
     intent,
     listeners,
@@ -75,7 +110,7 @@ function driveToExecution(
   extractedContext = makeExtractedContext(),
 ) {
   sm.deviceConnected(connectionResult);
-  sm.deviceContextInitialized(extractedContext);
+  initializeDevice(sm, extractedContext);
 }
 
 function lastExecutorState(listeners: ReturnType<typeof makeListeners>): ExecutorState | undefined {
@@ -89,7 +124,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
     it("GIVEN the machine is constructed WHEN start is called THEN it emits connectingDevice", () => {
       // GIVEN
       const listeners = makeListeners();
-      const sm = new DefaultDeviceIntentExecutorStateMachine({
+      const sm = constructSM({
         deviceConnectionParams: { acceptedDeviceModelIds: [] },
         intent: makeIntent(),
         listeners,
@@ -109,7 +144,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
       const listeners = makeListeners();
 
       // WHEN
-      const sm = new DefaultDeviceIntentExecutorStateMachine({
+      const sm = constructSM({
         deviceConnectionParams: { acceptedDeviceModelIds: [] },
         intent: makeIntent(),
         listeners,
@@ -202,11 +237,113 @@ describe("DeviceIntentExecutorStateMachine", () => {
   });
 
   describe("GIVEN the machine is in deviceInitialization state", () => {
-    it("WHEN DEVICE_CONTEXT_INITIALIZED is received THEN it transitions to executingIntent", () => {
+    it("THEN the device initializer job runs with the connection result", () => {
+      // GIVEN
+      const { sm } = createSM({ job: () => NEVER });
+      const connectionResult = makeConnectionResult();
+
+      // WHEN
+      sm.deviceConnected(connectionResult);
+
+      // THEN
+      expect(deviceInitializerOf(sm).runs).toHaveLength(1);
+      expect(deviceInitializerOf(sm).runs[0].params.deviceConnectionResult).toBe(connectionResult);
+      sm.stop();
+    });
+
+    it("WHEN the device initializer job emits THEN the listener receives its state", () => {
+      // GIVEN
       const { sm, listeners } = createSM({ job: () => NEVER });
       sm.deviceConnected(makeConnectionResult());
-      sm.deviceContextInitialized(makeExtractedContext());
-      expect(lastExecutorState(listeners)).toMatchObject({ type: "executingIntent" });
+
+      // WHEN
+      deviceInitializerOf(sm).emit({ step: "opening app" });
+
+      // THEN
+      expect(listeners.deviceInitializerJobStates).toEqual([{ step: "opening app" }]);
+      expect(lastExecutorState(listeners)).toMatchObject({ type: "initializingDeviceContext" });
+      sm.stop();
+    });
+
+    it("WHEN the device initializer job reports the context THEN it transitions to executingIntent with it and stops the job", () => {
+      // GIVEN
+      const { sm, listeners } = createSM({ job: () => NEVER });
+      const connectionResult = makeConnectionResult();
+      const extractedContext = makeExtractedContext();
+      sm.deviceConnected(connectionResult);
+
+      // WHEN
+      initializeDevice(sm, extractedContext);
+
+      // THEN
+      expect(lastExecutorState(listeners)).toEqual({
+        type: "executingIntent",
+        connectionResult,
+        extractedContext,
+      });
+      expect(deviceInitializerOf(sm).runs[0].isStopped()).toBe(true);
+      sm.stop();
+    });
+
+    it("WHEN the device initializer job completes without a context THEN it stays in initializingDeviceContext", () => {
+      // GIVEN
+      const { sm, listeners } = createSM({ job: () => NEVER });
+      sm.deviceConnected(makeConnectionResult());
+
+      // WHEN
+      deviceInitializerOf(sm).runs[0].subscriber.complete();
+
+      // THEN
+      expect(lastExecutorState(listeners)).toMatchObject({ type: "initializingDeviceContext" });
+      sm.stop();
+    });
+
+    it("WHEN the device initializer job fails with a disconnection error THEN deviceDisconnected should carry the error", () => {
+      // GIVEN
+      const { sm, listeners } = createSM();
+      const connectionResult = makeConnectionResult();
+      const disconnectionError = { _tag: "SendApduEmptyResponseError" };
+      sm.deviceConnected(connectionResult);
+
+      // WHEN
+      deviceInitializerOf(sm).fail(disconnectionError);
+
+      // THEN
+      expect(lastExecutorState(listeners)).toEqual({
+        type: "deviceDisconnected",
+        device: connectionResult.connectedDevice,
+        error: disconnectionError,
+      });
+      sm.stop();
+    });
+
+    it("WHEN the device initializer job fails with another error THEN it transitions to invalidOperation with it", () => {
+      // GIVEN
+      const { sm, listeners } = createSM();
+      const error = new Error("boom");
+      sm.deviceConnected(makeConnectionResult());
+
+      // WHEN
+      deviceInitializerOf(sm).fail(error);
+
+      // THEN
+      expect(lastExecutorState(listeners)).toEqual({ type: "invalidOperation", error });
+      sm.stop();
+    });
+
+    it("WHEN REINITIALIZE is received THEN it stops the device initializer job and runs it again", () => {
+      // GIVEN
+      const { sm, listeners } = createSM({ job: () => NEVER });
+      sm.deviceConnected(makeConnectionResult());
+
+      // WHEN
+      sm.reinitialize();
+
+      // THEN
+      expect(deviceInitializerOf(sm).runs).toHaveLength(2);
+      expect(deviceInitializerOf(sm).runs[0].isStopped()).toBe(true);
+      expect(deviceInitializerOf(sm).runs[1].isStopped()).toBe(false);
+      expect(lastExecutorState(listeners)).toMatchObject({ type: "initializingDeviceContext" });
       sm.stop();
     });
 
@@ -218,25 +355,6 @@ describe("DeviceIntentExecutorStateMachine", () => {
       expect(lastExecutorState(listeners)).toEqual({
         type: "deviceDisconnected",
         device: connectionResult.connectedDevice,
-      });
-      sm.stop();
-    });
-
-    it("WHEN DEVICE_DISCONNECTED is received with an error THEN deviceDisconnected should carry the error", () => {
-      // GIVEN
-      const { sm, listeners } = createSM();
-      const connectionResult = makeConnectionResult();
-      const disconnectionError = { _tag: "SendApduEmptyResponseError" };
-      sm.deviceConnected(connectionResult);
-
-      // WHEN
-      sm.deviceDisconnected(disconnectionError);
-
-      // THEN
-      expect(lastExecutorState(listeners)).toEqual({
-        type: "deviceDisconnected",
-        device: connectionResult.connectedDevice,
-        error: disconnectionError,
       });
       sm.stop();
     });
@@ -593,7 +711,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
       sm.deviceConnected(makeConnectionResult());
       expect(lastExecutorState(listeners)).toMatchObject({ type: "initializingDeviceContext" });
 
-      sm.deviceContextInitialized(makeExtractedContext());
+      initializeDevice(sm, makeExtractedContext());
       expect(lastExecutorState(listeners)).toMatchObject({ type: "executingIntent" });
 
       subject.next({ step: "running" });
@@ -617,7 +735,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
     it("GIVEN a synchronous job WHEN driven to completion THEN the executor state sequence is correct", () => {
       const { sm, listeners } = createSM({ job: () => of({ step: "done" as const }) });
       sm.deviceConnected(makeConnectionResult());
-      sm.deviceContextInitialized(makeExtractedContext());
+      initializeDevice(sm, makeExtractedContext());
 
       const types = listeners.executorStates.map(s => s.type);
       expect(types).toEqual([
@@ -671,7 +789,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
       sm.setIntent(intentB);
       expect(lastExecutorState(listeners)).toMatchObject({ type: "initializingDeviceContext" });
 
-      sm.deviceContextInitialized(makeExtractedContext());
+      initializeDevice(sm, makeExtractedContext());
       expect(lastExecutorState(listeners)).toEqual({ type: "idle" });
       expect(listeners.onIntentJobComplete).toHaveBeenCalledWith(intentB);
       sm.stop();
@@ -702,7 +820,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
       sm.deviceConnected(makeConnectionResult("session-2"));
       expect(lastExecutorState(listeners)).toMatchObject({ type: "initializingDeviceContext" });
 
-      sm.deviceContextInitialized(makeExtractedContext());
+      initializeDevice(sm, makeExtractedContext());
       expect(lastExecutorState(listeners)).toEqual({ type: "idle" });
       expect(listeners.onIntentJobComplete).toHaveBeenCalled();
       sm.stop();
@@ -719,7 +837,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
       sm.setIntent(intentB);
       expect(lastExecutorState(listeners)).toMatchObject({ type: "initializingDeviceContext" });
 
-      sm.deviceContextInitialized(makeExtractedContext());
+      initializeDevice(sm, makeExtractedContext());
 
       expect(listeners.onIntentJobComplete).toHaveBeenCalledWith(intentB);
       expect(listeners.onIntentJobComplete).not.toHaveBeenCalledWith(intentA);
@@ -743,11 +861,12 @@ describe("DeviceIntentExecutorStateMachine", () => {
       };
       const listeners: StateMachineListeners<unknown, unknown, unknown, string> = {
         onExecutorStateChanged: jest.fn(),
+        onDeviceInitializerJobStateChanged: jest.fn(),
         onIntentJobStateChanged: jest.fn(),
         onIntentJobComplete: jest.fn(),
         onIntentJobError: jest.fn(),
       };
-      const sm = new DefaultDeviceIntentExecutorStateMachine({
+      const sm = constructSM({
         deviceConnectionParams: { acceptedDeviceModelIds: [] },
         intent,
         listeners,
@@ -756,7 +875,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
 
       // WHEN
       sm.deviceConnected(makeConnectionResult());
-      sm.deviceContextInitialized(makeExtractedContext());
+      initializeDevice(sm, makeExtractedContext());
 
       // THEN
       expect(onResult).toHaveBeenCalledTimes(2);

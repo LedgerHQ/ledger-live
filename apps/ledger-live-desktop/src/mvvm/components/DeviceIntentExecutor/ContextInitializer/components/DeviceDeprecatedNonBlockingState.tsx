@@ -1,5 +1,5 @@
 import React from "react";
-import { getDeviceModel } from "@ledgerhq/devices";
+import { DeviceModelId, getDeviceModel } from "@ledgerhq/devices";
 import {
   AppInteractionRequiredStateType,
   type EnsureAppReadyState,
@@ -57,7 +57,7 @@ export function DeviceDeprecatedNonBlockingState({
         }}
         onUpgrade={() => trackButtonClick(CONNECT_APP_BUTTON.DiscoverUpgradeProgram)}
         onLearnMore={() => trackButtonClick(CONNECT_APP_BUTTON.LearnMore)}
-        productName={getDeviceModel(decision.deviceModelId).productName}
+        productName={getDeviceModel(DeviceModelId[decision.deviceModelId]).productName}
         screenName={
           decision.screenSequence.includes("warning")
             ? DeviceDeprecationScreens.warningScreen

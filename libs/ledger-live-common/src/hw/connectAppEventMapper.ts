@@ -22,6 +22,7 @@ import type {
   ConnectAppDAIntermediateValue,
 } from "@ledgerhq/live-dmk-shared";
 import { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
+import { DeviceModelId as LLDeviceModelId } from "@ledgerhq/types-devices";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import {
   UserRefusedAllowManager,
@@ -216,6 +217,7 @@ export class ConnectAppEventMapper {
             type: "deprecation",
             deprecate: {
               ...intermediateValue.deviceDeprecation,
+              modelId: LLDeviceModelId[intermediateValue.deviceDeprecation.modelId],
             },
           });
         }

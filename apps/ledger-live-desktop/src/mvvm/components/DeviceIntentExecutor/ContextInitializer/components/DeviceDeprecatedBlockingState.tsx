@@ -1,5 +1,5 @@
 import React from "react";
-import { getDeviceModel } from "@ledgerhq/devices";
+import { DeviceModelId, getDeviceModel } from "@ledgerhq/devices";
 import { BlockingStateType, type EnsureAppReadyState } from "@ledgerhq/live-dmk-shared";
 import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared/react";
 import {
@@ -46,7 +46,7 @@ export function DeviceDeprecatedBlockingState({
         date={decision.supportEndDate}
         onUpgrade={() => trackButtonClick(CONNECT_APP_BUTTON.DiscoverUpgradeProgram)}
         onLearnMore={() => trackButtonClick(CONNECT_APP_BUTTON.LearnMore)}
-        productName={getDeviceModel(decision.deviceModelId).productName}
+        productName={getDeviceModel(DeviceModelId[decision.deviceModelId]).productName}
         screenName={DeviceDeprecationScreens.errorScreen}
       />
     </>

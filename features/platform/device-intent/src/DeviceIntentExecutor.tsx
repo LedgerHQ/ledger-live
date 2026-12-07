@@ -2,6 +2,7 @@ import React from "react";
 import type { DeviceIntentExecutorProps, ExecutorPlatformConfiguration } from "./executor";
 import {
   useDeviceIntentExecutor,
+  type DeviceIntentExecutorHookParams,
   type DeviceIntentExecutorHookState,
 } from "./useDeviceIntentExecutor";
 
@@ -10,19 +11,25 @@ type Props<
   Input,
   ExtraProps,
   InitInput,
-  InitializerConfig,
+  InitJobState,
   Result = undefined,
 > = DeviceIntentExecutorProps<JobState, Input, ExtraProps, InitInput, Result> & {
-  platformConfig: ExecutorPlatformConfiguration<InitInput, InitializerConfig>;
-  initializerConfig?: InitializerConfig;
+  platformConfig: ExecutorPlatformConfiguration<InitInput, InitJobState>;
   /**
    * @internal Test-only override. Inject a mock hook in unit tests.
    * Not intended for production use — the default is correct for all
    * runtime scenarios.
    */
   useExecutorHook?: (
-    props: DeviceIntentExecutorProps<JobState, Input, ExtraProps, InitInput, Result>,
-  ) => DeviceIntentExecutorHookState<JobState, Input, ExtraProps, InitInput> | null;
+    params: DeviceIntentExecutorHookParams<
+      JobState,
+      Input,
+      ExtraProps,
+      InitInput,
+      Result,
+      InitJobState
+    >,
+  ) => DeviceIntentExecutorHookState<JobState, Input, ExtraProps, InitJobState> | null;
 };
 
 export function DeviceIntentExecutor<
@@ -30,31 +37,24 @@ export function DeviceIntentExecutor<
   Input,
   ExtraProps,
   InitInput,
-  InitializerConfig,
+  InitJobState,
   Result = undefined,
 >({
   useExecutorHook = useDeviceIntentExecutor,
   platformConfig,
-  initializerConfig,
   ...executorProps
-}: Props<
-  JobState,
-  Input,
-  ExtraProps,
-  InitInput,
-  InitializerConfig,
-  Result
->): React.ReactElement | null {
-  const state = useExecutorHook(executorProps);
-  if (!state) return null;
-
+}: Props<JobState, Input, ExtraProps, InitInput, InitJobState, Result>): React.ReactElement | null {
   const {
     DeviceConnectionComponent,
-    DeviceContextInitializerComponent,
+    deviceInitializer,
     DeviceDisconnectedComponent,
     IntentErrorComponent,
     InvalidOperationComponent,
   } = platformConfig;
+  const state = useExecutorHook({ ...executorProps, deviceInitializer });
+  if (!state) return null;
+
+  const DeviceInitializerComponent = deviceInitializer.component;
 
   switch (state.phase) {
     case "deviceConnection":
@@ -75,12 +75,9 @@ export function DeviceIntentExecutor<
       );
     case "deviceInitialization":
       return (
-        <DeviceContextInitializerComponent
+        <DeviceInitializerComponent
+          jobState={state.jobState}
           connectionResult={state.connectionResult}
-          deviceInitializationInput={state.deviceInitializationInput}
-          onContextInitialized={state.onContextInitialized}
-          onDeviceDisconnected={state.onDeviceDisconnected}
-          config={initializerConfig}
           onClose={state.onClose}
         />
       );

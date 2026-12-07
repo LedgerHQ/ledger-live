@@ -15,11 +15,21 @@ const LOG_TYPE = "DIEStateMachine";
 
 // ---- Listener types ----
 
-export type StateMachineListeners<JobState, Input, ExtraProps, Result = undefined> = {
+export type StateMachineListeners<
+  JobState,
+  Input,
+  ExtraProps,
+  Result = undefined,
+  InitJobState = unknown,
+> = {
   /**
    * Called when the executor state changes.
    */
   onExecutorStateChanged: (executorState: ExecutorState) => void;
+  /**
+   * Called when the device initializer's job emits a new value.
+   */
+  onDeviceInitializerJobStateChanged: (jobState: InitJobState) => void;
   /**
    * Called when the job Observable emits a new value.
    */
@@ -37,10 +47,20 @@ export type StateMachineListeners<JobState, Input, ExtraProps, Result = undefine
   onIntentJobError: (intent: Intent<JobState, Input, ExtraProps, Result>, error: unknown) => void;
 };
 
+/**
+ * Runs the device initializer's job, with the executor's current
+ * `deviceInitializationInput` already bound.
+ */
+export type DeviceInitializerRunner<InitJobState> = (params: {
+  deviceConnectionResult: DeviceConnectionResult;
+  onResult: (context: DeviceExtractedContext) => void;
+}) => Observable<InitJobState>;
+
 // ---- Internal machine types ----
 
-type MachineContext<JobState, Input, ExtraProps, Result> = {
-  listeners: StateMachineListeners<JobState, Input, ExtraProps, Result>;
+type MachineContext<JobState, Input, ExtraProps, Result, InitJobState> = {
+  listeners: StateMachineListeners<JobState, Input, ExtraProps, Result, InitJobState>;
+  runDeviceInitializer: DeviceInitializerRunner<InitJobState>;
   deviceConnectionParams: DeviceConnectionParams;
   currentIntent: Intent<JobState, Input, ExtraProps, Result>;
   deviceConnectionResult: DeviceConnectionResult | null;
@@ -48,8 +68,8 @@ type MachineContext<JobState, Input, ExtraProps, Result> = {
   error: unknown;
 };
 
-function notifyJobError<JobState, Input, ExtraProps, Result>(
-  context: MachineContext<JobState, Input, ExtraProps, Result>,
+function notifyJobError<JobState, Input, ExtraProps, Result, InitJobState>(
+  context: MachineContext<JobState, Input, ExtraProps, Result, InitJobState>,
   error: unknown,
 ): void {
   context.currentIntent.onJobError?.(error);
@@ -59,16 +79,23 @@ function notifyJobError<JobState, Input, ExtraProps, Result>(
 type MachineEvent<JobState, Input, ExtraProps, Result> =
   | { type: "DEVICE_CONNECTED"; result: DeviceConnectionResult }
   | { type: "DEVICE_INITIALIZED"; context: DeviceExtractedContext }
-  | { type: "DEVICE_DISCONNECTED"; error?: unknown }
+  | { type: "DEVICE_DISCONNECTED" }
   | { type: "RETRY" }
   | { type: "SET_INTENT"; intent: Intent<JobState, Input, ExtraProps, Result> }
   | { type: "REINITIALIZE" }
   | { type: "STOP_INTENT" };
 
-type MachineInput<JobState, Input, ExtraProps, Result> = {
+type MachineInput<JobState, Input, ExtraProps, Result, InitJobState> = {
   deviceConnectionParams: DeviceConnectionParams;
   intent: Intent<JobState, Input, ExtraProps, Result>;
-  listeners: StateMachineListeners<JobState, Input, ExtraProps, Result>;
+  runDeviceInitializer: DeviceInitializerRunner<InitJobState>;
+  listeners: StateMachineListeners<JobState, Input, ExtraProps, Result, InitJobState>;
+};
+
+type DeviceInitializerInvokeInput<InitJobState> = {
+  run: DeviceInitializerRunner<InitJobState>;
+  deviceConnectionResult: DeviceConnectionResult;
+  onResult: (context: DeviceExtractedContext) => void;
 };
 
 type JobInvokeInput<JobState, Input, Result> = {
@@ -86,15 +113,22 @@ type JobInvokeInput<JobState, Input, Result> = {
 
 // ---- Machine factory ----
 
-function createExecutorMachine<JobState, Input, ExtraProps, Result>() {
+function createExecutorMachine<JobState, Input, ExtraProps, Result, InitJobState>() {
   /** @xstate-layout N4IgpgJg5mDOIC5QBEwDcCWBjMBJAdgC5hECiAHmFgK6ED2ATgHQTrZgDCd++VhG3AMTJSANVwdSAfQ4B5AHLzSHACqlkAbQAMAXUSgADnVgZ+3fSHKIAjNYAcAVibWAbHZcBmAOxeAnG60HOwAaEABPGy1rJg8PXzsAJi0PawAWa18vVIcAXxzQ1EwcAmIyShp6ZlYisGQMWCxuXixiCEEAJVIVdoBNbT0kECMTM3wLKwQ7XyctVPTfeKSEjwcvUIiEBJcmTN9vVJd7VK1HXPyQQvYSkkIKKlpGFjZi-FMMAEMAGwwAL3fR4RiCTSXDyXAqXAAQQAMrgAFrqfoWYZvcyDCa2KbOWIOFy+E7WBJTELhRAuLweJiHdyrDx2OmJXx5ArPPBEG53CqPapXV78L6-f4CfCCADKXSkoLU8hUSMGKNG4xsc0pKwcvlSCWsDlxuvWiFiqSYDi05JSXgSRLs1uZF1Z1zK90qTxqBDeAr+AJE4kkUmQuFFckUyjUml0yOMqLG6MQ9KNCXShw8S2sXgc+oQOKps0ceLs2QcydtlxepVu5QeVXtfI+309wo6pFB4KhsIRcsMkcVMYQ2uslKSmo8qS8ZsJGeWlNSvgSXgydkCppHCWL1bLnMrTAw7MdFQbEG4YC3+DQdAA1keS2z1xXndub07hQht6esELuP0O0Mu8Klb3B0wI6xAs2RTPYaykr2theEws6jqkjjWi4lorucV4OuWTqPPeHK3g2YAMAwjwGJ8-wAGaMAAtkw6E7phXLMDhu60E+L50G+oyfuG8o-mioATBS2wuFolralMLguOkqQZnO2yTvODj2MsWhMmha64VhjF0RuXpAr6-qBgoSiqIi3GdiMv49nGsGJv2KZZL4GZBL4MSjvYyaSaaUyrq62m3thfmPkI4oqJKMqkDKX4KpZ-GIPE2yBKO+bxOqWg+Bm+bbCaWSJHY9jTISPm8g+DHHiVLHBSosgAAphdKspmd+Fl8ZYNhagksEZA4CS7NkwkQRs1iBNERLpN1SSpssLhFaWGmlUx9EVSKnTNhCMLwqQUW8dGsUIH4lJTCaHhaMkCwOJqGUHMaaXzMlqaHDN15zZuC2kIRjCNt0fSNdFLUCYSVJuFscTZWkCQZkN5JMHlLjnRJM5ePSHiPRhOkBeu70MGKEpShFDUDOZUZ-u4diwTDUSWtMQTSZBkMwTDcN4rO9JnCyvnlXe2mY42q2thtW3NTtrWZpkziIV4KnUohTnpM45JpRLWQmtNans89d4QJ8YDY6FuORT921-mkriA9qebuP2I4Q7YTg+GmiTCXiqQrCjgXzZr2vesCfoBkGxmhgLRM9q4TgrESmRzEkqz5hDs5aNDI74isUxzCprsc9hHs82Ca1tptBuC0bJrRCqzupo4UkkhsimkxSo6ZHiUQrKkeTnPgdCsPAgy0RnDARoXwepjE3VTFkmqJTHkEALT2Ns9JbLYImuKOyzp+r3KslwPB8DFTVB7ttgLIBPgpArc4Lum0-xDsik6v4d9xJ4a-Mc6PI4HUDRNHwkD9-vwuZUwG6w5VgajpIjDMR8th2BPvmLUhw0rP0Wq-as7o6zviFr9IWGIExCXVLiaBEtNQuAzKBWCc5Yh4iyNqC0LdVbFXXlpDmu9MFGwyPHaYPg5jQOOgcGSiRjSxEEWDCWWxEFo0YRyTGv9uy7ViB1K0zsfAJFxISDUMlYiAWQgrPY7gVjIzobNF+mctbSN3tg-szgRKzj2EENM0xY4SxiAmBCCEL7Jn0WzehRitJoAFBAWQBgCLoNMX9RA05bZagpMkbwyQtQZUUjfNy-ZtTJBtK3IAA */
   return setup({
     types: {
-      context: {} as MachineContext<JobState, Input, ExtraProps, Result>,
+      context: {} as MachineContext<JobState, Input, ExtraProps, Result, InitJobState>,
       events: {} as MachineEvent<JobState, Input, ExtraProps, Result>,
-      input: {} as MachineInput<JobState, Input, ExtraProps, Result>,
+      input: {} as MachineInput<JobState, Input, ExtraProps, Result, InitJobState>,
     },
     actors: {
+      executeDeviceInitializer: fromObservable(
+        ({ input }: { input: DeviceInitializerInvokeInput<InitJobState> }) =>
+          input.run({
+            deviceConnectionResult: input.deviceConnectionResult,
+            onResult: input.onResult,
+          }),
+      ),
       executeJob: fromObservable(({ input }: { input: JobInvokeInput<JobState, Input, Result> }) =>
         input.job({
           deviceConnectionResult: input.deviceConnectionResult,
@@ -123,6 +157,7 @@ function createExecutorMachine<JobState, Input, ExtraProps, Result>() {
     initial: "deviceConnection",
     context: ({ input }) => ({
       listeners: input.listeners,
+      runDeviceInitializer: input.runDeviceInitializer,
       deviceConnectionParams: input.deviceConnectionParams,
       currentIntent: input.intent,
       deviceConnectionResult: null,
@@ -163,6 +198,34 @@ function createExecutorMachine<JobState, Input, ExtraProps, Result>() {
             connectionResult: context.deviceConnectionResult!,
           });
         },
+        invoke: {
+          src: "executeDeviceInitializer",
+          input: ({ context, self }) => ({
+            run: context.runDeviceInitializer,
+            deviceConnectionResult: context.deviceConnectionResult!,
+            onResult: (deviceContext: DeviceExtractedContext) =>
+              self.send({ type: "DEVICE_INITIALIZED", context: deviceContext }),
+          }),
+          onSnapshot: {
+            actions: ({ event, context }) => {
+              const jobState = event.snapshot.context;
+              if (jobState !== undefined) {
+                context.listeners.onDeviceInitializerJobStateChanged(jobState);
+              }
+            },
+          },
+          onError: [
+            {
+              guard: ({ event }) => isDeviceDisconnectedError(event.error),
+              target: "deviceDisconnected",
+              actions: ["notifyDeviceDisconnected", "resetConnection"],
+            },
+            {
+              target: "invalidOperation",
+              actions: assign({ error: ({ event }) => event.error }),
+            },
+          ],
+        },
         on: {
           DEVICE_INITIALIZED: {
             target: "intentExecution",
@@ -179,6 +242,7 @@ function createExecutorMachine<JobState, Input, ExtraProps, Result>() {
           },
           REINITIALIZE: {
             target: "deviceInitialization",
+            reenter: true,
             actions: assign({
               deviceExtractedContext: () => null,
               error: () => null,
@@ -193,7 +257,7 @@ function createExecutorMachine<JobState, Input, ExtraProps, Result>() {
           });
           context.listeners.onExecutorStateChanged({
             type: "executingIntent",
-            // Set by the `DEVICE_INITIALIZED` action; non-null when this state is entered.
+            // Set by the device initializer's result; non-null when this state is entered.
             connectionResult: context.deviceConnectionResult!,
             extractedContext: context.deviceExtractedContext!,
           });
@@ -356,8 +420,7 @@ function createExecutorMachine<JobState, Input, ExtraProps, Result>() {
 export interface DeviceIntentExecutorStateMachine<JobState, Input, ExtraProps, Result = undefined> {
   start(): void;
   deviceConnected(result: DeviceConnectionResult): void;
-  deviceContextInitialized(context: DeviceExtractedContext): void;
-  deviceDisconnected(error?: unknown): void;
+  deviceDisconnected(): void;
   retry(): void;
   setIntent(intent: Intent<JobState, Input, ExtraProps, Result>): void;
   reinitialize(): void;
@@ -370,10 +433,12 @@ export type StateMachineConstructor<
   Input,
   ExtraProps,
   Result = undefined,
+  InitJobState = unknown,
 > = new (params: {
   deviceConnectionParams: DeviceConnectionParams;
   intent: Intent<JobState, Input, ExtraProps, Result>;
-  listeners: StateMachineListeners<JobState, Input, ExtraProps, Result>;
+  runDeviceInitializer: DeviceInitializerRunner<InitJobState>;
+  listeners: StateMachineListeners<JobState, Input, ExtraProps, Result, InitJobState>;
 }) => DeviceIntentExecutorStateMachine<JobState, Input, ExtraProps, Result>;
 
 // ---- Default implementation ----
@@ -383,6 +448,7 @@ export class DefaultDeviceIntentExecutorStateMachine<
   Input,
   ExtraProps,
   Result = undefined,
+  InitJobState = unknown,
 > implements DeviceIntentExecutorStateMachine<JobState, Input, ExtraProps, Result> {
   private readonly actor;
   private hasStarted = false;
@@ -390,9 +456,10 @@ export class DefaultDeviceIntentExecutorStateMachine<
   constructor(params: {
     deviceConnectionParams: DeviceConnectionParams;
     intent: Intent<JobState, Input, ExtraProps, Result>;
-    listeners: StateMachineListeners<JobState, Input, ExtraProps, Result>;
+    runDeviceInitializer: DeviceInitializerRunner<InitJobState>;
+    listeners: StateMachineListeners<JobState, Input, ExtraProps, Result, InitJobState>;
   }) {
-    const machine = createExecutorMachine<JobState, Input, ExtraProps, Result>();
+    const machine = createExecutorMachine<JobState, Input, ExtraProps, Result, InitJobState>();
     this.actor = createActor(machine, { input: params });
   }
 
@@ -412,14 +479,9 @@ export class DefaultDeviceIntentExecutorStateMachine<
     this.actor.send({ type: "DEVICE_CONNECTED", result });
   }
 
-  deviceContextInitialized(context: DeviceExtractedContext): void {
-    log(LOG_TYPE, "event: deviceContextInitialized", context);
-    this.actor.send({ type: "DEVICE_INITIALIZED", context });
-  }
-
-  deviceDisconnected(error?: unknown): void {
+  deviceDisconnected(): void {
     log(LOG_TYPE, "event: deviceDisconnected");
-    this.actor.send({ type: "DEVICE_DISCONNECTED", error });
+    this.actor.send({ type: "DEVICE_DISCONNECTED" });
   }
 
   retry(): void {

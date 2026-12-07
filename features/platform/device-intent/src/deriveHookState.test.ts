@@ -1,11 +1,6 @@
 import type { ExecutorState } from "./executor";
 import { deriveHookState, type DeriveHookStateParams } from "./deriveHookState";
-import {
-  defaultDeviceInitializationInput,
-  makeConnectionResult,
-  makeExtractedContext,
-  type MockDeviceInitializationInput,
-} from "./__tests__/test-utils";
+import { makeConnectionResult, makeExtractedContext } from "./__tests__/test-utils";
 
 const noop = () => {};
 
@@ -16,19 +11,17 @@ const defaultDevice = defaultConnectionResult.connectedDevice;
 const DummyComponent = () => null;
 
 function makeParams(
-  overrides: Partial<DeriveHookStateParams<unknown, unknown, MockDeviceInitializationInput>> = {},
-): DeriveHookStateParams<unknown, unknown, MockDeviceInitializationInput> {
+  overrides: Partial<DeriveHookStateParams<unknown, unknown, unknown>> = {},
+): DeriveHookStateParams<unknown, unknown, unknown> {
   return {
     deviceConnectionParams: { acceptedDeviceModelIds: [] },
-    deviceInitializationInput: defaultDeviceInitializationInput,
     connectionResult: defaultConnectionResult,
+    latestDeviceInitializerJobState: undefined,
     latestJobState: undefined,
     intentComponent: DummyComponent,
     intentComponentExtraProps: undefined,
     lastIntentSnapshot: null,
     onConnected: noop,
-    onContextInitialized: noop,
-    onDeviceDisconnected: noop,
     onRetry: noop,
     onUserCancel: noop,
     ...overrides,
@@ -73,15 +66,12 @@ describe("deriveHookState", () => {
     });
   });
 
-  it("maps initializingDeviceContext to deviceInitialization phase with connectionResult and onClose", () => {
-    const onContextInitialized = jest.fn();
-    const onDeviceDisconnected = jest.fn();
+  it("maps initializingDeviceContext to deviceInitialization phase with connectionResult, the initializer job state and onClose", () => {
     const onUserCancel = jest.fn();
+    const latestDeviceInitializerJobState = { step: "opening app" };
     const params = makeParams({
       connectionResult: defaultConnectionResult,
-      deviceInitializationInput: defaultDeviceInitializationInput,
-      onContextInitialized,
-      onDeviceDisconnected,
+      latestDeviceInitializerJobState,
       onUserCancel,
     });
     const state: ExecutorState = {
@@ -94,9 +84,7 @@ describe("deriveHookState", () => {
     expect(result).toEqual({
       phase: "deviceInitialization",
       connectionResult: defaultConnectionResult,
-      deviceInitializationInput: defaultDeviceInitializationInput,
-      onContextInitialized,
-      onDeviceDisconnected,
+      jobState: latestDeviceInitializerJobState,
       onClose: onUserCancel,
     });
   });

@@ -12,8 +12,6 @@ import type { ConnectAppDAState } from "../ConnectApp/types";
 import type { ConnectAppDASnapshotHandler } from "./ConnectAppEventHandler";
 import type { EnsureAppReadyState } from "./state";
 
-export type { ConnectAppDASnapshotHandler } from "./ConnectAppEventHandler";
-
 export type StateEmitter = Pick<Observer<EnsureAppReadyState>, "next">;
 
 export type ConnectAppDeviceActionExecutor = Pick<ConnectAppDeviceAction, "_execute">;

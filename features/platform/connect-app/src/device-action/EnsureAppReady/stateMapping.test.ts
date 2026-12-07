@@ -16,8 +16,7 @@ import {
   UnsupportedFirmwareDAError,
   UserInteractionRequired,
 } from "@ledgerhq/device-management-kit";
-import { StatusCodes } from "@ledgerhq/hw-transport";
-import { DeviceModelId as LedgerDeviceModelId } from "@ledgerhq/types-devices";
+import { LedgerDeviceModelId } from "../../config/ledgerDeviceModelId";
 import type {
   ConnectAppDAError,
   ConnectAppDARequiredInteraction,
@@ -576,7 +575,7 @@ describe("mapConnectAppDAErrorStatus", () => {
       new Error("Ledger device: Locked device (0x5515)"),
       {
         name: "LockedDeviceError",
-        statusCode: StatusCodes.LOCKED_DEVICE,
+        statusCode: 0x5515,
         statusText: "LOCKED_DEVICE",
       },
     ) as unknown as ConnectAppDAError;

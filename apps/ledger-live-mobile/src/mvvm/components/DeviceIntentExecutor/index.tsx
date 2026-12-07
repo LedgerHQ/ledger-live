@@ -2,19 +2,21 @@ import {
   type DeviceIntentExecutorProps,
   type ExecutorPlatformConfiguration,
 } from "@features/platform-device-intent";
+import type { EnsureAppReadyState } from "@ledgerhq/live-dmk-shared";
 import { DeviceIntentExecutor as BaseDeviceIntentExecutor } from "@features/platform-device-intent/react";
 import type { DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import { DeviceIntentExecutorHeaderContext } from "@ledgerhq/live-dmk-shared/react";
 import { BottomSheetHeader, BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
-import React from "react";
+import React, { useMemo } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DeviceDisconnected } from "./components/DeviceDisconnected";
 import { IntentError } from "./components/IntentError";
 import { InvalidOperation } from "./components/InvalidOperation";
 import Connection from "./Connection";
-import ContextInitializer, { InitializerConfig } from "./ContextInitializer";
+import type { InitializerConfig } from "./ContextInitializer";
+import { useDeviceInitializer } from "./ContextInitializer/useDeviceInitializer";
 import {
   DeviceIntentTrackingProvider,
   type DeviceIntentTrackingProperties,
@@ -53,14 +55,6 @@ type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
   onDeviceSheetDismissed?: () => void;
 };
 
-const platformConfig: ExecutorPlatformConfiguration<InitializationInput, InitializerConfig> = {
-  DeviceConnectionComponent: Connection,
-  DeviceContextInitializerComponent: ContextInitializer,
-  DeviceDisconnectedComponent: DeviceDisconnected,
-  IntentErrorComponent: IntentError,
-  InvalidOperationComponent: InvalidOperation,
-};
-
 /**
  * LWM wrapper around `@features/platform-device-intent`'s `DeviceIntentExecutor`.
  */
@@ -80,6 +74,23 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
     onHeaderClosePressed,
     onBackdropPress,
   } = useDeviceIntentExecutorViewModel(executorProps);
+  const { initializerConfig, ...baseExecutorProps } = wrappedProps;
+  const deviceInitializer = useDeviceInitializer({
+    reportFailure: trackingContextValue.reportFailure,
+    initializerConfig,
+  });
+  const platformConfig = useMemo<
+    ExecutorPlatformConfiguration<InitializationInput, EnsureAppReadyState>
+  >(
+    () => ({
+      DeviceConnectionComponent: Connection,
+      deviceInitializer,
+      DeviceDisconnectedComponent: DeviceDisconnected,
+      IntentErrorComponent: IntentError,
+      InvalidOperationComponent: InvalidOperation,
+    }),
+    [deviceInitializer],
+  );
 
   return (
     <QueuedBottomSheet
@@ -101,11 +112,7 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
             showsVerticalScrollIndicator={false}
           >
             {!hasHeaderOverride && <BottomSheetHeader density="expanded" />}
-            <BaseDeviceIntentExecutor
-              {...wrappedProps}
-              platformConfig={platformConfig}
-              initializerConfig={wrappedProps.initializerConfig}
-            />
+            <BaseDeviceIntentExecutor {...baseExecutorProps} platformConfig={platformConfig} />
           </BottomSheetScrollView>
         </DeviceIntentExecutorHeaderContext.Provider>
       </DeviceIntentTrackingProvider>

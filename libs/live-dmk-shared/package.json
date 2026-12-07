@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@domain/entity-client-identity": "workspace:*",
+    "@features/platform-connect-app": "workspace:*",
     "@ledgerhq/context-module": "catalog:",
     "@ledgerhq/device-transport-kit-mockserver": "catalog:",
     "@ledgerhq/device-transport-kit-speculos": "catalog:",
@@ -36,12 +37,10 @@
     "@ledgerhq/types-devices": "workspace:^",
     "@noble/hashes": "catalog:",
     "purify-ts": "^2.1.0",
-    "semver": "catalog:",
     "xstate": "catalog:"
   },
   "devDependencies": {
     "@types/react": "catalog:",
-    "@types/semver": "catalog:",
     "@ledgerhq/device-management-kit": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@swc/core": "catalog:",

@@ -1,9 +1,10 @@
-import React from "react";
-import type { DeviceContextInitializerComponent } from "@features/platform-device-intent";
+import type { DeviceInitializerPlatformDefinition } from "@features/platform-device-intent";
 import type { EnsureAppReadyUseCaseDependencies } from "@ledgerhq/live-common/device/use-cases/ensureAppReady/ensureAppReadyUseCase";
+import { LoadingStateType, type EnsureAppReadyState } from "@ledgerhq/live-dmk-shared";
+import React, { useMemo } from "react";
 import type { InitializationInput } from "../types";
 import { ContextInitializerView } from "./ContextInitializerView";
-import { useContextInitializerViewModel } from "./useContextInitializerViewModel";
+import { buildInitializerDevice } from "./utils/buildInitializerDevice";
 
 export type InitializerConfig =
   | {
@@ -11,26 +12,17 @@ export type InitializerConfig =
     }
   | undefined;
 
-const ContextInitializer: DeviceContextInitializerComponent<
-  InitializationInput,
-  InitializerConfig
-> = ({
-  connectionResult,
-  deviceInitializationInput,
-  onContextInitialized,
-  onDeviceDisconnected,
-  config,
-  onClose,
-}) => {
-  const { state, device } = useContextInitializerViewModel({
-    connectionResult,
-    deviceInitializationInput,
-    onContextInitialized,
-    onDeviceDisconnected,
-    dependencies: config?.dependencies,
-  });
+const LOADING_STATE: EnsureAppReadyState = { type: LoadingStateType.Loading };
 
-  return <ContextInitializerView state={state} device={device} onCancel={onClose} />;
+const ContextInitializer: DeviceInitializerPlatformDefinition<
+  EnsureAppReadyState,
+  InitializationInput
+>["component"] = ({ jobState, connectionResult, onClose }) => {
+  const device = useMemo(() => buildInitializerDevice(connectionResult), [connectionResult]);
+
+  return (
+    <ContextInitializerView state={jobState ?? LOADING_STATE} device={device} onCancel={onClose} />
+  );
 };
 
 export default ContextInitializer;

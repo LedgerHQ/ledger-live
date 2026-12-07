@@ -14,7 +14,7 @@ import {
   LoadingStateType,
   RetryableStateType,
   type EnsureAppReadyState,
-} from "../device-action/EnsureAppReady/state";
+} from "@features/platform-connect-app";
 import {
   ConnectNewDeviceUIStateTypes,
   type ConnectNewDeviceUIState,

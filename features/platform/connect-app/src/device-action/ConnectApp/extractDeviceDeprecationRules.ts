@@ -8,7 +8,7 @@ import type {
 } from "./types";
 
 import type { DeviceModelId as DMKDeviceModelId } from "@ledgerhq/device-management-kit";
-import type { DeviceModelId as LLDeviceModelId } from "@ledgerhq/types-devices";
+import type { LedgerDeviceModelId as LLDeviceModelId } from "../../config/ledgerDeviceModelId";
 
 /**
  * Extracts UI deprecation rules for the connected device.

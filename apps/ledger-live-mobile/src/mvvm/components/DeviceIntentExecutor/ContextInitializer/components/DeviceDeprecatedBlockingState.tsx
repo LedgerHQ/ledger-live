@@ -1,5 +1,5 @@
 import React from "react";
-import { getDeviceModel } from "@ledgerhq/devices";
+import { DeviceModelId, getDeviceModel } from "@ledgerhq/devices";
 import { BlockingStateType, type EnsureAppReadyState } from "@ledgerhq/live-dmk-shared";
 import {
   DeviceDeprecationScreen,
@@ -57,7 +57,7 @@ export function DeviceDeprecatedBlockingState({
         onContinue={() => undefined}
         onLearnMore={handleLearnMore}
         onUpgrade={handleUpgrade}
-        productName={getDeviceModel(decision.deviceModelId).productName}
+        productName={getDeviceModel(DeviceModelId[decision.deviceModelId]).productName}
         screenName={DeviceDeprecationScreens.errorScreen}
       />
     </>

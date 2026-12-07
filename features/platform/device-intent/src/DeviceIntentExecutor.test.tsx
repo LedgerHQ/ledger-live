@@ -21,7 +21,7 @@
  * **Unit tests (mocked hook)**
  * Inject a mock useExecutorHook to return a specific phase state, verifying
  * the component's rendering logic in isolation:
- *   - Hook is called with the correct props (platformConfig and useExecutorHook excluded)
+ *   - Hook is called with the executor props and the device initializer
  *   - Each phase renders the correct platform component with the right props
  *   - Null hook return → renders nothing
  *   - Idle phase with/without lastIntentSnapshot
@@ -29,8 +29,8 @@
 
 import React from "react";
 import { render, screen, act } from "@testing-library/react";
-import { NEVER, of } from "rxjs";
-import type { DeviceConnectionResult, DeviceExtractedContext } from "./core";
+import { NEVER, Observable, of } from "rxjs";
+import type { DeviceConnectionResult, DeviceInitializerPlatformDefinition } from "./core";
 import type { DeviceIntentExecutorProps, ExecutorPlatformConfiguration } from "./executor";
 import type { DeviceIntentExecutorHookState } from "./useDeviceIntentExecutor";
 import { DeviceIntentExecutor } from "./DeviceIntentExecutor";
@@ -88,22 +88,14 @@ const AutoConnectingComponent: React.FC<{
   return <div data-testid="auto-connection" />;
 };
 
+type InitializerJobState = { initialize: () => void };
+
 const InitializerComponent: React.FC<{
-  onContextInitialized: (ctx: DeviceExtractedContext) => void;
+  jobState: InitializerJobState | undefined;
   onClose: () => void;
-}> = ({ onContextInitialized, onClose }) => (
+}> = ({ jobState, onClose }) => (
   <div>
-    <button
-      data-testid="initializer"
-      onClick={() =>
-        onContextInitialized({
-          currentOsVersion: "2.0.0",
-          osUpdateAvailable: false,
-          currentAppName: "Ethereum",
-          currentAppVersion: "1.10.0",
-        })
-      }
-    >
+    <button data-testid="initializer" onClick={() => jobState?.initialize()}>
       Initialize
     </button>
     <button data-testid="initializer-close" onClick={onClose}>
@@ -111,6 +103,26 @@ const InitializerComponent: React.FC<{
     </button>
   </div>
 );
+
+const deviceInitializer: DeviceInitializerPlatformDefinition<
+  InitializerJobState,
+  MockDeviceInitializationInput
+> = {
+  label: "test-initializer",
+  job: ({ onResult }) =>
+    new Observable<InitializerJobState>(subscriber => {
+      subscriber.next({
+        initialize: () =>
+          onResult({
+            currentOsVersion: "2.0.0",
+            osUpdateAvailable: false,
+            currentAppName: "Ethereum",
+            currentAppVersion: "1.10.0",
+          }),
+      });
+    }),
+  component: InitializerComponent,
+};
 
 const DeviceDisconnectedComponent: React.FC<{
   device: DeviceConnectionResult["connectedDevice"];
@@ -151,9 +163,12 @@ const InvalidOperationComponent: React.FC<{ error: unknown; onClose: () => void 
   </button>
 );
 
-const platformConfig: ExecutorPlatformConfiguration<MockDeviceInitializationInput> = {
+const platformConfig: ExecutorPlatformConfiguration<
+  MockDeviceInitializationInput,
+  InitializerJobState
+> = {
   DeviceConnectionComponent: ConnectionComponent,
-  DeviceContextInitializerComponent: InitializerComponent,
+  deviceInitializer,
   DeviceDisconnectedComponent,
   IntentErrorComponent,
   InvalidOperationComponent,
@@ -165,7 +180,7 @@ type TestProps = DeviceIntentExecutorProps<
   unknown,
   MockDeviceInitializationInput
 > & {
-  platformConfig: ExecutorPlatformConfiguration<MockDeviceInitializationInput>;
+  platformConfig: ExecutorPlatformConfiguration<MockDeviceInitializationInput, InitializerJobState>;
 };
 
 function makeProps(overrides: Partial<TestProps> = {}): TestProps {
@@ -246,27 +261,26 @@ type UnitTestProps = DeviceIntentExecutorProps<
   unknown,
   MockDeviceInitializationInput
 > & {
-  platformConfig: ExecutorPlatformConfiguration<MockDeviceInitializationInput>;
+  platformConfig: ExecutorPlatformConfiguration<MockDeviceInitializationInput, unknown>;
   useExecutorHook: jest.Mock;
 };
 
 function makeMockPlatformConfig() {
   return {
     DeviceConnectionComponent: jest.fn(() => <div data-testid="connection" />),
-    DeviceContextInitializerComponent: jest.fn(() => <div data-testid="initializer" />),
+    deviceInitializer: {
+      label: "test-initializer",
+      job: () => NEVER,
+      component: jest.fn(() => <div data-testid="initializer" />),
+    },
     DeviceDisconnectedComponent: jest.fn(() => <div data-testid="device-disconnected" />),
     IntentErrorComponent: jest.fn(() => <div data-testid="intent-error" />),
     InvalidOperationComponent: jest.fn(() => <div data-testid="invalid-operation" />),
-  } satisfies ExecutorPlatformConfiguration<MockDeviceInitializationInput>;
+  } satisfies ExecutorPlatformConfiguration<MockDeviceInitializationInput, unknown>;
 }
 
 function makeUnitProps(
-  hookReturn: DeviceIntentExecutorHookState<
-    unknown,
-    unknown,
-    unknown,
-    MockDeviceInitializationInput
-  > | null,
+  hookReturn: DeviceIntentExecutorHookState<unknown, unknown, unknown, unknown> | null,
   overrides: Partial<UnitTestProps> = {},
 ): UnitTestProps {
   return {
@@ -281,14 +295,14 @@ function makeUnitProps(
     enabled: true,
     onUserCancel: jest.fn(),
     cancelIntentRequestId: undefined,
-    platformConfig,
+    platformConfig: makeMockPlatformConfig(),
     useExecutorHook: jest.fn(() => hookReturn),
     ...overrides,
   };
 }
 
 describe("DeviceIntentExecutor (unit)", () => {
-  it("calls the injected hook with the executor props (excluding platformConfig and useExecutorHook)", () => {
+  it("calls the injected hook with the executor props and the device initializer", () => {
     const mockHook = jest.fn(() => null);
     const intent = makeIntent();
     const onExecutorStateChanged = jest.fn();
@@ -328,6 +342,7 @@ describe("DeviceIntentExecutor (unit)", () => {
       enabled: true,
       onUserCancel,
       cancelIntentRequestId: undefined,
+      deviceInitializer,
     });
   });
 
@@ -383,19 +398,16 @@ describe("DeviceIntentExecutor (unit)", () => {
   });
 
   describe("deviceInitialization phase", () => {
-    it("renders DeviceContextInitializerComponent with the correct props", () => {
+    it("renders the device initializer component with the correct props", () => {
       const mockConfig = makeMockPlatformConfig();
       const connectionResult = makeConnectionResult();
-      const onContextInitialized = jest.fn();
-      const onDeviceDisconnected = jest.fn();
+      const jobState = { step: "opening app" };
       const onClose = jest.fn();
       const props = makeUnitProps(
         {
           phase: "deviceInitialization",
           connectionResult,
-          deviceInitializationInput: defaultDeviceInitializationInput,
-          onContextInitialized,
-          onDeviceDisconnected,
+          jobState,
           onClose,
         },
         { platformConfig: mockConfig },
@@ -403,14 +415,8 @@ describe("DeviceIntentExecutor (unit)", () => {
       render(<DeviceIntentExecutor {...props} />);
 
       expect(screen.getByTestId("initializer")).toBeTruthy();
-      expect(mockConfig.DeviceContextInitializerComponent).toHaveBeenCalledWith(
-        {
-          connectionResult,
-          deviceInitializationInput: defaultDeviceInitializationInput,
-          onContextInitialized,
-          onDeviceDisconnected,
-          onClose,
-        },
+      expect(mockConfig.deviceInitializer.component).toHaveBeenCalledWith(
+        { jobState, connectionResult, onClose },
         undefined,
       );
     });

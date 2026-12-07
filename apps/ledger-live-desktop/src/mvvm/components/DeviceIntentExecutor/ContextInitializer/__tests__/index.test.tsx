@@ -1,105 +1,92 @@
 import React from "react";
-import { LoadingStateType } from "@ledgerhq/live-dmk-shared";
-import type { EnsureAppReadyUseCaseDependencies } from "@ledgerhq/live-common/device/use-cases/ensureAppReady/ensureAppReadyUseCase";
 import { render } from "@testing-library/react";
+import type { DeviceConnectionResult } from "@features/platform-device-intent";
+import { DeviceModelId } from "@ledgerhq/types-devices";
+import { LoadingStateType, RetryableStateType } from "@ledgerhq/live-dmk-shared";
 import ContextInitializer from "..";
 import { ContextInitializerView } from "../ContextInitializerView";
-import { useContextInitializerViewModel } from "../useContextInitializerViewModel";
-import { connectionResult, deviceInitializationInput, initializerDevice } from "../testUtils";
-
-jest.mock("../useContextInitializerViewModel", () => ({
-  useContextInitializerViewModel: jest.fn(),
-}));
+import { buildInitializerDevice } from "../utils/buildInitializerDevice";
 
 jest.mock("../ContextInitializerView", () => ({
   ContextInitializerView: jest.fn(() => null),
 }));
 
-const mockedUseViewModel = jest.mocked(useContextInitializerViewModel);
+jest.mock("../utils/buildInitializerDevice", () => ({
+  buildInitializerDevice: jest.fn(),
+}));
+
 const mockedView = jest.mocked(ContextInitializerView);
+const mockedBuildInitializerDevice = jest.mocked(buildInitializerDevice);
+
+const connectionResult: DeviceConnectionResult = {
+  compatDeviceId: "device-id",
+  compatDeviceName: "Ledger Nano X",
+  compatDeviceWired: false,
+  connectedDevice: Object.create(null),
+  dmk: Object.create(null),
+  sessionId: "session-1",
+};
+
+const device = {
+  id: "device-id",
+  modelId: DeviceModelId.nanoX,
+  name: "Ledger Nano X",
+  productName: "Ledger Nano X",
+  wired: false,
+};
 
 describe("ContextInitializer", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedUseViewModel.mockReturnValue({
-      state: { type: LoadingStateType.Loading },
-      device: initializerDevice,
-    });
+    mockedBuildInitializerDevice.mockReturnValue(device);
   });
 
-  it("GIVEN no initializer config WHEN rendering THEN it passes initialization params to the view model", () => {
+  it("GIVEN a job state, WHEN it renders, THEN it should show that state for the connected device", () => {
     // GIVEN
-    const onContextInitialized = jest.fn();
-    const onDeviceDisconnected = jest.fn();
+    const jobState = { type: RetryableStateType.DeviceBusy, retry: jest.fn() } as const;
 
     // WHEN
     render(
       <ContextInitializer
+        jobState={jobState}
         connectionResult={connectionResult}
-        deviceInitializationInput={deviceInitializationInput}
-        onContextInitialized={onContextInitialized}
-        onDeviceDisconnected={onDeviceDisconnected}
         onClose={jest.fn()}
       />,
     );
 
     // THEN
-    expect(mockedUseViewModel).toHaveBeenCalledTimes(1);
-    expect(mockedUseViewModel).toHaveBeenCalledWith({
-      connectionResult,
-      deviceInitializationInput,
-      onContextInitialized,
-      onDeviceDisconnected,
-      dependencies: undefined,
-    });
+    expect(mockedBuildInitializerDevice).toHaveBeenCalledWith(connectionResult);
+    expect(mockedView.mock.calls[0][0]).toMatchObject({ state: jobState, device });
   });
 
-  it("GIVEN initializer config dependencies WHEN rendering THEN it forwards dependencies to the view model", () => {
-    // GIVEN
-    const onContextInitialized = jest.fn();
-    const onDeviceDisconnected = jest.fn();
-    const dependencies: Partial<EnsureAppReadyUseCaseDependencies> = {};
-
-    // WHEN
+  it("GIVEN no job state yet, WHEN it renders, THEN it should show the loading state", () => {
+    // GIVEN / WHEN
     render(
       <ContextInitializer
+        jobState={undefined}
         connectionResult={connectionResult}
-        deviceInitializationInput={deviceInitializationInput}
-        onContextInitialized={onContextInitialized}
-        onDeviceDisconnected={onDeviceDisconnected}
-        config={{ dependencies }}
         onClose={jest.fn()}
       />,
     );
 
     // THEN
-    expect(mockedUseViewModel).toHaveBeenCalledTimes(1);
-    expect(mockedUseViewModel).toHaveBeenCalledWith({
-      connectionResult,
-      deviceInitializationInput,
-      onContextInitialized,
-      onDeviceDisconnected,
-      dependencies,
-    });
+    expect(mockedView.mock.calls[0][0].state).toEqual({ type: LoadingStateType.Loading });
   });
 
-  it("GIVEN the executor close callback WHEN rendering THEN it forwards it as the view cancel callback", () => {
+  it("GIVEN an onClose prop, WHEN it renders, THEN it should pass it as the view onCancel prop", () => {
     // GIVEN
     const onClose = jest.fn();
 
     // WHEN
     render(
       <ContextInitializer
+        jobState={undefined}
         connectionResult={connectionResult}
-        deviceInitializationInput={deviceInitializationInput}
-        onContextInitialized={jest.fn()}
-        onDeviceDisconnected={jest.fn()}
         onClose={onClose}
       />,
     );
 
     // THEN
-    expect(mockedView).toHaveBeenCalledTimes(1);
     expect(mockedView.mock.calls[0][0].onCancel).toBe(onClose);
   });
 });

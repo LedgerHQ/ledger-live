@@ -131,11 +131,8 @@ export {
   isMockServerCompatDeviceId,
 } from "./mockServer/mockServerCompatDeviceId";
 
-export { ConnectAppDeviceAction } from "./device-action/ConnectApp/ConnectAppDeviceAction";
-export {
-  DeviceDeprecationError,
-  UserInteractionRequiredLL,
-} from "./device-action/ConnectApp/types";
+export { ConnectAppDeviceAction } from "@features/platform-connect-app";
+export { DeviceDeprecationError, UserInteractionRequiredLL } from "@features/platform-connect-app";
 export type {
   ConnectAppDerivation,
   ConnectAppDAOutput,
@@ -144,9 +141,9 @@ export type {
   ConnectAppDAIntermediateValue,
   ConnectAppDARequiredInteraction,
   ConnectAppDAState,
-} from "./device-action/ConnectApp/types";
-export { EnsureAppReadyDeviceAction } from "./device-action/EnsureAppReady/EnsureAppReadyDeviceAction";
-export { buildExtractedContext } from "./device-action/EnsureAppReady/stateMapping";
+} from "@features/platform-connect-app";
+export { EnsureAppReadyDeviceAction } from "@features/platform-connect-app";
+export { buildExtractedContext } from "@features/platform-connect-app";
 export type {
   EnsureAppReadyDAOutput,
   EnsureAppReadyDAInput,
@@ -154,7 +151,7 @@ export type {
   EnsureAppReadyDAIntermediateValue,
   EnsureAppReadyDeviceActionDependencies,
   ConnectAppDASnapshotHandler,
-} from "./device-action/EnsureAppReady/types";
+} from "@features/platform-connect-app";
 export {
   AppInteractionRequiredStateType,
   BlockingStateType,
@@ -163,15 +160,12 @@ export {
   isRetryableState,
   LoadingStateType,
   RetryableStateType,
-} from "./device-action/EnsureAppReady/state";
-export type {
-  EnsureAppReadyState,
-  DeviceExtractedContext,
-} from "./device-action/EnsureAppReady/state";
+} from "@features/platform-connect-app";
+export type { EnsureAppReadyState, DeviceExtractedContext } from "@features/platform-connect-app";
 export type {
   DeprecationPresentationDecision,
   DeprecationScreenKind,
-} from "./device-action/EnsureAppReady/deprecationPresentationTypes";
+} from "@features/platform-connect-app";
 export { PrepareConnectManagerDeviceAction } from "./device-action/PrepareConnectManager/PrepareConnectManagerDeviceAction";
 export type {
   PrepareConnectManagerDAOutput,
