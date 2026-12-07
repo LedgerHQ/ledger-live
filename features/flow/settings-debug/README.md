@@ -116,6 +116,8 @@ Features and flows tools, mobile only (from `./native`), take what the app owns 
 
 - `VideosTool`: `videoKeys` and `renderVideo({ videoKey, resizeMode })`. The app owns the video player and the video files.
 
+- `LottieTool`: `deviceModels`, `getAnimationKeys(modelId)` and `renderAnimation({ modelId, animationKey, theme })`. The app owns the Lottie player and the animation files.
+
 
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`

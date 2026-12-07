@@ -5409,6 +5409,15 @@
         "previous": "Previous video",
         "next": "Next video"
       },
+      "lottie": {
+        "showing": "Showing '{{animationKey}}'",
+        "deviceModel": "Device model",
+        "animationKey": "Animation key",
+        "light": "Light",
+        "dark": "Dark",
+        "previous": "Previous animation",
+        "next": "Next animation"
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",

@@ -24,3 +24,5 @@ export * from "./screens/TransactionsAlertsTool/TransactionsAlertsTool";
 export type * from "./screens/TransactionsAlertsTool/TransactionsAlertsTool.types";
 export * from "./screens/VideosTool/VideosTool";
 export type * from "./screens/VideosTool/VideosTool.types";
+export * from "./screens/LottieTool/LottieTool";
+export type * from "./screens/LottieTool/LottieTool.types";
