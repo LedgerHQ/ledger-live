@@ -8,7 +8,6 @@ import { useTheme as useLumenTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { getStackNavigationConfigV4 } from "LLM/components/Navigation/getStackNavigationConfigV4";
 import type { LumenNativeStackNavigationOptions } from "LLM/components/Navigation";
 import { ScreenName } from "~/const";
-import DebugBenchmarkQRStream from "~/screens/Settings/Debug/Broken/BenchmarkQRStream";
 import DebugConfiguration from "~/screens/Settings/Debug/Configuration";
 import DebugConnectivity, {
   connectivityHeaderOptions,
@@ -724,13 +723,6 @@ export default function SettingsNavigator() {
         options={{
           ...settingsNavConfig,
           title: t("settings.debug.entries.termsOfUse"),
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.BenchmarkQRStream}
-        component={DebugBenchmarkQRStream}
-        options={{
-          title: "Benchmark QRStream",
         }}
       />
       <Stack.Screen
