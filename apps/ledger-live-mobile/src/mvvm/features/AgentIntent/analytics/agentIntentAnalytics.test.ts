@@ -1,5 +1,8 @@
 import { track } from "@shared/analytics";
-import { AgentIntentCraftExpiredError } from "@features/platform-intent-agent-intent-sign";
+import {
+  AgentIntentCraftExpiredError,
+  AgentIntentRequestError,
+} from "@features/platform-intent-agent-intent-sign";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { agentIntents } from "~/mocks/agentIntent/data";
 import {
@@ -104,8 +107,26 @@ describe("trackSignResult", () => {
       { type: "refused", error: new UserRefusedOnDevice() },
       "device refused",
     ],
-    ["an expired craft", { type: "failed", error: new AgentIntentCraftExpiredError() }, "craft"],
-    ["another error", { type: "failed", error: new Error("boom") }, "device"],
+    [
+      "an expired craft",
+      { type: "failed", error: new AgentIntentCraftExpiredError(), stage: "sign" },
+      "craft",
+    ],
+    [
+      "a failed craft request",
+      { type: "failed", error: new AgentIntentRequestError({ kind: "network" }), stage: "craft" },
+      "craft",
+    ],
+    ["a device error", { type: "failed", error: new Error("boom"), stage: "sign" }, "device"],
+    [
+      "a failed submit request",
+      {
+        type: "failed",
+        error: new AgentIntentRequestError({ kind: "http", status: 502 }),
+        stage: "submit",
+      },
+      "broadcast",
+    ],
   ] as const)("should track %s", (_, result, errorSource) => {
     trackSignResult("send", result);
 
