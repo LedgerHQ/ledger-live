@@ -4,6 +4,25 @@ import { SettingsScrollView } from "@features/flow-settings/native";
 import RequiresBLE from "~/components/RequiresBLE";
 import BluetoothRequirementsDrawer from "~/components/RequiresBLE/BluetoothRequirementsDrawer";
 
+type RequirementsBannerProps = Readonly<{
+  state: ReturnType<typeof useBluetoothAndLocationViewModel>["bluetoothRequirementsState"];
+}>;
+
+function RequirementsBanner({ state }: RequirementsBannerProps) {
+  if (state === "all_respected") {
+    return (
+      <Banner
+        appearance="info"
+        title="We have all the permissions for the services and they are enabled ✅"
+      />
+    );
+  }
+  if (state === "unknown") {
+    return <Banner appearance="info" title="Unknwon state on permissions/services 🤷" />;
+  }
+  return <Banner appearance="error" title="Missing some permissions/services ..." />;
+}
+
 type SwitchRowProps = Readonly<{
   label: string;
   checked: boolean;
@@ -37,7 +56,7 @@ export function BluetoothAndLocationView({
   bluetoothRequirementsState,
   retryRequestOnIssue,
   cannotRetryRequest,
-}: ReturnType<typeof useBluetoothAndLocationViewModel>) {
+}: Readonly<ReturnType<typeof useBluetoothAndLocationViewModel>>) {
   return (
     <SettingsScrollView>
       <Box lx={{ paddingHorizontal: "s16", gap: "s16" }}>
@@ -70,16 +89,7 @@ export function BluetoothAndLocationView({
               retryRequestOnIssue={retryRequestOnIssue}
               cannotRetryRequest={cannotRetryRequest}
             />
-            {bluetoothRequirementsState === "all_respected" ? (
-              <Banner
-                appearance="info"
-                title="We have all the permissions for the services and they are enabled ✅"
-              />
-            ) : bluetoothRequirementsState === "unknown" ? (
-              <Banner appearance="info" title="Unknwon state on permissions/services 🤷" />
-            ) : (
-              <Banner appearance="error" title="Missing some permissions/services ..." />
-            )}
+            <RequirementsBanner state={bluetoothRequirementsState} />
           </>
         ) : (
           <RequiresBLE forceOpenSettingsOnErrorButton={openSettings}>

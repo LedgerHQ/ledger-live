@@ -12,7 +12,7 @@ const STATUS_COLOR = {
 export function NetworkToolView({
   description,
   checks,
-}: ReturnType<typeof useNetworkToolViewModel>) {
+}: Readonly<ReturnType<typeof useNetworkToolViewModel>>) {
   return (
     <Box lx={{ paddingHorizontal: "s16", gap: "s16" }}>
       <Banner appearance="info" title={description} />

@@ -8,7 +8,7 @@ export function StorageMigrationToolView({
   migrationStatus,
   statusAppearance,
   actions,
-}: ReturnType<typeof useStorageMigrationToolViewModel>) {
+}: Readonly<ReturnType<typeof useStorageMigrationToolViewModel>>) {
   return (
     <Box lx={{ paddingHorizontal: "s16", gap: "s24" }}>
       <Banner appearance="info" title={summary} />

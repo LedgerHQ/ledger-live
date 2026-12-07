@@ -16,7 +16,7 @@ type StateNodeViewProps = ReturnType<typeof useStateNodeViewModel> &
 export function StateNodeView({ rows, isNested, renderChildren }: StateNodeViewProps) {
   return (
     <Box>
-      {rows.map(({ rowPath, label, value, icon, children, onPress }) => {
+      {rows.map(({ rowPath, label, valueType, valueText, icon, children, onPress }) => {
         const Icon = ICONS[icon];
         return (
           <Box
@@ -38,13 +38,13 @@ export function StateNodeView({ rows, isNested, renderChildren }: StateNodeViewP
                 <Text typography="body2SemiBold" lx={{ color: "base" }}>
                   {label}
                 </Text>
-                {value !== undefined ? (
+                {valueText !== undefined ? (
                   <>
                     <Text typography="body3" lx={{ color: "muted" }}>
-                      {typeof value}
+                      {valueType}
                     </Text>
                     <Text typography="body2" selectable lx={{ color: "base" }}>
-                      {String(value)}
+                      {valueText}
                     </Text>
                   </>
                 ) : null}

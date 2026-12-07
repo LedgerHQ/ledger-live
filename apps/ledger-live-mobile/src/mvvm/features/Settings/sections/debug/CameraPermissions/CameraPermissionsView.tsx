@@ -14,7 +14,7 @@ export function CameraPermissionsView({
   isFocused,
   device,
   labels,
-}: ReturnType<typeof useCameraPermissionsViewModel>) {
+}: Readonly<ReturnType<typeof useCameraPermissionsViewModel>>) {
   const renderCameraContent = (permissionGranted: boolean | null) => {
     if (!permissionGranted) {
       return (

@@ -18,7 +18,7 @@ export function CrashesToolView({
   isHandledRendered,
   onRenderUnhandled,
   onRenderHandled,
-}: ReturnType<typeof useCrashesToolViewModel>) {
+}: Readonly<ReturnType<typeof useCrashesToolViewModel>>) {
   return (
     <>
       <Box lx={{ paddingHorizontal: "s16", gap: "s8" }}>

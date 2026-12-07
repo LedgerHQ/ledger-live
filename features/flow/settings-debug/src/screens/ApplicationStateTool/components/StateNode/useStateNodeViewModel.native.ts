@@ -9,6 +9,25 @@ export type StateNodeProps = Readonly<{
 
 export type StateRowIcon = "edit" | "empty" | "open" | "closed";
 
+function getRowIcon({
+  isObject,
+  isEmpty,
+  isOpen,
+}: Readonly<{ isObject: boolean; isEmpty: boolean; isOpen: boolean }>): StateRowIcon {
+  if (!isObject) return "edit";
+  if (isEmpty) return "empty";
+  return isOpen ? "open" : "closed";
+}
+
+function formatPrimitive(value: unknown): string | undefined {
+  const isPrimitive =
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "bigint";
+  return isPrimitive ? String(value) : undefined;
+}
+
 export function useStateNodeViewModel({ data, path, onEdit }: StateNodeProps) {
   const [openPaths, setOpenPaths] = useState<ReadonlySet<string>>(new Set());
 
@@ -24,18 +43,13 @@ export function useStateNodeViewModel({ data, path, onEdit }: StateNodeProps) {
     const value: unknown = Reflect.get(data as object, key);
     const isObject = typeof value === "object";
     const isOpen = openPaths.has(rowPath);
-    const icon: StateRowIcon = !isObject
-      ? "edit"
-      : isEmpty(value)
-        ? "empty"
-        : isOpen
-          ? "open"
-          : "closed";
+    const icon = getRowIcon({ isObject, isEmpty: isEmpty(value), isOpen });
 
     return {
       rowPath,
       label: key,
-      value: isObject ? undefined : value,
+      valueType: isObject ? undefined : typeof value,
+      valueText: isObject ? undefined : formatPrimitive(value),
       icon,
       children: isObject && isOpen && value ? value : undefined,
       onPress: () => (isObject ? toggle(rowPath) : onEdit(rowPath, typeof value)),

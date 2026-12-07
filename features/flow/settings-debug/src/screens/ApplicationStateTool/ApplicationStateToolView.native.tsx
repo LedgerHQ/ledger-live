@@ -26,7 +26,7 @@ export function ApplicationStateToolView({
   onRestore,
   onExport,
   onDebug,
-}: ReturnType<typeof useApplicationStateToolViewModel>) {
+}: Readonly<ReturnType<typeof useApplicationStateToolViewModel>>) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   return (
     <Box lx={{ flex: 1 }}>

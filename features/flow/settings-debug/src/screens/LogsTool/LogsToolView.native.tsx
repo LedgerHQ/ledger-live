@@ -14,7 +14,7 @@ export function LogsToolView({
   onFilterChange,
   rows,
   onExport,
-}: ReturnType<typeof useLogsToolViewModel>) {
+}: Readonly<ReturnType<typeof useLogsToolViewModel>>) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   return (
     <Box lx={{ flex: 1 }}>
