@@ -769,6 +769,7 @@ mise.toml                                             @ledgerhq/platform
 .agents/skills/e2e-desktop-onboard/            @ledgerhq/qaa
 .agents/skills/e2e-earn/                       @ledgerhq/qaa
 .agents/skills/e2e-mobile-add-or-update/       @ledgerhq/qaa
+.agents/skills/e2e-mobile-detox-wdio-review/   @ledgerhq/qaa
 .agents/skills/e2e-mobile-onboard/             @ledgerhq/qaa
 .agents/skills/e2e-swap/                       @ledgerhq/qaa
 

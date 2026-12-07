@@ -1,0 +1,53 @@
+{
+  "assertionRenames": {},
+  "allowedDifferences": [
+    {
+      "id": "imports",
+      "detox": "imports through @e2e/ and the Detox globals (app, $TmsLink, Account, …)",
+      "wdio": "explicit imports through @e2e-mobile/",
+      "rule": "Where a symbol comes from never changes scope."
+    },
+    {
+      "id": "allure-annotations",
+      "detox": "setTeamOwner, $TmsLink, $Tag, $Owner",
+      "wdio": "addOwner, addTestId, addTag from @wdio/allure-reporter",
+      "rule": "Same owner, TMS ids and tags, written with the WDIO reporter API."
+    },
+    {
+      "id": "step-annotation",
+      "detox": "the @Step decorator on a page object method",
+      "wdio": "step() wrapping the method body",
+      "rule": "Same step title."
+    },
+    {
+      "id": "hooks",
+      "detox": "beforeAll / afterAll",
+      "wdio": "before / after",
+      "rule": "Mocha names for the same hooks (ADR: Use Mocha over Vitest)."
+    },
+    {
+      "id": "setup-location",
+      "detox": "app.init(...) in beforeAll",
+      "wdio": "InitializationManager.initialize(...) at the start of it(...)",
+      "rule": "Same user data, Speculos app, CLI commands and feature flags."
+    },
+    {
+      "id": "page-registry",
+      "detox": "app.<page>.<method>()",
+      "wdio": "pages.<page>.<method>()",
+      "rule": "Same page and method."
+    },
+    {
+      "id": "runner-arguments",
+      "detox": "one options object passed to the runner",
+      "wdio": "positional arguments",
+      "rule": "Same values reach the runner."
+    },
+    {
+      "id": "renamed-method",
+      "detox": "a page object or flow method",
+      "wdio": "the same method under another name",
+      "rule": "Allowed only when it uses the same locators and makes the same check. Confirmed renames are listed in assertionRenames (Detox name → WDIO name)."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@ledgerhq/e2e-detox-wdio-review",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compares the Detox mobile e2e suite with its WDIO copy and writes the migration report",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test review.test.mjs",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "lint": "oxlint ."
+  },
+  "devDependencies": {
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:"
+  }
+}

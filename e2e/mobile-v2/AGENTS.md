@@ -17,6 +17,8 @@ Read and follow these documents for guidance:
 
 - [`AGENTS.md`](../../AGENTS.md) for repository guidance.
 - [`README.md`](README.md) for e2e-mobile project guidance.
+- [`GLOSSARY.md`](GLOSSARY.md) for the words of the Detox to WDIO migration.
+- [`MIGRATION.md`](MIGRATION.md) for each spec's migration status. Only the [`e2e-mobile-detox-wdio-review`](../../.agents/skills/e2e-mobile-detox-wdio-review/SKILL.md) skill writes it.
 
 ## E2E Mobile Code Conventions
 
