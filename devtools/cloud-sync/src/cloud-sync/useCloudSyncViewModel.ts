@@ -169,7 +169,6 @@ export function useCloudSyncViewModel(props: CloudSyncDevToolProps) {
 
 export type CloudSyncViewModel = ReturnType<typeof useCloudSyncViewModel>;
 
-// The host app's v1 objects as Cloud Sync's key and auth, or null until it has both.
 function cloudSyncAccessOf(
   trustchainSdk: V1TrustchainSdk,
   liveState: TrustchainLiveState | null,

@@ -1,8 +1,6 @@
 import { CloudSyncSDK } from "@shared/cloud-sync";
 import { v1CloudSyncAuth, v1CloudSyncKey, type V1TrustchainSdk } from "../legacy/v1CloudSyncAccess";
 
-// What Cloud Sync sent when it took the v1 trustchain and SDK, recorded with the same fake
-// encryption (bytes reversed) and a token named after the auth policy.
 const BASE = "http://cloudsync.v1";
 const QUERY = "path=m%2F0%27%2F16%27%2F0%27&id=root-id";
 const V1_REQUESTS = [

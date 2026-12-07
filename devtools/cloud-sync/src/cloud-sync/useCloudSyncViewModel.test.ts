@@ -28,7 +28,6 @@ jest.mock("@shared/cloud-sync", () => ({
 
 const TRUSTCHAIN = { rootId: "root", walletSyncEncryptionKey: "key", applicationPath: "path" };
 const MEMBER_CREDENTIALS = { pubkey: "pub", privatekey: "priv" };
-// What Cloud Sync is handed for the v1 trustchain and member: its location, and an auth.
 const KEY = expect.objectContaining({ rootId: "root", path: "path" });
 const AUTH = expect.objectContaining({ withAuth: expect.any(Function) });
 

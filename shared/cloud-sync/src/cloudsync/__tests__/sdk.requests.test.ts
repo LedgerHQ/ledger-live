@@ -4,8 +4,6 @@ import { CloudSyncHttpError } from "../api";
 import { CloudSyncSDK, type UpdateEvent } from "../sdk";
 import type { AuthCachePolicy, CloudSyncAuth, CloudSyncKey, JWT } from "../../cloud-sync-types";
 
-// The requests the v1 call shape sent, `(trustchain, memberCredentials)` with the v1 SDK, recorded
-// before the port with the same fake encryption: the key and auth port must send the same ones.
 const V1_REQUESTS = [
   {
     method: "POST",
@@ -112,7 +110,6 @@ type RecordedRequest = Readonly<{
   body: string | null;
 }>;
 
-// Encryption that reverses the bytes: deterministic, and visible in the payload.
 const REVERSING_KEY: CloudSyncKey = {
   rootId: "root-id",
   path: "m/0'/16'/0'",
@@ -156,14 +153,12 @@ function makeSdk() {
   };
 }
 
-// Hands a token named after the policy, as the v1 SDK fake of the recording did.
 function makeAuth(): CloudSyncAuth {
   return {
     withAuth: (job, policy) => job({ accessToken: `token-${policy ?? "default"}` }),
   };
 }
 
-// Like the key ring's auth: on a 401, renews the token once and runs the job again.
 function makeRenewingAuth(tokens: readonly string[]): CloudSyncAuth {
   let next = 0;
   function issue(): JWT {

@@ -105,7 +105,6 @@ export function AppWalletSync({
     });
   }, [cloudSyncApiBaseUrl, getCurrentVersion, saveNewUpdate]);
 
-  // The v1 trustchain and member as Cloud Sync's key and auth, through the v1 SDK.
   const key = useMemo(() => v1CloudSyncKey(trustchainSdk, trustchain), [trustchainSdk, trustchain]);
   const auth = useMemo(
     () => v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials),

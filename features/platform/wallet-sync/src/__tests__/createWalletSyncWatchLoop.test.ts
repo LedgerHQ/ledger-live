@@ -26,7 +26,6 @@ const trustchainSdk = {
   encryptUserData: jest.fn(async (_trustchain: unknown, data: Uint8Array) => data),
   decryptUserData: jest.fn(async (_trustchain: unknown, data: Uint8Array) => data),
 };
-// What the loop hands Cloud Sync for the v1 trustchain: its key, and an auth on the member.
 const key = expect.objectContaining({ rootId: "root", path: "path" });
 const auth = expect.objectContaining({ withAuth: expect.any(Function) });
 
