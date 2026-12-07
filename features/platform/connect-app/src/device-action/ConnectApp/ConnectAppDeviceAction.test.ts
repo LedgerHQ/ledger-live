@@ -11,7 +11,7 @@ import {
   UnknownDAError,
   UserInteractionRequired,
 } from "@ledgerhq/device-management-kit";
-import { DeviceModelId as LLDeviceModelId } from "@ledgerhq/types-devices";
+import { LedgerDeviceModelId as LLDeviceModelId } from "../../config/ledgerDeviceModelId";
 import { lastValueFrom } from "rxjs";
 
 import { makeDeviceActionInternalApiMock } from "../__test-utils__/makeInternalApi";

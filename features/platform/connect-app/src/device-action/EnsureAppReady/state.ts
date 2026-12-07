@@ -1,4 +1,4 @@
-import type { DeviceModelId } from "@ledgerhq/types-devices";
+import type { LedgerDeviceModelId as DeviceModelId } from "../../config/ledgerDeviceModelId";
 import type { DeprecationPresentationDecision } from "./deprecationPresentationTypes";
 
 export type DeviceExtractedContext = {

@@ -9,7 +9,7 @@ import type {
   InstallPlan,
 } from "@ledgerhq/device-management-kit";
 import { UserInteractionRequired } from "@ledgerhq/device-management-kit";
-import { DeviceModelId as LLDeviceModelId } from "@ledgerhq/types-devices";
+import type { LedgerDeviceModelId as LLDeviceModelId } from "../../config/ledgerDeviceModelId";
 export type ConnectAppDerivation = string;
 
 export type ConnectAppDAOutput = {

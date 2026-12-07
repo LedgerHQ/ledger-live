@@ -1,4 +1,4 @@
-import { DeviceModelId } from "@ledgerhq/types-devices";
+import { LedgerDeviceModelId as DeviceModelId } from "../../config/ledgerDeviceModelId";
 import type { DeviceDeprecationRules } from "../ConnectApp/types";
 import { decideDeprecationPresentation } from "./deprecationPresentation";
 

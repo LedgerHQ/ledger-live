@@ -17023,6 +17023,61 @@ importers:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
 
+  features/platform/connect-app:
+    dependencies:
+      '@ledgerhq/device-management-kit':
+        specifier: 'catalog:'
+        version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
+      '@ledgerhq/logs':
+        specifier: 'catalog:'
+        version: 6.20.0
+      purify-ts:
+        specifier: ^2.1.0
+        version: 2.1.0
+      rxjs:
+        specifier: 'catalog:'
+        version: 7.8.2
+      semver:
+        specifier: 'catalog:'
+        version: 7.8.5
+      xstate:
+        specifier: 'catalog:'
+        version: 5.19.2
+    devDependencies:
+      '@ledgerhq/test-quarantine':
+        specifier: workspace:*
+        version: link:../../../support/test-quarantine
+      '@support/jest':
+        specifier: workspace:*
+        version: link:../../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@types/semver':
+        specifier: 'catalog:'
+        version: 7.7.1
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
   features/platform/contacts:
     dependencies:
       '@domain/entity-contact':
@@ -25530,6 +25585,9 @@ importers:
       '@domain/entity-client-identity':
         specifier: workspace:*
         version: link:../../domain/entity/client-identity
+      '@features/platform-connect-app':
+        specifier: workspace:*
+        version: link:../../features/platform/connect-app
       '@ledgerhq/context-module':
         specifier: 2.11.0
         version: 2.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
@@ -25554,9 +25612,6 @@ importers:
       purify-ts:
         specifier: ^2.1.0
         version: 2.1.0
-      semver:
-        specifier: 'catalog:'
-        version: 7.8.5
       xstate:
         specifier: 'catalog:'
         version: 5.19.2
@@ -25591,9 +25646,6 @@ importers:
       '@types/react':
         specifier: 19.2.17
         version: 19.2.17
-      '@types/semver':
-        specifier: 'catalog:'
-        version: 7.7.1
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2

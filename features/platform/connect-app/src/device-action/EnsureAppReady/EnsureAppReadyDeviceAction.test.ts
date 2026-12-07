@@ -23,14 +23,15 @@ import {
   LoadingStateType,
   type EnsureAppReadyState,
 } from "./state";
-import type { ConnectAppDASnapshotHandler, DeprecationPresentationInput } from "./types";
-import {
-  EnsureAppReadyDeviceAction,
-  type EnsureAppReadyDAInput,
-  type EnsureAppReadyDeviceActionConstructorArgs,
-  type EnsureAppReadyDeviceActionDependencies,
-  type EnsureAppReadyMachineDependencies,
-} from "./EnsureAppReadyDeviceAction";
+import type { ConnectAppDASnapshotHandler } from "./ConnectAppEventHandler";
+import type {
+  DeprecationPresentationInput,
+  EnsureAppReadyDAInput,
+  EnsureAppReadyDeviceActionConstructorArgs,
+  EnsureAppReadyDeviceActionDependencies,
+  EnsureAppReadyMachineDependencies,
+} from "./types";
+import { EnsureAppReadyDeviceAction } from "./EnsureAppReadyDeviceAction";
 
 class TestEnsureAppReadyDeviceAction extends EnsureAppReadyDeviceAction {
   constructor(

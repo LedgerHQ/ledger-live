@@ -1,4 +1,4 @@
-import type { DeviceModelId } from "@ledgerhq/types-devices";
+import type { LedgerDeviceModelId as DeviceModelId } from "../../config/ledgerDeviceModelId";
 
 /** Ordered, non-blocking deprecation screens that the UI may need to display. */
 export type DeprecationScreenKind = "warning" | "clearSigning";
