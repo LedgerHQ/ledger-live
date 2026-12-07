@@ -112,6 +112,8 @@ Features and flows tools, mobile only (from `./native`), take what the app owns 
 - `TermsOfUseTool`: `onReset()`, run when the tool opens and on Reset, and `termsOfUseUpdate`, the app's update modal.
 - `StartTourTool`: `onOpenProductTour()`, `onOpenQ2Tour()` and `onOpenQ3Tour()`. The app navigates to the tour debug screens.
 
+- `TransactionsAlertsTool`: the two flags, `chainwatchBaseUrl` and `fetchChains()`. The app asks Chainwatch with the redacted user id, which never reaches the package.
+
 
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
