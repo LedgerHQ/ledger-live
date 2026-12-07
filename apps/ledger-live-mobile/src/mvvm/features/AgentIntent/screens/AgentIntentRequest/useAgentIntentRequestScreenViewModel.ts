@@ -53,6 +53,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
 
   const [signDrawer, setSignDrawer] = useState<SignDrawer | null>(null);
   const isSubmittedRef = useRef(false);
+  const isSigningRef = useRef(false);
 
   const onTitleChange = useCallback(
     (title: string) => navigation.setOptions({ title }),
@@ -69,6 +70,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
       });
     }
     isSubmittedRef.current = false;
+    isSigningRef.current = true;
     setSignDrawer({ target: signableTarget, isOpen: true });
   }, [signableTarget, tracking]);
 
@@ -91,12 +93,14 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   );
 
   const onSignCancel = useCallback(() => {
-    if (tracking && !isSubmittedRef.current) trackSignCancelled(tracking.properties.intent);
+    if (tracking && isSigningRef.current) trackSignCancelled(tracking.properties.intent);
+    isSigningRef.current = false;
     closeSignDrawer();
   }, [tracking, closeSignDrawer]);
 
   const onSignFinish = useCallback(
     (result: AgentIntentSignIntentResult) => {
+      isSigningRef.current = false;
       if (tracking) trackSignResult(tracking.properties.intent, result);
       if (result.type !== "submitted") return;
       isSubmittedRef.current = true;
