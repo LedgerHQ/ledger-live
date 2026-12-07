@@ -37,7 +37,7 @@ export type DeviceIntentExecutorHookState<JobState, _Input, ExtraProps, InitInpu
       connectionResult: DeviceConnectionResult;
       deviceInitializationInput: InitInput;
       onContextInitialized: (ctx: DeviceExtractedContext) => void;
-      onDeviceDisconnected: () => void;
+      onDeviceDisconnected: (error: unknown) => void;
       onClose: () => void;
     }
   | {
@@ -83,7 +83,7 @@ export type DeriveHookStateParams<JobState, ExtraProps, InitInput> = {
   lastIntentSnapshot: IntentExecutionSnapshot<JobState, ExtraProps> | null;
   onConnected: (result: DeviceConnectionResult) => void;
   onContextInitialized: (ctx: DeviceExtractedContext) => void;
-  onDeviceDisconnected: () => void;
+  onDeviceDisconnected: (error: unknown) => void;
   onRetry: () => void;
   onUserCancel: () => void;
 };

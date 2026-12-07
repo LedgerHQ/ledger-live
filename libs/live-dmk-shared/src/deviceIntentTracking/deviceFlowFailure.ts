@@ -184,7 +184,8 @@ export function getErrorCause(error: unknown): string | undefined {
     case "TransportStatusError":
       return getTransportStatusCause(error);
     default:
-      return isDeviceExchangeError(error) ? getStatusWordCause(error.errorCode) : undefined;
+      if (isDeviceExchangeError(error)) return getStatusWordCause(error.errorCode);
+      return "cause" in error && hasDmkTag(error.cause) ? error.cause._tag : undefined;
   }
 }
 
@@ -340,10 +341,15 @@ export function getEnsureAppReadyFailure(
   };
 }
 
-export function getDeviceDisconnectedFailure(device: DeviceFlowDevice): DeviceFlowFailure {
+export function getDeviceDisconnectedFailure(
+  device: DeviceFlowDevice,
+  error?: unknown,
+): DeviceFlowFailure {
   return {
     failureType: DeviceFlowFailureType.DeviceDisconnected,
     countsAsFailure: true,
+    subError: error === undefined ? undefined : getErrorName(error),
+    subErrorCause: getErrorCause(error),
     ...device,
   };
 }

@@ -542,6 +542,45 @@ describe("executor failures", () => {
     });
   });
 
+  it("GIVEN a disconnection reported by a wrapped DMK error, WHEN getting its failure, THEN it should report the tag, the cause and the device", () => {
+    // GIVEN
+    const error = {
+      _tag: "SecureChannelError",
+      originalError: { _tag: "SendApduEmptyResponseError" },
+    };
+
+    // WHEN
+    const failure = getDeviceDisconnectedFailure(device, error);
+
+    // THEN
+    expect(failure).toEqual({
+      failureType: DeviceFlowFailureType.DeviceDisconnected,
+      countsAsFailure: true,
+      subError: "SecureChannelError",
+      subErrorCause: "SendApduEmptyResponseError",
+      ...device,
+    });
+  });
+
+  it("GIVEN a disconnection reported by an Error that wraps a DMK error in its cause, WHEN getting its failure, THEN it should report the wrapped tag as the cause", () => {
+    // GIVEN
+    const error = new Error("DeviceDisconnectedWhileSendingError", {
+      cause: { _tag: "DeviceDisconnectedWhileSendingError" },
+    });
+
+    // WHEN
+    const failure = getDeviceDisconnectedFailure(device, error);
+
+    // THEN
+    expect(failure).toEqual({
+      failureType: DeviceFlowFailureType.DeviceDisconnected,
+      countsAsFailure: true,
+      subError: "Error",
+      subErrorCause: "DeviceDisconnectedWhileSendingError",
+      ...device,
+    });
+  });
+
   it("should report an invalid operation as a failure with its sub error", () => {
     expect(getInvalidOperationFailure(new Error("boom"))).toEqual({
       failureType: DeviceFlowFailureType.InvalidOperation,

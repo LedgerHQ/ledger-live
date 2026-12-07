@@ -29,7 +29,7 @@ type UseContextInitializerViewModelParams = {
   connectionResult: DeviceConnectionResult;
   deviceInitializationInput: InitializationInput;
   onContextInitialized: (context: DeviceExtractedContext) => void;
-  onDeviceDisconnected: () => void;
+  onDeviceDisconnected: (error: unknown) => void;
   dependencies?: Partial<EnsureAppReadyUseCaseDependencies>;
 };
 
@@ -85,10 +85,8 @@ export function useContextInitializerViewModel({
     const { dmk, sessionId } = connectionResult;
     const trackingDevice = getConnectedDeviceTrackingProperties(connectionResult.connectedDevice);
     const handleState = (nextState: EnsureAppReadyState) => {
-      const isDisconnection =
-        nextState.type === FinalStateType.Error && isDeviceDisconnectedError(nextState.error);
-      if (isDisconnection) {
-        onDeviceDisconnectedRef.current();
+      if (nextState.type === FinalStateType.Error && isDeviceDisconnectedError(nextState.error)) {
+        onDeviceDisconnectedRef.current(nextState.error);
         return;
       }
       setState(nextState);
