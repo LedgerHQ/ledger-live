@@ -204,7 +204,10 @@ export class FakeEvmBroadcast {
     );
 }
 
-const toBytes = (value: bigint) => Buffer.from(value.toString(16).padStart(2, "0"), "hex");
+const toBytes = (value: bigint) => {
+  const hex = value.toString(16);
+  return Buffer.from(hex.length % 2 === 0 ? hex : `0${hex}`, "hex");
+};
 
 /** A legacy (hex) Swap API `binaryPayload` promising `amountToWallet` atomic units. */
 export function swapPayload(amountToWallet: bigint): string {
