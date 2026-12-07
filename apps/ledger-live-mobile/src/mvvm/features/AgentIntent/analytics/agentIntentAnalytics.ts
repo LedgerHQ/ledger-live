@@ -4,6 +4,7 @@ import {
   AgentIntentCraftExpiredError,
   AgentIntentCraftMismatchError,
   type AgentIntentSignIntentResult,
+  type AgentIntentSignStage,
 } from "@features/platform-intent-agent-intent-sign";
 
 export const AGENT_INTENT_PAGE = {
@@ -60,10 +61,18 @@ function trackIntentFailed(intent: IntentKind, errorSource: IntentErrorSource) {
   void track("intent_failed", { intent, errorSource, page: AGENT_INTENT_PAGE.approval });
 }
 
-function errorSourceOf(result: Exclude<AgentIntentSignIntentResult, { type: "submitted" }>) {
+const ERROR_SOURCE_BY_STAGE: Readonly<Record<AgentIntentSignStage, IntentErrorSource>> = {
+  craft: "craft",
+  sign: "device",
+  submit: "broadcast",
+};
+
+function errorSourceOf(
+  result: Exclude<AgentIntentSignIntentResult, { type: "submitted" }>,
+): IntentErrorSource {
   if (result.type === "refused") return "device refused";
   const isCraftError =
     result.error instanceof AgentIntentCraftExpiredError ||
     result.error instanceof AgentIntentCraftMismatchError;
-  return isCraftError ? "craft" : "device";
+  return isCraftError ? "craft" : ERROR_SOURCE_BY_STAGE[result.stage];
 }

@@ -209,7 +209,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     expect(trackPage).not.toHaveBeenCalled();
   });
 
-  it("should track the sign result and the device step cancel", () => {
+  it("should track the sign result without a cancel when the drawer closes after the submit", () => {
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());
 
@@ -224,6 +224,18 @@ describe("useAgentIntentRequestScreenViewModel", () => {
       "intent_completed",
       expect.objectContaining({ intent: "send" }),
     );
+    expect(track).not.toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "cancel" }),
+    );
+  });
+
+  it("should track the device step cancel before any submit", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+
+    act(() => result.current.onSignCancel());
+
     expect(track).toHaveBeenCalledWith(
       "button_clicked",
       expect.objectContaining({ button: "cancel" }),

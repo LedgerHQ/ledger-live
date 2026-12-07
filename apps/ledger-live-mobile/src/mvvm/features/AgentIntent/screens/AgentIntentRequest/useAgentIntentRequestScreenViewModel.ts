@@ -91,7 +91,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   );
 
   const onSignCancel = useCallback(() => {
-    if (tracking) trackSignCancelled(tracking.properties.intent);
+    if (tracking && !isSubmittedRef.current) trackSignCancelled(tracking.properties.intent);
     closeSignDrawer();
   }, [tracking, closeSignDrawer]);
 
