@@ -6,11 +6,13 @@ import type {
 import {
   onboardingPages,
   onboardingScreen,
+  contextFirmwareOfferProps,
   seededProps,
   toSeededResult,
   trackOnboardingClick,
   trackSeededAborted,
   trackSeededDone,
+  trackLegacyFallback,
   trackSeededStarted,
   type FunnelProps,
   type OnboardingButton,
@@ -68,7 +70,12 @@ export function useSeededFunnelTracking({
         )
       : null;
   const firmwareUpToDate = machineContext?.firmware?.kind === "upToDate";
+  const offerProps = useMemo(
+    () => (machineContext ? contextFirmwareOfferProps(machineContext) : {}),
+    [machineContext],
+  );
   const started = useRef(false);
+  const legacySent = useRef(false);
 
   const trackStarted = useCallback((start: SeededResult) => {
     if (started.current) return;
@@ -108,20 +115,25 @@ export function useSeededFunnelTracking({
       }
       const beforeUpdate = tracked("beforeUpdate", genuineSuccess);
       return step
-        ? [beforeUpdate, tracked("update", updateStepScreen(step, funnelProps))]
+        ? [beforeUpdate, tracked("update", updateStepScreen(step, funnelProps, offerProps))]
         : [beforeUpdate];
     },
-    [page, result, funnelProps, firmwareUpToDate],
+    [page, result, funnelProps, firmwareUpToDate, offerProps],
   );
 
   const trackExit = useCallback(
     (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
-      const exitResult = toSeededResult(context, firmwareUpdateStarted);
       const outcome = exitOutcome(reason, context);
-      if (!exitResult || outcome === "legacy") return null;
+      if (outcome === "legacy") {
+        if (!legacySent.current) trackLegacyFallback(context);
+        legacySent.current = true;
+        return null;
+      }
+      const exitResult = toSeededResult(context, firmwareUpdateStarted);
+      if (!exitResult) return null;
       trackStarted(exitResult);
       if (outcome === "done") trackSeededDone(exitResult);
-      if (outcome === "aborted") trackSeededAborted(exitResult);
+      if (outcome === "aborted") trackSeededAborted(exitResult, reason);
       return exitResult;
     },
     [firmwareUpdateStarted, trackStarted],
@@ -130,7 +142,7 @@ export function useSeededFunnelTracking({
   const trackAbort = useCallback(() => {
     if (!result) return;
     trackStarted(result);
-    trackSeededAborted(result);
+    trackSeededAborted(result, "left");
   }, [result, trackStarted]);
 
   return { funnelProps, trackClick, screensFor, trackExit, trackAbort };

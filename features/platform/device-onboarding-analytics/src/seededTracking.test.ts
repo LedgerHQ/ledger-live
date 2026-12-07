@@ -190,7 +190,7 @@ describe("events", () => {
   });
 
   it("should send aborted without Ledger Sync", () => {
-    trackSeededAborted(seeded);
+    trackSeededAborted(seeded, "userQuit");
 
     expect(track).toHaveBeenCalledWith("onboarding_aborted", {
       source: "Pairing",
@@ -199,6 +199,7 @@ describe("events", () => {
       firmware_update_availability: "no",
       firmware_update_started: "no",
       firmware_update_done: "no",
+      exit_reason: "userQuit",
     });
   });
 });

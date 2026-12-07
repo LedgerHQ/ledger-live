@@ -5,6 +5,7 @@ import {
   trackOnboardingClick,
   trackOnboardingPage,
   type FunnelProps,
+  firmwareOfferProps,
 } from "@features/platform-device-onboarding-analytics";
 import { trackUpdateOfferEvent } from "../../logic/updateOfferTracking";
 import {
@@ -77,7 +78,19 @@ export function useSetupViewModel({
       suspendSheets: suspendSheets || connection !== null || unsupportedUpdate.mounted,
       onUpdate: requestUpdate,
       onSkip: () => checks?.onDeclineUpdate(),
-      ...(funnelProps ? { onTrack: event => trackUpdateOfferEvent(event, funnelProps) } : {}),
+      ...(funnelProps
+        ? {
+            onTrack: event =>
+              trackUpdateOfferEvent(
+                event,
+                funnelProps,
+                firmwareOfferProps({
+                  currentVersion: offeredUpdate?.current ?? null,
+                  availableVersion: offeredUpdate?.available ?? null,
+                }),
+              ),
+          }
+        : {}),
     },
     productName,
     suspendSheets,

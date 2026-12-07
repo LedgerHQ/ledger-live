@@ -1,5 +1,5 @@
 import type { DeviceOnboardingContext } from "@features/platform-device-onboarding";
-import { toDeviceStartProps } from "./deviceStartProps";
+import { firmwareOfferProps, toDeviceStartProps } from "./deviceStartProps";
 
 const context = (overrides: Partial<DeviceOnboardingContext>) =>
   overrides as DeviceOnboardingContext;
@@ -62,5 +62,47 @@ describe("toDeviceStartProps", () => {
     );
 
     expect(JSON.stringify(sent)).not.toContain("secret");
+  });
+});
+
+describe("firmwareOfferProps", () => {
+  it("should send the current and the offered firmware, and whether the MCU needs an update", () => {
+    expect(
+      firmwareOfferProps({
+        currentVersion: "2.8.0",
+        availableVersion: "2.9.0",
+        mcuUpdateRequired: true,
+      }),
+    ).toEqual({
+      deviceVersion: "2.8.0",
+      available_firmware_version: "2.9.0",
+      mcu_update_required: "yes",
+    });
+  });
+
+  it("should leave out what is not known", () => {
+    expect(firmwareOfferProps({ currentVersion: null, availableVersion: null })).toEqual({});
+  });
+
+  it("should send the offered firmware from the machine context", () => {
+    const sent = toDeviceStartProps(
+      context({
+        firmwareVersion: "2.8.0",
+        firmware: {
+          kind: "offered",
+          update: {
+            finalFirmware: { version: "2.9.0" },
+            mcuUpdateRequired: false,
+          },
+        } as never,
+      }),
+    );
+
+    expect(sent).toMatchObject({
+      deviceVersion: "2.8.0",
+      available_firmware_version: "2.9.0",
+      mcu_update_required: "no",
+      firmware_check: "offered",
+    });
   });
 });

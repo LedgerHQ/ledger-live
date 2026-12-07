@@ -158,21 +158,26 @@ function funnelErrorPage(kind: RecoverableErrorKind) {
     : onboardingPages.genuineCheckError;
 }
 
+/** The error page has one name for a failed genuine check and a failed OS version check: the reason tells them apart. */
 function errorDrawerTracking(
   kind: RecoverableErrorKind,
   funnelProps: FunnelProps | null | undefined,
+  firmwareCheckFailed: boolean,
 ): DrawerTracking {
   if (!funnelProps) {
     return { trackName: kind === "provider" ? providerErrorPage : recoverableErrorPage };
   }
-  return { trackCategory: funnelErrorPage(kind), trackProps: funnelProps };
+  return {
+    trackCategory: funnelErrorPage(kind),
+    trackProps: { ...funnelProps, reason: firmwareCheckFailed ? "firmware_check_failed" : kind },
+  };
 }
 
 function notGenuineDrawerTracking(funnelProps: FunnelProps | null | undefined): DrawerTracking {
   if (!funnelProps) return { trackCategory: "Device not genuine" };
   return {
     trackCategory: onboardingPages.genuineCheckError,
-    trackProps: funnelProps,
+    trackProps: { ...funnelProps, reason: "notGenuine" },
   };
 }
 
@@ -378,7 +383,11 @@ export function useChecksErrorDrawers({
     errorDrawer: {
       isOpen: sheetOpen(recoverableKind !== null, suspendSheets),
       kind: errorDrawerKind,
-      tracking: errorDrawerTracking(errorDrawerKind, funnelProps),
+      tracking: errorDrawerTracking(
+        errorDrawerKind,
+        funnelProps,
+        onSkipFirmwareCheck !== undefined,
+      ),
       productName,
       onRetry: retry,
       onCancel: cancel,

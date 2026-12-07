@@ -5,6 +5,7 @@ import {
   type FunnelProps,
   type OnboardingButton,
   type ScreenTracking,
+  type TrackingProps,
 } from "@features/platform-device-onboarding-analytics";
 import type { TrackedScreen, UpdateStep } from "../types";
 
@@ -16,18 +17,25 @@ export type ChecksTracking = Readonly<{
   screensFor: (step: UpdateStep | null) => readonly TrackedScreen[];
 }>;
 
-export function updateStepScreen(step: UpdateStep, funnelProps: FunnelProps): ScreenTracking {
+/** `offerProps` tells which firmware the device runs and which one it is offered. */
+export function updateStepScreen(
+  step: UpdateStep,
+  funnelProps: FunnelProps,
+  offerProps: TrackingProps = {},
+): ScreenTracking {
   switch (step) {
     case "offerSheet":
-      return onboardingScreen(onboardingPages.osUpdateRequired, funnelProps);
+      return onboardingScreen(onboardingPages.osUpdateRequired, funnelProps, offerProps);
     case "decisionScreen":
-      return onboardingScreen(onboardingPages.osUpdateRefusal, funnelProps);
+      return onboardingScreen(onboardingPages.osUpdateRefusal, funnelProps, offerProps);
     case "unsupportedUsbDrawer":
       return onboardingScreen(onboardingPages.osUpdateUnsupported, funnelProps, {
+        ...offerProps,
         reason: "usb_required",
       });
     case "unsupportedNotEligibleDrawer":
       return onboardingScreen(onboardingPages.osUpdateUnsupported, funnelProps, {
+        ...offerProps,
         reason: "not_eligible",
       });
   }
@@ -43,11 +51,14 @@ export function trackedScreen(slot: string, tracking: ScreenTracking): TrackedSc
  * again after a reconnect. The machine-state pages come from the funnel hook, so only the
  * update sheets are sent here.
  */
-export function unseededChecksTracking(funnelProps: FunnelProps): ChecksTracking {
+export function unseededChecksTracking(
+  funnelProps: FunnelProps,
+  offerProps: TrackingProps = {},
+): ChecksTracking {
   return {
     funnelProps,
     trackClick: button => trackOnboardingClick(button, funnelProps),
     screensFor: step =>
-      step ? [trackedScreen("update", updateStepScreen(step, funnelProps))] : [],
+      step ? [trackedScreen("update", updateStepScreen(step, funnelProps, offerProps))] : [],
   };
 }

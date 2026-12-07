@@ -281,7 +281,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       ["resumeFirmwareUpdate", true, ["onboarding_started", "onboarding_aborted"]],
       ["offerLedgerSync", true, ["onboarding_started"]],
       ["legacyFallback", true, ["onboarding_started", "onboarding_done"]],
-      ["legacyFallback", false, []],
+      ["legacyFallback", false, ["onboarding_legacy_fallback"]],
     ] as const)("should end a %s exit (genuine: %s) with %j", (reason, genuine, sent) => {
       useSession.mockReturnValue(seededSession("readingState"));
       renderFunnel();
@@ -295,8 +295,9 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       );
 
       expect(events()).toEqual(sent);
+      const leftForLegacy = sent.includes("onboarding_legacy_fallback");
       expect(exit ?? null).toEqual(
-        sent.length ? expect.objectContaining({ deviceType: "stax" }) : null,
+        sent.length && !leftForLegacy ? expect.objectContaining({ deviceType: "stax" }) : null,
       );
     });
   });

@@ -1,7 +1,11 @@
 import { useCallback, useRef, useState } from "react";
 import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
 import type { FirmwareCheck } from "@features/platform-device-onboarding";
-import { trackUnseededDone } from "@features/platform-device-onboarding-analytics";
+import {
+  trackUnseededAborted,
+  trackUnseededDone,
+  type AbortReason,
+} from "@features/platform-device-onboarding-analytics";
 import { useSelector } from "~/context/hooks";
 import type { UnseededFunnel } from "@features/flow-device-onboarding";
 
@@ -19,13 +23,16 @@ function useFirmwareUpdateDone(funnel: UnseededFunnel | null, firmwareKind: Inpu
   return updated || updatedNow;
 }
 
-/** Returns a callback that sends `onboarding_done` once per run of the unseeded funnel. */
-export function useUnseededDoneTracking({ funnel, firmwareKind }: Input): () => void {
+/**
+ * Sends the end of the unseeded funnel: `onboarding_done` or `onboarding_aborted`, one of them,
+ * once per run.
+ */
+export function useUnseededDoneTracking({ funnel, firmwareKind }: Input) {
   const hasTrustchain = Boolean(useSelector(trustchainSelector)?.rootId);
   const firmwareUpdateDone = useFirmwareUpdateDone(funnel, firmwareKind);
   const sent = useRef(false);
 
-  return useCallback(() => {
+  const trackDone = useCallback(() => {
     if (!funnel || sent.current) return;
     sent.current = true;
     trackUnseededDone(funnel.props, funnel.status, {
@@ -33,4 +40,19 @@ export function useUnseededDoneTracking({ funnel, firmwareKind }: Input): () => 
       firmwareUpdateDone,
     });
   }, [firmwareUpdateDone, funnel, hasTrustchain]);
+
+  const trackAbort = useCallback(
+    (exitReason: AbortReason) => {
+      if (!funnel || sent.current) return;
+      sent.current = true;
+      trackUnseededAborted(funnel.props, funnel.status, {
+        ledgerSyncDone: funnel.status.ledgerSyncEligible && hasTrustchain,
+        firmwareUpdateDone,
+        exitReason,
+      });
+    },
+    [firmwareUpdateDone, funnel, hasTrustchain],
+  );
+
+  return { trackDone, trackAbort };
 }

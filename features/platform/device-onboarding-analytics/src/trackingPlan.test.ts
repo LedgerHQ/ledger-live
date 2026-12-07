@@ -15,6 +15,7 @@ import {
   trackSeededAborted,
   trackSeededDone,
   trackSeededStarted,
+  trackUnseededAborted,
   trackUnseededDone,
   trackUnseededSetupFinished,
   trackUnseededStarted,
@@ -142,7 +143,7 @@ describe("onboarding tracking plan", () => {
     trackOnboardingClick(onboardingButtons.continue, seeded);
     trackSeededStarted({ ...result, device: allDeviceProps });
     trackSeededDone(result);
-    trackSeededAborted(result);
+    trackSeededAborted(result, "left");
 
     const shared = "deviceType, onboarding type, seedConfiguration, sourceFlow";
     const end = `deviceType, firmware_update_availability, firmware_update_done, firmware_update_started, ledger_sync_done, onboarding type, seedConfiguration, source, sourceFlow`;
@@ -151,7 +152,7 @@ describe("onboarding tracking plan", () => {
       `button_clicked "Continue" | button, deviceType, onboarding type, seedConfiguration, source, sourceFlow`,
       `onboarding_started | available_firmware_version, deviceType, deviceVersion, device_in_recovery_mode, device_manager_allowed, device_onboarding_step, firmware_check, is_onboarded, ledger_sync_eligibility, onboarded_on_entry, onboarding type, recovery_key_status, returning_from_firmware_update, seedConfiguration, setup_step, source, sourceFlow, update_after_setup`,
       `onboarding_done | ${end}`,
-      `onboarding_aborted | ${end}`,
+      `onboarding_aborted | ${end.replace("deviceType, ", "deviceType, exit_reason, ")}`,
     ]);
   });
 
@@ -166,6 +167,11 @@ describe("onboarding tracking plan", () => {
     trackRecoverOffered(afterChoice, status);
     trackKaraokePage(karaokes.recover, afterChoice, 3);
     trackUnseededDone(afterChoice, status, { ledgerSyncDone: true, firmwareUpdateDone: false });
+    trackUnseededAborted(afterChoice, status, {
+      ledgerSyncDone: false,
+      firmwareUpdateDone: false,
+      exitReason: "userQuit",
+    });
 
     expect(sentPlan()).toEqual([
       "Page Pin setup | deviceType, onboarding type, sourceFlow",
@@ -176,6 +182,7 @@ describe("onboarding tracking plan", () => {
       `onboarding_device_setup_finished | ${milestone("seedConfiguration, ")}`,
       `onboarding_Ledger_Recover | ${milestone("seedConfiguration, ")}`,
       "onboarding_done | deviceType, firmware_update_availability, firmware_update_done, ledger_sync_done, ledger_sync_eligibility, onboarding type, seedConfiguration, source, sourceFlow",
+      "onboarding_aborted | deviceType, exit_reason, firmware_update_availability, firmware_update_done, ledger_sync_done, ledger_sync_eligibility, onboarding type, seedConfiguration, source, sourceFlow",
     ]);
   });
 });
