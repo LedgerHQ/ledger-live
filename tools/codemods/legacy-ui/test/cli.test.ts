@@ -109,6 +109,25 @@ describe("codemod CLI", () => {
     expect(contentsOf(target)).toEqual(before);
   });
 
+  it("scans a file once when its directory and the file are both given", () => {
+    const target = copyCases("spread/spread-props");
+    const file = path.join(target, "spread/spread-props/input.tsx");
+    const once = codemod(["--recipe", "scroll-container", target]);
+    const overlapping = codemod(["--recipe", "scroll-container", target, file, file]);
+
+    expect(overlapping.status).toBe(0);
+    expect(summaryOf(overlapping.stdout)).toBe(summaryOf(once.stdout));
+  });
+
+  it("does not follow directory symlinks", () => {
+    const target = copyCases("spread/spread-props");
+    fs.symlinkSync(target, path.join(target, "loop"), "dir");
+    const result = codemod(["--recipe", "scroll-container", target]);
+
+    expect(result.status).toBe(0);
+    expect(summaryOf(result.stdout)).toContain("1 files scanned");
+  });
+
   it("applies the expected output with --write", () => {
     const result = codemod(["--recipe", "scroll-container", "--write", workDir]);
 

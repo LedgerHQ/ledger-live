@@ -21,7 +21,7 @@ function sourceFilesOf(target: string): string[] {
   if (stat.isFile()) return isScannedFile(target) ? [target] : [];
   return fs
     .readdirSync(target, { withFileTypes: true })
-    .filter(entry => !SKIPPED_DIRECTORIES.has(entry.name))
+    .filter(entry => !entry.isSymbolicLink() && !SKIPPED_DIRECTORIES.has(entry.name))
     .flatMap(entry => sourceFilesOf(path.join(target, entry.name)))
     .sort();
 }
@@ -63,7 +63,9 @@ function main(): number {
   const recipeIds = recipes.filter(isRecipeId);
 
   const root = process.env.INIT_CWD ?? process.cwd();
-  const files = parsed.positionals.flatMap(target => sourceFilesOf(path.resolve(root, target)));
+  const files = [
+    ...new Set(parsed.positionals.flatMap(target => sourceFilesOf(path.resolve(root, target)))),
+  ];
   const write = parsed.values.write === true;
 
   const totals = new Map<string, number>();
