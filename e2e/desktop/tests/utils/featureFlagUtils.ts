@@ -239,7 +239,7 @@ const FF_NEW_RECEIVE_FLOW = {
 } satisfies PartialFeatures;
 
 export const FF_ACCOUNT_DETAIL_ENABLED = {
-  accountDetail: { enabled: true, params: { excludedCurrencyIds: [] } },
+  accountDetail: { enabled: true, params: { excludedCurrencyIds: ["ripple"] } },
 } satisfies PartialFeatures;
 
 export const FF_NEW_SEND_FLOW_FIRST_INTERACTION_BANNER_ENABLED = {
