@@ -55,6 +55,21 @@ function sentPlan(): string[] {
   return [...pages, ...events];
 }
 
+const allDeviceProps = {
+  deviceVersion: "1.4.0",
+  is_onboarded: "no",
+  onboarded_on_entry: "no",
+  device_in_recovery_mode: "no",
+  device_manager_allowed: "yes",
+  device_onboarding_step: "pin",
+  recovery_key_status: "none",
+  setup_step: "pin",
+  firmware_check: "offered",
+  available_firmware_version: "1.5.0",
+  returning_from_firmware_update: "no",
+  update_after_setup: "no",
+};
+
 function milestone(seed: string): string {
   return `deviceType, firmware_update_availability, ledger_sync_eligibility, onboarding type, ${seed}source, sourceFlow`;
 }
@@ -125,7 +140,7 @@ describe("onboarding tracking plan", () => {
     const seeded = seededProps(DeviceModelId.STAX);
     trackOnboardingPage(onboardingPages.genuineCheck, seeded);
     trackOnboardingClick(onboardingButtons.continue, seeded);
-    trackSeededStarted({ ...result, deviceVersion: "1.4.0" });
+    trackSeededStarted({ ...result, device: allDeviceProps });
     trackSeededDone(result);
     trackSeededAborted(result);
 
@@ -134,7 +149,7 @@ describe("onboarding tracking plan", () => {
     expect(sentPlan()).toEqual([
       `Page Genuine Check | ${shared}`,
       `button_clicked "Continue" | button, deviceType, onboarding type, seedConfiguration, source, sourceFlow`,
-      `onboarding_started | deviceType, deviceVersion, ledger_sync_eligibility, onboarding type, seedConfiguration, source, sourceFlow`,
+      `onboarding_started | available_firmware_version, deviceType, deviceVersion, device_in_recovery_mode, device_manager_allowed, device_onboarding_step, firmware_check, is_onboarded, ledger_sync_eligibility, onboarded_on_entry, onboarding type, recovery_key_status, returning_from_firmware_update, seedConfiguration, setup_step, source, sourceFlow, update_after_setup`,
       `onboarding_done | ${end}`,
       `onboarding_aborted | ${end}`,
     ]);
@@ -143,7 +158,7 @@ describe("onboarding tracking plan", () => {
   it("should keep the properties of each unseeded event", () => {
     const beforeChoice = unseededProps(DeviceModelId.STAX, null);
     const afterChoice = unseededProps(DeviceModelId.STAX, SeedPath.NewSeed);
-    trackUnseededStarted(beforeChoice, status, "1.4.0");
+    trackUnseededStarted(beforeChoice, status, allDeviceProps);
     trackKaraokeAdvanced(karaokes.intro, beforeChoice, 1, 4);
     trackKaraokeCompleted(karaokes.intro, beforeChoice);
     trackOnboardingPage(onboardingPages.pinSetup, beforeChoice);
@@ -155,7 +170,7 @@ describe("onboarding tracking plan", () => {
     expect(sentPlan()).toEqual([
       "Page Pin setup | deviceType, onboarding type, sourceFlow",
       "Page Karaoke Ledger Recover | deviceType, karaokeType, onboarding type, phraseCount, phraseIndex, seedConfiguration, sourceFlow",
-      `onboarding_started | deviceType, deviceVersion, firmware_update_availability, ledger_sync_eligibility, onboarding type, source, sourceFlow`,
+      `onboarding_started | available_firmware_version, deviceType, deviceVersion, device_in_recovery_mode, device_manager_allowed, device_onboarding_step, firmware_check, firmware_update_availability, is_onboarded, ledger_sync_eligibility, onboarded_on_entry, onboarding type, recovery_key_status, returning_from_firmware_update, setup_step, source, sourceFlow, update_after_setup`,
       "karaoke_advanced | deviceType, karaokeType, onboarding type, page, phraseCount, phraseIndex, source, sourceFlow",
       "karaoke_completed | deviceType, karaokeType, onboarding type, source, sourceFlow",
       `onboarding_device_setup_finished | ${milestone("seedConfiguration, ")}`,

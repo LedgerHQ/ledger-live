@@ -9,6 +9,7 @@ import {
   type OnboardingPage,
   type ScreenTracking,
 } from "./funnelTracking";
+import type { DeviceStartProps } from "./internals/deviceStartProps";
 import { yesNo } from "./internals/yesNo";
 import type { FirmwareUpdateAvailability } from "./seededTracking";
 
@@ -35,13 +36,9 @@ function trackUnseededMilestone(
 export function trackUnseededStarted(
   props: FunnelProps,
   status: UnseededStatus,
-  deviceVersion: string | null = null,
+  device: DeviceStartProps = {},
 ): void {
-  trackUnseededMilestone(
-    "onboarding_started",
-    deviceVersion ? { ...props, deviceVersion } : props,
-    status,
-  );
+  trackUnseededMilestone("onboarding_started", { ...props, ...device }, status);
 }
 
 export function trackUnseededSetupFinished(props: FunnelProps, status: UnseededStatus): void {

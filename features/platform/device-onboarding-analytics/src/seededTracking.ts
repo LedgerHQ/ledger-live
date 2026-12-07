@@ -1,6 +1,7 @@
 import { track } from "@shared/analytics";
 import type { DeviceOnboardingContext, FirmwareCheck } from "@features/platform-device-onboarding";
 import { seededProps, withSource, type DeviceModelId } from "./funnelTracking";
+import { toDeviceStartProps, type DeviceStartProps } from "./internals/deviceStartProps";
 import { yesNo, type YesNo } from "./internals/yesNo";
 
 export type FirmwareUpdateAvailability = YesNo | "unknown";
@@ -8,7 +9,7 @@ export type FirmwareUpdateAvailability = YesNo | "unknown";
 export type SeededStart = Readonly<{
   deviceType: DeviceModelId;
   ledgerSyncEligible: boolean;
-  deviceVersion?: string | null;
+  device?: DeviceStartProps;
 }>;
 
 export type SeededResult = SeededStart &
@@ -27,7 +28,7 @@ export function toSeededResult(
   return {
     deviceType: context.deviceModelId,
     ledgerSyncEligible: context.offerSync,
-    deviceVersion: context.firmwareVersion,
+    device: toDeviceStartProps(context),
     firmwareUpdateAvailability: toFirmwareUpdateAvailability(firmwareCheck, firmwareUpdateStarted),
     firmwareUpdateStarted,
     firmwareUpdateDone: isFirmwareUpdateDone(firmwareCheck, firmwareUpdateStarted),
@@ -57,7 +58,7 @@ export function trackSeededStarted(start: SeededStart): void {
     withSource({
       ...seededProps(start.deviceType),
       ledger_sync_eligibility: yesNo(start.ledgerSyncEligible),
-      ...(start.deviceVersion ? { deviceVersion: start.deviceVersion } : {}),
+      ...start.device,
     }),
   );
 }

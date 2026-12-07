@@ -5,4 +5,4 @@
 "@features/platform-device-onboarding-analytics": minor
 ---
 
-Send the firmware version of the connected device with the `onboarding_started` event as `deviceVersion`. The app-wide property for the last saved device is now `lastKnownDeviceVersion`, so the two no longer overwrite each other.
+Send what the machine knows of the connected device (firmware version, setup step, firmware check, recovery state) with the `onboarding_started` event. The app-wide property for the last saved device is now `lastKnownDeviceVersion`, so the two no longer overwrite each other.
