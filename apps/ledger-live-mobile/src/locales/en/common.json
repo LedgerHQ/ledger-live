@@ -5376,6 +5376,48 @@
         "description": "To display again, just click on the reset button and return to the page",
         "reset": "Reset"
       },
+      "startTour": {
+        "productTour": {
+          "title": "Product Tour",
+          "description": "Test product tour drawer"
+        },
+        "q2Tour": {
+          "title": "Q2 Wallet V4 Tour (Images)",
+          "description": "Test image-based Q2 Wallet V4 tour drawer"
+        },
+        "q3Tour": {
+          "title": "Q3 Wallet V4 Tour",
+          "description": "Test image-based Q3 Wallet V4 tour drawer"
+        }
+      },
+      "transactionsAlerts": {
+        "info": "See your addresses that are registered in chainwatch",
+        "fetchError": "Unable to fetch Chainwatch accounts",
+        "featureFlagOn": "Feature Flag On",
+        "featureFlagOff": "Feature Flag Off",
+        "notificationsOn": "Transactions Alerts Notifications Settings On",
+        "notificationsOff": "Transactions Alerts Notifications Settings Off",
+        "chainwatchUrl": "Chainwatch url :",
+        "supportedChains": "Supported chains :",
+        "nothingRegistered": "Nothing registered"
+      },
+      "videos": {
+        "showing": "Showing '{{videoKey}}'",
+        "fullScreenHint": "Tap on the video to display it in full screen",
+        "videoKey": "Video key",
+        "resizeMode": "Resize mode",
+        "previous": "Previous video",
+        "next": "Next video"
+      },
+      "lottie": {
+        "showing": "Showing '{{animationKey}}'",
+        "deviceModel": "Device model",
+        "animationKey": "Animation key",
+        "light": "Light",
+        "dark": "Dark",
+        "previous": "Previous animation",
+        "next": "Next animation"
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",
@@ -5411,7 +5453,6 @@
         "customLockScreen": "Custom lock-screen",
         "postOnboarding": "Post-onboarding",
         "deviceSimulation": "Device simulation",
-        "productTour": "Product tour",
         "contentCards": "Braze content cards",
         "genericAwarenessModal": "Generic awareness modal",
         "analyticsConsentQa": "Analytics consent QA",

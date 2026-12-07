@@ -43,7 +43,6 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   customLockScreen: ScreenName.DebugCustomLockScreen,
   postOnboarding: ScreenName.DebugPostOnboarding,
   deviceSimulation: ScreenName.DebugDeviceSimulation,
-  productTour: ScreenName.DebugProductTour,
   contentCards: ScreenName.DebugContentCards,
   analyticsConsentQa: ScreenName.DebugAnalyticsConsentQA,
   notificationsPromptQa: ScreenName.DebugNotificationsPromptQA,
