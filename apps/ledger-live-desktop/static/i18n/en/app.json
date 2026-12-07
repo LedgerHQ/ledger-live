@@ -12383,5 +12383,18 @@
     "error": "Unable to load analytics. Please try again.",
     "unavailable": "Data is not available for this selection.",
     "noResults": "No results"
+  },
+  "deviceOnboarding": {
+    "quitConfirmation": {
+      "steps": {
+        "intro": "Introduction",
+        "checks": "Genuine & OS check",
+        "name": "Device name",
+        "pin": "PIN",
+        "setupChoice": "Setup choice",
+        "security": "Security setup",
+        "restore": "Restore access"
+      }
+    }
   }
 }
