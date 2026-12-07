@@ -415,7 +415,7 @@ const extraProperties = async (store: AppStore) => {
   const { ldmkCosmosSigner, ldmkPolkadotSigner, ldmkTronSigner } = getLdmkAndSyncFlags();
   const deviceInfo = lastDevice
     ? {
-        lastDeviceVersion: lastDevice.deviceInfo?.version,
+        lastKnownDeviceVersion: lastDevice.deviceInfo?.version,
         deviceLanguage:
           lastDevice.deviceInfo?.languageId === undefined
             ? undefined
