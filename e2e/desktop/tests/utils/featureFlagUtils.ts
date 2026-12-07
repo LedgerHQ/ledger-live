@@ -70,6 +70,14 @@ export const FF_BORROW_DESKTOP = {
   },
 } satisfies PartialFeatures;
 
+export const borrowMarketsFlag = (
+  markets: Record<string, string[]>,
+  { enabled = true }: { enabled?: boolean } = {},
+) =>
+  ({
+    borrowMarkets: { enabled, params: { markets } },
+  }) satisfies PartialFeatures;
+
 const PERPS_LIVE_APP_STG_MANIFEST_ID = "perps-live-app-stg";
 const PERPS_LIVE_APP_MANIFEST_ID =
   process.env.PERPS_LIVE_APP_MANIFEST_ID || PERPS_LIVE_APP_STG_MANIFEST_ID;
