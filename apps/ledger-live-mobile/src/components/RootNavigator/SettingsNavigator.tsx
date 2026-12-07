@@ -29,6 +29,7 @@ import { CrashesToolScreen } from "LLM/features/Settings/sections/debug/CrashesT
 import { LogsToolScreen } from "LLM/features/Settings/sections/debug/LogsTool/LogsToolScreen";
 import { NetworkToolScreen } from "LLM/features/Settings/sections/debug/NetworkTool/NetworkToolScreen";
 import { StorageMigrationToolScreen } from "LLM/features/Settings/sections/debug/StorageMigrationTool/StorageMigrationToolScreen";
+import { SnackbarsToolScreen } from "LLM/features/Settings/sections/debug/SnackbarsTool/SnackbarsToolScreen";
 import { SwapToolScreen } from "LLM/features/Settings/sections/debug/SwapTool/SwapToolScreen";
 import { PostOnboardingToolScreen } from "LLM/features/Settings/sections/debug/PostOnboardingTool/PostOnboardingToolScreen";
 import DebugOsUpdateOrchestrator from "LLM/features/OsUpdate/Debug";
@@ -56,7 +57,6 @@ import DebugPlayground from "~/screens/Settings/Debug/Playground";
 import DebugSettings from "~/screens/Settings/Debug";
 import DebugAnalyticsConsentQA from "~/screens/Settings/Debug/AnalyticsConsentQA";
 import DebugNotificationsPromptQA from "~/screens/Settings/Debug/NotificationsPromptQA";
-import DebugSnackbars from "~/screens/Settings/Debug/Features/Snackbars";
 import DebugTransactionsAlerts from "~/screens/Settings/Debug/Features/TransactionsAlerts";
 import DebugVideos from "~/screens/Settings/Debug/Features/Videos";
 import TooltipDemo from "~/screens/Settings/Debug/Features/TooltipDemo";
@@ -704,9 +704,10 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugSnackbars}
-        component={DebugSnackbars}
+        component={SnackbarsToolScreen}
         options={{
-          title: "Debug snackbars",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.snackbars"),
         }}
       />
       <Stack.Screen

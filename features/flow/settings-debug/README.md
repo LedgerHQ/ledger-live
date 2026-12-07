@@ -108,6 +108,8 @@ Features and flows tools, mobile only (from `./native`), take what the app owns 
 
 - `SwapTool`: `disabledProviders` and `onDisabledProvidersChange(providers)`. The app stores them in its swap config.
 
+- `SnackbarsTool`: `pushToast({ id, title })`. The app turns it into a success toast of its store.
+
 
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
