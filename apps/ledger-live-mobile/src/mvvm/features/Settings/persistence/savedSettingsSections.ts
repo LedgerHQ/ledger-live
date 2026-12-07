@@ -1,4 +1,10 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
+import {
+  restoreSettingsSecurity,
+  settingsSecurityFromSaved,
+  settingsSecuritySavedKeys,
+  settingsSecurityToSaved,
+} from "@domain/entity-settings-security";
 import type { State } from "~/reducers/types";
 
 type SavedSettings = Record<string, unknown>;
@@ -16,8 +22,40 @@ export type SavedSettingsSection = Readonly<{
   restore: (saved: SavedSettings) => UnknownAction;
 }>;
 
-/** Empty until the first settings move out of the app. */
-export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [];
+function savedSettingsSection<Slice>(
+  section: Readonly<{
+    keys: readonly string[];
+    selectSlice: (state: State) => Slice;
+    toSaved: (slice: Slice) => SavedSettings;
+    restore: (saved: SavedSettings) => UnknownAction;
+  }>,
+): SavedSettingsSection {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+  return { ...section, toSaved: slice => section.toSaved(slice as Slice) };
+}
+
+const SECURITY_FIELDS = ["hideBalance", "mevProtection"] as const;
+
+const securitySection = savedSettingsSection({
+  keys: settingsSecuritySavedKeys(SECURITY_FIELDS),
+  selectSlice: state => state.settingsSecurity,
+  toSaved: slice => settingsSecurityToSaved(slice, SECURITY_FIELDS),
+  restore: saved => restoreSettingsSecurity(settingsSecurityFromSaved(saved)),
+});
+
+export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [securitySection];
+
+/** Gives each section the values of a state tree, for the tools that override the whole state. */
+export function restoreSectionsFromState(
+  state: Partial<State>,
+  sections: readonly SavedSettingsSection[] = SAVED_SETTINGS_SECTIONS,
+): UnknownAction[] {
+  return sections.flatMap(section => {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+    const slice = section.selectSlice(state as State);
+    return slice === undefined ? [] : [section.restore(section.toSaved(slice))];
+  });
+}
 
 export function composeSavedSettings(
   state: State,

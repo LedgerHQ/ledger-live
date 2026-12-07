@@ -17,7 +17,6 @@ import {
   SettingsSetPersonalizedRecommendationsPayload,
   SettingsSetLastSeenCustomImagePayload,
   SettingsSetCountervaluePayload,
-  SettingsSetDiscreetModePayload,
   SettingsSetOnboardingHasDevicePayload,
   SettingsSetHasOrderedNanoPayload,
   SettingsSetLanguagePayload,
@@ -56,7 +55,6 @@ import {
   SettingsRemoveStarredMarketcoinsPayload,
   SettingsSetFromLedgerSyncOnboardingPayload,
   SettingsSetHasBeenRedirectedToPostOnboardingPayload,
-  SettingsSetMevProtectionPayload,
   SettingsSetIsRebornPayload,
   SettingsIsOnboardingFlowPayload,
   SettingsIsOnboardingFlowReceiveSuccessPayload,
@@ -163,9 +161,6 @@ export const setTheme = createAction<SettingsSetThemePayload>(
 );
 export const setOsTheme = createAction<SettingsSetOsThemePayload>(
   SettingsActionTypes.SETTINGS_SET_OS_THEME,
-);
-export const setDiscreetMode = createAction<SettingsSetDiscreetModePayload>(
-  SettingsActionTypes.SETTINGS_SET_DISCREET_MODE,
 );
 export const setLanguage = createAction<SettingsSetLanguagePayload>(
   SettingsActionTypes.SETTINGS_SET_LANGUAGE,
@@ -274,9 +269,10 @@ export const removeStarredMarketCoins = createAction<SettingsRemoveStarredMarket
   SettingsActionTypes.REMOVE_STARRED_MARKET_COINS,
 );
 
-export const setMevProtection = createAction<SettingsSetMevProtectionPayload>(
-  SettingsActionTypes.SET_MEV_PROTECTION,
-);
+export {
+  setHideBalance as setDiscreetMode,
+  setMevProtection,
+} from "@domain/entity-settings-security";
 
 export const setHasDismissedContactsFeatureIntroduction =
   createAction<SettingsSetHasDismissedContactsFeatureIntroductionPayload>(

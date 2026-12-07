@@ -1,3 +1,4 @@
+import { selectHideBalance, selectMevProtection } from "@domain/entity-settings-security";
 import { handleActions, ReducerMap } from "redux-actions";
 import type { Action } from "redux-actions";
 import type { Currency } from "@domain/entity-currency";
@@ -34,7 +35,6 @@ import type {
   SettingsSetAnalyticsPayload,
   SettingsSetPersonalizedRecommendationsPayload,
   SettingsSetCountervaluePayload,
-  SettingsSetDiscreetModePayload,
   SettingsSetHasOrderedNanoPayload,
   SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
@@ -73,7 +73,6 @@ import type {
   SettingsRemoveStarredMarketcoinsPayload,
   SettingsSetFromLedgerSyncOnboardingPayload,
   SettingsSetHasBeenRedirectedToPostOnboardingPayload,
-  SettingsSetMevProtectionPayload,
   SettingsSetIsRebornPayload,
   SettingsIsOnboardingFlowPayload,
   SettingsIsOnboardingFlowReceiveSuccessPayload,
@@ -127,7 +126,6 @@ export const INITIAL_STATE: SettingsState = {
     hash: "",
   },
   dismissedDynamicCards: [],
-  discreetMode: false,
   language: getDefaultLanguageLocale(),
   languageIsSetByUser: false,
   locale: getDefaultLocale(),
@@ -167,7 +165,6 @@ export const INITIAL_STATE: SettingsState = {
   dismissedContentCards: {},
   starredMarketCoins: [],
   fromLedgerSyncOnboarding: false,
-  mevProtection: true,
   isOnboardingFlow: false,
   isOnboardingFlowReceiveSuccess: false,
   isPostOnboardingFlow: false,
@@ -451,11 +448,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     ),
   }),
 
-  [SettingsActionTypes.SETTINGS_SET_DISCREET_MODE]: (state, action) => ({
-    ...state,
-    discreetMode: (action as Action<SettingsSetDiscreetModePayload>).payload,
-  }),
-
   [SettingsActionTypes.SETTINGS_SET_LANGUAGE]: (state, action) => ({
     ...state,
     language: (action as Action<SettingsSetLanguagePayload>).payload,
@@ -634,11 +626,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     starredMarketCoins: state.starredMarketCoins.filter(
       id => id !== (action as Action<SettingsRemoveStarredMarketcoinsPayload>).payload,
     ),
-  }),
-
-  [SettingsActionTypes.SET_MEV_PROTECTION]: (state, action) => ({
-    ...state,
-    mevProtection: (action as Action<SettingsSetMevProtectionPayload>).payload,
   }),
 
   [SettingsActionTypes.DEPRECATION_DO_NOT_REMIND]: (state: SettingsState, { payload }) => {
@@ -875,7 +862,7 @@ export const hideSmallValueTokenOperationsEffectiveSelector = (state: State) =>
   hideSmallValueTokenOperationsEnabledSelector(state);
 export const dismissedBannersSelector = (state: State) => state.settings.dismissedBanners;
 export const dismissedDynamicCardsSelector = (state: State) => state.settings.dismissedDynamicCards;
-export const discreetModeSelector = (state: State): boolean => state.settings.discreetMode === true;
+export const discreetModeSelector = (state: State): boolean => selectHideBalance(state);
 
 export const themeSelector = (state: State) => {
   const val = state.settings.theme;
@@ -960,7 +947,7 @@ export const isFromLedgerSyncOnboardingSelector = (state: State) =>
 
 export const starredMarketCoinsSelector = (state: State) => state.settings.starredMarketCoins;
 
-export const mevProtectionSelector = (state: State) => state.settings.mevProtection;
+export const mevProtectionSelector = (state: State) => selectMevProtection(state);
 export const hasDismissedContactsFeatureIntroductionSelector = (state: State) =>
   state.settings.hasDismissedContactsFeatureIntroduction;
 

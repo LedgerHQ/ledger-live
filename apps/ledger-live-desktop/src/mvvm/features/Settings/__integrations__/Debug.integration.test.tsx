@@ -1,3 +1,4 @@
+import { settingsSecurityInitialState } from "@domain/entity-settings-security";
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { getDeviceModel } from "@ledgerhq/devices";
@@ -166,13 +167,17 @@ describe("Debug hub with newSettings on", () => {
       .mockReturnValueOnce(true);
     try {
       const { user, store } = renderDebug({ route: "/settings/debug/debugging" });
-      store.dispatch(setDiscreetMode(!SETTINGS_INITIAL_STATE.discreetMode));
+      store.dispatch(setDiscreetMode(!settingsSecurityInitialState.hideBalance));
       const row = screen.getByText("Restore all settings to their default values");
       await user.click(row);
-      expect(store.getState().settings.discreetMode).toBe(!SETTINGS_INITIAL_STATE.discreetMode);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(
+        !settingsSecurityInitialState.hideBalance,
+      );
       expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/debugging");
       await user.click(row);
-      expect(store.getState().settings.discreetMode).toBe(SETTINGS_INITIAL_STATE.discreetMode);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(
+        settingsSecurityInitialState.hideBalance,
+      );
       expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
       expect(screen.getByRole("button", { name: /get started/i })).toBeVisible();
     } finally {

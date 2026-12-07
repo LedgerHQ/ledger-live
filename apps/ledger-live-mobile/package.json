@@ -123,6 +123,7 @@
     "@domain/entity-market-countervalues": "workspace:^",
     "@domain/entity-market-index-altcoin-season": "workspace:^",
     "@domain/entity-predictions": "workspace:^",
+    "@domain/entity-settings-security": "workspace:^",
     "@domain/entity-recent-addresses": "workspace:^",
     "@domain/entity-wallet-sync": "workspace:^",
     "@features/flow-account-analytics": "workspace:^",

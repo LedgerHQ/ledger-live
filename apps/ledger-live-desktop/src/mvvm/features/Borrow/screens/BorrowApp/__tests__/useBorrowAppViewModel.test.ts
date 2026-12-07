@@ -46,9 +46,9 @@ const initialState = {
     locale: "en-US" as const,
     developerMode: true,
     enablePlatformDevTools: true,
-    discreetMode: false,
     theme: "dark",
   },
+  settingsSecurity: { hideBalance: false },
 };
 
 describe("useBorrowAppViewModel", () => {
@@ -143,7 +143,8 @@ describe("useBorrowAppViewModel", () => {
     const { result } = renderHook(() => useBorrowAppViewModel(), {
       initialState: {
         ...initialState,
-        settings: { ...initialState.settings, discreetMode: true },
+        settings: { ...initialState.settings },
+        settingsSecurity: { hideBalance: true },
       },
     });
 

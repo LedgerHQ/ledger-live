@@ -107,6 +107,7 @@
     "@domain/entity-market-countervalues": "workspace:^",
     "@domain/entity-network": "workspace:*",
     "@domain/entity-predictions": "workspace:^",
+    "@domain/entity-settings-security": "workspace:^",
     "@domain/entity-recent-addresses": "workspace:^",
     "@domain/entity-wallet-sync": "workspace:^",
     "@electron/fuses": "2.0.0",
