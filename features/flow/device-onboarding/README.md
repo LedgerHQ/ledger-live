@@ -19,9 +19,9 @@ import { ReconnectSheet, SetupStepper } from "@features/flow-device-onboarding/n
 
 | Entry | Holds |
 | --- | --- |
-| `.` | Types, logic, hooks |
+| `.` | Types, logic, hooks, `ChecksScreen`, the genuine check screen on both platforms |
 | `./native` | `ReconnectSheet`, `SetupInfo`, `SetupStepper`, `UpdateOfferSheets` |
-| `./web` | `FunnelDialog`, the Lumen dialog that holds a funnel sheet: `isOpen`, `onClose`, `ariaLabel`, and `suspended` while another funnel dialog is up. `ChecksScreen`, the genuine check screen with its dialogs. Also `exitOutcome`, so Desktop does not load the root entry and its React Native typings |
+| `./web` | `FunnelDialog`, the Lumen dialog that holds a funnel sheet: `isOpen`, `onClose`, `ariaLabel`, and `suspended` while another funnel dialog is up. Also `exitOutcome`, so Desktop does not load the root entry and its React Native typings |
 | `./testing` | Test ids, shared with the app tests and the E2E page objects |
 
 The views open links with `useOpenLink` from `@shared/linking`: mount a `LinkingProvider` above them.
