@@ -2,6 +2,7 @@ import { track } from "@shared/analytics";
 import type { DeviceOnboardingContext, FirmwareCheck } from "@features/platform-device-onboarding";
 import { seededProps, withSource, type DeviceModelId } from "./funnelTracking";
 import { yesNo, type YesNo } from "./internals/yesNo";
+import { startedOptions } from "./internals/startedOptions";
 
 export type FirmwareUpdateAvailability = YesNo | "unknown";
 
@@ -59,6 +60,7 @@ export function trackSeededStarted(start: SeededStart): void {
       ledger_sync_eligibility: yesNo(start.ledgerSyncEligible),
       ...(start.deviceVersion ? { deviceVersion: start.deviceVersion } : {}),
     }),
+    startedOptions,
   );
 }
 

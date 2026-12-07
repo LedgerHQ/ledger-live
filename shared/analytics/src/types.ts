@@ -41,6 +41,8 @@ export type PropsFilter = (props: Props) => Props;
 
 export type TrackOptions = {
   mandatory?: boolean;
+  /** Keys whose value from the caller beats the extra props; a key the caller left out is dropped. */
+  callerWins?: readonly string[];
 };
 
 export type TrackPageOptions = {

@@ -104,6 +104,24 @@ describe("trackEvent", () => {
       });
     });
 
+    it("lets the caller win for the keys it names, and drops a key it left out", async () => {
+      const analyticsClient = createAnalyticsClient();
+      setAnalytics(analyticsClient);
+      setExtraPropsFn(() => ({ platform: "desktop", deviceVersion: "0.9.0", modelId: "saved" }));
+
+      await trackEvent({
+        kind: "track",
+        eventName: "Collision",
+        props: { platform: "caller-supplied", deviceVersion: "1.4.0" },
+        callerWins: ["deviceVersion", "modelId"],
+      });
+
+      expect(analyticsClient.track).toHaveBeenCalledWith("Collision", {
+        platform: "desktop",
+        deviceVersion: "1.4.0",
+      });
+    });
+
     it("uses mandatory extra props for mandatory events", async () => {
       const analyticsClient = createAnalyticsClient();
       setAnalytics(analyticsClient);
