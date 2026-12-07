@@ -29,6 +29,7 @@ function trackRestoreButton(
 export function useRecoverRestoreViewModel({
   deviceType,
   deviceVersion,
+  hasExperimentalHeader = false,
   onClose,
   onContinue,
 }: RecoverRestoreScreenProps): RecoverRestoreViewProps {
@@ -43,6 +44,7 @@ export function useRecoverRestoreViewModel({
     ],
     continueLabel: copy.continueLabel,
     closeLabel: copy.closeLabel,
+    hasExperimentalHeader,
     deviceType,
     deviceVersion,
     onClose: () => {

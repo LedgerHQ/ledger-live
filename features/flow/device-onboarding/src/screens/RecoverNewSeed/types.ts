@@ -9,6 +9,8 @@ export type RecoverNewSeedScreenProps = Readonly<{
   onSkip: () => void;
   onRemindLater: () => void;
   onOpenLiveApp: () => void;
+  /** The app's experimental header already takes the top inset. */
+  hasExperimentalHeader?: boolean;
   onClose: () => void;
 }>;
 
@@ -34,6 +36,7 @@ export type RecoverNewSeedViewProps = Readonly<{
   phrases: readonly string[];
   tapLabel: string;
   closeLabel: string;
+  hasExperimentalHeader: boolean;
   title: string;
   description: string;
   price: string;

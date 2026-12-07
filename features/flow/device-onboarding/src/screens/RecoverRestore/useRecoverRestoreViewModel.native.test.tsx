@@ -22,6 +22,18 @@ describe("useRecoverRestoreViewModel", () => {
     jest.mocked(track).mockClear();
   });
 
+  it("should forward the experimental header flag to the close bar", () => {
+    const props = { ...device, onClose: jest.fn(), onContinue: jest.fn() };
+    const withFlag = renderHook(
+      () => useRecoverRestoreViewModel({ ...props, hasExperimentalHeader: true }),
+      { wrapper: Providers },
+    );
+    const withoutFlag = renderHook(() => useRecoverRestoreViewModel(props), { wrapper: Providers });
+
+    expect(withFlag.result.current.hasExperimentalHeader).toBe(true);
+    expect(withoutFlag.result.current.hasExperimentalHeader).toBe(false);
+  });
+
   it("should track close and then leave the screen", () => {
     const onClose = jest.fn();
     const { result } = renderHook(

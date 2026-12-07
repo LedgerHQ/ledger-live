@@ -34,6 +34,7 @@ export function RecoverNewSeedView({
   phrases,
   tapLabel,
   closeLabel,
+  hasExperimentalHeader,
   title,
   description,
   price,
@@ -68,6 +69,7 @@ export function RecoverNewSeedView({
         label={closeLabel}
         testID={recoverNewSeedTestIds.close}
         onPress={onClose}
+        hasExperimentalHeader={hasExperimentalHeader}
       />
       {sheet ? <DetailSheet {...sheet} /> : null}
     </Karaoke.Root>

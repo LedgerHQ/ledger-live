@@ -1,6 +1,8 @@
 export type RecoverRestoreScreenProps = Readonly<{
   deviceType: string | null;
   deviceVersion: string | null;
+  /** The app's experimental header already takes the top inset. */
+  hasExperimentalHeader?: boolean;
   onClose: () => void;
   onContinue: () => void;
 }>;
@@ -17,6 +19,7 @@ export type RecoverRestoreViewProps = Readonly<{
   rows: readonly RecoverRestoreRow[];
   continueLabel: string;
   closeLabel: string;
+  hasExperimentalHeader: boolean;
   onClose: () => void;
   onContinue: () => void;
   deviceType: string | null;
