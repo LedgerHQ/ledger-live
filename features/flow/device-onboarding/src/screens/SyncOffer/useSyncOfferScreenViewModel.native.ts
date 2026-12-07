@@ -1,80 +1,16 @@
 import { useState } from "react";
-import { useTranslation } from "~/context/Locale";
 import {
   onboardingButtons,
   onboardingPages,
   trackOnboardingClick,
   trackOnboardingPage,
-  type FunnelProps,
   type ScreenTracking,
   type OnboardingButton,
   type OnboardingPage,
-  type TrackingProps,
 } from "@features/platform-device-onboarding-analytics";
-
-type SkipDrawerProps = Readonly<{
-  trackingProps?: TrackingProps;
-  isOpen: boolean;
-  onClose: () => void;
-  onClosePressed: () => void;
-  onSkip: () => void;
-  onActivate: () => void;
-}>;
-
-export type SyncOfferPhase = "offer" | "synchronizing" | "success";
-
-type SyncOfferSuccessViewProps = Readonly<{
-  phase: "success";
-  showGlow: boolean;
-  screenTracking: ScreenTracking | null;
-  title: string;
-  continueLabel: string;
-  closeLabel: string;
-  onContinue: () => void;
-  onQuit: () => void;
-}>;
-
-type SyncOfferSynchronizingViewProps = Readonly<{
-  phase: "synchronizing";
-  showGlow: boolean;
-  title: string;
-  closeLabel: string;
-  onQuit: () => void;
-}>;
-
-type SyncOfferPromptViewProps = Readonly<{
-  phase: "offer";
-  showGlow: boolean;
-  screenTracking: ScreenTracking | null;
-  title: string;
-  description: string;
-  learnMoreLabel: string;
-  activateLabel: string;
-  skipLabel: string;
-  closeLabel: string;
-  onActivate: () => void;
-  onOpenSkip: () => void;
-  onLearnMore: () => void;
-  onQuit: () => void;
-  skipDrawer: SkipDrawerProps;
-}>;
-
-export type SyncOfferViewProps =
-  | SyncOfferSuccessViewProps
-  | SyncOfferSynchronizingViewProps
-  | SyncOfferPromptViewProps;
-
-export type SyncOfferScreenProps = Readonly<{
-  onActivate: () => void;
-  onSkip: () => void;
-  onLearnMore: () => void;
-  onQuit: () => void;
-  onContinue: () => void;
-  phase: SyncOfferPhase;
-  showGlow?: boolean;
-  /** Set in a tracked funnel, seeded or unseeded. */
-  funnelProps?: FunnelProps | null;
-}>;
+import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
+import { useSyncOfferCopy } from "../../copy/useSyncOfferCopy";
+import type { SyncOfferScreenProps, SyncOfferViewProps } from "./types";
 
 export function useSyncOfferScreenViewModel({
   onActivate,
@@ -84,9 +20,11 @@ export function useSyncOfferScreenViewModel({
   onContinue,
   phase,
   showGlow = false,
+  hasExperimentalHeader = false,
   funnelProps,
 }: SyncOfferScreenProps): SyncOfferViewProps {
-  const { t } = useTranslation();
+  const copy = useSyncOfferCopy();
+  const { renderSkipLedgerSync } = useDeviceOnboardingFlowPorts();
   const [isSkipDrawerOpen, setIsSkipDrawerOpen] = useState(false);
   const closeSkipDrawer = () => setIsSkipDrawerOpen(false);
   const trackingProps = funnelProps ?? undefined;
@@ -105,9 +43,10 @@ export function useSyncOfferScreenViewModel({
       phase,
       showGlow,
       screenTracking: screenTracking(onboardingPages.ledgerSyncSuccess),
-      title: t("deviceOnboarding.syncOffer.success.title"),
-      continueLabel: t("deviceOnboarding.syncOffer.success.cta"),
-      closeLabel: t("deviceOnboarding.checks.close"),
+      title: copy.success.title,
+      continueLabel: copy.success.continueLabel,
+      closeLabel: copy.closeLabel,
+      hasExperimentalHeader,
       onContinue: () => {
         trackClick(onboardingButtons.continue);
         onContinue();
@@ -120,8 +59,9 @@ export function useSyncOfferScreenViewModel({
     return {
       phase,
       showGlow,
-      title: t("deviceOnboarding.checks.synchronizing.title"),
-      closeLabel: t("deviceOnboarding.checks.close"),
+      title: copy.synchronizingTitle,
+      closeLabel: copy.closeLabel,
+      hasExperimentalHeader,
       onQuit: quit,
     };
   }
@@ -130,12 +70,13 @@ export function useSyncOfferScreenViewModel({
     phase,
     showGlow,
     screenTracking: screenTracking(onboardingPages.ledgerSync),
-    title: t("deviceOnboarding.syncOffer.title"),
-    description: t("deviceOnboarding.syncOffer.description"),
-    learnMoreLabel: t("deviceOnboarding.syncOffer.learnMore"),
-    activateLabel: t("deviceOnboarding.syncOffer.activate"),
-    skipLabel: t("deviceOnboarding.syncOffer.skip"),
-    closeLabel: t("deviceOnboarding.checks.close"),
+    title: copy.offer.title,
+    description: copy.offer.description,
+    learnMoreLabel: copy.offer.learnMoreLabel,
+    activateLabel: copy.offer.activateLabel,
+    skipLabel: copy.offer.skipLabel,
+    closeLabel: copy.closeLabel,
+    hasExperimentalHeader,
     onActivate: () => {
       trackClick(onboardingButtons.activateSync);
       onActivate();
@@ -149,6 +90,7 @@ export function useSyncOfferScreenViewModel({
       onLearnMore();
     },
     onQuit: quit,
+    renderSkipLedgerSync,
     skipDrawer: {
       trackingProps,
       isOpen: isSkipDrawerOpen,

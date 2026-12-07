@@ -13,3 +13,4 @@ export * from "./screens/Checks/checksAnimations";
 export * from "./screens/RecoverNewSeed/RecoverNewSeed";
 export * from "./screens/RecoverRestore/RecoverRestore";
 export * from "./assets/recoverShield";
+export * from "./screens/SyncOffer/SyncOffer";

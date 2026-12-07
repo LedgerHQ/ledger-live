@@ -5,12 +5,11 @@ import { TrackScreen } from "@shared/analytics-react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glow } from "@shared/ui-glow/native";
 import { KARAOKE_GLOW_SIZE, KaraokeGlow } from "@shared/ui-karaoke/native";
-import { checksAnimationSources } from "@features/flow-device-onboarding/native";
-import { Lottie, resolveLottieSource } from "LLM/components/Lottie";
-import SkipLedgerSyncDrawer from "LLM/components/SkipLedgerSyncDrawer";
-import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { syncOfferTestIds } from "@features/flow-device-onboarding/testing";
-import type { SyncOfferViewProps } from "./useSyncOfferScreenViewModel";
+import { Lottie, resolveLottieSource } from "../../components/Lottie/Lottie";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
+import { checksAnimationSources } from "../Checks/checksAnimations";
+import { syncOfferTestIds } from "../../testIds";
+import type { SyncOfferViewProps } from "./types";
 import darkCloudSyncAnimation from "./animations/dark/cloud-sync.lottie";
 import lightCloudSyncAnimation from "./animations/light/cloud-sync.lottie";
 
@@ -60,6 +59,7 @@ function OfferLayout({
   showGlow,
   title,
   closeLabel,
+  hasExperimentalHeader,
   onQuit,
   sources,
   loop,
@@ -70,6 +70,7 @@ function OfferLayout({
   showGlow: boolean;
   title: string;
   closeLabel: string;
+  hasExperimentalHeader: boolean;
   onQuit: () => void;
   sources: AnimationSources;
   loop: boolean;
@@ -88,6 +89,7 @@ function OfferLayout({
           label={closeLabel}
           testID={syncOfferTestIds.quit}
           onPress={onQuit}
+          hasExperimentalHeader={hasExperimentalHeader}
         />
         <Box
           lx={{ alignItems: "center", justifyContent: "center", minHeight: "s72", flexShrink: 1 }}
@@ -123,6 +125,7 @@ function SyncOfferSuccess({
   title,
   continueLabel,
   closeLabel,
+  hasExperimentalHeader,
   onContinue,
   onQuit,
 }: Extract<SyncOfferViewProps, { phase: "success" }>) {
@@ -131,6 +134,7 @@ function SyncOfferSuccess({
       showGlow={showGlow}
       title={title}
       closeLabel={closeLabel}
+      hasExperimentalHeader={hasExperimentalHeader}
       onQuit={onQuit}
       sources={successSources}
       loop={false}
@@ -154,6 +158,7 @@ function SyncOfferSynchronizing({
   showGlow,
   title,
   closeLabel,
+  hasExperimentalHeader,
   onQuit,
 }: Extract<SyncOfferViewProps, { phase: "synchronizing" }>) {
   return (
@@ -161,6 +166,7 @@ function SyncOfferSynchronizing({
       showGlow={showGlow}
       title={title}
       closeLabel={closeLabel}
+      hasExperimentalHeader={hasExperimentalHeader}
       onQuit={onQuit}
       sources={loadingSources}
       loop
@@ -177,17 +183,20 @@ function SyncOfferPrompt({
   activateLabel,
   skipLabel,
   closeLabel,
+  hasExperimentalHeader,
   onActivate,
   onOpenSkip,
   onLearnMore,
   onQuit,
   skipDrawer,
+  renderSkipLedgerSync,
 }: Extract<SyncOfferViewProps, { phase: "offer" }>) {
   return (
     <OfferLayout
       showGlow={showGlow}
       title={title}
       closeLabel={closeLabel}
+      hasExperimentalHeader={hasExperimentalHeader}
       onQuit={onQuit}
       sources={cloudSyncSources}
       loop
@@ -231,14 +240,14 @@ function SyncOfferPrompt({
       trailing={
         <>
           {screenTracking ? <TrackScreen {...screenTracking} /> : null}
-          <SkipLedgerSyncDrawer
-            isOpen={skipDrawer.isOpen}
-            handleClose={skipDrawer.onClose}
-            onClosePressed={skipDrawer.onClosePressed}
-            openSync={skipDrawer.onActivate}
-            skipSync={skipDrawer.onSkip}
-            trackingProps={skipDrawer.trackingProps}
-          />
+          {renderSkipLedgerSync({
+            isOpen: skipDrawer.isOpen,
+            onClose: skipDrawer.onClose,
+            onClosePressed: skipDrawer.onClosePressed,
+            onActivate: skipDrawer.onActivate,
+            onSkip: skipDrawer.onSkip,
+            trackingProps: skipDrawer.trackingProps,
+          })}
         </>
       }
     />
