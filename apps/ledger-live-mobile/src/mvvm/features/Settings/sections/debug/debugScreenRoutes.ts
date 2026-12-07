@@ -1,5 +1,6 @@
 import type { DebugScreenId } from "@features/flow-settings-debug";
 import { ScreenName } from "~/const";
+import { LARGE_MOVER_DEBUG_PARAMS } from "LLM/features/LandingPages/screens/LargeMoverLandingPage/const";
 import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 
 type ParameterlessSettingsRoute = {
@@ -47,6 +48,10 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   analyticsConsentQa: ScreenName.DebugAnalyticsConsentQA,
   notificationsPromptQa: ScreenName.DebugNotificationsPromptQA,
   playground: ScreenName.DebugPlayground,
+  largeMover: {
+    name: ScreenName.LargeMoverLandingPage,
+    params: LARGE_MOVER_DEBUG_PARAMS,
+  },
   moreFeatures: ScreenName.DebugFeatures,
 
   featureFlags: { name: ScreenName.DebugDevTools, params: { toolId: "feature-flags" } },

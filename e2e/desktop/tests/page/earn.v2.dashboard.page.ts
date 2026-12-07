@@ -334,6 +334,6 @@ export class EarnV2Page extends EarnBasePage {
   async addExistingAccountViaModularSelector(app: Application) {
     const selector = await getModularSelector(app, "ACCOUNT");
     expect(selector, "Expected ACCOUNT modular selector to be visible").not.toBeNull();
-    await selector!.clickOnAddAndExistingAccount();
+    await selector!.clickOnAddAnExistingAccount();
   }
 }

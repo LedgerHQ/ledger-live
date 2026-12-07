@@ -1,4 +1,4 @@
-import type { TransactionSource } from "@ledgerhq/types-live";
+import type { OperationType, TransactionSource } from "@ledgerhq/types-live";
 import type { StakingMethod } from "./stakingApps";
 import type { ErrorCategory } from "./errorCategory";
 import type { EarnTransactionType } from "./earnTransactionType";
@@ -29,7 +29,11 @@ export enum TransactionPathway {
 export enum TransactionStage {
   Sign = "sign",
   Broadcast = "broadcast",
+  Settlement = "settlement",
 }
+
+/** Final on-chain outcome of a broadcast transaction. */
+export type SettlementOutcome = "settled_success" | "settled_failed" | "expired_unconfirmed";
 
 /**
  * Where the event's transaction data came from. Broadcast has no transaction of its own, so
@@ -100,7 +104,7 @@ type CommonLogEvent = {
 
 type FailureLogEvent = {
   status: "failure";
-  stage: TransactionStage;
+  stage: TransactionStage.Sign | TransactionStage.Broadcast;
   error: Error;
   errorCategory: ErrorCategory;
   abandoned?: boolean;
@@ -122,9 +126,34 @@ type SuccessLogEvent = {
   stage: TransactionStage.Broadcast;
 } & CommonLogEvent;
 
-export type LogEvent = IntentLogEvent | SuccessLogEvent | FailureLogEvent;
+/**
+ * Settlement outcome of a broadcast transaction. Carries no hash, account or address: it is
+ * built for operational monitoring only.
+ */
+type SettlementLogEvent = {
+  status: SettlementOutcome;
+  stage: TransactionStage.Settlement;
+  appVersion: string;
+  pathway: TransactionPathway;
+  manifestId?: string;
+  source?: TransactionSource;
+  currencyId: string;
+  family: string;
+  tokenId?: string;
+  operationType: OperationType;
+  isTestnet: boolean;
+  timeToSettleMs?: number;
+};
+
+export type LogEvent = IntentLogEvent | SuccessLogEvent | FailureLogEvent | SettlementLogEvent;
 
 /** Injected by each host app to forward events to an observability sink. */
 export type TransactionLogger = (event: LogEvent) => void;
 
-export type { CommonLogEvent, FailureLogEvent, IntentLogEvent, SuccessLogEvent };
+export type {
+  CommonLogEvent,
+  FailureLogEvent,
+  IntentLogEvent,
+  SettlementLogEvent,
+  SuccessLogEvent,
+};

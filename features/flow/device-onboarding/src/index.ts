@@ -46,3 +46,4 @@ export type * from "./screens/RecoverNewSeed/types";
 export type * from "./screens/RecoverRestore/types";
 export * from "./logic/appRestoreItems";
 export * from "./hooks/useReconnectWhileDeviceOff";
+export type * from "./screens/SyncOffer/types";

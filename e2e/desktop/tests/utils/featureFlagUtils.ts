@@ -234,7 +234,7 @@ export const FF_NEW_SEND_FLOW_ZCASH_SHIELDED_ENABLED = {
   zcashShielded: { enabled: true },
 } satisfies PartialFeatures;
 
-const FF_NEW_RECEIVE_FLOW = {
+export const FF_NEW_RECEIVE_FLOW = {
   newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
 

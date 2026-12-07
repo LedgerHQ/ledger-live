@@ -13,6 +13,7 @@ import {
 } from "@features/platform-coin-observability";
 import {
   toDatadogBroadcastLog,
+  toDatadogSettlementLog,
   type LogEvent as TransactionLogEvent,
 } from "@ledgerhq/transaction-observability";
 
@@ -102,6 +103,29 @@ export function transactionBroadcastLogger(event: TransactionLogEvent): void {
   } else {
     // No `Error` argument: the mapper keeps only the error's name and category.
     datadogLogs.logger.error(log.message, { broadcast: log.attributes });
+  }
+}
+
+/**
+ * On-chain settlement outcomes once a pending operation settles or expires, for every family and
+ * route. Gated on the `coinObservability` flag and Datadog initialization (consent); never sampled.
+ */
+export function transactionSettlementLogger(event: TransactionLogEvent): void {
+  if (!initialized || !readCoinObservabilityConfig()) return;
+
+  const log = toDatadogSettlementLog(event);
+  if (!log) return;
+
+  switch (log.status) {
+    case "settled_success":
+      datadogLogs.logger.info(log.message, { settlement: log.attributes });
+      break;
+    case "expired_unconfirmed":
+      datadogLogs.logger.warn(log.message, { settlement: log.attributes });
+      break;
+    case "settled_failed":
+      datadogLogs.logger.error(log.message, { settlement: log.attributes });
+      break;
   }
 }
 

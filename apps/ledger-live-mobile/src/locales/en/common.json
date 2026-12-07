@@ -5309,6 +5309,55 @@
         "duration": "{{time}} ms",
         "event": "{{event}} (x{{count}})"
       },
+      "logs": {
+        "filterPlaceholder": "Filter the logs",
+        "empty": "No logs matching filter",
+        "export": "Export logs"
+      },
+      "network": {
+        "description": "This screen is testing we can access our explorers, websockets, status and apis"
+      },
+      "crashes": {
+        "jsCrash": "JS Crash",
+        "renderUnhandled": "Render unhandled error",
+        "renderHandled": "Render handled error component"
+      },
+      "cameraPermissions": {
+        "waiting": "waiting for permission (optimistic strategy)",
+        "notFocused": "screen not in focus, camera not mounted",
+        "optimistic": "Optimistic (wait the for first permission request to resolve before showing \"permission missing\" screen)",
+        "mount": "Mount a camera requiring component"
+      },
+      "storageMigration": {
+        "summary_one": "Storage type: {{storageType}} and {{count}} error",
+        "summary_other": "Storage type: {{storageType}} and {{count}} errors",
+        "migration": "Migration:",
+        "migrate": {
+          "helper": "Migrate data from AsyncStorage to MMKV",
+          "button": "Migrate"
+        },
+        "reset": {
+          "helper": "Reset the migration state. Use if you need to test or rerun auto-migration on next startup",
+          "button": "Reset"
+        },
+        "copy": {
+          "helper": "Copy key value pairs from storage to clipboard as JSON",
+          "button": "Copy"
+        },
+        "triggerError": {
+          "helper": "Trigger an error to test error handling",
+          "button": "Trigger an error"
+        }
+      },
+      "applicationState": {
+        "readInfo": "Read and modify the application state.",
+        "unsavedInfo": "Changes are not persisted until you confirm.",
+        "confirm": "Confirm",
+        "restore": "Restore",
+        "export": "Export state",
+        "debug": "Debug state",
+        "invalidValueWarning": "Setting an invalid value may corrupt your app state requiring a full app reinstall."
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",
@@ -5340,6 +5389,7 @@
         "firmwareUpdate": "Firmware update",
         "installSetOfApps": "Install set of apps",
         "largeScreenUpsell": "Large-screen upsell",
+        "largeMover": "Large Mover",
         "customLockScreen": "Custom lock-screen",
         "postOnboarding": "Post-onboarding",
         "deviceSimulation": "Device simulation",

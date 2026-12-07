@@ -39,6 +39,7 @@ export const DEBUG_NODES = [
     desktopTool("genericAwarenessModal", "Slideshow", ["qa"]),
     sharedTool("analyticsConsentQa", "ShieldCheck", ["qa"]),
     mobileTool("notificationsPromptQa", "Bell", ["qa"]),
+    mobileTool("largeMover", "Dollar", ["qa"]),
     mobileTool("playground", "Code"),
     mobileTool("moreFeatures", "Grid"),
   ]),
