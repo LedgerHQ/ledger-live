@@ -18,3 +18,5 @@ export * from "./screens/TooltipTool/TooltipTool";
 export type * from "./screens/TooltipTool/TooltipTool.types";
 export * from "./screens/TermsOfUseTool/TermsOfUseTool";
 export type * from "./screens/TermsOfUseTool/TermsOfUseTool.types";
+export * from "./screens/StartTourTool/StartTourTool";
+export type * from "./screens/StartTourTool/StartTourTool.types";

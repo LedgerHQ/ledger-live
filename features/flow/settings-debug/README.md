@@ -110,6 +110,8 @@ Features and flows tools, mobile only (from `./native`), take what the app owns 
 - `SnackbarsTool`: `pushToast({ id, title })`. The app turns it into a success toast of its store.
 - `TooltipTool`: `renderTooltipLabel({ label, tooltip })`. The app renders its own tooltip label, the component under test.
 - `TermsOfUseTool`: `onReset()`, run when the tool opens and on Reset, and `termsOfUseUpdate`, the app's update modal.
+- `StartTourTool`: `onOpenProductTour()`, `onOpenQ2Tour()` and `onOpenQ3Tour()`. The app navigates to the tour debug screens.
+
 
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`

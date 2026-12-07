@@ -5376,6 +5376,20 @@
         "description": "To display again, just click on the reset button and return to the page",
         "reset": "Reset"
       },
+      "startTour": {
+        "productTour": {
+          "title": "Product Tour",
+          "description": "Test product tour drawer"
+        },
+        "q2Tour": {
+          "title": "Q2 Wallet V4 Tour (Images)",
+          "description": "Test image-based Q2 Wallet V4 tour drawer"
+        },
+        "q3Tour": {
+          "title": "Q3 Wallet V4 Tour",
+          "description": "Test image-based Q3 Wallet V4 tour drawer"
+        }
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",
