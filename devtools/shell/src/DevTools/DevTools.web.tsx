@@ -13,6 +13,8 @@ function DevToolsView({
   activeTool,
   selectedCategory,
   onSelectCategory,
+  layout,
+  onLayoutChange,
   query,
   onQueryChange,
   isSearchActive,
@@ -42,12 +44,15 @@ function DevToolsView({
               categories={categories.map(({ category }) => category)}
               selectedCategory={selectedCategory}
               onSelectCategory={onSelectCategory}
+              layout={layout}
+              onLayoutChange={onLayoutChange}
               isSearchActive={isSearchActive}
               query={query}
               onQueryChange={onQueryChange}
             />
             <ToolList
               groups={visibleGroups}
+              layout={layout}
               isSearchActive={isSearchActive}
               query={query}
               onSelectTool={onSelectTool}

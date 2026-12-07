@@ -6,7 +6,7 @@ It has no tool logic of its own.
 
 ## Responsibility
 
-- Render the navigation shell — **web** shows a header, a search field, category tabs and the tools as a list, and an open tool takes the header's place; **native** uses a nested
+- Render the navigation shell — **web** shows a header, a search field, category tabs and the tools as a list or a grid of tiles (the layout picked lasts for the app session, and search results are always a list), and an open tool takes the header's place; **native** uses a nested
   react-navigation stack (`categories` → `tools` → `tool`)
 - Route to the active tool
 - Expose `<DevTools config={DevToolsConfig} />` as the single entry point for host apps
