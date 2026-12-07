@@ -1,19 +1,11 @@
 import React from "react";
 import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Banner,
-  BottomSheetHeader,
-  BottomSheetView,
-  Box,
-  Button,
-  Divider,
-  IconButton,
-  TextInput,
-} from "@ledgerhq/lumen-ui-rnative";
+import { Banner, Box, Button, Divider, IconButton } from "@ledgerhq/lumen-ui-rnative";
 import { Share, Warning } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
-import { StateNode } from "./components/StateNode";
+import { StateNode } from "./components/StateNode/StateNode";
+import { StateValueEditor } from "./components/StateValueEditor";
 import type { useApplicationStateToolViewModel } from "./useApplicationStateToolViewModel";
 
 export function ApplicationStateToolView({
@@ -74,25 +66,20 @@ export function ApplicationStateToolView({
       <QueuedBottomSheet
         isRequestingToBeOpened={isEditorOpen}
         onClose={onRestore}
-        enableDynamicSizing
-      >
-        <BottomSheetView style={{ paddingBottom: bottomInset + 24 }}>
-          <BottomSheetHeader />
-          <Box lx={{ paddingHorizontal: "s16", gap: "s16" }}>
-            <Banner appearance="error" title={invalidValueWarning} />
-            <TextInput
-              value={draft}
-              onChangeText={onDraftChange}
-              autoFocus
-              autoCorrect={false}
-              selectTextOnFocus
-              submitBehavior="blurAndSubmit"
-            />
+        snapPoints="fullWithOffset"
+        footer={
+          <Box lx={{ paddingHorizontal: "s16" }}>
             <Button appearance="base" isFull disabled={!hasChanges} onPress={onConfirm}>
               {confirm}
             </Button>
           </Box>
-        </BottomSheetView>
+        }
+      >
+        <StateValueEditor
+          warning={invalidValueWarning}
+          draft={draft}
+          onDraftChange={onDraftChange}
+        />
       </QueuedBottomSheet>
     </Box>
   );

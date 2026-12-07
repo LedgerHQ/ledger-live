@@ -16,7 +16,7 @@ function SwitchRow({ label, checked, onCheckedChange }: SwitchRowProps) {
       <Text typography="body2" lx={{ color: "base", flex: 1 }}>
         {label}
       </Text>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+      <Switch accessibilityLabel={label} checked={checked} onCheckedChange={onCheckedChange} />
     </Box>
   );
 }

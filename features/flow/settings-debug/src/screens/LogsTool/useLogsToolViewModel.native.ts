@@ -15,7 +15,7 @@ export function useLogsToolViewModel({ logs, onExport }: LogsToolProps) {
           type,
           time: date.toTimeString().split(" ")[0],
           message,
-          data: data ? JSON.stringify(data, null, 2) : undefined,
+          data,
         })),
     [filter, logs],
   );

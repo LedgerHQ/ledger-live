@@ -50,7 +50,11 @@ export function CameraPermissionsView({
           <Text typography="body2" lx={{ color: "base", flex: 1 }}>
             {labels.optimistic}
           </Text>
-          <Switch checked={optimistic} onCheckedChange={onOptimisticChange} />
+          <Switch
+            accessibilityLabel={labels.optimistic}
+            checked={optimistic}
+            onCheckedChange={onOptimisticChange}
+          />
         </Box>
         {mounted ? (
           <RequiresCameraPermissions optimisticallyMountChildren={optimistic}>
