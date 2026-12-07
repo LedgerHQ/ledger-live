@@ -40,7 +40,6 @@ const family: XrpFamily = {
   accountHeaderManageActions,
   AccountDialog: AccountDialogs,
   StepReceiveAccountCustomAlert,
-  modalsToPreload: ["MODAL_XRP_ADD_TOKEN", "MODAL_XRP_MANAGE_TOKEN"],
 };
 
 export default family;

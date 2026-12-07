@@ -13,6 +13,7 @@ export type DesktopHelpPort = HelpCommonPort &
     platform: "desktop";
     resetApp(): Promise<void>;
     viewUserData(): void;
+    launchOnboarding(): void;
   }>;
 
 /**

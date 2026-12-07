@@ -59,4 +59,29 @@ describe("startSandbox", () => {
 
     expect(monitor).toHaveBeenCalledTimes(1);
   });
+
+  it("should send an airdrop amount as the decimal string it was given, every digit kept", async () => {
+    const airdrop = jest.fn();
+    server.use(
+      http.post(`${SANDBOX_URL}/ethereum/airdrop`, async ({ request }) => {
+        airdrop(await request.json());
+        return HttpResponse.json({ txHash: "0xabc" });
+      }),
+    );
+    monitor.mockReturnValueOnce(HttpResponse.json({ ...instance, status: "up" }));
+
+    const sandbox = await startSandbox(
+      { family: "ethereum", network: "sepolia" },
+      {},
+      { intervalMs: 0 },
+    );
+    await expect(sandbox.airdrop("0xdead", "1.000000000000000001")).resolves.toBe("0xabc");
+
+    expect(airdrop).toHaveBeenCalledWith({
+      instance: "instance-id",
+      address: "0xdead",
+      amount: "1.000000000000000001",
+    });
+    await sandbox.down();
+  });
 });

@@ -26,6 +26,7 @@ import { DatadogRouteViews } from "~/datadog/DatadogRouteViews";
 import PostOnboardingProviderWrapped from "~/renderer/components/PostOnboardingHub/logic/PostOnboardingProviderWrapped";
 import { BrazeProvider } from "LLD/features/DynamicContent/components/BrazeProvider";
 import { useResetTimeRangeOnGraphRework } from "LLD/hooks/useResetTimeRangeOnGraphRework";
+import { useWindowBackgroundColor } from "~/renderer/hooks/useWindowBackgroundColor";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { AppDataStorageProvider } from "~/renderer/hooks/storage-provider/useAppDataStorage";
@@ -69,6 +70,7 @@ const InnerApp = () => {
   }, [reloadEnabled]);
 
   const selectedPalette = useSelector(themeSelector) || "light";
+  useWindowBackgroundColor(selectedPalette);
   const zcashShielded = useFeature("zcashShielded");
 
   // Mirror the `zcashShielded` feature flag: neither a coin module nor the bridge

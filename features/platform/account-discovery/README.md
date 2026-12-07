@@ -11,7 +11,7 @@ Each `DiscoveredAccount` carries a descriptor, so `discoverAccounts`, the host t
 
 ```mermaid
 flowchart LR
-  D["@domain/entity-derivation<br/>candidateOf(currency, mode, index)"] --> S[discoverAccounts]
+  D["@domain/entity-derivation-mode<br/>derivationModesOf, modeSpecOf, pathsOf"] --> S[discoverAccounts]
   S -- "derive(candidate)" --> H1["host: device<br/>(Device Intent session)"]
   H1 -- AccountDescriptor --> S
   S -- "readStatus(descriptor)" --> R["account data router<br/>kind: accountStatus"]
@@ -28,7 +28,7 @@ flowchart LR
 
 ## What it knows
 
-The rules of `@domain/entity-derivation`: the modes of the currency, the gap limit, `startsAt`, non-iterable modes, the indexes a mode leaves to another, which mode offers a new account. Every used account is emitted, then the first empty account of a mode that can create one; a mode stops after `mandatoryEmptyAccountSkip` consecutive empty accounts. Each carries its `AccountStatus`: its gate tells an account to onboard first (Canton, Concordium).
+The modes of a currency and their table come from [`@domain/entity-derivation-mode`](../../../domain/entity/derivation-mode): the gap limit, `startsAt`, non-iterable modes, the indexes a mode leaves to another. The scan rules are its own: the env floor of the gap limit, `MAX_ACCOUNT_INDEX`, which mode offers a new account. Every used account is emitted, then the first empty account of a mode that can create one; a mode stops after `mandatoryEmptyAccountSkip` consecutive empty accounts. Each carries its `AccountStatus`: its gate tells an account to onboard first (Canton, Concordium).
 
 ## How fast
 
@@ -43,6 +43,7 @@ Each mode is scanned in order, one derivation at a time. While an account's stat
 ## Parity notes
 
 - The legacy env scan rules (`KEYCHAIN_OBSERVABLE_RANGE`, `SHOW_LEGACY_NEW_ACCOUNT`) are `ScanRules` the host passes in the options.
+- An `AccountCandidate` carries its `legacyDerivationMode`, the key of the legacy table, for the host that derives it. A UI never reads it: it shows a derivation tag, see `@domain/entity-derivation-mode`. `candidateOf`, for tests, comes from `@features/platform-account-discovery/testing`.
 - Parity with the legacy scan also depends on the host: its `derive` must give the descriptor the legacy scan would store, and its `readStatus` the `used` the legacy scan would compute.
 
 ## Completion

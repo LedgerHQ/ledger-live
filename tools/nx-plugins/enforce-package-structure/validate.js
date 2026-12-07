@@ -17,10 +17,11 @@ const {
   checkBarrel,
   checkBarrelLocation,
   checkReachedModule,
+  checkSiblingBarrel,
   isBarrelFile,
   starReexportTargets,
 } = require("./rules");
-const { barrelReach, moduleGraph, resolveModule } = require("./barrel-graph");
+const { barrelReach, moduleGraph, resolveModule, siblingBarrels } = require("./barrel-graph");
 const { checkComponents, isIgnoredEntry } = require("./components");
 const { COMPONENT_EXCEPTIONS, FILE_EXCEPTIONS, PACKAGE_EXCEPTIONS } = require("./exceptions");
 const { INTERMEDIATE_BARREL_WAIVERS } = require("./intermediate-barrels");
@@ -217,19 +218,25 @@ function checkPackage(
     }
 
     const sourceRoot = path.join(packageDir, "src");
-    const reach = barrelReach(
-      [
-        ...barrels.filter(barrel => path.dirname(barrel) === sourceRoot),
-        ...entryPointsOf(manifest.exports, true).map(entry => path.join(packageDir, entry)),
-      ],
-      graph,
-    );
+    const entries = [
+      ...barrels.filter(barrel => path.dirname(barrel) === sourceRoot),
+      ...entryPointsOf(manifest.exports, true).map(entry => path.join(packageDir, entry)),
+    ];
+    const reach = barrelReach(entries, graph);
     for (const barrel of barrels) {
       const relative = toRelative(barrel);
       if (Object.hasOwn(intermediateBarrelWaivers, relative)) continue;
       const { depth, breaker } = reach.get(barrel) ?? {};
       const at = breaker && { ...breaker, file: toRelative(breaker.file) };
       for (const violation of checkBarrelLocation(projectRoot, relative, depth, at)) {
+        found.push({ file: relative, ...violation });
+      }
+    }
+    for (const [file, { via, entries: reexporters }] of siblingBarrels(entries, graph)) {
+      const relative = toRelative(file);
+      if (Object.hasOwn(intermediateBarrelWaivers, relative)) continue;
+      const names = reexporters.map(toRelative).sort();
+      for (const violation of checkSiblingBarrel(projectRoot, via, names)) {
         found.push({ file: relative, ...violation });
       }
     }

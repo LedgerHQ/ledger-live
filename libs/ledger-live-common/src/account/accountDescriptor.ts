@@ -21,11 +21,13 @@ import {
   type Address,
   networkFromCurrencyId,
 } from "@domain/entity-network";
-import { fromDescriptorPath, toDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath, toDescriptorPath } from "@domain/entity-derivation-path";
 import {
   getAccountDescriptorType,
   getCompositeAccountKey,
   getLegacyAccountContext,
+  hasAccountReceive,
+  isCoinModuleRegistered,
   loadAddressFromKeyForFamily,
 } from "../coin-modules/registry";
 
@@ -121,6 +123,18 @@ export async function addressFromKey(currencyId: string, key: string): Promise<A
     throw new UnsupportedAddressFromKeyError(`${currencyId} computes no address from its key`);
   }
   return AddressSchema.parse(derive(key));
+}
+
+/** Whether the descriptor key is the address the account receives on, which the device shows at the descriptor path. */
+export function keyIsReceiveAddress({ type, network }: AccountDescriptor): boolean {
+  if (type !== "address") return false;
+  const family = getCryptoCurrencyById(currencyIdFromNetwork(network)).family;
+  return (
+    isCoinModuleRegistered(family) &&
+    !getCompositeAccountKey(family) &&
+    !PUBLIC_KEY_FAMILIES.has(family) &&
+    !hasAccountReceive(family)
+  );
 }
 
 function compositeKeyParts(

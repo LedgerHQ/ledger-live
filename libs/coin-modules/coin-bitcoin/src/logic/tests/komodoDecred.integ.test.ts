@@ -25,8 +25,8 @@ describe.each([
   },
   {
     currencyId: "decred",
-    address: "DsVETTBzJSuzszSTiJLmrswY47GcCKCRu5E",
-    confirmedTx: "2bcc5ae9d0561b2130b68bea696e834ec89e5e1a4ad1f65a57e8f3d6d583d732",
+    address: "DsWqJMLv3PnN91ft7UyZF34cVJBmZctSE6k",
+    confirmedTx: "5cdd5f2d0739e57f7adae802949bbda906de6f1ac8e7d56734bca85be33d6372",
     alreadyKnown: "transaction already exists",
     garbage: "unsupported transaction type",
   },

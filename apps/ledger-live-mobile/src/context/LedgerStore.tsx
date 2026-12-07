@@ -14,6 +14,8 @@ import {
 import { restorePayCardOnboardingWidget } from "@features/flow-pay-card-widget/state";
 import { backfillOnboardingDate } from "~/logic/postOnboarding/backfillOnboardingDate";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { upgradeSavedSettings } from "LLM/features/Settings/persistence/savedSettingsUpgrades";
+import { splitSavedSettings } from "LLM/features/Settings/persistence/savedSettingsSections";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import { logStartupEvent } from "LLM/utils/logStartupTime";
 import { logFirstCountervaluesLoad } from "LLM/utils/logStartup/logFirstCountervaluesLoad";
@@ -51,10 +53,6 @@ import { importStore as importAccountsRaw } from "~/actions/accounts";
 import { importBle } from "~/actions/ble";
 import { importKnownDevices } from "~/reducers/knownDevices";
 import { updateProtectData, updateProtectStatus } from "~/actions/protect";
-import {
-  migrateLegacyCryptoCounterValue,
-  migrateLegacyStarredMarketCoins,
-} from "~/reducers/settings";
 import { listCachedCurrencyIds, hydrateCurrency } from "~/bridge/cache";
 import { importMarket } from "~/actions/market";
 import { importMarketListConfig } from "~/reducers/market";
@@ -214,17 +212,11 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
         store.dispatch(importKnownDevices(persistedKnownDevices));
       }
 
-      // Legacy crypto counter-values were persisted as ticker (BTC/ETH); migrate them to Ledger ids.
-      if (settingsData && typeof settingsData.counterValue === "string") {
-        settingsData.counterValue = migrateLegacyCryptoCounterValue(settingsData.counterValue);
-      }
-      if (settingsData?.starredMarketCoins) {
-        settingsData.starredMarketCoins = migrateLegacyStarredMarketCoins(
-          settingsData.starredMarketCoins,
-        );
-      }
-
-      store.dispatch(importSettings(settingsData));
+      const { legacy: legacySettings, sectionActions } = splitSavedSettings(
+        upgradeSavedSettings(settingsData),
+      );
+      store.dispatch(importSettings(legacySettings));
+      sectionActions.forEach(action => store.dispatch(action));
 
       const liveConfigOverrides = sanitizePersistedOverrides(
         persistedLiveConfigOverrides?.overrides,

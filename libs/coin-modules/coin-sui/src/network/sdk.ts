@@ -24,6 +24,7 @@ import type { SuiCoinConfig, SuiResolvedContext, SuiTransport } from "../config"
 import {
   getCacheTtlMs,
   getConcurrency,
+  getFetchTuning,
   getGraphqlUrl,
   getGrpcUrl,
   getHistoryTuning,
@@ -48,12 +49,13 @@ import {
   getAllBalancesCachedGraphQL,
   getBlockGraphQL,
   getBlockInfoFieldsGraphQL,
+  getCheckpointDigestsGraphQL,
   getCheckpointGraphQL,
   getLastBlockGraphQL,
   getDelegatedStakesGraphQL,
   getStakingEventsByDigestGraphQL,
   getTransactionsByAddressGraphQL,
-  getTransactionsWithCheckpointDigestsGraphQL,
+  getTransactionsPageGraphQL,
   getValidatorsGraphQL,
   resolveCheckpointSequenceForDigestGraphQL,
   simulateTransactionGraphQL,
@@ -1123,8 +1125,7 @@ export const getListOperations = async (
   const parsedCursor = parseListOperationsCursor(cursor);
 
   // GraphQL path: alpaca cursor (`timestamp:digest`) → server-side
-  // `before/afterCheckpoint` filter via a digest→checkpoint lookup. Per-tx
-  // checkpoint digests come back in the same round-trip.
+  // `before/afterCheckpoint` filter via a digest→checkpoint lookup.
   if (isGraphQLEnabled(context.config)) {
     return withGraphQLApi(context, async api => {
       let cursorCheckpoint: number | null = null;
@@ -1153,20 +1154,25 @@ export const getListOperations = async (
       const fetchPage = async (
         filter: { beforeCheckpoint?: number; afterCheckpoint?: number } | undefined,
       ) => {
-        const { pairs, hasPreviousPage, hasNextPage } =
-          await getTransactionsWithCheckpointDigestsGraphQL(api, addr, pageSize, filter, order);
-        const sortedPairs = pairs.slice().sort((a, b) => compareOperations(order)(a.tx, b.tx));
-        const sorted = sortedPairs.filter(({ tx }) => !isSettlementTransaction(tx));
+        const { transactions, hasPreviousPage, hasNextPage } = await getTransactionsPageGraphQL(
+          api,
+          addr,
+          pageSize,
+          filter,
+          order,
+        );
+        const finalized = [...transactions];
+        finalized.sort(compareOperations(order));
+        const sorted = finalized.filter(tx => !isSettlementTransaction(tx));
         return {
-          received: pairs.length,
+          received: transactions.length,
           // The connection walks backwards, so "more to come" is `hasPreviousPage` going desc and
           // `hasNextPage` going asc.
           serverHasMore: order === "desc" ? hasPreviousPage : hasNextPage,
           // Resume point when nothing survives the client-side filters — see the `next` gate below.
-          boundary: sortedPairs.at(-1)?.tx,
-          sorted,
+          boundary: finalized.at(-1),
           afterCursor: dropOperationsBeforeCursor({
-            operations: sorted.map(p => p.tx),
+            operations: sorted,
             order,
             cursor: parsedCursor,
           }),
@@ -1181,11 +1187,18 @@ export const getListOperations = async (
         page = await fetchPage(boundsFrom(cursorCheckpoint, false));
       }
       const afterCursor = page.afterCursor;
-      const digestToHash = new Map(
-        page.sorted.map(({ tx, checkpointDigest }) => [tx.digest, checkpointDigest]),
+      const checkpointDigests = await getCheckpointDigestsGraphQL(
+        api,
+        afterCursor.map(tx => Number(tx.checkpoint)),
+        context.logger,
+        getFetchTuning(context.config).timeoutMs,
       );
-      const items = afterCursor.map(t =>
-        transactionToCoinFrameworkOperation(addr, t, digestToHash.get(t.digest)),
+      const items = afterCursor.map(tx =>
+        transactionToCoinFrameworkOperation(
+          addr,
+          tx,
+          tx.checkpoint ? checkpointDigests.get(tx.checkpoint) : undefined,
+        ),
       );
       // Same boundary fallback as the gRPC arm.
       const last = afterCursor.at(-1) ?? page.boundary;

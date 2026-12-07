@@ -32,6 +32,7 @@ import { identitiesSlice, type IdentitiesState } from "@domain/entity-client-ide
 import { predictionsSlice, type PredictionsState } from "@domain/entity-predictions";
 import { supportedFiatsSlice, type SupportedFiatsState } from "@domain/entity-currency-fiat";
 import { contactsSlice, type ContactsState } from "@domain/entity-contact";
+import { deviceOsUpdateSlice, type DeviceOsUpdateState } from "@domain/entity-device-os-update";
 import { accountDataSlice, type AccountDataState } from "@domain/entity-account-data";
 import { accountReceivesSlice, type AccountReceivesState } from "@domain/entity-account-receive";
 import { accountStakingSlice, type AccountStakingState } from "@domain/entity-account-staking";
@@ -143,6 +144,7 @@ export type State = LLDRTKApiState & {
   knownDevices: KnownDevicesState;
   supportedFiats: SupportedFiatsState;
   contacts: ContactsState;
+  deviceOsUpdate: DeviceOsUpdateState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
   accountStaking: AccountStakingState;
@@ -202,6 +204,7 @@ const appReducer = combineReducers({
   knownDevices,
   supportedFiats: supportedFiatsSlice.reducer,
   contacts: contactsSlice.reducer,
+  deviceOsUpdate: deviceOsUpdateSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
   accountStaking: accountStakingSlice.reducer,

@@ -27,6 +27,12 @@ describe("preload system bridge", () => {
     expect(webFrame.setVisualZoomLevelLimits).toHaveBeenCalledWith(1, 3);
   });
 
+  it("should send the window background color to main", () => {
+    system.setWindowBackgroundColor("#131214");
+
+    expect(ipcRenderer.send).toHaveBeenCalledWith(CHANNELS.setBackgroundColor, "#131214");
+  });
+
   it("should return the web frame resource usage", () => {
     const usage = { images: { count: 1 } } as unknown as Electron.ResourceUsage;
     jest.mocked(webFrame.getResourceUsage).mockReturnValue(usage);

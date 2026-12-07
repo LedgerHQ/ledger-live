@@ -90,6 +90,7 @@ afterEach(() => {
   setEnv("FORCE_PROVIDER", 1);
   setEnv("EIP1559_MINIMUM_FEES_GATE", true);
   setEnv("EIP1559_PRIORITY_FEE_LOWER_GATE", 0.85);
+  setEnv("EIP1559_BASE_FEE_MULTIPLIER", 1.6);
   setEnv("ENABLE_NETWORK_LOGS", false);
 });
 
@@ -202,28 +203,35 @@ describe("Debug hub with newSettings on", () => {
     );
   });
 
-  it.each([
-    [true, "/settings/debug/customLockScreen", "/settings/debug/featuresAndFlows"],
-    [false, "/settings/developer/custom-lock-screen-qa", "/settings/developer"],
-  ] as const)(
-    "opens the old custom lock-screen address and returns to its menu with newSettings=%s",
-    async (isFlagEnabled, toolPath, backPath) => {
-      const { user } = renderDebug({
-        isFlagEnabled,
-        route: "/settings/developer/custom-lock-screen-qa",
-        legacySettings: (
-          <Routes>
-            <Route path="developer/*" element={<SectionDeveloper />} />
-          </Routes>
-        ),
-      });
+  describe.each([
+    ["custom-lock-screen-qa", "customLockScreen", "Test lock screen"],
+    ["device-onboarding-qa", "deviceOnboarding", "Connect"],
+  ])("legacy Developer route %s", (slug, tool, action) => {
+    it.each([true, false])(
+      "opens the tool and returns to its menu with newSettings=%s",
+      async isFlagEnabled => {
+        const legacyPath = `/settings/developer/${slug}`;
+        const { user } = renderDebug({
+          isFlagEnabled,
+          route: legacyPath,
+          legacySettings: (
+            <Routes>
+              <Route path="developer/*" element={<SectionDeveloper />} />
+            </Routes>
+          ),
+        });
 
-      expect(screen.getByTestId("current-path").textContent).toBe(toolPath);
-      expect(screen.getByRole("button", { name: "Test lock screen" })).toBeVisible();
-      await user.click(screen.getByRole("button", { name: "Back" }));
-      expect(screen.getByTestId("current-path").textContent).toBe(backPath);
-    },
-  );
+        expect(screen.getByTestId("current-path").textContent).toBe(
+          isFlagEnabled ? `/settings/debug/${tool}` : legacyPath,
+        );
+        expect(screen.getByRole("button", { name: action })).toBeVisible();
+        await user.click(screen.getByRole("button", { name: "Back" }));
+        expect(screen.getByTestId("current-path").textContent).toBe(
+          isFlagEnabled ? "/settings/debug/featuresAndFlows" : "/settings/developer",
+        );
+      },
+    );
+  });
 
   it("opens a section at its own address", async () => {
     const { user } = renderDebug();
@@ -240,7 +248,7 @@ describe("Debug hub with newSettings on", () => {
   it("lists the desktop tools of Features and flows", () => {
     renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    expect(screen.getByText("(13)")).toBeVisible();
+    expect(screen.getByText("(15)")).toBeVisible();
     [
       "Product and release tours",
       "Install set of apps",
@@ -249,6 +257,8 @@ describe("Debug hub with newSettings on", () => {
       "Device Intent Executor",
       "Info state playground",
       "Device action content playground",
+      "Device onboarding",
+      "OS updates",
       "Large-screen upsell",
       "Device simulation",
       "Braze content cards",
@@ -588,6 +598,27 @@ describe("Configuration rows moved from the Experimental settings", () => {
     );
 
     expect(getEnv("EIP1559_PRIORITY_FEE_LOWER_GATE")).toBe(0.84);
+  });
+
+  it("steps the base fee multiplier up by 0.1", async () => {
+    const { user } = renderDebug({ route });
+
+    await user.click(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-increment"));
+
+    expect(getEnv("EIP1559_BASE_FEE_MULTIPLIER")).toBe(1.7);
+    expect(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-input")).toHaveValue(
+      "1.7",
+    );
+  });
+
+  it("stores a decimal typed in the base fee multiplier field", async () => {
+    const { user } = renderDebug({ route });
+    const input = screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-input");
+
+    await user.clear(input);
+    await user.type(input, "2.5{Enter}");
+
+    expect(getEnv("EIP1559_BASE_FEE_MULTIPLIER")).toBe(2.5);
   });
 
   it("finds network logs from the search and keeps it usable", async () => {

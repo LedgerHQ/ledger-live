@@ -24,7 +24,7 @@ import {
   fromDescriptorPath,
   LegacyDerivationPathSchema,
   type DerivationPath,
-} from "@domain/entity-derivation";
+} from "@domain/entity-derivation-path";
 import type { AccountDescriptorV0 } from "./v0";
 import type { AccountDescriptorV1, UtxoAccountDescriptorV1, AccountBasedDescriptorV1 } from "./v1";
 import { networkOfV0, currencyIdFromNetwork } from "./network";

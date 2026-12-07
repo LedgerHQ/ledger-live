@@ -11,7 +11,7 @@ import {
   asDerivationMode,
   getSeedIdentifierDerivation,
 } from "@ledgerhq/ledger-wallet-framework/derivation";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import { currencyIdFromNetwork } from "@domain/entity-network";
 import { getAccountDescriptorType, loadSetupForFamily } from "../../coin-modules/registry";
 import type Transport from "@ledgerhq/hw-transport";
@@ -92,7 +92,7 @@ export function deriveOnTransport(runDeviceJob: RunDeviceJob): DeriveAccount {
     if (!result) return result;
 
     const descriptor = "descriptor" in result ? result.descriptor : result;
-    const derivationMode = asDerivationMode(candidate.derivationMode);
+    const derivationMode = asDerivationMode(candidate.legacyDerivationMode);
     const seedPath = getSeedIdentifierDerivation(currency, derivationMode);
     // Casper's generic signer exposes the algorithm-tagged address as its publicKey, so seedIdentifier uses address.
     const useAddressAsSeed =

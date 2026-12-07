@@ -7,8 +7,10 @@ import {
   type SettingsAboutPort,
 } from "@features/flow-settings-about";
 import { useToasts } from "@ledgerhq/live-common/notifications/ToastProvider/index";
+import { useFeature } from "@features/platform-feature-flags";
 import { TrackScreen } from "@shared/analytics-react";
 import { getEnv } from "@shared/env";
+import { useOpenLink } from "@shared/linking";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { urls } from "~/config/urls";
 import { setDeveloperMode } from "~/renderer/actions/settings";
@@ -21,6 +23,14 @@ function useDesktopAboutPort(): SettingsAboutPort {
   const { pushToast } = useToasts();
   const developerMode = useSelector(developerModeSelector);
   const termsUrl = useLocalizedUrl(urls.terms);
+  const openLink = useOpenLink();
+  const ratingsPrompt = useFeature("ratingsPrompt");
+  const feedbackUrl = ratingsPrompt?.enabled ? ratingsPrompt.params?.typeform_url : undefined;
+
+  const feedback = useMemo(
+    () => (feedbackUrl ? () => openLink(feedbackUrl) : undefined),
+    [feedbackUrl, openLink],
+  );
 
   const unlockDeveloperTools = useCallback(() => {
     if (developerMode) return;
@@ -39,9 +49,10 @@ function useDesktopAboutPort(): SettingsAboutPort {
       version: getEnv("PLAYWRIGHT_RUN") ? "0.0.0" : __APP_VERSION__,
       termsUrl,
       unlockDeveloperTools,
+      ...(feedback && { feedback }),
       onRowSelect: trackAboutRowSelect,
     }),
-    [termsUrl, unlockDeveloperTools],
+    [termsUrl, unlockDeveloperTools, feedback],
   );
 }
 

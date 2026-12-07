@@ -79,6 +79,10 @@ const resources = {
             title: "Custom priority fee gate",
             description: "Percentage of the estimated minimal priority fee allowed.",
           },
+          eip1559BaseFeeMultiplier: {
+            title: "Custom multiplier for the base fee",
+            description: "Multiplier of the base fee in maxFeePerGas.",
+          },
           networkLogs: {
             title: "Enable network logs",
             description: "Enable network logs in the console.",

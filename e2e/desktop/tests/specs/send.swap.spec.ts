@@ -204,7 +204,6 @@ for (const {
 
     test.use({
       teamOwner: Team.SWAP,
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: exchangeApp,
 
       cliCommandsOnApp: [

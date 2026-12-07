@@ -282,6 +282,40 @@ describe("evm bridge", () => {
       expect(evmBridge(ethereum).validatesRefusedEstimation).toBe(true);
     });
 
+    describe("getDelegatedAmount: coin-evm's Stake.amount includes the pending rewards", () => {
+      const stake = {
+        address: "0xabc",
+        asset: { type: "native" as const },
+        uid: "uid",
+        actions: [],
+        amount: 1042n,
+        amountDeposited: 1000n,
+        amountRewarded: 42n,
+      };
+
+      it.each(["active", "activating"] as const)(
+        "counts the deposit alone for a %s stake, its rewards being reported apart",
+        state => {
+          expect(evmBridge(ethereum).getDelegatedAmount?.({ ...stake, state })).toBe(1000n);
+        },
+      );
+
+      it.each(["inactive", "deactivating", "withdrawable"] as const)(
+        "keeps the rewards in the amount of a %s stake, which reports none apart",
+        state => {
+          expect(evmBridge(ethereum).getDelegatedAmount?.({ ...stake, state })).toBe(1042n);
+        },
+      );
+
+      it("falls back to the amount without amountDeposited", () => {
+        const { amountDeposited: _amountDeposited, ...withoutDeposit } = stake;
+
+        expect(
+          evmBridge(ethereum).getDelegatedAmount?.({ ...withoutDeposit, state: "active" }),
+        ).toBe(1042n);
+      });
+    });
+
     it("exposes stakingSupported only for staking-configured currencies", () => {
       // The staking registry is keyed on the chain id, read from the currency config.
       LiveConfig.setConfig({

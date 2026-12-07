@@ -1,5 +1,4 @@
 ---
-"@domain/entity-derivation": minor
 "@domain/entity-account": minor
 "@domain/entity-account-name": minor
 ---

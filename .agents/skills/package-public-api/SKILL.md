@@ -37,8 +37,7 @@ through any number of files, resolved as the web and native bundlers do, and it 
 source file named in `package.json#exports`, under any condition. Test support entries (a subpath
 segment starting with `test` or `mock`) are left out. Such a module may declare
 anything, but it re-exports like a barrel: `export *` from a relative file and an optional default
-re-export only. The `export *` list of an entry lives in the entry, never in a module next to it
-that the entry re-exports whole, whatever its name; each platform entry holds its own list.
+re-export only.
 
 ## Where a barrel may sit
 
@@ -46,7 +45,8 @@ Under `src/`, an `index.*` (platform variants included) is allowed in three plac
 
 1. **An entry**: `src/index.*`, or the target of a `package.json#exports` entry. Test support
    entries count.
-2. **Below an entry, through `export *`.** One level below an entry is always fine. Deeper, the
+2. **Below an entry, through `export *`.** One level below an entry is fine unless it is a
+   sibling barrel (see below). Deeper, the
    barrel is a nested barrel and `nested-barrel` reports it, **unless the chain is pure**: every
    barrel on the way holds only `export * from "./x"` inside its own folder (plain modules on the
    way do not count). The wording is `BARREL_LOCATION` and `CHAIN_BREAKS` in
@@ -84,6 +84,12 @@ reason. In the tree above, `export * from "../shared"` moves from `hooks/index.t
 `hooks/index.ts` re-exports `./useThing/useThing` and the nested barrel goes. An `index.tsx` that
 holds code is a module, not a barrel: rename it after what it declares (`Card/index.tsx` becomes
 `Card/Card.tsx`).
+
+`sibling-barrel` (wording: `BARREL_LOCATION` in
+[`rules.js`](../../../tools/nx-plugins/enforce-package-structure/rules.js)) catches the list moved
+out of an entry by role, not by name: `exports.ts`, `api.ts` or `exports/index.ts`. Consumers never
+see that indirection, and a reader needs two files to learn what the package exposes. Each platform
+entry (`index.ts`, `index.native.ts`, ...) holds its own list, even when they are identical.
 
 Purity of what a barrel reaches stays with the rules above. The debt found when the check landed
 sits in

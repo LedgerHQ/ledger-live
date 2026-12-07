@@ -140,6 +140,7 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
         ["provider", ["My Ledger provider"], "Custom priority fee gate"],
         ["network logs", ["Enable network logs"], "My Ledger provider"],
         ["priority fee", ["Custom priority fee gate"], "Enable network logs"],
+        ["base fee", ["Custom multiplier for the base fee"], "Custom priority fee gate"],
       ])("finds the %s rows moved from Experimental", async (query, found, notFound) => {
         renderHub();
 
@@ -222,6 +223,7 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
       expect(queries.getByText("My Ledger provider")).toBeTruthy();
       expect(queries.getByText("Deactivate EIP1559 minimum priority fee gate")).toBeTruthy();
       expect(queries.getByText("Custom priority fee gate")).toBeTruthy();
+      expect(queries.getByText("Custom multiplier for the base fee")).toBeTruthy();
       expect(queries.getByText("Enable network logs")).toBeTruthy();
     });
 

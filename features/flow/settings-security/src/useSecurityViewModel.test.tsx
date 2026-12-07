@@ -110,13 +110,19 @@ describe("useSecurityViewModel", () => {
     expect(openExternal.mock.calls).toEqual([[SECURITY_URLS.mevProtection]]);
   });
 
-  it("asks the app to set the password when App lock is turned on", () => {
-    const { row, requestAppLock } = renderViewModel({ passwordSet: false });
+  it("opens the Enter password dialog when App lock is turned on", () => {
+    const { row, result, requestAppLock } = renderViewModel({ passwordSet: false });
 
-    const trailing = row("appLock")?.trailing;
-    if (trailing?.type === "toggle") trailing.onToggle(true);
+    act(() => {
+      const trailing = row("appLock")?.trailing;
+      if (trailing?.type === "toggle") trailing.onToggle(true);
+    });
 
-    expect(requestAppLock.mock.calls).toEqual([["set"]]);
+    expect(result.current.passwordDialog).toMatchObject({
+      isOpen: true,
+      labels: { title: "Enter password" },
+    });
+    expect(requestAppLock).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -127,8 +133,10 @@ describe("useSecurityViewModel", () => {
     (passwordSet, enabled) => {
       const { row } = renderViewModel({ passwordSet });
 
-      const trailing = row("appLock")?.trailing;
-      if (trailing?.type === "toggle") trailing.onToggle(enabled);
+      act(() => {
+        const trailing = row("appLock")?.trailing;
+        if (trailing?.type === "toggle") trailing.onToggle(enabled);
+      });
 
       expect(jest.mocked(track).mock.calls).toEqual([
         [
@@ -140,22 +148,34 @@ describe("useSecurityViewModel", () => {
     },
   );
 
-  it("asks the app to remove the password when App lock is turned off", () => {
-    const { row, requestAppLock } = renderViewModel({ passwordSet: true });
+  it("opens the Deactivate password dialog when App lock is turned off", () => {
+    const { row, result, requestAppLock } = renderViewModel({ passwordSet: true });
 
-    const trailing = row("appLock")?.trailing;
-    if (trailing?.type === "toggle") trailing.onToggle(false);
+    act(() => {
+      const trailing = row("appLock")?.trailing;
+      if (trailing?.type === "toggle") trailing.onToggle(false);
+    });
 
-    expect(requestAppLock.mock.calls).toEqual([["remove"]]);
+    expect(result.current.passwordDialog).toMatchObject({
+      isOpen: true,
+      labels: { title: "Deactivate password" },
+    });
+    expect(requestAppLock).not.toHaveBeenCalled();
   });
 
-  it("asks the app to change the password from the Change password button", () => {
-    const { row, requestAppLock } = renderViewModel({ passwordSet: true });
+  it("opens Change password from the Change password button, without asking the app", () => {
+    const { result, row, requestAppLock } = renderViewModel({ passwordSet: true });
 
-    const trailing = row("changePassword")?.trailing;
-    if (trailing?.type === "button") trailing.onSelect();
+    act(() => {
+      const trailing = row("changePassword")?.trailing;
+      if (trailing?.type === "button") trailing.onSelect();
+    });
 
-    expect(requestAppLock.mock.calls).toEqual([["change"]]);
+    expect(result.current.passwordDialog).toMatchObject({
+      isOpen: true,
+      labels: { title: "Change password" },
+    });
+    expect(requestAppLock).not.toHaveBeenCalled();
   });
 
   it("changes the auto-lock timeout and ignores a value that is not an option", () => {
