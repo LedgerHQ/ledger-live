@@ -4089,6 +4089,9 @@
       "offline": "You’re offline. Please check your connection"
     }
   },
+  "borrowAssetCta": {
+    "loanTitle": "Borrow {{ticker}}"
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
