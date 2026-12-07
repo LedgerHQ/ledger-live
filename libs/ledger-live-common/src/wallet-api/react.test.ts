@@ -622,6 +622,74 @@ describe("account.request handler", () => {
   });
 });
 
+describe.each([
+  {
+    method: "device.transport",
+    resolved: "1",
+    successEvent: "deviceTransportSuccess",
+    failEvent: "deviceTransportFail",
+  },
+  {
+    method: "device.select",
+    resolved: "device",
+    successEvent: "deviceSelectSuccess",
+    failEvent: "deviceSelectFail",
+  },
+] as const)("$method appVersionRange", ({ method, resolved, successEvent, failEvent }) => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest
+      .mocked(openTransportAsSubject)
+      .mockReturnValue({ subscribe: jest.fn(), complete: jest.fn() } as unknown as ReturnType<
+        typeof openTransportAsSubject
+      >);
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  const connectDevice = (appVersion: string, appVersionRange = ">=1.10.0") => {
+    const uiHook = jest.fn(({ onSuccess }) => {
+      onSuccess({
+        device: { deviceId: "device", modelId: "nanoX" },
+        appAndVersion: { name: "Ethereum", version: appVersion },
+      });
+    });
+    const options = createDefaultOptions({ uiHook: { [method]: uiHook } });
+    renderHook(() => useWalletAPIServer(options));
+    return {
+      uiHook,
+      tracking: options.tracking,
+      result: getRegisteredHandler(method)({ appName: "Ethereum", appVersionRange }),
+    };
+  };
+
+  it.each(["1.12.0", "1.12.0-rc.1", "1.12"])(
+    "should resolve when the app version %s satisfies the range",
+    async appVersion => {
+      const { result, tracking } = connectDevice(appVersion);
+      await expect(result).resolves.toBe(resolved);
+      expect(tracking[successEvent]).toHaveBeenCalledTimes(1);
+      expect(tracking[failEvent]).not.toHaveBeenCalled();
+    },
+  );
+
+  it("should reject without opening a transport when the app version does not satisfy the range", async () => {
+    const { result, tracking } = connectDevice("1.9.0");
+    await expect(result).rejects.toThrow("App version doesn't satisfy the range");
+    expect(openTransportAsSubject).not.toHaveBeenCalled();
+    expect(tracking[failEvent]).toHaveBeenCalledTimes(1);
+    expect(tracking[successEvent]).not.toHaveBeenCalled();
+  });
+
+  it("should reject an invalid range before prompting the user", async () => {
+    const { uiHook, result } = connectDevice("1.12.0", "not a range");
+    await expect(result).rejects.toThrow("Invalid appVersionRange");
+    expect(uiHook).not.toHaveBeenCalled();
+  });
+});
+
 describe("UI flows of a closed bridge session", () => {
   beforeEach(() => {
     jest.clearAllMocks();
