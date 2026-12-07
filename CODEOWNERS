@@ -497,7 +497,6 @@ apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/discover.han
 libs/ledger-live-common/src/customImage/                            @ledgerhq/live-devices
 **/components/CustomImage																		 	 		 @ledgerhq/live-devices
 **/screens/CustomImage 																				 		 @ledgerhq/live-devices
-**/SyncOnboarding/**                                               @ledgerhq/live-devices
 **/OnboardingAppInstall/**																				 @ledgerhq/live-devices
 **/UpdateFirmwareModal/**																					 @ledgerhq/live-devices
 apps/**/components/DeviceAction/                                   @ledgerhq/live-devices
@@ -644,6 +643,7 @@ apps/ledger-live-mobile/src/notifications/                                      
 apps/ledger-live-mobile/src/analytics/                                                         @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Onboarding/                                                @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/PostOnboarding/                                            @ledgerhq/engagement
+apps/ledger-live-mobile/src/screens/SyncOnboarding/                                            @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Settings/Debug/AnalyticsConsentQA/                         @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Settings/Debug/ContentCards/                               @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Settings/Notifications                                     @ledgerhq/engagement
