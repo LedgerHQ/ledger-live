@@ -6,11 +6,13 @@ export function useSkipLedgerSyncDialogViewModel({
   onClose,
   onClosePressed,
   onSkip,
+  trackingProps,
 }: SkipLedgerSyncDialogProps): SkipLedgerSyncDialogViewProps {
   const { t } = useTranslation();
 
   return {
     isOpen,
+    trackingProps,
     ariaLabel: t("deviceOnboarding.skipLedgerSync.title"),
     title: t("deviceOnboarding.skipLedgerSync.title"),
     description: t("deviceOnboarding.skipLedgerSync.description"),

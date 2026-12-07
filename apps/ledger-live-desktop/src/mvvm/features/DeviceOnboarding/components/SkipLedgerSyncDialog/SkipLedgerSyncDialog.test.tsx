@@ -1,7 +1,10 @@
 import React from "react";
 import { fireEvent, render, screen } from "tests/testSetup";
 import type { SkipLedgerSyncSlotProps } from "@features/flow-device-onboarding/web";
+import { TrackScreen } from "@shared/analytics-react";
 import { renderSkipLedgerSync, skipLedgerSyncDialogTestIds } from ".";
+
+jest.mock("@shared/analytics-react", () => ({ TrackScreen: jest.fn(() => null) }));
 
 function renderDialog(overrides: Partial<SkipLedgerSyncSlotProps> = {}) {
   const props: SkipLedgerSyncSlotProps = {
@@ -60,5 +63,27 @@ describe("SkipLedgerSyncDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSkip).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it("should send its page with the funnel tracking props while it is open", () => {
+    renderDialog({ trackingProps: { sourceFlow: "onboarding", deviceType: "stax" } });
+
+    expect(TrackScreen).toHaveBeenCalledWith(
+      {
+        category: "Drawer : Skip Ledger sync confirmation",
+        sourceFlow: "onboarding",
+        deviceType: "stax",
+      },
+      undefined,
+    );
+  });
+
+  it("should send no page outside a tracked funnel or while closed", () => {
+    jest.mocked(TrackScreen).mockClear();
+
+    renderDialog();
+    renderDialog({ isOpen: false, trackingProps: { sourceFlow: "onboarding" } });
+
+    expect(TrackScreen).not.toHaveBeenCalled();
   });
 });

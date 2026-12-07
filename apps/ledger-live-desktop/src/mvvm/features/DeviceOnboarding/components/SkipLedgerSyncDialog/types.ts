@@ -1,9 +1,11 @@
 import type { SkipLedgerSyncSlotProps } from "@features/flow-device-onboarding/web";
+import type { TrackingProps } from "@features/platform-device-onboarding-analytics";
 
 export type SkipLedgerSyncDialogProps = SkipLedgerSyncSlotProps;
 
 export type SkipLedgerSyncDialogViewProps = Readonly<{
   isOpen: boolean;
+  trackingProps?: TrackingProps;
   ariaLabel: string;
   title: string;
   description: string;
