@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { applyEdits } from "../src/edits.ts";
+import { OverlappingEditsError } from "../src/errors.ts";
 import {
   collectNativeUiImports,
   collectReferences,
@@ -416,6 +417,8 @@ describe("applyEdits", () => {
       { start: 0, end: 5, text: "a" },
       { start: 3, end: 8, text: "b" },
     ];
-    expect(() => applyEdits("hello world", edits)).toThrow("Overlapping edits");
+    const apply = () => applyEdits("hello world", edits);
+    expect(apply).toThrow(OverlappingEditsError);
+    expect(apply).toThrow(expect.objectContaining({ name: "OverlappingEditsError", offset: 3 }));
   });
 });
