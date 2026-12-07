@@ -35,6 +35,7 @@ export {
   buildTransactionAbandonedEvent,
   buildTransactionFailureEvent,
   buildTransactionIntentEvent,
+  buildTransactionSettlementEvent,
   buildTransactionSuccessEvent,
   type BuildTransactionFailureParams,
 } from "./eventBuilders";
