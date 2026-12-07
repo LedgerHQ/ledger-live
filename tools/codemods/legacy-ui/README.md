@@ -5,7 +5,7 @@
 
 Moves the legacy mobile UI (`@ledgerhq/native-ui`) to its replacement and converts an element only when the result renders identically. Everything it leaves in place is reported with a reason.
 
-The engine edits through the TypeScript compiler API with textual edits, so formatting and comments survive. There is no `jscodeshift` and no `ts-morph`.
+The engine edits through the TypeScript compiler API with textual edits, so formatting and comments survive. There is no `jscodeshift` and no `ts-morph`. Dropping a converted component from an import removes that specifier only; a comment on the same line as the dropped specifier goes with it.
 
 ## Run
 

@@ -1,6 +1,7 @@
 import ts from "typescript";
 import type { Edit } from "./edits.ts";
 import { lineOf, type JsxElementNode } from "./jsx.ts";
+import { endOfLineComments, wholeLineRange, type Range } from "./lines.ts";
 import type { LeftInPlaceEntry } from "./types.ts";
 
 export const NATIVE_UI = "@ledgerhq/native-ui";
@@ -229,6 +230,11 @@ function namedOnlyImport(sourceFile: ts.SourceFile, module: string): ts.ImportCl
   );
 }
 
+type SpecifierEntry = {
+  readonly specifier: ts.ImportSpecifier;
+  readonly comma: ts.Node | undefined;
+};
+
 export type ImportPlan = {
   readonly resolveDefault: (module: string, preferredLocal: string) => string | undefined;
   readonly bindDefault: (module: string, preferredLocal: string) => string | undefined;
@@ -236,24 +242,87 @@ export type ImportPlan = {
   readonly edits: () => readonly Edit[];
 };
 
-function clauseText(
+function removesWholeClause(clause: ts.ImportClause, dropped: ReadonlySet<ts.Node>): boolean {
+  if (clause.name && !dropped.has(clause)) return false;
+  const bindings = clause.namedBindings;
+  if (!bindings) return true;
+  return ts.isNamedImports(bindings) && bindings.elements.every(element => dropped.has(element));
+}
+
+function droppedRunRange(
+  sourceFile: ts.SourceFile,
+  run: readonly SpecifierEntry[],
+  previous: SpecifierEntry | undefined,
+): Range {
+  const text = sourceFile.text;
+  const first = run[0];
+  const last = run[run.length - 1];
+  const start = first.specifier.getStart(sourceFile);
+  const end = endOfLineComments(text, last.comma?.end ?? last.specifier.end);
+
+  if (!last.comma && previous?.comma && /^\s*$/.test(text.slice(previous.comma.end, start))) {
+    return { start: previous.comma.getStart(sourceFile), end };
+  }
+  const wholeLine = wholeLineRange(text, start, end);
+  if (wholeLine) return wholeLine;
+  const spaces = last.comma ? /^[ \t]*/.exec(text.slice(end))![0].length : 0;
+  return { start, end: end + spaces };
+}
+
+function namedSpecifierEntries(
+  bindings: ts.NamedImports,
+  sourceFile: ts.SourceFile,
+): SpecifierEntry[] {
+  const list = bindings
+    .getChildren(sourceFile)
+    .find(child => child.kind === ts.SyntaxKind.SyntaxList);
+  const items = list?.getChildren(sourceFile) ?? [];
+  return bindings.elements.map(specifier => {
+    const next = items[items.indexOf(specifier) + 1];
+    return { specifier, comma: next?.kind === ts.SyntaxKind.CommaToken ? next : undefined };
+  });
+}
+
+function droppedSpecifierEdits(
+  bindings: ts.NamedImports,
+  dropped: ReadonlySet<ts.Node>,
+  sourceFile: ts.SourceFile,
+): Edit[] {
+  const entries = namedSpecifierEntries(bindings, sourceFile);
+  const edits: Edit[] = [];
+  let index = 0;
+  while (index < entries.length) {
+    if (!dropped.has(entries[index].specifier)) {
+      index++;
+      continue;
+    }
+    let last = index;
+    while (last + 1 < entries.length && dropped.has(entries[last + 1].specifier)) last++;
+    const range = droppedRunRange(sourceFile, entries.slice(index, last + 1), entries[index - 1]);
+    edits.push({ ...range, text: "" });
+    index = last + 1;
+  }
+  return edits;
+}
+
+function droppedClauseEdits(
   clause: ts.ImportClause,
   dropped: ReadonlySet<ts.Node>,
   sourceFile: ts.SourceFile,
-): string | undefined {
-  const keptDefault = clause.name && !dropped.has(clause) ? clause.name.text : undefined;
-  const named =
-    clause.namedBindings && ts.isNamedImports(clause.namedBindings)
-      ? clause.namedBindings.elements.filter(element => !dropped.has(element))
+): Edit[] {
+  const bindings = clause.namedBindings;
+  if (clause.name && dropped.has(clause) && bindings) {
+    const head = { start: clause.name.getStart(sourceFile), end: bindings.getStart(sourceFile) };
+    const rest = ts.isNamedImports(bindings)
+      ? droppedSpecifierEdits(bindings, dropped, sourceFile)
       : [];
-  const parts = [
-    keptDefault,
-    named.length > 0
-      ? `{ ${named.map(element => element.getText(sourceFile)).join(", ")} }`
-      : undefined,
-  ].filter(part => part !== undefined);
-  if (parts.length === 0) return undefined;
-  return `${clause.isTypeOnly ? "type " : ""}${parts.join(", ")}`;
+    return [{ ...head, text: "" }, ...rest];
+  }
+  if (!bindings || !ts.isNamedImports(bindings)) return [];
+  if (clause.name && bindings.elements.every(element => dropped.has(element))) {
+    return [{ start: clause.name.getEnd(), end: bindings.getEnd(), text: "" }];
+  }
+  return droppedSpecifierEdits(bindings, dropped, sourceFile);
 }
 
 export function createImportPlan(
@@ -309,13 +378,8 @@ export function createImportPlan(
     for (const [declaration, dropped] of droppedByDeclaration) {
       const clause = declaration.importClause;
       if (!clause) continue;
-      const replacement = clauseText(clause, dropped, sourceFile);
-      if (replacement !== undefined) {
-        result.push({
-          start: clause.getStart(sourceFile),
-          end: clause.getEnd(),
-          text: replacement,
-        });
+      if (!removesWholeClause(clause, dropped)) {
+        result.push(...droppedClauseEdits(clause, dropped, sourceFile));
         continue;
       }
       const start = declaration.getStart(sourceFile);

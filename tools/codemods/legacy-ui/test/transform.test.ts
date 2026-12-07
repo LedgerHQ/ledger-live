@@ -26,6 +26,16 @@ function run(source: string) {
   return transform(source, { recipes: ["scroll-container"], fileName: "input.tsx" });
 }
 
+function rewrite(specifiers: string) {
+  return run(
+    [
+      `import ${specifiers} from "@ledgerhq/native-ui";`,
+      "export const Fixture = () => <ScrollContainer mt={2}><Box /></ScrollContainer>;",
+      "",
+    ].join("\n"),
+  ).code.split("\n")[0];
+}
+
 describe("fixtures", () => {
   it.each(cases)("$label", ({ dir }) => {
     const input = fs.readFileSync(path.join(dir, "input.tsx"), "utf8");
@@ -160,6 +170,48 @@ describe("transform", () => {
     expect(code).toContain("// keep me");
     expect(code).toContain("/* inline */");
     expect(code).toContain("{/* child */}");
+  });
+});
+
+describe("import clause rewrite", () => {
+  it.each([
+    ["{ Box, ScrollContainer }", 'import { Box } from "@ledgerhq/native-ui";'],
+    ["{ ScrollContainer, Box }", 'import { Box } from "@ledgerhq/native-ui";'],
+    ["{ Box, ScrollContainer, }", 'import { Box, } from "@ledgerhq/native-ui";'],
+    ["{ Box, /* a */ ScrollContainer }", 'import { Box, /* a */  } from "@ledgerhq/native-ui";'],
+    ["{ Box /* b */, ScrollContainer }", 'import { Box /* b */ } from "@ledgerhq/native-ui";'],
+  ])("%s", (specifiers, expected) => {
+    expect(rewrite(specifiers)).toBe(expected);
+  });
+
+  it("keeps the comment of a kept specifier when the last specifier has no trailing comma", () => {
+    const source = [
+      "import {",
+      "  Box, // layout wrapper",
+      "  ScrollContainer // scroller",
+      `} from "@ledgerhq/native-ui";`,
+      "export const Fixture = () => <ScrollContainer mt={2}><Box /></ScrollContainer>;",
+      "",
+    ].join("\n");
+    expect(run(source).code.split("\n").slice(0, 4)).toEqual([
+      "import {",
+      "  Box, // layout wrapper",
+      `} from "@ledgerhq/native-ui";`,
+      `import Animated from "react-native-reanimated";`,
+    ]);
+  });
+});
+
+describe("import clause rewrite with a default import", () => {
+  const deep = "@ledgerhq/native-ui/components/Layout/ScrollContainer/index";
+
+  it("drops the default and keeps the props type", () => {
+    const source = [
+      `import ScrollContainer, { type FlexBoxProps } from "${deep}";`,
+      "export const Fixture = () => <ScrollContainer mt={2} />;",
+      "",
+    ].join("\n");
+    expect(run(source).code.split("\n")[0]).toBe(`import { type FlexBoxProps } from "${deep}";`);
   });
 });
 
