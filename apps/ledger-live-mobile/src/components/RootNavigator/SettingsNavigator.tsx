@@ -29,6 +29,10 @@ import { CrashesToolScreen } from "LLM/features/Settings/sections/debug/CrashesT
 import { LogsToolScreen } from "LLM/features/Settings/sections/debug/LogsTool/LogsToolScreen";
 import { NetworkToolScreen } from "LLM/features/Settings/sections/debug/NetworkTool/NetworkToolScreen";
 import { StorageMigrationToolScreen } from "LLM/features/Settings/sections/debug/StorageMigrationTool/StorageMigrationToolScreen";
+import { TermsOfUseToolScreen } from "LLM/features/Settings/sections/debug/TermsOfUseTool/TermsOfUseToolScreen";
+import { TooltipToolScreen } from "LLM/features/Settings/sections/debug/TooltipTool/TooltipToolScreen";
+import { SnackbarsToolScreen } from "LLM/features/Settings/sections/debug/SnackbarsTool/SnackbarsToolScreen";
+import { SwapToolScreen } from "LLM/features/Settings/sections/debug/SwapTool/SwapToolScreen";
 import { PostOnboardingToolScreen } from "LLM/features/Settings/sections/debug/PostOnboardingTool/PostOnboardingToolScreen";
 import DebugOsUpdateOrchestrator from "LLM/features/OsUpdate/Debug";
 import DebugOsUpdates from "LLM/features/OsUpdate/Debug/OsUpdatesDebugHub";
@@ -55,11 +59,8 @@ import DebugPlayground from "~/screens/Settings/Debug/Playground";
 import DebugSettings from "~/screens/Settings/Debug";
 import DebugAnalyticsConsentQA from "~/screens/Settings/Debug/AnalyticsConsentQA";
 import DebugNotificationsPromptQA from "~/screens/Settings/Debug/NotificationsPromptQA";
-import DebugSnackbars from "~/screens/Settings/Debug/Features/Snackbars";
 import DebugTransactionsAlerts from "~/screens/Settings/Debug/Features/TransactionsAlerts";
-import DebugSwap from "~/screens/Settings/Debug/Features/Swap";
 import DebugVideos from "~/screens/Settings/Debug/Features/Videos";
-import TooltipDemo from "~/screens/Settings/Debug/Features/TooltipDemo";
 import DebugDeviceActionContentScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/DeviceActionContentScreen";
 import DebugInfoStateScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/InfoStateScreen";
 import DebugConnectDeviceScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectDeviceScreen";
@@ -93,7 +94,6 @@ import GenerateMockAccountsByType from "~/screens/Settings/Debug/Generators/Gene
 import { useNoNanoBuyNanoWallScreenOptions } from "~/context/NoNanoBuyNanoWall";
 import PostOnboardingDebugScreen from "~/screens/PostOnboarding/PostOnboardingDebugScreen";
 import { SettingsNavigatorStackParamList } from "./types/SettingsNavigator";
-import DebugTermsOfUse from "~/screens/Settings/Debug/Features/TermsOfUse";
 import BleEDevicePairingScreen from "~/screens/Settings/Debug/Features/BleDevicePairingScreen";
 import EditCurrencyUnits from "~/screens/Settings/CryptoAssets/Currencies/EditCurrencyUnits";
 import {
@@ -583,9 +583,10 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugSwap}
-        component={DebugSwap}
+        component={SwapToolScreen}
         options={{
-          title: "Swap",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.swap"),
         }}
       />
       <Stack.Screen
@@ -663,9 +664,10 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugTooltip}
-        component={TooltipDemo}
+        component={TooltipToolScreen}
         options={{
-          title: "Debug Tooltip",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.tooltip"),
         }}
       />
       <Stack.Screen
@@ -703,9 +705,10 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugSnackbars}
-        component={DebugSnackbars}
+        component={SnackbarsToolScreen}
         options={{
-          title: "Debug snackbars",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.snackbars"),
         }}
       />
       <Stack.Screen
@@ -717,9 +720,10 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugTermsOfUse}
-        component={DebugTermsOfUse}
+        component={TermsOfUseToolScreen}
         options={{
-          title: "Debug Terms of Use",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.termsOfUse"),
         }}
       />
       <Stack.Screen

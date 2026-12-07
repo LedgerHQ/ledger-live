@@ -5358,6 +5358,24 @@
         "debug": "Debug state",
         "invalidValueWarning": "Setting an invalid value may corrupt your app state requiring a full app reinstall."
       },
+      "swap": {
+        "disableProvider": "Disable {{provider}}"
+      },
+      "snackbars": {
+        "defaultText": "Example of a snackbar 🥨",
+        "inputLabel": "Text to display in the toast",
+        "pushIncrementedId": "Push a toast with an incremented id 🎲",
+        "pushSameId": "Push a toast with the same id 🍾"
+      },
+      "tooltip": {
+        "title": "Tooltip demo",
+        "label": "Tap for info",
+        "tooltip": "This is a tooltip example for testing."
+      },
+      "termsOfUse": {
+        "description": "To display again, just click on the reset button and return to the page",
+        "reset": "Reset"
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",
