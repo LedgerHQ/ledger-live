@@ -45,3 +45,4 @@ export type * from "./screens/Checks/types";
 export type * from "./screens/RecoverNewSeed/types";
 export type * from "./screens/RecoverRestore/types";
 export type * from "./screens/SyncOffer/types";
+export type * from "./screens/Flow/types";

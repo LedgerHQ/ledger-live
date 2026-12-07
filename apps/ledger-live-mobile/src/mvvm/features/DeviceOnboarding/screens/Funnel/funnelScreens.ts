@@ -335,7 +335,6 @@ export function screenForUnseeded(
     return {
       status: "recoverNewSeed",
       quitConfirmation: actions.quitConfirmation,
-      unlockSheet: null,
       recoverNewSeed: {
         funnel: actions.unseededFunnel,
         suspendSheets: actions.suspendSheets,
@@ -352,7 +351,6 @@ export function screenForUnseeded(
     return {
       status: "success",
       quitConfirmation: actions.quitConfirmation,
-      unlockSheet: null,
       success: { onFinish: () => actions.onFinish(sawRecoverPitch) },
     };
   }
