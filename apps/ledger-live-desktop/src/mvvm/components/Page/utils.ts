@@ -1,3 +1,5 @@
+import { DEVICE_ONBOARDING_SETUP_PREVIEW_ROUTE_PATH } from "LLD/features/DeviceOnboarding/routes";
+
 // =============================================================================
 // Wallet 4.0 layout
 // =============================================================================
@@ -43,7 +45,7 @@ export const isWallet40Page = (pathname: string): boolean => {
 };
 
 // =============================================================================
-// Fullscreen overlay routes (Recover, Perps webviews)
+// Fullscreen overlay routes (Recover, Perps webviews, Setup preview)
 // =============================================================================
 
 const isRecoverPlayerRoute = (pathname: string): boolean => /^\/recover\/[^/]+$/.test(pathname);
@@ -51,11 +53,16 @@ const isRecoverPlayerRoute = (pathname: string): boolean => /^\/recover\/[^/]+$/
 const isPerpsWebviewRoute = (pathname: string): boolean =>
   pathname === "/perps" || pathname.startsWith("/perps/");
 
+const isDeviceOnboardingSetupPreviewRoute = (pathname: string): boolean =>
+  pathname === DEVICE_ONBOARDING_SETUP_PREVIEW_ROUTE_PATH;
+
 /**
- * Routes that render a fullscreen webview overlay and should not show the main app shell.
+ * Routes that render a fullscreen overlay and should not show the main app shell.
  */
 export const isFullscreenOverlayRoute = (pathname: string): boolean =>
-  isRecoverPlayerRoute(pathname) || isPerpsWebviewRoute(pathname);
+  isRecoverPlayerRoute(pathname) ||
+  isPerpsWebviewRoute(pathname) ||
+  isDeviceOnboardingSetupPreviewRoute(pathname);
 
 // =============================================================================
 // Right panel (swap sidebar / Pay card)

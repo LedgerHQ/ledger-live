@@ -75,6 +75,18 @@ function renderTool({ port, onBack }: RenderToolOptions = {}) {
   return { rerenderTool: () => view.rerender(tool()) };
 }
 
+function renderToolWithPreview(onOpenPreview: () => void) {
+  render(
+    <I18nWrapper>
+      <DeviceOnboardingQaTool
+        port={createFakeDeviceOnboardingQaToolPort()}
+        renderFunnel={renderFunnel}
+        onOpenPreview={onOpenPreview}
+      />
+    </I18nWrapper>,
+  );
+}
+
 function renderViewModel({ port, onBack }: RenderToolOptions = {}) {
   const fakePort = createFakeDeviceOnboardingQaToolPort(port);
   return renderHook(
@@ -311,6 +323,34 @@ describe("DeviceOnboardingQaTool", () => {
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
 
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  describe("preview", () => {
+    it("has no preview button when the app gives no preview", () => {
+      renderTool();
+
+      expect(
+        screen.queryByRole("button", { name: "Preview Setup screen" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("asks the app to open its preview, without connecting a device", async () => {
+      const onOpenPreview = jest.fn();
+      renderToolWithPreview(onOpenPreview);
+
+      await userEvent.click(screen.getByRole("button", { name: "Preview Setup screen" }));
+
+      expect(onOpenPreview).toHaveBeenCalledTimes(1);
+      expect(mockRun.connect).not.toHaveBeenCalled();
+    });
+
+    it("keeps the tool on screen while the app shows its preview", async () => {
+      renderToolWithPreview(jest.fn());
+
+      await userEvent.click(screen.getByRole("button", { name: "Preview Setup screen" }));
+
+      expect(screen.getByRole("button", { name: "Connect" })).toBeVisible();
+    });
   });
 
   it("has no back arrow when the app gives no way back", () => {

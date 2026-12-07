@@ -6117,6 +6117,7 @@
       "deviceOnboardingQa": {
         "title": "Device onboarding (QA)",
         "connect": "Connect",
+        "preview": "Preview Setup screen",
         "machineInputs": {
           "offerSync": "Offer Ledger Sync",
           "connectSeededDevice": "Connect a seeded device",
@@ -12534,5 +12535,68 @@
     "error": "Unable to load analytics. Please try again.",
     "unavailable": "Data is not available for this selection.",
     "noResults": "No results"
+  },
+  "deviceOnboarding": {
+    "checks": {
+      "close": "Close",
+      "idle": {
+        "cta": "Start Genuine Check"
+      }
+    },
+    "quitConfirmation": {
+      "steps": {
+        "intro": "Introduction",
+        "checks": "Genuine & OS check",
+        "name": "Device name",
+        "pin": "PIN",
+        "setupChoice": "Setup choice",
+        "security": "Security setup",
+        "restore": "Restore access"
+      }
+    },
+    "setup": {
+      "title": "Continue on your Ledger device",
+      "checks": {
+        "title": "Genuine & OS check",
+        "description": "Verifying your device",
+        "successDescription": "Your device is genuine and safe to use",
+        "notUpToDateDescription": "Your device is not up-to-date"
+      },
+      "genuine": {
+        "title": "Ledger Genuine Check",
+        "description": "Confirming Ledger OS is safe to use.",
+        "successDescription": "Ledger OS is genuine and safe to use."
+      },
+      "osCheck": {
+        "title": "Ledger OS version check",
+        "description": "Checking..."
+      },
+      "naming": {
+        "title": "Device name",
+        "description": "Give your {{productName}} a unique name"
+      },
+      "pin": {
+        "title": "PIN creation",
+        "description": "It prevents unwanted access"
+      },
+      "setupChoice": {
+        "title": "Set up choice"
+      },
+      "security": {
+        "title": "Security setup",
+        "description": "Secret Recovery Phrase",
+        "recoveryKeyDescription": "Recovery Key"
+      },
+      "restore": {
+        "title": "Restore access",
+        "recoveryPhraseDescription": "Secret Recovery Phrase"
+      }
+    }
+  },
+  "earlySecurityCheck": {
+    "genuineCheckNonGenuineDrawer": {
+      "title": "This {{ productName }} failed the Ledger Genuine Check",
+      "supportCta": "Contact Ledger Support"
+    }
   }
 }

@@ -1,17 +1,23 @@
 import React from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { useFeature } from "@features/platform-feature-flags";
 import { DebugToolPage, DeviceOnboardingQaTool } from "@features/flow-settings-debug/web";
+import { DEVICE_ONBOARDING_SETUP_PREVIEW_ROUTE_PATH } from "../../routes";
 import { DeviceOnboardingFunnelPlaceholder } from "./DeviceOnboardingFunnelPlaceholder";
 import { useDeviceOnboardingQaToolAdapter } from "./useDeviceOnboardingQaToolAdapter";
 
 export default function DeviceOnboardingQa() {
   const port = useDeviceOnboardingQaToolAdapter();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   return (
     <DeviceOnboardingQaTool
       port={port}
       renderFunnel={funnel => <DeviceOnboardingFunnelPlaceholder {...funnel} />}
+      onOpenPreview={() =>
+        navigate(DEVICE_ONBOARDING_SETUP_PREVIEW_ROUTE_PATH, { state: { from: pathname } })
+      }
     />
   );
 }
