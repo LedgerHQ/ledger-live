@@ -335,6 +335,30 @@ export function runAcceptOsUpdateTest(tmsLinks: string[], tags: string[]) {
   });
 }
 
+export function runSkipOsUpdateAfterLeavingTest(tmsLinks: string[], tags: string[]) {
+  setTeamOwner(Team.ENGAGEMENT);
+  describeSeededFunnel("Seeded device onboarding - skip the OS update after leaving it", () => {
+    setupSeededFunnel({ userdata: null, osUpdateAvailable: true });
+    tagFunnelScenario(tmsLinks, tags);
+
+    it("Leaves the firmware update screen, skips the update and completes the onboarding", async () => {
+      await enterFunnelFromReadOnlyPortfolio();
+      await app.deviceOnboarding.checks.start();
+      await app.deviceOnboarding.firmwareUpdateOfferDrawer.expectVisible();
+      await app.deviceOnboarding.firmwareUpdateOfferDrawer.accept();
+      await app.deviceOnboarding.firmwareUpdate.expectVisible();
+      await app.deviceOnboarding.firmwareUpdate.leave();
+      await app.deviceOnboarding.firmwareUpdate.expectClosed();
+      await app.deviceOnboarding.checks.skipFirmwareUpdate();
+      await app.deviceOnboarding.checks.expectSucceeded();
+      await app.deviceOnboarding.checks.continueAfterSuccess();
+      await app.deviceOnboarding.syncOffer.expectVisible();
+      await skipLedgerSync();
+      await expectOnboardedFromReadOnly();
+    });
+  });
+}
+
 function setupUnseededFunnel(options: UnseededFunnelOptions = {}): () => MockServerDevicePage {
   return setupFunnel({
     userdata: null,
@@ -525,6 +549,45 @@ export function runUnseededRemindRecoverLaterTest(options: TestMetaOptions) {
   });
 }
 
+export function runUnseededAcceptRecoverTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
+  setTeamOwner(Team.ENGAGEMENT);
+  describeUnseededFunnel("Unseeded device onboarding - accept the Recover offer", () => {
+    const mockServer = setupUnseededFunnel({ recoverPitch: true });
+    tagFunnelScenario(tmsLinks, tags);
+
+    it("Opens Recover from the offer after a new seed", async () => {
+      await setUpNewSeedOnDevice(mockServer());
+      await app.deviceOnboarding.recoverNewSeed.expectVisible();
+      await app.deviceOnboarding.recoverNewSeed.readUntilOffer();
+      await app.deviceOnboarding.recoverNewSeed.protect();
+      await app.deviceOnboarding.recoverPlayer.expectVisible();
+    });
+  });
+}
+
+export function runUnseededAcceptRecoverFromDetailsTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
+  setTeamOwner(Team.ENGAGEMENT);
+  describeUnseededFunnel(
+    "Unseeded device onboarding - accept the Recover offer from its details",
+    () => {
+      const mockServer = setupUnseededFunnel({ recoverPitch: true, recoverDetailsSheet: true });
+      tagFunnelScenario(tmsLinks, tags);
+
+      it("Opens Recover from the details after a new seed", async () => {
+        await setUpNewSeedOnDevice(mockServer());
+        await app.deviceOnboarding.recoverNewSeed.expectVisible();
+        await app.deviceOnboarding.recoverNewSeed.readUntilOffer();
+        await app.deviceOnboarding.recoverNewSeed.openDetails();
+        await app.deviceOnboarding.recoverDetailsDrawer.expectVisible();
+        await app.deviceOnboarding.recoverDetailsDrawer.start();
+        await app.deviceOnboarding.recoverPlayer.expectVisible();
+      });
+    },
+  );
+}
+
 export function runUnseededRestorePhraseTest(options: TestMetaOptions) {
   const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
@@ -536,6 +599,23 @@ export function runUnseededRestorePhraseTest(options: TestMetaOptions) {
       await reachRestoreChoice(mockServer());
       await restoreWithRecoveryPhraseOnDevice(mockServer());
       await finishRestoreFromSuccessKaraoke();
+    });
+  });
+}
+
+export function runUnseededOpenRecoverToRestoreTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
+  setTeamOwner(Team.ENGAGEMENT);
+  describeUnseededFunnel("Unseeded device onboarding - open Recover to restore", () => {
+    const mockServer = setupUnseededFunnel({ recoverPitch: true });
+    tagFunnelScenario(tmsLinks, tags);
+
+    it("Opens Recover from the restore screen", async () => {
+      await reachRestoreChoice(mockServer());
+      await mockServer().moveToOnboardingStep("recoverRestore");
+      await app.deviceOnboarding.recoverRestore.expectVisible();
+      await app.deviceOnboarding.recoverRestore.continue();
+      await app.deviceOnboarding.recoverPlayer.expectVisible();
     });
   });
 }

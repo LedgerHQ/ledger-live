@@ -37,9 +37,14 @@ export default class RecoverNewSeedPage {
     await this.skipButton.tap();
   }
 
-  @Step("Open the Recover details")
-  async openDetails() {
+  @Step("Protect the seed with Recover")
+  async protect() {
     await waitForIosTransitionEnd();
     await this.protectButton.tap();
+  }
+
+  @Step("Open the Recover details")
+  async openDetails() {
+    await this.protect();
   }
 }
