@@ -111,9 +111,8 @@ describe("XRP ReceiveConfirmation", () => {
     expect(await screen.findByTestId(ALERT)).toBeVisible();
     await user.press(screen.getByTestId("xrp-receive-add-token"));
 
-    expect(mockNavigate).toHaveBeenCalledWith("XrpAddTokenFlow", {
-      screen: ScreenName.XrpAddTokenSelectToken,
-      params: { accountId: XRP_ACCOUNT.id },
+    expect(mockNavigate).toHaveBeenCalledWith(ScreenName.XrpAddTokenSelectToken, {
+      accountId: XRP_ACCOUNT.id,
     });
     expect(mockNavigate).toHaveBeenCalledTimes(1);
   });
