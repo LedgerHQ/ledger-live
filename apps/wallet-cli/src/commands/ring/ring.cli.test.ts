@@ -57,7 +57,10 @@ async function runCliAtTerminal(
   const stderrIsTTYDesc = Object.getOwnPropertyDescriptor(process.stderr, "isTTY");
   const stderrWrite = process.stderr.write;
   const terminalOutput: string[] = [];
-  const terminalStdin = Object.assign(new PassThrough(), { isTTY: stdinIsTTY });
+  const terminalStdin = Object.assign(new PassThrough(), {
+    isTTY: stdinIsTTY,
+    setRawMode: () => terminalStdin,
+  });
   Object.defineProperty(process, "stdin", { get: () => terminalStdin, configurable: true });
   // readline only parses key presses when its output is a terminal.
   Object.defineProperty(process.stderr, "isTTY", { value: stderrIsTTY, configurable: true });
@@ -322,6 +325,20 @@ describe("ring — with password", () => {
   async function destroyWith(password: string): Promise<RunResult> {
     return runCliWithStdin(["ring", "destroy"], { ...env, WALLET_PASS: password }, ["destroy"]);
   }
+
+  it("destroy exits 130 without changing anything on Ctrl-C at the password prompt", async () => {
+    const keysBefore = [..._store.values()];
+
+    const r = await runCliAtTerminal(["ring", "destroy", "--output", "json"], env, stdin => {
+      stdin.once("pause", () => stdin.write("\x03"));
+      stdin.write("destroy\n");
+    });
+
+    expect(r.transcript).toContain("Password (Enter to skip remote destroy)");
+    expect(r.exitCode, r.transcript).toBe(130);
+    expect(r.stdout).toBe("");
+    expect([..._store.values()]).toEqual(keysBefore);
+  });
 
   it("init stores the member's private key password-wrapped", () => {
     expect(initResult.stdout).toContain("pw-member");
