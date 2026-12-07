@@ -1,3 +1,4 @@
+import { selectNotifications } from "@domain/entity-settings-notifications";
 import { selectHideBalance, selectMevProtection } from "@domain/entity-settings-security";
 import { handleActions, ReducerMap } from "redux-actions";
 import type { Action } from "redux-actions";
@@ -39,7 +40,6 @@ import type {
   SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
   SettingsSetLastSeenCustomImagePayload,
-  SettingsSetNotificationsPayload,
   SettingsSetOsThemePayload,
   SettingsSetPairsPayload,
   SettingsSetPrivacyBiometricsPayload,
@@ -143,14 +143,6 @@ export const INITIAL_STATE: SettingsState = {
   sensitiveAnalytics: false,
   onboardingHasDevice: null,
   isReborn: null,
-  notifications: {
-    areNotificationsAllowed: true,
-    announcementsCategory: true,
-    largeMoverCategory: true,
-    transactionsAlertsCategory: false,
-    totalMarketCap: true,
-    topGainersLosers: true,
-  },
   debugAppLevelDrawerOpened: false,
   dateFormat: "default",
   hasBeenUpsoldProtect: true, // will be set to false at the end of an onboarding, not false by default to avoid upsell for existing users
@@ -217,10 +209,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     return {
       ...state,
       ...filteredPayload,
-      notifications: {
-        ...state.notifications,
-        ...filteredPayload.notifications,
-      },
       analyticsConsentInfo,
       locale: filteredPayload.locale ?? state.locale ?? getDefaultLocale(),
       ...(filteredPayload.selectedTimeRange === undefined && { selectedTimeRange: "day" }),
@@ -536,14 +524,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     depositFlow: {
       ...state.depositFlow,
       hasClosedWithdrawBanner: (action as Action<SettingsSetClosedWithdrawBannerPayload>).payload,
-    },
-  }),
-
-  [SettingsActionTypes.SET_NOTIFICATIONS]: (state, action) => ({
-    ...state,
-    notifications: {
-      ...state.notifications,
-      ...(action as Action<SettingsSetNotificationsPayload>).payload,
     },
   }),
 
@@ -914,7 +894,7 @@ export const isRebornSelector = (state: State) => state.settings.isReborn;
 export const onboardingTypeSelector = (state: State) => state.settings.onboardingType;
 export const hasClosedWithdrawBannerSelector = (state: State) =>
   state.settings.depositFlow.hasClosedWithdrawBanner;
-export const notificationsSelector = (state: State) => state.settings.notifications;
+export const notificationsSelector = (state: State) => selectNotifications(state);
 export const dateFormatSelector = (state: State) => state.settings.dateFormat;
 export const debugAppLevelDrawerOpenedSelector = (state: State) =>
   state.settings.debugAppLevelDrawerOpened;

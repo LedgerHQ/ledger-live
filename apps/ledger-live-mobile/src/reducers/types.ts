@@ -1,3 +1,4 @@
+import type { SettingsNotificationsState } from "@domain/entity-settings-notifications";
 import type { SettingsSecurityState } from "@domain/entity-settings-security";
 import type { Account, DeviceInfo, DeviceModelInfo, PortfolioRange } from "@ledgerhq/types-live";
 import type { FeatureFlagsState } from "@shared/feature-flags";
@@ -313,7 +314,6 @@ export type SettingsState = {
     size: number;
     hash: string;
   };
-  notifications: NotificationsSettings;
   /** True if user never clicked on the AllowNotifications button in the notifications settings */
   debugAppLevelDrawerOpened: boolean;
   dateFormat: string;
@@ -342,14 +342,7 @@ export type SettingsState = {
 
 export type { AnalyticsConsentInfo };
 
-export type NotificationsSettings = {
-  areNotificationsAllowed: boolean;
-  announcementsCategory: boolean;
-  largeMoverCategory: boolean;
-  transactionsAlertsCategory: boolean;
-  totalMarketCap: boolean;
-  topGainersLosers: boolean;
-};
+export type NotificationsSettings = SettingsNotificationsState;
 
 // === WALLET CONNECT STATE ===
 
@@ -511,6 +504,7 @@ export type State = LLMRTKApiState & {
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: SettingsState;
   settingsSecurity: SettingsSecurityState;
+  settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;
   trustchain: TrustchainStore;
   wallet: WalletState;

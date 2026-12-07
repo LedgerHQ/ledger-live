@@ -101,7 +101,7 @@ describe("useNotificationsPromptQaViewModel", () => {
     });
 
     expect(result.current.isBaselineCaptured).toBe(false);
-    expect(store.getState().settings.notifications.areNotificationsAllowed).toBe(true);
+    expect(store.getState().settingsNotifications.areNotificationsAllowed).toBe(true);
     expect(mockSetPermissionStatus).not.toHaveBeenCalled();
     expect(mockUpdateUserData).not.toHaveBeenCalled();
     expect(mockCancelPendingDrawer).not.toHaveBeenCalled();
@@ -114,7 +114,7 @@ describe("useNotificationsPromptQaViewModel", () => {
       result.current.applyScenario(getScenario("already-opted-in"));
     });
 
-    expect(store.getState().settings.notifications.areNotificationsAllowed).toBe(true);
+    expect(store.getState().settingsNotifications.areNotificationsAllowed).toBe(true);
     expect(result.current.verdict).toBe("Skip");
     expect(result.current.reason).toBe("Already opted in");
     expect(result.current.rawReason).toBe("reason: fully_opted_in");
@@ -136,13 +136,13 @@ describe("useNotificationsPromptQaViewModel", () => {
     act(() => {
       result.current.applyScenario(getScenario("too-soon"));
     });
-    expect(store.getState().settings.notifications.areNotificationsAllowed).toBe(false);
+    expect(store.getState().settingsNotifications.areNotificationsAllowed).toBe(false);
 
     act(() => {
       result.current.onResetAll();
     });
 
-    expect(store.getState().settings.notifications.areNotificationsAllowed).toBe(true);
+    expect(store.getState().settingsNotifications.areNotificationsAllowed).toBe(true);
     expect(store.getState().featureFlags.overrides.brazePushNotifications).toBeUndefined();
     expect(mockSetPermissionStatus).toHaveBeenCalledWith(AuthorizationStatus.NOT_DETERMINED);
     expect(result.current.selectedSource).toBe("onboarding");
