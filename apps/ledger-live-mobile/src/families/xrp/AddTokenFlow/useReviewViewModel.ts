@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import { getAddressExplorer, getDefaultExplorerView } from "@domain/entity-currency-crypto";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
@@ -150,6 +151,10 @@ export function useReviewViewModel() {
     accountId: account.id,
     accountAddress: account.freshAddress,
     currency: account.currency,
+    explorerUrl: getAddressExplorer(
+      getDefaultExplorerView(account.currency),
+      token.contractAddress,
+    ),
     estimatedFees: status.estimatedFees,
     errors: [...(bridgeError ? [bridgeError] : []), ...otherErrors],
     warnings: statusWarnings.filter(error => error !== reserveError),
