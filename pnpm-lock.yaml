@@ -2326,6 +2326,9 @@ importers:
       '@features/flow-app-unlock':
         specifier: workspace:*
         version: link:../../features/flow/app-unlock
+      '@features/flow-borrow-asset-cta':
+        specifier: workspace:^
+        version: link:../../features/flow/borrow-asset-cta
       '@features/flow-contacts':
         specifier: workspace:^
         version: link:../../features/flow/contacts
@@ -2467,6 +2470,9 @@ importers:
       '@features/platform-app-lock':
         specifier: workspace:*
         version: link:../../features/platform/app-lock
+      '@features/platform-borrow':
+        specifier: workspace:^
+        version: link:../../features/platform/borrow
       '@features/platform-card':
         specifier: workspace:*
         version: link:../../features/platform/card
