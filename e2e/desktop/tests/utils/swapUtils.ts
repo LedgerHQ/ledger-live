@@ -136,7 +136,11 @@ export async function handleSwapErrorOrSuccess(
     );
   } else {
     await app.swap.waitForPageDomContentLoadedState();
-    await app.speculos.verifyAmountsAndAcceptSwapForDifferentSeed(swap, minAmount, errorMessage);
+    await app.speculos.verifyAmountsAndAcceptSwapForDifferentSeed({
+      swap,
+      amount: minAmount,
+      errorMessage,
+    });
     await app.swapDrawer.verifyExchangeCompletedTextContent(swap.accountToCredit.currency.name);
   }
 }

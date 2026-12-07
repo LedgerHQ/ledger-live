@@ -11,6 +11,12 @@ import type { SoftExpectMatcher } from "tests/utils/softExpect";
 type QuickActionButton = "receive" | "buy" | "sell" | "send";
 type ServiceEntryPoint = "perps" | "borrow" | "predictions";
 
+type ExpectAccountsPersistedInAppJsonOptions = {
+  userdataFile: string;
+  minCount?: number;
+  timeoutMs?: number;
+};
+
 export class PortfolioPage extends AppPage {
   private readonly historyButton = this.page.getByTestId("topbar-action-button-history");
   private readonly historyTable = this.page.getByTestId("history-table");
@@ -135,12 +141,11 @@ export class PortfolioPage extends AppPage {
     await this.portfolioTotalBalance.waitFor({ state: "visible" });
   }
 
-  @step("Expect app.json to be persisted with at least $1 account(s) within $2ms")
-  async expectAccountsPersistedInAppJson(
-    userdataFile: string,
-    minCount: number = 1,
-    timeoutMs: number = TIMEOUT.small,
-  ) {
+  @step(
+    "Expect app.json to be persisted with at least $0.minCount account(s) within $0.timeoutMs ms",
+  )
+  async expectAccountsPersistedInAppJson(options: ExpectAccountsPersistedInAppJsonOptions) {
+    const { userdataFile, minCount = 1, timeoutMs = TIMEOUT.small } = options;
     await waitForAccountsPersisted(userdataFile, minCount, timeoutMs);
   }
 

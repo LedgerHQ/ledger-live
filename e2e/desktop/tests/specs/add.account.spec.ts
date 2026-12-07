@@ -105,7 +105,11 @@ for (const currency of currencies) {
         }
         await app.portfolio.cryptoAddressesBanner.expectBannerVisible();
         await app.portfolio.cryptoAddressesBanner.expectAddAccountCTANotVisible();
-        await app.portfolio.expectAccountsPersistedInAppJson(userdataFile, 1, TIMEOUT.small);
+        await app.portfolio.expectAccountsPersistedInAppJson({
+          userdataFile,
+          minCount: 1,
+          timeoutMs: TIMEOUT.small,
+        });
 
         await app.mainNavigation.openTargetFromMainNavigation("accounts");
         await app.accounts.navigateToAccountByName(firstAccountName);
@@ -162,7 +166,11 @@ test.describe("Add account", ownedBy(Team.BST, { folder: TestFolder.ACCOUNTS }),
 
       await app.portfolio.checkOperationHistory();
       await app.portfolio.expectBalanceVisibility();
-      await app.portfolio.expectAccountsPersistedInAppJson(userdataFile, 1, TIMEOUT.small);
+      await app.portfolio.expectAccountsPersistedInAppJson({
+        userdataFile,
+        minCount: 1,
+        timeoutMs: TIMEOUT.small,
+      });
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
       await app.accounts.navigateToAccountByName(firstAccountName);

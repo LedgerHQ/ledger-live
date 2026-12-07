@@ -20,6 +20,25 @@ interface ProviderConfig {
   parseAddress?: (value: string) => string;
 }
 
+type VerifyProviderUrlOptions = {
+  provider: BuySellProvider;
+  buySell: BuySell;
+  userdataDestinationPath: string;
+};
+
+type VerifyQueryParamsOptions = {
+  url: URL;
+  config: ProviderConfig;
+  buySell: BuySell;
+};
+
+type VerifyDestinationAddressOptions = {
+  url: URL;
+  config: ProviderConfig;
+  buySell: BuySell;
+  addresses: string[];
+};
+
 const toSeconds = (ms: number) => `${ms / 1000}s`;
 
 export class BuyAndSellPage extends WebViewAppPage {
@@ -378,11 +397,8 @@ export class BuyAndSellPage extends WebViewAppPage {
   }
 
   @step("Verify provider URL")
-  async verifyProviderUrl(
-    provider: BuySellProvider,
-    buySell: BuySell,
-    userdataDestinationPath: string,
-  ) {
+  async verifyProviderUrl(options: VerifyProviderUrlOptions) {
+    const { provider, buySell, userdataDestinationPath } = options;
     const rawUrl = await this.waitForGoToUrl();
     const url = new URL(decodeGoToUrl(rawUrl));
 
@@ -392,8 +408,8 @@ export class BuyAndSellPage extends WebViewAppPage {
     if (!config) return;
 
     const addresses = await getAccountAddressesFromAppJson(userdataDestinationPath);
-    this.verifyQueryParams(url, config, buySell);
-    await this.verifyDestinationAddress(url, config, buySell, addresses);
+    this.verifyQueryParams({ url, config, buySell });
+    await this.verifyDestinationAddress({ url, config, buySell, addresses });
   }
 
   private verifyProviderInUrl(url: URL, provider: BuySellProvider) {
@@ -434,7 +450,8 @@ export class BuyAndSellPage extends WebViewAppPage {
     return stableUrl;
   }
 
-  private verifyQueryParams(url: URL, config: ProviderConfig, buySell: BuySell) {
+  private verifyQueryParams(options: VerifyQueryParamsOptions) {
+    const { url, config, buySell } = options;
     const expectations = this.getExpectedQueryParams(config, buySell);
     const params = Object.fromEntries(
       Array.from(url.searchParams).map(([k, v]) => [k.toLowerCase(), v]),
@@ -463,12 +480,8 @@ export class BuyAndSellPage extends WebViewAppPage {
     );
   }
 
-  private async verifyDestinationAddress(
-    url: URL,
-    config: ProviderConfig,
-    buySell: BuySell,
-    addresses: string[],
-  ) {
+  private async verifyDestinationAddress(options: VerifyDestinationAddressOptions) {
+    const { url, config, buySell, addresses } = options;
     const normalizedAddresses = addresses.map(a => a.toLowerCase());
 
     const expectedParam = buySell.operation === OperationType.Buy ? config.addressParam : "address";

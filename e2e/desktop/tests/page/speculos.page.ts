@@ -36,6 +36,12 @@ import { Delegate } from "@ledgerhq/live-e2e-shared/models/Delegate";
 
 import { Swap } from "@ledgerhq/live-e2e-shared/models/Swap";
 
+type AcceptSwapForDifferentSeedOptions = {
+  swap: Swap;
+  amount: string;
+  errorMessage: string | null;
+};
+
 function formatSwapScenario(swap: Swap, amount: string): string {
   const from = swap.accountToDebit.currency.name;
   const to = swap.accountToCredit.currency.name;
@@ -125,11 +131,8 @@ export class SpeculosPage extends AppPage {
   }
 
   @step("Verify amounts and accept swap for different seed")
-  async verifyAmountsAndAcceptSwapForDifferentSeed(
-    swap: Swap,
-    amount: string,
-    errorMessage: string | null,
-  ) {
+  async verifyAmountsAndAcceptSwapForDifferentSeed(options: AcceptSwapForDifferentSeedOptions) {
+    const { swap, amount, errorMessage } = options;
     await verifyAmountsAndAcceptSwapForDifferentSeed(swap, amount, errorMessage, {
       giveUpWhen: this.swapInitFailed,
     });

@@ -126,7 +126,11 @@ for (const asset of assets) {
         await app.buyAndSell.setAmountToPay(amount, operation);
         const provider = await app.buyAndSell.selectRotatingProvider(operation);
         await app.buyAndSell.selectQuote();
-        await app.buyAndSell.verifyProviderUrl(provider, asset.buySell, userdataDestinationPath);
+        await app.buyAndSell.verifyProviderUrl({
+          provider,
+          buySell: asset.buySell,
+          userdataDestinationPath,
+        });
       },
     );
   });
@@ -194,7 +198,7 @@ for (const sellAsset of sellAssets) {
         const buySell = { ...sellAsset.buySell, amount: actualAmount };
         const provider = await app.buyAndSell.selectRotatingProvider(operation);
         await app.buyAndSell.selectQuote();
-        await app.buyAndSell.verifyProviderUrl(provider, buySell, userdataDestinationPath);
+        await app.buyAndSell.verifyProviderUrl({ provider, buySell, userdataDestinationPath });
       },
     );
   });

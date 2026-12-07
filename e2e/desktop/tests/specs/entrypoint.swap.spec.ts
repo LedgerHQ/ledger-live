@@ -291,14 +291,18 @@ test.describe("Swap - history", () => {
         app.mainNavigation.openTargetFromMainNavigation("swap"),
       );
       await app.swap.goToSwapHistory();
-      await app.swap.checkSwapOperation(swapHistory.swapId, swapHistory.provider, swapHistory.swap);
+      await app.swap.checkSwapOperation({
+        swapId: swapHistory.swapId,
+        provider: swapHistory.provider,
+        swap: swapHistory.swap,
+      });
 
       await app.swap.clickExportOperations();
-      await app.swap.checkExportedFileContents(
-        swapHistory.swap,
-        swapHistory.provider,
-        swapHistory.swapId,
-      );
+      await app.swap.checkExportedFileContents({
+        swap: swapHistory.swap,
+        provider: swapHistory.provider,
+        id: swapHistory.swapId,
+      });
 
       await app.swap.openSelectedOperation(swapHistory.swapId);
       await app.swapTransactionStatusDialog.expectSwapTransactionStatusDialogInfos(

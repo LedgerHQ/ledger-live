@@ -123,7 +123,10 @@ test.describe("Ledger Sync - add account", () => {
 
       await app.layout.syncAccountsIfAvailable();
 
-      await app.trustchain.expectToHoldAccount(addedAccountId, addedCurrency.id);
+      await app.trustchain.expectToHoldAccount({
+        accountId: addedAccountId,
+        currencyId: addedCurrency.id,
+      });
     },
   );
 });
@@ -161,9 +164,15 @@ test.describe("Ledger Sync - rename account and delete backup", () => {
 
       await app.layout.syncAccountsIfAvailable();
 
-      await app.trustchain.expectAccountName(ethAccount.id, renamedAccountName);
+      await app.trustchain.expectAccountName({
+        accountId: ethAccount.id,
+        accountName: renamedAccountName,
+      });
 
-      await app.trustchain.expectToHoldAccount(ethAccount.id, ethAccount.currencyId);
+      await app.trustchain.expectToHoldAccount({
+        accountId: ethAccount.id,
+        currencyId: ethAccount.currencyId,
+      });
 
       await app.mainNavigation.openSettings();
       await app.settings.openManageLedgerSync();
