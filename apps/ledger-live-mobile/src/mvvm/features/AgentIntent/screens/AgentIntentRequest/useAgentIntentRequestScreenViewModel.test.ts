@@ -230,10 +230,40 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     );
   });
 
-  it("should track the device step cancel before any submit", () => {
+  it("should track the device step cancel once while the signing runs", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+    jest.mocked(track).mockClear();
+
+    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignCancel());
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", expect.objectContaining({ button: "cancel" })],
+    ]);
+  });
+
+  it("should not track a cancel when the drawer closes after a refusal", () => {
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());
 
+    act(() => result.current.onSignFinish({ type: "refused", error: new UserRefusedOnDevice() }));
+    act(() => result.current.onSignCancel());
+
+    expect(track).not.toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "cancel" }),
+    );
+  });
+
+  it("should track the cancel of a new review after a refusal", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+    act(() => result.current.onSignFinish({ type: "refused", error: new UserRefusedOnDevice() }));
+    act(() => result.current.onSignCancel());
+    act(() => result.current.onSignDismissed());
+
+    act(() => result.current.request.onReview());
     act(() => result.current.onSignCancel());
 
     expect(track).toHaveBeenCalledWith(
