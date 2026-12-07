@@ -34,7 +34,6 @@ export const DEBUG_NODES = [
     sharedTool("customLockScreen", "Devices", ["device", "tester", "assets", "graphics"]),
     sharedTool("postOnboarding", "Compass", ["qa"]),
     sharedTool("deviceSimulation", "Devices", ["device", "qa"]),
-    mobileTool("productTour", "Compass", ["qa"]),
     sharedTool("contentCards", "Grid2", ["qa"]),
     desktopTool("genericAwarenessModal", "Slideshow", ["qa"]),
     sharedTool("analyticsConsentQa", "ShieldCheck", ["qa"]),
