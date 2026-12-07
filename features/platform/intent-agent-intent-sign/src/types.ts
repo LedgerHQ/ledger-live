@@ -33,12 +33,13 @@ export type AgentIntentTransactionSigner =
 
 /** Requests to the Agent Intent BFF; they reject with an `AgentIntentRequestError`. */
 export type AgentIntentSignRequests = Readonly<{
-  craft: () => Promise<AgentIntentCraft>;
+  craft: (signal: AbortSignal) => Promise<AgentIntentCraft>;
   submit: (
     signature: AgentIntentSignature,
     revision: AgentIntentCraft["revision"],
+    signal: AbortSignal,
   ) => Promise<AgentIntentSignatureReceipt>;
-  readStatus: () => Promise<AgentIntentRecordStatus>;
+  readStatus: (signal: AbortSignal) => Promise<AgentIntentRecordStatus>;
 }>;
 
 type SubmissionReceipt = Readonly<{ transactionId?: string }>;

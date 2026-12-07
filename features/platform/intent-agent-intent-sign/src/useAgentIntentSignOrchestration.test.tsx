@@ -1,7 +1,7 @@
 import React, { type ReactNode } from "react";
 import { configureStore } from "@reduxjs/toolkit";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { Provider } from "react-redux";
 import {
   AGENT_INTENT_CRAFT_URL,
@@ -31,6 +31,7 @@ const PLATFORM_DEFINITION: AgentIntentSignIntentPlatformDefinition = {
   component: () => null,
 };
 const SIGNER = { family: "evm", signTransaction: jest.fn() } as const;
+const NEVER_ABORTED = new AbortController().signal;
 
 const server = listenToAgentIntentApi();
 
@@ -114,11 +115,13 @@ describe("useAgentIntentSignOrchestration", () => {
     const { result } = await renderReadyOrchestration();
     const { requests } = result.current.intent.input;
 
-    expect(await settleInAct(requests.craft)).toEqual(mockEvmAgentIntentCraft());
-    expect(await settleInAct(() => requests.submit(SIGNATURE, 3))).toEqual(
+    expect(await settleInAct(() => requests.craft(NEVER_ABORTED))).toEqual(
+      mockEvmAgentIntentCraft(),
+    );
+    expect(await settleInAct(() => requests.submit(SIGNATURE, 3, NEVER_ABORTED))).toEqual(
       mockAgentIntentSignatureReceipt(),
     );
-    expect(await settleInAct(requests.readStatus)).toBe("success");
+    expect(await settleInAct(() => requests.readStatus(NEVER_ABORTED))).toBe("success");
     expect(submittedBody).toEqual({ signature: SIGNATURE, revision: 3 });
   });
 
@@ -131,7 +134,7 @@ describe("useAgentIntentSignOrchestration", () => {
     const { result } = await renderReadyOrchestration();
 
     const error = await settleInAct(() =>
-      result.current.intent.input.requests.craft().catch((e: unknown) => e),
+      result.current.intent.input.requests.craft(NEVER_ABORTED).catch((e: unknown) => e),
     );
 
     expect(error).toBeInstanceOf(AgentIntentRequestError);
@@ -141,6 +144,30 @@ describe("useAgentIntentSignOrchestration", () => {
       type: "stale_revision",
       message: "Revision moved",
     });
+  });
+
+  it("should abort a status read, so the next one reaches the BFF instead of joining it", async () => {
+    let reads = 0;
+    server.use(
+      http.get(AGENT_INTENT_URL, async () => {
+        reads += 1;
+        if (reads === 1) await delay("infinite");
+        return HttpResponse.json({ ...INTENT, status: "success" });
+      }),
+    );
+    const { result } = await renderReadyOrchestration();
+    const { requests } = result.current.intent.input;
+    const controller = new AbortController();
+    let hungRead: Promise<unknown> = Promise.resolve();
+    act(() => {
+      hungRead = requests.readStatus(controller.signal).catch((e: unknown) => e);
+    });
+    await waitFor(() => expect(reads).toBe(1));
+
+    act(() => controller.abort());
+
+    expect(await settleInAct(() => hungRead)).toBeInstanceOf(AgentIntentRequestError);
+    expect(await settleInAct(() => requests.readStatus(NEVER_ABORTED))).toBe("success");
   });
 
   it("should finish with the job result once the job completes", async () => {
