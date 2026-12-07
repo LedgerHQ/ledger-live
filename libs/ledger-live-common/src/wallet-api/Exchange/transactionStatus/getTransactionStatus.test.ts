@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { Account, Operation } from "@ledgerhq/types-live";
+import type { Account, Operation, SwapOperation, TokenAccount } from "@ledgerhq/types-live";
 import type { MappedSwapOperation } from "../../../exchange/swap/types";
 import getCompleteSwapHistory from "../../../exchange/swap/getCompleteSwapHistory";
 import { fetchTransactionSwapStatus } from "../../../exchange/swapTransactionStatus/transactionStatus";
@@ -153,7 +153,14 @@ describe("getTransactionStatus", () => {
     mockedFetchTransactionSwapStatus.mockResolvedValueOnce(undefined);
     const account = {
       ...makeAccount("from"),
-      swapHistory: [{ provider: "oneinchfusion", swapId: "swap-1" }],
+      swapHistory: [
+        {
+          provider: "oneinchfusion",
+          swapId: "swap-1",
+          fromAmount: new BigNumber("100000"),
+          toAmount: new BigNumber("200000"),
+        },
+      ],
     } as unknown as Account;
 
     await getTransactionStatus(
@@ -445,6 +452,103 @@ describe("getTransactionStatus", () => {
         finalAmount: "190000",
         receivedAmount: "190000",
       });
+    });
+  });
+
+  describe("a swap whose provider sends the transaction (1inch Fusion), before it is synced", () => {
+    const senderWithEntry = (entry: Partial<SwapOperation> = {}): Account => ({
+      ...makeAccount("from"),
+      swapHistory: [
+        {
+          provider: "oneinchfusion",
+          swapId: "fusion-1",
+          status: "pending",
+          receiverAccountId: "to",
+          operationId: "from-0xsettlement-OUT",
+          fromAmount: new BigNumber("20000000"),
+          toAmount: new BigNumber("19900000"),
+          ...entry,
+        },
+      ],
+    });
+
+    beforeEach(() => mockedGetCompleteSwapHistory.mockResolvedValueOnce([]));
+
+    it("shows its details from the entry held by the sender", async () => {
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce({
+        provider: "oneinchfusion",
+        swapId: "fusion-1",
+        status: "pending",
+      });
+
+      const response = await getTransactionStatus(
+        { swapId: "fusion-1" },
+        { accounts: [senderWithEntry(), makeAccount("to")] },
+      );
+
+      expect(response).toMatchObject({
+        provider: "oneinchfusion",
+        status: "pending",
+        fromAccountId: "from",
+        toAccountId: "to",
+        sentAmount: "20000000",
+        receivedAmount: "19900000",
+      });
+    });
+
+    it("takes the tx hash from the operation id, not the payout hash of the swap status", async () => {
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce({
+        provider: "oneinchfusion",
+        swapId: "fusion-1",
+        status: "finished",
+        txHash: "0xpayout",
+      });
+
+      const response = await getTransactionStatus(
+        { swapId: "fusion-1" },
+        { accounts: [senderWithEntry(), makeAccount("to")] },
+      );
+
+      expect(response).toMatchObject({ status: "finished", operationHash: "0xsettlement" });
+    });
+
+    it("receives on the token account when the entry holds the main account and the token id", async () => {
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce({
+        provider: "oneinchfusion",
+        swapId: "fusion-1",
+        status: "finished",
+        finalAmount: "19.95",
+      });
+      const tokenAccount = {
+        type: "TokenAccount",
+        id: "to-usdc",
+        parentId: "to",
+        token: {
+          type: "TokenCurrency",
+          id: "usdc-token",
+          units: [{ code: "USDC", magnitude: 6, name: "USDC" }],
+        },
+        swapHistory: [],
+        operations: [],
+        pendingOperations: [],
+      } as unknown as TokenAccount;
+      const receiverWithToken = { ...makeAccount("to"), subAccounts: [tokenAccount] };
+
+      const response = await getTransactionStatus(
+        { swapId: "fusion-1" },
+        { accounts: [senderWithEntry({ tokenId: "usdc-token" }), receiverWithToken] },
+      );
+
+      expect(response).toMatchObject({ toAccountId: "to-usdc", finalAmount: "19950000" });
+    });
+
+    it("ignores the entry when its receiving account is gone", async () => {
+      const response = await getTransactionStatus(
+        { swapId: "fusion-1" },
+        { accounts: [senderWithEntry()] },
+      );
+
+      expect(response).toEqual({ swapId: "fusion-1", providerRequired: true });
     });
   });
 });
