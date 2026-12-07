@@ -14,7 +14,9 @@ export function DevToolsWindow() {
   return createPortal(
     <StyleSheetManager target={popup.document.head} shouldForwardProp={shouldForwardProp}>
       <Suspense fallback={null}>
-        <DevToolsScreen onClose={() => popup.close()} />
+        <div className="flex min-h-0 flex-1 flex-col bg-canvas px-16 pt-8 pb-16">
+          <DevToolsScreen isInOwnWindow />
+        </div>
       </Suspense>
     </StyleSheetManager>,
     popup.document.body,
