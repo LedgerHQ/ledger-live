@@ -3,10 +3,9 @@ import { ToolRow } from "../ToolRow/ToolRow";
 
 interface ToolRowItemProps {
   tool: Tool;
-  isActive: boolean;
   onSelect: () => void;
 }
 
-export function ToolRowItem({ tool, isActive, onSelect }: ToolRowItemProps) {
-  return <ToolRow title={tool.label} isActive={isActive} onClick={onSelect} kind={tool.kind} />;
+export function ToolRowItem({ tool, onSelect }: ToolRowItemProps) {
+  return <ToolRow title={tool.label} description={tool.desc} kind={tool.kind} onClick={onSelect} />;
 }

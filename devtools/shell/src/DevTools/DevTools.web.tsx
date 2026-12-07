@@ -1,6 +1,4 @@
-import { Suspense } from "react";
-import { Divider } from "@ledgerhq/lumen-ui-react";
-import { Sidebar, ToolShell, Overview, Loading } from "../components";
+import { DevToolsHeader, ToolFilters, ToolHeader, ToolList, ToolShell } from "../components";
 import { useDevToolsViewModel, type DevToolsViewProps } from "./useDevToolsViewModel";
 import { DevToolsProvider } from "../context";
 import { type DevToolsBaseProps } from "./DevTools.types";
@@ -11,52 +9,53 @@ export interface DevToolsProps extends DevToolsBaseProps {
 
 function DevToolsView({
   categories,
+  toolCount,
   activeTool,
-  recentToolIds,
+  selectedCategory,
+  onSelectCategory,
+  query,
+  onQueryChange,
+  isSearchActive,
+  visibleGroups,
   onSelectTool,
-  onClearTool,
+  toolBack,
   onClose,
   footer,
-}: DevToolsViewProps & { onClose?: () => void }) {
+}: DevToolsViewProps & Pick<DevToolsProps, "onClose">) {
   return (
-    <div
-      data-testid="devtools"
-      className="flex flex-col h-full bg-canvas text-base [&_*]:scrollbar-custom"
-    >
-      <div className="flex items-center gap-8 px-16 py-6 bg-warning-transparent text-warning body-3 border-b border-muted shrink-0">
-        <span className="w-6 h-6 rounded-full bg-warning-strong shrink-0" />
-        Internal tools. Changes here affect only this install.
-      </div>
+    <div data-testid="devtools" className="flex h-full min-h-0 flex-col gap-8 bg-canvas text-base">
+      {activeTool ? (
+        <ToolHeader tool={activeTool} onBack={toolBack.onBack} backLabel={toolBack.label} />
+      ) : (
+        <DevToolsHeader onBack={onClose} toolCount={toolCount} />
+      )}
 
-      <div className="flex flex-1 min-h-0">
-        <Sidebar
-          categories={categories}
-          activeToolId={activeTool?.id}
-          onSelectTool={onSelectTool}
-          onHome={onClearTool}
-          onClose={onClose}
-          footer={footer}
-        />
-
-        <Divider orientation="vertical" />
-
-        <main
-          data-testid="devtools-content"
-          className="flex flex-col flex-1 min-w-0 overflow-auto bg-canvas"
-        >
-          {activeTool ? (
-            <Suspense fallback={<Loading />}>
-              <ToolShell tool={activeTool} onBack={onClearTool} />
-            </Suspense>
-          ) : (
-            <Overview
-              categories={categories}
-              recentToolIds={recentToolIds}
-              onSelect={onSelectTool}
+      <section
+        data-testid="devtools-content"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-surface p-8"
+      >
+        {activeTool ? (
+          <ToolShell tool={activeTool} />
+        ) : (
+          <>
+            <ToolFilters
+              categories={categories.map(({ category }) => category)}
+              selectedCategory={selectedCategory}
+              onSelectCategory={onSelectCategory}
+              isSearchActive={isSearchActive}
+              query={query}
+              onQueryChange={onQueryChange}
             />
-          )}
-        </main>
-      </div>
+            <ToolList
+              groups={visibleGroups}
+              isSearchActive={isSearchActive}
+              query={query}
+              onSelectTool={onSelectTool}
+            />
+          </>
+        )}
+        {footer && <div className="shrink-0">{footer}</div>}
+      </section>
     </div>
   );
 }
@@ -65,7 +64,7 @@ export const DevTools = ({ config = [], onClose, footer, initialToolId }: DevToo
   return (
     <DevToolsProvider value={config}>
       <DevToolsView
-        {...useDevToolsViewModel({ config, footer, initialToolId })}
+        {...useDevToolsViewModel({ config, footer, initialToolId, onClose })}
         onClose={onClose}
       />
     </DevToolsProvider>
