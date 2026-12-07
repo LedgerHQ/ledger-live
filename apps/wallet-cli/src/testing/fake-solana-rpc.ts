@@ -1,3 +1,4 @@
+import { clearSharedTokenAccounts } from "@ledgerhq/coin-solana/network/chain/sharedTokenAccounts";
 import type { Route } from "./mock-server";
 
 const STAKE_PROGRAM = "Stake11111111111111111111111111111111111111";
@@ -99,7 +100,9 @@ export class FakeSolanaRpc {
   broadcastSignature = "";
   private readonly failing = new Map<string, string>();
 
-  constructor(private readonly owner: string) {}
+  constructor(private readonly owner: string) {
+    clearSharedTokenAccounts();
+  }
 
   /** Answers `method` with a JSON-RPC error carrying `message`. */
   fail(method: string, message: string): void {
@@ -114,6 +117,7 @@ export class FakeSolanaRpc {
     this.calls.length = 0;
     this.broadcasts.length = 0;
     this.failing.clear();
+    clearSharedTokenAccounts();
   }
 
   get routes(): Route[] {
