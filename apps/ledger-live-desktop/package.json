@@ -113,6 +113,7 @@
     "@domain/entity-recent-addresses": "workspace:^",
     "@domain/entity-wallet-sync": "workspace:^",
     "@electron/fuses": "2.0.0",
+    "@features/flow-account-add": "workspace:^",
     "@features/flow-account-analytics": "workspace:^",
     "@features/flow-account-detail": "workspace:^",
     "@features/flow-account-detail-analytics-notice": "workspace:^",

@@ -12,6 +12,7 @@ import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
 import OsUpdatesDebugPage from "LLD/features/OsUpdate/Debug/OsUpdatesDebugPage";
 import Animation from "~/renderer/animations";
 import { getDeviceAnimation } from "~/renderer/components/DeviceAction/animations";
+import { AddAccountPocScreen } from "LLD/features/AddAccount/screens/AddAccountPoc";
 import { AnalyticsConsentOptInDevScreen } from "~/renderer/screens/settings/sections/Developer/AnalyticsConsentOptInDevTool/AnalyticsConsentOptInDevScreen";
 import DeviceActionContentDevScreen from "~/renderer/screens/settings/sections/Developer/DeviceActionContentDevTool/screens/DeviceActionContentDevScreen";
 import DeviceIntentExecutorDevScreen from "~/renderer/screens/settings/sections/Developer/DeviceIntentExecutorDevTool/screens/DeviceIntentExecutorDevScreen";
@@ -62,6 +63,7 @@ export const DESKTOP_DEBUG_PAGES = {
   deviceSimulation: <ExpandedDeviceSimulation />,
   genericAwarenessModal: <GenericAwarenessModalDevScreen />,
   analyticsConsentQa: <AnalyticsConsentOptInDevScreen />,
+  addAccount: <AddAccountPocScreen />,
   postOnboarding: <DesktopPostOnboardingTool />,
 } as const satisfies Partial<Record<DebugScreenId<"desktop">, ReactElement>>;
 
