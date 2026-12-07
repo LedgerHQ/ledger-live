@@ -461,6 +461,10 @@ apps/wallet-cli/src/commands/swap/                                            @l
 domain/api/agent-intent/                                                      @ledgerhq/agentic-core
 domain/entity/agent-intent/                                                   @ledgerhq/agentic-core
 domain/entity/agent-intent-identity/                                          @ledgerhq/agentic-core
+features/flow/agent-intent-agent-detail/                                      @ledgerhq/agentic-core
+features/flow/agent-intent-agents/                                            @ledgerhq/agentic-core
+features/flow/agent-intent-review/                                            @ledgerhq/agentic-core
+features/platform/intent-agent-intent-sign/                                   @ledgerhq/agentic-core
 features/platform/agent-intent/                                               @ledgerhq/agentic-core
 /shared/api-services/src/services/agent-intent/                               @ledgerhq/agentic-core
 
