@@ -5,11 +5,11 @@ import { DeviceUnlockSheet } from "LLM/features/DeviceOnboarding/components/Devi
 import { PowerOnSheet } from "LLM/features/DeviceOnboarding/components/PowerOnSheet";
 import { QuitConfirmation } from "LLM/features/DeviceOnboarding/components/QuitConfirmation";
 import { ChecksScreen } from "LLM/features/DeviceOnboarding/screens/Checks";
+import { RecoverNewSeedScreen } from "LLM/features/DeviceOnboarding/screens/RecoverNewSeed";
+import { RecoverRestoreScreen } from "LLM/features/DeviceOnboarding/screens/RecoverRestore";
 import { SetupScreen } from "LLM/features/DeviceOnboarding/screens/Setup";
 import { UnseededIntroKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededIntroKaraoke";
 import { UnseededSuccessKaraokeScreen } from "LLM/features/DeviceOnboarding/screens/UnseededSuccessKaraoke";
-import { RecoverNewSeedScreen } from "LLM/features/DeviceOnboarding/screens/Recover/NewSeed";
-import { RecoverRestoreScreen } from "LLM/features/DeviceOnboarding/screens/Recover/Restore";
 import {
   useDeviceOnboardingFunnelViewModel,
   type DeviceOnboardingFunnelModel,

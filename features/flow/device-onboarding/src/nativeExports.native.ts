@@ -10,3 +10,6 @@ export * from "./screens/Setup/Setup";
 export * from "./components/ChecksDrawers/ChecksDrawers";
 export * from "./screens/Checks/Checks";
 export * from "./screens/Checks/checksAnimations";
+export * from "./screens/RecoverNewSeed/RecoverNewSeed";
+export * from "./screens/RecoverRestore/RecoverRestore";
+export * from "./assets/recoverShield";
