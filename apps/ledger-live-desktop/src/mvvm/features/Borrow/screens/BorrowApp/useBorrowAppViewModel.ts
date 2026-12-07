@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { getBorrowWebviewInputs } from "@features/platform-borrow";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import {
   useRemoteLiveAppContext,
@@ -12,10 +13,8 @@ import { initialWebviewState } from "~/renderer/components/Web3AppWebview/helper
 import { WebviewAPI, WebviewState } from "~/renderer/components/Web3AppWebview/types";
 import { enablePlatformDevToolsSelector } from "~/renderer/reducers/settings";
 import { useBorrowLiveConfig } from "LLD/features/Borrow/hooks/useBorrowLiveConfig";
-import { useBorrowLifecycleMonitoring } from "~/renderer/analytics/useBorrowLifecycleMonitoring";
 import type { BorrowSwapNavigationParams } from "@ledgerhq/live-common/wallet-api/Borrow/types";
-
-type BorrowLocationState = { returnTo?: string };
+import { nextBorrowAppSession } from "./borrowAppSession";
 
 const DEFAULT_MANIFEST_ID =
   process.env.DEFAULT_BORROW_MANIFEST_ID ||
@@ -29,29 +28,22 @@ export function useBorrowAppViewModel() {
   const localManifest = useLocalLiveAppManifest(manifestId || undefined);
   const remoteManifest = useRemoteLiveAppManifest(manifestId || undefined);
   const manifest = localManifest || remoteManifest;
-  // The view only renders the webview with a manifest, so monitoring follows its lifetime.
-  useBorrowLifecycleMonitoring(manifest ? manifestId : undefined);
 
   const { updateManifests } = useRemoteLiveAppContext();
 
   const webviewAPIRef = useRef<WebviewAPI>(null);
   const [webviewState, setWebviewState] = useState<WebviewState>(initialWebviewState);
-  const inputs = useLiveAppWebviewInputs();
+  const hostInputs = useLiveAppWebviewInputs();
   const enablePlatformDevTools = useSelector(enablePlatformDevToolsSelector);
 
   const navigate = useNavigate();
   const location = useLocation();
-  const locationState = location.state as BorrowLocationState | null;
-  // Persist initial returnTo in a ref so it survives in-webview navigations that push
-  // new React Router locations and overwrite location.state.
-  const returnToRef = useRef<string | null>(null);
-  useEffect(() => {
-    const value = locationState?.returnTo;
-    if (returnToRef.current === null && value != null && value !== "") {
-      returnToRef.current = value;
-    }
-  }, [locationState?.returnTo]);
-  const returnTo = returnToRef.current ?? locationState?.returnTo ?? "/";
+
+  const [session, setSession] = useState(() => nextBorrowAppSession(undefined, location.state));
+  const currentSession = nextBorrowAppSession(session, location.state);
+  if (currentSession !== session) setSession(currentSession);
+  const { entry, openId: webviewKey, returnTo } = currentSession;
+  const inputs = useMemo(() => getBorrowWebviewInputs(entry, hostInputs), [entry, hostInputs]);
 
   const onBack = useCallback(() => {
     navigate(returnTo, { replace: true });
@@ -98,6 +90,7 @@ export function useBorrowAppViewModel() {
     manifest,
     refreshManifests: updateManifests,
     inputs,
+    webviewKey,
     enablePlatformDevTools,
     webviewAPIRef,
     webviewState,
