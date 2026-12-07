@@ -26,6 +26,16 @@ function run(source: string) {
   return transform(source, { recipes: ["scroll-container"], fileName: "input.tsx" });
 }
 
+function convert(attributes: string) {
+  return run(
+    [
+      `import { ScrollContainer } from "@ledgerhq/native-ui";`,
+      `export const Fixture = () => <ScrollContainer ${attributes}><Box /></ScrollContainer>;`,
+      "",
+    ].join("\n"),
+  ).code;
+}
+
 function rewrite(specifiers: string) {
   return run(
     [
@@ -70,6 +80,16 @@ describe("fixtures", () => {
       );
       expect(exportsFixture).toBe(true);
     }
+  });
+
+  it.each(cases)("$label: expected.tsx has no syntax error", ({ dir }) => {
+    const expected = fs.readFileSync(path.join(dir, "expected.tsx"), "utf8");
+    const { diagnostics } = ts.transpileModule(expected, {
+      fileName: "expected.tsx",
+      reportDiagnostics: true,
+      compilerOptions: { jsx: ts.JsxEmit.Preserve },
+    });
+    expect(diagnostics ?? []).toEqual([]);
   });
 
   it("covers every reason of the recipe", () => {
@@ -170,6 +190,30 @@ describe("transform", () => {
     expect(code).toContain("// keep me");
     expect(code).toContain("/* inline */");
     expect(code).toContain("{/* child */}");
+  });
+});
+
+describe("space props removal next to comments", () => {
+  it.each([
+    [
+      `mt={3} // top\n  mb={2} testID="x"`,
+      `style={{ marginTop: 8, marginBottom: 4 }} // top\n testID="x"`,
+    ],
+    [`mt={3} // top\n  mb={2}`, `style={{ marginTop: 8, marginBottom: 4 }} // top\n`],
+    [
+      `mt={3} /* top */ mb={2} testID="x"`,
+      `style={{ marginTop: 8, marginBottom: 4 }} /* top */ testID="x"`,
+    ],
+    [`mt={3} mb={2} ml={1}`, `style={{ marginTop: 8, marginBottom: 4, marginLeft: 2 }}`],
+  ])("%s", (attributes, converted) => {
+    const code = convert(attributes);
+    expect(code).toContain(`<Animated.ScrollView ${converted}`);
+    const { diagnostics } = ts.transpileModule(code, {
+      fileName: "input.tsx",
+      reportDiagnostics: true,
+      compilerOptions: { jsx: ts.JsxEmit.Preserve },
+    });
+    expect(diagnostics ?? []).toEqual([]);
   });
 });
 

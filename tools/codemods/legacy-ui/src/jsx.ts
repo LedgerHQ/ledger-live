@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { skipSpacesBefore, wholeLineRange, type Range } from "./lines.ts";
 
 export type JsxElementNode = ts.JsxElement | ts.JsxSelfClosingElement;
 
@@ -36,14 +37,13 @@ export function literalValue(attribute: ts.JsxAttribute): number | string | unde
   return undefined;
 }
 
-export function removalRange(
-  sourceFile: ts.SourceFile,
-  node: ts.Node,
-): { start: number; end: number } {
+export function removalRange(sourceFile: ts.SourceFile, node: ts.Node): Range {
   const text = sourceFile.text;
-  let start = node.getStart(sourceFile);
-  while (start > 0 && /\s/.test(text[start - 1])) start--;
-  return { start, end: node.getEnd() };
+  const start = node.getStart(sourceFile);
+  const end = node.getEnd();
+  const wholeLine = wholeLineRange(text, start, end);
+  if (wholeLine) return wholeLine;
+  return { start: skipSpacesBefore(text, start), end };
 }
 
 export function attributesOf(element: JsxElementNode): readonly ts.JsxAttributeLike[] {
