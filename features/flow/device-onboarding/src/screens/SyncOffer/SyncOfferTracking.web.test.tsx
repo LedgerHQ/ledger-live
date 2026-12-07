@@ -30,8 +30,12 @@ function renderSkipConfirmation({ isOpen, onClose, onSkip }: SkipLedgerSyncSlotP
   return (
     <>
       <TrackScreen category={confirmationPage} />
-      <button data-testid="dismiss" onClick={onClose} />
-      <button data-testid="confirm" onClick={onSkip} />
+      <button data-testid="dismiss" onClick={onClose}>
+        Go back
+      </button>
+      <button data-testid="confirm" onClick={onSkip}>
+        Skip
+      </button>
     </>
   );
 }
