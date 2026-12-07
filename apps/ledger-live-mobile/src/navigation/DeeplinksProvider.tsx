@@ -58,6 +58,7 @@ import { handleProductTourDeeplink } from "./deeplinks/handleProductTourDeeplink
 import { handleBackupHubDeeplink } from "./deeplinks/handleBackupHubDeeplink";
 import { getProxyURL, isWalletConnectUrl } from "./deeplinks/getProxyURL";
 import { handleLiveAppDeeplink } from "./deeplinks/handleLiveAppDeeplink";
+import { getBorrowDeeplinkPath } from "./deeplinks/getBorrowDeeplinkPath";
 import { parseDeeplinkPath } from "./deeplinks/parseDeeplinkPath";
 import { SplashScreenHandle } from "LLM/features/LaunchScreen/SplashScreenHandle";
 import { useDeeplinkDrawerCleanup } from "./deeplinks/useDeeplinkDrawerCleanup";
@@ -446,6 +447,7 @@ export const DeeplinksProvider = ({
                       }),
                       /**
                        * ie: "ledgerlive://borrow" will open the borrow screen
+                       * ie: "ledgerlive://borrow?intent=deposit&collateralCurrencyId=XXXX" will open the borrow deposit flow
                        */
                       [NavigatorName.Borrow]: {
                         screens: {
@@ -852,6 +854,10 @@ export const DeeplinksProvider = ({
             const swapSearch = swapParams.toString();
             const pathWithParams = swapSearch ? `swap?${swapSearch}` : "swap";
             return getStateFromPath(pathWithParams, config);
+          }
+
+          if (hostname === "borrow") {
+            return getStateFromPath(getBorrowDeeplinkPath(query), config);
           }
 
           if (hostname === "product-tour") {

@@ -2,6 +2,7 @@ import { WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types"
 import { createBorrowNavigateHandler } from "@ledgerhq/live-common/wallet-api/Borrow/navigate";
 import type { BorrowSwapNavigationParams } from "@ledgerhq/live-common/wallet-api/Borrow/types";
 import React, { useEffect, useMemo } from "react";
+import type { BorrowEntry } from "@features/platform-borrow";
 import { BorrowLiveAppView } from ".";
 import { useBorrowLiveAppViewModel } from "LLM/features/Borrow/screens/BorrowLiveApp/useBorrowLiveAppViewModel";
 import { useDispatch } from "~/context/hooks";
@@ -10,6 +11,7 @@ import { createOpenBorrowErrorBottomSheetHandler } from "LLM/features/Borrow/han
 
 type BorrowLiveAppWrapperProps = Readonly<{
   action?: "go-back";
+  entry?: BorrowEntry;
   onNativeGoBack?: () => void;
   onActionHandled?: () => void;
   onWalletApiGoBack?: () => void;
@@ -18,6 +20,7 @@ type BorrowLiveAppWrapperProps = Readonly<{
 
 export function BorrowLiveAppWrapper({
   action,
+  entry,
   onNativeGoBack,
   onActionHandled,
   onWalletApiGoBack,
@@ -31,7 +34,7 @@ export function BorrowLiveAppWrapper({
     webviewState,
     onWebviewStateChange,
     webviewInputs,
-  } = useBorrowLiveAppViewModel();
+  } = useBorrowLiveAppViewModel(entry);
   const isSetupAmountStep = webviewState.url.includes("/loan");
   const dispatch = useDispatch();
 
