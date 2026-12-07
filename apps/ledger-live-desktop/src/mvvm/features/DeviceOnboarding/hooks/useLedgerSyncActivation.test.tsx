@@ -150,6 +150,22 @@ describe("useLedgerSyncActivation", () => {
     expect(result.current.status).toBe("success");
   });
 
+  it("keeps success when the background sync goes pending again", () => {
+    const { result, rerender } = renderActivation();
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+    act(() => handlers?.onResult(trustchainResult));
+    act(() => {
+      jest.advanceTimersByTime(SETTLE_MS);
+    });
+    expect(result.current.status).toBe("success");
+
+    mockVisualPending = true;
+    rerender();
+
+    expect(result.current.status).toBe("success");
+  });
+
   it("stays synchronizing while the watch loop is visually pending", () => {
     mockVisualPending = true;
     const { result } = renderActivation();

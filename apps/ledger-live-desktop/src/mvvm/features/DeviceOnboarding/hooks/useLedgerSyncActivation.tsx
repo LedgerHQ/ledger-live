@@ -45,12 +45,14 @@ export function useLedgerSyncActivation() {
 
   const [run, setRun] = useState<"idle" | "running" | "abandoned">("idle");
   const [hasSettled, setHasSettled] = useState(false);
+  const [hasSucceeded, setHasSucceeded] = useState(false);
   const hasTrackedRef = useRef(false);
   const hasTrustchain = Boolean(trustchain?.rootId);
 
   const start = useCallback(() => {
     hasTrackedRef.current = false;
     setHasSettled(false);
+    setHasSucceeded(false);
     setRun("running");
   }, []);
   const abandon = useCallback(() => setRun("abandoned"), []);
@@ -98,7 +100,14 @@ export function useLedgerSyncActivation() {
     [abandon, createSessionSdk, onResult, trustchain],
   );
 
-  const status = getStatus({ run, isSynchronizing, hasSettled, visualPending });
+  const hasReachedSuccess = isSynchronizing && hasSettled && !visualPending;
+  if (hasReachedSuccess && !hasSucceeded) setHasSucceeded(true);
+
+  const status = getStatus({
+    run,
+    isSynchronizing,
+    hasSucceeded: hasSucceeded || hasReachedSuccess,
+  });
   const isRunMounted = run === "running" && !hasTrustchain && memberCredentials !== null;
 
   const activationRun =
@@ -112,18 +121,17 @@ export function useLedgerSyncActivation() {
   return { status, start, activationRun };
 }
 
+/** Success sticks until the next run: the background sync may go pending again while the user waits. */
 function getStatus({
   run,
   isSynchronizing,
-  hasSettled,
-  visualPending,
+  hasSucceeded,
 }: {
   run: "idle" | "running" | "abandoned";
   isSynchronizing: boolean;
-  hasSettled: boolean;
-  visualPending: boolean;
+  hasSucceeded: boolean;
 }): LedgerSyncActivationStatus {
   if (run !== "running") return run;
   if (!isSynchronizing) return "running";
-  return hasSettled && !visualPending ? "success" : "synchronizing";
+  return hasSucceeded ? "success" : "synchronizing";
 }
