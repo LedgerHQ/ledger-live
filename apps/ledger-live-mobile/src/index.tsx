@@ -206,6 +206,7 @@ function App() {
       rumConfiguration: {
         trackErrors: datadogFF?.params?.trackErrors ?? false,
         trackInteractions: datadogFF?.params?.trackInteractions ?? false,
+        useAccessibilityLabel: false,
         trackResources: datadogFF?.params?.trackResources ?? false,
         errorEventMapper: customErrorEventMapper(!automaticBugReportingEnabled),
         actionEventMapper: customActionEventMapper,

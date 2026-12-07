@@ -208,13 +208,19 @@ export const customErrorEventMapper: (disableErrorTracking: boolean) => ErrorEve
     };
   };
 
+const ACTION_NAME_SEPARATOR = "-";
+
+const actionNameHoldsIdentifier = (name: string): boolean =>
+  [name, ...name.split(ACTION_NAME_SEPARATOR)].some(containsIdentifiers);
+
 /**
  * Custom event mapper for action events.
+ * Drops rather than renames: the SDK ignores a renamed action.
  * @param event The ActionEvent object to map.
  * @returns The mapped ActionEvent object.
  */
 export const customActionEventMapper: ActionEventMapper = event => {
-  if (!event) return null;
+  if (!event || actionNameHoldsIdentifier(event.name)) return null;
   return {
     ...event,
     context: {
@@ -383,7 +389,7 @@ export function transactionSettlementLogger(event: TransactionLogEvent): void {
  */
 export const viewNamePredicate: ViewNamePredicate = ({ name }, trackedName) => {
   // If the route is the Portfolio screen, we stop the native navigation tracking as we will manually track the view
-  if ([ScreenName.Portfolio, ScreenName.MarketList].includes(name as ScreenName)) {
+  if (name === ScreenName.Portfolio) {
     return null;
   }
   // For other routes,
