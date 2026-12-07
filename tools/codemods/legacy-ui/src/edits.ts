@@ -4,7 +4,6 @@ export type Edit = {
   readonly text: string;
 };
 
-/** Applies textual edits to `source`; two edits must not overlap. */
 export function applyEdits(source: string, edits: readonly Edit[]): string {
   const ordered = [...edits].sort((a, b) => a.start - b.start || a.end - b.end);
   let result = "";

@@ -18,7 +18,6 @@ import type { LeftInPlaceEntry, LeftInPlaceReason, RowId } from "../types.ts";
 const COMPONENT = "ScrollContainer";
 const ROWS: readonly RowId[] = ["scroll-container", "rn-passthrough"];
 
-// Components of the same family that this recipe never converts, with the reason.
 const KEPT_COMPONENTS: Readonly<Record<string, LeftInPlaceReason>> = {
   ScrollListContainer: "children-as-items",
 };
@@ -30,8 +29,7 @@ function styleText(entries: readonly StyleEntry[]): string {
   return `style={{ ${body} }}`;
 }
 
-// A shorthand (margin, padding) written after one of its sides (marginTop, paddingLeft) overrides it
-// in styled-components but loses to it in a React Native style object, so the two orders differ.
+// styled-components lets a later shorthand override an earlier side; a React Native style object does not.
 function clashesWithSeen(key: string, seen: ReadonlySet<string>): boolean {
   if (seen.has(key)) return true;
   if (key !== "margin" && key !== "padding") return false;
@@ -48,10 +46,6 @@ function isStyledCall(identifier: ts.Identifier): boolean {
   );
 }
 
-/**
- * ScrollContainer is a styled Animated.ScrollView that only applies the styled-system space props,
- * so it becomes Animated.ScrollView with those props moved to `style`.
- */
 export const scrollContainerRecipe: Recipe = {
   components: [COMPONENT, ...Object.keys(KEPT_COMPONENTS)],
   run: convertScrollContainers,

@@ -1,7 +1,6 @@
 import type { RowId } from "./types.ts";
 import { space } from "./scales.ts";
 
-// Space props are styled-system's `space` (the only system props native-ui's ScrollContainer applies).
 const MARGIN_STYLES: Readonly<Record<string, readonly string[]>> = {
   m: ["margin"],
   margin: ["margin"],
@@ -38,8 +37,6 @@ const PADDING_STYLES: Readonly<Record<string, readonly string[]>> = {
 
 const COLOR_PROPS: ReadonlySet<string> = new Set(["bg", "backgroundColor", "color", "borderColor"]);
 
-// The `scroll-container` row: what the ScrollContainer props pass to Animated.ScrollView untouched,
-// besides the space props. These are the React Native ScrollViewProps that rn-passthrough does not own.
 const SCROLL_CONTAINER_PROPS: readonly string[] = [
   "horizontal",
   "onScroll",
@@ -101,7 +98,6 @@ const SCROLL_CONTAINER_PROPS: readonly string[] = [
   "zoomScale",
 ];
 
-// The `rn-passthrough` row: React Native props that every converted element keeps as they are.
 const RN_PASSTHROUGH_PROPS: readonly string[] = [
   "testID",
   "nativeID",
@@ -132,10 +128,6 @@ const ROWS: Readonly<Record<RowId, ReadonlySet<string>>> = {
   "rn-passthrough": new Set(RN_PASSTHROUGH_PROPS),
 };
 
-/**
- * The first of `rows` that lists `prop`; undefined when none does, which is the default deny. A
- * recipe passes only the rows it accepts.
- */
 export function rowOf(prop: string, rows: readonly RowId[]): RowId | undefined {
   return rows.find(
     row => ROWS[row].has(prop) || (row === "rn-passthrough" && ARIA_PROP.test(prop)),
@@ -151,9 +143,7 @@ export function isSpaceProp(prop: string): boolean {
 }
 
 export type SpaceResolution = {
-  /** The style entries the prop becomes, in order. */
   readonly styles: readonly (readonly [string, number | string])[];
-  /** Set when the value is not an index of the space scale and is kept as written. */
   readonly reason?: "off-scale" | "percent" | "auto";
 };
 
@@ -166,10 +156,6 @@ function resolveNumber(value: number, allowNegative: boolean): { px: number; onS
   return { px: value < 0 ? -space[index] : space[index], onScale: true };
 }
 
-/**
- * What styled-system's `space` makes of one literal: margins read a negative index as the negated
- * scale entry, paddings do not. Undefined when the value is not a number, `"auto"` or a percentage.
- */
 export function resolveSpace(prop: string, value: number | string): SpaceResolution | undefined {
   const keys = MARGIN_STYLES[prop] ?? PADDING_STYLES[prop];
   if (!keys) return undefined;

@@ -26,7 +26,6 @@ function hasSyntaxErrors(source: string, fileName: string): boolean {
   return (diagnostics?.length ?? 0) > 0;
 }
 
-// A props type import is reported once per file, and only where a recipe handles a component.
 function reportPropsTypeImports(context: RecipeContext, recipes: readonly Recipe[]): void {
   const handled = new Set(recipes.flatMap(recipe => recipe.components));
   if (!context.imports.components.some(binding => handled.has(binding.component))) return;
@@ -41,10 +40,7 @@ function reportPropsTypeImports(context: RecipeContext, recipes: readonly Recipe
   }
 }
 
-/**
- * Applies the named recipes to one file's source. Pure: no file access. A file that is not a scanned
- * source file (see `isScannedFile`), does not import native-ui or does not parse comes back unchanged with an empty report.
- */
+/** Applies the named recipes to one file's source, without touching the file system. */
 export function transform(
   source: string,
   options: TransformOptions,

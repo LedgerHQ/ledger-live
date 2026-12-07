@@ -10,7 +10,6 @@ const DEEP_LAYOUT = /^@ledgerhq\/native-ui\/components\/Layout\/([A-Za-z]+)\/ind
 const PROPS_NAME = /Props$/;
 
 export type ComponentBinding = {
-  /** The exported name of the component, whatever the local alias. */
   readonly component: string;
   readonly local: string;
   readonly declaration: ts.ImportDeclaration;
@@ -27,12 +26,6 @@ export type NativeUiImports = {
   readonly typeImports: readonly TypeImport[];
 };
 
-/**
- * The native-ui imports the engine recognizes: the barrel (`{ X }`, `{ X as Y }`) and the deep
- * `components/Layout/<X>/index` paths (the default import is the component `<X>`). A name ending in
- * `Props`, or imported with `type`, is a props type wherever it comes from; any other named import
- * is a component.
- */
 export function collectNativeUiImports(sourceFile: ts.SourceFile): NativeUiImports {
   const components: ComponentBinding[] = [];
   const typeImports: TypeImport[] = [];
@@ -120,10 +113,6 @@ function isReferencePosition(node: ts.Identifier): boolean {
   return !NAME_POSITION_PARENTS.some(is => is(parent) && parent.name === node);
 }
 
-/**
- * Every use of the given local names outside import declarations: one entry per JSX element
- * (opening and closing tag count once), one per other identifier.
- */
 export function collectReferences(
   sourceFile: ts.SourceFile,
   locals: ReadonlySet<string>,
@@ -173,7 +162,6 @@ function declarationName(node: ts.Node): ts.Node | undefined {
   return undefined;
 }
 
-/** How many declarations of `name` the file holds, at any depth. */
 export function countDeclarations(sourceFile: ts.SourceFile, name: string): number {
   let count = 0;
   const visit = (node: ts.Node): void => {
@@ -185,11 +173,6 @@ export function countDeclarations(sourceFile: ts.SourceFile, name: string): numb
   return count;
 }
 
-/**
- * Takes the JSX elements of a handled native-ui binding out of `references` when another declaration
- * of its local name exists in the file: references are matched on the identifier text, so such an
- * element may belong to the inner declaration. Each one comes back as a `name-conflict` entry.
- */
 export function excludeShadowedElements(
   sourceFile: ts.SourceFile,
   imports: NativeUiImports,
@@ -247,16 +230,9 @@ function namedOnlyImport(sourceFile: ts.SourceFile, module: string): ts.ImportCl
 }
 
 export type ImportPlan = {
-  /**
-   * The local name the file can bind the default export of `module` to, or undefined when
-   * `preferredLocal` is taken by something else. Reuses the file's own default import of `module`.
-   */
   readonly resolveDefault: (module: string, preferredLocal: string) => string | undefined;
-  /** Like `resolveDefault`, and records that the file needs that default import. */
   readonly bindDefault: (module: string, preferredLocal: string) => string | undefined;
-  /** Records that one use of `binding` was converted away from native-ui. */
   readonly markConverted: (binding: ComponentBinding) => void;
-  /** The edits that bring the imports in line with what was recorded so far. */
   readonly edits: () => readonly Edit[];
 };
 
@@ -280,11 +256,6 @@ function clauseText(
   return `${clause.isTypeOnly ? "type " : ""}${parts.join(", ")}`;
 }
 
-/**
- * Plans the import edits of one file. A recipe asks for the default imports it needs with
- * `bindDefault`: an existing binding is reused, the default is merged into an existing named import
- * of the module or a new import is added. Native-ui bindings whose every use was converted are dropped.
- */
 export function createImportPlan(
   sourceFile: ts.SourceFile,
   references: ReadonlyMap<string, readonly Reference[]>,

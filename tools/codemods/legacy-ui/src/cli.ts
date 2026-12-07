@@ -37,7 +37,6 @@ function formatReport(report: FileReport): string[] {
 }
 
 function main(): number {
-  // `pnpm run codemod -- <args>` can hand the separator on to the script.
   const argv = process.argv.slice(2);
   const args = argv[0] === "--" ? argv.slice(1) : argv;
 

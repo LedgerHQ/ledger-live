@@ -14,7 +14,6 @@ export function attributeName(attribute: ts.JsxAttribute): string {
   return ts.isIdentifier(attribute.name) ? attribute.name.text : attribute.name.getText();
 }
 
-/** The number or string a JSX attribute spells as a literal (`3`, `{3}`, `{-3}`, `"a"`, `{"a"}`). */
 export function literalValue(attribute: ts.JsxAttribute): number | string | undefined {
   const initializer = attribute.initializer;
   if (!initializer) return undefined;
@@ -37,7 +36,6 @@ export function literalValue(attribute: ts.JsxAttribute): number | string | unde
   return undefined;
 }
 
-/** The range to delete to drop a node together with the whitespace in front of it. */
 export function removalRange(
   sourceFile: ts.SourceFile,
   node: ts.Node,
@@ -48,7 +46,6 @@ export function removalRange(
   return { start, end: node.getEnd() };
 }
 
-/** The JSX attributes of an element, spreads included. */
 export function attributesOf(element: JsxElementNode): readonly ts.JsxAttributeLike[] {
   return openingOf(element).attributes.properties;
 }
