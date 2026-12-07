@@ -10,7 +10,18 @@ const models = PREVIEW_MODELS.map(({ id, productName }) => ({ value: id, label: 
 
 export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupPreviewViewProps {
   const [modelId, setModelId] = useState<DeviceModelId>(DeviceModelId.STAX);
-  const [machineState, setMachineState] = useState(PREVIEW_MACHINE_STATES[0].value);
+  const [selectedMachineState, setMachineState] = useState(PREVIEW_MACHINE_STATES[0].value);
+
+  const machineStates = useMemo(
+    () =>
+      PREVIEW_MACHINE_STATES.filter(
+        ({ value }) => toSetupStage({ machineState: value, currentStep: null, modelId }) !== null,
+      ),
+    [modelId],
+  );
+  const machineState = machineStates.some(({ value }) => value === selectedMachineState)
+    ? selectedMachineState
+    : machineStates[0].value;
 
   const stage = useMemo(
     () => toSetupStage({ machineState, currentStep: null, modelId }),
@@ -25,7 +36,7 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     models,
     modelId,
     onModelChange: setModelId,
-    machineStates: PREVIEW_MACHINE_STATES,
+    machineStates,
     machineState,
     onMachineStateChange: setMachineState,
     setup: stage

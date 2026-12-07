@@ -25,4 +25,11 @@ export const previewPorts: DeviceOnboardingFlowPorts = {
   renderCounterfeitWarning: () => null,
   renderFirmwareUpdateAvailable: () => null,
   renderUnsupportedUpdate: () => null,
+  renderSkipLedgerSync: () => null,
+  hasExperimentalHeader: false,
+  onOpenExperimentalSettings: () => undefined,
+  counterfeitWarningEnabled: false,
+  renderDeviceUnlockSheet: () => null,
+  renderPowerOnSheet: () => null,
+  renderQuitConfirmation: () => null,
 };
