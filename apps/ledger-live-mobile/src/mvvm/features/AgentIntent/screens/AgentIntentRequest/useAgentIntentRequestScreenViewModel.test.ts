@@ -184,7 +184,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     expect(rejectIntent).not.toHaveBeenCalled();
   });
 
-  it("should track the review click and the approval page when the drawer opens", () => {
+  it("should track the review click, then the approval page once the drawer opens", () => {
     const { result } = renderViewModel(sendEth);
 
     act(() => result.current.request.onReview());
@@ -194,10 +194,23 @@ describe("useAgentIntentRequestScreenViewModel", () => {
       intent: "send",
       page: "Intent Review - Send",
     });
+    expect(trackPage).not.toHaveBeenCalled();
+
+    act(() => result.current.onSignOpened());
+
     expect(trackPage).toHaveBeenCalledWith({
       category: "Modal - Device Action - Intent Approval",
       props: { intent: "send" },
     });
+  });
+
+  it("should not track the approval page when the device initialization fails", () => {
+    const { result } = renderViewModel(sendEth);
+
+    act(() => result.current.request.onReview());
+    act(() => result.current.onSignInitializationFailed());
+
+    expect(trackPage).not.toHaveBeenCalled();
   });
 
   it("should not track a review that cannot start", () => {
