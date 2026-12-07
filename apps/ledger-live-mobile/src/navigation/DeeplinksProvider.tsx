@@ -49,6 +49,10 @@ import {
   validateLargeMoverLedgerIds,
 } from "./deeplinks/validation";
 import { handleWallet40Deeplink } from "./deeplinks/handleWallet40Deeplink";
+import {
+  AGENT_INTENT_DEEP_LINK_PATH,
+  handleAgentIntentDeeplink,
+} from "./deeplinks/handleAgentIntentDeeplink";
 import { resolveMarketOrAssetDeeplinkIntent } from "./deeplinks/resolveMarketOrAssetDeeplinkIntent";
 import { handleMarketBannerDeeplink } from "./deeplinks/handleMarketBannerDeeplink";
 import { handleAccountDeeplink } from "./deeplinks/handleAccountDeeplink";
@@ -185,6 +189,14 @@ export const linkingOptions = ({
             : {}),
 
           [ScreenName.RedirectToOnboardingRecoverFlow]: "recover-restore-flow",
+
+          [NavigatorName.AgentIntent]: {
+            initialRouteName: ScreenName.AgentIntent,
+            screens: {
+              [ScreenName.AgentIntent]: AGENT_INTENT_DEEP_LINK_PATH,
+              [ScreenName.AgentIntentRequest]: `${AGENT_INTENT_DEEP_LINK_PATH}/intents/:intentId`,
+            },
+          },
 
           [NavigatorName.Card]: {
             initialRouteName: ScreenName.Card,
@@ -367,6 +379,7 @@ export const DeeplinksProvider = ({
   const lwmBackupHubFlag = useFeature("lwmBackupHub");
   const lwmPayTabFlag = useFeature("lwmPayTab");
   const lwmContactsFlag = useFeature("lwmContacts");
+  const agentIntentFlag = useFeature("agentIntent");
   const predictionsFlag = useFeature("ptxPredictionsLiveAppMobile");
   const deviceOnboardingFlag = useFeature("deviceOnboarding");
 
@@ -854,6 +867,14 @@ export const DeeplinksProvider = ({
             return getStateFromPath(pathWithParams, config);
           }
 
+          if (hostname === AGENT_INTENT_DEEP_LINK_PATH) {
+            return handleAgentIntentDeeplink({
+              isAgentIntentEnabled: agentIntentFlag?.enabled ?? false,
+              pathname,
+              config,
+            });
+          }
+
           if (hostname === "product-tour") {
             const productTourState = handleProductTourDeeplink({
               isLwmProductTourEnabled: lwmProductTourFlag?.enabled ?? false,
@@ -936,6 +957,7 @@ export const DeeplinksProvider = ({
     lwmBackupHubFlag?.enabled,
     lwmPayTabFlag?.enabled,
     lwmContactsFlag?.enabled,
+    agentIntentFlag?.enabled,
     isDeviceOnboardingEnabled,
   ]);
   const [isReady, setIsReady] = React.useState(false);
