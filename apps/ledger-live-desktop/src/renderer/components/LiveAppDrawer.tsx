@@ -65,6 +65,8 @@ export function isStartExchangeData(data: unknown): data is StartExchangeData {
   return "exchangeType" in data;
 }
 
+type ExchangeStatus = "broadcasting" | "completed" | "cancelled";
+
 class DrawerClosedError extends Error {
   override name = "DrawerClosedError";
 }
@@ -103,9 +105,7 @@ export const LiveAppDrawer = () => {
     }
   }, [dismissDisclaimerChecked, dispatch, payload]);
 
-  const [completedExchangeData, setCompletedExchangeData] = useState<CompleteExchangeData>();
-  const exchangeCompleted = !!payload?.data && completedExchangeData === payload.data;
-  const broadcastingExchangeDataRef = useRef(new WeakSet<CompleteExchangeData>());
+  const exchangeStatusRef = useRef(new WeakMap<CompleteExchangeData, ExchangeStatus>());
   const [shouldRestoreDrawerFocusOnClose, setShouldRestoreDrawerFocusOnClose] = useState(true);
 
   useEffect(() => {
@@ -254,7 +254,7 @@ export const LiveAppDrawer = () => {
                 if (toId) ids.push(toId);
               }
               syncAccountsById(ids);
-              setCompletedExchangeData(data);
+              exchangeStatusRef.current.set(data, "completed");
               data.onResult(operation);
             },
           };
@@ -262,7 +262,11 @@ export const LiveAppDrawer = () => {
             <CompleteExchange
               data={wrappedData}
               onClose={onCloseExchangeComplete}
-              onBroadcastStarted={() => broadcastingExchangeDataRef.current.add(data)}
+              tryStartBroadcast={() => {
+                if (exchangeStatusRef.current.get(data) === "cancelled") return false;
+                exchangeStatusRef.current.set(data, "broadcasting");
+                return true;
+              }}
             />
           );
         }
@@ -289,9 +293,14 @@ export const LiveAppDrawer = () => {
       isOpen={isOpen}
       onRequestClose={() => {
         const data = payload?.data;
-        const isSignedTransactionBroadcasting =
-          isCompleteExchangeData(data) && broadcastingExchangeDataRef.current.has(data);
-        if (!exchangeCompleted && !isSignedTransactionBroadcasting) {
+        const completeExchangeData = isCompleteExchangeData(data) ? data : undefined;
+        const exchangeStatus =
+          completeExchangeData && exchangeStatusRef.current.get(completeExchangeData);
+        const exchangeCompleted = exchangeStatus === "completed";
+        if (!exchangeStatus) {
+          if (completeExchangeData) {
+            exchangeStatusRef.current.set(completeExchangeData, "cancelled");
+          }
           data?.onCancel?.({
             error: new DrawerClosedError("User closed the drawer"),
             name: "DrawerClosedError",

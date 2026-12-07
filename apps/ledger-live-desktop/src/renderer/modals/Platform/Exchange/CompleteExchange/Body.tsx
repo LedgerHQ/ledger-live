@@ -123,11 +123,11 @@ const Root = styled.div`
 const Body = ({
   data,
   onClose,
-  onBroadcastStarted,
+  tryStartBroadcast,
 }: {
   data: Data;
   onClose?: (options?: CloseExchangeCompleteOptions) => void | undefined;
-  onBroadcastStarted?: () => void;
+  tryStartBroadcast?: () => boolean;
 }) => {
   const dispatch = useDispatch();
   const {
@@ -151,6 +151,9 @@ const Body = ({
   const broadcastRef = useRef(false);
   const isMountedRef = useRef(true);
   const redirectToHistory = useRedirectToSwapHistory();
+  const closeIfMounted = useCallback(() => {
+    if (isMountedRef.current) onClose?.();
+  }, [onClose]);
   const onViewDetails = useCallback(
     (id: string) => {
       onClose?.({ shouldRestoreFocusOnClose: false });
@@ -338,7 +341,7 @@ const Body = ({
           const error = new DisabledTransactionBroadcastError();
           setError(error);
           onCancel(error);
-          return onClose?.();
+          return closeIfMounted();
         } else {
           return handleTransactionResult(result, operation);
         }
@@ -352,7 +355,7 @@ const Body = ({
       } else {
         // old platform exchange flow
         onResult(operation);
-        onClose?.();
+        closeIfMounted();
       }
     },
     // Disabling exhaustive-deps because adding handleSellTransaction and handleSwapTransaction would make it change on every render
@@ -369,7 +372,7 @@ const Body = ({
       provider,
       onResult,
       onCancel,
-      onClose,
+      closeIfMounted,
     ],
   );
 
@@ -391,7 +394,6 @@ const Body = ({
     // Guard must be set synchronously before the async call to prevent
     // a second broadcast if deps change while the first is still in progress.
     broadcastRef.current = true;
-    onBroadcastStarted?.();
     broadcast(signedOperation).then(onBroadcastSuccess, (broadcastError: Error) => {
       if (isMountedRef.current) {
         setError(broadcastError);
@@ -399,7 +401,15 @@ const Body = ({
         onCancel(broadcastError);
       }
     });
-  }, [signedOperation, broadcast, onBroadcastSuccess, onBroadcastStarted, onCancel]);
+  }, [signedOperation, broadcast, onBroadcastSuccess, onCancel]);
+
+  const handleOperationSigned = useCallback(
+    (operation: SignedOperation) => {
+      if (tryStartBroadcast && !tryStartBroadcast()) return;
+      setSignedOperation(operation);
+    },
+    [tryStartBroadcast],
+  );
 
   const isRetryPending = !!error && getIsSwapRetryPending({ willRetryOnSignatureError }, error);
 
@@ -413,7 +423,7 @@ const Body = ({
         request={{ ...exchangeParams }}
         result={result}
         onError={setError}
-        onOperationSigned={setSignedOperation}
+        onOperationSigned={handleOperationSigned}
         onTransactionComplete={setTransaction}
         onViewDetails={onViewDetails}
       />

@@ -7,6 +7,7 @@ import { render, screen, act } from "tests/testSetup";
 type SideDrawerSnapshot = { isOpen: boolean; shouldRestoreFocusOnClose: boolean };
 const mockSnapshots: SideDrawerSnapshot[] = [];
 let mockLastProps: { onRequestClose?: () => void } = {};
+let mockBodyProps: { tryStartBroadcast?: () => boolean } = {};
 
 jest.mock("~/renderer/components/SideDrawer", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -26,16 +27,19 @@ jest.mock("~/renderer/modals/Platform/Exchange/CompleteExchange/Body", () => ({
   __esModule: true,
   isCompleteExchangeData: () => true,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  default: ({ data, onBroadcastStarted }: any) => (
-    <>
-      <button type="button" onClick={() => onBroadcastStarted?.()}>
-        broadcast
-      </button>
-      <button type="button" onClick={() => data.onResult({ id: "op-1" })}>
-        complete
-      </button>
-    </>
-  ),
+  default: (props: any) => {
+    mockBodyProps = props;
+    return (
+      <>
+        <button type="button" onClick={() => props.tryStartBroadcast?.()}>
+          broadcast
+        </button>
+        <button type="button" onClick={() => props.data.onResult({ id: "op-1" })}>
+          complete
+        </button>
+      </>
+    );
+  },
 }));
 
 // Avoid real account-sync side effects when onResult fires.
@@ -92,6 +96,7 @@ describe("LiveAppDrawer", () => {
   beforeEach(() => {
     mockSnapshots.length = 0;
     mockLastProps = {};
+    mockBodyProps = {};
   });
 
   it("does not restore focus on close once the exchange has completed", async () => {
@@ -154,6 +159,24 @@ describe("LiveAppDrawer", () => {
       });
 
       expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it("should allow the broadcast when the drawer is still open", () => {
+      renderOpenExchange();
+
+      expect(mockBodyProps.tryStartBroadcast?.()).toBe(true);
+    });
+
+    it("should block the broadcast when the drawer was closed before the transaction was signed", () => {
+      const { onCancel } = renderOpenExchange();
+      const { tryStartBroadcast } = mockBodyProps;
+
+      act(() => {
+        mockLastProps.onRequestClose?.();
+      });
+
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(tryStartBroadcast?.()).toBe(false);
     });
   });
 });

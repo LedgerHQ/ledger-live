@@ -17,6 +17,7 @@ jest.mock("LLD/hooks/redux", () => ({
   useSelector: jest.fn(() => false),
 }));
 const mockBroadcast = jest.fn();
+const mockAfterOperationSigned = jest.fn();
 jest.mock("@ledgerhq/live-common/hooks/useBroadcast", () => ({
   useBroadcast: () => mockBroadcast,
 }));
@@ -38,7 +39,13 @@ jest.mock("./BodyContent", () => ({
     isRetryPending,
   }: BodyContentProps) => (
     <>
-      <button type="button" onClick={() => onOperationSigned(mockSignedOperation)}>
+      <button
+        type="button"
+        onClick={() => {
+          onOperationSigned(mockSignedOperation);
+          mockAfterOperationSigned();
+        }}
+      >
         Sign on device
       </button>
       <button type="button" onClick={() => onViewDetails("swap-1")}>
@@ -152,15 +159,44 @@ describe("CompleteExchange Body", () => {
   });
 
   describe("LIVE-37521: broadcast outliving the drawer", () => {
-    it("should notify that the broadcast started once the transaction is signed", async () => {
+    it("should claim the broadcast in the same call that delivers the signed transaction", async () => {
       mockBroadcast.mockReturnValue(new Promise(() => {}));
-      const onBroadcastStarted = jest.fn();
-      const { user } = render(<Body data={buildData()} onBroadcastStarted={onBroadcastStarted} />);
+      const tryStartBroadcast = jest.fn(() => true);
+      let claimsWhenSigned = 0;
+      mockAfterOperationSigned.mockImplementation(() => {
+        claimsWhenSigned = tryStartBroadcast.mock.calls.length;
+      });
+      const { user } = render(<Body data={buildData()} tryStartBroadcast={tryStartBroadcast} />);
 
       await user.click(screen.getByRole("button", { name: "Sign on device" }));
 
-      expect(onBroadcastStarted).toHaveBeenCalledTimes(1);
+      expect(claimsWhenSigned).toBe(1);
       expect(mockBroadcast).toHaveBeenCalledWith(mockSignedOperation);
+    });
+
+    it("should not broadcast when the drawer already cancelled the exchange", async () => {
+      const tryStartBroadcast = jest.fn(() => false);
+      const { user } = render(<Body data={buildData()} tryStartBroadcast={tryStartBroadcast} />);
+
+      await user.click(screen.getByRole("button", { name: "Sign on device" }));
+
+      expect(tryStartBroadcast).toHaveBeenCalledTimes(1);
+      expect(mockBroadcast).not.toHaveBeenCalled();
+    });
+
+    it("should not close another drawer when a legacy exchange broadcast succeeds after unmount", async () => {
+      const pendingBroadcast = deferred<{ id: string }>();
+      mockBroadcast.mockReturnValue(pendingBroadcast.promise);
+      const onClose = jest.fn();
+      const data = buildData({ swapId: undefined });
+      const { user, unmount } = render(<Body data={data} onClose={onClose} />);
+
+      await user.click(screen.getByRole("button", { name: "Sign on device" }));
+      unmount();
+      await act(async () => pendingBroadcast.resolve({ id: "op-1" }));
+
+      expect(data.onResult).toHaveBeenCalledWith({ id: "op-1" });
+      expect(onClose).not.toHaveBeenCalled();
     });
 
     it("should report the operation when the broadcast succeeds after the drawer was closed", async () => {
