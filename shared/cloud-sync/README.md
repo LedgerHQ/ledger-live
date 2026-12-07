@@ -5,7 +5,7 @@
 
 Generic cloud sync networking layer for Ledger Live wallet synchronisation.
 
-Provides `CloudSyncSDK` — a protocol-agnostic client that fetches, uploads and deletes encrypted wallet state on the WalletSync atomic API, and listens for real-time push notifications via WebSocket. Encryption/decryption delegates to the `CloudSyncKey` the caller passes (compress → encrypt → base64 on write; reverse on read), and each call authenticates through the `CloudSyncAuth` it passes.
+Provides `CloudSyncSDK`, a protocol-agnostic client that fetches, uploads and deletes encrypted wallet state on the WalletSync atomic API, and listens for real-time push notifications via WebSocket. Encryption/decryption delegates to the `CloudSyncKey` the caller passes (compress → encrypt → base64 on write; reverse on read), and each call authenticates through the `CloudSyncAuth` it passes.
 
 Also exports `getCloudSyncApi` (low-level fetch wrapper) and `makeCipher` (standalone encrypt/decrypt helper) for callers that need finer control.
 

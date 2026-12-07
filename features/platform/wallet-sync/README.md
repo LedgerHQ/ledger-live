@@ -15,8 +15,8 @@ Wires together `@shared/cloud-sync` (network), `@shared/cloud-sync-module` (aggr
 
 `@features/platform-wallet-sync/legacy` is the single owner of the v1 trustchain mapping for Cloud Sync, which takes a `CloudSyncKey` and a `CloudSyncAuth` and knows no trust protocol:
 
-- `V1Trustchain`, `V1MemberCredentials`, `V1TrustchainSdk` — structural copies of the v1 key ring types the callers hold
-- `v1CloudSyncKey(trustchainSdk, trustchain)` / `v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials)` — the key and the auth of a v1 trustchain
+- `V1Trustchain`, `V1MemberCredentials`, `V1TrustchainSdk`: structural copies of the v1 key ring types the callers hold
+- `v1CloudSyncKey(trustchainSdk, trustchain)` / `v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials)`: the key and the auth of a v1 trustchain
 - `createWalletSyncWatchLoop` (takes the `trustchainSdk` next to `trustchain` and `memberCredentials`) and `trustchainLifecycle`, also exported by the main entry until the v1 callers are gone
 
 ## Related documentation
