@@ -1,6 +1,6 @@
-import { parseBorrowEntry } from "./borrowEntry";
-import { isRecord } from "./internals";
-import type { BorrowEntry } from "./types";
+import { parseBorrowEntry } from "../entry/borrowEntry";
+import { isRecord } from "../internals";
+import type { BorrowEntry } from "../types";
 
 let lastBorrowOpenId = 0;
 

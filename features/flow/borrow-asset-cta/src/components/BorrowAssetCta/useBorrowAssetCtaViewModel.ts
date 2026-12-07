@@ -6,7 +6,7 @@ import type { TrackProps } from "@shared/analytics-react";
 import { useTranslation } from "@shared/i18n";
 import type { BorrowAssetCtaProps } from "./BorrowAssetCta.types";
 import type { BorrowAssetCtaViewProps } from "./BorrowAssetCtaView.types";
-import { BORROW_ASSET_CTA_TRACKING_ID } from "./internals";
+import { BORROW_ASSET_CTA_TRACKING_ID } from "../../internals";
 
 type BorrowAssetCtaViewModel = Readonly<{
   impressionKey: string;

@@ -1,5 +1,5 @@
 import type { CryptoOrTokenCurrencyId } from "@domain/entity-currency";
-import { isRecord, parseCurrencyId } from "./internals";
+import { isRecord, parseCurrencyId } from "../internals";
 
 export type BorrowMarkets = ReadonlyMap<
   CryptoOrTokenCurrencyId,

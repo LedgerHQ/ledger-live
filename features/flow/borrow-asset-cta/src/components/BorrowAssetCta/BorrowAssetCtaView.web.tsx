@@ -15,7 +15,7 @@ import {
 } from "@ledgerhq/lumen-ui-react";
 import { CoinsAddPlus } from "@ledgerhq/lumen-ui-react/symbols";
 import type { BorrowAssetCtaViewProps } from "./BorrowAssetCtaView.types";
-import { BORROW_ASSET_CTA_TEST_IDS } from "./internals";
+import { BORROW_ASSET_CTA_TEST_IDS } from "../../internals";
 
 export function BorrowAssetCtaView({
   sectionTitle,

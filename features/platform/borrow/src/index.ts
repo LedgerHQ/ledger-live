@@ -1,4 +1,4 @@
-export * from "./borrowEntry";
-export * from "./borrowMarkets";
-export * from "./borrowSession";
+export * from "./entry/borrowEntry";
+export * from "./markets/borrowMarkets";
+export * from "./session/borrowSession";
 export * from "./types";

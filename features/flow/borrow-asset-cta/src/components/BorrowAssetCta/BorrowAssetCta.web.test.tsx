@@ -1,10 +1,11 @@
 import React from "react";
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import { track } from "@shared/analytics";
 import { BorrowAssetCta } from "./BorrowAssetCta";
-import { createTestWrapper } from "./testing/createTestWrapper";
-import { USDC, WBTC, borrowFlags } from "./testing/fixtures";
+import { createTestWrapper } from "../../testing/createTestWrapper";
+import { USDC, WBTC, borrowFlags } from "../../testing/fixtures";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 
@@ -15,11 +16,7 @@ function renderCta(fundedCurrencyTickers: ReadonlyMap<CryptoOrTokenCurrencyId, s
   const onOpenBorrow = jest.fn();
   function renderElement(tickers: ReadonlyMap<CryptoOrTokenCurrencyId, string>) {
     return (
-      <BorrowAssetCta
-        fundedCurrencyTickers={tickers}
-        page="Asset Detail"
-        onOpenBorrow={onOpenBorrow}
-      />
+      <BorrowAssetCta fundedCurrencyTickers={tickers} page="Asset" onOpenBorrow={onOpenBorrow} />
     );
   }
   const { rerender } = render(renderElement(fundedCurrencyTickers), {
@@ -33,7 +30,7 @@ function renderCta(fundedCurrencyTickers: ReadonlyMap<CryptoOrTokenCurrencyId, s
   };
 }
 
-describe("BorrowAssetCta (Native)", () => {
+describe("BorrowAssetCta (Web)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -41,7 +38,7 @@ describe("BorrowAssetCta (Native)", () => {
   it("should render nothing when there is no target", () => {
     renderCta(new Map());
 
-    expect(screen.queryByTestId("asset-detail-borrow-cta")).toBeNull();
+    expect(screen.queryByTestId("asset-detail-borrow-cta")).not.toBeInTheDocument();
     expect(mockTrack).not.toHaveBeenCalled();
   });
 
@@ -59,20 +56,20 @@ describe("BorrowAssetCta (Native)", () => {
     expect(screen.getByText("Borrow USDC")).toBeVisible();
   });
 
-  it("should open Borrow once when the card is pressed", async () => {
+  it("should open Borrow once when the card is clicked", async () => {
     const { onOpenBorrow, user } = renderCta(COLLATERAL_TICKERS);
 
-    await user.press(screen.getByText("Borrow stablecoins"));
+    await user.click(screen.getByText("Explore"));
 
     expect(onOpenBorrow).toHaveBeenCalledTimes(1);
   });
 
-  it("should keep the action button out of the accessibility tree and touch handling", () => {
+  it("should expose the card as its only action", () => {
     renderCta(COLLATERAL_TICKERS);
 
-    const button = screen.getByTestId("asset-detail-borrow-cta-button");
-    expect(button).toHaveProp("accessible", false);
-    expect(button).toHaveProp("pointerEvents", "none");
+    const section = screen.getByTestId("asset-detail-borrow-cta");
+    expect(within(section).getAllByRole("button")).toHaveLength(1);
+    expect(within(section).getByTestId("asset-detail-borrow-cta-button")).toBeVisible();
   });
 
   it("should track one impression with the target", () => {
@@ -84,7 +81,7 @@ describe("BorrowAssetCta (Native)", () => {
       {
         banner: "borrow_asset_cta",
         flow: "borrow",
-        page: "Asset Detail",
+        page: "Asset",
         currency: WBTC,
         role: "collateral",
       },
@@ -103,5 +100,13 @@ describe("BorrowAssetCta (Native)", () => {
       expect.objectContaining({ currency: USDC, role: "loan" }),
       { mandatory: undefined },
     );
+  });
+
+  it("should not track again when the funded tickers are rebuilt with the same content", () => {
+    const { rerenderWith } = renderCta(COLLATERAL_TICKERS);
+
+    rerenderWith(new Map([[WBTC, "WBTC"]]));
+
+    expect(mockTrack).toHaveBeenCalledTimes(1);
   });
 });

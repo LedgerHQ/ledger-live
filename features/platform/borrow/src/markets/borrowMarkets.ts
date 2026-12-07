@@ -1,6 +1,6 @@
 import type { CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import { normalizeBorrowMarkets } from "./borrowMarkets.internals";
-import type { BorrowAssetTarget } from "./types";
+import type { BorrowAssetTarget } from "../types";
 
 /**
  * The Borrow role an asset page shows for the funded currencies it aggregates: the first funded

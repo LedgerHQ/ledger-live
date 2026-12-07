@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import type { CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import { track } from "@shared/analytics";
-import { createTestWrapper } from "./testing/createTestWrapper";
-import { ARB_USDT, ETH_USDT, WBTC, borrowFlags } from "./testing/fixtures";
+import { createTestWrapper } from "../../testing/createTestWrapper";
+import { ARB_USDT, ETH_USDT, WBTC, borrowFlags } from "../../testing/fixtures";
 import { useBorrowAssetCtaViewModel } from "./useBorrowAssetCtaViewModel";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));

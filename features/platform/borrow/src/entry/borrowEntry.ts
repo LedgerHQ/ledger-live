@@ -1,10 +1,10 @@
-import { isRecord, pickBorrowDepositParams } from "./internals";
+import { isRecord, pickBorrowDepositParams } from "../internals";
 import {
   BORROW_ENTRY_SOURCES,
   type BorrowAssetTarget,
   type BorrowEntry,
   type BorrowEntrySource,
-} from "./types";
+} from "../types";
 
 const BORROW_ENTRY_SOURCE_SET: ReadonlySet<string> = new Set(BORROW_ENTRY_SOURCES);
 
