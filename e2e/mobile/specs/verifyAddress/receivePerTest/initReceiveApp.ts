@@ -1,10 +1,11 @@
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { liveDataOnEachApp } from "@e2e/utils/seedAccounts";
 
 const account = Account.ETH_1;
 
 const RECEIVE_INIT_OPTIONS = {
   speculosApp: account.currency.speculosApp,
-  userdata: "EthAccountXrpAccountReadOnlyFalse",
+  cliCommandsOnApp: liveDataOnEachApp([account, Account.XRP_1]),
   featureFlags: {
     noah: {
       enabled: true,

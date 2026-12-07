@@ -20,7 +20,7 @@ import type { PartialFeatures } from "@shared/feature-flags";
 const FIXED_ROLLOUT_USER_ID = "e2e-seeded-device-onboarding";
 
 type SeededFunnelOptions = {
-  userdata: string | null;
+  userdata?: null;
   offerLedgerSync?: boolean;
   /** Opens Get Started from My Ledger, the only entry an onboarded instance has. */
   unifiedEntryPoints?: boolean;
@@ -80,7 +80,7 @@ function unseededFunnelFlags({
 }
 
 type FunnelSetup = {
-  userdata: string | null;
+  userdata?: null;
   featureFlags: PartialFeatures;
   osUpdateAvailable?: boolean;
   unseededDevice?: boolean;
@@ -235,7 +235,7 @@ export function runSkipSyncFromOnboardedInstanceTest(tmsLinks: string[], tags: s
   describeSeededFunnel(
     "Seeded device onboarding - skip Ledger Sync from an onboarded instance",
     () => {
-      setupSeededFunnel({ userdata: "skip-onboarding", unifiedEntryPoints: true });
+      setupSeededFunnel({ unifiedEntryPoints: true });
       tagFunnelScenario(tmsLinks, tags);
 
       it("Adds a seeded device from My Ledger and goes back to the wallet", async () => {

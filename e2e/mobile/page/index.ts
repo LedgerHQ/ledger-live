@@ -47,16 +47,16 @@ import UndelegatePage from "@e2e/page/trade/undelegate.page";
 import WalletApiSignatureDrawer from "@e2e/page/drawer/walletApiSignature.drawer";
 import Wallet40DrawersPage from "@e2e/page/drawer/wallet40Drawers.drawer";
 
-import path from "path";
 import fs from "fs";
 import { InitializationManager, InitOptions } from "@e2e/utils/initUtil";
-import { randomUUID } from "crypto";
+import {
+  getUserdataPath,
+  readUserdataAccounts,
+  writeTempUserdata,
+  type RawAccount,
+} from "@e2e/utils/userdata";
 
 export type ApplicationOptions = InitOptions;
-
-export const getUserdataPath = (userdata: string) => {
-  return path.resolve("userdata", `${userdata}.json`);
-};
 
 const lazyInit = <T>(PageClass: new () => T) => {
   let instance: T | null = null;
@@ -115,17 +115,25 @@ export class Application {
   private readonly topBarSearchPageInstance = lazyInit(TopBarSearchPage);
   private undelegatePageInstance = lazyInit(UndelegatePage);
 
+  /** The accounts the last `init` loaded into the app. */
+  public loadedAccounts: RawAccount[] = [];
+
   @Step("Account initialization")
   public async init(options: ApplicationOptions) {
+    this.loadedAccounts = [];
     if (options.userdata === null) {
       await InitializationManager.initializeFreshInstall(options);
       return;
     }
-    const userdataSpeculos = `temp-userdata-${randomUUID()}`;
+    const userdataSpeculos = writeTempUserdata({
+      userdata: options.userdata,
+      appState: options.appState,
+      settings: options.settings,
+    });
     const userdataPath = getUserdataPath(userdataSpeculos);
-    fs.copyFileSync(getUserdataPath(options.userdata || "skip-onboarding"), userdataPath);
     try {
       await InitializationManager.initialize({ ...options, userdataPath, userdataSpeculos });
+      this.loadedAccounts = readUserdataAccounts(userdataSpeculos);
     } finally {
       fs.unlinkSync(userdataPath);
     }
