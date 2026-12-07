@@ -1,4 +1,5 @@
 ---
+"@features/flow-agent-intent-review": minor
 "live-mobile": minor
 ---
 
