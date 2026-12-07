@@ -1,4 +1,4 @@
-import { track, type TrackOptions } from "@shared/analytics";
+import { track } from "@shared/analytics";
 import { RecoveryKeyStatus, SeedPath } from "@features/platform-device-onboarding";
 import {
   onboardingPages,
@@ -10,7 +10,6 @@ import {
   type ScreenTracking,
 } from "./funnelTracking";
 import { yesNo } from "./internals/yesNo";
-import { startedOptions } from "./internals/startedOptions";
 import type { FirmwareUpdateAvailability } from "./seededTracking";
 
 export type UnseededStatus = Readonly<{
@@ -29,11 +28,8 @@ function trackUnseededMilestone(
   event: "onboarding_started" | "onboarding_device_setup_finished" | "onboarding_Ledger_Recover",
   props: FunnelProps,
   status: UnseededStatus,
-  options?: TrackOptions,
 ): void {
-  const properties = withSource({ ...props, ...statusProps(status) });
-  if (options) track(event, properties, options);
-  else track(event, properties);
+  track(event, withSource({ ...props, ...statusProps(status) }));
 }
 
 export function trackUnseededStarted(
@@ -45,7 +41,6 @@ export function trackUnseededStarted(
     "onboarding_started",
     deviceVersion ? { ...props, deviceVersion } : props,
     status,
-    startedOptions,
   );
 }
 

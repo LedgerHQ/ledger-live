@@ -8,25 +8,9 @@ type TrackEvent = {
   eventName: string;
   props: Props;
   mandatory?: boolean;
-  callerWins?: readonly string[];
 };
 
-function withCallerWins(props: Props, extraProps: Props, callerWins: readonly string[]): Props {
-  const merged = { ...props, ...extraProps };
-  for (const key of callerWins) {
-    if (key in props) merged[key] = props[key];
-    else delete merged[key];
-  }
-  return merged;
-}
-
-export async function trackEvent({
-  kind,
-  eventName,
-  props,
-  mandatory = false,
-  callerWins = [],
-}: TrackEvent) {
+export async function trackEvent({ kind, eventName, props, mandatory = false }: TrackEvent) {
   let filteredProps: Props;
 
   try {
@@ -53,7 +37,7 @@ export async function trackEvent({
   let filteredExtras: Props;
 
   try {
-    filteredExtras = applyPropsFilter(withCallerWins(props, extraProps, callerWins));
+    filteredExtras = applyPropsFilter({ ...props, ...extraProps });
   } catch {
     publishEvent({ eventName, deliveryStatus: "failed_filter" });
     return;

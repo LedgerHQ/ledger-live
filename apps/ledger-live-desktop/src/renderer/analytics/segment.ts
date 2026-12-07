@@ -313,7 +313,7 @@ const extraProperties = (store: ReduxStore) => {
   const deviceInfo = device
     ? {
         modelId: device.modelId,
-        deviceVersion: device.deviceInfo.version,
+        lastDeviceVersion: device.deviceInfo.version,
         deviceLanguage:
           device.deviceInfo?.languageId !== undefined
             ? idsToLanguage[device.deviceInfo.languageId]

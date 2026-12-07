@@ -128,16 +128,12 @@ describe("events", () => {
       deviceVersion: "1.4.0",
     });
 
-    expect(track).toHaveBeenCalledWith(
-      "onboarding_started",
-      {
-        source: "Pairing",
-        ...shared,
-        ledger_sync_eligibility: "yes",
-        deviceVersion: "1.4.0",
-      },
-      { callerWins: ["deviceVersion"] },
-    );
+    expect(track).toHaveBeenCalledWith("onboarding_started", {
+      source: "Pairing",
+      ...shared,
+      ledger_sync_eligibility: "yes",
+      deviceVersion: "1.4.0",
+    });
   });
 
   it("should leave the device version out of the start when the device did not report it", () => {
@@ -147,15 +143,11 @@ describe("events", () => {
       deviceVersion: null,
     });
 
-    expect(track).toHaveBeenCalledWith(
-      "onboarding_started",
-      {
-        source: "Pairing",
-        ...shared,
-        ledger_sync_eligibility: "yes",
-      },
-      { callerWins: ["deviceVersion"] },
-    );
+    expect(track).toHaveBeenCalledWith("onboarding_started", {
+      source: "Pairing",
+      ...shared,
+      ledger_sync_eligibility: "yes",
+    });
   });
 
   it("should read the device version from the machine firmware version", () => {
@@ -167,15 +159,11 @@ describe("events", () => {
   it("should send the start with the Ledger Sync eligibility only", () => {
     trackSeededStarted({ deviceType: DeviceModelId.STAX, ledgerSyncEligible: true });
 
-    expect(track).toHaveBeenCalledWith(
-      "onboarding_started",
-      {
-        source: "Pairing",
-        ...shared,
-        ledger_sync_eligibility: "yes",
-      },
-      { callerWins: ["deviceVersion"] },
-    );
+    expect(track).toHaveBeenCalledWith("onboarding_started", {
+      source: "Pairing",
+      ...shared,
+      ledger_sync_eligibility: "yes",
+    });
   });
 
   it("should send done with the Ledger Sync and update results", () => {
