@@ -2,6 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { render, screen } from "@support/jest/devtools/web";
 import { DevTools } from "./DevTools";
 import { STORAGE_KEY, deserialize, serialize } from "../utils/devToolsStorageUtils";
+import { resetSessionToolLayout } from "../hooks/useSessionToolLayout";
 import { mockDevToolsConfig } from "../../jest/test-utils";
 
 jest.mock("@devtools/registry", () => {
@@ -34,6 +35,7 @@ const twoCategoriesConfig = mockDevToolsConfig([
 
 beforeEach(() => {
   localStorage.clear();
+  resetSessionToolLayout();
 });
 
 describe("DevTools (web)", () => {
@@ -48,6 +50,29 @@ describe("DevTools (web)", () => {
     await user.click(screen.getByRole("radio", { name: "Debugging" }));
     expect(screen.getByRole("button", { name: /Tool C/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Tool A/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the tools as tiles in the grid layout and keeps it for the session", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<DevTools config={config} />);
+    await user.click(screen.getByRole("radio", { name: "Grid" }));
+    await user.click(screen.getByRole("button", { name: /Tool B/ }));
+    expect(await screen.findByText("Tool B body")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Back to the tools" }));
+    unmount();
+
+    render(<DevTools config={config} />);
+
+    expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
+    expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+  });
+
+  it("lists the search results even in the grid layout", async () => {
+    const user = userEvent.setup();
+    render(<DevTools config={config} />);
+    await user.click(screen.getByRole("radio", { name: "Grid" }));
+    await user.type(screen.getByTestId("devtools-search"), "tool");
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 
   it("searches every category and hides the segmented control while searching", async () => {

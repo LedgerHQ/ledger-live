@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useToolsFromConfig } from "../hooks";
 import { useDevToolsStorage } from "../hooks/useDevToolsStorage";
+import { useSessionToolLayout, type ToolLayout } from "../hooks/useSessionToolLayout";
 import { filterToolsByQuery } from "../utils";
 import type { Category, DevToolsConfig, Tool, ToolId } from "@devtools/registry";
 import type { ReactNode } from "react";
@@ -23,6 +24,8 @@ export interface DevToolsViewProps {
   activeTool: Tool | null;
   selectedCategory: Category | null;
   onSelectCategory: (category: Category) => void;
+  layout: ToolLayout;
+  onLayoutChange: (layout: ToolLayout) => void;
   query: string;
   onQueryChange: (query: string) => void;
   isSearchActive: boolean;
@@ -46,6 +49,7 @@ export function useDevToolsViewModel({
 
   const [pickedCategory, setPickedCategory] = useState<Category | null>(null);
   const [query, setQuery] = useState("");
+  const [layout, setLayout] = useSessionToolLayout();
 
   const selectedCategory = categories.some(({ category }) => category === pickedCategory)
     ? pickedCategory
@@ -87,6 +91,8 @@ export function useDevToolsViewModel({
     activeTool,
     selectedCategory,
     onSelectCategory: setPickedCategory,
+    layout,
+    onLayoutChange: setLayout,
     query,
     onQueryChange: setQuery,
     isSearchActive,
