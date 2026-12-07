@@ -54,6 +54,12 @@
     "ticket": "LIVE-40907"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/StakePosition/",
+    "reason": "Desktop host wiring of the stake position flow (Wallet API request, device signing, account sync) until it moves out of the app",
+    "target": "features/flow/stake-position",
+    "ticket": "LIVE-38742"
+  },
+  {
     "path": "apps/ledger-live-mobile/src/mvvm/features/Send/",
     "reason": "Mobile send view-models until @features/flow-send replaces them",
     "target": "@features/flow-send",
