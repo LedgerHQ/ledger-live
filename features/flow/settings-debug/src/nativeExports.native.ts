@@ -16,3 +16,5 @@ export * from "./screens/SnackbarsTool/SnackbarsTool";
 export type * from "./screens/SnackbarsTool/SnackbarsTool.types";
 export * from "./screens/TooltipTool/TooltipTool";
 export type * from "./screens/TooltipTool/TooltipTool.types";
+export * from "./screens/TermsOfUseTool/TermsOfUseTool";
+export type * from "./screens/TermsOfUseTool/TermsOfUseTool.types";

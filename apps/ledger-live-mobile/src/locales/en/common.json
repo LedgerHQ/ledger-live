@@ -5372,6 +5372,10 @@
         "label": "Tap for info",
         "tooltip": "This is a tooltip example for testing."
       },
+      "termsOfUse": {
+        "description": "To display again, just click on the reset button and return to the page",
+        "reset": "Reset"
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",
