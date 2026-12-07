@@ -169,7 +169,7 @@ export function useUnseededFunnelTracking({
 
     if (!started.current && isFunnelState(machineState)) {
       started.current = true;
-      trackUnseededStarted(props, status);
+      trackUnseededStarted(props, status, machineContext.firmwareVersion);
     }
 
     if (isRecoveryKeyAfterNewSeed(machineState, machineContext)) {

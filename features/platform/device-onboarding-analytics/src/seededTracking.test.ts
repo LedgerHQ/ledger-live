@@ -121,6 +121,41 @@ describe("events", () => {
     });
   });
 
+  it("should send the firmware version of the connected device with the start", () => {
+    trackSeededStarted({
+      deviceType: DeviceModelId.STAX,
+      ledgerSyncEligible: true,
+      deviceVersion: "1.4.0",
+    });
+
+    expect(track).toHaveBeenCalledWith("onboarding_started", {
+      source: "Pairing",
+      ...shared,
+      ledger_sync_eligibility: "yes",
+      deviceVersion: "1.4.0",
+    });
+  });
+
+  it("should leave the device version out of the start when the device did not report it", () => {
+    trackSeededStarted({
+      deviceType: DeviceModelId.STAX,
+      ledgerSyncEligible: true,
+      deviceVersion: null,
+    });
+
+    expect(track).toHaveBeenCalledWith("onboarding_started", {
+      source: "Pairing",
+      ...shared,
+      ledger_sync_eligibility: "yes",
+    });
+  });
+
+  it("should read the device version from the machine firmware version", () => {
+    expect(toSeededResult(context({ firmwareVersion: "1.4.0" }), false)).toMatchObject({
+      deviceVersion: "1.4.0",
+    });
+  });
+
   it("should send the start with the Ledger Sync eligibility only", () => {
     trackSeededStarted({ deviceType: DeviceModelId.STAX, ledgerSyncEligible: true });
 
