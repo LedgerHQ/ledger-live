@@ -64,7 +64,7 @@ export async function getTransactionStatus(
     status,
     ...legStatuses,
     ...(unsyncedEntry
-      ? mapSwapHistoryEntry(unsyncedEntry, remoteStatus)
+      ? await mapSwapHistoryEntry(unsyncedEntry, remoteStatus)
       : {
           finalAmount:
             getMagnitudeAwareRemoteFinalAmount(remoteStatus?.finalAmount, swapOperation) ??

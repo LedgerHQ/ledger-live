@@ -4,6 +4,13 @@ import type { MappedSwapOperation } from "../../../exchange/swap/types";
 import getCompleteSwapHistory from "../../../exchange/swap/getCompleteSwapHistory";
 import { fetchTransactionSwapStatus } from "../../../exchange/swapTransactionStatus/transactionStatus";
 import { getTransactionStatus } from "./getTransactionStatus";
+import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
+import type { TokenCurrency } from "@ledgerhq/types-cryptoassets";
+
+jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore", () => ({
+  getCryptoAssetsStore: jest.fn(),
+}));
 
 jest.mock("../../../exchange/swap/getCompleteSwapHistory", () => ({
   __esModule: true,
@@ -20,6 +27,10 @@ jest.mock("../../../exchange/swapTransactionStatus/transactionStatus", () => {
 
 const mockedGetCompleteSwapHistory = jest.mocked(getCompleteSwapHistory);
 const mockedFetchTransactionSwapStatus = jest.mocked(fetchTransactionSwapStatus);
+const mockedFindTokenById = jest.fn();
+jest.mocked(getCryptoAssetsStore).mockReturnValue({
+  findTokenById: mockedFindTokenById,
+} as unknown as ReturnType<typeof getCryptoAssetsStore>);
 
 function makeAccount(id: string): Account {
   return {
@@ -76,6 +87,7 @@ describe("getTransactionStatus", () => {
   beforeEach(() => {
     mockedGetCompleteSwapHistory.mockReset();
     mockedFetchTransactionSwapStatus.mockReset();
+    mockedFindTokenById.mockReset();
   });
 
   it("resolves provider and display details from wallet swap history, normalizing remote final amount", async () => {
@@ -512,34 +524,53 @@ describe("getTransactionStatus", () => {
       expect(response).toMatchObject({ status: "finished", operationHash: "0xsettlement" });
     });
 
-    it("receives on the token account when the entry holds the main account and the token id", async () => {
-      mockedFetchTransactionSwapStatus.mockResolvedValueOnce({
-        provider: "oneinchfusion",
-        swapId: "fusion-1",
-        status: "finished",
-        finalAmount: "19.95",
+    describe("when the entry holds the main account and the received token", () => {
+      const usdc = {
+        type: "TokenCurrency",
+        id: "usdc-token",
+        parentCurrencyId: "to-currency",
+        units: [{ code: "USDC", magnitude: 6, name: "USDC" }],
+      } as unknown as TokenCurrency;
+      const usdcAccountId = encodeTokenAccountId("to", usdc);
+
+      beforeEach(() => {
+        mockedFindTokenById.mockResolvedValue(usdc);
+        mockedFetchTransactionSwapStatus.mockResolvedValueOnce({
+          provider: "oneinchfusion",
+          swapId: "fusion-1",
+          status: "finished",
+          finalAmount: "19.95",
+        });
       });
-      const tokenAccount = {
-        type: "TokenAccount",
-        id: "to-usdc",
-        parentId: "to",
-        token: {
-          type: "TokenCurrency",
-          id: "usdc-token",
-          units: [{ code: "USDC", magnitude: 6, name: "USDC" }],
-        },
-        swapHistory: [],
-        operations: [],
-        pendingOperations: [],
-      } as unknown as TokenAccount;
-      const receiverWithToken = { ...makeAccount("to"), subAccounts: [tokenAccount] };
 
-      const response = await getTransactionStatus(
-        { swapId: "fusion-1" },
-        { accounts: [senderWithEntry({ tokenId: "usdc-token" }), receiverWithToken] },
-      );
+      it("receives on the token account", async () => {
+        const tokenAccount = {
+          type: "TokenAccount",
+          id: usdcAccountId,
+          parentId: "to",
+          token: usdc,
+          swapHistory: [],
+          operations: [],
+          pendingOperations: [],
+        } as unknown as TokenAccount;
+        const receiverWithToken = { ...makeAccount("to"), subAccounts: [tokenAccount] };
 
-      expect(response).toMatchObject({ toAccountId: "to-usdc", finalAmount: "19950000" });
+        const response = await getTransactionStatus(
+          { swapId: "fusion-1" },
+          { accounts: [senderWithEntry({ tokenId: "usdc-token" }), receiverWithToken] },
+        );
+
+        expect(response).toMatchObject({ toAccountId: usdcAccountId, finalAmount: "19950000" });
+      });
+
+      it("receives on the token account even before it exists, as the swap history list does", async () => {
+        const response = await getTransactionStatus(
+          { swapId: "fusion-1" },
+          { accounts: [senderWithEntry({ tokenId: "usdc-token" }), makeAccount("to")] },
+        );
+
+        expect(response).toMatchObject({ toAccountId: usdcAccountId, finalAmount: "19950000" });
+      });
     });
 
     it("ignores the entry when its receiving account is gone", async () => {

@@ -1,6 +1,7 @@
 import BigNumber from "bignumber.js";
+import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import type { AccountLike, SwapOperation } from "@ledgerhq/types-live";
-import { getAccountCurrency } from "../../../account";
+import { accountWithMandatoryTokens, getAccountCurrency } from "../../../account";
 import type { SwapStatus } from "../../../exchange/swap/types";
 import type { GetTransactionStatusResponse } from "./types";
 
@@ -18,28 +19,18 @@ export function findSwapHistoryEntry(
   for (const account of accounts) {
     const entry = account.swapHistory?.find(e => e.swapId === swapId);
     if (!entry) continue;
-    const receiver = findReceiver(entry, accounts);
+    const receiver = accounts.find(({ id }) => id === entry.receiverAccountId);
     return receiver ? { entry, holder: account, receiver } : undefined;
   }
   return undefined;
 }
 
-// addToSwapHistory saves the main account plus the received token's id; other writers save the
-// receiving account itself (the swap live app sets tokenId to that same account id).
-function findReceiver(entry: SwapOperation, accounts: AccountLike[]): AccountLike | undefined {
-  const receiver = accounts.find(account => account.id === entry.receiverAccountId);
-  const receivedTokenId = entry.tokenId !== entry.receiverAccountId ? entry.tokenId : undefined;
-  if (!receiver || receiver.type !== "Account" || !receivedTokenId) return receiver;
-  return receiver.subAccounts?.find(
-    subAccount => getAccountCurrency(subAccount).id === receivedTokenId,
-  );
-}
-
 // A swap kept out of the swap history until its operation is synced (perps withdraw, 1inch Fusion).
-export function mapSwapHistoryEntry(
-  { entry, holder, receiver }: HeldSwapEntry,
+export async function mapSwapHistoryEntry(
+  { entry, holder, receiver: savedReceiver }: HeldSwapEntry,
   remoteStatus: SwapStatus | undefined,
-): Partial<GetTransactionStatusResponse> {
+): Promise<Partial<GetTransactionStatusResponse>> {
+  const receiver = await getReceivingAccount(entry, savedReceiver);
   const finalAmount = getFinalAmountInSmallestUnits(entry, receiver, remoteStatus);
   const perpsWithdrawSenderId = entry.fromAccountId;
 
@@ -54,6 +45,21 @@ export function mapSwapHistoryEntry(
     operationHash: getOperationHash(entry, remoteStatus),
     createdAt: entry.createdAt,
   };
+}
+
+// addToSwapHistory saves the main account plus the received token, whose account may not exist yet:
+// resolved as the swap history list does.
+async function getReceivingAccount(
+  entry: SwapOperation,
+  savedReceiver: AccountLike,
+): Promise<AccountLike> {
+  if (!entry.tokenId || savedReceiver.type !== "Account") return savedReceiver;
+  const token = await getCryptoAssetsStore().findTokenById(entry.tokenId);
+  if (!token) return savedReceiver;
+  const tokenAccount = accountWithMandatoryTokens(savedReceiver, [token]).subAccounts?.find(
+    subAccount => getAccountCurrency(subAccount).id === token.id,
+  );
+  return tokenAccount ?? savedReceiver;
 }
 
 function getOperationHash(
