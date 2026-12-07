@@ -38,6 +38,7 @@ Platform-agnostic shared logic for the Ledger Device Management Kit (DMK) integr
   - `Device`, `DeviceDiscoveryStartArgs`, `DeviceConnectionResult` — discovery and connection data types
   - `ConnectivityUIStateTypes` and the discovery, connection and unknown error UI states
 - `connectDevice/` — the connect device state machine and use case:
+  - `targetSessionId` (use case input) — binds the connection to one DMK session: no discovery and no disconnection of other devices; a missing session emits `UnknownError` with a `TargetSessionNotFoundError`
   - `ConnectDeviceUIState` / `ConnectDeviceUIStateTypes` — its UI states, including the shared error states
   - `MatchedDevice`, `KnownDevice` (alias of `Device`) — data types for known devices
 - `connectNewDevice/` — the state machine and use case that connect a device the user has not connected before:

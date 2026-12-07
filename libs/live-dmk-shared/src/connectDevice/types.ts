@@ -57,6 +57,7 @@ export type ConnectDeviceStateMachineInput<
 > = {
   knownDevices: Array<KnownDevice>;
   sessionId: string | null;
+  targetSessionId?: string;
   dmk: DeviceManagementKit;
   deviceDiscoveryService: DeviceDiscoveryService<TDiscoveryError>;
   observer: Observer<ConnectDeviceUIState<TDiscoveryError, TConnectionError>>;

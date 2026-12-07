@@ -147,6 +147,7 @@ export function useConnectionViewModel({
       acceptedDeviceModelIds: deviceConnectionParams.acceptedDeviceModelIds.map(
         deviceModelId => dmkToLedgerDeviceIdMap[deviceModelId],
       ),
+      targetSessionId: deviceConnectionParams.targetSessionId,
       dmk,
       onConnected: wrappedOnConnected,
       isMockServerEnabled,
@@ -155,6 +156,7 @@ export function useConnectionViewModel({
     return () => subscription.unsubscribe();
   }, [
     deviceConnectionParams.acceptedDeviceModelIds,
+    deviceConnectionParams.targetSessionId,
     dmk,
     knownDevices,
     isMockServerEnabled,

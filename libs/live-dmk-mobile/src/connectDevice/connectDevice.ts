@@ -21,6 +21,7 @@ import { buildMobileCompatDeviceId, createConnectionError, filterMatchedDevices 
 export type ConnectDeviceInput = {
   knownDevices: Array<KnownDevice>;
   acceptedDeviceModelIds?: Array<DeviceModelId>;
+  targetSessionId?: string;
   dmk: DeviceManagementKit;
   onConnected: (result: DeviceConnectionResult) => void;
   isMockServerEnabled: boolean;

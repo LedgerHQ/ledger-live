@@ -86,6 +86,8 @@ const createConnectDeviceStateMachine = <
       hasNoKnownDevice: ({ context }) => context.knownDevices.length === 0,
       hasOnlyOneKnownDevice: ({ context }) => context.knownDevices.length === 1,
       hasMoreThanOneKnownDevice: ({ context }) => context.knownDevices.length > 1,
+      isBoundToTargetSession: ({ context }) =>
+        context.targetSessionId !== undefined && context.sessionId === context.targetSessionId,
       hasSession: ({ context }) => context.sessionId !== null,
       hasSelectedKnownDeviceMatch: ({ context, event }) =>
         getSelectedMatchedDeviceFromDiscoveryEvent(event, context.selectedKnownDevice) !== null,
@@ -250,6 +252,10 @@ const createConnectDeviceStateMachine = <
     states: {
       Startup: {
         always: [
+          {
+            guard: "isBoundToTargetSession",
+            target: "Connected",
+          },
           {
             guard: "hasNoKnownDevice",
             target: "NoKnownDevice",

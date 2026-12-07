@@ -133,6 +133,11 @@ const deviceConnectionParams: DeviceConnectionParams = {
 };
 ```
 
+A run can also be bound to one DMK session with `DeviceConnectionParams.targetSessionId`. The
+connection step then uses that session as it is: it discovers nothing and disconnects no other
+device. If the session is gone, the run ends on an error state instead of falling back to another
+device. Leave it unset for the usual device selection.
+
 With no exclusion it returns `[]` (every model accepted). Excluding every model
 throws `NoAcceptedDeviceModelError`.
 

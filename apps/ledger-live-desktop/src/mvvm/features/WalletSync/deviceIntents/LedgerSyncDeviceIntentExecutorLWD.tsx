@@ -12,13 +12,14 @@ import {
   type InitializationInput,
 } from "LLD/components/DeviceIntentExecutor";
 
-const CONNECTION_PARAMS: DeviceConnectionParams = { acceptedDeviceModelIds: [] };
+const DEFAULT_CONNECTION_PARAMS: DeviceConnectionParams = { acceptedDeviceModelIds: [] };
 
 const noop = () => undefined;
 
 type LedgerSyncDeviceIntentExecutorLWDProps<Input, Result> = Readonly<{
   intent: Intent<LedgerSyncJobState, Input, undefined, Result>;
   onUserCancel: () => void;
+  deviceConnectionParams?: DeviceConnectionParams;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
 }>;
 
@@ -29,6 +30,7 @@ type LedgerSyncDeviceIntentExecutorLWDProps<Input, Result> = Readonly<{
 export function LedgerSyncDeviceIntentExecutorLWD<Input, Result>({
   intent,
   onUserCancel,
+  deviceConnectionParams = DEFAULT_CONNECTION_PARAMS,
   onExecutorStateChanged = noop,
 }: LedgerSyncDeviceIntentExecutorLWDProps<Input, Result>): React.ReactElement | null {
   const [initializationInput, setInitializationInput] = useState<InitializationInput | null>(null);
@@ -49,7 +51,7 @@ export function LedgerSyncDeviceIntentExecutorLWD<Input, Result>({
     <DeviceIntentExecutor<LedgerSyncJobState, Input, undefined, Result>
       enabled
       sourceFlow="ledger_sync"
-      deviceConnectionParams={CONNECTION_PARAMS}
+      deviceConnectionParams={deviceConnectionParams}
       deviceInitializationInput={initializationInput}
       intent={intent}
       intentComponentExtraProps={undefined}

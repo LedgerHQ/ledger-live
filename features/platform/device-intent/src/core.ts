@@ -13,6 +13,8 @@ import { v4 as uuidv4 } from "uuid";
 export type DeviceConnectionParams = {
   /** Restrict selection to specific device models. Empty array means all models are accepted. */
   acceptedDeviceModelIds: Array<DeviceModelId>;
+  /** Binds the run to this DMK session: no other device is discovered, connected or disconnected. */
+  targetSessionId?: string;
 };
 
 /**

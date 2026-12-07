@@ -202,6 +202,16 @@ describe("useConnectionViewModel", () => {
     );
   });
 
+  it("GIVEN a target session id WHEN rendering the view model THEN it passes it to connect device", () => {
+    renderViewModel({
+      deviceConnectionParams: { acceptedDeviceModelIds: [], targetSessionId: "funnel-session" },
+    });
+
+    expect(mockedConnectDevice).toHaveBeenCalledWith(
+      expect.objectContaining({ targetSessionId: "funnel-session" }),
+    );
+  });
+
   it("GIVEN accepted device model ids WHEN rendering the view model THEN it passes them to connect device", () => {
     // GIVEN
     const acceptedDeviceModelIds = [ledgerToDmkDeviceIdMap[DeviceModelId.stax]];

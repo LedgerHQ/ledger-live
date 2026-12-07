@@ -1,7 +1,11 @@
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 
-import { connectDeviceUseCase, type ConnectDeviceUseCaseInput } from "./connectDeviceUseCase";
+import {
+  connectDeviceUseCase,
+  TargetSessionNotFoundError,
+  type ConnectDeviceUseCaseInput,
+} from "./connectDeviceUseCase";
 import { ConnectDeviceUIStateTypes, type ConnectDeviceUIState, type KnownDevice } from "./types";
 import { BaseConnectionErrorTypes } from "../deviceConnectivity/types";
 import { createFakeDeviceDiscoveryService } from "../deviceConnectivity/discoveryService/__test-utils__/createFakeDeviceDiscoveryService";
@@ -199,5 +203,87 @@ describe("connectDeviceUseCase", () => {
     });
 
     subscription.unsubscribe();
+  });
+  describe("targetSessionId", () => {
+    const connectedDevice = (sessionId: string) => ({
+      sessionId,
+      id: `device-${sessionId}`,
+      transport: "RN_BLE",
+    });
+
+    it("should connect to the target session without discovery or disconnection", () => {
+      // Arrange
+      const { deviceDiscoveryService, input } = setupTest({ knownDevices: [] });
+      const dmk = input.dmk as unknown as {
+        listConnectedDevices: jest.Mock;
+        getConnectedDevice: jest.Mock;
+        disconnect: jest.Mock;
+      };
+      dmk.listConnectedDevices.mockReturnValue([
+        connectedDevice("other"),
+        connectedDevice("target"),
+      ]);
+      dmk.getConnectedDevice = jest.fn(() => ({ id: "device-target", name: "Nano", type: "USB" }));
+      dmk.disconnect = jest.fn();
+      const states: Array<ConnectDeviceUIState> = [];
+
+      // Act
+      const subscription = connectDeviceUseCase({ ...input, targetSessionId: "target" }).subscribe(
+        state => states.push(state),
+      );
+
+      // Assert
+      expect(states).toEqual([{ type: ConnectDeviceUIStateTypes.Connected }]);
+      expect(dmk.getConnectedDevice).toHaveBeenCalledWith({ sessionId: "target" });
+      expect(input.onConnected).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: "target" }),
+      );
+      expect(deviceDiscoveryService.start).not.toHaveBeenCalled();
+      expect(dmk.disconnect).not.toHaveBeenCalled();
+
+      subscription.unsubscribe();
+    });
+
+    it("should emit an UnknownError when the target session is not connected, without falling back", () => {
+      // Arrange
+      const { deviceDiscoveryService, input } = setupTest();
+      (input.dmk.listConnectedDevices as jest.Mock).mockReturnValue([connectedDevice("other")]);
+      const states: Array<ConnectDeviceUIState> = [];
+
+      // Act
+      const subscription = connectDeviceUseCase({ ...input, targetSessionId: "target" }).subscribe(
+        state => states.push(state),
+      );
+
+      // Assert
+      expect(states).toEqual([
+        {
+          type: ConnectDeviceUIStateTypes.UnknownError,
+          error: expect.any(TargetSessionNotFoundError),
+        },
+      ]);
+      expect(input.onConnected).not.toHaveBeenCalled();
+      expect(deviceDiscoveryService.start).not.toHaveBeenCalled();
+
+      subscription.unsubscribe();
+    });
+
+    it("should keep the default behaviour when the field is unset and several sessions are open", () => {
+      // Arrange
+      const { deviceDiscoveryService, input } = setupTest();
+      (input.dmk.listConnectedDevices as jest.Mock).mockReturnValue([
+        connectedDevice("a"),
+        connectedDevice("b"),
+      ]);
+
+      // Act
+      const subscription = connectDeviceUseCase(input).subscribe();
+
+      // Assert
+      expect(deviceDiscoveryService.start).toHaveBeenCalled();
+      expect(input.onConnected).not.toHaveBeenCalled();
+
+      subscription.unsubscribe();
+    });
   });
 });

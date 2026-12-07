@@ -1,5 +1,9 @@
 import React, { useState } from "react";
-import type { ExecutorState, Intent } from "@features/platform-device-intent";
+import type {
+  DeviceConnectionParams,
+  ExecutorState,
+  Intent,
+} from "@features/platform-device-intent";
 import type { LedgerSyncJobState } from "@features/platform-intent-wallet-sync";
 import { LedgerSyncDeviceIntentExecutorLWD } from "./LedgerSyncDeviceIntentExecutorLWD";
 
@@ -7,6 +11,7 @@ type LedgerSyncIntentRunProps<Input, Result> = Readonly<{
   /** Builds the intent of the run, once, when the run mounts. */
   createRunIntent: () => Intent<LedgerSyncJobState, Input, undefined, Result>;
   onUserCancel: () => void;
+  deviceConnectionParams?: DeviceConnectionParams;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
 }>;
 
@@ -14,6 +19,7 @@ type LedgerSyncIntentRunProps<Input, Result> = Readonly<{
 export function LedgerSyncIntentRun<Input, Result>({
   createRunIntent,
   onUserCancel,
+  deviceConnectionParams,
   onExecutorStateChanged,
 }: LedgerSyncIntentRunProps<Input, Result>) {
   const [intent] = useState(createRunIntent);
@@ -21,6 +27,7 @@ export function LedgerSyncIntentRun<Input, Result>({
     <LedgerSyncDeviceIntentExecutorLWD
       intent={intent}
       onUserCancel={onUserCancel}
+      deviceConnectionParams={deviceConnectionParams}
       onExecutorStateChanged={onExecutorStateChanged}
     />
   );

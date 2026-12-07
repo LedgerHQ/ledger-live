@@ -105,6 +105,7 @@ export function useConnectionViewModel({
       acceptedDeviceModelIds: deviceConnectionParams.acceptedDeviceModelIds.map(
         deviceModelId => dmkToLedgerDeviceIdMap[deviceModelId],
       ),
+      targetSessionId: deviceConnectionParams.targetSessionId,
       dmk,
       onConnected: wrappedOnConnected,
       isMockServerEnabled: getEnv("MOCK_SERVER_TRANSPORT"),
@@ -113,7 +114,13 @@ export function useConnectionViewModel({
     return () => {
       subscription.unsubscribe();
     };
-  }, [deviceConnectionParams.acceptedDeviceModelIds, dmk, reportFailure, wrappedOnConnected]);
+  }, [
+    deviceConnectionParams.acceptedDeviceModelIds,
+    deviceConnectionParams.targetSessionId,
+    dmk,
+    reportFailure,
+    wrappedOnConnected,
+  ]);
 
   return {
     state,

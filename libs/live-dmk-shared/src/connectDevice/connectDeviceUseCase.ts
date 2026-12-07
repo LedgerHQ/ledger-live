@@ -23,12 +23,21 @@ import {
 
 const LOG_TYPE = "connectDeviceUseCase";
 
+export class TargetSessionNotFoundError extends Error {
+  constructor(readonly targetSessionId: string) {
+    super(`The target device session ${targetSessionId} is no longer connected`);
+    this.name = "TargetSessionNotFoundError";
+  }
+}
+
 export type ConnectDeviceUseCaseInput<
   TDiscoveryError extends BaseDiscoveryError = BaseDiscoveryError,
   TConnectionError extends BaseConnectionError = BaseConnectionError,
 > = {
   knownDevices: Array<KnownDevice>;
   acceptedDeviceModelIds?: Array<DeviceModelId>;
+  /** Connects only to this session: never discovers, never disconnects another device. */
+  targetSessionId?: string;
   dmk: DeviceManagementKit;
   deviceDiscoveryService: DeviceDiscoveryService<TDiscoveryError>;
   matchDiscoveredDevices: ConnectDeviceMatchDiscoveredDevices;
@@ -47,7 +56,21 @@ export function connectDeviceUseCase<
     ConnectDeviceUIState<TDiscoveryError | UnknownDiscoveryError, TConnectionError>
   >(observer => {
     const connectedDevices = input.dmk.listConnectedDevices();
-    const sessionId = connectedDevices.length === 1 ? connectedDevices[0].sessionId : null;
+    const { targetSessionId } = input;
+    if (targetSessionId !== undefined) {
+      const isTargetConnected = connectedDevices.some(
+        device => device.sessionId === targetSessionId,
+      );
+      if (!isTargetConnected) {
+        observer.next({
+          type: ConnectDeviceUIStateTypes.UnknownError,
+          error: new TargetSessionNotFoundError(targetSessionId),
+        });
+        return undefined;
+      }
+    }
+    const sessionId =
+      targetSessionId ?? (connectedDevices.length === 1 ? connectedDevices[0].sessionId : null);
     const knownDevices = filterKnownDevicesByAcceptedModels(
       input.knownDevices,
       input.acceptedDeviceModelIds,

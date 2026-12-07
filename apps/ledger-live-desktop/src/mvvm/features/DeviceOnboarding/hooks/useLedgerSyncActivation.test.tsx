@@ -17,6 +17,7 @@ const trustchainResult = {
 let handlers: RunHandlers | null = null;
 let userCancel: (() => void) | null = null;
 let runMountCount = 0;
+let mockConnectionParams: unknown;
 let mockCredentials: MemberCredentials | null = credentials;
 let mockVisualPending = false;
 const mockTrackActivated = jest.fn();
@@ -39,11 +40,14 @@ jest.mock("LLD/features/WalletSync/deviceIntents/LedgerSyncIntentRun", () => ({
   LedgerSyncIntentRun: ({
     createRunIntent,
     onUserCancel,
+    deviceConnectionParams,
   }: {
     createRunIntent: () => unknown;
     onUserCancel: () => void;
+    deviceConnectionParams?: unknown;
   }) => {
     React.useState(createRunIntent);
+    mockConnectionParams = deviceConnectionParams;
     runMountCount += 1;
     userCancel = onUserCancel;
     return <div data-testid="ledger-sync-run" />;
@@ -71,8 +75,8 @@ jest.mock("LLD/features/WalletSync/components/WalletSyncContext", () => ({
 
 const SETTLE_MS = 1000 + 1000 + 500;
 
-function renderActivation(initialTimeout?: number) {
-  return renderHook(() => useLedgerSyncActivation(), {
+function renderActivation(initialTimeout?: number, funnelSessionId?: string) {
+  return renderHook(() => useLedgerSyncActivation(funnelSessionId), {
     initialState: withFlagOverrides({
       lldWalletSync: { enabled: true, params: { watchConfig: { initialTimeout } } },
     }),
@@ -84,6 +88,7 @@ describe("useLedgerSyncActivation", () => {
     jest.useFakeTimers();
     jest.clearAllMocks();
     handlers = null;
+    mockConnectionParams = undefined;
     userCancel = null;
     runMountCount = 0;
     mockCredentials = credentials;
@@ -92,6 +97,27 @@ describe("useLedgerSyncActivation", () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it("binds the run to the funnel session", () => {
+    const { result } = renderActivation(undefined, "funnel-session");
+
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+
+    expect(mockConnectionParams).toEqual({
+      acceptedDeviceModelIds: [],
+      targetSessionId: "funnel-session",
+    });
+  });
+
+  it("leaves the run unbound when the funnel has no session id", () => {
+    const { result } = renderActivation();
+
+    act(() => result.current.start());
+    render(<>{result.current.activationRun}</>);
+
+    expect(mockConnectionParams).toEqual({ acceptedDeviceModelIds: [] });
   });
 
   it("is idle and mounts no run before start", () => {

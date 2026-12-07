@@ -18,6 +18,7 @@ import { createConnectionError, filterMatchedDevices } from "./utils";
 export type ConnectDeviceInput = {
   knownDevices: Array<KnownDevice>;
   acceptedDeviceModelIds?: Array<DeviceModelId>;
+  targetSessionId?: string;
   dmk: DeviceManagementKit;
   onConnected: (result: DeviceConnectionResult) => void;
   isMockServerEnabled: boolean;

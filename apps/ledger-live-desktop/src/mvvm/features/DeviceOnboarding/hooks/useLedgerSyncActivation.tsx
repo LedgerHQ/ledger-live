@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { createIntent } from "@features/platform-device-intent";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createIntent, type DeviceConnectionParams } from "@features/platform-device-intent";
 import { useFeature } from "@features/platform-feature-flags";
 import {
   acceptLedgerSyncResult,
@@ -32,8 +32,9 @@ const SETTLE_MARGIN = 500;
 /**
  * Runs the Ledger Sync add member intent on the device the funnel already connected, without the
  * Wallet Sync drawer. Render `activationRun` while the funnel shows the activation.
+ * `funnelSessionId` is the funnel's current DMK session: the run connects to it and to no other.
  */
-export function useLedgerSyncActivation() {
+export function useLedgerSyncActivation(funnelSessionId?: string) {
   const dispatch = useDispatch();
   const createSessionSdk = useCreateSessionSdk();
   const { memberCredentials } = useInitMemberCredentials();
@@ -48,6 +49,10 @@ export function useLedgerSyncActivation() {
   const [hasSucceeded, setHasSucceeded] = useState(false);
   const hasTrackedRef = useRef(false);
   const hasTrustchain = Boolean(trustchain?.rootId);
+  const deviceConnectionParams = useMemo<DeviceConnectionParams>(
+    () => ({ acceptedDeviceModelIds: [], targetSessionId: funnelSessionId }),
+    [funnelSessionId],
+  );
 
   const start = useCallback(() => {
     hasTrackedRef.current = false;
@@ -115,6 +120,7 @@ export function useLedgerSyncActivation() {
       <LedgerSyncIntentRun
         createRunIntent={createRunIntent(memberCredentials)}
         onUserCancel={abandon}
+        deviceConnectionParams={deviceConnectionParams}
       />
     ) : null;
 
