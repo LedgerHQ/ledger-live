@@ -159,6 +159,7 @@ describe("useUnseededFunnelTracking", () => {
     expect(track).toHaveBeenCalledWith(
       "onboarding_started",
       expect.objectContaining({ firmware_update_availability: "unknown" }),
+      { callerWins: ["deviceVersion"] },
     );
     expect(track).toHaveBeenLastCalledWith(
       "onboarding_device_setup_finished",
