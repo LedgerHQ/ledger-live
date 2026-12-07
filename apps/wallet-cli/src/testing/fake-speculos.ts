@@ -66,7 +66,7 @@ function appAndVersion({ name, version }: SpeculosApp): string {
 export class FakeSpeculos {
   readonly apdus: string[] = [];
   private failure: number | null = null;
-  private held: (() => void)[] = [];
+  private readonly held: (() => void)[] = [];
   private hanging = false;
   private readonly server: MockServer;
 
