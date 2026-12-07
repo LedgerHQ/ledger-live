@@ -657,16 +657,16 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
 
     expect(model.powerOnSheet).toBeNull();
     expect(model.reconnectSheet?.connection?.state).toBe("failed");
-    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect).not.toHaveBeenCalled();
 
     act(() => {
       jest.advanceTimersByTime(10_000);
     });
-    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect).not.toHaveBeenCalled();
 
     act(() => model.reconnectSheet?.connection?.retry());
 
-    expect(connect).toHaveBeenCalledTimes(2);
+    expect(connect).toHaveBeenCalledTimes(1);
     expect(connect).toHaveBeenLastCalledWith("device-id");
   });
 });

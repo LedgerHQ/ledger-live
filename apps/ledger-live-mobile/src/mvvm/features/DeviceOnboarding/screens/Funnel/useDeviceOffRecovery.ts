@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
-import { useAfterDelay } from "@features/flow-device-onboarding";
-import { useReconnectWhileDeviceOff } from "LLM/features/DeviceOnboarding/hooks/useReconnectWhileDeviceOff";
+import { useAfterDelay, useReconnectWhileDeviceOff } from "@features/flow-device-onboarding";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import {
   canRetryWithoutUser,
@@ -24,28 +23,37 @@ export function useDeviceOffRecovery({
   const liveDeviceId = onboarding.liveDevice?.deviceId;
   const reconnect = useCallback(() => connect(), [connect]);
   const reconnectToLiveDevice = useCallback(() => connect(liveDeviceId), [connect, liveDeviceId]);
-  useReconnectWhileDeviceOff({
+  const { timedOut: deviceOffTimedOut, retry: retryDeviceOff } = useReconnectWhileDeviceOff({
     deviceOff: deviceOffDuringChecks,
-    error: onboarding.error,
-    connect: reconnectToLiveDevice,
+    expectedDevice: onboarding.liveDevice,
+    connect: device => connect(device.deviceId),
+    connectionPending: onboarding.status === "connecting" && onboarding.error === null,
+    requiresUserRetry: onboarding.error !== null && !canRetryWithoutUser(onboarding.error),
   });
   const waitedLongForDeviceAfterUpdate = useAfterDelay(
     waitingForUpdatedDevice,
     powerOnAfterUpdateDelayMs,
   );
   const [waitAttempt, setWaitAttempt] = useState(0);
-  const askingToPowerOn = waitedLongForDeviceAfterUpdate || deviceOffDuringChecks;
-  const gaveUpWaiting = useAfterDelay(askingToPowerOn, giveUpAfterPowerOnMs, waitAttempt);
+  const updateReconnectTimedOut = useAfterDelay(
+    waitedLongForDeviceAfterUpdate,
+    giveUpAfterPowerOnMs,
+    waitAttempt,
+  );
   const reconnectFailed =
-    gaveUpWaiting ||
+    deviceOffTimedOut ||
+    updateReconnectTimedOut ||
     (onboarding.error !== null &&
       (waitingForUpdatedDevice ||
         (deviceOffDuringChecks && !canRetryWithoutUser(onboarding.error))));
   const retryAfterFailure = useCallback(() => {
-    setWaitAttempt(previous => previous + 1);
-    if (waitingForUpdatedDevice) reconnect();
-    else reconnectToLiveDevice();
-  }, [reconnect, reconnectToLiveDevice, waitingForUpdatedDevice]);
+    if (waitingForUpdatedDevice) {
+      setWaitAttempt(previous => previous + 1);
+      reconnect();
+    } else {
+      retryDeviceOff();
+    }
+  }, [reconnect, retryDeviceOff, waitingForUpdatedDevice]);
 
   return {
     reconnect,
