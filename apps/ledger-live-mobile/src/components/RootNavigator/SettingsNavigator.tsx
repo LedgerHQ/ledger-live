@@ -102,7 +102,7 @@ import {
   TestScreenWithDrawerForcingToBeOpened,
   TestScreenWithDrawerRequestingToBeOpened,
 } from "LLM/components/QueuedDrawer/TestScreens";
-import { LargeMoverLandingPage } from "LLM/features/LandingPages/screens/LargeMoverLandingPage";
+import { LargeMoverDebugLandingPage } from "LLM/features/LandingPages/screens/LargeMoverLandingPage/LargeMoverDebugLandingPage";
 import CustomCALRefInput from "~/screens/Settings/Developer/CustomCALRefInput";
 import ProductTourScreenDebug from "LLM/features/ProductTour/Debug";
 import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
@@ -786,7 +786,7 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.LargeMoverLandingPage}
-        component={LargeMoverLandingPage}
+        component={LargeMoverDebugLandingPage}
         options={{
           headerShown: false,
         }}
