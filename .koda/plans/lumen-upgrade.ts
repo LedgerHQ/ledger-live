@@ -63,12 +63,15 @@ const record = (name, message, context) => {
  * Checks out the newest open upgrade PR's branch and prints its name; prints nothing when none.
  * Filters in jq: `--author` or `--search` would go through GitHub search, which returns
  * 30 results by default and lags behind newly opened PRs.
+ * The clone may track only the base branch: mapping the PR branch in the fetch refspec lets
+ * `push --force-with-lease` find its remote-tracking ref instead of failing with "stale info".
  */
 const checkoutOpenPrTask = task("checkout-open-pr")
   .runs(
     `set -eo pipefail
 branch=$(gh pr list --state open --limit 1000 --json headRefName,author --jq '[.[] | select(.author.login == "app/koda-apps" and (.headRefName | startswith("${settings.branchPrefix}"))) | .headRefName][0] // ""')
 if [ -n "$branch" ]; then
+  git config --add remote.origin.fetch "+refs/heads/$branch:refs/remotes/origin/$branch"
   GIT_TERMINAL_PROMPT=0 timeout 300 git fetch --quiet origin "+$branch:refs/remotes/origin/$branch"
   git checkout --quiet -B "$branch" "origin/$branch"
 fi
