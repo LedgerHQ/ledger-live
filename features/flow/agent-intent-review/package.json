@@ -25,7 +25,9 @@
     "@domain/entity-agent-intent": "workspace:*",
     "@domain/entity-network": "workspace:*",
     "@features/platform-agent-intent": "workspace:*",
+    "@features/platform-intent-agent-intent-sign": "workspace:*",
     "@ledgerhq/crypto-icons": "catalog:",
+    "@shared/analytics": "workspace:*",
     "@shared/i18n": "workspace:*"
   },
   "devDependencies": {

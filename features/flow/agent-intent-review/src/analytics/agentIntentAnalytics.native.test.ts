@@ -1,10 +1,13 @@
 import { track } from "@shared/analytics";
 import {
+  mockAgentIntentRecord,
+  mockEvmSendOperation,
+  mockSwapOperation,
+} from "@domain/entity-agent-intent/schema.mock";
+import {
   AgentIntentCraftExpiredError,
   AgentIntentRequestError,
 } from "@features/platform-intent-agent-intent-sign";
-import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
-import { agentIntents } from "~/mocks/agentIntent/data";
 import {
   AGENT_INTENT_PAGE,
   getReviewTracking,
@@ -16,7 +19,8 @@ import {
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 
-const [, swapEthUsdc, sendEth] = agentIntents;
+const sendEth = mockAgentIntentRecord({ intent: mockEvmSendOperation() });
+const swapEthUsdc = mockAgentIntentRecord({ intent: mockSwapOperation() });
 const APPROVAL = AGENT_INTENT_PAGE.approval;
 
 beforeEach(() => jest.mocked(track).mockClear());
@@ -104,7 +108,7 @@ describe("trackSignResult", () => {
   it.each([
     [
       "a refusal on the device",
-      { type: "refused", error: new UserRefusedOnDevice() },
+      { type: "refused", error: new Error("UserRefusedOnDevice") },
       "device refused",
     ],
     [

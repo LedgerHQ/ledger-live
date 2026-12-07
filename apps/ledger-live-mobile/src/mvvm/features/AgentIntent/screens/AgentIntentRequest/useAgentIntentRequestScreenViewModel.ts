@@ -3,10 +3,6 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
 import { isPendingAgentIntentStatus } from "@domain/entity-agent-intent";
-import type { IntentRequestProps } from "@features/flow-agent-intent-review";
-import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
-import { trackPage } from "@shared/analytics";
-import { ScreenName } from "~/const";
 import {
   AGENT_INTENT_PAGE,
   getReviewTracking,
@@ -15,7 +11,11 @@ import {
   trackSignCancelled,
   trackSignResult,
   type AgentIntentReviewTracking,
-} from "../../analytics/agentIntentAnalytics";
+  type IntentRequestProps,
+} from "@features/flow-agent-intent-review";
+import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
+import { trackPage } from "@shared/analytics";
+import { ScreenName } from "~/const";
 import type { AgentIntentNavigatorParamList } from "../../types";
 import {
   useAgentIntentSigningTarget,
