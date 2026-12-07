@@ -5,11 +5,11 @@
 
 Generic cloud sync networking layer for Ledger Live wallet synchronisation.
 
-Provides `CloudSyncSDK` — a protocol-agnostic client that fetches, uploads and deletes encrypted wallet state on the WalletSync atomic API, and listens for real-time push notifications via WebSocket. Encryption/decryption delegates to the caller's `TrustchainSDK` (compress → encrypt → base64 on write; reverse on read).
+Provides `CloudSyncSDK` — a protocol-agnostic client that fetches, uploads and deletes encrypted wallet state on the WalletSync atomic API, and listens for real-time push notifications via WebSocket. Encryption/decryption delegates to the `CloudSyncKey` the caller passes (compress → encrypt → base64 on write; reverse on read), and each call authenticates through the `CloudSyncAuth` it passes.
 
 Also exports `getCloudSyncApi` (low-level fetch wrapper) and `makeCipher` (standalone encrypt/decrypt helper) for callers that need finer control.
 
-Structural trustchain types (`Trustchain`, `MemberCredentials`, `TrustchainSDK`, …) are inlined here to keep `@ledgerhq/ledger-key-ring-protocol` out of this package's runtime deps.
+`CloudSyncKey` and `CloudSyncAuth` are the whole contract with the trust layer, and this package knows no trust protocol. The API is provisional. The v1 callers map their trustchain and SDK to a key and an auth with `v1CloudSyncKey` and `v1CloudSyncAuth` of `@features/platform-wallet-sync/legacy`.
 
 ## Related documentation
 

@@ -3392,6 +3392,9 @@ importers:
       '@features/platform-device-intent':
         specifier: workspace:^
         version: link:../../features/platform/device-intent
+      '@features/platform-wallet-sync':
+        specifier: workspace:^
+        version: link:../../features/platform/wallet-sync
       '@ledgerhq/agent-intent-sdk':
         specifier: 0.4.0
         version: 0.4.0
@@ -5133,6 +5136,9 @@ importers:
 
   devtools/cloud-sync:
     dependencies:
+      '@features/platform-wallet-sync':
+        specifier: workspace:^
+        version: link:../../features/platform/wallet-sync
       '@shared/cloud-sync':
         specifier: workspace:^
         version: link:../../shared/cloud-sync

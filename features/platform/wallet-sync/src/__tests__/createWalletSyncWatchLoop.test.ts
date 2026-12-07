@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CloudSyncAuth, CloudSyncKey } from "@shared/cloud-sync";
 import { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import { createWalletSyncWatchLoop } from "../createWalletSyncWatchLoop";
 import type {
@@ -14,6 +15,20 @@ type DistantState = z.infer<typeof schema>;
 
 const trustchain = { rootId: "root", walletSyncEncryptionKey: "key", applicationPath: "path" };
 const memberCredentials = { pubkey: "pub", privatekey: "priv" };
+const trustchainSdk = {
+  withAuth: jest.fn(
+    async (
+      _trustchain: unknown,
+      _credentials: unknown,
+      job: (jwt: { accessToken: string }) => unknown,
+    ) => job({ accessToken: "jwt" }),
+  ),
+  encryptUserData: jest.fn(async (_trustchain: unknown, data: Uint8Array) => data),
+  decryptUserData: jest.fn(async (_trustchain: unknown, data: Uint8Array) => data),
+};
+// What the loop hands Cloud Sync for the v1 trustchain: its key, and an auth on the member.
+const key = expect.objectContaining({ rootId: "root", path: "path" });
+const auth = expect.objectContaining({ withAuth: expect.any(Function) });
 
 function makeModule(
   overrides: Partial<CloudSyncDataManager<LocalState, Update, typeof schema>> = {},
@@ -47,7 +62,7 @@ function makeNotifications() {
 
 function makeSdk(overrides: Record<string, unknown> = {}) {
   return {
-    pull: jest.fn(async () => {}),
+    pull: jest.fn(async (_key: CloudSyncKey, _auth: CloudSyncAuth) => {}),
     push: jest.fn(async () => {}),
     destroy: jest.fn(async () => {}),
     listenNotifications: jest.fn(() => makeNotifications()),
@@ -79,6 +94,7 @@ function setup(overrides: Overrides = {}) {
   const params = {
     walletsync: makeModule(),
     walletSyncSdk: makeSdk(),
+    trustchainSdk,
     trustchain,
     memberCredentials,
     localIncrementUpdate: jest.fn(async () => {}),
@@ -139,7 +155,7 @@ describe("createWalletSyncWatchLoop", () => {
       const { walletSyncSdk, handle } = setup({ watchConfig: { initialTimeout: 50 } });
       jest.advanceTimersByTime(50);
       await flush();
-      expect(walletSyncSdk.pull).toHaveBeenCalledWith(trustchain, memberCredentials);
+      expect(walletSyncSdk.pull).toHaveBeenCalledWith(key, auth);
       handle.unsubscribe();
     });
 
@@ -282,7 +298,7 @@ describe("createWalletSyncWatchLoop", () => {
 
       jest.advanceTimersByTime(10);
       await flush();
-      expect(walletSyncSdk.push).toHaveBeenCalledWith(trustchain, memberCredentials, {
+      expect(walletSyncSdk.push).toHaveBeenCalledWith(key, auth, {
         value: "next",
       });
       handle.unsubscribe();
@@ -470,7 +486,7 @@ describe("createWalletSyncWatchLoop", () => {
         watchConfig: { notificationsEnabled: true, initialTimeout: 10_000 },
       });
 
-      expect(walletSyncSdk.listenNotifications).toHaveBeenCalledWith(trustchain, memberCredentials);
+      expect(walletSyncSdk.listenNotifications).toHaveBeenCalledWith(key, auth);
       notifications.emit();
       await flush();
       expect(walletSyncSdk.pull).toHaveBeenCalledTimes(1);
@@ -520,5 +536,38 @@ describe("createWalletSyncWatchLoop", () => {
       expect(walletSyncSdk.pull).toHaveBeenCalledTimes(2);
       handle.unsubscribe();
     });
+  });
+});
+
+describe("createWalletSyncWatchLoop v1 access", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ["setImmediate"] });
+  });
+
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  it("authenticates and encrypts through the v1 SDK on the trustchain and member", async () => {
+    const { walletSyncSdk, handle } = setup({ watchConfig: { initialTimeout: 50 } });
+    await jest.advanceTimersByTimeAsync(50);
+    const [[cloudSyncKey, cloudSyncAuth]] = walletSyncSdk.pull.mock.calls;
+    const bytes = new Uint8Array([1, 2]);
+    const job = jest.fn(async () => "done");
+
+    await cloudSyncKey.encrypt(bytes);
+    await cloudSyncKey.decrypt(bytes);
+    await cloudSyncAuth.withAuth(job, "refresh");
+
+    expect(trustchainSdk.encryptUserData).toHaveBeenCalledWith(trustchain, bytes);
+    expect(trustchainSdk.decryptUserData).toHaveBeenCalledWith(trustchain, bytes);
+    expect(trustchainSdk.withAuth).toHaveBeenCalledWith(
+      trustchain,
+      memberCredentials,
+      job,
+      "refresh",
+    );
+    handle.unsubscribe();
   });
 });

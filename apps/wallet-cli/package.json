@@ -61,6 +61,7 @@
     "@domain/entity-derivation-path": "workspace:*",
     "@domain/entity-network": "workspace:*",
     "@features/platform-currencies": "workspace:^",
+    "@features/platform-wallet-sync": "workspace:^",
     "@ledgerhq/agent-intent-sdk": "0.4.0",
     "@ledgerhq/auth": "catalog:",
     "@ledgerhq/coin-bitcoin": "workspace:^",
