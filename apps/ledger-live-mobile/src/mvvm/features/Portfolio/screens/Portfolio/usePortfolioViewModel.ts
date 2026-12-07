@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { shallowEqual } from "react-redux";
 import { useSelector } from "~/context/hooks";
 import { useFocusEffect } from "@react-navigation/native";
@@ -66,21 +66,26 @@ const usePortfolioViewModel = (navigation: {
   const refreshAccountsOrdering = useRefreshAccountsOrderingWhenIdle();
   useFocusEffect(refreshAccountsOrdering);
 
-  useEffect(() => {
-    if (!llmDatadog?.enabled) return;
-    const topChains = allAccounts.reduce<string[]>((acc, account) => {
-      const currencyName = getAccountCurrency(account).name.toLowerCase();
-      if (TOP_CHAINS.includes(currencyName)) acc.push(getAccountCurrency(account).name);
-      return acc;
-    }, []);
-    DdRum.startView(
-      PORTFOLIO_VIEW_ID,
-      ScreenName.Portfolio,
-      { topChains, featureFlags: buildFeatureFlagTags() },
-      Date.now(),
-    );
-    ddAddViewLoadingTime();
-  }, [allAccounts, llmDatadog?.enabled]);
+  const hasAddedViewLoadingTime = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!llmDatadog?.enabled) return;
+      const topChains = allAccounts.reduce<string[]>((acc, account) => {
+        const currencyName = getAccountCurrency(account).name.toLowerCase();
+        if (TOP_CHAINS.includes(currencyName)) acc.push(getAccountCurrency(account).name);
+        return acc;
+      }, []);
+      DdRum.startView(
+        PORTFOLIO_VIEW_ID,
+        ScreenName.Portfolio,
+        { topChains, featureFlags: buildFeatureFlagTags() },
+        Date.now(),
+      );
+      if (hasAddedViewLoadingTime.current) return;
+      hasAddedViewLoadingTime.current = true;
+      ddAddViewLoadingTime();
+    }, [allAccounts, llmDatadog?.enabled]),
+  );
 
   const hasTokenAccounts = useSelector(hasTokenAccountsNotBlacklistedSelector);
   const hasNonTokenAccounts = useSelector(hasNonTokenAccountsSelector);

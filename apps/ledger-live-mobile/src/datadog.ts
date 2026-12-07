@@ -207,13 +207,20 @@ export const customErrorEventMapper: (disableErrorTracking: boolean) => ErrorEve
     };
   };
 
+const ACTION_NAME_SEPARATOR = "-";
+
+const actionNameHoldsIdentifier = (name: string): boolean =>
+  [name, ...name.split(ACTION_NAME_SEPARATOR)].some(containsIdentifiers);
+
 /**
  * Custom event mapper for action events.
+ * Only elements with a `dd-action-name` prop name a tap. The SDK ignores a renamed action, so an
+ * action whose name holds an identifier is dropped.
  * @param event The ActionEvent object to map.
  * @returns The mapped ActionEvent object.
  */
 export const customActionEventMapper: ActionEventMapper = event => {
-  if (!event) return null;
+  if (!event || actionNameHoldsIdentifier(event.name)) return null;
   return {
     ...event,
     context: {
@@ -359,7 +366,7 @@ export function transactionBroadcastLogger(event: TransactionLogEvent): void {
  */
 export const viewNamePredicate: ViewNamePredicate = ({ name, params }, trackedName) => {
   // If the route is the Portfolio screen, we stop the native navigation tracking as we will manually track the view
-  if ([ScreenName.Portfolio, ScreenName.MarketList].includes(name as ScreenName)) {
+  if (name === ScreenName.Portfolio) {
     return null;
   }
   if ([ScreenName.Asset].includes(name as ScreenName) && params?.currency?.id) {

@@ -10,6 +10,7 @@ import {
 import {
   broadcastLogger,
   coinModuleCallLogger,
+  customActionEventMapper,
   customErrorEventMapper,
   customResourceEventMapper,
   initializeDatadogProvider,
@@ -17,7 +18,9 @@ import {
   scrubTrackedRequestUrls,
   stopDatadogRecording,
   transactionBroadcastLogger,
+  viewNamePredicate,
 } from "./datadog";
+import { ScreenName } from "./const";
 
 const observabilityOn = {
   includeSyncPath: true,
@@ -33,7 +36,9 @@ jest.mock("@datadog/mobile-react-native", () => ({
 }));
 
 jest.mock("@datadog/mobile-react-navigation", () => ({}));
-jest.mock("./const", () => ({ ScreenName: {} }));
+jest.mock("./const", () => ({
+  ScreenName: { Asset: "Asset", MarketList: "MarketList", Portfolio: "Portfolio" },
+}));
 jest.mock("./utils/datadogUtils", () => ({ buildFeatureFlagTags: jest.fn(() => ({})) }));
 
 describe("isDatadogRecording", () => {
@@ -134,6 +139,38 @@ describe("customErrorEventMapper", () => {
       expect.objectContaining({
         message: "Something went wrong",
       }),
+    );
+  });
+});
+
+type ActionEvent = Parameters<typeof customActionEventMapper>[0];
+
+const tapAction = (name: string): ActionEvent => ({
+  type: "TAP" as ActionEvent["type"],
+  name,
+  context: {},
+  timestampMs: 0,
+  attributes: {},
+});
+
+describe("customActionEventMapper", () => {
+  it.each([
+    [
+      "a Bitcoin account id",
+      "account-js:2:bitcoin:xpub6TestExtendedPublicKeyForUnitTests0123:native_segwit",
+    ],
+    ["a Hedera account id", "asset-detail-address-item-js:2:hedera:0.0.12345:hederaBip44"],
+    [
+      "an operation id",
+      `operation-row-js:2:ethereum:0x${"a1b2".repeat(10)}:-0x${"ab12".repeat(16)}-OUT`,
+    ],
+  ])("drops a tap named after %s", (_, name) => {
+    expect(customActionEventMapper(tapAction(name))).toBeNull();
+  });
+
+  it("keeps a tap with a static name", () => {
+    expect(customActionEventMapper(tapAction("portfolio-receive-button"))).toEqual(
+      expect.objectContaining({ name: "portfolio-receive-button" }),
     );
   });
 });
@@ -536,5 +573,25 @@ describe("under the Datadog SDK resource tracking", () => {
       { [DROP_RESOURCE]: true },
       expect.any(Number),
     );
+  });
+});
+
+describe("viewNamePredicate", () => {
+  const route = (name: string, params?: object) => ({ key: `${name}-key`, name, params });
+
+  it("names a screen after its route", () => {
+    expect(viewNamePredicate(route(ScreenName.MarketList), ScreenName.MarketList)).toBe(
+      ScreenName.MarketList,
+    );
+  });
+
+  it("leaves the Portfolio view to its manual tracking", () => {
+    expect(viewNamePredicate(route(ScreenName.Portfolio), ScreenName.Portfolio)).toBeNull();
+  });
+
+  it("appends the currency id to the Asset view", () => {
+    expect(
+      viewNamePredicate(route(ScreenName.Asset, { currency: { id: "bitcoin" } }), ScreenName.Asset),
+    ).toBe(`${ScreenName.Asset}/bitcoin`);
   });
 });
