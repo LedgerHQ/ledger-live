@@ -82,14 +82,16 @@ function toBlockTransaction(extrinsic: SignedExtrinsic): BlockTransaction {
   };
 }
 
+export type AssetFees = { asset: unknown; amount: bigint };
+
 type Fees = {
   fees: bigint;
   feesPayer: string;
-  assetFees?: { asset: unknown; amount: bigint };
+  assetFees?: AssetFees;
 };
 
 function toFees(extrinsic: SignedExtrinsic): Fees {
-  const feePaid = extrinsic.events.find(isPalletMethod("transactionPayment", "TransactionFeePaid"));
+  const feePaid = extrinsic.events.find(isTransactionFeePaid);
   if (feePaid) {
     const [feesPayer, actualFee] = stringValues(feePaid, 2);
     return { fees: BigInt(actualFee), feesPayer };
@@ -97,19 +99,13 @@ function toFees(extrinsic: SignedExtrinsic): Fees {
 
   const assetFeePaid = extrinsic.events.find(isAssetTxFeePaid);
   if (assetFeePaid) {
-    const [feesPayer, actualFee] = stringValues(assetFeePaid, 2);
-    const asset = assetFeePaid.data[3];
-    if (!isLocation(asset)) {
-      throw new TypeError(
-        `Unexpected asset of the fees of extrinsic ${extrinsic.hash}: ${JSON.stringify(asset)}`,
-      );
-    }
+    const { feesPayer, amount, asset } = readAssetTxFeePaid(extrinsic.hash, assetFeePaid);
     // The signer can name the native asset, which debits the native balance
     if (isNativeLocation(asset)) {
-      return { fees: BigInt(actualFee), feesPayer };
+      return { fees: amount, feesPayer };
     }
     // Asset Hub lets the signer pay fees in another asset, leaving the native balance untouched
-    return { fees: 0n, feesPayer, assetFees: { asset, amount: BigInt(actualFee) } };
+    return { fees: 0n, feesPayer, assetFees: { asset, amount } };
   }
 
   // Older runtimes emit no TransactionFeePaid event
@@ -127,6 +123,32 @@ function toFees(extrinsic: SignedExtrinsic): Fees {
     throw new Error(`Polkadot extrinsic ${extrinsic.hash} pays fees but reports none`);
   }
   return { fees: BigInt(partialFee) + tip, feesPayer };
+}
+
+export function toAssetFees(extrinsic: SidecarExtrinsic): AssetFees | undefined {
+  if (extrinsic.events.some(isTransactionFeePaid)) {
+    return undefined;
+  }
+  const assetFeePaid = extrinsic.events.find(isAssetTxFeePaid);
+  if (!assetFeePaid) {
+    return undefined;
+  }
+  const { amount, asset } = readAssetTxFeePaid(extrinsic.hash, assetFeePaid);
+  return isNativeLocation(asset) ? undefined : { asset, amount };
+}
+
+function readAssetTxFeePaid(
+  extrinsicHash: string,
+  event: SidecarEvent,
+): { feesPayer: string; amount: bigint; asset: Location } {
+  const [feesPayer, actualFee] = stringValues(event, 2);
+  const asset = event.data[3];
+  if (!isLocation(asset)) {
+    throw new TypeError(
+      `Unexpected asset of the fees of extrinsic ${extrinsicHash}: ${JSON.stringify(asset)}`,
+    );
+  }
+  return { feesPayer, amount: BigInt(actualFee), asset };
 }
 
 function toTransferOperations(event: SidecarEvent): BlockOperation[] {
@@ -166,6 +188,9 @@ const isLocation = (value: unknown): value is Location =>
 // The relay chain's token, as the Sidecar writes it: { parents: "1", interior: { here: null } }
 const isNativeLocation = (location: Location): boolean =>
   String(location.parents) === "1" && "here" in location.interior;
+
+const isTransactionFeePaid = (event: SidecarEvent): boolean =>
+  isPalletMethod("transactionPayment", "TransactionFeePaid")(event);
 
 const isAssetTxFeePaid = (event: SidecarEvent): boolean =>
   isPalletMethod("assetTxPayment", "AssetTxFeePaid")(event) ||
