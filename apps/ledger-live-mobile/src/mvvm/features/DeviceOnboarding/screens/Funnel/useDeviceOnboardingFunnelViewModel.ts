@@ -181,6 +181,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     navigation,
     onboarding,
     trackAbort: trackAnyAbort,
+    trackDone: trackUnseededDone,
     confirmsQuit,
     unseeded,
     seedPath,
