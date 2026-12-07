@@ -44,7 +44,7 @@ export type DeviceContextInitializerComponent<
   connectionResult: DeviceConnectionResult;
   deviceInitializationInput: InitInput;
   onContextInitialized: (context: DeviceExtractedContext) => void;
-  onDeviceDisconnected: () => void;
+  onDeviceDisconnected: (error: unknown) => void;
   /** Dependencies of the initializer (e.g. injected in tests). Lifecycle events are callback props, not config fields. */
   config?: InitializerConfig;
   /** Call to request the executor to close (forwards to `DeviceIntentExecutorProps.onUserCancel`). */
@@ -119,7 +119,7 @@ export interface ExecutorPlatformConfiguration<InitInput = void, InitializerConf
  */
 export type ExecutorState =
   | { type: "connectingDevice" }
-  | { type: "deviceDisconnected"; device: ConnectedDevice }
+  | { type: "deviceDisconnected"; device: ConnectedDevice; error?: unknown }
   | {
       type: "initializingDeviceContext";
       connectionResult: DeviceConnectionResult;

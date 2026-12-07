@@ -225,7 +225,9 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
 
       // WHEN
       act(() => {
-        inPhase(result.current, "deviceInitialization").onDeviceDisconnected();
+        inPhase(result.current, "deviceInitialization").onDeviceDisconnected({
+          _tag: "SendApduEmptyResponseError",
+        });
       });
 
       // THEN

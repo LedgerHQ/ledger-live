@@ -244,25 +244,24 @@ describe("useContextInitializerViewModel", () => {
     );
   });
 
-  it("GIVEN a final error caused by a disconnection, WHEN the use case emits it, THEN it should report the disconnection to the executor and not show the error", () => {
+  it("GIVEN a final error caused by a disconnection, WHEN the use case emits it, THEN it should report the disconnection with its error to the executor and not show the error", () => {
     // GIVEN
     const subject = setupObservable();
     const { result, onDeviceDisconnected } = renderViewModel();
+    const disconnectionError = {
+      _tag: "SecureChannelError",
+      originalError: { _tag: "DeviceDisconnectedWhileSendingError" },
+    };
     mockReportFailure.mockClear();
 
     // WHEN
     act(() => {
-      subject.next({
-        type: FinalStateType.Error,
-        error: {
-          _tag: "SecureChannelError",
-          originalError: { _tag: "DeviceDisconnectedWhileSendingError" },
-        },
-      });
+      subject.next({ type: FinalStateType.Error, error: disconnectionError });
     });
 
     // THEN
     expect(onDeviceDisconnected).toHaveBeenCalledTimes(1);
+    expect(onDeviceDisconnected).toHaveBeenCalledWith(disconnectionError);
     expect(result.current.state).toEqual({ type: LoadingStateType.Loading });
     expect(mockReportFailure).not.toHaveBeenCalled();
   });
