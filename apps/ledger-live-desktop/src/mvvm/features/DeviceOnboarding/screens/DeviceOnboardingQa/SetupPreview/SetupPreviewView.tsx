@@ -1,12 +1,18 @@
 import React from "react";
-import { Button } from "@ledgerhq/lumen-ui-react";
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemText,
+  SelectList,
+  SelectTrigger,
+} from "@ledgerhq/lumen-ui-react";
 import { DeviceOnboardingFlowPortsProvider } from "@features/flow-device-onboarding";
 import { SetupScreen } from "@features/flow-device-onboarding/web";
 import { PREVIEW_COPY } from "./copy";
 import { previewPorts } from "./previewPorts";
 import type { SetupPreviewOption, SetupPreviewViewProps } from "./types";
-
-const SELECT_CLASS_NAME = "body-2 rounded-md border border-muted bg-surface p-8 text-base";
 
 function SelectRow<TValue extends string>({
   label,
@@ -20,23 +26,25 @@ function SelectRow<TValue extends string>({
   onChange: (value: TValue) => void;
 }>) {
   return (
-    <label className="flex flex-col gap-4">
-      <span className="body-3 text-muted">{label}</span>
-      <select
-        className={SELECT_CLASS_NAME}
-        value={value}
-        onChange={event => {
-          const next = options.find(option => option.value === event.target.value);
-          if (next) onChange(next.value);
-        }}
-      >
-        {options.map(option => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      items={[...options]}
+      value={value}
+      onValueChange={next => {
+        const picked = options.find(option => option.value === next);
+        if (picked) onChange(picked.value);
+      }}
+    >
+      <SelectTrigger label={label} aria-label={label} />
+      <SelectContent>
+        <SelectList
+          renderItem={item => (
+            <SelectItem key={item.value} value={item.value}>
+              <SelectItemText>{item.label}</SelectItemText>
+            </SelectItem>
+          )}
+        />
+      </SelectContent>
+    </Select>
   );
 }
 
