@@ -30,6 +30,11 @@ import { lldRTKApiReducers, LLDRTKApiState } from "./rtkQueryApi";
 import { accountAliasSlice, type AccountAliasState } from "@domain/entity-account-alias";
 import { identitiesSlice, type IdentitiesState } from "@domain/entity-client-identity";
 import { predictionsSlice, type PredictionsState } from "@domain/entity-predictions";
+import settingsSecurity, {
+  settingsSecurityInitialState,
+  type SettingsSecurityState,
+} from "@domain/entity-settings-security";
+import { restoreDebugSettings } from "../actions/debugSettings";
 import { supportedFiatsSlice, type SupportedFiatsState } from "@domain/entity-currency-fiat";
 import { contactsSlice, type ContactsState } from "@domain/entity-contact";
 import { deviceOsUpdateSlice, type DeviceOsUpdateState } from "@domain/entity-device-os-update";
@@ -125,6 +130,7 @@ export type State = LLDRTKApiState & {
   postOnboarding: PostOnboardingState;
   predictions: PredictionsState;
   settings: SettingsState;
+  settingsSecurity: SettingsSecurityState;
   trustchain: TrustchainStore;
   UI: UIState;
   wallet: WalletState;
@@ -180,6 +186,10 @@ const appReducer = combineReducers({
   modularDialog,
   sendFlow,
   settings,
+  settingsSecurity: (state: SettingsSecurityState | undefined, action: UnknownAction) =>
+    restoreDebugSettings.match(action)
+      ? settingsSecurityInitialState
+      : settingsSecurity(state, action),
   UI,
   onboarding,
   postOnboarding,

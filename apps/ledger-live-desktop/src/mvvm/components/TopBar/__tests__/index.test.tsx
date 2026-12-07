@@ -32,10 +32,10 @@ describe("TopBar", () => {
       notificationsCards: [],
     },
     settings: {
-      discreetMode: false,
       devicesModelList: [],
       anonymousUserNotifications: {},
     },
+    settingsSecurity: { hideBalance: false },
     ...overrides,
   });
 
@@ -80,13 +80,13 @@ describe("TopBar", () => {
 
       const discreetButton = screen.getByTestId("topbar-action-button-discreet");
       expect(discreetButton).toBeVisible();
-      expect(store.getState().settings.discreetMode).toBe(false);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(false);
 
       await user.click(discreetButton);
-      expect(store.getState().settings.discreetMode).toBe(true);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(true);
 
       await user.click(discreetButton);
-      expect(store.getState().settings.discreetMode).toBe(false);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(false);
     });
   });
 });

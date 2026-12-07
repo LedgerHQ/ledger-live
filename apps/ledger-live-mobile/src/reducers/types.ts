@@ -1,3 +1,4 @@
+import type { SettingsSecurityState } from "@domain/entity-settings-security";
 import type { Account, DeviceInfo, DeviceModelInfo, PortfolioRange } from "@ledgerhq/types-live";
 import type { FeatureFlagsState } from "@shared/feature-flags";
 import type { LiveConfigOverridesState } from "@shared/live-config-overrides";
@@ -296,7 +297,6 @@ export type SettingsState = {
   osTheme: string | null | undefined;
   dismissedDynamicCards: string[];
   // number is the legacy type from LLM V2
-  discreetMode: boolean;
   language: string;
   languageIsSetByUser: boolean;
   locale: string;
@@ -330,7 +330,6 @@ export type SettingsState = {
   dismissedContentCards: { [id: string]: number };
   starredMarketCoins: string[];
   fromLedgerSyncOnboarding: boolean;
-  mevProtection: boolean;
   hasDismissedContactsFeatureIntroduction: boolean;
   productTourCompleted: boolean;
   hasSeenQ2WalletV4Tour: boolean;
@@ -511,6 +510,7 @@ export type State = LLMRTKApiState & {
   payCardLoginIntro: PayCardLoginIntroState;
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: SettingsState;
+  settingsSecurity: SettingsSecurityState;
   toasts: ToastState;
   trustchain: TrustchainStore;
   wallet: WalletState;

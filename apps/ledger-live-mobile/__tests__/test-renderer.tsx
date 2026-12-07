@@ -47,6 +47,7 @@ import { INITIAL_STATE as REBORN_BUY_DEVICE_DRAWER_INITIAL_STATE } from "~/reduc
 import { INITIAL_STATE as TRANSFER_DRAWER_INITIAL_STATE } from "~/reducers/transferDrawer";
 import { deviceOsUpdateInitialState } from "@domain/entity-device-os-update";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/reducers/settings";
+import { settingsSecurityInitialState } from "@domain/entity-settings-security";
 import { INITIAL_STATE as TOASTS_INITIAL_STATE } from "~/reducers/toast";
 import { State } from "~/reducers/types";
 import { INITIAL_STATE as WALLET_CONNECT_INITIAL_STATE } from "~/reducers/walletconnect";
@@ -102,6 +103,7 @@ const INITIAL_STATE: State = {
   payCardFeatureTour: payCardFeatureTourInitialState,
   receiveVerifyHint: receiveVerifyHintInitialState,
   settings: SETTINGS_INITIAL_STATE,
+  settingsSecurity: settingsSecurityInitialState,
   toasts: TOASTS_INITIAL_STATE,
   trustchain: TRUSTCHAIN_INITIAL_STATE,
   wallet: WALLET_INITIAL_STATE,

@@ -8,13 +8,17 @@ import { useDispatch, useSelector } from "~/context/hooks";
 import type { State } from "~/reducers/types";
 import logger from "~/logger";
 import { leaveAppFor } from "LLM/features/AppLock/adapters/appVisibility";
+import { restoreSectionsFromState } from "LLM/features/Settings/persistence/savedSettingsSections";
 
 export function useApplicationStateAdapter() {
   const state = useSelector(s => s);
   const dispatch = useDispatch();
 
   const onConfirm = useCallback(
-    (next: StateTree) => dispatch(dangerouslyOverrideState(next as State)),
+    (next: StateTree) => {
+      dispatch(dangerouslyOverrideState(next as State));
+      restoreSectionsFromState(next as Partial<State>).forEach(action => dispatch(action));
+    },
     [dispatch],
   );
 

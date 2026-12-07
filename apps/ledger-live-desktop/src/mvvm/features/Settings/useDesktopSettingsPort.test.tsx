@@ -20,12 +20,20 @@ import {
   sharePersonalizedRecommendationsSelector,
 } from "~/renderer/reducers/settings";
 import { walletSyncDrawerVisibilitySelector } from "~/renderer/reducers/walletSync";
+import {
+  restoreSettingsSecurity,
+  type SettingsSecurityState,
+} from "@domain/entity-settings-security";
 import { useDesktopSettingsPort } from "./useDesktopSettingsPort";
 
-function renderPort(settings: Parameters<typeof saveSettings>[0] = {}) {
+function renderPort(
+  settings: Parameters<typeof saveSettings>[0] = {},
+  security: Partial<SettingsSecurityState> = {},
+) {
   const hook = renderHook(() => useDesktopSettingsPort());
   act(() => {
     hook.store.dispatch(saveSettings(settings));
+    hook.store.dispatch(restoreSettingsSecurity(security));
   });
   return hook;
 }
@@ -152,11 +160,10 @@ describe("useDesktopSettingsPort", () => {
 
 describe("useDesktopSettingsPort, Security section", () => {
   it("reads the Security values from the legacy store", () => {
-    const { result } = renderPort({
-      discreetMode: true,
-      mevProtection: false,
-      autoLockTimeout: 30,
-    });
+    const { result } = renderPort(
+      {},
+      { hideBalance: true, mevProtection: false, autoLockTimeout: 30 },
+    );
 
     expect(result.current.values).toMatchObject({
       hideBalance: true,
@@ -180,13 +187,13 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("keeps the General values next to the Security ones", () => {
-    const { result } = renderPort({ theme: "dark", discreetMode: true });
+    const { result } = renderPort({ theme: "dark" }, { hideBalance: true });
 
     expect(result.current.values).toMatchObject({ theme: "dark", hideBalance: true });
   });
 
   it("stores a hide balance change as the legacy discreet mode", () => {
-    const { result, store } = renderPort({ discreetMode: false });
+    const { result, store } = renderPort({}, { hideBalance: false });
 
     act(() => {
       result.current.setValue({ key: "hideBalance", value: true });
@@ -196,7 +203,7 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("stores a MEV protection change like the legacy toggle", () => {
-    const { result, store } = renderPort({ mevProtection: true });
+    const { result, store } = renderPort({}, { mevProtection: true });
 
     act(() => {
       result.current.setValue({ key: "mevProtection", value: false });
@@ -206,7 +213,7 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("stores an auto-lock timeout change", () => {
-    const { result, store } = renderPort({ autoLockTimeout: 10 });
+    const { result, store } = renderPort({}, { autoLockTimeout: 10 });
 
     act(() => {
       result.current.setValue({ key: "autoLockTimeout", value: -1 });
@@ -226,7 +233,7 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("shows a change made elsewhere in the app, as the legacy screens make it", () => {
-    const { result, store } = renderPort({ discreetMode: false, mevProtection: true });
+    const { result, store } = renderPort({}, { hideBalance: false, mevProtection: true });
 
     act(() => {
       store.dispatch(setDiscreetMode(true));
@@ -415,7 +422,7 @@ describe("useDesktopSettingsPort, Privacy section", () => {
   });
 
   it("does not touch the Security settings when a consent changes", () => {
-    const { result, store } = renderPort({ discreetMode: false });
+    const { result, store } = renderPort({}, { hideBalance: false });
 
     act(() => {
       result.current.setValue({ key: "bugReports", value: false });

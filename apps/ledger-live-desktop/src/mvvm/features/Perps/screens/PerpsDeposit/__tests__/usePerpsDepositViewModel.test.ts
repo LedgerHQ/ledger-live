@@ -138,7 +138,8 @@ function renderViewModel(
     {
       initialState: {
         accounts,
-        settings: { discreetMode },
+        settings: {},
+        settingsSecurity: { hideBalance: discreetMode },
         featureFlags: {
           ...FEATURE_FLAGS_INITIAL_STATE,
           overrides: { ...FEATURE_FLAGS_INITIAL_STATE.overrides, ...flags },

@@ -280,8 +280,8 @@ describe("PortfolioView", () => {
           accounts: [BTC_ACCOUNT],
           settings: {
             ...AFTER_ONBOARDING_STATE,
-            discreetMode: true,
           },
+          settingsSecurity: { hideBalance: true },
         },
       });
 
@@ -296,8 +296,8 @@ describe("PortfolioView", () => {
           accounts: [BTC_ACCOUNT],
           settings: {
             ...AFTER_ONBOARDING_STATE,
-            discreetMode: false,
           },
+          settingsSecurity: { hideBalance: false },
         },
       });
 

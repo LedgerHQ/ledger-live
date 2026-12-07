@@ -1,3 +1,4 @@
+import { settingsSecurityInitialState } from "@domain/entity-settings-security";
 import { renderHook, act } from "tests/testSetup";
 import { AccountIdSchema } from "@domain/entity-account";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -17,11 +18,12 @@ const ETH_ACCOUNT = genAccount("history-export-eth", {
   operationsSize: 1,
 });
 
-function renderPort(settings = {}) {
+function renderPort(hideBalance = false) {
   return renderHook(() => useHistoryExportPort(), {
     initialState: {
       accounts: [BTC_ACCOUNT, ETH_ACCOUNT],
-      settings: { ...AFTER_ONBOARDING_STATE, ...settings },
+      settings: AFTER_ONBOARDING_STATE,
+      settingsSecurity: { ...settingsSecurityInitialState, hideBalance },
     },
   });
 }
@@ -44,7 +46,7 @@ describe("useHistoryExportPort", () => {
   });
 
   it("hides the balances in discreet mode", () => {
-    const { result } = renderPort({ discreetMode: true });
+    const { result } = renderPort(true);
 
     expect(result.current.accounts[0].formattedBalance).toContain("***");
   });
