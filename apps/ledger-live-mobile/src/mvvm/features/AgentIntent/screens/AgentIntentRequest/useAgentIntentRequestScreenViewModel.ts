@@ -31,6 +31,7 @@ export type AgentIntentRequestScreenViewModel = Readonly<{
   request: IntentRequestProps;
   tracking: AgentIntentReviewTracking | undefined;
   signDrawer: SignDrawer | null;
+  onSignOpened: () => void;
   onSignFinish: (result: AgentIntentSignIntentResult) => void;
   onSignInitializationFailed: () => void;
   onSignCancel: () => void;
@@ -62,13 +63,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
 
   const onReview = useCallback(() => {
     if (!signableTarget) return;
-    if (tracking) {
-      trackReviewClicked(tracking);
-      void trackPage({
-        category: AGENT_INTENT_PAGE.approval,
-        props: { intent: tracking.properties.intent },
-      });
-    }
+    if (tracking) trackReviewClicked(tracking);
     isSubmittedRef.current = false;
     isSigningRef.current = true;
     setSignDrawer({ target: signableTarget, isOpen: true });
@@ -110,6 +105,14 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     [closeSignDrawer, tracking],
   );
 
+  const onSignOpened = useCallback(() => {
+    if (!tracking) return;
+    void trackPage({
+      category: AGENT_INTENT_PAGE.approval,
+      props: { intent: tracking.properties.intent },
+    });
+  }, [tracking]);
+
   const onSignInitializationFailed = useCallback(() => setSignDrawer(null), []);
 
   const onSignDismissed = useCallback(() => {
@@ -121,6 +124,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     request: { intentId, onTitleChange, onReview, onReject, trackUsdRates },
     tracking,
     signDrawer,
+    onSignOpened,
     onSignFinish,
     onSignInitializationFailed,
     onSignCancel,

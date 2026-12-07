@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import type { AgentIntentId } from "@domain/entity-agent-intent";
 import {
@@ -18,6 +18,7 @@ type Props = Readonly<{
   intentId: AgentIntentId;
   target: AgentIntentSigningTarget;
   isOpen: boolean;
+  onOpened: () => void;
   onFinish: (result: AgentIntentSignIntentResult) => void;
   onInitializationFailed: () => void;
   onCancel: () => void;
@@ -31,6 +32,7 @@ export function AgentIntentSignDrawer({
   intentId,
   target,
   isOpen,
+  onOpened,
   onFinish,
   onInitializationFailed,
   onCancel,
@@ -51,6 +53,13 @@ export function AgentIntentSignDrawer({
       onInitializationFailed,
       onCancel,
     });
+
+  const hasOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!deviceInitializationInput || hasOpenedRef.current) return;
+    hasOpenedRef.current = true;
+    onOpened();
+  }, [deviceInitializationInput, onOpened]);
 
   if (!deviceInitializationInput) return null;
 
