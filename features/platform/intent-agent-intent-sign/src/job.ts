@@ -14,6 +14,7 @@ import type {
   AgentIntentSignIntentJobState,
   AgentIntentSignIntentResult,
   AgentIntentSignSession,
+  AgentIntentSignStage,
 } from "./types";
 
 export const SOLANA_CRAFT_LIFETIME_MS = 45_000;
@@ -105,6 +106,7 @@ export const agentIntentSignIntentJob: Job<
     const session: AgentIntentSignSession = { dmk, sessionId, connectedDevice };
     const { derivationPath, signer, requests, submission } = input;
     const controller = new AbortController();
+    let stage: AgentIntentSignStage = "craft";
 
     const ensureRunning = () => {
       if (subscriber.closed) throw new JobTornDown();
@@ -174,7 +176,6 @@ export const agentIntentSignIntentJob: Job<
 
     const wasSubmittedDespiteError = async (error: unknown): Promise<boolean> => {
       if (!mayHaveReachedTheBff(error)) return false;
-      ensureRunning();
       const status = await withTimeout(requests.readStatus()).catch(() => null);
       return status !== null && SUBMITTED_STATUSES.has(status);
     };
@@ -192,9 +193,11 @@ export const agentIntentSignIntentJob: Job<
     };
 
     const signAndSubmit = async (isRetry: boolean): Promise<void> => {
+      stage = "craft";
       emit({ type: "crafting" });
       const crafted = await craft();
       const craftedAt = Date.now();
+      stage = "sign";
       const signature = await sign(crafted);
       const isExpired =
         signer.family === "solana" && Date.now() - craftedAt > SOLANA_CRAFT_LIFETIME_MS;
@@ -205,6 +208,7 @@ export const agentIntentSignIntentJob: Job<
       }
       if (isExpired) return signAndSubmit(true);
 
+      stage = "submit";
       emit({ type: "submitting" });
       const request = submitSignature(signature, crafted.revision);
       submission.inFlight = request;
@@ -252,7 +256,7 @@ export const agentIntentSignIntentJob: Job<
         subscriber.next({ type: "refused" });
       } else {
         const failure = toError(error);
-        onResult({ type: "failed", error: failure });
+        onResult({ type: "failed", error: failure, stage });
         subscriber.next({ type: "error", error: failure });
       }
       subscriber.complete();
