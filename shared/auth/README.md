@@ -80,11 +80,16 @@ const store = configureStore({
         createAuthProvider: getState =>
           new AuthSDK(authConfig, {
             provider: new LkrpIdentityProvider(() => getState().trustchain),
+            fetch: (input, init) => globalThis.fetch(input, init),
           }),
       }),
     ),
 });
 ```
+
+Pass `fetch` as a function that calls `globalThis.fetch`: `AuthSDK` calls its fetch as a
+method, and a browser's `fetch` (Electron's renderer included) throws "Illegal invocation"
+when it is called on another object.
 
 Its place in the chain does not matter, but adding it before the app's own middlewares
 keeps the provider request, dispatched before every authenticated request, out of
@@ -107,7 +112,11 @@ const OTHER_REALM_AUTH = "other-realm";
 createAuthMiddleware<State>({
   key: OTHER_REALM_AUTH,
   isFeatureEnabled: state => isOtherRealmAuthEnabled(state),
-  createAuthProvider: () => new AuthSDK(otherRealmConfig, { provider: otherRealmIdentity }),
+  createAuthProvider: () =>
+    new AuthSDK(otherRealmConfig, {
+      provider: otherRealmIdentity,
+      fetch: (input, init) => globalThis.fetch(input, init),
+    }),
 });
 
 const otherRealmApi = createApi({

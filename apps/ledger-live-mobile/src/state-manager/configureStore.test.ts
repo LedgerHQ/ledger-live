@@ -92,7 +92,7 @@ describe("mobile store", () => {
       expect(endpoints.keycloakAuth).not.toHaveBeenCalled();
     });
 
-    it("should authenticate with attestation when trustchain store has a root id", async () => {
+    function mockLogin() {
       endpoints.keycloakAuth.mockImplementation(() =>
         HttpResponse.json({ tlv: CHALLENGE.tlv, json: CHALLENGE.json }),
       );
@@ -103,7 +103,9 @@ describe("mobile store", () => {
       endpoints.tokenExchange.mockImplementation(() =>
         HttpResponse.json({ access_token: KEYCLOAK_JWT, token_type: "Bearer" }),
       );
+    }
 
+    function loadAuthenticatingStore() {
       const { store } = require("./configureStore");
       store.dispatch(setOverride({ key: "lwmAuth", value: { enabled: true } }));
       store.dispatch(
@@ -116,6 +118,35 @@ describe("mobile store", () => {
           memberCredentials: MEMBER_CREDENTIALS,
         }),
       );
+      return store;
+    }
+
+    it("should authenticate when fetch must be called on the global object", async () => {
+      mockLogin();
+      const nodeFetch = globalThis.fetch;
+      globalThis.fetch = function (this: unknown, ...args: Parameters<typeof fetch>) {
+        if (this !== undefined && this !== globalThis) {
+          return Promise.reject(new TypeError("Illegal invocation"));
+        }
+        return nodeFetch(...args);
+      } as typeof fetch;
+      try {
+        const store = loadAuthenticatingStore();
+
+        await getAuthProvider(store.dispatch).withToken({ queryFn });
+      } finally {
+        globalThis.fetch = nodeFetch;
+      }
+
+      expect(queryFn).toHaveBeenCalledWith(
+        expect.objectContaining({ accessToken: KEYCLOAK_JWT, tokenType: "Bearer" }),
+      );
+      expect(queryFn).toHaveBeenCalledTimes(1);
+    });
+
+    it("should authenticate with attestation when trustchain store has a root id", async () => {
+      mockLogin();
+      const store = loadAuthenticatingStore();
 
       await getAuthProvider(store.dispatch).withToken({
         queryFn,

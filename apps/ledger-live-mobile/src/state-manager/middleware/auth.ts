@@ -25,6 +25,8 @@ export function createMobileAuthMiddleware({
         {
           provider: new LkrpIdentityProvider((): TrustchainStore => getState().trustchain),
           createPkcePair: createPkcePairWithExpoCrypto,
+          // AuthSDK calls its fetch as a method; call the global one on globalThis, as the desktop must
+          fetch: (input, init) => globalThis.fetch(input, init),
         },
       ),
   });

@@ -21,7 +21,11 @@ export function createDesktopAuthMiddleware({
     createAuthProvider: getState =>
       new AuthSDK(
         { clientId: keycloakClientId, keycloakBaseUrl, keycloakRealm, disablePkce: true },
-        { provider: new LkrpIdentityProvider((): TrustchainStore => getState().trustchain) },
+        {
+          provider: new LkrpIdentityProvider((): TrustchainStore => getState().trustchain),
+          // AuthSDK calls its fetch as a method, which the renderer's fetch refuses ("Illegal invocation")
+          fetch: (input, init) => globalThis.fetch(input, init),
+        },
       ),
   });
 }

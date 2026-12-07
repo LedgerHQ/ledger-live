@@ -106,7 +106,7 @@ describe("customCreateStore", () => {
       expect(endpoints.keycloakAuth).not.toHaveBeenCalled();
     });
 
-    it("should authenticate with attestation when trustchain store has a root id", async () => {
+    function mockLogin() {
       endpoints.keycloakAuth.mockReturnValue(
         HttpResponse.json({ tlv: CHALLENGE.tlv, json: CHALLENGE.json }),
       );
@@ -117,7 +117,9 @@ describe("customCreateStore", () => {
       endpoints.tokenExchange.mockReturnValue(
         HttpResponse.json({ access_token: KEYCLOAK_JWT, token_type: "Bearer" }),
       );
+    }
 
+    function createAuthenticatingStore() {
       const store = customCreateStore({ fetchRemoteFlags: null });
       store.dispatch(setOverride({ key: "lwdAuth", value: { enabled: true } }));
       store.dispatch(
@@ -130,6 +132,35 @@ describe("customCreateStore", () => {
           memberCredentials: MEMBER_CREDENTIALS,
         }),
       );
+      return store;
+    }
+
+    it("should authenticate when fetch must be called on the global object, as in the renderer", async () => {
+      mockLogin();
+      const nodeFetch = globalThis.fetch;
+      globalThis.fetch = function (this: unknown, ...args: Parameters<typeof fetch>) {
+        if (this !== undefined && this !== globalThis) {
+          return Promise.reject(new TypeError("Illegal invocation"));
+        }
+        return nodeFetch(...args);
+      } as typeof fetch;
+      try {
+        const store = createAuthenticatingStore();
+
+        await getAuthProvider(store.dispatch).withToken({ queryFn });
+      } finally {
+        globalThis.fetch = nodeFetch;
+      }
+
+      expect(queryFn).toHaveBeenCalledWith(
+        expect.objectContaining({ accessToken: KEYCLOAK_JWT, tokenType: "Bearer" }),
+      );
+      expect(queryFn).toHaveBeenCalledTimes(1);
+    });
+
+    it("should authenticate with attestation when trustchain store has a root id", async () => {
+      mockLogin();
+      const store = createAuthenticatingStore();
 
       await getAuthProvider(store.dispatch).withToken({ queryFn });
 
