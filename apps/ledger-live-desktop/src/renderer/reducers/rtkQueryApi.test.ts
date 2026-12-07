@@ -4,6 +4,7 @@ import { aleoApi } from "@ledgerhq/live-common/families/aleo/state-manager/api";
 import { hederaApi } from "@ledgerhq/live-common/families/hedera/state-manager/api";
 import { xrpApi } from "@ledgerhq/live-common/families/xrp/state-manager/api";
 import {
+  agentIntentApi,
   calApi,
   cardApi,
   coinMarketCapApi,
@@ -15,7 +16,9 @@ import {
   pushDevicesApi,
   swapApi,
 } from "@shared/api-services";
-import { applyLldRTKApiMiddlewares, lldRTKApiReducers } from "./rtkQueryApi";
+import { applyLldRTKApiMiddlewares, createApiServices, lldRTKApiReducers } from "./rtkQueryApi";
+
+const AGENT_INTENT_BFF_URL = "https://bff.agent-intent.test";
 
 /**
  * The registry keys itself off each api's `reducerPath`, so a wrong import, a duplicated backend or a
@@ -26,6 +29,7 @@ import { applyLldRTKApiMiddlewares, lldRTKApiReducers } from "./rtkQueryApi";
  * matching `@domain/api-*` use-case packages, which the view-models import directly.
  */
 const EXPECTED_REDUCER_PATHS = [
+  "agentIntentApi",
   "aleoApi",
   "assetsDataApi",
   "calApi",
@@ -43,6 +47,7 @@ const EXPECTED_REDUCER_PATHS = [
 ] as const;
 
 const EXPECTED_APIS = [
+  agentIntentApi,
   aleoApi,
   dadaApi,
   calApi,
@@ -92,7 +97,7 @@ describe("applyLldRTKApiMiddlewares", () => {
   });
 });
 
-describe("apiServices", () => {
+describe("createApiServices", () => {
   it("reads no app config before createExtra runs", () => {
     jest.isolateModules(() => {
       // Some legacy apis read their URL at import; none of them is one of `apiServices`.
@@ -114,9 +119,19 @@ describe("apiServices", () => {
       expect(() => {
         module = require("./rtkQueryApi");
       }).not.toThrow();
-      expect(() => module?.apiServices.createExtra({ ledgerClientVersion: "1.0.0" })).toThrow(
-        'getEnv("CAL_SERVICE_URL") was called',
-      );
+      expect(() =>
+        module
+          ?.createApiServices({ agentIntentBffUrl: AGENT_INTENT_BFF_URL })
+          .createExtra({ ledgerClientVersion: "1.0.0" }),
+      ).toThrow('getEnv("CAL_SERVICE_URL") was called');
     });
+  });
+
+  it("gives the Agent Intent service the BFF URL of the app config", () => {
+    const extra = createApiServices({ agentIntentBffUrl: AGENT_INTENT_BFF_URL }).createExtra({
+      ledgerClientVersion: "1.0.0",
+    });
+
+    expect(Reflect.get(extra, "getAgentIntentBffUrl")()).toBe(AGENT_INTENT_BFF_URL);
   });
 });
