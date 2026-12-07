@@ -78,6 +78,12 @@
     "ticket": "LIVE-40925"
   },
   {
+    "path": "libs/ledger-live-common/src/wallet-api/StakeDeposit/",
+    "reason": "Stake deposit estimate Wallet API call until the feature platform serves the custom handlers",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-38740"
+  },
+  {
     "path": "libs/ledger-live-common/src/wallet-api/converters.ts",
     "reason": "Wallet API server core until it moves to the feature platform",
     "target": "@features/platform-wallet-api-server",
