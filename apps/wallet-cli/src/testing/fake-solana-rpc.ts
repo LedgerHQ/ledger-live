@@ -1,7 +1,7 @@
 import type { Route } from "./mock-server";
 
 const STAKE_PROGRAM = "Stake11111111111111111111111111111111111111";
-const SPL_TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const SPL_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const SYSTEM_PROGRAM = "11111111111111111111111111111111";
 /** `deactivationEpoch` of a stake that was never deactivated (u64::MAX). */
 const NEVER = "18446744073709551615";
@@ -20,7 +20,7 @@ function parsedTokenAccount(owner: string, { address, mint, amount, decimals }: 
     pubkey: address,
     account: {
       lamports: 2_039_280,
-      owner: SPL_TOKEN_PROGRAM,
+      owner: SPL_PROGRAM,
       executable: false,
       rentEpoch: 0,
       space: 165,
