@@ -335,7 +335,8 @@ export function runAcceptOsUpdateTest(tmsLinks: string[], tags: string[]) {
   });
 }
 
-export function runSkipOsUpdateAfterLeavingTest(tmsLinks: string[], tags: string[]) {
+export function runSkipOsUpdateAfterLeavingTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
   describeSeededFunnel("Seeded device onboarding - skip the OS update after leaving it", () => {
     setupSeededFunnel({ userdata: null, osUpdateAvailable: true });
@@ -349,6 +350,8 @@ export function runSkipOsUpdateAfterLeavingTest(tmsLinks: string[], tags: string
       await app.deviceOnboarding.firmwareUpdate.expectVisible();
       await app.deviceOnboarding.firmwareUpdate.leave();
       await app.deviceOnboarding.firmwareUpdate.expectClosed();
+      await app.deviceOnboarding.firmwareUpdateOfferDrawer.expectVisible();
+      await app.deviceOnboarding.firmwareUpdateOfferDrawer.dismiss();
       await app.deviceOnboarding.checks.skipFirmwareUpdate();
       await app.deviceOnboarding.checks.expectSucceeded();
       await app.deviceOnboarding.checks.continueAfterSuccess();

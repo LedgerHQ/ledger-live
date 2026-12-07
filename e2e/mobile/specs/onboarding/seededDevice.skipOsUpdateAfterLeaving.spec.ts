@@ -5,4 +5,4 @@ const testConfig = {
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5"],
 };
 
-runSkipOsUpdateAfterLeavingTest(testConfig.tmsLinks, testConfig.tags);
+runSkipOsUpdateAfterLeavingTest(testConfig);
