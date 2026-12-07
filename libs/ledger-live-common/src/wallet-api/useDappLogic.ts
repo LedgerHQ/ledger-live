@@ -22,6 +22,7 @@ import type { Transaction as EvmTransaction } from "../families/evm/types";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { withLiveAppContext } from "./blindSigningContext";
 import { contextLogger } from "../bridge/generic-coin-framework/api/context";
+import { getDappNetworksForProvider } from "../platform/dapp";
 
 type MessageId = number | string | null;
 
@@ -241,6 +242,7 @@ export function useDappLogic({
 }) {
   const nanoApp = manifest.dapp?.nanoApp;
   const dependencies = manifest.dapp?.dependencies;
+  const chainIdNetworks = useMemo(() => getDappNetworksForProvider(manifest, "evm"), [manifest]);
   const ws = useRef<SmartWebsocket | undefined>(undefined);
   const {
     currentAccount,
@@ -263,7 +265,7 @@ export function useDappLogic({
       return undefined;
     }
     // If the current account is a token account, and the chain id is not specified for that specific token, we can also use the network of the parent currency to determine the correct chain id.
-    return manifest.dapp?.networks.find(n => {
+    return chainIdNetworks?.find(n => {
       const accountCurrencyId =
         currentAccount.type === "TokenAccount"
           ? currentAccount.token.id
@@ -275,7 +277,7 @@ export function useDappLogic({
 
       return n.currency === accountCurrencyId || n.currency === accountNetworkCurrency;
     });
-  }, [currentAccount, manifest.dapp?.networks]);
+  }, [currentAccount, chainIdNetworks]);
 
   const currentAddress = useMemo(() => {
     return currentAccount?.type === "Account"
@@ -441,7 +443,7 @@ export function useDappLogic({
           }
 
           // Check chain ID is known to the wallet
-          const requestedCurrency = manifest.dapp?.networks.find(n => n.chainID === decimalChainId);
+          const requestedCurrency = chainIdNetworks?.find(n => n.chainID === decimalChainId);
 
           if (!requestedCurrency) {
             postMessage(
@@ -740,6 +742,7 @@ export function useDappLogic({
       currentNetwork,
       currentParentAccount,
       dependencies,
+      chainIdNetworks,
       manifest,
       mevProtected,
       nanoApp,
