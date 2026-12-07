@@ -33,9 +33,31 @@ describe("loadAppConfig", () => {
     expect(loadAppConfig(noSelections, profile).config).toMatchObject({ agentIntentBffUrl });
   });
 
+  it.each(["prod", "staging"] as const)(
+    "pairs the Agent Intent BFF with the Keycloak of the %s profile",
+    profile => {
+      const { agentIntentBffUrl, keycloakBaseUrl } = loadAppConfig(noSelections, profile).config;
+
+      expect(new URL(agentIntentBffUrl).host).toBe(new URL(keycloakBaseUrl).host);
+    },
+  );
+
+  it.each(["prod", "staging"] as const)(
+    "pairs the Agent Intent BFF with the Keycloak when both switches select %s",
+    option => {
+      const bothOnOption = storageOf({ ledgerKeyRing: option, agentIntent: option }, {});
+
+      for (const profile of ["prod", "staging"] as const) {
+        const { agentIntentBffUrl, keycloakBaseUrl } = loadAppConfig(bothOnOption, profile).config;
+
+        expect(new URL(agentIntentBffUrl).host).toBe(new URL(keycloakBaseUrl).host);
+      }
+    },
+  );
+
   it("resolves the dev values of a staging profile on Dev", () => {
     const storage = storageOf(
-      { ledgerKeyRing: "dev", keycloakRealm: "dev" },
+      { ledgerKeyRing: "dev", agentIntent: "dev", keycloakRealm: "dev" },
       {
         keycloakBaseUrl: "http://localhost:8080",
         agentIntentBffUrl: "http://localhost:8090",

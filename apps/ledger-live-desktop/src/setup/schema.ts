@@ -9,6 +9,8 @@ export const appConfigSchema = defineConfigSchema(z => {
         trustchainApiBaseUrl: url,
         cloudSyncApiBaseUrl: url,
         keycloakBaseUrl: url,
+      },
+      agentIntent: {
         agentIntentBffUrl: url,
       },
     },
