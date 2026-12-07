@@ -32,6 +32,7 @@ const element = (state: RestoreBackupState) => (
     step={OsUpdatesSteps.RESTORE_BACKUP}
     state={state}
     connectedDevice={stax}
+    osUpdates={[]}
     onUserClose={jest.fn()}
     isCloseConfirmationOpen={false}
   />

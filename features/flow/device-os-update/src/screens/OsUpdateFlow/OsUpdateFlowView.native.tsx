@@ -24,7 +24,7 @@ export function OsUpdateFlowView({
         <Box lx={{ flex: 1 }}>
           <OsUpdatesOrchestrator
             {...orchestratorRun}
-            renderStep={props => <OsUpdateStep {...props} />}
+            renderStep={props => <OsUpdateStep {...props} osUpdates={orchestratorRun.osUpdates} />}
             renderCloseConfirmation={props => <CloseConfirmation {...props} />}
           />
         </Box>

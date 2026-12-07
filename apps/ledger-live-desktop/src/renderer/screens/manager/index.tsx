@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useContext } from "react";
+import React, { useState, useCallback, useContext, useMemo } from "react";
 import { Result } from "@ledgerhq/live-common/hw/actions/manager";
 import Dashboard from "~/renderer/screens/manager/Dashboard";
 import { SyncSkipUnderPriority } from "@ledgerhq/live-common/bridge/react/index";
@@ -12,9 +12,11 @@ import { useDispatch } from "LLD/hooks/redux";
 import { context } from "~/renderer/drawers/Provider";
 import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
 import { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
+import { withOsUpdatesResolution } from "LLD/features/OsUpdate/hooks/withOsUpdatesResolution";
 
 const Manager = () => {
-  const action = useConnectManagerAction();
+  const connectAction = useConnectManagerAction();
+  const action = useMemo(() => withOsUpdatesResolution(connectAction), [connectAction]);
   const [appsToRestore, setRestoreApps] = useState<string[]>([]);
   const { setDrawer } = useContext(context);
   const [result, setResult] = useState<Result | null>(null);
