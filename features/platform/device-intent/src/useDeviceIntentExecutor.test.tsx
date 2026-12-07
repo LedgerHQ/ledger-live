@@ -35,12 +35,13 @@ import { act, renderHook } from "@testing-library/react";
 import { NEVER, Subject, of, throwError } from "rxjs";
 import type { DeviceConnectionResult } from "./core";
 import type {
+  DeviceInitializerRunner,
   DeviceIntentExecutorStateMachine,
   StateMachineListeners,
 } from "./DeviceIntentExecutorStateMachine";
-import type { DeviceIntentExecutorProps } from "./executor";
 import {
   useDeviceIntentExecutor,
+  type DeviceIntentExecutorHookParams,
   type DeviceIntentExecutorHookState,
 } from "./useDeviceIntentExecutor";
 import {
@@ -50,6 +51,8 @@ import {
   makeConnectionResult as makeBaseConnectionResult,
   makeIntent as makeBaseIntent,
   flushMicrotasks,
+  makeControllableDeviceInitializer,
+  type ControllableDeviceInitializer,
   type MockDeviceInitializationInput,
 } from "./__tests__/test-utils";
 
@@ -88,15 +91,24 @@ const TEST_CONNECTION_RESULT = makeBaseConnectionResult();
 const TEST_EXTRACTED_CONTEXT = makeExtractedContext();
 const TEST_DEVICE = TEST_CONNECTION_RESULT.connectedDevice;
 
-type TestProps = DeviceIntentExecutorProps<
+type TestProps = DeviceIntentExecutorHookParams<
   unknown,
   unknown,
   unknown,
   MockDeviceInitializationInput
 >;
 
+let lastDeviceInitializer: ControllableDeviceInitializer<MockDeviceInitializationInput>;
+
+/** The controllable device initializer of the most recent `makeProps` call. */
+function latestDeviceInitializer(): ControllableDeviceInitializer<MockDeviceInitializationInput> {
+  return lastDeviceInitializer;
+}
+
 function makeProps(overrides: Partial<TestProps> = {}): TestProps {
+  lastDeviceInitializer = makeControllableDeviceInitializer<MockDeviceInitializationInput>();
   return {
+    deviceInitializer: lastDeviceInitializer.definition,
     deviceConnectionParams: { acceptedDeviceModelIds: [] },
     deviceInitializationInput: defaultDeviceInitializationInput,
     onExecutorStateChanged: jest.fn(),
@@ -112,12 +124,7 @@ function makeProps(overrides: Partial<TestProps> = {}): TestProps {
   };
 }
 
-type HookState = DeviceIntentExecutorHookState<
-  unknown,
-  unknown,
-  unknown,
-  MockDeviceInitializationInput
-> | null;
+type HookState = DeviceIntentExecutorHookState<unknown, unknown, unknown, unknown> | null;
 
 /**
  * Narrow `result.current` to a specific phase, failing the test early if the
@@ -200,7 +207,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
   });
 
   describe("GIVEN the hook is in deviceInitialization phase", () => {
-    it("WHEN onContextInitialized is called THEN it transitions to intentExecution", () => {
+    it("WHEN the device initializer reports the context THEN it transitions to intentExecution", () => {
       const { result } = renderIntegration({ intent: makeIntent(() => NEVER) });
 
       act(() => {
@@ -209,14 +216,12 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
       inPhase(result.current, "deviceInitialization");
 
       act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
       inPhase(result.current, "intentExecution");
     });
 
-    it("WHEN the initializer reports a disconnection, THEN it should transition to deviceDisconnected", () => {
+    it("WHEN the device initializer job emits THEN the phase exposes its state", () => {
       // GIVEN
       const { result } = renderIntegration({ intent: makeIntent(() => NEVER) });
       act(() => {
@@ -224,11 +229,40 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
       });
 
       // WHEN
-      act(() => {
-        inPhase(result.current, "deviceInitialization").onDeviceDisconnected({
-          _tag: "SendApduEmptyResponseError",
-        });
+      act(() => latestDeviceInitializer().emit({ step: "opening app" }));
+
+      // THEN
+      expect(inPhase(result.current, "deviceInitialization").jobState).toEqual({
+        step: "opening app",
       });
+    });
+
+    it("WHEN the device initializer job runs THEN it gets the current deviceInitializationInput", () => {
+      // GIVEN
+      const deviceInitializationInput = makeDeviceInitializationInput({ appName: "Bitcoin" });
+      const { result } = renderIntegration({
+        intent: makeIntent(() => NEVER),
+        deviceInitializationInput,
+      });
+
+      // WHEN
+      act(() => {
+        inPhase(result.current, "deviceConnection").onConnected(makeConnectionResult());
+      });
+
+      // THEN
+      expect(latestDeviceInitializer().runs[0].params.input).toBe(deviceInitializationInput);
+    });
+
+    it("WHEN the device initializer job fails with a disconnection, THEN it should transition to deviceDisconnected", () => {
+      // GIVEN
+      const { result } = renderIntegration({ intent: makeIntent(() => NEVER) });
+      act(() => {
+        inPhase(result.current, "deviceConnection").onConnected(makeConnectionResult());
+      });
+
+      // WHEN
+      act(() => latestDeviceInitializer().fail({ _tag: "SendApduEmptyResponseError" }));
 
       // THEN
       inPhase(result.current, "deviceDisconnected");
@@ -243,9 +277,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
         inPhase(integration.result.current, "deviceConnection").onConnected(connectionResult);
       });
       act(() => {
-        inPhase(integration.result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
       return { ...integration, connectionResult };
     }
@@ -347,9 +379,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
         inPhase(result.current, "deviceConnection").onConnected(connectionResult);
       });
       act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
       inPhase(result.current, "intentError");
 
@@ -418,9 +448,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
         inPhase(result.current, "deviceConnection").onConnected(connectionResult);
       });
       act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
       inPhase(result.current, "idle");
 
@@ -440,9 +468,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
         inPhase(result.current, "deviceConnection").onConnected(connectionResult);
       });
       act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
       inPhase(result.current, "idle");
 
@@ -463,9 +489,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
         inPhase(result.current, "deviceConnection").onConnected(connectionResult);
       });
       act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
       inPhase(result.current, "idle");
 
@@ -485,9 +509,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
         inPhase(result.current, "deviceConnection").onConnected(connectionResult);
       });
       act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
       inPhase(result.current, "idle");
 
@@ -520,9 +542,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
         inPhase(result.current, "deviceConnection").onConnected(connectionResult);
       });
       act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
       inPhase(result.current, "intentExecution");
 
@@ -544,9 +564,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
         inPhase(result.current, "deviceConnection").onConnected(connectionResult);
       });
       act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
 
       await act(async () => {
@@ -593,9 +611,7 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
         inPhase(result.current, "deviceConnection").onConnected(makeConnectionResult());
       });
       act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(
-          makeExtractedContext(),
-        );
+        latestDeviceInitializer().succeed(makeExtractedContext());
       });
       await act(async () => {
         subject.next("in-progress");
@@ -665,6 +681,8 @@ describe("useDeviceIntentExecutor — integration smoke tests (real SM)", () => 
   describe("optional props", () => {
     it("WHEN onExecutorStateChanged and cancelIntentRequestId are omitted THEN the executor still runs", () => {
       const props: TestProps = {
+        deviceInitializer:
+          makeControllableDeviceInitializer<MockDeviceInitializationInput>().definition,
         deviceConnectionParams: { acceptedDeviceModelIds: [] },
         deviceInitializationInput: defaultDeviceInitializationInput,
         intent: makeIntent(),
@@ -694,17 +712,20 @@ type MockSM = jest.Mocked<DeviceIntentExecutorStateMachine<unknown, unknown, unk
 type MockSMClass = jest.Mock & {
   lastInstance: MockSM | null;
   lastListeners: StateMachineListeners<unknown, unknown, unknown> | null;
+  lastRunDeviceInitializer: DeviceInitializerRunner<unknown> | null;
 };
 
 function renderWithMockSM(overrides: Partial<TestProps> = {}) {
   const SMClass: MockSMClass = jest.fn().mockImplementation(function (
     this: DeviceIntentExecutorStateMachine<unknown, unknown, unknown>,
-    params: { listeners: StateMachineListeners<unknown, unknown, unknown> },
+    params: {
+      listeners: StateMachineListeners<unknown, unknown, unknown>;
+      runDeviceInitializer: DeviceInitializerRunner<unknown>;
+    },
   ) {
     const mock: MockSM = {
       start: jest.fn(),
       deviceConnected: jest.fn(),
-      deviceContextInitialized: jest.fn(),
       deviceDisconnected: jest.fn(),
       retry: jest.fn(),
       setIntent: jest.fn(),
@@ -714,10 +735,12 @@ function renderWithMockSM(overrides: Partial<TestProps> = {}) {
     };
     SMClass.lastInstance = mock;
     SMClass.lastListeners = params.listeners;
+    SMClass.lastRunDeviceInitializer = params.runDeviceInitializer;
     Object.assign(this, mock);
   }) as unknown as MockSMClass;
   SMClass.lastInstance = null;
   SMClass.lastListeners = null;
+  SMClass.lastRunDeviceInitializer = null;
 
   const props = makeProps(overrides);
   const hookRef = renderHook(
@@ -734,6 +757,9 @@ function renderWithMockSM(overrides: Partial<TestProps> = {}) {
     },
     get listeners() {
       return SMClass.lastListeners!;
+    },
+    get runDeviceInitializer() {
+      return SMClass.lastRunDeviceInitializer!;
     },
   };
 }
@@ -810,24 +836,43 @@ describe("useDeviceIntentExecutor — unit (mocked SM)", () => {
       expect(sm.deviceConnected).toHaveBeenCalledWith(connectionResult);
     });
 
-    it("WHEN onContextInitialized is called THEN sm.deviceContextInitialized is called", () => {
-      const { result, sm, listeners } = renderWithMockSM();
+    it("WHEN the SM runs the device initializer THEN the job gets the connection result, the latest input and onResult", () => {
+      // GIVEN
+      const { runDeviceInitializer, rerender, props } = renderWithMockSM();
+      const deviceInitializationInput = makeDeviceInitializationInput({ appName: "Bitcoin" });
+      rerender({ p: { ...props, deviceInitializationInput } });
+      const connectionResult = makeConnectionResult();
+      const onResult = jest.fn();
 
+      // WHEN
+      runDeviceInitializer({ deviceConnectionResult: connectionResult, onResult }).subscribe();
+
+      // THEN
+      expect(latestDeviceInitializer().job).toHaveBeenCalledWith({
+        deviceConnectionResult: connectionResult,
+        input: deviceInitializationInput,
+        onResult,
+      });
+    });
+
+    it("WHEN the SM reports a device initializer job state THEN the deviceInitialization phase exposes it", () => {
+      // GIVEN
+      const { result, listeners } = renderWithMockSM();
       act(() => {
-        const connectionResult = makeConnectionResult();
-        inPhase(result.current, "deviceConnection").onConnected(connectionResult);
+        inPhase(result.current, "deviceConnection").onConnected(makeConnectionResult());
         listeners.onExecutorStateChanged({
           type: "initializingDeviceContext",
           connectionResult: TEST_CONNECTION_RESULT,
         });
       });
 
-      const ctx = makeExtractedContext();
-      act(() => {
-        inPhase(result.current, "deviceInitialization").onContextInitialized(ctx);
-      });
+      // WHEN
+      act(() => listeners.onDeviceInitializerJobStateChanged({ step: "opening app" }));
 
-      expect(sm.deviceContextInitialized).toHaveBeenCalledWith(ctx);
+      // THEN
+      expect(inPhase(result.current, "deviceInitialization").jobState).toEqual({
+        step: "opening app",
+      });
     });
 
     it("WHEN onRetry is called THEN sm.retry is called", () => {

@@ -7,3 +7,4 @@ export * from "./device-action/EnsureAppReady/deprecationPresentationTypes";
 export * from "./device-action/EnsureAppReady/state";
 export * from "./device-action/EnsureAppReady/stateMapping";
 export * from "./device-action/EnsureAppReady/types";
+export * from "./deviceInitializer/createConnectAppDeviceInitializer";

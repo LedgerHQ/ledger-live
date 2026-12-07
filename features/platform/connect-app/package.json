@@ -19,6 +19,7 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@features/platform-device-intent": "workspace:*",
     "@ledgerhq/device-management-kit": "catalog:",
     "@ledgerhq/logs": "catalog:",
     "purify-ts": "^2.1.0",
@@ -32,6 +33,7 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
+    "@types/react": "catalog:",
     "@types/semver": "catalog:",
     "@typescript/native": "catalog:",
     "jest": "catalog:",

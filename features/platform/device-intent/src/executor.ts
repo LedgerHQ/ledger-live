@@ -4,6 +4,7 @@ import type {
   DeviceConnectionParams,
   DeviceConnectionResult,
   DeviceExtractedContext,
+  DeviceInitializerPlatformDefinition,
   Intent,
 } from "./core";
 
@@ -21,32 +22,6 @@ import type {
 export type DeviceConnectionComponent = React.ComponentType<{
   deviceConnectionParams: DeviceConnectionParams;
   onConnected: (connectionResult: DeviceConnectionResult) => void;
-  /** Call to request the executor to close (forwards to `DeviceIntentExecutorProps.onUserCancel`). */
-  onClose: () => void;
-}>;
-
-/**
- * React component responsible for establishing the required device context
- * (installing/opening an app, performing derivation, etc.).
- *
- * Injected into the executor via {@link ExecutorPlatformConfiguration}.
- *
- * The component is expected to show its own failures (e.g. unsupported app or
- * firmware, initialization errors) with their actions: they never surface to
- * the executor. The caller only learns that the user closed the executor.
- * A disconnection is the exception: the component reports it with
- * `onDeviceDisconnected` and the executor shows its disconnected state.
- */
-export type DeviceContextInitializerComponent<
-  InitInput = void,
-  InitializerConfig = void,
-> = React.ComponentType<{
-  connectionResult: DeviceConnectionResult;
-  deviceInitializationInput: InitInput;
-  onContextInitialized: (context: DeviceExtractedContext) => void;
-  onDeviceDisconnected: (error: unknown) => void;
-  /** Dependencies of the initializer (e.g. injected in tests). Lifecycle events are callback props, not config fields. */
-  config?: InitializerConfig;
   /** Call to request the executor to close (forwards to `DeviceIntentExecutorProps.onUserCancel`). */
   onClose: () => void;
 }>;
@@ -87,17 +62,19 @@ export type InvalidOperationComponent = React.ComponentType<{
 }>;
 
 /**
- * Platform-specific components injected into the base `DeviceIntentExecutor`.
+ * Platform-specific components and device initializer injected into the base
+ * `DeviceIntentExecutor`.
  *
  * Platform wrappers (`LwmDeviceIntentExecutor`, `LwdDeviceIntentExecutor`)
  * supply this configuration so the executor itself remains platform-agnostic.
+ *
+ * The device initializer's job shows its own failures as states: they never
+ * surface to the executor. A disconnection error is the exception: the job
+ * fails with it and the executor shows its disconnected state.
  */
-export interface ExecutorPlatformConfiguration<InitInput = void, InitializerConfig = void> {
+export interface ExecutorPlatformConfiguration<InitInput = void, InitJobState = unknown> {
   DeviceConnectionComponent: DeviceConnectionComponent;
-  DeviceContextInitializerComponent: DeviceContextInitializerComponent<
-    InitInput,
-    InitializerConfig
-  >;
+  deviceInitializer: DeviceInitializerPlatformDefinition<InitJobState, InitInput>;
   DeviceDisconnectedComponent: DeviceDisconnectedComponent;
   IntentErrorComponent: ErrorComponent;
   InvalidOperationComponent: InvalidOperationComponent;
@@ -113,7 +90,7 @@ export interface ExecutorPlatformConfiguration<InitInput = void, InitializerConf
  * callers can react without keeping their own out-of-band copy:
  * - `initializingDeviceContext` → `connectionResult` (set on `DEVICE_CONNECTED`).
  * - `executingIntent` → `connectionResult` and `extractedContext`
- *   (set on `DEVICE_CONNECTED` and `DEVICE_INITIALIZED` respectively).
+ *   (set on `DEVICE_CONNECTED` and by the device initializer's result respectively).
  * - `executingIntentError` → both, plus the original error.
  * - `deviceDisconnected` → the disconnected device from the last successful connection.
  */

@@ -1,10 +1,6 @@
 import type React from "react";
 import type { ConnectedDevice } from "@ledgerhq/device-management-kit";
-import type {
-  DeviceConnectionParams,
-  DeviceConnectionResult,
-  DeviceExtractedContext,
-} from "./core";
+import type { DeviceConnectionParams, DeviceConnectionResult } from "./core";
 import type { ExecutorState } from "./executor";
 
 // ---- Types ----
@@ -19,7 +15,7 @@ export type IntentExecutionSnapshot<JobState, ExtraProps> = {
   intentComponentExtraProps: ExtraProps;
 };
 
-export type DeviceIntentExecutorHookState<JobState, _Input, ExtraProps, InitInput> =
+export type DeviceIntentExecutorHookState<JobState, _Input, ExtraProps, InitJobState> =
   | {
       phase: "deviceConnection";
       deviceConnectionParams: DeviceConnectionParams;
@@ -35,9 +31,7 @@ export type DeviceIntentExecutorHookState<JobState, _Input, ExtraProps, InitInpu
   | {
       phase: "deviceInitialization";
       connectionResult: DeviceConnectionResult;
-      deviceInitializationInput: InitInput;
-      onContextInitialized: (ctx: DeviceExtractedContext) => void;
-      onDeviceDisconnected: (error: unknown) => void;
+      jobState: InitJobState | undefined;
       onClose: () => void;
     }
   | {
@@ -69,10 +63,10 @@ export type DeviceIntentExecutorHookState<JobState, _Input, ExtraProps, InitInpu
       onClose: () => void;
     };
 
-export type DeriveHookStateParams<JobState, ExtraProps, InitInput> = {
+export type DeriveHookStateParams<JobState, ExtraProps, InitJobState> = {
   deviceConnectionParams: DeviceConnectionParams;
-  deviceInitializationInput: InitInput;
   connectionResult: DeviceConnectionResult | null;
+  latestDeviceInitializerJobState: InitJobState | undefined;
   latestJobState: JobState | undefined;
   intentComponent: React.ComponentType<{
     jobState: JobState | undefined;
@@ -82,16 +76,14 @@ export type DeriveHookStateParams<JobState, ExtraProps, InitInput> = {
   intentComponentExtraProps: ExtraProps;
   lastIntentSnapshot: IntentExecutionSnapshot<JobState, ExtraProps> | null;
   onConnected: (result: DeviceConnectionResult) => void;
-  onContextInitialized: (ctx: DeviceExtractedContext) => void;
-  onDeviceDisconnected: (error: unknown) => void;
   onRetry: () => void;
   onUserCancel: () => void;
 };
 
-export function deriveHookState<JobState, Input, ExtraProps, InitInput>(
+export function deriveHookState<JobState, Input, ExtraProps, InitJobState>(
   executorState: ExecutorState,
-  params: DeriveHookStateParams<JobState, ExtraProps, InitInput>,
-): DeviceIntentExecutorHookState<JobState, Input, ExtraProps, InitInput> {
+  params: DeriveHookStateParams<JobState, ExtraProps, InitJobState>,
+): DeviceIntentExecutorHookState<JobState, Input, ExtraProps, InitJobState> {
   switch (executorState.type) {
     case "connectingDevice":
       return {
@@ -111,9 +103,7 @@ export function deriveHookState<JobState, Input, ExtraProps, InitInput>(
       return {
         phase: "deviceInitialization",
         connectionResult: params.connectionResult!,
-        deviceInitializationInput: params.deviceInitializationInput,
-        onContextInitialized: params.onContextInitialized,
-        onDeviceDisconnected: params.onDeviceDisconnected,
+        jobState: params.latestDeviceInitializerJobState,
         onClose: params.onUserCancel,
       };
     case "executingIntent":

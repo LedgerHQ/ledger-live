@@ -17025,6 +17025,9 @@ importers:
 
   features/platform/connect-app:
     dependencies:
+      '@features/platform-device-intent':
+        specifier: workspace:*
+        version: link:../device-intent
       '@ledgerhq/device-management-kit':
         specifier: 'catalog:'
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
@@ -17059,6 +17062,9 @@ importers:
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0
+      '@types/react':
+        specifier: 19.2.17
+        version: 19.2.17
       '@types/semver':
         specifier: 'catalog:'
         version: 7.7.1

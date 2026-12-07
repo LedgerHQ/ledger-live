@@ -210,8 +210,8 @@ and is responsible for:
 - **Device selection & connection** -- selecting a device and establishing a DMK
   session (via a platform-injected `DeviceConnectionComponent`).
 - **Device context initialisation** -- installing / opening an app, performing
-  derivation, etc. (via a platform-injected
-  `DeviceContextInitializerComponent`).
+  derivation, etc. (via a platform-injected device initializer: a job the
+  executor runs and a component that renders its state).
 - **Intent execution** -- subscribing to the current intent's `Job` observable
   and rendering its state through the intent's `component`.
 - **Device runtime concerns** -- handling disconnects, lock state, retries and
@@ -301,11 +301,11 @@ callers, to the app wrappers and to the package itself.
 
 ### Rules for changes
 
-- **Configuration carries dependencies, not events.** `initializerConfig`
-  injects the initializer's dependencies, for example in tests. Lifecycle
+- **Configuration carries dependencies, not events.** The device initializer
+  gets its dependencies when the app builds it, for example in tests. Lifecycle
   events are callbacks: on `DeviceIntentExecutorProps` (like
   `onIntentJobError`) and on the platform component props (like
-  `onContextInitialized`). Add a missing callback next to them, and list it in
+  `onConnected`). Add a missing callback next to them, and list it in
   [Observability: callbacks](#observability-callbacks).
 - **The contract lives in the package, and both wrappers stay in sync.** Change
   the contract in `@features/platform-device-intent`. A change to the LWM or
@@ -329,7 +329,10 @@ callers, to the app wrappers and to the package itself.
 | `DeviceConnectionParams`                                        | Declarative params for device selection                                      |
 | `DeviceConnectionResult`                                        | Result of a device connection (DMK session + connected device)               |
 | `DeviceExtractedContext`                                        | Normalised info produced once the initializer has established device context |
-| `Job<JobState, Input, Result>`                                  | Execution logic emitting UI state and reporting a typed final result         |
+| `DeviceJob<JobState, Input, Result>`                            | Execution logic on a connected device, emitting UI state and reporting a typed final result |
+| `DeviceInitializerDefinition<JobState, Input>`                  | Cross-platform device initializer: a `DeviceJob` reporting the `DeviceExtractedContext` |
+| `DeviceInitializerPlatformDefinition<JobState, Input>`          | Device initializer with the UI component that renders its state              |
+| `Job<JobState, Input, Result>`                                  | A `DeviceJob` that also receives the `DeviceExtractedContext`                |
 | `IntentDefinition<JobState, Input, Result>`                     | Reusable, cross-platform definition of one step                              |
 | `IntentPlatformDefinition<JobState, Input, ExtraProps, Result>` | Platform-specific definition adding a UI component                           |
 | `IntentListeners<JobState, Result>`                             | Optional lifecycle and result callbacks attachable to an intent instance     |
@@ -348,10 +351,9 @@ callers, to the app wrappers and to the package itself.
 | Export                                                              | Description                                                                                               |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `DeviceConnectionComponent`                                         | React component type for the device connection UI                                                         |
-| `DeviceContextInitializerComponent`                                 | React component type for the device context initialisation UI                                             |
 | `ErrorComponent`                                                    | React component type for error screens (connection and intent)                                            |
 | `InvalidOperationComponent`                                         | React component type for the terminal invalid-operation screen                                            |
-| `ExecutorPlatformConfiguration`                                     | Groups all platform-injected UI components (connection, initialisation, intent errors, invalid-operation) |
+| `ExecutorPlatformConfiguration`                                     | Groups the platform-injected device initializer and UI components (connection, intent errors, invalid-operation) |
 | `ExecutorState`                                                     | Discriminated union of executor lifecycle states                                                          |
 | `DeviceIntentExecutorProps<JobState, Input, ExtraProps, InitInput>` | Props for the `DeviceIntentExecutor` component                                                            |
 
@@ -627,7 +629,7 @@ is pending.
 
 In the LWM and LWD wrappers, `deviceInitializationInput` is the input consumed
 by [`ensureAppReadyUseCase`][ensure-app-ready-uc]: that's what the
-platform-injected `DeviceContextInitializerComponent` calls during **Phase 2**
+platform-injected device initializer's job runs during **Phase 2**
 (opening / installing the requested app, performing derivation, validating the
 expected account, surfacing deprecation, etc.).
 
@@ -1297,8 +1299,11 @@ The executor passes these callbacks to the components each app injects:
 | Callback                         | Component   | Fires when                                                                                                                                 |
 | -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `onConnected(connectionResult)`  | Connector   | The device is connected. The executor starts initializing the device.                                                                      |
-| `onContextInitialized(context)`  | Initializer | The app is ready on the device. The executor runs the intent.                                                                              |
-| `onDeviceDisconnected(error)`    | Initializer | The initialization failed because the device disconnected. The executor shows its Disconnected screen, and Retry goes back to connecting the device. |
+
+The device initializer has no callback: its job reports the device context with
+`onResult`, and the executor then runs the intent. When the job fails with a
+disconnection error, the executor shows its Disconnected screen, and Retry goes
+back to connecting the device.
 
 #### Intent-level callbacks (on `Intent`)
 
