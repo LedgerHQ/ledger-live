@@ -4,6 +4,7 @@ import {
   type StateMachineListeners,
 } from "./DeviceIntentExecutorStateMachine";
 import type { Intent, Job } from "./core";
+import { ReinitializeDuringExecutionError, SetIntentDuringExecutionError } from "./errors";
 import type { ExecutorState } from "./executor";
 import {
   makeExtractedContext,
@@ -353,9 +354,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
       sm.setIntent(newIntent);
       expect(lastExecutorState(listeners)).toEqual({
         type: "invalidOperation",
-        error: expect.objectContaining({
-          message: "SET_INTENT received during intent execution",
-        }),
+        error: expect.any(SetIntentDuringExecutionError),
       });
       sm.stop();
     });
@@ -367,9 +366,7 @@ describe("DeviceIntentExecutorStateMachine", () => {
       sm.reinitialize();
       expect(lastExecutorState(listeners)).toEqual({
         type: "invalidOperation",
-        error: expect.objectContaining({
-          message: "REINITIALIZE received during intent execution",
-        }),
+        error: expect.any(ReinitializeDuringExecutionError),
       });
       sm.stop();
     });
