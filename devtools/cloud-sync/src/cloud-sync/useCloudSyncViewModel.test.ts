@@ -340,4 +340,37 @@ describe("useCloudSyncViewModel", () => {
     expect(result.current.listening).toBe(false);
     expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
   });
+
+  it("SDK cleanup effect unsubscribes and resets listening when trustchainApiBaseUrl changes", async () => {
+    const stableCreateSdk = buildProps().createSdk;
+    const liveState = { trustchain: TRUSTCHAIN, memberCredentials: MEMBER_CREDENTIALS };
+    const { result, rerender } = renderHook(
+      (props: CloudSyncDevToolProps) => useCloudSyncViewModel(props),
+      {
+        initialProps: {
+          createSdk: stableCreateSdk,
+          liveState,
+          cloudSyncApiBaseUrl: "http://cloud-sync.test",
+          trustchainApiBaseUrl: "http://trustchain-1.test",
+        },
+      },
+    );
+
+    await act(async () => {
+      await result.current.listen();
+    });
+    expect(result.current.listening).toBe(true);
+
+    act(() => {
+      rerender({
+        createSdk: stableCreateSdk,
+        liveState,
+        cloudSyncApiBaseUrl: "http://cloud-sync.test",
+        trustchainApiBaseUrl: "http://trustchain-2.test",
+      });
+    });
+
+    expect(result.current.listening).toBe(false);
+    expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
+  });
 });

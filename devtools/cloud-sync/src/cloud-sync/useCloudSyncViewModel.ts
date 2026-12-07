@@ -77,7 +77,7 @@ export function useCloudSyncViewModel(props: CloudSyncDevToolProps) {
       setListening(false);
       setListenError(null);
     };
-  }, [sdk]);
+  }, [sdk, trustchainSdk]);
 
   const pull = useCallback(async () => {
     const access = cloudSyncAccessOf(trustchainSdk, liveState);
