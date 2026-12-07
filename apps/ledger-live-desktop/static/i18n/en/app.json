@@ -4348,7 +4348,6 @@
   },
   "xrp": {
     "addToken": {
-      "title": "Add token",
       "selectAsset": "Select asset",
       "noAssets": "No assets available",
       "review": {
@@ -4372,37 +4371,17 @@
       },
       "steps": {
         "token": {
-          "title": "Token",
-          "selectLabel": "Choose a token",
           "empty": "You've already added all assets available on XRPL for this account.",
-          "loadError": "The token list couldn't load.",
-          "info": "Adding a token sends a transaction that pays a network fee and reserves XRP while you hold the token. It appears in your transaction history."
+          "loadError": "The token list couldn't load."
         },
         "settings": {
-          "title": "Settings",
-          "limit": "Trust limit",
-          "max": "Max",
-          "limitInfo": "The trust limit is the most {{token}} your account accepts to hold. Turn on Max to use the highest limit the XRPL allows.",
           "maximum": "Maximum"
         },
         "review": {
-          "title": "Review",
-          "token": "Token",
-          "issuer": "Issuer",
-          "issuerFee": "Issuer fee",
-          "issuerFeeTooltip": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred.",
-          "issuerFeeError": "Couldn't fetch issuer fee details.",
-          "notEnoughReserve": "You need at least {{minimumAmount}} available to add this token.",
-          "receive": "Receive"
-        },
-        "connectDevice": {
-          "title": "Device"
+          "issuerFeeTooltip": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred."
         },
         "confirmation": {
-          "title": "Confirmation",
           "success": {
-            "title": "Request to add {{token}} sent",
-            "text": "It applies once the network confirms the transaction.",
             "cta": "View details"
           },
           "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
@@ -4410,16 +4389,8 @@
       }
     },
     "tokenSettings": {
-      "title": "Token settings",
       "currentLimitZero": "Your limit is 0: you can't receive this token.",
-      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset.",
-      "steps": {
-        "confirmation": {
-          "success": {
-            "title": "Request to update {{token}} sent"
-          }
-        }
-      }
+      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset."
     },
     "manageAssets": {
       "cta": "Manage",
@@ -4471,37 +4442,10 @@
         "swap": "Go to swap"
       }
     },
-    "manageToken": {
-      "title": "Manage token",
-      "settings": {
-        "title": "Advanced settings",
-        "description": "Change the trust limit or rippling."
-      },
-      "remove": {
-        "description": "Close this trust line and get its XRP reserve back."
-      }
-    },
     "removeToken": {
-      "title": "Remove token",
       "pending": "Removal pending",
       "frozen": "This token is frozen",
-      "notAuthorized": "Your account isn't approved to send this token",
-      "steps": {
-        "review": {
-          "unlocked": "{{amount}} will be unlocked and available again.",
-          "info": "You won't be able to receive this token anymore. You can add it again later ({{amount}} will be locked again).",
-          "balanceLeft": "You still hold {{balance}}. Send your balance before removing this token.",
-          "send": "Send"
-        },
-        "connectDevice": {
-          "limitZero": "Your device will show a trust limit of 0. That's how the XRPL removes a token."
-        },
-        "confirmation": {
-          "success": {
-            "title": "Request to remove {{token}} sent"
-          }
-        }
-      }
+      "notAuthorized": "Your account isn't approved to send this token"
     },
     "tokenAccount": {
       "trustLimit": "Trust limit",
@@ -4516,8 +4460,7 @@
     "rippling": {
       "label": "Rippling",
       "on": "On",
-      "off": "Off",
-      "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
+      "off": "Off"
     },
     "send": {
       "issuerFee": "Issuer fee",

@@ -21,7 +21,7 @@ import { useSignAndBroadcast } from "../components/SignAndBroadcast/useSignAndBr
 import { useIssuerFee } from "../components/useTokenNetworkData";
 import type { XrpAddTokenFlowParamList } from "./types";
 
-export type Props = BaseComposite<
+type Props = BaseComposite<
   StackNavigatorProps<XrpAddTokenFlowParamList, ScreenName.XrpAddTokenReview>
 >;
 
