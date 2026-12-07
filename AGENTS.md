@@ -64,6 +64,8 @@ New endpoint or new SDK that phones home? Add it to [/docs/services.md](/docs/se
 
 ## Read READMEs for packages where you're working
 
+Read in full every document that the `AGENTS.md` or README of the directory you are changing links to, and check any change against them.
+
 See examples:
 
 - **Entity packages** (`domain/entity/`): read `domain/entity/README.md`
