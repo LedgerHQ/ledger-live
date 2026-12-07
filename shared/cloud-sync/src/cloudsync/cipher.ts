@@ -9,7 +9,7 @@ export type Cipher<Data> = Readonly<{
 }>;
 
 /** The cipher of `key`: JSON, gzip, then the key's encryption, then base64. */
-export function makeCipher<Data>(key: Pick<CloudSyncKey, "encrypt" | "decrypt">): Cipher<Data> {
+export function makeCipher<Data>(key: CloudSyncKey): Cipher<Data> {
   return {
     decrypt: async (base64payload: string): Promise<Data> => {
       const decrypted = await key.decrypt(Base64.toByteArray(base64payload));
