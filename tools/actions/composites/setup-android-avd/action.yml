@@ -74,8 +74,8 @@ runs:
         emulator-options: ${{ env.AVD_OPTIONS }}
         heap-size: ${{ env.AVD_HEAP_SIZE }}
         emulator-build: ${{ env.AVD_EMULATOR_BUILD }}
-        pre-emulator-launch-script: bash "${{ github.action_path }}/../../../scripts/patch-avd-config.sh" "${{ env.AVD_NAME }}"
-        script: bash "${{ github.action_path }}/../../../scripts/wait_emulator_idle.sh"
+        pre-emulator-launch-script: bash "${{ github.action_path }}/patch-avd-config.sh" "${{ env.AVD_NAME }}"
+        script: bash "${{ github.action_path }}/wait_emulator_idle.sh"
 
     - name: Stamp the AVD with its cache key
       if: inputs.config_only != 'true'
