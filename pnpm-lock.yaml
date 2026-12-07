@@ -1427,6 +1427,9 @@ importers:
       '@features/platform-coin-observability':
         specifier: workspace:^
         version: link:../../features/platform/coin-observability
+      '@features/platform-connect-app':
+        specifier: workspace:^
+        version: link:../../features/platform/connect-app
       '@features/platform-contacts':
         specifier: workspace:^
         version: link:../../features/platform/contacts
@@ -2449,6 +2452,9 @@ importers:
       '@features/platform-coin-observability':
         specifier: workspace:^
         version: link:../../features/platform/coin-observability
+      '@features/platform-connect-app':
+        specifier: workspace:^
+        version: link:../../features/platform/connect-app
       '@features/platform-contacts':
         specifier: workspace:^
         version: link:../../features/platform/contacts
