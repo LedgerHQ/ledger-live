@@ -550,6 +550,7 @@ features/platform/device-onboarding/                               @ledgerhq/eng
 features/platform/device-onboarding-analytics/                     @ledgerhq/engagement
 /features/platform/content-ab-tests/                     @ledgerhq/engagement
 features/platform/device-intent/                                   @ledgerhq/live-devices
+features/platform/connect-app/                                     @ledgerhq/live-devices
 features/platform/device-action-content/                           @ledgerhq/live-devices
 features/platform/device-mock-server/                              @ledgerhq/live-devices
 features/flow/device-mock-server/                                  @ledgerhq/live-devices
