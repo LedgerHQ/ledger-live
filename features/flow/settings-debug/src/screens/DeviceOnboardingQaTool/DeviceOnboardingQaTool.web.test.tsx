@@ -97,6 +97,17 @@ describe("DeviceOnboardingQaTool", () => {
     expect(result.current.applyExits.selected).toBe(false);
   });
 
+  it("hands the run to the port's run host", () => {
+    const useRunHost = jest.fn();
+
+    const { result } = renderViewModel({ port: { useRunHost } });
+
+    expect(result.current.funnel).toBeNull();
+    expect(useRunHost).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "idle", send: expect.any(Function) }),
+    );
+  });
+
   it("starts the machine inputs from the port", () => {
     const { result } = renderViewModel({
       port: {
