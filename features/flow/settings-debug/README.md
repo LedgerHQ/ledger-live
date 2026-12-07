@@ -114,6 +114,8 @@ Features and flows tools, mobile only (from `./native`), take what the app owns 
 
 - `TransactionsAlertsTool`: the two flags, `chainwatchBaseUrl` and `fetchChains()`. The app asks Chainwatch with the redacted user id, which never reaches the package.
 
+- `VideosTool`: `videoKeys` and `renderVideo({ videoKey, resizeMode })`. The app owns the video player and the video files.
+
 
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`

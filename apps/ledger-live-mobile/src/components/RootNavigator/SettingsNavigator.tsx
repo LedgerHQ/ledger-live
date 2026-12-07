@@ -29,6 +29,7 @@ import { CrashesToolScreen } from "LLM/features/Settings/sections/debug/CrashesT
 import { LogsToolScreen } from "LLM/features/Settings/sections/debug/LogsTool/LogsToolScreen";
 import { NetworkToolScreen } from "LLM/features/Settings/sections/debug/NetworkTool/NetworkToolScreen";
 import { StorageMigrationToolScreen } from "LLM/features/Settings/sections/debug/StorageMigrationTool/StorageMigrationToolScreen";
+import { VideosToolScreen } from "LLM/features/Settings/sections/debug/VideosTool/VideosToolScreen";
 import { TransactionsAlertsToolScreen } from "LLM/features/Settings/sections/debug/TransactionsAlertsTool/TransactionsAlertsToolScreen";
 import { StartTourToolScreen } from "LLM/features/Settings/sections/debug/StartTourTool/StartTourToolScreen";
 import { TermsOfUseToolScreen } from "LLM/features/Settings/sections/debug/TermsOfUseTool/TermsOfUseToolScreen";
@@ -60,7 +61,6 @@ import DebugPlayground from "~/screens/Settings/Debug/Playground";
 import DebugSettings from "~/screens/Settings/Debug";
 import DebugAnalyticsConsentQA from "~/screens/Settings/Debug/AnalyticsConsentQA";
 import DebugNotificationsPromptQA from "~/screens/Settings/Debug/NotificationsPromptQA";
-import DebugVideos from "~/screens/Settings/Debug/Features/Videos";
 import DebugDeviceActionContentScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/DeviceActionContentScreen";
 import DebugInfoStateScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/InfoStateScreen";
 import DebugConnectDeviceScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectDeviceScreen";
@@ -658,9 +658,10 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugVideos}
-        component={DebugVideos}
+        component={VideosToolScreen}
         options={{
-          title: "Debug Videos",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.videos"),
         }}
       />
       <Stack.Screen

@@ -22,3 +22,5 @@ export * from "./screens/StartTourTool/StartTourTool";
 export type * from "./screens/StartTourTool/StartTourTool.types";
 export * from "./screens/TransactionsAlertsTool/TransactionsAlertsTool";
 export type * from "./screens/TransactionsAlertsTool/TransactionsAlertsTool.types";
+export * from "./screens/VideosTool/VideosTool";
+export type * from "./screens/VideosTool/VideosTool.types";

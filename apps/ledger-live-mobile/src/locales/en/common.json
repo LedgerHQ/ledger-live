@@ -5401,6 +5401,14 @@
         "supportedChains": "Supported chains :",
         "nothingRegistered": "Nothing registered"
       },
+      "videos": {
+        "showing": "Showing '{{videoKey}}'",
+        "fullScreenHint": "Tap on the video to display it in full screen",
+        "videoKey": "Video key",
+        "resizeMode": "Resize mode",
+        "previous": "Previous video",
+        "next": "Next video"
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",
