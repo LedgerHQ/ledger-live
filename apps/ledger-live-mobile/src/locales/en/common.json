@@ -5367,6 +5367,11 @@
         "pushIncrementedId": "Push a toast with an incremented id 🎲",
         "pushSameId": "Push a toast with the same id 🍾"
       },
+      "tooltip": {
+        "title": "Tooltip demo",
+        "label": "Tap for info",
+        "tooltip": "This is a tooltip example for testing."
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",

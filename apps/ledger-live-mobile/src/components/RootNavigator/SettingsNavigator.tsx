@@ -29,6 +29,7 @@ import { CrashesToolScreen } from "LLM/features/Settings/sections/debug/CrashesT
 import { LogsToolScreen } from "LLM/features/Settings/sections/debug/LogsTool/LogsToolScreen";
 import { NetworkToolScreen } from "LLM/features/Settings/sections/debug/NetworkTool/NetworkToolScreen";
 import { StorageMigrationToolScreen } from "LLM/features/Settings/sections/debug/StorageMigrationTool/StorageMigrationToolScreen";
+import { TooltipToolScreen } from "LLM/features/Settings/sections/debug/TooltipTool/TooltipToolScreen";
 import { SnackbarsToolScreen } from "LLM/features/Settings/sections/debug/SnackbarsTool/SnackbarsToolScreen";
 import { SwapToolScreen } from "LLM/features/Settings/sections/debug/SwapTool/SwapToolScreen";
 import { PostOnboardingToolScreen } from "LLM/features/Settings/sections/debug/PostOnboardingTool/PostOnboardingToolScreen";
@@ -59,7 +60,6 @@ import DebugAnalyticsConsentQA from "~/screens/Settings/Debug/AnalyticsConsentQA
 import DebugNotificationsPromptQA from "~/screens/Settings/Debug/NotificationsPromptQA";
 import DebugTransactionsAlerts from "~/screens/Settings/Debug/Features/TransactionsAlerts";
 import DebugVideos from "~/screens/Settings/Debug/Features/Videos";
-import TooltipDemo from "~/screens/Settings/Debug/Features/TooltipDemo";
 import DebugDeviceActionContentScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/DeviceActionContentScreen";
 import DebugInfoStateScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/InfoStateScreen";
 import DebugConnectDeviceScreen from "~/screens/Settings/Debug/Features/DeviceIntentExecutor/ConnectDeviceScreen";
@@ -664,9 +664,10 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugTooltip}
-        component={TooltipDemo}
+        component={TooltipToolScreen}
         options={{
-          title: "Debug Tooltip",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.tooltip"),
         }}
       />
       <Stack.Screen

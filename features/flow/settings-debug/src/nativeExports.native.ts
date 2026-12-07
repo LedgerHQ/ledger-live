@@ -14,3 +14,5 @@ export * from "./screens/SwapTool/SwapTool";
 export type * from "./screens/SwapTool/SwapTool.types";
 export * from "./screens/SnackbarsTool/SnackbarsTool";
 export type * from "./screens/SnackbarsTool/SnackbarsTool.types";
+export * from "./screens/TooltipTool/TooltipTool";
+export type * from "./screens/TooltipTool/TooltipTool.types";
