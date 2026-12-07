@@ -1,4 +1,10 @@
 {
+  "addAccount" : {
+    "completion" : {
+      "approve" : "デバイスで承認してください...",
+      "pending" : "アカウントを完成させています..."
+    }
+  },
   "internetComputer" : {
     "stakeBanner" : {
       "stakeICP" : {
@@ -177,7 +183,7 @@
         "advanced" : {
           "title" : "アドバンス",
           "split" : "このニューロンを2つに分割する",
-          "splitTooltip" : "元のニューロンと新しいニューロンの両方が、少なくとも最小ステーキング額である1 ICPを維持する必要があります。",
+          "splitTooltip" : "Both the original and the new neuron must keep at least the minimum stake.",
           "splitAction" : "ニューロン分割"
         }
       },
@@ -1107,7 +1113,8 @@
       "title" : "数量は最低1以上である必要があります"
     },
     "NotEnoughSpendableBalance" : {
-      "title" : "残高が{{minimumAmount}} を下回ることはできません。"
+      "title" : "残高が{{minimumAmount}} を下回ることはできません。",
+      "description" : "アカウントに十分な資金があることを確認してください。"
     },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "受取アドレスを有効にするには{{minimalAmount}} 以上の残高が必要です。"
@@ -1641,7 +1648,7 @@
     },
     "XrpAmountPrecisionExceeded" : {
       "title" : "数量の桁数が多すぎます。",
-      "description" : "XRP Ledgerトークンが対応している有効桁数は最大16桁です。"
+      "description" : "このトークンタイプがXRPLで保持できる有効桁数は最大16桁です。"
     },
     "XrpTrustLimitZero" : {
       "title" : "限度額は0より大きくする必要があります",
@@ -1649,7 +1656,7 @@
     },
     "XrpTokenFrozen" : {
       "title" : "トークンは凍結されています。",
-      "description" : "発行元が凍結しました。"
+      "description" : "発行元がこの資産を凍結しました。凍結が解除されるまで、それを使用または送金することはできません。"
     },
     "XrpTokenNotAuthorized" : {
       "title" : "アカウントが承認されていません。",
@@ -1669,7 +1676,7 @@
     },
     "XrpTransactionWouldFail" : {
       "title" : "このトランザクションは失敗します。",
-      "description" : "XRP Ledgerが{{code}}でこれを拒否しました。"
+      "description" : "XRPLが{{code}}でこれを拒否しました。"
     },
     "XrpUnsupportedIntent" : {
       "title" : "このトランザクションには対応していません。"
@@ -1720,7 +1727,7 @@
     },
     "XrpOptOutIncomplete" : {
       "title" : "このトークンは削除できません。",
-      "description" : "XRP Ledgerは、ロックされたXRPとともに、それをアカウントに保持します。"
+      "description" : "XRPLは、ロックされたXRPとともに、それをアカウントに保持します。"
     },
     "XrpReserveRelease" : {
       "title" : "このトークン用にロックされている{{amount}}が解放されます。",
@@ -1790,6 +1797,10 @@
       "title" : "シーケンス番号エラー",
       "description" : "ウィンドウを閉じて、後でもう一度お試しください"
     },
+    "TonInvalidConfigError" : {
+      "title" : "TON is unavailable right now",
+      "description" : "The app received an invalid TON configuration. Please retry later or contact Ledger Support."
+    },
     "TonCommentInvalid" : {
       "title" : "コメントは特殊文字を除いて、120文字を超えてはなりません"
     },
@@ -1814,13 +1825,13 @@
       "description" : "もう一度お試しいただくか、Ledgerサポートにご連絡ください。"
     },
     "TonExcessFee" : {
-      "title" : "これはトークン転送を構成します。手数料は0.1 GRAMで、それ以上はお客様に返金されます。"
+      "title" : "It constitutes a token transfer. You will pay {{amount}} GRAM in fees, and any extra will be returned to you."
     },
     "TonNotEnoughBalanceInParentAccount" : {
-      "title" : "メインアカウント（GRAM）の資金が不足しており、手数料を計算できません。最低必要残高は0.1 GRAMです。"
+      "title" : "Insufficient funds in main account (GRAM) to calculate fees. The minimum required balance is {{amount}} GRAM."
     },
     "TonMinimumRequired" : {
-      "title" : "資金が不足しています。最低必要残高は0.02 GRAMです。"
+      "title" : "Insufficient funds. The minimum required balance is {{amount}} GRAM."
     },
     "BackupAppDataError" : {
       "title" : "アプリデータのバックアップ中にエラーが発生しました"
@@ -1869,7 +1880,7 @@
     },
     "NotEnoughTransferAmount" : {
       "title" : "数量が少なすぎます",
-      "description" : "ニューロンは少なくとも1 ICPを保持する必要があるため、数量はそれとネットワーク手数料をカバーしている必要があります。"
+      "description" : "A neuron must hold at least the minimum stake, so the amount has to cover that plus the network fee."
     },
     "ICPDissolveDelayLTMin" : {
       "title" : "ディゾルブ・ディレイが短すぎます",
@@ -1907,11 +1918,11 @@
     },
     "ICPSplitNotAllowed" : {
       "title" : "数量が、このニューロンを分割できる範囲外です",
-      "description" : "元のニューロンと新しいニューロンの両方で、少なくとも1 ICPのステーキングと、移動する数量に対するネットワーク手数料を維持する必要があります。"
+      "description" : "Both the original neuron and the new one must keep at least the minimum stake, plus the network fee on the amount moved."
     },
     "ICPSpawnNotAllowed" : {
       "title" : "このニューロンから生成できません",
-      "description" : "すでにスポーンしているニューロンは再度スポーンすることはできません。また、ネットワークの満期調整後、スポーンされた満期は少なくとも1 ICP残す必要があります。ニューロンを同期して、現在の状態を確認してください。"
+      "description" : "A neuron that is already spawning cannot spawn again, and the maturity spawned has to leave at least the minimum stake after the network's maturity adjustment. Sync your neurons to see their current state."
     },
     "ICPStakeMaturityNotAllowed" : {
       "title" : "このニューロンの満期はステーキングできません。",
@@ -1949,17 +1960,25 @@
       "title" : "このニューロンはディスバースできません",
       "description" : "ニューロンは、完全にディゾルブされ、そのステーキングがネットワーク手数料を超えている場合に払い出すことができます。ニューロンを同期して、現在の状態を確認してください。"
     },
+    "ICPFeeChanged" : {
+      "title" : "The network fee has changed",
+      "description" : "The transfer fee changed after this transaction was prepared. Go back and review it again."
+    },
+    "IcpInvalidConfigError" : {
+      "title" : "Internet Computer is unavailable right now",
+      "description" : "The app received an invalid Internet Computer configuration. Please retry later or contact Ledger Support."
+    },
     "ICPTooManyHotKeys" : {
       "title" : "ホットキーの制限に達しました",
       "description" : "ニューロンは最大{{max}}個のホットキーを保持できます。別のものを追加するには、1つ削除してください。"
     },
     "ICPTopUpBelowMinimumStake" : {
       "title" : "チャージ額が少なすぎます",
-      "description" : "トップアップ後、ニューロンの残高は1 ICPに達する必要があります。最終同期時点で、このニューロンにはさらに少なくとも{{missing}} ICPが必要です。より少額の送金はニューロンのアカウントで決済されますが、その後のトップアップによって最小額に達するまではカウントされません。"
+      "description" : "A neuron's balance has to reach the minimum stake after a top-up. As of the last sync this neuron needs at least {{missing}} ICP more. A smaller transfer settles in the neuron's account but is not counted until a later top-up reaches the minimum."
     },
     "ICPStakeNotRefreshed" : {
       "title" : "ステーキングは送金されましたが、ニューロンは更新されていません",
-      "description" : "ICPはニューロンのアカウントに送金されましたが、インターネットコンピュータのガバナンスは、それによるニューロンの更新を拒否しました。{{reason}} 何も失われることはありません。数量はニューロンのアカウントに残り、残高を少なくとも1 ICPにする次のトップアップに算入されます。Ledger Walletではまだそれを確認できないため、数量フィールドには依然として、前回の同期で示された不足分の全額が要求されます。"
+      "description" : "The ICP was transferred to the neuron's account, but Internet Computer governance refused to update the neuron from it. {{reason}} Nothing is lost: the amount stays in the neuron's account and counts toward the next top-up that brings the balance to at least the minimum stake. Ledger Live cannot see it there yet, so the amount field still asks for the full shortfall the last sync shows."
     },
     "ICPStakeMemoNotRecoverable" : {
       "title" : "このニューロンはトップアップできません",
@@ -2425,11 +2444,10 @@
   "receiveAddress" : {
     "title" : "{{asset}}を受け取る",
     "networkHelp" : {
-      "description" : "{{asset}}の送金に使用しているのと同じネットワークを選択してください。<0>詳細を見る</0>",
+      "description" : "{{asset}}の送金と同じネットワークを選択してください。<0>詳細を見る</0>",
       "title" : "ネットワークの選択方法は？",
-      "choose" : "他のウォレットや取引所から暗号資産を送金する際、ネットワークの選択を求められます。ほとんどの場合、考慮すべき主な要素は対応状況とネットワーク手数料です。送信に使用したネットワークと同じネットワークを選択することが極めて重要です。誤ったネットワークを選択すると、資金が永久に失われる可能性があります。",
-      "testAmount" : "ご不明な点がある場合は、すべてが正しく機能することを確認するために、まずはテストとして少額の数量を送信することをご検討ください。",
-      "faq" : "詳細については、<0>FAQページをご覧ください</0>。"
+      "choose" : "{{currencyName}}は複数のネットワーク上に存在しており、それらは交換可能ではありません。{{currencyName}}が送金されるのと同じネットワークを選択してください。誤ったネットワークを選択すると、資金が永久に失われる可能性があります。",
+      "testAmount" : "ご不明な点がある場合は、まずは少額のテスト数量を送金することをご検討ください。"
     },
     "networkLabel" : "{{network}}ネットワーク",
     "close" : "閉じる",
@@ -2474,6 +2492,10 @@
       "tronInactiveAccount" : "有効化するには、まずこのアドレスに0.1 TRX以上を送信してください。",
       "tezosDelegation" : "デリゲート済みアカウントで受け取った資金は、ステーキング数量に加算されます。これを回避したい場合は、別のアカウントを選択してください。",
       "zcashPrivateNotEnabled" : "このアカウントでは、プライベート（シールド）での受け取りはまだ有効化されていません。プライベートアドレスを取得するには、アカウントページから有効にしてください。",
+      "hederaTokenAssociation" : "HTSトークンを受け取るには、アカウントを紐付ける必要があります。受け取るHTSトークンにアカウントをまだ紐付けていない場合は、トークンの紐付けフローを開始してください。",
+      "hederaTokenAssociationAction" : "トークンの紐付け",
+      "xrpAddToken" : "XRPLトークンを受け取るには、まずアカウントに追加してください。",
+      "xrpAddTokenAction" : "トークンの追加",
       "unverifiableAddress" : "お持ちのLedgerデバイスではこのアドレスを表示できません。共有する前に、エクスプローラーで確認してください。",
       "learnMore" : "詳細はこちら"
     },
@@ -2785,6 +2807,10 @@
     }
   },
   "deviceOnboarding" : {
+    "continueOnDevice" : {
+      "title" : "Continue on your {{productName}}",
+      "description" : "Follow the instructions displayed on your Secure Screen."
+    },
     "karaoke" : {
       "tapToContinue" : "タップして続行",
       "intro" : {
@@ -4156,7 +4182,7 @@
       "TRANSFER_WITHDRAWN" : "送金の取り下げ",
       "OPT_IN" : "オプトイン",
       "OPT_OUT" : "オプトアウト",
-      "OPT_EDIT" : "トークンが更新されました",
+      "OPT_EDIT" : "資産が更新されました",
       "CLOSE_ACCOUNT" : "アカウントを閉じる",
       "APPROVE" : "有効",
       "BOND" : "ボンド",
@@ -4609,16 +4635,54 @@
       "security" : "セキュリティ",
       "notifications" : "通知",
       "privacy" : "プライバシー",
-      "about" : "アプリについて"
+      "about" : "アプリについて",
+      "developer" : "デベロッパー",
+      "debug" : "デバッグ"
     },
-    "switchToLegacy" : "以前の設定に戻る",
+    "assetManagement" : {
+      "hideEmptyTokenAccounts" : {
+        "title" : "Hide empty accounts",
+        "description" : "Hide accounts with zero balance."
+      },
+      "filterTokenOperationsZeroAmount" : {
+        "title" : "Hide transactions if value is 0",
+        "description" : "Hiding transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
+      },
+      "hiddenTokens" : {
+        "title" : "Hidden assets",
+        "description" : "You can hide assets by going to the accounts list then long-pressing on the asset and selecting 'Hide token'.",
+        "manage" : "管理",
+        "sheetTitle" : "Hidden assets",
+        "sheetDescription" : "Remove an asset to display it in Ledger Wallet.",
+        "empty" : "You have no hidden assets.",
+        "showToken" : "{{token}}を表示"
+      },
+      "cryptoAssets" : {
+        "title" : "暗号資産",
+        "description" : "設定を編集する暗号資産を選択してください。",
+        "placeholder" : "暗号資産を選択",
+        "searchPlaceholder" : "暗号資産を検索",
+        "empty" : "暗号資産が見つかりません",
+        "noSettings" : "この資産の設定はありません。"
+      },
+      "cryptoAssetConfirmations" : {
+        "title" : "承認数",
+        "description" : "トランザクションの確認に必要なネットワーク承認の回数を設定します。",
+        "decrease" : "承認数を減らす",
+        "increase" : "承認数を増やす"
+      },
+      "cryptoAssetUnit" : {
+        "title" : "ユニット",
+        "description" : "表示するユニットを選択"
+      }
+    },
     "security" : {
       "hideBalance" : {
         "title" : "残高を非表示",
         "description" : "すべての残高の数量を非表示にします。ホーム画面の残高数量を長押しすることでもアクセスできます。"
       },
       "appLock" : {
-        "title" : "アプリロック",
+        "title" : "Password",
         "description" : "アプリを開くためのパスワードを設定します。"
       },
       "changePassword" : {
@@ -4639,7 +4703,7 @@
       },
       "biometrics" : {
         "description" : "{{biometric}}を使用してアプリを開きます。",
-        "disabledDescription" : "{{biometric}}を有効にするには、「アプリロック」をオンにしてください。",
+        "disabledDescription" : "To enable {{biometric}}, turn on \"Password\".",
         "kind" : {
           "faceId" : "Face ID",
           "touchId" : "Touch ID",
@@ -4984,10 +5048,6 @@
           "title" : "デバッグアプリを許可する",
           "description" : "デバッグとしてタグ付けされたプラットフォームアプリの表示と実行を許可します。"
         },
-        "staggingUrl" : {
-          "title" : "学習ステージングのURL",
-          "description" : "ステージングURLを学習ページに使用する。"
-        },
         "platformManifest" : {
           "title" : "プラットフォームマニフェストを読み込む"
         },
@@ -5017,9 +5077,281 @@
         "disable" : "カスタムCAL参照を無効にする"
       }
     },
+    "developerSection" : {
+      "developerMode" : {
+        "title" : "デベロッパーモード",
+        "description" : "開発者用アプリとテストネットアプリをMy Ledgerに表示する。"
+      },
+      "allowDebugApps" : {
+        "title" : "デバッグアプリを許可する",
+        "description" : "デバッグとしてタグ付けされたプラットフォームアプリの表示と実行を許可します。"
+      },
+      "allowExperimentalApps" : {
+        "title" : "試験的なアプリを許可する",
+        "description" : "試験的とタグ付けされたプラットフォームアプリの表示と実行を許可する"
+      },
+      "mockAppUpdate" : {
+        "title" : "Mockアプリのアップデート",
+        "description" : "My Ledgerで利用可能なアプリのアップデートを表示すると、同じバージョンのアプリが再インストールされます。"
+      },
+      "catalogProvider" : {
+        "title" : "カタログアプリプロバイダーを設定",
+        "description" : "Ledger Walletで使用されるアプリカタログ",
+        "production" : "製作",
+        "custom" : "カスタム",
+        "placeholder" : "https://...",
+        "apply" : "適用",
+        "checking" : "確認中...",
+        "invalid" : "このURLではアプリが見つかりません。",
+        "valid" : "このカタログはアプリを提供しています。"
+      },
+      "enablePlatformDevTools" : {
+        "title" : "プラットフォーム開発ツールの有効化",
+        "description" : "プラットフォームアプリの開発ツールウィンドウ表示を有効化"
+      },
+      "localApps" : {
+        "title" : "ローカルアプリを追加",
+        "description" : "ローカルファイルを参照し、ローカルのマニフェストファイルを使用してローカルアプリを追加する",
+        "browse" : "画面をチェックする",
+        "create" : "作成",
+        "open" : "開く",
+        "more" : "その他のアクション",
+        "export" : "エクスポート",
+        "delete" : "削除"
+      },
+      "exchangeDevMode" : {
+        "title" : "Exchange開発者モード",
+        "description" : "Exchangeプロバイダーの情報を追加する"
+      },
+      "exchangeProviderInfo" : {
+        "title" : "Exchangeプロバイダーの情報",
+        "description" : "CAL形式のプロバイダー情報を貼り付けて適用してください",
+        "placeholder" : "プロバイダー情報（CAL形式）",
+        "apply" : "適用"
+      },
+      "exchangeTestPartnerMode" : {
+        "title" : "テストパートナーモードで取引",
+        "description" : "パートナー段階の公開鍵の使用を有効にする"
+      },
+      "calReference" : {
+        "title" : "カスタムCAL参照",
+        "description" : "すべてのCALリクエストに使用するカスタムブランチ、コミット、またはタグを指定する"
+      }
+    },
     "debug" : {
       "title" : "デバッグ",
       "desc" : "自己責任で使用してください – 開発者ツール",
+      "userId" : {
+        "title" : "ユーザーID",
+        "copied" : "コピー済み"
+      },
+      "jsEngine" : {
+        "title" : "JSエンジン"
+      },
+      "analyticsConsole" : {
+        "title" : "アナリティクスコンソールを許可",
+        "description" : "アナリティクスコンソールを表示し、開くのを許可します。"
+      },
+      "themeToggle" : {
+        "title" : "テーマ切り替え",
+        "description" : "テーマを素早く切り替えるためのフローティングオーバーレイを表示します。"
+      },
+      "resetOnboardingState" : {
+        "title" : "初期設定の状態をリセット",
+        "description" : "初期設定が完了していない状態としてアプリを設定します"
+      },
+      "skipOnboarding" : {
+        "title" : "初期設定をスキップ",
+        "description" : "初期設定が完了した状態としてアプリを設定します"
+      },
+      "recoverDeeplinks" : {
+        "title" : "Ledger Recoverディープリンク環境",
+        "description" : "開発またはステージングビルドで本番ディープリンクにアクセスするには、レガシーRecover機能フラグの本番モードを有効にしてください（現在の環境は\"{{environment}}\"です）",
+        "noEnvironment" : "未設定"
+      },
+      "customLockScreen" : {
+        "device" : "デバイス",
+        "tester" : "カスタムロック画面テスター",
+        "launch" : "ロック画面をテスト",
+        "assets" : "グラフィック資産"
+      },
+      "jsThreadMonitor" : {
+        "title" : "JSスレッドモニター",
+        "description" : "JSスレッドストールモニターのオーバーレイを切り替え、スレッドの応答性メトリクスを表示します。"
+      },
+      "restoreSettings" : "すべての設定をデフォルト値に復元",
+      "forgetDevices" : "すべてのシードデバイスを削除",
+      "extendedAccountSearch" : {
+        "title" : "Extended account search",
+        "description" : "Scan for accounts with erroneous derivation paths. Please send potentially found assets to a regular account."
+      },
+      "forceProvider" : {
+        "title" : "My Ledger provider",
+        "description" : "Changing the app provider in My Ledger may make it impossible to install or uninstall apps on your Ledger device."
+      },
+      "eip1559MinimumFeesGate" : {
+        "title" : "Deactivate EIP1559 minimum priority fee gate",
+        "description" : "This will allow a transaction to be sent without any minimum priority fee expected. This may result in a transaction getting stuck in the mempool forever."
+      },
+      "eip1559PriorityFeeLowerGate" : {
+        "title" : "Custom priority fee gate",
+        "description" : "Customize the percentage of our estimated minimal priority fee allowed for an advanced EIP1559 transaction"
+      },
+      "eip1559BaseFeeMultiplier" : {
+        "title" : "Custom multiplier for the base fee",
+        "description" : "Customize the multiplier used for the base fee composing the maxFeePerGas of the EIP1559 transaction"
+      },
+      "networkLogs" : {
+        "title" : "Enable network logs",
+        "description" : "Enable network logs in the console (error logs are always enabled)"
+      },
+      "stepper" : {
+        "decrease" : "Decrease",
+        "increase" : "Increase"
+      },
+      "mockServerTransport" : {
+        "title" : "Mockサーバートランスポート",
+        "description" : "デバイスの代わりにデバイスのMockサーバーに接続するには、Device Management KitのMockサーバートランスポートを有効にします。MOCK_SERVER_TRANSPORT_URLが別の場所を指している場合を除き、共有Mockサーバーを使用します。適用するにはアプリの再起動が必要です。"
+      },
+      "postOnboarding" : {
+        "devices" : {
+          "stax" : "Stax",
+          "europa" : "Europa",
+          "apex" : "Apex"
+        },
+        "groups" : {
+          "start" : "スタート",
+          "onboardingDate" : "初期設定日",
+          "hub" : "Hub",
+          "recover" : "Ledger Recover"
+        },
+        "start" : {
+          "title" : "{{device}}オンボーディング後テスト",
+          "description" : "{{device}}のアクションを含むオンボーディング後ハブを開きます。",
+          "mockTitle" : "{{device}}オンボーディング後テスト（モック）",
+          "mockDescription" : "モックの{{device}}アクションでオンボーディング後ハブを開きます。",
+          "button" : "スタート"
+        },
+        "onboardingDate" : {
+          "setTitle" : "onboardingDateを今日に設定",
+          "current" : "現在：{{date}}",
+          "none" : "null",
+          "setButton" : "設定",
+          "resetTitle" : "onboardingDateをリセット",
+          "resetDescription" : "次回の起動時にレガシーバックフィルをテストするため、onboardingDateをクリアします。",
+          "resetButton" : "リセット"
+        },
+        "openHub" : {
+          "title" : "ポストオンボーディングハブを開く",
+          "description" : "現在のオンボーディング後の状態でハブを開きます。"
+        },
+        "recover" : {
+          "noSubscription" : {
+            "title" : "Recover：サブスクリプションなし",
+            "description" : "Recoverのローカル状態を「サブスクリプションなし」に設定します。"
+          },
+          "inProgress" : {
+            "title" : "Recover：処理中",
+            "description" : "Recoverのローカル状態をバックアップ処理中に設定します。"
+          },
+          "complete" : {
+            "title" : "Recover：完了",
+            "description" : "Recoverのローカル状態をバックアップ完了に設定します。"
+          },
+          "button" : "適用"
+        }
+      },
+      "removeAllAccounts" : {
+        "title" : "すべてのアカウントを削除",
+        "description" : "ウォレットからすべてのアカウントを削除します。",
+        "button" : "削除",
+        "confirm" : {
+          "title" : "すべてのアカウントを削除しますか？",
+          "description" : "すべてのアカウントが削除されます。この操作は元に戻せません。",
+          "confirm" : "削除",
+          "cancel" : "キャンセル"
+        }
+      },
+      "back" : "戻る",
+      "layout" : {
+        "grid" : "グリッド",
+        "list" : "リスト"
+      },
+      "tags" : {
+        "destructive" : "データを消去します"
+      },
+      "search" : {
+        "placeholder" : "デバッグツールを検索",
+        "empty" : "検索条件に一致するデバッグツールがありません。",
+        "category" : "カテゴリー"
+      },
+      "startupTiming" : {
+        "title" : "アプリのスタートアップ時間",
+        "process" : "アプリプロセスの開始からユーザーが操作可能になるまでの時間",
+        "js" : "JSの開始からユーザーが操作可能になるまでの時間（ネイティブの初期化時間は利用できません）",
+        "development" : "JSの開始からユーザーが操作可能になるまでの時間（開発ビルドではネイティブの初期化時間が省略されます）",
+        "duration" : "{{time}}ms",
+        "event" : "{{event}}（x{{count}}）"
+      },
+      "sections" : {
+        "devtools" : "開発ツール",
+        "featuresAndFlows" : "機能とフロー",
+        "configuration" : "構成",
+        "connectivity" : "接続",
+        "debugging" : "デバッグ",
+        "information" : "インフォメーション",
+        "performance" : "パフォーマンス",
+        "generators" : "モックアカウント"
+      },
+      "entries" : {
+        "devTools" : "DevTools",
+        "swap" : "スワップ",
+        "snackbars" : "スナックバー",
+        "tooltip" : "ツールチップ",
+        "termsOfUse" : "利用規約",
+        "transactionsAlerts" : "トランザクション通知",
+        "startTour" : "製品およびリリースツアー",
+        "lottie" : "Lottie",
+        "videos" : "動画",
+        "queuedDrawers" : "連続するドロワー",
+        "payContactSuccess" : "連絡先への支払い成功",
+        "sendSuccess" : "送信成功",
+        "deviceIntentExecutor" : "デバイスインテントエグゼキューター",
+        "infoState" : "情報ステートプレイグラウンド",
+        "deviceActionContent" : "デバイスアクションコンテンツプレイグラウンド",
+        "deviceOnboarding" : "デバイスの初期設定",
+        "osUpdates" : "OSアップデート",
+        "firmwareUpdate" : "ファームウェアをアップデート",
+        "installSetOfApps" : "アプリセットをインストール",
+        "largeScreenUpsell" : "大画面アップセル",
+        "customLockScreen" : "カスタムロック画面",
+        "postOnboarding" : "オンボーディング後",
+        "deviceSimulation" : "デバイスシミュレーション",
+        "productTour" : "製品ツアー",
+        "contentCards" : "Brazeコンテンツカード",
+        "genericAwarenessModal" : "汎用注意喚起モーダル",
+        "analyticsConsentQa" : "アナリティクス同意QA",
+        "notificationsPromptQa" : "通知プロンプトQA",
+        "playground" : "プレイグラウンド",
+        "moreFeatures" : "その他の機能",
+        "featureFlags" : "機能フラグ",
+        "appToggles" : "アプリ切り替え",
+        "env" : "環境変数",
+        "coinConfig" : "コイン設定",
+        "moreConfiguration" : "その他の構成",
+        "mockServer" : "モックサーバー",
+        "httpTransport" : "HTTPトランスポート",
+        "logs" : "ログ",
+        "applicationState" : "アプリケーションの状態",
+        "network" : "ネットワーク接続",
+        "crashes" : "クラッシュ",
+        "storageMigration" : "ストレージの移行",
+        "bluetoothAndLocation" : "Bluetoothと位置情報",
+        "cameraPermission" : "カメラの権限",
+        "startupPerformance" : "スタートアップのパフォーマンス",
+        "mockAccounts" : "モックアカウントの生成",
+        "mockAccountsByType" : "タイプ別のモックアカウント"
+      },
       "featureFlagsTitle" : "Ledger Walletで使用される定義済みの機能フラグ",
       "featureFlagsDesc" : "上書きされた値は、アプリが再起動されるとリセットされます。有効なJSON文字列のみが受け入れられます。",
       "featureFlagsEdit" : "編集",
@@ -5827,6 +6159,16 @@
         "close" : "閉じる",
         "retry" : "再試行"
       }
+    },
+    "fees" : {
+      "amount" : "数量",
+      "total" : "合計",
+      "continue" : "続行",
+      "providedByApp" : "{{appName}}からの手数料",
+      "highFee" : {
+        "message" : "ご注意ください。ネットワーク手数料が数量の10％を超えています。続行しますか？",
+        "confirm" : "このまま続行"
+      }
     }
   },
   "sync" : {
@@ -5855,6 +6197,19 @@
         },
         "requiresSync" : {
           "notice" : "同期が必要です"
+        }
+      },
+      "recipient" : {
+        "selfTransfer" : {
+          "title" : "自己送金",
+          "toPrivate" : {
+            "action" : "プライベート残高に送信",
+            "label" : "プライベート残高"
+          },
+          "toPublic" : {
+            "action" : "公開残高に送信",
+            "label" : "公開残高"
+          }
         }
       },
       "title" : "{{currency}}を送付",
@@ -6044,8 +6399,6 @@
         "title" : "ネットワーク手数料のスポンサーシップを承認",
         "terms" : "このトランザクションへの署名により、<0>{{provider}}の利用規約</0>に同意したことになります。",
         "crafting" : "エネルギーレンタルを準備中…",
-        "strategy" : "エネルギーレンタル - {{provider}}",
-        "fee" : "レンタル手数料：{{amount}}",
         "cancelled" : {
           "title" : "エネルギーレンタルがキャンセルされました",
           "description" : "レンタル手数料の支払いを拒否しました。お客様の資金に影響はありません。"
@@ -8848,9 +9201,9 @@
     "token" : "トークン",
     "addToken" : {
       "cta" : "トークンの追加",
-      "title" : "トークンの追加",
+      "addAsset" : "追加",
       "receiveAlert" : "受け取る前に、このトークンをアカウントに追加してください。",
-      "receive" : "受け取る",
+      "addTokenFirst" : "XRPLトークンを受け取るには、まずアカウントに追加してください。",
       "steps" : {
         "token" : {
           "title" : "暗号資産を選択",
@@ -8860,35 +9213,30 @@
           "gotIt" : "了解",
           "loadError" : "トークンリストを読み込めませんでした。"
         },
-        "settings" : {
-          "title" : "設定",
-          "limitInfo" : "トラストリミットは、アカウントが保有を受け入れる最大の{{token}}量です。"
-        },
         "review" : {
-          "title" : "確認",
+          "title" : "資産の詳細を確認する",
           "tokenType" : "トークンタイプ",
-          "tokenTypeIou" : "トラストライン（IOU）",
-          "tokenTypeMpt" : "マルチパーパストークン",
-          "account" : "アカウントアドレス",
-          "tokenName" : "トークン名",
-          "issuer" : "発行者",
-          "networkFees" : "ネットワーク手数料"
-        },
-        "selectDevice" : {
-          "title" : "デバイスを選択"
-        },
-        "connectDevice" : {
-          "title" : "デバイスを接続"
+          "tokenTypeIou" : "トラストライン",
+          "tokenTypeMpt" : "Multi Purpose Token",
+          "account" : "アカウント",
+          "asset" : "資産",
+          "networkFee" : "ネットワーク手数料",
+          "transferFeeValue" : "1トランザクションあたり{{fee}}",
+          "lockedAmountInfo" : "この資産を保有するためにお使いのアカウントの準備金に追加されるXRPの数量。"
         }
       },
       "errors" : {
-        "notEnoughXrp" : "このトークンを追加するには、少なくとも{{minimumAmount}}が利用可能である必要があります。",
-        "notEnoughXrpLocked" : "アカウントの{{amount}}がロックされます。",
-        "limitZero" : "トラストリミットは、0より大きくする必要があります。"
+        "notEnoughBalance" : "残高不足",
+        "notEnoughBalanceText" : "この資産を追加するには、少なくとも{{amount}}が必要です。",
+        "getXrp" : "XRPを入手"
       },
       "success" : {
-        "title" : "{{token}}を追加するリクエストが送信されました。",
-        "text" : "ネットワークによるトランザクションの承認後に適用されます。"
+        "title" : "資産が追加されました",
+        "text" : "これで、この資産の受け取り、保有、使用が可能になりました。",
+        "cta" : "了解"
+      },
+      "error" : {
+        "title" : "資産の追加に失敗しました"
       }
     },
     "manageAssets" : {
@@ -8898,30 +9246,34 @@
       "tokenType" : "トークンタイプ",
       "tokenTypeInfo" : "XRPLでこの資産を発行するために使用される規格。",
       "iou" : "トラストライン",
-      "mpt" : "Multi-Purpose Token (MPT)",
+      "mpt" : "Multi Purpose Token",
       "issuer" : "発行者",
       "transferFee" : "発行者手数料",
       "transferFeeInfo" : "資産の発行者によって設定された割合の手数料で、送金されるたびにこの資産から徴収されます。",
       "transferFeeUnavailable" : "読み込みに失敗しました",
       "lockedAmount" : "ロックされた数量",
       "lockedAmountUnavailable" : "読み込みに失敗しました",
+      "lockedAmountInfo" : "この資産を保有するためにお使いのアカウントの準備金に追加されるXRPの数量。",
+      "balanceLimitInfo" : "アカウントが保有できる、この資産の最大数量。",
       "ripplingInfo" : "有効にすると、残高が他のユーザーの支払いのルーティングに使用され、異なる発行者の同じ資産と交換される可能性があります。",
       "edit" : "編集",
       "delete" : "削除",
       "removalPending" : "削除保留中",
       "frozen" : "このトークンは凍結されています。",
+      "notAuthorized" : "お使いのアカウントは、このトークンの送信を承認されていません",
+      "frozenTag" : "凍結中",
       "deleteBlocked" : {
-        "title" : "削除するには、{{ticker}}の残高を空にしてください。",
-        "description" : "この資産を削除するには、残りの{{ticker}}の残高を送信してください。"
+        "title" : "{{ticker}}を削除できません。",
+        "description" : "この資産を削除するには、残高が0である必要があります。まず、残りの{{ticker}}を送金またはスワップしてください。"
       },
       "deleteConfirm" : {
-        "title" : "{{ticker}}を削除してもよろしいですか？",
-        "description" : "この資産はポートフォリオから削除され、今後は受け取ることができなくなります。ロックされた数量は、{{accountName}}アカウントに返還されます。",
-        "descriptionIou" : "この資産はポートフォリオから削除され、今後は受け取ることができなくなります。ロックされた数量は、{{accountName}}アカウントに返還されます。デバイスに0のトラスト制限が表示されます。これが、XRP Ledgerがトークンを削除する仕組みです。"
+        "title" : "{{ticker}}を削除しますか？",
+        "description" : "この資産を受け取ることはできなくなります。{{amount}}がロック解除され、利用可能残高に反映されます。",
+        "descriptionWithoutAmount" : "この資産を受け取ることはできなくなります。ロックされた数量は利用可能残高に戻されます。"
       },
       "deleteSuccess" : {
-        "title" : "{{ticker}}がアカウントから正常に削除されました",
-        "description" : "この資産はいつでも再度追加できます。"
+        "title" : "{{ticker}}がアカウントから削除されました。",
+        "description" : "いつでも再度追加できます。"
       },
       "deleteError" : {
         "title" : "資産の削除に失敗しました",
@@ -8929,36 +9281,38 @@
       }
     },
     "tokenSettings" : {
-      "limit" : "信用限度",
       "balanceLimit" : "残高上限",
-      "maxLimit" : "トラストラインの最大限度額",
-      "maxLimitInfo" : "トラストリミットは、アカウントが保有を受け入れる最大の{{token}}量です。許容されるトラストラインの最大限度額は<amount/>です。",
       "maximum" : "最大",
       "editTitle" : "詳細を編集",
       "balanceLimitDescription" : "アカウントが保有できる、この資産の最大数量を選択してください。",
       "balanceLimitInfo" : "アカウントが保有できる、この資産の最大数量。",
       "setToMaximum" : "最大に設定",
       "currentLimitZero" : "制限は0です。このトークンを受け取ることはできません。",
-      "limitBelowBalance" : "お客様の残高（{{balance}}）がこの制限を超えています。このトークンを受け取ることはできません。",
+      "limitBelowBalance" : "お客様の残高（{{balance}}）がこの制限を超えています。これ以上、この資産を受け取ることはできなくなります。",
       "success" : {
-        "title" : "トークン設定が更新されました。",
-        "description" : "トランザクションが確認されると、新しい設定が適用されます。"
+        "title" : "資産が更新されました",
+        "description" : "新しい設定がこの資産に適用されます。"
       },
       "error" : {
-        "title" : "トークン設定の更新に失敗しました",
+        "title" : "資産の更新に失敗しました",
         "broadcastError" : "トランザクションが失敗した可能性があります。しばらく待ってから、取引履歴を確認した上でもう一度やり直してください。"
       }
     },
     "send" : {
-      "issuerFee" : "発行者手数料"
+      "issuerFee" : "発行者手数料",
+      "issuerFeeTooltip" : "A fee set by the asset's issuer, charged in this asset each time it's transferred"
     },
     "rippling" : {
       "label" : "リップリング",
-      "activated" : "有効化されました",
-      "deactivated" : "無効化されました",
-      "on" : "オン",
-      "off" : "オフ",
+      "activated" : "有効",
+      "deactivated" : "無効",
       "warning" : "これをオンにすると、他のユーザーによる支払いで、同一の通貨コードを持つトークン間での残高移動が許可されます。自分が何をしているのか理解している場合にのみ、オンにしてください。"
+    },
+    "frozenBanner" : {
+      "title_one" : "お客様の{{tickers}}が凍結されました。",
+      "title_other" : "お客様の{{tickers}}が凍結されました。",
+      "description_one" : "発行元がこの資産を凍結しました。凍結が解除されるまで使用できません。",
+      "description_other" : "発行元がこれらの資産を凍結しました。凍結が解除されるまで使用できません。"
     }
   },
   "stellar" : {
@@ -12683,6 +13037,14 @@
         "desc" : "お待ちください",
         "errorTitle" : "プライベート同期に失敗しました。",
         "errorDesc" : "問題が発生しました。もう一度お試しください。"
+      },
+      "balanceTypeSync" : {
+        "title" : "プライベート残高を更新中",
+        "progress" : "{{percentage}}%",
+        "errorTitle" : "プライベート同期に失敗しました。",
+        "errorDescription" : "問題が発生しました。もう一度お試しください。",
+        "recordLimitTitle" : "最大{{amount}}まで送金できます。",
+        "recordLimitDescription" : "残高は複数の記録に分割されており、1回のトランザクションで使用できるのは最大{{maxRecords}}です。さらに送金するには、複数のトランザクションを行ってください。"
       },
       "quickAmountSelector" : {
         "title" : "クイック選択",
