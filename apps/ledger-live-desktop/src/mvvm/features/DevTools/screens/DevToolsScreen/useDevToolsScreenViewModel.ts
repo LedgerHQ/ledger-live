@@ -6,7 +6,7 @@ import {
   hasDismissedContactsFeatureIntroductionSelector,
 } from "~/renderer/reducers/settings";
 import { setHasDismissedContactsFeatureIntroduction } from "~/renderer/actions/settings";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol/index";
 import {
   setTrustchain,
@@ -75,6 +75,7 @@ export function useDevToolsScreenViewModel({
 }: DevToolsScreenInput) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { state: locationState } = useLocation();
   const dispatch = useDispatch();
   const featureFlagsToolProps = useFeatureFlagsToolProps();
   const payCardToolProps = usePayCardToolProps();
@@ -272,9 +273,9 @@ export function useDevToolsScreenViewModel({
         params.delete("tool");
         return params;
       },
-      { replace: true },
+      { replace: true, state: locationState },
     );
-  }, [config, requestedToolId, setSearchParams]);
+  }, [config, requestedToolId, setSearchParams, locationState]);
 
   const navigateBack = useCallback(() => navigate(-1), [navigate]);
   const onClose = isInOwnWindow ? undefined : (onCloseOverride ?? navigateBack);
