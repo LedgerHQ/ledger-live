@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { DeviceActionModelId } from "@features/platform-device-action-content";
 import type { TrackingProps } from "@features/platform-device-onboarding-analytics";
-import type { OnboardingDevice } from "../types";
+import type { OnboardingDevice, QuitConfirmationModel } from "../types";
 
 export type CounterfeitWarningSlotProps = Readonly<{
   isOpen: boolean;
@@ -41,6 +41,13 @@ export type SkipLedgerSyncSlotProps = Readonly<{
   trackingProps?: TrackingProps;
 }>;
 
+export type UnlockSheetSlotProps = Readonly<{
+  deviceModelId: DeviceModelId;
+  deviceName: string;
+}>;
+
+export type PowerOnSheetSlotProps = UnlockSheetSlotProps & Readonly<{ onQuit: () => void }>;
+
 export type OnboardingDeviceModel = Readonly<{
   productName: string;
   /** Selects the device animation; null when the model has none. */
@@ -62,4 +69,13 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   renderUnsupportedUpdate: (props: UnsupportedUpdateSlotProps) => ReactNode;
   /** The legacy Ledger Sync activation also uses this drawer, so it stays in the app. */
   renderSkipLedgerSync: (props: SkipLedgerSyncSlotProps) => ReactNode;
+  /** The app's experimental header already takes the top inset of the screens. */
+  hasExperimentalHeader: boolean;
+  onOpenExperimentalSettings: () => void;
+  /** The `lwmOnboardingCounterfeitWarning` flag: legacy Nanos then see a warning first. */
+  counterfeitWarningEnabled: boolean;
+  /** Sheets that the funnel shows over any screen, built from app device states. */
+  renderDeviceUnlockSheet: (props: UnlockSheetSlotProps) => ReactNode;
+  renderPowerOnSheet: (props: PowerOnSheetSlotProps) => ReactNode;
+  renderQuitConfirmation: (props: QuitConfirmationModel) => ReactNode;
 }>;

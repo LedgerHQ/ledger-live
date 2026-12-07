@@ -9,7 +9,10 @@ import type {
   DeviceOnboardingFlowPorts,
   FirmwareUpdateAvailableSlotProps,
   OnboardingDevice,
+  QuitConfirmationModel,
+  PowerOnSheetSlotProps,
   SkipLedgerSyncSlotProps,
+  UnlockSheetSlotProps,
   UnsupportedUpdateSlotProps,
 } from "@features/flow-device-onboarding";
 import CounterfeitWarningDrawer from "LLM/features/Onboarding/components/CounterfeitWarningDrawer";
@@ -20,6 +23,12 @@ import {
   isBleUpdateSupported,
   isNewFirmwareUpdateUxSupported,
 } from "LLM/features/FirmwareUpdate/utils/isFirmwareUpdateSupported";
+import { DeviceUnlockSheet } from "LLM/features/DeviceOnboarding/components/DeviceUnlockSheet";
+import { PowerOnSheet } from "LLM/features/DeviceOnboarding/components/PowerOnSheet";
+import { QuitConfirmation } from "LLM/features/DeviceOnboarding/components/QuitConfirmation";
+import { useOpenExperimentalSettings } from "LLM/features/DeviceOnboarding/hooks/useOpenExperimentalSettings";
+import { useFeature } from "@features/platform-feature-flags";
+import { useExperimental } from "~/experimental";
 import { urls } from "~/utils/urls";
 import { toLiveDevice } from "./onboardingDevice";
 
@@ -73,8 +82,35 @@ function renderSkipLedgerSync({ onClose, onActivate, onSkip, ...props }: SkipLed
   );
 }
 
+function renderDeviceUnlockSheet({ deviceModelId, deviceName }: UnlockSheetSlotProps) {
+  return (
+    <DeviceUnlockSheet
+      deviceModelId={dmkToLedgerDeviceIdMap[deviceModelId]}
+      deviceName={deviceName}
+    />
+  );
+}
+
+function renderPowerOnSheet({ deviceModelId, deviceName, onQuit }: PowerOnSheetSlotProps) {
+  return (
+    <PowerOnSheet
+      deviceModelId={dmkToLedgerDeviceIdMap[deviceModelId]}
+      deviceName={deviceName}
+      onQuit={onQuit}
+    />
+  );
+}
+
+function renderQuitConfirmation(props: QuitConfirmationModel) {
+  return <QuitConfirmation {...props} />;
+}
+
 /** Mobile implementation of the device onboarding flow ports. */
 export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts {
+  const hasExperimentalHeader = useExperimental();
+  const onOpenExperimentalSettings = useOpenExperimentalSettings();
+  const counterfeitWarningEnabled = useFeature("lwmOnboardingCounterfeitWarning")?.enabled === true;
+
   return useMemo(
     () => ({
       getDeviceModel: getOnboardingDeviceModel,
@@ -88,7 +124,13 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
       renderFirmwareUpdateAvailable,
       renderUnsupportedUpdate,
       renderSkipLedgerSync,
+      hasExperimentalHeader,
+      onOpenExperimentalSettings,
+      counterfeitWarningEnabled,
+      renderDeviceUnlockSheet,
+      renderPowerOnSheet,
+      renderQuitConfirmation,
     }),
-    [],
+    [hasExperimentalHeader, onOpenExperimentalSettings, counterfeitWarningEnabled],
   );
 }
