@@ -56,6 +56,11 @@ export default class AssetDetailPage {
     byId(new RegExp(`${ADDRESS_ITEM_NAME_PREFIX}.*`), index);
   private readonly addressItemNameOfAddress = (address: string) =>
     byId(new RegExp(`${ADDRESS_ITEM_NAME_PREFIX}.*${escapeRegExp(address)}.*`));
+  private readonly borrowCtaId = "asset-detail-borrow-cta";
+  private readonly borrowCta = byId(this.borrowCtaId);
+  private readonly borrowCtaTitled = (title: string) =>
+    byIdWithDescendantText({ id: this.borrowCtaId, text: title });
+  private readonly borrowCtaButton = byId("asset-detail-borrow-cta-button");
   private readonly addressItemName = (accountId: string) =>
     byId(`asset-detail-address-item-name-${accountId}`);
   private readonly addressItemAddress = (accountId: string) =>
@@ -267,6 +272,26 @@ export default class AssetDetailPage {
     const addressItemName = this.addressItemNameAt(index);
     await addressItemName.scrollTo(await this.scrollView());
     await addressItemName.expectText(name);
+  }
+
+  @Step("Expect the Borrow CTA titled {{{0}}}")
+  async expectBorrowCtaVisible(title: string) {
+    await this.borrowCta.scrollTo(await this.scrollView());
+    await this.borrowCtaTitled(title).expectVisible();
+  }
+
+  /** The CTA renders right after the balance, so the balance being on screen proves it had its chance. */
+  @Step("Expect the Borrow CTA to be hidden")
+  async expectBorrowCtaHidden() {
+    await this.totalBalance.scrollTo(await this.scrollView());
+    await this.totalBalance.expectVisible();
+    await this.borrowCta.expectNotExist();
+  }
+
+  @Step("Tap Explore on the Borrow CTA")
+  async tapBorrowCta() {
+    await this.borrowCtaButton.revealForTap(await this.scrollView());
+    await this.borrowCtaButton.tap();
   }
 
   @Step("Add asset to favorites from Asset Detail")
