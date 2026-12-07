@@ -25,6 +25,7 @@
     "@domain/entity-account-descriptor": "workspace:*",
     "@domain/entity-currency-crypto": "workspace:*",
     "@domain/entity-derivation-mode": "workspace:*",
+    "@domain/entity-network": "workspace:*",
     "@reduxjs/toolkit": "catalog:",
     "uuid": "catalog:",
     "zod": "catalog:"
