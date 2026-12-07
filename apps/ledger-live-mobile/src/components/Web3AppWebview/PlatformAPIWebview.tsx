@@ -82,7 +82,7 @@ function renderLoading() {
   );
 }
 export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
-  ({ manifest, inputs = {}, onStateChange, onScroll }, ref) => {
+  ({ manifest, inputs = {}, onStateChange, onScroll, hideKeyboardAccessoryView = false }, ref) => {
     const tracking = useMemo(
       () =>
         trackingWrapper((eventName: string, properties?: Record<string, unknown> | null) =>
@@ -590,6 +590,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
         onScroll={onScroll}
         decelerationRate={Platform.OS === "ios" ? "normal" : 0.998}
         allowsBackForwardNavigationGestures
+        hideKeyboardAccessoryView={hideKeyboardAccessoryView}
         startInLoadingState={true}
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}

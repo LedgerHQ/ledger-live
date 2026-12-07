@@ -37,6 +37,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       onAccountRequestSuccess,
       onStateChange,
       allowsBackForwardNavigationGestures = true,
+      hideKeyboardAccessoryView = false,
       onScroll,
       Loader = DefaultLoader,
     },
@@ -113,6 +114,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           startInLoadingState={true}
           showsHorizontalScrollIndicator={false}
           allowsBackForwardNavigationGestures={allowsBackForwardNavigationGestures}
+          hideKeyboardAccessoryView={hideKeyboardAccessoryView}
           showsVerticalScrollIndicator={false}
           renderLoading={Loader}
           originWhitelist={
