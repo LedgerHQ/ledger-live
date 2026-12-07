@@ -29,6 +29,8 @@ export type SyncOfferPromptViewProps = Readonly<{
   phase: "offer";
   showGlow: boolean;
   screenTracking: ScreenTracking | null;
+  /** Changes each time the skip confirmation is dismissed, so a view can send the offer page again. */
+  screenTrackingRevision: number;
   title: string;
   description: string;
   learnMoreLabel: string;

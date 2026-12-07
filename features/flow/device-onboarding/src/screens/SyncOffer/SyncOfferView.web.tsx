@@ -12,6 +12,7 @@ const illustrationSize = 96;
 
 export function SyncOfferView({
   screenTracking,
+  screenTrackingRevision,
   title,
   description,
   activateLabel,
@@ -70,7 +71,7 @@ export function SyncOfferView({
           {skipLabel}
         </Button>
       </div>
-      {screenTracking ? <TrackScreen {...screenTracking} /> : null}
+      {screenTracking ? <TrackScreen key={screenTrackingRevision} {...screenTracking} /> : null}
       {renderSkipLedgerSync(skipDrawer)}
     </div>
   );

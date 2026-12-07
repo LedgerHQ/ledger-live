@@ -33,7 +33,12 @@ export function useSyncOfferScreenViewModel({
 }: SyncOfferViewModelInput): SyncOfferViewProps {
   const copy = useSyncOfferCopy();
   const [isSkipDrawerOpen, setIsSkipDrawerOpen] = useState(false);
+  const [dismissCount, setDismissCount] = useState(0);
   const closeSkipDrawer = () => setIsSkipDrawerOpen(false);
+  const dismissSkipDrawer = () => {
+    closeSkipDrawer();
+    setDismissCount(count => count + 1);
+  };
   const trackingProps = funnelProps ?? undefined;
   const screenTracking = (category: OnboardingPage): ScreenTracking | null =>
     trackingProps ? { category, ...trackingProps } : null;
@@ -77,6 +82,7 @@ export function useSyncOfferScreenViewModel({
     phase,
     showGlow,
     screenTracking: screenTracking(onboardingPages.ledgerSync),
+    screenTrackingRevision: dismissCount,
     title: copy.offer.title,
     description: copy.offer.description,
     learnMoreLabel: copy.offer.learnMoreLabel,
@@ -101,7 +107,7 @@ export function useSyncOfferScreenViewModel({
     skipDrawer: {
       trackingProps,
       isOpen: isSkipDrawerOpen,
-      onClose: closeSkipDrawer,
+      onClose: dismissSkipDrawer,
       onClosePressed: () => trackClick(onboardingButtons.close),
       onSkip: () => {
         trackClick(onboardingButtons.yesSkip);
