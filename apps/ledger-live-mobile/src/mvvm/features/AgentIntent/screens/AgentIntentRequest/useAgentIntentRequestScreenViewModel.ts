@@ -5,7 +5,17 @@ import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/ap
 import { isPendingAgentIntentStatus } from "@domain/entity-agent-intent";
 import type { IntentRequestProps } from "@features/flow-agent-intent-review";
 import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
+import { trackPage } from "@shared/analytics";
 import { ScreenName } from "~/const";
+import {
+  AGENT_INTENT_PAGE,
+  getReviewTracking,
+  trackIntentRejected,
+  trackReviewClicked,
+  trackSignCancelled,
+  trackSignResult,
+  type AgentIntentReviewTracking,
+} from "../../analytics/agentIntentAnalytics";
 import type { AgentIntentNavigatorParamList } from "../../types";
 import {
   useAgentIntentSigningTarget,
@@ -19,6 +29,7 @@ type SignDrawer = Readonly<{ target: AgentIntentSigningTarget; isOpen: boolean }
 
 export type AgentIntentRequestScreenViewModel = Readonly<{
   request: IntentRequestProps;
+  tracking: AgentIntentReviewTracking | undefined;
   signDrawer: SignDrawer | null;
   onSignFinish: (result: AgentIntentSignIntentResult) => void;
   onSignInitializationFailed: () => void;
@@ -34,6 +45,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   const [rejectIntent] = useRejectAgentIntentMutation();
   const trackUsdRates = useTrackUsdRates();
 
+  const tracking = record ? getReviewTracking(record) : undefined;
   const operation = record?.intent.type === "send" ? record.intent : undefined;
   const isActionable = record !== undefined && isPendingAgentIntentStatus(record.status);
   const target = useAgentIntentSigningTarget(operation);
@@ -49,33 +61,49 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
 
   const onReview = useCallback(() => {
     if (!signableTarget) return;
+    if (tracking) {
+      trackReviewClicked(tracking);
+      void trackPage({
+        category: AGENT_INTENT_PAGE.approval,
+        props: { intent: tracking.properties.intent },
+      });
+    }
     isSubmittedRef.current = false;
     setSignDrawer({ target: signableTarget, isOpen: true });
-  }, [signableTarget]);
+  }, [signableTarget, tracking]);
 
   const onReject = useCallback(() => {
     if (!isActionable) return;
     rejectIntent(intentId)
       .unwrap()
       .then(
-        () => navigation.goBack(),
+        () => {
+          if (tracking) trackIntentRejected(tracking);
+          navigation.goBack();
+        },
         () => undefined,
       );
-  }, [isActionable, rejectIntent, intentId, navigation]);
+  }, [isActionable, rejectIntent, intentId, navigation, tracking]);
 
   const closeSignDrawer = useCallback(
     () => setSignDrawer(drawer => drawer && { ...drawer, isOpen: false }),
     [],
   );
 
+  const onSignCancel = useCallback(() => {
+    if (tracking) trackSignCancelled(tracking.properties.intent);
+    closeSignDrawer();
+  }, [tracking, closeSignDrawer]);
+
   const onSignFinish = useCallback(
     (result: AgentIntentSignIntentResult) => {
+      if (tracking) trackSignResult(tracking.properties.intent, result);
       if (result.type !== "submitted") return;
       isSubmittedRef.current = true;
       const isBroadcastFailed = result.outcome === "failed";
       if (!isBroadcastFailed) closeSignDrawer();
     },
-    [closeSignDrawer],
+    [closeSignDrawer, tracking],
   );
 
   const onSignInitializationFailed = useCallback(() => setSignDrawer(null), []);
@@ -87,10 +115,11 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
 
   return {
     request: { intentId, onTitleChange, onReview, onReject, trackUsdRates },
+    tracking,
     signDrawer,
     onSignFinish,
     onSignInitializationFailed,
-    onSignCancel: closeSignDrawer,
+    onSignCancel,
     onSignDismissed,
   };
 }

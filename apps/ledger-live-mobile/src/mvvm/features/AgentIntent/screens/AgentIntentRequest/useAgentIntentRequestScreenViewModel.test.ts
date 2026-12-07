@@ -1,6 +1,7 @@
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
+import { track, trackPage } from "@shared/analytics";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Account } from "@ledgerhq/types-live";
 import { act, renderHook } from "@tests/test-renderer";
@@ -22,6 +23,7 @@ jest.mock("@domain/api-agent-intent", () => ({
   useGetAgentIntentQuery: jest.fn(),
   useRejectAgentIntentMutation: jest.fn(),
 }));
+jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 jest.mock("./useAgentIntentSigningTarget", () => ({ useAgentIntentSigningTarget: jest.fn() }));
 
 const [sendSol, swapEthUsdc, sendEth, acceptedSend] = agentIntents;
@@ -57,6 +59,8 @@ beforeEach(() => {
     .mockReturnValue([rejectIntent] as unknown as ReturnType<typeof useRejectAgentIntentMutation>);
   rejectIntent.mockReset();
   mockNavigation.goBack.mockClear();
+  jest.mocked(track).mockClear();
+  jest.mocked(trackPage).mockClear();
 });
 
 describe("useAgentIntentRequestScreenViewModel", () => {
@@ -178,5 +182,72 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     await act(async () => result.current.request.onReject());
 
     expect(rejectIntent).not.toHaveBeenCalled();
+  });
+
+  it("should track the review click and the approval page when the drawer opens", () => {
+    const { result } = renderViewModel(sendEth);
+
+    act(() => result.current.request.onReview());
+
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "review",
+      intent: "send",
+      page: "Intent Review - Send",
+    });
+    expect(trackPage).toHaveBeenCalledWith({
+      category: "Modal - Device Action - Intent Approval",
+      props: { intent: "send" },
+    });
+  });
+
+  it("should not track a review that cannot start", () => {
+    const { result } = renderViewModel(swapEthUsdc);
+
+    act(() => result.current.request.onReview());
+
+    expect(track).not.toHaveBeenCalled();
+    expect(trackPage).not.toHaveBeenCalled();
+  });
+
+  it("should track the sign result and the device step cancel", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+
+    act(() => result.current.onSignFinish(SUBMITTED));
+    act(() => result.current.onSignCancel());
+
+    expect(track).toHaveBeenCalledWith(
+      "intent_signed",
+      expect.objectContaining({ intent: "send" }),
+    );
+    expect(track).toHaveBeenCalledWith(
+      "intent_completed",
+      expect.objectContaining({ intent: "send" }),
+    );
+    expect(track).toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "cancel" }),
+    );
+  });
+
+  it("should track the rejection once the service confirms it", async () => {
+    rejectWith(Promise.resolve());
+    const { result } = renderViewModel(sendEth);
+
+    await act(async () => result.current.request.onReject());
+
+    expect(track).toHaveBeenCalledWith("intent_rejected", {
+      intent: "send",
+      page: "Intent Review - Send",
+    });
+  });
+
+  it("should not track a rejection the service refuses", async () => {
+    rejectWith(Promise.reject(new Error("illegal_transition")));
+    const { result } = renderViewModel(sendEth);
+
+    await act(async () => result.current.request.onReject());
+
+    expect(track).not.toHaveBeenCalled();
   });
 });

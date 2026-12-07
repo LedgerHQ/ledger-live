@@ -1,0 +1,116 @@
+import { track } from "@shared/analytics";
+import { AgentIntentCraftExpiredError } from "@features/platform-intent-agent-intent-sign";
+import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
+import { agentIntents } from "~/mocks/agentIntent/data";
+import {
+  AGENT_INTENT_PAGE,
+  getReviewTracking,
+  trackIntentRejected,
+  trackReviewClicked,
+  trackSignCancelled,
+  trackSignResult,
+} from "./agentIntentAnalytics";
+
+jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
+
+const [, swapEthUsdc, sendEth] = agentIntents;
+const APPROVAL = AGENT_INTENT_PAGE.approval;
+
+beforeEach(() => jest.mocked(track).mockClear());
+
+describe("getReviewTracking", () => {
+  it("should name the send review page", () => {
+    expect(getReviewTracking(sendEth)).toEqual({
+      page: AGENT_INTENT_PAGE.reviewSend,
+      properties: { intent: "send", intentStatus: sendEth.status },
+    });
+  });
+
+  it("should name the swap review page", () => {
+    expect(getReviewTracking(swapEthUsdc)?.page).toBe(AGENT_INTENT_PAGE.reviewSwap);
+  });
+
+  it("should not track an unknown intent type", () => {
+    const unknown = { ...sendEth, intent: { type: "unknown", receivedType: "bridge" } } as const;
+
+    expect(getReviewTracking(unknown)).toBeUndefined();
+  });
+});
+
+describe("review events", () => {
+  const review = getReviewTracking(sendEth)!;
+
+  it("should track the review click", () => {
+    trackReviewClicked(review);
+
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "review",
+      intent: "send",
+      page: AGENT_INTENT_PAGE.reviewSend,
+    });
+  });
+
+  it("should track the rejection", () => {
+    trackIntentRejected(review);
+
+    expect(track).toHaveBeenCalledWith("intent_rejected", {
+      intent: "send",
+      page: AGENT_INTENT_PAGE.reviewSend,
+    });
+  });
+
+  it("should track the device step cancel", () => {
+    trackSignCancelled("send");
+
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "cancel",
+      intent: "send",
+      page: APPROVAL,
+    });
+  });
+});
+
+describe("trackSignResult", () => {
+  it("should track a signed and confirmed intent", () => {
+    trackSignResult("send", { type: "submitted", outcome: "success" });
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["intent_signed", { intent: "send", page: APPROVAL }],
+      ["intent_completed", { intent: "send", page: APPROVAL }],
+    ]);
+  });
+
+  it("should only track the signature while the broadcast is pending", () => {
+    trackSignResult("send", { type: "submitted", outcome: "pending" });
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["intent_signed", { intent: "send", page: APPROVAL }],
+    ]);
+  });
+
+  it("should track a rejected broadcast as a broadcast failure", () => {
+    trackSignResult("send", { type: "submitted", outcome: "failed" });
+
+    expect(track).toHaveBeenLastCalledWith("intent_failed", {
+      intent: "send",
+      errorSource: "broadcast",
+      page: APPROVAL,
+    });
+  });
+
+  it.each([
+    [
+      "a refusal on the device",
+      { type: "refused", error: new UserRefusedOnDevice() },
+      "device refused",
+    ],
+    ["an expired craft", { type: "failed", error: new AgentIntentCraftExpiredError() }, "craft"],
+    ["another error", { type: "failed", error: new Error("boom") }, "device"],
+  ] as const)("should track %s", (_, result, errorSource) => {
+    trackSignResult("send", result);
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["intent_failed", { intent: "send", errorSource, page: APPROVAL }],
+    ]);
+  });
+});
