@@ -41,7 +41,7 @@ import { WebviewAPI, WebviewProps, WebviewState } from "./types";
 import prepareSignTransaction from "./liveSDKLogic";
 import { closePlatformExchange } from "./closePlatformExchange";
 import { mevProtectionSelector, trackingEnabledSelector } from "../../reducers/settings";
-import storage from "LLM/storage";
+import { getStoreValue, setStoreValue } from "~/store";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { sendWalletAPIResponse } from "~/e2e/bridge/client";
 import Config from "react-native-config";
@@ -804,12 +804,10 @@ export function useUiHook({
         });
       },
       "storage.get": async ({ key, storeId }): Promise<string> => {
-        const value = await storage.get(`${storeId}-${key}`);
+        const value = await getStoreValue(key, storeId);
         return typeof value === "string" ? value : "";
       },
-      "storage.set": ({ key, value, storeId }) => {
-        storage.save(`${storeId}-${key}`, value);
-      },
+      "storage.set": ({ key, value, storeId }) => setStoreValue(key, value, storeId),
       "transaction.sign": async ({
         account,
         parentAccount,
