@@ -8,7 +8,7 @@ import {
   excludeShadowedElements,
 } from "./imports.ts";
 import { lineOf } from "./jsx.ts";
-import { RECIPES, type Recipe, type RecipeContext } from "./recipes.ts";
+import { RECIPES, type RecipeContext } from "./recipes.ts";
 import type { FileReport, TransformOptions } from "./types.ts";
 
 function scriptKindOf(fileName: string): ts.ScriptKind {
@@ -26,9 +26,7 @@ function hasSyntaxErrors(source: string, fileName: string): boolean {
   return (diagnostics?.length ?? 0) > 0;
 }
 
-function reportPropsTypeImports(context: RecipeContext, recipes: readonly Recipe[]): void {
-  const handled = new Set(recipes.flatMap(recipe => recipe.components));
-  if (!context.imports.components.some(binding => handled.has(binding.component))) return;
+function reportPropsTypeImports(context: RecipeContext): void {
   for (const typeImport of context.imports.typeImports) {
     context.leftInPlace.push({
       component: typeImport.name,
@@ -75,7 +73,7 @@ export function transform(
   };
 
   for (const recipe of recipes) recipe.run(context);
-  reportPropsTypeImports(context, recipes);
+  reportPropsTypeImports(context);
 
   const code = applyEdits(source, [...context.edits, ...context.plan.edits()]);
   const report: FileReport = {
