@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { renderHook, waitFor } from "tests/testSetup";
@@ -44,7 +45,13 @@ describe("usePerpsReviewViewModel", () => {
   it("should read the amount in the unit it was handed over in", async () => {
     const gwei = ethereum.units[1];
     const { result } = renderHook(() => usePerpsReviewViewModel(createData(), jest.fn()), {
-      initialState: { settings: { currenciesSettings: { ETH: { unit: gwei } } } },
+      initialState: {
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          currenciesSettings: { ETH: { unit: gwei } },
+        },
+      },
     });
 
     await waitFor(() => expect(result.current.swapDetails[0].value).not.toBe(""));

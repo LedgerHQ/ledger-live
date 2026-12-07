@@ -2,15 +2,11 @@ import settingsNotifications, {
   setNotifications,
   settingsNotificationsInitialState,
 } from "@domain/entity-settings-notifications";
-import type { State } from "~/reducers/types";
+import { savedSectionsState } from "./savedSectionsState";
 import { composeSavedSettings, splitSavedSettings } from "./savedSettingsSections";
 
 const stateOf = (notifications = settingsNotificationsInitialState) =>
-  ({
-    settings: { theme: "dark" },
-    settingsSecurity: { hideBalance: false, mevProtection: true, autoLockTimeout: 10 },
-    settingsNotifications: notifications,
-  }) as unknown as State;
+  savedSectionsState({ settingsNotifications: notifications });
 
 const restore = (saved: Record<string, unknown>) =>
   splitSavedSettings(saved).sectionActions.reduce(

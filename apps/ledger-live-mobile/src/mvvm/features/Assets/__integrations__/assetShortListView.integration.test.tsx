@@ -121,7 +121,11 @@ describe("AssetShortListView", () => {
       return {
         ...state,
         accounts: { ...state.accounts, active: [mockEthAccountWithUSDC] },
-        settings: { ...state.settings, counterValue: "USD", blacklistedTokenIds: [usdcToken.id] },
+        settings: { ...state.settings, counterValue: "USD" },
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
+          blacklistedTokenIds: [usdcToken.id],
+        },
       };
     };
     const mockStateWithNonBlacklistedToken = (state: State): State => {
@@ -129,7 +133,8 @@ describe("AssetShortListView", () => {
       return {
         ...state,
         accounts: { ...state.accounts, active: [mockEthAccountWithUSDC] },
-        settings: { ...state.settings, counterValue: "USD", blacklistedTokenIds: [] },
+        settings: { ...state.settings, counterValue: "USD" },
+        settingsAssetManagement: { ...state.settingsAssetManagement, blacklistedTokenIds: [] },
       };
     };
 
@@ -155,7 +160,11 @@ describe("AssetShortListView", () => {
         return {
           ...state,
           accounts: { ...state.accounts, active: [mockEthAccountWithUSDC] },
-          settings: { ...state.settings, counterValue: "USD", blacklistedTokenIds: ["ethereum"] },
+          settings: { ...state.settings, counterValue: "USD" },
+          settingsAssetManagement: {
+            ...state.settingsAssetManagement,
+            blacklistedTokenIds: ["ethereum"],
+          },
         };
       };
 

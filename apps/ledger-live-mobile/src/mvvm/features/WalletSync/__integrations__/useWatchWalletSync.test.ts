@@ -69,7 +69,14 @@ describe("useWatchWalletSync", () => {
     renderHook(() => useWatchWalletSync(), {
       overrideInitialState: state => {
         const base = INITIAL_STATE(state);
-        return { ...base, settings: { ...base.settings, blacklistedTokenIds } };
+        return {
+          ...base,
+          settings: { ...base.settings },
+          settingsAssetManagement: {
+            ...state.settingsAssetManagement,
+            blacklistedTokenIds: blacklistedTokenIds,
+          },
+        };
       },
     });
 

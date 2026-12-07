@@ -1,3 +1,4 @@
+import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
 import type { SettingsNotificationsState } from "@domain/entity-settings-notifications";
 import type { SettingsSecurityState } from "@domain/entity-settings-security";
 import type { Account, DeviceInfo, DeviceModelInfo, PortfolioRange } from "@ledgerhq/types-live";
@@ -273,7 +274,6 @@ export type SettingsState = {
   analyticsEnabled: boolean;
   personalizedRecommendationsEnabled: boolean;
   privacy: Privacy | null | undefined;
-  currenciesSettings: Record<string, CurrencySettings>;
   pairExchanges: Record<string, string | null | undefined>;
   selectedTimeRange: PortfolioRange;
   orderAccounts: string;
@@ -287,12 +287,8 @@ export type SettingsState = {
   readOnlyModeEnabled: boolean;
   hasOrderedNano: boolean;
   graphCountervalueFirst: boolean;
-  hideEmptyTokenAccounts: boolean;
   /** Developer toggle: the app acts as if it ran on an Apollo device, until Device XP tells. */
   simulateApolloDevice: boolean;
-  filterTokenOperationsZeroAmount: boolean;
-  hideSmallValueTokenOperations: boolean;
-  blacklistedTokenIds: string[];
   dismissedBanners: string[];
   theme: Theme;
   osTheme: string | null | undefined;
@@ -334,7 +330,6 @@ export type SettingsState = {
   productTourCompleted: boolean;
   hasSeenQ2WalletV4Tour: boolean;
   hasSeenQ3WalletV4Tour: boolean;
-  doNotAskAgainSkipMemo: boolean;
   deprecationDoNotRemind: string[];
   analyticsConsentInfo: AnalyticsConsentInfo;
   hasClickedRecover: boolean;
@@ -504,6 +499,7 @@ export type State = LLMRTKApiState & {
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: SettingsState;
   settingsSecurity: SettingsSecurityState;
+  settingsAssetManagement: SettingsAssetManagementState;
   settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;
   trustchain: TrustchainStore;

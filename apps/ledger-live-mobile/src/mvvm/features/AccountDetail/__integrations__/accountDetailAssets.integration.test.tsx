@@ -116,7 +116,12 @@ function renderAccount(
               xrpWithFrozenIou,
             ],
           },
-          settings: { ...withFlag.settings, blacklistedTokenIds, hideEmptyTokenAccounts },
+          settings: { ...withFlag.settings },
+          settingsAssetManagement: {
+            ...state.settingsAssetManagement,
+            blacklistedTokenIds: blacklistedTokenIds,
+            hideEmptyTokenAccounts: hideEmptyTokenAccounts,
+          },
         };
       },
     },

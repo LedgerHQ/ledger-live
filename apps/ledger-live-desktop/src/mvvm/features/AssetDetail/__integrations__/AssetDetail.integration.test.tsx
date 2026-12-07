@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import React from "react";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import {
@@ -659,6 +660,9 @@ describe("AssetDetail integration", () => {
         initialState: {
           settings: {
             ...AFTER_ONBOARDING_STATE,
+          },
+          settingsAssetManagement: {
+            ...settingsAssetManagementInitialState,
             blacklistedTokenIds: ["ethereum/erc20/usd__coin"],
           },
         },
@@ -681,6 +685,9 @@ describe("AssetDetail integration", () => {
         initialState: {
           settings: {
             ...AFTER_ONBOARDING_STATE,
+          },
+          settingsAssetManagement: {
+            ...settingsAssetManagementInitialState,
             blacklistedTokenIds: ["bitcoin"],
           },
         },
@@ -695,7 +702,9 @@ describe("AssetDetail integration", () => {
       await user.click(screen.getByTestId(TEST_ID.HIDDEN_BANNER_SHOW_ASSET));
 
       await waitFor(() => {
-        expect(store.getState().settings.blacklistedTokenIds).not.toContain("bitcoin");
+        expect(store.getState().settingsAssetManagement.blacklistedTokenIds).not.toContain(
+          "bitcoin",
+        );
       });
 
       expect(screen.queryByTestId(TEST_ID.HIDDEN_BANNER)).not.toBeInTheDocument();

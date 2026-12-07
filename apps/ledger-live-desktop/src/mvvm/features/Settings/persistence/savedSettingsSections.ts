@@ -1,5 +1,11 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import {
+  restoreSettingsAssetManagement,
+  SETTINGS_ASSET_MANAGEMENT_SAVED_KEYS,
+  settingsAssetManagementFromSaved,
+  settingsAssetManagementToSaved,
+} from "@domain/entity-settings-asset-management";
+import {
   restoreSettingsSecurity,
   settingsSecurityFromSaved,
   settingsSecuritySavedKeys,
@@ -44,7 +50,17 @@ const securitySection = savedSettingsSection({
   restore: saved => restoreSettingsSecurity(settingsSecurityFromSaved(saved)),
 });
 
-export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [securitySection];
+const assetManagementSection = savedSettingsSection({
+  keys: SETTINGS_ASSET_MANAGEMENT_SAVED_KEYS,
+  selectSlice: state => state.settingsAssetManagement,
+  toSaved: settingsAssetManagementToSaved,
+  restore: saved => restoreSettingsAssetManagement(settingsAssetManagementFromSaved(saved)),
+});
+
+export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
+  securitySection,
+  assetManagementSection,
+];
 
 export function composeSavedSettings(
   state: State,

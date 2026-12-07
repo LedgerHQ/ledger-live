@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import BigNumber from "bignumber.js";
 import { renderHook, withFlagOverrides } from "tests/testSetup";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -319,6 +320,9 @@ describe("useHistoryOperations", () => {
         accounts: [account],
         settings: {
           ...INITIAL_STATE,
+        },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
           filterTokenOperationsZeroAmount: false,
           hideSmallValueTokenOperations: false,
         },
@@ -338,6 +342,9 @@ describe("useHistoryOperations", () => {
         accounts: [account],
         settings: {
           ...INITIAL_STATE,
+        },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
           filterTokenOperationsZeroAmount: false,
           hideSmallValueTokenOperations: true,
         },
@@ -362,6 +369,9 @@ describe("useHistoryOperations", () => {
         accounts: [account],
         settings: {
           ...INITIAL_STATE,
+        },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
           filterTokenOperationsZeroAmount: false,
           hideSmallValueTokenOperations: true,
         },
@@ -386,6 +396,9 @@ describe("useHistoryOperations", () => {
         accounts: [account],
         settings: {
           ...INITIAL_STATE,
+        },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
           filterTokenOperationsZeroAmount: false,
           hideSmallValueTokenOperations: true,
         },
@@ -410,6 +423,9 @@ describe("useHistoryOperations", () => {
         accounts: [account],
         settings: {
           ...INITIAL_STATE,
+        },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
           filterTokenOperationsZeroAmount: false,
           hideSmallValueTokenOperations: true,
         },
@@ -428,6 +444,9 @@ describe("useHistoryOperations", () => {
         accounts: [account],
         settings: {
           ...INITIAL_STATE,
+        },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
           filterTokenOperationsZeroAmount: false,
           hideSmallValueTokenOperations: true,
         },

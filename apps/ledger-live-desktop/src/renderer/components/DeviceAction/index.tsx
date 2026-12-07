@@ -1,3 +1,4 @@
+import type { State } from "~/renderer/reducers";
 import React, { Component, useEffect, useState } from "react";
 import BigNumber from "bignumber.js";
 import { Trans, useTranslation } from "react-i18next";
@@ -255,6 +256,7 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
   const preferredDeviceModel = useSelector(preferredDeviceModelSelector);
   const swapDefaultTrack = useGetSwapTrackingProperties();
   const stateSettings = useSelector(settingsSelector);
+  const assetManagementSettings = useSelector((state: State) => state.settingsAssetManagement);
   const walletState = useSelector(walletSelector);
   const isTrackingEnabled = useSelector(trackingEnabledSelector);
   const [hasDisplayDeprecateWarning, setHasDisplayDeprecateWarning] = useState(false);
@@ -553,7 +555,7 @@ export const DeviceActionDefaultRendering = <R, H extends States, P>({
           swapDefaultTrack,
           amountExpectedTo: amountExpectedTo.toString() ?? undefined,
           estimatedFees: estimatedFees?.toString() ?? undefined,
-          stateSettings,
+          stateSettings: assetManagementSettings,
           walletState,
         });
       }
