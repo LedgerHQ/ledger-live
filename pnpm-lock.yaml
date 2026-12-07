@@ -11591,9 +11591,15 @@ importers:
       '@features/platform-agent-intent':
         specifier: workspace:*
         version: link:../../platform/agent-intent
+      '@features/platform-intent-agent-intent-sign':
+        specifier: workspace:*
+        version: link:../../platform/intent-agent-intent-sign
       '@ledgerhq/crypto-icons':
         specifier: 'catalog:'
         version: 2.0.8(547411f23ed966c060638338a014e861)
+      '@shared/analytics':
+        specifier: workspace:*
+        version: link:../../../shared/analytics
       '@shared/i18n':
         specifier: workspace:*
         version: link:../../../shared/i18n
