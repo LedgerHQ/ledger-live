@@ -8,6 +8,7 @@ import {
   type OnboardingButton,
   type OnboardingPage,
 } from "@features/platform-device-onboarding-analytics";
+import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import { useSyncOfferCopy } from "../../copy/useSyncOfferCopy";
 import type { SyncOfferScreenProps, SyncOfferViewProps } from "./types";
 
@@ -19,9 +20,11 @@ export function useSyncOfferScreenViewModel({
   onContinue,
   phase,
   showGlow = false,
+  hasExperimentalHeader = false,
   funnelProps,
 }: SyncOfferScreenProps): SyncOfferViewProps {
   const copy = useSyncOfferCopy();
+  const { renderSkipLedgerSync } = useDeviceOnboardingFlowPorts();
   const [isSkipDrawerOpen, setIsSkipDrawerOpen] = useState(false);
   const closeSkipDrawer = () => setIsSkipDrawerOpen(false);
   const trackingProps = funnelProps ?? undefined;
@@ -43,6 +46,7 @@ export function useSyncOfferScreenViewModel({
       title: copy.success.title,
       continueLabel: copy.success.continueLabel,
       closeLabel: copy.closeLabel,
+      hasExperimentalHeader,
       onContinue: () => {
         trackClick(onboardingButtons.continue);
         onContinue();
@@ -57,6 +61,7 @@ export function useSyncOfferScreenViewModel({
       showGlow,
       title: copy.synchronizingTitle,
       closeLabel: copy.closeLabel,
+      hasExperimentalHeader,
       onQuit: quit,
     };
   }
@@ -71,6 +76,7 @@ export function useSyncOfferScreenViewModel({
     activateLabel: copy.offer.activateLabel,
     skipLabel: copy.offer.skipLabel,
     closeLabel: copy.closeLabel,
+    hasExperimentalHeader,
     onActivate: () => {
       trackClick(onboardingButtons.activateSync);
       onActivate();
@@ -84,6 +90,7 @@ export function useSyncOfferScreenViewModel({
       onLearnMore();
     },
     onQuit: quit,
+    renderSkipLedgerSync,
     skipDrawer: {
       trackingProps,
       isOpen: isSkipDrawerOpen,

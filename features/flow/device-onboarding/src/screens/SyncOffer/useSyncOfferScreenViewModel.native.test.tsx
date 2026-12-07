@@ -5,6 +5,8 @@ import { act, renderHook } from "@testing-library/react-native";
 import { seededProps, type FunnelProps } from "@features/platform-device-onboarding-analytics";
 import { TestProviders } from "../../__tests__/TestProviders";
 import { englishCopy } from "../../__tests__/englishCopy";
+import { createFakePorts } from "../../__tests__/fakePorts";
+import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import type { SyncOfferPhase, SyncOfferViewProps } from "./types";
 import { useSyncOfferScreenViewModel } from "./useSyncOfferScreenViewModel";
 
@@ -22,8 +24,16 @@ const shared = {
   deviceType: "stax",
 };
 
+const ports = createFakePorts();
+
 function Providers({ children }: Readonly<{ children: ReactNode }>) {
-  return <TestProviders resources={{ en: { translation: englishCopy } }}>{children}</TestProviders>;
+  return (
+    <TestProviders resources={{ en: { translation: englishCopy } }}>
+      <DeviceOnboardingFlowPortsProvider ports={ports}>
+        {children}
+      </DeviceOnboardingFlowPortsProvider>
+    </TestProviders>
+  );
 }
 
 function renderScreen(

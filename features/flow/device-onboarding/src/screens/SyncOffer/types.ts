@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { FunnelProps, ScreenTracking } from "@features/platform-device-onboarding-analytics";
 import type { SkipLedgerSyncSlotProps } from "../../model/ports";
 
@@ -10,6 +11,7 @@ type SyncOfferSuccessViewProps = Readonly<{
   title: string;
   continueLabel: string;
   closeLabel: string;
+  hasExperimentalHeader: boolean;
   onContinue: () => void;
   onQuit: () => void;
 }>;
@@ -19,6 +21,7 @@ type SyncOfferSynchronizingViewProps = Readonly<{
   showGlow: boolean;
   title: string;
   closeLabel: string;
+  hasExperimentalHeader: boolean;
   onQuit: () => void;
 }>;
 
@@ -32,11 +35,13 @@ type SyncOfferPromptViewProps = Readonly<{
   activateLabel: string;
   skipLabel: string;
   closeLabel: string;
+  hasExperimentalHeader: boolean;
   onActivate: () => void;
   onOpenSkip: () => void;
   onLearnMore: () => void;
   onQuit: () => void;
   skipDrawer: SkipLedgerSyncSlotProps;
+  renderSkipLedgerSync: (props: SkipLedgerSyncSlotProps) => ReactNode;
 }>;
 
 export type SyncOfferViewProps =
@@ -52,6 +57,8 @@ export type SyncOfferScreenProps = Readonly<{
   onContinue: () => void;
   phase: SyncOfferPhase;
   showGlow?: boolean;
+  /** The app's experimental header already takes the top inset. */
+  hasExperimentalHeader?: boolean;
   /** Set in a tracked funnel, seeded or unseeded. */
   funnelProps?: FunnelProps | null;
 }>;

@@ -7,7 +7,6 @@ import { Glow } from "@shared/ui-glow/native";
 import { KARAOKE_GLOW_SIZE, KaraokeGlow } from "@shared/ui-karaoke/native";
 import { Lottie, resolveLottieSource } from "../../components/Lottie/Lottie";
 import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
-import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import { checksAnimationSources } from "../Checks/checksAnimations";
 import { syncOfferTestIds } from "../../testIds";
 import type { SyncOfferViewProps } from "./types";
@@ -60,6 +59,7 @@ function OfferLayout({
   showGlow,
   title,
   closeLabel,
+  hasExperimentalHeader,
   onQuit,
   sources,
   loop,
@@ -70,6 +70,7 @@ function OfferLayout({
   showGlow: boolean;
   title: string;
   closeLabel: string;
+  hasExperimentalHeader: boolean;
   onQuit: () => void;
   sources: AnimationSources;
   loop: boolean;
@@ -88,6 +89,7 @@ function OfferLayout({
           label={closeLabel}
           testID={syncOfferTestIds.quit}
           onPress={onQuit}
+          hasExperimentalHeader={hasExperimentalHeader}
         />
         <Box
           lx={{ alignItems: "center", justifyContent: "center", minHeight: "s72", flexShrink: 1 }}
@@ -123,6 +125,7 @@ function SyncOfferSuccess({
   title,
   continueLabel,
   closeLabel,
+  hasExperimentalHeader,
   onContinue,
   onQuit,
 }: Extract<SyncOfferViewProps, { phase: "success" }>) {
@@ -131,6 +134,7 @@ function SyncOfferSuccess({
       showGlow={showGlow}
       title={title}
       closeLabel={closeLabel}
+      hasExperimentalHeader={hasExperimentalHeader}
       onQuit={onQuit}
       sources={successSources}
       loop={false}
@@ -154,6 +158,7 @@ function SyncOfferSynchronizing({
   showGlow,
   title,
   closeLabel,
+  hasExperimentalHeader,
   onQuit,
 }: Extract<SyncOfferViewProps, { phase: "synchronizing" }>) {
   return (
@@ -161,6 +166,7 @@ function SyncOfferSynchronizing({
       showGlow={showGlow}
       title={title}
       closeLabel={closeLabel}
+      hasExperimentalHeader={hasExperimentalHeader}
       onQuit={onQuit}
       sources={loadingSources}
       loop
@@ -177,19 +183,20 @@ function SyncOfferPrompt({
   activateLabel,
   skipLabel,
   closeLabel,
+  hasExperimentalHeader,
   onActivate,
   onOpenSkip,
   onLearnMore,
   onQuit,
   skipDrawer,
+  renderSkipLedgerSync,
 }: Extract<SyncOfferViewProps, { phase: "offer" }>) {
-  const { renderSkipLedgerSync } = useDeviceOnboardingFlowPorts();
-
   return (
     <OfferLayout
       showGlow={showGlow}
       title={title}
       closeLabel={closeLabel}
+      hasExperimentalHeader={hasExperimentalHeader}
       onQuit={onQuit}
       sources={cloudSyncSources}
       loop
