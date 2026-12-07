@@ -31,6 +31,7 @@ export type SettingsDebugRowId =
   | "forceProvider"
   | "eip1559MinimumFeesGate"
   | "eip1559PriorityFeeLowerGate"
+  | "eip1559BaseFeeMultiplier"
   | "networkLogs";
 
 export const DEBUG_MENU_LAYOUTS = ["grid", "list"] as const;

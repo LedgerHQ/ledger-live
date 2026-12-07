@@ -1,32 +1,34 @@
-import { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
-import { KNOWN_JETTONS } from "@ton-community/ton-ledger";
-import { KnownJetton } from "./types";
+import type { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 
-export type TonConfig = CurrencyConfig & {
-  infra: {
-    API_TON_ENDPOINT: string;
-    KNOWN_JETTONS: KnownJetton[];
+export type TonConfig = {
+  node: {
+    /** Base URL of the toncenter v3 indexer: https, or http for a loopback host. */
+    url: string;
+    /**
+     * Page size of the legacy bridge's sync requests (`bridge/bridgeHelpers/api.ts`), from 20
+     * to 1000. Paginated `network` requests use their own page size.
+     * @default DEFAULT_MAX_TX_QUERY (256)
+     */
+    maxTxQuery?: number;
+  };
+  fees?: {
+    /**
+     * NanoTON attached to a jetton transfer to pay its fees; the excess is refunded.
+     * @default DEFAULT_JETTON_TRANSFER_MAX_FEE (100000000, 0.1 TON)
+     */
+    jettonTransferMaxFee?: number;
+    /**
+     * NanoTON the account must hold to send TON.
+     * @default DEFAULT_MINIMUM_REQUIRED_BALANCE (20000000, 0.02 TON)
+     */
+    minimumRequiredBalance?: number;
   };
 };
 
-/** The {@link Context} threaded through the coin-ton low layers (ADR-019). */
-export type TonContext = Context<TonConfig>;
+export type TonCoinConfig = CurrencyConfig & TonConfig;
 
-export type TonCoinConfig = () => TonConfig;
-
-let coinConfig: TonCoinConfig | undefined;
-
-export const setCoinConfig = (config: TonCoinConfig): void => {
-  coinConfig = config;
-};
-
-export const getCoinConfig = (): ReturnType<TonCoinConfig> => {
-  if (!coinConfig?.()) {
-    throw new Error("Ton module config not set");
-  }
-
-  return coinConfig();
-};
+/** The {@link Context} threaded through the coin-ton bridge and api (ADR-019). */
+export type TonContext = Context<TonCoinConfig>;
 
 export const tonDefaults = {
   ton: {
@@ -36,9 +38,6 @@ export const tonDefaults = {
     },
     name: "Gram",
     unit: { name: "GRAM", code: "GRAM", magnitude: 9 },
-    infra: {
-      API_TON_ENDPOINT: "https://ton.coin.ledger.com/api/v3",
-      KNOWN_JETTONS,
-    },
+    node: { url: "https://ton.coin.ledger.com/api/v3" },
   },
-} satisfies Record<string, TonConfig>;
+} satisfies Record<string, TonCoinConfig>;

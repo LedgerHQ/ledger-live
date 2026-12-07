@@ -10,8 +10,16 @@ export function SettingsRowStepper({
   disabled,
   testID,
 }: SettingsRowStepperProps) {
-  const { text, onTextChange, commitDraft, decrement, increment, canDecrement, canIncrement } =
-    useSettingsRowStepper(trailing);
+  const {
+    text,
+    onTextChange,
+    commitDraft,
+    decrement,
+    increment,
+    canDecrement,
+    canIncrement,
+    acceptsDecimals,
+  } = useSettingsRowStepper(trailing);
 
   return (
     <div className="flex items-center gap-8">
@@ -26,7 +34,7 @@ export function SettingsRowStepper({
       />
       <TextInput
         className="w-80"
-        inputMode="numeric"
+        inputMode={acceptsDecimals ? "decimal" : "numeric"}
         hideClearButton
         value={text}
         onChange={event => onTextChange(event.target.value)}

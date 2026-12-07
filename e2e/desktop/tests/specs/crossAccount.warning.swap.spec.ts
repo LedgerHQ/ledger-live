@@ -17,7 +17,6 @@ test.describe("Swap - cross account warning", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
 
     cliCommandsOnApp: [
       [

@@ -9,6 +9,8 @@ export default {
   DATADOG_APPLICATION_ID_VAR: "DATADOG_APPLICATION_ID_VAR",
   DD_CLIENT_TOKEN: "DD_CLIENT_TOKEN",
   DD_APP_ID: "DD_APP_ID",
+  // Tests run against production's Earn backend, as the build's `.env` file would configure.
+  EARN_API_BASE_URL: "https://earn.api.live.ledger.com",
   MOCK: false,
   DETOX: undefined,
   E2E: undefined,

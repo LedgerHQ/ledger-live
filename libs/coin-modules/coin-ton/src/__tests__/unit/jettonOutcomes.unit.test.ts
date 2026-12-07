@@ -2,7 +2,6 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import type { TonJettonTransfer, TonTransaction } from "../../bridge/bridgeHelpers/api.types";
 import { jettonOutcomeReader } from "../../bridge/bridgeHelpers/jettonOutcomes";
-import { setCoinConfig } from "../../config";
 import { TON_API_MOCKED, mockTonConfig } from "../../test/context";
 import {
   NOT_MASTER_RAW,
@@ -18,6 +17,8 @@ import {
   rejectedSendTrace,
   undeliveredTrace,
 } from "../../test/history.fixtures";
+
+const newReader = () => jettonOutcomeReader(() => {})(mockTonConfig);
 
 const asTx = (tx: unknown) => tx as TonTransaction;
 const asRow = (row: unknown) => row as TonJettonTransfer;
@@ -51,7 +52,6 @@ describe("jettonOutcomeReader", () => {
     );
 
   beforeAll(() => {
-    setCoinConfig(() => mockTonConfig);
     server.listen({ onUnhandledRequest: "error" });
   });
   beforeEach(() => {
@@ -63,7 +63,7 @@ describe("jettonOutcomeReader", () => {
   it("reads a listed transfer's rejected delivery from its trace", async () => {
     serve({ traces: [bouncedDeliveryTrace("restored")] });
 
-    const { deliveryFailed } = await jettonOutcomeReader()(OWNER, [], [asRow(jettonOut)]);
+    const { deliveryFailed } = await newReader()(OWNER, [], [asRow(jettonOut)]);
 
     expect(deliveryFailed(jettonOut.transaction_hash)).toBe(true);
   });
@@ -71,7 +71,7 @@ describe("jettonOutcomeReader", () => {
   it("names a send its own jetton wallet rejected by the master of the owner's jetton wallet", async () => {
     serve({ traces: [rejectedSendTrace], walletsOf: { [OWNER]: [OWNER_NOT_WALLET] } });
 
-    const { rejectedSends } = await jettonOutcomeReader()(OWNER, [asTx(jettonSendTx)], []);
+    const { rejectedSends } = await newReader()(OWNER, [asTx(jettonSendTx)], []);
 
     expect(rejectedSends).toEqual([
       {
@@ -84,7 +84,7 @@ describe("jettonOutcomeReader", () => {
 
   it("drops a rejected send while the owner's jetton wallets lack its wallet, and names it once listed", async () => {
     serve({ traces: [rejectedSendTrace] });
-    const read = jettonOutcomeReader();
+    const read = newReader();
 
     const unlisted = await read(OWNER, [asTx(jettonSendTx)], []);
     serve({ traces: [rejectedSendTrace], walletsOf: { [OWNER]: [OWNER_NOT_WALLET] } });
@@ -112,14 +112,14 @@ describe("jettonOutcomeReader", () => {
       }),
     );
 
-    const { rejectedSends } = await jettonOutcomeReader()(OWNER, [asTx(jettonSendTx)], []);
+    const { rejectedSends } = await newReader()(OWNER, [asTx(jettonSendTx)], []);
 
     expect(rejectedSends).toHaveLength(1);
   });
 
   it("does not lend one owner's jetton wallet to another owner's rejected order", async () => {
     serve({ traces: [rejectedSendTrace], walletsOf: { [OWNER]: [OWNER_NOT_WALLET] } });
-    const read = jettonOutcomeReader();
+    const read = newReader();
 
     const owners = await read(OWNER, [asTx(jettonSendTx)], []);
     const peers = await read(PEER, [asTx(jettonSendTx)], []);
@@ -130,7 +130,7 @@ describe("jettonOutcomeReader", () => {
 
   it("reads a send's rejection once its transaction names its trace", async () => {
     serve({ traces: [rejectedSendTrace], walletsOf: { [OWNER]: [OWNER_NOT_WALLET] } });
-    const read = jettonOutcomeReader();
+    const read = newReader();
 
     const unindexed = await read(OWNER, [asTx({ ...jettonSendTx, trace_id: null })], []);
     expect(unindexed.rejectedSends).toEqual([]);
@@ -142,7 +142,7 @@ describe("jettonOutcomeReader", () => {
 
   it("reads a settled delivery once", async () => {
     serve({ traces: [bouncedDeliveryTrace("restored")] });
-    const read = jettonOutcomeReader();
+    const read = newReader();
 
     await read(OWNER, [], [asRow(jettonOut)]);
     const second = await read(OWNER, [], [asRow(jettonOut)]);
@@ -151,9 +151,43 @@ describe("jettonOutcomeReader", () => {
     expect(second.deliveryFailed(jettonOut.transaction_hash)).toBe(true);
   });
 
+  it("reads a delivery settled on one indexer again on another", async () => {
+    const OTHER = "https://other.mocked/api/v3";
+    serve({ traces: [bouncedDeliveryTrace("restored")] });
+    server.use(
+      http.get(`${OTHER}/traces`, () => {
+        requests.other = (requests.other ?? 0) + 1;
+        return HttpResponse.json({ traces: [] });
+      }),
+    );
+    const readerFor = jettonOutcomeReader(() => {});
+
+    await readerFor(mockTonConfig)(OWNER, [], [asRow(jettonOut)]);
+    const other = await readerFor({ ...mockTonConfig, node: { url: OTHER } })(
+      OWNER,
+      [],
+      [asRow(jettonOut)],
+    );
+
+    expect(requests).toEqual({ traces: 1, other: 1 });
+    expect(other.deliveryFailed(jettonOut.transaction_hash)).toBe(false);
+  });
+
+  it("logs an unavailable trace through the context logger", async () => {
+    serve({ tracesStatus: 404 });
+    const logger = jest.fn();
+
+    await jettonOutcomeReader(logger)(mockTonConfig)(OWNER, [], [asRow(jettonOut)]);
+
+    expect(logger).toHaveBeenCalledWith(
+      "ton",
+      expect.stringContaining("jetton transfer traces unavailable"),
+    );
+  });
+
   it("reads a rejected send's trace and the owner's jetton wallets once", async () => {
     serve({ traces: [rejectedSendTrace], walletsOf: { [OWNER]: [OWNER_NOT_WALLET] } });
-    const read = jettonOutcomeReader();
+    const read = newReader();
 
     await read(OWNER, [asTx(jettonSendTx)], []);
     const second = await read(OWNER, [asTx(jettonSendTx)], []);
@@ -163,7 +197,7 @@ describe("jettonOutcomeReader", () => {
   });
 
   it("leaves transfers successful while their traces are unavailable, and reads them on the next sync", async () => {
-    const read = jettonOutcomeReader();
+    const read = newReader();
     serve({ tracesStatus: 404 });
 
     const unavailable = await read(OWNER, [], [asRow(jettonOut)]);
@@ -175,7 +209,7 @@ describe("jettonOutcomeReader", () => {
   });
 
   it("reads a delivery the trace had yet to run again on the next sync", async () => {
-    const read = jettonOutcomeReader();
+    const read = newReader();
     serve({ traces: [undeliveredTrace(true)] });
 
     const running = await read(OWNER, [], [asRow(jettonOut)]);
@@ -190,7 +224,7 @@ describe("jettonOutcomeReader", () => {
   it("asks for no trace when the history holds no jetton transfer", async () => {
     serve({});
 
-    await jettonOutcomeReader()(OWNER, [asTx(excessRefundTx)], []);
+    await newReader()(OWNER, [asTx(excessRefundTx)], []);
 
     expect(requests).toEqual({});
   });

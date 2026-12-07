@@ -1,16 +1,17 @@
 import React from "react";
-import { BottomSheetView } from "@ledgerhq/lumen-ui-rnative";
+import { BottomSheetHeader, BottomSheetView } from "@ledgerhq/lumen-ui-rnative";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
-import type { BalanceTypeSyncSheetViewModel } from "../BalanceType/hooks/useBalanceTypeScreenViewModel";
-import { useBalanceTypeSyncScreenViewModel } from "./hooks/useBalanceTypeSyncScreenViewModel";
+import { useBalanceTypeSyncSheetViewModel } from "./hooks/useBalanceTypeSyncSheetViewModel";
 
-export function BalanceTypeSyncSheet({
-  isOpen,
-  onClose,
-  onComplete,
-}: BalanceTypeSyncSheetViewModel) {
-  const viewModel = useBalanceTypeSyncScreenViewModel();
+export type BalanceTypeSyncSheetProps = Readonly<{
+  isOpen: boolean;
+  onClose: () => void;
+  onComplete: () => void;
+}>;
+
+export function BalanceTypeSyncSheet({ isOpen, onClose, onComplete }: BalanceTypeSyncSheetProps) {
+  const viewModel = useBalanceTypeSyncSheetViewModel();
   const { bottom: bottomInset } = useSafeAreaInsets();
 
   if (!viewModel.ready) {
@@ -27,6 +28,7 @@ export function BalanceTypeSyncSheet({
       testID="balance-type-sync-sheet"
     >
       <BottomSheetView style={{ paddingBottom: bottomInset + 24 }}>
+        <BottomSheetHeader density="compact" />
         {isOpen ? (
           <SyncComponent
             key={account.id}

@@ -16,6 +16,7 @@ import {
   Question,
   Coins,
   Trash,
+  LedgerDevices,
 } from "@ledgerhq/lumen-ui-react/symbols";
 import type { HelpItemId } from "../../logic/helpItems";
 import { HelpRowTrailing } from "../HelpRowTrailing/HelpRowTrailing";
@@ -29,6 +30,7 @@ const ROW_ICONS = {
   clearCache: Clear,
   viewUserData: Coins,
   repairDevice: Bolt,
+  launchOnboarding: LedgerDevices,
   resetApp: Trash,
 } as const satisfies Record<HelpItemId, unknown>;
 

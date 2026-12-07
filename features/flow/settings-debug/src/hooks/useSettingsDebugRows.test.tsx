@@ -49,6 +49,7 @@ describe("useSettingsDebugRows", () => {
       expect.objectContaining({ id: "forceProvider" }),
       expect.objectContaining({ id: "eip1559MinimumFeesGate" }),
       expect.objectContaining({ id: "eip1559PriorityFeeLowerGate" }),
+      expect.objectContaining({ id: "eip1559BaseFeeMultiplier" }),
       expect.objectContaining({ id: "networkLogs" }),
       expect.objectContaining({
         id: "mockServerTransport",
@@ -81,6 +82,7 @@ describe("useSettingsDebugRows", () => {
       "forceProvider",
       "eip1559MinimumFeesGate",
       "eip1559PriorityFeeLowerGate",
+      "eip1559BaseFeeMultiplier",
       "networkLogs",
       "mockServerTransport",
       "restoreSettings",

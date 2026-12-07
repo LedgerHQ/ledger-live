@@ -54,7 +54,6 @@ pay-deposit/
     │   ├── DepositOptionsView.native.tsx      # QueuedBottomSheet
     │   └── __tests__/
     ├── types.ts                               # Component + option contracts
-    ├── exports.ts                             # Public surface (container + types)
-    ├── index.ts                               # Public API barrel → ./exports
-    └── index.native.ts                        # Native public API barrel → ./exports
+    ├── index.ts                               # Public API (container + types)
+    └── index.native.ts                        # Native public API (container + types)
 ```

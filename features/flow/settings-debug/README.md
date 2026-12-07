@@ -77,7 +77,8 @@ variable by the app: `extendedAccountSearch` (`SCAN_FOR_INVALID_PATHS`, hidden w
 on mobile), `forceProvider` (`FORCE_PROVIDER`, a stepper; the app also sets the provider of the
 Device Management Kit), `eip1559MinimumFeesGate` (`EIP1559_MINIMUM_FEES_GATE`, shown as a
 "Deactivate" switch), `eip1559PriorityFeeLowerGate` (`EIP1559_PRIORITY_FEE_LOWER_GATE`, a ratio the
-row steps as a percentage) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
+row steps as a percentage), `eip1559BaseFeeMultiplier` (`EIP1559_BASE_FEE_MULTIPLIER`, a
+stepper from 0 to 10 by 0.1) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
 
 `values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
 JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
@@ -140,6 +141,19 @@ store. The sheet stays open, both actions disabled, until it settles.
 
 `MockAccountsTool` is the mock accounts tool above, with its `MockAccountsToolProps` (`port`,
 `onBack`).
+
+`DeviceOnboardingQaTool` is the device onboarding QA panel: the switches that feed the onboarding
+machine, the Connect button, the last exit and the funnel slot. It runs `useDeviceOnboardingRun`
+from `@features/platform-device-onboarding`. Its props are `port`, `renderFunnel(funnel)` (the app
+mounts the funnel, `funnel` being a `DeviceOnboardingQaFunnelProps`) and the optional `onBack` and
+`testID`. Its `DeviceOnboardingQaToolPort`, generic over the device type:
+
+- `dmk`, `connector`, `createPorts`: the Device Management Kit, the device connector and the ports
+  factory the run needs. The app owns them because they depend on its device stack.
+- `initialMachineInputs`: the starting state of the three machine switches.
+- `isReadOnly`: whether no device was onboarded yet, reported to the funnel at entry.
+- `useRunHost(run)`: a stable hook the tool calls on every render with the `OnboardingRun`, for what the
+  app does around the run, such as handing an OS update to its own drawer.
 
 `AppJsonImporter` is the "Load app.json" row. The desktop app passes it as a child of the Mock accounts
 `DebugSectionMenu`, which shows the children of a section after its catalog rows, in the same

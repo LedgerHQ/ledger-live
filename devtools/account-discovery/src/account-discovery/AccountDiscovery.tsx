@@ -7,7 +7,7 @@ const FIELD = "bg-base border border-base rounded px-8 py-4 body-3 text-base";
 const BUTTON = "px-12 py-4 rounded border border-base body-3 disabled:opacity-50";
 
 const rowName = (row: DiscoveredRow) =>
-  `${row.derivationMode === "" ? "default" : row.derivationMode} #${row.index}`;
+  `${row.legacyDerivationMode === "" ? "default" : row.legacyDerivationMode} #${row.index}`;
 
 const COMPLETION_TONE: Partial<Record<NonNullable<DiscoveredRow["completion"]>, string>> = {
   completed: "text-success",

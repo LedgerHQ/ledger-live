@@ -10,7 +10,7 @@ only composes it.
 ## Usage
 
 The root entry holds the types, the pure logic the app calls (`toSetupStage`, `exitOutcome`,
-tracking helpers) and the hooks (`useSessionReconnect`). The views are native for now:
+tracking helpers) and the hooks (`useSessionReconnect`). The views are native for now, and the web side starts with the dialog the funnel sheets share:
 
 ```tsx
 import { toSetupStage, useSessionReconnect } from "@features/flow-device-onboarding";
@@ -21,6 +21,7 @@ import { ReconnectSheet, SetupStepper } from "@features/flow-device-onboarding/n
 | --- | --- |
 | `.` | Types, logic, hooks |
 | `./native` | `ReconnectSheet`, `SetupInfo`, `SetupStepper`, `UpdateOfferSheets` |
+| `./web` | `FunnelDialog`, the Lumen dialog that holds a funnel sheet: `isOpen`, `onClose`, `ariaLabel`, and `suspended` while another funnel dialog is up |
 | `./testing` | Test ids, shared with the app tests and the E2E page objects |
 
 The views open links with `useOpenLink` from `@shared/linking`: mount a `LinkingProvider` above them.

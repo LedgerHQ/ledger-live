@@ -3,7 +3,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { AppTogglesToolProps } from "@devtools/app-toggles";
 
 export const appToggles: ToolMetadata = {
-  label: "app-toggles",
+  label: "App toggles",
   kind: ToolKind.TOOL,
   category: Category.CONFIGURATION,
   owner: "Wallet XP",

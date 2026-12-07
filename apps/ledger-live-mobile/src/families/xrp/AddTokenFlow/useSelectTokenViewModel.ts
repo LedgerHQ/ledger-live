@@ -4,6 +4,7 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 import { useTokenOptions } from "@ledgerhq/live-common/families/xrp/react";
 import { track } from "@shared/analytics";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
+import { useSelector } from "~/context/hooks";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type {
   BaseComposite,
@@ -11,6 +12,7 @@ import type {
   StackNavigatorProps,
 } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
+import { blacklistedTokenIdsSelector } from "~/reducers/settings";
 import type { XrpAddTokenFlowParamList } from "./types";
 
 export type Props = BaseComposite<
@@ -42,7 +44,8 @@ export function useSelectTokenViewModel({ navigation, route }: Props) {
   const { account } = useAccountScreen(route);
   invariant(account?.type === "Account", "xrp: account required");
 
-  const { options, isLoading, isError, loadNext, retry } = useTokenOptions(account);
+  const hiddenTokenIds = useSelector(blacklistedTokenIdsSelector);
+  const { options, isLoading, isError, loadNext, retry } = useTokenOptions(account, hiddenTokenIds);
   const [search, setSearch] = useState("");
 
   const idsSharingNameAndTicker = useMemo(() => getIdsSharingNameAndTicker(options), [options]);

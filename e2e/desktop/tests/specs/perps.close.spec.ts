@@ -32,7 +32,6 @@ test.describe("Perps close position", { lock: lock.names }, () => {
   test.use(lock.fixtures);
   test.use({
     teamOwner: Team.PERPS,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: AppInfos.ETHEREUM,
     cliCommands: [liveDataCommand(account)],
     webviewLocalStorage: {

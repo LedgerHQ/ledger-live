@@ -4,8 +4,6 @@ import type { SetupInfoCard } from "../../../../types";
 import type { InfoSheetIllustration, SetupInfoProps, SetupInfoViewProps } from "./types";
 import { useSetupInfoCopy, type InfoSheetKind } from "../../../../copy/useSetupInfoCopy";
 import { setupInfoUrls } from "./urls";
-import secretRecoveryPhraseImage from "./assets/secret-recovery-phrase.webp";
-import recoveryKeyImage from "./assets/recovery-key-card.webp";
 
 const sheetByCard = {
   setupChoice: "setupChoice",
@@ -25,8 +23,8 @@ const linkBySheet = {
 } as const satisfies Record<InfoSheetKind, string>;
 
 const illustrationBySheet: Partial<Record<InfoSheetKind, InfoSheetIllustration>> = {
-  recoveryPhrase: { kind: "recoveryPhrase", source: secretRecoveryPhraseImage },
-  recoveryKey: { kind: "recoveryKey", source: recoveryKeyImage },
+  recoveryPhrase: { kind: "recoveryPhrase" },
+  recoveryKey: { kind: "recoveryKey" },
 };
 
 export function useSetupInfoViewModel({

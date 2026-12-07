@@ -5,7 +5,13 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const { chainBreak, isBarrelFile, starReexportTargets } = require("./rules");
+const {
+  chainBreak,
+  isBarrelFile,
+  isInsideFolder,
+  starListSpecifiers,
+  starReexportTargets,
+} = require("./rules");
 const { resolveRelative } = require("./components");
 
 /** @typedef {import("./rules").ChainBreak} ChainBreak */
@@ -174,6 +180,43 @@ function chainBreakers(entries, targetsOf, breaks) {
 }
 
 /**
+ * The modules that only list `export *` lines for an entry that re-exports them whole from its own
+ * folder, whatever their name: a file beside the entry, or the `index.*` of a direct sub-folder
+ * whose lines all leave it. A sub-folder that groups its own files, or a module beside the entry
+ * that declares anything, is no list. An entry never counts against another entry.
+ *
+ * @param {string[]} entries absolute paths, platform variants of an index included
+ * @param {Pick<ModuleGraph, "targetsOf" | "sourceOf">} graph
+ * @returns {Map<string, { via: "sibling" | "folder", entries: string[] }>} for each such module
+ *   (every platform variant apart), the entries that re-export it
+ */
+function siblingBarrels(entries, graph) {
+  const entrySet = new Set(entries.flatMap(indexVariants));
+  /** @type {Map<string, { via: "sibling" | "folder", entries: string[] }>} */
+  const found = new Map();
+  for (const entry of entrySet) {
+    const folder = path.dirname(entry);
+    for (const target of graph.targetsOf(entry)) {
+      if (entrySet.has(target)) continue;
+      const via = path.dirname(target) === folder ? "sibling" : "folder";
+      if (
+        via === "folder" &&
+        !(isBarrel(target) && path.dirname(path.dirname(target)) === folder)
+      ) {
+        continue;
+      }
+      const source = graph.sourceOf(target);
+      const lines = source === undefined ? undefined : starListSpecifiers(source, target);
+      if (lines === undefined || (via === "folder" && lines.some(isInsideFolder))) continue;
+      const known = found.get(target);
+      if (known === undefined) found.set(target, { via, entries: [entry] });
+      else if (!known.entries.includes(entry)) known.entries.push(entry);
+    }
+  }
+  return found;
+}
+
+/**
  * @param {string} file
  * @returns {boolean}
  */
@@ -214,4 +257,11 @@ function barrelReach(entries, graph) {
   return reach;
 }
 
-module.exports = { barrelDepths, barrelReach, chainBreakers, moduleGraph, resolveModule };
+module.exports = {
+  barrelDepths,
+  barrelReach,
+  chainBreakers,
+  moduleGraph,
+  resolveModule,
+  siblingBarrels,
+};

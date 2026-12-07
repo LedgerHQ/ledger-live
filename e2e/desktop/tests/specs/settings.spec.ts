@@ -6,6 +6,7 @@ import { Account, TokenAccount } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { waitForIdentitiesInAppJson } from "tests/utils/userdata";
 import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
+import { liveDataOnEachApp } from "tests/utils/cliFixtureUtils";
 
 test.describe("Settings", () => {
   test.use({
@@ -40,7 +41,6 @@ test.describe("Settings", () => {
   const account = Account.ETH_1;
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
     cliCommands: [liveDataCommand(account)],
     speculosApp: account.currency.speculosApp,
     speculosForSetupOnly: true,
@@ -80,7 +80,6 @@ test.describe("Settings", () => {
   const account = Account.BTC_NATIVE_SEGWIT_1;
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
     cliCommands: [liveDataCommand(account)],
     speculosApp: account.currency.speculosApp,
     speculosForSetupOnly: true,
@@ -114,7 +113,6 @@ test.describe("Settings", () => {
 test.describe("Settings", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
   });
 
   test(
@@ -138,7 +136,7 @@ test.describe("Settings", () => {
 test.describe("Settings", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountBTC1AccountETH",
+    cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1, Account.ETH_1]),
   });
 
   test(
@@ -206,7 +204,6 @@ const themeTestData = [
 test.describe("Settings", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
   });
 
   test(

@@ -47,7 +47,6 @@ function useDelegateFixtures(
   }: { cliCommands: CliCommand[]; featureFlags?: PartialFeatures; disableBroadcast?: boolean },
 ) {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: currency.speculosApp,
     cliCommands,
     featureFlags,
@@ -349,7 +348,7 @@ test.describe("Lock and vote - CELO", celoDetails, () => {
     },
     async ({ app }) => {
       await openAccount(app, celoStaking.account);
-      await app.account.startStakingFlowFromMainStakeButton({ asset: currency });
+      await app.account.startStakingFlowFromMainStakeButton({ asset: currency, slowSync: true });
       await app.delegate.checkCeloManageAssetModal();
       await app.delegate.clickCeloLockButton();
       await app.delegate.fillAmount(celoStaking.amount);
@@ -374,7 +373,7 @@ test.describe("Lock and vote - CELO", celoDetails, () => {
     },
     async ({ app }) => {
       await openAccount(app, celoStaking.account);
-      await app.account.startStakingFlowFromMainStakeButton({ asset: currency });
+      await app.account.startStakingFlowFromMainStakeButton({ asset: currency, slowSync: true });
       await app.delegate.checkCeloManageAssetModal();
       await app.delegate.clickCeloVoteButton();
       const validatorGroup = await app.delegate.selectProviderOnRow(1);

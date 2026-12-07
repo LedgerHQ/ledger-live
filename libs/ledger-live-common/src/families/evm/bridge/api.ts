@@ -1,4 +1,4 @@
-import type { AssetInfo, BalanceOptions } from "@ledgerhq/coin-module-framework/api/types";
+import type { AssetInfo, BalanceOptions, Stake } from "@ledgerhq/coin-module-framework/api/types";
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 import type {
   AccountReadiness,
@@ -244,6 +244,12 @@ export default function evmBridge(currency: CryptoCurrency): BridgeApi {
     // coin-evm `estimateFees` rejects a failed gas estimation (e.g. a token amount above the
     // balance) instead of returning a 0 gas limit: `validateIntent` names the cause.
     validatesRefusedEstimation: true,
+    // coin-evm's `Stake.amount` is the deposit plus the pending rewards, which `pendingRewards`
+    // reports apart for an active or activating stake: count the deposit alone for those.
+    getDelegatedAmount: (stake: Stake) =>
+      stake.state === "active" || stake.state === "activating"
+        ? (stake.amountDeposited ?? stake.amount)
+        : stake.amount,
     ...(getStakingContract(currency.id) ? { stakingSupported: true } : {}),
     // Only Sei has an activation concept; elsewhere readiness stays undefined (= ready).
     ...(currency.id === "sei_evm" ? { getAccountReadiness } : {}),

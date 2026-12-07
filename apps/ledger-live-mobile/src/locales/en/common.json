@@ -1,4 +1,10 @@
 {
+  "addAccount": {
+    "completion": {
+      "approve": "Approve on your device…",
+      "pending": "Completing accounts…"
+    }
+  },
   "internetComputer": {
     "stakeBanner": {
       "stakeICP": {
@@ -379,6 +385,10 @@
       "title": "Already staking with {{bondedValidator}}. Unstake before changing validator.",
       "description": "Aleo allows one validator per account. Unstake from {{bondedValidator}} before staking elsewhere."
     },
+    "AleoAmountTooLargeForTransaction": {
+      "title": "Amount too large for one transaction",
+      "description": "Your private records can't cover this amount in a single transaction. Try a smaller amount."
+    },
     "AleoBondAmountTooLow": {
       "title": "You must stake at least {{minAmount}} at a time.",
       "description": "The minimum staking amount is {{minAmount}}."
@@ -387,6 +397,14 @@
       "title": "This validator is not accepting new delegators.",
       "description": "This validator is not accepting new delegators. Choose an open validator to continue."
     },
+    "AleoFeeRecordInsufficientBalance": {
+      "title": "No private record can cover the network fee.",
+      "description": "Select a different record for the transfer amount or top up your balance with additional funds."
+    },
+    "AleoFeeRecordRequired": {
+      "title": "Another private record is required to cover the network fee.",
+      "description": "Top up your balance if needed. One private record is used for the transfer amount, and you must have another record that can cover the network fee."
+    },
     "AleoNoClaimableUnbondedFunds": {
       "title": "No unbonded ALEO to claim yet",
       "description": "Unbonded ALEO becomes claimable once its unbonding period has elapsed. Come back once it has."
@@ -394,6 +412,10 @@
     "AleoStakeAmountTooLow": {
       "title": "Staking requires a total of at least {{minAmount}}.",
       "description": "You must have at least {{minAmount}} staked in total."
+    },
+    "AleoTwoRecordsRequired": {
+      "title": "Private send requires at least two records.",
+      "description": "You need one record for the transfer amount and another one to cover the network fee."
     },
     "AleoUnbondingValidator": {
       "title": "This validator is unbonding.",
@@ -1685,7 +1707,7 @@
     },
     "XrpTrustLimitTooHigh": {
       "title": "The limit is above the maximum",
-      "description": "Use Max to set the highest limit."
+      "description": "Tap Set to maximum to use the highest limit."
     },
     "XrpTrustSetUnchanged": {
       "title": "These settings are already in place",
@@ -1791,6 +1813,10 @@
       "title": "Sequence number error",
       "description": "Please close the window and try again later"
     },
+    "TonInvalidConfigError": {
+      "title": "TON is unavailable right now",
+      "description": "The app received an invalid TON configuration. Please retry later or contact Ledger Support."
+    },
     "TonCommentInvalid": {
       "title": "Comment must not exceed 120 characters without special characters"
     },
@@ -1815,13 +1841,13 @@
       "description": "Please try again or contact Ledger Support."
     },
     "TonExcessFee": {
-      "title": "It constitutes a token transfer. You will pay 0.1 GRAM in fees, and any extra will be returned to you."
+      "title": "It constitutes a token transfer. You will pay {{amount}} GRAM in fees, and any extra will be returned to you."
     },
     "TonNotEnoughBalanceInParentAccount": {
-      "title": "Insufficient funds in main account (GRAM) to calculate fees. The minimum required balance is 0.1 GRAM."
+      "title": "Insufficient funds in main account (GRAM) to calculate fees. The minimum required balance is {{amount}} GRAM."
     },
     "TonMinimumRequired": {
-      "title": "Insufficient funds. The minimum required balance is 0.02 GRAM."
+      "title": "Insufficient funds. The minimum required balance is {{amount}} GRAM."
     },
     "BackupAppDataError": {
       "title": "Error during app data backup"
@@ -2797,6 +2823,10 @@
     }
   },
   "deviceOnboarding": {
+    "continueOnDevice": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure Screen."
+    },
     "karaoke": {
       "tapToContinue": "Tap to continue",
       "intro": {
@@ -5183,6 +5213,10 @@
         "title": "Custom priority fee gate",
         "description": "Customize the percentage of our estimated minimal priority fee allowed for an advanced EIP1559 transaction"
       },
+      "eip1559BaseFeeMultiplier": {
+        "title": "Custom multiplier for the base fee",
+        "description": "Customize the multiplier used for the base fee composing the maxFeePerGas of the EIP1559 transaction"
+      },
       "networkLogs": {
         "title": "Enable network logs",
         "description": "Enable network logs in the console (error logs are always enabled)"
@@ -6695,7 +6729,6 @@
     }
   },
   "addAccounts": {
-    "addNew": "Add new",
     "seeAllAccounts": "See all accounts",
     "addNewOrExisting": "Add new or existing account",
     "supportLinks": {
@@ -9189,7 +9222,7 @@
           "title": "Select asset",
           "noResults": "No asset found",
           "noAssetsTitle": "No assets available",
-          "noAssetsText": "There are no assets currently available to add to this account.",
+          "noAssetsText": "You've already added all assets available on XRPL for this account.",
           "gotIt": "Got it",
           "loadError": "The token list couldn't load."
         },
@@ -9227,7 +9260,6 @@
       "tokenTypeInfo": "The standard used to issue this asset on XRPL.",
       "iou": "Trust Line",
       "mpt": "Multi-Purpose Token",
-      "issuer": "Issuer",
       "transferFee": "Issuer fee",
       "transferFeeInfo": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred.",
       "transferFeeUnavailable": "Couldn't load",
@@ -9240,11 +9272,16 @@
       "delete": "Remove",
       "removalPending": "Removal pending",
       "frozen": "This token is frozen",
-      "notAuthorized": "Your account isn't approved to send this token",
+      "notAuthorized": "Your balance must be 0 to remove this asset, and your account isn't approved to send it.",
       "frozenTag": "Frozen",
       "deleteBlocked": {
         "title": "Unable to remove {{ticker}}",
         "description": "Your balance must be 0 to remove this asset. Send or swap your remaining {{ticker}} first."
+      },
+      "deleteFeeError": {
+        "title": "Insufficient balance",
+        "description": "You need at least {{minimumAmount}} to remove this asset.",
+        "swap": "Go to swap"
       },
       "deleteConfirm": {
         "title": "Remove {{ticker}}?",
@@ -9279,7 +9316,8 @@
       }
     },
     "send": {
-      "issuerFee": "Issuer fee"
+      "issuerFee": "Issuer fee",
+      "issuerFeeTooltip": "A fee set by the asset's issuer, charged in this asset each time it's transferred"
     },
     "rippling": {
       "label": "Rippling",
@@ -9288,10 +9326,10 @@
       "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
     },
     "frozenBanner": {
-      "title_one": "Your {{tickers}} has been frozen",
-      "title_other": "Your {{tickers}} have been frozen",
-      "description_one": "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
-      "description_other": "The issuers have frozen these assets. You can't use them until the freeze is lifted."
+      "title_one": "{{tickers}} has been frozen",
+      "title_other": "{{tickers}} have been frozen",
+      "description_one": "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted.",
+      "description_other": "The issuers have frozen these assets. You can't use or transfer them until the freeze is lifted."
     }
   },
   "stellar": {
@@ -13030,6 +13068,14 @@
         "errorTitle": "Private sync failed",
         "errorDesc": "Something went wrong, please try again"
       },
+      "balanceTypeSync": {
+        "title": "Refreshing your private balance",
+        "progress": "{{percentage}}%",
+        "errorTitle": "Private sync failed",
+        "errorDescription": "Something went wrong, please try again",
+        "recordLimitTitle": "You can send up to {{amount}}",
+        "recordLimitDescription": "Your balance is split across several records, and one transaction can use a maximum of {{maxRecords}}. To send more, make multiple transactions."
+      },
       "quickAmountSelector": {
         "title": "Quick select",
         "strategies": {
@@ -13424,6 +13470,72 @@
         "cta": "Continue",
         "footer": "Crypto transaction services are provided by third-party provider MoonPay. Ledger provides no advice or recommendations."
       }
+    }
+  },
+  "stakePosition": {
+    "details": {
+      "title": "Earning {{currencyName}}",
+      "totalRewards": "Total rewards",
+      "currentBalance": "Current balance",
+      "sectionTitle": "Details",
+      "apy": "Current APY",
+      "apyBadge": "{{apy}} {{type}}",
+      "status": "Transaction status",
+      "account": "Address",
+      "validator": "Validator"
+    },
+    "status": {
+      "active": "Active",
+      "activating": "Activating",
+      "deactivating": "Deactivating",
+      "inactive": "Deactivated"
+    },
+    "actions": {
+      "earnMore": "Earn more",
+      "deactivate": "Deactivate",
+      "withdraw": "Withdraw"
+    },
+    "notice": {
+      "deactivating": "Deactivation in progress. You can withdraw your {{ticker}} once it is complete.",
+      "missingAuthority": "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
+      "updating": "This position is updating. Some details may be out of date."
+    },
+    "confirm": {
+      "deactivate": {
+        "title": "Deactivate your {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be deactivated. Once deactivated, you will be able to withdraw your funds. It may take a few days to complete deactivation.",
+        "cta": "Deactivate"
+      },
+      "withdraw": {
+        "title": "Withdraw your {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be withdrawn to your {{account}} account. This may take a few minutes.",
+        "cta": "Withdraw all"
+      }
+    },
+    "result": {
+      "successTitle": "Transaction signed",
+      "deactivateDescription": "Deactivation can take a few days. You can withdraw your {{ticker}} once it is complete.",
+      "withdrawDescription": "You'll receive your {{ticker}} soon.",
+      "viewTransaction": "View transaction",
+      "failureTitle": "Transaction failed",
+      "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again.",
+      "retry": "Try again"
+    },
+    "unavailable": {
+      "loading": "Loading your position...",
+      "notFoundTitle": "Position not available",
+      "notFoundDescription": "We can't show this position yet. Recent changes can take a few minutes to appear.",
+      "errorTitle": "We couldn't load this position",
+      "errorDescription": "Check your connection and try again.",
+      "retry": "Try again",
+      "close": "Close"
+    },
+    "signature": {
+      "processingTitle": {
+        "deactivate": "Deactivate transaction in progress",
+        "withdraw": "Withdraw transaction in progress"
+      },
+      "processing": "This can take a few minutes."
     }
   }
 }

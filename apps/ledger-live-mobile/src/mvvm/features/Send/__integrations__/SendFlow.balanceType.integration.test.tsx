@@ -361,6 +361,17 @@ describe("Send flow balance type step", () => {
       expect(screen.queryByPlaceholderText(/^Enter address/)).not.toBeOnTheScreen();
     });
 
+    it("should close the sync and stay on the balance type step from the sheet close button", async () => {
+      const { user } = renderSend(poolAccount);
+
+      await user.press(await screen.findByText("Private pool"));
+      await user.press(await screen.findByTestId("bottom-sheet-header-close-button"));
+
+      expect(screen.queryByText("Cancel sync")).not.toBeOnTheScreen();
+      expect(screen.getByText("Select balance")).toBeVisible();
+      expect(screen.queryByPlaceholderText(/^Enter address/)).not.toBeOnTheScreen();
+    });
+
     it("should go straight to the recipient step when the family needs no sync for the pick", async () => {
       const { user } = renderSend(poolAccount);
 

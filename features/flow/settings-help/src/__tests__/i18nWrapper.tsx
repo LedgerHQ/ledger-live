@@ -39,6 +39,8 @@ const resources = {
           softResetTitle: "Clear cache",
           softReset: "Clear",
           hardResetTitle: "Reset Ledger Wallet",
+          launchOnboarding: "Device setup",
+          launchOnboardingDesc: "Set up a new device or restore an existing device.",
         },
         softResetModal: { title: "Clear cache", desc: "Clearing the cache forces a resync." },
         hardResetModal: {
@@ -88,6 +90,7 @@ const resources = {
       },
       common: {
         cancel: "Cancel",
+        launch: "Launch",
         reset: "Reset",
       },
     },

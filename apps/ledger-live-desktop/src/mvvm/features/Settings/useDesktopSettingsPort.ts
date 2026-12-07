@@ -21,6 +21,7 @@ import {
 } from "@features/flow-settings-privacy";
 import {
   isSecurityUpdate,
+  type PasswordStoragePort,
   type SecuritySettingsPort,
   type SecuritySettingsValues,
   type SecurityUpdate,
@@ -52,7 +53,8 @@ export type DesktopSettingsPort = SettingsPort<
     AssetManagementSettingsPort,
     "hiddenTokens" | "showToken" | "onHiddenTokensClosed" | "cryptoAssets"
   > &
-  Pick<SecuritySettingsPort, "requestAppLock">;
+  Pick<SecuritySettingsPort, "requestAppLock"> &
+  PasswordStoragePort;
 
 /**
  * Builds the settings port of Ledger Wallet Desktop from the legacy settings store. Each section
@@ -96,7 +98,8 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
 
   const { languages, currencies, ledgerSync } = general;
   const { hiddenTokens, showToken, onHiddenTokensClosed, cryptoAssets } = assetManagement;
-  const { requestAppLock } = security;
+  const { requestAppLock, setPassword, removePassword, isPasswordCorrect, changePassword } =
+    security;
 
   return useMemo(
     () => ({
@@ -110,6 +113,10 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
       onHiddenTokensClosed,
       cryptoAssets,
       requestAppLock,
+      setPassword,
+      removePassword,
+      isPasswordCorrect,
+      changePassword,
     }),
     [
       values,
@@ -122,6 +129,10 @@ export function useDesktopSettingsPort(): DesktopSettingsPort {
       onHiddenTokensClosed,
       cryptoAssets,
       requestAppLock,
+      setPassword,
+      removePassword,
+      isPasswordCorrect,
+      changePassword,
     ],
   );
 }

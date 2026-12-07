@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { Platform } from "react-native";
+import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import {
   createLumenNativeStackNavigator,
@@ -15,7 +16,7 @@ import type { XrpManageTokenFlowParamList } from "./types";
 
 const Stack = createLumenNativeStackNavigator<XrpManageTokenFlowParamList>();
 
-const options = {
+const options: NativeStackNavigationOptions = {
   headerShown: false,
 };
 

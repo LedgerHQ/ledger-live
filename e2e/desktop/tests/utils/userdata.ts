@@ -68,6 +68,8 @@ export async function getUserdataUserId(userdataFile?: string): Promise<string> 
 /** A fresh install has not seen the analytics opt-in screen, so Get started opens it. */
 export const FRESH_INSTALL_SETTINGS = { shareAnalytics: false, hasSeenAnalyticsOptInPrompt: false };
 
+export const NO_LAST_SEEN_DEVICE_SETTINGS = { lastSeenDevice: null };
+
 const POLL_INTERVAL_MS = INTERVAL.tick;
 const DEFAULT_TIMEOUT_MS = TIMEOUT.medium;
 

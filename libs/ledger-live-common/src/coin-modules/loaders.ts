@@ -401,6 +401,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadBridgeApi: () => import("../families/solana/bridge/api").then(m => m.default),
     loadAccountRawAssign: () => import("../families/solana/accountRawAssign").then(m => m.default),
     loadBridgeExtensions: () => import("../families/solana/bridgeExtensions").then(m => m.default),
+    loadStakeDepositEstimate: () =>
+      import("../families/solana/estimateStakeDeposit").then(m => m.default),
   },
   {
     family: "stacks",
@@ -466,7 +468,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadLocalApi: () => import("../families/ton/coinModuleApi").then(m => m.createLocalTonApi),
     loadTransaction: () => import("@ledgerhq/coin-ton/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-ton/deviceTransactionConfig").then(m => m.default),
+      import("../families/ton/deviceTransactionConfig").then(m => m.default),
   },
   {
     family: "tron",

@@ -6,6 +6,7 @@ import type {
   SettingsDebugPort,
   SettingsDebugValues,
 } from "../ports";
+import type { DeviceOnboardingQaToolPort } from "../screens/DeviceOnboardingQaTool/DeviceOnboardingQaTool.types";
 
 export const FAKE_USER_ID = "user-id-123";
 
@@ -22,6 +23,7 @@ export function createFakeSettingsDebugPort(
       forceProvider: 1,
       eip1559MinimumFeesGate: true,
       eip1559PriorityFeeLowerGate: 0.85,
+      eip1559BaseFeeMultiplier: 1.6,
       networkLogs: false,
       ...overrides,
     },
@@ -65,6 +67,24 @@ export function createFakeMockAccountsToolPort(
     stablecoinAccountsCount: 7,
     stockAccounts: { count: 3, isLoading: false },
     generate: jest.fn().mockResolvedValue(1),
+    ...overrides,
+  };
+}
+
+export function createFakeDeviceOnboardingQaToolPort(
+  overrides: Partial<DeviceOnboardingQaToolPort> = {},
+): DeviceOnboardingQaToolPort {
+  return {
+    dmk: null,
+    connector: { connect: jest.fn() },
+    createPorts: jest.fn(),
+    initialMachineInputs: {
+      offerSync: false,
+      connectSeededDevice: false,
+      connectUnseededDevice: false,
+    },
+    isReadOnly: true,
+    useRunHost: () => undefined,
     ...overrides,
   };
 }

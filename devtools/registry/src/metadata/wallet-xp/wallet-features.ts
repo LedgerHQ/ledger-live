@@ -3,7 +3,7 @@ import { Category, ToolKind, type ToolMetadata } from "../../types";
 export type { WalletFeaturesToolProps } from "@devtools/wallet-features";
 
 export const walletFeatures: ToolMetadata = {
-  label: "Wallet Features",
+  label: "Wallet features",
   kind: ToolKind.FEATURE,
   category: Category.FEATURES_AND_FLOWS,
   owner: "Wallet XP",

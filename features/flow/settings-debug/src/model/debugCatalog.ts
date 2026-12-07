@@ -51,6 +51,7 @@ export const SETTINGS_DEBUG_ROWS = {
     icon: "Coins",
     platforms: DEBUG_PLATFORMS,
   },
+  eip1559BaseFeeMultiplier: { section: "configuration", icon: "Coins", platforms: DEBUG_PLATFORMS },
   networkLogs: { section: "configuration", icon: "ListEye", platforms: DEBUG_PLATFORMS },
   mockServerTransport: { section: "connectivity", icon: "Servers", platforms: DEBUG_PLATFORMS },
   jsThreadMonitor: { section: "performance", icon: "SpeedFast", platforms: MOBILE_ONLY },

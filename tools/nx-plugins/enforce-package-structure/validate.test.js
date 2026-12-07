@@ -720,3 +720,188 @@ test("the file exception audit ignores barrel location violations", () => {
 test("every intermediate barrel waiver names a file that is still reported", () => {
   assert.deepEqual(auditIntermediateBarrelWaivers(REPO_ROOT, INTERMEDIATE_BARREL_WAIVERS), []);
 });
+
+/**
+ * @param {Record<string, string>} files
+ * @param {Record<string, string>} [waivers]
+ * @returns {string[]} each sibling barrel, by file
+ */
+function siblingBarrelFiles(files, waivers = {}) {
+  return checkPackage(workspace(files), "shared/thing", {}, {}, waivers)
+    .filter(v => v.code === "sibling-barrel")
+    .map(v => v.file);
+}
+
+const LIST = 'export * from "./schema";\n';
+const SCHEMA = { "shared/thing/src/schema.ts": "export const a = 1;\n" };
+
+test("a module beside an entry that only lists `export *` lines is a sibling barrel, whatever its name", () => {
+  for (const name of ["exports", "api"]) {
+    assert.deepEqual(
+      siblingBarrelFiles({
+        ...SCHEMA,
+        "shared/thing/src/index.ts": `export * from "./${name}";\n`,
+        [`shared/thing/src/${name}.ts`]: LIST,
+      }),
+      [`shared/thing/src/${name}.ts`],
+      name,
+    );
+  }
+});
+
+test("a sibling barrel is reported once however many entries re-export it, and names them", () => {
+  const root = workspace({
+    ...SCHEMA,
+    "shared/thing/src/index.ts": 'export * from "./exports";\n',
+    "shared/thing/src/index.native.ts": 'export * from "./exports";\n',
+    "shared/thing/src/exports.ts": LIST,
+  });
+  const found = checkPackage(root, "shared/thing", {}, {}, {}).filter(
+    v => v.code === "sibling-barrel",
+  );
+  assert.equal(found.length, 1);
+  assert.match(found[0].message, /^shared\/thing: /);
+  assert.ok(found[0].message.includes("`shared/thing/src/index.native.ts`"), found[0].message);
+  assert.ok(found[0].message.includes("`shared/thing/src/index.ts`"), found[0].message);
+});
+
+test("every platform variant of a sibling barrel is reported", () => {
+  assert.deepEqual(
+    siblingBarrelFiles({
+      ...SCHEMA,
+      "shared/thing/src/index.ts": 'export * from "./exports";\n',
+      "shared/thing/src/exports.ts": LIST,
+      "shared/thing/src/exports.native.ts": LIST,
+    }),
+    ["shared/thing/src/exports.native.ts", "shared/thing/src/exports.ts"],
+  );
+});
+
+test("a sibling barrel mixing `export *` and `export type *` is reported", () => {
+  assert.deepEqual(
+    siblingBarrelFiles({
+      ...SCHEMA,
+      "shared/thing/src/types.ts": "export type T = 1;\n",
+      "shared/thing/src/index.ts": 'export * from "./exports";\n',
+      "shared/thing/src/exports.ts": 'export * from "./schema";\nexport type * from "./types";\n',
+    }),
+    ["shared/thing/src/exports.ts"],
+  );
+});
+
+test("entries that each hold their own list are allowed", () => {
+  assert.deepEqual(
+    siblingBarrelFiles({
+      ...SCHEMA,
+      "shared/thing/src/index.ts": LIST,
+      "shared/thing/src/index.native.ts": LIST,
+    }),
+    [],
+  );
+});
+
+test("a module beside an entry that declares, or re-exports by name or from a package, is no list", () => {
+  assert.deepEqual(
+    siblingBarrelFiles({
+      ...SCHEMA,
+      "shared/thing/src/index.ts": 'export * from "./schema";\nexport * from "./useTheme";\n',
+      "shared/thing/src/index.native.ts": 'export * from "./Foo";\n',
+      "shared/thing/src/useTheme.web.ts": 'export { useTheme } from "styled-components";\n',
+      "shared/thing/src/useTheme.ts": 'export { useTheme } from "styled-components";\n',
+      "shared/thing/src/Foo.native.tsx":
+        'export const Foo = () => null;\nexport * from "./schema";\n',
+    }),
+    [],
+  );
+});
+
+test("an entry that re-exports another entry beside it is not reported", () => {
+  assert.deepEqual(
+    siblingBarrelFiles({
+      ...SCHEMA,
+      "shared/thing/package.json": JSON.stringify({
+        exports: { ".": "./src/index.ts", "./native": "./src/nativeExports.native.ts" },
+      }),
+      "shared/thing/src/index.ts": 'export * from "./schema";\nexport * from "./nativeExports";\n',
+      "shared/thing/src/nativeExports.native.ts": LIST,
+    }),
+    [],
+  );
+});
+
+test("a module named in package.json#exports is an entry like src/index.ts", () => {
+  const files = {
+    ...SCHEMA,
+    "shared/thing/package.json": JSON.stringify({ exports: { ".": "./src/main/entry.ts" } }),
+    "shared/thing/src/main/entry.ts": 'export * from "./exports";\n',
+    "shared/thing/src/main/exports.ts": 'export * from "../schema";\n',
+  };
+  assert.deepEqual(siblingBarrelFiles(files), ["shared/thing/src/main/exports.ts"]);
+});
+
+test("a pure chain into a sub-folder that groups its own files is allowed", () => {
+  assert.deepEqual(
+    siblingBarrelFiles({
+      "shared/thing/src/index.ts": 'export * from "./services";\n',
+      "shared/thing/src/services/index.ts": 'export * from "./client";\n',
+      "shared/thing/src/services/client.ts": "export const client = 1;\n",
+    }),
+    [],
+  );
+});
+
+test("a sub-folder index whose lines all leave its folder is a sibling barrel, as the cheapest way around", () => {
+  assert.deepEqual(
+    siblingBarrelFiles({
+      ...SCHEMA,
+      "shared/thing/src/index.ts": 'export * from "./exports";\n',
+      "shared/thing/src/exports/index.ts": 'export * from "../schema";\n',
+    }),
+    ["shared/thing/src/exports/index.ts"],
+  );
+  assert.deepEqual(
+    siblingBarrelFiles({
+      ...SCHEMA,
+      "shared/thing/src/index.ts": 'export * from "./exports";\n',
+      "shared/thing/src/exports/index.ts": 'export * from "../schema";\nexport * from "./own";\n',
+      "shared/thing/src/exports/own.ts": "export const own = 1;\n",
+    }),
+    [],
+  );
+});
+
+test("a sibling barrel waiver hides that file only", () => {
+  const files = {
+    ...SCHEMA,
+    "shared/thing/src/index.ts": 'export * from "./exports";\n',
+    "shared/thing/src/exports.ts": LIST,
+  };
+  const reason = "Exit condition: fix it.";
+  assert.deepEqual(siblingBarrelFiles(files, { "shared/thing/src/exports.ts": reason }), []);
+  assert.deepEqual(siblingBarrelFiles(files, { "shared/thing/src/other.ts": reason }), [
+    "shared/thing/src/exports.ts",
+  ]);
+});
+
+test("the waiver audit covers a sibling barrel waiver: a clean or missing file is stale", () => {
+  const root = workspace({
+    ...SCHEMA,
+    "shared/thing/src/index.ts": 'export * from "./exports";\nexport * from "./schema";\n',
+    "shared/thing/src/exports.ts": LIST,
+  });
+  const reason = "TEMPORARY. Exit condition: fix it.";
+  assert.deepEqual(
+    auditIntermediateBarrelWaivers(root, { "shared/thing/src/exports.ts": reason }),
+    [],
+  );
+  assert.deepEqual(
+    auditIntermediateBarrelWaivers(root, {
+      "shared/thing/src/schema.ts": reason,
+      "shared/thing/src/gone.ts": reason,
+    }),
+    [
+      "shared/thing/src/schema.ts: no violation left to except, delete the entry",
+      "shared/thing/src/gone.ts: no such file",
+    ],
+  );
+});

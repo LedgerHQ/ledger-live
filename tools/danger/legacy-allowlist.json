@@ -54,10 +54,22 @@
     "ticket": "LIVE-40907"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/StakePosition/",
+    "reason": "Desktop host wiring of the stake position flow (Wallet API request, device signing, account sync) until it moves out of the app",
+    "target": "features/flow/stake-position",
+    "ticket": "LIVE-38742"
+  },
+  {
     "path": "apps/ledger-live-mobile/src/mvvm/features/Send/",
     "reason": "Mobile send view-models until @features/flow-send replaces them",
     "target": "@features/flow-send",
     "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/StakePosition/",
+    "reason": "Mobile host wiring of the stake position flow (Wallet API request, device signing, account sync) until it moves out of the app",
+    "target": "features/flow/stake-position",
+    "ticket": "LIVE-38742"
   },
   {
     "path": "libs/ledger-wallet-framework/",
@@ -262,6 +274,12 @@
     "reason": "Desktop device onboarding host logic (OS update with apps restore). It stays in the app because it drives the renderer update modal and the device actions of live-common",
     "target": "@features/flow-device-onboarding",
     "ticket": "LIVE-42670"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/DeviceOnboarding/",
+    "reason": "Desktop device onboarding host adapter (USB connector, ports) and the adapter of the developer QA tool. The tool itself lives in @features/flow-settings-debug. They stay in the app because the flow packages import no libs/",
+    "target": "@features/flow-device-onboarding",
+    "ticket": "LIVE-42669"
   },
   {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Perps/",

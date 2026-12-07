@@ -97,6 +97,11 @@ export function getCompositeAccountKey(family: string): CompositeAccountKey | un
   return loaders.get(family)?.compositeAccountKey;
 }
 
+/** Synchronous: whether the family has its own `loadAccountReceive` rule. */
+export function hasAccountReceive(family: string): boolean {
+  return loaders.get(family)?.loadAccountReceive !== undefined;
+}
+
 export function isCurrencySupported(currency: CryptoCurrency): boolean {
   return getSupportedIds().has(currency.id);
 }
@@ -218,6 +223,10 @@ export const loadLocalApiForFamily = makeLoaderCache(family =>
 
 export const loadSponsoredApiForFamily = makeLoaderCache(family =>
   loaders.get(family)?.loadSponsoredApi?.(),
+);
+
+export const loadStakeDepositEstimateForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadStakeDepositEstimate?.(),
 );
 
 const cachedLoadBridgeExtensions = makeLoaderCache(family =>

@@ -18,6 +18,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
   const forceProvider = useEnv("FORCE_PROVIDER");
   const eip1559MinimumFeesGate = useEnv("EIP1559_MINIMUM_FEES_GATE");
   const eip1559PriorityFeeLowerGate = useEnv("EIP1559_PRIORITY_FEE_LOWER_GATE");
+  const eip1559BaseFeeMultiplier = useEnv("EIP1559_BASE_FEE_MULTIPLIER");
   const networkLogs = useEnv("ENABLE_NETWORK_LOGS");
   const dmk = useDeviceManagementKit();
   const { recoverDeeplinks, setProdDeeplinks } = useMobileRecoverDeeplinks();
@@ -33,6 +34,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,
+      eip1559BaseFeeMultiplier,
       networkLogs,
     }),
     [
@@ -44,6 +46,7 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,
+      eip1559BaseFeeMultiplier,
       networkLogs,
     ],
   );
@@ -71,6 +74,9 @@ export function useMobileDebugSettingsPort(): SettingsDebugPort {
           return;
         case "eip1559PriorityFeeLowerGate":
           setEnv("EIP1559_PRIORITY_FEE_LOWER_GATE", update.value);
+          return;
+        case "eip1559BaseFeeMultiplier":
+          setEnv("EIP1559_BASE_FEE_MULTIPLIER", update.value);
           return;
         case "networkLogs":
           setEnv("ENABLE_NETWORK_LOGS", update.value);

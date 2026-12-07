@@ -144,6 +144,21 @@ describe("Settings home developer tools", () => {
     expect(screen.getByTestId("settings-home-debug")).toBeVisible();
   });
 
+  it("shows the Developer and Debug rows in a release build on the fifth tap of the Settings title", async () => {
+    setDevBuild(false);
+    const { user, store } = renderSettingsHome({ isDebugUnlocked: false });
+    const title = await screen.findByTestId("settings-home-title");
+
+    for (let tap = 0; tap < 4; tap++) await user.press(title);
+    expect(store.getState().appstate.debugMenuVisible).toBe(false);
+    expect(screen.queryByTestId("settings-home-debug")).toBeNull();
+
+    await user.press(title);
+    expect(store.getState().appstate.debugMenuVisible).toBe(true);
+    expect(await screen.findByTestId("settings-home-developer")).toBeVisible();
+    expect(screen.getByTestId("settings-home-debug")).toBeVisible();
+  });
+
   it("opens the new Developer section from its row", async () => {
     const { user } = renderSettingsHome({ isDebugUnlocked: false });
 
