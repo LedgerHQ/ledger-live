@@ -82,10 +82,10 @@ export function useChecksViewModel({
   onCloseSheet,
   onContinue,
   onQuit,
-  onClosePressed,
+  onCloseScreen,
   onAcceptUpdate,
   onDeclineUpdate,
-  onUpdatePressed,
+  onRequestUpdate,
   onInstallUpdate,
   onUpdateSheetClosed,
   screensFor,
@@ -98,7 +98,7 @@ export function useChecksViewModel({
   const copy = useChecksCopy();
   const quit = () => onQuit?.();
   const closeAndQuit = () => {
-    onClosePressed?.();
+    onCloseScreen?.();
     quit();
   };
   const { headerQuitHidden, reopenFirmwareOffer, updateStep, ...drawers } = useChecksDrawers({
@@ -114,7 +114,7 @@ export function useChecksViewModel({
     onAllowDismiss: closeAndQuit,
     onNotGenuineClose: quit,
     onOpenExperimentalSettings,
-    onUpdatePressed,
+    onRequestUpdate,
     onUpdateSheetClosed,
     funnelProps,
     suspendSheets,

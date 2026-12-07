@@ -58,7 +58,7 @@ export function toChecksScreenProps({
       updateAfterSetup && isFirmwareCheckFailed(machineState)
         ? () => send({ type: "SKIP" })
         : undefined,
-    onUpdatePressed: () => {
+    onRequestUpdate: () => {
       tracking.trackClick(onboardingButtons.continue);
       onUpdateAccepted();
     },
@@ -74,6 +74,6 @@ export function toChecksScreenProps({
           }
         : undefined,
     onQuit,
-    onClosePressed: () => tracking.trackClick(onboardingButtons.close),
+    onCloseScreen: () => tracking.trackClick(onboardingButtons.close),
   };
 }

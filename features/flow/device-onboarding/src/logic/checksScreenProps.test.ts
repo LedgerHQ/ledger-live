@@ -96,7 +96,7 @@ describe("toChecksScreenProps", () => {
   it("tracks the continue click and tells the host the update was accepted", () => {
     const { props, trackClick, onUpdateAccepted } = make();
 
-    props.onUpdatePressed?.();
+    props.onRequestUpdate?.();
 
     expect(trackClick).toHaveBeenCalledWith(onboardingButtons.continue);
     expect(onUpdateAccepted).toHaveBeenCalledTimes(1);
@@ -117,7 +117,7 @@ describe("toChecksScreenProps", () => {
   it("tracks the close click without quitting", () => {
     const { props, trackClick, onQuit } = make();
 
-    props.onClosePressed?.();
+    props.onCloseScreen?.();
 
     expect(trackClick).toHaveBeenCalledWith(onboardingButtons.close);
     expect(onQuit).not.toHaveBeenCalled();
