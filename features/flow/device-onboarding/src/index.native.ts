@@ -10,6 +10,7 @@ export * from "./hooks/useUnseededFunnelTracking";
 export * from "./logic/checksHandlers";
 export * from "./logic/checksPage";
 export * from "./logic/checksPhase";
+export * from "./logic/checksScreenProps";
 export * from "./logic/checksTracking";
 export * from "./logic/deviceLocked";
 export * from "./logic/deviceOff";
