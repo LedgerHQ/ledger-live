@@ -10,9 +10,6 @@ const COPY = {
   en: {
     translation: {
       "deviceOnboarding.setup.info.cards.setupChoice": "Set up or restore?",
-      "deviceOnboarding.setup.info.cards.pin": "Your PIN Code: Explained",
-      "deviceOnboarding.setup.info.pin.description": "PIN is the first layer.",
-      "deviceOnboarding.setup.info.pin.lostSigner": "Three wrong attempts reset it.",
       "deviceOnboarding.setup.info.cards.recoveryPhrase": "What’s a Secret Recovery Phrase?",
       "deviceOnboarding.setup.info.cards.restoreRecoveryKey": "What’s a Ledger Recovery Key?",
       "deviceOnboarding.setup.info.faq": "View complete FAQ",
@@ -74,18 +71,6 @@ describe("SetupInfo", () => {
 
     expect(sheet()).toHaveProp("accessibilityState", { expanded: true });
     expect(screen.getByText("Set up as a new Ledger device")).toBeTruthy();
-  });
-
-  it("should explain the PIN from the PIN card", async () => {
-    const { user } = renderSetupInfo({ card: "pin" });
-
-    expect(screen.getByText("Your PIN Code: Explained")).toBeTruthy();
-    await user.press(screen.getByTestId(setupInfoTestIds.card));
-
-    expect(sheet()).toHaveProp("accessibilityState", { expanded: true });
-    expect(
-      screen.getByText(/PIN is the first layer\.\s+Three wrong attempts reset it\./),
-    ).toBeTruthy();
   });
 
   it("should open the Recovery Key sheet from the restore card", async () => {

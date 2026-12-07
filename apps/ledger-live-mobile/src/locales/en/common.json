@@ -2978,18 +2978,12 @@
       "info": {
         "cards": {
           "setupChoice": "Set up or restore?",
-          "pin": "Your Ledger signer’s PIN Code: Explained",
           "recoveryPhrase": "What’s a Secret Recovery Phrase?",
           "restoreChoice": "Choose a backup to restore from",
           "recoveryKey": "What’s a Recovery Key?",
           "restoreRecoveryKey": "What’s a Ledger Recovery Key?"
         },
         "faq": "View complete FAQ",
-        "pin": {
-          "title": "Your Ledger signer’s PIN Code: Explained",
-          "description": "Your PIN code is the first layer of security on your Ledger signer. You can’t sign a transaction on a Ledger signer without it. You can’t even update the signer’s firmware.",
-          "lostSigner": "If you lose your Ledger signer, it’s stolen, or otherwise falls into the wrong hands, you don’t have to worry. Without your PIN code, nobody can access your signer. Moreover, if they try to guess your PIN code, your signer will factory reset after three incorrect attempts."
-        },
         "setupChoice": {
           "title": "Set up or restore?",
           "newDevice": {

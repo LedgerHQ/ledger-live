@@ -7,7 +7,6 @@ import { setupInfoUrls } from "./urls";
 
 const sheetByCard = {
   setupChoice: "setupChoice",
-  pin: "pin",
   recoveryPhrase: "recoveryPhrase",
   restoreChoice: "restoreChoice",
   recoveryKey: "recoveryKey",
@@ -16,7 +15,6 @@ const sheetByCard = {
 
 const linkBySheet = {
   setupChoice: setupInfoUrls.faq,
-  pin: setupInfoUrls.faq,
   recoveryPhrase: setupInfoUrls.recoveryPhrase,
   restoreChoice: setupInfoUrls.faq,
   recoveryKey: setupInfoUrls.faq,
