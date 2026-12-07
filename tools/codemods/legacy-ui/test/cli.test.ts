@@ -56,6 +56,59 @@ describe("codemod CLI", () => {
     expect(snapshot()).toEqual(before);
   });
 
+  function copyCases(...cases: string[]): string {
+    const target = path.join(workDir, "selected-cases");
+    for (const name of cases) {
+      fs.mkdirSync(path.join(target, name), { recursive: true });
+      fs.copyFileSync(path.join(FIXTURES, name, "input.tsx"), path.join(target, name, "input.tsx"));
+    }
+    return target;
+  }
+
+  function summaryOf(stdout: string): string {
+    return stdout.slice(stdout.indexOf("Dry run:"));
+  }
+
+  function contentsOf(dir: string): Record<string, string> {
+    return Object.fromEntries(
+      fs
+        .readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter(entry => entry.isFile())
+        .map(entry => path.join(entry.parentPath, entry.name))
+        .sort()
+        .map(file => [file, fs.readFileSync(file, "utf8")]),
+    );
+  }
+
+  it("counts the elements it would leave in place by reason", () => {
+    const target = copyCases("off-scale/number-outside-scale");
+    const before = contentsOf(target);
+    const result = codemod(["--recipe", "scroll-container", target]);
+
+    expect(result.status).toBe(0);
+    expect(summaryOf(result.stdout)).toBe(
+      "Dry run: 1 files scanned, 1 would change, 1 elements converted\n" +
+        "Left in place: 2\n" +
+        "  off-scale: 2\n",
+    );
+    expect(contentsOf(target)).toEqual(before);
+  });
+
+  it("counts kept and moved-to-style entries together", () => {
+    const target = copyCases("off-scale/number-outside-scale", "spread/spread-props");
+    const before = contentsOf(target);
+    const result = codemod(["--recipe", "scroll-container", target]);
+
+    expect(result.status).toBe(0);
+    expect(summaryOf(result.stdout)).toBe(
+      "Dry run: 2 files scanned, 1 would change, 1 elements converted\n" +
+        "Left in place: 3\n" +
+        "  off-scale: 2\n" +
+        "  spread: 1\n",
+    );
+    expect(contentsOf(target)).toEqual(before);
+  });
+
   it("applies the expected output with --write", () => {
     const result = codemod(["--recipe", "scroll-container", "--write", workDir]);
 
