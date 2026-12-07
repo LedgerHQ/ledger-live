@@ -1,5 +1,5 @@
 import type { DeviceOnboardingContext } from "@features/platform-device-onboarding";
-import { yesNo } from "./yesNo";
+import { yesNo } from "./internals/yesNo";
 
 export type DeviceStartProps = Readonly<Record<string, string>>;
 

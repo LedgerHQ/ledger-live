@@ -1,7 +1,7 @@
 import { track } from "@shared/analytics";
 import type { DeviceOnboardingContext, FirmwareCheck } from "@features/platform-device-onboarding";
 import { seededProps, withSource, type DeviceModelId } from "./funnelTracking";
-import { toDeviceStartProps, type DeviceStartProps } from "./internals/deviceStartProps";
+import { toDeviceStartProps, type DeviceStartProps } from "./deviceStartProps";
 import { yesNo, type YesNo } from "./internals/yesNo";
 
 export type FirmwareUpdateAvailability = YesNo | "unknown";

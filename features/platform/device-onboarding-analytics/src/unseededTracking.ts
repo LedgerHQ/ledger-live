@@ -9,7 +9,7 @@ import {
   type OnboardingPage,
   type ScreenTracking,
 } from "./funnelTracking";
-import type { DeviceStartProps } from "./internals/deviceStartProps";
+import type { DeviceStartProps } from "./deviceStartProps";
 import { yesNo } from "./internals/yesNo";
 import type { FirmwareUpdateAvailability } from "./seededTracking";
 
