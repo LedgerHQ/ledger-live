@@ -5306,6 +5306,12 @@
         "renderUnhandled": "Render unhandled error",
         "renderHandled": "Render handled error component"
       },
+      "cameraPermissions": {
+        "waiting": "waiting for permission (optimistic strategy)",
+        "notFocused": "screen not in focus, camera not mounted",
+        "optimistic": "Optimistic (wait the for first permission request to resolve before showing \"permission missing\" screen)",
+        "mount": "Mount a camera requiring component"
+      },
       "storageMigration": {
         "summary_one": "Storage type: {{storageType}} and {{count}} error",
         "summary_other": "Storage type: {{storageType}} and {{count}} errors",

@@ -13,19 +13,20 @@ export function CameraPermissionsView({
   onMount,
   isFocused,
   device,
+  labels,
 }: ReturnType<typeof useCameraPermissionsViewModel>) {
   const renderCameraContent = (permissionGranted: boolean | null) => {
     if (!permissionGranted) {
       return (
         <Text typography="body2" lx={{ color: "muted" }}>
-          waiting for permission (optimistic strategy)
+          {labels.waiting}
         </Text>
       );
     }
     if (!isFocused || !device) {
       return (
         <Text typography="body2" lx={{ color: "muted" }}>
-          screen not in focus, camera not mounted
+          {labels.notFocused}
         </Text>
       );
     }
@@ -47,8 +48,7 @@ export function CameraPermissionsView({
       <Box lx={{ paddingHorizontal: "s16", gap: "s24" }}>
         <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s16" }}>
           <Text typography="body2" lx={{ color: "base", flex: 1 }}>
-            Optimistic (wait the for first permission request to resolve before showing
-            &quot;permission missing&quot; screen)
+            {labels.optimistic}
           </Text>
           <Switch checked={optimistic} onCheckedChange={onOptimisticChange} />
         </Box>
@@ -60,7 +60,7 @@ export function CameraPermissionsView({
           </RequiresCameraPermissions>
         ) : (
           <Button appearance="base" isFull onPress={onMount}>
-            Mount a camera requiring component
+            {labels.mount}
           </Button>
         )}
       </Box>
