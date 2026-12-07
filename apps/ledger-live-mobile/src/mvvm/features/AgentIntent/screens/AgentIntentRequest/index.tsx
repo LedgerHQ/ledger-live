@@ -10,6 +10,7 @@ export function AgentIntentRequestScreen() {
     request,
     tracking,
     signDrawer,
+    onSignOpened,
     onSignFinish,
     onSignInitializationFailed,
     onSignCancel,
@@ -25,6 +26,7 @@ export function AgentIntentRequestScreen() {
           intentId={request.intentId}
           target={signDrawer.target}
           isOpen={signDrawer.isOpen}
+          onOpened={onSignOpened}
           onFinish={onSignFinish}
           onInitializationFailed={onSignInitializationFailed}
           onCancel={onSignCancel}
