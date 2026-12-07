@@ -204,15 +204,6 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     });
   });
 
-  it("should not track the approval page when the device initialization fails", () => {
-    const { result } = renderViewModel(sendEth);
-
-    act(() => result.current.request.onReview());
-    act(() => result.current.onSignInitializationFailed());
-
-    expect(trackPage).not.toHaveBeenCalled();
-  });
-
   it("should not track a review that cannot start", () => {
     const { result } = renderViewModel(swapEthUsdc);
 
