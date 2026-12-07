@@ -14,7 +14,6 @@ import DebugConnectivity, {
   connectivityHeaderOptions,
 } from "~/screens/Settings/Debug/Connectivity";
 import { MockServerSettingsScreen } from "LLM/features/MockServer";
-import DebugCrash from "~/screens/Settings/Debug/Debugging/Crashes";
 import DebugCustomImageGraphics from "~/screens/Settings/Debug/Features/CustomImageGraphics";
 import DebugDebugging from "~/screens/Settings/Debug/Debugging";
 import DebugDeviceIntentExecutor from "~/screens/Settings/Debug/Features/DeviceIntentExecutor";
@@ -23,6 +22,13 @@ import DeviceSimulationDevToolScreen from "~/screens/Settings/Debug/Configuratio
 import DebugLargeScreenUpsell from "LLM/features/LargeScreenUpsell/Debug";
 import { CustomLockScreenToolScreen } from "LLM/features/Settings/sections/debug/CustomLockScreenToolScreen";
 import { PerformanceToolScreen } from "LLM/features/Settings/sections/debug/PerformanceTool/PerformanceToolScreen";
+import { ApplicationStateToolScreen } from "LLM/features/Settings/sections/debug/ApplicationStateTool/ApplicationStateToolScreen";
+import { BluetoothAndLocationScreen } from "LLM/features/Settings/sections/debug/BluetoothAndLocation/BluetoothAndLocationScreen";
+import { CameraPermissionsScreen } from "LLM/features/Settings/sections/debug/CameraPermissions/CameraPermissionsScreen";
+import { CrashesToolScreen } from "LLM/features/Settings/sections/debug/CrashesTool/CrashesToolScreen";
+import { LogsToolScreen } from "LLM/features/Settings/sections/debug/LogsTool/LogsToolScreen";
+import { NetworkToolScreen } from "LLM/features/Settings/sections/debug/NetworkTool/NetworkToolScreen";
+import { StorageMigrationToolScreen } from "LLM/features/Settings/sections/debug/StorageMigrationTool/StorageMigrationToolScreen";
 import { PostOnboardingToolScreen } from "LLM/features/Settings/sections/debug/PostOnboardingTool/PostOnboardingToolScreen";
 import DebugOsUpdateOrchestrator from "LLM/features/OsUpdate/Debug";
 import DebugOsUpdates from "LLM/features/OsUpdate/Debug/OsUpdatesDebugHub";
@@ -39,22 +45,18 @@ import DebugContentCards from "~/screens/Settings/Debug/ContentCards";
 import DebugHttpTransport from "~/screens/Settings/Debug/Connectivity/DebugHttpTransport";
 import DebugInformation from "~/screens/Settings/Debug/Information";
 import DebugInstallSetOfApps from "~/screens/Settings/Debug/Features/InstallSetOfApps";
-import DebugLogs from "~/screens/Settings/Debug/Debugging/Logs";
 import DebugLottie from "~/screens/Settings/Debug/Features/Lottie";
 import DebugDevTools from "LLM/features/DevTools/screens/DevToolsScreen";
 import DebugDeviceOnboarding from "LLM/features/DeviceOnboarding/Debug";
-import DebugNetwork from "~/screens/Settings/Debug/Debugging/Network";
 import DebugCommandSender from "~/screens/Settings/Debug/Connectivity/CommandSender";
 import DebugPayContactSuccess from "~/screens/Settings/Debug/Features/PayContactSuccess";
 import DebugSendSuccess from "~/screens/Settings/Debug/Features/SendSuccess";
 import DebugPlayground from "~/screens/Settings/Debug/Playground";
-import DebugBluetoothAndLocationServices from "~/screens/Settings/Debug/Debugging/BluetoothAndLocationServices";
 import DebugSettings from "~/screens/Settings/Debug";
 import DebugAnalyticsConsentQA from "~/screens/Settings/Debug/AnalyticsConsentQA";
 import DebugNotificationsPromptQA from "~/screens/Settings/Debug/NotificationsPromptQA";
 import DebugSnackbars from "~/screens/Settings/Debug/Features/Snackbars";
 import DebugTransactionsAlerts from "~/screens/Settings/Debug/Features/TransactionsAlerts";
-import DebugStore from "~/screens/Settings/Debug/Debugging/Store";
 import DebugSwap from "~/screens/Settings/Debug/Features/Swap";
 import DebugVideos from "~/screens/Settings/Debug/Features/Videos";
 import TooltipDemo from "~/screens/Settings/Debug/Features/TooltipDemo";
@@ -92,7 +94,6 @@ import { useNoNanoBuyNanoWallScreenOptions } from "~/context/NoNanoBuyNanoWall";
 import PostOnboardingDebugScreen from "~/screens/PostOnboarding/PostOnboardingDebugScreen";
 import { SettingsNavigatorStackParamList } from "./types/SettingsNavigator";
 import DebugTermsOfUse from "~/screens/Settings/Debug/Features/TermsOfUse";
-import CameraPermissions from "~/screens/Settings/Debug/Debugging/CameraPermissions";
 import BleEDevicePairingScreen from "~/screens/Settings/Debug/Features/BleDevicePairingScreen";
 import EditCurrencyUnits from "~/screens/Settings/CryptoAssets/Currencies/EditCurrencyUnits";
 import {
@@ -102,7 +103,6 @@ import {
   TestScreenWithDrawerRequestingToBeOpened,
 } from "LLM/components/QueuedDrawer/TestScreens";
 import { LargeMoverLandingPage } from "LLM/features/LandingPages/screens/LargeMoverLandingPage";
-import { DebugStorageMigration } from "~/screens/Settings/Debug/Debugging/StorageMigration";
 import CustomCALRefInput from "~/screens/Settings/Developer/CustomCALRefInput";
 import ProductTourScreenDebug from "LLM/features/ProductTour/Debug";
 import Q2WalletV4TourScreenDebug from "LLM/features/Q2WalletV4Tour/Debug";
@@ -332,9 +332,10 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugNetwork}
-        component={DebugNetwork}
+        component={NetworkToolScreen}
         options={{
-          title: "Network",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.network"),
         }}
       />
       <Stack.Screen
@@ -566,16 +567,18 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugBluetoothAndLocationServices}
-        component={DebugBluetoothAndLocationServices}
+        component={BluetoothAndLocationScreen}
         options={{
-          title: "Bluetooth and location services",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.bluetoothAndLocation"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugStorageMigration}
-        component={DebugStorageMigration}
+        component={StorageMigrationToolScreen}
         options={{
-          title: "Storage migration",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.storageMigration"),
         }}
       />
       <Stack.Screen
@@ -601,16 +604,18 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugCrash}
-        component={DebugCrash}
+        component={CrashesToolScreen}
         options={{
-          title: "Errors and crashes",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.crashes"),
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugStore}
-        component={DebugStore}
+        component={ApplicationStateToolScreen}
         options={{
-          title: "Application state",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.applicationState"),
         }}
       />
       <Stack.Screen
@@ -636,9 +641,10 @@ export default function SettingsNavigator() {
       />
       <Stack.Screen
         name={ScreenName.DebugLogs}
-        component={DebugLogs}
+        component={LogsToolScreen}
         options={{
-          title: "Logs",
+          ...settingsNavConfig,
+          title: t("settings.debug.entries.logs"),
         }}
       />
       <Stack.Screen
@@ -737,7 +743,11 @@ export default function SettingsNavigator() {
         name={ScreenName.PostOnboardingDebugScreen}
         component={PostOnboardingDebugScreen}
       />
-      <Stack.Screen name={ScreenName.DebugCameraPermissions} component={CameraPermissions} />
+      <Stack.Screen
+        name={ScreenName.DebugCameraPermissions}
+        component={CameraPermissionsScreen}
+        options={{ ...settingsNavConfig, title: t("settings.debug.entries.cameraPermission") }}
+      />
       <Stack.Screen
         name={ScreenName.DebugPerformance}
         component={PerformanceToolScreen}
