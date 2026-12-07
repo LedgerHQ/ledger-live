@@ -8,10 +8,21 @@ import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUs
 import { useFunnelExits } from "./useFunnelExits";
 
 const mockNavigate = jest.fn();
-jest.mock("react-router", () => ({
-  ...jest.requireActual("react-router"),
-  useNavigate: () => mockNavigate,
-}));
+let mockHistoryIndex = 0;
+jest.mock("react-router", () => {
+  const react = jest.requireActual("react");
+  return {
+    ...jest.requireActual("react-router"),
+    useNavigate: () => mockNavigate,
+    UNSAFE_NavigationContext: react.createContext({
+      navigator: {
+        get index() {
+          return mockHistoryIndex;
+        },
+      },
+    }),
+  };
+});
 
 const mockRedirectToPostOnboarding = jest.fn();
 jest.mock("~/renderer/hooks/useAutoRedirectToPostOnboarding", () => ({
@@ -66,6 +77,7 @@ function settings(store: { getState: () => { settings: Record<string, unknown> }
 describe("useFunnelExits", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHistoryIndex = 0;
     mockRedirectToPostOnboarding.mockReturnValue(true);
     mockExitOutcome.mockReturnValue("done");
   });
@@ -207,6 +219,27 @@ describe("useFunnelExits", () => {
       leave("legacyFallback");
 
       expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+    });
+
+    it("goes back one entry on userQuit when there is a previous screen", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      mockHistoryIndex = 2;
+      const { leave } = render();
+
+      leave("userQuit");
+
+      expect(mockNavigate).toHaveBeenCalledWith(-1);
+    });
+
+    it("goes to the portfolio on userQuit when the initial entry was replaced", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      mockHistoryIndex = 0;
+      const { leave } = render();
+
+      leave("userQuit");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+      expect(mockNavigate).not.toHaveBeenCalledWith(-1);
     });
 
     it("completes on userQuit when the outcome is done", () => {

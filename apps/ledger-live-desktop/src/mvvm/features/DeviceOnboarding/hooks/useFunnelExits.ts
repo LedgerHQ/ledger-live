@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { UNSAFE_NavigationContext, useNavigate } from "react-router";
 import { isSyncOnboardingSupported } from "@ledgerhq/live-common/device/use-cases/isSyncOnboardingSupported";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { exitOutcome } from "@features/flow-device-onboarding/web";
@@ -31,6 +31,13 @@ type UseFunnelExitsInput = {
 const MY_LEDGER_FIRMWARE_UPDATE = "/manager?firmwareUpdate=true";
 const NANO_ONBOARDING = "/onboarding/select-device";
 
+function hasPreviousScreen(navigator: object): boolean {
+  const memoryIndex = (navigator as { index?: unknown }).index;
+  if (typeof memoryIndex === "number") return memoryIndex > 0;
+  const browserIndex = (window.history.state as { idx?: number } | null)?.idx;
+  return typeof browserIndex === "number" && browserIndex > 0;
+}
+
 function legacyOnboardingRoute(device: Device | null): string {
   return device && isSyncOnboardingSupported(device.modelId)
     ? `/onboarding/sync/${device.modelId}`
@@ -46,7 +53,7 @@ export function useFunnelExits({
 }: UseFunnelExitsInput) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
+  const { navigator } = useContext(UNSAFE_NavigationContext);
   const currentDevice = useSelector(getCurrentDevice);
   const lastSeenDevice = useSelector(lastSeenDeviceSelector);
   const redirectToPostOnboarding = useRedirectToPostOnboardingCallback();
@@ -79,9 +86,9 @@ export function useFunnelExits({
   }, [device, dispatch, wasReadOnlyAtEntry]);
 
   const goBack = useCallback(() => {
-    if (location.key === "default") navigate("/");
-    else navigate(-1);
-  }, [location.key, navigate]);
+    if (hasPreviousScreen(navigator)) navigate(-1);
+    else navigate("/");
+  }, [navigator, navigate]);
 
   return useCallback(
     (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
