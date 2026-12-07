@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { DevTools } from "./DevTools";
 import { mockDevToolsConfig } from "../../jest/test-utils";
 
@@ -38,19 +38,16 @@ const config = mockDevToolsConfig([
 describe("DevTools (web) — platform filtering", () => {
   it("shows web-only tools", () => {
     render(<DevTools config={config} />);
-    fireEvent.click(screen.getByRole("button", { name: "Configuration" }));
     expect(screen.getByRole("button", { name: "Web Tool" })).toBeInTheDocument();
   });
 
   it("hides native-only tools", () => {
     render(<DevTools config={config} />);
-    fireEvent.click(screen.getByRole("button", { name: "Configuration" }));
     expect(screen.queryByRole("button", { name: "Native Tool" })).not.toBeInTheDocument();
   });
 
   it("shows tools with no platform restriction", () => {
     render(<DevTools config={config} />);
-    fireEvent.click(screen.getByRole("button", { name: "Configuration" }));
     expect(screen.getByRole("button", { name: "Shared Tool" })).toBeInTheDocument();
   });
 });
