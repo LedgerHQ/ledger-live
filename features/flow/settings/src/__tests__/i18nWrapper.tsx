@@ -18,7 +18,13 @@ const resources = {
         },
         developer: { title: "Developer" },
         debug: { title: "Debug" },
-        switchToLegacy: "Back to previous Settings",
+      },
+      walletSync: {
+        banner: {
+          title: "Your wallet isn't synced",
+          description: "Keep your portfolio up to date",
+          cta: "Sync my wallet",
+        },
       },
     },
   },

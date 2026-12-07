@@ -13,6 +13,7 @@ test.describe("Restoring a Nano from a recovery phrase (mock server)", () => {
       ...FF_DEVICE_ONBOARDING,
       lwdOnboardingCounterfeitWarning: { enabled: true },
     },
+    freshInstall: true,
     settings: FRESH_INSTALL_SETTINGS,
   });
 
@@ -65,9 +66,7 @@ test.describe("Restoring a Nano from a recovery phrase (mock server)", () => {
       await app.onboarding.continueTutorial("genuine-check");
 
       await app.portfolio.expectPortfolioEmptyState();
-      await app.postOnboarding.expectDialogHidden();
-      await app.postOnboarding.openDialogFromWidget();
-      await app.postOnboarding.expectActions(mockDevice.modelId);
+      await app.postOnboarding.expectFinishOnboardingEntry(mockDevice.modelId);
     },
   );
 });

@@ -16,6 +16,7 @@ import { useSendFlowActions, useSendFlowData } from "../../../context/SendFlowCo
 import { useSendFlowTrackingProperties } from "../../../hooks/useSendFlowTrackingProperties";
 import { isSendBalanceTypeSyncRequired } from "../../../utils/familySendSlots";
 import type { SendFlowNavigationProp } from "../../../types";
+import type { BalanceTypeSyncSheetProps } from "../../BalanceTypeSync";
 
 type FlowTransaction = NonNullable<SendFlowState["transaction"]["transaction"]>;
 
@@ -33,12 +34,6 @@ export type BalanceTypeOption = Readonly<{
   hideSubtitle?: boolean;
 }>;
 
-export type BalanceTypeSyncSheetViewModel = Readonly<{
-  isOpen: boolean;
-  onClose: () => void;
-  onComplete: () => void;
-}>;
-
 export type BalanceTypeScreenViewModel =
   | Readonly<{ ready: false }>
   | Readonly<{
@@ -46,7 +41,7 @@ export type BalanceTypeScreenViewModel =
       selectedOptionId: string | null;
       options: readonly BalanceTypeOption[];
       onSelect: (optionId: string) => void;
-      sync: BalanceTypeSyncSheetViewModel;
+      sync: BalanceTypeSyncSheetProps;
     }>;
 
 export function useBalanceTypeScreenViewModel(): BalanceTypeScreenViewModel {

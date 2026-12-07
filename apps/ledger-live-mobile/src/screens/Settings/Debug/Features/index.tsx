@@ -13,6 +13,7 @@ import SettingsNavigationScrollView from "../../SettingsNavigationScrollView";
 import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
 import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import InfoModal from "~/modals/Info";
+import { LARGE_MOVER_DEBUG_PARAMS } from "LLM/features/LandingPages/screens/LargeMoverLandingPage/const";
 
 const OS_UPDATE_BANNER_OPTIONS: { value: DebugOsUpdateBannerMode; label: string }[] = [
   { value: "off", label: "Off" },
@@ -26,10 +27,7 @@ export default function Features() {
   const dispatch = useDispatch();
   const osUpdateBannerMode = useSelector(debugOsUpdateBannerModeSelector);
   const navigateToLargeMover = () => {
-    navigation.navigate(ScreenName.LargeMoverLandingPage, {
-      initialRange: "day",
-      ledgerIds: "bitcoin,ethereum,solana,ethereum/erc20/usd__coin,ethereum/erc20/wrapped_bitcoin",
-    });
+    navigation.navigate(ScreenName.LargeMoverLandingPage, LARGE_MOVER_DEBUG_PARAMS);
   };
   return (
     <SettingsNavigationScrollView>
@@ -179,13 +177,6 @@ export default function Features() {
         desc="See the large mover landing page"
         iconLeft={<Icons.Dollar />}
         onPress={navigateToLargeMover}
-      />
-
-      <SettingsRow
-        title="Swiper"
-        desc="Swipe cards"
-        iconLeft={<Icons.CreditCard />}
-        onPress={() => navigation.navigate(ScreenName.DebugSwipe)}
       />
       <InfoModal
         isOpened={showBaseModalDemo}

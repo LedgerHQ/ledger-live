@@ -8,6 +8,7 @@ import { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { Operation } from "@ledgerhq/types-live";
 import { Address } from "@ton/core";
 import BigNumber from "bignumber.js";
+import type { TonCoinConfig } from "../../config";
 import { failedSendRecipients } from "../../logic/failedSend";
 import { forwardFees } from "../../logic/forwardFees";
 import { decodeForwardPayload } from "../../logic/forwardPayload";
@@ -23,17 +24,18 @@ import {
 } from "./api.types";
 
 export async function getTransactions(
+  config: TonCoinConfig,
   addr: string,
   startLt?: string,
 ): Promise<TonTransactionsList> {
-  const txs = await fetchTransactions(addr, { startLt });
+  const txs = await fetchTransactions(config, addr, { startLt });
   if (txs.transactions.length === 0) return txs;
   let tmpTxs: TonTransactionsList;
   let isUncompletedResult = true;
 
   while (isUncompletedResult) {
     const { lt, hash } = txs.transactions[txs.transactions.length - 1];
-    tmpTxs = await fetchTransactions(addr, { startLt, endLt: lt });
+    tmpTxs = await fetchTransactions(config, addr, { startLt, endLt: lt });
     // we found the last transaction
     if (tmpTxs.transactions.length === 1) {
       isUncompletedResult = false;
@@ -49,17 +51,18 @@ export async function getTransactions(
 }
 
 export async function getJettonTransfers(
+  config: TonCoinConfig,
   addr: string,
   startLt?: string,
 ): Promise<TonJettonTransfer[]> {
-  const txs = await fetchJettonTransactions(addr, { startLt });
+  const txs = await fetchJettonTransactions(config, addr, { startLt });
   if (txs.length === 0) return txs;
   let tmpTxs: TonJettonTransfer[];
   let isUncompletedResult = true;
 
   while (isUncompletedResult) {
     const { transaction_hash, transaction_lt } = txs[txs.length - 1];
-    tmpTxs = await fetchJettonTransactions(addr, { startLt, endLt: transaction_lt });
+    tmpTxs = await fetchJettonTransactions(config, addr, { startLt, endLt: transaction_lt });
     // we found the last transaction
     if (tmpTxs.length === 1) {
       isUncompletedResult = false;

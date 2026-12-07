@@ -71,6 +71,17 @@ describe("HelpPage", () => {
     }
   });
 
+  it("titles each group in its own section", () => {
+    renderHelpPage();
+
+    expect(
+      within(screen.getByTestId("settings-help-group-supportAndLearning")).getByText(
+        "Support and learning",
+      ),
+    ).toBeVisible();
+    expect(within(screen.getByTestId("settings-help-group-more")).getByText("More")).toBeVisible();
+  });
+
   it("opens the support page from the support row", async () => {
     const user = userEvent.setup();
     const { openExternal } = renderHelpPage();

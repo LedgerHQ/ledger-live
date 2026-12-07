@@ -17,7 +17,7 @@ What the rest of the code needs lives elsewhere:
 | --- | --- |
 | `AccountUUID`, `AccountUUIDSchema` | [`@domain/entity-account`](../account); `computeAccountUUID` in `@domain/entity-account/descriptor` |
 | `NetworkId`, `Address`, `networkFromCurrencyId` (and deprecated `currencyIdFromNetwork`) | [`@domain/entity-network`](../network) — limit `currencyIdFromNetwork` to legacy reconciliation |
-| `DerivationPath`, the legacy path bridges | [`@domain/entity-derivation`](../derivation) |
+| `DerivationPath`, the legacy path bridges | [`@domain/entity-derivation-path`](../derivation-path) |
 
 ## Format (version 2)
 

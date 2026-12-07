@@ -1,8 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { describeDebugSectionMenu } from "../../testing/debugMenuScenarios";
-import { createFakeDebugPort } from "../../testing/fakeSettingsDebugPort";
+import {
+  createFakeDebugPort,
+  createFakeSettingsDebugPort,
+} from "../../testing/fakeSettingsDebugPort";
 import { I18nWrapper } from "../../testing/i18nWrapper";
 import { createWebDriver } from "../../testing/webDriver";
 import { DebugSectionMenu } from "./DebugSectionMenu";
@@ -18,9 +21,41 @@ describe("DebugSectionMenu header on desktop", () => {
       </I18nWrapper>,
     );
 
-    await userEvent.click(screen.getByLabelText("Back"));
+    const toolList = within(screen.getByTestId("settings-debug-featuresAndFlows"));
+    expect(screen.getByText("featuresAndFlows")).toBeVisible();
+    expect(toolList.queryByText("featuresAndFlows")).toBeNull();
 
-    expect(screen.getByText("featuresAndFlows")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(open).toHaveBeenCalledWith({ kind: "hub" });
+  });
+});
+
+function renderConfiguration() {
+  const settings = createFakeSettingsDebugPort({ extendedAccountSearch: false });
+  render(
+    <I18nWrapper>
+      <DebugSectionMenu
+        section="configuration"
+        platform="desktop"
+        port={{ navigation: { open: jest.fn() }, settings }}
+      />
+    </I18nWrapper>,
+  );
+  return settings;
+}
+
+describe("DebugSectionMenu Configuration rows on desktop", () => {
+  it("shows the extended account search switch when the app provides it", () => {
+    renderConfiguration();
+
+    expect(screen.getByTestId("settings-debug-extended-account-search-toggle")).toBeVisible();
+  });
+
+  it("steps the My Ledger provider up", async () => {
+    const { setValue } = renderConfiguration();
+
+    await userEvent.click(screen.getByTestId("settings-debug-force-provider-increment"));
+
+    expect(setValue).toHaveBeenCalledWith({ key: "forceProvider", value: 2 });
   });
 });

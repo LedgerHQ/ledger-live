@@ -36,6 +36,7 @@ import { OnboardingPage } from "tests/page/onboarding.page";
 import { PostOnboardingPage } from "tests/page/postOnboarding.page";
 import { SyncOnboardingPage } from "tests/page/syncOnboarding.page";
 import { ReceiveModal } from "tests/page/modal/receive.modal";
+import { ReceiveAddressDialog } from "tests/page/dialog/receive.address.dialog";
 import { Redux } from "tests/utils/redux";
 import { SegmentTracking } from "tests/utils/segmentTracking";
 import { SendDrawer } from "tests/page/drawer/send.drawer";
@@ -116,6 +117,7 @@ export class Application extends PageHolder {
   public postOnboarding = new PostOnboardingPage(this.page);
   public syncOnboarding = new SyncOnboardingPage(this.page);
   public receive = new ReceiveModal(this.page);
+  public receiveAddress = new ReceiveAddressDialog(this.page, this.electronApp);
   public privateBalance = new PrivateBalanceModal(this.page);
   public redux = new Redux(this.page);
   public segment = new SegmentTracking(this.page);

@@ -9,7 +9,7 @@ import {
   VersionedTransaction,
 } from "@solana/web3.js";
 import type { ChainAPI } from "../../network";
-import { estimateFees, estimateTxFee } from "../estimateFees";
+import { estimateFees, estimateTxFee, unstakeReserve } from "../estimateFees";
 import { TEST_CONFIG } from "../../test/coinConfig";
 
 jest.mock("../craftTransaction", () => {
@@ -729,5 +729,120 @@ describe("estimateTxFee", () => {
       "expected recentBlockhash",
     );
     jest.useRealTimers();
+  });
+});
+
+describe("estimateFees of a stake creation, when the network gives no fee", () => {
+  const CONFIG_WITHOUT_RETRY_DELAY = { ...TEST_CONFIG, fees: { blockhashRetryDelayMs: 0 } };
+  const RENT = 2_282_880;
+  const DEFAULT_FEE = 5000;
+  const NETWORK_FEE = 7000;
+  type FeeAnswersByMessageKind = Partial<Record<string, Array<number | null | Error>>>;
+
+  function apiAnswering(answers: FeeAnswersByMessageKind): ChainAPI {
+    const asked: Record<string, number> = {};
+    return {
+      getFeeForMessage: jest.fn().mockImplementation((message: { kind: string }) => {
+        const sequence = answers[message.kind] ?? [NETWORK_FEE];
+        const attempt = asked[message.kind] ?? 0;
+        asked[message.kind] = attempt + 1;
+        const answer = sequence[Math.min(attempt, sequence.length - 1)];
+        return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+      }),
+      getLatestBlockhash: jest.fn().mockResolvedValue({
+        blockhash: "newBlockhash",
+        lastValidBlockHeight: 100,
+      }),
+      getMinimumBalanceForRentExemption: jest.fn().mockResolvedValue(RENT),
+    } as unknown as ChainAPI;
+  }
+
+  function estimateCreation(api: ChainAPI) {
+    return estimateFees(api, CONFIG_WITHOUT_RETRY_DELAY, {
+      intentType: "staking",
+      type: "stake.createAccount",
+      mode: "delegate",
+      sender: TEST_ADDRESS,
+      recipient: TEST_RECIPIENT,
+      valAddress: TEST_RECIPIENT,
+      amount: 0n,
+      useAllAmount: true,
+      asset: { type: "native" },
+    } as StakingTransactionIntent);
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    buildVersionedTransaction.mockImplementation(
+      async (_address: string, tx: { model: { kind: string } }) => [
+        { message: { recentBlockhash: "oldBlockhash", kind: tx.model.kind } },
+        {},
+        jest.fn(),
+      ],
+    );
+  });
+
+  it("reports no default when the network gave every fee", async () => {
+    const result = await estimateCreation(apiAnswering({}));
+
+    expect(result.value).toBe(BigInt(NETWORK_FEE));
+    expect(result.parameters?.reserve).toBe(BigInt(3 * NETWORK_FEE));
+    expect(result.parameters).not.toHaveProperty("defaultFeeUsed");
+  });
+
+  it("reports no default when the retry on a new blockhash gave the fees", async () => {
+    const result = await estimateCreation(
+      apiAnswering({
+        "stake.createAccount": [null, NETWORK_FEE],
+        "stake.undelegate": [null, NETWORK_FEE],
+        "stake.withdraw": [null, NETWORK_FEE],
+      }),
+    );
+
+    expect(result.parameters?.reserve).toBe(BigInt(3 * NETWORK_FEE));
+    expect(result.parameters).not.toHaveProperty("defaultFeeUsed");
+  });
+
+  it.each(["stake.createAccount", "stake.undelegate", "stake.withdraw"])(
+    "reports the default, and prices it in, when the network gives no fee for %s even on the retry",
+    async kind => {
+      const twoNetworkFeesAndOneDefault = BigInt(2 * NETWORK_FEE + DEFAULT_FEE);
+      const result = await estimateCreation(apiAnswering({ [kind]: [null] }));
+
+      expect(result.parameters?.defaultFeeUsed).toBe(true);
+      expect(result.value).toBe(BigInt(kind === "stake.createAccount" ? DEFAULT_FEE : NETWORK_FEE));
+      expect(result.parameters?.reserve).toBe(twoNetworkFeesAndOneDefault);
+    },
+  );
+
+  it("leaves a failed pricing of the unstake to its zero reserve, which is not a default fee", async () => {
+    const result = await estimateCreation(
+      apiAnswering({ "stake.withdraw": [new Error("RPC unavailable")] }),
+    );
+
+    expect(result.parameters?.reserve).toBe(BigInt(NETWORK_FEE));
+    expect(result.parameters).not.toHaveProperty("defaultFeeUsed");
+  });
+
+  describe("unstakeReserve, which the validation reads on its own", () => {
+    it("is the fee of the undelegation and of the withdrawal", async () => {
+      await expect(
+        unstakeReserve(apiAnswering({}), CONFIG_WITHOUT_RETRY_DELAY, TEST_ADDRESS),
+      ).resolves.toBe(BigInt(2 * NETWORK_FEE));
+    });
+
+    it("still counts the default fee for a transaction that the network did not price", async () => {
+      const api = apiAnswering({ "stake.withdraw": [null] });
+
+      await expect(unstakeReserve(api, CONFIG_WITHOUT_RETRY_DELAY, TEST_ADDRESS)).resolves.toBe(
+        BigInt(NETWORK_FEE + DEFAULT_FEE),
+      );
+    });
+
+    it("is zero when the pricing fails", async () => {
+      const api = apiAnswering({ "stake.undelegate": [new Error("RPC unavailable")] });
+
+      await expect(unstakeReserve(api, CONFIG_WITHOUT_RETRY_DELAY, TEST_ADDRESS)).resolves.toBe(0n);
+    });
   });
 });

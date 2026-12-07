@@ -49,7 +49,6 @@ jobs:
     timeout-minutes: 60
     env:
       NODE_OPTIONS: "--max-old-space-size=7168"
-      BASE_USERDATA: e2e/desktop/tests/userdata/skip-onboarding-with-last-seen-device.json
       CACHE_PREFIX: e2e-userdata-desktop
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -118,13 +117,13 @@ jobs:
           set -euo pipefail
           mkdir -p "$E2E_GENERATED_USERDATA_DIR"
           echo "generated-at=$(date -u +%FT%TZ)" > "$E2E_GENERATED_USERDATA_DIR/.generate-info"
-          echo "Generating desktop app.json userdata into: $E2E_GENERATED_USERDATA_DIR (base: $BASE_USERDATA)"
+          echo "Generating desktop app.json userdata into: $E2E_GENERATED_USERDATA_DIR"
           if [ -n "${GEN_COINS:-}" ]; then
             echo "Scoped to coins: $GEN_COINS"
-            pnpm --filter ledger-live-desktop-e2e-tests run generate:appjson -- --base "$BASE_USERDATA" --coin $GEN_COINS
+            pnpm --filter ledger-live-desktop-e2e-tests run generate:appjson -- --coin $GEN_COINS
           else
             echo "Generating for all coins"
-            pnpm --filter ledger-live-desktop-e2e-tests run generate:appjson -- --base "$BASE_USERDATA"
+            pnpm --filter ledger-live-desktop-e2e-tests run generate:appjson
           fi
           echo "Generated userdata files:"
           ls -la "$E2E_GENERATED_USERDATA_DIR"

@@ -8,6 +8,7 @@ import StepReceiveAccountCustomAlert from "./StepReceiveAccountCustomAlert";
 import accountActions from "./accountActions";
 import addAssetAction from "./addAssetAction";
 import receiveGateAction from "./receiveGateAction";
+import { receiveAddressConfig } from "./receiveAddressConfig";
 import manageAssetsAction from "./manageAssetsAction";
 import sendAmountFields from "./SendAmountFields";
 import SendAmountFooterRow from "./SendAmountFooterRow";
@@ -27,6 +28,7 @@ const family: XrpFamily = {
   tokenList,
   addAssetAction,
   receiveGateAction,
+  receiveAddressConfig,
   manageAssetsAction,
   getTokenTypes: currency => getXrpEnabledTokenStandards(currency.id),
   AccountBalanceSummaryFooter,
@@ -38,7 +40,6 @@ const family: XrpFamily = {
   accountHeaderManageActions,
   AccountDialog: AccountDialogs,
   StepReceiveAccountCustomAlert,
-  modalsToPreload: ["MODAL_XRP_ADD_TOKEN", "MODAL_XRP_MANAGE_TOKEN"],
 };
 
 export default family;

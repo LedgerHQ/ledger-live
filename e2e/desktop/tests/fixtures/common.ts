@@ -43,6 +43,7 @@ import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { unregisterAllTransportModules } from "@ledgerhq/live-common/hw/index";
 import { getMergedFeatureFlags } from "tests/utils/featureFlagUtils";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
+import { BASE_USERDATA } from "tests/fixtures/baseUserdata";
 
 export type { CliCommand };
 
@@ -62,7 +63,12 @@ type TestFixtures = {
   lang: string;
   theme: "light" | "dark" | "no-preference" | undefined;
   speculosApp: AppInfos;
+  /** Starts from an empty app.json instead of {@link BASE_USERDATA}. */
+  freshInstall: boolean;
+  /** A file of tests/userdata, merged over the base. */
   userdata?: string;
+  /** Slices of `data` merged over the base and the userdata file; `settings` still wins. */
+  appState?: Record<string, unknown>;
   settings: Record<string, unknown>;
   userdataDestinationPath: string;
   userdataOriginalFile?: string;
@@ -109,7 +115,9 @@ export const test = base.extend<TestFixtures>({
   env: undefined,
   lang: "en-US",
   theme: "dark",
+  freshInstall: false,
   userdata: undefined,
+  appState: undefined,
   settings: { shareAnalytics: false, hasSeenAnalyticsOptInPrompt: true },
   featureFlags: undefined,
   simulateCamera: undefined,
@@ -169,21 +177,33 @@ export const test = base.extend<TestFixtures>({
   },
 
   userdataDestinationPath: async (
-    { userdataOriginalFile, settings, localManifestOverride, coinConfigOverrides },
+    {
+      freshInstall,
+      userdataOriginalFile,
+      appState,
+      settings,
+      localManifestOverride,
+      coinConfigOverrides,
+    },
     use,
   ) => {
     const userdataDestinationPath = path.join(__dirname, "../artifacts/userdata", randomUUID());
     // create userdata path
     await mkdir(userdataDestinationPath, { recursive: true });
 
+    const baseUserData = freshInstall ? {} : cloneDeep(BASE_USERDATA);
     const fileUserData = userdataOriginalFile
       ? await readFile(userdataOriginalFile, { encoding: "utf-8" }).then(JSON.parse)
       : {};
 
-    const perTestSettings = cloneDeep(settings);
-    const userData = merge({ data: { settings: perTestSettings } }, fileUserData);
+    const userData = merge(
+      baseUserData,
+      fileUserData,
+      { data: cloneDeep(appState) },
+      { data: { settings: cloneDeep(settings) } },
+    );
     if (process.env.DEV_TOOLS) {
-      // Applied after the userdata file, which usually pins `developerMode: false`.
+      // Applied after the base, which pins `developerMode: false`.
       merge(userData, {
         data: { settings: { developerMode: true, enablePlatformDevTools: true } },
       });

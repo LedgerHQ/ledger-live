@@ -9,9 +9,12 @@ const {
   checkBarrel,
   checkBarrelLocation,
   checkReachedModule,
+  checkSiblingBarrel,
   isBarrelFile,
+  isInsideFolder,
   isInternalSpecifier,
   isInRepoSpecifier,
+  starListSpecifiers,
   starReexportTargets,
 } = require("./rules");
 
@@ -448,5 +451,44 @@ test("a nested barrel carries the module that breaks its chain, and names it", (
 test("the nested-barrel fix names every chain break", () => {
   for (const reason of Object.values(CHAIN_BREAKS)) {
     assert.ok(BARREL_LOCATION["nested-barrel"].fix.includes(reason), reason);
+  }
+});
+
+test("starListSpecifiers lists a module of relative `export *` lines and nothing else", () => {
+  const list = (source, file = "exports.ts") => starListSpecifiers(source, file);
+  assert.deepEqual(list('export * from "./a";\nexport type * from "../b";\n'), ["./a", "../b"]);
+  assert.equal(list(""), undefined);
+  assert.equal(list('export { a } from "./a";\n'), undefined);
+  assert.equal(list('export { default } from "./a";\n'), undefined);
+  assert.equal(list('export * as ns from "./a";\n'), undefined);
+  assert.equal(list('export * from "./a";\nexport const b = 1;\n'), undefined);
+  assert.equal(list('export * from "styled-components";\n'), undefined);
+});
+
+test("isInsideFolder tells a path in the folder from one that leaves it", () => {
+  assert.equal(isInsideFolder("./client"), true);
+  assert.equal(isInsideFolder("./a/b"), true);
+  assert.equal(isInsideFolder("../shared"), false);
+  assert.equal(isInsideFolder("./../shared"), false);
+});
+
+test("checkSiblingBarrel words the code once and names the entries", () => {
+  const [found] = checkSiblingBarrel("shared/thing", "sibling", ["shared/thing/src/index.ts"]);
+  assert.equal(found.code, "sibling-barrel");
+  assert.ok(found.message.startsWith(`shared/thing: ${BARREL_LOCATION["sibling-barrel"].rule}`));
+  assert.ok(found.message.endsWith(`Fix: ${BARREL_LOCATION["sibling-barrel"].fix}`));
+  assert.ok(found.message.includes("`shared/thing/src/index.ts`"), found.message);
+  const [folder] = checkSiblingBarrel("shared/thing", "folder", ["a.ts", "b.ts"]);
+  assert.ok(folder.message.includes("all leave its folder"), folder.message);
+  assert.ok(folder.message.includes("`a.ts`, `b.ts`"), folder.message);
+  assert.ok(!folder.message.includes("same folder"), folder.message);
+  assert.ok(folder.message.includes("folder above"), folder.message);
+  assert.ok(folder.message.includes("paths rewritten from the entry's folder"), folder.message);
+});
+
+test("a BARREL_LOCATION wording ends without a period, as its consumers add it", () => {
+  for (const [code, { rule, fix }] of Object.entries(BARREL_LOCATION)) {
+    assert.ok(!rule.endsWith("."), `${code} rule`);
+    assert.ok(!fix.endsWith("."), `${code} fix`);
   }
 });

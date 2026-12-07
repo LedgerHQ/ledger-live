@@ -1,3 +1,4 @@
+import { Children } from "react";
 import { useTranslation } from "@shared/i18n";
 import type { DebugMenuViewProps } from "../../components/DebugMenu/DebugMenuView.types";
 import {
@@ -52,6 +53,7 @@ export function useDebugSectionMenuViewModel({
     rows: isSortedByTitle(section) ? sortMenuRows(rows, i18n.language) : rows,
     header: {
       title: sectionTitle(section),
+      entryCount: rows.length + Children.toArray(children).length,
       backLabel: back,
       onBack: () => port.navigation.open(HUB_DESTINATION),
     },

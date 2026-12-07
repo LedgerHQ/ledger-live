@@ -42,6 +42,7 @@ import { userIdSelector, isDummyUserId } from "@domain/entity-client-identity";
 import { selectContacts } from "@domain/entity-contact";
 import { buildContactsGlobalProperties } from "@features/platform-contacts";
 import { getContentAbTestTracking } from "@features/platform-content-ab-tests";
+import { getNewSettingsTrackingValue } from "@features/flow-settings";
 import { getAppLockAttributes } from "./getAppLockAttributes";
 import { getPayAttributes } from "./getPayAttributes";
 import {
@@ -277,7 +278,7 @@ const getMandatoryProperties = (store: AppStore) => {
   const notificationsOptInAttributes = getNotificationsOptInAttributes();
   const language = languageSelector(state);
   const abTests = getContentAbTestTracking(language);
-  const newSettings = analyticsFeatureFlagMethod?.("newSettings")?.enabled ?? false;
+  const newSettings = getNewSettingsTrackingValue(analyticsFeatureFlagMethod?.("newSettings"));
   return {
     ...(userIdStr ? { userId: userIdStr, braze_external_id: userIdStr } : {}),
     devModeEnabled,
@@ -357,9 +358,6 @@ const getLazyOnboardingBannerAttributes = () => {
 };
 
 const getLdmkAndSyncFlags = () => ({
-  ldmkSolanaSigner: analyticsFeatureFlagMethod?.("ldmkSolanaSigner") ?? {
-    enabled: false,
-  },
   ldmkCosmosSigner: analyticsFeatureFlagMethod?.("ldmkCosmosSigner") ?? {
     enabled: false,
   },
@@ -414,8 +412,7 @@ const extraProperties = async (store: AppStore) => {
   });
   const contactsFeature = analyticsFeatureFlagMethod?.("lwmContacts") ?? { enabled: false };
   const lastDevice = devices.at(-1) || bleDevices.at(-1);
-  const { ldmkSolanaSigner, ldmkCosmosSigner, ldmkPolkadotSigner, ldmkTronSigner } =
-    getLdmkAndSyncFlags();
+  const { ldmkCosmosSigner, ldmkPolkadotSigner, ldmkTronSigner } = getLdmkAndSyncFlags();
   const deviceInfo = lastDevice
     ? {
         deviceVersion: lastDevice.deviceInfo?.version,
@@ -565,7 +562,6 @@ const extraProperties = async (store: AppStore) => {
     ...lazyOnboardingBannerAttributes,
     migrationToMMKV,
     tokenWithFunds,
-    isLDMKSolanaSignerEnabled: ldmkSolanaSigner?.enabled,
     isLDMKCosmosSignerEnabled: ldmkCosmosSigner?.enabled,
     isLDMKPolkadotSignerEnabled: ldmkPolkadotSigner?.enabled,
     isLDMKTronSignerEnabled: ldmkTronSigner?.enabled,

@@ -4,6 +4,7 @@ import { copyToClipboard } from "@shared/clipboard";
 import { useSettingsDebugLabels } from "../copy/useSettingsDebugLabels";
 import type { SettingsDebugRowId } from "../model/debugVocabulary";
 import type { SettingsDebugPort } from "../ports";
+import { useEnvDebugRows } from "./useEnvDebugRows";
 
 const COPIED_FEEDBACK_DURATION_MS = 2000;
 
@@ -12,9 +13,19 @@ export type SettingsDebugRowViewProps = Readonly<SettingsRowProps & { id: Settin
 export function useSettingsDebugRows(
   port: SettingsDebugPort,
 ): readonly SettingsDebugRowViewProps[] {
-  const { userId, jsEngine, analyticsConsole, themeToggle, recoverDeeplinks, mockServerTransport } =
-    port.values;
+  const {
+    userId,
+    jsEngine,
+    analyticsConsole,
+    themeToggle,
+    recoverDeeplinks,
+    mockServerTransport,
+    jsThreadMonitor,
+  } = port.values;
+  const { resetOnboardingState, skipOnboarding } = port;
   const labels = useSettingsDebugLabels();
+  const envRows = useEnvDebugRows(port, labels);
+  const destructiveTag = { label: labels.destructiveTag, appearance: "warning" as const };
   const [isCopied, setIsCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -51,6 +62,11 @@ export function useSettingsDebugRows(
     [setValue],
   );
 
+  const onToggleJsThreadMonitor = useCallback(
+    (value: boolean) => setValue({ key: "jsThreadMonitor", value }),
+    [setValue],
+  );
+
   return [
     {
       id: "userId",
@@ -66,6 +82,29 @@ export function useSettingsDebugRows(
             title: labels.jsEngine,
             trailing: { type: "value" as const, text: jsEngine },
             testID: "settings-debug-js-engine",
+          },
+        ]
+      : []),
+    ...(resetOnboardingState
+      ? [
+          {
+            id: "resetOnboardingState" as const,
+            title: labels.resetOnboardingState.title,
+            description: labels.resetOnboardingState.description,
+            tag: destructiveTag,
+            onSelect: resetOnboardingState,
+            testID: "settings-debug-reset-onboarding-state",
+          },
+        ]
+      : []),
+    ...(skipOnboarding
+      ? [
+          {
+            id: "skipOnboarding" as const,
+            title: labels.skipOnboarding.title,
+            description: labels.skipOnboarding.description,
+            onSelect: skipOnboarding,
+            testID: "settings-debug-skip-onboarding",
           },
         ]
       : []),
@@ -98,6 +137,7 @@ export function useSettingsDebugRows(
           },
         ]
       : []),
+    ...envRows,
     ...(mockServerTransport === undefined
       ? []
       : [
@@ -113,5 +153,34 @@ export function useSettingsDebugRows(
             testID: "settings-debug-mock-server-transport",
           },
         ]),
+    ...(jsThreadMonitor === undefined
+      ? []
+      : [
+          {
+            id: "jsThreadMonitor" as const,
+            title: labels.jsThreadMonitor.title,
+            description: labels.jsThreadMonitor.description,
+            trailing: {
+              type: "toggle" as const,
+              value: jsThreadMonitor,
+              onToggle: onToggleJsThreadMonitor,
+            },
+            testID: "settings-debug-js-thread-monitor",
+          },
+        ]),
+    {
+      id: "restoreSettings",
+      title: labels.restoreSettings,
+      tag: destructiveTag,
+      onSelect: port.restoreSettings,
+      testID: "settings-debug-restore-settings",
+    },
+    {
+      id: "forgetDevices",
+      title: labels.forgetDevices,
+      tag: destructiveTag,
+      onSelect: port.forgetDevices,
+      testID: "settings-debug-forget-devices",
+    },
   ];
 }

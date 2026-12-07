@@ -112,10 +112,7 @@ import { datadogIdSelector, isDummyDatadogId } from "@domain/entity-client-ident
 import { FIRST_PARTY_MAIN_HOST_DOMAIN } from "./utils/constants";
 import { ConfigureDBSaveEffects } from "./components/DBSave";
 import HookDevTools from "./devTools/useDevTools";
-import {
-  setSolanaLdmkEnabled,
-  setSolanaTxcEnabled,
-} from "@ledgerhq/live-common/families/solana/setup";
+import { setSolanaTxcEnabled } from "@ledgerhq/live-common/families/solana/setup";
 import { setCosmosLdmkEnabled } from "@ledgerhq/live-common/families/cosmos/setup";
 import { LinkingProviderWrapper } from "~/components/LinkingProviderWrapper";
 import { setPolkadotLdmkEnabled } from "@ledgerhq/live-common/families/polkadot/setup";
@@ -200,7 +197,6 @@ function App() {
   const isTrackingEnabled = useSelector(trackingEnabledSelector);
   const automaticBugReportingEnabled = useSelector(reportErrorsEnabledSelector);
   const datadogId = useSelector(datadogIdSelector);
-  const ldmkSolanaSignerFeatureFlag = useFeature("ldmkSolanaSigner");
   const ldmkSolanaSignerIsTxcActiveFeatureFlag = useFeature("ldmkSolanaSignerIsTxcActive");
   const ldmkCosmosSignerFeatureFlag = useFeature("ldmkCosmosSigner");
   const ldmkPolkadotSignerFeatureFlag = useFeature("ldmkPolkadotSigner");
@@ -229,12 +225,6 @@ function App() {
     }),
     [datadogFF?.params, automaticBugReportingEnabled],
   );
-
-  useEffect(() => {
-    if (typeof ldmkSolanaSignerFeatureFlag?.enabled === "boolean") {
-      setSolanaLdmkEnabled(ldmkSolanaSignerFeatureFlag?.enabled);
-    }
-  }, [ldmkSolanaSignerFeatureFlag]);
 
   useEffect(() => {
     if (typeof ldmkSolanaSignerIsTxcActiveFeatureFlag?.enabled === "boolean") {
@@ -441,7 +431,7 @@ export default class Root extends Component {
   }
 
   onInitFinished = () => {
-    if (Config.DETOX) {
+    if (Config.E2E || Config.DETOX) {
       init();
     }
   };

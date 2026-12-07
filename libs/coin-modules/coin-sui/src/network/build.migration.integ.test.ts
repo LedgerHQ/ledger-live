@@ -20,25 +20,36 @@
  */
 import { parseTransactionBcs } from "@mysten/sui/client";
 import BigNumber from "bignumber.js";
-import coinConfig, { suiDefaults } from "../config";
-import { FIGMENT_SUI_VALIDATOR_ADDRESS } from "../constants";
+import { type SuiResolvedContext, suiDefaults } from "../config";
+import { makeResolvedContext } from "../test/context";
+import { DEFAULT_LEDGER_VALIDATOR } from "../tuning";
 import { ACTIVE_ACCOUNT } from "../test/fixtures";
 import { createTransaction, DEFAULT_COIN_TYPE } from "./sdk";
 
 const GRPC_ID = "sui-grpc-build-mig";
 const GRAPHQL_ID = "sui-graphql-build-mig";
 
-beforeAll(() => {
-  coinConfig.setCoinConfig(id => {
-    if (id === GRPC_ID) {
-      return { ...suiDefaults.sui, status: { type: "active" }, features: { transport: "grpc" } };
-    }
-    if (id === GRAPHQL_ID) {
-      return { ...suiDefaults.sui, status: { type: "active" }, features: { transport: "graphql" } };
-    }
-    throw new Error(`Unknown currency id in build migration test: ${id}`);
-  });
-});
+/** Both ids carry the gRPC and GraphQL URLs and differ only in `features.transport`, so a parity failure can only come from the arm, never from the endpoints. */
+const contexts: Record<string, SuiResolvedContext> = {
+  [GRPC_ID]: makeResolvedContext({
+    ...suiDefaults.sui,
+    status: { type: "active" },
+    features: { transport: "grpc" },
+    ledgerClientVersion: "lld/2.124.0-dev",
+  }),
+  [GRAPHQL_ID]: makeResolvedContext({
+    ...suiDefaults.sui,
+    status: { type: "active" },
+    features: { transport: "graphql" },
+    ledgerClientVersion: "lld/2.124.0-dev",
+  }),
+};
+
+const getContext = (id: string): SuiResolvedContext => {
+  const context = contexts[id];
+  if (!context) throw new Error(`Unknown currency id in integ test: ${id}`);
+  return context;
+};
 
 /**
  * Decode the BCS bytes via Mysten's parser and assert structural parity.
@@ -104,14 +115,14 @@ describe.skip("createTransactionFor* parity (live mainnet)", () => {
       recipient: ACTIVE_ACCOUNT,
     };
     const grpc = await createTransaction(
-      coinConfig.getCoinConfig(GRPC_ID),
+      getContext(GRPC_ID),
       ACTIVE_ACCOUNT,
       transaction,
       false,
       undefined,
     );
     const gql = await createTransaction(
-      coinConfig.getCoinConfig(GRAPHQL_ID),
+      getContext(GRAPHQL_ID),
       ACTIVE_ACCOUNT,
       transaction,
       false,
@@ -125,17 +136,17 @@ describe.skip("createTransactionFor* parity (live mainnet)", () => {
       amount: new BigNumber("1000000000"), // 1 SUI in MIST
       coinType: DEFAULT_COIN_TYPE,
       mode: "delegate" as const,
-      recipient: FIGMENT_SUI_VALIDATOR_ADDRESS,
+      recipient: DEFAULT_LEDGER_VALIDATOR,
     };
     const grpc = await createTransaction(
-      coinConfig.getCoinConfig(GRPC_ID),
+      getContext(GRPC_ID),
       ACTIVE_ACCOUNT,
       transaction,
       false,
       undefined,
     );
     const gql = await createTransaction(
-      coinConfig.getCoinConfig(GRAPHQL_ID),
+      getContext(GRAPHQL_ID),
       ACTIVE_ACCOUNT,
       transaction,
       false,
@@ -156,14 +167,14 @@ describe.skip("createTransactionFor* parity (live mainnet)", () => {
       useAllAmount: true,
     };
     const grpc = await createTransaction(
-      coinConfig.getCoinConfig(GRPC_ID),
+      getContext(GRPC_ID),
       ACTIVE_ACCOUNT,
       transaction,
       false,
       undefined,
     );
     const gql = await createTransaction(
-      coinConfig.getCoinConfig(GRAPHQL_ID),
+      getContext(GRAPHQL_ID),
       ACTIVE_ACCOUNT,
       transaction,
       false,

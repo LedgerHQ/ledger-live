@@ -8,6 +8,7 @@ import {
 } from "@ledgerhq/coin-zcash/logic/account/spendability";
 import { boundTransparentUtxos } from "@ledgerhq/coin-zcash/bridge/statusHelpers";
 import { getReservedNullifiers } from "@ledgerhq/coin-zcash/bridge/note-reservation";
+import { getWalletAccount } from "@ledgerhq/coin-zcash/bridge/getWalletAccount";
 import type { Transaction as ZcashTransaction, ZcashAccount } from "@ledgerhq/coin-zcash/types";
 import type {
   BalanceTypeConfig,
@@ -145,6 +146,67 @@ function getSelfTransferTarget({
 function buildSelfTransferPatch({ isSelfTransfer }: { isSelfTransfer: boolean }): TransactionPatch {
   return { selfTransfer: isSelfTransfer };
 }
+
+/** Highest ZIP 32 account index the device accepts in an output account declaration. */
+const MAX_DECLARED_ACCOUNT_INDEX = 100;
+
+const NO_RECIPIENT_ACCOUNT: TransactionPatch = { recipientAccountIndex: undefined };
+
+/** `undefined` while the account has no wallet yet, rather than a throw mid-recipient-entry. */
+function readAccountIndex(account: ZcashAccount): number | undefined {
+  try {
+    return getWalletAccount(account).params.index;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Declares the recipient as another account of the seed when it is the stored shielded
+ * address of one. Only an address already known from sync qualifies, so matching never
+ * asks the device for a viewing key; the declaration is cleared on any other recipient.
+ */
+function buildRecipientAccountPatch({
+  account,
+  recipient,
+  accounts,
+}: {
+  account: AccountLike;
+  recipient: string | undefined;
+  accounts: readonly AccountLike[];
+}): TransactionPatch {
+  const address = recipient?.trim();
+  if (!address || !isZcashMainAccount(account)) return NO_RECIPIENT_ACCOUNT;
+
+  // Bech32m UAs (ZIP-316) are valid in all-lowercase or all-uppercase, never mixed case.
+  const normalizedAddress = address.toLowerCase();
+  if (address !== normalizedAddress && address !== address.toUpperCase()) {
+    return NO_RECIPIENT_ACCOUNT;
+  }
+
+  const destination = accounts.find(
+    (candidate): candidate is ZcashAccount =>
+      isZcashMainAccount(candidate) &&
+      candidate.id !== account.id &&
+      candidate.currency.id === account.currency.id &&
+      candidate.seedIdentifier === account.seedIdentifier &&
+      candidate.privateInfo?.shieldedAddress?.toLowerCase() === normalizedAddress,
+  );
+  if (!destination) return NO_RECIPIENT_ACCOUNT;
+
+  const index = readAccountIndex(destination);
+  if (
+    index === undefined ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index > MAX_DECLARED_ACCOUNT_INDEX
+  ) {
+    return NO_RECIPIENT_ACCOUNT;
+  }
+  return { recipientAccountIndex: index };
+}
+
+export const zcashRecipientAccount = { buildPatch: buildRecipientAccountPatch };
 
 /**
  * Balance the amount step may spend from the given pool, bounded by the 32-input ceiling.

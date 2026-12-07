@@ -20,7 +20,10 @@ export function SettingsPageView({
   testID,
 }: SettingsPageViewProps) {
   return (
-    <div className="flex flex-col gap-24" data-testid={testID}>
+    <div
+      className="flex flex-col gap-24 has-[[data-scrollable-menu]]:max-h-full"
+      data-testid={testID}
+    >
       <NavBar>
         <NavBarLeading>
           <NavBarTitle>{title}</NavBarTitle>
@@ -43,7 +46,7 @@ export function SettingsPageView({
           </SegmentedControlButton>
         ))}
       </SegmentedControl>
-      <div className="flex flex-col gap-24">{children}</div>
+      <div className="flex min-h-0 flex-col gap-24">{children}</div>
     </div>
   );
 }

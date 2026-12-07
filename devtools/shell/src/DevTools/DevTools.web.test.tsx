@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { render, screen } from "@support/jest/devtools/web";
 import { DevTools } from "./DevTools";
 import { STORAGE_KEY, deserialize, serialize } from "../utils/devToolsStorageUtils";
@@ -6,9 +7,9 @@ import { mockDevToolsConfig } from "../../jest/test-utils";
 jest.mock("@devtools/registry", () => {
   const actual = jest.requireActual("@devtools/registry");
   const { createElement } = jest.requireActual("react");
-  const makeMockTool = (label: string) => ({
+  const makeMockTool = (label: string, category = actual.Category.CONFIGURATION) => ({
     label,
-    category: actual.Category.CONFIGURATION,
+    category,
     loader: () => Promise.resolve({ default: () => createElement("p", null, `${label} body`) }),
   });
   return {
@@ -16,6 +17,7 @@ jest.mock("@devtools/registry", () => {
     tools: {
       "tool-a": makeMockTool("Tool A"),
       "tool-b": makeMockTool("Tool B"),
+      "tool-c": makeMockTool("Tool C", actual.Category.DEBUGGING),
     },
   };
 });
@@ -25,25 +27,69 @@ const config = mockDevToolsConfig([
   { id: "tool-b", config: {} },
 ]);
 
+const twoCategoriesConfig = mockDevToolsConfig([
+  { id: "tool-a", config: {} },
+  { id: "tool-c", config: {} },
+]);
+
 beforeEach(() => {
   localStorage.clear();
 });
 
 describe("DevTools (web)", () => {
-  it("renders the shell with nav and content area", () => {
-    render(<DevTools />);
-    expect(screen.getByTestId("devtools")).toBeInTheDocument();
-    expect(screen.getByTestId("devtools-nav")).toBeInTheDocument();
+  it("counts every tool in the header", () => {
+    render(<DevTools config={twoCategoriesConfig} />);
+    expect(screen.getByTestId("devtools-header")).toHaveTextContent("(2)");
   });
 
-  it("shows empty state when no tool is selected", () => {
-    render(<DevTools />);
-    expect(screen.getByText(/What do you need to inspect/i)).toBeInTheDocument();
+  it("lists the tools of the category picked in the segmented control", async () => {
+    const user = userEvent.setup();
+    render(<DevTools config={twoCategoriesConfig} />);
+    await user.click(screen.getByRole("radio", { name: "Debugging" }));
+    expect(screen.getByRole("button", { name: /Tool C/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Tool A/ })).not.toBeInTheDocument();
   });
 
-  it("shows the internal tools warning strip", () => {
-    render(<DevTools />);
-    expect(screen.getByText(/Internal tools/)).toBeInTheDocument();
+  it("searches every category and hides the segmented control while searching", async () => {
+    const user = userEvent.setup();
+    render(<DevTools config={twoCategoriesConfig} />);
+    await user.type(screen.getByTestId("devtools-search"), "tool");
+    expect(screen.queryByTestId("devtools-categories")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tool A/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tool C/ })).toBeInTheDocument();
+  });
+
+  it("opens a tool as its own page, its header in place of the DevTools one", async () => {
+    const user = userEvent.setup();
+    render(<DevTools config={twoCategoriesConfig} />);
+    await user.click(screen.getByRole("radio", { name: "Debugging" }));
+    await user.click(screen.getByRole("button", { name: /Tool C/ }));
+
+    expect(await screen.findByText("Tool C body")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Tool C" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "DevTools" })).not.toBeInTheDocument();
+  });
+
+  it("goes back from a tool to the list of its category", async () => {
+    const user = userEvent.setup();
+    render(<DevTools config={twoCategoriesConfig} />);
+    await user.click(screen.getByRole("radio", { name: "Debugging" }));
+    await user.click(screen.getByRole("button", { name: /Tool C/ }));
+    await screen.findByText("Tool C body");
+
+    await user.click(screen.getByRole("button", { name: "Back to the tools" }));
+
+    expect(screen.getByRole("heading", { name: "DevTools" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Debugging" })).toBeChecked();
+    expect(screen.getByRole("button", { name: /Tool C/ })).toBeInTheDocument();
+  });
+
+  it("closes from the back button when no tool is open", async () => {
+    const user = userEvent.setup();
+    const onClose = jest.fn();
+    render(<DevTools config={config} onClose={onClose} />);
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -67,5 +113,30 @@ describe("DevTools (web) — initialToolId", () => {
     expect(deserialize(localStorage.getItem(STORAGE_KEY) ?? "")).toMatchObject({
       activeToolId: "tool-b",
     });
+  });
+
+  it("leaves DevTools from the back of the tool it was opened on", async () => {
+    const user = userEvent.setup();
+    const onClose = jest.fn();
+    render(<DevTools config={config} initialToolId="tool-b" onClose={onClose} />);
+    await screen.findByText("Tool B body");
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Back to the tools" })).not.toBeInTheDocument();
+  });
+
+  it("goes back to the tools from a tool restored from the last session", async () => {
+    const user = userEvent.setup();
+    const onClose = jest.fn();
+    localStorage.setItem(STORAGE_KEY, serialize({ activeToolId: "tool-a" }));
+    render(<DevTools config={config} onClose={onClose} />);
+    await screen.findByText("Tool A body");
+
+    await user.click(screen.getByRole("button", { name: "Back to the tools" }));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "DevTools" })).toBeInTheDocument();
   });
 });

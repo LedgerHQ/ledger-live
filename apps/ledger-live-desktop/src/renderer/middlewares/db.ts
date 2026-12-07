@@ -6,7 +6,11 @@ import { postOnboardingSelector } from "@ledgerhq/live-common/postOnboarding/red
 import { actionTypePrefix as postOnboardingActionTypePrefix } from "@ledgerhq/live-common/postOnboarding/actions";
 import { isActionWithType } from "./utils";
 
-import { settingsStoreSelector, areSettingsLoaded } from "./../reducers/settings";
+import { areSettingsLoaded } from "./../reducers/settings";
+import {
+  composeSavedSettings,
+  savedSettingsChanged,
+} from "LLD/features/Settings/persistence/savedSettingsSections";
 import { State } from "../reducers";
 import { Account, AccountUserData } from "@ledgerhq/types-live";
 import {
@@ -124,8 +128,8 @@ const DBMiddleware: Middleware<object, State> = store => next => action => {
     }
     // Some MARKET_* actions (e.g. MARKET_ADD_STARRED_COINS) are handled by the
     // settings reducer, so settings persistence must also run on this branch.
-    if (areSettingsLoaded(newState) && oldState.settings !== newState.settings) {
-      setKey("app", "settings", settingsStoreSelector(newState));
+    if (areSettingsLoaded(newState) && savedSettingsChanged(oldState, newState)) {
+      setKey("app", "settings", composeSavedSettings(newState));
     }
 
     return res;
@@ -201,8 +205,8 @@ const DBMiddleware: Middleware<object, State> = store => next => action => {
 
   // NB Prevent write attempts when the app is locked.
   if (!oldState.application.isLocked || action.type === "APPLICATION_SET_DATA") {
-    if (areSettingsLoaded(newState) && oldState.settings !== newState.settings) {
-      setKey("app", "settings", settingsStoreSelector(newState));
+    if (areSettingsLoaded(newState) && savedSettingsChanged(oldState, newState)) {
+      setKey("app", "settings", composeSavedSettings(newState));
     }
 
     if (oldState.wallet && walletStateExportShouldDiffer(oldState, newState)) {

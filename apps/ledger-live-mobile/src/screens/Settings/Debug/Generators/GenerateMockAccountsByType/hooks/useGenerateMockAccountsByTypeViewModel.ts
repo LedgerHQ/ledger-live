@@ -8,12 +8,14 @@ import { useStablecoinTokens } from "./useStablecoinTokens";
 import { useStockTokens } from "./useStockTokens";
 import { MAINNET_CURRENCIES, TESTNET_CURRENCIES } from "../constants";
 import { generateCryptoAccounts, buildNetworkTokenAccounts } from "../utils";
+import { createEmptyActivityAccount } from "../../GenerateEmptyAccount";
 
 export interface GenerateMockAccountsByTypeViewModelResult {
   includeCryptos: boolean;
   includeStablecoins: boolean;
   includeStocks: boolean;
   includeTestnet: boolean;
+  includeEmpty: boolean;
   countInput: string;
   stablecoinsLoading: boolean;
   stocksLoading: boolean;
@@ -23,6 +25,7 @@ export interface GenerateMockAccountsByTypeViewModelResult {
   setIncludeStablecoins: (v: boolean) => void;
   setIncludeStocks: (v: boolean) => void;
   onToggleTestnet: (v: boolean) => void;
+  setIncludeEmpty: (v: boolean) => void;
   setCountInput: (v: string) => void;
   onGenerate: () => void;
 }
@@ -34,6 +37,7 @@ export function useGenerateMockAccountsByTypeViewModel(): GenerateMockAccountsBy
   const [includeStablecoins, setIncludeStablecoins] = useState(true);
   const [includeStocks, setIncludeStocks] = useState(true);
   const [includeTestnet, setIncludeTestnet] = useState(false);
+  const [includeEmpty, setIncludeEmpty] = useState(false);
   const [countInput, setCountInput] = useState("10");
 
   const {
@@ -46,7 +50,7 @@ export function useGenerateMockAccountsByTypeViewModel(): GenerateMockAccountsBy
   const { tokensByParent: stockTokensByParent, loading: stocksLoading } =
     useStockTokens(includeStocks);
 
-  const isValid = includeCryptos || includeStablecoins || includeStocks;
+  const isValid = includeCryptos || includeStablecoins || includeStocks || includeEmpty;
   const isReady =
     isValid && (!includeStablecoins || !stablecoinsLoading) && (!includeStocks || !stocksLoading);
 
@@ -88,6 +92,10 @@ export function useGenerateMockAccountsByTypeViewModel(): GenerateMockAccountsBy
         accounts.push(...buildNetworkTokenAccounts(stockTokensByParent));
       }
 
+      if (includeEmpty) {
+        accounts.push(createEmptyActivityAccount());
+      }
+
       if (accounts.length === 0) {
         Confirm.alert(
           "No accounts generated",
@@ -116,6 +124,7 @@ export function useGenerateMockAccountsByTypeViewModel(): GenerateMockAccountsBy
     dispatch,
     ethereumTokens,
     includeCryptos,
+    includeEmpty,
     includeStablecoins,
     includeStocks,
     includeTestnet,
@@ -128,6 +137,7 @@ export function useGenerateMockAccountsByTypeViewModel(): GenerateMockAccountsBy
     includeStablecoins,
     includeStocks,
     includeTestnet,
+    includeEmpty,
     countInput,
     stablecoinsLoading,
     stocksLoading,
@@ -137,6 +147,7 @@ export function useGenerateMockAccountsByTypeViewModel(): GenerateMockAccountsBy
     setIncludeStablecoins,
     setIncludeStocks,
     onToggleTestnet,
+    setIncludeEmpty,
     setCountInput,
     onGenerate,
   };

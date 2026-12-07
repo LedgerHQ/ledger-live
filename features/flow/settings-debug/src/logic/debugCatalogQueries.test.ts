@@ -55,6 +55,9 @@ describe("isSortedByTitle", () => {
       "deviceIntentExecutor",
       "infoState",
       "deviceActionContent",
+      "deviceOnboarding",
+      "osUpdates",
+      "installSetOfApps",
       "largeScreenUpsell",
       "customLockScreen",
       "postOnboarding",
@@ -68,6 +71,7 @@ describe("isSortedByTitle", () => {
   it("leaves the DevTools shortcuts and the legacy menu as the tools of Configuration", () => {
     expect(getEntriesOfSection("configuration", "mobile").map(({ id }) => id)).toEqual([
       "featureFlags",
+      "appToggles",
       "env",
       "coinConfig",
       "moreConfiguration",
@@ -86,9 +90,21 @@ describe("getVisibleSections", () => {
       "featuresAndFlows",
       "configuration",
       "connectivity",
+      "debugging",
       "information",
       "generators",
     ]);
+  });
+});
+
+describe("the JS thread monitor row", () => {
+  it("shows Performance on mobile only", () => {
+    expect(getVisibleSections("mobile").map(({ id }) => id)).toContain("performance");
+    expect(getVisibleSections("desktop").map(({ id }) => id)).not.toContain("performance");
+  });
+
+  it("is a row of Performance", () => {
+    expect(isSettingsRowOfSection("jsThreadMonitor", "performance")).toBe(true);
   });
 });
 
@@ -98,7 +114,7 @@ describe("isOpenableMenu", () => {
   });
 
   it("rejects a section the platform hides, a redirect section and anything else", () => {
-    expect(isOpenableMenu("debugging", "desktop")).toBe(false);
+    expect(isOpenableMenu("performance", "desktop")).toBe(false);
     expect(isOpenableMenu("devtools", "mobile")).toBe(false);
     expect(isOpenableMenu("unknown", "mobile")).toBe(false);
   });

@@ -2,7 +2,7 @@ import type { SettingsAboutPort } from "../ports";
 
 export const FAKE_TERMS_URL = "https://terms.example";
 
-/** The desktop port: no feedback action and no row tracking, so no feedback row. */
+/** A port without feedback action and row tracking, so no feedback row. */
 export function createFakeSettingsAboutPort(): SettingsAboutPort & {
   unlockDeveloperTools: jest.Mock;
 } {

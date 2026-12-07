@@ -67,7 +67,6 @@ export default defineConfig({
     "jsx-a11y/anchor-is-valid": ["error", { components: [] }],
   },
   overrides: [
-    { files: ["src/deviceSDK/tasks/genuineCheck.ts"], rules: { "unicorn/no-empty-file": "off" } },
     {
       files: ["**/*.test.{ts,tsx}", "**/__tests__/**"],
       env: { jest: true },

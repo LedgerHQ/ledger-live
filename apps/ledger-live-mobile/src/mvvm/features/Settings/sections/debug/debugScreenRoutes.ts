@@ -1,5 +1,6 @@
 import type { DebugScreenId } from "@features/flow-settings-debug";
 import { ScreenName } from "~/const";
+import { LARGE_MOVER_DEBUG_PARAMS } from "LLM/features/LandingPages/screens/LargeMoverLandingPage/const";
 import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 
 type ParameterlessSettingsRoute = {
@@ -28,7 +29,6 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   startTour: ScreenName.DebugStartTour,
   lottie: ScreenName.DebugLottie,
   videos: ScreenName.DebugVideos,
-  swiper: ScreenName.DebugSwipe,
   queuedDrawers: ScreenName.DebugQueuedDrawers,
   payContactSuccess: ScreenName.DebugPayContactSuccess,
   sendSuccess: ScreenName.DebugSendSuccess,
@@ -48,9 +48,14 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   analyticsConsentQa: ScreenName.DebugAnalyticsConsentQA,
   notificationsPromptQa: ScreenName.DebugNotificationsPromptQA,
   playground: ScreenName.DebugPlayground,
+  largeMover: {
+    name: ScreenName.LargeMoverLandingPage,
+    params: LARGE_MOVER_DEBUG_PARAMS,
+  },
   moreFeatures: ScreenName.DebugFeatures,
 
   featureFlags: { name: ScreenName.DebugDevTools, params: { toolId: "feature-flags" } },
+  appToggles: { name: ScreenName.DebugDevTools, params: { toolId: "app-toggles" } },
   env: { name: ScreenName.DebugDevTools, params: { toolId: "env" } },
   coinConfig: { name: ScreenName.DebugDevTools, params: { toolId: "coin-config" } },
   moreConfiguration: ScreenName.DebugConfiguration,
@@ -70,7 +75,6 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
 
   mockAccounts: ScreenName.DebugMockGenerateAccounts,
   mockAccountsByType: ScreenName.DebugMockGenerateAccountsByType,
-  moreGenerators: ScreenName.DebugGenerators,
 } as const satisfies Record<DebugScreenId<"mobile">, MobileDebugRoute>;
 
 export function getMobileDebugRoute(screen: DebugScreenId): MobileDebugRoute | undefined {

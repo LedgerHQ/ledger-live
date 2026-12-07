@@ -19,11 +19,12 @@ import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountReceive } from "@domain/entity-account-receive";
 import type { AccountStatus, AssetStatus } from "@domain/entity-account-status";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { AccountCandidate } from "@domain/entity-derivation";
+import type { AccountCandidate } from "@features/platform-account-discovery";
 import type { AccountCompletionEvent } from "@features/platform-account-discovery/descriptor";
 import type { Transaction as WalletAPITransaction } from "@ledgerhq/wallet-api-core";
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 import type { CoinModuleImpl } from "@ledgerhq/coin-module-framework/api/index";
+import type BigNumber from "bignumber.js";
 import type Prando from "prando";
 import type { Observable } from "rxjs";
 import type Transport from "@ledgerhq/hw-transport";
@@ -173,6 +174,10 @@ export type ValidateAddressFn = (
   parameters: Partial<AddressValidationCurrencyParameters>,
 ) => Promise<boolean>;
 
+export type StakeDepositEstimate =
+  | Readonly<{ kind: "estimated"; maxAmount: BigNumber }>
+  | Readonly<{ kind: "unavailable"; reason: string }>;
+
 /** How a family keeps its account context in the legacy id's custom data (Aleo: the view key). */
 export type LegacyAccountContext = {
   toCustomData(context: AccountContext): string | undefined;
@@ -246,4 +251,5 @@ export type CoinModuleLoader<
   localApiServesAccountData?: boolean;
   /** Kept off `loadLocalApi` so the main coin-module api stays the generic `CoinModuleImpl` contract. */
   loadSponsoredApi?: () => Promise<(currencyId: string) => SponsoredCoinApi>;
+  loadStakeDepositEstimate?: () => Promise<(account: A) => Promise<StakeDepositEstimate>>;
 };

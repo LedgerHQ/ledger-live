@@ -285,6 +285,11 @@ export class PortfolioPage extends AppPage {
     });
   }
 
+  @step("Click receive button")
+  async clickReceiveButton() {
+    await this.quickActionButton("receive").click();
+  }
+
   @step("Click send button")
   async clickSendButton() {
     await this.quickActionButton("send").click();

@@ -11,7 +11,7 @@ import {
 
 const { reducer } = accountsSlice;
 const {
-  selectAccountDerivationMode,
+  selectAccountDerivationTag,
   selectAccountEntries,
   selectAccountEntry,
   selectAccountLegacyId,
@@ -110,11 +110,11 @@ describe("accountsSlice", () => {
       remoteAccountsAdded([taproot, customPath, unknownNetwork]),
     );
 
-    expect(selectAccountDerivationMode(state, btc.accountUUID)).toBe("native_segwit");
-    expect(selectAccountDerivationMode(state, eth.accountUUID)).toBe("");
-    expect(selectAccountDerivationMode(state, taproot.accountUUID)).toBe("taproot");
-    expect(selectAccountDerivationMode(state, customPath.accountUUID)).toBeNull();
-    expect(selectAccountDerivationMode(state, unknownNetwork.accountUUID)).toBeNull();
-    expect(selectAccountDerivationMode(state, remote.accountUUID)).toBeNull();
+    expect(selectAccountDerivationTag(state, btc.accountUUID)).toBe("native segwit");
+    expect(selectAccountDerivationTag(state, eth.accountUUID)).toBeNull();
+    expect(selectAccountDerivationTag(state, taproot.accountUUID)).toBe("taproot");
+    expect(selectAccountDerivationTag(state, customPath.accountUUID)).toBeNull();
+    expect(selectAccountDerivationTag(state, unknownNetwork.accountUUID)).toBeNull();
+    expect(selectAccountDerivationTag(state, remote.accountUUID)).toBeNull();
   });
 });

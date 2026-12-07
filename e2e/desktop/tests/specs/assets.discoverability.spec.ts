@@ -8,7 +8,6 @@ import { DEVICE_TAGS } from "tests/utils/tagsUtils";
 test.describe("Asset discoverability", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountBTC1AccountETH",
   });
 
   test(
@@ -35,7 +34,6 @@ test.describe("Asset discoverability", () => {
 test.describe("Asset discoverability", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: Account.ETH_1.currency.speculosApp,
     cliCommands: [liveDataCommand(Account.ETH_1)],
   });
@@ -63,7 +61,6 @@ test.describe("Asset discoverability", () => {
 test.describe("Asset discoverability", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
   });
 
   test(

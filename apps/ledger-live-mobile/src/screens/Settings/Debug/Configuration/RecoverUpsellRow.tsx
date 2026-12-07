@@ -1,40 +1,18 @@
 import React from "react";
-import { useDispatch } from "react-redux";
 import SettingsRow from "~/components/SettingsRow";
 import Switch from "~/components/Switch";
-import { useFeature } from "@features/platform-feature-flags";
-import { setOverride } from "@shared/feature-flags";
+import { useMobileRecoverDeeplinks } from "LLM/features/Settings/sections/debug/useMobileRecoverDeeplinks";
 
 export function RecoverUpsellRow() {
-  const dispatch = useDispatch();
-  const protectFeature = useFeature("protectServicesMobile");
-
-  if (protectFeature === null || protectFeature === undefined) return null;
-
-  const currentTarget = protectFeature?.params?.protectId;
-
-  const onChange = (enabled: boolean) => {
-    if (enabled) {
-      dispatch(
-        setOverride({
-          key: "protectServicesMobile",
-          value: {
-            ...protectFeature,
-            params: { ...protectFeature?.params, protectId: "protect-prod" },
-          },
-        }),
-      );
-    } else {
-      dispatch(setOverride({ key: "protectServicesMobile", value: undefined }));
-    }
-  };
+  const { recoverDeeplinks, setProdDeeplinks } = useMobileRecoverDeeplinks();
+  if (!recoverDeeplinks) return null;
 
   return (
     <SettingsRow
       title="Ledger Recover deeplinks environment"
-      desc={`Enable the production mode of Recover to have access to prod deeplinks, in dev or staging builds (current env is "${currentTarget}")`}
+      desc={`Enable the production mode of Recover to have access to prod deeplinks, in dev or staging builds (current env is "${recoverDeeplinks.id}")`}
     >
-      <Switch value={currentTarget === "protect-prod"} onValueChange={onChange} />
+      <Switch value={recoverDeeplinks.isProd} onValueChange={setProdDeeplinks} />
     </SettingsRow>
   );
 }

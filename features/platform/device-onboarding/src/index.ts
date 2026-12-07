@@ -20,3 +20,4 @@ export * from "./rebootedDevice";
 export * from "./exitStatus";
 export * from "./useDeviceOnboardingRun";
 export * from "./useFirmwareUpdateHandover";
+export * from "./useResumeAfterReconnect";

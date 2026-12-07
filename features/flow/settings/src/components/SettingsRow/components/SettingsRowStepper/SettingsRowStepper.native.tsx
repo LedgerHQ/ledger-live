@@ -10,8 +10,16 @@ export function SettingsRowStepper({
   disabled,
   testID,
 }: SettingsRowStepperProps) {
-  const { text, onTextChange, commitDraft, decrement, increment, canDecrement, canIncrement } =
-    useSettingsRowStepper(trailing);
+  const {
+    text,
+    onTextChange,
+    commitDraft,
+    decrement,
+    increment,
+    canDecrement,
+    canIncrement,
+    acceptsDecimals,
+  } = useSettingsRowStepper(trailing);
 
   return (
     <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s8" }}>
@@ -25,7 +33,8 @@ export function SettingsRowStepper({
         testID={testID && `${testID}-decrement`}
       />
       <TextInput
-        keyboardType="number-pad"
+        lx={{ width: "s80" }}
+        keyboardType={acceptsDecimals ? "decimal-pad" : "number-pad"}
         hideClearButton
         value={text}
         onChangeText={onTextChange}

@@ -1,10 +1,12 @@
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { track, trackPage } from "@shared/analytics";
-import { act, render, screen, withFlagOverrides } from "tests/testSetup";
+import { act, render, screen, waitFor, withFlagOverrides } from "tests/testSetup";
 import { SettingsRoute } from "LLD/features/Settings";
 import { setHasPassword } from "~/renderer/actions/application";
 import { setDiscreetMode, setMevProtection } from "~/renderer/actions/settings";
+import { db } from "~/renderer/bridge";
+import { hasPasswordSelector } from "~/renderer/reducers/application";
 import { isModalOpened } from "~/renderer/reducers/modals";
 import {
   autoLockTimeoutSelector,
@@ -14,6 +16,7 @@ import {
 
 jest.mock("~/renderer/linking", () => ({ openURL: jest.fn() }));
 
+const PASSWORD_INPUT = "security-password-dialog-input";
 const SECTION_IDS = ["general", "assetManagement", "security", "privacy", "about"];
 
 function LocationProbe() {
@@ -187,8 +190,8 @@ describe("SettingsRoute, Security section", () => {
     const { user } = renderSettings("/settings/security", true);
 
     await user.click(screen.getByTestId("setting-hideBalance-toggle"));
-    await user.click(screen.getByTestId("setting-appLock-toggle"));
     await user.click(screen.getByTestId("setting-mevProtection-toggle"));
+    await user.click(screen.getByTestId("setting-appLock-toggle"));
 
     const page = "Page Settings Security";
     expect(track).toHaveBeenCalledWith(
@@ -226,12 +229,12 @@ describe("SettingsRoute, Security section", () => {
     );
   });
 
-  it("shows hide balance, App lock and MEV protection", () => {
+  it("shows hide balance, Password and MEV protection", () => {
     renderSettings("/settings/security", true);
 
     expect(screen.getByTestId("settings-security")).toBeVisible();
     expect(screen.getByText("Hide balance")).toBeVisible();
-    expect(screen.getByText("App lock")).toBeVisible();
+    expect(screen.getByText("Password")).toBeVisible();
     expect(screen.getByText("MEV protection")).toBeVisible();
     expect(screen.queryByText("Auto-lock")).not.toBeInTheDocument();
   });
@@ -272,16 +275,44 @@ describe("SettingsRoute, Security section", () => {
     expect(screen.getByTestId("setting-mevProtection-toggle")).not.toBeChecked();
   });
 
-  it("opens the legacy password modal from the App lock toggle", async () => {
+  it("sets the password through the Enter and Confirm password dialogs", async () => {
     const { user, store } = renderSettings("/settings/security", true);
 
     await user.click(screen.getByTestId("setting-appLock-toggle"));
 
-    expect(isModalOpened(store.getState(), "MODAL_PASSWORD")).toBe(true);
+    expect(screen.getByRole("dialog", { name: "Enter password" })).toHaveAccessibleDescription(
+      "Data on your phone will be encrypted. If you lose this password, you'll need to restore your wallet.",
+    );
+    expect(isModalOpened(store.getState(), "MODAL_PASSWORD")).toBe(false);
+
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "secret");
+    expect(screen.getByTestId(PASSWORD_INPUT)).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(screen.getByTestId(PASSWORD_INPUT)).toHaveAttribute("type", "text");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(screen.getByRole("dialog", { name: "Confirm password" })).toBeVisible();
+    expect(screen.getByTestId(PASSWORD_INPUT)).toHaveAttribute("type", "password");
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "other");
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+    expect(screen.getByText("Passwords don't match")).toBeVisible();
+    expect(db.setEncryptionKey).not.toHaveBeenCalled();
+    expect(hasPasswordSelector(store.getState())).toBe(false);
+
+    await user.clear(screen.getByTestId(PASSWORD_INPUT));
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "secret");
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => expect(hasPasswordSelector(store.getState())).toBe(true));
+    expect(jest.mocked(db.setEncryptionKey).mock.calls).toEqual([["secret", undefined]]);
+    await waitFor(() =>
+      expect(screen.queryByTestId("security-password-dialog")).not.toBeInTheDocument(),
+    );
   });
 
-  it("shows Auto-lock and Change password once a password is set, and the modal to remove it", async () => {
-    const { user, store } = renderSettings("/settings/security", true);
+  it("shows Auto-lock and Change password once a password is set", () => {
+    const { store } = renderSettings("/settings/security", true);
 
     act(() => {
       store.dispatch(setHasPassword(true));
@@ -290,7 +321,71 @@ describe("SettingsRoute, Security section", () => {
     expect(screen.getByText("Auto-lock")).toBeVisible();
     expect(screen.getByRole("button", { name: "Change" })).toBeVisible();
     expect(autoLockTimeoutSelector(store.getState())).toBe(10);
+  });
+
+  it("changes the password through the dialogs, after a wrong current one", async () => {
+    const { user, store } = renderSettings("/settings/security", true);
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    await user.click(screen.getByRole("button", { name: "Change" }));
+
+    expect(screen.getByRole("dialog", { name: "Change password" })).toHaveAccessibleDescription(
+      "Enter your current password.",
+    );
+    expect(isModalOpened(store.getState(), "MODAL_PASSWORD")).toBe(false);
+
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "wrong");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Incorrect password")).toBeVisible();
+
+    await user.clear(screen.getByTestId(PASSWORD_INPUT));
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "old");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("dialog", { name: "Enter password" })).toBeVisible();
+
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "new");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.type(await screen.findByTestId(PASSWORD_INPUT), "new");
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(jest.mocked(db.setEncryptionKey).mock.calls).toEqual([["new", "old"]]),
+    );
+    expect(hasPasswordSelector(store.getState())).toBe(true);
+    await waitFor(() =>
+      expect(screen.queryByTestId("security-password-dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("removes the password through the Deactivate password dialog, after a wrong one", async () => {
+    const { user, store } = renderSettings("/settings/security", true);
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
     await user.click(screen.getByTestId("setting-appLock-toggle"));
-    expect(isModalOpened(store.getState(), "MODAL_DISABLE_PASSWORD")).toBe(true);
+
+    expect(screen.getByRole("dialog", { name: "Deactivate password" })).toHaveAccessibleDescription(
+      "Enter your password to deactivate it.",
+    );
+    expect(isModalOpened(store.getState(), "MODAL_DISABLE_PASSWORD")).toBe(false);
+
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "wrong");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByText("Incorrect password")).toBeVisible();
+    expect(db.removeEncryptionKey).not.toHaveBeenCalled();
+    expect(hasPasswordSelector(store.getState())).toBe(true);
+
+    await user.clear(screen.getByTestId(PASSWORD_INPUT));
+    await user.type(screen.getByTestId(PASSWORD_INPUT), "secret");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+
+    await waitFor(() => expect(hasPasswordSelector(store.getState())).toBe(false));
+    expect(jest.mocked(db.removeEncryptionKey).mock.calls).toEqual([["secret"]]);
   });
 });

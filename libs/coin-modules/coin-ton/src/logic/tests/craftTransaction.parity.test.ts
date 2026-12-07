@@ -8,8 +8,7 @@ import {
   transaction as baseTransaction,
   jettonTransaction,
 } from "../../__tests__/fixtures/common.fixtures";
-import { setCoinConfig } from "../../config";
-import { TON_API_MOCKED, createMockTonContext, mockTonConfig } from "../../test/context";
+import { TON_API_MOCKED, mockTonConfig } from "../../test/context";
 import { NOT_MASTER } from "../../test/history.fixtures";
 import { decodePayload } from "../../test/transferBody";
 import type { TonMemo, TonPayloadFormat, Transaction } from "../../types";
@@ -45,7 +44,11 @@ const orderView = (order: {
 }) => ({ ...order, to: order.to.toRawString(), payload: payloadView(order.payload) });
 
 const legacyView = (transaction: Transaction) => {
-  const { timeout, stateInit: _, ...legacy } = buildTonTransaction(transaction, SEQNO, account);
+  const {
+    timeout,
+    stateInit: _,
+    ...legacy
+  } = buildTonTransaction(mockTonConfig, transaction, SEQNO, account);
   return orderView({ ...legacy, validUntil: timeout });
 };
 
@@ -82,10 +85,8 @@ describe("transferOrder parity with the legacy bridge", () => {
       }),
     ),
   );
-  const context = createMockTonContext();
 
   beforeAll(() => {
-    setCoinConfig(() => mockTonConfig);
     server.listen({ onUnhandledRequest: "error" });
   });
   let now: jest.SpyInstance;
@@ -118,7 +119,7 @@ describe("transferOrder parity with the legacy bridge", () => {
     ["a jetton transfer with a comment", { ...jettonTransaction, comment: comment("memo 42") }],
   ])("builds %s as the legacy bridge does", async (_, transaction) => {
     const order = await transferOrder(
-      context,
+      mockTonConfig,
       toIntent(transaction),
       parseRecipient(transaction.recipient),
     );
@@ -133,7 +134,7 @@ describe("transferOrder parity with the legacy bridge", () => {
       amount: new BigNumber(4000000),
     };
     const order = await transferOrder(
-      context,
+      mockTonConfig,
       toIntent(transaction),
       parseRecipient(transaction.recipient),
     );

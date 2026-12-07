@@ -41,6 +41,17 @@ const MOCK_SERVER_DEVICE_MODELS: Record<string, DeviceModelId> = {
   stax: DeviceModelId.stax,
 };
 
+/**
+ * Whether the mock server transport is enabled. A launch env wins over the
+ * developer toggle; otherwise the toggle's persisted state decides.
+ */
+export function isMockServerTransportEnabled(): boolean {
+  const enabledAtLaunch = !isEnvDefault("MOCK_SERVER_TRANSPORT");
+  return enabledAtLaunch
+    ? getEnv("MOCK_SERVER_TRANSPORT")
+    : window.localStorage.getItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY) === "1";
+}
+
 export function mockServerKnownDevice(deviceType: string | undefined): KnownDevice {
   return {
     transport: mockserverIdentifier,
@@ -82,10 +93,7 @@ export async function bootstrapMockServerTransport(): Promise<KnownDevice | null
   // `process.env` into the env by now, so a non-default value can only come
   // from the launch — the toggle resets to the default on reload and persists
   // its state in localStorage instead.
-  const enabledAtLaunch = !isEnvDefault("MOCK_SERVER_TRANSPORT");
-  const enabled = enabledAtLaunch
-    ? getEnv("MOCK_SERVER_TRANSPORT")
-    : window.localStorage.getItem(MOCK_SERVER_TRANSPORT_STORAGE_KEY) === "1";
+  const enabled = isMockServerTransportEnabled();
   setEnvOnAllThreads("MOCK_SERVER_TRANSPORT", enabled);
 
   const existingToken = getMockServerSessionToken();

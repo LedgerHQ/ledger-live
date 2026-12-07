@@ -3,7 +3,9 @@ import { getDeviceModel } from "@ledgerhq/devices";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { PostOnboardingTool, type DebugScreenId } from "@features/flow-settings-debug";
 import { LottieDebugger } from "@features/flow-settings-debug/web";
+import { DeviceOnboardingQa } from "LLD/features/DeviceOnboarding";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
+import OsUpdatesDebugPage from "LLD/features/OsUpdate/Debug/OsUpdatesDebugPage";
 import Animation from "~/renderer/animations";
 import { getDeviceAnimation } from "~/renderer/components/DeviceAction/animations";
 import { AnalyticsConsentOptInDevScreen } from "~/renderer/screens/settings/sections/Developer/AnalyticsConsentOptInDevTool/AnalyticsConsentOptInDevScreen";
@@ -14,6 +16,8 @@ import { useDeviceSimulationDevToolViewModel } from "~/renderer/screens/settings
 import { ReleaseToursDevToolContent } from "~/renderer/screens/settings/sections/Developer/FeaturesAndFlowsDevTool/ReleaseToursDevToolContent";
 import GenericAwarenessModalDevScreen from "~/renderer/screens/settings/sections/Developer/GenericAwarenessModalDevTool/screens/GenericAwarenessModalDevScreen";
 import InfoStateDevScreen from "~/renderer/screens/settings/sections/Developer/InfoStateDevTool/screens/InfoStateDevScreen";
+import { CustomLockScreenToolScreen } from "./CustomLockScreenToolScreen";
+import { MockAccountsToolScreen } from "./mockAccountsTool/MockAccountsToolScreen";
 import { usePostOnboardingToolAdapter } from "./postOnboardingTool/usePostOnboardingToolAdapter";
 
 export const LOTTIE_DEVICE_MODELS = [
@@ -35,6 +39,9 @@ function ExpandedDeviceSimulation() {
 
 /** The content of each tool the Debug section shows at `/settings/debug/<tool>`, below its `DebugToolPage` header. */
 export const DESKTOP_DEBUG_PAGES = {
+  mockAccounts: <MockAccountsToolScreen />,
+  deviceOnboarding: <DeviceOnboardingQa />,
+  customLockScreen: <CustomLockScreenToolScreen />,
   startTour: <ReleaseToursDevToolContent expanded />,
   lottie: (
     <LottieDebugger
@@ -47,6 +54,7 @@ export const DESKTOP_DEBUG_PAGES = {
   deviceIntentExecutor: <DeviceIntentExecutorDevScreen />,
   infoState: <InfoStateDevScreen />,
   deviceActionContent: <DeviceActionContentDevScreen />,
+  osUpdates: <OsUpdatesDebugPage />,
   largeScreenUpsell: <LargeScreenUpsellQa />,
   deviceSimulation: <ExpandedDeviceSimulation />,
   genericAwarenessModal: <GenericAwarenessModalDevScreen />,

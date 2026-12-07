@@ -22,17 +22,27 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
   const subjectOf = async ({ type, network, key }: AccountDescriptor) =>
     type === "utxo" || !host.addressOf ? key : host.addressOf(currencyIdFromNetwork(network), key);
 
-  const supports = ({ type, network }: AccountDescriptor, kind: AccountDataKind) => {
+  const supports = (descriptor: AccountDescriptor, kind: AccountDataKind) => {
     try {
-      const currencyId = currencyIdFromNetwork(network);
+      const currencyId = currencyIdFromNetwork(descriptor.network);
       return (
         host.isCurrencySupported(currencyId) &&
-        (type !== "utxo" || host.readsXpub?.(currencyId) === true) &&
-        (kind !== "operations" || host.paginatesOperations?.(currencyId) === true)
+        (descriptor.type !== "utxo" || host.readsXpub?.(currencyId) === true) &&
+        (kind !== "operations" || host.paginatesOperations?.(currencyId) === true) &&
+        (kind !== "receive" || host.isReceiveFromDescriptor?.(descriptor) === true)
       );
     } catch {
       return false;
     }
+  };
+
+  const readReceive: AccountDataReader<"receive"> = async ({ descriptor }) => {
+    if (!host.receiveFromDescriptor || !supports(descriptor, "receive")) {
+      throw new AccountDataNotServedError(
+        `No receive from the ${descriptor.network} account descriptor`,
+      );
+    }
+    return host.receiveFromDescriptor(descriptor);
   };
 
   const readBalance: AccountDataReader<"balance"> = async ({ descriptor }) => {
@@ -125,6 +135,7 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
       operations: readOperations,
       accountStatus: readAccountStatus,
       staking: readStaking,
+      receive: readReceive,
     },
   };
 }

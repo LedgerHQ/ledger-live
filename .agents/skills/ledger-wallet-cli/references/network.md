@@ -16,7 +16,7 @@ wallet-cli calls the hosts below over HTTPS. In a sandbox that allows only liste
 
 `session`, `skill`, `ring keys` and `agent-intent list`, `show` and `wait` call no host but `api.segment.io`. The Agent Intent review links open on `app.agents.ledger.com` in the human's browser; wallet-cli itself never calls it. Resolving an ENS name (SKILL.md) calls the human's Ethereum RPC (`ETH_RPC_URL`), not a wallet-cli host.
 
-Staging and test networks call other hosts: `agent-intent --environment staging` uses `global.api.stg.ledger-test.com`, `trustchain-backend.api.aws.stg.ldg-tech.com` and `cloud-sync-backend.api.aws.stg.ldg-tech.com`; Solana devnet and testnet use `api.devnet.solana.com` and `api.testnet.solana.com`. `SWAP_API_BASE` and `EARN_API_BASE_URL` replace `swap.ledger.com` and `earn.api.live.ledger.com`; the Solana validator lists of `earn` stay on `earn.api.live.ledger.com` unless `SOLANA_VALIDATORS_URL` and `SOLANA_VALIDATOR_APY_URL` replace them.
+Staging and test networks call other hosts: `agent-intent --environment staging` uses `global.api.stg.ledger-test.com`, `trustchain-backend.api.aws.stg.ldg-tech.com` and `cloud-sync-backend.api.ledger-test.com`; Solana devnet and testnet use `api.devnet.solana.com` and `api.testnet.solana.com`. `SWAP_API_BASE` and `EARN_API_BASE_URL` replace `swap.ledger.com` and `earn.api.live.ledger.com`; the Solana validator lists of `earn` stay on `earn.api.live.ledger.com` unless `SOLANA_VALIDATORS_URL` and `SOLANA_VALIDATOR_APY_URL` replace them.
 
 ## A blocked host
 

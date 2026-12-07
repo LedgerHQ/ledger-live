@@ -22,6 +22,8 @@ import { TrustSettingsRows } from "../../components/TrustSettings/TrustSettingsR
 import { XrpAmount } from "../../components/XrpAmount";
 import { type ReviewAssetViewModel, useReviewAssetViewModel } from "./useReviewAssetViewModel";
 
+const ADD_TRACK_NAMES = { success: "Step Confirmed", error: "Step Confirmation Error" };
+
 type Props = Readonly<{
   account: Account;
   token: TokenCurrency;
@@ -81,6 +83,7 @@ function LockedAmount({ account }: Readonly<{ account: Account }>) {
         currency={account.currency}
         value={new BigNumber(reserves.data.increment)}
         size="md"
+        showAllDigits
       />
     );
   }
@@ -151,22 +154,16 @@ export function ReviewAsset({ account, token, onBack, onClose }: Props) {
 
   if (signature.phase !== "idle") {
     return (
-      <>
-        {signature.phase === "success" ? (
-          <TrackScreen category="XRP add token" name="Step Confirmed" />
-        ) : null}
-        {signature.phase === "error" ? (
-          <TrackScreen category="XRP add token" name="Step Confirmation Error" />
-        ) : null}
-        <SignatureSteps
-          signature={signature}
-          successTitle={t("xrp.addToken.result.successTitle")}
-          successDescription={t("xrp.addToken.result.successDescription")}
-          hideViewDetails
-          errorTitle={t("xrp.addToken.result.errorTitle")}
-          onClose={onClose}
-        />
-      </>
+      <SignatureSteps
+        signature={signature}
+        successTitle={t("xrp.addToken.result.successTitle")}
+        successDescription={t("xrp.addToken.result.successDescription")}
+        hideViewDetails
+        errorTitle={t("xrp.addToken.result.errorTitle")}
+        trackCategory="XRP add token"
+        trackNames={ADD_TRACK_NAMES}
+        onClose={onClose}
+      />
     );
   }
 
@@ -229,7 +226,12 @@ export function ReviewAsset({ account, token, onBack, onClose }: Props) {
           {viewModel.bridgePending ? (
             <ValueSkeleton testID="xrp-add-asset-network-fee-loading" />
           ) : (
-            <XrpAmount currency={account.currency} value={viewModel.networkFee} size="md" />
+            <XrpAmount
+              currency={account.currency}
+              value={viewModel.networkFee}
+              size="md"
+              showAllDigits
+            />
           )}
         </Row>
         <Row

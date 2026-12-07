@@ -77,12 +77,42 @@ describe("useDebugSectionMenuViewModel", () => {
   it("lists the DevTools shortcuts first in Configuration, then the settings rows, and More configuration last", () => {
     expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER }, "mobile")).toEqual([
       "featureFlags",
+      "appToggles",
       "env",
       "coinConfig",
       "analyticsConsole",
       "themeToggle",
       "recoverDeeplinks",
+      "forceProvider",
+      "eip1559MinimumFeesGate",
+      "eip1559PriorityFeeLowerGate",
+      "eip1559BaseFeeMultiplier",
+      "networkLogs",
       "moreConfiguration",
+    ]);
+  });
+
+  it("lists the onboarding state rows in Configuration, before the toggles, when the app provides them", () => {
+    const { port } = createFakeDebugPort();
+    const settings = {
+      ...createFakeSettingsDebugPort(),
+      resetOnboardingState: jest.fn(),
+      skipOnboarding: jest.fn(),
+    };
+    const { result } = renderHook(
+      () =>
+        useDebugSectionMenuViewModel({
+          section: "configuration",
+          platform: "mobile",
+          port: { ...port, settings },
+        }),
+      { wrapper: I18nWrapper },
+    );
+
+    expect(result.current.rows.map(({ id }) => id).slice(4, 7)).toEqual([
+      "resetOnboardingState",
+      "skipOnboarding",
+      "analyticsConsole",
     ]);
   });
 
@@ -100,6 +130,16 @@ describe("useDebugSectionMenuViewModel", () => {
       "mockServerTransport",
     ]);
     expect(rowIdsOf("connectivity", { mockServerTransport: undefined })).toEqual([]);
+  });
+
+  it("lists the JS thread monitor row in Performance, before the startup tool, when the app has the monitor", () => {
+    expect(rowIdsOf("performance", { jsThreadMonitor: false }, "mobile")).toEqual([
+      "jsThreadMonitor",
+      "startupPerformance",
+    ]);
+    expect(rowIdsOf("performance", { jsThreadMonitor: undefined }, "mobile")).toEqual([
+      "startupPerformance",
+    ]);
   });
 
   it("goes back to the hub from the header", () => {

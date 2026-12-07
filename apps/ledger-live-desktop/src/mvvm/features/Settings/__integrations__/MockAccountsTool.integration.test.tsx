@@ -10,7 +10,8 @@ import { mockStocksResponse } from "@domain/api-aggregated-assets/mock/stocks";
 import { HttpResponse, http, server } from "tests/server";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 
-const TOOL_ROUTE = "/settings/developer/mock-accounts-qa";
+const TOOL_ROUTE = "/settings/debug/mockAccounts";
+const LEGACY_TOOL_ROUTE = "/settings/developer/mock-accounts-qa";
 const EXISTING_ACCOUNT = genAccount("existing", { currency: getCryptoCurrencyById("dogecoin") });
 
 const stockToken = (slug: string, ticker: string) => ({
@@ -79,7 +80,7 @@ function renderTool(initialRoute = TOOL_ROUTE, isNewSettingsEnabled = true) {
 }
 
 describe("Mock accounts tool", () => {
-  it("opens from Mock accounts of the Debug hub, and goes back to it", async () => {
+  it("opens from Generators and goes back to it", async () => {
     const { click, user } = renderTool("/settings/debug/generators");
 
     await click("settings-debug-entry-mockAccounts");
@@ -87,6 +88,23 @@ describe("Mock accounts tool", () => {
 
     await user.click(screen.getByLabelText("Back"));
     expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/generators");
+  });
+
+  it("redirects the legacy tool URL to the Debug page", () => {
+    renderTool(LEGACY_TOOL_ROUTE);
+    expect(screen.getByTestId("current-path")).toHaveTextContent(TOOL_ROUTE);
+    expect(screen.getByTestId("settings-debug-tool-mockAccounts")).toBeVisible();
+  });
+
+  it("opens from the legacy Developer page and returns there with Back", async () => {
+    const { clickRow, user } = renderTool("/settings/developer", false);
+
+    await clickRow("developer-mock-accounts");
+    expect(screen.getByTestId("current-path")).toHaveTextContent(LEGACY_TOOL_ROUTE);
+    expect(screen.getByTestId("settings-debug-mock-accounts-preset-empty")).toBeVisible();
+
+    await user.click(screen.getByLabelText("Back"));
+    expect(screen.getByTestId("current-path")).toHaveTextContent(/^\/settings\/developer$/);
   });
 
   it.each([
@@ -149,14 +167,15 @@ describe("Mock accounts tool", () => {
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
+});
 
-  it("is also behind Show on the legacy Developer page", async () => {
-    const { clickRow, confirm, currencyIds } = renderTool("/settings/developer", false);
+describe("Remove all accounts", () => {
+  it("removes every account from Mock accounts of the Debug hub once confirmed", async () => {
+    const { click, clickRow, currencyIds } = renderTool("/settings/debug/generators");
 
-    await clickRow("developer-mock-accounts");
-    await clickRow("settings-debug-mock-accounts-preset-empty");
-    await confirm();
+    await clickRow("settings-debug-remove-all-accounts");
+    await click("settings-debug-remove-all-accounts-confirm-remove");
 
-    expect(currencyIds()).toEqual(["ethereum"]);
+    expect(currencyIds()).toEqual([]);
   });
 });

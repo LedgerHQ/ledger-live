@@ -1,4 +1,10 @@
 {
+  "addAccount": {
+    "completion": {
+      "approve": "Approve on your device…",
+      "pending": "Completing accounts…"
+    }
+  },
   "calendar": {
     "today": "Today",
     "tomorrow": "Tomorrow",
@@ -2082,7 +2088,7 @@
       "title": "Tokens",
       "cta": "Add",
       "placeholder": "You can add tokens to your {{currencyName}} account.",
-      "link": "Learn more about XRP Ledger tokens",
+      "link": "Learn more about XRPL tokens",
       "seeTokens": "Show tokens ({{tokenCount}})",
       "hideTokens": "Hide tokens ({{tokenCount}})"
     }
@@ -2766,6 +2772,8 @@
       "zcashPrivateNotEnabled": "Private (shielded) receiving isn't enabled on this account yet. Enable it from the account page to get a private address.",
       "hederaTokenAssociation": "In order to receive HTS tokens, your account needs to be associated. If you did not already associate your account with the HTS token that you want to receive, start the token association flow.",
       "hederaTokenAssociationAction": "Associate token",
+      "xrpAddToken": "To receive a new XRPL token, add it to your account first.",
+      "xrpAddTokenAction": "Add token",
       "unverifiableAddress": "Your Ledger device can't display this address. Check it on the explorer before sharing it.",
       "learnMore": "Learn more"
     },
@@ -4340,7 +4348,6 @@
   },
   "xrp": {
     "addToken": {
-      "title": "Add token",
       "selectAsset": "Select asset",
       "noAssets": "No assets available",
       "review": {
@@ -4364,37 +4371,17 @@
       },
       "steps": {
         "token": {
-          "title": "Token",
-          "selectLabel": "Choose a token",
           "empty": "You've already added all assets available on XRPL for this account.",
-          "loadError": "The token list couldn't load.",
-          "info": "Adding a token sends a transaction that pays a network fee and reserves XRP while you hold the token. It appears in your transaction history."
+          "loadError": "The token list couldn't load."
         },
         "settings": {
-          "title": "Settings",
-          "limit": "Trust limit",
-          "max": "Max",
-          "limitInfo": "The trust limit is the most {{token}} your account accepts to hold. Turn on Max to use the highest limit the XRP Ledger allows.",
           "maximum": "Maximum"
         },
         "review": {
-          "title": "Review",
-          "token": "Token",
-          "issuer": "Issuer",
-          "issuerFee": "Issuer fee",
-          "issuerFeeTooltip": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred.",
-          "issuerFeeError": "Couldn't fetch issuer fee details.",
-          "notEnoughReserve": "You need at least {{minimumAmount}} available to add this token.",
-          "receive": "Receive"
-        },
-        "connectDevice": {
-          "title": "Device"
+          "issuerFeeTooltip": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred."
         },
         "confirmation": {
-          "title": "Confirmation",
           "success": {
-            "title": "Request to add {{token}} sent",
-            "text": "It applies once the network confirms the transaction.",
             "cta": "View details"
           },
           "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
@@ -4402,16 +4389,8 @@
       }
     },
     "tokenSettings": {
-      "title": "Token settings",
       "currentLimitZero": "Your limit is 0: you can't receive this token.",
-      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset.",
-      "steps": {
-        "confirmation": {
-          "success": {
-            "title": "Request to update {{token}} sent"
-          }
-        }
-      }
+      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset."
     },
     "manageAssets": {
       "cta": "Manage",
@@ -4463,37 +4442,10 @@
         "swap": "Go to swap"
       }
     },
-    "manageToken": {
-      "title": "Manage token",
-      "settings": {
-        "title": "Advanced settings",
-        "description": "Change the trust limit or rippling."
-      },
-      "remove": {
-        "description": "Close this trust line and get its XRP reserve back."
-      }
-    },
     "removeToken": {
-      "title": "Remove token",
       "pending": "Removal pending",
       "frozen": "This token is frozen",
-      "notAuthorized": "Your account isn't approved to send this token",
-      "steps": {
-        "review": {
-          "unlocked": "{{amount}} will be unlocked and available again.",
-          "info": "You won't be able to receive this token anymore. You can add it again later ({{amount}} will be locked again).",
-          "balanceLeft": "You still hold {{balance}}. Send your balance before removing this token.",
-          "send": "Send"
-        },
-        "connectDevice": {
-          "limitZero": "Your device will show a trust limit of 0. That's how the XRP Ledger removes a token."
-        },
-        "confirmation": {
-          "success": {
-            "title": "Request to remove {{token}} sent"
-          }
-        }
-      }
+      "notAuthorized": "Your account isn't approved to send this token"
     },
     "tokenAccount": {
       "trustLimit": "Trust limit",
@@ -4508,15 +4460,15 @@
     "rippling": {
       "label": "Rippling",
       "on": "On",
-      "off": "Off",
-      "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
+      "off": "Off"
     },
     "send": {
-      "issuerFee": "Issuer fee"
+      "issuerFee": "Issuer fee",
+      "issuerFeeTooltip": "A fee set by the asset's issuer, charged in this asset each time it's transferred"
     },
     "receive": {
       "addToken": "Add token",
-      "addTokenFirst": "To receive a new XRP Ledger token, add it to your account first.",
+      "addTokenFirst": "To receive a new XRPL token, add it to your account first.",
       "tokenNotHeld": "Your account no longer holds {{token}}. Add it again before receiving it."
     }
   },
@@ -5710,20 +5662,20 @@
     },
     "assetManagement": {
       "hideEmptyTokenAccounts": {
-        "title": "Hide empty token accounts",
-        "description": "Hide token accounts with zero balance."
+        "title": "Hide empty accounts",
+        "description": "Hide accounts with zero balance."
       },
       "filterTokenOperationsZeroAmount": {
-        "title": "Hide token transactions when value is 0",
-        "description": "Hiding token transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
+        "title": "Hide transactions if value is 0",
+        "description": "Hiding transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
       },
       "hiddenTokens": {
-        "title": "Hidden tokens",
-        "description": "You can hide tokens by going to the parent account then right-clicking on the token and selecting 'Hide token'.",
+        "title": "Hidden assets",
+        "description": "You can hide assets by going to the parent account then right-clicking on the asset and selecting 'Hide token'.",
         "manage": "Manage",
-        "sheetTitle": "Hidden tokens",
-        "sheetDescription": "Select a token to display it in Ledger Wallet",
-        "empty": "You have no hidden tokens.",
+        "sheetTitle": "Hidden assets",
+        "sheetDescription": "Remove an asset to display it in Ledger Wallet.",
+        "empty": "You have no hidden assets.",
         "showToken": "Show {{token}}"
       },
       "cryptoAssets": {
@@ -5751,7 +5703,7 @@
         "description": "Hide amounts for all balances. You can also access it from your top main navigation."
       },
       "appLock": {
-        "title": "App lock",
+        "title": "Password",
         "description": "Set a password to open the app."
       },
       "changePassword": {
@@ -5772,7 +5724,7 @@
       },
       "biometrics": {
         "description": "Use {{biometric}} to open the app.",
-        "disabledDescription": "To enable {{biometric}}, turn on \"App lock\".",
+        "disabledDescription": "To enable {{biometric}}, turn on \"Password\".",
         "kind": {
           "faceId": "Face ID",
           "touchId": "Touch ID",
@@ -5783,6 +5735,36 @@
         "title": "MEV protection",
         "description": "Enable for more reliable transactions on Ethereum.",
         "learnMore": "Learn more"
+      },
+      "passwordDialog": {
+        "inputLabel": "Enter password",
+        "reveal": "Show password",
+        "hide": "Hide password",
+        "current": {
+          "title": "Change password",
+          "description": "Enter your current password.",
+          "submit": "Continue"
+        },
+        "set": {
+          "title": "Enter password",
+          "description": "Data on your phone will be encrypted. If you lose this password, you'll need to restore your wallet.",
+          "submit": "Continue"
+        },
+        "confirm": {
+          "title": "Confirm password",
+          "description": "Data on your phone will be encrypted. If you lose this password, you'll need to restore your wallet.",
+          "submit": "Confirm"
+        },
+        "remove": {
+          "title": "Deactivate password",
+          "description": "Enter your password to deactivate it.",
+          "submit": "Continue"
+        },
+        "errors": {
+          "mismatch": "Passwords don't match",
+          "incorrectPassword": "Incorrect password",
+          "failed": "Something went wrong. Please try again."
+        }
       }
     },
     "privacy": {
@@ -5831,9 +5813,7 @@
       },
       "region": {
         "title": "Region",
-        "description": "Select the format of dates, times and numbers",
-        "dialogTitle": "Select your region",
-        "dialogDescription": "Choose region to update formats of dates, time and currencies"
+        "description": "Select the format of dates, times and numbers"
       },
       "currency": {
         "title": "Currency",
@@ -5981,6 +5961,25 @@
         "failed_one": "{{count}} account could not be loaded.",
         "failed_other": "{{count}} accounts could not be loaded."
       },
+      "resetOnboardingState": {
+        "title": "Reset onboarding state",
+        "description": "Sets the app as if the onboarding was never completed"
+      },
+      "skipOnboarding": {
+        "title": "Skip onboarding",
+        "description": "Sets the app as if the onboarding has been completed"
+      },
+      "removeAllAccounts": {
+        "title": "Remove all accounts",
+        "description": "Removes every account from the wallet.",
+        "button": "Remove",
+        "confirm": {
+          "title": "Remove all accounts?",
+          "description": "All accounts will be erased. There is no coming back from this.",
+          "confirm": "Remove",
+          "cancel": "Cancel"
+        }
+      },
       "recoverDeeplinks": {
         "title": "Ledger Recover deeplinks environment",
         "description": "Enable the production mode of the Legacy Recover Feature Flag to have access to prod deeplinks, in dev or staging builds (current env is \"{{environment}}\")",
@@ -5992,9 +5991,65 @@
         "launch": "Test lock screen",
         "assets": "Graphical assets"
       },
+      "jsThreadMonitor": {
+        "title": "JS thread monitor",
+        "description": "Toggle JS thread stall monitor overlay, showing thread responsiveness metrics."
+      },
+      "confirmRestoreSettings": "Restore all settings to their default values? This cannot be undone.",
+      "confirmForgetDevices": "Forget all seed devices? This cannot be undone.",
+      "restoreSettings": "Restore all settings to their default values",
+      "forgetDevices": "Forget all seed devices",
+      "extendedAccountSearch": {
+        "title": "Extended account search",
+        "description": "Scan for accounts with erroneous derivation paths. Please send potentially found assets to a regular account."
+      },
+      "forceProvider": {
+        "title": "My Ledger provider",
+        "description": "Changing the app provider in My Ledger may make it impossible to install or uninstall apps on your Ledger device."
+      },
+      "eip1559MinimumFeesGate": {
+        "title": "Deactivate EIP1559 minimum priority fee gate",
+        "description": "This will allow a transaction to be sent without any minimum priority fee expected. This may result in a transaction getting stuck in the mempool forever."
+      },
+      "eip1559PriorityFeeLowerGate": {
+        "title": "Custom priority fee gate",
+        "description": "Customize the percentage of our estimated minimal priority fee allowed for an advanced EIP1559 transaction"
+      },
+      "eip1559BaseFeeMultiplier": {
+        "title": "Custom multiplier for the base fee",
+        "description": "Customize the multiplier used for the base fee composing the maxFeePerGas of the EIP1559 transaction"
+      },
+      "networkLogs": {
+        "title": "Enable network logs",
+        "description": "Enable network logs in the console (error logs are always enabled)"
+      },
+      "stepper": {
+        "decrease": "Decrease",
+        "increase": "Increase"
+      },
       "mockServerTransport": {
         "title": "Mock server transport",
         "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."
+      },
+      "deviceOnboardingQa": {
+        "title": "Device onboarding (QA)",
+        "connect": "Connect",
+        "machineInputs": {
+          "offerSync": "Offer Ledger Sync",
+          "connectSeededDevice": "Connect a seeded device",
+          "connectUnseededDevice": "Connect an unseeded device"
+        },
+        "applyExits": {
+          "label": "Apply exits",
+          "hint": "Off: the exit is only shown. On: the exit is applied by the host."
+        },
+        "exit": {
+          "title": "Last exit",
+          "none": "No exit yet",
+          "reason": "Reason",
+          "model": "Model",
+          "session": "Session"
+        }
       },
       "postOnboarding": {
         "devices": {
@@ -6045,46 +6100,46 @@
         }
       },
       "mockAccounts": {
-        "description": "Generate mock accounts for testing purposes. These tools allow you to create test accounts with various currencies and configurations.",
+        "description": "Choose currencies or use a preset. Generating mock accounts replaces the accounts in this wallet.",
         "groups": {
           "custom": "Custom generation",
           "presets": "Presets"
         },
         "currencies": {
           "title": "Currencies",
-          "description": "Select currencies and add tokens",
+          "description": "Create one account per selected currency.",
           "placeholder": "Choose currencies...",
           "selectedCount_one": "{{count}} currency selected",
           "selectedCount_other": "{{count}} currencies selected"
         },
         "tokenIds": {
           "title": "Token IDs (optional)",
-          "description": "Comma-separated token IDs added to each generated account",
+          "description": "Separate token IDs with commas to include them in each account.",
           "placeholder": "token1, token2, token3",
           "generate_one": "Generate {{count}} account",
           "generate_other": "Generate {{count}} accounts"
         },
         "presets": {
           "random": {
-            "title": "Quick generation",
-            "description": "Generate {{accounts}} random accounts with random currencies",
+            "title": "Random currencies",
+            "description": "Create {{accounts}} accounts using randomly selected currencies.",
             "button_one": "Generate {{count}} account",
             "button_other": "Generate {{count}} accounts"
           },
           "empty": {
-            "title": "Empty generation",
-            "description": "Generate an empty account",
+            "title": "Empty account",
+            "description": "One Ethereum account with a zero balance and no transactions.",
             "button": "Generate empty account"
           },
           "stablecoins": {
-            "title": "Stablecoin preset",
-            "description": "Generate Ethereum, Arbitrum, Optimism, Base, Solana, Tron and Algorand accounts with top stablecoins (max 5 per network)",
+            "title": "Stablecoins",
+            "description": "Up to five stablecoins per network on Ethereum, Arbitrum, Optimism, Base, Solana, Tron and Algorand.",
             "button_one": "Generate {{count}} stablecoin account",
             "button_other": "Generate {{count}} stablecoin accounts"
           },
           "stocks": {
-            "title": "Stocks preset",
-            "description": "Generate accounts with the top tokenized stocks from DADA (category=stocks) as sub-accounts under their network",
+            "title": "Tokenized stocks",
+            "description": "One account per network, with its top tokenized stocks as subaccounts.",
             "button_one": "Generate {{count}} stock account",
             "button_other": "Generate {{count}} stock accounts",
             "loading": "Loading stock data…"
@@ -6151,7 +6206,6 @@
         "startTour": "Product and release tours",
         "lottie": "Lotties",
         "videos": "Videos",
-        "swiper": "Swiper",
         "queuedDrawers": "Successive drawers",
         "payContactSuccess": "Pay contact success",
         "sendSuccess": "Send success",
@@ -6163,6 +6217,7 @@
         "firmwareUpdate": "Firmware update",
         "installSetOfApps": "Install set of apps",
         "largeScreenUpsell": "Large-screen upsell",
+        "largeMover": "Large Mover",
         "customLockScreen": "Custom lock-screen",
         "postOnboarding": "Post-onboarding",
         "deviceSimulation": "Device simulation",
@@ -6174,6 +6229,7 @@
         "playground": "Playground",
         "moreFeatures": "More features",
         "featureFlags": "Feature flags",
+        "appToggles": "App toggles",
         "env": "Environment variables",
         "coinConfig": "Coin config",
         "moreConfiguration": "More configuration",
@@ -6188,8 +6244,7 @@
         "cameraPermission": "Camera permission",
         "startupPerformance": "Startup performance",
         "mockAccounts": "Generate mock accounts",
-        "mockAccountsByType": "Mock accounts by type",
-        "moreGenerators": "More mock tools"
+        "mockAccountsByType": "Mock accounts by type"
       }
     },
     "developer": {
@@ -8423,6 +8478,10 @@
       "title": "Sequence number error",
       "description": "Please close the window and try again later"
     },
+    "TonInvalidConfigError": {
+      "title": "TON is unavailable right now",
+      "description": "The app received an invalid TON configuration. Please retry later or contact Ledger Support."
+    },
     "TonCommentInvalid": {
       "title": "Comment must not exceed 120 characters without special characters"
     },
@@ -8639,7 +8698,7 @@
     },
     "XrpTransactionWouldFail": {
       "title": "This transaction would fail",
-      "description": "The XRP Ledger rejected it with {{code}}."
+      "description": "The XRPL rejected it with {{code}}."
     },
     "XrpUnsupportedIntent": {
       "title": "This transaction is not supported"
@@ -8690,7 +8749,7 @@
     },
     "XrpOptOutIncomplete": {
       "title": "This token can't be removed",
-      "description": "The XRP Ledger would keep it on your account, with its locked XRP."
+      "description": "The XRPL would keep it on your account, with its locked XRP."
     },
     "XrpReserveRelease": {
       "title": "{{amount}} locked for this token will be released.",
@@ -9135,13 +9194,13 @@
       "title": "We are experiencing an issue with our Bitcoin infrastructure. Please try again later."
     },
     "TonExcessFee": {
-      "title": "It constitutes a token transfer. You will pay 0.1 GRAM in fees, and any extra will be returned to you."
+      "title": "It constitutes a token transfer. You will pay {{amount}} GRAM in fees, and any extra will be returned to you."
     },
     "TonNotEnoughBalanceInParentAccount": {
-      "title": "Insufficient funds in main account (GRAM) to calculate fees. The minimum required balance is 0.1 GRAM."
+      "title": "Insufficient funds in main account (GRAM) to calculate fees. The minimum required balance is {{amount}} GRAM."
     },
     "TonMinimumRequired": {
-      "title": "Insufficient funds. The minimum required balance is 0.02 GRAM."
+      "title": "Insufficient funds. The minimum required balance is {{amount}} GRAM."
     },
     "AleoAmountRecordRequired": {
       "title": "Select a valid private record for the amount.",
@@ -11610,6 +11669,96 @@
       "earnBannerAction": "Go to Earn"
     }
   },
+  "osUpdates": {
+    "actions": {
+      "cancelOsUpdate": "Cancel OS update",
+      "close": "Close",
+      "finish": "Finish"
+    },
+    "closeConfirmation": {
+      "title": "OS update is in progress",
+      "description": "Your settings and apps may not be reinstalled properly if you cancel the update now.",
+      "continue": "Continue OS update",
+      "cancel": "Cancel OS update"
+    },
+    "whatsNew": {
+      "productName": "LedgerOS™",
+      "version": "Version {{version}}",
+      "banner": "Ensure your 24 words Secret Recovery Phrase is written down on the recovery Sheet and is available, as a precaution.",
+      "title": "What’s in this OS update?",
+      "releaseNotes": "See full release notes",
+      "start": "Start update"
+    },
+    "preparing": {
+      "title": "Preparing update..."
+    },
+    "progress": {
+      "updatingTitle": "Update {{index}}/{{count}}",
+      "restoringTitle": "Reinstalling your apps and settings...",
+      "updatingDescription": "Your {{productName}} will restart automatically and you will be asked to unlock it with your PIN during installation.\n\nStay on this screen until the update is complete.",
+      "whyUpdatesTitle": "Why {{count}} updates?",
+      "whyUpdatesDescription": "Your device needs an earlier version of Ledger OS before it can install the latest one. The next update follows right after this one.",
+      "restoringDescription": "Almost done. Your language, lock screen picture and apps are being reinstalled on your {{productName}}.",
+      "stayOnScreen": "Stay on this screen until the update is complete."
+    },
+    "applied": {
+      "title": "Your {{productName}} is now up to date",
+      "version": "OS version: {{version}}"
+    },
+    "restored": {
+      "title": "Apps and settings reinstalled on your {{productName}}",
+      "description": "Lock screen, Language and apps."
+    },
+    "restoreResult": {
+      "partial": "You didn't reinstall your apps and lock screen. Your crypto is safe. You can reinstall your apps and lock screen at any time.",
+      "outOfMemory": "Not enough storage available while reinstalling your apps and lock screen. Your crypto is safe. Reinstall your apps and lock screen at any time."
+    },
+    "continueOnDevice": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure Screen."
+    },
+    "unlockDevice": {
+      "title": "Unlock your {{productName}}"
+    },
+    "deviceDisconnected": {
+      "title": "Power on and unlock your {{productName}}"
+    },
+    "connectionTimedOut": {
+      "title": "Connection timed out",
+      "description": "Restart the update.",
+      "restart": "Restart OS update"
+    },
+    "unexpectedError": {
+      "title": "Something went wrong",
+      "description": "The OS update could not continue. Contact <supportLink>Ledger support</supportLink> if the problem persists."
+    },
+    "batteryTooLow": {
+      "title": "Plug in your {{productName}} to continue",
+      "description": "Installation will start when your {{productName}} is plugged in or charged at least 20%.",
+      "batteryLevel": "Battery level: {{percentage}}%",
+      "cancel": "Cancel OS update"
+    },
+    "backupSelection": {
+      "title": "Settings previously saved",
+      "description": "We found apps & settings saved during a previous update. Choose which one you want back on your {{productName}} after the update.",
+      "useExisting": "Use previous settings",
+      "createNew": "Keep current settings",
+      "lastSave": "Last save",
+      "lastSaveDate": "{{date}}, {{time}}"
+    },
+    "secureConnectionRefused": {
+      "title": "Cancel secure connection?",
+      "description": "Secure connection is mandatory to continue updating your {{productName}}.",
+      "retry": "Retry secure connection",
+      "cancel": "Cancel secure connection"
+    },
+    "installFirmwareRefused": {
+      "title": "OS update installation cancelled on {{productName}}",
+      "description": "If this was a mistake, restart the update.",
+      "restart": "Restart OS update",
+      "cancel": "Cancel OS update"
+    }
+  },
   "deviceIntentExecutor": {
     "genericStates": {
       "retryableDeviceLocked": {
@@ -12159,6 +12308,73 @@
     "withdrawTitle": "Withdraw",
     "currencies": "{{sendTicker}} → {{receiveTicker}}",
     "returnToPerps": "Return to Perps"
+  },
+  "stakePosition": {
+    "details": {
+      "title": "Earning {{currencyName}}",
+      "totalRewards": "Total rewards",
+      "currentBalance": "Current balance",
+      "sectionTitle": "Details",
+      "initialDeposit": "Initial deposit",
+      "apy": "Current APY",
+      "apyBadge": "{{apy}} {{type}}",
+      "status": "Transaction status",
+      "account": "Address",
+      "validator": "Validator"
+    },
+    "status": {
+      "active": "Active",
+      "activating": "Activating",
+      "deactivating": "Deactivating",
+      "inactive": "Deactivated"
+    },
+    "actions": {
+      "earnMore": "Earn more",
+      "deactivate": "Deactivate",
+      "withdraw": "Withdraw"
+    },
+    "notice": {
+      "deactivating": "Deactivation in progress. You can withdraw your {{ticker}} once it is complete.",
+      "missingAuthority": "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
+      "updating": "This position is updating. Some details may be out of date."
+    },
+    "confirm": {
+      "deactivate": {
+        "title": "Deactivate your {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be deactivated. Once deactivated, you will be able to withdraw your funds. It may take a few days to complete deactivation.",
+        "cta": "Deactivate"
+      },
+      "withdraw": {
+        "title": "Withdraw {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be withdrawn to your {{account}} account. This may take a few minutes.",
+        "cta": "Withdraw all"
+      }
+    },
+    "result": {
+      "successTitle": "Transaction signed",
+      "deactivateDescription": "Deactivation can take a few days. You can withdraw your {{ticker}} once it is complete.",
+      "withdrawDescription": "You'll receive your {{ticker}} soon.",
+      "viewTransaction": "View transaction",
+      "failureTitle": "Transaction failed",
+      "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again.",
+      "retry": "Try again"
+    },
+    "unavailable": {
+      "loading": "Loading your position...",
+      "notFoundTitle": "Position not available",
+      "notFoundDescription": "We can't show this position yet. Recent changes can take a few minutes to appear.",
+      "errorTitle": "We couldn't load this position",
+      "errorDescription": "Check your connection and try again.",
+      "retry": "Try again",
+      "close": "Close"
+    },
+    "signature": {
+      "processingTitle": {
+        "deactivate": "Deactivate transaction in progress",
+        "withdraw": "Withdraw transaction in progress"
+      },
+      "processing": "This can take a few minutes."
+    }
   },
   "accountAnalytics": {
     "assets": "Asset filter",

@@ -24,14 +24,12 @@ export function useDebugHubViewModel({
   const isSearching = query.trim().length > 0;
   const visibleSections = getVisibleSections(platform);
   const searchRows = searchDebug(query, platform, {
-    sectionTitle,
     entryTitle: ({ id }) => entryTitle(id),
     settingsRows,
   }).flatMap(hit =>
     toSearchRows(hit, {
       sectionTitle,
       entryTitle,
-      categoryLabel: search.category,
       destructiveLabel: destructive,
       settingsRows,
       openNode,

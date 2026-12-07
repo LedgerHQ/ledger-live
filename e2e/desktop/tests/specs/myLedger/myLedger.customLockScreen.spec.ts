@@ -8,7 +8,6 @@ const LOCK_SCREEN_IMAGE = path.resolve(__dirname, "custom-lock-screen.png");
 // isCustomLockScreenSupported is limited to Stax, Flex and Nano Gen5.
 test.describe("My Ledger — custom lock screen", () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     teamOwner: Team.MY_LEDGER_ONBOARDING,
   });
 

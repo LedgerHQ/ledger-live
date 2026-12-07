@@ -8,6 +8,8 @@ export type SettingsRowSelectOption = Readonly<{
   description?: string;
   /** Shorter text the closed select shows instead of `label`, e.g. a currency ticker. */
   shortLabel?: string;
+  /** Visual before the option, in the list and on the closed select, e.g. a crypto icon. */
+  leading?: ReactNode;
 }>;
 
 export type SettingsRowSegment = Readonly<{ value: string; label: string }>;
@@ -57,6 +59,8 @@ export type SettingsRowTrailing =
       value: number;
       min: number;
       max: number;
+      /** What the buttons add or remove. Defaults to 1; a decimal step lets the field take decimals. */
+      step?: number;
       onValueChange: (value: number) => void;
       decrementLabel: string;
       incrementLabel: string;
@@ -68,7 +72,12 @@ export type SettingsRowTrailing =
       value: string;
       placeholder: string;
       onValueChange: (value: string) => void;
-      submit: Readonly<{ label: string; onSelect: () => void; disabled?: boolean }>;
+      submit: Readonly<{
+        label: string;
+        onSelect: () => void;
+        disabled?: boolean;
+        appearance?: SettingsRowAction["appearance"];
+      }>;
     }>
   | Readonly<{
       type: "segmented";
@@ -109,6 +118,8 @@ export type SettingsRowProps = Readonly<{
   icon?: ReactNode;
   trailing?: SettingsRowTrailing;
   field?: SettingsRowField;
+  /** Mobile only: `compact` for a short row with a title alone. Defaults to `expanded`. */
+  density?: "expanded" | "compact";
   /** Selects the whole row when its trailing does not handle the selection itself. */
   onSelect?: () => void;
   /** Lets the app hide the row through HiddenSettingsProvider. */
