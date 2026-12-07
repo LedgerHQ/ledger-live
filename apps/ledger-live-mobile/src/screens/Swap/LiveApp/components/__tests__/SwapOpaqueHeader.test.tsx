@@ -20,6 +20,14 @@ describe("SwapOpaqueHeader", () => {
     expect(onBackPress).toHaveBeenCalledTimes(1);
   });
 
+  it("should inset the header by 4px so the 12px-padded back icon lines up with the 16px page edge", () => {
+    const { getByTestId } = render(
+      <SwapOpaqueHeader onBackPress={jest.fn()} titleKey="transfer.swap2.quotesList.title" />,
+    );
+
+    expect(getByTestId("swap-topbar-opaque")).toHaveStyle({ paddingHorizontal: 4 });
+  });
+
   it("should render close button and hide back button when requested", async () => {
     const onBackPress = jest.fn();
     const onClosePress = jest.fn();

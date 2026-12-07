@@ -43,7 +43,7 @@ export function SwapOpaqueHeader({
   );
 
   return (
-    <Box style={containerStyle}>
+    <Box style={containerStyle} testID="swap-topbar-opaque">
       <Box lx={rowLx}>
         {showBackButton ? (
           <IconButton
@@ -88,7 +88,7 @@ const rowLx: LumenViewStyle = {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 4,
     paddingBottom: 12,
     height: TOP_BAR_CONTENT_HEIGHT,
   },
