@@ -30,6 +30,7 @@ const ACCOUNT_ACCESS = {
   applicationPath: "m/0'/16'/0'",
 };
 const RELAY_CLOSED = "Enrollment relay closed before completion was acknowledged.";
+const HOST_CLOSED = "This enrollment host session has been closed.";
 // wallet-cli refuses to read agent key files on Windows.
 const isPosix = process.platform !== "win32";
 
@@ -199,9 +200,11 @@ describe("agent-intent recover (CLI)", () => {
       expect(exitCode, stderr).toBe(0);
       expect(stdout).toContain("https://app.agents.ledger-test.com/");
       expect(stdout).toMatch(/Public key fingerprint: \S+/);
-      expect(stdout).toContain("keeps its existing key and Ledger Sync access while recovering");
       expect(stdout).toContain(
-        'Agent Intent profile "bot" recovered. Trustchain ID: tc-1 (existing Ledger Sync access preserved)',
+        "keeps its existing key while recovering; account access is unchanged",
+      );
+      expect(stdout).toContain(
+        'Agent Intent profile "bot" recovered. Trustchain ID: tc-1 (account access unchanged)',
       );
       if (warning) expect(stderr).toMatch(warning);
       else expect(stderr).not.toContain("unencrypted");
@@ -272,7 +275,7 @@ describe("agent-intent recover (CLI)", () => {
 
     expect(exitCode).toBe(1);
     expect(lines.at(-1).error.message).toBe(
-      `Recovery did not complete (${RELAY_CLOSED}). Profile "bot" keeps its previous enrollment — ` +
+      `Recovery did not complete (${HOST_CLOSED}). Profile "bot" keeps its previous enrollment — ` +
         "run `agent-intent recover` again to retry.",
     );
     expect(storedProfile()).toMatchObject({ trustchainId: "tc-1", accountAccess: ACCOUNT_ACCESS });
@@ -285,7 +288,7 @@ describe("agent-intent recover (CLI)", () => {
     const { lines, exitCode } = await recoverJson();
 
     expect(exitCode).toBe(1);
-    expect(lines[1].error.message).toContain(`Recovery did not complete (${RELAY_CLOSED})`);
+    expect(lines[1].error.message).toContain(`Recovery did not complete (${HOST_CLOSED})`);
     expect(storedProfile()?.trustchainId).toBe("tc-1");
     expect(storedProfile()?.pendingRecovery).toBeUndefined();
   });

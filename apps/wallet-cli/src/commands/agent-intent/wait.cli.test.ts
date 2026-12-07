@@ -142,7 +142,16 @@ describe("agent-intent wait (CLI)", () => {
   });
 
   it("reports enrolled with the same envelope as enroll, exit 0", async () => {
-    saveProfile({ trustchainId: "tc-1", keyStore: "plaintext-file" });
+    saveProfile({
+      trustchainId: "tc-1",
+      keyStore: "plaintext-file",
+      accountAccess: {
+        mode: "direct-app16-key-reader",
+        environment: "staging",
+        trustchainId: "app16-root",
+        applicationPath: "m/0'/16'/0'",
+      },
+    });
 
     const { json, exitCode } = await waitJson();
 
@@ -157,6 +166,16 @@ describe("agent-intent wait (CLI)", () => {
       enrolled: true,
     });
     expect(sleeps).toEqual([]);
+  });
+
+  it("omits the access environment for a profile enrolled without account access", async () => {
+    saveProfile({ trustchainId: "tc-1", accountAccess: undefined });
+
+    const { json, exitCode } = await waitJson();
+
+    expect(exitCode).toBe(0);
+    expect(json).toMatchObject({ enrolled: true, trustchainId: "tc-1" });
+    expect(json).not.toHaveProperty("accountAccessEnvironment");
   });
 
   it("reports a profile with a recovery in flight as enrolled", async () => {

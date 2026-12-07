@@ -201,13 +201,31 @@ describe("agent-intent sync (CLI)", () => {
   });
 
   it("rejects a profile without Ledger Sync access yet, before reading the agent key", async () => {
-    editProfile({ accountAccess: undefined });
+    editProfile({ trustchainId: undefined, accountAccess: undefined });
     fixture.keychain.readError = new Error("the agent key was read");
 
     const { json, exitCode } = await syncJson();
 
     expect(exitCode).toBe(1);
     expect(json.error.message).toMatch(/has no Ledger Sync access yet/);
+    expect(ledgerSync.environments).toEqual([]);
+  });
+
+  it("rejects a profile enrolled without Ledger Sync account access, offering send --from first", async () => {
+    editProfile({ accountAccess: undefined });
+    fixture.keychain.readError = new Error("the agent key was read");
+
+    const { json, exitCode } = await syncJson();
+
+    expect(exitCode).toBe(1);
+    const { message } = json.error as { message: string };
+    expect(message).toMatch(
+      /was enrolled without Ledger Sync account access, so it has no accounts to import/,
+    );
+    expect(message.indexOf("send --from <address>")).toBeGreaterThan(-1);
+    expect(message.indexOf("send --from <address>")).toBeLessThan(
+      message.indexOf("enroll a new profile"),
+    );
     expect(ledgerSync.environments).toEqual([]);
   });
 

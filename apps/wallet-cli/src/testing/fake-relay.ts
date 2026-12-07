@@ -68,6 +68,7 @@ export class FakeRelay {
   readonly messages: string[] = [];
   /** The CLI's message the relay drops every connection on, failing its send. */
   dropOnHostMessage: string | undefined;
+  #channelHost: AgentEnrollmentChannelHost | undefined;
   #host: RelaySocket | undefined;
   readonly #users: RelaySocket[] = [];
   #script: RelayUserScript | undefined;
@@ -94,6 +95,7 @@ export class FakeRelay {
         return this.#host;
       },
     });
+    this.#channelHost = host;
     return {
       binding: host.binding,
       close: () => host.close(),
@@ -124,28 +126,35 @@ export class FakeRelay {
     return candidate.deliver(completion).finally(() => candidate.close());
   }
 
-  /** The relay closes every connection, the CLI's and the web app's. */
+  /** Closes the host session and every socket, ending the CLI's wait without an approval. */
   dropConnection(): void {
+    this.#dropSockets();
+    this.#channelHost?.close();
+  }
+
+  #dropSockets(): void {
     this.#host?.close();
     for (const user of this.#users) user.close();
   }
 
   /** A completion of this enrollment, for the agent key the request names. */
   enrollmentCompletion(
-    accountAccess: Partial<AgentEnrollmentCompletionV2["accountAccess"]> = {},
+    accountAccess: Partial<AgentEnrollmentCompletionV2["accountAccess"]> | null = {},
     trustchainId = "app18-root",
   ): string {
     const request = this.#requireRequest();
     return serializeAgentEnrollmentCompletion({
       agentPubkey: request.publicKey,
       trustchainId,
-      accountAccess: {
-        mode: "direct-app16-key-reader",
-        environment: request.channel.environment,
-        trustchainId: "app16-root",
-        applicationPath: "m/0'/16'/0'",
-        ...accountAccess,
-      },
+      ...(accountAccess !== null && {
+        accountAccess: {
+          mode: "direct-app16-key-reader",
+          environment: request.channel.environment,
+          trustchainId: "app16-root",
+          applicationPath: "m/0'/16'/0'",
+          ...accountAccess,
+        },
+      }),
     });
   }
 
@@ -180,7 +189,7 @@ export class FakeRelay {
     const { message } = JSON.parse(data) as { message: string };
     this.messages.push(`${from.side}:${message}`);
     if (from.side === "host" && message === this.dropOnHostMessage) {
-      this.dropConnection();
+      this.#dropSockets();
       throw new Error("The relay connection was lost.");
     }
     const hostPeers = this.#host ? [this.#host] : [];

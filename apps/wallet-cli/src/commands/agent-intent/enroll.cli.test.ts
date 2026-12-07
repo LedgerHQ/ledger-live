@@ -49,6 +49,7 @@ import { withOwnSigint } from "../../testing/sigint";
 import { cliStateDirIn, pointStateHomeAt, stateHomeEnv } from "../../testing/state-home";
 
 const RELAY_CLOSED = "Enrollment relay closed before completion was acknowledged.";
+const HOST_CLOSED = "This enrollment host session has been closed.";
 // Windows has no 0600 modes to check, and wallet-cli refuses to read agent key files there.
 const isPosix = process.platform !== "win32";
 const STAYS_PENDING =
@@ -447,12 +448,30 @@ describe("agent-intent enroll (CLI)", () => {
 
       expect(exitCode).toBe(1);
       expect(lines[1].error.message).toBe(
-        `Enrollment did not complete (${RELAY_CLOSED}). ${STAYS_PENDING}`,
+        `Enrollment did not complete (${HOST_CLOSED}). ${STAYS_PENDING}`,
       );
       expect(storedProfile()).toMatchObject({ profileId: "bot" });
       expect(storedProfile()?.trustchainId).toBeUndefined();
       expect(storedProfile()?.accountAccess).toBeUndefined();
     });
+  });
+
+  it("persists a version-1 completion without account access and reports none in json mode", async () => {
+    relay.onceWaiting(fake => fake.approve(fake.enrollmentCompletion(null)));
+
+    const { lines, exitCode, stderr } = await enrollJson();
+    await relay.settled();
+
+    expect(exitCode, stderr).toBe(0);
+    expect(storedProfile()).toMatchObject({ profileId: "bot", trustchainId: "app18-root" });
+    expect(storedProfile()).not.toHaveProperty("accountAccess");
+    expect(ledgerSync.environments).toEqual([]);
+    expect(lines[1]).toMatchObject({
+      status: "success",
+      trustchainId: "app18-root",
+      enrolled: true,
+    });
+    expect(lines[1]).not.toHaveProperty("accountAccessEnvironment");
   });
 
   it("leaves the profile pending when the link expires unanswered", async () => {
@@ -471,7 +490,7 @@ describe("agent-intent enroll (CLI)", () => {
     const { lines } = await enrollJson();
 
     expect(lines[1].error.message).toBe(
-      `Enrollment did not complete (${RELAY_CLOSED}). ${STAYS_PENDING}`,
+      `Enrollment did not complete (${HOST_CLOSED}). ${STAYS_PENDING}`,
     );
     expect(storedProfile()).toMatchObject({ profileId: "bot" });
   });
