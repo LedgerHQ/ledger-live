@@ -1,5 +1,11 @@
 # ledger-live-desktop
 
+## 4.32.0-next.1
+
+### Minor Changes
+
+- [`bf4519b`](https://github.com/LedgerHQ/ledger-live/commit/bf4519b446928b505007589739ce734a813f8397) - Add release notes for Ledger Wallet Desktop 4.32.0.
+
 ## 4.32.0-next.0
 
 ### Minor Changes
