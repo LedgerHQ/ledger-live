@@ -83,7 +83,7 @@ runs:
     # Not uploaded: the setup-android-avd jobs that hold R2 write credentials do that.
     - name: Create the AVD (not on the image nor in R2)
       if: steps.preinstalled.outputs.found != 'true' && steps.download.outcome != 'success' && inputs.create_if_missing == 'true'
-      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@ci-test/hashes-and-avd-scripts
 
     - name: Report the AVD in use
       id: report

@@ -163,7 +163,7 @@ runs:
 
     - name: Load AVD configuration
       id: avd-config
-      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+      uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@ci-test/hashes-and-avd-scripts
       with:
         config_only: "true"
 

@@ -367,7 +367,7 @@ jobs:
 
       - name: Compute the build hashes
         id: hashes
-        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-hashes@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-hashes@ci-test/hashes-and-avd-scripts
         with:
           js_bundle_hash_ios: ${{ inputs.js_bundle_hash_ios }}
           js_bundle_hash_android: ${{ inputs.js_bundle_hash_android }}
@@ -376,7 +376,7 @@ jobs:
 
       - name: Plan the builds and shards
         id: plan
-        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-plan@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-plan@ci-test/hashes-and-avd-scripts
         with:
           ref: ${{ inputs.ref || github.ref_name }}
           event_name: ${{ inputs.ci_smoke && 'workflow_call' || github.event_name }}
@@ -503,7 +503,7 @@ jobs:
     steps:
       # Same version determine-builds loaded the configuration from, so the AVD matches its key.
       - name: Setup Android AVDs
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@ci-test/hashes-and-avd-scripts
         with:
           r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
           r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -868,7 +868,7 @@ jobs:
           persist-credentials: false
 
       - name: Load AVD configuration
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@ci-test/hashes-and-avd-scripts
         with:
           config_only: "true"
 
@@ -954,7 +954,7 @@ jobs:
 
       - name: Prepare the AVD
         timeout-minutes: 10
-        uses: LedgerHQ/ledger-live/tools/actions/composites/prepare-android-avd@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/prepare-android-avd@ci-test/hashes-and-avd-scripts
         with:
           cache_key: ${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).avd_cache_key }}
           r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
