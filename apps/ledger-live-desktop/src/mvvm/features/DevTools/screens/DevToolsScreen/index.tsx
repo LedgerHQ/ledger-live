@@ -38,7 +38,7 @@ function DevToolsScreenContent({ onClose: onCloseOverride }: Props) {
   return (
     <div
       style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}
-      className="rounded-md overflow-hidden"
+      className="rounded-md overflow-hidden pb-32"
     >
       <DevTools
         key={initialToolId}
