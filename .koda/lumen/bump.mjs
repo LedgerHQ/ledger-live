@@ -2,8 +2,8 @@
  * Moves every Lumen dependency and pnpm catalog entry to its newest stable version, keeping `^`/`~`
  * and the file formatting. Skips peerDependencies and never downgrades.
  * A package is held back while its Lumen peers do not match the versions chosen, which happens
- * when a release is only partly published. A held-back package is pinned exactly, so the install
- * cannot pick the newer release again.
+ * when a release is only partly published. A held-back package is pinned exactly, even at its
+ * declared version, so a fresh install cannot pick the newer release.
  */
 import { execSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -121,11 +121,14 @@ const resolveTargets = options => {
   return new Map();
 };
 
-/** The spec moved to its resolved target when that is newer, logged; the spec unchanged otherwise. */
+/** The spec moved to its resolved target when newer, or pinned when held; the spec unchanged otherwise. */
 const bump = (file, name, spec) => {
   const match = spec.match(VERSION);
   const target = targets.get(name);
-  if (!match || !target || !isNewer(target, spec.slice(match[1].length))) return spec;
+  if (!match || !target) return spec;
+  const current = spec.slice(match[1].length);
+  const pin = held.has(name) && match[1] !== "" && current === target;
+  if (!pin && !isNewer(target, current)) return spec;
   const next = (held.has(name) ? "" : match[1]) + target;
   changes.push(`${file} ${name} ${spec} -> ${next}`);
   return next;

@@ -110,12 +110,13 @@ const stampCommand = `${versionsCommand} | cksum | cut -d' ' -f1 | tr -d '\\n'`;
 /**
  * Exit code 0 when the branch differs from the open PR, or from the base branch when there is none,
  * or when the open PR's body lacks the stamp: a run cut off after its push must still update the body.
+ * A failed PR lookup also counts as changed, so a GitHub error is never reported as up to date.
  */
 const checkChangesTask = task("check-changes")
   .runs(
     `branch=$(git branch --show-current)
 [ -n "$(git diff --name-only "origin/$branch" 2>/dev/null || git diff --name-only HEAD)" ] && exit 0
-body=$(gh pr view "$branch" --json body --jq .body 2>/dev/null) || exit 1
+body=$(gh pr view "$branch" --json body --jq .body 2>/dev/null) || exit 0
 printf %s "$body" | grep -q "lumen-upgrade: $(${stampCommand})" && exit 1
 exit 0`,
   )
