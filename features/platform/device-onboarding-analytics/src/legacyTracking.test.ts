@@ -24,7 +24,7 @@ describe("trackLegacyFallback", () => {
       sourceFlow: "onboarding",
       deviceType: "nanoS",
       "onboarding type": "seeded device",
-      deviceVersion: "2.1.0",
+      onboardingDeviceVersion: "2.1.0",
       onboarded_on_entry: "yes",
     });
   });

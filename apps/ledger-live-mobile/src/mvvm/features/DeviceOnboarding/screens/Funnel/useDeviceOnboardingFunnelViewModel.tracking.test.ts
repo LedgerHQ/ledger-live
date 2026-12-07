@@ -295,7 +295,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       );
 
       expect(events()).toEqual(sent);
-      const leftForLegacy = sent.includes("onboarding_legacy_fallback");
+      const leftForLegacy = (sent as readonly string[]).includes("onboarding_legacy_fallback");
       expect(exit ?? null).toEqual(
         sent.length && !leftForLegacy ? expect.objectContaining({ deviceType: "stax" }) : null,
       );

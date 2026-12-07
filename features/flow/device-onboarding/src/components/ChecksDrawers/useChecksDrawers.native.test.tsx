@@ -101,7 +101,7 @@ describe("useChecksErrorDrawers", () => {
     const { result } = renderHook(
       () =>
         useChecksErrorDrawers(
-          errorInput({ error: { kind: "unknown" }, funnelProps, onSkipFirmwareCheck: jest.fn() }),
+          errorInput({ error: { kind: "unknown", fromFirmwareCheck: true }, funnelProps }),
         ),
       { wrapper: FlowWrapper },
     );

@@ -23,7 +23,7 @@ export type FirmwareOffer = Readonly<{
 /** The firmware the device runs and the one it is offered. A value that is not known is left out. */
 export function firmwareOfferProps(offer: FirmwareOffer): DeviceStartProps {
   return onlyKnown({
-    deviceVersion: offer.currentVersion,
+    onboardingDeviceVersion: offer.currentVersion,
     available_firmware_version: offer.availableVersion,
     mcu_update_required: yesNoOrNull(offer.mcuUpdateRequired),
   });
@@ -45,7 +45,7 @@ export function toDeviceStartProps(context: DeviceOnboardingContext): DeviceStar
   return {
     ...contextFirmwareOfferProps(context),
     ...onlyKnown({
-      is_onboarded: yesNoOrNull(context.isOnboarded),
+      is_onboarded: context.onboardedOnEntry === null ? null : yesNoOrNull(context.isOnboarded),
       onboarded_on_entry: yesNoOrNull(context.onboardedOnEntry),
       device_in_recovery_mode: yesNoOrNull(device?.isInRecoveryMode),
       device_manager_allowed: yesNoOrNull(device?.managerAllowed),

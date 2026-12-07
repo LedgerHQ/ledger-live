@@ -1,5 +1,5 @@
 import { asChecksState, isFirmwareCheckFailed } from "@features/platform-device-onboarding";
-import type { ChecksScreenState, GenuineErrorKind } from "../types";
+import type { ChecksError, ChecksScreenState, GenuineErrorKind } from "../types";
 
 const genuineErrorKinds = {
   GENUINE_CHECK_REFUSED: "declined",
@@ -16,9 +16,9 @@ export function toGenuineError(kind: string | null): { kind: GenuineErrorKind } 
 export function toChecksError(
   rawMachineState: string | null,
   genuineFailureKind: string | null,
-): { kind: GenuineErrorKind } | null {
+): ChecksError | null {
   const machineState = asChecksState(rawMachineState);
-  if (isFirmwareCheckFailed(machineState)) return { kind: "unknown" };
+  if (isFirmwareCheckFailed(machineState)) return { kind: "unknown", fromFirmwareCheck: true };
   if (machineState === "checks.genuineFailed" || machineState === "checks.notGenuineSupport") {
     return toGenuineError(genuineFailureKind);
   }

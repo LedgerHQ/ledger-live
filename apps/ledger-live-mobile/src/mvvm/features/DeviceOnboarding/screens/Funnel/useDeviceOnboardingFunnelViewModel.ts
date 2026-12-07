@@ -201,7 +201,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const onLeave = useCallback(
     (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
       allowLeave.current = true;
-      if (reason === "userQuit") trackUnseededAbort(reason);
+      if (reason !== "completed" && reason !== "offerLedgerSync") trackUnseededAbort(reason);
       return trackExit(reason, context);
     },
     [allowLeave, trackExit, trackUnseededAbort],
@@ -322,6 +322,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     ),
     device: onboarding.liveDevice,
     funnelProps: unseededFunnel?.props ?? null,
+    offerProps,
     connectionError: onboarding.error,
     suspendSheets,
     reconnect: reconnectToLiveDevice,

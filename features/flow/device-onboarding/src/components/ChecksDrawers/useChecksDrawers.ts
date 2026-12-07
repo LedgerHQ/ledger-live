@@ -13,6 +13,7 @@ import {
 } from "@features/platform-device-onboarding-analytics";
 import type {
   ChecksScreenState,
+  ChecksError,
   GenuineErrorKind,
   OnboardingDevice,
   UpdateStep,
@@ -91,7 +92,7 @@ type OfferedUpdate = { current: string; available: string };
 type ChecksErrorDrawersInput = Readonly<{
   device: OnboardingDevice;
   state: ChecksScreenState | null;
-  error: { kind: GenuineErrorKind } | null;
+  error: ChecksError | null;
   onRetry: () => void;
   onCloseSheet: () => void;
   onErrorCancel: () => void;
@@ -386,7 +387,7 @@ export function useChecksErrorDrawers({
       tracking: errorDrawerTracking(
         errorDrawerKind,
         funnelProps,
-        onSkipFirmwareCheck !== undefined,
+        error?.fromFirmwareCheck === true,
       ),
       productName,
       onRetry: retry,

@@ -61,7 +61,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
   it.each([
     ["checks.genuineFailed", "GENUINE_CHECK_FAILED", { kind: "unknown" }],
     ["checks.notGenuineSupport", "DEVICE_NOT_GENUINE", { kind: "notGenuine" }],
-    ["checks.firmwareCheckFailed", null, { kind: "unknown" }],
+    ["checks.firmwareCheckFailed", null, { kind: "unknown", fromFirmwareCheck: true }],
   ])("should surface the stopped check in %s", (state, genuineFailureKind, error) => {
     useSession.mockReturnValue(
       session({

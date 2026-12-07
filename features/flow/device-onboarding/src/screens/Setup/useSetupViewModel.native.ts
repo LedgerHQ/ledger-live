@@ -5,7 +5,7 @@ import {
   trackOnboardingClick,
   trackOnboardingPage,
   type FunnelProps,
-  firmwareOfferProps,
+  type TrackingProps,
 } from "@features/platform-device-onboarding-analytics";
 import { trackUpdateOfferEvent } from "../../logic/updateOfferTracking";
 import {
@@ -26,6 +26,7 @@ export function useSetupViewModel({
   connection = null,
   firmwareDeclined = false,
   funnelProps = null,
+  offerProps = {},
   hasExperimentalHeader = false,
   onOpenExperimentalSettings,
 }: SetupScreenProps): SetupViewProps {
@@ -65,7 +66,12 @@ export function useSetupViewModel({
     suspendSheets,
     updateAfterSetup: stage.kind === "osCheck",
   });
-  useUnsupportedUpdatePage(unsupportedUpdate.isOpen, unsupportedUpdate.isUsbRequired, funnelProps);
+  useUnsupportedUpdatePage(
+    unsupportedUpdate.isOpen,
+    unsupportedUpdate.isUsbRequired,
+    funnelProps,
+    offerProps,
+  );
 
   return {
     infoCard: stage.infoCard,
@@ -80,15 +86,7 @@ export function useSetupViewModel({
       onSkip: () => checks?.onDeclineUpdate(),
       ...(funnelProps
         ? {
-            onTrack: event =>
-              trackUpdateOfferEvent(
-                event,
-                funnelProps,
-                firmwareOfferProps({
-                  currentVersion: offeredUpdate?.current ?? null,
-                  availableVersion: offeredUpdate?.available ?? null,
-                }),
-              ),
+            onTrack: event => trackUpdateOfferEvent(event, funnelProps, offerProps),
           }
         : {}),
     },
@@ -133,11 +131,13 @@ function useUnsupportedUpdatePage(
   isOpen: boolean,
   isUsbRequired: boolean,
   funnelProps: FunnelProps | null,
+  offerProps: TrackingProps,
 ) {
   useEffect(() => {
     if (!isOpen || !funnelProps) return;
     trackOnboardingPage(onboardingPages.osUpdateUnsupported, funnelProps, {
+      ...offerProps,
       reason: isUsbRequired ? "usb_required" : "not_eligible",
     });
-  }, [isOpen, isUsbRequired, funnelProps]);
+  }, [isOpen, isUsbRequired, funnelProps, offerProps]);
 }

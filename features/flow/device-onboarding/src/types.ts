@@ -5,6 +5,9 @@ export type TrackedScreen = Readonly<{ key: string; tracking: ScreenTracking }>;
 
 export type GenuineErrorKind = "declined" | "notGenuine" | "provider" | "network" | "unknown";
 
+/** `fromFirmwareCheck`: the OS version check failed, not the genuine check. */
+export type ChecksError = { kind: GenuineErrorKind; fromFirmwareCheck?: boolean };
+
 export type ChecksScreenState =
   | "synchronizing"
   | "idle"

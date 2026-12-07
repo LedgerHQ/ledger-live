@@ -1,5 +1,5 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
+import type { FunnelProps, TrackingProps } from "@features/platform-device-onboarding-analytics";
 import type { HostOnboardingEvent } from "@features/platform-device-onboarding";
 import {
   doneState,
@@ -47,6 +47,7 @@ export type UnseededFunnelInput = {
   device: Device | null;
   /** Set for a tracked unseeded funnel: the setup screen sends its sheet events with these. */
   funnelProps?: FunnelProps | null;
+  offerProps?: TrackingProps;
   connectionError: string | null;
   suspendSheets: boolean;
   reconnect: () => void;
@@ -108,6 +109,7 @@ export function useUnseededFunnelViewModel(input: UnseededFunnelInput): Unseeded
       firmwareDeclined: input.firmwareDeclined,
       checks: toSetupChecks(input, machineState, osCheck),
       funnelProps: input.funnelProps ?? null,
+      offerProps: input.offerProps ?? {},
       onQuit: input.onQuit,
     },
   };

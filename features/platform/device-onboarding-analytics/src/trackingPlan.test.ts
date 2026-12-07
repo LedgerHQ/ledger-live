@@ -57,7 +57,7 @@ function sentPlan(): string[] {
 }
 
 const allDeviceProps = {
-  deviceVersion: "1.4.0",
+  onboardingDeviceVersion: "1.4.0",
   is_onboarded: "no",
   onboarded_on_entry: "no",
   device_in_recovery_mode: "no",
@@ -150,7 +150,7 @@ describe("onboarding tracking plan", () => {
     expect(sentPlan()).toEqual([
       `Page Genuine Check | ${shared}`,
       `button_clicked "Continue" | button, deviceType, onboarding type, seedConfiguration, source, sourceFlow`,
-      `onboarding_started | available_firmware_version, deviceType, deviceVersion, device_in_recovery_mode, device_manager_allowed, device_onboarding_step, firmware_check, is_onboarded, ledger_sync_eligibility, onboarded_on_entry, onboarding type, recovery_key_status, returning_from_firmware_update, seedConfiguration, setup_step, source, sourceFlow, update_after_setup`,
+      `onboarding_started | available_firmware_version, deviceType, device_in_recovery_mode, device_manager_allowed, device_onboarding_step, firmware_check, is_onboarded, ledger_sync_eligibility, onboarded_on_entry, onboarding type, onboardingDeviceVersion, recovery_key_status, returning_from_firmware_update, seedConfiguration, setup_step, source, sourceFlow, update_after_setup`,
       `onboarding_done | ${end}`,
       `onboarding_aborted | ${end.replace("deviceType, ", "deviceType, exit_reason, ")}`,
     ]);
@@ -176,7 +176,7 @@ describe("onboarding tracking plan", () => {
     expect(sentPlan()).toEqual([
       "Page Pin setup | deviceType, onboarding type, sourceFlow",
       "Page Karaoke Ledger Recover | deviceType, karaokeType, onboarding type, phraseCount, phraseIndex, seedConfiguration, sourceFlow",
-      `onboarding_started | available_firmware_version, deviceType, deviceVersion, device_in_recovery_mode, device_manager_allowed, device_onboarding_step, firmware_check, firmware_update_availability, is_onboarded, ledger_sync_eligibility, onboarded_on_entry, onboarding type, recovery_key_status, returning_from_firmware_update, setup_step, source, sourceFlow, update_after_setup`,
+      `onboarding_started | available_firmware_version, deviceType, device_in_recovery_mode, device_manager_allowed, device_onboarding_step, firmware_check, firmware_update_availability, is_onboarded, ledger_sync_eligibility, onboarded_on_entry, onboarding type, onboardingDeviceVersion, recovery_key_status, returning_from_firmware_update, setup_step, source, sourceFlow, update_after_setup`,
       "karaoke_advanced | deviceType, karaokeType, onboarding type, page, phraseCount, phraseIndex, source, sourceFlow",
       "karaoke_completed | deviceType, karaokeType, onboarding type, source, sourceFlow",
       `onboarding_device_setup_finished | ${milestone("seedConfiguration, ")}`,

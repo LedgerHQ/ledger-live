@@ -28,7 +28,7 @@ describe("toDeviceStartProps", () => {
         }),
       ),
     ).toEqual({
-      deviceVersion: "1.4.0",
+      onboardingDeviceVersion: "1.4.0",
       is_onboarded: "no",
       onboarded_on_entry: "no",
       device_in_recovery_mode: "no",
@@ -74,7 +74,7 @@ describe("firmwareOfferProps", () => {
         mcuUpdateRequired: true,
       }),
     ).toEqual({
-      deviceVersion: "2.8.0",
+      onboardingDeviceVersion: "2.8.0",
       available_firmware_version: "2.9.0",
       mcu_update_required: "yes",
     });
@@ -99,10 +99,18 @@ describe("firmwareOfferProps", () => {
     );
 
     expect(sent).toMatchObject({
-      deviceVersion: "2.8.0",
+      onboardingDeviceVersion: "2.8.0",
       available_firmware_version: "2.9.0",
       mcu_update_required: "no",
       firmware_check: "offered",
     });
+  });
+});
+
+describe("toDeviceStartProps before the device state is read", () => {
+  it("should not claim the device is not onboarded while it is not known", () => {
+    const sent = toDeviceStartProps(context({ isOnboarded: false, onboardedOnEntry: null }));
+
+    expect(sent).not.toHaveProperty("is_onboarded");
   });
 });
