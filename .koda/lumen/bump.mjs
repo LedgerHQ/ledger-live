@@ -71,7 +71,7 @@ const stableVersions = name =>
   [npmView(`${name} versions`)]
     .flat()
     .filter(version => STABLE.test(version ?? ""))
-    .sort((a, b) => compareVersions(b, a));
+    .toSorted((a, b) => compareVersions(b, a));
 
 /** The npm `latest` version when it is stable, else the newest stable version. */
 const newestStable = name => {
