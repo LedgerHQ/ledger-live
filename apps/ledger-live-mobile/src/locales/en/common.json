@@ -5358,6 +5358,9 @@
         "debug": "Debug state",
         "invalidValueWarning": "Setting an invalid value may corrupt your app state requiring a full app reinstall."
       },
+      "swap": {
+        "disableProvider": "Disable {{provider}}"
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",

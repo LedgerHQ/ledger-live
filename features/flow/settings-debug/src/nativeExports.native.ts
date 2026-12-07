@@ -10,3 +10,5 @@ export * from "./screens/StorageMigrationTool/StorageMigrationTool";
 export type * from "./screens/StorageMigrationTool/StorageMigrationTool.types";
 export * from "./screens/ApplicationStateTool/ApplicationStateTool";
 export type * from "./screens/ApplicationStateTool/ApplicationStateTool.types";
+export * from "./screens/SwapTool/SwapTool";
+export type * from "./screens/SwapTool/SwapTool.types";

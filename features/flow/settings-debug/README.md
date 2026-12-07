@@ -104,6 +104,11 @@ testers, which stay in the apps until the flag reaches 100%. Its `PostOnboarding
 
 The tool has no header: the navigation header shows its title on mobile, `DebugToolPage` on desktop.
 
+Features and flows tools, mobile only (from `./native`), take what the app owns through their props:
+
+- `SwapTool`: `disabledProviders` and `onDisabledProvidersChange(providers)`. The app stores them in its swap config.
+
+
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
 to preview the production graphics for the selected device.
