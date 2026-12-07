@@ -3172,6 +3172,19 @@
     "switchButton": "Switch to {{language}}",
     "no": "I prefer not to"
   },
+  "deviceOnboarding": {
+    "quitConfirmation": {
+      "steps": {
+        "intro": "Introduction",
+        "checks": "Genuine & OS check",
+        "name": "Device name",
+        "pin": "PIN",
+        "setupChoice": "Setup choice",
+        "security": "Security setup",
+        "restore": "Restore access"
+      }
+    }
+  },
   "deviceRename": {
     "title": "Rename {{ productName }}",
     "chooseName": "Choose a name",

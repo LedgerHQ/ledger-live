@@ -220,6 +220,11 @@ How each host wires it:
   `hooks/useFirmwareUpdateHandoverAdapter.ts` adapts `useFirmwareUpdateHandover` to
   `useGetLatestAvailableFirmware` and the `UpdateFirmwareModal` drawer. `useDeviceOnboardingRunHost`
   (`LLD/hooks`) calls it and `useResumeAfterReconnect` for both desktop hosts.
+  The end of the seeded funnel is headless for now: `useFunnelExits` returns the `onLeave` of the
+  run hook (with `applyExits` off it only reports the exit) and calls `completeSeededOnboarding` once
+  per run, `useOfferSync` reads the `deviceOnboarding` flag, `lldWalletSync` and the trustchain,
+  and `useLedgerSyncActivation` runs the Ledger Sync add member intent on DIE without the Wallet Sync
+  drawer.
 
 ## Validation
 
