@@ -334,5 +334,17 @@
     "reason": "Mobile adapters of the Debug hub ports and the map of each tool to a route, until the Settings flow provides them",
     "target": "features/flow/settings-debug",
     "ticket": "LIVE-42774"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Borrow/",
+    "reason": "Desktop host wiring of the Borrow live app (asset page entry, session and webview inputs) until it moves out of the app",
+    "target": "features/flow/borrow-asset-cta",
+    "ticket": "LIVE-41047"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/borrow.handler.ts",
+    "reason": "Deep link routing stays in the app until a deep link layer exists in the new architecture",
+    "target": "features/platform/borrow",
+    "ticket": "LIVE-41047"
   }
 ]
