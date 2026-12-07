@@ -39,15 +39,16 @@ class JobTornDown extends Error {}
 
 class RequestTimeout extends Error {}
 
-function withTimeout<T>(request: Promise<T>): Promise<T> {
+function withTimeout<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new RequestTimeout("Agent Intent request timed out")),
-      REQUEST_TIMEOUT_MS,
-    );
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new RequestTimeout("Agent Intent request timed out"));
+    }, REQUEST_TIMEOUT_MS);
   });
-  return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
+  return Promise.race([request(controller.signal), timeout]).finally(() => clearTimeout(timer));
 }
 
 function mayHaveReachedTheBff(error: unknown): boolean {
@@ -119,11 +120,11 @@ export const agentIntentSignIntentJob: Job<
 
     const craft = async (): Promise<AgentIntentCraft> => {
       try {
-        return await withTimeout(requests.craft());
+        return await withTimeout(requests.craft);
       } catch (error) {
         if (!hasErrorType(error, RETRYABLE_CRAFT_ERRORS)) throw error;
         ensureRunning();
-        return withTimeout(requests.craft());
+        return withTimeout(requests.craft);
       }
     };
 
@@ -156,7 +157,7 @@ export const agentIntentSignIntentJob: Job<
       for (let attempt = 0; attempt < BROADCAST_POLL_ATTEMPTS; attempt++) {
         await wait(BROADCAST_POLL_INTERVAL_MS);
         ensureRunning();
-        const outcome = toOutcome(await withTimeout(requests.readStatus()).catch(() => "pending"));
+        const outcome = toOutcome(await withTimeout(requests.readStatus).catch(() => "pending"));
         if (outcome !== "pending") return outcome;
       }
       return "pending";
@@ -176,7 +177,7 @@ export const agentIntentSignIntentJob: Job<
 
     const wasSubmittedDespiteError = async (error: unknown): Promise<boolean> => {
       if (!mayHaveReachedTheBff(error)) return false;
-      const status = await withTimeout(requests.readStatus()).catch(() => null);
+      const status = await withTimeout(requests.readStatus).catch(() => null);
       return status !== null && SUBMITTED_STATUSES.has(status);
     };
 
@@ -185,7 +186,7 @@ export const agentIntentSignIntentJob: Job<
       revision: AgentIntentCraft["revision"],
     ) => {
       try {
-        return await withTimeout(requests.submit(signature, revision));
+        return await withTimeout(signal => requests.submit(signature, revision, signal));
       } catch (error) {
         if (await wasSubmittedDespiteError(error)) return {};
         throw error;
@@ -219,7 +220,8 @@ export const agentIntentSignIntentJob: Job<
         if (isStaleRevision(error) && !isRetry) return signAndSubmit(true);
         throw error;
       } finally {
-        if (submission.inFlight === request) submission.inFlight = null;
+        const isSettledForThisJob = submission.inFlight === request && !subscriber.closed;
+        if (isSettledForThisJob) submission.inFlight = null;
       }
       return followSubmission();
     };

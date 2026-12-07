@@ -131,7 +131,11 @@ describe("agentIntentSignIntentJob", () => {
     expect(`0x${Buffer.from(transaction).toString("hex")}`).toBe(
       mockEvmAgentIntentCraft().rawTransaction,
     );
-    expect(requests.submit).toHaveBeenCalledWith(EVM_SUBMITTED_SIGNATURE, 1);
+    expect(requests.submit).toHaveBeenCalledWith(
+      EVM_SUBMITTED_SIGNATURE,
+      1,
+      expect.any(AbortSignal),
+    );
     expect(requests.readStatus).toHaveBeenCalledTimes(2);
     expect(job.results).toEqual([
       { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "success" },
@@ -177,7 +181,11 @@ describe("agentIntentSignIntentJob", () => {
 
     const [, , transaction] = signer.signTransaction.mock.calls[0];
     expect(Buffer.from(transaction).toString("base64")).toBe(craft.rawTransaction);
-    expect(requests.submit).toHaveBeenCalledWith(SOLANA_SUBMITTED_SIGNATURE, 1);
+    expect(requests.submit).toHaveBeenCalledWith(
+      SOLANA_SUBMITTED_SIGNATURE,
+      1,
+      expect.any(AbortSignal),
+    );
   });
 
   it("should craft and sign again once when the Solana blockhash may have expired", async () => {
@@ -203,7 +211,11 @@ describe("agentIntentSignIntentJob", () => {
     expect(requests.craft).toHaveBeenCalledTimes(2);
     expect(signer.signTransaction).toHaveBeenCalledTimes(2);
     expect(requests.submit).toHaveBeenCalledTimes(1);
-    expect(requests.submit).toHaveBeenCalledWith(SOLANA_SUBMITTED_SIGNATURE, 2);
+    expect(requests.submit).toHaveBeenCalledWith(
+      SOLANA_SUBMITTED_SIGNATURE,
+      2,
+      expect.any(AbortSignal),
+    );
   });
 
   it("should fail without submitting when the Solana signing is too slow again after a new craft", async () => {
@@ -266,7 +278,11 @@ describe("agentIntentSignIntentJob", () => {
     await runPendingWork();
 
     expect(signer.signTransaction).toHaveBeenCalledTimes(2);
-    expect(requests.submit).toHaveBeenLastCalledWith(EVM_SUBMITTED_SIGNATURE, 2);
+    expect(requests.submit).toHaveBeenLastCalledWith(
+      EVM_SUBMITTED_SIGNATURE,
+      2,
+      expect.any(AbortSignal),
+    );
     expect(job.results[0]?.type).toBe("submitted");
   });
 
@@ -365,6 +381,22 @@ describe("agentIntentSignIntentJob", () => {
     expect(job.results).toEqual([
       { type: "submitted", transactionId: RECEIPT.transactionId, outcome: "pending" },
     ]);
+  });
+
+  it("should abort a status read that times out", async () => {
+    const signals: AbortSignal[] = [];
+    const requests = requestsMock({
+      readStatus: jest.fn((signal: AbortSignal) => {
+        signals.push(signal);
+        return new Promise(() => {});
+      }),
+    });
+
+    startJob(evmSigner(), requests);
+    await jest.advanceTimersByTimeAsync(BROADCAST_POLL_INTERVAL_MS + REQUEST_TIMEOUT_MS);
+
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(true);
   });
 
   it("should resume the polling without signing again when restarted after the submit", async () => {
@@ -573,7 +605,24 @@ describe("agentIntentSignIntentJob", () => {
       expect(second.results).toEqual([{ type: "submitted", outcome: "success" }]);
     });
 
-    it("should end as a failed broadcast when the interrupted submit was rejected by the network", async () => {
+    it("should end as a failed broadcast when the network rejected the interrupted submit before the restart", async () => {
+      const submission: AgentIntentSubmission = { current: null, inFlight: null };
+      const pending = deferredSubmit();
+      await startAndInterrupt(submission, pending);
+      pending.reject(bffError("broadcast_rejected", 400));
+      await jest.advanceTimersByTimeAsync(0);
+
+      const secondRequests = requestsMock();
+      const secondSigner = evmSigner();
+      const second = startJob(secondSigner, secondRequests, submission);
+      await runPendingWork();
+
+      expect(secondRequests.craft).not.toHaveBeenCalled();
+      expect(secondSigner.signTransaction).not.toHaveBeenCalled();
+      expect(second.results).toEqual([{ type: "submitted", outcome: "failed" }]);
+    });
+
+    it("should end as a failed broadcast when the network rejects the interrupted submit after the restart", async () => {
       const submission: AgentIntentSubmission = { current: null, inFlight: null };
       const pending = deferredSubmit();
       await startAndInterrupt(submission, pending);

@@ -46,18 +46,24 @@ function toRequestError(error: FetchBaseQueryError | SerializedError): never {
   );
 }
 
+type AbortableRequest<T> = Readonly<{ abort: () => void; unwrap: () => Promise<T> }>;
+
+function unwrapUntilAborted<T>(request: AbortableRequest<T>, signal: AbortSignal): Promise<T> {
+  signal.addEventListener("abort", () => request.abort(), { once: true });
+  return request.unwrap();
+}
+
 function useAgentIntentSignRequests(intentId: AgentIntentId): AgentIntentSignRequests {
   const [craft] = useCraftAgentIntentMutation();
   const [submit] = useSubmitAgentIntentSignatureMutation();
   const [readIntent] = agentIntentReviewerApi.useLazyGetAgentIntentQuery();
 
   return {
-    craft: () => craft(intentId).unwrap().catch(toRequestError),
-    submit: (signature, revision) =>
-      submit({ intentId, signature, revision }).unwrap().catch(toRequestError),
-    readStatus: () =>
-      readIntent(intentId, false)
-        .unwrap()
+    craft: signal => unwrapUntilAborted(craft(intentId), signal).catch(toRequestError),
+    submit: (signature, revision, signal) =>
+      unwrapUntilAborted(submit({ intentId, signature, revision }), signal).catch(toRequestError),
+    readStatus: signal =>
+      unwrapUntilAborted(readIntent(intentId, false), signal)
         .then(record => record.status)
         .catch(toRequestError),
   };
@@ -100,9 +106,10 @@ export function useAgentIntentSignOrchestration<InitInput, ExtraProps = undefine
           derivationPath,
           signer,
           requests: {
-            craft: () => currentRequests.craft(),
-            submit: (signature, revision) => currentRequests.submit(signature, revision),
-            readStatus: () => currentRequests.readStatus(),
+            craft: signal => currentRequests.craft(signal),
+            submit: (signature, revision, signal) =>
+              currentRequests.submit(signature, revision, signal),
+            readStatus: signal => currentRequests.readStatus(signal),
           },
           submission,
         },
