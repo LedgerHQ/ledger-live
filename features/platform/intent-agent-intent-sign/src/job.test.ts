@@ -223,7 +223,11 @@ describe("agentIntentSignIntentJob", () => {
     expect(requests.craft).toHaveBeenCalledTimes(2);
     expect(requests.submit).not.toHaveBeenCalled();
     expect(job.results).toEqual([
-      { type: "failed", error: expect.objectContaining({ name: "AgentIntentCraftExpiredError" }) },
+      {
+        type: "failed",
+        error: expect.objectContaining({ name: "AgentIntentCraftExpiredError" }),
+        stage: "sign",
+      },
     ]);
   });
 
@@ -274,7 +278,7 @@ describe("agentIntentSignIntentJob", () => {
     await runPendingWork();
 
     expect(requests.submit).toHaveBeenCalledTimes(2);
-    expect(job.results).toEqual([{ type: "failed", error }]);
+    expect(job.results).toEqual([{ type: "failed", error, stage: "submit" }]);
     expect(job.states.at(-1)).toEqual({ type: "error", error });
     expect(job.isCompleted()).toBe(true);
   });
@@ -321,7 +325,7 @@ describe("agentIntentSignIntentJob", () => {
     const job = startJob(evmSigner(), requests);
     await runPendingWork();
 
-    expect(job.results).toEqual([{ type: "failed", error }]);
+    expect(job.results).toEqual([{ type: "failed", error, stage: "submit" }]);
   });
 
   it("should not read the intent again when the BFF answered the submit with a client error", async () => {
@@ -403,7 +407,20 @@ describe("agentIntentSignIntentJob", () => {
     );
     await runPendingWork();
 
-    expect(job.results).toEqual([{ type: "failed", error: new Error("EthAppCommandError") }]);
+    expect(job.results).toEqual([
+      { type: "failed", error: new Error("EthAppCommandError"), stage: "sign" },
+    ]);
+  });
+
+  it("should report the craft stage when crafting fails", async () => {
+    const error = new AgentIntentRequestError({ kind: "network" });
+    const signer = evmSigner();
+
+    const job = startJob(signer, requestsMock({ craft: jest.fn().mockRejectedValue(error) }));
+    await runPendingWork();
+
+    expect(signer.signTransaction).not.toHaveBeenCalled();
+    expect(job.results).toEqual([{ type: "failed", error, stage: "craft" }]);
   });
 
   it("should fail without signing when the craft is not for the signer's network", async () => {
@@ -509,6 +526,51 @@ describe("agentIntentSignIntentJob", () => {
       expect(secondRequests.craft).toHaveBeenCalledTimes(1);
       expect(secondRequests.submit).toHaveBeenCalledTimes(1);
       expect(second.results[0]?.type).toBe("submitted");
+    });
+
+    it("should follow the transaction when the interrupted submit failed before the restart but the BFF took the signature", async () => {
+      const submission: AgentIntentSubmission = { current: null, inFlight: null };
+      const pending = deferredSubmit();
+      const firstRequests = requestsMock({
+        submit: pending.submit,
+        readStatus: jest.fn().mockResolvedValue("signed"),
+      });
+      const first = startJob(evmSigner(), firstRequests, submission);
+      await jest.advanceTimersByTimeAsync(0);
+      first.subscription.unsubscribe();
+      pending.reject(new AgentIntentRequestError({ kind: "http", status: 504 }));
+      await jest.advanceTimersByTimeAsync(0);
+
+      const secondRequests = requestsMock();
+      const secondSigner = evmSigner();
+      const second = startJob(secondSigner, secondRequests, submission);
+      await runPendingWork();
+
+      expect(secondRequests.craft).not.toHaveBeenCalled();
+      expect(secondSigner.signTransaction).not.toHaveBeenCalled();
+      expect(second.results).toEqual([{ type: "submitted", outcome: "success" }]);
+    });
+
+    it("should follow the transaction when the interrupted submit fails after the restart but the BFF took the signature", async () => {
+      const submission: AgentIntentSubmission = { current: null, inFlight: null };
+      const pending = deferredSubmit();
+      const firstRequests = requestsMock({
+        submit: pending.submit,
+        readStatus: jest.fn().mockResolvedValue("signed"),
+      });
+      const first = startJob(evmSigner(), firstRequests, submission);
+      await jest.advanceTimersByTimeAsync(0);
+      first.subscription.unsubscribe();
+
+      const secondRequests = requestsMock();
+      const secondSigner = evmSigner();
+      const second = startJob(secondSigner, secondRequests, submission);
+      pending.reject(new AgentIntentRequestError({ kind: "network" }));
+      await runPendingWork();
+
+      expect(secondRequests.craft).not.toHaveBeenCalled();
+      expect(secondSigner.signTransaction).not.toHaveBeenCalled();
+      expect(second.results).toEqual([{ type: "submitted", outcome: "success" }]);
     });
 
     it("should end as a failed broadcast when the interrupted submit was rejected by the network", async () => {

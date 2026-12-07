@@ -57,6 +57,8 @@ export type AgentIntentSignIntentInput = Readonly<{
 
 export type AgentIntentBroadcastOutcome = "success" | "failed" | "pending";
 
+export type AgentIntentSignStage = "craft" | "sign" | "submit";
+
 export type AgentIntentSignIntentJobState =
   | Readonly<{ type: "crafting" }>
   | Readonly<{ type: "signing"; deviceModelId: DeviceModelId; deviceName: string }>
@@ -72,7 +74,7 @@ export type AgentIntentSignIntentResult =
       outcome: AgentIntentBroadcastOutcome;
     }>
   | Readonly<{ type: "refused"; error: Error }>
-  | Readonly<{ type: "failed"; error: Error }>;
+  | Readonly<{ type: "failed"; error: Error; stage: AgentIntentSignStage }>;
 
 export type AgentIntentSignIntentDefinition = IntentDefinition<
   AgentIntentSignIntentJobState,
