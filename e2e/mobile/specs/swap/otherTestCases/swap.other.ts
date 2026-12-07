@@ -230,7 +230,7 @@ export function runSwapLandingPageTest(options: RunSwapLandingPageTestOptions) {
 type SetupSwapAccountsOptions = {
   fromAccount: Account;
   toAccount: Account;
-  settings?: ApplicationOptions["settings"];
+  settings?: NonNullable<ApplicationOptions["settings"]>;
 };
 
 async function setupSwapAccounts(options: SetupSwapAccountsOptions) {

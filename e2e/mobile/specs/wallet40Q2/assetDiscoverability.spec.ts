@@ -13,7 +13,7 @@ setTeamOwner(Team.WALLET_XP);
 describe("Asset discoverability", () => {
   beforeAll(async () => {
     await app.init({
-      cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1, Account.ETH_1]),
+      cliCommandsOnApp: liveDataOnEachApp([Account.BTC_NATIVE_SEGWIT_1]),
     });
     await app.portfolio.waitForPortfolioPageToLoad();
   });

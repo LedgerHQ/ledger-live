@@ -59,8 +59,8 @@ export type InitOptions = {
   }[];
   /** A kept file of `userdata/` merged over the base; `null` starts a fresh install. */
   userdata?: string | null;
-  appState?: UserdataOptions["appState"];
-  settings?: UserdataOptions["settings"];
+  appState?: NonNullable<UserdataOptions["appState"]>;
+  settings?: NonNullable<UserdataOptions["settings"]>;
   testedCurrencies?: string[];
   featureFlags?: PartialFeatures;
   speculosForSetupOnly?: boolean;

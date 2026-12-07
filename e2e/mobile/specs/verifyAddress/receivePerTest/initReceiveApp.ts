@@ -5,7 +5,14 @@ const account = Account.ETH_1;
 
 const RECEIVE_INIT_OPTIONS = {
   speculosApp: account.currency.speculosApp,
-  cliCommandsOnApp: liveDataOnEachApp([account, Account.XRP_1]),
+  cliCommandsOnApp: liveDataOnEachApp([
+    account,
+    Account.ETH_2,
+    Account.ETH_3,
+    Account.OP_1,
+    Account.XRP_1,
+    Account.XRP_2,
+  ]),
   featureFlags: {
     noah: {
       enabled: true,
