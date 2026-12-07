@@ -21,7 +21,7 @@ import {
 } from "~/renderer/middlewares/accountAlias";
 import logger from "~/renderer/middlewares/logger";
 import reducers, { State } from "~/renderer/reducers";
-import { apiServices, applyLldRTKApiMiddlewares } from "~/renderer/reducers/rtkQueryApi";
+import { applyLldRTKApiMiddlewares, createApiServices } from "~/renderer/reducers/rtkQueryApi";
 import { createIdentitiesSyncMiddleware } from "@domain/api-push-devices";
 import { accountDataExtra } from "@domain/api-account-data";
 import { accountDataSources, accountDataTaps } from "~/config/account-data-setup";
@@ -72,7 +72,9 @@ const customCreateStore = ({
                   (action): unknown => store.dispatch(action),
                 ),
               ),
-              ...apiServices.createExtra({ ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION") }),
+              ...createApiServices(appConfig).createExtra({
+                ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION"),
+              }),
             },
           },
         }),
