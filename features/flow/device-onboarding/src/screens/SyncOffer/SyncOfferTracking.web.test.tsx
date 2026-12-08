@@ -47,6 +47,8 @@ function renderOffer() {
         onActivate={jest.fn()}
         onSkip={jest.fn()}
         onQuit={jest.fn()}
+        onContinue={jest.fn()}
+        phase="offer"
         funnelProps={seededProps(DeviceModelId.STAX)}
         renderSkipLedgerSync={renderSkipConfirmation}
       />

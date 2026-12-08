@@ -69,8 +69,11 @@ export type SyncOfferScreenProps = Readonly<{
 export type SyncOfferViewModelInput = SyncOfferScreenProps &
   Readonly<{ renderSkipLedgerSync: (props: SkipLedgerSyncSlotProps) => ReactNode }>;
 
-/** What the web screen takes: the offer only, since the activation phases come with the activation. */
+/** What the web screen takes: no learn more link, glow or experimental header on the web. */
 export type SyncOfferWebScreenProps = Readonly<
-  Pick<SyncOfferScreenProps, "onActivate" | "onSkip" | "onQuit" | "funnelProps"> &
+  Pick<
+    SyncOfferScreenProps,
+    "onActivate" | "onSkip" | "onQuit" | "onContinue" | "phase" | "funnelProps"
+  > &
     Pick<SyncOfferViewModelInput, "renderSkipLedgerSync">
 >;

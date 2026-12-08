@@ -21,7 +21,7 @@ import { ReconnectSheet, SetupStepper } from "@features/flow-device-onboarding/n
 | --- | --- |
 | `.` | Types, logic, hooks, `ChecksScreen`, the genuine check screen on both platforms |
 | `./native` | `ReconnectSheet`, `SetupInfo`, `SetupStepper`, `UpdateOfferSheets` |
-| `./web` | `FunnelDialog`, the Lumen dialog that holds a funnel sheet: `isOpen`, `onClose`, `ariaLabel`, and `suspended` while another funnel dialog is up. `SyncOfferScreen`, the Ledger Sync offer (S9, offer phase only), and its slot types. Also `exitOutcome`, so Desktop does not load the root entry and its React Native typings |
+| `./web` | `FunnelDialog`, the Lumen dialog that holds a funnel sheet: `isOpen`, `onClose`, `ariaLabel`, and `suspended` while another funnel dialog is up. `SyncOfferScreen`, the Ledger Sync screen (S9: offer, synchronizing and success phases), and its slot types. Also `exitOutcome`, so Desktop does not load the root entry and its React Native typings |
 | `./testing` | Test ids, shared with the app tests and the E2E page objects |
 
 The views open links with `useOpenLink` from `@shared/linking`: mount a `LinkingProvider` above them.
@@ -41,4 +41,4 @@ The check starts only from the idle call to action. Neither view starts it by it
 
 ## Ledger Sync offer on the web
 
-`SyncOfferScreen` from `./web` takes `onActivate`, `onSkip`, `onQuit`, `funnelProps` and `renderSkipLedgerSync`, the slot that renders the "Are you sure?" confirmation (Desktop mounts a Lumen dialog on `FunnelDialog`). It shows the offer only, with no glow and no "Learn more", following the Figma; the synchronizing and success phases come with the activation. It shares `useSyncOfferScreenViewModel` and its copy with native, which pass the slot in from the ports.
+`SyncOfferScreen` from `./web` takes `phase`, `onActivate`, `onSkip`, `onQuit`, `onContinue`, `funnelProps` and `renderSkipLedgerSync`, the slot that renders the "Are you sure?" confirmation (Desktop mounts a Lumen dialog on `FunnelDialog`). It has no glow and no "Learn more", following the Figma. The `offer` phase shows Activate and Skip; `synchronizing` shows the loading animation and title; `success` shows the success animation with Continue. Every phase keeps the close button and has no back or help button. The host picks the phase from the activation state. It shares `useSyncOfferScreenViewModel` and its copy with native, which pass the slot in from the ports.
