@@ -265,6 +265,7 @@ const GraphCardHeader = ({
         eventProperties={{ useCounterValue: shouldUseCounterValue }}
         onPress={countervalueAvailable ? onSwitchAccountCurrency : undefined}
         testID={`account-graph-${account.id}`}
+        dd-action-name="account-graph-switch-currency"
       >
         <Flex flexDirection="row" alignItems="center" width="100%">
           <Box maxWidth={"50%"}>

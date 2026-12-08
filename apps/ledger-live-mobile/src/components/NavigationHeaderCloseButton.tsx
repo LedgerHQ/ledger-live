@@ -37,6 +37,7 @@ export const NavigationHeaderCloseButton: React.FC<Props> = React.memo(
     return (
       <Touchable
         touchableTestID={`NavigationHeaderCloseButton${testIDSuffix ?? ""}`}
+        dd-action-name="navigation-header-close"
         event="HeaderRightClose"
         onPress={() => (onPress ? onPress() : navigation.popToTop())}
       >

@@ -110,7 +110,13 @@ export const initializeDatadogProvider = async (
     trackFrustrations,
     bundleLogsWithRum,
     bundleLogsWithTraces,
-  } = remoteParams;
+  } = {
+    ...remoteParams,
+    nativeViewTracking: false,
+    nativeInteractionTracking: false,
+    sessionSamplingRate: 100,
+    serviceName: "llm-rum-tap-names-test",
+  };
 
   const config: PartialInitializationConfiguration = {
     ...baseConfig,
