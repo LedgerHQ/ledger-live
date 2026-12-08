@@ -28,9 +28,16 @@ function LegCard({
         </Text>
         <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s12" }}>
           <CryptoIcon ledgerId={leg.ledgerId} ticker={leg.ticker} size={48} />
-          <Text typography="body1SemiBold" lx={{ color: "base" }}>
-            {displayAmount(leg)}
-          </Text>
+          <Box>
+            <Text typography="body1SemiBold" lx={{ color: "base" }}>
+              {displayAmount(leg)}
+            </Text>
+            {leg.usdValue ? (
+              <Text typography="body2" lx={{ color: "muted" }}>
+                {leg.usdValue}
+              </Text>
+            ) : null}
+          </Box>
         </Box>
       </Box>
       <Box

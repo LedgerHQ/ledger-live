@@ -1,5 +1,5 @@
 import type { AgentIntentId } from "@domain/entity-agent-intent";
-import type { AssetAmount } from "@features/platform-agent-intent";
+import type { AssetAmount, TrackUsdRates } from "@features/platform-agent-intent";
 import type { SwapProviderDisplay } from "./providers";
 
 export type IntentRequestProps = Readonly<{
@@ -7,9 +7,10 @@ export type IntentRequestProps = Readonly<{
   onTitleChange: (title: string) => void;
   onReview: () => void;
   onReject: () => void;
+  trackUsdRates: TrackUsdRates;
 }>;
 
-export type RequestLeg = AssetAmount & Readonly<{ account: string }>;
+export type RequestLeg = AssetAmount & Readonly<{ account: string; usdValue?: string }>;
 
 export type RequestData =
   | Readonly<{
