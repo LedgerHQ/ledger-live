@@ -39,8 +39,8 @@ function withSixBtcConfirmations(account: Account) {
       return {
         ...state,
         accounts: { ...state.accounts, active: [account] },
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           currenciesSettings: {
             BTC: { confirmationsNb: 6, unit: mockBtcCryptoCurrency.units[0] },
           },

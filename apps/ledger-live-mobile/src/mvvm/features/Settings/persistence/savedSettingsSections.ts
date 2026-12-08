@@ -1,5 +1,11 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import {
+  restoreSettingsAssetManagement,
+  SETTINGS_ASSET_MANAGEMENT_SAVED_KEYS,
+  settingsAssetManagementFromSaved,
+  settingsAssetManagementToSaved,
+} from "@domain/entity-settings-asset-management";
+import {
   SETTINGS_NOTIFICATIONS_SAVED_KEY,
   setNotifications,
   settingsNotificationsFromSaved,
@@ -56,9 +62,17 @@ const notificationsSection = savedSettingsSection({
   restore: saved => setNotifications(settingsNotificationsFromSaved(saved)),
 });
 
+const assetManagementSection = savedSettingsSection({
+  keys: SETTINGS_ASSET_MANAGEMENT_SAVED_KEYS,
+  selectSlice: state => state.settingsAssetManagement,
+  toSaved: settingsAssetManagementToSaved,
+  restore: saved => restoreSettingsAssetManagement(settingsAssetManagementFromSaved(saved)),
+});
+
 export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
   securitySection,
   notificationsSection,
+  assetManagementSection,
 ];
 
 /** Gives each section the values of a state tree, for the tools that override the whole state. */

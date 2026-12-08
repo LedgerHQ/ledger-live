@@ -1,4 +1,13 @@
 import {
+  selectBlacklistedTokenIds,
+  selectCurrenciesSettings,
+  selectDoNotAskAgainSkipMemo,
+  selectFilterTokenOperationsZeroAmount,
+  selectHideEmptyTokenAccounts,
+  selectHideSmallValueTokenOperations,
+  type SettingsAssetManagementState,
+} from "@domain/entity-settings-asset-management";
+import {
   selectAutoLockTimeout,
   selectHideBalance,
   selectMevProtection,
@@ -79,9 +88,6 @@ export type SettingsState = {
   orderAccounts: string;
   countervalueFirst: boolean;
   selectedTimeRange: PortfolioRange;
-  currenciesSettings: {
-    [currencyId: string]: CurrencySettings;
-  };
   developerMode: boolean;
   shareAnalytics: boolean;
   sharePersonalizedRecommandations: boolean;
@@ -90,11 +96,7 @@ export type SettingsState = {
   lastUsedVersion: string;
   dismissedBanners: string[];
   accountsViewMode: "card" | "list";
-  hideEmptyTokenAccounts: boolean;
-  filterTokenOperationsZeroAmount: boolean;
-  hideSmallValueTokenOperations: boolean;
   sidebarCollapsed: boolean;
-  blacklistedTokenIds: string[];
   deepLinkUrl: string | undefined | null;
   lastSeenCustomImage: {
     size: number;
@@ -129,7 +131,6 @@ export type SettingsState = {
   productTourCompleted: boolean;
   hasDismissedContactsFeatureIntroduction: boolean;
   hasClickedRecover: boolean;
-  doNotAskAgainSkipMemo: boolean;
   deprecationDoNotRemind: string[];
   lastAnalyticsConsentDate: string | null;
   privacyPolicyVersion: number | string | null;
@@ -169,7 +170,6 @@ export const INITIAL_STATE: SettingsState = {
   orderAccounts: "balance|desc",
   countervalueFirst: false,
   selectedTimeRange: "day",
-  currenciesSettings: {},
   developerMode: !!process.env.__DEV__,
   loaded: false,
   shareAnalytics: false,
@@ -183,9 +183,6 @@ export const INITIAL_STATE: SettingsState = {
   lastUsedVersion: __APP_VERSION__,
   dismissedBanners: [],
   accountsViewMode: "list",
-  hideEmptyTokenAccounts: getEnv("HIDE_EMPTY_TOKEN_ACCOUNTS"),
-  filterTokenOperationsZeroAmount: getEnv("FILTER_ZERO_AMOUNT_ERC20_EVENTS"),
-  hideSmallValueTokenOperations: false,
   sidebarCollapsed: false,
   preferredDeviceModel: DeviceModelId.nanoS,
   hasInstalledApps: true,
@@ -196,7 +193,6 @@ export const INITIAL_STATE: SettingsState = {
     hash: "",
   },
   latestFirmware: null,
-  blacklistedTokenIds: [],
   deepLinkUrl: null,
   showClearCacheBanner: false,
   // developer settings
@@ -230,7 +226,6 @@ export const INITIAL_STATE: SettingsState = {
   productTourCompleted: false,
   hasDismissedContactsFeatureIntroduction: false,
   hasClickedRecover: false,
-  doNotAskAgainSkipMemo: false,
   deprecationDoNotRemind: [],
   lastAnalyticsConsentDate: null,
   privacyPolicyVersion: null,
@@ -257,8 +252,6 @@ type HandlersPayloads = {
   SAVE_ANALYTICS_CONSENT_INFO: Partial<AnalyticsConsentInfo>;
   FETCH_SETTINGS: Partial<SettingsState>;
   SETTINGS_DISMISS_BANNER: string;
-  SHOW_TOKEN: string;
-  BLACKLIST_TOKEN: string;
   LAST_SEEN_DEVICE_INFO: {
     lastSeenDevice: DeviceModelInfo;
     latestFirmware: FirmwareUpdateContext;
@@ -278,7 +271,6 @@ type HandlersPayloads = {
   REMOVE_DISMISSED_CONTENT_CARDS: { ids: string[] };
   CLEAR_DISMISSED_CONTENT_CARDS: { now: Date };
   SET_ANONYMOUS_BRAZE_ID: string;
-  SET_CURRENCY_SETTINGS: { key: string; value: CurrencySettings };
 
   MARKET_ADD_STARRED_COINS: string;
   MARKET_REMOVE_STARRED_COINS: string;
@@ -373,20 +365,6 @@ const handlers: SettingsHandlers = {
     ...state,
     dismissedBanners: [...state.dismissedBanners, bannerId],
   }),
-  SHOW_TOKEN: (state, { payload: tokenId }) => {
-    const ids = state.blacklistedTokenIds;
-    return {
-      ...state,
-      blacklistedTokenIds: ids.filter(id => id !== tokenId),
-    };
-  },
-  BLACKLIST_TOKEN: (state, { payload: tokenId }) => {
-    const ids = state.blacklistedTokenIds;
-    return {
-      ...state,
-      blacklistedTokenIds: [...new Set([...ids, tokenId])],
-    };
-  },
   LAST_SEEN_DEVICE_INFO: (state, { payload }) => ({
     ...state,
     lastSeenDevice: Object.assign({}, state.lastSeenDevice, payload.lastSeenDevice),
@@ -416,13 +394,6 @@ const handlers: SettingsHandlers = {
     lastSeenCustomImage: {
       size: payload.imageSize,
       hash: payload.imageHash,
-    },
-  }),
-  SET_CURRENCY_SETTINGS: (state: SettingsState, { payload }) => ({
-    ...state,
-    currenciesSettings: {
-      ...state.currenciesSettings,
-      [payload.key]: payload.value,
     },
   }),
   DEPRECATION_DO_NOT_REMIND: (state: SettingsState, { payload }) => {
@@ -718,7 +689,7 @@ export const localeSelector = createSelector(
 export const getOrderAccounts = (state: State) => state.settings.orderAccounts;
 export const areSettingsLoaded = (state: State) => state.settings.loaded;
 export const currencySettingsLocaleSelector = (
-  settings: SettingsState,
+  settings: Pick<SettingsAssetManagementState, "currenciesSettings">,
   currency: Currency,
 ): CurrencySettings => {
   const currencySettings = Object.keys(settings.currenciesSettings)?.includes(currency.ticker)
@@ -739,8 +710,8 @@ export const confirmationsNbForCurrencySelector = (
     currency: CryptoCurrency;
   },
 ): number => {
-  const obj = state.settings.currenciesSettings[currency.ticker];
-  if (obj) return obj.confirmationsNb;
+  const obj = selectCurrenciesSettings(state)[currency.ticker];
+  if (obj?.confirmationsNb !== undefined) return obj.confirmationsNb;
   const defs = currencySettingsDefaults(currency);
   return defs.confirmationsNb ? defs.confirmationsNb.def : 0;
 };
@@ -753,7 +724,7 @@ export const unitForCurrencySelector = (
     currency: CryptoCurrency;
   },
 ): Unit => {
-  const obj = state.settings.currenciesSettings[currency.ticker];
+  const obj = selectCurrenciesSettings(state)[currency.ticker];
   if (obj?.unit) return obj.unit;
   const defs = currencySettingsDefaults(currency);
   return defs.unit;
@@ -812,20 +783,19 @@ export const enablePlatformDevToolsSelector = (state: State) =>
   state.settings.enablePlatformDevTools;
 export const hideNightlyLayerSelector = (state: State) => state.settings.hideNightlyLayer;
 export const catalogProviderSelector = (state: State) => state.settings.catalogProvider;
-export const blacklistedTokenIdsSelector = (state: State) => state.settings.blacklistedTokenIds;
+export const blacklistedTokenIdsSelector = (state: State) => selectBlacklistedTokenIds(state);
 export const hasCompletedOnboardingSelector = (state: State) =>
   state.settings.hasCompletedOnboarding || getEnv("SKIP_ONBOARDING");
 const EMPTY_DISMISSED_BANNERS: string[] = [];
 export const dismissedBannersSelector = (state: State) =>
   state.settings.dismissedBanners || EMPTY_DISMISSED_BANNERS;
-export const hideEmptyTokenAccountsSelector = (state: State) =>
-  state.settings.hideEmptyTokenAccounts;
+export const hideEmptyTokenAccountsSelector = (state: State) => selectHideEmptyTokenAccounts(state);
 export const filterTokenOperationsZeroAmountSelector = (state: State) =>
-  state.settings.filterTokenOperationsZeroAmount;
+  selectFilterTokenOperationsZeroAmount(state);
 export const hideSmallValueTokenOperationsSelector = (state: State) =>
-  state.settings.hideSmallValueTokenOperations;
+  selectHideSmallValueTokenOperations(state);
 
-export const doNotAskAgainSkipMemoSelector = (state: State) => state.settings.doNotAskAgainSkipMemo;
+export const doNotAskAgainSkipMemoSelector = (state: State) => selectDoNotAskAgainSkipMemo(state);
 export const lastSeenDeviceSelector = (state: State): DeviceModelInfo | null | undefined => {
   const { lastSeenDevice } = state.settings;
   if (!lastSeenDevice || !Object.values(DeviceModelId).includes(lastSeenDevice.modelId))

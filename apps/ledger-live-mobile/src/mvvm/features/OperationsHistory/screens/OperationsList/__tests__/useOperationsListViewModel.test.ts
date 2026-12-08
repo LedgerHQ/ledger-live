@@ -88,8 +88,8 @@ describe("useOperationsListViewModel", () => {
       const { result, store } = renderHook(() => useOperationsListViewModel(), {
         overrideInitialState: (state: State) => ({
           ...state,
-          settings: {
-            ...state.settings,
+          settingsAssetManagement: {
+            ...state.settingsAssetManagement,
             hideSmallValueTokenOperations: true,
           },
         }),
@@ -109,7 +109,7 @@ describe("useOperationsListViewModel", () => {
         result.current.onToggleHideSmallValueTokenOperations();
       });
 
-      expect(store.getState().settings.hideSmallValueTokenOperations).toBe(true);
+      expect(store.getState().settingsAssetManagement.hideSmallValueTokenOperations).toBe(true);
     });
 
     it("starts disabled and toggles the setting from the options sheet when the feature flag is enabled", () => {
@@ -139,7 +139,7 @@ describe("useOperationsListViewModel", () => {
         result.current.onToggleHideSmallValueTokenOperations();
       });
 
-      expect(store.getState().settings.hideSmallValueTokenOperations).toBe(true);
+      expect(store.getState().settingsAssetManagement.hideSmallValueTokenOperations).toBe(true);
       expect(result.current.isOptionsSheetOpen).toBe(false);
       expect(result.current.dustFilterOption?.title).toBe("Show dust transactions");
       expect(result.current.dustFilterOption?.description).toBe(
@@ -161,8 +161,8 @@ describe("useOperationsListViewModel", () => {
           },
           (state: State) => ({
             ...state,
-            settings: {
-              ...state.settings,
+            settingsAssetManagement: {
+              ...state.settingsAssetManagement,
               hideSmallValueTokenOperations: true,
             },
           }),
@@ -178,7 +178,7 @@ describe("useOperationsListViewModel", () => {
         result.current.onToggleHideSmallValueTokenOperations();
       });
 
-      expect(store.getState().settings.hideSmallValueTokenOperations).toBe(false);
+      expect(store.getState().settingsAssetManagement.hideSmallValueTokenOperations).toBe(false);
       expect(result.current.dustFilterOption?.title).toBe("Hide dust transactions");
       expect(mockedTrack).toHaveBeenCalledWith("button_clicked", {
         button: "dust_filter",

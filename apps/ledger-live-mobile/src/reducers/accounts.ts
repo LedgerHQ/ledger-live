@@ -31,7 +31,6 @@ import type {
   AccountsPayload,
   AccountsReorderPayload,
   AccountsUpdateAccountWithUpdaterPayload,
-  SettingsBlacklistTokenPayload,
   DangerouslyOverrideStatePayload,
   AccountsReplacePayload,
 } from "../actions/types";
@@ -370,6 +369,6 @@ export const areSomeAccountsBalanceUnconfirmedSelector = createSelector(
   accounts => accounts.some(isAccountBalanceUnconfirmed),
 );
 
-type Payload = AccountsPayload | SettingsBlacklistTokenPayload | AddAccountsAction["payload"];
+type Payload = AccountsPayload | string | AddAccountsAction["payload"];
 
 export default handleActions<AccountsState, Payload>(handlers, INITIAL_STATE);

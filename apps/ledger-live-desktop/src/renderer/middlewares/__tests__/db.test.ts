@@ -1,4 +1,8 @@
 import {
+  settingsAssetManagementInitialState,
+  type SettingsAssetManagementState,
+} from "@domain/entity-settings-asset-management";
+import {
   settingsSecurityInitialState,
   type SettingsSecurityState,
 } from "@domain/entity-settings-security";
@@ -101,12 +105,14 @@ const savedSettingsOf = (state: FakeState) => ({
   discreetMode: state.settingsSecurity.hideBalance,
   mevProtection: state.settingsSecurity.mevProtection,
   autoLockTimeout: state.settingsSecurity.autoLockTimeout,
+  ...state.settingsAssetManagement,
 });
 
 type FakeState = {
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: { loaded: boolean; starredMarketCoins: string[] };
   settingsSecurity: SettingsSecurityState;
+  settingsAssetManagement: SettingsAssetManagementState;
   market: Record<string, unknown>;
   application: { isLocked: boolean };
   wallet: unknown;
@@ -146,6 +152,7 @@ const baseState = (): FakeState => ({
   accountAnalyticsIntroduction: { hasDismissed: false, isEligible: null },
   settings: { loaded: true, starredMarketCoins: [] },
   settingsSecurity: settingsSecurityInitialState,
+  settingsAssetManagement: settingsAssetManagementInitialState,
   market: { currentPage: 1 },
   application: { isLocked: false },
   wallet: {},

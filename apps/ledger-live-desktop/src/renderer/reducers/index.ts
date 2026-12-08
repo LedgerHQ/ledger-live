@@ -30,6 +30,10 @@ import { lldRTKApiReducers, LLDRTKApiState } from "./rtkQueryApi";
 import { accountAliasSlice, type AccountAliasState } from "@domain/entity-account-alias";
 import { identitiesSlice, type IdentitiesState } from "@domain/entity-client-identity";
 import { predictionsSlice, type PredictionsState } from "@domain/entity-predictions";
+import settingsAssetManagement, {
+  settingsAssetManagementInitialState,
+  type SettingsAssetManagementState,
+} from "@domain/entity-settings-asset-management";
 import settingsSecurity, {
   settingsSecurityInitialState,
   type SettingsSecurityState,
@@ -130,6 +134,7 @@ export type State = LLDRTKApiState & {
   postOnboarding: PostOnboardingState;
   predictions: PredictionsState;
   settings: SettingsState;
+  settingsAssetManagement: SettingsAssetManagementState;
   settingsSecurity: SettingsSecurityState;
   trustchain: TrustchainStore;
   UI: UIState;
@@ -186,6 +191,13 @@ const appReducer = combineReducers({
   modularDialog,
   sendFlow,
   settings,
+  settingsAssetManagement: (
+    state: SettingsAssetManagementState | undefined,
+    action: UnknownAction,
+  ) =>
+    restoreDebugSettings.match(action)
+      ? settingsAssetManagementInitialState
+      : settingsAssetManagement(state, action),
   settingsSecurity: (state: SettingsSecurityState | undefined, action: UnknownAction) =>
     restoreDebugSettings.match(action)
       ? settingsSecurityInitialState

@@ -49,6 +49,7 @@ import recoverState from "./recoverState";
 import liveAppModal from "./liveAppModal";
 import { identitiesSlice } from "@domain/entity-client-identity";
 import { predictionsSlice } from "@domain/entity-predictions";
+import settingsAssetManagement from "@domain/entity-settings-asset-management";
 import settingsNotifications from "@domain/entity-settings-notifications";
 import settingsSecurity from "@domain/entity-settings-security";
 import { supportedFiatsSlice } from "@domain/entity-currency-fiat";
@@ -115,6 +116,7 @@ const appReducer = combineReducers({
   settings,
   settingsSecurity,
   settingsNotifications,
+  settingsAssetManagement,
   sendFlow,
   payCardBalance: payCardBalanceSlice.reducer,
   payCardFeatureTour: payCardFeatureTourSlice.reducer,

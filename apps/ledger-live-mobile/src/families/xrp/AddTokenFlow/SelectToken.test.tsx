@@ -72,7 +72,10 @@ function renderScreen(account = XRP_ACCOUNT, hiddenTokenIds: string[] = []) {
     overrideInitialState: state => {
       return {
         ...overrideWithAccounts(account)(state),
-        settings: { ...state.settings, blacklistedTokenIds: hiddenTokenIds },
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
+          blacklistedTokenIds: hiddenTokenIds,
+        },
       };
     },
   });
