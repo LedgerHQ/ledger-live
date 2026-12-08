@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
+import { useBridgeSync } from "@ledgerhq/live-common/bridge/react/index";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { requireStakePositionId } from "@ledgerhq/live-common/families/solana/logic";
@@ -67,6 +68,12 @@ function buildExitTransaction(
 
 const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
+/** The signing and broadcast steps skip the syncs under this priority: the reconciliation uses it. */
+export const SYNC_SKIP_PRIORITY = 100;
+
+/** The network may have taken the transaction, whose confirmation just did not come in time. */
+const isConfirmationTimeout = ({ name }: Error) => name === "SolanaTxConfirmationTimeout";
+
 /**
  * Prepares the exit transaction of the position, then signs it on the device and broadcasts it.
  * It lives next to the stake position sheet, not in it: that sheet closes while the device step
@@ -88,6 +95,7 @@ export function useExitTransactionViewModel({
   const dispatch = useDispatch();
   const mevProtected = useSelector(mevProtectionSelector);
   const markTransacted = useMarkStakePositionTransacted();
+  const sync = useBridgeSync();
   const bridge = useAccountBridge<Transaction>(account);
   const { transaction, status, bridgeError, bridgePending } = useBridgeTransaction<Transaction>(
     bridge,
@@ -163,11 +171,35 @@ export function useExitTransactionViewModel({
       // The request may have been dismissed while the signature was in flight: it then sends nothing.
       if (!commitStakePosition(requestId)) return;
       onSigned();
-      broadcast(signedOperation).then(handleBroadcasted, (error_: unknown) =>
-        handleFailed(toError(error_)),
-      );
+      broadcast(signedOperation).then(handleBroadcasted, (error_: unknown) => {
+        const failure = toError(error_);
+        // A rejected broadcast can still have landed. The account is synced, and the sheet waits
+        // for it before it prepares another exit; a timeout is awaited on the backend as well, as
+        // a transaction the position may still show. The skip of the broadcast step is still
+        // mounted: this sync must pass it.
+        sync({
+          type: "SYNC_ONE_ACCOUNT",
+          accountId,
+          priority: SYNC_SKIP_PRIORITY,
+          reason: "stake-position-exit-failed",
+        });
+        if (isConfirmationTimeout(failure)) markTransacted({ ownerAddress, positionId, action });
+        handleFailed(failure);
+      });
     },
-    [broadcast, handleBroadcasted, handleFailed, onSigned, requestId],
+    [
+      accountId,
+      action,
+      broadcast,
+      handleBroadcasted,
+      handleFailed,
+      markTransacted,
+      onSigned,
+      ownerAddress,
+      positionId,
+      requestId,
+      sync,
+    ],
   );
 
   // The device sheet closes once the signature is handed over, and stays mounted while it animates

@@ -2,6 +2,7 @@ import React from "react";
 import { SyncSkipUnderPriority } from "@ledgerhq/live-common/bridge/react/index";
 import { StakePositionSignature } from "LLM/features/StakePosition/signature";
 import {
+  SYNC_SKIP_PRIORITY,
   useExitTransactionViewModel,
   type ExitTransactionProps,
 } from "./useExitTransactionViewModel";
@@ -18,7 +19,7 @@ export function ExitTransaction(props: ExitTransactionProps) {
 
   return (
     <>
-      {isSyncSkipped ? <SyncSkipUnderPriority priority={100} /> : null}
+      {isSyncSkipped ? <SyncSkipUnderPriority priority={SYNC_SKIP_PRIORITY} /> : null}
       {signature ? <StakePositionSignature {...signature} /> : null}
     </>
   );

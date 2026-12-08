@@ -1818,6 +1818,94 @@ describe("StakePosition", () => {
       expect(isSheetOpen()).toBe(false);
     });
 
+    it("should sync the account, but not read the backend again, when a signed transaction fails to broadcast", async () => {
+      suiteSpies.push(jest.spyOn(logger, "critical").mockImplementation(() => undefined));
+      mockBroadcast.mockRejectedValueOnce(new Error("The network refused the transaction"));
+      // The broadcast step is still mounted when the sync is asked: the scheduler drops it when it
+      // is under the priority that step asks to skip.
+      const asked: { priority: number; floor: number | undefined }[] = [];
+      mockSync.mockImplementation((action: { type: string; priority: number }) => {
+        if (action.type === "SYNC_ONE_ACCOUNT") {
+          asked.push({ priority: action.priority, floor: syncSkipPriority() });
+        }
+      });
+      const { account, open, user } = setup();
+      void open();
+      await findDetails();
+      const readsBeforeSigning = stakesRequests.length;
+
+      await signOnDevice(user);
+      await screen.findByTestId("stake-position-failure");
+
+      expect(mockSync).toHaveBeenCalledWith({
+        type: "SYNC_ONE_ACCOUNT",
+        accountId: account.id,
+        priority: 100,
+        reason: "stake-position-exit-failed",
+      });
+      expect(stakesRequests).toHaveLength(readsBeforeSigning);
+      expect(asked).toHaveLength(1);
+      expect(asked[0].priority).toBeGreaterThanOrEqual(asked[0].floor ?? -1);
+    });
+
+    it("should hold another exit until the sync that follows a failed broadcast is over", async () => {
+      suiteSpies.push(jest.spyOn(logger, "critical").mockImplementation(() => undefined));
+      mockBroadcast.mockRejectedValueOnce(new Error("The network refused the transaction"));
+      const { account, open, user } = setup();
+      void open();
+      await findDetails();
+      await signOnDevice(user);
+      await screen.findByTestId("stake-position-failure");
+      setSyncState({ [account.id]: { pending: true, error: null } });
+
+      await user.press(screen.getByRole("button", { name: "Try again" }));
+
+      expect(await screen.findByText("Deactivate your SOL")).toBeVisible();
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled(),
+      );
+      await user.press(screen.getByRole("button", { name: "Deactivate" }));
+      expect(screen.queryByTestId("device-step")).toBeNull();
+
+      setSyncState({ [account.id]: { pending: false, error: null } });
+      await waitFor(() => expect(screen.getByRole("button", { name: "Deactivate" })).toBeEnabled());
+    });
+
+    it("should read the backend again when the confirmation of a signed transaction times out", async () => {
+      suiteSpies.push(jest.spyOn(logger, "critical").mockImplementation(() => undefined));
+      mockBroadcast.mockRejectedValueOnce(
+        Object.assign(new Error("Confirmation timeout"), { name: "SolanaTxConfirmationTimeout" }),
+      );
+      const { open, user } = setup();
+      void open();
+      await findDetails();
+      const readsBeforeSigning = stakesRequests.length;
+
+      await signOnDevice(user);
+      await screen.findByTestId("stake-position-failure");
+
+      await waitFor(() => expect(stakesRequests.length).toBeGreaterThan(readsBeforeSigning));
+      expect(lastStakesRequest()).toEqual([expect.objectContaining({ fresh: true })]);
+    });
+
+    it("should keep the exit disabled on retry while the backend is awaited for a confirmation that timed out", async () => {
+      suiteSpies.push(jest.spyOn(logger, "critical").mockImplementation(() => undefined));
+      mockBroadcast.mockRejectedValueOnce(
+        Object.assign(new Error("Confirmation timeout"), { name: "SolanaTxConfirmationTimeout" }),
+      );
+      const { open, user } = setup();
+      void open();
+      await findDetails();
+      await signOnDevice(user);
+      await screen.findByTestId("stake-position-failure");
+
+      await user.press(screen.getByRole("button", { name: "Try again" }));
+
+      await findDetails();
+      expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
+      expect(screen.queryByText("Deactivate your SOL")).toBeNull();
+    });
+
     it("should close the sheets when the device step opens another screen", async () => {
       const { open, user } = setup();
       const answer = open();
