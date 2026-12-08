@@ -22,7 +22,7 @@ function trackRestoreButton(
     page: restoreWithRecoverPage,
     ...restoreEventProps,
     ...(deviceType === null ? {} : { deviceType }),
-    ...(deviceVersion === null ? {} : { deviceVersion }),
+    ...(deviceVersion === null ? {} : { onboardingDeviceVersion: deviceVersion }),
   });
 }
 

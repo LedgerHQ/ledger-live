@@ -76,12 +76,20 @@ export type FunnelProps = Readonly<
   } & Record<string, string>
 >;
 
-export function seededProps(deviceModelId: DeviceModelId): FunnelProps {
+function deviceVersionProps(firmwareVersion: string | null | undefined): Record<string, string> {
+  return firmwareVersion ? { onboardingDeviceVersion: firmwareVersion } : {};
+}
+
+export function seededProps(
+  deviceModelId: DeviceModelId,
+  firmwareVersion?: string | null,
+): FunnelProps {
   return {
     sourceFlow: "onboarding",
     "onboarding type": "seeded device",
     seedConfiguration: "already_seeded",
     deviceType: deviceModelId,
+    ...deviceVersionProps(firmwareVersion),
   };
 }
 
@@ -89,6 +97,7 @@ export function seededProps(deviceModelId: DeviceModelId): FunnelProps {
 export function unseededProps(
   deviceModelId: DeviceModelId,
   seedPath: SeedPath | null,
+  firmwareVersion?: string | null,
 ): FunnelProps {
   const seedConfiguration = toSeedConfiguration(seedPath);
   return {
@@ -96,6 +105,7 @@ export function unseededProps(
     "onboarding type": "unseeded device",
     ...(seedConfiguration ? { seedConfiguration } : {}),
     deviceType: deviceModelId,
+    ...deviceVersionProps(firmwareVersion),
   };
 }
 

@@ -51,7 +51,7 @@ export function RecoverRestoreView({
         refreshSource={false}
         {...restoreEventProps}
         {...(deviceType === null ? {} : { deviceType })}
-        {...(deviceVersion === null ? {} : { deviceVersion })}
+        {...(deviceVersion === null ? {} : { onboardingDeviceVersion: deviceVersion })}
       />
       <DeviceOnboardingCloseBar
         label={closeLabel}

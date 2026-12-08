@@ -50,7 +50,7 @@ describe("useRecoverRestoreViewModel", () => {
       source: "Onboarding - Restore",
       seedConfiguration: "recover_seed",
       deviceType: "stax",
-      deviceVersion: "1.8.0",
+      onboardingDeviceVersion: "1.8.0",
     });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -71,7 +71,7 @@ describe("useRecoverRestoreViewModel", () => {
       source: "Onboarding - Restore",
       seedConfiguration: "recover_seed",
       deviceType: "stax",
-      deviceVersion: "1.8.0",
+      onboardingDeviceVersion: "1.8.0",
     });
     expect(onContinue).toHaveBeenCalledTimes(1);
   });

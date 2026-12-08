@@ -129,16 +129,17 @@ function useStableFunnel(context: DeviceOnboardingContext | null): UnseededFunne
   const unseeded = context?.onboardedOnEntry === false;
   const deviceModelId = context?.deviceModelId ?? null;
   const seedPath = context?.seedPath ?? null;
+  const firmwareVersion = context?.firmwareVersion ?? null;
   const offerSync = context?.offerSync === true;
   const firmwareUpdateAvailability = useKnownFirmwareAvailability(context?.firmware?.kind ?? null);
 
   return useMemo(() => {
     if (!unseeded || !deviceModelId) return null;
     return {
-      props: unseededProps(deviceModelId, seedPath),
+      props: unseededProps(deviceModelId, seedPath, firmwareVersion),
       status: { ledgerSyncEligible: offerSync, firmwareUpdateAvailability },
     };
-  }, [unseeded, deviceModelId, seedPath, offerSync, firmwareUpdateAvailability]);
+  }, [unseeded, deviceModelId, seedPath, firmwareVersion, offerSync, firmwareUpdateAvailability]);
 }
 
 /**
