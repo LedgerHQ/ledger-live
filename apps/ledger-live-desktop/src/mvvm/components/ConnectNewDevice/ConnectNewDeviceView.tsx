@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useId } from "react";
 import { Dialog, DialogBody, DialogContent, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { ConnectNewDeviceUIStateTypes } from "@ledgerhq/live-dmk-desktop";
+import { DialogTitleIdProvider } from "@shared/ui-info-state/web";
 
 import {
   ConnectionErrorState,
@@ -76,12 +77,18 @@ export function ConnectNewDeviceView({
 }: Readonly<ConnectNewDeviceViewProps>) {
   const errorState = isErrorState(state) ? state : null;
   const nonErrorState = isErrorState(state) ? lastNonErrorState : state;
+  const errorTitleId = useId();
+  // Done shows the same success view as Connected, which must not restart its animation.
+  const viewKey =
+    nonErrorState.type === ConnectNewDeviceUIStateTypes.Done
+      ? ConnectNewDeviceUIStateTypes.Connected
+      : nonErrorState.type;
 
   return (
     <div className="flex size-full bg-canvas" data-testid="connect-new-device">
       {/* The key restarts the fade-in at each new view. */}
       <NonErrorStateView
-        key={nonErrorState.type}
+        key={viewKey}
         state={nonErrorState}
         theme={theme}
         onDeviceNotFound={onDeviceNotFound}
@@ -92,11 +99,13 @@ export function ConnectNewDeviceView({
           if (!isOpen) onCloseErrorDialog();
         }}
       >
-        <DialogContent aria-describedby={undefined}>
-          <DialogHeader density="compact" onClose={onCloseErrorDialog} />
-          <DialogBody className="px-24 pb-24" data-testid="connect-new-device-error-dialog">
-            {errorState ? <ErrorStateView state={errorState} /> : null}
-          </DialogBody>
+        <DialogContent aria-labelledby={errorTitleId} aria-describedby={undefined}>
+          <DialogTitleIdProvider id={errorTitleId}>
+            <DialogHeader density="compact" onClose={onCloseErrorDialog} />
+            <DialogBody className="px-24 pb-24" data-testid="connect-new-device-error-dialog">
+              {errorState ? <ErrorStateView state={errorState} /> : null}
+            </DialogBody>
+          </DialogTitleIdProvider>
         </DialogContent>
       </Dialog>
     </div>
