@@ -118,7 +118,7 @@ export function RecoverPlayer({ navigation, route }: Props) {
       />
     </>
   ) : (
-    <Flex testID="recover-player" flex={1} p={10} justifyContent="center" alignItems="center">
+    <Flex flex={1} p={10} justifyContent="center" alignItems="center">
       {remoteLiveAppState.isLoading ? (
         <InfiniteLoader />
       ) : (
