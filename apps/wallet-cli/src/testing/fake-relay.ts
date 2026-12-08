@@ -80,8 +80,9 @@ export class FakeRelay {
     return this;
   }
 
-  /** Rejects when the script failed, e.g. an approval the CLI refused unexpectedly. */
+  /** Rejects when the script never ran or failed, e.g. an approval the CLI refused unexpectedly. */
   settled(): Promise<void> {
+    if (this.#script) return Promise.reject(new Error("FakeRelay script never ran"));
     return this.#scriptRun;
   }
 

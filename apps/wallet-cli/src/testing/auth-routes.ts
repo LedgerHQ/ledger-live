@@ -14,12 +14,14 @@ export type SignedChallenge = {
 };
 
 type AuthRouteOptions = {
+  onAuthRequest?: (request: Request) => void;
   onChallengeRequest?: (request: Request) => void;
   onAuthenticateRequest?: (signed: SignedChallenge) => void;
 };
 
 /** Keycloak + LKRP OIDC routes that let `AuthSDK` obtain {@link KEYCLOAK_TOKEN}. */
 export function makeAuthRoutes({
+  onAuthRequest,
   onChallengeRequest,
   onAuthenticateRequest,
 }: AuthRouteOptions = {}): Route[] {
@@ -33,6 +35,7 @@ export function makeAuthRoutes({
         Location: "/auth/challenge",
         "Set-Cookie": "AUTH_SESSION_ID=wallet-cli-test; Path=/; HttpOnly",
       },
+      onRequest: onAuthRequest,
     },
     {
       method: "GET",

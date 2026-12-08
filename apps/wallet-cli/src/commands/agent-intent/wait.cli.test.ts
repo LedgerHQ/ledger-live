@@ -5,6 +5,7 @@ import { formatAgentPublicKeyFingerprint } from "@ledgerhq/agent-intent-sdk";
 import { YAML } from "bun";
 import { enrollListenerPaths, withEnrollListenerLock } from "../../agent-intent/detach";
 import { Session } from "../../session/session-store";
+import { resetTestSeams } from "../../shared/test-seam";
 import { makeEnrolledProfile, type EnrolledProfile } from "../../testing/agent-intent-service";
 import { runCli } from "../../testing/cli-runner";
 import { pointStateHomeAt } from "../../testing/state-home";
@@ -102,7 +103,9 @@ function pendingLine(expiresAt = storedProfile.enrollmentExpiresAt, enrollmentUr
 const errorLine = (message: string, code?: string) => ({ ok: false, error: { code, message } });
 
 function wait(...args: string[]) {
-  return runCli(["agent-intent", "wait", "--profile", PROFILE, ...args], fixture.env);
+  return runCli(["agent-intent", "wait", "--profile", PROFILE, ...args], fixture.env, {
+    keychain: fixture.keychain,
+  });
 }
 
 async function waitJson(...args: string[]) {
@@ -135,7 +138,7 @@ describe("agent-intent wait (CLI)", () => {
   });
   afterEach(async () => {
     setSystemTime();
-    _setTestPollSleep(null);
+    resetTestSeams();
     await listener?.release();
     listener = undefined;
     fixture.cleanup();

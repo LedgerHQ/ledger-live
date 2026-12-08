@@ -168,10 +168,13 @@ beforeEach(() => {
 afterEach(() => {
   restoreCalCache();
   accountBalances.mockRestore();
+  expect(server.takeUnmatched()).toEqual([]);
 });
 
 function swap(...args: string[]) {
-  return runCli(["agent-intent", "swap", "--profile", "bot", ...args], env);
+  return runCli(["agent-intent", "swap", "--profile", "bot", ...args], env, {
+    keychain: fixture.keychain,
+  });
 }
 
 async function swapJson(...args: string[]) {
@@ -290,6 +293,13 @@ describe("agent-intent swap (CLI)", () => {
         signatureValid: true,
       },
     ]);
+    expect(service.calls("createIntent").map(r => [r.host, r.path])).toEqual([
+      ["global.api.stg.ledger-test.com", "/agent-intent/v1/intents"],
+    ]);
+    expect(service.keycloakRequests).toContainEqual({
+      host: "global.api.stg.ledger-test.com",
+      path: "/keycloak/realms/agent-intent-customers/protocol/openid-connect/auth",
+    });
     expect(quotes.queries.map(q => Object.fromEntries(q))).toEqual([
       expect.objectContaining({
         from: ETH.id,
@@ -344,6 +354,7 @@ describe("agent-intent swap (CLI)", () => {
     const { stdout, stderr, exitCode } = await runCli(
       ["agent-intent", "swap", "--profile", "bot", ...sellUsdc("--to-amount", "0.03", "--dry-run")],
       { ...keyless.env, WALLET_CLI_MOCK_PORT: String(server.port) },
+      { keychain: keyless.keychain },
     ).finally(keyless.cleanup);
 
     expect(exitCode, stderr).toBe(0);
@@ -551,6 +562,7 @@ describe("agent-intent swap (CLI)", () => {
       const { stdout, exitCode } = await runCli(
         ["agent-intent", "swap", "--profile", "bot", ...sellEth(), "--output", "json"],
         { ...pending.env, WALLET_CLI_MOCK_PORT: String(server.port) },
+        { keychain: pending.keychain },
       );
 
       expect(exitCode).toBe(1);

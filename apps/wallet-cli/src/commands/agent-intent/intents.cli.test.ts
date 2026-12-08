@@ -41,6 +41,7 @@ beforeEach(() => {
 afterEach(() => {
   restoreCalCache();
   fixture.keychain.readError = undefined;
+  expect(server.takeUnmatched()).toEqual([]);
 });
 
 type Overrides = Parameters<typeof intentRecord>[1];
@@ -58,7 +59,9 @@ function listing(intents: Overrides[], nextCursor?: string) {
 }
 
 function intents(...args: string[]) {
-  return runCli(["agent-intent", "intents", "--profile", "bot", ...args], env);
+  return runCli(["agent-intent", "intents", "--profile", "bot", ...args], env, {
+    keychain: fixture.keychain,
+  });
 }
 
 async function intentsJson(...args: string[]) {
@@ -121,8 +124,22 @@ describe("agent-intent intents (CLI)", () => {
         },
       ],
     });
-    expect(service.requests.map(r => [r.endpoint, r.search.toString(), r.authorization])).toEqual([
-      ["listIntents", "", `Bearer ${KEYCLOAK_TOKEN}`],
+    expect(
+      service.requests.map(r => [r.endpoint, r.host, r.path, r.search.toString(), r.authorization]),
+    ).toEqual([
+      [
+        "listIntents",
+        "global.api.stg.ledger-test.com",
+        "/agent-intent/v1/intents",
+        "",
+        `Bearer ${KEYCLOAK_TOKEN}`,
+      ],
+    ]);
+    expect(service.keycloakRequests).toEqual([
+      {
+        host: "global.api.stg.ledger-test.com",
+        path: "/keycloak/realms/agent-intent-customers/protocol/openid-connect/auth",
+      },
     ]);
     expect(service.signIns).toEqual([
       {
@@ -358,6 +375,7 @@ describe("agent-intent intents (CLI)", () => {
       const { stdout, exitCode } = await runCli(
         ["agent-intent", "intents", "--profile", "bot", "--output", "json"],
         { ...pending.env, WALLET_CLI_MOCK_PORT: String(server.port) },
+        { keychain: pending.keychain },
       );
 
       expect(exitCode).toBe(1);

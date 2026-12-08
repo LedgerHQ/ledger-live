@@ -106,7 +106,12 @@ let previousKeychain: ReturnType<typeof _setTestKeychain>;
 beforeAll(async () => {
   server.start();
   // Loads the command under the real platform: native modules pick their build from it.
-  await runCli(["agent-intent", "enroll", "--profile", "x", "--name", "x", "--expires-in", "0s"]);
+  const { exitCode } = await runCli(
+    ["agent-intent", "enroll", "--profile", "x", "--name", "x", "--expires-in", "0s"],
+    { WALLET_CLI_MOCK_PORT: String(server.port) },
+  );
+  expect(exitCode).toBe(1);
+  expect(server.takeUnmatched()).toEqual([]);
 });
 afterAll(() => server.stop());
 beforeEach(() => {
@@ -136,6 +141,7 @@ afterEach(() => {
   _setTestAgentLedgerSyncSdk(null);
   chmodSync(stateHome, 0o700);
   rmSync(stateHome, { recursive: true, force: true });
+  expect(server.takeUnmatched()).toEqual([]);
 });
 
 const env = () => ({ ...stateHomeEnv(stateHome), WALLET_CLI_MOCK_PORT: String(server.port) });
@@ -267,6 +273,12 @@ describe("agent-intent enroll (CLI)", () => {
     expect(service.signIns).toEqual([
       { publicKey, attestation: buildAttestation("app18-root"), signatureValid: true },
     ]);
+    expect(service.keycloakRequests).toEqual([
+      {
+        host: "global.api.prd.ledger.com",
+        path: "/keycloak/realms/agent-intent-customers/protocol/openid-connect/auth",
+      },
+    ]);
     expect(ledgerSync.environments).toEqual(["production"]);
     expect(ledgerSync.restores).toEqual([
       {
@@ -362,6 +374,12 @@ describe("agent-intent enroll (CLI)", () => {
     const { exitCode } = await enroll("--keycloak-url", "https://keycloak.example.com/custom/");
 
     expect(exitCode).toBe(0);
+    expect(service.keycloakRequests).toEqual([
+      {
+        host: "keycloak.example.com",
+        path: "/custom/realms/agent-intent-customers/protocol/openid-connect/auth",
+      },
+    ]);
     expect(signIn.keycloakPaths).toEqual([
       "/custom/realms/agent-intent-customers/protocol/openid-connect/auth",
     ]);

@@ -9,6 +9,7 @@ import {
   type AgentRecoveryRequest,
 } from "@ledgerhq/agent-intent-sdk";
 import { _setTestRelayChannelHost } from "../../agent-intent/relay";
+import { resetTestSeams } from "../../shared/test-seam";
 import {
   FakeAgentIntentService,
   makeEnrolledProfile,
@@ -43,7 +44,12 @@ let relay: FakeRelay;
 beforeAll(async () => {
   server.start();
   // Loads the command under the real platform: native modules pick their build from it.
-  await runCli(["agent-intent", "recover", "--profile", "x", "--expires-in", "0s"]);
+  const { exitCode } = await runCli(
+    ["agent-intent", "recover", "--profile", "x", "--expires-in", "0s"],
+    { WALLET_CLI_MOCK_PORT: String(server.port) },
+  );
+  expect(exitCode).toBe(1);
+  expect(server.takeUnmatched()).toEqual([]);
 });
 afterAll(() => server.stop());
 beforeEach(async () => {
@@ -54,9 +60,10 @@ beforeEach(async () => {
   await useProfile();
 });
 afterEach(() => {
-  _setTestRelayChannelHost(null);
+  resetTestSeams();
   fixture?.cleanup();
   fixture = undefined;
+  expect(server.takeUnmatched()).toEqual([]);
 });
 
 /** Replaces the test's enrolled profile `bot`, staging by default, with its key in the keychain. */
@@ -75,10 +82,14 @@ function enrolled(): EnrolledProfile {
 }
 
 function recover(...args: string[]) {
-  return runCli(["agent-intent", "recover", "--profile", "bot", ...args], {
-    ...enrolled().env,
-    WALLET_CLI_MOCK_PORT: String(server.port),
-  });
+  return runCli(
+    ["agent-intent", "recover", "--profile", "bot", ...args],
+    {
+      ...enrolled().env,
+      WALLET_CLI_MOCK_PORT: String(server.port),
+    },
+    { keychain: enrolled().keychain },
+  );
 }
 
 async function recoverJson(...args: string[]) {
@@ -170,6 +181,12 @@ describe("agent-intent recover (CLI)", () => {
         signatureValid: true,
       },
     ]);
+    expect(service.keycloakRequests).toEqual([
+      {
+        host: "global.api.stg.ledger-test.com",
+        path: "/keycloak/realms/agent-intent-customers/protocol/openid-connect/auth",
+      },
+    ]);
     expect(storedProfile()).toMatchObject({
       publicKey: enrolled().agent.publicKey,
       trustchainId: "tc-1",
@@ -258,6 +275,12 @@ describe("agent-intent recover (CLI)", () => {
     const { exitCode } = await recover();
 
     expect(exitCode).toBe(0);
+    expect(service.keycloakRequests).toEqual([
+      {
+        host: "keycloak.example.com",
+        path: "/custom/realms/agent-intent-customers/protocol/openid-connect/auth",
+      },
+    ]);
     expect(signIn.keycloakPaths).toEqual([
       "/custom/realms/agent-intent-customers/protocol/openid-connect/auth",
     ]);

@@ -15,6 +15,7 @@ import { saveAgentIntentSecretKey } from "../key-ring/agent-intent-keychain";
 import { saveAgentIntentKeyFile } from "../key-ring/agent-intent-key-file";
 import type { AgentIntentKeyStore, SessionEntry } from "../session/session-store";
 import { CHALLENGE_TLV, makeAuthRoutes, type SignedChallenge } from "./auth-routes";
+import { ORIGINAL_HOST_HEADER } from "./cli-runner";
 import { InMemoryKeychain } from "./in-memory-keychain";
 import type { Route } from "./mock-server";
 import { writeSessionIn } from "./session-fixture";
@@ -38,6 +39,10 @@ export type ServiceReply = {
 
 export type ReceivedRequest = {
   endpoint: AgentIntentEndpoint;
+  /** Original `host` before the test HTTP interceptor redirected to `MockServer`. */
+  host: string | null;
+  /** Request pathname (e.g. `/agent-intent/v1/intents`). */
+  path: string;
   /** Decoded, for `getIntent` and `cancelIntent`. */
   intentId?: string;
   search: URLSearchParams;
@@ -45,13 +50,16 @@ export type ReceivedRequest = {
   body: string;
 };
 
+/** A Keycloak OIDC authorization request: original host and pathname. */
+export type KeycloakRequest = { host: string | null; path: string };
+
 /** An LKRP sign-in: which key signed the challenge, for which Trustchain, and whether it verifies. */
 export type SignIn = { publicKey: string; attestation?: string; signatureValid: boolean };
 
 function endpointOf(
   method: string,
   path: string,
-): Omit<ReceivedRequest, "search" | "authorization" | "body"> | undefined {
+): Omit<ReceivedRequest, "host" | "path" | "search" | "authorization" | "body"> | undefined {
   const rest = path.slice(INTENTS_PATH.length);
   if (rest === "") return { endpoint: method === "POST" ? "createIntent" : "listIntents" };
   const [, id, action] = rest.split("/");
@@ -86,11 +94,20 @@ function verifySignIn({ signature }: SignedChallenge): SignIn {
  */
 export class FakeAgentIntentService {
   readonly requests: ReceivedRequest[] = [];
+  readonly keycloakRequests: KeycloakRequest[] = [];
   readonly signIns: SignIn[] = [];
   readonly #replies = new Map<AgentIntentEndpoint, ServiceReply[]>();
 
   readonly routes: Route[] = [
-    ...makeAuthRoutes({ onAuthenticateRequest: signed => this.signIns.push(verifySignIn(signed)) }),
+    ...makeAuthRoutes({
+      onAuthRequest: request => {
+        this.keycloakRequests.push({
+          host: request.headers.get(ORIGINAL_HOST_HEADER),
+          path: new URL(request.url).pathname,
+        });
+      },
+      onAuthenticateRequest: signed => this.signIns.push(verifySignIn(signed)),
+    }),
     {
       match: new RegExp(String.raw`^${INTENTS_PATH}(/|\?|$)`),
       response: null,
@@ -112,6 +129,7 @@ export class FakeAgentIntentService {
   reset(): void {
     this.#replies.clear();
     this.requests.length = 0;
+    this.keycloakRequests.length = 0;
     this.signIns.length = 0;
   }
 
@@ -126,6 +144,8 @@ export class FakeAgentIntentService {
     }
     this.requests.push({
       ...target,
+      host: request.headers.get(ORIGINAL_HOST_HEADER),
+      path: url.pathname,
       search: url.searchParams,
       authorization: request.headers.get("authorization"),
       body: await request.text(),
@@ -186,7 +206,7 @@ export type EnrolledProfile = {
   profileId: string;
   trustchainId: string;
   agent: SoftwareAgentIdentity;
-  /** Holds the agent key; installed with `_setTestKeychain` until `cleanup`. */
+  /** Holds the agent key; pass `{ keychain: fixture.keychain }` to `runCli`. */
   keychain: InMemoryKeychain;
   sessionPath: string;
   cleanup: () => void;
@@ -234,6 +254,7 @@ export async function makeEnrolledProfile({
     else await saveAgentIntentSecretKey(profileId, agent.exportSecretKey());
   } finally {
     restoreStateHome();
+    _setTestKeychain(previousKeychain);
   }
 
   return {
@@ -244,7 +265,6 @@ export async function makeEnrolledProfile({
     keychain,
     sessionPath,
     cleanup: () => {
-      _setTestKeychain(previousKeychain);
       rmSync(stateHome, { recursive: true, force: true });
     },
   };

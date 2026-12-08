@@ -147,10 +147,13 @@ afterEach(() => {
   restoreCalCache();
   accountBalances.mockRestore();
   fixture.keychain.readError = undefined;
+  expect(server.takeUnmatched()).toEqual([]);
 });
 
 function send(...args: string[]) {
-  return runCli(["agent-intent", "send", "--profile", "bot", ...args], env);
+  return runCli(["agent-intent", "send", "--profile", "bot", ...args], env, {
+    keychain: fixture.keychain,
+  });
 }
 
 async function sendJson(...args: string[]) {
@@ -233,7 +236,15 @@ describe("agent-intent send (CLI)", () => {
         signatureValid: true,
       },
     ]);
-    expect(service.calls("createIntent")[0]?.authorization).toBe(`Bearer ${KEYCLOAK_TOKEN}`);
+    expect(service.keycloakRequests).toEqual([
+      {
+        host: "global.api.stg.ledger-test.com",
+        path: "/keycloak/realms/agent-intent-customers/protocol/openid-connect/auth",
+      },
+    ]);
+    expect(service.calls("createIntent").map(r => [r.host, r.path, r.authorization])).toEqual([
+      ["global.api.stg.ledger-test.com", "/agent-intent/v1/intents", `Bearer ${KEYCLOAK_TOKEN}`],
+    ]);
   });
 
   it("shows the review link, network and fee, and says nothing was signed or broadcast", async () => {
@@ -736,6 +747,19 @@ describe("agent-intent send (CLI)", () => {
       expect(json).not.toHaveProperty("deeplink");
       expect(service.requests).toEqual([]);
     });
+
+    it("rejects an intent that fails SDK validation on --dry-run without submitting", async () => {
+      const { json, exitCode } = await sendJson(
+        ...fromSol("0.5 SOL", "--dry-run").map(a =>
+          a === SOL_RECIPIENT ? `${SOL_RECIPIENT}11` : a,
+        ),
+      );
+
+      expect(exitCode).toBe(1);
+      expect(json.error.message).toMatch(/Invalid intent: --to must be a 32-byte base58 address/);
+      expect(service.requests).toEqual([]);
+      expect(service.signIns).toEqual([]);
+    });
   });
 
   describe("profile and agent key", () => {
@@ -743,9 +767,30 @@ describe("agent-intent send (CLI)", () => {
       const run = await runCli(
         ["agent-intent", "send", "--profile", "bot", ...fromEth("1 ETH"), "--output", "json"],
         { ...pending.env, WALLET_CLI_MOCK_PORT: String(server.port) },
+        { keychain: pending.keychain },
       );
       return { ...run, json: JSON.parse(run.stdout) };
     }
+
+    it("signs in through the profile's custom keycloakBaseUrl override", async () => {
+      const custom = await makeEnrolledProfile({
+        profile: { keycloakBaseUrl: "https://keycloak.example.com/custom/" },
+      });
+      try {
+        const { json, exitCode, stderr } = await sendAs(custom);
+
+        expect(exitCode, stderr).toBe(0);
+        expect(json).toMatchObject({ status: "success", submitted: true });
+        expect(service.keycloakRequests).toEqual([
+          {
+            host: "keycloak.example.com",
+            path: "/custom/realms/agent-intent-customers/protocol/openid-connect/auth",
+          },
+        ]);
+      } finally {
+        custom.cleanup();
+      }
+    });
 
     it.each([
       [{ trustchainId: undefined }, /not enrolled yet.*agent-intent enroll/s],

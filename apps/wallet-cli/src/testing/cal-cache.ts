@@ -1,10 +1,9 @@
 import "../live-common-setup";
-import { buildStandaloneCryptoAssetsStore } from "@features/platform-currencies/legacy";
 import {
   getCryptoAssetsStore,
   setCryptoAssetsStore,
 } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import { calApiConfig } from "../shared/cal-config";
+import { createWalletCliCryptoAssetsStore } from "../shared/cal-config";
 
 /**
  * Gives the CLI a CAL token store with an empty cache, so tokens other tests were told about (or
@@ -12,6 +11,6 @@ import { calApiConfig } from "../shared/cal-config";
  */
 export function useFreshCalCache(): () => void {
   const previous = getCryptoAssetsStore();
-  setCryptoAssetsStore(buildStandaloneCryptoAssetsStore(calApiConfig));
+  setCryptoAssetsStore(createWalletCliCryptoAssetsStore());
   return () => setCryptoAssetsStore(previous);
 }

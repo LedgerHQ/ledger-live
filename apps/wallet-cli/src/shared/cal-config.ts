@@ -1,8 +1,18 @@
 import { getEnv } from "@shared/env";
 import { ledgerClientVersion } from "./client-version";
-import type { CryptoAssetsStore } from "@features/platform-currencies/legacy";
+import {
+  buildStandaloneCryptoAssetsStore,
+  type CryptoAssetsStore,
+} from "@features/platform-currencies/legacy";
 
 export const calApiConfig = { calServiceUrl: getEnv("CAL_SERVICE_URL"), ledgerClientVersion };
+
+export function createWalletCliCryptoAssetsStore(): CryptoAssetsStore {
+  return withCalServiceUrlOnFailure(
+    buildStandaloneCryptoAssetsStore(calApiConfig),
+    calApiConfig.calServiceUrl,
+  );
+}
 
 // remapRtkQueryError's names for no answer or an HTTP error; a bad 2xx payload is not the network.
 const REQUEST_FAILURE_NAMES = new Set(["NetworkDown", "LedgerAPI4xx", "LedgerAPI5xx"]);

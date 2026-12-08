@@ -52,7 +52,7 @@ All external I/O is replaced — no real device or network needed:
 |-------|-----------------|-----|
 | `MockServer` | Outbound `fetch` / axios / `http(s).request` calls | `runCli` with `WALLET_CLI_MOCK_PORT=<n>` redirects them to the server |
 | `MockDeviceManagementKit` | USB Ledger device (DMK) | `runCli` with `WALLET_CLI_MOCK_DMK=1` installs a mock transport; coin results come from `WALLET_CLI_MOCK_APP_RESULTS` (JSON) |
-| `InMemoryKeychain` | OS keychain | `runCli` uses its own unless the test installed one with `_setTestKeychain` |
+| `InMemoryKeychain` | OS keychain | `runCli` uses its own unless the test passes `{ keychain }` or installed one with `_setTestKeychain` |
 | Temp state dir | `session.yaml` and the rest of the state dir | `runCli` gives each run an empty one unless the test passes `XDG_STATE_HOME` (e.g. `makeSessionDir`) |
 
 ## Test doubles
@@ -71,8 +71,6 @@ the first option that works:
    `_setTestStartupTimeoutMs`, `_setTestPollSleep`), built with `createTestSeam`
    (`shared/test-seam.ts`). Set it in `beforeAll`/`beforeEach` and call
    `resetTestSeams()` in the matching `after*` hook, which restores every seam.
-   Files using `makeEnrolledProfile` reset only the seams they set instead:
-   `resetTestSeams()` would also remove the fixture's keychain.
 3. **Environment fake** — `MockServer` and `MockDeviceManagementKit` above.
 4. **`spyOn`** — on a module namespace, restored in `afterEach` or `finally`.
 5. **`createGatedModuleMock`** — when none of the above fits. It forwards to the

@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { buildAttestation } from "@ledgerhq/agent-intent-sdk";
 import { _setTestConfirmPrompt } from "../../agent-intent/confirm-prompt";
 import { CliProcessExitError } from "../../cli-process-exit-error";
+import { resetTestSeams } from "../../shared/test-seam";
 import {
   CAL_KNOWS_NO_TOKENS,
   FakeAgentIntentService,
@@ -40,8 +41,9 @@ beforeEach(() => {
 });
 afterEach(() => {
   restoreCalCache();
-  _setTestConfirmPrompt(null);
+  resetTestSeams();
   fixture.keychain.readError = undefined;
+  expect(server.takeUnmatched()).toEqual([]);
 });
 
 /** The intent as the service reads it back, in `status`. */
@@ -58,6 +60,7 @@ function cancel(...args: string[]) {
   return runCli(
     ["agent-intent", "cancel", "--profile", "bot", "--intent", INTENT_ID, ...args],
     env,
+    { keychain: fixture.keychain },
   );
 }
 
@@ -90,12 +93,33 @@ describe("agent-intent cancel (CLI)", () => {
       readBack: true,
       intent: { id: INTENT_ID, status: "cancelled", amount: "10000000000000000" },
     });
-    expect(service.requests.map(r => [r.endpoint, r.intentId])).toEqual([
-      ["getIntent", INTENT_ID],
-      ["cancelIntent", INTENT_ID],
-      ["getIntent", INTENT_ID],
+    expect(service.requests.map(r => [r.endpoint, r.host, r.path, r.intentId])).toEqual([
+      [
+        "getIntent",
+        "global.api.stg.ledger-test.com",
+        `/agent-intent/v1/intents/${INTENT_ID}`,
+        INTENT_ID,
+      ],
+      [
+        "cancelIntent",
+        "global.api.stg.ledger-test.com",
+        `/agent-intent/v1/intents/${INTENT_ID}/cancel`,
+        INTENT_ID,
+      ],
+      [
+        "getIntent",
+        "global.api.stg.ledger-test.com",
+        `/agent-intent/v1/intents/${INTENT_ID}`,
+        INTENT_ID,
+      ],
     ]);
     expect(service.requests.every(r => r.authorization === `Bearer ${KEYCLOAK_TOKEN}`)).toBe(true);
+    expect(service.keycloakRequests).toEqual([
+      {
+        host: "global.api.stg.ledger-test.com",
+        path: "/keycloak/realms/agent-intent-customers/protocol/openid-connect/auth",
+      },
+    ]);
     expect(service.signIns).toEqual([
       {
         publicKey: fixture.agent.publicKey,
@@ -395,6 +419,7 @@ describe("agent-intent cancel (CLI)", () => {
         "--yes",
       ],
       env,
+      { keychain: fixture.keychain },
     );
 
     expect(service.calls("cancelIntent").map(r => r.intentId)).toEqual([INTENT_ID]);
@@ -416,6 +441,7 @@ describe("agent-intent cancel (CLI)", () => {
         "json",
       ],
       env,
+      { keychain: fixture.keychain },
     );
 
     expect(exitCode).toBe(1);
@@ -439,6 +465,7 @@ describe("agent-intent cancel (CLI)", () => {
           "json",
         ],
         { ...pending.env, WALLET_CLI_MOCK_PORT: String(server.port) },
+        { keychain: pending.keychain },
       );
 
       expect(exitCode).toBe(1);
@@ -450,11 +477,22 @@ describe("agent-intent cancel (CLI)", () => {
   });
 
   it("never prints the agent secret key", async () => {
-    service.reply("getIntent", intent("crafted"), intent("cancelled")).reply("cancelIntent", {});
+    service
+      .reply(
+        "getIntent",
+        intent("crafted"),
+        intent("cancelled"),
+        intent("crafted"),
+        intent("cancelled"),
+      )
+      .reply("cancelIntent", {});
 
     const json = await cancel("--yes", "--output", "json");
     const human = await cancel("--yes");
 
+    expect(json.exitCode).toBe(0);
+    expect(human.exitCode).toBe(0);
+    expect(service.calls("cancelIntent")).toHaveLength(2);
     const printed = [json.stdout, json.stderr, human.stdout, human.stderr].join("");
     expect(printed).not.toContain(fixture.agent.exportSecretKey());
   });

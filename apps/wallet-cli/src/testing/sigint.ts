@@ -5,10 +5,17 @@
 export async function withOwnSigint<T>(fn: () => Promise<T>): Promise<T> {
   const otherListeners = process.rawListeners("SIGINT") as NodeJS.SignalsListener[];
   process.removeAllListeners("SIGINT");
+  let result: T;
+  let leaked = 0;
   try {
-    return await fn();
+    result = await fn();
+    leaked = process.listenerCount("SIGINT");
   } finally {
     process.removeAllListeners("SIGINT");
     for (const listener of otherListeners) process.on("SIGINT", listener);
   }
+  if (leaked > 0) {
+    throw new Error(`withOwnSigint: ${leaked} SIGINT listener(s) leaked`);
+  }
+  return result;
 }

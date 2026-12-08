@@ -40,6 +40,7 @@ beforeEach(() => {
 afterEach(() => {
   restoreCalCache();
   fixture.keychain.readError = undefined;
+  expect(server.takeUnmatched()).toEqual([]);
 });
 
 function intent(overrides: Parameters<typeof intentRecord>[1] = {}): ServiceReply {
@@ -50,6 +51,7 @@ function status(...args: string[]) {
   return runCli(
     ["agent-intent", "status", "--profile", "bot", "--intent", INTENT_ID, ...args],
     env,
+    { keychain: fixture.keychain },
   );
 }
 
@@ -104,8 +106,22 @@ describe("agent-intent status (CLI)", () => {
         updatedAt: "2026-10-07T10:05:00Z",
       },
     });
-    expect(service.requests.map(r => [r.endpoint, r.intentId, r.authorization])).toEqual([
-      ["getIntent", INTENT_ID, `Bearer ${KEYCLOAK_TOKEN}`],
+    expect(
+      service.requests.map(r => [r.endpoint, r.host, r.path, r.intentId, r.authorization]),
+    ).toEqual([
+      [
+        "getIntent",
+        "global.api.stg.ledger-test.com",
+        `/agent-intent/v1/intents/${INTENT_ID}`,
+        INTENT_ID,
+        `Bearer ${KEYCLOAK_TOKEN}`,
+      ],
+    ]);
+    expect(service.keycloakRequests).toEqual([
+      {
+        host: "global.api.stg.ledger-test.com",
+        path: "/keycloak/realms/agent-intent-customers/protocol/openid-connect/auth",
+      },
     ]);
     expect(service.signIns).toEqual([
       {
@@ -244,6 +260,7 @@ describe("agent-intent status (CLI)", () => {
     await runCli(
       ["agent-intent", "status", "--profile", "bot", "--intent", ` ${INTENT_ID.toUpperCase()} `],
       env,
+      { keychain: fixture.keychain },
     );
 
     expect(service.calls("getIntent").map(r => r.intentId)).toEqual([INTENT_ID]);
@@ -255,6 +272,7 @@ describe("agent-intent status (CLI)", () => {
     const { stdout, exitCode } = await runCli(
       ["agent-intent", "status", "--profile", "bot", "--intent", "intent-123", "--output", "json"],
       env,
+      { keychain: fixture.keychain },
     );
 
     expect(exitCode).toBe(1);
@@ -269,6 +287,7 @@ describe("agent-intent status (CLI)", () => {
       const { stdout, exitCode } = await runCli(
         ["agent-intent", "status", "--profile", "bot", "--intent", INTENT_ID, "--output", "json"],
         { ...pending.env, WALLET_CLI_MOCK_PORT: String(server.port) },
+        { keychain: pending.keychain },
       );
 
       expect(exitCode).toBe(1);
@@ -317,10 +336,12 @@ describe("agent-intent status (CLI)", () => {
       const { stdout, exitCode } = await runCli(
         ["agent-intent", "status", "--profile", "bot", "--intent", INTENT_ID, "--output", "json"],
         { ...env, WALLET_CLI_MOCK_PORT: String(dropping.port) },
+        { keychain: fixture.keychain },
       );
 
       expect(exitCode).toBe(1);
       expect(JSON.parse(stdout).error.message).toMatch(/Could not reach the Agent Intent service/);
+      expect(dropping.takeUnmatched()).toEqual([]);
     } finally {
       dropping.stop();
     }

@@ -8,7 +8,10 @@ import {
   type SendIntent,
 } from "@ledgerhq/agent-intent-sdk";
 import {
+  describeAgentIntentCancelError,
   describeAgentIntentError,
+  describeAgentIntentListError,
+  describeAgentIntentLookupError,
   isAcceptedWithoutReviewLink,
   isHttpError,
   redactServiceText,
@@ -248,5 +251,27 @@ describe("describeAgentIntentError", () => {
 
   it("never carries the original error as cause", () => {
     expect(describeAgentIntentError(http(500), "bot").cause).toBeUndefined();
+  });
+});
+
+describe("read-path network error redaction", () => {
+  it.each([
+    [
+      "describeAgentIntentLookupError",
+      (err: unknown) => describeAgentIntentLookupError(err, "bot", "intent-1"),
+    ],
+    ["describeAgentIntentListError", (err: unknown) => describeAgentIntentListError(err, "bot")],
+    [
+      "describeAgentIntentCancelError",
+      (err: unknown) => describeAgentIntentCancelError(err, "bot", "intent-1"),
+    ],
+  ])("%s redacts credentials and bearer tokens from network errors", (_, describeError) => {
+    const err = describeError(new TypeError("fetch failed https://u:p@x Bearer abc.def.ghi"));
+
+    expect(err.message).toMatch(/Could not reach the Agent Intent service/);
+    expect(err.message).not.toContain("u:p@");
+    expect(err.message).not.toContain("abc.def.ghi");
+    expect(err.message).toContain("Bearer [redacted]");
+    expect(err.cause).toBeUndefined();
   });
 });

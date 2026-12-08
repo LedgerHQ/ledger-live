@@ -6,6 +6,7 @@ import { TrustchainEjected } from "@ledgerhq/ledger-key-ring-protocol/errors";
 import { _setTestAgentLedgerSyncSdk } from "../../key-ring/lkrp-sdk";
 import { ledgerSyncSupport } from "../../ledger-sync/cloud-sync-accounts";
 import { ETH_ADDR } from "../../shared/accountDescriptor/test-fixtures";
+import { resetTestSeams } from "../../shared/test-seam";
 import { makeEnrolledProfile, type EnrolledProfile } from "../../testing/agent-intent-service";
 import { runCli } from "../../testing/cli-runner";
 import {
@@ -61,7 +62,7 @@ beforeAll(async () => {
   _setTestAgentLedgerSyncSdk(ledgerSync.createSdk);
 });
 afterAll(() => {
-  _setTestAgentLedgerSyncSdk(null);
+  resetTestSeams();
   fixture.cleanup();
   server.stop();
 });
@@ -73,6 +74,7 @@ afterEach(() => {
   fixture.keychain.readError = undefined;
   fixture.keychain.entries.clear();
   for (const [key, value] of enrolledKeys) fixture.keychain.entries.set(key, value);
+  expect(server.takeUnmatched()).toEqual([]);
 });
 
 type SavedSession = { accounts: { label: string }[]; agentIntentProfiles?: Profile[] };
@@ -96,7 +98,9 @@ const accounts = (list: unknown[], version: number): CloudSyncReply =>
 const ejected = (): Error => new TrustchainEjected("removed from the group");
 
 function sync(...args: string[]) {
-  return runCli(["agent-intent", "sync", "--profile", "bot", ...args], env);
+  return runCli(["agent-intent", "sync", "--profile", "bot", ...args], env, {
+    keychain: fixture.keychain,
+  });
 }
 
 async function syncJson() {
@@ -193,6 +197,7 @@ describe("agent-intent sync (CLI)", () => {
     const { json, exitCode } = await runCli(
       ["agent-intent", "sync", "--profile", "other", "--output", "json"],
       env,
+      { keychain: fixture.keychain },
     ).then(run => ({ ...run, json: JSON.parse(run.stdout) }));
 
     expect(exitCode).toBe(1);
