@@ -27,7 +27,7 @@ export class SettingsModal extends Modal {
 
   @step("Verify identities are regenerated after Reset app")
   async expectIdentitiesRegenerated(userdataFile: string, previousUserId: string) {
-    await waitForIdentitiesRegenerated(userdataFile, previousUserId);
+    await waitForIdentitiesRegenerated({ userdataFile, previousUserId });
   }
 
   @step("Expect the stale app.json backup to be cleaned up after Reset app")

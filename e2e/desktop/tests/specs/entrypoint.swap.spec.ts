@@ -73,14 +73,14 @@ test.describe("Swap - entry points", () => {
     async ({ app }) => {
       const { currency, accountName } = accountToDebit;
       // Registered first: the app caches the sanctioned list on its first fetch.
-      await overrideNetworkPayload(
-        app,
-        getEnv("SANCTIONED_ADDRESSES_URL"),
-        (json: Record<string, string[]>) => ({
+      await overrideNetworkPayload({
+        pageHolder: app,
+        url: getEnv("SANCTIONED_ADDRESSES_URL"),
+        updatePayload: (json: Record<string, string[]>) => ({
           ...json,
           bannedAddresses: [accountToCredit.address],
         }),
-      );
+      });
 
       await app.swap.goAndWaitForSwapToBeReady(() =>
         app.mainNavigation.openTargetFromMainNavigation("swap"),

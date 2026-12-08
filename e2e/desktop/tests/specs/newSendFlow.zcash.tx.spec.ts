@@ -94,7 +94,7 @@ async function reachRecipientStep(app: Application, tx: Transaction, entry: Zcas
   if (entry.balanceType === "private") {
     await app.account.waitForPrivateBalanceUpToDate(PRIVATE_BALANCE_SYNC_TIMEOUT);
   }
-  await openNewSendFromAccount(app, tx);
+  await openNewSendFromAccount({ app, tx });
   if (entry.balanceType === "private") {
     await app.newSendFlow.expectPrivateBalanceFunded();
   }
@@ -131,7 +131,7 @@ test.describe("Send - new flow - Zcash balance type", owner, () => {
     { tag: tags, annotation: { type: "TMS", description: "B2CQA-6556" } },
     async ({ app }) => {
       await activatePrivateBalance(app);
-      await openNewSendFromAccount(app, tx);
+      await openNewSendFromAccount({ app, tx });
       await app.newSendFlow.expectBalanceTypeOptions();
 
       await app.newSendFlow.selectBalanceType("public");
@@ -181,7 +181,7 @@ for (const entry of zcashSends) {
             ? requireRecipientAddress(tx)
             : Addresses.ZEC_1_SHIELDED_ADDRESS;
         if (signsTransparentSend) {
-          await reachAmountStep(app, tx, entry.balanceType);
+          await reachAmountStep({ app, tx, balanceType: entry.balanceType });
         } else {
           await reachRecipientStep(app, tx, entry);
           await passRecipientStep(app, tx, entry, recipientAddress);

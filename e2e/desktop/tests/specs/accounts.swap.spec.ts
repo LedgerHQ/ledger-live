@@ -194,13 +194,13 @@ for (const {
 
         await performSwapUntilQuoteSelectionStep({ app, swap, minAmount });
 
-        await handleSwapErrorOrSuccess(
+        await handleSwapErrorOrSuccess({
           app,
           swap,
           minAmount,
-          errorMessage ?? null,
+          errorMessage: errorMessage ?? null,
           expectedErrorPerDevice,
-        );
+        });
       },
     );
   });

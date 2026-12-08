@@ -14,6 +14,12 @@ export async function safeAppendFile(filePath: string, data: string) {
   }
 }
 
+type WaitForFileAndMoveOptions = {
+  sourcePath: string;
+  targetPath: string;
+  timeout?: number;
+};
+
 export class FileUtils {
   @step("Wait for file to exist after clicking download")
   static async waitForFileToExist(filePath: string, timeout: number): Promise<boolean> {
@@ -46,11 +52,8 @@ export class FileUtils {
   }
 
   @step("Wait for file to exist and move to target path")
-  static async waitForFileAndMove(
-    sourcePath: string,
-    targetPath: string,
-    timeout: number = TIMEOUT.medium,
-  ): Promise<void> {
+  static async waitForFileAndMove(options: WaitForFileAndMoveOptions): Promise<void> {
+    const { sourcePath, targetPath, timeout = TIMEOUT.medium } = options;
     const fileExists = await FileUtils.waitForFileToExist(sourcePath, timeout);
     expect(
       fileExists,

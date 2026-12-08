@@ -146,7 +146,7 @@ export class PortfolioPage extends AppPage {
   )
   async expectAccountsPersistedInAppJson(options: ExpectAccountsPersistedInAppJsonOptions) {
     const { userdataFile, minCount = 1, timeoutMs = TIMEOUT.small } = options;
-    await waitForAccountsPersisted(userdataFile, minCount, timeoutMs);
+    await waitForAccountsPersisted({ userdataFile, minCount, timeoutMs });
   }
 
   @step("Click asset $0 on portfolio")

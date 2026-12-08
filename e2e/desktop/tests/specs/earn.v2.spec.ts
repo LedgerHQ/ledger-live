@@ -27,6 +27,12 @@ import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
 
 const EARN_LOCAL_MANIFEST: LiveAppManifest = earnLocalManifestJson as LiveAppManifest;
 
+type DepositWithProviderOptions = {
+  app: Application;
+  provider: EarnProvider;
+  amount: { preset: "50" } | { value: string };
+};
+
 function setupEnv(disableBroadcast?: boolean) {
   test.use({
     env: disableBroadcast ? { DISABLE_TRANSACTION_BROADCAST: "1" } : {},
@@ -389,11 +395,8 @@ test.describe("Earn v2", () => {
       speculosForSetupOnly: true,
     });
 
-    async function depositWithProvider(
-      app: Application,
-      provider: EarnProvider,
-      amount: { preset: "50" } | { value: string },
-    ) {
+    async function depositWithProvider(options: DepositWithProviderOptions) {
+      const { app, provider, amount } = options;
       await navigateToEarn(app);
       await app.earnV2Dashboard.clickAssetEarnCta(account.currency.ticker);
       await app.earnV2Dashboard.verifyV2DepositFlowVisible();
@@ -414,8 +417,16 @@ test.describe("Earn v2", () => {
         annotation: { type: "TMS", description: ethStakingTickets },
       },
       async ({ app }) => {
-        await depositWithProvider(app, EarnProvider.LIDO, { preset: "50" });
-        await depositWithProvider(app, EarnProvider.KILN, { value: "0.02" });
+        await depositWithProvider({
+          app,
+          provider: EarnProvider.LIDO,
+          amount: { preset: "50" },
+        });
+        await depositWithProvider({
+          app,
+          provider: EarnProvider.KILN,
+          amount: { value: "0.02" },
+        });
       },
     );
   });

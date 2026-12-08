@@ -14,14 +14,15 @@ import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { CLI } from "tests/utils/cliUtils";
 import { unregisterTransportModule } from "@ledgerhq/live-common/hw/index";
 
-export async function launchSpeculos(
-  appName: string,
-  testTitle?: string,
-  previousDevice?: SpeculosDevice,
-): Promise<SpeculosDevice> {
-  if (testTitle) {
-    testTitle = testTitle.replace(/ /g, "_");
-  }
+type LaunchSpeculosOptions = {
+  appName: string;
+  testTitle?: string;
+  previousDevice?: SpeculosDevice;
+};
+
+export async function launchSpeculos(options: LaunchSpeculosOptions): Promise<SpeculosDevice> {
+  const { appName, previousDevice } = options;
+  const testTitle = options.testTitle?.replace(/ /g, "_");
 
   if (previousDevice) {
     await cleanSpeculos(previousDevice);
@@ -52,7 +53,11 @@ export async function launchSpeculos(
 
   setEnv("SPECULOS_API_PORT", device.port);
   process.env.SPECULOS_API_PORT = device.port.toString();
-  CLI.registerSpeculosTransport(device.id, device.port.toString(), getSpeculosAddress());
+  CLI.registerSpeculosTransport({
+    deviceId: device.id,
+    apiPort: device.port.toString(),
+    speculosAddress: getSpeculosAddress(),
+  });
 
   await allure.description("SPECULOS\n" + describeSpeculosApps(device));
 
@@ -90,7 +95,7 @@ export async function withTemporarySpeculos<T>(
   const previousPort = process.env.SPECULOS_API_PORT;
   const previousAddress = process.env.SPECULOS_ADDRESS;
   const previousSessionToken = process.env.SPECULOS_SESSION_TOKEN;
-  const speculos = await launchSpeculos(appName);
+  const speculos = await launchSpeculos({ appName });
   try {
     return await work();
   } finally {

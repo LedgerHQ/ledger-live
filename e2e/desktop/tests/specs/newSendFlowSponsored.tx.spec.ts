@@ -57,7 +57,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       `[${label}] - Send - fee paid in USDT - rent then transfer`,
       testOptions("B2CQA-6705"),
       async ({ app, tronify }) => {
-        await reachAmountStep(app, tx);
+        await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
         await app.newSendFlow.expectSponsoredNudgeVisible();
 
@@ -101,7 +101,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       `[${label}] - Send - fee paid in USDT - blocked when USDT can't cover amount and rent`,
       testOptions("B2CQA-6706"),
       async ({ app }) => {
-        await reachAmountStep(app, tx);
+        await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
 
         await app.newSendFlow.openFeePayment();
@@ -123,7 +123,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       `[${label}] - Send - fee paid in USDT - retry locked until energy arrives`,
       testOptions("B2CQA-6707"),
       async ({ app, tronify }) => {
-        await reachAmountStep(app, tx);
+        await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
 
         await app.newSendFlow.openFeePayment();
@@ -163,7 +163,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       `[${label}] - Send - fee paid in USDT - new price when the order costs more`,
       testOptions("B2CQA-6708"),
       async ({ app }) => {
-        await reachAmountStep(app, tx);
+        await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
 
         await app.newSendFlow.openFeePayment();

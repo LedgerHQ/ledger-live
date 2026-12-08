@@ -73,15 +73,33 @@ export const NO_LAST_SEEN_DEVICE_SETTINGS = { lastSeenDevice: null };
 const POLL_INTERVAL_MS = INTERVAL.tick;
 const DEFAULT_TIMEOUT_MS = TIMEOUT.medium;
 
+type WaitForAccountsPersistedOptions = {
+  userdataFile: string;
+  minCount: number;
+  timeoutMs: number;
+};
+
+type WaitForIdentitiesRegeneratedOptions = {
+  userdataFile: string;
+  previousUserId: string;
+  timeoutMs?: number;
+};
+
+type WaitForAccountRenamedOptions = {
+  userdataFile: string;
+  expectedName: string;
+  accountIndex?: number;
+  timeoutMs?: number;
+};
+
 /**
  * Waits up to `timeoutMs` for app.json to contain at least `minCount` accounts in data.accounts.
  * Polls every POLL_INTERVAL_MS. Use after add-account flow to assert db middleware persisted.
  */
 export async function waitForAccountsPersisted(
-  userdataFile: string,
-  minCount: number,
-  timeoutMs: number,
+  options: WaitForAccountsPersistedOptions,
 ): Promise<void> {
+  const { userdataFile, minCount, timeoutMs } = options;
   const deadline = Date.now() + timeoutMs;
   let lastError: Error | null = null;
   while (Date.now() < deadline) {
@@ -148,10 +166,9 @@ export async function waitForIdentitiesInAppJson(
  * during the reset are tolerated; unexpected filesystem errors are rethrown so they fail fast.
  */
 export async function waitForIdentitiesRegenerated(
-  userdataFile: string,
-  previousUserId: string,
-  timeoutMs: number = TIMEOUT.xxlarge,
+  options: WaitForIdentitiesRegeneratedOptions,
 ): Promise<string> {
+  const { userdataFile, previousUserId, timeoutMs = TIMEOUT.xxlarge } = options;
   const deadline = Date.now() + timeoutMs;
   let lastUserId: string | undefined;
   while (Date.now() < deadline) {
@@ -182,12 +199,8 @@ export async function waitForIdentitiesRegenerated(
  * Waits up to `timeoutMs` for the account name to be persisted in the userdata file.
  * Polls every POLL_INTERVAL_MS. Use after rename-account flow to assert db middleware persisted.
  */
-export async function waitForAccountRenamed(
-  userdataFile: string,
-  expectedName: string,
-  accountIndex: number = 0,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS,
-): Promise<void> {
+export async function waitForAccountRenamed(options: WaitForAccountRenamedOptions): Promise<void> {
+  const { userdataFile, expectedName, accountIndex = 0, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
   const deadline = Date.now() + timeoutMs;
   let lastValue: string | undefined;
   let lastError: Error | null = null;

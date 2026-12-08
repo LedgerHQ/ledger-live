@@ -251,21 +251,36 @@ export class SwapPage extends WebViewAppPage {
     const { amount, fiatAmount } = await this.getQuoteAmountTexts(bestQuoteProvider);
 
     await this.softExpect(async soft => {
-      await expectFormattedAmount(soft, sentAmount, sendInputSeparators, "send amount input");
-      await expectFormattedAmount(soft, countervalue, separators, "send amount countervalue");
-      await expectFormattedAmount(soft, receivedAmount, separators, "receive amount");
-      await expectFormattedAmount(
+      await expectFormattedAmount({
         soft,
-        amount,
-        separators,
-        `best quote (${bestQuoteProvider}) amount`,
-      );
-      await expectFormattedAmount(
+        text: sentAmount,
+        separators: sendInputSeparators,
+        context: "send amount input",
+      });
+      await expectFormattedAmount({
         soft,
-        fiatAmount,
+        text: countervalue,
         separators,
-        `best quote (${bestQuoteProvider}) fiat amount`,
-      );
+        context: "send amount countervalue",
+      });
+      await expectFormattedAmount({
+        soft,
+        text: receivedAmount,
+        separators,
+        context: "receive amount",
+      });
+      await expectFormattedAmount({
+        soft,
+        text: amount,
+        separators,
+        context: `best quote (${bestQuoteProvider}) amount`,
+      });
+      await expectFormattedAmount({
+        soft,
+        text: fiatAmount,
+        separators,
+        context: `best quote (${bestQuoteProvider}) fiat amount`,
+      });
     });
   }
 
@@ -895,7 +910,10 @@ export class SwapPage extends WebViewAppPage {
     await expect(this.operationRows.first()).toBeVisible();
     await this.exportOperationsButton.click();
 
-    await FileUtils.waitForFileAndMove(SwapPage.EXPORT_SOURCE_PATH, SwapPage.EXPORT_ARTIFACT_PATH);
+    await FileUtils.waitForFileAndMove({
+      sourcePath: SwapPage.EXPORT_SOURCE_PATH,
+      targetPath: SwapPage.EXPORT_ARTIFACT_PATH,
+    });
   }
 
   @step("Check contents of exported operations file")

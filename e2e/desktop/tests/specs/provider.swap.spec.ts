@@ -78,7 +78,7 @@ for (const {
       async ({ app }) => {
         await app.speculos.enableBlindSigningOnNanoS();
         const minAmount = await app.swap.getMinimumAmount(fromAccount, toAccount);
-        await ensureTokenApproval(fromAccount, provider, minAmount);
+        await ensureTokenApproval({ fromAccount, provider, minAmount });
         const swap = new Swap({
           accountToDebit: fromAccount,
           accountToCredit: toAccount,
