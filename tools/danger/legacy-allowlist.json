@@ -216,6 +216,12 @@
     "ticket": "LIVE-40919"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/OsUpdate/",
+    "reason": "Desktop OS update until OS update is one shared flow on the DMK",
+    "target": "@features/platform-device-os-update",
+    "ticket": "LIVE-40919"
+  },
+  {
     "path": "libs/live-dmk-shared/",
     "reason": "DMK integration shared by both apps until DMK device actions move to the new layers",
     "target": "@features/platform-device-kit, @domain/api-device",
@@ -280,6 +286,12 @@
     "reason": "Desktop device onboarding host adapter (USB connector, ports) and the adapter of the developer QA tool. The tool itself lives in @features/flow-settings-debug. They stay in the app because the flow packages import no libs/",
     "target": "@features/flow-device-onboarding",
     "ticket": "LIVE-42669"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/components/SyncOnboarding/Manual/",
+    "reason": "Legacy desktop onboarding screen, which hosts the new OS update flow, until the onboarding refactor to the new architecture",
+    "target": "@features/flow-device-onboarding",
+    "ticket": "LIVE-42050"
   },
   {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Perps/",
