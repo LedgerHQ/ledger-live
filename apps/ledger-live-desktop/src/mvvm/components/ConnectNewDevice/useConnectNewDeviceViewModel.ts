@@ -6,6 +6,8 @@ import {
 } from "@ledgerhq/live-dmk-desktop";
 import { getEnv } from "@shared/env";
 
+import { useSelector } from "LLD/hooks/redux";
+import { themeSelector } from "~/renderer/actions/general";
 import type {
   ConnectNewDeviceNonErrorUIState,
   ConnectNewDeviceProps,
@@ -30,6 +32,7 @@ export function useConnectNewDeviceViewModel({
   delays,
 }: ConnectNewDeviceProps): ConnectNewDeviceViewProps {
   const dmk = useDeviceManagementKit();
+  const theme = useSelector(themeSelector);
   const [viewState, setViewState] = useState<ViewState>({
     state: INITIAL_STATE,
     lastNonErrorState: INITIAL_STATE,
@@ -78,5 +81,5 @@ export function useConnectNewDeviceViewModel({
     }
   }, [state]);
 
-  return { ...viewState, onDeviceNotFound, onCloseErrorDialog };
+  return { ...viewState, theme, onDeviceNotFound, onCloseErrorDialog };
 }
