@@ -33,6 +33,8 @@ import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { useFeature } from "@features/platform-feature-flags";
 import { selectHasOsUpdates } from "@domain/entity-device-os-update";
 import OnboardingOsUpdate from "LLD/features/OsUpdate/screens/OnboardingOsUpdate";
+import { OsUpdateRecovery } from "LLD/features/OsUpdate/components/OsUpdateRecovery";
+import { OsUpdateFlowMode } from "@features/flow-device-os-update";
 import { useResolveOsUpdates } from "LLD/features/OsUpdate/hooks/useResolveOsUpdates";
 import { setLastSeenDeviceInfo } from "~/renderer/actions/settings";
 import { getFirmwareUpdateAppsToReinstall } from "./getFirmwareUpdateAppsToReinstall";
@@ -237,6 +239,32 @@ const EarlySecurityChecks = ({
     setFwUpdateInterrupted,
   ]);
 
+  const openOsuRecoveryDrawer = useCallback(() => {
+    const leaveRecovery = () => {
+      onOsUpdateRunningChange(false);
+      closeFwUpdateDrawer();
+      restartChecksAfterUpdate();
+    };
+
+    onOsUpdateRunningChange(true);
+
+    setDrawer(
+      OsUpdateRecovery,
+      {
+        device,
+        mode: OsUpdateFlowMode.OSU_RESUME,
+        onDone: leaveRecovery,
+        onDismiss: () => onOsUpdateRunningChange(false),
+      },
+      {
+        preventBackdropClick: true,
+        forceDisableFocusTrap: true,
+        withPaddingTop: false,
+        onRequestClose: undefined,
+      },
+    );
+  }, [closeFwUpdateDrawer, device, onOsUpdateRunningChange, restartChecksAfterUpdate]);
+
   const openFirmwareUpdateDrawer = useCallback(
     (installed: readonly InstalledItem[]) => {
       if (!deviceInfo || !latestFirmware) return;
@@ -334,6 +362,10 @@ const EarlySecurityChecks = ({
   );
 
   const startFirmwareUpdate = useCallback(() => {
+    if (isOsUpdatesEnabled && deviceInfo?.isOSU) {
+      openOsuRecoveryDrawer();
+      return;
+    }
     if (shouldUseOsUpdatesFlow) {
       openOsUpdateDrawer();
       return;
@@ -353,7 +385,9 @@ const EarlySecurityChecks = ({
   }, [
     deviceInfo,
     listedAppsResult?.installed,
+    isOsUpdatesEnabled,
     openFirmwareUpdateDrawer,
+    openOsuRecoveryDrawer,
     openOsUpdateDrawer,
     shouldUseOsUpdatesFlow,
   ]);

@@ -50,6 +50,17 @@ describe("getSharedAnalytics", () => {
         updateCount: 0,
       },
     ],
+    [
+      "an OSU resume with no OS update",
+      { modelId, wired: true, mode: OsUpdateFlowMode.OSU_RESUME, updateCount: 0 },
+      {
+        platform: "lwd",
+        modelId,
+        transport: OsUpdateTransport.USB,
+        mode: OsUpdateMode.OSU_RESUME,
+        updateCount: 0,
+      },
+    ],
   ])("returns the shared properties of %s", (_label, input, expected) => {
     expect(getSharedAnalytics(input)).toEqual(expected);
   });

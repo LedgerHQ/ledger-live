@@ -11921,6 +11921,11 @@
       "continue": "Continue OS update",
       "cancel": "Cancel OS update"
     },
+    "bootloaderDiscovered": {
+      "title": "Device in Bootloader mode.",
+      "description": "Click on \"Continue\" to update it.",
+      "continue": "Continue"
+    },
     "whatsNew": {
       "productName": "LedgerOS™",
       "version": "Version {{version}}",
