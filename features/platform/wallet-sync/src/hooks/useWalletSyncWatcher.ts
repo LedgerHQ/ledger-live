@@ -1,10 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ZodType, z } from "zod";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
-import { walletSyncUpdate } from "@domain/entity-wallet-sync";
 import {
-  classifyKeyRingError,
-  resetKeyRingState,
   type KeyRingClient,
   type KeyRingDispatch,
   type KeyRingSession,
@@ -13,6 +10,12 @@ import type { KeyRingWatchConfig } from "../cloudSync/keyRingWatchConfig";
 import type { KeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
 import { makeLocalIncrementalUpdate } from "../incrementalUpdates";
 import { createKeyRingWatchLoop } from "../internals/keyRingWatchLoop";
+import {
+  openWatchedStream,
+  resetLedgerSyncState,
+  shouldResetOnError,
+  toWalletSyncError,
+} from "./useWalletSyncWatcher.internals";
 
 /**
  * Runs the watch loop both apps share: pulls and pushes the Ledger Wallet document while the flag
@@ -21,6 +24,10 @@ import { createKeyRingWatchLoop } from "../internals/keyRingWatchLoop";
  * reported; a reported `not-allowed` or `member-removed` error resets the key ring state and the
  * saved document. Any port that changes identity restarts the loop, so pass module-level
  * selectors and memoized callbacks.
+ *
+ * Lifecycle: while the flag is off or the session opens no stream, the hook reports no pending
+ * cycle and no error, and `onUserRefresh` does nothing. Otherwise the loop starts with the effect
+ * and stops on cleanup, when a port changes identity or the component unmounts.
  *
  * @example
  * ```ts
@@ -79,19 +86,12 @@ export function useWalletSyncWatcher<
     [visualPending, walletSyncError],
   );
 
-  const resetLedgerSync = useCallback(() => {
-    dispatch(resetKeyRingState());
-    dispatch(walletSyncUpdate({ data: null, version: 0 }));
-  }, [dispatch]);
+  useEffect(() => {
+    if (walletSyncError && shouldResetOnError(walletSyncError)) resetLedgerSyncState(dispatch);
+  }, [dispatch, walletSyncError]);
 
   useEffect(() => {
-    if (!walletSyncError) return;
-    const category = classifyKeyRingError(walletSyncError);
-    if (category === "not-allowed" || category === "member-removed") resetLedgerSync();
-  }, [resetLedgerSync, walletSyncError]);
-
-  useEffect(() => {
-    const stream = walletSyncFeature?.enabled ? keyRing.openStream(session) : null;
+    const stream = openWatchedStream(keyRing, session, walletSyncFeature?.enabled);
     if (!stream) {
       onUserRefreshRef.current = noop;
       setVisualPending(false);
@@ -117,7 +117,7 @@ export function useWalletSyncWatcher<
       getState,
       localStateSelector,
       latestDistantStateSelector,
-      onError: e => setWalletSyncError(e && e instanceof Error ? e : new Error(String(e))),
+      onError: thrown => setWalletSyncError(toWalletSyncError(thrown)),
       onStartPolling: () => setWalletSyncError(null),
       onRefreshNeeded: () => onRefreshNeeded(session),
     });
