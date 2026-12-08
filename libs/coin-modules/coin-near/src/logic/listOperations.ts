@@ -130,6 +130,7 @@ export function toReceiptOperation(
       hash: transfer.transactionHash,
       block: { height: transfer.blockHeight, hash: transfer.blockHash ?? "", time: transfer.date },
       fees: 0n,
+      feesAsset: { type: "native" },
       date: transfer.date,
       failed: false,
     },
