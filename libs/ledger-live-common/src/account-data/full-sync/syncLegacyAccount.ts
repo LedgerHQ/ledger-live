@@ -3,6 +3,7 @@ import { tap } from "rxjs/operators";
 import type { Account } from "@ledgerhq/types-live";
 import { getAccountBridge } from "../../bridge";
 import { legacySyncConfig } from "../../bridge/syncConfig";
+import { applyAndObserveSettlements } from "./applyAndObserveSettlements";
 
 export type SyncLegacyAccountOptions = {
   prepareCurrency(currency: Account["currency"]): Promise<unknown>;
@@ -23,7 +24,9 @@ async function run(
   await lastValueFrom(
     bridge
       .sync(account, legacySyncConfig(account.currency.id, blacklistedTokenIds))
-      .pipe(tap(updater => updateAccountWithUpdater(account.id, updater))),
+      .pipe(
+        tap(updater => applyAndObserveSettlements(account.id, updater, updateAccountWithUpdater)),
+      ),
     { defaultValue: undefined },
   );
 }
