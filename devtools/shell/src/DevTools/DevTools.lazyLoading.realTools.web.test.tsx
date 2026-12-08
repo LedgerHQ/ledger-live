@@ -43,13 +43,4 @@ describe("DevTools (web) — lazy loading of the real tools", () => {
     expect(await screen.findByText("LAZY_CONTRACT_VAR")).toBeVisible();
     expect(evaluatedToolIds()).toEqual(["env"]);
   });
-
-  it("imports only the tool given as initialToolId", async () => {
-    render(<DevTools config={everyToolConfig()} initialToolId="env" />);
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: /Environment variables/ }),
-    ).toBeVisible();
-    expect(evaluatedToolIds()).toEqual(["env"]);
-  });
 });

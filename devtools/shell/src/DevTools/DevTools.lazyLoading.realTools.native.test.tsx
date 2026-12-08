@@ -34,11 +34,4 @@ describe("DevTools (native) — lazy loading of the real tools", () => {
     expect(await screen.findByText("LAZY_CONTRACT_VAR")).toBeOnTheScreen();
     expect(evaluatedToolIds()).toEqual(["env"]);
   });
-
-  it("imports only the tool given as initialToolId", async () => {
-    renderWithNavigation(<DevTools config={everyToolConfig()} initialToolId="env" />);
-
-    expect(await screen.findByText("LAZY_CONTRACT_VAR")).toBeOnTheScreen();
-    expect(evaluatedToolIds()).toEqual(["env"]);
-  });
 });
