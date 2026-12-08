@@ -1,0 +1,636 @@
+name: "[Mobile] - E2E Only (v2) - Scheduled/Manual"
+run-name: >
+  @Mobile V2 E2E • ${{ github.event_name == 'workflow_dispatch' && 'Manual' || github.event_name == 'schedule' && 'Scheduled' || github.event_name }} • ${{ inputs.tests_type || 'iOS & Android' }} • ${{ inputs.ref || github.ref_name }}
+
+on:
+  # manual only for now
+  # schedule:
+  #   - cron: "0 2 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Specify branch to checkout and test or leave blank to use the workflow branch"
+        required: false
+        type: string
+      test_filter:
+        description: Filter pattern(s) to select spec files by file path or declared @-tag (mobile matches whole spec files, not test names), separated by ',' or '|' (e.g. "@smoke", "@generic-coin-framework,@solana", "@bitcoin,@family-evm" or "swapETH")
+        required: false
+        type: string
+      team:
+        description: "Run only one team's tests. ANDed with test_filter."
+        required: false
+        type: choice
+        options: [all, bst, buy-and-sell, coin-integration, earn, engagement, swap, wallet-xp]
+        default: all
+      build_mode:
+        description: "Build mode: full (complete native app) or split (fast native+JS)"
+        required: true
+        type: choice
+        options:
+          - full
+          - split
+        default: full
+      tests_type:
+        description: "Which platforms to run"
+        required: true
+        type: choice
+        default: "iOS & Android"
+        options:
+          - "Android Only"
+          - "iOS Only"
+          - "iOS & Android"
+      production_firebase:
+        description: "Target Firebase Production env"
+        required: false
+        type: boolean
+        default: false
+      enable_broadcast:
+        description: "Enable transaction broadcast"
+        required: false
+        type: boolean
+        default: false
+      wdio_instances:
+        description: "Number of parallel WDIO emulator/simulator instances (1 to 3)"
+        required: false
+        type: string
+        default: "1"
+      avd_cores:
+        description: "CPU cores per Android emulator"
+        required: false
+        type: choice
+        options:
+          - "2"
+          - "4"
+        default: "2"
+      force_rebuild:
+        description: "Rebuild apps even if cache keys exist in S3"
+        required: false
+        type: boolean
+        default: false
+      disable_nx_cache:
+        description: "Skip Nx cache for build steps"
+        required: false
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: "Specify branch to checkout and test or leave blank to use the workflow branch"
+        required: false
+        type: string
+      test_filter:
+        description: Filter pattern(s) to select spec files by file path or declared @-tag (mobile matches whole spec files, not test names), separated by ',' or '|' (e.g. "@smoke", "@generic-coin-framework,@solana", "@bitcoin,@family-evm" or "swapETH")
+        required: false
+        type: string
+      team:
+        description: "Team slug whose specs to run. One of: all, bst, buy-and-sell, coin-integration, earn, engagement, swap, wallet-xp."
+        required: false
+        type: string
+        default: all
+      build_mode:
+        description: "Build mode: full or split"
+        required: false
+        type: string
+        default: "full"
+      tests_type:
+        description: "Which platforms to run"
+        required: false
+        type: string
+        default: "iOS & Android"
+      production_firebase:
+        description: "Target Firebase Production env"
+        required: false
+        type: boolean
+        default: false
+      enable_broadcast:
+        description: "Enable transaction broadcast"
+        required: false
+        type: boolean
+        default: false
+      wdio_instances:
+        description: "Number of parallel WDIO emulator/simulator instances (1 to 3)"
+        required: false
+        type: string
+        default: "1"
+      avd_cores:
+        description: "CPU cores per Android emulator"
+        required: false
+        type: string
+        default: "2"
+      max_shards:
+        description: "Maximum number of shards per platform (0 = auto)"
+        required: false
+        type: string
+        default: "0"
+      force_rebuild:
+        description: "Rebuild apps even if cache keys exist in S3"
+        required: false
+        type: boolean
+        default: false
+      macos_runner_label:
+        description: "macOS runner pool label"
+        required: false
+        type: string
+        default: "general-pool"
+      android_runner_label:
+        description: "Android E2E runner label"
+        required: false
+        type: string
+        default: "ledger-wallet-8cpu-github-public-cached"
+      disable_nx_cache:
+        description: "Skip Nx cache for build steps"
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
+      ANDROID_KEYSTORE_PATH:
+        required: true
+      AWS_ACCOUNT_ID_PROD:
+        required: true
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH:
+        required: true
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP:
+        required: true
+      AWS_CACHE_REGION:
+        required: true
+      AWS_CACHE_ROLE_NAME:
+        required: true
+      CARD_BAANX_API_URL:
+        required: false
+      CARD_BAANX_CLIENT_KEY:
+        required: false
+      CARD_BAANX_HOSTED_UI:
+        required: false
+      CARD_OAUTH_REDIRECT_URI:
+        required: false
+      NX_KEY:
+        required: true
+      R2_ACCESS_KEY_ID:
+        required: false
+      R2_ENDPOINT:
+        required: false
+      R2_SECRET_ACCESS_KEY:
+        required: false
+      S3_DIRECTCONNECT_ENDPOINT:
+        required: true
+      SPECULINHO_URL:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  cache-bucket: ll-nx-cache
+  MOBILE_ARTIFACTS_ROOT: e2e/mobile-v2/artifacts
+  IOS_SIMULATOR_DEVICE: iPhone 15
+  ANDROID_APK_PATH: apps/ledger-live-mobile/android/app/build/outputs/apk/e2e${{ inputs.production_firebase == true && 'PreRelease' || '' }}/app-x86_64-e2e${{ inputs.production_firebase == true && 'PreRelease' || '' }}.apk
+  ANDROID_JSBUNDLE_PATH: apps/ledger-live-mobile/main.jsbundle
+  IOS_NATIVE_PATH: apps/ledger-live-mobile/ios/build/${{ inputs.production_firebase == true && 'e2e-prerelease' || 'e2e' }}/Build/Products/Release-iphonesimulator
+  IOS_JSBUNDLE_PATH: apps/ledger-live-mobile/ios/build/${{ inputs.production_firebase == true && 'e2e-prerelease' || 'e2e' }}/Build/Products/Release-iphonesimulator/ledgerlivemobile.app/main.jsbundle
+
+jobs:
+  determine-builds:
+    name: "Determine Builds"
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ledger-wallet-4cpu-aws-public-cached
+    outputs:
+      build_mode: ${{ steps.resolve.outputs.build_mode }}
+      android_app_key: ${{ steps.keys.outputs.android_app_key }}
+      android_js_key: ${{ steps.keys.outputs.android_js_key }}
+      ios_app_key: ${{ steps.keys.outputs.ios_app_key }}
+      ios_js_key: ${{ steps.keys.outputs.ios_js_key }}
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - name: Resolve build mode
+        id: resolve
+        shell: bash
+        env:
+          BUILD_MODE: ${{ inputs.build_mode }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "build_mode=full" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_mode=$BUILD_MODE" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate WDIO instances
+        shell: bash
+        env:
+          WDIO_INSTANCES: ${{ inputs.wdio_instances }}
+        run: |
+          if ! [[ "$WDIO_INSTANCES" =~ ^[1-3]$ ]]; then
+            echo "::error::wdio_instances must be 1, 2 or 3, got: $WDIO_INSTANCES"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          repository: LedgerHQ/ledger-live
+          persist-credentials: false
+
+      - name: Setup the caches
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        id: setup-caches
+        with:
+          use-mise: true
+          skip-pod-cache: "true"
+          skip-nx-cache: "true"
+          gh-token: ${{ secrets.GITHUB_TOKEN }}
+          cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+          cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+          nx-key: ${{ secrets.NX_KEY }}
+          accountId: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+          roleName: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: JFrog npm auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+
+      - name: Install dependencies for hash computation
+        run: pnpm i --frozen-lockfile --filter=live-mobile... --filter=ledger-live --ignore-scripts
+
+      - name: Compute build hashes
+        id: hashes
+        env:
+          ENVFILE: ${{ inputs.production_firebase == true && '.env.e2e.prerelease' || '.env.e2e' }}
+        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-hashes@develop
+        with:
+          bundle_target: e2e-v2:bundle
+
+      - name: Plan the E2E run
+        id: plan
+        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-plan@develop
+        with:
+          test_directory: e2e/mobile-v2
+          avd_cores: ${{ inputs.avd_cores }}
+          ref: ${{ inputs.ref || github.ref_name }}
+          event_name: ${{ github.event_name }}
+          test_filter: ${{ inputs.test_filter }}
+          team: ${{ inputs.team }}
+          max_shards: ${{ inputs.max_shards || 0 }}
+          tests_type: ${{ inputs.tests_type }}
+          production_firebase: ${{ inputs.production_firebase }}
+          js_bundle_hash_ios: ${{ steps.hashes.outputs.js_bundle_hash_ios }}
+          js_bundle_hash_android: ${{ steps.hashes.outputs.js_bundle_hash_android }}
+          native_fingerprint_ios: ${{ steps.hashes.outputs.native_fingerprint_ios }}
+          native_fingerprint_android: ${{ steps.hashes.outputs.native_fingerprint_android }}
+          cache_bucket: ${{ env.cache-bucket }}
+          aws_region: ${{ secrets.AWS_CACHE_REGION }}
+          r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
+          r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          r2_endpoint: ${{ secrets.R2_ENDPOINT }}
+
+      - name: Compute cache keys
+        id: keys
+        shell: bash
+        env:
+          BUILD_MODE: ${{ steps.resolve.outputs.build_mode }}
+          BUILD_VARIANT: ${{ inputs.production_firebase == true && 'prerelease' || 'e2e' }}
+          JS_HASH_IOS: ${{ steps.hashes.outputs.js_bundle_hash_ios }}
+          JS_HASH_ANDROID: ${{ steps.hashes.outputs.js_bundle_hash_android }}
+          NATIVE_FP_IOS: ${{ steps.hashes.outputs.native_fingerprint_ios }}
+          NATIVE_FP_ANDROID: ${{ steps.hashes.outputs.native_fingerprint_android }}
+        run: |
+          ENV_FILE="apps/ledger-live-mobile/.env.e2e"
+          if [ "$BUILD_VARIANT" = "prerelease" ] && [ -f "apps/ledger-live-mobile/.env.e2e.prerelease" ]; then
+            ENV_FILE="apps/ledger-live-mobile/.env.e2e.prerelease"
+          fi
+          ENV_HASH=$(sha256sum "$ENV_FILE" | cut -c1-12)
+
+          if [ "$BUILD_MODE" = "full" ]; then
+            ANDROID_TARGET="e2e-v2:build:android"
+            IOS_TARGET="e2e-v2:build:ios"
+            if [ "$BUILD_VARIANT" = "prerelease" ]; then
+              ANDROID_TARGET="e2e-v2:build:android:prerelease"
+              IOS_TARGET="e2e-v2:build:ios:prerelease"
+            fi
+            ANDROID_FULL_HASH=$(E2E_ANDROID_ABI=x86_64 node tools/nx/task-hash.mjs live-mobile "$ANDROID_TARGET" | awk -F= '{print $2}')
+            IOS_FULL_HASH=$(node tools/nx/task-hash.mjs live-mobile "$IOS_TARGET" | awk -F= '{print $2}')
+            {
+              echo "android_app_key=mobile-v2-android-full-${BUILD_VARIANT}-${ANDROID_FULL_HASH}"
+              echo "ios_app_key=mobile-v2-ios-full-${BUILD_VARIANT}-${IOS_FULL_HASH}"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "android_app_key=mobile-v2-android-native-${BUILD_VARIANT}-${NATIVE_FP_ANDROID}-${ENV_HASH}"
+              echo "android_js_key=mobile-v2-android-js-${BUILD_VARIANT}-${JS_HASH_ANDROID}"
+              echo "ios_app_key=mobile-v2-ios-native-${BUILD_VARIANT}-${NATIVE_FP_IOS}-${ENV_HASH}"
+              echo "ios_js_key=mobile-v2-ios-js-${BUILD_VARIANT}-${JS_HASH_IOS}"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+  build-android:
+    name: "Android Build"
+    needs: [determine-builds]
+    if: ${{ !cancelled() && !failure() && inputs.tests_type != 'iOS Only' }}
+    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-v2-build-android-reusable.yml@develop
+    permissions:
+      id-token: write
+      contents: read
+    with:
+      ref: ${{ inputs.ref || github.sha }}
+      disable-nx-cache: ${{ inputs.disable_nx_cache || false }}
+      build-mode: ${{ needs.determine-builds.outputs.build_mode }}
+      android-app-cache-key: ${{ needs.determine-builds.outputs.android_app_key }}
+      android-js-cache-key: ${{ needs.determine-builds.outputs.android_js_key }}
+      force-rebuild: ${{ inputs.force_rebuild }}
+      production_firebase: ${{ inputs.production_firebase }}
+    secrets:
+      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
+      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+      CARD_BAANX_API_URL: ${{ secrets.CARD_BAANX_API_URL }}
+      CARD_BAANX_CLIENT_KEY: ${{ secrets.CARD_BAANX_CLIENT_KEY }}
+      CARD_BAANX_HOSTED_UI: ${{ secrets.CARD_BAANX_HOSTED_UI }}
+      CARD_OAUTH_REDIRECT_URI: ${{ secrets.CARD_OAUTH_REDIRECT_URI }}
+      NX_KEY: ${{ secrets.NX_KEY }}
+
+  build-ios:
+    name: "iOS Build"
+    needs: [determine-builds]
+    if: ${{ !cancelled() && !failure() && inputs.tests_type != 'Android Only' }}
+    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-v2-build-ios-reusable.yml@develop
+    permissions:
+      id-token: write
+      contents: read
+    with:
+      ref: ${{ inputs.ref || github.sha }}
+      macos-specificity-runner-label: ${{ inputs.macos_runner_label || 'general-pool' }}
+      disable-nx-cache: ${{ inputs.disable_nx_cache || false }}
+      build-mode: ${{ needs.determine-builds.outputs.build_mode }}
+      ios-app-cache-key: ${{ needs.determine-builds.outputs.ios_app_key }}
+      ios-js-cache-key: ${{ needs.determine-builds.outputs.ios_js_key }}
+      force-rebuild: ${{ inputs.force_rebuild }}
+      production_firebase: ${{ inputs.production_firebase }}
+    secrets:
+      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
+      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+      CARD_BAANX_API_URL: ${{ secrets.CARD_BAANX_API_URL }}
+      CARD_BAANX_CLIENT_KEY: ${{ secrets.CARD_BAANX_CLIENT_KEY }}
+      CARD_BAANX_HOSTED_UI: ${{ secrets.CARD_BAANX_HOSTED_UI }}
+      CARD_OAUTH_REDIRECT_URI: ${{ secrets.CARD_OAUTH_REDIRECT_URI }}
+      NX_KEY: ${{ secrets.NX_KEY }}
+      S3_DIRECTCONNECT_ENDPOINT: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
+
+  setup-android-avd:
+    name: "Setup Android AVD"
+    needs: [determine-builds]
+    if: ${{ !cancelled() && !failure() && inputs.tests_type != 'iOS Only' && fromJSON(needs.determine-builds.outputs.plan).test_files_for_sharding != '' && fromJSON(needs.determine-builds.outputs.plan).avd_exists != 'true' }}
+    runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
+    steps:
+      - name: Setup Android AVDs
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        with:
+          avd_cores: ${{ inputs.avd_cores }}
+          r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
+          r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          r2_endpoint: ${{ secrets.R2_ENDPOINT }}
+
+  test-android:
+    name: "Android E2E Tests (${{ matrix.shard }}, ${{ matrix.total }})"
+    needs: [determine-builds, build-android, setup-android-avd]
+    if: ${{ !cancelled() && !failure() && inputs.tests_type != 'iOS Only' && fromJSON(needs.determine-builds.outputs.plan).test_files_for_sharding != '' && (needs.setup-android-avd.result == 'success' || needs.setup-android-avd.result == 'skipped') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(fromJSON(needs.determine-builds.outputs.plan).matrix_android) }}
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
+    timeout-minutes: 60
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID_PROD }}:role/${{ secrets.AWS_CACHE_ROLE_NAME }}
+          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          repository: LedgerHQ/ledger-live
+          persist-credentials: false
+
+      - name: Setup caches
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        with:
+          use-mise: true
+          skip-pod-cache: "true"
+          skip-nx-cache: "true"
+          gh-token: ${{ secrets.GITHUB_TOKEN }}
+          cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+          cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+          nx-key: ${{ secrets.NX_KEY }}
+          accountId: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+          roleName: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: Download Android APK
+        uses: LedgerHQ/ledger-live/tools/actions/composites/cache/download@develop
+        with:
+          key: ${{ needs.determine-builds.outputs.android_app_key }}
+          accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
+          secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          sessionToken: ${{ env.AWS_SESSION_TOKEN }}
+          bucket: ${{ env.cache-bucket }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: Download Android JS Bundle
+        if: ${{ needs.determine-builds.outputs.build_mode == 'split' }}
+        uses: LedgerHQ/ledger-live/tools/actions/composites/cache/download@develop
+        with:
+          key: ${{ needs.determine-builds.outputs.android_js_key }}
+          accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
+          secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          sessionToken: ${{ env.AWS_SESSION_TOKEN }}
+          bucket: ${{ env.cache-bucket }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: Combine Android APK and JS bundle
+        if: ${{ needs.determine-builds.outputs.build_mode == 'split' }}
+        run: |
+          mkdir -p /tmp/apk/assets
+          mv "${{ env.ANDROID_JSBUNDLE_PATH }}" /tmp/apk/assets/index.android.bundle
+          mv "${{ env.ANDROID_APK_PATH }}" /tmp/apk/tmp.apk
+          (cd /tmp/apk && zip -r tmp.apk assets/index.android.bundle)
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -p 4 /tmp/apk/tmp.apk "${{ env.ANDROID_APK_PATH }}"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "${{ secrets.ANDROID_KEYSTORE_PATH }}" \
+            --ks-pass "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" \
+            --ks-key-alias staging \
+            --key-pass "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" \
+            "${{ env.ANDROID_APK_PATH }}"
+
+      - name: JFrog npm auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+
+      - name: Install Mobile E2E dependencies
+        timeout-minutes: 10
+        run: pnpm i --filter="ledger-live-mobile-e2e-tests-v2..." --frozen-lockfile --unsafe-perm --ignore-scripts
+
+      - name: Load AVD configuration
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        with:
+          config_only: "true"
+          avd_cores: ${{ inputs.avd_cores }}
+
+      - name: Prepare the AVD
+        timeout-minutes: 10
+        uses: LedgerHQ/ledger-live/tools/actions/composites/prepare-android-avd@develop
+        with:
+          cache_key: ${{ fromJSON(needs.determine-builds.outputs.plan).avd_cache_key }}
+          r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
+          r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          r2_endpoint: ${{ secrets.R2_ENDPOINT }}
+
+      - name: Duplicate AVDs for parallel testing
+        uses: LedgerHQ/ledger-live/tools/actions/composites/duplicate-avd@develop
+        with:
+          source_avd_name: ${{ env.AVD_NAME }}
+          target_suffixes: "_2,_3"
+          avd_api: ${{ env.AVD_API }}
+
+      - name: Cleanup any running Android emulators (pre-boot)
+        run: tools/scripts/cleanup-android-emulators.sh || true
+
+      - name: Boot Android Emulators in Background
+        shell: bash
+        run: |
+          LOG_FILE="${{ env.MOBILE_ARTIFACTS_ROOT }}/emulator-boot.log"
+          mkdir -p "${{ env.MOBILE_ARTIFACTS_ROOT }}"
+          nohup bash tools/scripts/boot-android-emulators-ci.sh > "$LOG_FILE" 2>&1 &
+
+      - name: Setup E2E environment variables
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-e2e-env@develop
+        with:
+          enable_broadcast: ${{ inputs.enable_broadcast || false }}
+          build_type: ${{ inputs.production_firebase == true && 'js' || 'testing' }}
+
+      - name: Check Android emulators are ready
+        timeout-minutes: 10
+        uses: LedgerHQ/ledger-live/tools/actions/composites/check-android-emulators@develop
+
+      - name: Run WDIO Android tests
+        env:
+          CI: "true"
+          E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
+          SHARD_TEST_FILES: ${{ matrix.files }}
+          PRODUCTION: ${{ inputs.production_firebase }}
+          SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
+        run: pnpm --filter ledger-live-mobile-e2e-tests-v2 android --spec $SHARD_TEST_FILES
+
+  test-ios:
+    name: "iOS E2E Tests (${{ matrix.shard }}, ${{ matrix.total }})"
+    needs: [determine-builds, build-ios]
+    if: ${{ !cancelled() && !failure() && inputs.tests_type != 'Android Only' && fromJSON(needs.determine-builds.outputs.plan).test_files_for_sharding != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(fromJSON(needs.determine-builds.outputs.plan).matrix_ios) }}
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ["${{ inputs.macos_runner_label || 'general-pool' }}", macOS, ARM64]
+    timeout-minutes: 60
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID_PROD }}:role/${{ secrets.AWS_CACHE_ROLE_NAME }}
+          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          repository: LedgerHQ/ledger-live
+          persist-credentials: false
+
+      - name: Setup caches
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        with:
+          use-mise: true
+          skip-pod-cache: "true"
+          skip-nx-cache: "true"
+          gh-token: ${{ secrets.GITHUB_TOKEN }}
+          cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+          cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+          nx-key: ${{ secrets.NX_KEY }}
+          accountId: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+          roleName: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: Download iOS App
+        uses: LedgerHQ/ledger-live/tools/actions/composites/cache/download@develop
+        with:
+          endpoint: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
+          key: ${{ needs.determine-builds.outputs.ios_app_key }}
+          accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
+          secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          sessionToken: ${{ env.AWS_SESSION_TOKEN }}
+          bucket: ${{ env.cache-bucket }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: Download iOS JS Bundle
+        if: ${{ needs.determine-builds.outputs.build_mode == 'split' }}
+        uses: LedgerHQ/ledger-live/tools/actions/composites/cache/download@develop
+        with:
+          endpoint: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
+          key: ${{ needs.determine-builds.outputs.ios_js_key }}
+          accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
+          secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          sessionToken: ${{ env.AWS_SESSION_TOKEN }}
+          bucket: ${{ env.cache-bucket }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: Combine iOS App and JS bundle
+        if: ${{ needs.determine-builds.outputs.build_mode == 'split' }}
+        run: cp apps/ledger-live-mobile/main.jsbundle "${{ env.IOS_JSBUNDLE_PATH }}"
+
+      - name: JFrog npm auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+
+      - name: Install Mobile E2E dependencies
+        timeout-minutes: 10
+        run: pnpm i --filter="ledger-live-mobile-e2e-tests-v2..." --frozen-lockfile --unsafe-perm --ignore-scripts
+
+      - name: Boot iOS Simulator in Background
+        uses: LedgerHQ/ledger-live/tools/actions/composites/boot-ios-simulators-background@develop
+        with:
+          worker_count: 3
+          artifacts_root: ${{ env.MOBILE_ARTIFACTS_ROOT }}
+
+      - name: Setup E2E environment variables
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-e2e-env@develop
+        with:
+          enable_broadcast: ${{ inputs.enable_broadcast || false }}
+          build_type: ${{ inputs.production_firebase == true && 'js' || 'testing' }}
+
+      - name: Check iOS simulators are ready
+        timeout-minutes: 16
+        uses: LedgerHQ/ledger-live/tools/actions/composites/check-ios-simulators@develop
+
+      - name: Run WDIO iOS tests
+        env:
+          CI: "true"
+          E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
+          SHARD_TEST_FILES: ${{ matrix.files }}
+          PRODUCTION: ${{ inputs.production_firebase }}
+          SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
+        run: pnpm --filter ledger-live-mobile-e2e-tests-v2 ios --spec $SHARD_TEST_FILES

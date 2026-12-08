@@ -86,6 +86,44 @@
         }
       }
     },
+    "e2e-v2:bundle": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^build"],
+      "cache": true,
+      "outputs": ["{projectRoot}/main.jsbundle"],
+      "inputs": [
+        "default",
+        "{projectRoot}/.env.e2e",
+        "{projectRoot}/.env.e2e.prerelease",
+        "!{projectRoot}/ios/**",
+        "!{projectRoot}/android/**",
+        "!{projectRoot}/fastlane/**",
+        "!{projectRoot}/docs/**",
+        "!{projectRoot}/**/*.md",
+        "!{projectRoot}/**/__tests__/**",
+        "!{projectRoot}/**/__integrations__/**",
+        "!{projectRoot}/**/*.test.{ts,tsx,js}",
+        "^default",
+        "sharedEnv",
+        {
+          "env": "ENVFILE"
+        },
+        {
+          "env": "NODE_ENV"
+        }
+      ],
+      "options": {
+        "cwd": "{projectRoot}"
+      },
+      "configurations": {
+        "ios": {
+          "command": "ENVFILE=${ENVFILE:-.env.e2e} pnpm bundle:ios --dev false --minify false"
+        },
+        "android": {
+          "command": "ENVFILE=${ENVFILE:-.env.e2e} pnpm bundle:android --dev false --minify false"
+        }
+      }
+    },
     "e2e-v2:build:android": {
       "executor": "nx:run-commands",
       "dependsOn": ["^build", "build"],

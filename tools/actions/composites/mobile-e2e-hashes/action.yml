@@ -3,6 +3,10 @@ description: |
   Computes the missing mobile e2e build hashes: e2e:bundle Nx hashes and native Expo fingerprints.
   Needs the Build JS jobs' install: pnpm i --frozen-lockfile --filter=live-mobile... --filter=ledger-live --ignore-scripts
 inputs:
+  bundle_target:
+    description: Nx target name for the JS bundle
+    required: false
+    default: "e2e:bundle"
   js_bundle_hash_ios:
     description: Known Nx hash of live-mobile:e2e:bundle:ios, empty to compute it
     required: false
@@ -39,7 +43,9 @@ runs:
       id: js
       if: ${{ !(inputs.js_bundle_hash_ios && inputs.js_bundle_hash_android) }}
       shell: bash
-      run: node tools/nx/task-hash.mjs live-mobile e2e:bundle ios android | tee -a "$GITHUB_OUTPUT"
+      env:
+        BUNDLE_TARGET: ${{ inputs.bundle_target }}
+      run: node tools/nx/task-hash.mjs live-mobile "$BUNDLE_TARGET" ios android | tee -a "$GITHUB_OUTPUT"
 
     - name: Compute mobile native fingerprints
       id: native

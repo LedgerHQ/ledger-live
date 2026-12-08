@@ -1,0 +1,424 @@
+name: "[Mobile V2] - Test Build iOS - Called"
+
+on:
+  workflow_call:
+    inputs:
+      macos-specificity-runner-label:
+        description: The specificity runner label to run the tests on
+        required: false
+        type: string
+        default: "general-pool"
+      disable-nx-cache:
+        description: Skip Nx cache for nx-step runs
+        required: false
+        type: boolean
+        default: false
+      ref:
+        description: Ref to checkout
+        required: false
+        type: string
+      build-mode:
+        description: Build mode (full or split)
+        required: false
+        type: string
+        default: "full"
+      ios-app-cache-key:
+        description: Cache key for the full .app (full mode) or native .app (split mode)
+        required: false
+        type: string
+        default: "mobile-v2-ios-app-cache"
+      ios-js-cache-key:
+        description: Cache key for the iOS JS bundle (split mode)
+        required: false
+        type: string
+        default: "mobile-v2-ios-js-cache"
+      force-rebuild:
+        description: Rebuild even if the cache key already exists in S3
+        required: false
+        type: boolean
+        default: false
+      production_firebase:
+        description: Whether to build the iOS app for production Firebase
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      AWS_ACCOUNT_ID_PROD:
+        required: true
+      AWS_CACHE_OIDC_ROLE_ARN_BRANCH:
+        required: true
+      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP:
+        required: true
+      AWS_CACHE_REGION:
+        required: true
+      AWS_CACHE_ROLE_NAME:
+        required: true
+      CARD_BAANX_API_URL:
+        required: false
+      CARD_BAANX_CLIENT_KEY:
+        required: false
+      CARD_BAANX_HOSTED_UI:
+        required: false
+      CARD_OAUTH_REDIRECT_URI:
+        required: false
+      NX_KEY:
+        required: true
+      S3_DIRECTCONNECT_ENDPOINT:
+        required: true
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ref to checkout
+        type: string
+        required: false
+      macos-specificity-runner-label:
+        description: The specificity runner label to run the tests on
+        required: false
+        type: string
+        default: "general-pool"
+      build-mode:
+        description: Build mode
+        required: true
+        type: choice
+        options:
+          - full
+          - split
+        default: full
+      ios-app-cache-key:
+        description: Cache key for the full .app (full mode) or native .app (split mode)
+        required: false
+        type: string
+        default: "mobile-v2-ios-app-cache"
+      ios-js-cache-key:
+        description: Cache key for the iOS JS bundle (split mode)
+        required: false
+        type: string
+        default: "mobile-v2-ios-js-cache"
+      force-rebuild:
+        description: Rebuild even if the cache key already exists in S3
+        required: false
+        type: boolean
+        default: false
+      production_firebase:
+        description: Whether to build the iOS app for production Firebase
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  IOS_NATIVE_PATH: apps/ledger-live-mobile/ios/build/${{ inputs.production_firebase == true && 'e2e-prerelease' || 'e2e' }}/Build/Products/Release-iphonesimulator
+  IOS_BUILD_TARGET: ${{ inputs.production_firebase == true && 'e2e-v2:build:ios:prerelease' || 'e2e-v2:build:ios' }}
+  cache-bucket: ll-nx-cache
+
+jobs:
+  check-cache:
+    name: "Check iOS Cache"
+    if: ${{ !inputs.force-rebuild }}
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ubuntu-24.04
+    outputs:
+      app_exists: ${{ steps.check.outputs.app_exists }}
+      js_exists: ${{ steps.check.outputs.js_exists }}
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID_PROD }}:role/${{ secrets.AWS_CACHE_ROLE_NAME }}
+          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: Check S3 cache keys
+        id: check
+        shell: bash
+        env:
+          BUILD_MODE: ${{ inputs.build-mode }}
+          APP_KEY: ${{ inputs.ios-app-cache-key }}
+          JS_KEY: ${{ inputs.ios-js-cache-key }}
+          CACHE_BUCKET: ${{ env.cache-bucket }}
+          AWS_REGION: ${{ secrets.AWS_CACHE_REGION }}
+        run: |
+          check_s3() {
+            if aws s3api head-object --bucket "$CACHE_BUCKET" --key "${1}/cache.tzst" --region "$AWS_REGION" >/dev/null 2>&1; then
+              echo "true"
+            else
+              echo "false"
+            fi
+          }
+
+          echo "app_exists=$(check_s3 "$APP_KEY")" >> "$GITHUB_OUTPUT"
+          if [ "$BUILD_MODE" = "split" ]; then
+            echo "js_exists=$(check_s3 "$JS_KEY")" >> "$GITHUB_OUTPUT"
+          else
+            echo "js_exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-ios-full:
+    name: "iOS Build Full"
+    needs: [check-cache]
+    permissions:
+      id-token: write
+      contents: read
+    if: ${{ !cancelled() && !failure() && inputs.build-mode == 'full' && (inputs.force-rebuild || needs.check-cache.outputs.app_exists != 'true') }}
+    timeout-minutes: 120
+    env:
+      NODE_OPTIONS: "--max-old-space-size=7168"
+      LANG: en_US.UTF-8
+      LANGUAGE: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    runs-on: ["${{ inputs.macos-specificity-runner-label }}", macOS, ARM64]
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
+        id: aws
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID_PROD }}:role/${{ secrets.AWS_CACHE_ROLE_NAME }}
+          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          repository: LedgerHQ/ledger-live
+          persist-credentials: false
+
+      - name: Setup caches
+        id: setup-caches
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        with:
+          skip-pod-cache: "true"
+          use-mise: "true"
+          gh-token: ${{ secrets.GITHUB_TOKEN }}
+          cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+          cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+          nx-key: ${{ secrets.NX_KEY }}
+          accountId: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+          roleName: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: JFrog npm auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+
+      - uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        name: Install dependencies
+        id: install-dependencies
+        with:
+          max_attempts: 2
+          timeout_minutes: 15
+          command: pnpm i --frozen-lockfile --filter="live-mobile..." --filter="ledger-live" --unsafe-perm
+          new_command_on_retry: rm -rf ~/.cocoapods/ && pnpm clean && pnpm i --frozen-lockfile --filter="live-mobile..." --filter="ledger-live" --unsafe-perm && pnpm nx:write-cache-config --cache-key-prefix "${{ steps.setup-caches.outputs.nx-cache-key-prefix }}"
+
+      - name: Build iOS full app for Mobile E2E
+        uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
+        env:
+          CARD_BAANX_API_URL: ${{ secrets.CARD_BAANX_API_URL }}
+          CARD_BAANX_CLIENT_KEY: ${{ secrets.CARD_BAANX_CLIENT_KEY }}
+          CARD_BAANX_HOSTED_UI: ${{ secrets.CARD_BAANX_HOSTED_UI }}
+          CARD_OAUTH_REDIRECT_URI: ${{ secrets.CARD_OAUTH_REDIRECT_URI }}
+        with:
+          command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:${{ env.IOS_BUILD_TARGET }}
+          disable_cache: ${{ inputs.disable-nx-cache || false }}
+
+      - name: Upload iOS Full Build
+        uses: LedgerHQ/ledger-live/tools/actions/composites/cache/upload@develop
+        with:
+          endpoint: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
+          path: ${{ github.workspace }}/${{ env.IOS_NATIVE_PATH }}/ledgerlivemobile.app
+          key: ${{ inputs.ios-app-cache-key }}
+          accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
+          secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          sessionToken: ${{ env.AWS_SESSION_TOKEN }}
+          bucket: ${{ env.cache-bucket }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+  build-ios-native:
+    name: "iOS Build Native"
+    needs: [check-cache]
+    permissions:
+      id-token: write
+      contents: read
+    if: ${{ !cancelled() && !failure() && inputs.build-mode == 'split' && (inputs.force-rebuild || needs.check-cache.outputs.app_exists != 'true') }}
+    timeout-minutes: 120
+    env:
+      NODE_OPTIONS: "--max-old-space-size=7168"
+      LANG: en_US.UTF-8
+      LANGUAGE: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    runs-on: ["${{ inputs.macos-specificity-runner-label }}", macOS, ARM64]
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
+        id: aws
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID_PROD }}:role/${{ secrets.AWS_CACHE_ROLE_NAME }}
+          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          repository: LedgerHQ/ledger-live
+          persist-credentials: false
+
+      - name: Setup caches
+        id: setup-caches
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        with:
+          skip-pod-cache: "true"
+          use-mise: "true"
+          gh-token: ${{ secrets.GITHUB_TOKEN }}
+          cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+          cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+          nx-key: ${{ secrets.NX_KEY }}
+          accountId: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+          roleName: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: JFrog npm auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+
+      - uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        name: Install dependencies
+        id: install-dependencies
+        with:
+          max_attempts: 2
+          timeout_minutes: 15
+          command: pnpm i --frozen-lockfile --filter="live-mobile..." --filter="ledger-live" --unsafe-perm
+          new_command_on_retry: rm -rf ~/.cocoapods/ && pnpm clean && pnpm i --frozen-lockfile --filter="live-mobile..." --filter="ledger-live" --unsafe-perm && pnpm nx:write-cache-config --cache-key-prefix "${{ steps.setup-caches.outputs.nx-cache-key-prefix }}"
+
+      - name: Build iOS native app for Mobile E2E
+        uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
+        env:
+          SKIP_JS_BUNDLING: "true"
+          CARD_BAANX_API_URL: ${{ secrets.CARD_BAANX_API_URL }}
+          CARD_BAANX_CLIENT_KEY: ${{ secrets.CARD_BAANX_CLIENT_KEY }}
+          CARD_BAANX_HOSTED_UI: ${{ secrets.CARD_BAANX_HOSTED_UI }}
+          CARD_OAUTH_REDIRECT_URI: ${{ secrets.CARD_OAUTH_REDIRECT_URI }}
+        with:
+          command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:${{ env.IOS_BUILD_TARGET }}
+          disable_cache: ${{ inputs.disable-nx-cache || false }}
+
+      - name: Upload iOS Native Build
+        uses: LedgerHQ/ledger-live/tools/actions/composites/cache/upload@develop
+        with:
+          endpoint: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
+          path: ${{ github.workspace }}/${{ env.IOS_NATIVE_PATH }}/ledgerlivemobile.app
+          key: ${{ inputs.ios-app-cache-key }}
+          accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
+          secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          sessionToken: ${{ env.AWS_SESSION_TOKEN }}
+          bucket: ${{ env.cache-bucket }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+  build-ios-js:
+    name: "iOS Build JS"
+    needs: [check-cache]
+    permissions:
+      id-token: write
+      contents: read
+    if: ${{ !cancelled() && !failure() && inputs.build-mode == 'split' && (inputs.force-rebuild || needs.check-cache.outputs.js_exists != 'true') }}
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: "--max-old-space-size=7168"
+      LANG: en_US.UTF-8
+      LANGUAGE: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    runs-on: ledger-wallet-8cpu-aws-public-cached
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
+        id: aws
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID_PROD }}:role/${{ secrets.AWS_CACHE_ROLE_NAME }}
+          aws-region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          repository: LedgerHQ/ledger-live
+          persist-credentials: false
+
+      - name: Setup caches
+        id: setup-caches
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        with:
+          use-mise: true
+          gh-token: ${{ secrets.GITHUB_TOKEN }}
+          skip-pod-cache: "true"
+          cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+          cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+          nx-key: ${{ secrets.NX_KEY }}
+          accountId: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+          roleName: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      - name: JFrog npm auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+
+      - name: Install dependencies
+        run: pnpm i --frozen-lockfile --filter="live-mobile..." --filter="ledger-live" --unsafe-perm
+
+      - name: Remove the dev .env
+        run: rm -f apps/ledger-live-mobile/.env
+
+      - name: Build JS bundle
+        uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
+        env:
+          ENVFILE: ${{ inputs.production_firebase == true && '.env.e2e.prerelease' || '.env.e2e' }}
+        with:
+          command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:e2e-v2:bundle:ios
+          disable_cache: ${{ inputs.disable-nx-cache || false }}
+
+      - name: Upload iOS JS Build
+        uses: LedgerHQ/ledger-live/tools/actions/composites/cache/upload@develop
+        with:
+          path: apps/ledger-live-mobile/main.jsbundle
+          key: ${{ inputs.ios-js-cache-key }}
+          accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
+          secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
+          sessionToken: ${{ env.AWS_SESSION_TOKEN }}
+          bucket: ${{ env.cache-bucket }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+  summary:
+    name: "iOS Build Summary"
+    needs: [check-cache, build-ios-full, build-ios-native, build-ios-js]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Write build summary
+        shell: bash
+        env:
+          BUILD_MODE: ${{ inputs.build-mode }}
+          FIREBASE_ENV: ${{ inputs.production_firebase == true && 'production' || 'testing' }}
+          FORCE_REBUILD: ${{ inputs.force-rebuild }}
+          APP_KEY: ${{ inputs.ios-app-cache-key }}
+          JS_KEY: ${{ inputs.ios-js-cache-key }}
+          APP_EXISTS: ${{ needs.check-cache.outputs.app_exists || 'skipped' }}
+          JS_EXISTS: ${{ needs.check-cache.outputs.js_exists || 'skipped' }}
+          FULL_RESULT: ${{ needs.build-ios-full.result }}
+          NATIVE_RESULT: ${{ needs.build-ios-native.result }}
+          JS_RESULT: ${{ needs.build-ios-js.result }}
+        run: |
+          {
+            echo "## iOS Build Summary"
+            echo ""
+            echo "- **Build mode:** \`${BUILD_MODE}\`"
+            echo "- **Firebase env:** \`${FIREBASE_ENV}\`"
+            echo "- **Force rebuild:** \`${FORCE_REBUILD}\`"
+            echo "- **App cache key:** \`${APP_KEY}\` (cache hit: \`${APP_EXISTS}\`)"
+            if [ "$BUILD_MODE" = "split" ]; then
+              echo "- **JS cache key:** \`${JS_KEY}\` (cache hit: \`${JS_EXISTS}\`)"
+              echo "- **Native build:** \`${NATIVE_RESULT}\`"
+              echo "- **JS bundle build:** \`${JS_RESULT}\`"
+            else
+              echo "- **Full build:** \`${FULL_RESULT}\`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

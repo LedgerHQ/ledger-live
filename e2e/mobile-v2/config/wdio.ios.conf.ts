@@ -4,10 +4,15 @@ import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
 
 const getAppPath = () => {
-  const basePath = "../../apps/ledger-live-mobile/ios/build/e2e/Build/Products";
-  return process.env.E2E_DEBUG_APP
-    ? `${basePath}/Debug-iphonesimulator/ledgerlivemobile.app`
-    : `${basePath}/Release-iphonesimulator/ledgerlivemobile.app`;
+  const basePath = "../../apps/ledger-live-mobile/ios/build";
+  const paths = {
+    e2e: `${basePath}/e2e/Build/Products/Release-iphonesimulator/ledgerlivemobile.app`,
+    prerelease: `${basePath}/e2e-prerelease/Build/Products/Release-iphonesimulator/ledgerlivemobile.app`,
+    debug: `${basePath}/e2e/Build/Products/Debug-iphonesimulator/ledgerlivemobile.app`,
+  };
+  if (process.env.E2E_DEBUG_APP) return paths.debug;
+  if (process.env.PRODUCTION === "true") return paths.prerelease;
+  return paths.e2e;
 };
 
 const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
