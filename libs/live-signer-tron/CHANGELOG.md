@@ -1,5 +1,19 @@
 # @ledgerhq/live-signer-tron
 
+## 0.2.9
+
+### Patch Changes
+
+- Updated dependencies [[`bdbf0de`](https://github.com/LedgerHQ/ledger-live/commit/bdbf0decf78d271088d4edcbe95d496357953c4a), [`faecc2b`](https://github.com/LedgerHQ/ledger-live/commit/faecc2b525ad688b5b812c776c53d6cc442b3b26), [`961f487`](https://github.com/LedgerHQ/ledger-live/commit/961f487e48d1f6b3b7bb5a64715fd823204cf791)]:
+  - @ledgerhq/live-dmk-shared@0.43.0
+
+## 0.2.9-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`bdbf0de`](https://github.com/LedgerHQ/ledger-live/commit/bdbf0decf78d271088d4edcbe95d496357953c4a), [`faecc2b`](https://github.com/LedgerHQ/ledger-live/commit/faecc2b525ad688b5b812c776c53d6cc442b3b26), [`961f487`](https://github.com/LedgerHQ/ledger-live/commit/961f487e48d1f6b3b7bb5a64715fd823204cf791)]:
+  - @ledgerhq/live-dmk-shared@0.43.0-next.0
+
 ## 0.2.8
 
 ### Patch Changes

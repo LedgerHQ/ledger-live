@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-agent-intent",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Agent Intent entities: intent records, crafted transactions, signatures, agent profiles and intent counts as Zod schemas, with mocks",
   "main": "src/index.ts",

@@ -1,5 +1,23 @@
 # @devtools/account-discovery
 
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies [[`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-currency-crypto@0.22.0
+  - @domain/entity-derivation@0.4.0
+  - @domain/entity-account-status@0.2.1
+
+## 0.3.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-currency-crypto@0.22.0-next.0
+  - @domain/entity-derivation@0.4.0-next.0
+  - @domain/entity-account-status@0.2.1-next.0
+
 ## 0.3.0
 
 ### Minor Changes

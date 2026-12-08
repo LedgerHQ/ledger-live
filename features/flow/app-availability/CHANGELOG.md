@@ -1,5 +1,19 @@
 # @features/flow-app-availability
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-ofac@0.2.2
+
+## 0.4.2-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-ofac@0.2.2-next.0
+
 ## 0.4.1
 
 ### Patch Changes
