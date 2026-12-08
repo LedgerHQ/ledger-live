@@ -121,7 +121,10 @@ test.describe("Swap - entry points", () => {
       await app.swap.clearSwapState();
 
       await app.mainNavigation.openTargetFromMainNavigation("home");
-      const minAmount = await app.swap.getMinimumAmount(accountToCredit, accountToDebit);
+      const minAmount = await app.swap.getMinimumAmount({
+        accountFrom: accountToCredit,
+        accountTo: accountToDebit,
+      });
       const blacklistedSwap = new Swap({
         accountToDebit: accountToCredit,
         accountToCredit: accountToDebit,

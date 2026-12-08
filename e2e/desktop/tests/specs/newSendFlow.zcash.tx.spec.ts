@@ -88,7 +88,18 @@ async function activatePrivateBalance(app: Application) {
   await app.speculos.waitForAppReady(currency.speculosApp);
 }
 
-async function reachRecipientStep(app: Application, tx: Transaction, entry: ZcashSendEntry) {
+type ReachRecipientStepOptions = {
+  app: Application;
+  tx: Transaction;
+  entry: ZcashSendEntry;
+};
+
+type PassRecipientStepOptions = ReachRecipientStepOptions & {
+  recipientAddress: string;
+};
+
+async function reachRecipientStep(options: ReachRecipientStepOptions) {
+  const { app, tx, entry } = options;
   await activatePrivateBalance(app);
   await app.layout.syncAccounts();
   if (entry.balanceType === "private") {
@@ -101,12 +112,8 @@ async function reachRecipientStep(app: Application, tx: Transaction, entry: Zcas
   await app.newSendFlow.selectBalanceType(entry.balanceType);
 }
 
-async function passRecipientStep(
-  app: Application,
-  tx: Transaction,
-  entry: ZcashSendEntry,
-  recipientAddress: string,
-) {
+async function passRecipientStep(options: PassRecipientStepOptions) {
+  const { app, tx, entry, recipientAddress } = options;
   if (entry.recipient === "transparent") {
     await app.newSendFlow.typeAddress(recipientAddress);
     await app.newSendFlow.clickOnSendToButton(tx.accountToCredit);
@@ -183,8 +190,8 @@ for (const entry of zcashSends) {
         if (signsTransparentSend) {
           await reachAmountStep({ app, tx, balanceType: entry.balanceType });
         } else {
-          await reachRecipientStep(app, tx, entry);
-          await passRecipientStep(app, tx, entry, recipientAddress);
+          await reachRecipientStep({ app, tx, entry });
+          await passRecipientStep({ app, tx, entry, recipientAddress });
         }
 
         await app.newSendFlow.fillCryptoAmount(tx.amount);

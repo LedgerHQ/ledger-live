@@ -79,7 +79,10 @@ test.describe("Swap - token reapproval", { lock: reapprovalLock.names }, () => {
       await app.swap.logSelectedProvider(provider.uiName);
       await app.speculos.enableBlindSigningOnNanoS();
       await revokeTokenApproval(fromAccount, provider);
-      const minAmount = await app.swap.getMinimumAmount(fromAccount, toAccount);
+      const minAmount = await app.swap.getMinimumAmount({
+        accountFrom: fromAccount,
+        accountTo: toAccount,
+      });
       const smallAmount = new BigNumber(minAmount).div(4).toFixed(6, BigNumber.ROUND_DOWN);
       await ensureTokenApproval({ fromAccount, provider, minAmount: smallAmount });
       const swap = new Swap({

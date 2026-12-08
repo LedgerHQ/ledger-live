@@ -36,6 +36,16 @@ type ProviderContainerInfoSelectorOptions = {
   suffix: string;
 };
 
+type CheckAmountsFormattingOptions = {
+  separators: NumberSeparators;
+  sendInputSeparators: NumberSeparators;
+};
+
+type GetMinimumAmountOptions = {
+  accountFrom: Account;
+  accountTo: Account;
+};
+
 type WaitForSelectorPopulatedOptions = {
   webview: Page;
   testId: string;
@@ -260,10 +270,8 @@ export class SwapPage extends WebViewAppPage {
   }
 
   @step("Check swap amounts are formatted with the expected separators")
-  async checkAmountsFormatting(
-    separators: NumberSeparators,
-    sendInputSeparators: NumberSeparators,
-  ) {
+  async checkAmountsFormatting(options: CheckAmountsFormattingOptions) {
+    const { separators, sendInputSeparators } = options;
     // An amount above the balance can settle on the balance error before the quotes are in.
     await this.checkQuotes();
     const sentAmount = await this.getAmountToSend();
@@ -973,7 +981,8 @@ export class SwapPage extends WebViewAppPage {
   }
 
   @step("Retrieve the minimum swap amount")
-  async getMinimumAmount(accountFrom: Account, accountTo: Account) {
+  async getMinimumAmount(options: GetMinimumAmountOptions) {
+    const { accountFrom, accountTo } = options;
     const amount = await getMinimumSwapAmount({ accountFrom, accountTo });
     return amount ? Number.parseFloat(amount.toFixed(6)).toString() : "";
   }

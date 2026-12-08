@@ -51,19 +51,19 @@ export class AddAccountModal extends Modal {
 
   @step("Select account by scrolling: {0}")
   async selectAccountByScrolling(Currency: Currency) {
-    await this.scrollUntilOptionIsDisplayed(
-      this.dropdownOptionsList,
-      this.selectAccountInList(Currency),
-    );
+    await this.scrollUntilOptionIsDisplayed({
+      dropdown: this.dropdownOptionsList,
+      element: this.selectAccountInList(Currency),
+    });
     await this.selectAccountInList(Currency).isVisible();
   }
 
   @step("Select account by scrolling: {0}")
   async selectSubAccountByScrolling(SubAccount: Account) {
-    await this.scrollUntilOptionIsDisplayed(
-      this.dropdownOptionsList,
-      this.selectTokenNetwork(SubAccount),
-    );
+    await this.scrollUntilOptionIsDisplayed({
+      dropdown: this.dropdownOptionsList,
+      element: this.selectTokenNetwork(SubAccount),
+    });
     await this.selectTokenNetwork(SubAccount).isVisible();
   }
 

@@ -118,7 +118,7 @@ test.describe("Ledger Sync - add account", () => {
       const [addedAccountId] = await app.accounts.getReduxAccountIds();
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.expectAccountsCount(1, TIMEOUT.xxlarge);
+      await app.accounts.expectAccountsCount({ count: 1, timeout: TIMEOUT.xxlarge });
       await app.accounts.expectCryptoAccountRowVisible(`${addedCurrency.name} 1`);
 
       await app.layout.syncAccountsIfAvailable();
@@ -154,7 +154,7 @@ test.describe("Ledger Sync - rename account and delete backup", () => {
       await app.trustchain.expectAccountToHaveDefaultName(ethAccount.id);
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.expectAccountsCount(1, TIMEOUT.xxlarge);
+      await app.accounts.expectAccountsCount({ count: 1, timeout: TIMEOUT.xxlarge });
       await app.accounts.expectCryptoAccountRowVisible(defaultAccountName);
 
       await app.accounts.navigateToAccountByName(defaultAccountName);
@@ -215,7 +215,7 @@ test.describe("Ledger Sync - delete account", () => {
       await app.trustchain.expectAccountIds([ethAccount.id, secondEthAccount.id]);
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
-      await app.accounts.expectAccountsCount(2, TIMEOUT.xxlarge);
+      await app.accounts.expectAccountsCount({ count: 2, timeout: TIMEOUT.xxlarge });
       await app.accounts.expectCryptoAccountRowVisible(deletedAccountName);
       await app.accounts.expectCryptoAccountRowVisible(remainingAccountName);
 
