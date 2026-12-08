@@ -374,6 +374,61 @@ describe("account private info", () => {
       expect(await rawAsyncStorageDump()).not.toContain(MEMO);
     });
 
+    it("removes the old chunks when a save strips a chunked legacy record after migration failed on AsyncStorage", async () => {
+      const longHistory = {
+        ...privateInfo,
+        transactions: [{ hash: "tx-1", memo: MEMO.padEnd(CHUNK_SIZE + 1, "x") }],
+      };
+      const legacyAccount = { ...makeAccount("acc-1"), privateInfo: longHistory } as AccountRaw;
+      await asyncStorageWrapper.save([
+        ["accounts.active.acc-1", { data: legacyAccount, version: 1 }],
+      ]);
+      expect(await AsyncStorage.getAllKeys()).toContain(`accounts.active.acc-1${CHUNKED_KEY}1`);
+      fallBackToAsyncStorage();
+      jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
+
+      const { active } = await getAccounts();
+      expect(active[0].data).toEqual(legacyAccount);
+      expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
+
+      await saveAccounts({ active });
+
+      expect((await AsyncStorage.getAllKeys()).some(key => key.includes(CHUNKED_KEY))).toBe(false);
+      expect(await rawAsyncStorageDump()).not.toContain("uview");
+      expect(await rawAsyncStorageDump()).not.toContain(MEMO);
+      expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
+      expect((await getAccounts()).active[0].data).toEqual(legacyAccount);
+    });
+
+    it("retries removing the old chunks on the next load when cleanup fails after a save strips a chunked legacy record on AsyncStorage", async () => {
+      const longHistory = {
+        ...privateInfo,
+        transactions: [{ hash: "tx-1", memo: MEMO.padEnd(CHUNK_SIZE + 1, "x") }],
+      };
+      const legacyAccount = { ...makeAccount("acc-1"), privateInfo: longHistory } as AccountRaw;
+      await asyncStorageWrapper.save([
+        ["accounts.active.acc-1", { data: legacyAccount, version: 1 }],
+      ]);
+      fallBackToAsyncStorage();
+      jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
+
+      const { active } = await getAccounts();
+      jest.spyOn(asyncStorageWrapper, "removeStaleChunks").mockRejectedValueOnce(new Error("io"));
+
+      await saveAccounts({ active });
+
+      expect(await storage.get("accounts.asyncStorageCleanup")).toEqual(["accounts.active.acc-1"]);
+      expect(await AsyncStorage.getAllKeys()).toContain(`accounts.active.acc-1${CHUNKED_KEY}1`);
+
+      const reloaded = await getAccounts();
+
+      expect(reloaded.active[0].data).toEqual(legacyAccount);
+      expect((await AsyncStorage.getAllKeys()).some(key => key.includes(CHUNKED_KEY))).toBe(false);
+      expect(await rawAsyncStorageDump()).not.toContain("uview");
+      expect(await rawAsyncStorageDump()).not.toContain(MEMO);
+      expect(await storage.get("accounts.asyncStorageCleanup")).toBeFalsy();
+    });
+
     it("only adds the claim to an AsyncStorage copy without private info", async () => {
       const olderCopy = { data: makeAccount("acc-1", false), version: 1 };
       await storage.save([["accounts.active.acc-1", { data: makeAccount("acc-1"), version: 1 }]]);

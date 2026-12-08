@@ -819,11 +819,20 @@ async function unsafeSaveAccounts(
     await accountPrivateInfoStore.set(privateInfoToSet);
   }
 
+  const asyncStorageCleanupKeys =
+    storage.getState().storageType === STORAGE_TYPE.ASYNC_STORAGE && privateInfoToSet.length > 0
+      ? await markAsyncStorageCleanup(privateInfoToSet.map(([id]) => formatAccountDBKey(id)))
+      : [];
+
   /** persist store data to DB */
   await storage.save<StoredAccountRecord | string[]>([
     ...persistedChanges, // also store an index of ids to keep sort in memory
     [ACCOUNTS_KEY_SORT, newAccounts.map(a => a.data.id)],
   ]);
+
+  if (asyncStorageCleanupKeys.length > 0) {
+    await cleanUpAsyncStorage(asyncStorageCleanupKeys);
+  }
 
   /** then delete potential removed keys */
   if (deletedKeys.length > 0) {
