@@ -483,6 +483,29 @@ export function runUnseededQuitSyncOfferTest(options: TestMetaOptions) {
   });
 }
 
+export function runUnseededQuitSetupTest(options: TestMetaOptions) {
+  const { tmsLinks, tags } = options;
+  setTeamOwner(Team.ENGAGEMENT);
+  describeUnseededFunnel("Unseeded device onboarding - quit the setup", () => {
+    const mockServer = setupUnseededFunnel();
+    tagFunnelScenario(tmsLinks, tags);
+
+    it("Stays in the setup when asked, then leaves it to the starting options", async () => {
+      await startUnseededSetup();
+      await createPin(mockServer());
+      await app.deviceOnboarding.setup.quit();
+      await app.deviceOnboarding.quitConfirmationDrawer.expectVisible();
+      await app.deviceOnboarding.quitConfirmationDrawer.stay();
+      await app.deviceOnboarding.quitConfirmationDrawer.expectClosed();
+      await app.deviceOnboarding.setup.expectStage("pin");
+      await app.deviceOnboarding.setup.quit();
+      await app.deviceOnboarding.quitConfirmationDrawer.leave();
+      await app.deviceOnboarding.setup.expectClosed();
+      await app.onboarding.expectStartingOptionsVisible();
+    });
+  });
+}
+
 export function runUnseededSkipRecoverTest(options: TestMetaOptions) {
   const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
