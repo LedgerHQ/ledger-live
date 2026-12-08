@@ -1,13 +1,19 @@
 import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
+import { WDA_RUNNER_APP_PATH } from "@e2e-mobile/utils/AppiumDrivers";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
 
 const getAppPath = () => {
-  const basePath = "../../apps/ledger-live-mobile/ios/build/e2e/Build/Products";
-  return process.env.E2E_DEBUG_APP
-    ? `${basePath}/Debug-iphonesimulator/ledgerlivemobile.app`
-    : `${basePath}/Release-iphonesimulator/ledgerlivemobile.app`;
+  const basePath = "../../apps/ledger-live-mobile/ios/build";
+  const paths = {
+    e2e: `${basePath}/e2e/Build/Products/Release-iphonesimulator/ledgerlivemobile.app`,
+    prerelease: `${basePath}/e2e-prerelease/Build/Products/Release-iphonesimulator/ledgerlivemobile.app`,
+    debug: `${basePath}/e2e/Build/Products/Debug-iphonesimulator/ledgerlivemobile.app`,
+  };
+  if (process.env.E2E_DEBUG_APP) return paths.debug;
+  if (process.env.PRODUCTION === "true") return paths.prerelease;
+  return paths.e2e;
 };
 
 const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
@@ -20,10 +26,12 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:deviceName": i === 0 ? "iOS Simulator" : `iOS Simulator ${i + 1}`,
       "appium:wdaLocalPort": 8203 + i,
       "custom:capa": { websocketPort: 8098 + i, wsToken: createBridgeToken() },
-      "appium:platformVersion": process.env.E2E_WDIO_IOS_VERSION || "26.3",
+      "appium:platformVersion": process.env.E2E_WDIO_IOS_VERSION || "26.4",
       "appium:automationName": "XCUITest",
       "appium:wdaLaunchTimeout": 120_000,
       "appium:wdaStartupRetries": 1,
+      "appium:usePreinstalledWDA": true,
+      "appium:prebuiltWDAPath": WDA_RUNNER_APP_PATH,
       "custom:state": { switchedWebview: undefined },
       "appium:app": getAppPath(),
     }) satisfies WebdriverIO.Capabilities,

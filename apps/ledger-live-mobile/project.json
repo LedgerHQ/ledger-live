@@ -31,10 +31,13 @@
       ]
     },
     "e2e:build": {
+      "executor": "nx:run-commands",
       "dependsOn": ["^build", "build"],
       "cache": true,
       "outputs": [
         "{projectRoot}/ios/build/Build/Products/**",
+        "{projectRoot}/ios/build/e2e/Build/Products/**",
+        "{projectRoot}/ios/build/e2e-prerelease/Build/Products/**",
         "{projectRoot}/android/app/build/outputs/apk/**"
       ],
       "inputs": [
@@ -44,8 +47,47 @@
         "sharedEnv",
         {
           "env": "RUNNER_OS"
+        },
+        {
+          "env": "E2E_ANDROID_ABI"
+        },
+        {
+          "env": "SKIP_JS_BUNDLING"
         }
-      ]
+      ],
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "pnpm e2e:build"
+      },
+      "configurations": {
+        "android": {
+          "cwd": "{projectRoot}/android",
+          "env": { "ENVFILE": ".env.e2e" },
+          "command": "./gradlew app:assembleE2e -PreactNativeArchitectures=${E2E_ANDROID_ABI:-$(uname -m | sed s/^arm64$/arm64-v8a/)}"
+        },
+        "android-prerelease": {
+          "cwd": "{projectRoot}/android",
+          "env": { "ENVFILE": ".env.e2e.prerelease" },
+          "command": "./gradlew app:assembleE2ePreRelease -PreactNativeArchitectures=${E2E_ANDROID_ABI:-$(uname -m | sed s/^arm64$/arm64-v8a/)}"
+        },
+        "android-debug": {
+          "cwd": "{projectRoot}/android",
+          "env": { "ENVFILE": ".env.e2e" },
+          "command": "./gradlew app:assembleDebug -PreactNativeArchitectures=${E2E_ANDROID_ABI:-$(uname -m | sed s/^arm64$/arm64-v8a/)}"
+        },
+        "ios": {
+          "env": { "ENVFILE": ".env.e2e" },
+          "command": "xcodebuild ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -workspace ios/ledgerlivemobile.xcworkspace -scheme ledgerlivemobile -configuration Release -sdk iphonesimulator -derivedDataPath ios/build/e2e"
+        },
+        "ios-prerelease": {
+          "env": { "ENVFILE": ".env.e2e.prerelease" },
+          "command": "xcodebuild ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -workspace ios/ledgerlivemobile.xcworkspace -scheme ledgerlivemobile -configuration Release -sdk iphonesimulator -derivedDataPath ios/build/e2e-prerelease"
+        },
+        "ios-debug": {
+          "env": { "ENVFILE": ".env.e2e" },
+          "command": "xcodebuild ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -workspace ios/ledgerlivemobile.xcworkspace -scheme ledgerlivemobile -configuration Debug -sdk iphonesimulator -derivedDataPath ios/build/e2e"
+        }
+      }
     },
     "e2e:bundle": {
       "executor": "nx:run-commands",
@@ -54,6 +96,8 @@
       "outputs": ["{projectRoot}/main.jsbundle"],
       "inputs": [
         "default",
+        "{projectRoot}/.env.e2e",
+        "{projectRoot}/.env.e2e.prerelease",
         "!{projectRoot}/ios/**",
         "!{projectRoot}/android/**",
         "!{projectRoot}/fastlane/**",
@@ -65,6 +109,9 @@
         "^default",
         "sharedEnv",
         {
+          "env": "DETOX"
+        },
+        {
           "env": "ENVFILE"
         },
         {
@@ -72,10 +119,7 @@
         }
       ],
       "options": {
-        "cwd": "{projectRoot}",
-        "env": {
-          "DETOX": "1"
-        }
+        "cwd": "{projectRoot}"
       },
       "configurations": {
         "ios": {
@@ -85,38 +129,6 @@
           "command": "pnpm bundle:android --dev false --minify false"
         }
       }
-    },
-    "e2e-v2:build:android": {
-      "executor": "nx:run-commands",
-      "dependsOn": ["^build", "build"],
-      "cache": true,
-      "outputs": ["{projectRoot}/android/app/build/outputs/apk/e2e/**"],
-      "inputs": ["default", "^default", "mobileEnv", "sharedEnv", { "env": "RUNNER_OS" }, { "env": "E2E_ANDROID_ABI" }],
-      "options": { "cwd": "{projectRoot}", "command": "pnpm android:e2e" }
-    },
-    "e2e-v2:build:android:prerelease": {
-      "executor": "nx:run-commands",
-      "dependsOn": ["^build", "build"],
-      "cache": true,
-      "outputs": ["{projectRoot}/android/app/build/outputs/apk/e2ePreRelease/**"],
-      "inputs": ["default", "^default", "mobileEnv", "sharedEnv", { "env": "RUNNER_OS" }, { "env": "E2E_ANDROID_ABI" }],
-      "options": { "cwd": "{projectRoot}", "command": "pnpm android:e2e:prerelease" }
-    },
-    "e2e-v2:build:ios": {
-      "executor": "nx:run-commands",
-      "dependsOn": ["^build", "build"],
-      "cache": true,
-      "outputs": ["{projectRoot}/ios/build/e2e/Build/Products/**"],
-      "inputs": ["default", "^default", "mobileEnv", "sharedEnv", { "env": "RUNNER_OS" }],
-      "options": { "cwd": "{projectRoot}", "command": "pnpm ios:e2e" }
-    },
-    "e2e-v2:build:ios:prerelease": {
-      "executor": "nx:run-commands",
-      "dependsOn": ["^build", "build"],
-      "cache": true,
-      "outputs": ["{projectRoot}/ios/build/e2e-prerelease/Build/Products/**"],
-      "inputs": ["default", "^default", "mobileEnv", "sharedEnv", { "env": "RUNNER_OS" }],
-      "options": { "cwd": "{projectRoot}", "command": "pnpm ios:e2e:prerelease" }
     },
     "rsdoctor": {
       "executor": "nx:run-commands",

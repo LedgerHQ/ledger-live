@@ -6,9 +6,14 @@ import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
 const getAppPath = () => {
   const architecture = process.env.CI ? "x86_64" : "arm64-v8a";
   const basePath = "../../apps/ledger-live-mobile/android/app/build/outputs/apk";
-  return process.env.E2E_DEBUG_APP
-    ? `${basePath}/debug/app-${architecture}-debug.apk`
-    : `${basePath}/e2e/app-${architecture}-e2e.apk`;
+  const paths = {
+    e2e: `${basePath}/e2e/app-${architecture}-e2e.apk`,
+    prerelease: `${basePath}/e2ePreRelease/app-${architecture}-e2ePreRelease.apk`,
+    debug: `${basePath}/debug/app-${architecture}-debug.apk`,
+  };
+  if (process.env.E2E_DEBUG_APP) return paths.debug;
+  if (process.env.PRODUCTION === "true") return paths.prerelease;
+  return paths.e2e;
 };
 
 const workerConfigs: WebdriverIO.Capabilities[] = Array.from(

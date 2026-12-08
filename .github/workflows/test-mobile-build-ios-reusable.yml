@@ -42,6 +42,16 @@ on:
         required: false
         type: boolean
         default: false
+      test-framework:
+        description: Test framework (detox or wdio)
+        required: false
+        type: string
+        default: "detox"
+      build-mode:
+        description: Build mode (split or full)
+        required: false
+        type: string
+        default: "split"
     secrets:
       AWS_ACCOUNT_ID_PROD:
         required: true
@@ -104,13 +114,26 @@ on:
         required: false
         type: boolean
         default: false
+      test-framework:
+        description: Test framework (detox or wdio)
+        required: false
+        type: choice
+        options:
+          - detox
+          - wdio
+        default: "detox"
+      build-mode:
+        description: Build mode (split or full)
+        required: false
+        type: string
+        default: "split"
 
 permissions:
   contents: read
 
 env:
-  IOS_JSBUNDLE_PATH: apps/ledger-live-mobile/ios/build/Build/Products/Release-iphonesimulator/ledgerlivemobile.app/main.jsbundle
-  IOS_NATIVE_PATH: apps/ledger-live-mobile/ios/build/Build/Products/Release-iphonesimulator
+  IOS_NATIVE_PATH_DETOX: apps/ledger-live-mobile/ios/build/Build/Products/Release-iphonesimulator/ledgerlivemobile.app
+  IOS_NATIVE_PATH_E2E: apps/ledger-live-mobile/ios/build/${{ inputs.production_firebase == true && 'e2e-prerelease' || 'e2e' }}/Build/Products/Release-iphonesimulator/ledgerlivemobile.app
   cache-bucket: ll-nx-cache
 
 jobs:
@@ -169,7 +192,21 @@ jobs:
           command: pnpm i --frozen-lockfile --filter="live-mobile..." --filter="ledger-live" --unsafe-perm
           new_command_on_retry: rm -rf ~/.cocoapods/ && pnpm clean && pnpm i --frozen-lockfile --filter="live-mobile..." --filter="ledger-live" --unsafe-perm && pnpm nx:write-cache-config --cache-key-prefix "${{ steps.setup-caches.outputs.nx-cache-key-prefix }}"
 
-      - name: Build iOS app for Detox test run
+      - name: Build iOS app (WDIO)
+        if: ${{ inputs.test-framework == 'wdio' }}
+        uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
+        env:
+          SKIP_JS_BUNDLING: ${{ inputs.build-mode == 'full' && 'false' || 'true' }}
+          CARD_BAANX_API_URL: ${{ secrets.CARD_BAANX_API_URL }}
+          CARD_BAANX_CLIENT_KEY: ${{ secrets.CARD_BAANX_CLIENT_KEY }}
+          CARD_BAANX_HOSTED_UI: ${{ secrets.CARD_BAANX_HOSTED_UI }}
+          CARD_OAUTH_REDIRECT_URI: ${{ secrets.CARD_OAUTH_REDIRECT_URI }}
+        with:
+          command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:e2e:build:ios${{ inputs.production_firebase == true && '-prerelease' || '' }}
+          disable_cache: ${{ inputs.disable-nx-cache || false }}
+
+      - name: Build iOS app (Detox)
+        if: ${{ inputs.test-framework == 'detox' }}
         uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
         env:
           SKIP_JS_BUNDLING: "true"
@@ -182,12 +219,12 @@ jobs:
           command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:e2e:build -- -p ios -b $([[ "$PRODUCTION" == "true" ]] && printf %s '--production')
           disable_cache: ${{ inputs.disable-nx-cache || false }}
 
-      - name: Upload Detox Build
+      - name: Upload Native Build
         uses: LedgerHQ/ledger-live/tools/actions/composites/cache/upload@develop
         with:
           endpoint: ${{ secrets.S3_DIRECTCONNECT_ENDPOINT }}
-          # Detox installs only the .app; the rest of Products is pod build output and the dSYM (~93% of the cache).
-          path: ${{ github.workspace }}/${{ env.IOS_NATIVE_PATH }}/ledgerlivemobile.app
+          # E2E installs only the .app; the rest of Products is pod build output and the dSYM (~93% of the cache).
+          path: ${{ github.workspace }}/${{ inputs.test-framework == 'wdio' && env.IOS_NATIVE_PATH_E2E || env.IOS_NATIVE_PATH_DETOX }}
           key: ${{ inputs.ios-native-cache-key }}
           accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
           secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
@@ -200,7 +237,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    if: ${{ inputs.build-ios-js == true }}
+    if: ${{ inputs.build-ios-js == true && inputs.build-mode != 'full' }}
     timeout-minutes: 20
     env:
       NODE_OPTIONS: "--max-old-space-size=7168"
@@ -257,6 +294,9 @@ jobs:
 
       - name: Build JS bundle
         uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
+        env:
+          DETOX: ${{ inputs.test-framework == 'detox' && '1' || '' }}
+          ENVFILE: ${{ inputs.test-framework == 'wdio' && (inputs.production_firebase == true && '.env.e2e.prerelease' || '.env.e2e') || '' }}
         with:
           command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:e2e:bundle:ios
           disable_cache: ${{ inputs.disable-nx-cache || false }}

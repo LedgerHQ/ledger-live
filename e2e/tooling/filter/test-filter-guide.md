@@ -54,7 +54,7 @@ Teams: `bst`, `buy-and-sell`, `coin-integration`, `earn`, `engagement`, `my-ledg
 (the dropdown's `all` is the default and changes nothing). List them with their spec counts:
 
 ```bash
-node e2e/tooling/filter/resolve.mjs --list-teams --check-dir e2e/mobile/specs --runner detox
+node e2e/tooling/filter/resolve.mjs --list-teams --check-dir e2e/mobile/specs --runner mobile
 ```
 
 Things worth knowing before you rely on it:
