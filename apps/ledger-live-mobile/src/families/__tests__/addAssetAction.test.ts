@@ -46,14 +46,13 @@ describe("add asset actions", () => {
     });
   });
 
-  it("starts the XRP add token flow on its asset selection", () => {
+  it("opens the XRP asset selection sheet", () => {
     const { navigate, navigation } = navigationMock();
 
     xrpAddAsset(navigation, "account-3");
 
-    expect(navigate).toHaveBeenCalledWith(NavigatorName.XrpAddTokenFlow, {
-      screen: ScreenName.XrpAddTokenSelectToken,
-      params: { accountId: "account-3" },
+    expect(navigate).toHaveBeenCalledWith(ScreenName.XrpAddTokenSelectToken, {
+      accountId: "account-3",
     });
   });
 

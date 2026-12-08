@@ -2,7 +2,7 @@ import React from "react";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { Linking, Text } from "react-native";
-import { useNavigationState } from "@react-navigation/native";
+import { type InitialState, useNavigationState } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { BridgeSyncContext } from "@ledgerhq/live-common/bridge/react/index";
@@ -18,6 +18,7 @@ import { buildDeviceInitializationInput } from "LLM/components/DeviceIntentExecu
 import { updateAccount } from "~/actions/accounts";
 import { NavigatorName, ScreenName } from "~/const";
 import { component } from "../index";
+import { component as SelectTokenScreen } from "../SelectToken";
 import {
   XRP_ACCOUNT,
   XRP_ACCOUNT_WITH_TOKEN,
@@ -194,42 +195,43 @@ function AddTokenFlowHarness() {
       <OuterStack.Navigator screenOptions={{ headerShown: false }}>
         <OuterStack.Screen name={NavigatorName.Main} component={MainProbe as never} />
         <OuterStack.Screen name={ScreenName.Account} component={AccountScreen} />
+        <OuterStack.Screen
+          name={ScreenName.XrpAddTokenSelectToken}
+          component={SelectTokenScreen as never}
+        />
         <OuterStack.Screen name={NavigatorName.XrpAddTokenFlow} component={component} />
       </OuterStack.Navigator>
     </BridgeSyncContext.Provider>
   );
 }
 
-function renderAt(
-  screenName: ScreenName.XrpAddTokenSelectToken | ScreenName.XrpAddTokenReview,
-  params: Record<string, unknown>,
-  account = XRP_ACCOUNT,
-) {
+function renderAt(route: InitialState["routes"][number], account = XRP_ACCOUNT) {
   return render(<AddTokenFlowHarness />, {
     navigationInitialState: {
       index: 2,
-      routes: [
-        { name: NavigatorName.Main },
-        { name: ScreenName.Account },
-        {
-          name: NavigatorName.XrpAddTokenFlow,
-          state: {
-            index: 0,
-            routes: [{ name: screenName, params: { accountId: account.id, ...params } }],
-          },
-        },
-      ],
+      routes: [{ name: NavigatorName.Main }, { name: ScreenName.Account }, route],
     },
     overrideInitialState: overrideWithAccounts(account),
   });
 }
 
 function renderSelectAsset(account = XRP_ACCOUNT) {
-  return renderAt(ScreenName.XrpAddTokenSelectToken, {}, account);
+  return renderAt(
+    { name: ScreenName.XrpAddTokenSelectToken, params: { accountId: account.id } },
+    account,
+  );
 }
 
 function renderReview(token: TokenCurrency) {
-  return renderAt(ScreenName.XrpAddTokenReview, { token });
+  return renderAt({
+    name: NavigatorName.XrpAddTokenFlow,
+    state: {
+      index: 0,
+      routes: [
+        { name: ScreenName.XrpAddTokenReview, params: { accountId: XRP_ACCOUNT.id, token } },
+      ],
+    },
+  });
 }
 
 function getContinueButton() {
@@ -321,6 +323,19 @@ describe("XRP AddTokenFlow (integration)", () => {
 
       const continueButton = await screen.findByTestId("xrp-review-continue");
       expect(continueButton).toBeVisible();
+    });
+
+    it("goes back to the account, not the asset list, from the review of a picked asset", async () => {
+      const { user } = renderSelectAsset();
+
+      const iouRow = await screen.findByTestId(`xrp-token-row-${xrpIouToken.id}`);
+      await user.press(iouRow);
+      await screen.findByTestId("xrp-review-continue");
+      await user.press(screen.getByTestId("navigation-header-back-button"));
+
+      const accountScreen = await screen.findByText("XRP account screen");
+      expect(accountScreen).toBeVisible();
+      expect(screen.queryByTestId("xrp-select-token-sheet")).toBeNull();
     });
 
     it("shows a spinner while the asset list loads and replaces it with the rows", async () => {
