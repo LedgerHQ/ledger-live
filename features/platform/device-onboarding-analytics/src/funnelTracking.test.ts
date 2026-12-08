@@ -10,21 +10,30 @@ jest.mock("@shared/analytics", () => ({
 
 describe("onboarding funnel props", () => {
   it("should send the connected firmware on every seeded event", () => {
-    expect(seededProps(DeviceModelId.APEX, "1.1.1")).toMatchObject({
+    const props = seededProps(DeviceModelId.APEX, { firmwareVersion: "1.1.1" });
+    expect(props).toMatchObject({
       deviceType: DeviceModelId.APEX,
       onboardingDeviceVersion: "1.1.1",
     });
+    expect(props).not.toHaveProperty("updatedDeviceVersion");
   });
 
   it("should send the connected firmware on every unseeded event", () => {
-    expect(unseededProps(DeviceModelId.APEX, SeedPath.NewSeed, "1.1.1")).toMatchObject({
-      seedConfiguration: "new_seed",
-      onboardingDeviceVersion: "1.1.1",
-    });
+    expect(
+      unseededProps(DeviceModelId.APEX, SeedPath.NewSeed, { firmwareVersion: "1.1.1" }),
+    ).toMatchObject({ seedConfiguration: "new_seed", onboardingDeviceVersion: "1.1.1" });
+  });
+
+  it("should keep the firmware read on entry and send the new one after an OS update", () => {
+    const versions = { firmwareVersionOnEntry: "2.6.1", firmwareVersion: "2.8.0" };
+    const expected = { onboardingDeviceVersion: "2.6.1", updatedDeviceVersion: "2.8.0" };
+    expect(seededProps(DeviceModelId.NANO_X, versions)).toMatchObject(expected);
+    expect(unseededProps(DeviceModelId.NANO_X, SeedPath.NewSeed, versions)).toMatchObject(expected);
   });
 
   it("should leave the firmware out while it is not read", () => {
-    expect(seededProps(DeviceModelId.APEX, null)).not.toHaveProperty("onboardingDeviceVersion");
+    const unread = { firmwareVersionOnEntry: null, firmwareVersion: null };
+    expect(seededProps(DeviceModelId.APEX, unread)).not.toHaveProperty("onboardingDeviceVersion");
     expect(unseededProps(DeviceModelId.APEX, null)).not.toHaveProperty("onboardingDeviceVersion");
   });
 });

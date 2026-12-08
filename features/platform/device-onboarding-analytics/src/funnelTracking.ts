@@ -76,20 +76,35 @@ export type FunnelProps = Readonly<
   } & Record<string, string>
 >;
 
-function deviceVersionProps(firmwareVersion: string | null | undefined): Record<string, string> {
-  return firmwareVersion ? { onboardingDeviceVersion: firmwareVersion } : {};
+/** The firmware read first, and the one read last: they differ after an OS update. */
+export type DeviceVersions = Readonly<{
+  firmwareVersionOnEntry?: string | null;
+  firmwareVersion?: string | null;
+}>;
+
+export function deviceVersionProps({
+  firmwareVersionOnEntry,
+  firmwareVersion,
+}: DeviceVersions): Record<string, string> {
+  const onEntry = firmwareVersionOnEntry ?? firmwareVersion;
+  if (!onEntry) return {};
+  const updated = firmwareVersion && firmwareVersion !== onEntry ? firmwareVersion : null;
+  return {
+    onboardingDeviceVersion: onEntry,
+    ...(updated ? { updatedDeviceVersion: updated } : {}),
+  };
 }
 
 export function seededProps(
   deviceModelId: DeviceModelId,
-  firmwareVersion?: string | null,
+  versions: DeviceVersions = {},
 ): FunnelProps {
   return {
     sourceFlow: "onboarding",
     "onboarding type": "seeded device",
     seedConfiguration: "already_seeded",
     deviceType: deviceModelId,
-    ...deviceVersionProps(firmwareVersion),
+    ...deviceVersionProps(versions),
   };
 }
 
@@ -97,7 +112,7 @@ export function seededProps(
 export function unseededProps(
   deviceModelId: DeviceModelId,
   seedPath: SeedPath | null,
-  firmwareVersion?: string | null,
+  versions: DeviceVersions = {},
 ): FunnelProps {
   const seedConfiguration = toSeedConfiguration(seedPath);
   return {
@@ -105,7 +120,7 @@ export function unseededProps(
     "onboarding type": "unseeded device",
     ...(seedConfiguration ? { seedConfiguration } : {}),
     deviceType: deviceModelId,
-    ...deviceVersionProps(firmwareVersion),
+    ...deviceVersionProps(versions),
   };
 }
 

@@ -310,6 +310,24 @@ describe("the firmware handover", () => {
     await expectChecksPassed(actor);
   });
 
+  it("keeps the firmware read on entry after the update", async () => {
+    const { actor } = await start(
+      handoverScript(
+        [os({ ...unseeded, seVersion: "2.6.1" }), os({ ...unseeded, seVersion: "2.8.0" })],
+        {
+          firmwareCheck: [updateAvailable, upToDate],
+        },
+      ),
+    );
+
+    await handOverAndReturn(actor);
+
+    expect(actor.getSnapshot().context).toMatchObject({
+      firmwareVersionOnEntry: "2.6.1",
+      firmwareVersion: "2.8.0",
+    });
+  });
+
   it("offers the update again when the device comes back unchanged", async () => {
     const { actor } = await start(handoverScript([os(unseeded)]));
 

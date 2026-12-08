@@ -147,9 +147,7 @@ export function useSyncOfferRouteViewModel(): SyncOfferRouteViewModel {
     onContinue: finishOnboarding,
     phase,
     showGlow: unseeded,
-    funnelProps: seededResult
-      ? seededProps(seededResult.deviceType, seededResult.firmwareVersion)
-      : unseededProps,
+    funnelProps: seededResult ? seededProps(seededResult.deviceType, seededResult) : unseededProps,
     deviceIntentStepElement: deviceIntentStep.element,
   };
 }
