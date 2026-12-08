@@ -31,6 +31,7 @@ type Props = {
   error: Error | undefined | null;
   isIncomplete?: boolean;
   openFirmwareUpdate?: boolean;
+  onUpdateCancelled?: () => void;
 };
 
 export const initialStepId = ({
@@ -62,6 +63,7 @@ const FirmwareUpdate = (props: Props) => {
     firmware,
     error,
     onReset,
+    onUpdateCancelled,
   } = props;
   const { setDrawer } = useContext(context);
   const stepId = initialStepId(props);
@@ -91,8 +93,10 @@ const FirmwareUpdate = (props: Props) => {
     setKeepScreenAwake(false);
     if (firmwareUpdateCompletedRef.current) {
       onReset([]);
+    } else {
+      onUpdateCancelled?.();
     }
-  }, [onReset, setDrawer, setPreventResetOnDeviceChange]);
+  }, [onReset, onUpdateCancelled, setDrawer, setPreventResetOnDeviceChange]);
 
   const onOpenDrawer = useCallback(() => {
     tracer.trace("Opening drawer", { hasFirmware: !!firmware, function: "onOpenDrawer" });

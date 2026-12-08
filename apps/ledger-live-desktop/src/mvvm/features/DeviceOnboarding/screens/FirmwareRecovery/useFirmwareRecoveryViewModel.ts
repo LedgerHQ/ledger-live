@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { UNSAFE_NavigationContext, useNavigate } from "react-router";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
+import { isDeviceNotOnboardedError } from "~/renderer/components/DeviceAction/utils";
 import { context as drawerContext } from "~/renderer/drawers/Provider";
 import { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
 import { hasPreviousScreen } from "../../utils/hasPreviousScreen";
@@ -25,10 +26,18 @@ export function useFirmwareRecoveryViewModel() {
     if (result && !isRecovering) returnToFunnel();
   }, [isRecovering, result, returnToFunnel]);
 
+  const onError = useCallback(
+    (error: Error) => {
+      if (isDeviceNotOnboardedError(error)) returnToFunnel();
+    },
+    [returnToFunnel],
+  );
+
   return {
     action,
     recovery: isRecovering ? result : null,
     onResult: setResult,
     onRecoveryEnd: returnToFunnel,
+    onError,
   };
 }

@@ -1,5 +1,6 @@
 import { act, renderHook } from "tests/testSetup";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
+import { DeviceNotOnboarded } from "@ledgerhq/live-common/errors";
 import { useFirmwareRecoveryViewModel } from "./useFirmwareRecoveryViewModel";
 
 const mockNavigate = jest.fn();
@@ -56,6 +57,22 @@ describe("useFirmwareRecoveryViewModel", () => {
     act(() => result.current.onRecoveryEnd());
 
     expect(mockNavigate).toHaveBeenCalledWith(-1);
+  });
+
+  it("returns to the funnel when the device is no longer in recovery and not onboarded", () => {
+    const { result } = renderHook(() => useFirmwareRecoveryViewModel());
+
+    act(() => result.current.onError(new DeviceNotOnboarded()));
+
+    expect(mockNavigate).toHaveBeenCalledWith(-1);
+  });
+
+  it("leaves unrelated errors on screen", () => {
+    const { result } = renderHook(() => useFirmwareRecoveryViewModel());
+
+    act(() => result.current.onError(new Error("unrelated")));
+
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("falls back to the device selection without a previous screen", () => {

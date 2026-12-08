@@ -11,7 +11,13 @@ type Props = ReturnType<typeof useFirmwareRecoveryViewModel>;
 const NO_APPS_TO_RESTORE: string[] = [];
 const NO_REFRESH = () => undefined;
 
-export function FirmwareRecoveryView({ action, recovery, onResult, onRecoveryEnd }: Props) {
+export function FirmwareRecoveryView({
+  action,
+  recovery,
+  onResult,
+  onRecoveryEnd,
+  onError,
+}: Props) {
   if (recovery) {
     return (
       <Dashboard
@@ -19,6 +25,7 @@ export function FirmwareRecoveryView({ action, recovery, onResult, onRecoveryEnd
         deviceInfo={recovery.deviceInfo as DeviceInfo & { languageId: number }}
         result={null}
         onReset={onRecoveryEnd}
+        onUpdateCancelled={onRecoveryEnd}
         appsToRestore={NO_APPS_TO_RESTORE}
         onRefreshDeviceInfo={NO_REFRESH}
       />
@@ -29,6 +36,7 @@ export function FirmwareRecoveryView({ action, recovery, onResult, onRecoveryEnd
       onResult={(result: Result) => onResult(result)}
       action={action}
       request={null}
+      onError={onError}
       location={HOOKS_TRACKING_LOCATIONS.managerDashboard}
     />
   );
