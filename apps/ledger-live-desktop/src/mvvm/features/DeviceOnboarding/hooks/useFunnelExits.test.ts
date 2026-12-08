@@ -5,6 +5,7 @@ import type {
 } from "@features/platform-device-onboarding";
 import { act, renderHook } from "tests/testSetup";
 import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
+import { isRouteAllowedBeforeOnboarding } from "~/renderer/utils/isRouteAllowedBeforeOnboarding";
 import { useFunnelExits } from "./useFunnelExits";
 
 const mockNavigate = jest.fn();
@@ -159,13 +160,28 @@ describe("useFunnelExits", () => {
       expect(settings(store).hasCompletedOnboarding).toBe(false);
     });
 
-    it("opens the My Ledger firmware update", () => {
+    it("opens the onboarding firmware recovery with the update requested", () => {
       mockExitOutcome.mockReturnValue("aborted");
       const { leave } = render();
 
       leave("resumeFirmwareUpdate");
 
-      expect(mockNavigate).toHaveBeenCalledWith("/manager?firmwareUpdate=true");
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/onboarding/firmware-recovery?firmwareUpdate=true",
+      );
+    });
+
+    it("lands on a route the onboarding guard lets through and does not complete onboarding", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave, store } = render();
+
+      leave("resumeFirmwareUpdate");
+
+      const [destination] = mockNavigate.mock.calls[0];
+      expect(isRouteAllowedBeforeOnboarding(new URL(destination, "http://app").pathname)).toBe(
+        true,
+      );
+      expect(settings(store).hasCompletedOnboarding).toBe(false);
     });
 
     it("completes on legacyFallback when the outcome is done", () => {

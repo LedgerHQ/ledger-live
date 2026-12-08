@@ -1,0 +1,4 @@
+const FIRMWARE_RECOVERY_ROUTE = "/onboarding/firmware-recovery";
+export const FIRMWARE_RECOVERY_PATH = "firmware-recovery";
+export const FIRMWARE_RECOVERY_UPDATE_ROUTE = `${FIRMWARE_RECOVERY_ROUTE}?firmwareUpdate=true`;
+export const NANO_ONBOARDING_ROUTE = "/onboarding/select-device";
