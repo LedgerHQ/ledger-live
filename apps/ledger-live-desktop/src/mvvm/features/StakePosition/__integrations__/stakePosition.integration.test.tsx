@@ -345,7 +345,10 @@ function Harness({ syncState }: Readonly<{ syncState: BridgeSyncState }>) {
   );
 }
 
-type OpenHandler = (request: { params: unknown }) => Promise<StakePositionOpenResult>;
+type OpenHandler = (
+  request: { params: unknown },
+  context: { signal?: AbortSignal },
+) => Promise<StakePositionOpenResult>;
 
 type SetupOptions = {
   account?: SolanaAccount;
@@ -388,17 +391,20 @@ function setup({
   });
   const handlers = () => liveApp.result.current;
 
-  const open = (params: Record<string, unknown> = {}) => {
+  const open = (params: Record<string, unknown> = {}, signal?: AbortSignal) => {
     const handler = handlers()["custom.stake.position.open"] as unknown as OpenHandler;
     let answer: Promise<StakePositionOpenResult> = Promise.resolve({ action: null });
     act(() => {
-      answer = handler({
-        params: {
-          accountId: getWalletApiIdFromAccountId(account.id),
-          positionId: STAKE_ACCOUNT,
-          ...params,
+      answer = handler(
+        {
+          params: {
+            accountId: getWalletApiIdFromAccountId(account.id),
+            positionId: STAKE_ACCOUNT,
+            ...params,
+          },
         },
-      });
+        { signal },
+      );
     });
     return answer;
   };
@@ -721,6 +727,72 @@ describe("Stake position dialog", () => {
       expect(shown.result.current.request).toBeNull();
       await expect(answer).resolves.toEqual({ action: null });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    describe("when the bridge session of the live app closes", () => {
+      it("should answer null, and open no dialog, when it closes while the family loads", async () => {
+        const family = await importLLDCoinFamily(solana.family);
+        const familyImport = createDeferred<typeof family>();
+        jest.mocked(importLLDCoinFamily).mockReturnValueOnce(familyImport.promise);
+        const session = new AbortController();
+        const { open } = setup();
+        const shown = renderHook(() => useShownStakePosition());
+
+        const answer = open({}, session.signal);
+        session.abort();
+        await act(async () => familyImport.resolve(family));
+
+        expect(shown.result.current.request).toBeNull();
+        await expect(answer).resolves.toEqual({ action: null });
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+
+      it("should withdraw the dialog that waits for the user, and let the next request in", async () => {
+        const session = new AbortController();
+        const { open } = setup();
+
+        const answer = open({}, session.signal);
+        await findDetails();
+        act(() => session.abort());
+
+        await expect(answer).resolves.toEqual({ action: null });
+        await dialogIsClosed();
+        const next = open();
+        await findDetails();
+        expect(await isPending(next)).toBe(true);
+      });
+
+      it("should withdraw the dialog that waits for the device", async () => {
+        const session = new AbortController();
+        const { open, user } = setup();
+
+        const answer = open({}, session.signal);
+        await findDetails();
+        await user.click(await goToConfirmation(user, "Deactivate"));
+        await screen.findByRole("button", { name: "Sign on device" });
+        act(() => session.abort());
+
+        await expect(answer).resolves.toEqual({ action: null });
+        await dialogIsClosed();
+        expect(mockBroadcast).not.toHaveBeenCalled();
+      });
+
+      it("should keep a signed transaction going, and answer once it is broadcast", async () => {
+        const broadcast = createDeferred<Operation>();
+        mockBroadcast.mockReturnValueOnce(broadcast.promise);
+        const session = new AbortController();
+        const { account, open, user } = setup();
+
+        const answer = open({}, session.signal);
+        await findDetails();
+        await signOnDevice(user);
+        act(() => session.abort());
+        expect(await isPending(answer)).toBe(true);
+        expect(screen.getByRole("dialog")).toBeVisible();
+        await act(async () => broadcast.resolve(mockSignedOperation(account).operation));
+
+        await expect(answer).resolves.toEqual({ action: "deactivate" });
+      });
     });
 
     it("should answer null, and leave no dialog open, when the account leaves the wallet while the family loads", async () => {

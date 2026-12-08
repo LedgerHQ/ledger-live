@@ -27,7 +27,7 @@ export function useStakePositionHandlers(accounts: AccountLike[]): WalletAPICust
 
     return stakePositionHandlers({
       uiHooks: {
-        "position.open": async ({ accountId: walletApiAccountId, ...position }) => {
+        "position.open": async ({ accountId: walletApiAccountId, ...position }, { signal }) => {
           const accountId = getAccountIdFromWalletAccountId(walletApiAccountId);
           const account = accounts.find(({ id }) => id === accountId);
           if (!account) throw new StakePositionAccountNotFound();
@@ -36,11 +36,13 @@ export function useStakePositionHandlers(accounts: AccountLike[]): WalletAPICust
           const family = await importLLDCoinFamily(account.currency.family);
           if (!family.StakePositionDialogContent) throw new StakePositionUnsupported();
 
-          // The player may have unmounted while the family loaded: its requester cleanup has
-          // already run, so a request made now would stay open with nobody to answer.
-          if (!isMounted()) return { action: null };
+          // The player may have unmounted, or its bridge session closed (the live app moved to
+          // another origin), while the family loaded: nobody is left to answer, so a request made
+          // now would stay open on its own.
+          if (!isMounted() || signal?.aborted) return { action: null };
 
-          return requestStakePosition({ ...position, accountId: account.id });
+          // The request is withdrawn with the session unless its transaction is signed already.
+          return requestStakePosition({ ...position, accountId: account.id }, { signal });
         },
       },
     });
