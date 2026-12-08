@@ -310,31 +310,43 @@ describe("earn deposit analytics", () => {
     expect(JSON.stringify(trackCalls).toLowerCase()).not.toContain(MOCK_ETH_ADDRESS.toLowerCase());
   });
 
-  it("keeps a wallet address passed as --amount out of every event when the deposit rejects it", async () => {
-    const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
-    cleanup = fixture.cleanup;
+  it.each([
+    ["Ethereum", MOCK_ETH_ADDRESS],
+    ["Bitcoin P2PKH", "1BoatSLRHtKNngkdXEeobR76b53LETtpyT"],
+    ["Bitcoin bech32", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq"],
+    ["Bitcoin bech32m", "bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297"],
+    ["Solana", "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"],
+  ])(
+    "keeps a %s address passed as --amount out of every event, the failure included",
+    async (_format, address) => {
+      const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
+      cleanup = fixture.cleanup;
 
-    const { exitCode } = await runCli(
-      [
-        "earn",
-        "deposit",
-        "--account",
-        "ethereum-1",
-        "--product",
-        VAULT.id,
-        "--amount",
-        MOCK_ETH_ADDRESS,
-        "--dry-run",
-        "--output",
-        "json",
-      ],
-      { WALLET_CLI_MOCK_PORT: String(server.port), ...DMK_ENV, ...fixture.env },
-    );
+      const { exitCode } = await runCli(
+        [
+          "earn",
+          "deposit",
+          "--account",
+          "ethereum-1",
+          "--product",
+          VAULT.id,
+          "--amount",
+          address,
+          "--dry-run",
+          "--output",
+          "json",
+        ],
+        { WALLET_CLI_MOCK_PORT: String(server.port), ...DMK_ENV, ...fixture.env },
+      );
 
-    expect(exitCode).not.toBe(0);
-    expect(trackCalls.map(call => call.event)).toContain("earndeposit_started");
-    expect(JSON.stringify(trackCalls).toLowerCase()).not.toContain(MOCK_ETH_ADDRESS.toLowerCase());
-  });
+      expect(exitCode).not.toBe(0);
+      expect(trackCalls.map(call => call.event)).toEqual([
+        "earndeposit_started",
+        "earndeposit_failed",
+      ]);
+      expect(JSON.stringify(trackCalls).toLowerCase()).not.toContain(address.toLowerCase());
+    },
+  );
 
   it("sends the allowlisted vault id only once the deposit goes through", async () => {
     const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
