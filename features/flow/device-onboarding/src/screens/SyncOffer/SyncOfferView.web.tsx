@@ -5,7 +5,7 @@ import { TrackScreen } from "@shared/analytics-react";
 import { Lottie } from "@shared/lottie/web";
 import { syncOfferTestIds } from "../../testIds";
 import type { SyncOfferPhase, SyncOfferViewProps } from "./types";
-import { syncOfferAnimations } from "./syncOfferAnimations.web";
+import { syncOfferAnimations } from "./syncOfferAnimations";
 
 const illustrationSize = 96;
 
