@@ -22,7 +22,7 @@ export function createExchangeStartHandler(
         invokeUi: ({ onSuccess, onError }) =>
           uiExchangeStart({ exchangeType, onSuccess, onCancel: onError }),
         onSuccess: () => tracking.startExchangeSuccess(manifest),
-        onFail: () => tracking.completeExchangeFail(manifest),
+        onFail: () => tracking.startExchangeFail(manifest),
       }),
     );
   };
