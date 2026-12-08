@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Text } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
@@ -121,6 +121,23 @@ const pressAndroidBack = () => {
 
 const lastSheetProps = () => jest.mocked(QueuedBottomSheet).mock.lastCall?.[0];
 
+// The real sheet closes from a passive-effect cleanup, which runs before the passive effects of the
+// surface: what the surface knows by then must already be up to date.
+function ClosingSheet({
+  isRequestingToBeOpened,
+  onClose,
+}: Readonly<{ isRequestingToBeOpened: boolean; onClose?: () => void }>) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!isRequestingToBeOpened) return undefined;
+    return () => onCloseRef.current?.();
+  }, [isRequestingToBeOpened]);
+  return null;
+}
+
 describe("StakePositionSurface (native)", () => {
   afterEach(() => {
     mockPlatformOS = "ios";
@@ -182,6 +199,20 @@ describe("StakePositionSurface (native)", () => {
     act(() => lastSheetProps()?.onClose?.());
 
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("should not dismiss when the sheet reports its close from the cleanup of its own effect", () => {
+    const realSheet = jest.mocked(QueuedBottomSheet).getMockImplementation();
+    jest.mocked(QueuedBottomSheet).mockImplementation(ClosingSheet as typeof QueuedBottomSheet);
+    try {
+      const { onDismiss, setIsOpen } = renderSurface();
+
+      setIsOpen(false);
+
+      expect(onDismiss).not.toHaveBeenCalled();
+    } finally {
+      jest.mocked(QueuedBottomSheet).mockImplementation(realSheet);
+    }
   });
 
   it("should offer no close or backdrop control once the transaction is signed", () => {
