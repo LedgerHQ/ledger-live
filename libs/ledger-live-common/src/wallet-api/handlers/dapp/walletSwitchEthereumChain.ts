@@ -8,10 +8,10 @@ export async function handleWalletSwitchEthereumChain(
   { manifest, postMessage, uiHook, setCurrentAccount, setCurrentAccountHist }: DappMessageContext,
   data: JsonRpcRequestMessage,
 ): Promise<void> {
-  const { chainId } = data.params[0];
+  const chainId = data.params?.[0]?.chainId;
 
   // Check chainId is valid hex string
-  const decimalChainId = parseInt(chainId, 16);
+  const decimalChainId = typeof chainId === "string" ? parseInt(chainId, 16) : NaN;
 
   if (isNaN(decimalChainId)) {
     postMessage(

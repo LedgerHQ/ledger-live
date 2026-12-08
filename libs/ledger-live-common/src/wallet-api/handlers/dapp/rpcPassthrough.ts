@@ -1,4 +1,5 @@
 import network from "@ledgerhq/live-network/network";
+import { errors, rejectedError } from "./errors";
 import type { DappMessageContext, JsonRpcRequestMessage } from "./types";
 
 /**
@@ -16,8 +17,21 @@ export function handleRpcPassthrough(
       method: "POST",
       url: currentNetwork.nodeURL,
       data,
-    }).then(res => {
-      postMessage(JSON.stringify(res.data));
-    });
+    })
+      .then(res => {
+        postMessage(JSON.stringify(res.data));
+      })
+      .catch(error => {
+        postMessage(
+          JSON.stringify({
+            id: data.id,
+            jsonrpc: "2.0",
+            error: rejectedError(
+              errors.InternalError,
+              error instanceof Error ? error.message : String(error),
+            ),
+          }),
+        );
+      });
   }
 }

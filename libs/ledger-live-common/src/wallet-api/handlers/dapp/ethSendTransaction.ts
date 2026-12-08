@@ -12,7 +12,19 @@ export async function handleEthSendTransaction(
   const { manifest, currentAccount, signerAccount, currentNetwork, postMessage, tracking, uiHook } =
     context;
   const { mevProtected, referrer, session } = context;
-  const ethTX = data.params[0];
+  const ethTX = data.params?.[0];
+
+  if (!ethTX || typeof ethTX.from !== "string") {
+    postMessage(
+      JSON.stringify({
+        id: data.id,
+        jsonrpc: "2.0",
+        error: rejectedError(errors.InvalidParams, "Invalid transaction parameters"),
+      }),
+    );
+    return;
+  }
+
   const address = signerAccount.freshAddress;
 
   if (address.toLowerCase() === ethTX.from.toLowerCase()) {

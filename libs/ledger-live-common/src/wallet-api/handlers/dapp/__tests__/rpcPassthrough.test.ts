@@ -45,6 +45,32 @@ describe("handleRpcPassthrough", () => {
     expect(postMessage).toHaveBeenCalledWith(JSON.stringify({ id: 5, result: "0x1" }));
   });
 
+  it("responds with an InternalError when the https request rejects", async () => {
+    network.mockRejectedValue(new Error("Node unavailable"));
+    const postMessage = jest.fn();
+    const context = {
+      currentNetwork: { nodeURL: "https://node.example" },
+      postMessage,
+      wsRef: { current: undefined },
+    } as unknown as DappMessageContext;
+
+    handleRpcPassthrough(context, data);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(postMessage).toHaveBeenCalledWith(
+      JSON.stringify({
+        id: 5,
+        jsonrpc: "2.0",
+        error: {
+          code: -32603,
+          message: "Node unavailable",
+          data: { code: -32603, message: "Node unavailable" },
+        },
+      }),
+    );
+  });
+
   it("does nothing when there is no websocket and the node URL is not https", () => {
     const postMessage = jest.fn();
     const context = {
