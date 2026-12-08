@@ -48,6 +48,34 @@ describe("handleEthSendTransaction", () => {
     expect(postMessage).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["params is missing", undefined],
+    ["from is missing", [{ to: "0xTO" }]],
+    ["from is not a string", [{ from: 123, to: "0xTO" }]],
+  ])("responds with InvalidParams when %s", async (_, params) => {
+    const postMessage = jest.fn();
+
+    await handleEthSendTransaction(buildContext(postMessage), {
+      jsonrpc: "2.0",
+      method: "eth_sendTransaction",
+      params,
+      id: 10,
+    });
+
+    expect(dappSendTransactionLogic).not.toHaveBeenCalled();
+    expect(postMessage).toHaveBeenCalledWith(
+      JSON.stringify({
+        id: 10,
+        jsonrpc: "2.0",
+        error: {
+          code: -32602,
+          message: "Invalid transaction parameters",
+          data: { code: -32602, message: "Invalid transaction parameters" },
+        },
+      }),
+    );
+  });
+
   it("responds with a UserRejected error when the logic throws", async () => {
     dappSendTransactionLogic.mockRejectedValue(new Error("declined"));
     const postMessage = jest.fn();

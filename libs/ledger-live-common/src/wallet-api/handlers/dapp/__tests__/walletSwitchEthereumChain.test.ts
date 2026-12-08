@@ -29,6 +29,33 @@ function switchTo(chainId: string, id = 1): JsonRpcRequestMessage {
 describe("handleWalletSwitchEthereumChain", () => {
   beforeEach(() => jest.clearAllMocks());
 
+  it.each([
+    ["missing params", undefined],
+    ["a non-string chainId", [{ chainId: 1 }]],
+  ])("rejects %s with InvalidParams", async (_, params) => {
+    const postMessage = jest.fn();
+
+    await handleWalletSwitchEthereumChain(buildContext(postMessage), {
+      jsonrpc: "2.0",
+      method: "wallet_switchEthereumChain",
+      params,
+      id: 7,
+    });
+
+    expect(dappSwitchEthereumChainLogic).not.toHaveBeenCalled();
+    expect(postMessage).toHaveBeenCalledWith(
+      JSON.stringify({
+        id: 7,
+        jsonrpc: "2.0",
+        error: {
+          code: -32602,
+          message: "Invalid chainId",
+          data: { code: -32602, message: "Invalid chainId" },
+        },
+      }),
+    );
+  });
+
   it("rejects a non-hex chainId with InvalidParams", async () => {
     const postMessage = jest.fn();
 
