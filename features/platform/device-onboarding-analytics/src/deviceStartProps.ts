@@ -1,7 +1,7 @@
 import type { DeviceOnboardingContext } from "@features/platform-device-onboarding";
 import { yesNo } from "./internals/yesNo";
 
-export type DeviceStartProps = Readonly<Record<string, string>>;
+export type DeviceStartProps = Readonly<Record<string, string | null>>;
 
 function yesNoOrNull(value: boolean | null | undefined): string | null {
   return typeof value === "boolean" ? yesNo(value) : null;
@@ -51,6 +51,8 @@ export function contextFirmwareOfferProps(context: DeviceOnboardingContext): Dev
       availableVersion: offered?.finalFirmware.version ?? null,
       mcuUpdateRequired: offered?.mcuUpdateRequired,
     }),
+    // Sent even when unknown: otherwise the app fills it with the last saved device's version.
+    deviceVersion: context.firmwareVersion || null,
   };
 }
 

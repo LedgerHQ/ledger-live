@@ -53,7 +53,7 @@ describe("toDeviceStartProps", () => {
           firmware: null,
         }),
       ),
-    ).toEqual({});
+    ).toEqual({ deviceVersion: null });
   });
 
   it("should never send the device or session id", () => {

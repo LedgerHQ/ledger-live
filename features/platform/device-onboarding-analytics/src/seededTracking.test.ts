@@ -72,7 +72,7 @@ describe("toSeededResult", () => {
     expect(toSeededResult(context({}), false)).toEqual({
       deviceType: "stax",
       ledgerSyncEligible: true,
-      device: { modelId: "stax", onboarded_on_entry: "yes" },
+      device: { modelId: "stax", deviceVersion: null, onboarded_on_entry: "yes" },
       firmwareUpdateAvailability: "unknown",
       firmwareUpdateStarted: false,
       firmwareUpdateDone: false,

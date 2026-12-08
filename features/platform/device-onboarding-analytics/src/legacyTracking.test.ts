@@ -38,6 +38,7 @@ describe("trackLegacyFallback", () => {
       sourceFlow: "onboarding",
       deviceType: "nanoS",
       modelId: "nanoS",
+      deviceVersion: null,
     });
   });
 });

@@ -38,7 +38,7 @@ export function trackUnseededStarted(
   status: UnseededStatus,
   device: DeviceStartProps = {},
 ): void {
-  trackUnseededMilestone("onboarding_started", { ...props, ...device }, status);
+  track("onboarding_started", withSource({ ...props, ...device, ...statusProps(status) }));
 }
 
 export function trackUnseededSetupFinished(props: FunnelProps, status: UnseededStatus): void {
