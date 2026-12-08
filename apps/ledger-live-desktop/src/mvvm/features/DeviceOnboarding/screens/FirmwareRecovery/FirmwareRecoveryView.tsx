@@ -1,7 +1,6 @@
 import React from "react";
 import { Trans } from "react-i18next";
 import { Button } from "@ledgerhq/lumen-ui-react";
-import { SubTitle, Title, Wrapper } from "~/renderer/components/DeviceAction/rendering";
 import type { DeviceInfo } from "@ledgerhq/types-live";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
 import DeviceAction from "~/renderer/components/DeviceAction";
@@ -27,13 +26,13 @@ export function FirmwareRecoveryView({
 }: Props) {
   if (recovery && firmwareError) {
     return (
-      <Wrapper>
-        <Title>
+      <div className="flex flex-col items-center gap-12 py-32 text-center">
+        <h3 className="heading-4-semi-bold text-base">
           <Trans i18nKey="onboarding.firmwareRecovery.lookupFailed.title" />
-        </Title>
-        <SubTitle>
+        </h3>
+        <p className="body-2 text-muted">
           <Trans i18nKey="onboarding.firmwareRecovery.lookupFailed.description" />
-        </SubTitle>
+        </p>
         <div className="mt-16 flex gap-12">
           <Button appearance="gray" onClick={onRecoveryEnd}>
             <Trans i18nKey="common.back" />
@@ -42,7 +41,7 @@ export function FirmwareRecoveryView({
             <Trans i18nKey="common.retry" />
           </Button>
         </div>
-      </Wrapper>
+      </div>
     );
   }
   if (recovery) {
