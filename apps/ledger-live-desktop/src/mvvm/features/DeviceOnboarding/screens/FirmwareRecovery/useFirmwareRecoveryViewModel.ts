@@ -1,5 +1,8 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
 import { UNSAFE_NavigationContext, useNavigate } from "react-router";
+import { firstValueFrom, from } from "rxjs";
+import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
+import getDeviceInfo from "@ledgerhq/live-common/hw/getDeviceInfo";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
 import { isDeviceNotOnboardedError } from "~/renderer/components/DeviceAction/utils";
 import { context as drawerContext } from "~/renderer/drawers/Provider";
@@ -12,7 +15,8 @@ export function useFirmwareRecoveryViewModel() {
   const navigate = useNavigate();
   const { navigator } = useContext(UNSAFE_NavigationContext);
   const { setDrawer } = useContext(drawerContext);
-  const [result, setResult] = useState<Result | null>(null);
+  const [recovery, setRecovery] = useState<Result | null>(null);
+  const [connectionKey, setConnectionKey] = useState(0);
   const [firmwareError, setFirmwareError] = useState<Error | null>(null);
   const [attempt, setAttempt] = useState(0);
   const hasReturnedRef = useRef(false);
@@ -25,11 +29,24 @@ export function useFirmwareRecoveryViewModel() {
     else navigate(NANO_ONBOARDING_ROUTE);
   }, [navigate, navigator, setDrawer]);
 
-  const isRecovering = result?.deviceInfo.isOSU === true;
+  const restartConnection = useCallback(() => setConnectionKey(previous => previous + 1), []);
 
-  useEffect(() => {
-    if (result && !isRecovering) returnToFunnel();
-  }, [isRecovering, result, returnToFunnel]);
+  const onResult = useCallback(
+    (connected: Result) => {
+      if (connected.deviceInfo.isOSU) {
+        setRecovery(connected);
+        return;
+      }
+      firstValueFrom(
+        withDevice(connected.device.deviceId)(transport => from(getDeviceInfo(transport))),
+      ).then(freshInfo => {
+        if (freshInfo.isOSU) setRecovery({ ...connected, deviceInfo: freshInfo });
+        else if (freshInfo.isBootloader) restartConnection();
+        else returnToFunnel();
+      }, restartConnection);
+    },
+    [restartConnection, returnToFunnel],
+  );
 
   const onError = useCallback(
     (error: Error) => {
@@ -49,8 +66,9 @@ export function useFirmwareRecoveryViewModel() {
     attempt,
     onFirmwareError: setFirmwareError,
     onRetryFirmware,
-    recovery: isRecovering ? result : null,
-    onResult: setResult,
+    recovery,
+    connectionKey,
+    onResult,
     onRecoveryEnd: returnToFunnel,
     onError,
   };

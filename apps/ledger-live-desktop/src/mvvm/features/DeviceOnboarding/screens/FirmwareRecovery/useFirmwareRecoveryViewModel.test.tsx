@@ -1,4 +1,4 @@
-import { act, renderHook } from "tests/testSetup";
+import { act, renderHook, waitFor } from "tests/testSetup";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
 import { DeviceNotOnboarded } from "@ledgerhq/live-common/errors";
 import { useFirmwareRecoveryViewModel } from "./useFirmwareRecoveryViewModel";
@@ -19,6 +19,15 @@ jest.mock("react-router", () => {
     }),
   };
 });
+
+const mockGetDeviceInfo = jest.fn();
+jest.mock("@ledgerhq/live-common/hw/getDeviceInfo", () => ({
+  __esModule: true,
+  default: (transport: unknown) => mockGetDeviceInfo(transport),
+}));
+jest.mock("@ledgerhq/live-common/hw/deviceAccess", () => ({
+  withDevice: () => (job: (transport: unknown) => unknown) => job({}),
+}));
 
 jest.mock("~/renderer/hooks/useConnectAppAction", () => ({
   useConnectManagerAction: () => ({ useHook: jest.fn(), mapResult: jest.fn() }),
@@ -42,13 +51,41 @@ describe("useFirmwareRecoveryViewModel", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("returns to the funnel once the device is back to normal", () => {
-    const { result } = renderHook(() => useFirmwareRecoveryViewModel());
+  describe("when the connected device is not in OSU mode", () => {
+    const connectNormal = (freshInfo: Promise<unknown>) => {
+      mockGetDeviceInfo.mockReturnValue(freshInfo);
+      const view = renderHook(() => useFirmwareRecoveryViewModel());
+      act(() => view.result.current.onResult(resultWith({ isOSU: false })));
+      return view;
+    };
 
-    act(() => result.current.onResult(resultWith({ isOSU: false })));
+    it("returns to the funnel once fresh device info shows a normal device", async () => {
+      const { result } = connectNormal(Promise.resolve({ isOSU: false, isBootloader: false }));
 
-    expect(result.current.recovery).toBeNull();
-    expect(mockNavigate).toHaveBeenCalledWith(-1);
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(-1));
+      expect(result.current.recovery).toBeNull();
+    });
+
+    it("keeps recovering when fresh device info shows OSU mode after a bootloader repair", async () => {
+      const { result } = connectNormal(Promise.resolve({ isOSU: true, isBootloader: false }));
+
+      await waitFor(() => expect(result.current.recovery?.deviceInfo.isOSU).toBe(true));
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("reconnects when fresh device info still shows the bootloader", async () => {
+      const { result } = connectNormal(Promise.resolve({ isOSU: false, isBootloader: true }));
+
+      await waitFor(() => expect(result.current.connectionKey).toBe(1));
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("reconnects when the device info cannot be read", async () => {
+      const { result } = connectNormal(Promise.reject(new Error("rebooting")));
+
+      await waitFor(() => expect(result.current.connectionKey).toBe(1));
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
   });
 
   it("returns to the funnel when the update ends", () => {

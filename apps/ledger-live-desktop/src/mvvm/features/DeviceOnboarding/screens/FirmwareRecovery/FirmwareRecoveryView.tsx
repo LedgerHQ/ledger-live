@@ -21,6 +21,7 @@ export function FirmwareRecoveryView({
   onError,
   firmwareError,
   attempt,
+  connectionKey,
   onFirmwareError,
   onRetryFirmware,
 }: Props) {
@@ -62,6 +63,7 @@ export function FirmwareRecoveryView({
   }
   return (
     <DeviceAction
+      key={connectionKey}
       onResult={(result: Result) => onResult(result)}
       action={action}
       request={null}

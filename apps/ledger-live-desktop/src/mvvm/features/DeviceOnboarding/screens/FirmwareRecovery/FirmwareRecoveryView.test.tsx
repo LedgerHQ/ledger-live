@@ -19,6 +19,7 @@ function renderView(overrides: Partial<React.ComponentProps<typeof FirmwareRecov
     onError: jest.fn(),
     firmwareError: null,
     attempt: 0,
+    connectionKey: 0,
     onFirmwareError: jest.fn(),
     onRetryFirmware: jest.fn(),
     ...overrides,
