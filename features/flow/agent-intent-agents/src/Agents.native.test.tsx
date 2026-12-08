@@ -57,6 +57,23 @@ describe("Agents (Native)", () => {
     expect(screen.getByText("OpenClaw \u00b7 Active since 16 Apr 2026")).toBeVisible();
   });
 
+  it("should list the oldest agent first, whatever order the service returns", async () => {
+    const newer = mockAgentProfileRecord({
+      agentPubkey: "02b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1",
+      profile: { name: "Newer agent", description: "d", source: "openclaw" },
+      createdAt: "2026-05-01T09:00:00Z",
+    });
+    listProfiles.mockImplementation(() => HttpResponse.json([newer, profile]));
+    renderAgents();
+
+    await screen.findByText("Newer agent");
+
+    expect(screen.getAllByTestId(/^agent-intent-agent-/).map(card => card.props.testID)).toEqual([
+      `agent-intent-agent-${profile.agentPubkey}`,
+      `agent-intent-agent-${newer.agentPubkey}`,
+    ]);
+  });
+
   it("should open an agent when its card is pressed", async () => {
     const user = userEvent.setup();
     const { onOpenAgent } = renderAgents();

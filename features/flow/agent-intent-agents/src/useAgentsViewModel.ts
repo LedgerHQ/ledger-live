@@ -19,6 +19,9 @@ function toAgentCard({ agentPubkey, profile, createdAt }: AgentProfileRecord): A
   };
 }
 
+const byOldestFirst = (a: AgentProfileRecord, b: AgentProfileRecord) =>
+  Date.parse(a.createdAt) - Date.parse(b.createdAt);
+
 export function useAgentsViewModel({
   agentAppUrl,
   onOpenAgent,
@@ -27,7 +30,10 @@ export function useAgentsViewModel({
   onAddAgentAvailabilityChange,
 }: AgentsProps): AgentsViewProps {
   const { data, isLoading, isFetching, refetch } = useGetAgentProfilesQuery();
-  const agents = useMemo(() => data?.profiles.map(toAgentCard) ?? [], [data]);
+  const agents = useMemo(
+    () => (data ? [...data.profiles].sort(byOldestFirst).map(toAgentCard) : []),
+    [data],
+  );
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
   const hasList = data !== undefined && !isEmpty;
 
