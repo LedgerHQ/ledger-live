@@ -32,7 +32,7 @@ Subpaths:
 |---|---|
 | `@features/platform-key-ring/store` | The app store files: state actions, session selectors, persistence, the runtime extra, identity provider. It loads neither the client nor the device intents |
 | `@features/platform-key-ring/v1` | The composition root only: `createKeyRingV1DeviceBridge`, how the v1 adapter reaches devices. A later adapter replaces it |
-| `@features/platform-key-ring/devtools` | Debug screens: the raw protocol SDK, the debug store writes and the raw key readers (`selectDebugKeyRingTree`, `selectDebugKeyRingMemberKey`) |
+| `@features/platform-key-ring/devtools` | Debug screens: the raw protocol SDK, the debug store writes and the raw key readers (`selectDebugKeyRingTree`, `selectDebugKeyRingMemberKey`). `KeyRingDebugSdk` is the v1 SDK type, the one place the protocol library shows in an export, until the v2 adapter replaces it |
 | `@features/platform-key-ring/testing` | Tests: an auth challenge, an attestation, a fake client, a tree update fixture |
 
 ## Layout

@@ -146,8 +146,8 @@ export function toKeyRingError(error: unknown): KeyRingError | undefined {
 /**
  * The error to hand to an error screen, so it shows the same translated text as before typed
  * errors: both apps translate key ring errors by their v1 names. Returns the original v1 error
- * when there is one, an error named after the category's translation otherwise, and any other
- * error unchanged.
+ * when there is one, an error named after the category's translation otherwise (including for a
+ * key ring error that lost its prototype), and any other error unchanged.
  *
  * @example
  * ```tsx
@@ -155,10 +155,13 @@ export function toKeyRingError(error: unknown): KeyRingError | undefined {
  * ```
  */
 export function keyRingErrorForDisplay(error: unknown): unknown {
-  if (!(error instanceof KeyRingError)) return error;
-  if (error.cause instanceof Error) return error.cause;
-  const translated = new Error(error.message);
-  translated.name = TRANSLATION_NAMES[error.category];
+  const typed = toKeyRingError(error);
+  if (!typed) return error;
+  const { cause } = typed;
+  // A serialized key ring error is its own cause: it has no v1 error behind it to show.
+  if (cause instanceof Error && categoryOfKeyRingError(cause) === undefined) return cause;
+  const translated = new Error(typed.message);
+  translated.name = TRANSLATION_NAMES[typed.category];
   return translated;
 }
 

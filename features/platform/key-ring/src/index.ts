@@ -6,6 +6,7 @@ export * from "./state/session";
 export * from "./state/actions";
 export * from "./state/persistence";
 export * from "./state/runtime";
+export * from "./state/runtimeError";
 export * from "./device/deviceRequirement";
 export * from "./auth/identityProvider";
 export * from "./intents/failure";

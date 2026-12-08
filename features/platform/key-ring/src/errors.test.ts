@@ -140,6 +140,15 @@ describe("keyRingErrorForDisplay", () => {
     expect(shown).toMatchObject({ name: "TrustchainEjected", message: "gone" });
   });
 
+  it("names a key ring error that lost its prototype after the translation of its category", () => {
+    const serialized = Object.assign(named("KeyRingMemberRemovedError"), {
+      category: "member-removed",
+    });
+    const shown = keyRingErrorForDisplay(serialized);
+    expect(shown).not.toBe(serialized);
+    expect(shown).toMatchObject({ name: "TrustchainEjected" });
+  });
+
   it("leaves any other error unchanged", () => {
     const other = new Error("boom");
     expect(keyRingErrorForDisplay(other)).toBe(other);

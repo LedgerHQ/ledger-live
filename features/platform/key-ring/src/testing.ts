@@ -1,7 +1,7 @@
 import { crypto } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import { CHALLENGE } from "@ledgerhq/ledger-key-ring-protocol/__mocks__/challenge";
 import { liveAuthentication } from "@ledgerhq/ledger-key-ring-protocol/utils";
-import type { KeyRingTreeRecord } from "@domain/entity-key-ring";
+import type { KeyRingTreeId, KeyRingTreeRecord } from "@domain/entity-key-ring";
 import type { KeyRingClient, KeyRingTreeUpdate } from "./types";
 import { treeUpdateOf } from "./internals/handles";
 
@@ -12,7 +12,7 @@ export const keyRingAuthChallengeFixture = Object.freeze({
 });
 
 /** The attestation the identity provider sends for an instance of `treeId`. */
-export function keyRingAttestationFixture(treeId: string): string {
+export function keyRingAttestationFixture(treeId: KeyRingTreeId): string {
   return crypto.to_hex(liveAuthentication(treeId));
 }
 

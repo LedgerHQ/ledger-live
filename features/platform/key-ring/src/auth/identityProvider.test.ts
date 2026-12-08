@@ -79,7 +79,9 @@ describe("createKeyRingIdentityProvider", () => {
 
     const body = await postedChallenge();
     expect(body.signature.credential.publicKey).toBe(memberCredentials.pubkey);
-    expect(body.signature.attestation).toBe(keyRingAttestationFixture("ROOTID"));
+    expect(body.signature.attestation).toBe(
+      keyRingAttestationFixture(KeyRingTreeIdSchema.parse("ROOTID")),
+    );
     const [challenge] = Challenge.fromBytes(crypto.from_hex(keyRingAuthChallengeFixture.tlv));
     const signed = crypto.hash(challenge.getUnsignedTLV());
     expect(
@@ -126,7 +128,9 @@ describe("createKeyRingIdentityProvider", () => {
 
     const body = await postedChallenge();
     expect(body.signature.credential.publicKey).toBe(storeKey.pubkey);
-    expect(body.signature.attestation).toBe(keyRingAttestationFixture("ROOTID"));
+    expect(body.signature.attestation).toBe(
+      keyRingAttestationFixture(KeyRingTreeIdSchema.parse("ROOTID")),
+    );
   });
 
   it("refuses a runtime this package did not build", () => {

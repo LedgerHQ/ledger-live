@@ -16,6 +16,8 @@ import {
 describe("createKeyRingDebugSdk", () => {
   it("builds the protocol SDK on the device access of the bridge", () => {
     const sdk = createKeyRingDebugSdk({
+      mock: false,
+      instanceName: "DevTools",
       apiBaseUrl: "https://trustchain.test",
       deviceBridge: createKeyRingV1DeviceBridge({
         withDevice: jest.fn(),

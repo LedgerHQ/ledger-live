@@ -20,16 +20,28 @@ import { v1BridgeOf } from "../internals/v1/deviceBridge";
  * ```ts
  * import { createKeyRingDebugSdk } from "@features/platform-key-ring/devtools";
  *
- * const sdk = createKeyRingDebugSdk({ apiBaseUrl: trustchainApiBaseUrl, deviceBridge });
+ * const sdk = createKeyRingDebugSdk({
+ *   mock: isMockEnv,
+ *   instanceName: "DevTools",
+ *   apiBaseUrl: trustchainApiBaseUrl,
+ *   deviceBridge,
+ * });
  * ```
  */
 export function createKeyRingDebugSdk({
+  mock,
+  instanceName,
   apiBaseUrl,
   deviceBridge,
-}: Readonly<{ apiBaseUrl: string; deviceBridge: KeyRingDeviceBridge }>): KeyRingDebugSdk {
+}: Readonly<{
+  mock: boolean;
+  instanceName: string;
+  apiBaseUrl: string;
+  deviceBridge: KeyRingDeviceBridge;
+}>): KeyRingDebugSdk {
   return getSdk(
-    false,
-    { applicationId: LEDGER_SYNC_APPLICATION_ID, name: "DevTools", apiBaseUrl },
+    mock,
+    { applicationId: LEDGER_SYNC_APPLICATION_ID, name: instanceName, apiBaseUrl },
     v1BridgeOf(deviceBridge).withDevice,
   );
 }
@@ -72,7 +84,10 @@ export function selectDebugKeyRingMemberKey(
   return selectKeyRingSecrets(state).memberCredentials;
 }
 
-/** The protocol SDK the debug tools drive, exactly as the protocol defines it. */
+/**
+ * The protocol SDK the debug tools drive, exactly as the protocol defines it. It exposes the v1 SDK
+ * type: the one exception to hiding the library, kept until the v2 adapter replaces the v1 SDK.
+ */
 export type KeyRingDebugSdk = ReturnType<typeof getSdk>;
 
 /** The app state the debug readers take: the key ring slice mounted under `trustchain`. */
