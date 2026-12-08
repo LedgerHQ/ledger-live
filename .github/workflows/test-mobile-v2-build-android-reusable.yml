@@ -131,9 +131,13 @@ jobs:
           AWS_REGION: ${{ secrets.AWS_CACHE_REGION }}
         run: |
           check_s3() {
-            if aws s3api head-object --bucket "$CACHE_BUCKET" --key "${1}/cache.tzst" --region "$AWS_REGION" >/dev/null 2>&1; then
+            local key="${1}/cache.tzst"
+            local err
+            if err=$(aws s3api head-object --bucket "$CACHE_BUCKET" --key "$key" --region "$AWS_REGION" 2>&1 >/dev/null); then
+              echo "Cache hit: s3://${CACHE_BUCKET}/${key}" >&2
               echo "true"
             else
+              echo "Cache miss: s3://${CACHE_BUCKET}/${key} (${err})" >&2
               echo "false"
             fi
           }

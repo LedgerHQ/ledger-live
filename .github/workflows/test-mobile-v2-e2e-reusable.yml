@@ -175,6 +175,8 @@ on:
         required: false
       S3_DIRECTCONNECT_ENDPOINT:
         required: true
+      SEED_QAA_B2C:
+        required: false
       SPECULINHO_URL:
         required: false
 
@@ -536,6 +538,7 @@ jobs:
           E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
           SHARD_TEST_FILES: ${{ matrix.files }}
           PRODUCTION: ${{ inputs.production_firebase }}
+          SEED: ${{ secrets.SEED_QAA_B2C }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
         run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:android -- --spec $SHARD_TEST_FILES
 
@@ -637,5 +640,6 @@ jobs:
           E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
           SHARD_TEST_FILES: ${{ matrix.files }}
           PRODUCTION: ${{ inputs.production_firebase }}
+          SEED: ${{ secrets.SEED_QAA_B2C }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
         run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:ios -- --spec $SHARD_TEST_FILES
