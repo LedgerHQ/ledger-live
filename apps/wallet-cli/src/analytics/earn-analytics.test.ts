@@ -53,4 +53,8 @@ describe("earn started events", () => {
       expect(startedAmount(amount)).toBeUndefined();
     },
   );
+
+  it("omits a 100 000-character amount built to make a regex backtrack", () => {
+    expect(startedAmount(`${"1".repeat(50_000)}${" ".repeat(50_000)}!`)).toBeUndefined();
+  });
 });

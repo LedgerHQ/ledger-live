@@ -2,16 +2,19 @@ import { track } from "@shared/analytics";
 
 const EARN = "Earn";
 
-const NUMBER = String.raw`\d+(?:\.\d+)?`;
-// At most 12 characters, so no address fits.
-const TICKER = String.raw`[A-Za-z][\w.-]{0,11}`;
-const EXPONENT_NUMBER = String.raw`[+-]?${NUMBER}[eE][+-]?\d+`;
-const TRACKABLE_AMOUNT = new RegExp(
-  `^(?!${EXPONENT_NUMBER}$)(?:${NUMBER}\\s*${TICKER}|${TICKER}\\s+${NUMBER}|${NUMBER})$`,
-);
+// Tickers stop at 12 characters, so no address fits any of these.
+const NUMBER_THEN_TICKER = /^\d+(?:\.\d+)?\s*[A-Za-z][\w.-]{0,11}$/;
+const TICKER_THEN_NUMBER = /^[A-Za-z][\w.-]{0,11}\s+\d+(?:\.\d+)?$/;
+const BARE_NUMBER = /^\d+(?:\.\d+)?$/;
+const EXPONENT_NUMBER = /^[+-]?\d+(?:\.\d+)?[eE][+-]?\d+$/;
 
 function trackableAmount(amount: string | undefined): string | undefined {
-  return amount !== undefined && TRACKABLE_AMOUNT.test(amount.trim()) ? amount : undefined;
+  const input = amount?.trim();
+  if (input === undefined || EXPONENT_NUMBER.test(input)) return undefined;
+  const isNumberWithTicker = [NUMBER_THEN_TICKER, TICKER_THEN_NUMBER, BARE_NUMBER].some(format =>
+    format.test(input),
+  );
+  return isNumberWithTicker ? amount : undefined;
 }
 
 // Only an EVM vault id comes from Ledger's vault allowlist; a Solana `--product` is not checked.
