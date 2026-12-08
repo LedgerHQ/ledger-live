@@ -148,7 +148,7 @@ function resolveHttpArgs(
         ? {
             headers: {
               ...(extra.headers as Record<string, unknown>),
-              ...((base.headers as Record<string, unknown> | undefined) ?? {}),
+              ...(base.headers as Record<string, unknown> | undefined),
             },
           }
         : {}),
@@ -156,6 +156,13 @@ function resolveHttpArgs(
     return [merged, rest[1] as ((...a: unknown[]) => unknown) | undefined];
   }
   return [base, rest[0] as ((...a: unknown[]) => unknown) | undefined];
+}
+
+function resolveOriginalHost(o: Record<string, unknown>): string | undefined {
+  if (typeof o.host === "string" && o.host) return o.host;
+  if (typeof o.hostname !== "string" || !o.hostname) return undefined;
+  const port = typeof o.port === "string" || typeof o.port === "number" ? o.port : undefined;
+  return port ? `${o.hostname}:${port}` : o.hostname;
 }
 
 function isLocal(url: string): boolean {
@@ -247,16 +254,14 @@ async function installInterceptors(): Promise<() => void> {
       };
     }
     const o = options as Record<string, unknown>;
-    const originalHost =
-      (o.host as string | undefined) ??
-      (o.hostname ? `${o.hostname}${o.port ? `:${o.port}` : ""}` : undefined);
+    const originalHost = resolveOriginalHost(o);
     return {
       hostname: "localhost",
       port: currentMockPort,
       path: o.path ?? "/",
       method: o.method ?? "GET",
       headers: {
-        ...((o.headers as Record<string, unknown> | undefined) ?? {}),
+        ...(o.headers as Record<string, unknown> | undefined),
         ...(originalHost ? { [ORIGINAL_HOST_HEADER]: originalHost } : {}),
       },
     };
