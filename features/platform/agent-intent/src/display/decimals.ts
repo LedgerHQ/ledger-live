@@ -26,10 +26,15 @@ export function formatDecimal(value: string): string | undefined {
   return trimmedFraction ? `${groupedWhole}.${trimmedFraction}` : groupedWhole;
 }
 
-export function formatBaseUnits(amount: string, decimals: number): string | undefined {
+export function baseUnitsToDecimal(amount: string, decimals: number): string | undefined {
   if (!/^\d+$/.test(amount)) return undefined;
   const digits = amount.padStart(decimals + 1, "0");
   const whole = digits.slice(0, digits.length - decimals);
   const fraction = digits.slice(digits.length - decimals);
-  return formatDecimal(fraction ? `${whole}.${fraction}` : whole);
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+export function formatBaseUnits(amount: string, decimals: number): string | undefined {
+  const decimal = baseUnitsToDecimal(amount, decimals);
+  return decimal === undefined ? undefined : formatDecimal(decimal);
 }

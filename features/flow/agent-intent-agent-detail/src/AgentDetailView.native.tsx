@@ -180,10 +180,11 @@ function ReadyDetail({
             {t("agentIntent.detail.noProposals")}
           </Text>
         ) : (
-          proposals.map(({ id, summary }) => (
+          proposals.map(({ id, summary, usdValue }) => (
             <IntentRow
               key={id}
               summary={summary}
+              usdValue={usdValue}
               agentName={name}
               agentAvatar={avatar}
               onPress={() => onOpenIntent(id)}

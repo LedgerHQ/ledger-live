@@ -14,6 +14,7 @@ describe("summarizeIntent", () => {
 
     expect(summary).toMatchObject({ kind: "send" });
     expect(summary.kind === "send" && displayAmount(summary.asset)).toBe("0.25 ETH");
+    expect(summary.kind === "send" && summary.asset.exactAmount).toBe("0.250000000000000000");
   });
 
   it("should summarize a native Solana send", () => {
@@ -47,6 +48,10 @@ describe("summarizeIntent", () => {
     expect(
       summary.kind === "swap" && [displayAmount(summary.from), displayAmount(summary.to)],
     ).toEqual(["1 ETH", "1,643.31 USDC"]);
+    expect(summary.kind === "swap" && [summary.from.exactAmount, summary.to.exactAmount]).toEqual([
+      "1",
+      "1643.31",
+    ]);
   });
 
   it("should report an operation it does not know as unknown", () => {
