@@ -24,6 +24,7 @@ const SWAP_ICON_SIZE = 32;
 
 type IntentRowProps = Readonly<{
   summary: Exclude<IntentSummary, { kind: "unknown" }>;
+  usdValue?: string;
   agentName: string;
   agentAvatar: AgentAvatarValue | undefined;
   onPress: () => void;
@@ -56,7 +57,7 @@ function SwapMark({ from, to }: Readonly<{ from: AssetAmount; to: AssetAmount }>
   );
 }
 
-export function IntentRow({ summary, agentName, agentAvatar, onPress }: IntentRowProps) {
+export function IntentRow({ summary, usdValue, agentName, agentAvatar, onPress }: IntentRowProps) {
   const { t } = useTranslation();
   const leading = summary.kind === "send" ? summary.asset : summary.from;
   const title =
@@ -78,9 +79,16 @@ export function IntentRow({ summary, agentName, agentAvatar, onPress }: IntentRo
           </CardContent>
         </CardLeading>
         <CardTrailing>
-          <Text typography="body2SemiBold" lx={{ color: "base" }}>
-            {displayAmount(leading)}
-          </Text>
+          <Box lx={{ alignItems: "flex-end" }}>
+            <Text typography="body2SemiBold" lx={{ color: "base" }}>
+              {displayAmount(leading)}
+            </Text>
+            {usdValue ? (
+              <Text typography="body3" lx={{ color: "muted" }}>
+                {usdValue}
+              </Text>
+            ) : null}
+          </Box>
         </CardTrailing>
       </CardHeader>
       <CardFooter

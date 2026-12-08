@@ -22,9 +22,14 @@
   },
   "dependencies": {
     "@domain/entity-agent-intent": "workspace:*",
+    "@domain/entity-currency": "workspace:*",
+    "@domain/entity-currency-fiat": "workspace:*",
+    "@features/platform-currencies": "workspace:*",
+    "@features/platform-market-countervalues": "workspace:*",
     "@ledgerhq/crypto-icons": "catalog:",
     "@noble/hashes": "catalog:",
-    "@shared/i18n": "workspace:*"
+    "@shared/i18n": "workspace:*",
+    "bignumber.js": "catalog:"
   },
   "devDependencies": {
     "@domain/api-agent-intent": "workspace:*",

@@ -13,6 +13,8 @@ import {
   formatAgentId,
   formatNumericDate,
   summarizeIntent,
+  useUsdValueOf,
+  type AssetAmount,
 } from "@features/platform-agent-intent";
 import { acceptedPercent } from "./agentStats";
 import type { AgentDetailProps, AgentDetailViewProps, ProposalData } from "./AgentDetail.types";
@@ -21,11 +23,16 @@ const PENDING_STATUSES = [...AGENT_INTENT_PENDING_STATUSES];
 const PROPOSALS_PAGE_SIZE = 50;
 const REFRESH = { pollingInterval: AGENT_INTENT_REFRESH_INTERVAL_MS };
 
+function pricedAsset({ summary }: ProposalData): AssetAmount {
+  return summary.kind === "send" ? summary.asset : summary.from;
+}
+
 export function useAgentDetailViewModel({
   agentPubkey,
   onTitleChange,
   onOpenIntent,
   onEditDescription,
+  trackUsdRates,
 }: AgentDetailProps): AgentDetailViewProps {
   const profileQuery = useGetAgentProfileQuery(agentPubkey);
   const statsQuery = useGetAgentIntentStatsQuery({ agentPubkey }, REFRESH);
@@ -55,6 +62,7 @@ export function useAgentDetailViewModel({
       unavailableProposalCount: summaries.length - readable.length + unreadableCount,
     };
   }, [intentsQuery.data]);
+  const usdValueOf = useUsdValueOf(proposals.map(pricedAsset), trackUsdRates);
 
   if (profileQuery.isLoading || statsQuery.isLoading || intentsQuery.isLoading) {
     return { status: "loading" };
@@ -91,7 +99,10 @@ export function useAgentDetailViewModel({
       rejected: stats.rejected,
       acceptedPercent: acceptedPercent(stats),
     },
-    proposals,
+    proposals: proposals.map(proposal => ({
+      ...proposal,
+      usdValue: usdValueOf(pricedAsset(proposal)),
+    })),
     unavailableProposalCount,
     moreProposals: intentsQuery.hasNextPage
       ? {

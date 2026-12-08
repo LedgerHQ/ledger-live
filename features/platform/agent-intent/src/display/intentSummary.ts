@@ -1,8 +1,13 @@
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import { assetTicker, nativeAsset } from "./assets";
-import { formatBaseUnits, formatDecimal } from "./decimals";
+import { baseUnitsToDecimal, formatBaseUnits, formatDecimal } from "./decimals";
 
-export type AssetAmount = { ledgerId: string; ticker: string; amount: string };
+export type AssetAmount = {
+  ledgerId: string;
+  ticker: string;
+  amount: string;
+  exactAmount?: string;
+};
 
 export type IntentSummary =
   | { kind: "send"; id: string; agentPubkey: string; asset: AssetAmount }
@@ -24,6 +29,7 @@ export function summarizeIntent({ id, agentPubkey, intent }: AgentIntentRecord):
         ledgerId: intent.network,
         ticker: native.ticker,
         amount: formatBaseUnits(intent.amount, native.decimals) ?? intent.amount,
+        exactAmount: baseUnitsToDecimal(intent.amount, native.decimals),
       },
     };
   }
@@ -44,5 +50,6 @@ function swapLeg(assetId: string, amount: string): AssetAmount {
     ledgerId: assetId,
     ticker: assetTicker(assetId),
     amount: formatDecimal(amount) ?? amount,
+    exactAmount: amount,
   };
 }

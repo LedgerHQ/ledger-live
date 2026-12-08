@@ -16,6 +16,9 @@ import {
   mockSolanaSendOperation,
   mockSwapOperation,
 } from "@domain/entity-agent-intent/schema.mock";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
+import { buildMultiCV } from "@domain/entity-market-countervalues/mock";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { AgentDetail } from "./AgentDetail";
 
@@ -38,14 +41,19 @@ const listIntents = jest.fn<Response, [{ request: Request }]>();
 
 const server = listenToAgentIntentApi();
 
-function renderDetail() {
+const USD = getFiatCurrencyByTicker("USD");
+const SOLANA = getCryptoCurrencyById("solana");
+const ETHEREUM = getCryptoCurrencyById("ethereum");
+
+function renderDetail(state?: Record<string, unknown>) {
   const props = {
     agentPubkey: profile.agentPubkey,
     onTitleChange: jest.fn(),
     onOpenIntent: jest.fn(),
     onEditDescription: jest.fn(),
+    trackUsdRates: jest.fn(),
   };
-  renderWithProviders(<AgentDetail {...props} />);
+  renderWithProviders(<AgentDetail {...props} />, { state });
   return props;
 }
 
@@ -206,6 +214,33 @@ describe("AgentDetail (Native)", () => {
     expect(screen.getByText("30 SOL")).toBeVisible();
     expect(screen.getByText("Swap ETH / USDC")).toBeVisible();
     expect(screen.getByText("3 ETH")).toBeVisible();
+  });
+
+  it("should show under each amount what it is worth in USD", async () => {
+    renderDetail({
+      countervalues: {
+        rates: buildMultiCV([
+          { pair: { from: SOLANA, to: USD }, latest: 150 },
+          { pair: { from: ETHEREUM, to: USD }, latest: 3000 },
+        ]),
+      },
+    });
+
+    expect(await screen.findByText("$4,500.00")).toBeVisible();
+    expect(screen.getByText("$9,000.00")).toBeVisible();
+  });
+
+  it("should show no USD value while the rates are unknown", async () => {
+    renderDetail();
+
+    expect(await screen.findByText("30 SOL")).toBeVisible();
+    expect(screen.queryByText(/\$/)).toBeNull();
+  });
+
+  it("should ask the app to track the USD rates of the proposals", async () => {
+    const { trackUsdRates } = renderDetail();
+
+    await waitFor(() => expect(trackUsdRates).toHaveBeenCalledWith([SOLANA, ETHEREUM]));
   });
 
   it("should open a proposal when its row is pressed", async () => {

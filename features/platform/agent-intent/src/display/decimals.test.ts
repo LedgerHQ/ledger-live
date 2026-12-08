@@ -1,4 +1,14 @@
-import { formatBaseUnits, formatDecimal } from "./decimals";
+import { baseUnitsToDecimal, formatBaseUnits, formatDecimal } from "./decimals";
+
+describe("baseUnitsToDecimal", () => {
+  it("should convert smallest units to a plain decimal, without grouping", () => {
+    expect(baseUnitsToDecimal("1234500000000000000000", 18)).toBe("1234.500000000000000000");
+  });
+
+  it("should reject an amount that is not an integer", () => {
+    expect(baseUnitsToDecimal("1.5", 18)).toBeUndefined();
+  });
+});
 
 describe("formatBaseUnits", () => {
   it("should convert smallest units to a grouped decimal", () => {

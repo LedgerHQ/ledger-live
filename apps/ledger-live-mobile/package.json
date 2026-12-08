@@ -193,6 +193,7 @@
     "@features/platform-account-add": "workspace:^",
     "@features/platform-account-analytics": "workspace:^",
     "@features/platform-account-source-coin-module": "workspace:^",
+    "@features/platform-agent-intent": "workspace:*",
     "@features/platform-aggregated-assets": "workspace:*",
     "@features/platform-app-lock": "workspace:*",
     "@features/platform-card": "workspace:*",
