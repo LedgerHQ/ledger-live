@@ -319,6 +319,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugAnalyticsConsentQA}
         component={DebugAnalyticsConsentQA}
         options={{
+          ...settingsNavConfig,
           title: "Analytics consent QA",
         }}
       />
@@ -326,6 +327,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugNotificationsPromptQA}
         component={DebugNotificationsPromptQA}
         options={{
+          ...settingsNavConfig,
           title: "Notifications prompt — QA",
         }}
       />
@@ -369,6 +371,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugContentCards}
         component={DebugContentCards}
         options={{
+          ...settingsNavConfig,
           title: t("settings.debug.contentCards.title"),
         }}
       />
@@ -381,6 +384,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugMockServer}
         component={MockServerSettingsScreen}
         options={{
+          ...settingsNavConfig,
           title: "Mock server",
         }}
       />
@@ -403,6 +407,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutor}
         component={DebugDeviceIntentExecutor}
         options={{
+          ...settingsNavConfig,
           title: "Device Intent Executor",
         }}
       />
@@ -410,6 +415,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorContent}
         component={DebugDeviceActionContentScreen}
         options={{
+          ...settingsNavConfig,
           title: "DIE Device Action Content",
         }}
       />
@@ -417,6 +423,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorInfoState}
         component={DebugInfoStateScreen}
         options={{
+          ...settingsNavConfig,
           title: "DIE Info State",
         }}
       />
@@ -424,6 +431,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorConnectDevice}
         component={DebugConnectDeviceScreen}
         options={{
+          ...settingsNavConfig,
           title: "DIE Connect Device",
         }}
       />
@@ -431,6 +439,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorConnectNewDevice}
         component={DebugConnectNewDeviceScreen}
         options={{
+          ...settingsNavConfig,
           title: "Connect New Device",
         }}
       />
@@ -438,6 +447,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorConnectKnownOrNewDevice}
         component={DebugConnectKnownOrNewDeviceScreen}
         options={{
+          ...settingsNavConfig,
           title: "Connect Known Or New Device",
         }}
       />
@@ -445,6 +455,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorConnectNewDeviceAnimations}
         component={DebugConnectNewDeviceAnimationsScreen}
         options={{
+          ...settingsNavConfig,
           title: "Connect New Device animations",
         }}
       />
@@ -452,6 +463,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorContactsValidation}
         component={DebugDeviceIntentExecutorContactsValidation}
         options={{
+          ...settingsNavConfig,
           title: "DIE Contacts validation",
         }}
       />
@@ -459,6 +471,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorInitialization}
         component={DebugDeviceIntentExecutorInitialization}
         options={{
+          ...settingsNavConfig,
           title: "DIE Initialization",
         }}
       />
@@ -466,6 +479,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorInitializerStates}
         component={DebugInitializerStatesScreen}
         options={{
+          ...settingsNavConfig,
           title: "DIE Initializer States",
         }}
       />
@@ -473,6 +487,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceIntentExecutorOrchestration}
         component={DebugDeviceIntentExecutorOrchestration}
         options={{
+          ...settingsNavConfig,
           title: "DIE Orchestration",
         }}
       />
@@ -487,18 +502,20 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugLargeScreenUpsell}
         component={DebugLargeScreenUpsell}
         options={{
+          ...settingsNavConfig,
           title: "Large-screen upsell",
         }}
       />
       <Stack.Screen
         name={ScreenName.DebugCustomLockScreen}
         component={CustomLockScreenToolScreen}
-        options={{ title: t("settings.debug.entries.customLockScreen") }}
+        options={{ ...settingsNavConfig, title: t("settings.debug.entries.customLockScreen") }}
       />
       <Stack.Screen
         name={ScreenName.DebugPostOnboarding}
         component={PostOnboardingToolScreen}
         options={{
+          ...settingsNavConfig,
           title: t("settings.debug.entries.postOnboarding"),
         }}
       />
@@ -506,6 +523,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugOsUpdates}
         component={DebugOsUpdates}
         options={{
+          ...settingsNavConfig,
           title: "OS Updates",
         }}
       />
@@ -513,6 +531,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugOsUpdateGallery}
         component={DebugOsUpdateGallery}
         options={{
+          ...settingsNavConfig,
           headerShown: false,
         }}
       />
@@ -520,6 +539,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugOsUpdateOrchestrator}
         component={DebugOsUpdateOrchestrator}
         options={{
+          ...settingsNavConfig,
           title: "Live flow",
         }}
       />
@@ -527,6 +547,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugInstallSetOfApps}
         component={DebugInstallSetOfApps}
         options={{
+          ...settingsNavConfig,
           title: "Install set of apps",
         }}
       />
@@ -534,6 +555,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugMockGenerateAccounts}
         component={GenerateMockAccountSelectScreen}
         options={{
+          ...settingsNavConfig,
           title: "Generate mock accounts",
         }}
       />
@@ -541,6 +563,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugMockGenerateAccountsByType}
         component={GenerateMockAccountsByType}
         options={{
+          ...settingsNavConfig,
           title: "Generate accounts by type",
         }}
       />
@@ -548,6 +571,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugPlayground}
         component={DebugPlayground}
         options={{
+          ...settingsNavConfig,
           title: "Playground",
         }}
       />
@@ -623,6 +647,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugDeviceSimulation}
         component={DeviceSimulationDevToolScreen}
         options={{
+          ...settingsNavConfig,
           title: "Device simulation (QA)",
         }}
       />
@@ -681,6 +706,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugFirmwareUpdate}
         component={DebugFirmwareUpdate}
         options={{
+          ...settingsNavConfig,
           title: "Debug Firmware update",
         }}
       />
@@ -760,6 +786,7 @@ export default function SettingsNavigator() {
         name={ScreenName.DebugQueuedDrawers}
         component={MainTestScreen}
         options={{
+          ...settingsNavConfig,
           title: "QueuedDrawers",
         }}
       />

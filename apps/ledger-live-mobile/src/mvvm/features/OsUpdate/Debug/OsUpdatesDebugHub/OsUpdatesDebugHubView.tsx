@@ -1,7 +1,6 @@
 import React from "react";
-import { IconsLegacy } from "@ledgerhq/native-ui";
-import SettingsRow from "~/components/SettingsRow";
-import SettingsNavigationScrollView from "~/screens/Settings/SettingsNavigationScrollView";
+import { Eye, Nano } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { SettingsRow, SettingsScrollView } from "@features/flow-settings/native";
 import type { OsUpdatesDebugHubViewModel } from "./useOsUpdatesDebugHubViewModel";
 
 export function OsUpdatesDebugHubView({
@@ -9,19 +8,19 @@ export function OsUpdatesDebugHubView({
   onOpenLiveFlow,
 }: Readonly<OsUpdatesDebugHubViewModel>) {
   return (
-    <SettingsNavigationScrollView>
+    <SettingsScrollView>
       <SettingsRow
         title="Screen gallery"
-        desc="Every screen and sheet with fake data. No device needed"
-        iconLeft={<IconsLegacy.EyeMedium size={24} color="black" />}
-        onPress={onOpenGallery}
+        description="Every screen and sheet with fake data. No device needed"
+        icon={<Eye size={24} color="base" />}
+        trailing={{ type: "chevron", onSelect: onOpenGallery }}
       />
       <SettingsRow
         title="Live flow"
-        desc="Run the real update on a connected device"
-        iconLeft={<IconsLegacy.NanoFirmwareUpdateMedium size={24} color="black" />}
-        onPress={onOpenLiveFlow}
+        description="Run the real update on a connected device"
+        icon={<Nano size={24} color="base" />}
+        trailing={{ type: "chevron", onSelect: onOpenLiveFlow }}
       />
-    </SettingsNavigationScrollView>
+    </SettingsScrollView>
   );
 }
