@@ -36,6 +36,22 @@ const getAvailableShownDevices = (
     ({ isAvailable }) => isAvailable,
   );
 
+const countAvailableShownDevicesAfter = (
+  context: Pick<
+    ConnectNewDeviceStateMachineContext,
+    "filterListedDevices" | "listedDevices" | "getDiscoveredDeviceKey"
+  >,
+  discoveredDevices: Array<DiscoveredDevice>,
+): number =>
+  getAvailableShownDevices(
+    context,
+    mergeDiscoveredDevices(
+      context.listedDevices,
+      discoveredDevices,
+      context.getDiscoveredDeviceKey,
+    ),
+  ).length;
+
 const createConnectNewDeviceStateMachine = <
   TDiscoveryError extends BaseDiscoveryError = BaseDiscoveryError,
   TConnectionError extends BaseConnectionError = BaseConnectionError,
@@ -95,16 +111,11 @@ const createConnectNewDeviceStateMachine = <
       retryOutputIsTrue: (_, params: { output: true | BaseDiscoveryError }) =>
         params.output === true,
       isEmbedded: ({ context }) => context.embedded,
-      hasSingleDeviceToAutoConnect: ({ context }, params: { devices: Array<DiscoveredDevice> }) =>
-        context.isAutoConnectPending &&
-        getAvailableShownDevices(
-          context,
-          mergeDiscoveredDevices(
-            context.listedDevices,
-            params.devices,
-            context.getDiscoveredDeviceKey,
-          ),
-        ).length === 1,
+      isAutoConnectEnabled: ({ context }) => context.autoConnect,
+      hasOneAvailableDevice: ({ context }, params: { devices: Array<DiscoveredDevice> }) =>
+        countAvailableShownDevicesAfter(context, params.devices) === 1,
+      hasAvailableDevices: ({ context }, params: { devices: Array<DiscoveredDevice> }) =>
+        countAvailableShownDevicesAfter(context, params.devices) > 0,
     },
     actions: {
       updateListedDevices: assign({
@@ -118,17 +129,7 @@ const createConnectNewDeviceStateMachine = <
       clearListedDevices: assign({
         listedDevices: () => [],
       }),
-      armAutoConnect: assign({
-        // Back from a connection error, the user selects: it would only retry the failed device.
-        isAutoConnectPending: ({ context }) =>
-          context.autoConnect && context.connectionError === null,
-      }),
-      settleAutoConnect: assign({
-        isAutoConnectPending: ({ context }) =>
-          context.isAutoConnectPending &&
-          getAvailableShownDevices(context, context.listedDevices).length === 0,
-      }),
-      assignAutoConnectedDevice: assign({
+      assignOnlyAvailableDevice: assign({
         selectedDevice: ({ context }) =>
           getAvailableShownDevices(context, context.listedDevices)[0].discoveredDevice,
       }),
@@ -283,7 +284,6 @@ const createConnectNewDeviceStateMachine = <
       successDelay: input.successDelay ?? DEFAULT_SUCCESS_DELAY,
       embedded: input.embedded ?? false,
       autoConnect: input.autoConnect ?? false,
-      isAutoConnectPending: false,
       listedDevices: [],
       selectedDevice: null,
       sessionId: null,
@@ -294,7 +294,6 @@ const createConnectNewDeviceStateMachine = <
     states: {
       Discovering: {
         entry: [
-          "armAutoConnect",
           "clearDiscoveryError",
           "clearConnectionError",
           "clearSelectedDevice",
@@ -308,33 +307,72 @@ const createConnectNewDeviceStateMachine = <
             actions: ["showDeviceNotFound", "emitDiscovering"],
           },
         },
-        on: {
-          [ConnectNewDeviceStateMachineEventTypes.DevicesDiscovered]: [
-            {
-              guard: {
-                type: "hasSingleDeviceToAutoConnect",
-                params: ({ event }) => ({ devices: event.devices }),
+        initial: "ChoosingSelectionMode",
+        states: {
+          ChoosingSelectionMode: {
+            always: [
+              { guard: "isAutoConnectEnabled", target: "WaitingForFirstDevice" },
+              { target: "ListingDevices" },
+            ],
+          },
+          WaitingForFirstDevice: {
+            on: {
+              [ConnectNewDeviceStateMachineEventTypes.DevicesDiscovered]: [
+                {
+                  guard: {
+                    type: "hasOneAvailableDevice",
+                    params: ({ event }) => ({ devices: event.devices }),
+                  },
+                  target: "#ConnectNewDeviceStateMachine.Connecting",
+                  actions: [
+                    {
+                      type: "updateListedDevices",
+                      params: ({ event }) => ({ devices: event.devices }),
+                    },
+                    "assignOnlyAvailableDevice",
+                  ],
+                },
+                {
+                  guard: {
+                    type: "hasAvailableDevices",
+                    params: ({ event }) => ({ devices: event.devices }),
+                  },
+                  target: "ListingDevices",
+                  actions: [
+                    {
+                      type: "updateListedDevices",
+                      params: ({ event }) => ({ devices: event.devices }),
+                    },
+                    "emitDiscovering",
+                  ],
+                },
+                {
+                  actions: [
+                    {
+                      type: "updateListedDevices",
+                      params: ({ event }) => ({ devices: event.devices }),
+                    },
+                    "emitDiscovering",
+                  ],
+                },
+              ],
+            },
+          },
+          ListingDevices: {
+            on: {
+              [ConnectNewDeviceStateMachineEventTypes.DevicesDiscovered]: {
+                actions: [
+                  {
+                    type: "updateListedDevices",
+                    params: ({ event }) => ({ devices: event.devices }),
+                  },
+                  "emitDiscovering",
+                ],
               },
-              target: "Connecting",
-              actions: [
-                {
-                  type: "updateListedDevices",
-                  params: ({ event }) => ({ devices: event.devices }),
-                },
-                "assignAutoConnectedDevice",
-              ],
             },
-            {
-              actions: [
-                {
-                  type: "updateListedDevices",
-                  params: ({ event }) => ({ devices: event.devices }),
-                },
-                "settleAutoConnect",
-                "emitDiscovering",
-              ],
-            },
-          ],
+          },
+        },
+        on: {
           [ConnectNewDeviceStateMachineEventTypes.DiscoveryError]: {
             target: "DiscoveryError",
             actions: {
@@ -439,10 +477,10 @@ const createConnectNewDeviceStateMachine = <
             target: "Connecting",
           },
           [ConnectNewDeviceStateMachineEventTypes.UserTapsConnectionIgnore]: {
-            target: "Discovering",
+            target: "Discovering.ListingDevices",
           },
           [ConnectNewDeviceStateMachineEventTypes.UserClosesConnectionError]: {
-            target: "Discovering",
+            target: "Discovering.ListingDevices",
           },
         },
       },

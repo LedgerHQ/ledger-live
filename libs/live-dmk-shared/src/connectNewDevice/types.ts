@@ -78,8 +78,6 @@ export type ConnectNewDeviceStateMachineContext<
   successDelay: number;
   embedded: boolean;
   autoConnect: boolean;
-  /** `true` while the current `Discovering` has not decided yet whether to auto-connect. */
-  isAutoConnectPending: boolean;
   listedDevices: Array<ListedDevice>;
   selectedDevice: DiscoveredDevice | null;
   sessionId: string | null;

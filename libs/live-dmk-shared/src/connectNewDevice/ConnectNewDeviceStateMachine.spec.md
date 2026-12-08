@@ -11,10 +11,18 @@ does no known-device matching and does not reuse an existing session.
 stateDiagram-v2
   [*] --> Discovering
 
-  Discovering --> Discovering: DevicesDiscovered
+  state Discovering {
+    [*] --> ChoosingSelectionMode
+    ChoosingSelectionMode --> WaitingForFirstDevice: autoConnect
+    ChoosingSelectionMode --> ListingDevices: no autoConnect
+    WaitingForFirstDevice --> WaitingForFirstDevice: DevicesDiscovered, no available device
+    WaitingForFirstDevice --> ListingDevices: DevicesDiscovered, two or more available devices
+    ListingDevices --> ListingDevices: DevicesDiscovered
+  }
+
   Discovering --> Discovering: device not found delay elapsed
   Discovering --> Connecting: UserTapsDevice
-  Discovering --> Connecting: DevicesDiscovered, auto-connect with one available device
+  WaitingForFirstDevice --> Connecting: DevicesDiscovered, one available device
   Discovering --> DiscoveryError: DiscoveryError
 
   DiscoveryError --> Discovering: Ignore, skipping failed transport
@@ -32,8 +40,8 @@ stateDiagram-v2
   Connecting --> ConnectionError: DMK connect fails
 
   ConnectionError --> Connecting: Retry, with the same device
-  ConnectionError --> Discovering: Ignore, to select another device
-  ConnectionError --> Discovering: Close, same as ignore
+  ConnectionError --> ListingDevices: Ignore, to select another device
+  ConnectionError --> ListingDevices: Close, same as ignore
 
   Connected --> Done: success delay elapsed
 
@@ -65,13 +73,17 @@ stateDiagram-v2
   found delay (`DEFAULT_DEVICE_NOT_FOUND_DELAY`, 5 s). When the delay elapses,
   `Discovering` is emitted again with `showDeviceNotFound: true`. Leaving
   `Discovering` cancels the delay.
-- With `autoConnect: true`, each entry into `Discovering` waits for the first
-  discovery result that has an available device, after `filterListedDevices`.
-  With exactly one, the machine selects it and goes to `Connecting` without
-  emitting it in `Discovering`. With more, it emits the list, and the user
-  selects. A later result does not auto-connect, until the next entry into
-  `Discovering`. An entry back from a connection error does not auto-connect:
-  the user selects the device. `autoConnect` defaults to `false`.
+- `Discovering` starts in `ChoosingSelectionMode`, which goes to
+  `WaitingForFirstDevice` with `autoConnect: true`, and to `ListingDevices`
+  otherwise. `autoConnect` defaults to `false`.
+- `WaitingForFirstDevice` waits for the first discovery result that has an
+  available device, after `filterListedDevices`. With exactly one, the machine
+  selects it and goes to `Connecting` without emitting it in `Discovering`.
+  With more, it emits the list and goes to `ListingDevices`, where the user
+  selects. Both sub-states emit the same `Discovering` UI state.
+- Ignoring or closing a connection error goes straight to `ListingDevices`: the
+  user selects the device, because auto-connect would only retry the failed
+  device.
 - Discovery errors stop discovery. `retry` is only set when the error has a
   resolution that is not `"none"`. Ignoring a discovery error starts discovery
   again without the transports that the discovery service ignored and without
