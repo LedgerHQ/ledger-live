@@ -11,9 +11,9 @@ export async function handleWalletSwitchEthereumChain(
   const chainId = data.params?.[0]?.chainId;
 
   // Check chainId is valid hex string
-  const decimalChainId = typeof chainId === "string" ? parseInt(chainId, 16) : NaN;
+  const decimalChainId = typeof chainId === "string" ? Number.parseInt(chainId, 16) : NaN;
 
-  if (isNaN(decimalChainId)) {
+  if (Number.isNaN(decimalChainId)) {
     postMessage(
       JSON.stringify({
         id: data.id,
@@ -55,11 +55,12 @@ export async function handleWalletSwitchEthereumChain(
       }),
     );
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     postMessage(
       JSON.stringify({
         id: data.id,
         jsonrpc: "2.0",
-        error: rejectedError(errors.UserRejected, `error switching chain: ${error}`),
+        error: rejectedError(errors.UserRejected, `error switching chain: ${message}`),
       }),
     );
   }

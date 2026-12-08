@@ -126,7 +126,7 @@ export async function onDappMessage(
       break;
     }
 
-    case data.method.match(/eth_signTypedData(_v.)?$/)?.input: {
+    case /eth_signTypedData(_v.)?$/.exec(data.method)?.input: {
       await handleEthSignTypedData(context, data);
       break;
     }

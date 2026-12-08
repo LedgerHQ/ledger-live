@@ -73,7 +73,6 @@ export function useDappAccountLogic({
 
     if (currentAccountFromHist) {
       setCurrentAccount(currentAccountFromHist);
-      return;
     }
   }, [
     initialAccountSelected,

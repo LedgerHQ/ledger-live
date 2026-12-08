@@ -35,7 +35,7 @@ export function dappSwitchEthereumChainLogic(
         resolve();
       },
       onCancel: () => {
-        reject("User canceled");
+        reject(new Error("User canceled"));
       },
     }),
   );

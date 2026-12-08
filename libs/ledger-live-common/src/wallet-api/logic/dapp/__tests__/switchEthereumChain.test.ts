@@ -38,7 +38,7 @@ describe("dappSwitchEthereumChainLogic", () => {
 
     await expect(
       dappSwitchEthereumChainLogic(context, requestedCurrency, requestAccount),
-    ).rejects.toBe("User canceled");
+    ).rejects.toThrow("User canceled");
 
     expect(context.setCurrentAccount).not.toHaveBeenCalled();
     expect(context.setCurrentAccountHist).not.toHaveBeenCalled();

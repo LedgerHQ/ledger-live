@@ -138,7 +138,7 @@ describe("handleWalletSwitchEthereumChain", () => {
   });
 
   it("responds with a UserRejected error when the switch is canceled", async () => {
-    dappSwitchEthereumChainLogic.mockRejectedValue("User canceled");
+    dappSwitchEthereumChainLogic.mockRejectedValue(new Error("User canceled"));
     const postMessage = jest.fn();
 
     await handleWalletSwitchEthereumChain(buildContext(postMessage), switchTo("0x1", 5));
