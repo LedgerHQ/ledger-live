@@ -467,7 +467,10 @@ function Harness() {
   );
 }
 
-type OpenHandler = (request: { params: unknown }) => Promise<StakePositionOpenResult>;
+type OpenHandler = (
+  request: { params: unknown },
+  context: { signal?: AbortSignal },
+) => Promise<StakePositionOpenResult>;
 
 type SetupOptions = {
   account?: Account;
@@ -517,21 +520,29 @@ function setup({
     }),
   });
 
-  const openWith = (player: typeof earnPlayer, params: Record<string, unknown> = {}) => {
+  const openWith = (
+    player: typeof earnPlayer,
+    params: Record<string, unknown> = {},
+    signal?: AbortSignal,
+  ) => {
     const handler = player.result.current["custom.stake.position.open"] as unknown as OpenHandler;
     let answer: Promise<StakePositionOpenResult> = Promise.resolve({ action: null });
     act(() => {
-      answer = handler({
-        params: {
-          accountId: getWalletApiIdFromAccountId(account.id),
-          positionId: STAKE_ACCOUNT,
-          ...params,
+      answer = handler(
+        {
+          params: {
+            accountId: getWalletApiIdFromAccountId(account.id),
+            positionId: STAKE_ACCOUNT,
+            ...params,
+          },
         },
-      });
+        { signal },
+      );
     });
     return answer;
   };
-  const open = (params?: Record<string, unknown>) => openWith(earnPlayer, params);
+  const open = (params?: Record<string, unknown>, signal?: AbortSignal) =>
+    openWith(earnPlayer, params, signal);
   const openFromAccount = (accountId = account.id) =>
     act(() => {
       accountScreen.result.current({ accountId, positionId: STAKE_ACCOUNT });
@@ -590,6 +601,18 @@ const settleRequests = () =>
   act(async () => {
     await jest.advanceTimersByTimeAsync(1_000);
   });
+
+/** Whether the request answered by now: the answer of a request still open never comes. */
+async function hasAnswered(answer: Promise<StakePositionOpenResult>) {
+  let isAnswered = false;
+  void answer.then(() => {
+    isAnswered = true;
+  });
+  await act(async () => {
+    await Promise.resolve();
+  });
+  return isAnswered;
+}
 
 /** The answer, once the backend reads it waits for are over, retries included. */
 async function settledAnswer(answer: Promise<StakePositionOpenResult>) {
@@ -733,6 +756,50 @@ describe("StakePosition", () => {
 
       await expect(answer).resolves.toEqual({ action: null });
       expect(isSheetOpen()).toBe(false);
+    });
+  });
+
+  describe("when the bridge session of the live app closes", () => {
+    it("should answer null, and close the sheet, while the request waits for the user", async () => {
+      const session = new AbortController();
+      const { open } = setup();
+      const answer = open({}, session.signal);
+      await findDetails();
+
+      act(() => session.abort());
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(isSheetOpen()).toBe(false);
+      const next = open();
+      await findDetails();
+      expect(await hasAnswered(next)).toBe(false);
+    });
+
+    it("should answer null, and broadcast nothing, while the request waits for the device", async () => {
+      const session = new AbortController();
+      const { open, user } = setup();
+      const { answer } = await openDeviceStep(user, () => open({}, session.signal));
+
+      act(() => session.abort());
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(mockBroadcast).not.toHaveBeenCalled();
+    });
+
+    it("should keep a signed transaction going, and answer once it is broadcast", async () => {
+      const broadcast = createDeferred<Operation>();
+      mockBroadcast.mockReturnValueOnce(broadcast.promise);
+      const session = new AbortController();
+      const { account, open, user } = setup();
+      const answer = open({}, session.signal);
+      await findDetails();
+      await signOnDevice(user);
+
+      act(() => session.abort());
+      expect(await hasAnswered(answer)).toBe(false);
+      await act(async () => broadcast.resolve(mockSignedOperation(account).operation));
+
+      await expect(answer).resolves.toEqual({ action: "deactivate" });
     });
   });
 

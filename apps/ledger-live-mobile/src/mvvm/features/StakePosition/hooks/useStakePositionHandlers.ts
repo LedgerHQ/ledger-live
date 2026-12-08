@@ -24,14 +24,16 @@ export function useStakePositionHandlers(accounts: AccountLike[]): WalletAPICust
     if (!isEnabled) return {};
     return stakePositionHandlers({
       uiHooks: {
-        "position.open": ({ accountId: walletAccountId, positionId }) => {
+        "position.open": ({ accountId: walletAccountId, positionId }, { signal }) => {
           const accountId = getAccountIdFromWalletAccountId(walletAccountId);
           const account = accounts.find(({ id }) => id === accountId);
           if (!account) return Promise.reject(new StakePositionAccountNotFound());
           if (account.type !== "Account" || !stakePositionSheetOf(account.currency.family)) {
             return Promise.reject(new StakePositionUnsupported());
           }
-          return requestStakePosition({ accountId: account.id, positionId });
+          // The request is withdrawn with the bridge session of the live app (it moved to another
+          // origin) unless its transaction is signed already.
+          return requestStakePosition({ accountId: account.id, positionId }, { signal });
         },
       },
     });
