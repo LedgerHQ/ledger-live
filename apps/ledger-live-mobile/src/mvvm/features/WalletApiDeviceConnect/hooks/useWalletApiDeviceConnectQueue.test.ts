@@ -25,7 +25,7 @@ describe("useWalletApiDeviceConnectQueue", () => {
     expect(result.current.currentDeviceConnect).toBeNull();
   });
 
-  it("processes requests in FIFO order as each current request closes", () => {
+  it("keeps the current request mounted in closing state until dismissed, then advances FIFO", () => {
     const { result } = renderHook(() => useWalletApiDeviceConnectQueue());
 
     act(() => {
@@ -34,11 +34,18 @@ describe("useWalletApiDeviceConnectQueue", () => {
     });
 
     expect(result.current.currentDeviceConnect?.request).toBe(firstRequest);
+    expect(result.current.currentDeviceConnect?.isClosing).toBe(false);
 
     act(() => result.current.closeCurrentDeviceConnect());
+    expect(result.current.currentDeviceConnect?.request).toBe(firstRequest);
+    expect(result.current.currentDeviceConnect?.isClosing).toBe(true);
+
+    act(() => result.current.dismissCurrentDeviceConnect());
     expect(result.current.currentDeviceConnect?.request).toBe(secondRequest);
+    expect(result.current.currentDeviceConnect?.isClosing).toBe(false);
 
     act(() => result.current.closeCurrentDeviceConnect());
+    act(() => result.current.dismissCurrentDeviceConnect());
     expect(result.current.currentDeviceConnect).toBeNull();
   });
 
@@ -51,12 +58,12 @@ describe("useWalletApiDeviceConnectQueue", () => {
     });
 
     const firstId = result.current.currentDeviceConnect?.id;
-    act(() => result.current.closeCurrentDeviceConnect());
+    act(() => result.current.dismissCurrentDeviceConnect());
 
     expect(result.current.currentDeviceConnect?.id).not.toBe(firstId);
   });
 
-  it("does not drop the next request when an already closed callback runs again", () => {
+  it("does not drop the next request when an already dismissed callback runs again", () => {
     const { result } = renderHook(() => useWalletApiDeviceConnectQueue());
 
     act(() => {
@@ -64,9 +71,9 @@ describe("useWalletApiDeviceConnectQueue", () => {
       result.current.enqueueDeviceConnect(secondRequest);
     });
 
-    const closeFirst = result.current.closeCurrentDeviceConnect;
-    act(() => closeFirst());
-    act(() => closeFirst());
+    const dismissFirst = result.current.dismissCurrentDeviceConnect;
+    act(() => dismissFirst());
+    act(() => dismissFirst());
 
     expect(result.current.currentDeviceConnect?.request).toBe(secondRequest);
   });

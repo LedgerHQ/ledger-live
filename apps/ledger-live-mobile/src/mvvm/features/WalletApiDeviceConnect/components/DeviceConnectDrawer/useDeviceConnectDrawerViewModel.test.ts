@@ -21,8 +21,8 @@ jest.mock("LLM/components/DeviceIntentExecutor", () => ({
   buildDeviceInitializationInput: jest.fn(() => Promise.resolve({ appName: "BOLOS" })),
 }));
 
-jest.mock("./intentDefinition", () => ({
-  connectDeviceIntentPlatformDefinition: { label: "Connect device" },
+jest.mock("../../intents/connectDeviceIntent/intentLWMDefinition", () => ({
+  connectDeviceIntentLWMDefinition: { label: "Connect device" },
 }));
 
 const mockedBuildInput = jest.mocked(buildDeviceInitializationInput);
@@ -41,10 +41,18 @@ const mockAppResult = {
   },
 } as unknown as AppResult;
 
-function setup(overrides?: Partial<DeviceConnectRequest> & { onClose?: jest.Mock }) {
+function setup(
+  overrides?: Partial<DeviceConnectRequest> & {
+    isOpen?: boolean;
+    onClose?: jest.Mock;
+    onDismissed?: jest.Mock;
+  },
+) {
   const onSuccess = (overrides?.onSuccess as jest.Mock | undefined) ?? jest.fn();
   const onCancel = (overrides?.onCancel as jest.Mock | undefined) ?? jest.fn();
   const onClose = overrides?.onClose ?? jest.fn();
+  const onDismissed = overrides?.onDismissed ?? jest.fn();
+  const isOpen = overrides?.isOpen ?? true;
 
   const request: DeviceConnectRequest = {
     manifestId: "test-manifest",
@@ -54,8 +62,10 @@ function setup(overrides?: Partial<DeviceConnectRequest> & { onClose?: jest.Mock
     onCancel,
   };
 
-  const utils = renderHook(() => useDeviceConnectDrawerViewModel({ request, onClose }));
-  return { ...utils, onSuccess, onCancel, onClose };
+  const utils = renderHook(() =>
+    useDeviceConnectDrawerViewModel({ request, isOpen, onClose, onDismissed }),
+  );
+  return { ...utils, onSuccess, onCancel, onClose, onDismissed };
 }
 
 describe("useDeviceConnectDrawerViewModel", () => {
@@ -196,9 +206,17 @@ describe("useDeviceConnectDrawerViewModel", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("calls onDismissed immediately when closed before DeviceIntentExecutor has mounted", () => {
+    const onDismissed = jest.fn();
+    setup({ isOpen: false, onDismissed });
+
+    expect(onDismissed).toHaveBeenCalledTimes(1);
+  });
+
   it("does not re-run device initialization when callback identities change", async () => {
     const onSuccess = jest.fn();
     const onCancel = jest.fn();
+    const onDismissed = jest.fn();
     let currentClose = jest.fn();
     const { result, rerender } = renderHook(() =>
       useDeviceConnectDrawerViewModel({
@@ -208,7 +226,9 @@ describe("useDeviceConnectDrawerViewModel", () => {
           onSuccess,
           onCancel,
         },
+        isOpen: true,
         onClose: currentClose,
+        onDismissed,
       }),
     );
 

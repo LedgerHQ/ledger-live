@@ -5,6 +5,8 @@ import { act, render, waitFor } from "@tests/test-renderer";
 import { DeviceConnectDrawer, type DeviceConnectRequest } from "../components/DeviceConnectDrawer";
 
 type ExecutorProps = {
+  isRequestingToBeOpened?: boolean;
+  onDeviceSheetDismissed?: () => void;
   sourceFlow: string;
   analyticsProperties?: Record<string, unknown>;
   deviceConnectionParams: { acceptedDeviceModelIds: DMKDeviceModelId[] };
@@ -64,6 +66,7 @@ describe("WalletApiDeviceConnect integration", () => {
     const onSuccess = jest.fn();
     const onCancel = jest.fn();
     const onClose = jest.fn();
+    const onDismissed = jest.fn();
     const request: DeviceConnectRequest = {
       appName: "BOLOS",
       devices: ["stax", "europa"],
@@ -74,9 +77,12 @@ describe("WalletApiDeviceConnect integration", () => {
       onCancel,
     };
 
-    const { getByTestId } = render(<DeviceConnectDrawer request={request} onClose={onClose} />);
+    const { getByTestId } = render(
+      <DeviceConnectDrawer request={request} isOpen onClose={onClose} onDismissed={onDismissed} />,
+    );
 
     await waitFor(() => expect(getByTestId("device-intent-executor")).toBeTruthy());
+    expect(mockExecutorProps?.isRequestingToBeOpened).toBe(true);
     expect(mockExecutorProps?.sourceFlow).toBe("wallet_api");
     expect(mockExecutorProps?.analyticsProperties).toEqual({
       manifestId: "protect-staging",
@@ -95,12 +101,20 @@ describe("WalletApiDeviceConnect integration", () => {
     expect(onSuccess).toHaveBeenCalledWith(mockAppResult);
     expect(onCancel).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onDismissed).not.toHaveBeenCalled();
+
+    act(() => {
+      mockExecutorProps?.onDeviceSheetDismissed?.();
+    });
+
+    expect(onDismissed).toHaveBeenCalledTimes(1);
   });
 
   it("settles onCancel + onClose when the user cancels the drawer", async () => {
     const onSuccess = jest.fn();
     const onCancel = jest.fn();
     const onClose = jest.fn();
+    const onDismissed = jest.fn();
     const request: DeviceConnectRequest = {
       manifestId: "protect-staging",
       manifestName: "Ledger Recover",
@@ -108,7 +122,9 @@ describe("WalletApiDeviceConnect integration", () => {
       onCancel,
     };
 
-    const { getByTestId } = render(<DeviceConnectDrawer request={request} onClose={onClose} />);
+    const { getByTestId } = render(
+      <DeviceConnectDrawer request={request} isOpen onClose={onClose} onDismissed={onDismissed} />,
+    );
 
     await waitFor(() => expect(getByTestId("device-intent-executor")).toBeTruthy());
 
@@ -119,5 +135,6 @@ describe("WalletApiDeviceConnect integration", () => {
     expect(onSuccess).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onDismissed).not.toHaveBeenCalled();
   });
 });

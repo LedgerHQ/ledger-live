@@ -14,5 +14,7 @@ export type DeviceConnectRequest = {
 
 export type DeviceConnectDrawerProps = {
   request: DeviceConnectRequest;
+  isOpen: boolean;
   onClose: () => void;
+  onDismissed: () => void;
 };

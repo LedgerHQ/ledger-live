@@ -63,6 +63,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       closeCurrentSignature,
       currentDeviceConnect,
       closeCurrentDeviceConnect,
+      dismissCurrentDeviceConnect,
       publicKeyUnavailableError,
       clearPublicKeyUnavailableError,
     } = useWebView(
@@ -185,7 +186,9 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           <DeviceConnectDrawer
             key={currentDeviceConnect.id}
             request={currentDeviceConnect.request}
+            isOpen={!currentDeviceConnect.isClosing}
             onClose={closeCurrentDeviceConnect}
+            onDismissed={dismissCurrentDeviceConnect}
           />
         )}
         {deviceIntentExchangeEnabled && <ExchangeDeviceDrawer manifestId={manifest.id} />}

@@ -3,7 +3,7 @@ import type {
   IntentDefinition,
   IntentPlatformDefinition,
 } from "@features/platform-device-intent";
-import type { AppResult } from "../../hw/actions/app";
+import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
 
 export type ConnectDeviceIntentJobState = {
   type: "connected";

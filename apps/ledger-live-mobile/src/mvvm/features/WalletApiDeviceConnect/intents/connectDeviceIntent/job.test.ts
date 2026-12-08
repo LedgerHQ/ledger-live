@@ -1,13 +1,12 @@
-/* eslint-disable @typescript-eslint/consistent-type-assertions */
 import type {
   DeviceConnectionResult,
   DeviceExtractedContext,
 } from "@features/platform-device-intent";
 import { DeviceModelId as DMKDeviceModelId } from "@ledgerhq/device-management-kit";
+import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import type { AppResult } from "../../../hw/actions/app";
-import { connectDeviceIntentJob } from "../job";
-import type { ConnectDeviceIntentJobState } from "../types";
+import { connectDeviceIntentJob } from "./job";
+import type { ConnectDeviceIntentJobState } from "./types";
 
 const deviceConnectionResult: DeviceConnectionResult = {
   dmk: null as unknown as DeviceConnectionResult["dmk"],

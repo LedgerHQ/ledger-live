@@ -9,12 +9,17 @@ import {
   type InitializationInput,
   type SourceFlow,
 } from "LLM/components/DeviceIntentExecutor";
-import { connectDeviceIntentPlatformDefinition } from "./intentDefinition";
+import { connectDeviceIntentLWMDefinition } from "../../intents/connectDeviceIntent/intentLWMDefinition";
 import type { DeviceConnectDrawerProps } from "./types";
 
 const SOURCE_FLOW: SourceFlow = "wallet_api";
 
-export function useDeviceConnectDrawerViewModel({ request, onClose }: DeviceConnectDrawerProps) {
+export function useDeviceConnectDrawerViewModel({
+  request,
+  isOpen,
+  onClose,
+  onDismissed,
+}: DeviceConnectDrawerProps) {
   const {
     appName,
     devices,
@@ -28,6 +33,7 @@ export function useDeviceConnectDrawerViewModel({ request, onClose }: DeviceConn
 
   const [deviceInitializationInput, setDeviceInitializationInput] =
     useState<InitializationInput | null>(null);
+  const [hasMountedExecutor, setHasMountedExecutor] = useState(false);
   const isSettledRef = useRef(false);
   const resultRef = useRef<AppResult | null>(null);
 
@@ -37,6 +43,18 @@ export function useDeviceConnectDrawerViewModel({ request, onClose }: DeviceConn
   onCancelRef.current = onCancel;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const onDismissedRef = useRef(onDismissed);
+  onDismissedRef.current = onDismissed;
+
+  if (isOpen && deviceInitializationInput !== null && !hasMountedExecutor) {
+    setHasMountedExecutor(true);
+  }
+
+  useEffect(() => {
+    if (!isOpen && !hasMountedExecutor) {
+      onDismissedRef.current();
+    }
+  }, [isOpen, hasMountedExecutor]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,7 +109,7 @@ export function useDeviceConnectDrawerViewModel({ request, onClose }: DeviceConn
 
   const intent = useMemo(
     () =>
-      createIntent(connectDeviceIntentPlatformDefinition, undefined, {
+      createIntent(connectDeviceIntentLWMDefinition, undefined, {
         onResult,
       }),
     [onResult],
@@ -124,7 +142,7 @@ export function useDeviceConnectDrawerViewModel({ request, onClose }: DeviceConn
     sourceFlow: SOURCE_FLOW,
     analyticsProperties,
     deviceConnectionParams,
-    deviceInitializationInput,
+    deviceInitializationInput: hasMountedExecutor || isOpen ? deviceInitializationInput : null,
     intent,
     onUserCancel,
     onIntentJobComplete,

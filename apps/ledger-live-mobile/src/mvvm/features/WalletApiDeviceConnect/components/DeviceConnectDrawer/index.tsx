@@ -6,7 +6,12 @@ import type { DeviceConnectDrawerProps } from "./types";
 
 export type { DeviceConnectDrawerProps, DeviceConnectRequest } from "./types";
 
-function DeviceConnectDrawerComponent({ request, onClose }: DeviceConnectDrawerProps) {
+function DeviceConnectDrawerComponent({
+  request,
+  isOpen,
+  onClose,
+  onDismissed,
+}: DeviceConnectDrawerProps) {
   const {
     sourceFlow,
     analyticsProperties,
@@ -15,7 +20,7 @@ function DeviceConnectDrawerComponent({ request, onClose }: DeviceConnectDrawerP
     intent,
     onUserCancel,
     onIntentJobComplete,
-  } = useDeviceConnectDrawerViewModel({ request, onClose });
+  } = useDeviceConnectDrawerViewModel({ request, isOpen, onClose, onDismissed });
 
   if (!deviceInitializationInput) {
     return null;
@@ -29,6 +34,8 @@ function DeviceConnectDrawerComponent({ request, onClose }: DeviceConnectDrawerP
     >
       <DeviceIntentExecutor
         enabled
+        isRequestingToBeOpened={isOpen}
+        onDeviceSheetDismissed={onDismissed}
         sourceFlow={sourceFlow}
         analyticsProperties={analyticsProperties}
         deviceConnectionParams={deviceConnectionParams}

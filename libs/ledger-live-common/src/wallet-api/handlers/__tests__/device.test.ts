@@ -161,6 +161,32 @@ describe("device.transport handler", () => {
     captured.onCancel();
     await expect(promise).resolves.toBe("1");
   });
+
+  it("rejects a queued second request if a transport was opened before it completes", async () => {
+    const ref = { current: undefined as AnyEvent };
+    const subscribe = jest.fn(() => {
+      ref.current = {} as AnyEvent;
+    });
+    const device = makeDevice({ ref: ref as RefObject<AnyEvent>, subscribe });
+    const capturedCalls: any[] = [];
+    const uiDeviceTransport = jest.fn(params => {
+      capturedCalls.push(params);
+    });
+    const deps = makeHandlerDeps({ device, uiDeviceTransport });
+    const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+    const firstPromise = handler({ appName: "Bitcoin" } as never);
+    const secondPromise = handler({ appName: "Ethereum" } as never);
+
+    capturedCalls[0].onSuccess(okResult);
+    await expect(firstPromise).resolves.toBe("1");
+
+    capturedCalls[1].onSuccess(okResult);
+    await expect(secondPromise).rejects.toThrow("Device already opened");
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    expect(deps.tracking.deviceTransportSuccess).toHaveBeenCalledTimes(1);
+    expect(deps.tracking.deviceTransportFail).toHaveBeenCalledWith(deps.manifest);
+  });
 });
 
 describe("device.select handler", () => {

@@ -4,6 +4,7 @@ import type { DeviceConnectRequest } from "../components/DeviceConnectDrawer/typ
 export type WalletApiDeviceConnectQueueItem = Readonly<{
   id: number;
   request: DeviceConnectRequest;
+  isClosing: boolean;
 }>;
 
 export function useWalletApiDeviceConnectQueue() {
@@ -12,13 +13,21 @@ export function useWalletApiDeviceConnectQueue() {
 
   const enqueueDeviceConnect = useCallback((request: DeviceConnectRequest) => {
     const id = nextIdRef.current++;
-    setQueue(items => [...items, { id, request }]);
+    setQueue(items => [...items, { id, request, isClosing: false }]);
   }, []);
 
   const currentDeviceConnect = queue[0] ?? null;
   const currentDeviceConnectId = currentDeviceConnect?.id;
 
   const closeCurrentDeviceConnect = useCallback(() => {
+    setQueue(items =>
+      items.map(item =>
+        item.id === currentDeviceConnectId && !item.isClosing ? { ...item, isClosing: true } : item,
+      ),
+    );
+  }, [currentDeviceConnectId]);
+
+  const dismissCurrentDeviceConnect = useCallback(() => {
     setQueue(items => items.filter(item => item.id !== currentDeviceConnectId));
   }, [currentDeviceConnectId]);
 
@@ -30,6 +39,7 @@ export function useWalletApiDeviceConnectQueue() {
     currentDeviceConnect,
     enqueueDeviceConnect,
     closeCurrentDeviceConnect,
+    dismissCurrentDeviceConnect,
     clearDeviceConnectRequests,
   };
 }

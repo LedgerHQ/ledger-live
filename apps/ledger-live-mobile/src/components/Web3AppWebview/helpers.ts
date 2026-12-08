@@ -185,6 +185,7 @@ export function useWebView(
     currentDeviceConnect,
     enqueueDeviceConnect,
     closeCurrentDeviceConnect,
+    dismissCurrentDeviceConnect,
     clearDeviceConnectRequests,
   } = useWalletApiDeviceConnectQueue();
   // Read by the UI flows that prepare asynchronously, to not open once their session is closed.
@@ -393,6 +394,7 @@ export function useWebView(
     closeCurrentSignature,
     currentDeviceConnect,
     closeCurrentDeviceConnect,
+    dismissCurrentDeviceConnect,
     publicKeyUnavailableError,
     clearPublicKeyUnavailableError,
   };

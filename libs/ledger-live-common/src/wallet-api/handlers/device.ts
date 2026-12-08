@@ -67,6 +67,11 @@ export function createDeviceTransportHandler(
             reject(mismatch);
             return;
           }
+          if (device.ref.current) {
+            tracking.deviceTransportFail(manifest);
+            reject(new Error("Device already opened"));
+            return;
+          }
           tracking.deviceTransportSuccess(manifest);
           device.subscribe(deviceParam.deviceId);
           resolve("1");
