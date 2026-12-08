@@ -76,6 +76,27 @@ describe("device.transport handler", () => {
     await expect(promise).rejects.toThrow("No device");
   });
 
+  it("forwards devices to uiDeviceTransport", async () => {
+    const device = makeDevice();
+    let captured: any;
+    const uiDeviceTransport = jest.fn(params => {
+      captured = params;
+    });
+    const handler = createDeviceTransportHandler(
+      getDepsFrom(makeHandlerDeps({ device, uiDeviceTransport })),
+    );
+
+    const promise = handler({ appName: "Bitcoin", devices: ["nanoX", "stax"] } as never);
+    expect(uiDeviceTransport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appName: "Bitcoin",
+        devices: ["nanoX", "stax"],
+      }),
+    );
+    captured.onSuccess(okResult);
+    await expect(promise).resolves.toBe("1");
+  });
+
   it("rejects when the device model is not in the allowed devices list", async () => {
     const device = makeDevice();
     let captured: any;
@@ -183,6 +204,25 @@ describe("device.select handler", () => {
     const promise = handler({ appName: "Bitcoin" } as never);
     captured.onSuccess({ device: undefined, appAndVersion: undefined });
     await expect(promise).rejects.toThrow("No device");
+  });
+
+  it("forwards devices to uiDeviceSelect", async () => {
+    const device = makeDevice();
+    let captured: any;
+    const uiDeviceSelect = jest.fn(params => (captured = params));
+    const handler = createDeviceSelectHandler(
+      getDepsFrom(makeHandlerDeps({ device, uiDeviceSelect })),
+    );
+
+    const promise = handler({ appName: "Bitcoin", devices: ["nanoX", "stax"] } as never);
+    expect(uiDeviceSelect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appName: "Bitcoin",
+        devices: ["nanoX", "stax"],
+      }),
+    );
+    captured.onSuccess(okResult);
+    await expect(promise).resolves.toBe("dev-1");
   });
 
   it("rejects when device model not in the devices list", async () => {

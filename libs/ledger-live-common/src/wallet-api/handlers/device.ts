@@ -48,6 +48,7 @@ export function createDeviceTransportHandler(
       let done = false;
       return uiDeviceTransport({
         appName,
+        devices,
         onSuccess: ({ device: deviceParam, appAndVersion }) => {
           if (done) return;
           done = true;
@@ -103,6 +104,7 @@ export function createDeviceSelectHandler(
       let done = false;
       return uiDeviceSelect({
         appName,
+        devices,
         onSuccess: ({ device: deviceParam, appAndVersion }) => {
           if (done) return;
           done = true;
