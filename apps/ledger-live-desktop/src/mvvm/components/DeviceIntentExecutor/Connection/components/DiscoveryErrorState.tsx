@@ -1,11 +1,7 @@
 import React from "react";
-import { getConnectDeviceSubError } from "@ledgerhq/live-dmk-shared";
+import { getConnectDeviceSubError, type DiscoveryErrorUIState } from "@ledgerhq/live-dmk-shared";
 import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared/react";
-import {
-  BaseDiscoveryErrorTypes,
-  ConnectDeviceUIStateTypes,
-  type ConnectDeviceUIState,
-} from "@ledgerhq/live-dmk-desktop";
+import { BaseDiscoveryErrorTypes, type DiscoveryError } from "@ledgerhq/live-dmk-desktop";
 
 import { DiscoveryErrorState as DiscoveryErrorContent } from "LLD/components/DeviceConnection";
 import { TrackDIEScreen } from "../../components/TrackDIEScreen";
@@ -17,7 +13,7 @@ import {
 } from "../../utils/trackDeviceIntent";
 
 type DiscoveryErrorStateProps = {
-  state: Extract<ConnectDeviceUIState, { type: typeof ConnectDeviceUIStateTypes.DiscoveryError }>;
+  state: DiscoveryErrorUIState<DiscoveryError>;
 };
 
 export function DiscoveryErrorState({
@@ -30,14 +26,17 @@ export function DiscoveryErrorState({
     return null;
   }
 
+  const subError = getConnectDeviceSubError(state.error);
   const { retry } = state;
 
   return (
     <>
+      {/* A failed retry shows its error without an unmount: the key sends the page again. */}
       <TrackDIEScreen
+        key={`${subError}:${trackingTransport ?? ""}`}
         category={PAGE_CONNECT_DEVICE.DiscoveryError}
         {...(trackingTransport ? { transport: trackingTransport } : {})}
-        subError={getConnectDeviceSubError(state.error)}
+        subError={subError}
         refreshSource
       />
       <DiscoveryErrorContent
@@ -48,6 +47,7 @@ export function DiscoveryErrorState({
                 trackConnectDeviceButtonClicked({
                   sourceFlow,
                   button: CONNECT_DEVICE_BUTTON.Retry,
+                  subError,
                   extraProperties: analyticsProperties,
                 });
                 retry();

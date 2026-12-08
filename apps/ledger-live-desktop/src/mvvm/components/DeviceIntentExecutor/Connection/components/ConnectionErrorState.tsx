@@ -1,11 +1,7 @@
 import React from "react";
-import { getConnectDeviceSubError } from "@ledgerhq/live-dmk-shared";
+import { getConnectDeviceSubError, type ConnectionErrorUIState } from "@ledgerhq/live-dmk-shared";
 import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared/react";
-import {
-  BaseConnectionErrorTypes,
-  ConnectDeviceUIStateTypes,
-  type ConnectDeviceUIState,
-} from "@ledgerhq/live-dmk-desktop";
+import { BaseConnectionErrorTypes, type ConnectionError } from "@ledgerhq/live-dmk-desktop";
 
 import { ConnectionErrorState as ConnectionErrorContent } from "LLD/components/DeviceConnection";
 import { TrackDIEScreen } from "../../components/TrackDIEScreen";
@@ -17,11 +13,14 @@ import {
 } from "../../utils/trackDeviceIntent";
 
 type ConnectionErrorStateProps = {
-  state: Extract<ConnectDeviceUIState, { type: typeof ConnectDeviceUIStateTypes.ConnectionError }>;
+  state: ConnectionErrorUIState<ConnectionError>;
+  /** Sent with the page when the flow knows it. The DIE does not send it. */
+  isNewDevice?: boolean;
 };
 
 export function ConnectionErrorState({
   state,
+  isNewDevice,
 }: Readonly<ConnectionErrorStateProps>): React.ReactNode {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
 
@@ -29,6 +28,7 @@ export function ConnectionErrorState({
     return null;
   }
 
+  const subError = getConnectDeviceSubError(state.error);
   const { retry } = state;
 
   return (
@@ -37,7 +37,8 @@ export function ConnectionErrorState({
         category={PAGE_CONNECT_DEVICE.ConnectionError}
         modelId={state.device.deviceModelId}
         transport={getTrackingTransport(state.device.transport)}
-        subError={getConnectDeviceSubError(state.error)}
+        {...(isNewDevice === undefined ? {} : { isNewDevice })}
+        subError={subError}
         refreshSource
       />
       <ConnectionErrorContent
@@ -47,6 +48,7 @@ export function ConnectionErrorState({
             trackConnectDeviceButtonClicked({
               sourceFlow,
               button: CONNECT_DEVICE_BUTTON.Retry,
+              subError,
               extraProperties: analyticsProperties,
             });
             retry();

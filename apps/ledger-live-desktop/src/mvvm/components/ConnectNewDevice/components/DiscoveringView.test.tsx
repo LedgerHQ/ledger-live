@@ -1,6 +1,7 @@
 import React from "react";
 import type { TransportIdentifier } from "@ledgerhq/device-management-kit";
 import type { SelectableDevice } from "@ledgerhq/live-dmk-shared";
+import { DeviceIntentTrackingProvider } from "@ledgerhq/live-dmk-shared/react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { render, screen } from "tests/testSetup";
 
@@ -9,6 +10,14 @@ import { DiscoveringView } from "./DiscoveringView";
 jest.mock("@shared/lottie/web", () => ({
   Lottie: ({ testID }: { testID?: string }) => <div data-testid={testID} />,
 }));
+
+const TrackingProvider = ({ children }: { children: React.ReactNode }) => (
+  <DeviceIntentTrackingProvider value={{ sourceFlow: "onboarding" }}>
+    {children}
+  </DeviceIntentTrackingProvider>
+);
+
+const renderView = (ui: React.ReactElement) => render(<TrackingProvider>{ui}</TrackingProvider>);
 
 const makeDevice = (id: string, name: string | null) => ({
   transport: "WEB-HID" as TransportIdentifier,
@@ -23,7 +32,15 @@ const availableDevice = (id: string, name: string | null, onSelect = jest.fn()) 
 describe("DiscoveringView", () => {
   it("GIVEN no device WHEN rendering THEN it shows the USB animation, the title and the description", () => {
     // WHEN
-    render(<DiscoveringView devices={[]} showDeviceNotFound={false} />);
+    renderView(
+      <DiscoveringView
+        isScanning
+        isBehindErrorDialog={false}
+        checkIsNewDevice={() => true}
+        devices={[]}
+        showDeviceNotFound={false}
+      />,
+    );
 
     // THEN
     expect(screen.getByTestId("connect-new-device-animation-usb")).toBeInTheDocument();
@@ -37,8 +54,11 @@ describe("DiscoveringView", () => {
   it("GIVEN two available devices WHEN the user clicks Connect on the second one THEN it should select it", async () => {
     // GIVEN
     const onSelect = jest.fn();
-    const { user } = render(
+    const { user } = renderView(
       <DiscoveringView
+        isScanning
+        isBehindErrorDialog={false}
+        checkIsNewDevice={() => true}
         devices={[
           availableDevice("first", "Stax 1A2B"),
           availableDevice("second", "Stax 3C4D", onSelect),
@@ -56,8 +76,14 @@ describe("DiscoveringView", () => {
 
   it("GIVEN a device without a name WHEN rendering THEN it should show its product name", () => {
     // WHEN
-    render(
-      <DiscoveringView devices={[availableDevice("first", null)]} showDeviceNotFound={false} />,
+    renderView(
+      <DiscoveringView
+        isScanning
+        isBehindErrorDialog={false}
+        checkIsNewDevice={() => true}
+        devices={[availableDevice("first", null)]}
+        showDeviceNotFound={false}
+      />,
     );
 
     // THEN
@@ -73,7 +99,15 @@ describe("DiscoveringView", () => {
     };
 
     // WHEN
-    render(<DiscoveringView devices={[unavailableDevice]} showDeviceNotFound={false} />);
+    renderView(
+      <DiscoveringView
+        isScanning
+        isBehindErrorDialog={false}
+        checkIsNewDevice={() => true}
+        devices={[unavailableDevice]}
+        showDeviceNotFound={false}
+      />,
+    );
 
     // THEN
     expect(screen.getByRole("button", { name: "Connect Stax 1A2B" })).toBeDisabled();
@@ -82,8 +116,15 @@ describe("DiscoveringView", () => {
   it("GIVEN the device not found delay elapsed and a callback WHEN the user clicks the button THEN it should call the callback", async () => {
     // GIVEN
     const onDeviceNotFound = jest.fn();
-    const { user } = render(
-      <DiscoveringView devices={[]} showDeviceNotFound onDeviceNotFound={onDeviceNotFound} />,
+    const { user } = renderView(
+      <DiscoveringView
+        isScanning
+        isBehindErrorDialog={false}
+        checkIsNewDevice={() => true}
+        devices={[]}
+        showDeviceNotFound
+        onDeviceNotFound={onDeviceNotFound}
+      />,
     );
 
     // WHEN
@@ -95,7 +136,15 @@ describe("DiscoveringView", () => {
 
   it("GIVEN the device not found delay elapsed WHEN the caller gives no callback THEN it should hide the button", () => {
     // WHEN
-    render(<DiscoveringView devices={[]} showDeviceNotFound />);
+    renderView(
+      <DiscoveringView
+        isScanning
+        isBehindErrorDialog={false}
+        checkIsNewDevice={() => true}
+        devices={[]}
+        showDeviceNotFound
+      />,
+    );
 
     // THEN
     expect(screen.queryByRole("button", { name: "I don’t see my device" })).toBeNull();
@@ -103,8 +152,15 @@ describe("DiscoveringView", () => {
 
   it("GIVEN a callback WHEN the device not found delay has not elapsed THEN it should hide the button", () => {
     // WHEN
-    render(
-      <DiscoveringView devices={[]} showDeviceNotFound={false} onDeviceNotFound={jest.fn()} />,
+    renderView(
+      <DiscoveringView
+        isScanning
+        isBehindErrorDialog={false}
+        checkIsNewDevice={() => true}
+        devices={[]}
+        showDeviceNotFound={false}
+        onDeviceNotFound={jest.fn()}
+      />,
     );
 
     // THEN

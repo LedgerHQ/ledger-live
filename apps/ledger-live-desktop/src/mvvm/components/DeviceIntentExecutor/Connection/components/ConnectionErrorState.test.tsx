@@ -31,9 +31,10 @@ type ConnectionErrorUIState = Extract<
   { type: typeof ConnectDeviceUIStateTypes.ConnectionError }
 >;
 
-function renderState(state: Partial<ConnectionErrorUIState> = {}) {
+function renderState(state: Partial<ConnectionErrorUIState> = {}, isNewDevice?: boolean) {
   return render(
     <ConnectionErrorState
+      isNewDevice={isNewDevice}
       state={
         {
           type: ConnectDeviceUIStateTypes.ConnectionError,
@@ -63,6 +64,25 @@ describe("ConnectionErrorState (DIE)", () => {
       expect.objectContaining({ category: PAGE_CONNECT_DEVICE.ConnectionError }),
       undefined,
     );
+  });
+
+  it("GIVEN a flow that knows the device is new WHEN rendering THEN it tracks the page with isNewDevice", () => {
+    // WHEN
+    renderState({}, true);
+
+    // THEN
+    expect(jest.mocked(TrackScreen)).toHaveBeenCalledWith(
+      expect.objectContaining({ category: PAGE_CONNECT_DEVICE.ConnectionError, isNewDevice: true }),
+      undefined,
+    );
+  });
+
+  it("GIVEN the DIE, which does not know whether the device is new, WHEN rendering THEN it tracks the page without isNewDevice", () => {
+    // WHEN
+    renderState();
+
+    // THEN
+    expect(jest.mocked(TrackScreen).mock.calls[0][0]).not.toHaveProperty("isNewDevice");
   });
 
   it("GIVEN an unknown connection error WHEN clicking the retry CTA THEN it tracks the button and calls retry", async () => {

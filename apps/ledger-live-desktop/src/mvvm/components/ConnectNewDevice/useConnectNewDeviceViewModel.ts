@@ -4,12 +4,18 @@ import {
   ConnectNewDeviceUIStateTypes,
   useDeviceManagementKit,
 } from "@ledgerhq/live-dmk-desktop";
+import {
+  getConnectedDeviceTrackingProperties,
+  trackDeviceConnected,
+} from "LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent";
 import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import type {
   ConnectNewDeviceNonErrorUIState,
   ConnectNewDeviceProps,
   ConnectNewDeviceViewProps,
 } from "./types";
+import { useCheckIsNewConnectedDevice, useCheckIsNewDevice } from "./useCheckIsNewDevice";
+import { useConnectNewDeviceTracking } from "./useConnectNewDeviceTracking";
 import { isErrorState } from "./utils/isErrorState";
 
 // Shown until the use case emits its first state.
@@ -23,28 +29,41 @@ const INITIAL_STATE: ConnectNewDeviceNonErrorUIState = {
 type ViewState = Pick<ConnectNewDeviceViewProps, "state" | "lastNonErrorState">;
 
 export function useConnectNewDeviceViewModel({
+  sourceFlow,
   onConnected,
   onClose,
   onDeviceNotFound,
   delays,
 }: ConnectNewDeviceProps): ConnectNewDeviceViewProps {
   const dmk = useDeviceManagementKit();
+  const checkIsNewDevice = useCheckIsNewDevice();
+  const checkIsNewConnectedDevice = useCheckIsNewConnectedDevice();
   const [viewState, setViewState] = useState<ViewState>({
     state: INITIAL_STATE,
     lastNonErrorState: INITIAL_STATE,
   });
 
   // The flow starts once per mount: callers can pass new callbacks without restarting it.
-  const callbacksRef = useRef({ onConnected, onClose });
+  const callbacksRef = useRef({ onConnected, onClose, sourceFlow, checkIsNewConnectedDevice });
   useEffect(() => {
-    callbacksRef.current = { onConnected, onClose };
-  }, [onConnected, onClose]);
+    callbacksRef.current = { onConnected, onClose, sourceFlow, checkIsNewConnectedDevice };
+  }, [onConnected, onClose, sourceFlow, checkIsNewConnectedDevice]);
   const initialDelaysRef = useRef(delays);
 
   useEffect(() => {
     const subscription = connectNewDevice({
       dmk,
-      onConnected: result => callbacksRef.current.onConnected(result),
+      onConnected: result => {
+        const { connectedDevice } = result;
+        trackDeviceConnected({
+          sourceFlow: callbacksRef.current.sourceFlow,
+          ...getConnectedDeviceTrackingProperties(connectedDevice),
+          extraProperties: {
+            isNewDevice: callbacksRef.current.checkIsNewConnectedDevice(connectedDevice),
+          },
+        });
+        callbacksRef.current.onConnected(result);
+      },
       onClose: () => callbacksRef.current.onClose(),
       isMockServerEnabled: isMockServerTransportEnabled(),
       autoConnect: true,
@@ -62,6 +81,7 @@ export function useConnectNewDeviceViewModel({
   }, [dmk]);
 
   const { state } = viewState;
+  useConnectNewDeviceTracking(state, checkIsNewDevice);
 
   const onCloseErrorDialog = useCallback(() => {
     switch (state.type) {
@@ -77,5 +97,5 @@ export function useConnectNewDeviceViewModel({
     }
   }, [state]);
 
-  return { ...viewState, onDeviceNotFound, onCloseErrorDialog };
+  return { ...viewState, onDeviceNotFound, onCloseErrorDialog, checkIsNewDevice };
 }
