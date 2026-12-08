@@ -1,20 +1,18 @@
 import { useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { useDispatch } from "react-redux";
 import { WalletAPIServer } from "@ledgerhq/wallet-api-server";
-import type { ServerConfig, WalletHandlers } from "@ledgerhq/wallet-api-server";
+import type { ServerConfig } from "@ledgerhq/wallet-api-server";
 import type { RpcRequest } from "@ledgerhq/wallet-api-core";
-import { first } from "rxjs/operators";
-import { Subject } from "rxjs";
 import { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import { useFeatureFlags } from "@features/platform-feature-flags";
 import type { Feature, FeatureId } from "@shared/feature-flags";
 import { handlers as featureFlagsHandlers } from "../FeatureFlags";
 import type { WalletAPICustomHandlers } from "../types";
 import { bindUiFlowToSession, type BridgeSession } from "../bridgeSession";
-import openTransportAsSubject, { BidirectionalEvent } from "../../hw/openTransportAsSubject";
 import { useCurrenciesUnderFeatureFlag } from "../../modularDrawer/hooks/useCurrenciesUnderFeatureFlag";
 import type { useWalletAPIServerOptions } from "./types";
-import type { HandlerDeps, DeviceTransport } from "../handlers/types";
+import type { HandlerDeps } from "../handlers/types";
+import { useDeviceTransport } from "./useDeviceTransport";
 import { usePermission } from "./usePermission";
 import { useSetWalletAPIAccounts } from "./useSetWalletAPIAccounts";
 
@@ -65,58 +63,6 @@ function useSessionUiFlow<P extends object, R>(
   open: ((params: P) => R) | undefined,
 ): ((params: P) => R | undefined) | undefined {
   return useMemo(() => open && bindUiFlowToSession(session, open), [session, open]);
-}
-
-function useDeviceTransport(): DeviceTransport {
-  const transportRef = useRef<Subject<BidirectionalEvent> | undefined>(undefined);
-
-  const subscribe = useCallback((deviceId: string) => {
-    transportRef.current = openTransportAsSubject({ deviceId });
-
-    transportRef.current.subscribe({
-      complete: () => {
-        transportRef.current = undefined;
-      },
-      error: () => {
-        transportRef.current = undefined;
-      },
-    });
-  }, []);
-
-  const close = useCallback(() => {
-    transportRef.current?.complete();
-  }, []);
-
-  const exchange = useCallback<WalletHandlers["device.exchange"]>(({ apduHex }) => {
-    const subject$ = transportRef.current;
-
-    return new Promise((resolve, reject) => {
-      if (!subject$) {
-        reject(new Error("No device transport"));
-        return;
-      }
-
-      subject$.pipe(first(e => e.type === "device-response" || e.type === "error")).subscribe({
-        next: e => {
-          if (e.type === "device-response") {
-            resolve(e.data);
-            return;
-          }
-          if (e.type === "error") {
-            reject(e.error || new Error("deviceExchange: unknown error"));
-          }
-        },
-        error: reject,
-      });
-
-      subject$.next({ type: "input-frame", apduHex });
-    });
-  }, []);
-
-  return useMemo(
-    () => ({ ref: transportRef, subscribe, close, exchange }),
-    [close, exchange, subscribe],
-  );
 }
 
 export function useWalletAPIServer({
