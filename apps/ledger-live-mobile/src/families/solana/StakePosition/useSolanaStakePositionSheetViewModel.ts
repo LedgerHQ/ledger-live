@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { findSolanaStakingPosition } from "@ledgerhq/live-common/families/solana/logic";
@@ -14,29 +14,30 @@ import {
   dismissStakePosition,
   getExitAction,
   getExitAmount,
-  getStakePositionValidatorName,
   releaseStakePosition,
   reopenStakePosition,
+  stakePositionContentOf,
+  stakePositionHeadingOf,
+  stakePositionRevisionOf,
+  stakePositionTrackedStepOf,
   startSigningStakePosition,
   toChainExit,
   toStakePositionDetailsProps,
   useStakePositionData,
   useStakePositionSteps,
   useStakePositionTracking,
-  type ReadyStakePositionData,
+  useTrackStepOnEntry,
   type StakePositionApyAppearance,
   type StakePositionConfirmProps,
+  type StakePositionContent,
   type StakePositionData,
   type StakePositionDetailsProps,
   type StakePositionExitAction,
   type StakePositionFormatter,
-  type StakePositionHeading,
   type StakePositionResultProps,
   type StakePositionSnapshot,
-  type StakePositionStep,
   type StakePositionSurfaceProps,
   type StakePositionTrackedButton,
-  type StakePositionTrackedStep,
 } from "@features/flow-stake-position";
 import type { StakePositionSheetProps } from "LLM/features/StakePosition";
 import type { RootStackParamList } from "~/components/RootNavigator/types/RootNavigator";
@@ -58,36 +59,7 @@ type ExitToSign = Readonly<{
 
 type TransactionStage = Exclude<ExitTransactionStage, "ended">;
 
-type SheetContent =
-  | Readonly<{ view: "loading" | "notFound" }>
-  | Readonly<{ view: "error"; retry: () => void }>
-  | Readonly<{ view: "details"; data: ReadyStakePositionData; snapshot: StakePositionSnapshot }>
-  | Readonly<{
-      view: "transaction";
-      exit: ExitToSign;
-      action: StakePositionExitAction;
-      stage: TransactionStage;
-    }>
-  | Readonly<{ view: "success"; action: StakePositionExitAction }>
-  | Readonly<{
-      view: "failure";
-      action: StakePositionExitAction;
-      error: Error;
-      isSigned: boolean;
-    }>;
-
-type ContentInputs = Readonly<{
-  account: SolanaAccount;
-  position: SolanaStakingPosition | undefined;
-  snapshot: StakePositionSnapshot | undefined;
-  data: StakePositionData;
-  isSyncing: boolean;
-  isClosed: boolean;
-  isAccountRemoved: boolean;
-  isSigned: boolean;
-  liveTransactionKey: string;
-  exitToSign: ExitToSign | null;
-}>;
+type SheetContent = StakePositionContent<ExitToSign>;
 
 export type SolanaStakePositionSheetBody =
   | Readonly<{ kind: "loading" | "notFound"; onDismiss: () => void }>
@@ -130,135 +102,6 @@ type BodyActions = Readonly<{
 }>;
 
 const LOADING: SheetContent = { view: "loading" };
-const DETAILS_HEADING: StakePositionHeading = { kind: "details" };
-
-/** Changes whenever the exit transaction would: the confirmation then prepares it again. */
-function revisionOf(account: SolanaAccount, snapshot: StakePositionSnapshot | undefined): string {
-  if (!snapshot) return "";
-  const { state, amount, withdrawableAmount, canStake, canWithdraw } = snapshot;
-  return [
-    state,
-    amount,
-    withdrawableAmount,
-    canStake,
-    canWithdraw,
-    account.balance,
-    account.spendableBalance,
-  ].join(":");
-}
-
-/**
- * The position as the details show it: the backend reports it, the chain decides its exit. A
- * position the chain no longer holds once synced is not found, whatever the backend still says.
- */
-function positionContentOf({ data, snapshot, isSyncing }: ContentInputs): SheetContent {
-  switch (data.kind) {
-    case "loading":
-    case "unavailable":
-      return LOADING;
-    case "notFound":
-      return { view: "notFound" };
-    case "error":
-      return { view: "error", retry: data.retry };
-    case "ready":
-      if (snapshot) return { view: "details", data, snapshot };
-      return isSyncing ? LOADING : { view: "notFound" };
-  }
-}
-
-function contentOf(step: StakePositionStep, inputs: ContentInputs): SheetContent {
-  const {
-    account,
-    position,
-    isClosed,
-    isAccountRemoved,
-    isSigned,
-    liveTransactionKey,
-    exitToSign,
-  } = inputs;
-  // A removed account is only the snapshot the request first saw: nothing in it can be shown.
-  if (isAccountRemoved && !isSigned) return { view: "notFound" };
-  switch (step.name) {
-    case "details":
-      return positionContentOf(inputs);
-    case "confirm": {
-      const details = positionContentOf(inputs);
-      // While the backend is awaited for a transaction that may have landed, the details keep the
-      // exit disabled: a retry must not reach another signature around that gate.
-      if (details.view !== "details" || !position || details.data.isPolling) return details;
-      return {
-        view: "transaction",
-        exit: {
-          transactionKey: liveTransactionKey,
-          account,
-          position,
-          validatorName: getStakePositionValidatorName(details.data.position),
-        },
-        action: step.action,
-        stage: "confirm",
-      };
-    }
-    case "signing":
-      // The sheet stays mounted while it animates out: a signature must not start from there.
-      if (isClosed || !exitToSign) return LOADING;
-      return { view: "transaction", exit: exitToSign, action: step.action, stage: "signing" };
-    case "broadcasting":
-      if (!exitToSign) return LOADING;
-      return { view: "transaction", exit: exitToSign, action: step.action, stage: "broadcasting" };
-    case "success":
-      return { view: "success", action: step.action };
-    case "failure":
-      return { view: "failure", action: step.action, error: step.error, isSigned: step.signed };
-  }
-}
-
-function trackedStepOf(content: SheetContent): StakePositionTrackedStep | null {
-  switch (content.view) {
-    case "notFound":
-      return { page: "unavailable", reason: "not_found" };
-    case "error":
-      return { page: "unavailable", reason: "load_error" };
-    case "details":
-      return { page: "details", positionStatus: content.data.status };
-    case "transaction":
-      return content.stage === "confirm" ? { page: "confirm", action: content.action } : null;
-    case "success":
-    case "failure":
-      return { page: content.view, action: content.action };
-    case "loading":
-      return null;
-  }
-}
-
-const pageKeyOf = (step: StakePositionTrackedStep | null) =>
-  step && ("action" in step ? `${step.page}:${step.action}` : step.page);
-
-/** Tracks each page once per visit, not each time the position it shows is updated. */
-function useTrackStepOnEntry(
-  trackedStep: StakePositionTrackedStep | null,
-  trackStep: (step: StakePositionTrackedStep) => void,
-) {
-  const lastPageKey = useRef<string | null>(null);
-
-  useEffect(() => {
-    const pageKey = pageKeyOf(trackedStep);
-    if (pageKey === lastPageKey.current) return;
-    lastPageKey.current = pageKey;
-    if (trackedStep) trackStep(trackedStep);
-  }, [trackStep, trackedStep]);
-}
-
-function headingOf(content: SheetContent): StakePositionHeading {
-  switch (content.view) {
-    case "transaction":
-      return { kind: "confirm", action: content.action };
-    case "success":
-    case "failure":
-      return { kind: "result", outcome: content.view };
-    default:
-      return DETAILS_HEADING;
-  }
-}
 
 /** The device sheet shows the exit and this one steps aside, until the signature is handed over. */
 const isOnDeviceStep = (content: SheetContent) =>
@@ -395,23 +238,32 @@ export function useSolanaStakePositionSheetViewModel({
   const snapshot = useMemo(() => position && toStakePositionSnapshot(position), [position]);
   const exitAction = snapshot ? getExitAction(snapshot) : null;
 
-  const shownContent = contentOf(step, {
-    account,
-    position,
-    snapshot,
-    data,
-    isSyncing,
-    isClosed,
-    isAccountRemoved,
-    isSigned,
-    liveTransactionKey: `${attempt}:${revisionOf(account, snapshot)}`,
-    exitToSign,
-  });
+  // A removed account is only the snapshot the request first saw: nothing in it can be shown.
+  const shownContent: SheetContent =
+    isAccountRemoved && !isSigned
+      ? { view: "notFound" }
+      : stakePositionContentOf(step, {
+          data,
+          snapshot,
+          isSyncing,
+          isClosed,
+          whenUnavailable: "loading",
+          detailsExtra: {},
+          confirmableExit: position
+            ? validatorName => ({
+                transactionKey: `${attempt}:${stakePositionRevisionOf(account, snapshot)}`,
+                account,
+                position,
+                validatorName,
+              })
+            : null,
+          exitToSign,
+        });
   // The Earn live app shows its own menu for a position the host cannot show, instead of a sheet.
   const isUnavailableToEarn =
     request.origin === "earn" && !isAccountRemoved && shownContent.view === "notFound";
   const content = isUnavailableToEarn ? LOADING : shownContent;
-  const trackedStep = isClosed ? null : trackedStepOf(content);
+  const trackedStep = isClosed ? null : stakePositionTrackedStepOf(content);
   const isFailure = content.view === "failure";
   const isUnsignedExitLost = phase === "signing" && content.view === "notFound";
 
@@ -530,7 +382,7 @@ export function useSolanaStakePositionSheetViewModel({
   return {
     surface: {
       isOpen: !isClosed && !isOnDeviceStep(content),
-      heading: headingOf(content),
+      heading: stakePositionHeadingOf(content),
       ticker,
       currencyName: account.currency.name,
       onDismiss: dismiss,
