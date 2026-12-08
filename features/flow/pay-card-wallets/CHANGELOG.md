@@ -1,5 +1,17 @@
 # @features/flow-pay-card-wallets
 
+## 0.7.0
+
+### Minor Changes
+
+- [#26073](https://github.com/LedgerHQ/ledger-live/pull/26073) [`7758d8f`](https://github.com/LedgerHQ/ledger-live/commit/7758d8f641ace80622387d22134eb95255944cfb) Thanks [@ysitbon](https://github.com/ysitbon)! - Remove the sibling `exports.ts` barrels: each entry now lists its exports directly, and the contact cloud sync module sits next to its test
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/api-card-management@0.10.2
+  - @domain/entity-currency@0.5.3
+
 ## 0.7.0-next.0
 
 ### Minor Changes

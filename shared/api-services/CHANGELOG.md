@@ -1,5 +1,18 @@
 # @shared/api-services
 
+## 0.15.0
+
+### Minor Changes
+
+- [#25765](https://github.com/LedgerHQ/ledger-live/pull/25765) [`6595a40`](https://github.com/LedgerHQ/ledger-live/commit/6595a407600e05dba0cc943ce9130898a5d9262b) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Validate DADA responses item by item, brand interest rate and aggregated asset currency ids, and move the FetchBaseQueryError helpers to @shared/api-services
+
+- [#25190](https://github.com/LedgerHQ/ledger-live/pull/25190) [`25df6b6`](https://github.com/LedgerHQ/ledger-live/commit/25df6b66fd9c90f3c517f1f8189065987592aa45) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Add the Earn positions data layer: the `earn` service, the earn position entity with the rate of each position, and the endpoint that reads the positions of a wallet address
+
+### Patch Changes
+
+- Updated dependencies [[`73f5822`](https://github.com/LedgerHQ/ledger-live/commit/73f582223511882c1214e0c3996e234ae7d6bfdc)]:
+  - @shared/auth@0.10.0
+
 ## 0.15.0-next.0
 
 ### Minor Changes

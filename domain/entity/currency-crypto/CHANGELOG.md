@@ -1,5 +1,11 @@
 # @domain/entity-currency-crypto
 
+## 0.22.0
+
+### Minor Changes
+
+- [#25808](https://github.com/LedgerHQ/ledger-live/pull/25808) [`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Name the XRP currency "XRP" again, keeping "XRPL" in its default account names ("XRPL 1")
+
 ## 0.22.0-next.0
 
 ### Minor Changes

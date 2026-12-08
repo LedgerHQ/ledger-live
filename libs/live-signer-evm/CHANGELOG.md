@@ -1,5 +1,20 @@
 # @ledgerhq/live-signer-evm
 
+## 0.25.0
+
+### Minor Changes
+
+- [#25673](https://github.com/LedgerHQ/ledger-live/pull/25673) [`bdbf0de`](https://github.com/LedgerHQ/ledger-live/commit/bdbf0decf78d271088d4edcbe95d496357953c4a) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Bump context-module 2.11.0, the Ethereum signer kit 1.19.0 and the Zcash signer kit 0.11.0, and send the Ledger Wallet sign reports through the v2 sign reporter
+
+- [#25989](https://github.com/LedgerHQ/ledger-live/pull/25989) [`a78c559`](https://github.com/LedgerHQ/ledger-live/commit/a78c559bae126a05a97dcd4448c225af78f59c4b) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Remove unused dependencies: live-common from live-dmk-desktop, @shared/env from live-dmk-mobile, ledger-wallet-framework from live-signer-evm and live-signer-solana, and types-live from live-signer-solana dev dependencies
+
+- [#26021](https://github.com/LedgerHQ/ledger-live/pull/26021) [`e525675`](https://github.com/LedgerHQ/ledger-live/commit/e525675789ac50d606271fbe04af30af754b2ccd) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Remove the unused legacy EVM signer and its `hw-app-eth` dependency: the EVM signers require a DMK transport and throw `DmkTransportRequired` otherwise, and `EvmSigner` no longer has `setLoadConfig`, `clearSignTransaction` or a resolution config argument
+
+### Patch Changes
+
+- Updated dependencies [[`bdbf0de`](https://github.com/LedgerHQ/ledger-live/commit/bdbf0decf78d271088d4edcbe95d496357953c4a), [`faecc2b`](https://github.com/LedgerHQ/ledger-live/commit/faecc2b525ad688b5b812c776c53d6cc442b3b26), [`961f487`](https://github.com/LedgerHQ/ledger-live/commit/961f487e48d1f6b3b7bb5a64715fd823204cf791)]:
+  - @ledgerhq/live-dmk-shared@0.43.0
+
 ## 0.25.0-next.0
 
 ### Minor Changes

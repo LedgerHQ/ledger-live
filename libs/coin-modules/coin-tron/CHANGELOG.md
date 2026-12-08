@@ -1,5 +1,11 @@
 # @ledgerhq/coin-tron
 
+## 10.7.0
+
+### Minor Changes
+
+- [#25862](https://github.com/LedgerHQ/ledger-live/pull/25862) [`f864ead`](https://github.com/LedgerHQ/ledger-live/commit/f864ead9bc4b173305b1ee5145248959b223e6af) Thanks [@ishaba](https://github.com/ishaba)! - Add a Tronify eligibility check to the sponsored send API
+
 ## 10.7.0-next.0
 
 ### Minor Changes

@@ -1,5 +1,20 @@
 # @features/flow-pay-card-assets
 
+## 0.9.0
+
+### Minor Changes
+
+- [#25932](https://github.com/LedgerHQ/ledger-live/pull/25932) [`9a56695`](https://github.com/LedgerHQ/ledger-live/commit/9a56695a39b505b710ac081dbe33b14807e33f72) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Bump Lumen UI to ui-react 0.1.77 and ui-rnative 0.1.78: larger MediaButton md label and chevron, taller compact TabBar
+
+### Patch Changes
+
+- Updated dependencies [[`1ee048d`](https://github.com/LedgerHQ/ledger-live/commit/1ee048df87b133fef2428074432fbcd4ef03e030), [`35571be`](https://github.com/LedgerHQ/ledger-live/commit/35571bec9447550fd36981c94fd0b63ba7f0601c), [`7758d8f`](https://github.com/LedgerHQ/ledger-live/commit/7758d8f641ace80622387d22134eb95255944cfb)]:
+  - @features/flow-pay-card-auth@0.15.0
+  - @features/flow-pay-card-transactions@0.9.0
+  - @features/flow-pay-card-wallets@0.7.0
+  - @domain/api-card-management@0.10.2
+  - @domain/entity-currency@0.5.3
+
 ## 0.9.0-next.0
 
 ### Minor Changes

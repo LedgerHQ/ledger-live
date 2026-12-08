@@ -1,5 +1,12 @@
 # @ledgerhq/device-react
 
+## 0.6.30
+
+### Patch Changes
+
+- Updated dependencies [[`6415acf`](https://github.com/LedgerHQ/ledger-live/commit/6415acf22e5a107d801592f77c160d7bec636295)]:
+  - @ledgerhq/device-core@0.12.0
+
 ## 0.6.30-next.0
 
 ### Patch Changes

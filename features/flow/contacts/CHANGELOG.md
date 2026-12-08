@@ -1,5 +1,18 @@
 # @features/flow-contacts
 
+## 0.18.4
+
+### Patch Changes
+
+- Updated dependencies [[`9a56695`](https://github.com/LedgerHQ/ledger-live/commit/9a56695a39b505b710ac081dbe33b14807e33f72), [`1240418`](https://github.com/LedgerHQ/ledger-live/commit/1240418d98e45139e7acfca7bc349ad5b50c621a), [`7758d8f`](https://github.com/LedgerHQ/ledger-live/commit/7758d8f641ace80622387d22134eb95255944cfb)]:
+  - @features/flow-contacts-detail@0.7.0
+  - @features/flow-contacts-list@0.14.0
+  - @features/platform-contacts@0.14.0
+  - @domain/entity-contact@0.14.0
+  - @features/flow-contacts-delete-contact@0.6.0
+  - @features/flow-contacts-add-contact@0.10.5
+  - @features/flow-contacts-introduction@1.7.0
+
 ## 0.18.4-next.0
 
 ### Patch Changes

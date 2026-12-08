@@ -1,5 +1,16 @@
 # @devtools/feature-flags
 
+## 0.14.0
+
+### Minor Changes
+
+- [#26090](https://github.com/LedgerHQ/ledger-live/pull/26090) [`67d2c26`](https://github.com/LedgerHQ/ledger-live/commit/67d2c2652d5afcdfe16b9ce61f3a411e380e206d) Thanks [@deepyjr](https://github.com/deepyjr)! - List the params of a flag, with their state, in the desktop feature flag dialog
+
+### Patch Changes
+
+- Updated dependencies [[`1049f1e`](https://github.com/LedgerHQ/ledger-live/commit/1049f1efc77365cc07463ce1d72cba9e017f2d48), [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd), [`60571b4`](https://github.com/LedgerHQ/ledger-live/commit/60571b4d76df717df29f26679ece96e4d8ba6bfc), [`8cd5a32`](https://github.com/LedgerHQ/ledger-live/commit/8cd5a32041b9f222cdab14c93808d627108656b8), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93)]:
+  - @shared/feature-flags@0.34.0
+
 ## 0.14.0-next.0
 
 ### Minor Changes

@@ -1,5 +1,7 @@
 # @ledgerhq/wallet-cli-windows-x64
 
+## 3.9.0
+
 ## 3.9.0-next.0
 
 ## 3.8.0

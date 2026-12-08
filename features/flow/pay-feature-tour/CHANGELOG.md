@@ -1,5 +1,13 @@
 # @features/flow-pay-feature-tour
 
+## 0.11.2
+
+### Patch Changes
+
+- Updated dependencies [[`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd)]:
+  - @shared/ui-queued-bottom-sheet@0.9.0
+  - @features/platform-feature-flags@0.13.3
+
 ## 0.11.2-next.0
 
 ### Patch Changes
