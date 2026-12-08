@@ -5,4 +5,4 @@
 "@ledgerhq/coin-tron": minor
 ---
 
-Add fee asset metadata to Coin Integration operations
+Report the native fee asset of each fee
