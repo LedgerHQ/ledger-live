@@ -352,5 +352,11 @@
     "reason": "Deep link routing stays in the app until a deep link layer exists in the new architecture",
     "target": "features/platform/borrow",
     "ticket": "LIVE-41047"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/Borrow/",
+    "reason": "Mobile host wiring of the Borrow asset CTA (navigation, funded accounts, deeplink entry) until the Borrow flow package owns it",
+    "target": "features/flow/borrow-asset-cta",
+    "ticket": "LIVE-41047"
   }
 ]
