@@ -10,7 +10,7 @@ const models = PREVIEW_MODELS.map(({ id, productName }) => ({ value: id, label: 
 
 export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupPreviewViewProps {
   const [modelId, setModelId] = useState<DeviceModelId>(DeviceModelId.STAX);
-  const [selectedMachineState, setMachineState] = useState(PREVIEW_MACHINE_STATES[0].value);
+  const [selectedMachineState, setSelectedMachineState] = useState(PREVIEW_MACHINE_STATES[0].value);
 
   const machineStates = useMemo(
     () =>
@@ -38,7 +38,7 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     onModelChange: setModelId,
     machineStates,
     machineState,
-    onMachineStateChange: setMachineState,
+    onMachineStateChange: setSelectedMachineState,
     setup: stage
       ? { device, stage, checks: null, onQuit: onClose, onOpenExperimentalSettings: () => {} }
       : null,
