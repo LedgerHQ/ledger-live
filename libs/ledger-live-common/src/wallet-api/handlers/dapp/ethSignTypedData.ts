@@ -37,6 +37,9 @@ export async function handleEthSignTypedData(
       }),
     );
   } catch {
+    if (data.params == null) {
+      tracking.dappSignTypedDataFail(manifest);
+    }
     postMessage(
       JSON.stringify({
         id: data.id,

@@ -21,7 +21,7 @@ export async function handlePersonalSign(
   try {
     const signedMessage = await dappPersonalSignLogic(
       { manifest, account: currentAccount, signerAccount, tracking },
-      data.params[0],
+      data.params?.[0],
       params =>
         promisifyUiHandler<string>({
           session,

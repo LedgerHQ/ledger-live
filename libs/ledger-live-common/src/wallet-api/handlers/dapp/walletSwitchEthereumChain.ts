@@ -10,7 +10,7 @@ export async function handleWalletSwitchEthereumChain(
 ): Promise<void> {
   const { chainId } = data.params[0];
 
-  // Check chanId is valid hex string
+  // Check chainId is valid hex string
   const decimalChainId = parseInt(chainId, 16);
 
   if (isNaN(decimalChainId)) {

@@ -9,7 +9,7 @@ import { handleEthSignTypedData } from "./ethSignTypedData";
 import { handleRpcPassthrough } from "./rpcPassthrough";
 import type { DappMessageContext, DappMessageDeps, JsonRpcRequestMessage } from "./types";
 
-// Type guard function to make typescript happy
+// Type guard function to make TypeScript happy
 function isParentAccountPresent(
   account: AccountLike,
   parentAccount?: Account,

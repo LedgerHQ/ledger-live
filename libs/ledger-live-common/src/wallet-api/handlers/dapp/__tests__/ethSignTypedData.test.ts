@@ -13,7 +13,7 @@ function buildContext(postMessage: jest.Mock): DappMessageContext {
     currentAccount: { id: "acc-1" },
     signerAccount: { freshAddress: "0xSIGNER" },
     postMessage,
-    tracking: {},
+    tracking: { dappSignTypedDataFail: jest.fn() },
     uiHook: { "message.sign": jest.fn() },
   } as unknown as DappMessageContext;
 }
@@ -48,12 +48,39 @@ describe("handleEthSignTypedData", () => {
   it("responds with a UserRejected error when the logic throws", async () => {
     dappSignTypedDataLogic.mockRejectedValue(new Error("declined"));
     const postMessage = jest.fn();
+    const context = buildContext(postMessage);
 
-    await handleEthSignTypedData(buildContext(postMessage), data);
+    await handleEthSignTypedData(context, data);
 
+    expect(context.tracking.dappSignTypedDataFail).not.toHaveBeenCalled();
     expect(postMessage).toHaveBeenCalledWith(
       JSON.stringify({
         id: 4,
+        jsonrpc: "2.0",
+        error: {
+          code: 4001,
+          message: "Typed Data message signed declined",
+          data: { code: 4001, message: "Typed Data message signed declined" },
+        },
+      }),
+    );
+  });
+
+  it("tracks failure and responds with UserRejected when params is missing", async () => {
+    const postMessage = jest.fn();
+    const context = buildContext(postMessage);
+
+    await handleEthSignTypedData(context, {
+      jsonrpc: "2.0",
+      method: "eth_signTypedData_v4",
+      id: 5,
+    });
+
+    expect(dappSignTypedDataLogic).not.toHaveBeenCalled();
+    expect(context.tracking.dappSignTypedDataFail).toHaveBeenCalledWith({ id: "dapp-1" });
+    expect(postMessage).toHaveBeenCalledWith(
+      JSON.stringify({
+        id: 5,
         jsonrpc: "2.0",
         error: {
           code: 4001,

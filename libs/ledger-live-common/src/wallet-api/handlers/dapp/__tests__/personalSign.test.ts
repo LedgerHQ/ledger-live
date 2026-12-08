@@ -62,4 +62,32 @@ describe("handlePersonalSign", () => {
       }),
     );
   });
+
+  it("forwards undefined to the logic layer when params is missing", async () => {
+    dappPersonalSignLogic.mockRejectedValue(new Error("invalid input"));
+    const postMessage = jest.fn();
+
+    await handlePersonalSign(buildContext(postMessage), {
+      jsonrpc: "2.0",
+      method: "personal_sign",
+      id: 3,
+    });
+
+    expect(dappPersonalSignLogic).toHaveBeenCalledWith(
+      expect.objectContaining({ manifest: { id: "dapp-1" } }),
+      undefined,
+      expect.any(Function),
+    );
+    expect(postMessage).toHaveBeenCalledWith(
+      JSON.stringify({
+        id: 3,
+        jsonrpc: "2.0",
+        error: {
+          code: 4001,
+          message: "Personal message signed declined",
+          data: { code: 4001, message: "Personal message signed declined" },
+        },
+      }),
+    );
+  });
 });
