@@ -181,7 +181,6 @@ features/platform/intent-wallet-sync/                    @ledgerhq/wallet-xp
 # Wallet: Ledger Sync key ring
 domain/entity/key-ring/                                  @ledgerhq/platform
 features/platform/key-ring/                              @ledgerhq/platform
-shared/key-store/                                        @ledgerhq/platform
 features/platform/ledger-sync/                           @ledgerhq/platform
 
 # Wallet — App lock
