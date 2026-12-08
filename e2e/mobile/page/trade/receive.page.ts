@@ -75,11 +75,19 @@ export default class ReceivePage {
     await this.verifyAddressButton.tap();
   }
 
-  @Step("Expect the device deprecation error screen {{{0}}}")
-  async expectDeviceDeprecationError(expectedTitle: string): Promise<void> {
+  @Step("Expect the device deprecation warning screen {{{0}}}")
+  async expectDeviceDeprecationWarning(expectedTitle: string): Promise<void> {
     // The device name is rendered with non-breaking spaces.
-    await this.deviceDeprecationTitle.expectText(expectedTitle, { normaliseWhitespace: true });
-    await this.deviceDeprecationContinueButton.expectNotExist();
+    await this.deviceDeprecationTitle.expectText(expectedTitle, {
+      normaliseWhitespace: true,
+      containing: true,
+    });
+    await this.deviceDeprecationContinueButton.expectExist();
+  }
+
+  @Step("Continue past the device deprecation warning")
+  async continueDeviceDeprecationWarning(): Promise<void> {
+    await this.deviceDeprecationContinueButton.tap();
   }
 
   @Step("Get the fresh address displayed")

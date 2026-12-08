@@ -1,6 +1,6 @@
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import {
-  runReceiveBlockedOnLNSTest,
+  runReceiveDeprecatedOnLNSTest,
   runVerifyAddressTest,
 } from "@e2e/specs/verifyAddress/verifyAddress";
 
@@ -11,7 +11,7 @@ runVerifyAddressTest({
   legacyReceiveOnly: true,
 });
 
-runReceiveBlockedOnLNSTest({
+runReceiveDeprecatedOnLNSTest({
   account: Account.ZEC_1,
   tmsLinks: ["B2CQA-6605"],
   tags: ["@LNS", "@zcash", "@family-zcash"],
