@@ -271,7 +271,7 @@ describe("Debug hub with newSettings on", () => {
   it("lists the desktop tools of Features and flows", () => {
     renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    expect(screen.getByText("(15)")).toBeVisible();
+    expect(screen.getByText("(16)")).toBeVisible();
     [
       "Product and release tours",
       "Install set of apps",
