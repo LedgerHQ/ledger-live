@@ -1,4 +1,10 @@
 {
+  "addAccount" : {
+    "completion" : {
+      "approve" : "在您的设备上批准…",
+      "pending" : "正在完成账户…"
+    }
+  },
   "calendar" : {
     "today" : "今天",
     "tomorrow" : "明天",
@@ -187,7 +193,7 @@
       "FEES" : "费用",
       "OPT_IN" : "选择加入",
       "OPT_OUT" : "选择退出",
-      "OPT_EDIT" : "代币已更新",
+      "OPT_EDIT" : "资产已更新",
       "CLOSE_ACCOUNT" : "关闭账户",
       "BOND" : "绑定",
       "UNBOND" : "解绑",
@@ -309,6 +315,7 @@
     "title" : "账户设置",
     "menu" : {
       "changeName" : "更改名称",
+      "manageAssets" : "管理资产",
       "viewAdvancedLogs" : "查看高级日志",
       "viewExplorer" : "在浏览器中查看",
       "removeAccount" : "从资产组合中删除账户"
@@ -350,9 +357,6 @@
       "title" : "管理您的智能体",
       "description" : "让 AI 代理管理您的资产。"
     }
-  },
-  "stars" : {
-    "tooltip" : "星标账户"
   },
   "bridge" : {
     "modalTitle" : "设备桥接",
@@ -1246,43 +1250,6 @@
           "description" : "使用您的 Ledger 签署设备批准每笔转账。"
         }
       }
-    },
-    "request" : {
-      "title" : "请求 {{asset}}",
-      "networkLabel" : "{{network}} 网络",
-      "saveDialogTitle" : "保存请求卡",
-      "actions" : {
-        "share" : "分享",
-        "copy" : "复制",
-        "copied" : "已复制",
-        "save" : "保存",
-        "verify" : "验证"
-      },
-      "verifyHint" : {
-        "message" : "在分享前\n请在您的 Ledger 设备上\n验证您的地址",
-        "gotIt" : "知道了"
-      },
-      "verifyAddress" : {
-        "introTitle" : "核实您的地址",
-        "introDescription" : "为防范地址替换攻击，请在您的 Ledger 设备的安全屏幕上验证您的地址。",
-        "verifyCta" : "核实地址",
-        "successTitle" : "设备安全屏幕上显示的地址",
-        "nextStepsLabel" : "后续步骤",
-        "nextStepKeepDisplayed" : "请保持您的地址显示在 Ledger 设备上。先不要确认。",
-        "nextStepPaste" : "点击“我知道了”，然后将您的地址粘贴到要与其共享的应用程序中。",
-        "nextStepCheckMatch" : "发送前，请检查并确认其与您 Ledger 设备上的地址一致。",
-        "gotItCta" : "知道了",
-        "device" : {
-          "cancelledTitle" : "地址验证已取消",
-          "cancelledDescription" : "您拒绝了设备上的地址。您可以在显示屏上再次显示该地址以进行验证。",
-          "mismatchTitle" : "地址不一致",
-          "mismatchDescription" : "您设备上显示的地址与请求的地址不一致。请勿共享此地址。",
-          "unsupportedTitle" : "验证功能不可用",
-          "unsupportedDescription" : "此设备应用程序无法显示用于设备上验证的地址。",
-          "retryCta" : "再次显示地址",
-          "closeCta" : "关闭"
-        }
-      }
     }
   },
   "lend" : {
@@ -1522,29 +1489,7 @@
     }
   },
   "accounts" : {
-    "title" : "账户",
-    "noResultFound" : "未找到账户。",
-    "order" : {
-      "name|asc" : "名称 A-Z",
-      "name|desc" : "名称 Z-A",
-      "balance|asc" : "最低余额",
-      "balance|desc" : "最高余额"
-    },
-    "range" : {
-      "day" : "天",
-      "week" : "周",
-      "month" : "月",
-      "year" : "年",
-      "all" : "全部"
-    },
-    "optionsMenu" : {
-      "title" : "选项",
-      "exportOperations" : "导出操作历史记录。",
-      "exportToMobile" : "导出至移动版",
-      "ledgerSync" : "同步账户"
-    },
     "contextMenu" : {
-      "star" : "星标",
       "receive" : "接收",
       "send" : "发送",
       "swap" : "互换",
@@ -1847,7 +1792,8 @@
   },
   "banners" : {
     "cleanCache" : {
-      "title" : "修改实验性设置需要清除缓存",
+      "title" : "清除缓存以应用您的更改",
+      "description" : "您更改了实验性功能设置。清除缓存会重新加载您的账户，这可能需要一些时间。",
       "cta" : "清除缓存"
     },
     "migrate" : "Ledger Wallet 账户可更新",
@@ -2140,9 +2086,9 @@
     },
     "xrp" : {
       "title" : "代币",
-      "cta" : "添加代币",
+      "cta" : "添加",
       "placeholder" : "您可以向您的 {{currencyName}} 账户添加代币。",
-      "link" : "详细了解 XRP Ledger 代币",
+      "link" : "详细了解 XRPL 代币",
       "seeTokens" : "显示代币 ({{tokenCount}})",
       "hideTokens" : "隐藏代币 ({{tokenCount}})"
     }
@@ -2775,15 +2721,17 @@
   },
   "receiveAddress" : {
     "title" : "接收 {{asset}}",
+    "networkHelp" : {
+      "description" : "选择发送 {{asset}} 所使用的相同网络。<0>了解更多</0>",
+      "title" : "如何选择网络？",
+      "choose" : "{{currencyName}} 存在于多个网络上，且不同网络上的同种资产不可互换。选择与发送 {{currencyName}} 时所使用的网络相同的网络。选择错误的网络可能会导致资金的永久损失。",
+      "testAmount" : "如果您不确定，可以考虑先发送一笔小额测试数额。"
+    },
     "networkLabel" : "{{network}} 网络",
     "addressDisplayed" : {
       "title" : "地址已安全显示",
-      "description" : "请验证粘贴或共享后的地址与您的 Ledger 设备上的地址一致。"
-    },
-    "addressVerified" : {
-      "title" : "地址已核实",
-      "description" : "Ledger Wallet 中的地址与您的 Ledger 设备上的地址一致。",
-      "doneCta" : "完成"
+      "description" : "请验证粘贴或共享后的地址与您的 Ledger 设备上的地址一致。",
+      "gotItCta" : "知道了"
     },
     "addressMismatch" : {
       "title" : "此地址与您的 Ledger 不符。",
@@ -2804,6 +2752,60 @@
       "title" : "无法加载此地址",
       "description" : "请检查您的互联网连接，然后重试。",
       "retry" : "重试"
+    },
+    "actions" : {
+      "copy" : "复制",
+      "copied" : "已复制",
+      "share" : "分享",
+      "verify" : "验证"
+    },
+    "verifyHint" : {
+      "message" : "在分享前\n请在您的 Ledger 设备上\n验证您的地址",
+      "gotIt" : "知道了"
+    },
+    "notices" : {
+      "utxo" : "出于隐私原因，每笔交易都会生成一个新地址。以前的地址仍然有效。",
+      "taproot" : "在发送前，请确保发送方支持 Taproot 地址。",
+      "dashStaking" : "请勿使用此地址接收质押奖励。",
+      "tronInactiveAccount" : "请先向该地址发送至少 0.1 TRX 以将其激活。",
+      "tezosDelegation" : "已委托账户中接收的资金将被添加到质押数额中。如果您想避免这种情况，请选择其他账户。",
+      "zcashPrivateNotEnabled" : "此账户尚未启用隐私（屏蔽）接收。请在账户页面启用该功能，以获取私有地址。",
+      "hederaTokenAssociation" : "如要接收 HTS 代币，您需要关联您的账户。如果您还未将您的账户与您要接收的 HTS 代币关联，请启动代币关联流程。",
+      "hederaTokenAssociationAction" : "关联代币",
+      "xrpAddToken" : "若要接收 XRPL 代币，请先将其添加到您的账户中。",
+      "xrpAddTokenAction" : "添加代币",
+      "unverifiableAddress" : "您的 Ledger 设备无法显示此地址。在分享前，请先在区块浏览器上核对该信息。",
+      "learnMore" : "了解更多"
+    },
+    "serviceStatus" : {
+      "continue" : "继续"
+    },
+    "gates" : {
+      "onboarding" : {
+        "title" : "请先设置您的账户",
+        "description" : "您的账户必须先在 {{network}} 网络上完成引导流程，然后才能接收资金。",
+        "action" : "完成账户引导"
+      },
+      "activation" : {
+        "title" : "请先将 {{asset}} 添加至您的账户",
+        "description" : "您的账户必须先在 {{network}} 网络上启用 {{asset}}，然后才能接收该资产。这可能会产生少许网络费用。",
+        "action" : "添加 {{asset}}"
+      }
+    },
+    "help" : {
+      "cardTitle" : "需要支持吗？获得帮助",
+      "title" : "获得帮助",
+      "receiveFromExchange" : "如何从交易所接收？",
+      "receiveSecurely" : "如何安全接收？"
+    },
+    "memoTag" : {
+      "title" : "需要标签/备忘标签？",
+      "description" : "您可能需要有标签/备忘标签才能从交易所接收该笔资产。您可以使用任意数字组合，例如 1234。",
+      "gotIt" : "知道了"
+    },
+    "sanctioned" : {
+      "title" : "保障您的安全",
+      "description" : "此交易涉及受制裁的钱包地址，无法处理。\n{{address}}"
     }
   },
   "send" : {
@@ -3033,7 +3035,7 @@
     "processingTransaction" : "您的交易正在处理中",
     "sign" : {
       "title" : "在您的 Ledger {{wording}} 上继续操作",
-      "description" : "按照安全触摸屏上的指示进行操作。",
+      "description" : "按照安全屏幕上的说明进行操作。",
       "cancelled" : {
         "title" : "交易已取消",
         "description" : "您拒绝了该交易。您的资金不会受到影响。",
@@ -3076,10 +3078,8 @@
     },
     "sponsoredRentSignature" : {
       "title" : "批准网络费用赞助",
-      "strategy" : "能量租赁 - {{provider}}",
       "crafting" : "正在准备能量租赁…",
       "submitting" : "正在提交能量租赁付款…",
-      "feeLabel" : "租赁费用",
       "terms" : "签署此交易，即表示您同意 <0>{{provider}} 的条款与条件</0>。"
     },
     "sponsoredTransferSignature" : {
@@ -4330,11 +4330,32 @@
   "xrp" : {
     "addToken" : {
       "title" : "添加代币",
+      "selectAsset" : "选择资产",
+      "noAssets" : "无可用资产",
+      "review" : {
+        "title" : "核对资产详情",
+        "account" : "账户",
+        "asset" : "资产",
+        "viewIssuer" : "在浏览器中查看发行方",
+        "issuerFeeValue" : "每笔交易 {{fee}}",
+        "networkFee" : "网络费用",
+        "lockedAmountTooltip" : "为持有该资产而添加到您账户准备金中的瑞波币 (XRP) 数额。",
+        "notEnoughBalance" : {
+          "title" : "余额不足",
+          "description" : "您至少需要 {{amount}} 才能添加此资产。",
+          "swap" : "获取瑞波币 (XRP)"
+        }
+      },
+      "result" : {
+        "successTitle" : "资产已添加",
+        "successDescription" : "您现在可以接收、持有并使用该资产。",
+        "errorTitle" : "添加资产失败"
+      },
       "steps" : {
         "token" : {
           "title" : "代币",
           "selectLabel" : "选择代币",
-          "empty" : "没有可添加至此账户的代币。",
+          "empty" : "您已将 XRPL 上所有可用的资产添加至此账户。",
           "loadError" : "无法加载代币列表。",
           "info" : "添加代币将发送一笔交易以支付网络费用，并在您持有该代币期间保留瑞波币 (XRP)。此交易将出现在您的交易记录中。"
         },
@@ -4342,7 +4363,7 @@
           "title" : "设置",
           "limit" : "信任上限",
           "max" : "最高",
-          "limitInfo" : "信任额度是您的账户所能接受持有的最大 {{token}} 数量。开启 Max（最大值）以使用 XRP Ledger 允许的最高限额。",
+          "limitInfo" : "信任额度是您的账户所能接受持有的最大 {{token}} 数量。开启 Max（最大值）以使用 XRPL 允许的最高限额。",
           "maximum" : "最大值"
         },
         "review" : {
@@ -4350,7 +4371,7 @@
           "token" : "代币",
           "issuer" : "发行方",
           "issuerFee" : "发行方费用",
-          "issuerFeeTooltip" : "发行方从持有人之间每笔转账中收取的比例。",
+          "issuerFeeTooltip" : "由该资产发行方设置的按比例收取的费用，每次转账时均以该资产收取。",
           "issuerFeeError" : "无法提取发行方费用详情。",
           "notEnoughReserve" : "您需要至少有 {{minimumAmount}} 可用才能添加此代币。",
           "receive" : "接收"
@@ -4372,7 +4393,7 @@
     "tokenSettings" : {
       "title" : "代币设置",
       "currentLimitZero" : "您的限额为 0：您无法接收该代币。",
-      "limitBelowBalance" : "您的余额 ({{balance}}) 已超出此限额。在您的余额低于此限额之前，您将无法接收此代币。",
+      "limitBelowBalance" : "您的余额 ({{balance}}) 已超出此限额。您将无法接收更多该资产。",
       "steps" : {
         "confirmation" : {
           "success" : {
@@ -4385,17 +4406,51 @@
       "cta" : "管理",
       "title" : "管理资产",
       "tokenType" : "代币类型",
-      "tokenTypeTooltip" : "信任线 (IOU) 设有余额上限和余额流转设置。多用途代币 (MPT) 没有任何设置。",
-      "iou" : "信任线 (IOU)",
+      "tokenTypeTooltip" : "在 XRPL 上发行该资产所使用的标准。",
+      "iou" : "信任线",
       "mpt" : "多用途代币",
-      "transferFee" : "转账费用",
+      "issuerFee" : "发行方费用",
+      "transferFeeUnavailable" : "无法加载",
       "lockedAmount" : "锁定数额",
+      "lockedAmountUnavailable" : "无法加载",
       "balanceLimit" : "余额限制",
-      "ripplingTooltip" : "余额流转功能允许其他用户的付款在货币代码相同的代币之间转移您的余额。",
-      "activated" : "已激活",
-      "deactivated" : "停用",
+      "balanceLimitTooltip" : "您的账户可持有的该资产的最大数额。",
+      "ripplingTooltip" : "若启用，您的余额可用于路由其他用户的付款，这可能会将其兑换为来自不同发行方的相同资产。",
+      "activated" : "已启用",
+      "deactivated" : "已禁用",
+      "frozen" : "已冻结",
       "edit" : "编辑",
-      "delete" : "删除"
+      "delete" : "删除",
+      "editAsset" : {
+        "title" : "编辑详情",
+        "limitDescription" : "选择您账户可持有的该资产的最大数额。",
+        "setMax" : "设为最大值",
+        "success" : "资产已更新",
+        "successDescription" : "您的新设置适用于该资产。",
+        "errorTitle" : "更新资产失败",
+        "gotIt" : "知道了"
+      },
+      "deleteBlocked" : {
+        "title" : "无法移除 {{ticker}}",
+        "description" : "您的余额必须为 0 才能移除此资产。请先发送或兑换您剩余的 {{ticker}}。"
+      },
+      "deleteConfirm" : {
+        "title" : "删除 {{ticker}}？",
+        "description" : "您将无法再接收该资产。{{amount}} 将解锁至您的可用余额。",
+        "descriptionWithoutAmount" : "您将无法再接收此资产。锁定的数额将重新添加到您的可用余额中。"
+      },
+      "deleteSuccess" : {
+        "title" : "{{ticker}} 已从您的账户中移除。",
+        "description" : "您可以随时将其重新添加。"
+      },
+      "deleteError" : {
+        "title" : "移除资产失败"
+      },
+      "deleteFeeError" : {
+        "title" : "余额不足",
+        "description" : "您至少需要 {{minimumAmount}} 才能删除此资产。",
+        "swap" : "前往互换"
+      }
     },
     "manageToken" : {
       "title" : "管理代币",
@@ -4411,6 +4466,7 @@
       "title" : "移除代币",
       "pending" : "等待移除",
       "frozen" : "该代币已被冻结",
+      "notAuthorized" : "您的账户未获批准发送此代币",
       "steps" : {
         "review" : {
           "unlocked" : "{{amount}} 将被解锁并可再次使用。",
@@ -4419,7 +4475,7 @@
           "send" : "发送"
         },
         "connectDevice" : {
-          "limitZero" : "您的设备将显示信任额度为 0。这就是 XRP Ledger 移除代币的方式。"
+          "limitZero" : "您的设备将显示信任额度为 0。这就是 XRPL 移除代币的方式。"
         },
         "confirmation" : {
           "success" : {
@@ -4432,6 +4488,12 @@
       "trustLimit" : "信任上限",
       "trustLimitTooltip" : "您的账户可持有的该代币的最大数量。"
     },
+    "frozenBanner" : {
+      "title_one" : "{{tickers}} 已被冻结",
+      "title_other" : "{{tickers}} 已被冻结",
+      "description_one" : "发行方已冻结该资产。在冻结解除之前，您无法使用或转移该资产。",
+      "description_other" : "发行方已冻结这些资产。在冻结解除之前，您无法使用或转移这些资产。"
+    },
     "rippling" : {
       "label" : "余额流转",
       "on" : "开启",
@@ -4439,11 +4501,12 @@
       "warning" : "开启此功能将允许其他用户的付款在具有相同货币代码的代币之间转移您的余额。仅在充分了解其作用和风险时开启此功能。"
     },
     "send" : {
-      "issuerFee" : "发行方费用"
+      "issuerFee" : "发行方费用",
+      "issuerFeeTooltip" : "由该资产发行方设定的费用，每次转移该资产时均以该资产收取"
     },
     "receive" : {
       "addToken" : "添加代币",
-      "addTokenFirst" : "若要接收 XRP Ledger 代币，请先将其添加到您的账户中。",
+      "addTokenFirst" : "若要接收 XRPL 代币，请先将其添加到您的账户中。",
       "tokenNotHeld" : "您的账户不再持有 {{token}}。请在接收前重新将其添加。"
     }
   },
@@ -5613,6 +5676,181 @@
   },
   "settings" : {
     "title" : "设置",
+    "sections" : {
+      "general" : "常规",
+      "assetManagement" : "资产管理",
+      "security" : "安全性",
+      "notifications" : "通知",
+      "privacy" : "隐私",
+      "about" : "关于",
+      "developer" : "开发者",
+      "debug" : "除错"
+    },
+    "assetManagement" : {
+      "hideEmptyTokenAccounts" : {
+        "title" : "隐藏空账户",
+        "description" : "隐藏余额为零的账户。"
+      },
+      "filterTokenOperationsZeroAmount" : {
+        "title" : "值为 0 时隐藏交易",
+        "description" : "隐藏没有价值的代币交易可以防止一些针对以太坊（ETH）、多边形（Polygon）、币安智能链（BSC）和波场（Tron）等的潜在地址投毒攻击"
+      },
+      "hiddenTokens" : {
+        "title" : "隐藏资产列表",
+        "description" : "您可以通过前往主账户，以右键点击相关代币并选择“隐藏代币”的方式来隐藏代币。",
+        "manage" : "管理",
+        "sheetTitle" : "隐藏资产列表",
+        "sheetDescription" : "移除资产，即可在 Ledger Wallet 中显示该资产。",
+        "empty" : "您没有隐藏的资产。",
+        "showToken" : "显示 {{token}}"
+      },
+      "cryptoAssets" : {
+        "title" : "加密资产",
+        "description" : "选择一种加密资产以编辑其设置。",
+        "placeholder" : "选择加密资产",
+        "searchPlaceholder" : "搜索加密资产",
+        "empty" : "未找到加密资产",
+        "noSettings" : "没有此资产的设置"
+      },
+      "cryptoAssetConfirmations" : {
+        "title" : "确认数",
+        "description" : "设置要标记为已确认的交易的网络确认数。",
+        "decrease" : "减少确认数",
+        "increase" : "增加确认数"
+      },
+      "cryptoAssetUnit" : {
+        "title" : "单位",
+        "description" : "选择要使用的单位"
+      }
+    },
+    "security" : {
+      "hideBalance" : {
+        "title" : "隐藏余额",
+        "description" : "隐藏所有余额的数额。您也可以从顶部主导航栏进行访问。"
+      },
+      "appLock" : {
+        "title" : "密码",
+        "description" : "设置密码以打开该应用程序。"
+      },
+      "changePassword" : {
+        "title" : "更改密码",
+        "description" : "更换打开该应用程序的密码。",
+        "action" : "更改"
+      },
+      "autoLock" : {
+        "title" : "自动锁定",
+        "description" : "不活跃状态下，自动锁定 Ledger Wallet。",
+        "options" : {
+          "oneMinute" : "1 分钟",
+          "tenMinutes" : "10 分钟",
+          "thirtyMinutes" : "30 分钟",
+          "oneHour" : "1 小时",
+          "never" : "从不"
+        }
+      },
+      "biometrics" : {
+        "description" : "使用 {{biometric}} 打开该应用程序。",
+        "disabledDescription" : "如需启用 {{biometric}}，请开启\"密码\"。",
+        "kind" : {
+          "faceId" : "FaceID",
+          "touchId" : "TouchID",
+          "biometrics" : "生物识别"
+        }
+      },
+      "mevProtection" : {
+        "title" : "MEV 保护",
+        "description" : "启用以确保以太坊上的交易更加可靠。",
+        "learnMore" : "了解更多"
+      },
+      "passwordDialog" : {
+        "inputLabel" : "输入密码",
+        "reveal" : "显示密码",
+        "hide" : "隐藏密码",
+        "current" : {
+          "title" : "更改密码",
+          "description" : "输入您当前的密码。",
+          "submit" : "继续"
+        },
+        "set" : {
+          "title" : "输入密码",
+          "description" : "您手机上的数据将被加密。如果您丢失此密码，则需要恢复您的钱包。",
+          "submit" : "继续"
+        },
+        "confirm" : {
+          "title" : "确认密码",
+          "description" : "您手机上的数据将被加密。如果您丢失此密码，则需要恢复您的钱包。",
+          "submit" : "确认"
+        },
+        "remove" : {
+          "title" : "停用密码",
+          "description" : "请输入您的密码以将其停用。",
+          "submit" : "继续"
+        },
+        "errors" : {
+          "mismatch" : "密码不匹配",
+          "incorrectPassword" : "密码错误",
+          "failed" : "出错了。请重试。"
+        }
+      }
+    },
+    "privacy" : {
+      "bugReports" : {
+        "title" : "漏洞报告",
+        "description" : "自动发送报告来帮助 Ledger 改进其产品。"
+      },
+      "appPerformance" : {
+        "title" : "应用性能",
+        "description" : "允许 Ledger 收集应用程序使用数据以优化用户体验"
+      },
+      "personalizedExperience" : {
+        "title" : "个性化体验",
+        "description" : "允许 Ledger 收集应用程序使用数据，以提供个性化推荐"
+      },
+      "analytics" : {
+        "title" : "数据分析",
+        "description" : "启用数据分析可以帮助 Ledger 改善用户体验。这包括点击量、页面访问量、重定向量、操作情况（发送、接受、锁定等）、页尾滚动量、安装（卸载）量、应用程序版本统计、账户数量、加密资产和操作情况、会话时长、Ledger 设备类别和固件等。"
+      },
+      "privacyPolicy" : {
+        "title" : "隐私政策",
+        "description" : "查看我们会收集哪些个人资料以及收集的原因和用途。"
+      }
+    },
+    "general" : {
+      "ledgerSync" : {
+        "title" : "Ledger Sync",
+        "description" : "在您的所有设备上保持您的钱包处于最新状态",
+        "manage" : "管理",
+        "activate" : "同步"
+      },
+      "theme" : {
+        "title" : "主题",
+        "description" : "选择您的应用主题",
+        "sheetTitle" : "选择主题",
+        "options" : {
+          "system" : "系统",
+          "light" : "亮色",
+          "dark" : "深黑"
+        }
+      },
+      "language" : {
+        "title" : "语言",
+        "description" : "选择应用程序语言",
+        "sheetTitle" : "选择语言"
+      },
+      "region" : {
+        "title" : "地区",
+        "description" : "选择日期、时间和数字的格式"
+      },
+      "currency" : {
+        "title" : "货币",
+        "description" : "选择应用程序中显示的货币",
+        "sheetTitle" : "选择货币"
+      },
+      "search" : {
+        "placeholder" : "搜索",
+        "emptyLabel" : "无结果"
+      }
+    },
     "discreet" : "切换隐藏模式",
     "tabs" : {
       "display" : "常规",
@@ -5660,6 +5898,380 @@
       "mevProtectionDesc" : "启用 MEV 保护，确保交易更加可靠。",
       "mevProtectionLearnMore" : "隐私声明"
     },
+    "developerSection" : {
+      "developerMode" : {
+        "title" : "开发者模式",
+        "description" : "在 My Ledger（我的 Ledger）中显示开发者和测试网应用程序。"
+      },
+      "allowDebugApps" : {
+        "title" : "允许调试应用程序",
+        "description" : "显示并允许打开调试标记的平台应用程序。"
+      },
+      "allowExperimentalApps" : {
+        "title" : "允许实验性应用程序",
+        "description" : "显示并允许打开实验性标记的平台应用程序。"
+      },
+      "mockAppUpdate" : {
+        "title" : "Mock 应用程序更新",
+        "description" : "在“我的 Ledger”中显示可用的应用程序更新，它将重新安装相同版本的应用程序"
+      },
+      "catalogProvider" : {
+        "title" : "设置目录应用程序提供商",
+        "description" : "Ledger Wallet 使用的应用目录",
+        "production" : "生产环境",
+        "custom" : "自定义",
+        "placeholder" : "https://…",
+        "apply" : "应用",
+        "checking" : "正在检查…",
+        "invalid" : "在此 URL 中未找到应用程序",
+        "valid" : "此目录提供应用"
+      },
+      "enablePlatformDevTools" : {
+        "title" : "启用平台开发工具",
+        "description" : "启用打开平台应用程序开发工具的窗口"
+      },
+      "localApps" : {
+        "title" : "添加一个本地应用程序",
+        "description" : "浏览本地文件并使用本地清单添加本地应用程序",
+        "browse" : "浏览",
+        "create" : "创建",
+        "open" : "打开",
+        "more" : "更多操作",
+        "export" : "导出",
+        "delete" : "删除"
+      },
+      "exchangeDevMode" : {
+        "title" : "兑换开发模式",
+        "description" : "添加兑换提供商的信息"
+      },
+      "exchangeProviderInfo" : {
+        "title" : "兑换提供商信息",
+        "description" : "粘贴 CAL 格式的提供商信息，然后将其应用",
+        "placeholder" : "提供商信息（CAL 格式）",
+        "apply" : "应用"
+      },
+      "exchangeTestPartnerMode" : {
+        "title" : "在测试提供商模式下兑换",
+        "description" : "启用提供商预发布环境公钥"
+      },
+      "calReference" : {
+        "title" : "自定义 CAL 引用",
+        "description" : "指定用于所有 CAL 请求的自定义分支、提交或标签"
+      }
+    },
+    "debug" : {
+      "userId" : {
+        "title" : "用户 ID",
+        "copied" : "已复制"
+      },
+      "jsEngine" : {
+        "title" : "JS 引擎"
+      },
+      "analyticsConsole" : {
+        "title" : "允许分析控制台",
+        "description" : "显示并允许打开分析控制台。"
+      },
+      "themeToggle" : {
+        "title" : "主题切换",
+        "description" : "显示可快速切换主题的浮动覆盖。"
+      },
+      "appJson" : {
+        "title" : "加载 app.json",
+        "description" : "选择 app.json 文件以导入账户和设置",
+        "button" : "浏览",
+        "importing" : "正在导入...",
+        "invalidFileType" : "无效的文件类型需要 .json 文件。",
+        "importFailed" : "导入失败：{{message}}",
+        "success_one" : "已成功导入 {{count}} 个账户。",
+        "success_other" : "已成功导入 {{count}} 个账户。",
+        "failed_one" : "{{count}} 个账户无法加载。",
+        "failed_other" : "{{count}} 个账户无法加载。"
+      },
+      "resetOnboardingState" : {
+        "title" : "重置新手引导状态",
+        "description" : "将应用设为从未完成新手引导的状态"
+      },
+      "skipOnboarding" : {
+        "title" : "跳过新手引导流程",
+        "description" : "将应用设为已完成新手引导流程的状态"
+      },
+      "removeAllAccounts" : {
+        "title" : "移除所有账户",
+        "description" : "从钱包中移除所有账户。",
+        "button" : "移除",
+        "confirm" : {
+          "title" : "移除所有账户？",
+          "description" : "所有账户将被移除。此操作无法撤销。",
+          "confirm" : "移除",
+          "cancel" : "取消"
+        }
+      },
+      "recoverDeeplinks" : {
+        "title" : "Ledger Recover 深度链接环境",
+        "description" : "启用旧版 Recover 恢复服务功能标帜的生产模式，以便在开发或预发布版本中访问生产环境深层链接（当前环境为 \"{{environment}}\"）",
+        "noEnvironment" : "未设置"
+      },
+      "customLockScreen" : {
+        "device" : "设备",
+        "tester" : "自定义锁屏测试器",
+        "launch" : "测试锁屏界面",
+        "assets" : "图形资源"
+      },
+      "jsThreadMonitor" : {
+        "title" : "JS 线程监控器",
+        "description" : "切换 JS 线程停滞监控浮层，显示线程响应指标。"
+      },
+      "confirmRestoreSettings" : "将所有设置恢复为默认值？此操作无法撤销。",
+      "confirmForgetDevices" : "忘记所有种子设备？此操作无法撤销。",
+      "restoreSettings" : "将所有设置恢复为默认值",
+      "forgetDevices" : "忽略所有种子设备",
+      "extendedAccountSearch" : {
+        "title" : "扩展账户搜索",
+        "description" : "扫描存在错误派生路径的账户。请将可能找回的资产转入常规账户。"
+      },
+      "forceProvider" : {
+        "title" : "My Ledger（我的 Ledger）提供商",
+        "description" : "如果在“我的 Ledger”中更改应用程序提供商，将无法在您的 Ledger 设备上安装或卸载应用程序。"
+      },
+      "eip1559MinimumFeesGate" : {
+        "title" : "停用 EIP1559 最低优先费用限额",
+        "description" : "这将允许发送交易时没有最低优先费用要求。这可能会导致交易永远停滞在内存池中。"
+      },
+      "eip1559PriorityFeeLowerGate" : {
+        "title" : "自定义优先费用限额",
+        "description" : "自定义高级 EIP1559 交易允许的预估最低优先费用百分比"
+      },
+      "eip1559BaseFeeMultiplier" : {
+        "title" : "基本费用的自定义倍数",
+        "description" : "自定义 EIP1559 交易中组成 maxFeePerGas 的基本费用倍数"
+      },
+      "networkLogs" : {
+        "title" : "启用网络日志",
+        "description" : "在控制台启用网络日志（错误日志会始终启用）"
+      },
+      "stepper" : {
+        "decrease" : "减少",
+        "increase" : "增加"
+      },
+      "mockServerTransport" : {
+        "title" : "模拟服务器传输",
+        "description" : "启用设备管理套件模拟服务器传输，以连接到设备模拟服务器，而非物理设备。除非 MOCK_SERVER_TRANSPORT_URL 指向其他位置，否则使用共享模拟服务器。需要重启应用程序才能生效。"
+      },
+      "deviceOnboardingQa" : {
+        "title" : "设备初始化引导 (QA)",
+        "connect" : "连接",
+        "machineInputs" : {
+          "offerSync" : "提供 Ledger Sync 账户同步功能",
+          "connectSeededDevice" : "连接已设置恢复短语的设备",
+          "connectUnseededDevice" : "连接未设置恢复短语的设备"
+        },
+        "applyExits" : {
+          "label" : "应用退出",
+          "hint" : "关闭：仅显示退出。开启：由主机应用退出。"
+        },
+        "exit" : {
+          "title" : "上次退出",
+          "none" : "暂无退出",
+          "reason" : "原因",
+          "model" : "型号",
+          "session" : "会话"
+        }
+      },
+      "postOnboarding" : {
+        "devices" : {
+          "stax" : "Stax",
+          "europa" : "Europa",
+          "apex" : "Apex"
+        },
+        "groups" : {
+          "start" : "开始",
+          "onboardingDate" : "新手引导日期",
+          "hub" : "中心",
+          "recover" : "Ledger Recover"
+        },
+        "start" : {
+          "title" : "测试新手引导后 {{device}} 的功能",
+          "description" : "打开包含 {{device}} 操作的新手引导后中心。",
+          "mockTitle" : "测试新手引导后 {{device}} 的功能（模拟）",
+          "mockDescription" : "打开包含模拟 {{device}} 操作的新手引导后中心。",
+          "button" : "开始"
+        },
+        "onboardingDate" : {
+          "setTitle" : "将 onboardingDate 设置为今天",
+          "current" : "当前：{{date}}",
+          "none" : "null",
+          "setButton" : "设置",
+          "resetTitle" : "重置 onboardingDate",
+          "resetDescription" : "清除 onboardingDate，以便在下次启动时测试旧版数据回填。",
+          "resetButton" : "重置"
+        },
+        "openHub" : {
+          "title" : "打开新手引导后中心",
+          "description" : "以当前的新手引导后状态打开中心。"
+        },
+        "recover" : {
+          "noSubscription" : {
+            "title" : "Recover 恢复服务 - 无订阅",
+            "description" : "将 Recover 恢复服务的本地状态设置为无订阅。"
+          },
+          "inProgress" : {
+            "title" : "Recover 恢复服务 - 处理中",
+            "description" : "将 Recover 恢复服务的本地状态设置为备份进行中。"
+          },
+          "complete" : {
+            "title" : "Recover 恢复服务 - 已完成",
+            "description" : "将 Recover 恢复服务的本地状态设为已完成备份。"
+          },
+          "button" : "应用"
+        }
+      },
+      "mockAccounts" : {
+        "description" : "选择货币或使用预设。生成模拟账户将覆盖此钱包中的现有账户。",
+        "groups" : {
+          "custom" : "自定义生成",
+          "presets" : "预设"
+        },
+        "currencies" : {
+          "title" : "币种",
+          "description" : "为每种所选货币创建一个账户。",
+          "placeholder" : "选择货币...",
+          "selectedCount_one" : "已选择 {{count}} 种货币",
+          "selectedCount_other" : "已选择 {{count}} 种货币"
+        },
+        "tokenIds" : {
+          "title" : "代币 ID（可选）",
+          "description" : "用逗号分隔代币 ID，以便将其包含在各账户中。",
+          "placeholder" : "token1, token2, token3",
+          "generate_one" : "生成 {{count}} 个账户",
+          "generate_other" : "生成 {{count}} 个账户"
+        },
+        "presets" : {
+          "random" : {
+            "title" : "随机货币",
+            "description" : "使用随机选择的货币创建 {{accounts}} 个账户。",
+            "button_one" : "生成 {{count}} 个账户",
+            "button_other" : "生成 {{count}} 个账户"
+          },
+          "empty" : {
+            "title" : "空账户",
+            "description" : "一个余额为零且无交易记录的以太坊账户。",
+            "button" : "生成空账户"
+          },
+          "stablecoins" : {
+            "title" : "稳定币",
+            "description" : "在以太坊、Arbitrum、Optimism、Base、Solana、Tron 和 Algorand 上，每个网络最多可包含五种稳定币。",
+            "button_one" : "生成 {{count}} 个稳定币账户",
+            "button_other" : "生成 {{count}} 个稳定币账户"
+          },
+          "stocks" : {
+            "title" : "代币化股票",
+            "description" : "每个网络创建一个账户，并将其热门代币化股票设为子账户。",
+            "button_one" : "生成 {{count}} 个股票账户",
+            "button_other" : "生成 {{count}} 个股票账户",
+            "loading" : "正在加载股票数据…"
+          }
+        },
+        "picker" : {
+          "title" : "选择货币",
+          "searchPlaceholder" : "搜索货币",
+          "empty" : "未找到货币",
+          "done" : "完成"
+        },
+        "confirm" : {
+          "title" : "替换您的账户？",
+          "description" : "现有账户将被清除，并替换为生成的模拟账户。",
+          "confirm" : "生成",
+          "cancel" : "取消"
+        },
+        "result" : {
+          "success_one" : "已生成 {{count}} 个模拟账户。",
+          "success_other" : "已生成 {{count}} 个模拟账户。",
+          "error" : "未能生成模拟账户。请重试。",
+          "close" : "关闭"
+        }
+      },
+      "lottie" : {
+        "warning" : "调试工具：仅预览设备动画，不会向设备发送任何内容。",
+        "deviceModel" : "设备型号",
+        "animation" : "动画",
+        "light" : "亮色",
+        "dark" : "深黑",
+        "summary" : "正在显示 {{deviceModel}} 的 “{{animationKey}}”",
+        "sameAnimationAs" : "与 {{animationKey}} 相同的动画"
+      },
+      "back" : "返回",
+      "layout" : {
+        "grid" : "网格",
+        "list" : "列表"
+      },
+      "tags" : {
+        "destructive" : "清除数据"
+      },
+      "search" : {
+        "placeholder" : "搜索除错工具",
+        "empty" : "没有与您的搜索相符的除错工具",
+        "category" : "类别"
+      },
+      "sections" : {
+        "devtools" : "开发工具",
+        "featuresAndFlows" : "功能和流程",
+        "configuration" : "配置",
+        "connectivity" : "连接方式",
+        "debugging" : "调试",
+        "information" : "信息",
+        "performance" : "表现",
+        "generators" : "模拟账户"
+      },
+      "entries" : {
+        "devTools" : "开发工具",
+        "swap" : "互换",
+        "snackbars" : "底部提示条",
+        "tooltip" : "工具提示",
+        "termsOfUse" : "使用条款",
+        "transactionsAlerts" : "交易提醒",
+        "startTour" : "产品与发布导览",
+        "lottie" : "Lottie 动画",
+        "videos" : "视频",
+        "queuedDrawers" : "连续抽屉",
+        "payContactSuccess" : "向联系人付款成功",
+        "sendSuccess" : "发送成功",
+        "deviceIntentExecutor" : "设备意图执行器",
+        "infoState" : "信息状态演练场",
+        "deviceActionContent" : "设备操作内容演练场",
+        "deviceOnboarding" : "设备初始化",
+        "osUpdates" : "OS 操作系统更新",
+        "firmwareUpdate" : "固件更新",
+        "installSetOfApps" : "安装一组应用程序",
+        "largeScreenUpsell" : "大屏幕升级推荐",
+        "customLockScreen" : "自定义锁屏界面",
+        "postOnboarding" : "新手引导后",
+        "deviceSimulation" : "设备模拟",
+        "productTour" : "产品导览",
+        "contentCards" : "Braze 内容卡",
+        "genericAwarenessModal" : "通用提示模态框",
+        "analyticsConsentQa" : "分析数据使用同意 QA",
+        "notificationsPromptQa" : "通知提示 QA",
+        "playground" : "Playground",
+        "moreFeatures" : "更多功能",
+        "featureFlags" : "功能标帜",
+        "appToggles" : "应用开关",
+        "env" : "环境变量",
+        "coinConfig" : "币种配置",
+        "moreConfiguration" : "更多配置",
+        "mockServer" : "模拟服务器",
+        "httpTransport" : "HTTP 传输",
+        "logs" : "日志",
+        "applicationState" : "应用程序状态",
+        "network" : "网络连接",
+        "crashes" : "崩溃",
+        "storageMigration" : "存储迁移",
+        "bluetoothAndLocation" : "蓝牙与定位",
+        "cameraPermission" : "相机权限",
+        "startupPerformance" : "启动性能",
+        "mockAccounts" : "生成模拟账户",
+        "mockAccountsByType" : "按类型模拟账户"
+      }
+    },
     "developer" : {
       "search" : "搜索",
       "all" : "全部",
@@ -5698,8 +6310,8 @@
         "rowDesc" : "打开 DevTools 开发工具界面（功能标志和开发者工具面板）。",
         "appToggles" : {
           "hideNightlyLayer" : {
-            "label" : "隐藏预发布版叠加层",
-            "description" : "隐藏每晚构建版本上显示的 “PRERELEASE” 水印，例如为了截取干净的屏幕截图。",
+            "label" : "隐藏预发布叠加层和开发者快捷方式",
+            "description" : "隐藏每晚构建版本上显示的 “PRERELEASE”（预发布）水印以及顶部栏中的紫色开发者快捷方式，例如为了截取干净的屏幕截图。",
             "lockedReason" : "该叠加层仅在每晚构建版本中显示。"
           }
         }
@@ -5777,94 +6389,12 @@
       },
       "mockAccounts" : {
         "title" : "生成 Mock（模拟）账户",
-        "description" : "生成模拟账户用于测试目的。这些工具支持您创建各种货币和配置的测试账户。",
-        "customGenerate" : {
-          "title" : "自定义生成",
-          "desc" : "选择货币并添加代币"
-        },
-        "quickGenerate" : {
-          "title" : "快速生成",
-          "desc" : "生成 10 个随机账户，币种随机"
-        },
-        "emptyGenerate" : {
-          "title" : "空账户生成",
-          "desc" : "生成空账户"
-        },
-        "stablecoinGenerate" : {
-          "title" : "稳定币预设",
-          "desc" : "使用主流稳定币生成 Ethereum、Arbitrum、Optimism、Base、Solana、Tron 和 Algorand 账户（每个网络最多 5 个）。"
-        },
-        "stocksGenerate" : {
-          "title" : "股票预设",
-          "desc" : "生成包含来自 DADA（类别=股票) 的顶级代币化股票的账户，作为其网络下的子账户"
-        },
-        "currencySelector" : {
-          "placeholder" : "选择货币...",
-          "searchPlaceholder" : "搜索",
-          "noCurrenciesFound" : "未找到货币",
-          "noCurrenciesAvailable" : "无可用货币",
-          "selectedCount" : "已选择 {{count}} 种货币",
-          "selectedCount_other" : "已选择 {{count}} 种货币"
-        },
-        "tokenIds" : {
-          "label" : "代币 ID（可选）",
-          "placeholder" : "token1, token2, token3"
-        },
-        "buttons" : {
-          "generateAccounts" : "生成 {{count}} 个账户",
-          "generateAccounts_other" : "生成 {{count}} 个账户",
-          "generateAccountsQuick" : "生成 {{count}} 个账户",
-          "generateEmptyAccount" : "生成空账户",
-          "generateStablecoinAccounts" : "生成 {{count}} 个稳定币账户",
-          "generateStablecoinAccounts_other" : "生成 {{count}} 个稳定币账户",
-          "generateStockAccounts" : "生成 {{count}} 个股票账户",
-          "generateStockAccounts_other" : "生成 {{count}} 个股票账户",
-          "loadingStocks" : "正在加载股票数据…"
-        },
-        "alerts" : {
-          "selectCurrency" : "请至少选择一种货币",
-          "confirmErase" : "现有账户将被删除。继续？",
-          "generateError" : "未能生成模拟账户。请重试。"
-        }
-      },
-      "debugWalletSync" : {
-        "title" : "Ledger Sync 调试器",
-        "description" : "支持您启动特定的 Ledger Sync 流程或检查 Ledger Sync 的当前状态",
-        "cta" : "打开",
-        "modal" : {
-          "check" : {
-            "title" : "检查器",
-            "trustchain" : {
-              "name" : "信任链 ID： ",
-              "emptyId" : "ID 为空",
-              "applicationPath" : "应用程序路径： ",
-              "emptyApplicationPath" : "应用程序路径为空",
-              "cloudSyncVersion" : "云同步版本： ",
-              "lastSyncInfo" : "上次同步信息： ",
-              "uniported" : "非导入账户 "
-            },
-            "copied" : "文本已复制到剪贴板",
-            "export" : "导出"
-          },
-          "generator" : {
-            "title" : "生成器",
-            "flow" : "选择流程",
-            "step" : "选择步骤",
-            "instance" : "生成成员",
-            "cta" : "应用"
-          }
-        }
-      },
-      "modularDrawerDevTool" : {
-        "title" : "模块化抽屉开发工具",
-        "description" : "助您轻松测试模块化抽屉",
-        "openDrawer" : "打开抽屉",
-        "debugDialog" : "调试对话",
-        "debugDuplicates" : "调试副本"
+        "description" : "生成模拟账户用于测试目的。这些工具支持您创建各种货币和配置的测试账户。"
       },
       "featuresAndFlowsDevTool" : {
         "title" : "功能和流程",
         "description" : "适用于功能相关流程的开发者工具。",
+        "openDrawer" : "打开抽屉",
         "productTour" : {
           "title" : "产品导览",
           "label" : "产品导览",
@@ -5878,43 +6408,6 @@
           "noSubscription" : "无订阅",
           "inProgress" : "处理中",
           "backupDone" : "备份完成"
-        }
-      },
-      "walletFeaturesDevTool" : {
-        "title" : "钱包功能开发工具",
-        "description" : "切换桌面版 Wallet 4.0 功能（lwdWallet40 功能标帜）。",
-        "mainFeatureToggle" : "主功能切换",
-        "enableAll" : "全部启用",
-        "disableAll" : "全部禁用",
-        "featureParameters" : "功能参数",
-        "tourState" : "导览状态",
-        "drawerPreview" : "抽屉预览",
-        "openDrawer" : "打开抽屉",
-        "showJson" : "显示 JSON",
-        "hideJson" : "隐藏 JSON"
-      },
-      "contactsDevTool" : {
-        "title" : "联系人开发工具",
-        "description" : "切换桌面版联系人推出设置（lwdContacts 功能标帜）。",
-        "mainFeatureToggle" : "主功能切换",
-        "featureParameters" : "功能参数",
-        "eligibleAddressFamilies" : "符合条件的地址系列",
-        "customFamiliesHint" : "用于自定义多系列测试的以逗号分隔的系列。",
-        "customFamiliesPlaceholder" : "以太坊虚拟机 (EVM)、恒星币、阿普托斯币",
-        "apply" : "应用",
-        "newBadge" : "新徽章",
-        "excludedCurrencyIds" : "已排除的货币 ID",
-        "excludedCurrencyIdsPlaceholder" : "例如：以太坊、比特币",
-        "contactsData" : "联系人数据",
-        "loadPopulatedContacts" : "加载现有联系人",
-        "loadFromSendHistory" : "从发送历史记录加载联系人",
-        "resetContacts" : "重置联系人",
-        "resetOverride" : "重置覆盖",
-        "featureIntroduction" : {
-          "title" : "功能介绍",
-          "label" : "显示联系人功能介绍",
-          "dismissed" : "已忽略 — 开启后将在联系人页面再次显示介绍。",
-          "willShow" : "将在联系人页面持续显示，直到您关闭为止。"
         }
       },
       "deviceSimulationDevTool" : {
@@ -5931,54 +6424,6 @@
           "stax" : "Ledger Stax",
           "europa" : "Ledger Flex",
           "apex" : "Ledger Flex Plus"
-        }
-      },
-      "cryptoAssetsList" : {
-        "title" : "加密资产列表",
-        "description" : "通过加密资产列表 (CAL) 服务浏览并管理加密资产。",
-        "openTokenList" : "打开代币列表",
-        "drawer" : {
-          "title" : "代币列表配置",
-          "description" : "通过加密资产列表服务配置并浏览代币。选择区块链家族以查看可用代币。",
-          "options" : "选项",
-          "blockchainFamily" : "区块链家族",
-          "selectFamily" : "选择区块链家族",
-          "pageSize" : "页面大小",
-          "useStaging" : "使用预发布环境",
-          "useStagingDesc" : "使用预发布环境而非生产环境",
-          "outputFields" : "输出字段",
-          "refresh" : "刷新",
-          "loading" : "正在加载……",
-          "close" : "关闭",
-          "availableTokens" : "可用代币 ({{count}})",
-          "noTokens" : "未找到 {{family}} 的代币",
-          "error" : "加载代币失败",
-          "tokenId" : "ID",
-          "contractAddress" : "合约地址",
-          "tokenType" : "代币类型",
-          "parentCurrency" : "母币",
-          "ledgerSignature" : "Ledger 签名",
-          "units" : "单位",
-          "delisted" : "已除名",
-          "copy" : "复制 ID",
-          "loadMore" : "加载更多",
-          "searchAndFilters" : "搜索与筛选",
-          "maxResults" : "最大结果数",
-          "maxResultsPlaceholder" : "无限额",
-          "pagination" : "分页",
-          "advanced" : "高级",
-          "calReference" : "CAL 引用",
-          "calReferencePlaceholder" : "例如：branch:main, tag:tokens-1.11.12, commit:48188c6...",
-          "calReferenceDefault" : "默认：branch:main",
-          "selectAll" : "全部",
-          "selectNone" : "无",
-          "reset" : "重置",
-          "tokens" : "代币",
-          "resultsCount" : "{{count}} 个结果",
-          "collapseAll" : "全部折叠",
-          "noTokensFound" : "未找到代币",
-          "hide" : "隐藏",
-          "show" : "显示"
         }
       },
       "experimentalApps" : "允许实验性应用程序",
@@ -6041,8 +6486,6 @@
       },
       "runLocalAppDeleteButton" : "删除",
       "runLocalAppOpenButton" : "打开",
-      "enableLearnStagingUrl" : "学习页面的模拟环境 URL 网页地址",
-      "enableLearnStagingUrlDesc" : "启用学习页面的模拟环境 URL 网址。",
       "enableCountervaluesStaging" : "对价 API 预发布环境",
       "enableCountervaluesStagingDesc" : "使用预发布环境而非生产环境的对价 API。",
       "enableMockServerTransport" : "模拟服务器传输",
@@ -6082,6 +6525,32 @@
       "launchOnboarding" : "设备设置",
       "launchOnboardingDesc" : "设置新设备或还原现有设备。保留账户和设置信息。"
     },
+    "helpPage" : {
+      "title" : "帮助",
+      "groups" : {
+        "supportAndLearning" : "支持与学习",
+        "more" : "更多"
+      },
+      "support" : {
+        "title" : "Ledger 客服",
+        "description" : "通过常见问题解答或聊天获取帮助"
+      },
+      "saveLogs" : {
+        "description" : "出于故障排除目的所需，可能需要保存日志。"
+      },
+      "status" : {
+        "title" : "Ledger 状态"
+      },
+      "clearCache" : {
+        "description" : "您的网络交易将被扫描，您的账户将被重新计算。"
+      },
+      "viewUserData" : {
+        "description" : "查看此电脑上存储的本地数据，包括账户设置和缓存信息。"
+      },
+      "resetApp" : {
+        "description" : "清除此电脑上的所有本地数据。您的资金在区块链上仍然安全，但您需要重新导入您的账户。"
+      }
+    },
     "help" : {
       "version" : "版本",
       "releaseNotesBtn" : "详情",
@@ -6093,6 +6562,27 @@
       "termsDesc" : "使用 Ledger Wallet 即表示您已接受我们的使用条款。",
       "privacy" : "隐私政策",
       "privacyDesc" : "请参阅我们的隐私政策来了解我们收集哪些个人数据、收集原因以及使用方式。"
+    },
+    "about" : {
+      "version" : {
+        "title" : "版本"
+      },
+      "terms" : {
+        "title" : "条款与条件",
+        "description" : "使用 Ledger Wallet 即表示您已接受我们的条款和条件。"
+      },
+      "feedback" : {
+        "title" : "请告诉我们您对该应用程序的反馈"
+      },
+      "rate" : {
+        "title" : "在 {{storeName}} 上为我们评分"
+      },
+      "connect" : {
+        "title" : "与我们联系",
+        "x" : "在 X 上关注我们",
+        "instagram" : "在 Instagram 上关注我们",
+        "github" : "查看我们的 GitHub"
+      }
     },
     "experimental" : {
       "disclaimer" : "这些是我们以“按现状”为基准提供的实验性功能，以供我们的专业爱好者社区测试。这些功能随时可能会更改、中断或删除。启用这些功能，意味着您同意自行承担使用过程中的风险。",
@@ -7737,7 +8227,7 @@
       "description" : "请检查您的互联网连接并重试。"
     },
     "NotEnoughTransferAmount" : {
-      "title" : "向神经元质押最少需要 1 ICP。"
+      "title" : "该数额低于神经元的最低质押数额。"
     },
     "UnstakeNotEnoughStakedBalanceLeft" : {
       "title" : "如果您解除质押的数额超过 {{maxAmount}}，您 {{totalAmount}} 的质押总额将会全部解除质押",
@@ -8010,6 +8500,10 @@
       "title" : "序列号错误",
       "description" : "请关闭窗口，稍后再重试"
     },
+    "TonInvalidConfigError" : {
+      "title" : "TON 目前不可用",
+      "description" : "该应用程序接收到了无效的 TON 配置。请稍后重试或联系 Ledger 客服。"
+    },
     "TonCommentInvalid" : {
       "title" : "备注不得超过 120 个字符，不包含特殊字符"
     },
@@ -8198,7 +8692,7 @@
     },
     "XrpAmountPrecisionExceeded" : {
       "title" : "数额的位数过多",
-      "description" : "XRP Ledger 代币最多接受 16 位有效数字。"
+      "description" : "该代币类型在 XRPL 上最多保留 16 位有效数字。"
     },
     "XrpTrustLimitZero" : {
       "title" : "额度必须大于 0",
@@ -8206,7 +8700,7 @@
     },
     "XrpTokenFrozen" : {
       "title" : "代币已冻结",
-      "description" : "该代币的发行方已将其冻结。"
+      "description" : "发行方已冻结该资产。在冻结解除之前，您无法使用或转移该资产。"
     },
     "XrpTokenNotAuthorized" : {
       "title" : "您的账户未获批准",
@@ -8226,7 +8720,7 @@
     },
     "XrpTransactionWouldFail" : {
       "title" : "此交易将会失败",
-      "description" : "XRP Ledger 因 {{code}} 拒绝了该交易。"
+      "description" : "XRPL 因 {{code}} 拒绝了该交易。"
     },
     "XrpUnsupportedIntent" : {
       "title" : "不支持此交易"
@@ -8277,7 +8771,7 @@
     },
     "XrpOptOutIncomplete" : {
       "title" : "此代币无法移除",
-      "description" : "XRP Ledger 会将其连同该账户锁定的瑞波币 (XRP) 一起保留在您的账户中。"
+      "description" : "XRPL 会将其连同该账户锁定的瑞波币 (XRP) 一起保留在您的账户中。"
     },
     "XrpReserveRelease" : {
       "title" : "为该代币锁定的 {{amount}} 将被释放。",
@@ -8299,7 +8793,8 @@
       "title" : "数量需至少为 1"
     },
     "NotEnoughSpendableBalance" : {
-      "title" : "余额不能少于 {{minimumAmount}}"
+      "title" : "余额不能少于 {{minimumAmount}}",
+      "description" : "请确保该账户资金充足。"
     },
     "WrongAppForCurrency" : {
       "title" : "请打开 {{expected}} 应用程序"
@@ -8420,6 +8915,12 @@
     },
     "SolanaRecipientMemoIsRequired" : {
       "title" : "接收方地址需附加备忘标签"
+    },
+    "SolanaNotEnoughSolForRecipientTokenAccount" : {
+      "title" : "添加 {{missingAmount}} {{ticker}} 以发送：{{accountDeposit}} {{ticker}} 用于开通接收者的代币账户 + {{networkFee}} {{ticker}} 费用，并保留 {{lockedReserve}} {{ticker}} 作为储备。"
+    },
+    "SolanaNotEnoughSolForTokenTransfer" : {
+      "title" : "添加 {{missingAmount}} {{ticker}} 以支付 {{networkFee}} {{ticker}} 费用，并保留 {{lockedReserve}} {{ticker}} 作为储备。"
     },
     "SolanaTokenNonTransferable" : {
       "title" : "代币不可转让",
@@ -8715,13 +9216,13 @@
       "title" : "我们的比特币基础设施遇到了问题。请稍后重试。"
     },
     "TonExcessFee" : {
-      "title" : "这构成了代币转移。您将支付 0.1 GRAM 的费用，任何超额部分将会退还给您。"
+      "title" : "这构成了代币转移。您将支付 {{amount}} GRAM 的费用，任何超额部分将会退还给您。"
     },
     "TonNotEnoughBalanceInParentAccount" : {
-      "title" : "主账户 (GRAM) 资金不足，无法计算费用。所需最低余额为 0.1 GRAM。"
+      "title" : "主账户 (GRAM) 资金不足，无法计算费用。所需最低余额为 {{amount}} GRAM。"
     },
     "TonMinimumRequired" : {
-      "title" : "资金不足。所需最低余额为 0.02 GRAM。"
+      "title" : "资金不足。所需最低余额为 {{amount}} GRAM。"
     },
     "AleoAmountRecordRequired" : {
       "title" : "请为数额选择有效的私密记录。",
@@ -9012,11 +9513,11 @@
     },
     "ICPSplitNotAllowed" : {
       "title" : "数额超出该神经元可拆分的范围",
-      "description" : "原始神经元和新神经元都必须保持质押至少 1 ICP，外加所转移数额的网络费用。"
+      "description" : "原始神经元和新神经元均须保留至少达到最低质押要求的金额，此外还需支付转移数额所产生的网络费用。"
     },
     "ICPSpawnNotAllowed" : {
       "title" : "无法从该神经元生成",
-      "description" : "正在进行衍生的神经元无法再次进行衍生，且在网络成熟度调整后，所衍生的成熟度必须保留至少 1 ICP。请同步您的神经元以查看其当前状态。"
+      "description" : "正在进行衍生的神经元无法再次进行衍生，且在网络成熟度调整后，所衍生的成熟度必须保留至少最低质押数额。请同步您的神经元以查看其当前状态。"
     },
     "ICPStakeMaturityNotAllowed" : {
       "title" : "无法质押此神经元的成熟度",
@@ -9054,17 +9555,25 @@
       "title" : "无法提取该神经元",
       "description" : "一旦神经元完全溶解且其质押大于网络费用，即可分发该神经元。请同步您的神经元以查看其当前状态。"
     },
+    "ICPFeeChanged" : {
+      "title" : "网络费用已更改",
+      "description" : "在准备此交易后，转账费用发生了变化。请返回并重新检查。"
+    },
+    "IcpInvalidConfigError" : {
+      "title" : "Internet Computer 目前不可用",
+      "description" : "该应用程序接收到了无效的 Internet Computer 配置。请稍后重试或联系 Ledger 客服。"
+    },
     "ICPTooManyHotKeys" : {
       "title" : "已达到热键限制",
       "description" : "一个神经元最多可持有 {{max}} 个热键。请移除一个以添加另一个。"
     },
     "ICPTopUpBelowMinimumStake" : {
       "title" : "充值金额过小",
-      "description" : "充值后，神经元的余额必须达到 1 ICP。截至上一次同步，该神经元还需要至少 {{missing}} 个 ICP。较小金额的转账会结算至该神经元的账户，但在随后的充值达到最低限额之前，不会被计入。"
+      "description" : "充值后，神经元的余额必须达到最低质押额。截至上一次同步，此神经元还需要至少 {{missing}} ICP。较小金额的转账会结算至该神经元账户，但在随后的充值使余额达到最低数额之前，此笔转账将不予计算。"
     },
     "ICPStakeNotRefreshed" : {
       "title" : "质押已转移，神经元未更新",
-      "description" : "ICP 已转入该神经元的账户，但互联网计算机治理拒绝据此更新该神经元。{{reason}} 无任何损失：数额将保留在该神经元的账户中，并计入下一次使余额达到至少 1 ICP 的充值。Ledger Wallet 尚无法在此处看到该交易，因此数额字段仍要求补足上一次同步显示的全部差额。"
+      "description" : "ICP 已转移至该神经元账户，但 Internet Computer 治理拒绝据此更新该神经元。{{reason}} 没有任何损失：该数额仍保留在该神经元账户中，并会计入下一次使余额达到至少最低质押的充值中。Ledger Wallet 尚无法在此处查看到该数额，因此数额字段仍会要求补足上一次同步中显示的全部差额。"
     },
     "ICPStakeMemoNotRecoverable" : {
       "title" : "无法为该神经元充值",
@@ -9957,6 +10466,72 @@
         "timeout" : "设置用时过长。",
         "unavailable" : "无法连接至 MoonPay。",
         "unknown" : "进行设置时出现错误。"
+      }
+    },
+    "order" : {
+      "preparing" : "正在准备签署",
+      "title" : "继续在您的 {{productName}} 上操作",
+      "description" : "按照安全屏幕上的说明进行操作。",
+      "mismatch" : {
+        "title" : "此签署与该账户不一致",
+        "description" : "连接保存此账户的 Ledger 设备，如果您使用了密码短语，请使用相同的密码短语，然后重试。"
+      },
+      "placing" : "正在提交您的订单",
+      "filled" : {
+        "title" : "订单已完成",
+        "fill_one" : "您以 {{amount}} 买入了 {{shares}} 份额",
+        "fill_other" : "您以 {{amount}} 买入了 {{shares}} 份额",
+        "paid" : "您已向 {{amount}} 付款"
+      },
+      "notFilled" : {
+        "title" : "订单未成交",
+        "description" : "价格已变动。您的余额未扣除任何资金。"
+      },
+      "rejected" : {
+        "title" : "订单未提交",
+        "expired-signature" : "该订单的授权在发送前已过期。",
+        "insufficient-balance" : "您的交易余额过低，无法执行此订单。",
+        "invalid-tick-size" : "该市场的价格最小变动单位已更改。",
+        "market-closed" : "该市场已关闭。",
+        "not-accepted" : "MoonPay 无法下单。"
+      },
+      "unconfirmed" : {
+        "title" : "无法确认您的订单",
+        "description" : "请在重试前检查您的仓位。"
+      },
+      "tryAgain" : "重试"
+    },
+    "sale" : {
+      "preparing" : "正在准备签署",
+      "title" : "继续在您的 {{productName}} 上操作",
+      "description" : "按照安全屏幕上的说明进行操作。",
+      "mismatch" : {
+        "title" : "此签署与该账户不一致",
+        "description" : "请连接持有此账户的 Ledger，若您使用了密码短语，请使用相同的密码短语，然后重试。"
+      },
+      "placing" : "卖出您的份额",
+      "filled" : {
+        "title" : "卖出已完成",
+        "fill_one" : "您已卖出 {{shares}} 份额，获得 {{amount}}",
+        "fill_other" : "您已卖出 {{shares}} 份额，获得 {{amount}}",
+        "sold_one" : "您已卖出 {{shares}} 份额",
+        "sold_other" : "您已卖出 {{shares}} 份额"
+      },
+      "notFilled" : {
+        "title" : "卖出未成交",
+        "description" : "未卖出任何资产。请使用新报价重试。"
+      },
+      "rejected" : {
+        "title" : "卖出未提交",
+        "expired-signature" : "卖出授权在发送前已过期。",
+        "insufficient-balance" : "您持有的份额不足以进行此次卖出。",
+        "invalid-tick-size" : "该市场的价格增量已发生变化。",
+        "market-closed" : "该市场已关闭。",
+        "not-accepted" : "MoonPay 无法提交该笔卖出。"
+      },
+      "unconfirmed" : {
+        "title" : "我们无法确认您的卖出",
+        "description" : "请在重试前检查您的持仓。"
       }
     },
     "onboarding" : {
@@ -11113,6 +11688,96 @@
       "earnBannerAction" : "前往“赚取”"
     }
   },
+  "osUpdates" : {
+    "actions" : {
+      "cancelOsUpdate" : "取消操作系统更新",
+      "close" : "关闭",
+      "finish" : "完成"
+    },
+    "closeConfirmation" : {
+      "title" : "正在更新操作系统",
+      "description" : "如果您现在取消更新，您的设置和应用程序可能无法正确恢复。",
+      "continue" : "继续操作系统更新",
+      "cancel" : "取消操作系统更新"
+    },
+    "whatsNew" : {
+      "productName" : "LedgerOS™",
+      "version" : "版本 {{version}}",
+      "banner" : "确保将您的 24 词秘密恢复短语写在恢复表中并妥善保管，以备不时之需。",
+      "title" : "此操作系统更新包含哪些内容？",
+      "releaseNotes" : "查看完整版本说明",
+      "start" : "开始更新"
+    },
+    "preparing" : {
+      "title" : "正在准备更新…"
+    },
+    "progress" : {
+      "updatingTitle" : "更新 {{index}}/{{count}}",
+      "restoringTitle" : "正在重新安装您的应用程序和设置…",
+      "updatingDescription" : "您的 {{productName}} 将自动重启，在安装过程中，系统会要求您使用 PIN 识别码解锁该设备。\n\n停留在此界面，直至更新完成。",
+      "whyUpdatesTitle" : "为什么需要进行 {{count}} 个更新？",
+      "whyUpdatesDescription" : "您的设备需要先安装较早版本的 Ledger OS 操作系统，然后才能安装最新版本。下一次更新将在此次更新后立即进行。",
+      "restoringDescription" : "即将完成。正在您的 {{productName}} 上重新安装您的语言、锁屏图片和应用程序。",
+      "stayOnScreen" : "停留在此界面，直至更新完成。"
+    },
+    "applied" : {
+      "title" : "您的 {{productName}} 现已是最新版本",
+      "version" : "OS 操作系统版本：{{version}}"
+    },
+    "restored" : {
+      "title" : "已在您的 {{productName}} 上重新安装应用程序和设置",
+      "description" : "锁屏界面、语言和应用程序。"
+    },
+    "restoreResult" : {
+      "partial" : "您未重新安装您的应用程序和锁屏界面。您的加密货币安全无虞。您可以随时重新安装应用程序和锁屏界面。",
+      "outOfMemory" : "重新安装您的应用程序和锁屏界面时，可用存储空间不足。您的加密货币安全无虞。随时重新安装应用程序和锁屏界面。"
+    },
+    "continueOnDevice" : {
+      "title" : "继续在您的 {{productName}} 上操作",
+      "description" : "按照安全屏幕上的说明进行操作。"
+    },
+    "unlockDevice" : {
+      "title" : "解锁您的 {{productName}}"
+    },
+    "deviceDisconnected" : {
+      "title" : "将您的 {{productName}} 开机并解锁"
+    },
+    "connectionTimedOut" : {
+      "title" : "连接超时",
+      "description" : "重启更新。",
+      "restart" : "重新启动操作系统更新"
+    },
+    "unexpectedError" : {
+      "title" : "出错了",
+      "description" : "操作系统更新无法继续。如果问题仍然存在，请联系 <supportLink>Ledger 客服</supportLink>。"
+    },
+    "batteryTooLow" : {
+      "title" : "连接您的 {{productName}} 以继续",
+      "description" : "当您的 {{productName}} 已连接电源或已充电至至少 20% 时，将开始安装。",
+      "batteryLevel" : "电池电量：{{percentage}}%",
+      "cancel" : "取消操作系统更新"
+    },
+    "backupSelection" : {
+      "title" : "此前保存的设置",
+      "description" : "我们发现了在先前更新期间保存的应用程序及设置。选择您想在更新后恢复到 {{productName}} 上的内容。",
+      "useExisting" : "使用此前的设置",
+      "createNew" : "保留当前设置",
+      "lastSave" : "上次保存",
+      "lastSaveDate" : "{{date}}, {{time}}"
+    },
+    "secureConnectionRefused" : {
+      "title" : "取消安全连接？",
+      "description" : "必须使用安全连接才能继续更新您的 {{productName}}。",
+      "retry" : "重试安全连接",
+      "cancel" : "取消安全连接"
+    },
+    "installFirmwareRefused" : {
+      "title" : "已在 {{productName}} 上取消安装 OS 操作系统更新",
+      "description" : "如果是误操作，请重新启动更新。",
+      "restart" : "重新启动操作系统更新",
+      "cancel" : "取消操作系统更新"
+    }
+  },
   "deviceIntentExecutor" : {
     "genericStates" : {
       "retryableDeviceLocked" : {
@@ -11472,7 +12137,7 @@
         "advanced" : {
           "title" : "高级",
           "split" : "将该神经元拆分为两个",
-          "splitTooltip" : "原始神经元和新神经元都必须保留至少 1 ICP 的最低质押量。",
+          "splitTooltip" : "原始神经元和新神经元均须满足最低质押量要求。",
           "splitAction" : "拆分神经元"
         }
       },
