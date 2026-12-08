@@ -9,7 +9,7 @@ import type {
   AccountShapeInfo,
   GetAccountShapeStream,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
-import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
+import { mergeOpsKeepingOlder } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeAccountId, decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import {
   isSegwitDerivationMode,
@@ -19,7 +19,8 @@ import {
 import { DerivationMode, SYNC_TYPE_TRANSPARENT, SyncConfig } from "@ledgerhq/types-live";
 import type { Currency, Output as WalletOutput } from "@ledgerhq/wallet-btc/index";
 import wallet, { DerivationModes as WalletDerivationModes } from "@ledgerhq/wallet-btc/index";
-import { removeReplaced, deduplicateOperations } from "@ledgerhq/wallet-btc/operations";
+import { deduplicateOperations } from "@ledgerhq/wallet-btc/operations";
+import { selectLiveOperations } from "./liveOperations";
 // re-exported for backward compatibility (consumers/tests import it from here)
 export { removeReplaced } from "@ledgerhq/wallet-btc/operations";
 import { BitcoinAccount, BitcoinOutput, BtcOperation } from "./types";
@@ -138,11 +139,27 @@ export async function performTransparentSync(
 
   const newUniqueOperations = deduplicateOperations(newOperations);
 
-  const _operations = mergeOps(oldOperations, newUniqueOperations);
-  const now = Date.now();
+  const _operations = mergeOpsKeepingOlder(oldOperations, newUniqueOperations);
   const expiryMs = config.sync?.replacedOperationExpiryMs ?? DEFAULT_REPLACED_OPERATION_EXPIRY_MS;
-  const operations = removeReplaced(_operations as BtcOperation[], now, false, expiryMs);
-  const balanceOperations = removeReplaced(_operations as BtcOperation[], now, true, expiryMs);
+  const reportedHashes = new Set(newUniqueOperations.map(op => op.hash));
+  const accountSpentOutpoints = new Set(
+    (transactions ?? []).flatMap(tx =>
+      tx.inputs
+        .filter(input => input.output_hash && input.address && accountAddresses.has(input.address))
+        .map(input => `${input.output_hash}-${input.output_index}`),
+    ),
+  );
+  const {
+    historyOperations: operations,
+    balanceOperations,
+    orphanedHashes,
+  } = selectLiveOperations(
+    _operations as BtcOperation[],
+    reportedHashes,
+    accountSpentOutpoints,
+    Date.now(),
+    expiryMs,
+  );
   const keptOperationHashes = new Set(balanceOperations.map(op => op.hash));
   const removedOperationHashes = new Set(
     (_operations as BtcOperation[])
@@ -153,6 +170,7 @@ export async function performTransparentSync(
   const rawUtxos = await wallet.getAccountUnspentUtxos(walletAccount);
   const filteredRawUtxos = rawUtxos.filter(utxo => {
     if (utxo.block_height !== null) return true;
+    if (orphanedHashes.has(utxo.output_hash)) return false;
     if (!utxo.rbf) return true;
     return !removedOperationHashes.has(utxo.output_hash);
   });

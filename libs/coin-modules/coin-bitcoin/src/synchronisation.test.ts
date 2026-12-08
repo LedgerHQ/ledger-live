@@ -471,6 +471,38 @@ describe("removeReplaced", () => {
   });
 });
 
+const confirmedFundingOperation = (hash: string) =>
+  ({
+    id: `js:2:bitcoin_testnet:xpub-test:-${hash}-IN`,
+    hash,
+    type: "IN",
+    value: new BigNumber(10_300),
+    fee: new BigNumber(200),
+    senders: ["tb1sender"],
+    recipients: ["bc1addr"],
+    blockHeight: 80,
+    blockHash: "fundingblock",
+    accountId: "js:2:bitcoin_testnet:xpub-test:",
+    date: new Date("2026-01-01T00:00:00Z"),
+    extra: { inputs: ["sender-funds-0"] },
+  }) as unknown as BtcOperation;
+
+const unconfirmedOperationNoLongerReported = (ageMs: number) =>
+  ({
+    id: "js:2:bitcoin_testnet:xpub-test:-evicted-OUT",
+    hash: "evicted",
+    type: "OUT",
+    value: new BigNumber(10_000),
+    fee: new BigNumber(300),
+    senders: ["bc1addr"],
+    recipients: ["tb1recipient"],
+    blockHeight: null,
+    blockHash: null,
+    accountId: "js:2:bitcoin_testnet:xpub-test:",
+    date: new Date(Date.now() - ageMs),
+    extra: { inputs: ["previous-0"] },
+  }) as unknown as BtcOperation;
+
 describe("createTransparentSyncObservable and performTransparentSync", () => {
   const mockSignerContext = jest.fn();
   let wallet: ReturnType<typeof jest.fn> & {
@@ -597,22 +629,260 @@ describe("createTransparentSyncObservable and performTransparentSync", () => {
     expect(Array.isArray(result.operations)).toBe(true);
   });
 
-  it("drops unconfirmed operations past the expiry of the coin config", async () => {
-    const halfAnHourAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-    const pendingTransaction = () =>
-      spendingTransaction({ block: null, received_at: halfAnHourAgo, outputs: [changeOutput] });
+  it("drops an unconfirmed operation the explorer no longer reports past the expiry of the coin config", async () => {
+    const infoWithEvictedOperation = {
+      ...testnetInfo,
+      initialAccount: {
+        ...testnetInfo.initialAccount,
+        operations: [
+          unconfirmedOperationNoLongerReported(30 * 60 * 1000),
+          confirmedFundingOperation("previous"),
+        ],
+      },
+    };
 
-    wallet.getAccountTransactions.mockResolvedValueOnce({ txs: [pendingTransaction()] });
-    const withDefault = await performTransparentSync(testnetInfo, mockSignerContext, testContext);
-    expect(withDefault.operations).toHaveLength(1);
+    const withDefault = await performTransparentSync(
+      infoWithEvictedOperation,
+      mockSignerContext,
+      testContext,
+    );
+    expect(withDefault.operations?.map(op => op.hash)).toEqual(["evicted", "previous"]);
 
-    wallet.getAccountTransactions.mockResolvedValueOnce({ txs: [pendingTransaction()] });
     const withShortExpiry = await performTransparentSync(
-      testnetInfo,
+      infoWithEvictedOperation,
       mockSignerContext,
       contextWith({ sync: { replacedOperationExpiryMs: 10 * 60 * 1000 } }),
     );
-    expect(withShortExpiry.operations).toEqual([]);
+    expect(withShortExpiry.operations?.map(op => op.hash)).toEqual(["previous"]);
+  });
+
+  it("keeps a send the explorer still reports from the mempool, and its change, past the expiry", async () => {
+    const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
+    const recipientOutput = {
+      value: "10000",
+      address: "tb1recipient",
+      output_index: 0,
+      output_hash: "76ec3b38",
+      block_height: null,
+      rbf: true,
+    };
+    const unconfirmedChange = { ...changeOutput, block_height: null, rbf: true };
+    wallet.getAccountTransactions.mockResolvedValueOnce({
+      txs: [
+        spendingTransaction({
+          block: null,
+          received_at: fiveHoursAgo,
+          outputs: [recipientOutput, unconfirmedChange],
+        }),
+      ],
+    });
+    wallet.getAccountUnspentUtxos.mockResolvedValueOnce([unconfirmedChange]);
+
+    const result = await performTransparentSync(
+      {
+        ...testnetInfo,
+        initialAccount: {
+          ...testnetInfo.initialAccount,
+          operations: [confirmedFundingOperation("2a84cff0")],
+        },
+      },
+      mockSignerContext,
+      testContext,
+    );
+
+    expect(result.operations?.map(op => op.hash)).toContain("76ec3b38");
+    expect(result.balance).toEqual(new BigNumber(5000));
+    expect(result.bitcoinResources?.utxos.map(utxo => utxo.hash)).toEqual(["76ec3b38"]);
+  });
+
+  const replacedTransactionFixtures = () => {
+    const minedReplacement = spendingTransaction({
+      id: "8adfa8d0",
+      block: { height: 90, hash: "blockhash", time: "2026-12-07T14:12:00Z" },
+      received_at: "2026-12-07T14:12:00Z",
+      inputs: [
+        {
+          value: "6656554",
+          address: "bc1addr",
+          output_hash: "894acde6",
+          output_index: 1,
+          sequence: 0,
+        },
+        {
+          value: "7696941",
+          address: "bc1addr",
+          output_hash: "0972e36c",
+          output_index: 0,
+          sequence: 0,
+        },
+      ],
+      outputs: [
+        {
+          value: "7176747",
+          address: "tb1recipient",
+          output_index: 0,
+          output_hash: "8adfa8d0",
+          block_height: 90,
+          rbf: true,
+        },
+        {
+          value: "7175494",
+          address: "bc1change",
+          output_index: 1,
+          output_hash: "8adfa8d0",
+          block_height: 90,
+          rbf: true,
+        },
+      ],
+    } as Partial<TX>);
+    const replacedOriginal = spendingTransaction({
+      id: "db9da454",
+      block: null,
+      received_at: "2026-12-07T14:05:00Z",
+      inputs: minedReplacement.inputs,
+      outputs: [
+        {
+          value: "7176747",
+          address: "tb1recipient",
+          output_index: 0,
+          output_hash: "db9da454",
+          block_height: null,
+          rbf: true,
+        },
+        {
+          value: "7175912",
+          address: "bc1change",
+          output_index: 1,
+          output_hash: "db9da454",
+          block_height: null,
+          rbf: true,
+        },
+      ],
+    } as Partial<TX>);
+    const orphanedChildOutput = {
+      value: "8970394",
+      address: "bc1addr",
+      output_index: 0,
+      output_hash: "a200dafd",
+      block_height: null,
+      rbf: false,
+    };
+    const orphanedChild = spendingTransaction({
+      id: "a200dafd",
+      block: null,
+      received_at: "2026-12-07T14:09:00Z",
+      inputs: [
+        {
+          value: "7175912",
+          address: "bc1change",
+          output_hash: "db9da454",
+          output_index: 1,
+          sequence: 0xffffffff,
+        },
+      ],
+      outputs: [orphanedChildOutput],
+    } as Partial<TX>);
+    const minedChange = minedReplacement.outputs[1];
+    return { minedReplacement, replacedOriginal, orphanedChild, orphanedChildOutput, minedChange };
+  };
+
+  it("drops the pending child of a replaced transaction, and its outputs, while the explorer still reports them", async () => {
+    const { minedReplacement, replacedOriginal, orphanedChild, orphanedChildOutput, minedChange } =
+      replacedTransactionFixtures();
+    wallet.getAccountTransactions.mockResolvedValueOnce({
+      txs: [minedReplacement, replacedOriginal, orphanedChild],
+    });
+    wallet.getAccountUnspentUtxos.mockResolvedValueOnce([minedChange, orphanedChildOutput]);
+
+    const result = await performTransparentSync(testnetInfo, mockSignerContext, testContext);
+
+    expect(result.operations?.map(op => op.hash)).toEqual(["8adfa8d0"]);
+    expect(result.balance).toEqual(new BigNumber(7175494));
+  });
+
+  it("keeps the pending child of a replaced transaction dropped on the next sync of the same explorer response", async () => {
+    const fixtures = replacedTransactionFixtures();
+    const { replacedOriginal, orphanedChild, orphanedChildOutput, minedChange } = fixtures;
+    const minedBetweenParentAndChild = "2026-12-07T14:07:00Z";
+    const minedReplacement = {
+      ...fixtures.minedReplacement,
+      received_at: minedBetweenParentAndChild,
+      block: { ...fixtures.minedReplacement.block, time: minedBetweenParentAndChild },
+    } as TX;
+    const syncOnce = async (operations: Operation[]) => {
+      wallet.getAccountTransactions.mockResolvedValueOnce({
+        txs: [minedReplacement, replacedOriginal, orphanedChild],
+      });
+      wallet.getAccountUnspentUtxos.mockResolvedValueOnce([minedChange, orphanedChildOutput]);
+      return performTransparentSync(
+        { ...testnetInfo, initialAccount: { ...testnetInfo.initialAccount, operations } },
+        mockSignerContext,
+        testContext,
+      );
+    };
+
+    const firstSync = await syncOnce([]);
+    const secondSync = await syncOnce(firstSync.operations ?? []);
+
+    expect(secondSync.operations?.map(op => op.hash)).toEqual(["8adfa8d0"]);
+    expect(secondSync.balance).toEqual(new BigNumber(7175494));
+  });
+
+  it("keeps the child of a replaced transaction dropped once the explorer stops reporting the parent", async () => {
+    const { minedReplacement, replacedOriginal, minedChange } = replacedTransactionFixtures();
+    const orphanedSendChange = {
+      value: "7174912",
+      address: "bc1addr",
+      output_index: 1,
+      output_hash: "e0cfc08c",
+      block_height: null,
+      rbf: true,
+    };
+    const orphanedSend = spendingTransaction({
+      id: "e0cfc08c",
+      block: null,
+      received_at: "2026-12-07T14:20:00Z",
+      inputs: [
+        {
+          value: "7175912",
+          address: "bc1addr",
+          output_hash: "db9da454",
+          output_index: 1,
+          sequence: 0xfffffffd,
+        },
+      ],
+      outputs: [
+        {
+          value: "800",
+          address: "tb1recipient",
+          output_index: 0,
+          output_hash: "e0cfc08c",
+          block_height: null,
+          rbf: true,
+        },
+        orphanedSendChange,
+      ],
+    } as Partial<TX>);
+    wallet.getAccountTransactions.mockResolvedValueOnce({
+      txs: [orphanedSend, minedReplacement, replacedOriginal],
+    });
+    wallet.getAccountUnspentUtxos.mockResolvedValueOnce([minedChange, orphanedSendChange]);
+    const firstSync = await performTransparentSync(testnetInfo, mockSignerContext, testContext);
+
+    wallet.getAccountTransactions.mockResolvedValueOnce({ txs: [orphanedSend, minedReplacement] });
+    wallet.getAccountUnspentUtxos.mockResolvedValueOnce([minedChange, orphanedSendChange]);
+    const secondSync = await performTransparentSync(
+      {
+        ...testnetInfo,
+        initialAccount: { ...testnetInfo.initialAccount, operations: firstSync.operations },
+      },
+      mockSignerContext,
+      testContext,
+    );
+
+    expect(firstSync.operations?.map(op => op.hash)).toEqual(["8adfa8d0"]);
+    expect(secondSync.operations?.map(op => op.hash)).toEqual(["8adfa8d0"]);
+    expect(secondSync.balance).toEqual(new BigNumber(7175494));
   });
 
   it("reports the whole balance as spendable", async () => {
