@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import Modal, { ModalBody } from "~/renderer/components/Modal";
 import Box from "~/renderer/components/Box";
 import DeviceAction from "~/renderer/components/DeviceAction";
-import { AppResult } from "@ledgerhq/live-common/hw/actions/app";
+import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
 import { managerResultToAppResult } from "@ledgerhq/live-common/wallet-api/helpers";
 import useConnectAppAction, { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
 
