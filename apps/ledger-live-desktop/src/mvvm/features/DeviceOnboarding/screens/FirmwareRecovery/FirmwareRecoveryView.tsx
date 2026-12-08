@@ -68,6 +68,7 @@ export function FirmwareRecoveryView({
       action={action}
       request={null}
       onError={onError}
+      onRepairCancelled={onRecoveryEnd}
       location={HOOKS_TRACKING_LOCATIONS.managerDashboard}
     />
   );

@@ -3,6 +3,13 @@ import { render, screen } from "tests/testSetup";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
 import { FirmwareRecoveryView } from "./FirmwareRecoveryView";
 
+jest.mock("~/renderer/components/DeviceAction", () => ({
+  __esModule: true,
+  default: ({ onRepairCancelled }: { onRepairCancelled: () => void }) => (
+    <button onClick={onRepairCancelled}>cancel repair</button>
+  ),
+}));
+
 jest.mock("~/renderer/screens/manager/Dashboard", () => ({
   __esModule: true,
   default: () => <div data-testid="dashboard" />,
@@ -43,6 +50,14 @@ describe("FirmwareRecoveryView", () => {
 
     expect(screen.queryByTestId("dashboard")).toBeNull();
     expect(props.onRetryFirmware).toHaveBeenCalledTimes(1);
+    expect(props.onRecoveryEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns to the funnel when the bootloader repair is cancelled", async () => {
+    const { props, user } = renderView({ recovery: null });
+
+    await user.click(screen.getByRole("button", { name: "cancel repair" }));
+
     expect(props.onRecoveryEnd).toHaveBeenCalledTimes(1);
   });
 });
