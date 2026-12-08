@@ -1,7 +1,12 @@
-import type { ChecksScreenState, ChecksError, OnboardingDevice, SetupInfoCard } from "../../types";
+import type {
+  ChecksScreenState,
+  GenuineErrorKind,
+  OnboardingDevice,
+  SetupInfoCard,
+} from "../../types";
 import type { SessionReconnect } from "../../hooks/useSessionReconnect";
 import type { SetupStage } from "../../logic/toSetupStage";
-import type { FunnelProps, TrackingProps } from "@features/platform-device-onboarding-analytics";
+import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
 import type { DeviceActionModelId } from "@features/platform-device-action-content";
 import type { ChecksDrawerProps } from "../../components/ChecksDrawers/useChecksDrawers";
 import type { SetupStepperProps } from "./components/SetupStepper/types";
@@ -12,7 +17,7 @@ export type SetupScreenStage = SetupStage & { infoCard?: SetupInfoCard };
 
 export type SetupChecksProps = {
   state: ChecksScreenState;
-  error: ChecksError | null;
+  error: { kind: GenuineErrorKind } | null;
   /** The device failed the genuine check in this session: no retry can pass it. */
   deviceNotGenuine: boolean;
   update: { current: string; available: string } | null;
@@ -38,8 +43,6 @@ export type SetupScreenProps = {
   firmwareDeclined?: boolean;
   /** Set for a tracked funnel: the checks and update sheets send their events with these. */
   funnelProps?: FunnelProps | null;
-  /** The firmware the device runs and the one it is offered, sent with the update pages. */
-  offerProps?: TrackingProps;
   /** The app's experimental header already takes the top inset. */
   hasExperimentalHeader?: boolean;
   onOpenExperimentalSettings: () => void;

@@ -17,14 +17,8 @@ import {
 } from "../../hooks/DeviceOnboardingProvider";
 import { useOfferSync } from "../../hooks/useOfferSync";
 import type { DeviceUnlockSheetProps } from "../../types";
-import type {
-  DeviceOnboardingContext,
-  DeviceOnboardingExitReason,
-} from "@features/platform-device-onboarding";
-import { trackLegacyFallback } from "@features/platform-device-onboarding-analytics";
 import {
   deviceLockedState,
-  exitOutcome,
   shouldRevealFunnel,
   toDeviceUnlockSheetProps,
 } from "@features/flow-device-onboarding";
@@ -39,15 +33,6 @@ export type DeviceOnboardingConnectModel = Readonly<{
   onClose: () => void;
   onDeviceNotFound: () => void;
 }>;
-
-/** The machine can go to the legacy flow before the Funnel opens: the Connect screen still tracks it. */
-function trackLegacyExitBeforeFunnel(
-  reason: DeviceOnboardingExitReason,
-  context: DeviceOnboardingContext,
-): null {
-  if (exitOutcome(reason, context) === "legacy") trackLegacyFallback(context);
-  return null;
-}
 
 export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectModel {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
@@ -69,7 +54,6 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
   const host = useMemo(
     () => ({
       navigation,
-      onLeave: trackLegacyExitBeforeFunnel,
       dmk,
       knownDevices: pairedKnownDevices,
       offerSync,

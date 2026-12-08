@@ -47,10 +47,7 @@ import {
 import { type DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
-import {
-  firmwareOfferProps,
-  onboardingButtons,
-} from "@features/platform-device-onboarding-analytics";
+import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
 import { useUnseededDoneTracking } from "LLM/features/DeviceOnboarding/analytics/useUnseededDoneTracking";
 import { selectPairedKnownDevices } from "LLM/features/DeviceOnboarding/utils/pairedDevice";
 import { useUnseededFunnelViewModel } from "./useUnseededFunnelViewModel";
@@ -143,31 +140,20 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     machineState: restoreDismissal.visibleState,
     machineContext: onboarding.snapshot?.context ?? null,
   });
-  const {
-    trackDone: trackUnseededDone,
-    trackAbort: trackUnseededAbort,
-    trackExit: trackUnseededExit,
-  } = useUnseededDoneTracking({
+  const trackUnseededDone = useUnseededDoneTracking({
     funnel: unseededFunnel,
     firmwareKind: onboarding.snapshot?.context.firmware?.kind ?? null,
   });
-  const machineContext = onboarding.snapshot?.context ?? null;
-  const trackAnyAbort = useCallback(() => {
-    trackAbort();
-    trackUnseededAbort("left", machineContext);
-  }, [machineContext, trackAbort, trackUnseededAbort]);
-  const firmware = machineContext?.firmware ?? null;
-  const offerProps = useMemo(() => firmwareOfferProps(firmware), [firmware]);
   const checksTracking = useMemo<ChecksTracking>(
     () =>
       unseededFunnel
-        ? unseededChecksTracking(unseededFunnel.props, offerProps)
+        ? unseededChecksTracking(unseededFunnel.props)
         : {
             funnelProps: seededTracking.funnelProps,
             trackClick,
             screensFor: seededTracking.screensFor,
           },
-    [unseededFunnel, offerProps, seededTracking.funnelProps, seededTracking.screensFor, trackClick],
+    [unseededFunnel, seededTracking.funnelProps, seededTracking.screensFor, trackClick],
   );
   const unseeded = onboardedOnEntry === false;
   const seedPath = onboarding.snapshot?.context.seedPath ?? null;
@@ -182,8 +168,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const leaveState = useFunnelLeave({
     navigation,
     onboarding,
-    trackAbort: trackAnyAbort,
-    trackDone: trackUnseededDone,
+    trackAbort,
     confirmsQuit,
     unseeded,
     seedPath,
@@ -204,10 +189,9 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const onLeave = useCallback(
     (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
       allowLeave.current = true;
-      trackUnseededExit(reason, context);
       return trackExit(reason, context);
     },
-    [allowLeave, trackExit, trackUnseededExit],
+    [allowLeave, trackExit],
   );
   const host = useMemo(
     () => ({ navigation, onLeave, dmk, knownDevices, offerSync, wasReadOnlyAtEntry }),
@@ -325,7 +309,6 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     ),
     device: onboarding.liveDevice,
     funnelProps: unseededFunnel?.props ?? null,
-    offerProps,
     connectionError: onboarding.error,
     suspendSheets,
     reconnect: reconnectToLiveDevice,
@@ -390,7 +373,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
       suspendSheets,
       unseededFunnel,
       deviceType: device?.modelId ?? null,
-      deviceVersion: machineContext?.firmwareVersionOnEntry ?? null,
+      deviceVersion: onboarding.snapshot?.context.firmwareVersionOnEntry ?? null,
       showsDetail: showsRecoverDetail,
       onSkip: skipRecover,
       onRemindLater: remindRecoverLater,

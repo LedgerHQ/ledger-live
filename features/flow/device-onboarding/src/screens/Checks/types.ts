@@ -1,7 +1,7 @@
 import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
 import type {
   ChecksScreenState,
-  ChecksError,
+  GenuineErrorKind,
   OnboardingDevice,
   TrackedScreen,
   UpdateStep,
@@ -11,7 +11,7 @@ import type { ChecksDrawerProps } from "../../components/ChecksDrawers/useChecks
 export type ChecksScreenProps = {
   device: OnboardingDevice;
   state: ChecksScreenState;
-  error: ChecksError | null;
+  error: { kind: GenuineErrorKind } | null;
   update: { current: string; available: string } | null;
   firmwareUpToDate: boolean;
   onStart: () => void;

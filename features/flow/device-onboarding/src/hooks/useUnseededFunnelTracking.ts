@@ -12,7 +12,6 @@ import {
   toFirmwareUpdateAvailability,
   trackOnboardingPage,
   trackUnseededSetupFinished,
-  toDeviceStartProps,
   trackUnseededStarted,
   unseededProps,
   type FirmwareUpdateAvailability,
@@ -180,7 +179,7 @@ export function useUnseededFunnelTracking({
 
     if (!started.current && isFunnelState(machineState)) {
       started.current = true;
-      trackUnseededStarted(props, status, toDeviceStartProps(machineContext));
+      trackUnseededStarted(props, status);
     }
 
     if (isRecoveryKeyAfterNewSeed(machineState, machineContext)) {

@@ -77,16 +77,12 @@ describe("toChecksError", () => {
   });
 
   it("should report a failed firmware check as retryable", () => {
-    expect(toChecksError("checks.firmwareCheckFailed", null)).toEqual({
-      kind: "unknown",
-      fromFirmwareCheck: true,
-    });
+    expect(toChecksError("checks.firmwareCheckFailed", null)).toEqual({ kind: "unknown" });
   });
 
   it("should report a failed firmware check after setup as retryable", () => {
     expect(toChecksError("postSetupFirmware.firmwareCheckFailed", null)).toEqual({
       kind: "unknown",
-      fromFirmwareCheck: true,
     });
   });
 

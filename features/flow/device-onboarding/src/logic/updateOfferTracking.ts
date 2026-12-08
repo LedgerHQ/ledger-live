@@ -6,7 +6,6 @@ import {
   trackOnboardingPage,
   type FunnelProps,
   type OnboardingButton,
-  type TrackingProps,
 } from "@features/platform-device-onboarding-analytics";
 
 const buttonByAnswer = {
@@ -15,15 +14,11 @@ const buttonByAnswer = {
 } as const satisfies Record<string, Partial<Record<string, OnboardingButton>>>;
 
 /** Sends the OS update sheet events of the setup screen as the funnel's pages and clicks. */
-export function trackUpdateOfferEvent(
-  event: UpdateOfferEvent,
-  funnelProps: FunnelProps,
-  offerProps: TrackingProps = {},
-): void {
+export function trackUpdateOfferEvent(event: UpdateOfferEvent, funnelProps: FunnelProps): void {
   const page =
     event.sheet === "offer" ? onboardingPages.osUpdateRequired : onboardingPages.osUpdateRefusal;
   if (event.type === "shown") {
-    trackOnboardingPage(page, funnelProps, offerProps);
+    trackOnboardingPage(page, funnelProps);
     return;
   }
   const buttons: Partial<Record<typeof event.button, OnboardingButton>> =

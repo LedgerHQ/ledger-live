@@ -9,8 +9,6 @@ type Input = Readonly<{
   navigation: NavigationProp<ParamListBase>;
   onboarding: DeviceOnboardingSession;
   trackAbort: () => void;
-  /** The unseeded setup is finished: leaving from its success screen counts as done. */
-  trackDone: () => void;
   confirmsQuit: boolean;
   unseeded: boolean;
   seedPath: SeedPath | null;
@@ -23,7 +21,6 @@ export function useFunnelLeave({
   navigation,
   onboarding,
   trackAbort,
-  trackDone,
   confirmsQuit,
   unseeded,
   seedPath,
@@ -37,17 +34,15 @@ export function useFunnelLeave({
 
   const leave = useCallback(() => {
     allowLeave.current = true;
-    if (onboarding.state === "done") trackDone();
-    else trackAbort();
+    trackAbort();
     onboarding.reset();
     navigation.goBack();
-  }, [navigation, onboarding, trackAbort, trackDone]);
+  }, [navigation, onboarding, trackAbort]);
 
   const leaveFinishedSetup = useCallback(() => {
     allowLeave.current = true;
-    trackDone();
     resetToPortfolio(navigation);
-  }, [navigation, trackDone]);
+  }, [navigation]);
 
   const leaveFirmwareReconnect = useCallback(() => {
     allowLeave.current = true;
@@ -73,13 +68,12 @@ export function useFunnelLeave({
     // The machine is already final here: QUIT has nowhere to go, and completed did not navigate.
     if (onboarding.state === "done") {
       allowLeave.current = true;
-      trackDone();
       resetToPortfolio(navigation);
       return;
     }
     if (isFirmwareUpdateDelegated(onboarding.state)) closeFirmwareHandover();
     send({ type: "QUIT" });
-  }, [closeFirmwareHandover, navigation, onboarding.state, send, trackDone]);
+  }, [closeFirmwareHandover, navigation, onboarding.state, send]);
 
   if (!confirmsQuit && quitConfirmationOpen) setQuitConfirmationOpen(false);
 

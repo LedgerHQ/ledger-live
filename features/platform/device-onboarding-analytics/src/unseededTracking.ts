@@ -9,9 +9,8 @@ import {
   type OnboardingPage,
   type ScreenTracking,
 } from "./funnelTracking";
-import type { DeviceStartProps } from "./deviceStartProps";
 import { yesNo } from "./internals/yesNo";
-import type { AbortReason, FirmwareUpdateAvailability } from "./seededTracking";
+import type { FirmwareUpdateAvailability } from "./seededTracking";
 
 export type UnseededStatus = Readonly<{
   ledgerSyncEligible: boolean;
@@ -33,12 +32,8 @@ function trackUnseededMilestone(
   track(event, withSource({ ...props, ...statusProps(status) }));
 }
 
-export function trackUnseededStarted(
-  props: FunnelProps,
-  status: UnseededStatus,
-  device: DeviceStartProps = {},
-): void {
-  trackUnseededMilestone("onboarding_started", { ...props, ...device }, status);
+export function trackUnseededStarted(props: FunnelProps, status: UnseededStatus): void {
+  trackUnseededMilestone("onboarding_started", props, status);
 }
 
 export function trackUnseededSetupFinished(props: FunnelProps, status: UnseededStatus): void {
@@ -62,25 +57,6 @@ export function trackUnseededDone(
       ...statusProps(status),
       ledger_sync_done: yesNo(result.ledgerSyncDone),
       firmware_update_done: yesNo(result.firmwareUpdateDone),
-    }),
-  );
-}
-
-export type UnseededAbort = UnseededResult & Readonly<{ exitReason: AbortReason }>;
-
-export function trackUnseededAborted(
-  props: FunnelProps,
-  status: UnseededStatus,
-  abort: UnseededAbort,
-): void {
-  track(
-    "onboarding_aborted",
-    withSource({
-      ...props,
-      ...statusProps(status),
-      ledger_sync_done: yesNo(abort.ledgerSyncDone),
-      firmware_update_done: yesNo(abort.firmwareUpdateDone),
-      exit_reason: abort.exitReason,
     }),
   );
 }

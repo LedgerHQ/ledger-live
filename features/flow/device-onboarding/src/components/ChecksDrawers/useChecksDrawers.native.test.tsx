@@ -83,33 +83,15 @@ describe("useChecksErrorDrawers", () => {
 
     expect(declined.result.current.errorDrawer.tracking).toEqual({
       trackCategory: onboardingPages.genuineCheckRefused,
-      trackProps: { ...funnelProps, reason: "declined" },
+      trackProps: funnelProps,
     });
-    expect(unknown.result.current.errorDrawer.tracking).toEqual({
-      trackCategory: onboardingPages.genuineCheckError,
-      trackProps: { ...funnelProps, reason: "unknown" },
-    });
-    expect(notGenuine.result.current.notGenuineDrawer.tracking).toEqual({
-      trackCategory: onboardingPages.genuineCheckError,
-      trackProps: { ...funnelProps, reason: "notGenuine" },
-    });
-    expect(notGenuine.result.current.errorDrawer.isOpen).toBe(false);
-  });
-
-  it("should tell a failed OS version check from a failed genuine check by its reason", () => {
-    const { FlowWrapper } = setup();
-    const { result } = renderHook(
-      () =>
-        useChecksErrorDrawers(
-          errorInput({ error: { kind: "unknown", fromFirmwareCheck: true }, funnelProps }),
-        ),
-      { wrapper: FlowWrapper },
+    expect(unknown.result.current.errorDrawer.tracking.trackCategory).toBe(
+      onboardingPages.genuineCheckError,
     );
-
-    expect(result.current.errorDrawer.tracking).toEqual({
-      trackCategory: onboardingPages.genuineCheckError,
-      trackProps: { ...funnelProps, reason: "firmware_check_failed" },
-    });
+    expect(notGenuine.result.current.notGenuineDrawer.tracking.trackCategory).toBe(
+      onboardingPages.genuineCheckError,
+    );
+    expect(notGenuine.result.current.errorDrawer.isOpen).toBe(false);
   });
 
   it("should track and forward retry, cancel and skip from the error drawer", () => {

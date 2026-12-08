@@ -72,7 +72,6 @@ describe("toSeededResult", () => {
     expect(toSeededResult(context({}), false)).toEqual({
       deviceType: "stax",
       ledgerSyncEligible: true,
-      device: { onboarded_on_entry: "yes" },
       firmwareUpdateAvailability: "unknown",
       firmwareUpdateStarted: false,
       firmwareUpdateDone: false,
@@ -103,6 +102,23 @@ describe("toSeededResult", () => {
 });
 
 describe("events", () => {
+  it("should send the firmware on entry and the updated one after an OS update", () => {
+    const result = toSeededResult(
+      context({ firmwareVersionOnEntry: "2.6.1", firmwareVersion: "2.8.0" }),
+      true,
+    );
+
+    trackSeededDone(result!);
+
+    expect(track).toHaveBeenCalledWith(
+      "onboarding_done",
+      expect.objectContaining({
+        onboardingDeviceVersion: "2.6.1",
+        updatedDeviceVersion: "2.8.0",
+      }),
+    );
+  });
+
   it("should send a page with the shared properties", () => {
     trackOnboardingPage(onboardingPages.ledgerSync, seededProps(DeviceModelId.STAX));
 
@@ -119,42 +135,6 @@ describe("events", () => {
       source: "Pairing",
       ...shared,
       button: "Skip",
-    });
-  });
-
-  it("should send what the machine knows of the device with the start", () => {
-    trackSeededStarted({
-      deviceType: DeviceModelId.STAX,
-      ledgerSyncEligible: true,
-      device: { onboardingDeviceVersion: "1.4.0", is_onboarded: "yes" },
-    });
-
-    expect(track).toHaveBeenCalledWith("onboarding_started", {
-      source: "Pairing",
-      ...shared,
-      ledger_sync_eligibility: "yes",
-      onboardingDeviceVersion: "1.4.0",
-      is_onboarded: "yes",
-    });
-  });
-
-  it("should send no device properties with the start when the machine knows none", () => {
-    trackSeededStarted({
-      deviceType: DeviceModelId.STAX,
-      ledgerSyncEligible: true,
-      device: {},
-    });
-
-    expect(track).toHaveBeenCalledWith("onboarding_started", {
-      source: "Pairing",
-      ...shared,
-      ledger_sync_eligibility: "yes",
-    });
-  });
-
-  it("should read the device properties from the machine context", () => {
-    expect(toSeededResult(context({ firmwareVersion: "1.4.0" }), false)).toMatchObject({
-      device: { onboardingDeviceVersion: "1.4.0", onboarded_on_entry: "yes" },
     });
   });
 
@@ -190,7 +170,7 @@ describe("events", () => {
   });
 
   it("should send aborted without Ledger Sync", () => {
-    trackSeededAborted(seeded, "userQuit");
+    trackSeededAborted(seeded);
 
     expect(track).toHaveBeenCalledWith("onboarding_aborted", {
       source: "Pairing",
@@ -199,7 +179,6 @@ describe("events", () => {
       firmware_update_availability: "no",
       firmware_update_started: "no",
       firmware_update_done: "no",
-      exit_reason: "userQuit",
     });
   });
 });

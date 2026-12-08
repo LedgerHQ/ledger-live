@@ -13,7 +13,6 @@ import {
 } from "@features/platform-device-onboarding-analytics";
 import type {
   ChecksScreenState,
-  ChecksError,
   GenuineErrorKind,
   OnboardingDevice,
   UpdateStep,
@@ -92,7 +91,7 @@ type OfferedUpdate = { current: string; available: string };
 type ChecksErrorDrawersInput = Readonly<{
   device: OnboardingDevice;
   state: ChecksScreenState | null;
-  error: ChecksError | null;
+  error: { kind: GenuineErrorKind } | null;
   onRetry: () => void;
   onCloseSheet: () => void;
   onErrorCancel: () => void;
@@ -159,26 +158,21 @@ function funnelErrorPage(kind: RecoverableErrorKind) {
     : onboardingPages.genuineCheckError;
 }
 
-/** The error page has one name for a failed genuine check and a failed OS version check: the reason tells them apart. */
 function errorDrawerTracking(
   kind: RecoverableErrorKind,
   funnelProps: FunnelProps | null | undefined,
-  firmwareCheckFailed: boolean,
 ): DrawerTracking {
   if (!funnelProps) {
     return { trackName: kind === "provider" ? providerErrorPage : recoverableErrorPage };
   }
-  return {
-    trackCategory: funnelErrorPage(kind),
-    trackProps: { ...funnelProps, reason: firmwareCheckFailed ? "firmware_check_failed" : kind },
-  };
+  return { trackCategory: funnelErrorPage(kind), trackProps: funnelProps };
 }
 
 function notGenuineDrawerTracking(funnelProps: FunnelProps | null | undefined): DrawerTracking {
   if (!funnelProps) return { trackCategory: "Device not genuine" };
   return {
     trackCategory: onboardingPages.genuineCheckError,
-    trackProps: { ...funnelProps, reason: "notGenuine" },
+    trackProps: funnelProps,
   };
 }
 
@@ -384,11 +378,7 @@ export function useChecksErrorDrawers({
     errorDrawer: {
       isOpen: sheetOpen(recoverableKind !== null, suspendSheets),
       kind: errorDrawerKind,
-      tracking: errorDrawerTracking(
-        errorDrawerKind,
-        funnelProps,
-        error?.fromFirmwareCheck === true,
-      ),
+      tracking: errorDrawerTracking(errorDrawerKind, funnelProps),
       productName,
       onRetry: retry,
       onCancel: cancel,

@@ -5,7 +5,6 @@ import {
   trackOnboardingClick,
   trackOnboardingPage,
   type FunnelProps,
-  type TrackingProps,
 } from "@features/platform-device-onboarding-analytics";
 import { trackUpdateOfferEvent } from "../../logic/updateOfferTracking";
 import {
@@ -26,7 +25,6 @@ export function useSetupViewModel({
   connection = null,
   firmwareDeclined = false,
   funnelProps = null,
-  offerProps = {},
   hasExperimentalHeader = false,
   onOpenExperimentalSettings,
 }: SetupScreenProps): SetupViewProps {
@@ -66,12 +64,7 @@ export function useSetupViewModel({
     suspendSheets,
     updateAfterSetup: stage.kind === "osCheck",
   });
-  useUnsupportedUpdatePage(
-    unsupportedUpdate.isOpen,
-    unsupportedUpdate.isUsbRequired,
-    funnelProps,
-    offerProps,
-  );
+  useUnsupportedUpdatePage(unsupportedUpdate.isOpen, unsupportedUpdate.isUsbRequired, funnelProps);
 
   return {
     infoCard: stage.infoCard,
@@ -84,11 +77,7 @@ export function useSetupViewModel({
       suspendSheets: suspendSheets || connection !== null || unsupportedUpdate.mounted,
       onUpdate: requestUpdate,
       onSkip: () => checks?.onDeclineUpdate(),
-      ...(funnelProps
-        ? {
-            onTrack: event => trackUpdateOfferEvent(event, funnelProps, offerProps),
-          }
-        : {}),
+      ...(funnelProps ? { onTrack: event => trackUpdateOfferEvent(event, funnelProps) } : {}),
     },
     productName,
     suspendSheets,
@@ -131,13 +120,11 @@ function useUnsupportedUpdatePage(
   isOpen: boolean,
   isUsbRequired: boolean,
   funnelProps: FunnelProps | null,
-  offerProps: TrackingProps,
 ) {
   useEffect(() => {
     if (!isOpen || !funnelProps) return;
     trackOnboardingPage(onboardingPages.osUpdateUnsupported, funnelProps, {
-      ...offerProps,
       reason: isUsbRequired ? "usb_required" : "not_eligible",
     });
-  }, [isOpen, isUsbRequired, funnelProps, offerProps]);
+  }, [isOpen, isUsbRequired, funnelProps]);
 }
