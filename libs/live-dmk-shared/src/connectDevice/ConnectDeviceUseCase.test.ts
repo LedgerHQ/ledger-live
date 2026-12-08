@@ -1,12 +1,12 @@
-import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
+import {
+  DeviceModelId as DMKDeviceModelId,
+  type DeviceManagementKit,
+} from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 
-import {
-  connectDeviceUseCase,
-  TargetSessionNotFoundError,
-  type ConnectDeviceUseCaseInput,
-} from "./connectDeviceUseCase";
+import { connectDeviceUseCase, type ConnectDeviceUseCaseInput } from "./connectDeviceUseCase";
 import { ConnectDeviceUIStateTypes, type ConnectDeviceUIState, type KnownDevice } from "./types";
+import { TargetSessionModelNotAcceptedError, TargetSessionNotFoundError } from "../errors";
 import { BaseConnectionErrorTypes } from "../deviceConnectivity/types";
 import { createFakeDeviceDiscoveryService } from "../deviceConnectivity/discoveryService/__test-utils__/createFakeDeviceDiscoveryService";
 
@@ -205,8 +205,9 @@ describe("connectDeviceUseCase", () => {
     subscription.unsubscribe();
   });
   describe("targetSessionId", () => {
-    const connectedDevice = (sessionId: string) => ({
+    const connectedDevice = (sessionId: string, modelId = DMKDeviceModelId.NANO_X) => ({
       sessionId,
+      modelId,
       id: `device-${sessionId}`,
       transport: "RN_BLE",
     });
@@ -264,6 +265,69 @@ describe("connectDeviceUseCase", () => {
       ]);
       expect(input.onConnected).not.toHaveBeenCalled();
       expect(deviceDiscoveryService.start).not.toHaveBeenCalled();
+
+      subscription.unsubscribe();
+    });
+
+    it("should complete the observable when the target session is not connected", () => {
+      // Arrange
+      const { input } = setupTest();
+      (input.dmk.listConnectedDevices as jest.Mock).mockReturnValue([connectedDevice("other")]);
+      const onComplete = jest.fn();
+
+      // Act
+      connectDeviceUseCase({ ...input, targetSessionId: "target" }).subscribe({
+        complete: onComplete,
+      });
+
+      // Assert
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it("should reject a target session whose model is not accepted, without discovery", () => {
+      // Arrange
+      const { deviceDiscoveryService, input } = setupTest({
+        acceptedDeviceModelIds: [DeviceModelId.nanoX],
+      });
+      (input.dmk.listConnectedDevices as jest.Mock).mockReturnValue([
+        connectedDevice("target", DMKDeviceModelId.NANO_S),
+      ]);
+      const states: Array<ConnectDeviceUIState> = [];
+      const onComplete = jest.fn();
+
+      // Act
+      connectDeviceUseCase({ ...input, targetSessionId: "target" }).subscribe({
+        next: state => states.push(state),
+        complete: onComplete,
+      });
+
+      // Assert
+      expect(states).toEqual([
+        {
+          type: ConnectDeviceUIStateTypes.UnknownError,
+          error: expect.any(TargetSessionModelNotAcceptedError),
+        },
+      ]);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(input.onConnected).not.toHaveBeenCalled();
+      expect(deviceDiscoveryService.start).not.toHaveBeenCalled();
+    });
+
+    it("should connect a target session whose model is accepted", () => {
+      // Arrange
+      const { input } = setupTest({ acceptedDeviceModelIds: [DeviceModelId.nanoX] });
+      const dmk = input.dmk as unknown as { getConnectedDevice: jest.Mock };
+      (input.dmk.listConnectedDevices as jest.Mock).mockReturnValue([connectedDevice("target")]);
+      dmk.getConnectedDevice = jest.fn(() => ({ id: "device-target", name: "Nano", type: "USB" }));
+      const states: Array<ConnectDeviceUIState> = [];
+
+      // Act
+      const subscription = connectDeviceUseCase({ ...input, targetSessionId: "target" }).subscribe(
+        state => states.push(state),
+      );
+
+      // Assert
+      expect(states).toEqual([{ type: ConnectDeviceUIStateTypes.Connected }]);
 
       subscription.unsubscribe();
     });

@@ -4,6 +4,8 @@ import type { DeviceModelId } from "@ledgerhq/types-devices";
 import { Observable, of } from "rxjs";
 import { catchError } from "rxjs/operators";
 
+import { dmkToLedgerDeviceIdMap } from "../config/dmkToLedgerDeviceIdMap";
+import { TargetSessionModelNotAcceptedError, TargetSessionNotFoundError } from "../errors";
 import { DefaultConnectDeviceStateMachine } from "./ConnectDeviceStateMachine";
 import {
   ConnectDeviceUIStateTypes,
@@ -22,13 +24,6 @@ import {
 } from "../deviceConnectivity/types";
 
 const LOG_TYPE = "connectDeviceUseCase";
-
-export class TargetSessionNotFoundError extends Error {
-  constructor(readonly targetSessionId: string) {
-    super(`The target device session ${targetSessionId} is no longer connected`);
-    this.name = "TargetSessionNotFoundError";
-  }
-}
 
 export type ConnectDeviceUseCaseInput<
   TDiscoveryError extends BaseDiscoveryError = BaseDiscoveryError,
@@ -58,14 +53,25 @@ export function connectDeviceUseCase<
     const connectedDevices = input.dmk.listConnectedDevices();
     const { targetSessionId } = input;
     if (targetSessionId !== undefined) {
-      const isTargetConnected = connectedDevices.some(
-        device => device.sessionId === targetSessionId,
-      );
-      if (!isTargetConnected) {
+      const targetDevice = connectedDevices.find(device => device.sessionId === targetSessionId);
+      if (!targetDevice) {
         observer.next({
           type: ConnectDeviceUIStateTypes.UnknownError,
           error: new TargetSessionNotFoundError(targetSessionId),
         });
+        observer.complete();
+        return undefined;
+      }
+      const acceptedModelIds = input.acceptedDeviceModelIds ?? [];
+      const isModelAccepted =
+        acceptedModelIds.length === 0 ||
+        acceptedModelIds.includes(dmkToLedgerDeviceIdMap[targetDevice.modelId]);
+      if (!isModelAccepted) {
+        observer.next({
+          type: ConnectDeviceUIStateTypes.UnknownError,
+          error: new TargetSessionModelNotAcceptedError(targetSessionId),
+        });
+        observer.complete();
         return undefined;
       }
     }

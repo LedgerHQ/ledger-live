@@ -36,9 +36,9 @@ export type {
 } from "./connectDevice/types";
 export {
   connectDeviceUseCase,
-  TargetSessionNotFoundError,
   type ConnectDeviceUseCaseInput,
 } from "./connectDevice/connectDeviceUseCase";
+export { TargetSessionModelNotAcceptedError, TargetSessionNotFoundError } from "./errors";
 export { ConnectNewDeviceUIStateTypes } from "./connectNewDevice/types";
 export type {
   ConnectNewDeviceFilterListedDevices,

@@ -11,6 +11,7 @@ type LedgerSyncIntentRunProps<Input, Result> = Readonly<{
   /** Builds the intent of the run, once, when the run mounts. */
   createRunIntent: () => Intent<LedgerSyncJobState, Input, undefined, Result>;
   onUserCancel: () => void;
+  /** Read once, when the run mounts: a later change does not rebind the run. */
   deviceConnectionParams?: DeviceConnectionParams;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
 }>;
@@ -23,11 +24,12 @@ export function LedgerSyncIntentRun<Input, Result>({
   onExecutorStateChanged,
 }: LedgerSyncIntentRunProps<Input, Result>) {
   const [intent] = useState(createRunIntent);
+  const [runConnectionParams] = useState(deviceConnectionParams);
   return (
     <LedgerSyncDeviceIntentExecutorLWD
       intent={intent}
       onUserCancel={onUserCancel}
-      deviceConnectionParams={deviceConnectionParams}
+      deviceConnectionParams={runConnectionParams}
       onExecutorStateChanged={onExecutorStateChanged}
     />
   );
