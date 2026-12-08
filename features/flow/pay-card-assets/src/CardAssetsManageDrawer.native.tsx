@@ -42,6 +42,7 @@ function AssetRow({
   onMoveDown,
   onDrag,
 }: AssetRowProps) {
+  const { t } = useTranslation();
   const backgroundColor = isDragging ? "surfacePressed" : "surface";
 
   return (
@@ -70,8 +71,8 @@ function AssetRow({
                       accessibilityRole="button"
                       accessibilityLabel={reorderLabel}
                       accessibilityActions={[
-                        { name: "decrement", label: "Move up" },
-                        { name: "increment", label: "Move down" },
+                        { name: "decrement", label: t("payTab.card.assets.manageDialog.moveUp") },
+                        { name: "increment", label: t("payTab.card.assets.manageDialog.moveDown") },
                       ]}
                       onAccessibilityAction={event => {
                         if (event.nativeEvent.actionName === "decrement") onMoveUp();

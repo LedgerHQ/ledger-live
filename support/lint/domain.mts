@@ -1,10 +1,10 @@
 import { defineConfig } from "oxlint";
 import base from "./base.mts";
-import { I18N_JS_PLUGINS, I18N_OVERRIDES, I18N_RULES } from "./i18n.mts";
+import { LAYER_I18N_JS_PLUGINS, LAYER_I18N_OVERRIDES, LAYER_I18N_RULES } from "./i18n.mts";
 
 export default defineConfig({
   extends: [base],
-  jsPlugins: I18N_JS_PLUGINS,
-  rules: I18N_RULES,
-  overrides: I18N_OVERRIDES,
+  jsPlugins: LAYER_I18N_JS_PLUGINS,
+  rules: LAYER_I18N_RULES,
+  overrides: LAYER_I18N_OVERRIDES,
 });

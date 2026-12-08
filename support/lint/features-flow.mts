@@ -1,7 +1,7 @@
 import lumen from "@ledgerhq/lumen-lint-plugin/oxlint";
 import { defineConfig } from "oxlint";
 import base from "./base.mts";
-import { I18N_JS_PLUGINS, I18N_OVERRIDES, I18N_RULES } from "./i18n.mts";
+import { LAYER_I18N_JS_PLUGINS, LAYER_I18N_OVERRIDES, LAYER_I18N_RULES } from "./i18n.mts";
 import { lumenWebLint } from "./lumen.mts";
 import {
   ACCOUNT_DESCRIPTOR,
@@ -55,7 +55,7 @@ const lumenWeb = lumenWebLint({
 
 export default defineConfig({
   extends: [base],
-  jsPlugins: I18N_JS_PLUGINS,
+  jsPlugins: LAYER_I18N_JS_PLUGINS,
   // The style package owns both the Tailwind entry point and the `tailwindcss` dependency.
   settings: lumenWeb.settings,
   rules: {
@@ -84,10 +84,15 @@ export default defineConfig({
     "jest/valid-expect": "error",
     "suffix-imports/no-platform-suffix": "error",
     "redux-slices/selectors-in-slice": "error",
-    ...I18N_RULES,
+    ...LAYER_I18N_RULES,
   },
   overrides: [
-    ...I18N_OVERRIDES,
+    ...LAYER_I18N_OVERRIDES,
+    {
+      // A placeholder no app consumes yet, so no catalog can hold its keys. Translate it when one does.
+      files: ["market-banner/**"],
+      rules: { "ledger-i18n/no-literal-wording": "off" },
+    },
     {
       files: FATAL_REACT_COMPILER.map(pkg => `${pkg}/**`),
       rules: {

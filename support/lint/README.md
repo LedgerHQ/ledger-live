@@ -28,11 +28,11 @@ rule that several packages of a layer need belongs in that layer's preset.
 | Preset | Layer | Differs from `base` |
 | --- | --- | --- |
 | `base` | none | The baseline the other presets extend; slice-selectors rule on, with waivers |
-| `domain` | `domain/` | `base`, with `i18next/no-literal-string` on |
+| `domain` | `domain/` | `base`, with `i18next/no-literal-string` and `ledger-i18n/no-literal-wording` on |
 | `devtools` | `devtools/` | Automatic JSX runtime, console allowed, platform-suffix rule on, `jsx-a11y/aria-role` off in native files |
-| `features-flow` | `features/flow/` | `any` and test-structure rules are errors; lodash, `expo-clipboard`, `navigator.clipboard` and live-common `lib/` restricted; React Compiler rules fatal in the packages that had them fatal; platform-suffix rule on; slice-selectors rule on, with waivers; `i18next/no-literal-string` on; Lumen's `recommended` lint preset (`@ledgerhq/lumen-lint-plugin`) on `*.web.{ts,tsx}` |
-| `features-platform` | `features/platform/` | Platform-suffix rule on; slice-selectors rule on, with waivers; `i18next/no-literal-string` on |
-| `shared` | `shared/` | Platform-suffix rule on; slice-selectors rule on, with waivers; `i18next/no-literal-string` on |
+| `features-flow` | `features/flow/` | `any` and test-structure rules are errors; lodash, `expo-clipboard`, `navigator.clipboard` and live-common `lib/` restricted; React Compiler rules fatal in the packages that had them fatal; platform-suffix rule on; slice-selectors rule on, with waivers; `i18next/no-literal-string` and `ledger-i18n/no-literal-wording` on; Lumen's `recommended` lint preset (`@ledgerhq/lumen-lint-plugin`) on `*.web.{ts,tsx}` |
+| `features-platform` | `features/platform/` | Platform-suffix rule on; slice-selectors rule on, with waivers; `i18next/no-literal-string` and `ledger-i18n/no-literal-wording` on |
+| `shared` | `shared/` | Platform-suffix rule on; slice-selectors rule on, with waivers; `i18next/no-literal-string` and `ledger-i18n/no-literal-wording` on |
 | `support` | `support/` | Console allowed |
 | `tools` | `tools/` | Node only, console allowed, `build/` ignored |
 | `libs` | `libs/` | Correctness rules as warnings, suspicious off |
@@ -56,7 +56,7 @@ which the presets and the `.mts` configs import and which writes the JSON fragme
 `jsPlugins`; a config that does not extend a preset,
 such as an app config, imports it by package name, as it imports `@support/lint/restricted-imports`.
 It also exports `COIN_FAMILIES_PLUGIN` and `LEGACY_UI_PLUGIN`, which the apps reach through
-`coinFamiliesLint` and `legacyUiLint`, and `I18N_PLUGIN`, which the layer presets reach through `i18n.mts`.
+`coinFamiliesLint` and `legacyUiLint`, and `I18N_PLUGIN` and `LEDGER_I18N_PLUGIN`, which the layer presets reach through `i18n.mts`.
 
 `lumen.mts` (`@support/lint/lumen`) exports `lumenWebLint`, the one place that builds Lumen's web lint:
 the `recommended` preset of `@ledgerhq/lumen-lint-plugin` with `dark` allowed as a class. It takes the
@@ -164,11 +164,25 @@ its layer.
 
 [`src/i18n.js`](src/i18n.js) runs the `no-literal-string` rule of `eslint-plugin-i18next` as an oxlint JS plugin, so English wording in JSX text fails `lint` in `domain/`, `features/` and `shared/` instead of needing a separate ESLint run. The plugin adapts the ESLint context the rule expects (`parserServices`, `getAncestors()`, `getSourceCode()`), which oxlint does not provide. The rule only uses `parserServices` for Vue templates and `getAncestors()` synchronously inside the handler of the node being visited, so the shim changes none of its checks.
 
-[`i18n.mts`](i18n.mts) holds the options and the files where the rule is off: `*.test.*`, `*.spec.*`, `__tests__/`, `__integrations__/`, `__mocks__/`, `testing/`, `*.mock.*`, `*.stories.*`, `Debug/`, `features/flow/settings-debug` and `features/flow/device-mock-server`. The `domain`, `features-flow`, `features-platform` and `shared` presets spread it; `devtools` does not. Mobile runs the same options through `apps/ledger-live-mobile/oxlint.i18n.config.mts`, with its own list of excluded files, as its `lint:i18n` target.
+[`i18n.mts`](i18n.mts) holds the options and the files where the rule is off: `*.test.*`, `*.spec.*`, `__tests__/`, `__integrations__/`, `__mocks__/`, `testing/`, `*.mock.*`, `*.stories.*`, `debug/`, `fixtures`, `jest/`, `features/flow/settings-debug` and `features/flow/device-mock-server`. The `domain`, `features-flow`, `features-platform` and `shared` presets spread it; `devtools` does not. Mobile runs the same options through `apps/ledger-live-mobile/oxlint.i18n.config.mts`, with its own list of excluded files, as its `lint:i18n` target.
 
-The rule reads JSX text only (the `jsx-text-only` mode), so a string in a `{"..."}` expression or an attribute is not reported. Put wording in `t()` with a key the feature owns, as the [`i18n-keys`](../../.agents/skills/i18n-keys/SKILL.md) skill says.
+The rule reads JSX text only (the `jsx-text-only` mode), so a string in a `{"..."}` expression or an attribute is not reported: `ledger-i18n/no-literal-wording` below covers those. Put wording in `t()` with a key the feature owns, as the [`i18n-keys`](../../.agents/skills/i18n-keys/SKILL.md) skill says.
 
-There is no inline escape: Mobile always ran the rule with `noInlineConfig`. [`src/check-i18n-disables.js`](src/check-i18n-disables.js), run by `pnpm lint:i18n-disables` and part of `pnpm lint:arch`, fails on an `oxlint-disable` or `eslint-disable` comment that names an `i18next/` rule, or that names no rule and so disables them all, in `features/`, `domain/`, `shared/` and `apps/ledger-live-mobile/src`.
+There is no inline escape: Mobile always ran the rule with `noInlineConfig`. [`src/check-i18n-disables.js`](src/check-i18n-disables.js), run by `pnpm lint:i18n-disables` and part of `pnpm lint:arch`, fails on an `oxlint-disable` or `eslint-disable` comment that names an `i18next/` rule, or a `ledger-i18n/` rule, or that names no rule and so disables them all, in `features/`, `domain/`, `shared/` and `apps/ledger-live-mobile/src`.
+
+### `ledger-i18n/no-literal-wording`
+
+[`src/ledger-i18n.js`](src/ledger-i18n.js) reports hard-coded wording that `i18next/no-literal-string` does not read: a view model that returns `title: "Approve on your device"` ships English to every locale. Its words exclusion is the one of `i18next/no-literal-string`, from [`i18n.mts`](i18n.mts), and it is on and off in the same files. It reports a string literal, or a template literal without substitution, that contains a letter when it is:
+
+- the value of a property of an object literal or a class, or of a JSX attribute, named like UI text: `title`, `subtitle`, `label`, `description`, `placeholder`, `heading`, `body`, `text`, `alt`, `accessibilityLabel`, `accessibilityHint`, `aria-label`, `aria-description`, `cta` and `cta*`, and any name ending in `Label`, `Title`, `Description`, `Text` or `Placeholder`;
+- a JSX expression child, `{"..."}` or ``{`...`}``;
+- a module-level `const` of such a literal that is the value of one of those properties or attributes: `const APPROVE_TITLE = "Approve on your device"` and `title: APPROVE_TITLE` is reported at `APPROVE_TITLE`. A `const` inside a function is not followed, and a shadowing name is not told apart.
+
+A literal is read through a type assertion (`"Pay" as const`), the branches of a conditional and the operands of `||`, `??` and `&&`. A concatenation is not followed.
+
+It does not report a name ending in `Key` (`titleKey`), `testID`, `className`, `id` or `name`; `errorLabel`, which names a signature in an error message; the `label` of a device intent definition, an object that declares `requiresConnectedDevice` or spreads a `create...IntentDefinition()` call, which only the logs read; a word, not a sentence, that holds `.`, `-`, `_`, `:`, `/` or a camelCase hump, which is a translation key or an id (`payTab.login.title`, `verify-address`); and a template literal with a substitution.
+
+`features/flow/market-banner` is waived in the `features-flow` preset: it is a placeholder no app consumes, so no catalog can hold its keys. Fix wording with a key owned by the feature, as the [`i18n-keys`](../../.agents/skills/i18n-keys/SKILL.md) skill says. Mobile's `lint:i18n` does not run this rule.
 
 ### `redux-slices/selectors-in-slice`
 

@@ -23,3 +23,6 @@ export const LEGACY_UI_PLUGIN = fileURLToPath(new URL("./src/legacy-ui.mts", imp
 
 /** Absolute path of the `i18next` oxlint JS plugin, which runs the `no-literal-string` rule of `eslint-plugin-i18next`. */
 export const I18N_PLUGIN = fileURLToPath(new URL("./src/i18n.js", import.meta.url));
+
+/** Absolute path of the `ledger-i18n` oxlint JS plugin, which reports wording outside JSX text. */
+export const LEDGER_I18N_PLUGIN = fileURLToPath(new URL("./src/ledger-i18n.js", import.meta.url));
