@@ -260,13 +260,13 @@ jobs:
         id: hashes
         env:
           ENVFILE: ${{ inputs.production_firebase == true && '.env.e2e.prerelease' || '.env.e2e' }}
-        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-hashes@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-hashes@feature/QAA-1883_test
         with:
           bundle_target: e2e-v2:bundle
 
       - name: Plan the E2E run
         id: plan
-        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-plan@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/mobile-e2e-plan@feature/QAA-1883_test
         with:
           test_directory: e2e/mobile-v2
           avd_cores: ${{ inputs.avd_cores }}
@@ -330,7 +330,7 @@ jobs:
     name: "Android Build"
     needs: [determine-builds]
     if: ${{ !cancelled() && !failure() && inputs.tests_type != 'iOS Only' }}
-    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-v2-build-android-reusable.yml@develop
+    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-v2-build-android-reusable.yml@feature/QAA-1883_test
     permissions:
       id-token: write
       contents: read
@@ -358,7 +358,7 @@ jobs:
     name: "iOS Build"
     needs: [determine-builds]
     if: ${{ !cancelled() && !failure() && inputs.tests_type != 'Android Only' }}
-    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-v2-build-ios-reusable.yml@develop
+    uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-v2-build-ios-reusable.yml@feature/QAA-1883_test
     permissions:
       id-token: write
       contents: read
@@ -391,7 +391,7 @@ jobs:
     runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
     steps:
       - name: Setup Android AVDs
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@feature/QAA-1883_test
         with:
           avd_cores: ${{ inputs.avd_cores }}
           r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -484,7 +484,7 @@ jobs:
         run: pnpm i --filter="ledger-live-mobile-e2e-tests-v2..." --frozen-lockfile --unsafe-perm --ignore-scripts
 
       - name: Load AVD configuration
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@feature/QAA-1883_test
         with:
           config_only: "true"
           avd_cores: ${{ inputs.avd_cores }}
