@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { Button, Switch } from "@ledgerhq/lumen-ui-react";
 
 import { ConnectNewDevice } from "LLD/components/ConnectNewDevice";
@@ -16,6 +16,8 @@ export function ConnectNewDeviceToolView({
   onClose,
   onDeviceNotFound,
 }: Readonly<ConnectNewDeviceToolViewModel>) {
+  const mockServerLabelId = useId();
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-16 px-4">
       <p className="body-2 text-muted">
@@ -24,8 +26,11 @@ export function ConnectNewDeviceToolView({
       </p>
 
       <section className="flex w-full items-center justify-between gap-16 rounded-lg bg-surface p-16">
-        <span className="body-1-semi-bold text-base">Mock server (reloads the app)</span>
+        <span id={mockServerLabelId} className="body-1-semi-bold text-base">
+          Mock server (reloads the app)
+        </span>
         <Switch
+          aria-labelledby={mockServerLabelId}
           selected={isMockServerEnabled}
           onChange={setMockServerEnabled}
           data-testid="connect-new-device-tool-mock-server"
@@ -44,7 +49,7 @@ export function ConnectNewDeviceToolView({
       </div>
 
       {runId === null ? null : (
-        <div className="h-560 w-full overflow-hidden rounded-lg">
+        <div className="h-560 w-full overflow-y-auto rounded-lg">
           <ConnectNewDevice
             key={runId}
             onConnected={onConnected}
