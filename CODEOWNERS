@@ -811,7 +811,6 @@ features/platform/observability-redaction/            @ledgerhq/platform
 /domain/entity/account-descriptor/                       @ledgerhq/platform
 /domain/entity/account-name/                             @ledgerhq/platform
 /domain/entity/account-receive/                          @ledgerhq/platform
-/domain/entity/account-status/                           @ledgerhq/platform
 /domain/entity/account-existence/                        @ledgerhq/platform
 /domain/entity/account-gate/                             @ledgerhq/platform
 /domain/entity/client-identity/                          @ledgerhq/platform

@@ -91,11 +91,11 @@ export function discoverModes(
           if (next !== undefined && !gapRule.stopsIfEmpty(keyHasMoreAccounts)) {
             prefetched = deriveAt(next);
           }
-          const status = await host.readStatus(descriptor, modeController.signal);
+          const existence = await host.readExistence(descriptor, modeController.signal);
           if (signal.aborted) return;
           first = false;
-          const { emit, stop } = gapRule.settle(status.used, keyHasMoreAccounts);
-          if (emit) subscriber.next({ candidate, descriptor, status });
+          const { emit, stop } = gapRule.settle(existence.used, keyHasMoreAccounts);
+          if (emit) subscriber.next({ candidate, descriptor, existence });
           // A subscriber can unsubscribe while handling an account.
           if (stop || signal.aborted) return;
         }

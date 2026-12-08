@@ -28,7 +28,8 @@ The Wallet API exposes accounts to live apps, so it moves to the entities as wel
 | `balanceHistoryCache` | `balanceHistory` | merged |
 | name, order | `account-name`, the `accounts` slice | merged |
 | `Account#id` aliasing (routes, logs) | `AccountUUID` (`account-alias` is legacy-only while UI still uses `Account#id`) | merged |
-| `used` | `accountStatus`: `used` (ever used), `gate`; token activation in `assetStatus`; discovery reads `used` | entity merged |
+| `used` | `accountExistence`: `used` (ever used); discovery reads it | entity merged |
+| onboarding (`isOnboarded`), token activation | `accountGate`, `assetGate` | entity merged |
 | `freshAddress`, `freshAddressPath` | `receive` | discovery |
 | `pendingOperations`, `sequence` | `send` capability, pending rows in `operations` | discovery |
 | `stakingResources`, staking parts of family resources | a staking kind, validators in a network entity | to explore |
