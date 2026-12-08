@@ -227,6 +227,7 @@
     "@ledgerhq/coin-module-framework": "catalog:",
     "@ledgerhq/coin-multiversx": "workspace:^",
     "@ledgerhq/coin-stacks": "workspace:^",
+    "@ledgerhq/coin-zcash": "workspace:^",
     "@ledgerhq/context-module": "catalog:",
     "@ledgerhq/crypto-icons": "catalog:",
     "@ledgerhq/device-core": "workspace:^",
