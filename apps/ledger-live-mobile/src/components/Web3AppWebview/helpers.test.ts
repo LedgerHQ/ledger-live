@@ -950,3 +950,40 @@ describe("useUiHook - transaction.broadcast", () => {
     expect(onTransactionBroadcast).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useUiHook - device.transport and device.select", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it.each(["device.transport", "device.select"] as const)(
+    "%s navigates to DeviceConnect forwarding allowManager",
+    handlerName => {
+      const onSuccess = jest.fn();
+      const onCancel = jest.fn();
+      const { result } = renderHook(() =>
+        useUiHook({
+          manifest: mockManifest,
+          requestDeviceIntentSign: jest.fn(),
+          requestDeviceIntentSignMessage: jest.fn(),
+          requestDeviceIntentSignRaw: jest.fn(),
+        }),
+      );
+
+      result.current[handlerName]!({
+        appName: "Ethereum",
+        allowManager: true,
+        onSuccess,
+        onCancel,
+      });
+
+      expect(mockNavigate).toHaveBeenCalledWith(ScreenName.DeviceConnect, {
+        appName: "Ethereum",
+        allowManager: true,
+        allowNonOnboardedDevice: true,
+        onSuccess,
+        onClose: onCancel,
+      });
+    },
+  );
+});

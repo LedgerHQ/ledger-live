@@ -177,6 +177,34 @@ describe("WalletAPIWebview UI hooks", () => {
       expect(app.show).not.toHaveBeenCalled();
     },
   );
+
+  it.each(["device.transport", "device.select"] as const)(
+    "%s should forward allowManager to MODAL_CONNECT_DEVICE",
+    name => {
+      mockDispatch.mockClear();
+      const onSuccess = jest.fn();
+      const onCancel = jest.fn();
+      const handler = mockUiHook[name] as Handler;
+
+      handler({ appName: "Ethereum", allowManager: true, onSuccess, onCancel });
+
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "MODAL_OPEN",
+          payload: expect.objectContaining({
+            name: "MODAL_CONNECT_DEVICE",
+            data: expect.objectContaining({
+              appName: "Ethereum",
+              allowManager: true,
+              allowNonOnboardedDevice: true,
+              onResult: onSuccess,
+              onCancel,
+            }),
+          }),
+        }),
+      );
+    },
+  );
 });
 
 describe("WalletAPIWebview bridge messages", () => {
