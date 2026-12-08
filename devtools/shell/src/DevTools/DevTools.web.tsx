@@ -31,7 +31,7 @@ function DevToolsView({
       {activeTool && (
         <ToolHeader tool={activeTool} onBack={toolBack.onBack} backLabel={toolBack.label} />
       )}
-      {!activeTool && !hidesHeader && <DevToolsHeader onBack={onClose} toolCount={toolCount} />}
+      {!activeTool && !hidesHeader && <DevToolsHeader onBack={onClose} />}
 
       <section
         data-testid="devtools-content"
@@ -43,6 +43,7 @@ function DevToolsView({
           <>
             <ToolFilters
               tabs={tabs}
+              toolCount={toolCount}
               selectedTab={selectedTab}
               onSelectTab={onSelectTab}
               layout={layout}

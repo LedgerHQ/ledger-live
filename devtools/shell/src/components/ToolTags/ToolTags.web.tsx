@@ -5,15 +5,24 @@ import type { ToolKind } from "@devtools/registry";
 
 type TagAppearance = NonNullable<ComponentProps<typeof Tag>["appearance"]>;
 
-/** One color per layer of the package the tool inspects, from the product down to tooling. */
+/** Muted appearances only, one per family: product, entity, API, then infrastructure kinds. */
 export const KIND_TAG_APPEARANCE: Record<ToolKind, TagAppearance> = {
-  feature: "accent",
-  entity: "accent-subtle",
-  api: "accent-subtle",
-  shared: "base",
-  lib: "base",
+  feature: "accent-subtle",
+  flow: "accent-subtle",
+  entity: "success",
+  api: "base",
+  shared: "gray",
+  lib: "gray",
   tool: "gray",
 };
+
+type KindTagProps = Readonly<{
+  kind: ToolKind;
+}>;
+
+export function KindTag({ kind }: KindTagProps) {
+  return <Tag label={kind} size="sm" appearance={KIND_TAG_APPEARANCE[kind]} />;
+}
 
 type ToolTagsProps = Readonly<{
   kind?: ToolKind;
@@ -24,7 +33,7 @@ export function ToolTags({ kind, className }: ToolTagsProps) {
   if (!kind) return null;
   return (
     <div className={cn("flex items-center gap-8", className)}>
-      <Tag label={kind} size="sm" appearance={KIND_TAG_APPEARANCE[kind]} />
+      <KindTag kind={kind} />
     </div>
   );
 }
