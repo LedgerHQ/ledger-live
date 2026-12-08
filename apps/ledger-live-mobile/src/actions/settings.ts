@@ -21,7 +21,6 @@ import {
   SettingsSetHasOrderedNanoPayload,
   SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
-  SettingsSetNotificationsPayload,
   SettingsSetOsThemePayload,
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
@@ -203,9 +202,7 @@ export const setIsReborn = createAction<SettingsSetIsRebornPayload>(
 export const setOnboardingType = createAction<SettingsSetOnboardingTypePayload>(
   SettingsActionTypes.SET_ONBOARDING_TYPE,
 );
-export const setNotifications = createAction<SettingsSetNotificationsPayload>(
-  SettingsActionTypes.SET_NOTIFICATIONS,
-);
+export { setNotifications } from "@domain/entity-settings-notifications";
 
 export const setCloseWithdrawBanner = createAction<SettingsSetClosedWithdrawBannerPayload>(
   SettingsActionTypes.SET_CLOSED_WITHDRAW_BANNER,

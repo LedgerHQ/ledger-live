@@ -1,5 +1,11 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import {
+  SETTINGS_NOTIFICATIONS_SAVED_KEY,
+  setNotifications,
+  settingsNotificationsFromSaved,
+  settingsNotificationsToSaved,
+} from "@domain/entity-settings-notifications";
+import {
   restoreSettingsSecurity,
   settingsSecurityFromSaved,
   settingsSecuritySavedKeys,
@@ -43,7 +49,17 @@ const securitySection = savedSettingsSection({
   restore: saved => restoreSettingsSecurity(settingsSecurityFromSaved(saved)),
 });
 
-export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [securitySection];
+const notificationsSection = savedSettingsSection({
+  keys: [SETTINGS_NOTIFICATIONS_SAVED_KEY],
+  selectSlice: state => state.settingsNotifications,
+  toSaved: settingsNotificationsToSaved,
+  restore: saved => setNotifications(settingsNotificationsFromSaved(saved)),
+});
+
+export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
+  securitySection,
+  notificationsSection,
+];
 
 /** Gives each section the values of a state tree, for the tools that override the whole state. */
 export function restoreSectionsFromState(
