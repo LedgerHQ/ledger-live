@@ -28,12 +28,12 @@ export function trustchainLifecycle({
   return {
     onTrustchainRotation: async (trustchainSdk, oldTrustchain, memberCredentials) => {
       const oldAuth = v1CloudSyncAuth(trustchainSdk, oldTrustchain, memberCredentials);
-      const oldJwt = await oldAuth.withAuth(jwt => Promise.resolve(jwt), "refresh");
+      const oldJwt = await oldAuth(jwt => Promise.resolve(jwt), "refresh");
       return async newTrustchain => {
         const api = getCloudSyncApi(cloudSyncApiBaseUrl);
         await api.deleteData(oldJwt, liveSlug, v1CloudSyncKey(trustchainSdk, oldTrustchain));
         const newAuth = v1CloudSyncAuth(trustchainSdk, newTrustchain, memberCredentials);
-        const newJwt = await newAuth.withAuth(jwt => Promise.resolve(jwt), "refresh");
+        const newJwt = await newAuth(jwt => Promise.resolve(jwt), "refresh");
         const { version, data } = getCurrentWSState();
         if (!data) return;
         const newKey = v1CloudSyncKey(trustchainSdk, newTrustchain);

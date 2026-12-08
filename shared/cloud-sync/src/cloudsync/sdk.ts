@@ -63,9 +63,7 @@ export class CloudSyncSDK<
     assertPayloadObject(data, "push");
     const base64 = await makeCipher<Data>(key).encrypt(data);
     const version = (this.getCurrentVersion() || 0) + 1;
-    const response = await auth.withAuth(jwt =>
-      this.api.uploadData(jwt, this.slug, version, base64, key),
-    );
+    const response = await auth(jwt => this.api.uploadData(jwt, this.slug, version, base64, key));
     switch (response.status) {
       case "updated":
         await this.saveNewUpdate({ type: "pushed-data", version, data });
@@ -76,7 +74,7 @@ export class CloudSyncSDK<
   }
 
   async pull(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void> {
-    const response = await auth.withAuth(jwt =>
+    const response = await auth(jwt =>
       this.api.fetchData(jwt, this.slug, this.getCurrentVersion(), key),
     );
     switch (response.status) {
@@ -101,12 +99,12 @@ export class CloudSyncSDK<
   }
 
   async destroy(key: CloudSyncKey, auth: CloudSyncAuth): Promise<void> {
-    await auth.withAuth(jwt => this.api.deleteData(jwt, this.slug, key));
+    await auth(jwt => this.api.deleteData(jwt, this.slug, key));
     await this.saveNewUpdate({ type: "deleted-data" });
   }
 
   listenNotifications(_key: CloudSyncKey, auth: CloudSyncAuth): Observable<number> {
-    const getFreshJwt = (): Promise<JWT> => auth.withAuth(jwt => Promise.resolve(jwt), "refresh");
+    const getFreshJwt = (): Promise<JWT> => auth(jwt => Promise.resolve(jwt), "refresh");
     return this.api.listenNotifications(getFreshJwt, this.slug);
   }
 

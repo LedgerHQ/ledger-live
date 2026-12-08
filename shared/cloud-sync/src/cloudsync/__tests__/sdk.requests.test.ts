@@ -154,9 +154,7 @@ function makeSdk() {
 }
 
 function makeAuth(): CloudSyncAuth {
-  return {
-    withAuth: (job, policy) => job({ accessToken: `token-${policy ?? "default"}` }),
-  };
+  return (job, policy) => job({ accessToken: `token-${policy ?? "default"}` });
 }
 
 function makeRenewingAuth(tokens: readonly string[]): CloudSyncAuth {
@@ -164,14 +162,15 @@ function makeRenewingAuth(tokens: readonly string[]): CloudSyncAuth {
   function issue(): JWT {
     return { accessToken: tokens[Math.min(next++, tokens.length - 1)] };
   }
-  return {
-    async withAuth<T>(job: (jwt: JWT) => Promise<T>, _policy?: AuthCachePolicy): Promise<T> {
-      try {
-        return await job(issue());
-      } catch (error) {
-        if (!(error instanceof CloudSyncHttpError) || error.status !== 401) throw error;
-        return job(issue());
-      }
-    },
+  return async function renewingAuth<T>(
+    job: (jwt: JWT) => Promise<T>,
+    _policy?: AuthCachePolicy,
+  ): Promise<T> {
+    try {
+      return await job(issue());
+    } catch (error) {
+      if (!(error instanceof CloudSyncHttpError) || error.status !== 401) throw error;
+      return job(issue());
+    }
   };
 }

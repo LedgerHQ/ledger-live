@@ -139,7 +139,7 @@ describe("the v1 Cloud Sync key and auth", () => {
 
     await key.encrypt(bytes);
     await key.decrypt(bytes);
-    await auth.withAuth(job, "refresh");
+    await auth(job, "refresh");
 
     expect(spies.encryptUserData).toHaveBeenCalledWith(trustchain, bytes);
     expect(spies.decryptUserData).toHaveBeenCalledWith(trustchain, bytes);

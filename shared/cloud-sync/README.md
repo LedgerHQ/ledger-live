@@ -9,7 +9,7 @@ Provides `CloudSyncSDK`, a protocol-agnostic client that fetches, uploads and de
 
 Also exports `getCloudSyncApi` (low-level fetch wrapper) and `makeCipher` (standalone encrypt/decrypt helper) for callers that need finer control.
 
-`CloudSyncKey` and `CloudSyncAuth` are the whole contract with the trust layer, and this package knows no trust protocol. The API is provisional. The v1 callers map their trustchain and SDK to a key and an auth with `v1CloudSyncKey` and `v1CloudSyncAuth` of `@features/platform-wallet-sync/legacy`.
+`CloudSyncKey` (a stream's location and encryption) and `CloudSyncAuth` (a function that runs a call with an access token) are the whole contract with the trust layer, and this package knows no trust protocol. The API is provisional. The v1 callers map their trustchain and SDK to a key and an auth with `v1CloudSyncKey` and `v1CloudSyncAuth` of `@features/platform-wallet-sync/legacy`.
 
 ## Related documentation
 

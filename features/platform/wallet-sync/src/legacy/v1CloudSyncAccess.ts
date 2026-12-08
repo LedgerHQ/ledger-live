@@ -41,7 +41,5 @@ export function v1CloudSyncAuth(
   trustchain: V1Trustchain,
   memberCredentials: V1MemberCredentials,
 ): CloudSyncAuth {
-  return {
-    withAuth: (job, policy) => trustchainSdk.withAuth(trustchain, memberCredentials, job, policy),
-  };
+  return (job, policy) => trustchainSdk.withAuth(trustchain, memberCredentials, job, policy);
 }

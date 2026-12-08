@@ -19,7 +19,7 @@ interface CloudSyncSDKInterface<Data> {
 // The stream's location and its encryption: Cloud Sync never sees the key material.
 type CloudSyncKey = { rootId: string; path: string; encrypt(data): Promise<Uint8Array>; decrypt(data): Promise<Uint8Array> };
 // Runs a call with an access token, renewed when it has expired.
-type CloudSyncAuth = { withAuth<T>(job: (jwt: JWT) => Promise<T>, policy?: AuthCachePolicy): Promise<T> };
+type CloudSyncAuth = <T>(job: (jwt: JWT) => Promise<T>, policy?: AuthCachePolicy) => Promise<T>;
 ```
 
 It is constructed with a `slug` (e.g. `"live"`), the Zod `schema` for `Data`,
@@ -75,7 +75,7 @@ type UpdateEvent<Data> =
 
 ```mermaid
 flowchart TD
-    start([PULL data]) --> auth["auth.withAuth → jwt<br/>getCurrentVersion → version"]
+    start([PULL data]) --> auth["auth(job) → jwt<br/>getCurrentVersion → version"]
     auth --> fetch["api.fetchData(jwt, slug, version, key)"]
     fetch --> status{status?}
     status -->|up-to-date| done1([nothing to do · DONE])
@@ -95,7 +95,7 @@ flowchart TD
     start([PUSH data]) --> val["validate data against schema"]
     val --> enc["cipher.encrypt → base64"]
     enc --> ver["getCurrentVersion → version = version + 1"]
-    ver --> auth["auth.withAuth → jwt"]
+    ver --> auth["auth(job) → jwt"]
     auth --> up["api.uploadData(jwt, slug, version, base64, key)"]
     up --> res{result?}
     res -->|"FAIL: TrustchainEjected / NotAllowed / Outdated"| fail([propagate error])
@@ -113,7 +113,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    start([DESTROY]) --> auth["auth.withAuth → jwt<br/>getCurrentVersion → version"]
+    start([DESTROY]) --> auth["auth(job) → jwt<br/>getCurrentVersion → version"]
     auth --> del["api.deleteData(jwt, slug, key)"]
     del --> save["saveNewUpdate { deleted-data }"]
     save --> done([DONE])

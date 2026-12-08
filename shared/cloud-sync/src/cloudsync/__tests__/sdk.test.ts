@@ -203,7 +203,7 @@ describe("CloudSyncSDK", () => {
       const receivePromise = receiveTunnel.read();
       const sub = sdkWithWs.listenNotifications(key, auth).subscribe();
       await expect(receivePromise).resolves.toBe("mock-live-jwt");
-      expect(auth.withAuth).toHaveBeenCalledWith(expect.any(Function), "refresh");
+      expect(auth).toHaveBeenCalledWith(expect.any(Function), "refresh");
       sub.unsubscribe();
     } finally {
       await closeWsServer();
@@ -254,5 +254,5 @@ function makeKey(): CloudSyncKey {
 }
 
 function makeAuth(): CloudSyncAuth {
-  return { withAuth: jest.fn(job => job({ accessToken: "mock-live-jwt" })) };
+  return jest.fn(job => job({ accessToken: "mock-live-jwt" }));
 }

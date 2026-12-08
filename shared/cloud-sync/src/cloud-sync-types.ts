@@ -3,7 +3,7 @@ export type JWT = {
   accessToken: string;
 };
 
-/** How `CloudSyncAuth.withAuth` gets its token: reuse it (`cache`), renew it (`refresh`), or not cache it. */
+/** How a `CloudSyncAuth` gets its token: reuse it (`cache`), renew it (`refresh`), or not cache it. */
 export type AuthCachePolicy = "no-cache" | "refresh" | "cache";
 
 /**
@@ -18,9 +18,10 @@ export type CloudSyncKey = Readonly<{
 }>;
 
 /**
- * Runs Cloud Sync calls with an access token for the stream. `policy` defaults to `cache`; an
+ * Runs a Cloud Sync call with an access token for the stream. `policy` defaults to `cache`; an
  * implementation retries `job` with a fresh token when the token it gave has expired.
  */
-export type CloudSyncAuth = Readonly<{
-  withAuth: <T>(job: (jwt: JWT) => Promise<T>, policy?: AuthCachePolicy) => Promise<T>;
-}>;
+export type CloudSyncAuth = <T>(
+  job: (jwt: JWT) => Promise<T>,
+  policy?: AuthCachePolicy,
+) => Promise<T>;

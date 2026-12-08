@@ -27,7 +27,7 @@ const trustchainSdk = {
   decryptUserData: jest.fn(async (_trustchain: unknown, data: Uint8Array) => data),
 };
 const key = expect.objectContaining({ rootId: "root", path: "path" });
-const auth = expect.objectContaining({ withAuth: expect.any(Function) });
+const auth = expect.any(Function);
 
 function makeModule(
   overrides: Partial<CloudSyncDataManager<LocalState, Update, typeof schema>> = {},
@@ -557,7 +557,7 @@ describe("createWalletSyncWatchLoop v1 access", () => {
 
     await cloudSyncKey.encrypt(bytes);
     await cloudSyncKey.decrypt(bytes);
-    await cloudSyncAuth.withAuth(job, "refresh");
+    await cloudSyncAuth(job, "refresh");
 
     expect(trustchainSdk.encryptUserData).toHaveBeenCalledWith(trustchain, bytes);
     expect(trustchainSdk.decryptUserData).toHaveBeenCalledWith(trustchain, bytes);

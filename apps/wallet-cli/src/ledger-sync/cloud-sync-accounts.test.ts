@@ -643,7 +643,7 @@ describe("pullSyncedAccounts", () => {
     expect(key.path).toBe("m/0'/16'/0'");
     expect(await key.encrypt(bytes)).toEqual(new Uint8Array([3, 2, 1]));
     expect(await key.decrypt(bytes)).toEqual(new Uint8Array([3, 2, 1]));
-    expect(await auth.withAuth(job)).toBe("done");
+    expect(await auth(job)).toBe("done");
   });
 
   describe("with the real CloudSyncSDK and a deleted document", () => {

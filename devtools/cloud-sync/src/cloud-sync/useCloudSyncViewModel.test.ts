@@ -29,7 +29,7 @@ jest.mock("@shared/cloud-sync", () => ({
 const TRUSTCHAIN = { rootId: "root", walletSyncEncryptionKey: "key", applicationPath: "path" };
 const MEMBER_CREDENTIALS = { pubkey: "pub", privatekey: "priv" };
 const KEY = expect.objectContaining({ rootId: "root", path: "path" });
-const AUTH = expect.objectContaining({ withAuth: expect.any(Function) });
+const AUTH = expect.any(Function);
 
 function buildProps(overrides: Partial<CloudSyncDevToolProps> = {}): CloudSyncDevToolProps {
   return {
@@ -201,7 +201,7 @@ describe("useCloudSyncViewModel", () => {
 
     await key.encrypt(bytes);
     await key.decrypt(bytes);
-    await auth.withAuth(job, "refresh");
+    await auth(job, "refresh");
 
     expect(trustchainSdk.encryptUserData).toHaveBeenCalledWith(TRUSTCHAIN, bytes);
     expect(trustchainSdk.decryptUserData).toHaveBeenCalledWith(TRUSTCHAIN, bytes);
