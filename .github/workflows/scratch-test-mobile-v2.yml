@@ -14,7 +14,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/test-mobile-v2-e2e-reusable.yml
     with:
-      build_mode: split
+      build_mode: full
       tests_type: "Android Only"
       test_filter: swapETH
       wdio_instances: "3"
