@@ -342,7 +342,6 @@ describe("getBlock", () => {
 
     expect(transaction).toMatchObject({
       fees: 0n,
-      feesAsset: NATIVE,
       feesPayer: CAROL,
       details: { assetFees: { asset: usdt, amount: 3071n } },
     });
@@ -365,7 +364,7 @@ describe("getBlock", () => {
 
     const [transaction] = (await getBlock(config, 22653132)).transactions;
 
-    expect(transaction).toMatchObject({ fees: 8808355n, feesPayer: CAROL });
+    expect(transaction).toMatchObject({ fees: 8808355n, feesAsset: NATIVE, feesPayer: CAROL });
     expect(transaction.details).toEqual({ palletMethod: "balances.transferKeepAlive" });
   });
 

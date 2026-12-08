@@ -1701,6 +1701,7 @@ describe("listOperations", () => {
 
       const tokenOp = result.items.find(op => op.asset.type !== "native");
       expect(tokenOp).toMatchObject({ type: "BURN", value: 600n });
+      expect(tokenOp?.tx.feesAsset).toEqual({ type: "native" });
     });
 
     it.each([

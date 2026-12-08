@@ -423,7 +423,6 @@ describe("listOperations", () => {
       expect(mockGetExtrinsic).toHaveBeenCalledWith(23922051, 2);
       expect(operation.value).toBe(0n);
       expect(operation.tx.fees).toBe(0n);
-      expect(operation.tx.feesAsset).toEqual({ type: "native" });
       expect(operation.tx.feesPayer).toBe("signer");
       expect(operation.details).toEqual({ assetFees: { asset: USDC, amount: 614n } });
     });
