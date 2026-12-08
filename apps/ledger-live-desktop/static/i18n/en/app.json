@@ -11909,6 +11909,21 @@
       "cancel": "Cancel OS update"
     }
   },
+  "connectNewDevice": {
+    "discovering": {
+      "title": "Connect your Ledger device to your computer with the USB cable",
+      "description": "Make sure your Ledger device is unlocked.",
+      "select": "Connect",
+      "selectAriaLabel": "Connect {{deviceName}}",
+      "deviceNotFound": "I don’t see my device"
+    },
+    "connecting": {
+      "title": "Connecting..."
+    },
+    "connected": {
+      "title": "Connected to {{productName}}"
+    }
+  },
   "deviceIntentExecutor": {
     "genericStates": {
       "retryableDeviceLocked": {
