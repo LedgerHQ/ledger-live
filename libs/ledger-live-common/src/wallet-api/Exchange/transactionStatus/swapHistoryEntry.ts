@@ -11,7 +11,6 @@ export type HeldSwapEntry = {
   receiver: AccountLike;
 };
 
-// Skips an entry whose sending or receiving account is gone, as the swap history list does.
 export function findSwapHistoryEntry(
   accounts: AccountLike[],
   swapId: string,
@@ -19,14 +18,16 @@ export function findSwapHistoryEntry(
   for (const account of accounts) {
     const entry = account.swapHistory?.find(e => e.swapId === swapId);
     if (!entry) continue;
-    const hasSender = !entry.fromAccountId || accounts.some(({ id }) => id === entry.fromAccountId);
+    const hasLiveSender =
+      !entry.fromAccountId || accounts.some(({ id }) => id === entry.fromAccountId);
     const receiver = accounts.find(({ id }) => id === entry.receiverAccountId);
-    return hasSender && receiver ? { entry, holder: account, receiver } : undefined;
+    if (!hasLiveSender || !receiver) continue;
+    return { entry, holder: account, receiver };
   }
   return undefined;
 }
 
-// A swap kept out of the swap history until its operation is synced (perps withdraw, 1inch Fusion).
+/** The status of a swap whose operation is not in the swap history yet. */
 export async function mapSwapHistoryEntry(
   { entry, holder, receiver: savedReceiver }: HeldSwapEntry,
   remoteStatus: SwapStatus | undefined,
@@ -48,14 +49,15 @@ export async function mapSwapHistoryEntry(
   };
 }
 
-// addToSwapHistory saves the main account plus the received token, whose account may not exist yet:
-// resolved as the swap history list does.
+// addToSwapHistory saves the main account and the token, whose account may not exist yet.
 async function getReceivingAccount(
   entry: SwapOperation,
   savedReceiver: AccountLike,
 ): Promise<AccountLike> {
   if (!entry.tokenId || savedReceiver.type !== "Account") return savedReceiver;
-  const token = await getCryptoAssetsStore().findTokenById(entry.tokenId);
+  const token = await getCryptoAssetsStore()
+    .findTokenById(entry.tokenId)
+    .catch(() => undefined);
   if (!token) return savedReceiver;
   const tokenAccount = accountWithMandatoryTokens(savedReceiver, [token]).subAccounts?.find(
     subAccount => getAccountCurrency(subAccount).id === token.id,
@@ -63,24 +65,24 @@ async function getReceivingAccount(
   return tokenAccount ?? savedReceiver;
 }
 
-// The sender's operation saved with the entry; a perps withdraw holds the payout hash instead.
 export function getSenderOperation(entry: SwapOperation): { id: string; hash: string } | undefined {
-  const isPerpsWithdraw = Boolean(entry.fromAccountId);
-  const hash = isPerpsWithdraw ? undefined : getHashFromOperationId(entry.operationId);
+  const hash = isPerpsWithdrawEntry(entry) ? undefined : getHashFromOperationId(entry.operationId);
   return hash ? { id: entry.operationId, hash } : undefined;
+}
+
+function isPerpsWithdrawEntry(entry: SwapOperation): boolean {
+  return Boolean(entry.fromAccountId);
 }
 
 function getOperationHash(
   entry: SwapOperation,
   remoteStatus: SwapStatus | undefined,
 ): string | undefined {
-  const isPerpsWithdraw = Boolean(entry.fromAccountId);
-  if (!isPerpsWithdraw) return getSenderOperation(entry)?.hash;
-  // A perps withdraw is anchored to its payout hash once known; the swap status returns it before.
+  if (!isPerpsWithdrawEntry(entry)) return getSenderOperation(entry)?.hash;
+  // The payout tx, for the explorer link: anchored already, or returned by the swap status.
   return entry.operationId || remoteStatus?.txHash;
 }
 
-// The sender's operation id: `${accountId}-${hash}-${type}`, with `-i${index}` for a sub-operation.
 function getHashFromOperationId(operationId: string): string | undefined {
   return /-([^-]+)-[A-Z_]+(?:-i\d+)?$/.exec(operationId)?.[1];
 }

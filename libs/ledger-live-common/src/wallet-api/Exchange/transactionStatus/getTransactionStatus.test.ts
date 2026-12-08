@@ -572,6 +572,17 @@ describe("getTransactionStatus", () => {
         expect(response).toMatchObject({ toAccountId: usdcAccountId, finalAmount: "19950000" });
       });
 
+      it("keeps the saved receiver when the token store fails", async () => {
+        mockedFindTokenById.mockRejectedValueOnce(new Error("token store unavailable"));
+
+        const response = await getTransactionStatus(
+          { swapId: "fusion-1" },
+          { accounts: [senderWithEntry({ tokenId: "usdc-token" }), makeAccount("to")] },
+        );
+
+        expect(response).toMatchObject({ status: "finished", toAccountId: "to" });
+      });
+
       it("receives on the token account even before it exists, as the swap history list does", async () => {
         const response = await getTransactionStatus(
           { swapId: "fusion-1" },
@@ -580,6 +591,38 @@ describe("getTransactionStatus", () => {
 
         expect(response).toMatchObject({ toAccountId: usdcAccountId, finalAmount: "19950000" });
       });
+    });
+
+    it.each([
+      ["a sub-operation", "from-0xsettlement-OUT-i0"],
+      [
+        "a token account with a hyphen",
+        "js:2:ethereum:0xa:+ethereum%2Ferc20%2Fwrapped-btc-0xsettlement-OUT",
+      ],
+    ])("takes the tx hash from the operation id of %s", async (_, operationId) => {
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce(undefined);
+
+      const response = await getTransactionStatus(
+        { swapId: "fusion-1" },
+        { accounts: [senderWithEntry({ operationId }), makeAccount("to")] },
+      );
+
+      expect(response.operationHash).toBe("0xsettlement");
+    });
+
+    it("finds a valid entry after a duplicate swap id whose receiving account is gone", async () => {
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce(undefined);
+      const staleHolder = {
+        ...makeAccount("stale"),
+        swapHistory: senderWithEntry({ receiverAccountId: "removed" }).swapHistory,
+      };
+
+      const response = await getTransactionStatus(
+        { swapId: "fusion-1" },
+        { accounts: [staleHolder, senderWithEntry(), makeAccount("to")] },
+      );
+
+      expect(response).toMatchObject({ fromAccountId: "from", toAccountId: "to" });
     });
 
     it("sends the saved operation identifiers for providers that require them (LiFi)", async () => {
