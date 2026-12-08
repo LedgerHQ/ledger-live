@@ -20,7 +20,10 @@
   },
   "dependencies": {
     "@domain/api-agent-intent": "workspace:*",
+    "@domain/entity-account": "workspace:*",
+    "@domain/entity-account-name": "workspace:*",
     "@domain/entity-agent-intent": "workspace:*",
+    "@domain/entity-network": "workspace:*",
     "@features/platform-agent-intent": "workspace:*",
     "@ledgerhq/crypto-icons": "catalog:",
     "@shared/i18n": "workspace:*"
@@ -44,6 +47,7 @@
     "react": "catalog:",
     "react-native": "catalog:",
     "react-native-svg": "catalog:",
+    "react-redux": "catalog:",
     "react-test-renderer": "catalog:",
     "typescript": "catalog:"
   },
@@ -52,6 +56,7 @@
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
-    "react-native-svg": ">=13.0.0"
+    "react-native-svg": ">=13.0.0",
+    "react-redux": ">=9.0.0"
   }
 }
