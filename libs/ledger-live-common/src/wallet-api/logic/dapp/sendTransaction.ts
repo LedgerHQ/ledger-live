@@ -96,7 +96,7 @@ export async function dappSendTransactionLogic(
       }),
     );
 
-    const bridge = await getAccountBridge(account, undefined);
+    const bridge = await getAccountBridge(account);
     const mainAccount = getMainAccount(account, undefined);
 
     // The main frame may have changed origin while the bridge was prepared.
