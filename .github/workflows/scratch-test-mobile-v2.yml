@@ -16,9 +16,9 @@ jobs:
     with:
       build_mode: split
       tests_type: "Android Only"
-      test_filter: swapETH_ETH_USDT.spec.ts
-      wdio_instances: "2"
-      avd_cores: "4"
+      test_filter: swapETH
+      wdio_instances: "3"
+      avd_cores: "2"
       force_rebuild: false
       disable_nx_cache: false
     secrets: inherit

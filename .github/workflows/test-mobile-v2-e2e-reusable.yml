@@ -390,7 +390,7 @@ jobs:
     name: "Setup Android AVD"
     needs: [determine-builds]
     if: ${{ !cancelled() && !failure() && inputs.tests_type != 'iOS Only' && fromJSON(needs.determine-builds.outputs.plan).test_files_for_sharding != '' && fromJSON(needs.determine-builds.outputs.plan).avd_exists != 'true' }}
-    runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
+    runs-on: 'ledger-wallet-8cpu-github-public-cached'
     steps:
       - name: Setup Android AVDs
         uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-avd@feature/QAA-1883_test
@@ -411,7 +411,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
+    runs-on: ${{ inputs.android_runner_label }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
