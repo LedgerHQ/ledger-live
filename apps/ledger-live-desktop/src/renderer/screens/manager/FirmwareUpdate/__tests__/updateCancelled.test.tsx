@@ -26,10 +26,14 @@ const firmware = {
 
 function openedDrawerProps() {
   const [, props] = mockSetDrawer.mock.calls.find(([component]) => component) ?? [];
-  return props as { onRequestClose: () => void; setFirmwareUpdateCompleted: (c: boolean) => void };
+  return props as {
+    onRequestClose: () => void;
+    setFirmwareUpdateCompleted: (c: boolean) => void;
+    shouldReloadManagerOnCloseIfUpdateRefused: boolean;
+  };
 }
 
-function renderOsuRecovery() {
+function renderOsuRecovery(extraProps: { shouldReloadManagerOnUpdateRefused?: boolean } = {}) {
   const onReset = jest.fn();
   const onUpdateCancelled = jest.fn();
   render(
@@ -39,6 +43,7 @@ function renderOsuRecovery() {
       setPreventResetOnDeviceChange={jest.fn()}
       onReset={onReset}
       onUpdateCancelled={onUpdateCancelled}
+      {...extraProps}
       firmware={firmware}
       error={null}
     />,
@@ -57,6 +62,18 @@ describe("FirmwareUpdate drawer closing", () => {
 
     expect(onUpdateCancelled).toHaveBeenCalledTimes(1);
     expect(onReset).not.toHaveBeenCalled();
+  });
+
+  it("reloads Manager after a refused update by default", () => {
+    renderOsuRecovery();
+
+    expect(openedDrawerProps().shouldReloadManagerOnCloseIfUpdateRefused).toBe(true);
+  });
+
+  it("does not reload Manager after a refused update when recovery disables it", () => {
+    renderOsuRecovery({ shouldReloadManagerOnUpdateRefused: false });
+
+    expect(openedDrawerProps().shouldReloadManagerOnCloseIfUpdateRefused).toBe(false);
   });
 
   it("resets and does not report a cancellation when the update completed", () => {

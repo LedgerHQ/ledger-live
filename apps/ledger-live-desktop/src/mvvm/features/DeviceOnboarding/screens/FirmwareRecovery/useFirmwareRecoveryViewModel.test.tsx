@@ -75,6 +75,29 @@ describe("useFirmwareRecoveryViewModel", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
+  it("navigates once when the update is cancelled after a reconnection", () => {
+    const { result } = renderHook(() => useFirmwareRecoveryViewModel());
+
+    act(() => {
+      result.current.onRecoveryEnd();
+      result.current.onRecoveryEnd();
+    });
+
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a firmware lookup failure until it is retried", () => {
+    const { result } = renderHook(() => useFirmwareRecoveryViewModel());
+    const attemptBefore = result.current.attempt;
+
+    act(() => result.current.onFirmwareError(new Error("offline")));
+    expect(result.current.firmwareError).toEqual(new Error("offline"));
+
+    act(() => result.current.onRetryFirmware());
+    expect(result.current.firmwareError).toBeNull();
+    expect(result.current.attempt).toBe(attemptBefore + 1);
+  });
+
   it("falls back to the device selection without a previous screen", () => {
     mockHistoryIndex = 0;
     const { result } = renderHook(() => useFirmwareRecoveryViewModel());

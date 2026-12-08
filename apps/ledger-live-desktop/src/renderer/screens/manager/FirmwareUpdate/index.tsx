@@ -32,6 +32,7 @@ type Props = {
   isIncomplete?: boolean;
   openFirmwareUpdate?: boolean;
   onUpdateCancelled?: () => void;
+  shouldReloadManagerOnUpdateRefused?: boolean;
 };
 
 export const initialStepId = ({
@@ -64,6 +65,7 @@ const FirmwareUpdate = (props: Props) => {
     error,
     onReset,
     onUpdateCancelled,
+    shouldReloadManagerOnUpdateRefused = true,
   } = props;
   const { setDrawer } = useContext(context);
   const stepId = initialStepId(props);
@@ -129,7 +131,7 @@ const FirmwareUpdate = (props: Props) => {
       error: error,
       deviceModelId: deviceSpecs.id,
       setFirmwareUpdateCompleted,
-      shouldReloadManagerOnCloseIfUpdateRefused: true,
+      shouldReloadManagerOnCloseIfUpdateRefused: shouldReloadManagerOnUpdateRefused,
     };
     setDrawer(UpdateModal, updateModalProps, {
       preventBackdropClick: true,
@@ -151,6 +153,7 @@ const FirmwareUpdate = (props: Props) => {
     setDrawer,
     setFirmwareUpdateCompleted,
     setPreventResetOnDeviceChange,
+    shouldReloadManagerOnUpdateRefused,
     stepId,
     tracer,
   ]);

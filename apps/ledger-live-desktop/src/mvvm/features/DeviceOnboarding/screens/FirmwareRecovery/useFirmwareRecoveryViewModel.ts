@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { UNSAFE_NavigationContext, useNavigate } from "react-router";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
 import { isDeviceNotOnboardedError } from "~/renderer/components/DeviceAction/utils";
@@ -13,8 +13,13 @@ export function useFirmwareRecoveryViewModel() {
   const { navigator } = useContext(UNSAFE_NavigationContext);
   const { setDrawer } = useContext(drawerContext);
   const [result, setResult] = useState<Result | null>(null);
+  const [firmwareError, setFirmwareError] = useState<Error | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const hasReturnedRef = useRef(false);
 
   const returnToFunnel = useCallback(() => {
+    if (hasReturnedRef.current) return;
+    hasReturnedRef.current = true;
     setDrawer();
     if (hasPreviousScreen(navigator)) navigate(-1);
     else navigate(NANO_ONBOARDING_ROUTE);
@@ -33,8 +38,17 @@ export function useFirmwareRecoveryViewModel() {
     [returnToFunnel],
   );
 
+  const onRetryFirmware = useCallback(() => {
+    setFirmwareError(null);
+    setAttempt(previous => previous + 1);
+  }, []);
+
   return {
     action,
+    firmwareError,
+    attempt,
+    onFirmwareError: setFirmwareError,
+    onRetryFirmware,
     recovery: isRecovering ? result : null,
     onResult: setResult,
     onRecoveryEnd: returnToFunnel,
