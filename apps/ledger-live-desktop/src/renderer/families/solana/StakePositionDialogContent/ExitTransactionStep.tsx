@@ -164,7 +164,8 @@ export function ExitTransactionStep({
 
   const handleSigned = useCallback(
     (signedOperation: SignedOperation) => {
-      commitStakePosition(requestId);
+      // The request may have been dismissed while the signature was in flight: it then sends nothing.
+      if (!commitStakePosition(requestId)) return;
       onSigned();
       broadcast(signedOperation).then(handleBroadcasted, (error: unknown) => {
         // The wallet may lock meanwhile, which unmounts the dialog: its failure screen, which opens

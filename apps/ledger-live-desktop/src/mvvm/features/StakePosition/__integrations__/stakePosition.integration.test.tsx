@@ -32,6 +32,7 @@ import type {
 } from "@ledgerhq/types-live";
 import {
   abandonStakePosition,
+  dismissStakePosition,
   useShownStakePosition,
   useStakePositionOpener,
   useStakePositionRequester,
@@ -1085,6 +1086,25 @@ describe("Stake position dialog", () => {
       expect(screen.getByRole("dialog")).toBeVisible();
       expect(await isPending(answer)).toBe(true);
       await expect(open()).rejects.toMatchObject({ name: "StakePositionBusy" });
+    });
+
+    it("should broadcast nothing when the request is dismissed in the same instant the signature arrives", async () => {
+      const { open, user } = setup();
+      const shown = renderHook(() => useShownStakePosition());
+      const answer = open();
+      await findDetails();
+      await user.click(await goToConfirmation(user, "Deactivate"));
+      const sign = await screen.findByRole("button", { name: "Sign on device" });
+      const requestId = shown.result.current.request?.id ?? -1;
+
+      act(() => {
+        dismissStakePosition(requestId);
+        sign.click();
+      });
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(mockBroadcast).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("stake-position-success")).not.toBeInTheDocument();
     });
 
     it("should answer the action once broadcast, with the pending operation in the account and the backend read again", async () => {

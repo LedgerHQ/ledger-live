@@ -40,6 +40,8 @@ A host error keeps its name in the answer: `StakePositionAccountNotFound`, `Stak
 | `answerStakePositionUnavailable` | answers `null`, with `reason: "unavailable"` for origin `earn`, removed | ignored | ignored | ignored |
 | `abandonStakePosition` | answers `null`, removed | answers `null`, removed | answers `null`, removed | removed |
 
+`commitStakePosition` returns whether the request took the signature: a surface broadcasts the signed transaction only then, so a request dismissed meanwhile sends nothing.
+
 Call `startSigningStakePosition` when the confirmation hands the exit to the device. A refusal or a device error the executor shows keeps the request `signing`: its retry stays on the device step.
 
 An id that is no longer the shown request is ignored, and a request answers once. `useShownStakePosition()` gives the request a surface renders and its phase, keeping the last one as `closed` while the surface animates out, until `releaseStakePosition(id)`: pass it to the surface's `onHidden`, so the kept content unmounts. A request still held is never released. `useIsStakePositionShown()` says whether a request is held. Both cover the requests of every origin.
