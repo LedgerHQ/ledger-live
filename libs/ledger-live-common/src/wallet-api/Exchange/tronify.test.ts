@@ -1,5 +1,6 @@
 import BigNumber from "bignumber.js";
 import { createSponsoredSendApi } from "@ledgerhq/coin-tron/api/index";
+import { log } from "@ledgerhq/logs";
 import { EnergyRentProviderNotConfigured } from "@ledgerhq/coin-tron/types/errors";
 import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
 import { deserializeError, serializeError } from "@ledgerhq/wallet-api-core";
@@ -31,6 +32,10 @@ jest.mock("../../bridge/generic-coin-framework/buildIntent", () => ({
 }));
 jest.mock("../../bridge/generic-coin-framework/validateAddress", () => ({
   genericValidateAddress: jest.fn(),
+}));
+jest.mock("@ledgerhq/logs", () => ({
+  ...jest.requireActual("@ledgerhq/logs"),
+  log: jest.fn(),
 }));
 
 const mockGetSponsoredCoinApi = jest.mocked(getSponsoredCoinApi);
@@ -476,6 +481,35 @@ describe("getTronifyQuote", () => {
     expect(error.message).toBe("tronify energy rental is not available to this user");
     expect(onTheWire).not.toContain("Country FR");
     expect(onTheWire).not.toContain("FR");
+  });
+
+  it("logs the category of a failed check, never its message, and logs nothing for a real block", async () => {
+    const mockLog = jest.mocked(log);
+    mockLog.mockClear();
+    checkEligibility.mockResolvedValue("blocked");
+    await quote(quoteParams()).catch(e => e);
+    expect(mockLog).not.toHaveBeenCalled();
+
+    checkEligibility.mockRejectedValue(
+      Object.assign(new Error("Country FR is not supported"), {
+        name: "TronifyApiError",
+        rule: "eligibilityTransport",
+        status: 503,
+      }),
+    );
+    await quote(quoteParams()).catch(e => e);
+
+    expect(mockLog).toHaveBeenCalledTimes(1);
+    expect(mockLog).toHaveBeenCalledWith(
+      "tronify",
+      "eligibility check failed",
+      expect.objectContaining({
+        errorName: "TronifyApiError",
+        rule: "eligibilityTransport",
+        status: 503,
+      }),
+    );
+    expect(JSON.stringify(mockLog.mock.calls)).not.toContain("Country FR");
   });
 
   it("keeps the quote failure code across the wallet API wire", async () => {

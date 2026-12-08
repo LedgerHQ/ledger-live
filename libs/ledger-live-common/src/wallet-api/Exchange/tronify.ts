@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { log } from "@ledgerhq/logs";
 import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
 import { createAccountNotFound, ServerError } from "@ledgerhq/wallet-api-core";
 import {
@@ -23,6 +24,7 @@ import {
   type SponsoredFeeAsset,
 } from "../../bridge/generic-coin-framework/sponsored";
 import type { GenericTransaction } from "../../bridge/generic-coin-framework/types";
+import { failureCategory } from "../../flows/send/sponsored/failureCategory";
 import {
   getPendingRent,
   markPendingRentDelivered,
@@ -111,6 +113,11 @@ async function assertTronifyEligible(seam: SponsoredCoinApi): Promise<void> {
     if (error instanceof Error && error.name === "EnergyRentProviderNotConfigured") {
       throw new ExchangeError(createTronifyUnavailable());
     }
+    // An outage must not look like a block in the logs.
+    log("tronify", "eligibility check failed", {
+      provider: seam.providerName,
+      ...failureCategory(error),
+    });
   }
   throw new ExchangeError(createTronifyBlocked());
 }
