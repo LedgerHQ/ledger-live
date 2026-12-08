@@ -2,17 +2,14 @@ import { track } from "@shared/analytics";
 import { AppManifest, WalletAPIServer } from "@ledgerhq/live-common/wallet-api/types";
 import { getClientHeaders, getInitialURL } from "@ledgerhq/live-common/wallet-api/helpers";
 import { isUrlAllowedByManifestDomains } from "@ledgerhq/live-common/wallet-api/manifestDomainUtils";
-import {
-  safeGetRefValue,
-  ExchangeType,
-  UiHook,
-  useConfig,
-  useDappSessionUiHook,
-  useWalletAPIServer,
-  SetCurrentAccountHistDb,
-  useCacheBustedLiveApps,
-  useDAppManifestCurrencyIds,
-} from "@ledgerhq/live-common/wallet-api/react";
+import { safeGetRefValue } from "@ledgerhq/live-common/wallet-api/react/safeGetRefValue";
+import { ExchangeType, type UiHook } from "@ledgerhq/live-common/wallet-api/handlers/types";
+import { SetCurrentAccountHistDb } from "@ledgerhq/live-common/wallet-api/react/types";
+import { useConfig } from "@ledgerhq/live-common/wallet-api/react/useConfig";
+import { useDappSessionUiHook } from "@ledgerhq/live-common/wallet-api/react/useDappSessionUiHook";
+import { useWalletAPIServer } from "@ledgerhq/live-common/wallet-api/react/useWalletAPIServer";
+import { useCacheBustedLiveApps } from "@ledgerhq/live-common/wallet-api/react/useCacheBustedLiveApps";
+import { useDAppManifestCurrencyIds } from "@ledgerhq/live-common/wallet-api/react/useDAppManifestCurrencyIds";
 import { useDrawerConfiguration } from "@ledgerhq/live-common/wallet-api/ModularDrawer/useDrawerConfiguration";
 import { useDappCurrentAccount, useDappLogic } from "@ledgerhq/live-common/wallet-api/useDappLogic";
 import type { AccountLike, Operation, Account } from "@ledgerhq/types-live";
@@ -395,7 +392,9 @@ export const initialWebviewState: WebviewState = {
 };
 
 export function useWebviewState(
-  params: Pick<WebviewProps, "manifest" | "inputs"> & { manifestDomainCheckEnabled?: boolean },
+  params: Pick<WebviewProps, "manifest" | "inputs"> & {
+    manifestDomainCheckEnabled?: boolean;
+  },
   WebviewAPIRef: React.ForwardedRef<WebviewAPI>,
   onStateChange: WebviewProps["onStateChange"],
   serverRef?: React.RefObject<WalletAPIServer | undefined>,
@@ -1064,5 +1063,10 @@ export function useSelectAccount({
     });
   }, [currencyIds, onSelectAccountSuccess, manifest.name]);
 
-  return { handleAddAccountPress, currentAccount, currencyIds, onSelectAccountSuccess };
+  return {
+    handleAddAccountPress,
+    currentAccount,
+    currencyIds,
+    onSelectAccountSuccess,
+  };
 }
