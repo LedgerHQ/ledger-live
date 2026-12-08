@@ -71,6 +71,9 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
 
     const unlockTimeout = this.input.unlockTimeout ?? 0;
     const allowNonOnboardedDevice = this.input.allowNonOnboardedDevice ?? true;
+    const forceMetadataUpdate = Boolean(
+      this.input.requireSecureConnection || this.input.application.name === "BOLOS",
+    );
 
     const getStatusMachine = new GetDeviceStatusDeviceAction({
       input: {
@@ -83,7 +86,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
       input: {
         unlockTimeout,
         useSecureChannel: true,
-        forceUpdate: false,
+        forceUpdate: forceMetadataUpdate,
       },
     }).makeStateMachine(internalApi);
 
@@ -374,7 +377,10 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
             input: _ => ({
               unlockTimeout: _.context.input.unlockTimeout,
               useSecureChannel: true,
-              forceUpdate: false,
+              forceUpdate: Boolean(
+                _.context.input.requireSecureConnection ||
+                _.context.input.application.name === "BOLOS",
+              ),
             }),
             onSnapshot: {
               actions: assign({
