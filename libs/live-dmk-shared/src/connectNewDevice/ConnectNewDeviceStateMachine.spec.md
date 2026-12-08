@@ -12,9 +12,10 @@ stateDiagram-v2
   [*] --> Discovering
 
   state Discovering {
-    [*] --> ChoosingSelectionMode
-    ChoosingSelectionMode --> WaitingForFirstDevice: autoConnect
-    ChoosingSelectionMode --> ListingDevices: no autoConnect
+    state autoConnectChoice <<choice>>
+    [*] --> autoConnectChoice
+    autoConnectChoice --> WaitingForFirstDevice: autoConnect
+    autoConnectChoice --> ListingDevices: no autoConnect
     WaitingForFirstDevice --> WaitingForFirstDevice: DevicesDiscovered, no available device
     WaitingForFirstDevice --> ListingDevices: DevicesDiscovered, two or more available devices
     ListingDevices --> ListingDevices: DevicesDiscovered
@@ -73,9 +74,10 @@ stateDiagram-v2
   found delay (`DEFAULT_DEVICE_NOT_FOUND_DELAY`, 5 s). When the delay elapses,
   `Discovering` is emitted again with `showDeviceNotFound: true`. Leaving
   `Discovering` cancels the delay.
-- `Discovering` starts in `ChoosingSelectionMode`, which goes to
-  `WaitingForFirstDevice` with `autoConnect: true`, and to `ListingDevices`
-  otherwise. `autoConnect` defaults to `false`.
+- On each entry into `Discovering`, a choice goes to `WaitingForFirstDevice`
+  with `autoConnect: true`, and to `ListingDevices` otherwise. `autoConnect`
+  defaults to `false`. In the code, the choice is the transient
+  `ChoosingSelectionMode` state.
 - `WaitingForFirstDevice` waits for the first discovery result that has an
   available device, after `filterListedDevices`. With exactly one, the machine
   selects it and goes to `Connecting` without emitting it in `Discovering`.
