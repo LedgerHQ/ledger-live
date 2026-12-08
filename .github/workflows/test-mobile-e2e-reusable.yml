@@ -13,7 +13,7 @@ concurrency:
   # overlapping — they would otherwise race on the same on-chain accounts across machines, which no
   # per-run mechanism can prevent. Non-broadcast runs keep the original per-ref/tests_type group.
   group: >-
-    ${{ (inputs.enable_broadcast || github.event.schedule == '0 0 * * 3' || github.event.schedule == '0 0 * * 5') && 'mobile-e2e-broadcast' || format('mobile-e2e-{0}-{1}-{2}-{3}', github.ref_name, inputs.ref || (github.event_name == 'workflow_dispatch' && !inputs.ci_smoke && github.ref_name || github.sha), github.event_name == 'schedule' && github.event.schedule || inputs.tests_type, (inputs.test_filter || (inputs.team && inputs.team != 'all')) && 'filtered' || 'all') }}
+    ${{ (inputs.enable_broadcast || github.event.schedule == '0 2 * * 3' || github.event.schedule == '0 2 * * 5') && 'mobile-e2e-broadcast' || format('mobile-e2e-{0}-{1}-{2}-{3}', github.ref_name, inputs.ref || (github.event_name == 'workflow_dispatch' && !inputs.ci_smoke && github.ref_name || github.sha), github.event_name == 'schedule' && github.event.schedule || inputs.tests_type, (inputs.test_filter || (inputs.team && inputs.team != 'all')) && 'filtered' || 'all') }}
   cancel-in-progress: false
 
 on:
@@ -23,9 +23,9 @@ on:
     # shared QAA on-chain accounts free of allowance/nonce races (desktop broadcasts on Monday).
     # Each platform's device rotates per weekday (see "Resolve per-platform Speculos device").
     # These cron expressions are matched verbatim in the env block below — keep both in sync.
-    - cron: "0 0 * * 3"
-    - cron: "0 0 * * 5"
-    - cron: "0 0 * * 1,2,4"
+    - cron: "0 2 * * 3"
+    - cron: "0 2 * * 5"
+    - cron: "0 2 * * 1,2,4"
   workflow_dispatch:
     inputs:
       ref:
@@ -296,8 +296,8 @@ env:
   USERDATA_CACHE_ENABLED: ${{ !inputs.production_firebase }}
   E2E_GENERATED_USERDATA_DIR: ${{ !inputs.production_firebase && format('{0}/e2e/userdata/generated', github.workspace) || '' }}
   # Broadcast on explicit request, or on the platform's own broadcast nightly (see the schedule above).
-  IOS_BROADCAST_ENABLED: ${{ inputs.enable_broadcast || github.event.schedule == '0 0 * * 3' }}
-  ANDROID_BROADCAST_ENABLED: ${{ inputs.enable_broadcast || github.event.schedule == '0 0 * * 5' }}
+  IOS_BROADCAST_ENABLED: ${{ inputs.enable_broadcast || github.event.schedule == '0 2 * * 3' }}
+  ANDROID_BROADCAST_ENABLED: ${{ inputs.enable_broadcast || github.event.schedule == '0 2 * * 5' }}
   # True only when BOTH platforms broadcast in the same run, which the nightlies never do: only an
   # explicit enable_broadcast dispatch covering both platforms. Equivalent to
   # IOS_BROADCAST_ENABLED && ANDROID_BROADCAST_ENABLED, which the env context cannot express here.
