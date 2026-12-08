@@ -62,12 +62,19 @@ async function getReceivingAccount(
   return tokenAccount ?? savedReceiver;
 }
 
+// The sender's operation saved with the entry; a perps withdraw holds the payout hash instead.
+export function getSenderOperation(entry: SwapOperation): { id: string; hash: string } | undefined {
+  const isPerpsWithdraw = Boolean(entry.fromAccountId);
+  const hash = isPerpsWithdraw ? undefined : getHashFromOperationId(entry.operationId);
+  return hash ? { id: entry.operationId, hash } : undefined;
+}
+
 function getOperationHash(
   entry: SwapOperation,
   remoteStatus: SwapStatus | undefined,
 ): string | undefined {
   const isPerpsWithdraw = Boolean(entry.fromAccountId);
-  if (!isPerpsWithdraw) return getHashFromOperationId(entry.operationId);
+  if (!isPerpsWithdraw) return getSenderOperation(entry)?.hash;
   // A perps withdraw is anchored to its payout hash once known; the swap status returns it before.
   return entry.operationId || remoteStatus?.txHash;
 }

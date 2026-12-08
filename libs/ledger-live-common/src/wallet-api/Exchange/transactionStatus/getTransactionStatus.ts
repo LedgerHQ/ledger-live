@@ -19,7 +19,7 @@ import type {
   GetTransactionStatusResponse,
   TransactionStatusValue,
 } from "./types";
-import { findSwapHistoryEntry, mapSwapHistoryEntry } from "./swapHistoryEntry";
+import { findSwapHistoryEntry, getSenderOperation, mapSwapHistoryEntry } from "./swapHistoryEntry";
 
 export type GetTransactionStatusContext = {
   accounts: AccountLike[];
@@ -45,7 +45,8 @@ export async function getTransactionStatus(
     buildSwapStatusRequest({
       provider,
       swapId: args.swapId,
-      swapOperation,
+      senderOperation:
+        swapOperation?.operation ?? (unsyncedEntry && getSenderOperation(unsyncedEntry.entry)),
     }),
     getSwapNetwork(accounts, args.swapId, swapOperation),
   );
@@ -125,18 +126,18 @@ async function findSwapOperation(
 function buildSwapStatusRequest({
   provider,
   swapId,
-  swapOperation,
+  senderOperation,
 }: {
   provider: string;
   swapId: string;
-  swapOperation: MappedSwapOperation | undefined;
+  senderOperation: { id: string; hash: string } | undefined;
 }): SwapStatusRequest {
   const requiresOperationId = swapProviderRequiresOperationId(provider);
   return {
     provider,
     swapId,
-    transactionId: requiresOperationId ? swapOperation?.operation.hash : undefined,
-    ...(requiresOperationId && swapOperation ? { operationId: swapOperation.operation.id } : {}),
+    transactionId: requiresOperationId ? senderOperation?.hash : undefined,
+    ...(requiresOperationId && senderOperation ? { operationId: senderOperation.id } : {}),
   };
 }
 

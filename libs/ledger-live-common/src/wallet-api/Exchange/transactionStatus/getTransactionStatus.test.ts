@@ -6,7 +6,7 @@ import { fetchTransactionSwapStatus } from "../../../exchange/swapTransactionSta
 import { getTransactionStatus } from "./getTransactionStatus";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
-import type { TokenCurrency } from "@ledgerhq/types-cryptoassets";
+import type { TokenCurrency } from "@domain/entity-currency-token";
 
 jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore", () => ({
   getCryptoAssetsStore: jest.fn(),
@@ -571,6 +571,25 @@ describe("getTransactionStatus", () => {
 
         expect(response).toMatchObject({ toAccountId: usdcAccountId, finalAmount: "19950000" });
       });
+    });
+
+    it("sends the saved operation identifiers for providers that require them (LiFi)", async () => {
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce(undefined);
+
+      await getTransactionStatus(
+        { swapId: "fusion-1" },
+        { accounts: [senderWithEntry({ provider: "lifi" }), makeAccount("to")] },
+      );
+
+      expect(mockedFetchTransactionSwapStatus).toHaveBeenCalledWith(
+        {
+          provider: "lifi",
+          swapId: "fusion-1",
+          transactionId: "0xsettlement",
+          operationId: "from-0xsettlement-OUT",
+        },
+        expect.any(String),
+      );
     });
 
     it("ignores the entry when its receiving account is gone", async () => {
