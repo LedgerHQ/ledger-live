@@ -14,9 +14,10 @@ Some published packages will also move to [ts-libs](https://github.com/LedgerHQ/
 
 ## Still adding something here?
 
-Only for a new [coin module](./coin-modules) or its coin-tester, a package published to npm, or a
-proportionate fix in an existing package. Code extracted from `ledger-live-common` goes to the
-monorepo layers, not to a new `libs/*` package. Anything else needs an argument in the PR
-description.
+Only for a new [coin module](./coin-modules) or its coin-tester, a package published to npm, a
+proportionate fix in an existing package, or the other platform's twin of code that already lives
+here (see [docs/new-library.md](../docs/new-library.md#where-to-add-new-code)). Code extracted
+from `ledger-live-common` goes to the monorepo layers, not to a new `libs/*` package. Anything else
+needs an argument in the PR description.
 
 See [docs/new-library.md](../docs/new-library.md) for the checklist.

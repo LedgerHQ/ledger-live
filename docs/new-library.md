@@ -11,9 +11,12 @@ development-only tooling.
 Ask the first-yes-wins decision tree in
 [structure-flow](../.agents/skills/structure-flow/SKILL.md) when the layer is not obvious.
 
-`libs/` is [legacy](./monorepo-architecture.md#legacy-libs). Three exceptions still land there:
+`libs/` is [legacy](./monorepo-architecture.md#legacy-libs). Four exceptions still land there:
 a new coin module or its coin-tester; a package published to npm (`shared/`, `domain/` and
-`features/` packages are all `"private": true`); a proportionate fix in an existing legacy package.
+`features/` packages are all `"private": true`); a proportionate fix in an existing legacy package;
+the other platform's twin of code that already lives in a legacy package, such as the desktop
+adapter in `libs/live-dmk-desktop` of a flow whose mobile adapter is in `libs/live-dmk-mobile`.
+The twins then move to the layers together.
 `libs/ui/` and `libs/ledgerjs/` are frozen. `libs/ledger-live-common` takes no new features, and
 code extracted from it goes to the layers above, not to a new `libs/*` package.
 
