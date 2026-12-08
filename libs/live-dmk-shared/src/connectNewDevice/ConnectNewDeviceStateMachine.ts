@@ -36,7 +36,7 @@ const getAvailableShownDevices = (
     ({ isAvailable }) => isAvailable,
   );
 
-const countAvailableShownDevicesAfter = (
+const countMergedAvailableDevices = (
   context: Pick<
     ConnectNewDeviceStateMachineContext,
     "filterListedDevices" | "listedDevices" | "getDiscoveredDeviceKey"
@@ -113,9 +113,9 @@ const createConnectNewDeviceStateMachine = <
       isEmbedded: ({ context }) => context.embedded,
       isAutoConnectEnabled: ({ context }) => context.autoConnect,
       hasOneAvailableDevice: ({ context }, params: { devices: Array<DiscoveredDevice> }) =>
-        countAvailableShownDevicesAfter(context, params.devices) === 1,
+        countMergedAvailableDevices(context, params.devices) === 1,
       hasAvailableDevices: ({ context }, params: { devices: Array<DiscoveredDevice> }) =>
-        countAvailableShownDevicesAfter(context, params.devices) > 0,
+        countMergedAvailableDevices(context, params.devices) > 0,
     },
     actions: {
       updateListedDevices: assign({
