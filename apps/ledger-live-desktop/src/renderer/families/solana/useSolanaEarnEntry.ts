@@ -20,6 +20,9 @@ export function useSolanaEarnEntry(account: Account): (() => void) | undefined {
     navigateToStakeForAccount(account, undefined, {
       source: ACCOUNT_DETAIL_PAGES.account,
       returnTo: pathname,
+      // Solana can stake in the wallet: its native Stake action sends this entry to Earn, so the
+      // native modal would come back here instead of reaching Earn or the delegation.
+      bypassNativeStake: true,
     });
   }, [account, navigateToStakeForAccount, pathname]);
 
