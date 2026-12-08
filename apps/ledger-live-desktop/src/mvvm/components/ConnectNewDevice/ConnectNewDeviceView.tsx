@@ -1,0 +1,98 @@
+import React from "react";
+import { Dialog, DialogBody, DialogContent, DialogHeader } from "@ledgerhq/lumen-ui-react";
+import { ConnectNewDeviceUIStateTypes } from "@ledgerhq/live-dmk-desktop";
+
+import {
+  ConnectionErrorState,
+  DiscoveryErrorState,
+  UnknownErrorState,
+} from "LLD/components/DeviceConnection";
+import { ConnectedView } from "./components/ConnectedView";
+import { ConnectingView } from "./components/ConnectingView";
+import { DiscoveringView } from "./components/DiscoveringView";
+import type {
+  ConnectNewDeviceErrorUIState,
+  ConnectNewDeviceNonErrorUIState,
+  ConnectNewDeviceViewProps,
+} from "./types";
+import { isErrorState } from "./utils/isErrorState";
+
+function assertNever(value: never): never {
+  throw new Error(`Unhandled connect new device state: ${JSON.stringify(value)}`);
+}
+
+function NonErrorStateView({
+  state,
+  onDeviceNotFound,
+}: Readonly<{
+  state: ConnectNewDeviceNonErrorUIState;
+  onDeviceNotFound?: () => void;
+}>): React.ReactNode {
+  switch (state.type) {
+    case ConnectNewDeviceUIStateTypes.Discovering:
+      return (
+        <DiscoveringView
+          devices={state.devices}
+          showDeviceNotFound={state.showDeviceNotFound}
+          onDeviceNotFound={onDeviceNotFound}
+        />
+      );
+    case ConnectNewDeviceUIStateTypes.Connecting:
+      return <ConnectingView />;
+    // Done keeps the success view until the caller shows its next screen.
+    case ConnectNewDeviceUIStateTypes.Connected:
+    case ConnectNewDeviceUIStateTypes.Done:
+      return <ConnectedView deviceModelId={state.device.deviceModelId} />;
+    case ConnectNewDeviceUIStateTypes.Terminated:
+      return null;
+    default:
+      return assertNever(state);
+  }
+}
+
+function ErrorStateView({ state }: Readonly<{ state: ConnectNewDeviceErrorUIState }>) {
+  switch (state.type) {
+    case ConnectNewDeviceUIStateTypes.DiscoveryError:
+      return <DiscoveryErrorState state={state} />;
+    case ConnectNewDeviceUIStateTypes.ConnectionError:
+      return <ConnectionErrorState state={state} />;
+    case ConnectNewDeviceUIStateTypes.UnknownError:
+      return <UnknownErrorState />;
+    default:
+      return assertNever(state);
+  }
+}
+
+export function ConnectNewDeviceView({
+  state,
+  lastNonErrorState,
+  onDeviceNotFound,
+  onCloseErrorDialog,
+}: Readonly<ConnectNewDeviceViewProps>) {
+  const errorState = isErrorState(state) ? state : null;
+  const nonErrorState = isErrorState(state) ? lastNonErrorState : state;
+
+  return (
+    <div className="dark flex size-full bg-black" data-testid="connect-new-device">
+      {/* The key restarts the fade-in at each new view. */}
+      <NonErrorStateView
+        key={nonErrorState.type}
+        state={nonErrorState}
+        onDeviceNotFound={onDeviceNotFound}
+      />
+      <Dialog
+        open={errorState !== null}
+        onOpenChange={isOpen => {
+          if (!isOpen) onCloseErrorDialog();
+        }}
+      >
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader density="compact" onClose={onCloseErrorDialog} />
+          <DialogBody className="px-24 pb-24" data-testid="connect-new-device-error-dialog">
+            {errorState ? <ErrorStateView state={errorState} /> : null}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
