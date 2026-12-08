@@ -8,6 +8,12 @@ import {
   type SettingsAssetManagementState,
 } from "@domain/entity-settings-asset-management";
 import { selectNotifications } from "@domain/entity-settings-notifications";
+import {
+  selectAnalytics,
+  selectBugReports,
+  selectConsent,
+  selectPersonalizedRecommendations,
+} from "@features/platform-settings-privacy";
 import { selectHideBalance, selectMevProtection } from "@domain/entity-settings-security";
 import { handleActions, ReducerMap } from "redux-actions";
 import type { Action } from "redux-actions";
@@ -39,8 +45,6 @@ import type {
   SettingsSetHasInstalledAnyAppPayload,
   SettingsLastSeenDeviceInfoPayload,
   SettingsPayload,
-  SettingsSetAnalyticsPayload,
-  SettingsSetPersonalizedRecommendationsPayload,
   SettingsSetCountervaluePayload,
   SettingsSetHasOrderedNanoPayload,
   SettingsSetLanguagePayload,
@@ -51,7 +55,6 @@ import type {
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
   SettingsSetReadOnlyModePayload,
-  SettingsSetReportErrorsPayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
   SettingsSetThemePayload,
@@ -85,23 +88,16 @@ import type {
   SettingsSetProductTourCompletedPayload,
   SettingsSetHasSeenQ2WalletV4TourPayload,
   SettingsSetHasSeenQ3WalletV4TourPayload,
-  SettingsSetAnalyticsConsentInfoPayload,
   SettingsSetHasClickedRecoverPayload,
 } from "../actions/types";
 import { SettingsActionTypes } from "../actions/types";
-import {
-  getAnalyticsConsentDecision,
-  resolveAnalyticsOptInParams,
-} from "@features/flow-analytics-consent";
+import { isTrackingEnabled } from "@features/flow-analytics-consent";
 
 const DEFAULT_COUNTERVALUE_TICKER = "USD";
 
 export const INITIAL_STATE: SettingsState = {
   counterValue: DEFAULT_COUNTERVALUE_TICKER,
   privacy: null,
-  reportErrorsEnabled: true,
-  analyticsEnabled: false,
-  personalizedRecommendationsEnabled: false,
   pairExchanges: {},
   selectedTimeRange: "day",
   orderAccounts: "balance|desc",
@@ -164,10 +160,6 @@ export const INITIAL_STATE: SettingsState = {
   hasSeenQ3WalletV4Tour: false,
   hasClickedRecover: false,
   deprecationDoNotRemind: [],
-  analyticsConsentInfo: {
-    consentDate: null,
-    privacyPolicyVersion: null,
-  },
 };
 
 const pairHash = (from: { ticker: string }, to: { ticker: string }) =>
@@ -197,15 +189,9 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
   [SettingsActionTypes.SETTINGS_IMPORT]: (state, action) => {
     const payload = (action as Action<SettingsImportPayload>).payload;
     const filteredPayload = filterValidSettings(payload);
-    const analyticsConsentInfo =
-      filteredPayload.analyticsConsentInfo === undefined
-        ? state.analyticsConsentInfo
-        : { ...state.analyticsConsentInfo, ...filteredPayload.analyticsConsentInfo };
-
     return {
       ...state,
       ...filteredPayload,
-      analyticsConsentInfo,
       locale: filteredPayload.locale ?? state.locale ?? getDefaultLocale(),
       ...(filteredPayload.selectedTimeRange === undefined && { selectedTimeRange: "day" }),
     };
@@ -235,23 +221,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
       hasPassword: false,
       biometricsEnabled: false,
     },
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_REPORT_ERRORS]: (state, action) => ({
-    ...state,
-    reportErrorsEnabled: (action as Action<SettingsSetReportErrorsPayload>).payload,
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_ANALYTICS]: (state, action) => ({
-    ...state,
-    analyticsEnabled: (action as Action<SettingsSetAnalyticsPayload>).payload,
-  }),
-
-  [SettingsActionTypes.SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS]: (state, action) => ({
-    ...state,
-    personalizedRecommendationsEnabled: (
-      action as Action<SettingsSetPersonalizedRecommendationsPayload>
-    ).payload,
   }),
 
   [SettingsActionTypes.SETTINGS_SET_COUNTERVALUE]: (state, action) => ({
@@ -559,13 +528,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     };
   },
 
-  [SettingsActionTypes.SET_ANALYTICS_CONSENT_INFO]: (state: SettingsState, action) => {
-    return {
-      ...state,
-      analyticsConsentInfo: (action as Action<SettingsSetAnalyticsConsentInfoPayload>).payload,
-    };
-  },
-
   [SettingsActionTypes.SET_HAS_DISMISSED_CONTACTS_FEATURE_INTRODUCTION]: (state, action) => ({
     ...state,
     hasDismissedContactsFeatureIntroduction: (
@@ -681,33 +643,17 @@ export const accountUnitSelector = (state: State, account: AccountLike): Unit =>
 };
 
 export const privacySelector = createSelector(settingsStoreSelector, s => s.privacy);
-export const reportErrorsEnabledSelector = createSelector(
-  settingsStoreSelector,
-  s => s.reportErrorsEnabled,
-);
-export const analyticsEnabledSelector = createSelector(
-  settingsStoreSelector,
-  s => s.analyticsEnabled,
-);
-export const personalizedRecommendationsEnabledSelector = createSelector(
-  settingsStoreSelector,
-  s => s.personalizedRecommendationsEnabled,
-);
-export const trackingEnabledSelector = (state: State) => {
-  const settings = state.settings;
-  const analyticsOptIn = state.featureFlags?.resolved?.analyticsOptIn;
-  const analyticsOptInEnabled = analyticsOptIn?.enabled ?? false;
-  if (analyticsOptInEnabled) {
-    const decision = getAnalyticsConsentDecision(
-      settings.analyticsConsentInfo,
-      resolveAnalyticsOptInParams(analyticsOptIn),
-    );
-    if (decision.kind === "renewal") {
-      return false;
-    }
-  }
-  return settings.analyticsEnabled || settings.personalizedRecommendationsEnabled;
-};
+export const reportErrorsEnabledSelector = (state: State) => selectBugReports(state);
+export const analyticsEnabledSelector = (state: State) => selectAnalytics(state);
+export const personalizedRecommendationsEnabledSelector = (state: State) =>
+  selectPersonalizedRecommendations(state);
+export const trackingEnabledSelector = (state: State) =>
+  isTrackingEnabled({
+    analytics: selectAnalytics(state),
+    personalizedRecommendations: selectPersonalizedRecommendations(state),
+    consent: selectConsent(state),
+    analyticsOptIn: state.featureFlags?.resolved?.analyticsOptIn,
+  });
 export const canPushDeviceIdsSelector = (state: State) =>
   !!selectFeature(state, "analyticsOptIn")?.enabled && trackingEnabledSelector(state);
 export const lastSeenCustomImageSelector = createSelector(
@@ -874,5 +820,5 @@ export const doNotAskAgainSkipMemoSelector = (state: State) => selectDoNotAskAga
 export const productTourCompletedSelector = (state: State) => state.settings.productTourCompleted;
 export const hasSeenQ2WalletV4TourSelector = (state: State) => state.settings.hasSeenQ2WalletV4Tour;
 export const hasSeenQ3WalletV4TourSelector = (state: State) => state.settings.hasSeenQ3WalletV4Tour;
-export const analyticsConsentInfoSelector = (state: State) => state.settings.analyticsConsentInfo;
+export const analyticsConsentInfoSelector = (state: State) => selectConsent(state);
 export const hasClickedRecoverSelector = (state: State) => state.settings.hasClickedRecover;

@@ -1,3 +1,4 @@
+import type { SettingsState } from "~/renderer/reducers/settings";
 import fs from "fs";
 import path from "path";
 import "./starts-console";
@@ -23,7 +24,6 @@ import {
   skipDatadogMain,
   startCrashReporterMain,
 } from "~/datadog/main";
-import type { SettingsState } from "~/renderer/reducers/settings";
 import {
   installExtension,
   REDUX_DEVTOOLS,
@@ -132,7 +132,9 @@ app.on("ready", async () => {
 
   // Measure database initialization and first reads
   console.time("T-db");
-  const settings = (await db.getKey("app", "settings")) as SettingsState;
+  const settings = (await db.getKey("app", "settings")) as Pick<SettingsState, "theme"> & {
+    crashReporting?: unknown;
+  };
   datadog.setIdentities(await db.getKey("app", "identities"));
   console.timeEnd("T-db");
   // The gate may predate an opt-out made in a build without it: the db setting wins.

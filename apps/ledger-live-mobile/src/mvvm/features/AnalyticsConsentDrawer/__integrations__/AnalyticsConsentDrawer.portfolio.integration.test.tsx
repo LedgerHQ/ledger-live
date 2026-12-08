@@ -118,8 +118,8 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         await waitFor(() => {
           expect(drawerTitle).not.toBeOnTheScreen();
         });
-        expect(store.getState().settings.analyticsEnabled).toBe(true);
-        expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
@@ -154,8 +154,8 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         await waitFor(() => {
           expect(drawerTitle).not.toBeOnTheScreen();
         });
-        expect(store.getState().settings.analyticsEnabled).toBe(false);
-        expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
@@ -220,8 +220,8 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         await waitFor(() => {
           expect(drawerTitle).not.toBeOnTheScreen();
         });
-        expect(store.getState().settings.analyticsEnabled).toBe(true);
-        expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
@@ -256,8 +256,8 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         await waitFor(() => {
           expect(drawerTitle).not.toBeOnTheScreen();
         });
-        expect(store.getState().settings.analyticsEnabled).toBe(false);
-        expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
@@ -324,8 +324,8 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         await waitFor(() => {
           expect(drawerTitle).not.toBeOnTheScreen();
         });
-        expect(store.getState().settings.analyticsEnabled).toBe(true);
-        expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
@@ -360,8 +360,8 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         await waitFor(() => {
           expect(drawerTitle).not.toBeOnTheScreen();
         });
-        expect(store.getState().settings.analyticsEnabled).toBe(false);
-        expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
@@ -426,8 +426,8 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         await waitFor(() => {
           expect(drawerTitle).not.toBeOnTheScreen();
         });
-        expect(store.getState().settings.analyticsEnabled).toBe(true);
-        expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(true);
+        expect(store.getState().settingsPrivacy.analytics).toBe(true);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(true);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
@@ -462,8 +462,8 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
         await waitFor(() => {
           expect(drawerTitle).not.toBeOnTheScreen();
         });
-        expect(store.getState().settings.analyticsEnabled).toBe(false);
-        expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+        expect(store.getState().settingsPrivacy.analytics).toBe(false);
+        expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
         expect(store.getState().settings.hasSeenAnalyticsOptInPrompt).toBe(true);
         expect(analytics.updateIdentify).toHaveBeenCalledTimes(1);
       });
@@ -532,7 +532,7 @@ describe("AnalyticsConsentDrawer on Portfolio", () => {
       await waitFor(() => {
         expect(privacySheetTitle).not.toBeOnTheScreen();
       });
-      expect(store.getState().settings.analyticsConsentInfo).toEqual({
+      expect(store.getState().settingsPrivacy.consent).toEqual({
         consentDate,
         privacyPolicyVersion: "1.1",
       });

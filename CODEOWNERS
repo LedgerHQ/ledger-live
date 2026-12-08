@@ -291,7 +291,6 @@ features/flow/large-screen-upsell/                       @ledgerhq/engagement
 domain/entity/analytics-consent/                         @ledgerhq/engagement
 domain/entity/settings-asset-management/                   @ledgerhq/wallet-xp
 domain/entity/settings-notifications/                      @ledgerhq/engagement
-domain/entity/settings-privacy/                            @ledgerhq/wallet-xp
 domain/entity/settings-security/                           @ledgerhq/wallet-xp
 features/flow/analytics-consent/                         @ledgerhq/engagement
 features/flow/lazy-onboarding-banner/                    @ledgerhq/engagement

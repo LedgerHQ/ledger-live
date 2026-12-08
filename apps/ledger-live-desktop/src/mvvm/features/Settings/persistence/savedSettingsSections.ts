@@ -6,6 +6,12 @@ import {
   settingsAssetManagementToSaved,
 } from "@domain/entity-settings-asset-management";
 import {
+  restoreSettingsPrivacy,
+  settingsPrivacyFromSaved,
+  settingsPrivacySavedKeys,
+  settingsPrivacyToSaved,
+} from "@features/platform-settings-privacy";
+import {
   restoreSettingsSecurity,
   settingsSecurityFromSaved,
   settingsSecuritySavedKeys,
@@ -57,9 +63,17 @@ const assetManagementSection = savedSettingsSection({
   restore: saved => restoreSettingsAssetManagement(settingsAssetManagementFromSaved(saved)),
 });
 
+const privacySection = savedSettingsSection({
+  keys: settingsPrivacySavedKeys("desktop"),
+  selectSlice: state => state.settingsPrivacy,
+  toSaved: slice => settingsPrivacyToSaved(slice, "desktop"),
+  restore: saved => restoreSettingsPrivacy(settingsPrivacyFromSaved(saved, "desktop")),
+});
+
 export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
   securitySection,
   assetManagementSection,
+  privacySection,
 ];
 
 export function composeSavedSettings(

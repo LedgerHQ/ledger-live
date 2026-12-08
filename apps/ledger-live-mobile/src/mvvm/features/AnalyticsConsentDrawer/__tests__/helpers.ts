@@ -56,9 +56,12 @@ export function withConsentDrawerState(options: ConsentDrawerTestOptions = {}) {
       settings: {
         ...state.settings,
         hasCompletedOnboarding,
-        analyticsEnabled,
-        personalizedRecommendationsEnabled,
-        analyticsConsentInfo: {
+      },
+      settingsPrivacy: {
+        ...state.settingsPrivacy,
+        analytics: analyticsEnabled,
+        personalizedRecommendations: personalizedRecommendationsEnabled,
+        consent: {
           consentDate,
           privacyPolicyVersion,
         },

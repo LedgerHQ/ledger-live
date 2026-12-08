@@ -11,8 +11,6 @@ import {
   SettingsImportPayload,
   SettingsSetHasInstalledAnyAppPayload,
   SettingsLastSeenDeviceInfoPayload,
-  SettingsSetAnalyticsPayload,
-  SettingsSetPersonalizedRecommendationsPayload,
   SettingsSetLastSeenCustomImagePayload,
   SettingsSetCountervaluePayload,
   SettingsSetOnboardingHasDevicePayload,
@@ -23,7 +21,6 @@ import {
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
   SettingsSetReadOnlyModePayload,
-  SettingsSetReportErrorsPayload,
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
   SettingsSetThemePayload,
@@ -56,7 +53,6 @@ import {
   SettingsSetProductTourCompletedPayload,
   SettingsSetHasSeenQ2WalletV4TourPayload,
   SettingsSetHasSeenQ3WalletV4TourPayload,
-  SettingsSetAnalyticsConsentInfoPayload,
   SettingsSetHasClickedRecoverPayload,
 } from "./types";
 import { ImageType } from "~/components/CustomImage/types";
@@ -75,16 +71,6 @@ export const importSettings = createAction<SettingsImportPayload>(
   SettingsActionTypes.SETTINGS_IMPORT,
 );
 
-export const setReportErrors = createAction<SettingsSetReportErrorsPayload>(
-  SettingsActionTypes.SETTINGS_SET_REPORT_ERRORS,
-);
-export const setAnalytics = createAction<SettingsSetAnalyticsPayload>(
-  SettingsActionTypes.SETTINGS_SET_ANALYTICS,
-);
-export const setPersonalizedRecommendations =
-  createAction<SettingsSetPersonalizedRecommendationsPayload>(
-    SettingsActionTypes.SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS,
-  );
 export const setReadOnlyMode = createAction<SettingsSetReadOnlyModePayload>(
   SettingsActionTypes.SETTINGS_SET_READONLY_MODE,
 );
@@ -218,10 +204,6 @@ export const setMockServerSettings = createAction<SettingsSetMockServerSettingsP
   SettingsActionTypes.SET_MOCK_SERVER_SETTINGS,
 );
 
-export const setAnalyticsConsentInfo = createAction<SettingsSetAnalyticsConsentInfoPayload>(
-  SettingsActionTypes.SET_ANALYTICS_CONSENT_INFO,
-);
-
 export const setDismissedContentCard = createAction<SettingsSetDismissedContentCardsPayload>(
   SettingsActionTypes.SET_DISMISSED_CONTENT_CARD,
 );
@@ -301,3 +283,10 @@ export function useTimeRange() {
   }));
   return [val, setter, options] as const;
 }
+
+export {
+  saveConsent as setAnalyticsConsentInfo,
+  setAnalytics,
+  setBugReports as setReportErrors,
+  setPersonalizedRecommendations,
+} from "@features/platform-settings-privacy";

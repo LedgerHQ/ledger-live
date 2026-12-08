@@ -8,6 +8,12 @@ import {
   type SettingsAssetManagementState,
 } from "@domain/entity-settings-asset-management";
 import {
+  selectAnalytics,
+  selectBugReports,
+  selectConsent,
+  selectPersonalizedRecommendations,
+} from "@features/platform-settings-privacy";
+import {
   selectAutoLockTimeout,
   selectHideBalance,
   selectMevProtection,
@@ -60,10 +66,7 @@ import {
 import { OnboardingUseCase } from "../components/Onboarding/OnboardingUseCase";
 import { Handlers } from "./types";
 import type { AnalyticsConsentInfo } from "@domain/entity-analytics-consent";
-import {
-  getAnalyticsConsentDecision,
-  resolveAnalyticsOptInParams,
-} from "@features/flow-analytics-consent";
+import { isTrackingEnabled } from "@features/flow-analytics-consent";
 import { selectFeature } from "@shared/feature-flags";
 
 export type { AnalyticsConsentInfo };
@@ -89,10 +92,6 @@ export type SettingsState = {
   countervalueFirst: boolean;
   selectedTimeRange: PortfolioRange;
   developerMode: boolean;
-  shareAnalytics: boolean;
-  sharePersonalizedRecommandations: boolean;
-  analyticsConsentInfo: AnalyticsConsentInfo;
-  crashReporting: boolean;
   lastUsedVersion: string;
   dismissedBanners: string[];
   accountsViewMode: "card" | "list";
@@ -132,8 +131,6 @@ export type SettingsState = {
   hasDismissedContactsFeatureIntroduction: boolean;
   hasClickedRecover: boolean;
   deprecationDoNotRemind: string[];
-  lastAnalyticsConsentDate: string | null;
-  privacyPolicyVersion: number | string | null;
 };
 
 export const getInitialLanguageAndLocale = (): { language: Language; locale: Locale } => {
@@ -172,14 +169,7 @@ export const INITIAL_STATE: SettingsState = {
   selectedTimeRange: "day",
   developerMode: !!process.env.__DEV__,
   loaded: false,
-  shareAnalytics: false,
-  sharePersonalizedRecommandations: false,
-  analyticsConsentInfo: {
-    consentDate: null,
-    privacyPolicyVersion: null,
-  },
   hasSeenAnalyticsOptInPrompt: false,
-  crashReporting: true,
   lastUsedVersion: __APP_VERSION__,
   dismissedBanners: [],
   accountsViewMode: "list",
@@ -227,8 +217,6 @@ export const INITIAL_STATE: SettingsState = {
   hasDismissedContactsFeatureIntroduction: false,
   hasClickedRecover: false,
   deprecationDoNotRemind: [],
-  lastAnalyticsConsentDate: null,
-  privacyPolicyVersion: null,
 };
 
 export const AFTER_ONBOARDING_STATE: SettingsState = {
@@ -248,8 +236,6 @@ type HandlersPayloads = {
   [restoreDebugSettings.type]: undefined;
   [forgetDebugDevices.type]: undefined;
   SAVE_SETTINGS: Partial<SettingsState>;
-  /** Merges into `analyticsConsentInfo` and keeps `lastAnalyticsConsentDate` / `privacyPolicyVersion` in sync. */
-  SAVE_ANALYTICS_CONSENT_INFO: Partial<AnalyticsConsentInfo>;
   FETCH_SETTINGS: Partial<SettingsState>;
   SETTINGS_DISMISS_BANNER: string;
   LAST_SEEN_DEVICE_INFO: {
@@ -325,7 +311,7 @@ const handlers: SettingsHandlers = {
   SAVE_SETTINGS: (state, { payload }) => {
     if (!payload) return state;
     const filteredPayload = filterValidSettings(payload);
-    const { analyticsConsentInfo: _analyticsConsentInfo, ...rest } = filteredPayload;
+    const rest = filteredPayload;
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     const changed = (Object.keys(rest) as (keyof typeof rest)[]).some(
@@ -334,23 +320,6 @@ const handlers: SettingsHandlers = {
     if (!changed) return state;
 
     return { ...state, ...rest };
-  },
-
-  SAVE_ANALYTICS_CONSENT_INFO: (state, { payload }) => {
-    if (!payload) return state;
-    const merged: AnalyticsConsentInfo = { ...state.analyticsConsentInfo, ...payload };
-    if (
-      merged.consentDate === state.analyticsConsentInfo.consentDate &&
-      merged.privacyPolicyVersion === state.analyticsConsentInfo.privacyPolicyVersion
-    ) {
-      return state;
-    }
-    return {
-      ...state,
-      analyticsConsentInfo: merged,
-      lastAnalyticsConsentDate: merged.consentDate,
-      privacyPolicyVersion: merged.privacyPolicyVersion,
-    };
   },
 
   FETCH_SETTINGS: (state, { payload: settings }) => {
@@ -741,34 +710,22 @@ export const accountUnitSelector = (state: State, account: AccountLike): Unit =>
 export const preferredDeviceModelSelector = (state: State) => state.settings.preferredDeviceModel;
 export const sidebarCollapsedSelector = (state: State) => state.settings.sidebarCollapsed;
 export const accountsViewModeSelector = (state: State) => state.settings.accountsViewMode;
-export const crashReportingSelector = (state: State) => state.settings.crashReporting;
+export const crashReportingSelector = (state: State) => selectBugReports(state);
 export const autoLockTimeoutSelector = (state: State) => selectAutoLockTimeout(state);
-export const shareAnalyticsSelector = (state: State) => state.settings.shareAnalytics;
+export const shareAnalyticsSelector = (state: State) => selectAnalytics(state);
 export const sharePersonalizedRecommendationsSelector = (state: State) =>
-  state.settings.sharePersonalizedRecommandations;
+  selectPersonalizedRecommendations(state);
 
 export const analyticsConsentInfoSelector = (state: State): AnalyticsConsentInfo =>
-  state.settings.analyticsConsentInfo ?? {
-    consentDate: null,
-    privacyPolicyVersion: null,
-  };
+  selectConsent(state);
 
-export const trackingEnabledSelector = (state: State) => {
-  const s = state.settings;
-  const analyticsOptIn = state.featureFlags?.resolved?.analyticsOptIn;
-
-  if (analyticsOptIn?.enabled) {
-    const decision = getAnalyticsConsentDecision(
-      analyticsConsentInfoSelector(state),
-      resolveAnalyticsOptInParams(analyticsOptIn),
-    );
-    if (decision.kind === "renewal") {
-      return false;
-    }
-  }
-
-  return s.shareAnalytics || s.sharePersonalizedRecommandations;
-};
+export const trackingEnabledSelector = (state: State) =>
+  isTrackingEnabled({
+    analytics: selectAnalytics(state),
+    personalizedRecommendations: selectPersonalizedRecommendations(state),
+    consent: selectConsent(state),
+    analyticsOptIn: state.featureFlags?.resolved?.analyticsOptIn,
+  });
 export const canPushDeviceIdsSelector = (state: State) =>
   !!selectFeature(state, "analyticsOptIn")?.enabled && trackingEnabledSelector(state);
 

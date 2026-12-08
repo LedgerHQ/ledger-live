@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { FEATURE_FLAGS_DEFAULTS, FEATURE_FLAGS_INITIAL_STATE } from "@shared/feature-flags";
 import { act, renderHook } from "tests/testSetup";
 import { INITIAL_STATE } from "~/renderer/reducers/settings";
@@ -20,9 +21,11 @@ jest.mock("~/renderer/hooks/useLocalizedUrls", () => ({
 
 type ViewModel = ReturnType<typeof useAnalyticsConsentDialogViewModel>;
 type SettingsState = typeof INITIAL_STATE;
-type SettingsOverrides = Partial<SettingsState> & {
-  analyticsConsentInfo?: Partial<SettingsState["analyticsConsentInfo"]>;
-};
+type PrivacyState = typeof settingsPrivacyInitialState;
+type SettingsOverrides = Partial<SettingsState> &
+  Partial<Omit<PrivacyState, "consent">> & {
+    consent?: Partial<PrivacyState["consent"]>;
+  };
 
 const analyticsOptInOverrides = {
   ...FEATURE_FLAGS_INITIAL_STATE.overrides,
@@ -67,9 +70,13 @@ const featureFlagsWithMinorBump = {
 const defaultSettings: SettingsState = {
   ...INITIAL_STATE,
   hasCompletedOnboarding: true,
-  shareAnalytics: true,
-  sharePersonalizedRecommandations: true,
-  analyticsConsentInfo: {
+};
+
+const defaultPrivacy: PrivacyState = {
+  ...settingsPrivacyInitialState,
+  analytics: true,
+  personalizedRecommendations: true,
+  consent: {
     consentDate: null,
     privacyPolicyVersion: 1,
   },
@@ -82,22 +89,27 @@ const flushEffects = async () => {
 };
 
 const renderViewModel = (
-  settings: SettingsOverrides = {},
+  overrides: SettingsOverrides = {},
   featureFlags = featureFlagsWithAnalyticsOptIn,
-) =>
-  renderHook(() => useAnalyticsConsentDialogViewModel(), {
+) => {
+  const { analytics, personalizedRecommendations, bugReports, consent, ...settings } = overrides;
+  return renderHook(() => useAnalyticsConsentDialogViewModel(), {
     initialState: {
       featureFlags,
       settings: {
         ...defaultSettings,
         ...settings,
-        analyticsConsentInfo: {
-          ...defaultSettings.analyticsConsentInfo,
-          ...settings.analyticsConsentInfo,
-        },
+      },
+      settingsPrivacy: {
+        ...defaultPrivacy,
+        ...(analytics !== undefined && { analytics }),
+        ...(personalizedRecommendations !== undefined && { personalizedRecommendations }),
+        ...(bugReports !== undefined && { bugReports }),
+        consent: { ...defaultPrivacy.consent, ...consent },
       },
     },
   });
+};
 
 const expectClosed = (viewModel: ViewModel) => {
   expect(viewModel.phase).toBe("closed");
@@ -131,9 +143,9 @@ describe("useAnalyticsConsentDialogViewModel", () => {
 
   it("keeps modal closed when consent is up to date", () => {
     const { result } = renderViewModel({
-      shareAnalytics: false,
-      sharePersonalizedRecommandations: false,
-      analyticsConsentInfo: {
+      analytics: false,
+      personalizedRecommendations: false,
+      consent: {
         consentDate: FIXED_NOW.toISOString(),
         privacyPolicyVersion: 1,
       },
@@ -145,7 +157,7 @@ describe("useAnalyticsConsentDialogViewModel", () => {
   it("opens consentReconfirm on a major policyVersion bump", async () => {
     const { result } = renderViewModel(
       {
-        analyticsConsentInfo: {
+        consent: {
           consentDate: FIXED_NOW.toISOString(),
           privacyPolicyVersion: "1.0",
         },
@@ -190,19 +202,19 @@ describe("useAnalyticsConsentDialogViewModel", () => {
       await result.current.applyOptIn();
     });
 
-    const settings = store.getState().settings;
-    expect(settings.shareAnalytics).toBe(true);
-    expect(settings.sharePersonalizedRecommandations).toBe(true);
-    expect(settings.analyticsConsentInfo.consentDate).not.toBeNull();
-    expect(settings.analyticsConsentInfo.privacyPolicyVersion).toBe("1.0");
+    const privacy = store.getState().settingsPrivacy;
+    expect(privacy.analytics).toBe(true);
+    expect(privacy.personalizedRecommendations).toBe(true);
+    expect(privacy.consent.consentDate).not.toBeNull();
+    expect(privacy.consent.privacyPolicyVersion).toBe("1.0");
     expectClosed(result.current);
   });
 
   it("tracks opt-out as mandatory when user was already fully opted out", async () => {
     const { result } = renderViewModel({
-      shareAnalytics: false,
-      sharePersonalizedRecommandations: false,
-      analyticsConsentInfo: {
+      analytics: false,
+      personalizedRecommendations: false,
+      consent: {
         consentDate: null,
         privacyPolicyVersion: 1,
       },
@@ -230,7 +242,7 @@ describe("useAnalyticsConsentDialogViewModel", () => {
     const consentDate = FIXED_NOW.toISOString();
     const { result, store } = renderViewModel(
       {
-        analyticsConsentInfo: {
+        consent: {
           consentDate,
           privacyPolicyVersion: "1.0",
         },
@@ -254,8 +266,8 @@ describe("useAnalyticsConsentDialogViewModel", () => {
       },
       { mandatory: true },
     );
-    expect(store.getState().settings.analyticsConsentInfo.consentDate).toBe(consentDate);
-    expect(store.getState().settings.analyticsConsentInfo.privacyPolicyVersion).toBe("1.1");
+    expect(store.getState().settingsPrivacy.consent.consentDate).toBe(consentDate);
+    expect(store.getState().settingsPrivacy.consent.privacyPolicyVersion).toBe("1.1");
   });
 
   it("tracks preferences confirmation as mandatory", async () => {

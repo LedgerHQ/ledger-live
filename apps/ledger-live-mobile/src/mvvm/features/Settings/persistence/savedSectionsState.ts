@@ -1,5 +1,6 @@
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { settingsNotificationsInitialState } from "@domain/entity-settings-notifications";
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { settingsSecurityInitialState } from "@domain/entity-settings-security";
 import type { State } from "~/reducers/types";
 
@@ -10,5 +11,6 @@ export const savedSectionsState = (overrides: Record<string, unknown> = {}) =>
     settingsSecurity: settingsSecurityInitialState,
     settingsNotifications: settingsNotificationsInitialState,
     settingsAssetManagement: settingsAssetManagementInitialState,
+    settingsPrivacy: settingsPrivacyInitialState,
     ...overrides,
   }) as unknown as State;

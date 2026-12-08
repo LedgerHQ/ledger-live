@@ -32,10 +32,10 @@ const withRealUserId =
   (state: State): State => ({
     ...state,
     identities: { ...state.identities, userId: REAL_USER_ID },
-    settings: {
-      ...state.settings,
-      analyticsEnabled,
-      personalizedRecommendationsEnabled: false,
+    settingsPrivacy: {
+      ...state.settingsPrivacy,
+      analytics: analyticsEnabled,
+      personalizedRecommendations: false,
     },
   });
 

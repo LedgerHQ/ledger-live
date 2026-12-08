@@ -1,3 +1,4 @@
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { act, renderHook } from "tests/testSetup";
 import { setNotificationsCards } from "~/renderer/actions/dynamicContent";
 import { LocationContentCard, type NotificationContentCard } from "~/types/dynamicContent";
@@ -30,7 +31,12 @@ describe("useMarkNotificationsAsReadOnOpen", () => {
     const { store } = renderHook(() => useMarkNotificationsAsReadOnOpen(), {
       initialState: {
         dynamicContent: { notificationsCards: [NOTIF] },
-        settings: { shareAnalytics: true, sharePersonalizedRecommandations: false },
+        settings: {},
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
+        },
       },
     });
 
@@ -42,9 +48,12 @@ describe("useMarkNotificationsAsReadOnOpen", () => {
       initialState: {
         dynamicContent: { notificationsCards: [NOTIF] },
         settings: {
-          shareAnalytics: false,
-          sharePersonalizedRecommandations: false,
           anonymousUserNotifications: {},
+        },
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: false,
+          personalizedRecommendations: false,
         },
       },
     });
@@ -61,9 +70,12 @@ describe("useMarkNotificationsAsReadOnOpen", () => {
       initialState: {
         dynamicContent: { notificationsCards: [NOTIF] },
         settings: {
-          shareAnalytics: true,
-          sharePersonalizedRecommandations: false,
           anonymousUserNotifications: {},
+        },
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
         },
       },
     });
@@ -77,7 +89,12 @@ describe("useMarkNotificationsAsReadOnOpen", () => {
     const { store } = renderHook(() => useMarkNotificationsAsReadOnOpen(), {
       initialState: {
         dynamicContent: { notificationsCards: [] },
-        settings: { shareAnalytics: true, sharePersonalizedRecommandations: false },
+        settings: {},
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
+        },
       },
     });
 
@@ -88,7 +105,12 @@ describe("useMarkNotificationsAsReadOnOpen", () => {
     const { store, rerender } = renderHook(() => useMarkNotificationsAsReadOnOpen(), {
       initialState: {
         dynamicContent: { notificationsCards: [] },
-        settings: { shareAnalytics: true, sharePersonalizedRecommandations: false },
+        settings: {},
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
+        },
       },
     });
 
@@ -107,7 +129,12 @@ describe("useMarkNotificationsAsReadOnOpen", () => {
     const { store, rerender } = renderHook(() => useMarkNotificationsAsReadOnOpen(), {
       initialState: {
         dynamicContent: { notificationsCards: [viewedNotif] },
-        settings: { shareAnalytics: true, sharePersonalizedRecommandations: false },
+        settings: {},
+        settingsPrivacy: {
+          ...settingsPrivacyInitialState,
+          analytics: true,
+          personalizedRecommendations: false,
+        },
       },
     });
 

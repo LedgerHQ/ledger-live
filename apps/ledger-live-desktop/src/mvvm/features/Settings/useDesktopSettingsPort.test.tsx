@@ -20,6 +20,7 @@ import {
   sharePersonalizedRecommendationsSelector,
 } from "~/renderer/reducers/settings";
 import { walletSyncDrawerVisibilitySelector } from "~/renderer/reducers/walletSync";
+import { restoreSettingsPrivacy } from "@features/platform-settings-privacy";
 import {
   restoreSettingsAssetManagement,
   type SettingsAssetManagementState,
@@ -34,12 +35,14 @@ function renderPort(
   settings: Parameters<typeof saveSettings>[0] = {},
   security: Partial<SettingsSecurityState> = {},
   assetManagement: Partial<SettingsAssetManagementState> = {},
+  privacy: Parameters<typeof restoreSettingsPrivacy>[0] = {},
 ) {
   const hook = renderHook(() => useDesktopSettingsPort());
   act(() => {
     hook.store.dispatch(saveSettings(settings));
     hook.store.dispatch(restoreSettingsSecurity(security));
     hook.store.dispatch(restoreSettingsAssetManagement(assetManagement));
+    hook.store.dispatch(restoreSettingsPrivacy(privacy));
   });
   return hook;
 }
@@ -382,11 +385,16 @@ describe("useDesktopSettingsPort, Security section", () => {
 
 describe("useDesktopSettingsPort, Privacy section", () => {
   it("reads the Privacy values from the legacy store", () => {
-    const { result } = renderPort({
-      crashReporting: false,
-      shareAnalytics: true,
-      sharePersonalizedRecommandations: false,
-    });
+    const { result } = renderPort(
+      {},
+      {},
+      {},
+      {
+        bugReports: false,
+        analytics: true,
+        personalizedRecommendations: false,
+      },
+    );
 
     expect(result.current.values).toMatchObject({
       bugReports: false,
@@ -415,10 +423,15 @@ describe("useDesktopSettingsPort, Privacy section", () => {
   });
 
   it("stores both consents from the shared Analytics toggle", () => {
-    const { result, store } = renderPort({
-      shareAnalytics: true,
-      sharePersonalizedRecommandations: true,
-    });
+    const { result, store } = renderPort(
+      {},
+      {},
+      {},
+      {
+        analytics: true,
+        personalizedRecommendations: true,
+      },
+    );
 
     act(() => {
       result.current.setValue({ key: "analyticsAndRecommendations", value: false });

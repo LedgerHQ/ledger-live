@@ -99,10 +99,10 @@ describe("AnalyticsPreferencesSettings", () => {
       renderAnalyticsPreferencesSettings({
         overrideInitialState: state => ({
           ...state,
-          settings: {
-            ...state.settings,
-            analyticsEnabled: false,
-            personalizedRecommendationsEnabled: true,
+          settingsPrivacy: {
+            ...state.settingsPrivacy,
+            analytics: false,
+            personalizedRecommendations: true,
           },
         }),
       });
@@ -121,10 +121,10 @@ describe("AnalyticsPreferencesSettings", () => {
         params: { initialTogglesOff: true },
         overrideInitialState: state => ({
           ...state,
-          settings: {
-            ...state.settings,
-            analyticsEnabled: true,
-            personalizedRecommendationsEnabled: true,
+          settingsPrivacy: {
+            ...state.settingsPrivacy,
+            analytics: true,
+            personalizedRecommendations: true,
           },
         }),
       });
@@ -160,10 +160,10 @@ describe("AnalyticsPreferencesSettings", () => {
       const { store, user } = renderAnalyticsPreferencesSettings({
         overrideInitialState: state => ({
           ...state,
-          settings: {
-            ...state.settings,
-            analyticsEnabled: true,
-            personalizedRecommendationsEnabled: false,
+          settingsPrivacy: {
+            ...state.settingsPrivacy,
+            analytics: true,
+            personalizedRecommendations: false,
           },
         }),
       });
@@ -173,13 +173,13 @@ describe("AnalyticsPreferencesSettings", () => {
 
       await user.press(screen.getByRole("button", { name: "Confirm" }));
 
-      const settings = store.getState().settings;
-      expect(settings.analyticsEnabled).toBe(false);
-      expect(settings.personalizedRecommendationsEnabled).toBe(true);
+      const { settings, settingsPrivacy } = store.getState();
+      expect(settingsPrivacy.analytics).toBe(false);
+      expect(settingsPrivacy.personalizedRecommendations).toBe(true);
       expect(settings.hasSeenAnalyticsOptInPrompt).toBe(true);
-      expect(settings.analyticsConsentInfo.privacyPolicyVersion).toBe(expectedPrivacyPolicyVersion);
+      expect(settingsPrivacy.consent.privacyPolicyVersion).toBe(expectedPrivacyPolicyVersion);
 
-      const consentDate = settings.analyticsConsentInfo.consentDate;
+      const consentDate = settingsPrivacy.consent.consentDate;
       expect(consentDate).toEqual(expect.any(String));
       expect(Number.isNaN(Date.parse(consentDate!))).toBe(false);
 
@@ -208,18 +208,18 @@ describe("AnalyticsPreferencesSettings", () => {
         params: { initialTogglesOff: true },
         overrideInitialState: state => ({
           ...state,
-          settings: {
-            ...state.settings,
-            analyticsEnabled: true,
-            personalizedRecommendationsEnabled: true,
+          settingsPrivacy: {
+            ...state.settingsPrivacy,
+            analytics: true,
+            personalizedRecommendations: true,
           },
         }),
       });
 
       await user.press(screen.getByRole("button", { name: "Confirm" }));
 
-      expect(store.getState().settings.analyticsEnabled).toBe(false);
-      expect(store.getState().settings.personalizedRecommendationsEnabled).toBe(false);
+      expect(store.getState().settingsPrivacy.analytics).toBe(false);
+      expect(store.getState().settingsPrivacy.personalizedRecommendations).toBe(false);
 
       expect(sharedAnalytics.track).toHaveBeenCalledWith(
         "button_clicked",
@@ -239,10 +239,10 @@ describe("AnalyticsPreferencesSettings", () => {
       const { user } = renderAnalyticsPreferencesSettings({
         overrideInitialState: state => ({
           ...state,
-          settings: {
-            ...state.settings,
-            analyticsEnabled: false,
-            personalizedRecommendationsEnabled: false,
+          settingsPrivacy: {
+            ...state.settingsPrivacy,
+            analytics: false,
+            personalizedRecommendations: false,
           },
         }),
       });
