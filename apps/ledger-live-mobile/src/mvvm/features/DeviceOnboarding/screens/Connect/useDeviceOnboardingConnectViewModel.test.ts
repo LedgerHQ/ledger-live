@@ -4,7 +4,12 @@ import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { ScreenName } from "~/const";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
-import { useDeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
+import {
+  useDeviceOnboardingSession,
+  type DeviceOnboardingHost,
+} from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
+import type { DeviceOnboardingContext } from "@features/platform-device-onboarding";
+import { track } from "@shared/analytics";
 import { useDeviceOnboardingConnectViewModel } from "./useDeviceOnboardingConnectViewModel";
 
 const replace = jest.fn();
@@ -19,9 +24,16 @@ jest.mock("@react-navigation/native", () => ({
   useIsFocused: () => true,
 }));
 
+const hosts: DeviceOnboardingHost[] = [];
+
 jest.mock("../../hooks/DeviceOnboardingProvider", () => ({
   useDeviceOnboardingSession: jest.fn(),
-  useDeviceOnboardingHost: () => undefined,
+  useDeviceOnboardingHost: (host: DeviceOnboardingHost) => hosts.push(host),
+}));
+
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual<typeof import("@shared/analytics")>("@shared/analytics"),
+  track: jest.fn(),
 }));
 
 const useSession = jest.mocked(useDeviceOnboardingSession);
@@ -160,6 +172,37 @@ describe("useDeviceOnboardingConnectViewModel", () => {
 
       expect(result.current.languagePrompt).toBeNull();
       expect(replace).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("when the device goes to the legacy flow before the Funnel opens", () => {
+    const legacyContext = {
+      deviceModelId: DmkDeviceModelId.NANO_S,
+      isOnboarded: false,
+      onboardedOnEntry: false,
+      firmwareVersion: "1.6.1",
+    } as DeviceOnboardingContext;
+
+    it("should track the legacy fallback", () => {
+      renderHook(() => useDeviceOnboardingConnectViewModel());
+
+      hosts.at(-1)?.onLeave?.("legacyFallback", legacyContext);
+
+      expect(track).toHaveBeenCalledWith(
+        "onboarding_legacy_fallback",
+        expect.objectContaining({
+          deviceType: DmkDeviceModelId.NANO_S,
+          onboardingDeviceVersion: "1.6.1",
+        }),
+      );
+    });
+
+    it("should not track it for another exit", () => {
+      renderHook(() => useDeviceOnboardingConnectViewModel());
+
+      hosts.at(-1)?.onLeave?.("userQuit", legacyContext);
+
+      expect(track).not.toHaveBeenCalledWith("onboarding_legacy_fallback", expect.anything());
     });
   });
 });
