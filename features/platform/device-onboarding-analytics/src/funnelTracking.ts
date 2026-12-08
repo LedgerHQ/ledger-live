@@ -1,7 +1,7 @@
 import { getPreviousTrackingPage, track, trackPage } from "@shared/analytics";
 import { SeedPath, type DeviceOnboardingContext } from "@features/platform-device-onboarding";
 
-export type TrackingProps = Readonly<Record<string, string | number | null>>;
+export type TrackingProps = Readonly<Record<string, string | number>>;
 
 /** The device model, as the machine context holds it. It becomes a string only in the payload. */
 export type DeviceModelId = DeviceOnboardingContext["deviceModelId"];

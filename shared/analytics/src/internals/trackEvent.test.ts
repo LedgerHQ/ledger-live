@@ -88,34 +88,19 @@ describe("trackEvent", () => {
       expect(extraProps).toHaveBeenCalledWith();
     });
 
-    it("lets caller props win over extra props, except platform", async () => {
+    it("lets extra props win over caller props", async () => {
       const analyticsClient = createAnalyticsClient();
       setAnalytics(analyticsClient);
-      setExtraPropsFn(() => ({ platform: "desktop", deviceVersion: "1.6.1", modelId: "nanoX" }));
+      setExtraPropsFn(() => ({ platform: "desktop" }));
 
       await trackEvent({
         kind: "track",
         eventName: "Collision",
-        props: { platform: "caller-supplied", deviceVersion: "1.1.1", modelId: "apex" },
+        props: { platform: "caller-supplied" },
       });
 
       expect(analyticsClient.track).toHaveBeenCalledWith("Collision", {
         platform: "desktop",
-        deviceVersion: "1.1.1",
-        modelId: "apex",
-      });
-    });
-
-    it("keeps an extra prop the caller did not send", async () => {
-      const analyticsClient = createAnalyticsClient();
-      setAnalytics(analyticsClient);
-      setExtraPropsFn(() => ({ deviceVersion: "1.6.1" }));
-
-      await trackEvent({ kind: "track", eventName: "NoCollision", props: { step: "start" } });
-
-      expect(analyticsClient.track).toHaveBeenCalledWith("NoCollision", {
-        deviceVersion: "1.6.1",
-        step: "start",
       });
     });
 

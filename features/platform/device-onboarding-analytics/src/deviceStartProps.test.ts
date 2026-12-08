@@ -28,7 +28,7 @@ describe("toDeviceStartProps", () => {
         }),
       ),
     ).toEqual({
-      deviceVersion: "1.4.0",
+      onboardingDeviceVersion: "1.4.0",
       is_onboarded: "no",
       onboarded_on_entry: "no",
       device_in_recovery_mode: "no",
@@ -53,7 +53,7 @@ describe("toDeviceStartProps", () => {
           firmware: null,
         }),
       ),
-    ).toEqual({ deviceVersion: null });
+    ).toEqual({});
   });
 
   it("should never send the device or session id", () => {
@@ -62,18 +62,6 @@ describe("toDeviceStartProps", () => {
     );
 
     expect(JSON.stringify(sent)).not.toContain("secret");
-  });
-
-  it.each([
-    ["apexp", "apex"],
-    ["flex", "europa"],
-    ["nanoX", "nanoX"],
-  ])("should send the %s model with the app's name %s", (deviceModelId, modelId) => {
-    const sent = toDeviceStartProps(
-      context({ deviceModelId: deviceModelId as DeviceOnboardingContext["deviceModelId"] }),
-    );
-
-    expect(sent.modelId).toBe(modelId);
   });
 });
 
@@ -86,7 +74,7 @@ describe("firmwareOfferProps", () => {
         mcuUpdateRequired: true,
       }),
     ).toEqual({
-      deviceVersion: "2.8.0",
+      onboardingDeviceVersion: "2.8.0",
       available_firmware_version: "2.9.0",
       mcu_update_required: "yes",
     });
@@ -111,7 +99,7 @@ describe("firmwareOfferProps", () => {
     );
 
     expect(sent).toMatchObject({
-      deviceVersion: "2.8.0",
+      onboardingDeviceVersion: "2.8.0",
       available_firmware_version: "2.9.0",
       mcu_update_required: "no",
       firmware_check: "offered",

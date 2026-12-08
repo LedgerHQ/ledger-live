@@ -23,9 +23,8 @@ describe("trackLegacyFallback", () => {
       source: "Pairing",
       sourceFlow: "onboarding",
       deviceType: "nanoS",
-      modelId: "nanoS",
       "onboarding type": "seeded device",
-      deviceVersion: "2.1.0",
+      onboardingDeviceVersion: "2.1.0",
       onboarded_on_entry: "yes",
     });
   });
@@ -37,8 +36,6 @@ describe("trackLegacyFallback", () => {
       source: "Pairing",
       sourceFlow: "onboarding",
       deviceType: "nanoS",
-      modelId: "nanoS",
-      deviceVersion: null,
     });
   });
 });
