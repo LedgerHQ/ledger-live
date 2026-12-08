@@ -4,10 +4,9 @@ import {
   ConnectNewDeviceUIStateTypes,
   useDeviceManagementKit,
 } from "@ledgerhq/live-dmk-desktop";
-import { getEnv } from "@shared/env";
-
 import { useSelector } from "LLD/hooks/redux";
 import { themeSelector } from "~/renderer/actions/general";
+import { isMockServerTransportEnabled } from "~/renderer/mockServerTransport";
 import type {
   ConnectNewDeviceNonErrorUIState,
   ConnectNewDeviceProps,
@@ -50,7 +49,7 @@ export function useConnectNewDeviceViewModel({
       dmk,
       onConnected: result => callbacksRef.current.onConnected(result),
       onClose: () => callbacksRef.current.onClose(),
-      isMockServerEnabled: getEnv("MOCK_SERVER_TRANSPORT"),
+      isMockServerEnabled: isMockServerTransportEnabled(),
       autoConnect: true,
       deviceNotFoundDelay: initialDelaysRef.current?.deviceNotFound,
       successDelay: initialDelaysRef.current?.success,
