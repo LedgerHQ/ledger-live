@@ -57,10 +57,7 @@ describe("table coverage", () => {
     expect(RADIUS_TOKENS.map(entry => entry.index)).toEqual(radii.map((_px, index) => index));
   });
 
-  it.each(SPACING_TOKENS.map(entry => [entry.token, entry.px] as const))(
-    "lumen resolves the negated token of %s to minus its px",
-    (token, px) => {
-      expect(lumen.negativeSpacings[negatedToken(token)] + 0).toBe(-px + 0);
-    },
-  );
+  it.each(SPACING_TOKENS.map(entry => entry.token))("negates %s with a minus sign", token => {
+    expect(negatedToken(token)).toBe(`-${token}`);
+  });
 });

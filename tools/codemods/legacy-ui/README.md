@@ -66,8 +66,8 @@ A test that mocks `@ledgerhq/native-ui` with its own `Flex` or `Box` stops mocki
 
 `test/tokens.test.ts` checks the token tables against the installed Lumen, with a plain Node process (`test/helpers/lumen.ts`) because Jest cannot load an ES module of `node_modules`:
 
-- Spacings and border radii: `ledgerLiveThemes.light.spacings` and `ledgerLiveThemes.light.borderRadius` from the public entry of `@ledgerhq/lumen-design-core`, a root devDependency.
-- Negative margin tokens (`-s8`): the `resolveNegativeSpacing` function of `@ledgerhq/lumen-ui-rnative`, evaluated over those spacings. This reads the private file `dist/module/styles/theme/resolvers/resolveNegativeSpacing.js` of the package, found through the package resolution of `apps/ledger-live-mobile`. The coupling is intentional: no public export tells which negative tokens exist, and a rename of that file must fail the test rather than ship a margin Lumen drops at run time.
+- Spacings and border radii: `ledgerLiveThemes.light.spacings` and `ledgerLiveThemes.light.borderRadius` from the public entry of `@ledgerhq/lumen-design-core`, a devDependency of the tool.
+- Negative margin tokens (`-s8`): `test/lumenNegativeTokens.ts` is type-checked by `tsc -p tsconfig.lumen.json` (Bundler resolution, which the Lumen declarations need) against `LumenStyleSheetTheme["spacings"]` from `@ledgerhq/lumen-ui-rnative/styles`, a devDependency of the tool. A negated spacing token that Lumen drops fails `pnpm typecheck`.
 
 ## Constraints
 

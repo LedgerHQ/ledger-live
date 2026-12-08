@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler"
+  },
+  "include": ["./test/lumenNegativeTokens.ts"],
+  "exclude": ["./node_modules"]
+}

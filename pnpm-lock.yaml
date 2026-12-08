@@ -29777,6 +29777,12 @@ importers:
       '@jest/globals':
         specifier: 'catalog:'
         version: 30.5.2
+      '@ledgerhq/lumen-design-core':
+        specifier: 'catalog:'
+        version: 0.1.38
+      '@ledgerhq/lumen-ui-rnative':
+        specifier: 'catalog:'
+        version: 0.1.78(a5eb817f83323e3115502b5a9d9be33c)
       '@swc/core':
         specifier: 'catalog:'
         version: 1.15.11(@swc/helpers@0.5.24)

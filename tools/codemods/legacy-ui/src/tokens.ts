@@ -25,7 +25,7 @@ function entries(
   }));
 }
 
-const SPACING_NAMES = [
+export const SPACING_NAMES = [
   "s0",
   "s2",
   "s4",

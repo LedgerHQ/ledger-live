@@ -7,7 +7,7 @@ import {
   createImportPlan,
   excludeShadowedElements,
 } from "./imports.ts";
-import { leftInPlaceEntry } from "./reasons.ts";
+import { lineOf } from "./jsx.ts";
 import { RECIPES, type RecipeContext } from "./recipes.ts";
 import type { FileReport, TransformOptions } from "./types.ts";
 
@@ -28,15 +28,13 @@ function hasSyntaxErrors(source: string, fileName: string): boolean {
 
 function reportPropsTypeImports(context: RecipeContext): void {
   for (const typeImport of context.imports.typeImports) {
-    context.leftInPlace.push(
-      leftInPlaceEntry(
-        context.sourceFile,
-        typeImport.node,
-        typeImport.name,
-        "*",
-        "props-type-import",
-      ),
-    );
+    context.leftInPlace.push({
+      component: typeImport.name,
+      prop: "*",
+      line: lineOf(context.sourceFile, typeImport.node),
+      reason: "props-type-import",
+      action: "kept",
+    });
   }
 }
 

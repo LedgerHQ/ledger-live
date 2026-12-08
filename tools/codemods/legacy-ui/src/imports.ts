@@ -1,8 +1,7 @@
 import ts from "typescript";
 import type { Edit } from "./edits.ts";
-import type { JsxElementNode } from "./jsx.ts";
+import { lineOf, type JsxElementNode } from "./jsx.ts";
 import { endOfLineComments, wholeLineRange, type Range } from "./lines.ts";
-import { leftInPlaceEntry } from "./reasons.ts";
 import type { LeftInPlaceEntry } from "./types.ts";
 
 export const NATIVE_UI = "@ledgerhq/native-ui";
@@ -189,9 +188,13 @@ export function excludeShadowedElements(
     const bindingReferences = remaining.get(binding.local) ?? [];
     for (const reference of bindingReferences) {
       if (reference.kind !== "element") continue;
-      conflicts.push(
-        leftInPlaceEntry(sourceFile, reference.element, binding.component, "*", "name-conflict"),
-      );
+      conflicts.push({
+        component: binding.component,
+        prop: "*",
+        line: lineOf(sourceFile, reference.element),
+        reason: "name-conflict",
+        action: "kept",
+      });
     }
     remaining.set(
       binding.local,
