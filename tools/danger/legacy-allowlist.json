@@ -1224,6 +1224,12 @@
     "ticket": "LIVE-40920"
   },
   {
+    "path": "libs/ledger-live-common/src/hw/",
+    "reason": "Legacy device actions and hw helpers, replaced by DMK device intents (monorepo architecture 2027)",
+    "target": "@features/platform-device-intent",
+    "ticket": "LIVE-40918"
+  },
+  {
     "path": "libs/ledger-live-common/src/customImage/",
     "reason": "Deleted by the Migrate custom lock screen epic (monorepo architecture 2027)",
     "target": "@features/flow-custom-lock-screen (My Ledger revamp)",
