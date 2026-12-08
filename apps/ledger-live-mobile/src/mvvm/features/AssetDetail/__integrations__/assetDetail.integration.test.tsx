@@ -468,7 +468,7 @@ describe("AssetDetail screen layout", () => {
       render(<AssetDetailTestNavigator />, withBorrow({ [USDC]: ["bitcoin"] }));
 
       const cta = await screen.findByTestId(BORROW_CTA);
-      expect(within(cta).getByText("Crypto loans")).toBeVisible();
+      expect(within(cta).getByText("Crypto Loan")).toBeVisible();
       expect(within(cta).getByText("Borrow stablecoins")).toBeVisible();
       expect(within(cta).getByText("Borrow at competitive rates")).toBeVisible();
       expect(within(cta).getByText("Explore")).toBeVisible();
