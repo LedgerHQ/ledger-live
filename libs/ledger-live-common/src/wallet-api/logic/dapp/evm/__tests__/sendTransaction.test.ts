@@ -13,28 +13,28 @@ jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore", () => ({
   getCryptoAssetsStore: jest.fn(),
 }));
 
-jest.mock("../../../converters", () => ({
+jest.mock("../../../../converters", () => ({
   getWalletAPITransactionSignFlowInfos: jest.fn(),
 }));
 
-jest.mock("../../../../account/index", () => ({
+jest.mock("../../../../../account/index", () => ({
   getMainAccount: jest.fn((account: unknown) => account),
 }));
 
-jest.mock("../../../../bridge", () => ({
+jest.mock("../../../../../bridge", () => ({
   getAccountBridge: jest.fn(),
 }));
 
-jest.mock("../../../utils/txTrackingHelper", () => ({
+jest.mock("../../../../utils/txTrackingHelper", () => ({
   getTxType: jest.fn().mockReturnValue("transfer"),
 }));
 
-jest.mock("../../../utils/ledgerButtonTracking", () => ({
+jest.mock("../../../../utils/ledgerButtonTracking", () => ({
   isLedgerButtonReferrer: jest.fn().mockReturnValue(false),
   reportLedgerButtonBroadcast: jest.fn(),
 }));
 
-jest.mock("../../../blindSigningContext", () => ({
+jest.mock("../../../../blindSigningContext", () => ({
   withLiveAppContext: jest.fn((_manifest: unknown, fn: () => unknown) => fn()),
 }));
 
@@ -42,10 +42,10 @@ const { getEnv } = jest.requireMock("@shared/env");
 const { getCryptoAssetsStore } = jest.requireMock(
   "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore",
 );
-const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("../../../converters");
-const { getAccountBridge } = jest.requireMock("../../../../bridge");
+const { getWalletAPITransactionSignFlowInfos } = jest.requireMock("../../../../converters");
+const { getAccountBridge } = jest.requireMock("../../../../../bridge");
 const { isLedgerButtonReferrer, reportLedgerButtonBroadcast } = jest.requireMock(
-  "../../../utils/ledgerButtonTracking",
+  "../../../../utils/ledgerButtonTracking",
 );
 
 const ethCurrency = { id: "ethereum", name: "Ethereum" };
@@ -234,8 +234,8 @@ describe("dappSendTransactionLogic", () => {
   });
 
   it("aborts before broadcast when the bridge session closes while preparing the bridge", async () => {
-    const { BridgeSession } = jest.requireActual("../../../bridgeSession");
-    const { BridgeSessionClosed } = jest.requireActual("../../../../errors");
+    const { BridgeSession } = jest.requireActual("../../../../bridgeSession");
+    const { BridgeSessionClosed } = jest.requireActual("../../../../../errors");
     const session = new BridgeSession("https://dapp.example", jest.fn());
     getAccountBridge.mockImplementation(async () => {
       session.close();

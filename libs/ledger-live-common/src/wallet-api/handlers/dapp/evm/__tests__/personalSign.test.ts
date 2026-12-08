@@ -1,13 +1,14 @@
 import { handlePersonalSign } from "../personalSign";
-import type { DappMessageContext, JsonRpcRequestMessage } from "../types";
+import type { JsonRpcRequestMessage } from "../../types";
+import type { EvmDappMessageContext } from "../types";
 
-jest.mock("../../../logic/dapp/personalSign", () => ({
+jest.mock("../../../../logic/dapp/evm/personalSign", () => ({
   dappPersonalSignLogic: jest.fn(),
 }));
 
-const { dappPersonalSignLogic } = jest.requireMock("../../../logic/dapp/personalSign");
+const { dappPersonalSignLogic } = jest.requireMock("../../../../logic/dapp/evm/personalSign");
 
-function buildContext(postMessage: jest.Mock): DappMessageContext {
+function buildContext(postMessage: jest.Mock): EvmDappMessageContext {
   return {
     manifest: { id: "dapp-1" },
     currentAccount: { id: "acc-1" },
@@ -15,7 +16,7 @@ function buildContext(postMessage: jest.Mock): DappMessageContext {
     postMessage,
     tracking: {},
     uiHook: { "message.sign": jest.fn() },
-  } as unknown as DappMessageContext;
+  } as unknown as EvmDappMessageContext;
 }
 
 const data: JsonRpcRequestMessage = {

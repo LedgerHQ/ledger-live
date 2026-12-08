@@ -1,15 +1,15 @@
 import { dappSignTypedDataLogic } from "../signTypedData";
-import type { DappSignMessageContext } from "../types";
+import type { DappSignMessageContext } from "../../types";
 
-jest.mock("../../../../hw/signMessage/index", () => ({
+jest.mock("../../../../../hw/signMessage/index", () => ({
   prepareMessageToSign: jest.fn(),
 }));
 
-jest.mock("../../../blindSigningContext", () => ({
+jest.mock("../../../../blindSigningContext", () => ({
   withLiveAppContext: jest.fn((_manifest: unknown, fn: () => unknown) => fn()),
 }));
 
-const { prepareMessageToSign } = jest.requireMock("../../../../hw/signMessage/index");
+const { prepareMessageToSign } = jest.requireMock("../../../../../hw/signMessage/index");
 
 function buildContext(overrides: Partial<DappSignMessageContext> = {}): DappSignMessageContext {
   const tracking = {

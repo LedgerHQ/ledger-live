@@ -1,21 +1,22 @@
 import { Account, AccountLike, Operation, SignedOperation } from "@ledgerhq/types-live";
 import { getEnv } from "@shared/env";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import type { Transaction as EvmTransaction } from "../../../families/evm/types";
-import { getWalletAPITransactionSignFlowInfos } from "../../converters";
-import { getMainAccount } from "../../../account/index";
-import { getAccountBridge } from "../../../bridge";
-import { getTxType } from "../../utils/txTrackingHelper";
+import type { Transaction as EvmTransaction } from "../../../../families/evm/types";
+import { getWalletAPITransactionSignFlowInfos } from "../../../converters";
+import { getMainAccount } from "../../../../account/index";
+import { getAccountBridge } from "../../../../bridge";
+import { getTxType } from "../../../utils/txTrackingHelper";
 import {
   isLedgerButtonReferrer,
   reportLedgerButtonBroadcast,
-} from "../../utils/ledgerButtonTracking";
-import { withLiveAppContext } from "../../blindSigningContext";
-import type { BridgeSession } from "../../bridgeSession";
-import { AppManifest, DAppTrackingData } from "../../types";
-import { TrackingAPI } from "../../tracking";
+} from "../../../utils/ledgerButtonTracking";
+import { withLiveAppContext } from "../../../blindSigningContext";
+import type { BridgeSession } from "../../../bridgeSession";
+import { AppManifest, DAppTrackingData } from "../../../types";
+import { TrackingAPI } from "../../../tracking";
 import { convertEthToLiveTX } from "./convertEthToLiveTX";
-import { DappSignOptions, EthTransaction, SignFlowInfos } from "./types";
+import { DappSignOptions, SignFlowInfos } from "../types";
+import { EthTransaction } from "./types";
 
 export type DappSendTransactionContext = {
   manifest: AppManifest;

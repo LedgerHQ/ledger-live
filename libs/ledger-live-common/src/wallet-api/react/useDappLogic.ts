@@ -8,7 +8,6 @@ import type { BridgeSession } from "../bridgeSession";
 import { SmartWebsocket } from "../SmartWebsocket";
 import { getDappNetworksForProvider } from "../../platform/dapp";
 import { onDappMessage } from "../handlers/dapp/onDappMessage";
-import { JsonRpcRequestMessage } from "../handlers/dapp/types";
 import { useDappAccountLogic } from "./useDappAccountLogic";
 
 export function useDappLogic({
@@ -139,10 +138,11 @@ export function useDappLogic({
   }, [currentNetwork?.nodeURL, postMessage]);
 
   const onDappMessageCallback = useCallback(
-    (data: JsonRpcRequestMessage) =>
+    (data: unknown) =>
       onDappMessage(
         {
           manifest,
+          accounts,
           currentAccount,
           currentParentAccount,
           currentNetwork,
@@ -159,6 +159,7 @@ export function useDappLogic({
         data,
       ),
     [
+      accounts,
       currentAccount,
       currentNetwork,
       currentParentAccount,

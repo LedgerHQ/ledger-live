@@ -1,6 +1,6 @@
-import { prepareMessageToSign } from "../../../hw/signMessage/index";
-import { withLiveAppContext } from "../../blindSigningContext";
-import { DappSignMessage, DappSignMessageContext } from "./types";
+import { prepareMessageToSign } from "../../../../hw/signMessage/index";
+import { withLiveAppContext } from "../../../blindSigningContext";
+import { DappSignMessage, DappSignMessageContext } from "../types";
 
 /**
  * https://github.com/ethereum/EIPs/blob/master/EIPS/eip-712.md

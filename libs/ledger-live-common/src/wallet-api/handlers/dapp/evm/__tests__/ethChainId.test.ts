@@ -1,5 +1,5 @@
 import { handleEthChainId } from "../ethChainId";
-import type { DappMessageContext } from "../types";
+import type { EvmDappMessageContext } from "../types";
 
 describe("handleEthChainId", () => {
   it("responds with the current network chainID as a hex string", () => {
@@ -7,7 +7,7 @@ describe("handleEthChainId", () => {
     const context = {
       currentNetwork: { chainID: 137 },
       postMessage,
-    } as unknown as DappMessageContext;
+    } as unknown as EvmDappMessageContext;
 
     handleEthChainId(context, { jsonrpc: "2.0", method: "eth_chainId", id: 7 });
 
