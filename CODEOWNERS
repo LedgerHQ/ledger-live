@@ -395,6 +395,7 @@ libs/live-signer-hyperliquid/                                            @ledger
 features/platform/predictions/                                           @ledgerhq/ptx
 features/platform/borrow/                                                @ledgerhq/ptx
 features/flow/borrow-asset-cta/                                          @ledgerhq/ptx
+features/platform/wallet-api-operation-details/                          @ledgerhq/ptx
 domain/entity/predictions/                                               @ledgerhq/ptx
 devtools/predictions/                                                    @ledgerhq/ptx
 domain/api/card-management/                                              @ledgerhq/ptx

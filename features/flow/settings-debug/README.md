@@ -104,6 +104,21 @@ testers, which stay in the apps until the flag reaches 100%. Its `PostOnboarding
 
 The tool has no header: the navigation header shows its title on mobile, `DebugToolPage` on desktop.
 
+Features and flows tools, mobile only (from `./native`), take what the app owns through their props:
+
+- `SwapTool`: `disabledProviders` and `onDisabledProvidersChange(providers)`. The app stores them in its swap config.
+- `SnackbarsTool`: `pushToast({ id, title })`. The app turns it into a success toast of its store.
+- `TooltipTool`: `renderTooltipLabel({ label, tooltip })`. The app renders its own tooltip label, the component under test.
+- `TermsOfUseTool`: `onReset()`, run when the tool opens and on Reset, and `termsOfUseUpdate`, the app's update modal.
+- `StartTourTool`: `onOpenProductTour()`, `onOpenQ2Tour()` and `onOpenQ3Tour()`. The app navigates to the tour debug screens.
+
+- `TransactionsAlertsTool`: the two flags, `chainwatchBaseUrl` and `fetchChains()`. The app asks Chainwatch with the redacted user id, which never reaches the package.
+
+- `VideosTool`: `videoKeys` and `renderVideo({ videoKey, resizeMode })`. The app owns the video player and the video files.
+
+- `LottieTool`: `deviceModels`, `getAnimationKeys(modelId)` and `renderAnimation({ modelId, animationKey, theme })`. The app owns the Lottie player and the animation files.
+
+
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
 to preview the production graphics for the selected device.

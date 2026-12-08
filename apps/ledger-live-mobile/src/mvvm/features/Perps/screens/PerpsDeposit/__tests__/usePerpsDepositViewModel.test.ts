@@ -122,7 +122,7 @@ function renderViewModel(
     overrideInitialState: state => ({
       ...state,
       accounts: { ...state.accounts, active: accounts },
-      settings: { ...state.settings, discreetMode },
+      settingsSecurity: { ...state.settingsSecurity, hideBalance: discreetMode },
       featureFlags: {
         ...state.featureFlags,
         overrides: { ...state.featureFlags.overrides, ...flags },

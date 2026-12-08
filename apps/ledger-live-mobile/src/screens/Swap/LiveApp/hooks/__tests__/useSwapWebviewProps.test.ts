@@ -119,10 +119,7 @@ describe("useSwapWebviewProps", () => {
       {
         overrideInitialState: state => ({
           ...state,
-          settings: {
-            ...state.settings,
-            discreetMode: true,
-          },
+          settingsSecurity: { ...state.settingsSecurity, hideBalance: true },
         }),
       },
     );

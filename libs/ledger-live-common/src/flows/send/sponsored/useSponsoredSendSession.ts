@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
+import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/index";
 import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import { getMainAccount } from "../../../account/index";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
@@ -16,13 +17,37 @@ import { markPendingRentDelivered, recordPendingRent } from "./pendingRents";
 import type { PendingRent } from "./pendingRents";
 import { buildRentReservationOperation } from "./rentReservation";
 import { SPONSORED_PHASE } from "./types";
-import type { SponsoredState } from "./types";
+import type { SponsoredEligibility, SponsoredState } from "./types";
 import { usePendingRentDelivery } from "./usePendingRentDelivery";
 import { useSponsoredSendOrchestration } from "./useSponsoredSendOrchestration";
 import type { SponsoredSendActions } from "./useSponsoredSendOrchestration";
 
 const SEAM_KIND = "local";
 const LOG_TYPE = "sponsored-send";
+
+// A TRC10 never matches the pay asset, so only its type matters here.
+function sentAsset(account: AccountLike | null | undefined): AssetInfo | null {
+  if (!account) return null;
+  return account.type === "TokenAccount"
+    ? { type: account.token.tokenType, assetReference: account.token.contractAddress }
+    : { type: "native" };
+}
+
+// A refusal's message can name the user's country, so only these plain fields are logged.
+function failureCategory(error: unknown): {
+  errorName: string;
+  status?: number;
+  rule?: string;
+  resCode?: string | number;
+} {
+  const { status, rule, resCode } = (error ?? {}) as Record<string, unknown>;
+  return {
+    errorName: error instanceof Error ? error.name : typeof error,
+    ...(typeof status === "number" ? { status } : {}),
+    ...(typeof rule === "string" ? { rule } : {}),
+    ...(typeof resCode === "string" || typeof resCode === "number" ? { resCode } : {}),
+  };
+}
 
 export type SponsoredSendIntent = Awaited<ReturnType<typeof buildGenericTransactionIntent>>;
 
@@ -64,6 +89,8 @@ export type SponsoredSendSession = Readonly<{
   seam: SponsoredCoinApi | null;
   /** Null while it rebuilds after an edit, and when the builder rejects the transaction. */
   intent: SponsoredSendIntent | null;
+  /** Meaningful only with a seam; asked once per loaded seam, never per edit or asset switch. */
+  eligibility: SponsoredEligibility;
   /** The builder rejected the current transaction, so no quote is coming until the next edit. */
   intentFailed: boolean;
   state: SponsoredState;
@@ -106,6 +133,45 @@ export function useSponsoredSendSession({
       ignore = true;
     };
   }, [enabled, network]);
+
+  // Asking Tronify discloses the user's IP, so only a send it could sponsor is worth the call.
+  const asset = sentAsset(account);
+  const paysFee = seam != null && asset != null && seam.paysFeeIn(asset);
+
+  // One question per loaded seam, asked when a send that pays the fee first appears. The verdict is
+  // keyed by its seam, so a re-created seam drops it and a late answer of the old one never shows.
+  const [verdict, setVerdict] = useState<{
+    seam: SponsoredCoinApi;
+    value: "allowed" | "blocked";
+  } | null>(null);
+  const askedSeamRef = useRef<SponsoredCoinApi | null>(null);
+  const currentSeamRef = useRef(seam);
+  useEffect(() => {
+    currentSeamRef.current = seam;
+  }, [seam]);
+  useEffect(() => {
+    if (!seam || !paysFee || askedSeamRef.current === seam) return;
+    askedSeamRef.current = seam;
+    const settle = (value: "allowed" | "blocked") => {
+      if (currentSeamRef.current === seam) setVerdict({ seam, value });
+    };
+    seam.checkEligibility().then(
+      answer => settle(answer === "allowed" ? "allowed" : "blocked"),
+      error => {
+        log(LOG_TYPE, "sponsored eligibility check failed", {
+          network,
+          provider: seam.providerName,
+          ...failureCategory(error),
+        });
+        settle("blocked");
+      },
+    );
+  }, [seam, paysFee, network]);
+
+  // Derived, so the first render of a send that doesn't pay the fee is already `notApplicable`.
+  let eligibility: SponsoredEligibility = "pending";
+  if (seam && !paysFee) eligibility = "notApplicable";
+  else if (seam && verdict?.seam === seam) eligibility = verdict.value;
 
   const [intentTransaction, setIntentTransaction] = useState(transaction);
   if (
@@ -316,6 +382,7 @@ export function useSponsoredSendSession({
     () => ({
       mainAccount,
       seam,
+      eligibility,
       intent,
       intentFailed,
       state,
@@ -323,6 +390,16 @@ export function useSponsoredSendSession({
       rentArriving,
       rentDeliveredAt,
     }),
-    [mainAccount, seam, intent, intentFailed, state, actions, rentArriving, rentDeliveredAt],
+    [
+      mainAccount,
+      seam,
+      eligibility,
+      intent,
+      intentFailed,
+      state,
+      actions,
+      rentArriving,
+      rentDeliveredAt,
+    ],
   );
 }

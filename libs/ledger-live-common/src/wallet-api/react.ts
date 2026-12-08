@@ -27,7 +27,11 @@ import {
 import { selectMaxSpendableRows } from "@ledgerhq/ledger-wallet-framework/account/balances";
 import { toMaxSpendableFilters } from "./maxSpendableFilters";
 import { AccountPublicKeyUnavailable, SignPsbtAppNotAllowed } from "../errors";
-import { isBitcoinSignPsbtOptionsAllowed, isWalletAPISupportedCurrency } from "./helpers";
+import {
+  isAppVersionInRange,
+  isBitcoinSignPsbtOptionsAllowed,
+  isWalletAPISupportedCurrency,
+} from "./helpers";
 import { WalletAPICurrency, AppManifest, WalletAPICustomHandlers, DiscoverDB } from "./types";
 import { getMainAccount, getParentAccount } from "../account";
 import { listSupportedCurrencies } from "../currencies";
@@ -262,6 +266,26 @@ export function useConfig({
     }),
     [appId, mevProtected, tracking, userId, wallet],
   );
+}
+
+type DeviceRequestParams = Parameters<WalletHandlers["device.select"]>[0];
+
+function getDeviceMismatchError(
+  modelId: NonNullable<AppResult["device"]>["modelId"],
+  appAndVersion: AppResult["appAndVersion"],
+  { appVersionRange, devices }: Pick<DeviceRequestParams, "appVersionRange" | "devices">,
+): Error | undefined {
+  if (devices && !devices.includes(modelId)) {
+    return new Error("Device not in the devices list");
+  }
+  if (
+    appVersionRange &&
+    appAndVersion &&
+    !isAppVersionInRange(appAndVersion.version, appVersionRange)
+  ) {
+    return new Error("App version doesn't satisfy the range");
+  }
+  return undefined;
 }
 
 function useDeviceTransport({ manifest, tracking }) {
@@ -1215,6 +1239,9 @@ export function useWalletAPIServer({
           if (device.ref.current) {
             return reject(new Error("Device already opened"));
           }
+          if (appVersionRange && !semver.validRange(appVersionRange)) {
+            return reject(new Error("Invalid appVersionRange"));
+          }
 
           tracking.deviceTransportRequested(manifest);
 
@@ -1224,24 +1251,21 @@ export function useWalletAPIServer({
             onSuccess: ({ device: deviceParam, appAndVersion }) => {
               if (done) return;
               done = true;
-              tracking.deviceTransportSuccess(manifest);
-
               if (!deviceParam) {
+                tracking.deviceTransportFail(manifest);
                 reject(new Error("No device"));
                 return;
               }
-              if (devices && !devices.includes(deviceParam.modelId)) {
-                reject(new Error("Device not in the devices list"));
+              const mismatch = getDeviceMismatchError(deviceParam.modelId, appAndVersion, {
+                appVersionRange,
+                devices,
+              });
+              if (mismatch) {
+                tracking.deviceTransportFail(manifest);
+                reject(mismatch);
                 return;
               }
-              if (
-                appVersionRange &&
-                appAndVersion &&
-                semver.satisfies(appAndVersion.version, appVersionRange)
-              ) {
-                reject(new Error("App version doesn't satisfies the range"));
-                return;
-              }
+              tracking.deviceTransportSuccess(manifest);
               // TODO handle appFirmwareRange & seeded params
               device.subscribe(deviceParam.deviceId);
               resolve("1");
@@ -1267,6 +1291,9 @@ export function useWalletAPIServer({
           if (device.ref.current) {
             return reject(new Error("Device already opened"));
           }
+          if (appVersionRange && !semver.validRange(appVersionRange)) {
+            return reject(new Error("Invalid appVersionRange"));
+          }
 
           tracking.deviceSelectRequested(manifest);
 
@@ -1276,24 +1303,21 @@ export function useWalletAPIServer({
             onSuccess: ({ device: deviceParam, appAndVersion }) => {
               if (done) return;
               done = true;
-              tracking.deviceSelectSuccess(manifest);
-
               if (!deviceParam) {
+                tracking.deviceSelectFail(manifest);
                 reject(new Error("No device"));
                 return;
               }
-              if (devices && !devices.includes(deviceParam.modelId)) {
-                reject(new Error("Device not in the devices list"));
+              const mismatch = getDeviceMismatchError(deviceParam.modelId, appAndVersion, {
+                appVersionRange,
+                devices,
+              });
+              if (mismatch) {
+                tracking.deviceSelectFail(manifest);
+                reject(mismatch);
                 return;
               }
-              if (
-                appVersionRange &&
-                appAndVersion &&
-                semver.satisfies(appAndVersion.version, appVersionRange)
-              ) {
-                reject(new Error("App version doesn't satisfies the range"));
-                return;
-              }
+              tracking.deviceSelectSuccess(manifest);
               resolve(deviceParam.deviceId);
             },
             onCancel: () => {

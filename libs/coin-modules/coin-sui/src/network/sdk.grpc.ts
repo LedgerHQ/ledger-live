@@ -8,6 +8,7 @@ import { createConfigFetcher } from "./fetcher";
 import { createSuiGrpcClient } from "./grpc/client";
 import { executionErrorMessage, grpcTxToSuiTransaction } from "./grpc/transactions";
 import { protoValueToJson } from "./grpc/struct";
+import { rethrowHistoryPruned } from "./historyPruned";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import type { DelegatedStake, SuiValidator } from "../types";
 import type { SuiCheckpoint, SuiCoinBalance, SuiTransactionResponse } from "./types";
@@ -92,10 +93,15 @@ const CHECKPOINT_READ_MASK = {
 };
 
 export const getCheckpointGrpc = async (api: SuiGrpcClient, id: string): Promise<SuiCheckpoint> => {
-  const { checkpoint } = await api.ledgerService.getCheckpoint({
-    checkpointId: toCheckpointId(id),
-    readMask: CHECKPOINT_READ_MASK,
-  }).response;
+  let checkpoint: GrpcTypes.Checkpoint | undefined;
+  try {
+    ({ checkpoint } = await api.ledgerService.getCheckpoint({
+      checkpointId: toCheckpointId(id),
+      readMask: CHECKPOINT_READ_MASK,
+    }).response);
+  } catch (error) {
+    rethrowHistoryPruned(error);
+  }
 
   if (!checkpoint) throw new Error(`gRPC Checkpoint not found: ${id}`);
   return toCheckpointFields(checkpoint);
@@ -157,10 +163,15 @@ export const getBlockGrpc = async (
   api: SuiGrpcClient,
   id: string,
 ): Promise<{ info: SuiCheckpoint; transactions: SuiTransactionResponse[] }> => {
-  const { checkpoint } = await api.ledgerService.getCheckpoint({
-    checkpointId: toCheckpointId(id),
-    readMask: { paths: [...CHECKPOINT_READ_MASK.paths, ...BLOCK_TX_READ_MASK] },
-  }).response;
+  let checkpoint: GrpcTypes.Checkpoint | undefined;
+  try {
+    ({ checkpoint } = await api.ledgerService.getCheckpoint({
+      checkpointId: toCheckpointId(id),
+      readMask: { paths: [...CHECKPOINT_READ_MASK.paths, ...BLOCK_TX_READ_MASK] },
+    }).response);
+  } catch (error) {
+    rethrowHistoryPruned(error);
+  }
 
   if (!checkpoint) throw new Error(`gRPC Block not found: ${id}`);
   const info = toCheckpointFields(checkpoint);
@@ -487,10 +498,14 @@ export const listTransactionsByAddressGrpc = async (
   const transactions: SuiTransactionResponse[] = [];
   let cursor: Uint8Array | undefined;
   let endReason: number | undefined;
-  for await (const frame of call.responses) {
-    if (frame.watermark?.cursor) cursor = frame.watermark.cursor;
-    if (frame.end) endReason = frame.end.reason;
-    if (frame.transaction) transactions.push(grpcTxToSuiTransaction(frame.transaction));
+  try {
+    for await (const frame of call.responses) {
+      if (frame.watermark?.cursor) cursor = frame.watermark.cursor;
+      if (frame.end) endReason = frame.end.reason;
+      if (frame.transaction) transactions.push(grpcTxToSuiTransaction(frame.transaction));
+    }
+  } catch (error) {
+    rethrowHistoryPruned(error);
   }
 
   return { transactions, ...(cursor && { cursor }), ...(endReason !== undefined && { endReason }) };
@@ -661,7 +676,7 @@ export const resolveCheckpointForDigestGrpc = async (
     return checkpoint === undefined ? null : Number(checkpoint);
   } catch (error) {
     if (isNotFoundError(error)) return null;
-    throw error;
+    rethrowHistoryPruned(error);
   }
 };
 

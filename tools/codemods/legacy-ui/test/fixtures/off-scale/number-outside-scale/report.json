@@ -1,0 +1,24 @@
+{
+  "converted": [
+    {
+      "row": "scroll-container",
+      "line": 5
+    }
+  ],
+  "leftInPlace": [
+    {
+      "component": "ScrollContainer",
+      "prop": "mb",
+      "line": 5,
+      "reason": "off-scale",
+      "action": "moved-to-style"
+    },
+    {
+      "component": "ScrollContainer",
+      "prop": "pt",
+      "line": 5,
+      "reason": "off-scale",
+      "action": "moved-to-style"
+    }
+  ]
+}

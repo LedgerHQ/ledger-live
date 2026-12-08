@@ -1,3 +1,5 @@
+import type { SettingsNotificationsState } from "@domain/entity-settings-notifications";
+import type { SettingsSecurityState } from "@domain/entity-settings-security";
 import type { Account, DeviceInfo, DeviceModelInfo, PortfolioRange } from "@ledgerhq/types-live";
 import type { FeatureFlagsState } from "@shared/feature-flags";
 import type { LiveConfigOverridesState } from "@shared/live-config-overrides";
@@ -296,7 +298,6 @@ export type SettingsState = {
   osTheme: string | null | undefined;
   dismissedDynamicCards: string[];
   // number is the legacy type from LLM V2
-  discreetMode: boolean;
   language: string;
   languageIsSetByUser: boolean;
   locale: string;
@@ -313,7 +314,6 @@ export type SettingsState = {
     size: number;
     hash: string;
   };
-  notifications: NotificationsSettings;
   /** True if user never clicked on the AllowNotifications button in the notifications settings */
   debugAppLevelDrawerOpened: boolean;
   dateFormat: string;
@@ -330,7 +330,6 @@ export type SettingsState = {
   dismissedContentCards: { [id: string]: number };
   starredMarketCoins: string[];
   fromLedgerSyncOnboarding: boolean;
-  mevProtection: boolean;
   hasDismissedContactsFeatureIntroduction: boolean;
   productTourCompleted: boolean;
   hasSeenQ2WalletV4Tour: boolean;
@@ -343,14 +342,7 @@ export type SettingsState = {
 
 export type { AnalyticsConsentInfo };
 
-export type NotificationsSettings = {
-  areNotificationsAllowed: boolean;
-  announcementsCategory: boolean;
-  largeMoverCategory: boolean;
-  transactionsAlertsCategory: boolean;
-  totalMarketCap: boolean;
-  topGainersLosers: boolean;
-};
+export type NotificationsSettings = SettingsNotificationsState;
 
 // === WALLET CONNECT STATE ===
 
@@ -511,6 +503,8 @@ export type State = LLMRTKApiState & {
   payCardLoginIntro: PayCardLoginIntroState;
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: SettingsState;
+  settingsSecurity: SettingsSecurityState;
+  settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;
   trustchain: TrustchainStore;
   wallet: WalletState;

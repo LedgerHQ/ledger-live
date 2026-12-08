@@ -72,8 +72,8 @@ describe("useMobileSettingsPort", () => {
       result.current.setValue({ key: "hideBalance", value: false });
       result.current.setValue({ key: "mevProtection", value: true });
     });
-    expect(store.getState().settings.discreetMode).toBe(false);
-    expect(store.getState().settings.mevProtection).toBe(true);
+    expect(store.getState().settingsSecurity.hideBalance).toBe(false);
+    expect(store.getState().settingsSecurity.mevProtection).toBe(true);
   });
 
   it("takes the App lock values from the adapter and sends its changes to it", () => {

@@ -28,3 +28,4 @@ export * from "./lwmPayTab";
 export * from "./lwdSwapConsoleAbtest";
 export * from "./entryPointsServices";
 export * from "./agentIntent";
+export * from "./releaseNotes";

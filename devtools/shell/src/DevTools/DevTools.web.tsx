@@ -8,11 +8,13 @@ export interface DevToolsProps extends DevToolsBaseProps {
 }
 
 function DevToolsView({
-  categories,
+  tabs,
   toolCount,
   activeTool,
-  selectedCategory,
-  onSelectCategory,
+  selectedTab,
+  onSelectTab,
+  layout,
+  onLayoutChange,
   query,
   onQueryChange,
   isSearchActive,
@@ -39,15 +41,18 @@ function DevToolsView({
         ) : (
           <>
             <ToolFilters
-              categories={categories.map(({ category }) => category)}
-              selectedCategory={selectedCategory}
-              onSelectCategory={onSelectCategory}
+              tabs={tabs}
+              selectedTab={selectedTab}
+              onSelectTab={onSelectTab}
+              layout={layout}
+              onLayoutChange={onLayoutChange}
               isSearchActive={isSearchActive}
               query={query}
               onQueryChange={onQueryChange}
             />
             <ToolList
               groups={visibleGroups}
+              layout={layout}
               isSearchActive={isSearchActive}
               query={query}
               onSelectTool={onSelectTool}

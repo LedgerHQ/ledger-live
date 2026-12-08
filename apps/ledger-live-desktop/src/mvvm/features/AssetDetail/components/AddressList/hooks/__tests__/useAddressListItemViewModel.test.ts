@@ -16,7 +16,8 @@ const walletStateWithAccountName = (accountId: string, name: string): WalletStat
 });
 
 const initialState = {
-  settings: { counterValue: "USD", locale: "en-US", discreetMode: false },
+  settings: { counterValue: "USD", locale: "en-US" },
+  settingsSecurity: { hideBalance: false },
 };
 
 describe("useAddressListItemViewModel", () => {

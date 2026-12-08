@@ -3,7 +3,8 @@ import { useTrendViewModel } from "../useTrendViewModel";
 
 describe("useTrendViewModel", () => {
   const initialState = {
-    settings: { counterValue: "USD", locale: "en-US", discreetMode: false },
+    settings: { counterValue: "USD", locale: "en-US" },
+    settingsSecurity: { hideBalance: false },
   };
 
   it("should format positive percentage with positive variant", () => {
@@ -59,7 +60,8 @@ describe("useTrendViewModel", () => {
       () => useTrendViewModel({ valueChange: { percentage: 0.0523, value: 1000 } }),
       {
         initialState: {
-          settings: { counterValue: "USD", locale: "en-US", discreetMode: true },
+          settings: { counterValue: "USD", locale: "en-US" },
+          settingsSecurity: { hideBalance: true },
         },
       },
     );
@@ -79,7 +81,8 @@ describe("useTrendViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD", locale: "en-US", discreetMode: true },
+          settings: { counterValue: "USD", locale: "en-US" },
+          settingsSecurity: { hideBalance: true },
         },
       },
     );

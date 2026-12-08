@@ -3172,6 +3172,19 @@
     "switchButton": "Switch to {{language}}",
     "no": "I prefer not to"
   },
+  "deviceOnboarding": {
+    "quitConfirmation": {
+      "steps": {
+        "intro": "Introduction",
+        "checks": "Genuine & OS check",
+        "name": "Device name",
+        "pin": "PIN",
+        "setupChoice": "Setup choice",
+        "security": "Security setup",
+        "restore": "Restore access"
+      }
+    }
+  },
   "deviceRename": {
     "title": "Rename {{ productName }}",
     "chooseName": "Choose a name",
@@ -10568,12 +10581,15 @@
       "cta": "Discover"
     },
     "borrowEntry": {
-      "title": "Crypto loans",
+      "title": "Crypto Loan",
       "cardTitle": "Borrow stablecoins",
       "cardDescription": "Borrow at competitive rates",
       "cta": "Explore"
     },
     "noDeviceTitle": "Your secure crypto wallet"
+  },
+  "borrowAssetCta": {
+    "loanTitle": "Borrow {{ticker}}"
   },
   "servicesEntryPoints": {
     "perps": {
@@ -10581,7 +10597,7 @@
       "description": "Invest with leverage"
     },
     "borrow": {
-      "title": "Loans",
+      "title": "Crypto Loan",
       "description": "Borrow stablecoins"
     },
     "predictions": {

@@ -19,28 +19,28 @@ const stateOf = (settings: object, privacy: object = {}) =>
 
 describe("saved settings sections", () => {
   it("passes a missing blob through", () => {
-    expect(splitSavedSettings(null)).toEqual({ legacy: null, sectionActions: [] });
-    expect(splitSavedSettings(undefined)).toEqual({ legacy: undefined, sectionActions: [] });
+    expect(splitSavedSettings(null, [])).toEqual({ legacy: null, sectionActions: [] });
+    expect(splitSavedSettings(undefined, [])).toEqual({ legacy: undefined, sectionActions: [] });
   });
 
   describe("without a section", () => {
     it("saves the legacy settings as they are", () => {
       const settings = { theme: "dark", shareAnalytics: true };
 
-      expect(composeSavedSettings(stateOf(settings))).toEqual(settings);
+      expect(composeSavedSettings(stateOf(settings), [])).toEqual(settings);
     });
 
     it("sends everything to the legacy settings and restores nothing", () => {
       const saved = { theme: "dark", unknown: 1 };
 
-      expect(splitSavedSettings(saved)).toEqual({ legacy: saved, sectionActions: [] });
+      expect(splitSavedSettings(saved, [])).toEqual({ legacy: saved, sectionActions: [] });
     });
 
     it("saves when the legacy settings change only", () => {
       const settings = { theme: "dark" };
 
-      expect(savedSettingsChanged(stateOf(settings), stateOf(settings))).toBe(false);
-      expect(savedSettingsChanged(stateOf(settings), stateOf({ ...settings }))).toBe(true);
+      expect(savedSettingsChanged(stateOf(settings), stateOf(settings), [])).toBe(false);
+      expect(savedSettingsChanged(stateOf(settings), stateOf({ ...settings }), [])).toBe(true);
     });
   });
 

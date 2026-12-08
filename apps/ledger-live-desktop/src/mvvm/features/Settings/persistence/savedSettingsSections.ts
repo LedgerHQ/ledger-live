@@ -1,4 +1,10 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
+import {
+  restoreSettingsSecurity,
+  settingsSecurityFromSaved,
+  settingsSecuritySavedKeys,
+  settingsSecurityToSaved,
+} from "@domain/entity-settings-security";
 import type { State } from "~/renderer/reducers";
 import type { SettingsState } from "~/renderer/reducers/settings";
 
@@ -17,8 +23,28 @@ export type SavedSettingsSection = Readonly<{
   restore: (saved: SavedSettings) => UnknownAction;
 }>;
 
-/** Empty until the first settings move out of the app. */
-export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [];
+function savedSettingsSection<Slice>(
+  section: Readonly<{
+    keys: readonly string[];
+    selectSlice: (state: State) => Slice;
+    toSaved: (slice: Slice) => SavedSettings;
+    restore: (saved: SavedSettings) => UnknownAction;
+  }>,
+): SavedSettingsSection {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+  return { ...section, toSaved: slice => section.toSaved(slice as Slice) };
+}
+
+const SECURITY_FIELDS = ["hideBalance", "mevProtection", "autoLockTimeout"] as const;
+
+const securitySection = savedSettingsSection({
+  keys: settingsSecuritySavedKeys(SECURITY_FIELDS),
+  selectSlice: state => state.settingsSecurity,
+  toSaved: slice => settingsSecurityToSaved(slice, SECURITY_FIELDS),
+  restore: saved => restoreSettingsSecurity(settingsSecurityFromSaved(saved)),
+});
+
+export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [securitySection];
 
 export function composeSavedSettings(
   state: State,

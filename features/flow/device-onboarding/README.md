@@ -21,7 +21,7 @@ import { ReconnectSheet, SetupStepper } from "@features/flow-device-onboarding/n
 | --- | --- |
 | `.` | Types, logic, hooks |
 | `./native` | `ReconnectSheet`, `SetupInfo`, `SetupStepper`, `UpdateOfferSheets` |
-| `./web` | `FunnelDialog`, the Lumen dialog that holds a funnel sheet: `isOpen`, `onClose`, `ariaLabel`, and `suspended` while another funnel dialog is up |
+| `./web` | `FunnelDialog`, the Lumen dialog that holds a funnel sheet: `isOpen`, `onClose`, `ariaLabel`, and `suspended` while another funnel dialog is up. Also `exitOutcome`, so Desktop does not load the root entry and its React Native typings |
 | `./testing` | Test ids, shared with the app tests and the E2E page objects |
 
 The views open links with `useOpenLink` from `@shared/linking`: mount a `LinkingProvider` above them.

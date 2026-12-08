@@ -12,6 +12,7 @@ import LedgerSyncPage from "@e2e/page/settings/ledgerSync.page";
 import TrustchainPage from "@e2e/page/trustchain.page";
 import ManagerPage from "@e2e/page/manager/manager.page";
 import MarketPage from "@e2e/page/market/market.page";
+import PurchaseDevicePage from "@e2e/page/purchaseDevice/purchaseDevice.page";
 import DeviceOnboardingPage from "@e2e/page/onboarding/deviceOnboarding.page";
 import OnboardingStepsPage from "@e2e/page/onboarding/onboardingSteps.page";
 import PostOnboardingHubPage from "@e2e/page/postOnboarding/postOnboardingHub.page";
@@ -80,6 +81,7 @@ export class Application {
   private trustchainPageInstance = lazyInit(TrustchainPage);
   private managerPageInstance = lazyInit(ManagerPage);
   private marketPageInstance = lazyInit(MarketPage);
+  private purchaseDevicePageInstance = lazyInit(PurchaseDevicePage);
   private onboardingPageInstance = lazyInit(OnboardingStepsPage);
   private readonly deviceOnboardingPageInstance = lazyInit(DeviceOnboardingPage);
   private postOnboardingHubPageInstance = lazyInit(PostOnboardingHubPage);
@@ -181,6 +183,10 @@ export class Application {
 
   public get market() {
     return this.marketPageInstance();
+  }
+
+  public get purchaseDevice() {
+    return this.purchaseDevicePageInstance();
   }
 
   public get onboarding() {
