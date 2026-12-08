@@ -1,6 +1,7 @@
 import lumen from "@ledgerhq/lumen-lint-plugin/oxlint";
 import { defineConfig } from "oxlint";
 import base from "./base.mts";
+import { I18N_JS_PLUGINS, I18N_OVERRIDES, I18N_RULES } from "./i18n.mts";
 import { lumenWebLint } from "./lumen.mts";
 import {
   ACCOUNT_DESCRIPTOR,
@@ -54,6 +55,7 @@ const lumenWeb = lumenWebLint({
 
 export default defineConfig({
   extends: [base],
+  jsPlugins: I18N_JS_PLUGINS,
   // The style package owns both the Tailwind entry point and the `tailwindcss` dependency.
   settings: lumenWeb.settings,
   rules: {
@@ -82,8 +84,10 @@ export default defineConfig({
     "jest/valid-expect": "error",
     "suffix-imports/no-platform-suffix": "error",
     "redux-slices/selectors-in-slice": "error",
+    ...I18N_RULES,
   },
   overrides: [
+    ...I18N_OVERRIDES,
     {
       files: FATAL_REACT_COMPILER.map(pkg => `${pkg}/**`),
       rules: {

@@ -8,6 +8,8 @@
     "./base": "./base.mts",
     "./coin-families": "./coin-families.mts",
     "./devtools": "./devtools.mts",
+    "./domain": "./domain.mts",
+    "./i18n": "./i18n.mts",
     "./features-flow": "./features-flow.mts",
     "./features-platform": "./features-platform.mts",
     "./legacy-ui": "./legacy-ui.mts",
@@ -34,6 +36,7 @@
     "@ledgerhq/lumen-lint-plugin": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
+    "eslint-plugin-i18next": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "typescript": "catalog:"

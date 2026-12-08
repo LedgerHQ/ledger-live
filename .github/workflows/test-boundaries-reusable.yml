@@ -118,6 +118,11 @@ jobs:
       - name: Check coin-families exceptions
         run: pnpm lint:coin-families-exceptions
 
+      - name: Check i18n disables
+        # Guard until release and hotfix have support/lint/src/check-i18n-disables.js.
+        if: hashFiles('support/lint/src/check-i18n-disables.js') != ''
+        run: pnpm lint:i18n-disables
+
       - name: Check legacy-ui waivers
         # Guard until release and hotfix have support/lint/src/check-legacy-ui-waivers.mts.
         if: hashFiles('support/lint/src/check-legacy-ui-waivers.mts') != ''

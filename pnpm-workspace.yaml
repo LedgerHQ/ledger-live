@@ -174,6 +174,7 @@ catalog:
   cross-env: 10.1.0
   crypto-browserify: 3.12.1
   electron: 45.3.4
+  eslint-plugin-i18next: 6.0.3
   eslint-plugin-jest: 27.9.0
   ethers: 6.15.0
   "@noble/curves": 2.4.0

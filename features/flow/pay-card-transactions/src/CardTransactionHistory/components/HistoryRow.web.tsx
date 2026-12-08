@@ -32,7 +32,7 @@ export function HistoryRow({ item, formatters, onRowClick }: HistoryRowProps) {
             <TableCellContentDescription>
               {row.statusLabel ? (
                 <span className={row.statusLabelTone === "error" ? "text-error" : "text-muted"}>
-                  {row.statusLabel} ·{" "}
+                  {`${row.statusLabel} · `}
                 </span>
               ) : null}
               {row.time}

@@ -636,6 +636,9 @@ catalogs:
     electron:
       specifier: 45.3.4
       version: 45.3.4
+    eslint-plugin-i18next:
+      specifier: 6.0.3
+      version: 6.0.3
     expo:
       specifier: 57.0.31
       version: 57.0.31
@@ -3263,9 +3266,6 @@ importers:
       '@types/styled-system':
         specifier: 5.1.22
         version: 5.1.22
-      '@typescript-eslint/parser':
-        specifier: 'catalog:'
-        version: 8.72.1(@typescript/typescript6@6.0.2)(eslint@8.57.0)
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -3278,12 +3278,6 @@ importers:
       detox:
         specifier: 'catalog:'
         version: 20.51.3(patch_hash=8190e283c5424261bca63aa233e6dd2d2fc76b75a40e5b33290c14e3eba0c89b)(@jest/environment@30.5.2)(@jest/types@30.5.1)(bufferutil@4.1.0)(expect@30.5.2)(jest-environment-jsdom@30.5.2(bufferutil@4.1.0)(utf-8-validate@6.0.6))(jest-environment-node@30.5.2)(jest@30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0))(utf-8-validate@6.0.6)
-      eslint:
-        specifier: 8.57.0
-        version: 8.57.0
-      eslint-plugin-i18next:
-        specifier: 6.0.3
-        version: 6.0.3
       expect:
         specifier: 30.5.2
         version: 30.5.2
@@ -29604,6 +29598,9 @@ importers:
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
+      eslint-plugin-i18next:
+        specifier: 'catalog:'
+        version: 6.0.3
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0

@@ -20,3 +20,6 @@ export const DERIVATION_MIRROR_PLUGIN = fileURLToPath(
 
 /** Absolute path of the `legacy-ui` oxlint JS plugin, for a config's `jsPlugins`. */
 export const LEGACY_UI_PLUGIN = fileURLToPath(new URL("./src/legacy-ui.mts", import.meta.url));
+
+/** Absolute path of the `i18next` oxlint JS plugin, which runs the `no-literal-string` rule of `eslint-plugin-i18next`. */
+export const I18N_PLUGIN = fileURLToPath(new URL("./src/i18n.js", import.meta.url));
