@@ -138,8 +138,10 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
       },
       guards: {
         fromDashboard: ({ context }) => context.input.application.name === "BOLOS",
+        hasDependencies: ({ context }) => context.input.dependencies.length > 0,
         shouldCheckDependencies: ({ context }) =>
           context.input.dependencies.length > 0 || !!context.input.requireLatestFirmware,
+        requireSecureConnection: ({ context }) => !!context.input.requireSecureConnection,
         isAppOpened: ({
           context: {
             input: { application },
@@ -201,6 +203,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
             unlockTimeout: _.input.unlockTimeout,
             allowMissingApplication: _.input.allowMissingApplication,
             allowNonOnboardedDevice: _.input.allowNonOnboardedDevice ?? true,
+            requireSecureConnection: _.input.requireSecureConnection ?? false,
             requiredDerivation: _.input.requiredDerivation,
             deprecationConfig: _.input.deprecationConfig,
           },
@@ -280,6 +283,10 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
             },
             {
               guard: "shouldCheckDependencies",
+              target: "GetDeviceMetadata",
+            },
+            {
+              guard: "requireSecureConnection",
               target: "GetDeviceMetadata",
             },
             {
@@ -423,8 +430,16 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
               guard: "hasError",
             },
             {
-              guard: "fromDashboard",
+              guard: and(["fromDashboard", "hasDependencies"]),
               target: "InstallDependencies",
+            },
+            {
+              guard: and(["fromDashboard", "isAppOpened"]),
+              target: "Success",
+            },
+            {
+              guard: "fromDashboard",
+              target: "RefreshDeviceStatus",
             },
             {
               target: "OpenApp",

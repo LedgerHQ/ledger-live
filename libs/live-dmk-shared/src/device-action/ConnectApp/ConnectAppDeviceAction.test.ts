@@ -143,6 +143,11 @@ describe("OpenAppWithDependenciesDeviceAction", () => {
       expectedValue: false,
     },
     {
+      description: "a permissive onboarding policy",
+      configuredValue: true,
+      expectedValue: true,
+    },
+    {
       description: "no explicit onboarding policy",
       configuredValue: undefined,
       expectedValue: true,
@@ -622,6 +627,130 @@ describe("OpenAppWithDependenciesDeviceAction", () => {
           },
         });
       }));
+
+    it("GIVEN BOLOS with requireSecureConnection WHEN already on BOLOS THEN prompts AllowSecureConnection and succeeds without installing dependencies", async () => {
+      const metadataInputSpy = jest.fn();
+      const statusInputSpy = jest.fn();
+      setupGetDeviceStatusMock(DEVICE_STATUS_BOLOS, false, statusInputSpy);
+      setupGetDeviceMetadataMock(DEVICE_METADATA, false, {
+        requiredUserInteraction: UserInteractionRequired.AllowSecureConnection,
+        onInput: metadataInputSpy,
+      });
+
+      const deviceAction = new ConnectAppDeviceAction({
+        input: {
+          application: { name: "BOLOS" },
+          dependencies: [],
+          requireLatestFirmware: false,
+          allowMissingApplication: false,
+          requireSecureConnection: true,
+        },
+      });
+
+      const observedStates: Array<ConnectAppDAState> = [];
+      await new Promise<void>((resolve, reject) => {
+        deviceAction._execute(apiMock).observable.subscribe({
+          next: state => observedStates.push(state),
+          error: reject,
+          complete: resolve,
+        });
+      });
+
+      expect(metadataInputSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ useSecureChannel: true }),
+      );
+      expect(statusInputSpy).toHaveBeenCalledTimes(1);
+      expect(observedStates).toContainEqual(
+        expect.objectContaining({
+          status: DeviceActionStatus.Pending,
+          intermediateValue: expect.objectContaining({
+            requiredUserInteraction: UserInteractionRequired.AllowSecureConnection,
+          }),
+        }),
+      );
+      expect(observedStates[observedStates.length - 1]).toEqual({
+        status: DeviceActionStatus.Completed,
+        output: {
+          deviceMetadata: DEVICE_METADATA,
+          installResult: undefined,
+          derivation: undefined,
+          currentApp: {
+            name: DEVICE_STATUS_BOLOS.currentApp,
+            version: DEVICE_STATUS_BOLOS.currentAppVersion,
+          },
+        },
+      });
+    });
+
+    it("GIVEN BOLOS with requireSecureConnection WHEN device is in another app THEN fetches metadata and refreshes status to BOLOS", async () => {
+      const metadataInputSpy = jest.fn();
+      setupGetDeviceStatusSequenceMock([DEVICE_STATUS_ETHEREUM, DEVICE_STATUS_BOLOS]);
+      setupGetDeviceMetadataMock(DEVICE_METADATA, false, {
+        requiredUserInteraction: UserInteractionRequired.AllowSecureConnection,
+        onInput: metadataInputSpy,
+      });
+
+      const deviceAction = new ConnectAppDeviceAction({
+        input: {
+          application: { name: "BOLOS" },
+          dependencies: [],
+          requireLatestFirmware: false,
+          allowMissingApplication: false,
+          requireSecureConnection: true,
+        },
+      });
+
+      const finalState = await lastValueFrom(deviceAction._execute(apiMock).observable);
+
+      expect(metadataInputSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ useSecureChannel: true }),
+      );
+      expect(finalState).toEqual({
+        status: DeviceActionStatus.Completed,
+        output: {
+          deviceMetadata: DEVICE_METADATA,
+          installResult: undefined,
+          derivation: undefined,
+          currentApp: {
+            name: DEVICE_STATUS_BOLOS.currentApp,
+            version: DEVICE_STATUS_BOLOS.currentAppVersion,
+          },
+        },
+      });
+    });
+
+    it("GIVEN BOLOS without requireSecureConnection WHEN already on BOLOS THEN skips GetDeviceMetadata", async () => {
+      const metadataInputSpy = jest.fn();
+      setupGetDeviceStatusMock(DEVICE_STATUS_BOLOS);
+      setupGetDeviceMetadataMock(DEVICE_METADATA, false, {
+        onInput: metadataInputSpy,
+      });
+
+      const deviceAction = new ConnectAppDeviceAction({
+        input: {
+          application: { name: "BOLOS" },
+          dependencies: [],
+          requireLatestFirmware: false,
+          allowMissingApplication: false,
+        },
+      });
+
+      const finalState = await lastValueFrom(deviceAction._execute(apiMock).observable);
+
+      expect(metadataInputSpy).not.toHaveBeenCalled();
+      expect(finalState).toEqual({
+        status: DeviceActionStatus.Completed,
+        output: {
+          deviceMetadata: undefined,
+          installResult: undefined,
+          derivation: undefined,
+          currentApp: {
+            name: DEVICE_STATUS_BOLOS.currentApp,
+            version: DEVICE_STATUS_BOLOS.currentAppVersion,
+          },
+        },
+      });
+    });
   });
 
   describe("error cases", () => {

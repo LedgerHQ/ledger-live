@@ -101,11 +101,37 @@ describe("buildConnectAppDeviceActionInput", () => {
       requireLatestFirmware: true,
       allowMissingApplication: false,
       allowNonOnboardedDevice: false,
+      requireSecureConnection: false,
       unlockTimeout: 0,
       deprecationConfig: [{ deviceModelId: "nanoS" }],
     });
     expect(result.requiredDerivation).toBeUndefined();
     expect(mockGetDeprecationConfig).toHaveBeenCalledWith("Ethereum", ["1inch"]);
+  });
+
+  it("forwards allowNonOnboardedDevice and requireSecureConnection when enabled", () => {
+    const dmk = makeDmk();
+
+    const result = buildConnectAppDeviceActionInput({
+      dmk,
+      sessionId: "session-1",
+      ensureAppReadyInput: makeInput({
+        appName: "BOLOS",
+        dependencies: [],
+        allowNonOnboardedDevice: true,
+        requireSecureConnection: true,
+      }),
+      getDeprecationConfig: mockGetDeprecationConfig,
+      getMinVersion: mockGetMinVersion,
+      unlockTimeout: 0,
+    });
+
+    expect(result).toMatchObject({
+      application: { name: "BOLOS" },
+      dependencies: [],
+      allowNonOnboardedDevice: true,
+      requireSecureConnection: true,
+    });
   });
 
   it("builds a required derivation callback when derivation is requested", async () => {
