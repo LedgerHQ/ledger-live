@@ -1,4 +1,4 @@
-import React, { useState, type ReactNode } from "react";
+import React, { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheetHeader, BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
@@ -42,6 +42,16 @@ export function StakePositionSurfaceView({
   const areSheetsLocked = useAreBottomSheetsLocked();
   const dismissOnAndroidBack = isDismissible && !areSheetsLocked ? onDismiss : undefined;
 
+  // The sheet reports every close, also the one this surface asks for by no longer being open (the
+  // device step takes over, the request is closed): that one is not the user's, nor the queue's.
+  const isOpenRef = useRef(isOpen);
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+  const dismissWhileRequested = useCallback(() => {
+    if (isOpenRef.current) onDismiss();
+  }, [onDismiss]);
+
   useAndroidBack(isOpen && isSheetVisibleToUser, dismissOnAndroidBack);
 
   return (
@@ -49,7 +59,7 @@ export function StakePositionSurfaceView({
       isRequestingToBeOpened={isOpen}
       noCloseButton={!isDismissible}
       preventBackdropClick={!isDismissible}
-      onClose={isDismissible ? onDismiss : undefined}
+      onClose={isDismissible ? dismissWhileRequested : undefined}
       onOpened={() => setIsSheetVisibleToUser(true)}
       onModalHide={() => {
         setIsSheetVisibleToUser(false);

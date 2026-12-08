@@ -31,6 +31,7 @@ import { track, trackPage } from "@shared/analytics";
 import type { ExecutorState } from "@features/platform-device-intent";
 import {
   abandonStakePosition,
+  dismissStakePosition,
   STAKE_POSITION_SYNC_WAIT_MS,
   useShownStakePosition,
   useStakePositionOpener,
@@ -40,6 +41,7 @@ import {
 import {
   act,
   countervaluesTestUserSettings,
+  fireEvent,
   render,
   renderHook,
   screen,
@@ -1385,6 +1387,25 @@ describe("StakePosition", () => {
         expect(isSheetOpen()).toBe(false);
       },
     );
+
+    it("should broadcast nothing when the request is dismissed in the same instant the signature arrives", async () => {
+      const { open, shown, user } = setup();
+      const answer = open();
+      await findDetails();
+      await user.press(await goToConfirmation(user, "Deactivate"));
+      await screen.findByRole("button", { name: "Sign on device" });
+      const lateSignature = screen.getByTestId("device-step-late-signature");
+      const requestId = shown.result.current.request?.id ?? -1;
+
+      act(() => {
+        dismissStakePosition(requestId);
+        fireEvent.press(lateSignature);
+      });
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(mockBroadcast).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("stake-position-success")).toBeNull();
+    });
 
     it("should keep broadcasting a signed exit when the Earn player unmounts during the broadcast", async () => {
       const broadcast = createDeferred<Operation>();

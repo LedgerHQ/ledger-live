@@ -153,7 +153,9 @@ describe("StakePositionDialogRoot", () => {
       const { result, store, open } = setup([account]);
       open(account.id);
       const { request } = result.current.viewModel as { request: { id: number } };
-      act(() => commitStakePosition(request.id));
+      act(() => {
+        commitStakePosition(request.id);
+      });
 
       act(() => {
         store.dispatch(removeAccount(account));

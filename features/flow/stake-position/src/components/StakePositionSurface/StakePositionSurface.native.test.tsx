@@ -78,9 +78,10 @@ function renderSurface({
   isDismissible?: boolean;
 } = {}) {
   const onDismiss = jest.fn();
+  let isShown = isOpen;
   const surface = () => (
     <StakePositionSurface
-      isOpen={isOpen}
+      isOpen={isShown}
       heading={heading}
       ticker="SOL"
       currencyName="Solana"
@@ -92,7 +93,14 @@ function renderSurface({
     </StakePositionSurface>
   );
   const { rerender } = render(surface(), { wrapper: I18nWrapper });
-  return { onDismiss, rerender: () => rerender(surface()) };
+  return {
+    onDismiss,
+    rerender: () => rerender(surface()),
+    setIsOpen: (next: boolean) => {
+      isShown = next;
+      rerender(surface());
+    },
+  };
 }
 
 const isSheetOpen = () =>
@@ -156,13 +164,24 @@ describe("StakePositionSurface (native)", () => {
   it("should dismiss whenever the sheet closes: header, backdrop, or the queue forcing another sheet", () => {
     const { onDismiss } = renderSurface();
 
-    expect(lastSheetProps()).toMatchObject({ onClose: onDismiss });
+    expect(lastSheetProps()?.onClose).toBeDefined();
     expect(lastSheetProps()?.onHeaderClosePressed).toBeUndefined();
     expect(lastSheetProps()?.onBackdropPress).toBeUndefined();
 
     pressControl("dismiss");
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not dismiss for the close its own request to close causes", () => {
+    const { onDismiss, setIsOpen } = renderSurface();
+    const reportClose = lastSheetProps()?.onClose;
+
+    setIsOpen(false);
+    act(() => reportClose?.());
+    act(() => lastSheetProps()?.onClose?.());
+
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it("should offer no close or backdrop control once the transaction is signed", () => {
