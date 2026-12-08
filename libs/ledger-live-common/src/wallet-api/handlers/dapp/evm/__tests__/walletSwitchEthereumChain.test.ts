@@ -1,15 +1,16 @@
 import { handleWalletSwitchEthereumChain } from "../walletSwitchEthereumChain";
-import type { DappMessageContext, JsonRpcRequestMessage } from "../types";
+import type { JsonRpcRequestMessage } from "../../types";
+import type { EvmDappMessageContext } from "../types";
 
-jest.mock("../../../logic/dapp/switchEthereumChain", () => ({
+jest.mock("../../../../logic/dapp/evm/switchEthereumChain", () => ({
   dappSwitchEthereumChainLogic: jest.fn(),
 }));
 
 const { dappSwitchEthereumChainLogic } = jest.requireMock(
-  "../../../logic/dapp/switchEthereumChain",
+  "../../../../logic/dapp/evm/switchEthereumChain",
 );
 
-function buildContext(postMessage: jest.Mock): DappMessageContext {
+function buildContext(postMessage: jest.Mock): EvmDappMessageContext {
   return {
     manifest: {
       id: "dapp-1",
@@ -19,7 +20,7 @@ function buildContext(postMessage: jest.Mock): DappMessageContext {
     uiHook: { "account.request": jest.fn() },
     setCurrentAccount: jest.fn(),
     setCurrentAccountHist: jest.fn(),
-  } as unknown as DappMessageContext;
+  } as unknown as EvmDappMessageContext;
 }
 
 function switchTo(chainId: string, id = 1): JsonRpcRequestMessage {
@@ -103,7 +104,7 @@ describe("handleWalletSwitchEthereumChain", () => {
         id: "dapp-sol",
         dapp: { provider: "solana", networks: [{ currency: "solana" }] },
       },
-    } as unknown as DappMessageContext;
+    } as unknown as EvmDappMessageContext;
 
     await handleWalletSwitchEthereumChain(context, switchTo("0x1", 6));
 

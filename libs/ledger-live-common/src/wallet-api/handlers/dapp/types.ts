@@ -5,14 +5,13 @@ import type { TrackingAPI } from "../../tracking";
 import type { UiHook } from "../types";
 import type { SmartWebsocket } from "../../SmartWebsocket";
 import type { BridgeSession } from "../../bridgeSession";
-import type { DappNetwork } from "../../logic/dapp/types";
+import type { DappNetwork } from "../../logic/dapp/evm/types";
 
 export type MessageId = number | string | null;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface JsonRpcRequestMessage<TParams = any> {
   jsonrpc: "2.0";
-  // Optional in the request.
   id?: MessageId;
   method: string;
   params?: TParams;
@@ -21,13 +20,9 @@ export interface JsonRpcRequestMessage<TParams = any> {
 export type SetCurrentAccount = (account: AccountLike) => void;
 export type SetCurrentAccountHist = (id: string, account: AccountLike) => void;
 
-/**
- * Volatile data the dApp message dispatcher needs. Assembled by the `useDappLogic`
- * hook on every render and passed to `onDappMessage`, which runs its guards and
- * narrows this into a {@link DappMessageContext} before dispatching.
- */
 export interface DappMessageDeps {
   manifest: AppManifest;
+  accounts: AccountLike[];
   currentAccount: AccountLike | null;
   currentParentAccount: Account | undefined;
   currentNetwork: DappNetwork | undefined;
@@ -42,16 +37,12 @@ export interface DappMessageDeps {
   wsRef: RefObject<SmartWebsocket | undefined>;
 }
 
-/**
- * The dispatcher's deps once its guards have passed: network, account and parent
- * account are guaranteed present. `signerAccount` is the parent account for token
- * accounts and the account itself otherwise.
- */
 export interface DappMessageContext {
   manifest: AppManifest;
+  accounts: AccountLike[];
   currentAccount: AccountLike;
   signerAccount: Account;
-  currentNetwork: DappNetwork;
+  currentNetwork: DappNetwork | undefined;
   postMessage: (message: string) => void;
   tracking: TrackingAPI;
   uiHook: UiHook;
@@ -62,3 +53,10 @@ export interface DappMessageContext {
   session?: BridgeSession;
   wsRef: RefObject<SmartWebsocket | undefined>;
 }
+
+export type DappMessageHandler = (
+  context: DappMessageContext,
+  data: unknown,
+) => void | Promise<void>;
+
+export type DappHandlerRegistry = Partial<Record<string, DappMessageHandler>>;

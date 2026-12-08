@@ -1,28 +1,19 @@
+import { errors } from "../errors";
 import { onDappMessage } from "../onDappMessage";
+import { dappHandlerRegistry } from "../registry";
 import type { DappMessageDeps, JsonRpcRequestMessage } from "../types";
 
-jest.mock("../ethChainId", () => ({ handleEthChainId: jest.fn() }));
-jest.mock("../ethAccounts", () => ({ handleEthAccounts: jest.fn() }));
-jest.mock("../walletSwitchEthereumChain", () => ({ handleWalletSwitchEthereumChain: jest.fn() }));
-jest.mock("../ethSendTransaction", () => ({ handleEthSendTransaction: jest.fn() }));
-jest.mock("../personalSign", () => ({ handlePersonalSign: jest.fn() }));
-jest.mock("../ethSignTypedData", () => ({ handleEthSignTypedData: jest.fn() }));
-jest.mock("../rpcPassthrough", () => ({ handleRpcPassthrough: jest.fn() }));
+jest.mock("../evm/onEvmDappMessage", () => ({ onEvmDappMessage: jest.fn() }));
 
-const { handleEthChainId } = jest.requireMock("../ethChainId");
-const { handleEthAccounts } = jest.requireMock("../ethAccounts");
-const { handleWalletSwitchEthereumChain } = jest.requireMock("../walletSwitchEthereumChain");
-const { handleEthSendTransaction } = jest.requireMock("../ethSendTransaction");
-const { handlePersonalSign } = jest.requireMock("../personalSign");
-const { handleEthSignTypedData } = jest.requireMock("../ethSignTypedData");
-const { handleRpcPassthrough } = jest.requireMock("../rpcPassthrough");
+const { onEvmDappMessage } = jest.requireMock("../evm/onEvmDappMessage");
 
 const account = { type: "Account", id: "acc-1", freshAddress: "0xACC" };
 const parentAccount = { type: "Account", id: "parent-1", freshAddress: "0xPARENT" };
 
 function buildDeps(overrides: Partial<DappMessageDeps> = {}): DappMessageDeps {
   return {
-    manifest: { id: "dapp-1" },
+    manifest: { id: "dapp-1", dapp: { provider: "evm", networks: [] } },
+    accounts: [account],
     currentAccount: account,
     currentParentAccount: undefined,
     currentNetwork: { currency: "ethereum", chainID: 1 },
@@ -50,21 +41,38 @@ describe("onDappMessage — guards", () => {
 
   afterEach(() => consoleError.mockRestore());
 
-  it("ignores non-jsonrpc-2.0 requests without responding", async () => {
-    const deps = buildDeps();
-    await onDappMessage(deps, { method: "eth_chainId", id: 1 } as unknown as JsonRpcRequestMessage);
-
-    expect(deps.postMessage).not.toHaveBeenCalled();
-    expect(handleEthChainId).not.toHaveBeenCalled();
-    expect(consoleError).toHaveBeenCalled();
-  });
-
-  it("responds with InternalError when no network is selected", async () => {
-    const deps = buildDeps({ currentNetwork: undefined });
+  it("responds with UnsupportedMethod when manifest has no dapp provider", async () => {
+    const deps = buildDeps({ manifest: { id: "dapp-1" } as never });
     await onDappMessage(deps, msg("eth_chainId"));
 
-    expect(deps.postMessage).toHaveBeenCalledWith(expect.stringContaining("No network selected"));
-    expect(handleEthChainId).not.toHaveBeenCalled();
+    const payload = JSON.parse((deps.postMessage as jest.Mock).mock.calls[0][0]);
+    expect(payload).toMatchObject({
+      id: 1,
+      jsonrpc: "2.0",
+      error: {
+        code: errors.UnsupportedMethod,
+        message: "Unsupported dApp provider: none",
+      },
+    });
+    expect(onEvmDappMessage).not.toHaveBeenCalled();
+  });
+
+  it("responds with UnsupportedMethod for an unregistered provider", async () => {
+    const deps = buildDeps({
+      manifest: { id: "dapp-sol", dapp: { provider: "solana", networks: [] } } as never,
+    });
+    await onDappMessage(deps, { id: "req-1", method: "connect" });
+
+    const payload = JSON.parse((deps.postMessage as jest.Mock).mock.calls[0][0]);
+    expect(payload).toMatchObject({
+      id: "req-1",
+      jsonrpc: "2.0",
+      error: {
+        code: errors.UnsupportedMethod,
+        message: "Unsupported dApp provider: solana",
+      },
+    });
+    expect(onEvmDappMessage).not.toHaveBeenCalled();
   });
 
   it("responds with InternalError when no account is selected", async () => {
@@ -72,7 +80,7 @@ describe("onDappMessage — guards", () => {
     await onDappMessage(deps, msg("eth_chainId"));
 
     expect(deps.postMessage).toHaveBeenCalledWith(expect.stringContaining("No account selected"));
-    expect(handleEthChainId).not.toHaveBeenCalled();
+    expect(onEvmDappMessage).not.toHaveBeenCalled();
   });
 
   it("responds with InternalError when a token account has no parent", async () => {
@@ -85,37 +93,28 @@ describe("onDappMessage — guards", () => {
     expect(deps.postMessage).toHaveBeenCalledWith(
       expect.stringContaining("No parent account found"),
     );
-    expect(handleEthChainId).not.toHaveBeenCalled();
+    expect(onEvmDappMessage).not.toHaveBeenCalled();
   });
 });
 
 describe("onDappMessage — dispatch", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it.each([
-    ["eth_chainId", () => handleEthChainId],
-    ["eth_requestAccounts", () => handleEthAccounts],
-    ["enable", () => handleEthAccounts],
-    ["eth_accounts", () => handleEthAccounts],
-    ["wallet_switchEthereumChain", () => handleWalletSwitchEthereumChain],
-    ["eth_sendTransaction", () => handleEthSendTransaction],
-    ["personal_sign", () => handlePersonalSign],
-    ["eth_signTypedData", () => handleEthSignTypedData],
-    ["eth_signTypedData_v4", () => handleEthSignTypedData],
-    ["eth_unknownMethod", () => handleRpcPassthrough],
-  ])("routes %s to the right handler", async (method, getHandler) => {
+  it("dispatches evm manifests to the registered EVM handler with shared context", async () => {
     const deps = buildDeps();
-    await onDappMessage(deps, msg(method));
-    expect(getHandler()).toHaveBeenCalledTimes(1);
-  });
+    const request = msg("eth_chainId");
+    await onDappMessage(deps, request);
 
-  it("passes the account itself as signerAccount for a plain account", async () => {
-    const deps = buildDeps();
-    await onDappMessage(deps, msg("eth_chainId"));
-
-    expect(handleEthChainId).toHaveBeenCalledWith(
-      expect.objectContaining({ signerAccount: account, currentAccount: account }),
-      expect.any(Object),
+    expect(onEvmDappMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        manifest: deps.manifest,
+        accounts: [account],
+        currentAccount: account,
+        signerAccount: account,
+        tracking: deps.tracking,
+        uiHook: deps.uiHook,
+      }),
+      request,
     );
   });
 
@@ -127,9 +126,37 @@ describe("onDappMessage — dispatch", () => {
     });
     await onDappMessage(deps, msg("eth_chainId"));
 
-    expect(handleEthChainId).toHaveBeenCalledWith(
+    expect(onEvmDappMessage).toHaveBeenCalledWith(
       expect.objectContaining({ signerAccount: parentAccount, currentAccount: tokenAccount }),
       expect.any(Object),
     );
+  });
+
+  it("routes a second registered family without touching EVM code or requiring jsonrpc 2.0", async () => {
+    const fakeFamilyHandler = jest.fn();
+    const customRegistry = {
+      ...dappHandlerRegistry,
+      fakeFamily: fakeFamilyHandler,
+    };
+    const deps = buildDeps({
+      manifest: { id: "dapp-fake", dapp: { provider: "fakeFamily", networks: [] } } as never,
+      currentNetwork: undefined,
+    });
+    const customPayload = { id: "abc", action: "signPayload", bytes: "deadbeef" };
+
+    await onDappMessage(deps, customPayload, customRegistry);
+
+    expect(fakeFamilyHandler).toHaveBeenCalledTimes(1);
+    expect(fakeFamilyHandler).toHaveBeenCalledWith(
+      expect.objectContaining({
+        manifest: deps.manifest,
+        accounts: [account],
+        currentAccount: account,
+        signerAccount: account,
+        currentNetwork: undefined,
+      }),
+      customPayload,
+    );
+    expect(onEvmDappMessage).not.toHaveBeenCalled();
   });
 });

@@ -1,14 +1,7 @@
 import type { Account, AccountLike, AnyMessage } from "@ledgerhq/types-live";
 import type { Transaction } from "../../../coin-modules/transaction-types";
-import type { LiveAppManifestParamsNetwork } from "../../../platform/types";
 import type { AppManifest } from "../../types";
 import type { TrackingAPI } from "../../tracking";
-
-// TODO remove any usage
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type EthTransaction = any;
-
-export type DappNetwork = LiveAppManifestParamsNetwork;
 
 export type DappSignOptions = { hwAppId: string; dependencies?: string[] } | undefined;
 

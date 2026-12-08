@@ -1,5 +1,5 @@
 import { AccountLike } from "@ledgerhq/types-live";
-import { AppManifest } from "../../types";
+import { AppManifest } from "../../../types";
 import { DappNetwork } from "./types";
 
 export type DappSwitchEthereumChainContext = {

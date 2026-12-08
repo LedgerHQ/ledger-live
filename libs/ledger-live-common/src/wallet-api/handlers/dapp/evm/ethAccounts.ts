@@ -1,4 +1,5 @@
-import type { DappMessageContext, JsonRpcRequestMessage } from "./types";
+import type { JsonRpcRequestMessage } from "../types";
+import type { EvmDappMessageContext } from "./types";
 
 // Handles the account-listing methods:
 // - https://eips.ethereum.org/EIPS/eip-1102 (eth_requestAccounts)
@@ -6,7 +7,7 @@ import type { DappMessageContext, JsonRpcRequestMessage } from "./types";
 //   cf. https://docs.metamask.io/guide/ethereum-provider.html#legacy-methods
 // - https://eth.wiki/json-rpc/API#eth_accounts (eth_accounts)
 export function handleEthAccounts(
-  { signerAccount, postMessage }: DappMessageContext,
+  { signerAccount, postMessage }: EvmDappMessageContext,
   data: JsonRpcRequestMessage,
 ): void {
   postMessage(

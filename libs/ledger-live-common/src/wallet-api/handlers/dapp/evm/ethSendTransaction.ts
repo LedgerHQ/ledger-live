@@ -1,12 +1,13 @@
 import type { SignedOperation } from "@ledgerhq/types-live";
-import { promisifyUiHandler } from "../promisifyUiHandler";
-import { dappSendTransactionLogic } from "../../logic/dapp/sendTransaction";
-import { errors, rejectedError } from "./errors";
-import type { DappMessageContext, JsonRpcRequestMessage } from "./types";
+import { promisifyUiHandler } from "../../promisifyUiHandler";
+import { dappSendTransactionLogic } from "../../../logic/dapp/evm/sendTransaction";
+import { errors, rejectedError } from "../errors";
+import type { JsonRpcRequestMessage } from "../types";
+import type { EvmDappMessageContext } from "./types";
 
 // https://eth.wiki/json-rpc/API#eth_sendtransaction
 export async function handleEthSendTransaction(
-  context: DappMessageContext,
+  context: EvmDappMessageContext,
   data: JsonRpcRequestMessage,
 ): Promise<void> {
   const { manifest, currentAccount, signerAccount, currentNetwork, postMessage, tracking, uiHook } =

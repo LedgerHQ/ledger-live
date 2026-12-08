@@ -1,7 +1,8 @@
-import { promisifyUiHandler } from "../promisifyUiHandler";
-import { dappPersonalSignLogic } from "../../logic/dapp/personalSign";
-import { errors, rejectedError } from "./errors";
-import type { DappMessageContext, JsonRpcRequestMessage } from "./types";
+import { promisifyUiHandler } from "../../promisifyUiHandler";
+import { dappPersonalSignLogic } from "../../../logic/dapp/evm/personalSign";
+import { errors, rejectedError } from "../errors";
+import type { JsonRpcRequestMessage } from "../types";
+import type { EvmDappMessageContext } from "./types";
 
 // https://github.com/ethereum/EIPs/blob/master/EIPS/eip-191.md
 // Discussion about the diff between eth_sign and personal_sign:
@@ -15,7 +16,7 @@ export async function handlePersonalSign(
     tracking,
     uiHook,
     session,
-  }: DappMessageContext,
+  }: EvmDappMessageContext,
   data: JsonRpcRequestMessage,
 ): Promise<void> {
   try {

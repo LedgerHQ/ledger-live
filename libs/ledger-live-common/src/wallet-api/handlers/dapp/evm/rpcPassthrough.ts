@@ -1,13 +1,14 @@
 import network from "@ledgerhq/live-network/network";
-import { errors, rejectedError } from "./errors";
-import type { DappMessageContext, JsonRpcRequestMessage } from "./types";
+import { errors, rejectedError } from "../errors";
+import type { JsonRpcRequestMessage } from "../types";
+import type { EvmDappMessageContext } from "./types";
 
 /**
  * Default case: forward the raw JSON-RPC request to the network node, either over
  * the open websocket or via an HTTPS POST, and relay the response back.
  */
 export function handleRpcPassthrough(
-  { currentNetwork, postMessage, wsRef }: DappMessageContext,
+  { currentNetwork, postMessage, wsRef }: EvmDappMessageContext,
   data: JsonRpcRequestMessage,
 ): void {
   if (wsRef.current) {

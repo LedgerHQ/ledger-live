@@ -1,11 +1,18 @@
-import { getDappNetworksForProvider } from "../../../platform/dapp";
-import { dappSwitchEthereumChainLogic } from "../../logic/dapp/switchEthereumChain";
-import { errors, rejectedError } from "./errors";
-import type { DappMessageContext, JsonRpcRequestMessage } from "./types";
+import { getDappNetworksForProvider } from "../../../../platform/dapp";
+import { dappSwitchEthereumChainLogic } from "../../../logic/dapp/evm/switchEthereumChain";
+import { errors, rejectedError } from "../errors";
+import type { JsonRpcRequestMessage } from "../types";
+import type { EvmDappMessageContext } from "./types";
 
 // https://github.com/ethereum/EIPs/blob/master/EIPS/eip-3326.md
 export async function handleWalletSwitchEthereumChain(
-  { manifest, postMessage, uiHook, setCurrentAccount, setCurrentAccountHist }: DappMessageContext,
+  {
+    manifest,
+    postMessage,
+    uiHook,
+    setCurrentAccount,
+    setCurrentAccountHist,
+  }: EvmDappMessageContext,
   data: JsonRpcRequestMessage,
 ): Promise<void> {
   const chainId = data.params?.[0]?.chainId;

@@ -1,15 +1,8 @@
 import type { Account, AccountLike } from "@ledgerhq/types-live";
 import { errors, rejectedError } from "./errors";
-import { handleEthChainId } from "./ethChainId";
-import { handleEthAccounts } from "./ethAccounts";
-import { handleWalletSwitchEthereumChain } from "./walletSwitchEthereumChain";
-import { handleEthSendTransaction } from "./ethSendTransaction";
-import { handlePersonalSign } from "./personalSign";
-import { handleEthSignTypedData } from "./ethSignTypedData";
-import { handleRpcPassthrough } from "./rpcPassthrough";
-import type { DappMessageContext, DappMessageDeps, JsonRpcRequestMessage } from "./types";
+import { dappHandlerRegistry } from "./registry";
+import type { DappHandlerRegistry, DappMessageContext, DappMessageDeps, MessageId } from "./types";
 
-// Type guard function to make TypeScript happy
 function isParentAccountPresent(
   account: AccountLike,
   parentAccount?: Account,
@@ -21,30 +14,36 @@ function isParentAccountPresent(
   return true;
 }
 
-/**
- * Entry point for every JSON-RPC message a dApp sends. Runs the shared guards
- * (jsonrpc version, network, account, parent account), then narrows the volatile
- * {@link DappMessageDeps} into a {@link DappMessageContext} and dispatches to the
- * per-method handler.
- */
+function getMessageId(data: unknown): MessageId | undefined {
+  if (typeof data !== "object" || data === null || !("id" in data)) {
+    return undefined;
+  }
+  const { id } = data as { id: unknown };
+  if (typeof id === "string" || typeof id === "number" || id === null) {
+    return id;
+  }
+  return undefined;
+}
+
 export async function onDappMessage(
   deps: DappMessageDeps,
-  data: JsonRpcRequestMessage,
+  data: unknown,
+  registry: DappHandlerRegistry = dappHandlerRegistry,
 ): Promise<void> {
-  const { currentNetwork, currentAccount, currentParentAccount, postMessage } = deps;
+  const { manifest, currentAccount, currentParentAccount, postMessage } = deps;
+  const provider = manifest.dapp?.provider;
+  const handler = provider ? registry[provider] : undefined;
 
-  if (data.jsonrpc !== "2.0") {
-    console.error("Request is not a jsonrpc 2.0: ", data);
-    return;
-  }
-
-  if (!currentNetwork) {
-    console.error("No network selected: ", data);
+  if (!handler) {
+    console.error("Unsupported dApp provider: ", provider, data);
     postMessage(
       JSON.stringify({
-        id: data.id,
+        id: getMessageId(data),
         jsonrpc: "2.0",
-        error: rejectedError(errors.InternalError, "No network selected"),
+        error: rejectedError(
+          errors.UnsupportedMethod,
+          `Unsupported dApp provider: ${provider ?? "none"}`,
+        ),
       }),
     );
     return;
@@ -54,7 +53,7 @@ export async function onDappMessage(
     console.error("No account selected: ", data);
     postMessage(
       JSON.stringify({
-        id: data.id,
+        id: getMessageId(data),
         jsonrpc: "2.0",
         error: rejectedError(errors.InternalError, "No account selected"),
       }),
@@ -66,7 +65,7 @@ export async function onDappMessage(
     console.error("No parent account found for the currentAccount: ", currentAccount, data);
     postMessage(
       JSON.stringify({
-        id: data.id,
+        id: getMessageId(data),
         jsonrpc: "2.0",
         error: rejectedError(errors.InternalError, "No parent account found"),
       }),
@@ -77,10 +76,11 @@ export async function onDappMessage(
   const signerAccount = currentAccount.type === "Account" ? currentAccount : currentParentAccount;
 
   const context: DappMessageContext = {
-    manifest: deps.manifest,
+    manifest,
+    accounts: deps.accounts,
     currentAccount,
     signerAccount,
-    currentNetwork,
+    currentNetwork: deps.currentNetwork,
     postMessage,
     tracking: deps.tracking,
     uiHook: deps.uiHook,
@@ -92,48 +92,5 @@ export async function onDappMessage(
     wsRef: deps.wsRef,
   };
 
-  switch (data.method) {
-    case "eth_chainId": {
-      handleEthChainId(context, data);
-      break;
-    }
-    // https://eips.ethereum.org/EIPS/eip-1102
-    // https://docs.metamask.io/guide/rpc-api.html#eth-requestaccounts
-    case "eth_requestAccounts":
-    // legacy method, cf. https://docs.metamask.io/guide/ethereum-provider.html#legacy-methods
-    // eslint-disable-next-line no-fallthrough
-    case "enable":
-    // https://eips.ethereum.org/EIPS/eip-1474#eth_accounts
-    // https://eth.wiki/json-rpc/API#eth_accounts
-    // eslint-disable-next-line no-fallthrough
-    case "eth_accounts": {
-      handleEthAccounts(context, data);
-      break;
-    }
-
-    case "wallet_switchEthereumChain": {
-      await handleWalletSwitchEthereumChain(context, data);
-      break;
-    }
-
-    case "eth_sendTransaction": {
-      await handleEthSendTransaction(context, data);
-      break;
-    }
-
-    case "personal_sign": {
-      await handlePersonalSign(context, data);
-      break;
-    }
-
-    case /eth_signTypedData(_v.)?$/.exec(data.method)?.input: {
-      await handleEthSignTypedData(context, data);
-      break;
-    }
-
-    default: {
-      handleRpcPassthrough(context, data);
-      break;
-    }
-  }
+  await handler(context, data);
 }

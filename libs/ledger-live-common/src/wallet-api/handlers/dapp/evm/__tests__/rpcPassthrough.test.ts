@@ -1,5 +1,5 @@
 import { handleRpcPassthrough } from "../rpcPassthrough";
-import type { DappMessageContext } from "../types";
+import type { EvmDappMessageContext } from "../types";
 
 jest.mock("@ledgerhq/live-network/network", () => ({
   __esModule: true,
@@ -20,7 +20,7 @@ describe("handleRpcPassthrough", () => {
       currentNetwork: { nodeURL: "https://node" },
       postMessage,
       wsRef: { current: { send } },
-    } as unknown as DappMessageContext;
+    } as unknown as EvmDappMessageContext;
 
     handleRpcPassthrough(context, data);
 
@@ -35,7 +35,7 @@ describe("handleRpcPassthrough", () => {
       currentNetwork: { nodeURL: "https://node.example" },
       postMessage,
       wsRef: { current: undefined },
-    } as unknown as DappMessageContext;
+    } as unknown as EvmDappMessageContext;
 
     handleRpcPassthrough(context, data);
     await Promise.resolve();
@@ -52,7 +52,7 @@ describe("handleRpcPassthrough", () => {
       currentNetwork: { nodeURL: "https://node.example" },
       postMessage,
       wsRef: { current: undefined },
-    } as unknown as DappMessageContext;
+    } as unknown as EvmDappMessageContext;
 
     handleRpcPassthrough(context, data);
     await Promise.resolve();
@@ -77,7 +77,7 @@ describe("handleRpcPassthrough", () => {
       currentNetwork: { nodeURL: "ws://node" },
       postMessage,
       wsRef: { current: undefined },
-    } as unknown as DappMessageContext;
+    } as unknown as EvmDappMessageContext;
 
     handleRpcPassthrough(context, data);
 

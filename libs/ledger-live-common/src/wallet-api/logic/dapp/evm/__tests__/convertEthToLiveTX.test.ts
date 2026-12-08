@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { WalletAPITransaction } from "../../../types";
+import type { WalletAPITransaction } from "../../../../types";
 import { convertEthToLiveTX } from "../convertEthToLiveTX";
 
 jest.mock("@ledgerhq/coin-evm/logic-public", () => ({

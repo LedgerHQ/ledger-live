@@ -1,13 +1,14 @@
 import { handleEthSendTransaction } from "../ethSendTransaction";
-import type { DappMessageContext, JsonRpcRequestMessage } from "../types";
+import type { JsonRpcRequestMessage } from "../../types";
+import type { EvmDappMessageContext } from "../types";
 
-jest.mock("../../../logic/dapp/sendTransaction", () => ({
+jest.mock("../../../../logic/dapp/evm/sendTransaction", () => ({
   dappSendTransactionLogic: jest.fn(),
 }));
 
-const { dappSendTransactionLogic } = jest.requireMock("../../../logic/dapp/sendTransaction");
+const { dappSendTransactionLogic } = jest.requireMock("../../../../logic/dapp/evm/sendTransaction");
 
-function buildContext(postMessage: jest.Mock): DappMessageContext {
+function buildContext(postMessage: jest.Mock): EvmDappMessageContext {
   return {
     manifest: { id: "dapp-1" },
     currentAccount: { id: "acc-1" },
@@ -16,7 +17,7 @@ function buildContext(postMessage: jest.Mock): DappMessageContext {
     postMessage,
     tracking: {},
     uiHook: { "transaction.sign": jest.fn(), "transaction.broadcast": jest.fn() },
-  } as unknown as DappMessageContext;
+  } as unknown as EvmDappMessageContext;
 }
 
 function sendTx(from: string, id = 1): JsonRpcRequestMessage {

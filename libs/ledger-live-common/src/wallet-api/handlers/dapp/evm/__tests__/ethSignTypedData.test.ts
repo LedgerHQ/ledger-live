@@ -1,13 +1,14 @@
 import { handleEthSignTypedData } from "../ethSignTypedData";
-import type { DappMessageContext, JsonRpcRequestMessage } from "../types";
+import type { JsonRpcRequestMessage } from "../../types";
+import type { EvmDappMessageContext } from "../types";
 
-jest.mock("../../../logic/dapp/signTypedData", () => ({
+jest.mock("../../../../logic/dapp/evm/signTypedData", () => ({
   dappSignTypedDataLogic: jest.fn(),
 }));
 
-const { dappSignTypedDataLogic } = jest.requireMock("../../../logic/dapp/signTypedData");
+const { dappSignTypedDataLogic } = jest.requireMock("../../../../logic/dapp/evm/signTypedData");
 
-function buildContext(postMessage: jest.Mock): DappMessageContext {
+function buildContext(postMessage: jest.Mock): EvmDappMessageContext {
   return {
     manifest: { id: "dapp-1" },
     currentAccount: { id: "acc-1" },
@@ -15,7 +16,7 @@ function buildContext(postMessage: jest.Mock): DappMessageContext {
     postMessage,
     tracking: { dappSignTypedDataFail: jest.fn() },
     uiHook: { "message.sign": jest.fn() },
-  } as unknown as DappMessageContext;
+  } as unknown as EvmDappMessageContext;
 }
 
 // eth_signTypedData carries the payload in params[1]

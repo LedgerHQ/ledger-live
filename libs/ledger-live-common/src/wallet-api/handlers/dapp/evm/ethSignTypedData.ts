@@ -1,7 +1,8 @@
-import { promisifyUiHandler } from "../promisifyUiHandler";
-import { dappSignTypedDataLogic } from "../../logic/dapp/signTypedData";
-import { errors, rejectedError } from "./errors";
-import type { DappMessageContext, JsonRpcRequestMessage } from "./types";
+import { promisifyUiHandler } from "../../promisifyUiHandler";
+import { dappSignTypedDataLogic } from "../../../logic/dapp/evm/signTypedData";
+import { errors, rejectedError } from "../errors";
+import type { JsonRpcRequestMessage } from "../types";
+import type { EvmDappMessageContext } from "./types";
 
 // https://github.com/ethereum/EIPs/blob/master/EIPS/eip-712.md
 export async function handleEthSignTypedData(
@@ -13,7 +14,7 @@ export async function handleEthSignTypedData(
     tracking,
     uiHook,
     session,
-  }: DappMessageContext,
+  }: EvmDappMessageContext,
   data: JsonRpcRequestMessage,
 ): Promise<void> {
   try {

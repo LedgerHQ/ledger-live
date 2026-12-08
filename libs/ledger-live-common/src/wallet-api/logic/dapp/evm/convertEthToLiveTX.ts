@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js";
 import { safeEncodeEIP55 } from "@ledgerhq/coin-evm/logic-public";
-import { contextLogger } from "../../../bridge/generic-coin-framework/api/context";
-import { WalletAPITransaction } from "../../types";
+import { contextLogger } from "../../../../bridge/generic-coin-framework/api/context";
+import { WalletAPITransaction } from "../../../types";
 import { EthTransaction } from "./types";
 
 export function convertEthToLiveTX(ethTX: EthTransaction): WalletAPITransaction {

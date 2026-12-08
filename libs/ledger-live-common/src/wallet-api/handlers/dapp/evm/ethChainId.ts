@@ -1,8 +1,9 @@
-import type { DappMessageContext, JsonRpcRequestMessage } from "./types";
+import type { JsonRpcRequestMessage } from "../types";
+import type { EvmDappMessageContext } from "./types";
 
 // https://eips.ethereum.org/EIPS/eip-695
 export function handleEthChainId(
-  { currentNetwork, postMessage }: DappMessageContext,
+  { currentNetwork, postMessage }: EvmDappMessageContext,
   data: JsonRpcRequestMessage,
 ): void {
   postMessage(
