@@ -139,7 +139,8 @@
         "mobileEnv",
         "sharedEnv",
         { "env": "RUNNER_OS" },
-        { "env": "E2E_ANDROID_ABI" }
+        { "env": "E2E_ANDROID_ABI" },
+        { "env": "SKIP_JS_BUNDLING" }
       ],
       "options": { "cwd": "{projectRoot}" },
       "configurations": {
