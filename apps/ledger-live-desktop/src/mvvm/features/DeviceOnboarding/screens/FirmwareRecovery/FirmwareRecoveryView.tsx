@@ -1,7 +1,6 @@
 import React from "react";
 import { Trans } from "react-i18next";
 import { Button } from "@ledgerhq/lumen-ui-react";
-import Box from "~/renderer/components/Box";
 import { SubTitle, Title, Wrapper } from "~/renderer/components/DeviceAction/rendering";
 import type { DeviceInfo } from "@ledgerhq/types-live";
 import type { Result } from "@ledgerhq/live-common/hw/actions/manager";
@@ -35,14 +34,14 @@ export function FirmwareRecoveryView({
         <SubTitle>
           <Trans i18nKey="onboarding.firmwareRecovery.lookupFailed.description" />
         </SubTitle>
-        <Box horizontal flow={3} mt={4}>
+        <div className="mt-16 flex gap-12">
           <Button appearance="gray" onClick={onRecoveryEnd}>
             <Trans i18nKey="common.back" />
           </Button>
           <Button onClick={onRetryFirmware}>
             <Trans i18nKey="common.retry" />
           </Button>
-        </Box>
+        </div>
       </Wrapper>
     );
   }
