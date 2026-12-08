@@ -537,7 +537,7 @@ jobs:
           SHARD_TEST_FILES: ${{ matrix.files }}
           PRODUCTION: ${{ inputs.production_firebase }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
-        run: pnpm --filter ledger-live-mobile-e2e-tests-v2 android --spec $SHARD_TEST_FILES
+        run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:android -- --spec $SHARD_TEST_FILES
 
   test-ios:
     name: "iOS E2E Tests (${{ matrix.shard }}, ${{ matrix.total }})"
@@ -638,4 +638,4 @@ jobs:
           SHARD_TEST_FILES: ${{ matrix.files }}
           PRODUCTION: ${{ inputs.production_firebase }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
-        run: pnpm --filter ledger-live-mobile-e2e-tests-v2 ios --spec $SHARD_TEST_FILES
+        run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:ios -- --spec $SHARD_TEST_FILES

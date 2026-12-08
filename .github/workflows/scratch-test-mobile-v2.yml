@@ -19,6 +19,6 @@ jobs:
       test_filter: swapETH
       wdio_instances: "2"
       avd_cores: "4"
-      force_rebuild: true
-      disable_nx_cache: true
+      force_rebuild: false
+      disable_nx_cache: false
     secrets: inherit
