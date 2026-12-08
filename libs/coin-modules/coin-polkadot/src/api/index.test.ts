@@ -232,6 +232,21 @@ describe("index", () => {
     });
   });
 
+  describe("validateAddress", () => {
+    it("validates against the network the api was created with", async () => {
+      const westendAddress = "5CWxM4P2jSh17EBBscV9XNmxynnEsAP4B5qSYTBNiU8XD7XZ";
+
+      await expect(
+        createApi("assethub_westend").validateAddress(context, westendAddress, {}),
+      ).resolves.toBe(true);
+      await expect(
+        createApi("polkadot").validateAddress(context, westendAddress, {
+          currencyId: "assethub_westend",
+        }),
+      ).resolves.toBe(false);
+    });
+  });
+
   describe("getBlockInfo", () => {
     it("returns the block info of the logic layer for the given height", async () => {
       const info = { height: 42, hash: "0x42", time: new Date(0) };

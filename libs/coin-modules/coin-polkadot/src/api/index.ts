@@ -77,7 +77,8 @@ export function createApi(currencyId: string) {
       return lastBlock(config);
     },
     listOperations: (context, address, options) => operations(context, address, options),
-    validateAddress: (_context, address, parameters) => validateAddress(address, parameters),
+    validateAddress: (_context, address, parameters) =>
+      validateAddress(address, { ...parameters, currencyId }),
     craftTransactionData: (_context, intent) => craftTransactionData(intent),
   } satisfies CoinModuleImpl<PolkadotCoinConfig>;
 }
