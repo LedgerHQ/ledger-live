@@ -34,7 +34,10 @@ export type ChecksScreenProps = {
   /** Runs when the user taps a close control, before `onQuit`. Drawer Cancel does not call it. */
   onCloseScreen?: () => void;
   suspendSheets?: boolean;
-  /** The app's experimental header already takes the top inset. */
+  /**
+   * The app's experimental header already takes the top inset.
+   * @platform native
+   */
   hasExperimentalHeader?: boolean;
   onOpenExperimentalSettings: () => void;
   /**
