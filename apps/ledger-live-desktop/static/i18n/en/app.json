@@ -11438,7 +11438,7 @@
       "description": "Manage your Ledger device"
     },
     "contacts": {
-      "title": "Contacts",
+      "title": "Ledger Address Book",
       "description": "Manage your contacts"
     },
     "explore": "Explore all Ledger devices"
