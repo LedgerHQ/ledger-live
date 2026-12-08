@@ -21,6 +21,7 @@ import {
   toChainExit,
   toStakePositionDetailsProps,
   useStakePositionData,
+  useStakePositionIntent,
   useStakePositionSteps,
   useStakePositionTracking,
   type ReadyStakePositionData,
@@ -428,6 +429,17 @@ export function useSolanaStakePositionSheetViewModel({
   useEffect(() => {
     if (step.name === "confirm" && step.action !== exitAction) dispatchStep({ type: "back" });
   }, [dispatchStep, exitAction, step]);
+
+  useStakePositionIntent({
+    intent: request.intent,
+    // A sheet over a signed request, or one awaiting the backend, keeps its exit disabled: the
+    // intent must neither open that confirmation nor be spent before it can.
+    isSettled:
+      phase === "open" && content.view === "details" && !isSyncing && !content.data.isPolling,
+    exitAction,
+    step,
+    dispatchStep,
+  });
 
   useTrackStepOnEntry(trackedStep, trackStep);
 

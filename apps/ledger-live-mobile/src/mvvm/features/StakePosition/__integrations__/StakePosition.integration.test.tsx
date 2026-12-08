@@ -862,6 +862,52 @@ describe("StakePosition", () => {
     });
   });
 
+  describe("when Earn asks to withdraw the position", () => {
+    const setupWithdrawable = () => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      return setup({
+        account: solanaAccount({ delegations: [], unbondings: [deactivatedPosition()] }),
+      });
+    };
+
+    it("should open the confirmation of the withdrawal, not the details", async () => {
+      const { open } = setupWithdrawable();
+
+      void open({ intent: "withdraw" });
+
+      expect(await screen.findByText(CONFIRMATIONS.Withdraw.title)).toBeVisible();
+      expect(screen.queryByTestId("stake-position-details")).toBeNull();
+    });
+
+    it("should sign the withdrawal of the whole withdrawable amount", async () => {
+      const { open, user } = setupWithdrawable();
+
+      void open({ intent: "withdraw" });
+      await user.press(await screen.findByRole("button", { name: CONFIRMATIONS.Withdraw.cta }));
+
+      await screen.findByRole("button", { name: "Sign on device" });
+    });
+
+    it("should open the details when the position cannot be withdrawn yet", async () => {
+      const { open } = setup();
+
+      void open({ intent: "withdraw" });
+
+      await findDetails();
+      expect(screen.queryByText(CONFIRMATIONS.Withdraw.title)).toBeNull();
+    });
+
+    it("should open the details for an intent the host does not know", async () => {
+      const { open } = setupWithdrawable();
+
+      void open({ intent: "restake" });
+
+      await findDetails();
+    });
+  });
+
   describe("details", () => {
     it("should show the figures the Earn backend reports for the wallet address", async () => {
       const { account, open } = setup();
