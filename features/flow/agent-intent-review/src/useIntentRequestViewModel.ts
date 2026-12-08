@@ -1,29 +1,34 @@
 import { useEffect } from "react";
+import { useSelector } from "react-redux";
 import { useGetAgentIntentQuery } from "@domain/api-agent-intent";
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
 import { formatIntentAddress, summarizeIntent } from "@features/platform-agent-intent";
 import { swapProviderDisplay } from "./providers";
+import { selectSenderAccountName, type SenderAccountState } from "./senderAccountName";
 import type {
   IntentRequestProps,
   IntentRequestViewProps,
   RequestData,
 } from "./IntentRequest.types";
 
-function toRequest(record: AgentIntentRecord): RequestData {
+function toRequest(record: AgentIntentRecord, senderAccountName?: string): RequestData {
   const summary = summarizeIntent(record);
   const { intent } = record;
   if (summary.kind === "send" && intent.type === "send") {
     return {
       kind: "send",
-      send: { ...summary.asset, account: formatIntentAddress(intent.sender, intent.network) },
+      send: {
+        ...summary.asset,
+        account: senderAccountName ?? formatIntentAddress(intent.sender, intent.network),
+      },
       recipient: formatIntentAddress(intent.recipient, intent.network),
       memo: intent.memo,
       description: intent.description,
     };
   }
   if (summary.kind === "swap" && intent.type === "swap") {
-    const account = formatIntentAddress(intent.sender, intent.network);
+    const account = senderAccountName ?? formatIntentAddress(intent.sender, intent.network);
     return {
       kind: "swap",
       send: { ...summary.from, account },
@@ -44,6 +49,12 @@ export function useIntentRequestViewModel({
   const { t } = useTranslation();
   const { data, isLoading, isFetching, refetch } = useGetAgentIntentQuery(intentId);
   const intentType = data?.intent.type;
+  const senderAccountName = useSelector((state: SenderAccountState) => {
+    const intent = data?.intent;
+    if (intent?.type !== "send" && intent?.type !== "swap") return undefined;
+    const sender = formatIntentAddress(intent.sender, intent.network);
+    return selectSenderAccountName(state, intent.network, sender);
+  });
 
   useEffect(() => {
     if (intentType === "swap") onTitleChange(t("agentIntent.request.swapTitle"));
@@ -52,5 +63,5 @@ export function useIntentRequestViewModel({
 
   if (isLoading || (isFetching && !data)) return { status: "loading" };
   if (!data) return { status: "error", onRetry: refetch };
-  return { status: "ready", request: toRequest(data), onReview, onReject };
+  return { status: "ready", request: toRequest(data, senderAccountName), onReview, onReject };
 }

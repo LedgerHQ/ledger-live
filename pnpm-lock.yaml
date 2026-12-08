@@ -11567,9 +11567,18 @@ importers:
       '@domain/api-agent-intent':
         specifier: workspace:*
         version: link:../../../domain/api/agent-intent
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
+      '@domain/entity-account-name':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-name
       '@domain/entity-agent-intent':
         specifier: workspace:*
         version: link:../../../domain/entity/agent-intent
+      '@domain/entity-network':
+        specifier: workspace:*
+        version: link:../../../domain/entity/network
       '@features/platform-agent-intent':
         specifier: workspace:*
         version: link:../../platform/agent-intent
@@ -11634,6 +11643,9 @@ importers:
       react-native-svg:
         specifier: 'catalog:'
         version: 15.15.4(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react@19.2.3)
+      react-redux:
+        specifier: 'catalog:'
+        version: 9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1)
       react-test-renderer:
         specifier: 'catalog:'
         version: 19.2.3(react@19.2.3)

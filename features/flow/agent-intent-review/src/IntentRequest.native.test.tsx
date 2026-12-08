@@ -7,6 +7,13 @@ import {
   listenToAgentIntentApi,
 } from "@domain/api-agent-intent/mock/agent-intent-api";
 import {
+  LegacyAccountEntrySchema,
+  accountsSlice,
+  initialAccountsState,
+  legacyAccountsSynced,
+} from "@domain/entity-account";
+import { mockAccountEntry } from "@domain/entity-account/schema.mock";
+import {
   mockAgentIntentRecord,
   mockEvmSendOperation,
   mockSolanaSendOperation,
@@ -27,14 +34,27 @@ const getIntent = jest.fn<Response, []>();
 
 const server = listenToAgentIntentApi();
 
-function renderRequest() {
+const emptyWallet = {
+  accountEntries: initialAccountsState,
+  wallet: { accountNames: new Map() },
+};
+const senderAccount = LegacyAccountEntrySchema.parse(mockAccountEntry());
+const walletWithSender = {
+  accountEntries: accountsSlice.reducer(
+    initialAccountsState,
+    legacyAccountsSynced([senderAccount]),
+  ),
+  wallet: { accountNames: new Map([[senderAccount.legacyId, "Trading"]]) },
+};
+
+function renderRequest(state: Record<string, unknown> = emptyWallet) {
   const props = {
     intentId: swap.id,
     onTitleChange: jest.fn(),
     onReview: jest.fn(),
     onReject: jest.fn(),
   };
-  renderWithProviders(<IntentRequest {...props} />);
+  renderWithProviders(<IntentRequest {...props} />, { state });
   return props;
 }
 
@@ -106,6 +126,35 @@ describe("IntentRequest (Native)", () => {
 
     expect(await screen.findByText("0x71c7656ec7ab88b098defb751b7401b5f6d8976f")).toBeVisible();
     expect(screen.getByText("To 0x2b5ad5c4795c026514f8317c7a215e218dccd6cf")).toBeVisible();
+  });
+
+  it("should name the sending account when it is in the wallet", async () => {
+    getIntent.mockImplementation(() =>
+      HttpResponse.json(mockAgentIntentRecord({ intent: mockEvmSendOperation() })),
+    );
+    renderRequest(walletWithSender);
+
+    expect(await screen.findByText("Trading")).toBeVisible();
+    expect(screen.queryByText("0x71C7656EC7ab88b098defB751B7401B5f6d8976F")).toBeNull();
+  });
+
+  it("should name the account on both sides of a swap", async () => {
+    renderRequest(walletWithSender);
+
+    expect(await screen.findAllByText("Trading")).toHaveLength(2);
+  });
+
+  it("should show the sender address when no account of the wallet matches it", async () => {
+    getIntent.mockImplementation(() =>
+      HttpResponse.json(
+        mockAgentIntentRecord({
+          intent: mockEvmSendOperation({ sender: "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF" }),
+        }),
+      ),
+    );
+    renderRequest(walletWithSender);
+
+    expect(await screen.findByText("0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF")).toBeVisible();
   });
 
   it("should show the memo of a send", async () => {
