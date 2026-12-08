@@ -14,13 +14,16 @@ const ENGLISH_RESOURCES = {
     translation: {
       portfolio: {
         borrowEntry: {
-          title: "Crypto loans",
-          cardTitle: "Borrow stablecoins",
+          title: "Crypto Loan",
+          cardTitle: "Crypto Loan",
           cardDescription: "Borrow at competitive rates",
           cta: "Explore",
         },
       },
-      borrowAssetCta: { loanTitle: "Borrow {{ticker}}" },
+      borrowAssetCta: {
+        collateralTitle: "Borrow stablecoins",
+        loanTitle: "Borrow {{ticker}}",
+      },
     },
   },
 };

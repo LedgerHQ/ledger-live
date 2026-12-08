@@ -45,7 +45,7 @@ describe("BorrowAssetCta (Web)", () => {
   it("should render the stablecoins copy when a collateral is funded", () => {
     renderCta(COLLATERAL_TICKERS);
 
-    expect(screen.getByText("Crypto loans")).toBeVisible();
+    expect(screen.getByText("Crypto Loan")).toBeVisible();
     expect(screen.getByText("Borrow stablecoins")).toBeVisible();
     expect(screen.getByText("Borrow at competitive rates")).toBeVisible();
   });
