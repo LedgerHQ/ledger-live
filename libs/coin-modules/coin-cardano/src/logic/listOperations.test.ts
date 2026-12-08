@@ -345,6 +345,7 @@ describe("listOperations", () => {
       type: "IN",
       value: 100n,
       asset: { type: "token", assetReference: `${POLICY_ID}${assetNameHex}`, assetOwner: ADDRESS },
+      tx: { feesAsset: { type: "native" } },
     });
     expect(tokenOp?.details).toMatchObject({ assetNameDecoded: "MYTOKEN" });
   });

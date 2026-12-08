@@ -335,6 +335,7 @@ describe("Sui Api", () => {
       const senderOp = tx.operations[0];
       const receipientOp = tx.operations[1];
       expect(tx.hash).toEqual("J3ddkv4TRqr4LviCbA3JyJCji5Kg5BcaBTkd6nMY5WXN");
+      expect(tx.feesAsset).toEqual({ type: "native" });
       expect(tx.operations.length).toEqual(2);
       expect(senderOp.address).toEqual(
         "0x2c814ceb68d1cb7168207b16754b1cf57e735685c4e5d87c4f50906edcc57c1c",

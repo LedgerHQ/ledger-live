@@ -268,7 +268,11 @@ describe("getBlock", () => {
     const { transactions } = await getBlock(context, 1000);
 
     // THEN
-    expect(transactions[0]).toMatchObject({ fees: 800n, feesPayer: sponsor });
+    expect(transactions[0]).toMatchObject({
+      fees: 800n,
+      feesAsset: { type: "native" },
+      feesPayer: sponsor,
+    });
   });
 
   it("charges the sender when the sponsor details are null", async () => {
@@ -419,6 +423,29 @@ describe("getBlock", () => {
     expect(transactions[0].failed).toBe(false);
     expect(transactions[0].fees).toBe(300n);
     expect(transactions[0].details).toBeUndefined();
+  });
+
+  it("charges the fee of a PLT transfer in CCD", async () => {
+    // GIVEN
+    getBlockTransactionEventsMock.mockResolvedValue([
+      {
+        hash: "fa".repeat(32),
+        sender: SENDER,
+        cost: "900",
+        type: { type: "accountTransaction", contents: "tokenUpdate" },
+        result: { outcome: "success", events: [{ tag: "TokenTransfer", tokenId: "trUSDT" }] },
+      },
+    ]);
+
+    // WHEN
+    const { transactions } = await getBlock(context, 1000);
+
+    // THEN
+    expect(transactions[0]).toMatchObject({
+      fees: 900n,
+      feesAsset: { type: "native" },
+      feesPayer: SENDER,
+    });
   });
 
   it("skips the memo when CBOR decoding fails but keeps the transfer operations", async () => {
