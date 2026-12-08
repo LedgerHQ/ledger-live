@@ -1,13 +1,18 @@
 import { useCallback, useRef, useState } from "react";
 import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
-import type { FirmwareCheck } from "@features/platform-device-onboarding";
+import {
+  reportsSetupDone,
+  type DeviceOnboardingContext,
+  type DeviceOnboardingExitReason,
+  type FirmwareCheck,
+} from "@features/platform-device-onboarding";
 import {
   trackUnseededAborted,
   trackUnseededDone,
   type AbortReason,
 } from "@features/platform-device-onboarding-analytics";
 import { useSelector } from "~/context/hooks";
-import type { UnseededFunnel } from "@features/flow-device-onboarding";
+import { exitOutcome, type UnseededFunnel } from "@features/flow-device-onboarding";
 
 type Input = Readonly<{
   funnel: UnseededFunnel | null;
@@ -41,18 +46,34 @@ export function useUnseededDoneTracking({ funnel, firmwareKind }: Input) {
     });
   }, [firmwareUpdateDone, funnel, hasTrustchain]);
 
+  /** A leave before the end. Once the device reports its setup done, it counts as done. */
   const trackAbort = useCallback(
-    (exitReason: AbortReason) => {
+    (exitReason: AbortReason, context: DeviceOnboardingContext | null) => {
       if (!funnel || sent.current) return;
+      if (context && reportsSetupDone(context.lastDeviceState, context.recoveryKeyBackupOpen)) {
+        trackDone();
+        return;
+      }
       sent.current = true;
       trackUnseededAborted(funnel.props, funnel.status, {
-        ledgerSyncDone: funnel.status.ledgerSyncEligible && hasTrustchain,
+        // Ledger Sync comes after the setup: an aborted run never reached it.
+        ledgerSyncDone: false,
         firmwareUpdateDone,
         exitReason,
       });
     },
-    [firmwareUpdateDone, funnel, hasTrustchain],
+    [firmwareUpdateDone, funnel, trackDone],
   );
 
-  return { trackDone, trackAbort };
+  /** A machine exit. The legacy flow sends its own event. */
+  const trackExit = useCallback(
+    (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
+      if (reason === "completed" || reason === "offerLedgerSync") return;
+      if (exitOutcome(reason, context) === "legacy") return;
+      trackAbort(reason, context);
+    },
+    [trackAbort],
+  );
+
+  return { trackDone, trackAbort, trackExit };
 }

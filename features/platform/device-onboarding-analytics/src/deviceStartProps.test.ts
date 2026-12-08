@@ -10,6 +10,7 @@ describe("toDeviceStartProps", () => {
       toDeviceStartProps(
         context({
           firmwareVersion: "1.4.0",
+          firmwareVersionOnEntry: "1.4.0",
           isOnboarded: false,
           onboardedOnEntry: false,
           lastDeviceState: {
@@ -66,41 +67,34 @@ describe("toDeviceStartProps", () => {
 });
 
 describe("firmwareOfferProps", () => {
-  it("should send the current and the offered firmware, and whether the MCU needs an update", () => {
-    expect(
-      firmwareOfferProps({
-        currentVersion: "2.8.0",
-        availableVersion: "2.9.0",
-        mcuUpdateRequired: true,
-      }),
-    ).toEqual({
-      onboardingDeviceVersion: "2.8.0",
+  const offered = (version: string, mcuUpdateRequired: boolean) =>
+    ({ kind: "offered", update: { finalFirmware: { version }, mcuUpdateRequired } }) as never;
+
+  it("should send the offered firmware, and whether the MCU needs an update", () => {
+    expect(firmwareOfferProps(offered("2.9.0", true))).toEqual({
       available_firmware_version: "2.9.0",
       mcu_update_required: "yes",
     });
   });
 
   it("should leave out what is not known", () => {
-    expect(firmwareOfferProps({ currentVersion: null, availableVersion: null })).toEqual({});
+    expect(firmwareOfferProps(null)).toEqual({});
+    expect(firmwareOfferProps({ kind: "upToDate" })).toEqual({});
   });
 
-  it("should send the offered firmware from the machine context", () => {
+  it("should keep the firmware read on entry after an OS update", () => {
     const sent = toDeviceStartProps(
       context({
-        firmwareVersion: "2.8.0",
-        firmware: {
-          kind: "offered",
-          update: {
-            finalFirmware: { version: "2.9.0" },
-            mcuUpdateRequired: false,
-          },
-        } as never,
+        firmwareVersionOnEntry: "2.6.1",
+        firmwareVersion: "2.7.0",
+        firmware: offered("2.8.0", false),
       }),
     );
 
     expect(sent).toMatchObject({
-      onboardingDeviceVersion: "2.8.0",
-      available_firmware_version: "2.9.0",
+      onboardingDeviceVersion: "2.6.1",
+      updatedDeviceVersion: "2.7.0",
+      available_firmware_version: "2.8.0",
       mcu_update_required: "no",
       firmware_check: "offered",
     });

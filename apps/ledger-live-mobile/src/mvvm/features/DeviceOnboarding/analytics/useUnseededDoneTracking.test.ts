@@ -1,5 +1,10 @@
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
-import { SeedPath, type FirmwareCheck } from "@features/platform-device-onboarding";
+import {
+  OnboardingStep,
+  SeedPath,
+  type DeviceOnboardingContext,
+  type FirmwareCheck,
+} from "@features/platform-device-onboarding";
 import {
   unseededProps,
   type FirmwareUpdateAvailability,
@@ -50,6 +55,16 @@ function doneEvents() {
 
 function abortEvents() {
   return jest.mocked(track).mock.calls.filter(([event]) => event === "onboarding_aborted");
+}
+
+function context(currentOnboardingStep: OnboardingStep, isOnboarded: boolean) {
+  return {
+    isOnboarded,
+    onboardedOnEntry: false,
+    connectSeededDevice: true,
+    recoveryKeyBackupOpen: false,
+    lastDeviceState: { isOnboarded, currentOnboardingStep, recoveryKeyStatus: "none" },
+  } as unknown as DeviceOnboardingContext;
 }
 
 beforeEach(() => {
@@ -117,8 +132,8 @@ describe("useUnseededDoneTracking", () => {
   it("should send onboarding_aborted with the exit reason, once", () => {
     const { result } = render({ funnel: funnel(), firmwareKind: "upToDate" });
 
-    result.current.trackAbort("userQuit");
-    result.current.trackAbort("left");
+    result.current.trackAbort("userQuit", null);
+    result.current.trackAbort("left", null);
 
     expect(abortEvents()).toEqual([
       [
@@ -139,13 +154,13 @@ describe("useUnseededDoneTracking", () => {
   it("should not send onboarding_aborted after onboarding_done, nor the reverse", () => {
     const done = render({ funnel: funnel(), firmwareKind: "upToDate" });
     done.result.current.trackDone();
-    done.result.current.trackAbort("left");
+    done.result.current.trackAbort("left", null);
 
     expect(abortEvents()).toEqual([]);
 
     jest.clearAllMocks();
     const aborted = render({ funnel: funnel(), firmwareKind: "upToDate" });
-    aborted.result.current.trackAbort("left");
+    aborted.result.current.trackAbort("left", null);
     aborted.result.current.trackDone();
 
     expect(doneEvents()).toEqual([]);
@@ -154,8 +169,42 @@ describe("useUnseededDoneTracking", () => {
   it("should send no abort outside the unseeded funnel", () => {
     const { result } = render({ funnel: null, firmwareKind: null });
 
-    result.current.trackAbort("left");
+    result.current.trackAbort("left", null);
 
     expect(abortEvents()).toEqual([]);
+  });
+
+  it("should not report Ledger Sync done on an abort, even with a trustchain from before", () => {
+    const { result } = render({ funnel: funnel(), firmwareKind: "upToDate" }, "root");
+
+    result.current.trackAbort("left", null);
+
+    expect(abortEvents()[0][1]).toEqual(expect.objectContaining({ ledger_sync_done: "no" }));
+  });
+
+  it("should count a quit after the device reports its setup done as done", () => {
+    const { result } = render({ funnel: funnel(), firmwareKind: "upToDate" });
+
+    result.current.trackExit("userQuit", context(OnboardingStep.Ready, true));
+
+    expect(doneEvents()).toHaveLength(1);
+    expect(abortEvents()).toEqual([]);
+  });
+
+  it("should send onboarding_aborted for a quit during the setup", () => {
+    const { result } = render({ funnel: funnel(), firmwareKind: "upToDate" });
+
+    result.current.trackExit("userQuit", context(OnboardingStep.Pin, false));
+
+    expect(abortEvents()[0][1]).toEqual(expect.objectContaining({ exit_reason: "userQuit" }));
+  });
+
+  it("should leave a legacy exit to onboarding_legacy_fallback", () => {
+    const { result } = render({ funnel: funnel(), firmwareKind: null });
+
+    result.current.trackExit("legacyFallback", context(OnboardingStep.Pin, false));
+
+    expect(abortEvents()).toEqual([]);
+    expect(doneEvents()).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@ import type {
 import {
   onboardingPages,
   onboardingScreen,
-  contextFirmwareOfferProps,
+  firmwareOfferProps,
   seededProps,
   toSeededResult,
   trackOnboardingClick,
@@ -76,10 +76,8 @@ export function useSeededFunnelTracking({
         )
       : null;
   const firmwareUpToDate = machineContext?.firmware?.kind === "upToDate";
-  const offerProps = useMemo(
-    () => (machineContext ? contextFirmwareOfferProps(machineContext) : {}),
-    [machineContext],
-  );
+  const firmware = machineContext?.firmware ?? null;
+  const offerProps = useMemo(() => firmwareOfferProps(firmware), [firmware]);
   const started = useRef(false);
   const legacySent = useRef(false);
 

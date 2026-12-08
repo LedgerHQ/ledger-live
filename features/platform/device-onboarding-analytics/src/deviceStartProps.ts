@@ -1,4 +1,5 @@
-import type { DeviceOnboardingContext } from "@features/platform-device-onboarding";
+import type { DeviceOnboardingContext, FirmwareCheck } from "@features/platform-device-onboarding";
+import { deviceVersionProps } from "./funnelTracking";
 import { yesNo } from "./internals/yesNo";
 
 export type DeviceStartProps = Readonly<Record<string, string>>;
@@ -14,28 +15,15 @@ function onlyKnown(known: Record<string, string | null | undefined>): DeviceStar
   return Object.fromEntries(entries);
 }
 
-export type FirmwareOffer = Readonly<{
-  currentVersion: string | null;
-  availableVersion: string | null;
-  mcuUpdateRequired?: boolean;
-}>;
-
-/** The firmware the device runs and the one it is offered. A value that is not known is left out. */
-export function firmwareOfferProps(offer: FirmwareOffer): DeviceStartProps {
-  return onlyKnown({
-    onboardingDeviceVersion: offer.currentVersion,
-    available_firmware_version: offer.availableVersion,
-    mcu_update_required: yesNoOrNull(offer.mcuUpdateRequired),
-  });
-}
-
-export function contextFirmwareOfferProps(context: DeviceOnboardingContext): DeviceStartProps {
-  const firmware = context.firmware;
+/**
+ * The firmware the device is offered. It reads only the firmware check, so its result keeps the
+ * same value between device polls.
+ */
+export function firmwareOfferProps(firmware: FirmwareCheck | null): DeviceStartProps {
   const offered = firmware?.kind === "offered" ? firmware.update : null;
-  return firmwareOfferProps({
-    currentVersion: context.firmwareVersion,
-    availableVersion: offered?.finalFirmware.version ?? null,
-    mcuUpdateRequired: offered?.mcuUpdateRequired,
+  return onlyKnown({
+    available_firmware_version: offered?.finalFirmware.version,
+    mcu_update_required: yesNoOrNull(offered?.mcuUpdateRequired),
   });
 }
 
@@ -43,7 +31,8 @@ export function contextFirmwareOfferProps(context: DeviceOnboardingContext): Dev
 export function toDeviceStartProps(context: DeviceOnboardingContext): DeviceStartProps {
   const device = context.lastDeviceState;
   return {
-    ...contextFirmwareOfferProps(context),
+    ...deviceVersionProps(context),
+    ...firmwareOfferProps(context.firmware),
     ...onlyKnown({
       is_onboarded: context.onboardedOnEntry === null ? null : yesNoOrNull(context.isOnboarded),
       onboarded_on_entry: yesNoOrNull(context.onboardedOnEntry),

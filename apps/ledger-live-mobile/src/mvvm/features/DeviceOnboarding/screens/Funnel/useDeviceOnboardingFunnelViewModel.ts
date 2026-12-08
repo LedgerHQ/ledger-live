@@ -48,7 +48,7 @@ import { type DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hook
 import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
 import {
-  contextFirmwareOfferProps,
+  firmwareOfferProps,
   onboardingButtons,
 } from "@features/platform-device-onboarding-analytics";
 import { useUnseededDoneTracking } from "LLM/features/DeviceOnboarding/analytics/useUnseededDoneTracking";
@@ -143,19 +143,21 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     machineState: restoreDismissal.visibleState,
     machineContext: onboarding.snapshot?.context ?? null,
   });
-  const { trackDone: trackUnseededDone, trackAbort: trackUnseededAbort } = useUnseededDoneTracking({
+  const {
+    trackDone: trackUnseededDone,
+    trackAbort: trackUnseededAbort,
+    trackExit: trackUnseededExit,
+  } = useUnseededDoneTracking({
     funnel: unseededFunnel,
     firmwareKind: onboarding.snapshot?.context.firmware?.kind ?? null,
   });
+  const machineContext = onboarding.snapshot?.context ?? null;
   const trackAnyAbort = useCallback(() => {
     trackAbort();
-    trackUnseededAbort("left");
-  }, [trackAbort, trackUnseededAbort]);
-  const machineContext = onboarding.snapshot?.context ?? null;
-  const offerProps = useMemo(
-    () => (machineContext ? contextFirmwareOfferProps(machineContext) : {}),
-    [machineContext],
-  );
+    trackUnseededAbort("left", machineContext);
+  }, [machineContext, trackAbort, trackUnseededAbort]);
+  const firmware = machineContext?.firmware ?? null;
+  const offerProps = useMemo(() => firmwareOfferProps(firmware), [firmware]);
   const checksTracking = useMemo<ChecksTracking>(
     () =>
       unseededFunnel
@@ -202,10 +204,10 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const onLeave = useCallback(
     (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
       allowLeave.current = true;
-      if (reason !== "completed" && reason !== "offerLedgerSync") trackUnseededAbort(reason);
+      trackUnseededExit(reason, context);
       return trackExit(reason, context);
     },
-    [allowLeave, trackExit, trackUnseededAbort],
+    [allowLeave, trackExit, trackUnseededExit],
   );
   const host = useMemo(
     () => ({ navigation, onLeave, dmk, knownDevices, offerSync, wasReadOnlyAtEntry }),
