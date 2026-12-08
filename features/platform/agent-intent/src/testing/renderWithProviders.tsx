@@ -57,6 +57,7 @@ const RESOURCES = {
           receive: "Receive",
           provider: "with {{provider}}",
           recipient: "To {{address}}",
+          recipientAccount: "To {{account}}",
           memo: "Memo: {{memo}}",
           writtenByAgent: "Written by the agent",
           review: "Review",

@@ -23,6 +23,7 @@ export type RequestData =
       kind: "send";
       send: RequestLeg;
       recipient: string;
+      recipientAccount?: string;
       memo?: string;
       description?: string;
     }>

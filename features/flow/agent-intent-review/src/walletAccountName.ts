@@ -5,24 +5,24 @@ import {
 } from "@domain/entity-account-name";
 import { AddressSchema, NetworkIdSchema } from "@domain/entity-network";
 
-export type SenderAccountState = {
+export type WalletAccountState = {
   accountEntries: AccountsState;
   wallet: { accountNames: AccountNamesState };
 };
 
 const { selectAccountUUIDByAddress } = accountsSlice.getSelectors(
-  (state: SenderAccountState) => state.accountEntries,
+  (state: WalletAccountState) => state.accountEntries,
 );
 
-export function selectSenderAccountName(
-  state: SenderAccountState,
+export function selectWalletAccountName(
+  state: WalletAccountState,
   network: string,
   address: string,
 ): string | undefined {
   const networkId = NetworkIdSchema.safeParse(network);
-  const senderAddress = AddressSchema.safeParse(address);
-  if (!networkId.success || !senderAddress.success) return undefined;
-  const accountUUID = selectAccountUUIDByAddress(state, networkId.data, senderAddress.data);
+  const accountAddress = AddressSchema.safeParse(address);
+  if (!networkId.success || !accountAddress.success) return undefined;
+  const accountUUID = selectAccountUUIDByAddress(state, networkId.data, accountAddress.data);
   return accountUUID
     ? selectAccountDisplayNameByUUID(state.wallet.accountNames, state.accountEntries, accountUUID)
     : undefined;

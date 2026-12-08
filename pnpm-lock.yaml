@@ -11589,6 +11589,9 @@ importers:
         specifier: workspace:*
         version: link:../../../shared/i18n
     devDependencies:
+      '@domain/entity-account-descriptor':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-descriptor
       '@ledgerhq/lumen-design-core':
         specifier: 'catalog:'
         version: 0.1.38
