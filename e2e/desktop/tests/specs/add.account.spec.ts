@@ -108,7 +108,7 @@ for (const currency of currencies) {
         await app.portfolio.expectAccountsPersistedInAppJson({
           userdataFile,
           minCount: 1,
-          timeoutMs: TIMEOUT.small,
+          timeout: TIMEOUT.small,
         });
 
         await app.mainNavigation.openTargetFromMainNavigation("accounts");
@@ -172,7 +172,7 @@ test.describe("Add account", ownedBy(Team.BST, { folder: TestFolder.ACCOUNTS }),
       await app.portfolio.expectAccountsPersistedInAppJson({
         userdataFile,
         minCount: 1,
-        timeoutMs: TIMEOUT.small,
+        timeout: TIMEOUT.small,
       });
 
       await app.mainNavigation.openTargetFromMainNavigation("accounts");

@@ -13,8 +13,8 @@ type ServiceEntryPoint = "perps" | "borrow" | "predictions";
 
 type ExpectAccountsPersistedInAppJsonOptions = {
   userdataFile: string;
-  minCount?: number;
-  timeoutMs?: number;
+  minCount: number;
+  timeout: number;
 };
 
 export class PortfolioPage extends AppPage {
@@ -141,12 +141,10 @@ export class PortfolioPage extends AppPage {
     await this.portfolioTotalBalance.waitFor({ state: "visible" });
   }
 
-  @step(
-    "Expect app.json to be persisted with at least $0.minCount account(s) within $0.timeoutMs ms",
-  )
+  @step("Expect app.json to be persisted with at least $0.minCount account(s) within $0.timeout ms")
   async expectAccountsPersistedInAppJson(options: ExpectAccountsPersistedInAppJsonOptions) {
-    const { userdataFile, minCount = 1, timeoutMs = TIMEOUT.small } = options;
-    await waitForAccountsPersisted({ userdataFile, minCount, timeoutMs });
+    const { userdataFile, minCount, timeout } = options;
+    await waitForAccountsPersisted({ userdataFile, minCount, timeout });
   }
 
   @step("Click asset $0 on portfolio")
