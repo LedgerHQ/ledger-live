@@ -153,9 +153,20 @@ function ReadyRequest({ request, onReview, onReject }: ReadyProps) {
             lx={{ gap: "s4", padding: "s16", borderRadius: "lg", backgroundColor: "muted" }}
             testID="agent-intent-request-recipient"
           >
-            <Text typography="body2" lx={{ color: "muted" }}>
-              {t("agentIntent.request.recipient", { address: request.recipient })}
-            </Text>
+            {request.recipientAccount ? (
+              <>
+                <Text typography="body2SemiBold" lx={{ color: "base" }}>
+                  {t("agentIntent.request.recipientAccount", { account: request.recipientAccount })}
+                </Text>
+                <Text typography="body3" lx={{ color: "muted" }}>
+                  {request.recipient}
+                </Text>
+              </>
+            ) : (
+              <Text typography="body2" lx={{ color: "muted" }}>
+                {t("agentIntent.request.recipient", { address: request.recipient })}
+              </Text>
+            )}
             {request.memo ? (
               <Text typography="body2" lx={{ color: "muted" }}>
                 {t("agentIntent.request.memo", { memo: request.memo })}

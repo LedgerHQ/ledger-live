@@ -5,14 +5,24 @@ import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
 import { formatIntentAddress, summarizeIntent } from "@features/platform-agent-intent";
 import { swapProviderDisplay } from "./providers";
-import { selectSenderAccountName, type SenderAccountState } from "./senderAccountName";
+import { selectWalletAccountName, type WalletAccountState } from "./walletAccountName";
 import type {
   IntentRequestProps,
   IntentRequestViewProps,
   RequestData,
 } from "./IntentRequest.types";
 
-function toRequest(record: AgentIntentRecord, senderAccountName?: string): RequestData {
+type WalletAccountNames = Readonly<{ sender?: string; recipient?: string }>;
+
+function useWalletAccountName(network: string | undefined, address: string | undefined) {
+  return useSelector((state: WalletAccountState) =>
+    network && address
+      ? selectWalletAccountName(state, network, formatIntentAddress(address, network))
+      : undefined,
+  );
+}
+
+function toRequest(record: AgentIntentRecord, accountNames: WalletAccountNames): RequestData {
   const summary = summarizeIntent(record);
   const { intent } = record;
   if (summary.kind === "send" && intent.type === "send") {
@@ -20,15 +30,16 @@ function toRequest(record: AgentIntentRecord, senderAccountName?: string): Reque
       kind: "send",
       send: {
         ...summary.asset,
-        account: senderAccountName ?? formatIntentAddress(intent.sender, intent.network),
+        account: accountNames.sender ?? formatIntentAddress(intent.sender, intent.network),
       },
       recipient: formatIntentAddress(intent.recipient, intent.network),
+      recipientAccount: accountNames.recipient,
       memo: intent.memo,
       description: intent.description,
     };
   }
   if (summary.kind === "swap" && intent.type === "swap") {
-    const account = senderAccountName ?? formatIntentAddress(intent.sender, intent.network);
+    const account = accountNames.sender ?? formatIntentAddress(intent.sender, intent.network);
     return {
       kind: "swap",
       send: { ...summary.from, account },
@@ -49,12 +60,13 @@ export function useIntentRequestViewModel({
   const { t } = useTranslation();
   const { data, isLoading, isFetching, refetch } = useGetAgentIntentQuery(intentId);
   const intentType = data?.intent.type;
-  const senderAccountName = useSelector((state: SenderAccountState) => {
-    const intent = data?.intent;
-    if (intent?.type !== "send" && intent?.type !== "swap") return undefined;
-    const sender = formatIntentAddress(intent.sender, intent.network);
-    return selectSenderAccountName(state, intent.network, sender);
-  });
+  const transfer =
+    data?.intent.type === "send" || data?.intent.type === "swap" ? data.intent : undefined;
+  const senderAccountName = useWalletAccountName(transfer?.network, transfer?.sender);
+  const recipientAccountName = useWalletAccountName(
+    transfer?.network,
+    transfer?.type === "send" ? transfer.recipient : undefined,
+  );
 
   useEffect(() => {
     if (intentType === "swap") onTitleChange(t("agentIntent.request.swapTitle"));
@@ -63,5 +75,10 @@ export function useIntentRequestViewModel({
 
   if (isLoading || (isFetching && !data)) return { status: "loading" };
   if (!data) return { status: "error", onRetry: refetch };
-  return { status: "ready", request: toRequest(data, senderAccountName), onReview, onReject };
+  return {
+    status: "ready",
+    request: toRequest(data, { sender: senderAccountName, recipient: recipientAccountName }),
+    onReview,
+    onReject,
+  };
 }

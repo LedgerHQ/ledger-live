@@ -7,12 +7,14 @@ import {
   listenToAgentIntentApi,
 } from "@domain/api-agent-intent/mock/agent-intent-api";
 import {
+  AccountIdSchema,
   LegacyAccountEntrySchema,
   accountsSlice,
   initialAccountsState,
   legacyAccountsSynced,
 } from "@domain/entity-account";
 import { mockAccountEntry } from "@domain/entity-account/schema.mock";
+import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
 import {
   mockAgentIntentRecord,
   mockEvmSendOperation,
@@ -38,14 +40,26 @@ const emptyWallet = {
   accountEntries: initialAccountsState,
   wallet: { accountNames: new Map() },
 };
+const recipientAddress = "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF";
 const senderAccount = LegacyAccountEntrySchema.parse(mockAccountEntry());
-const walletWithSender = {
-  accountEntries: accountsSlice.reducer(
-    initialAccountsState,
-    legacyAccountsSynced([senderAccount]),
-  ),
-  wallet: { accountNames: new Map([[senderAccount.legacyId, "Trading"]]) },
-};
+const recipientAccount = LegacyAccountEntrySchema.parse(
+  mockAccountEntry({
+    descriptor: mockAddressAccountDescriptor({ key: recipientAddress, path: "m/44h/60h/1h/0/0" }),
+    legacyId: AccountIdSchema.parse(`js:2:ethereum:${recipientAddress}:`),
+  }),
+);
+
+function walletWith(...accounts: { entry: typeof senderAccount; name: string }[]) {
+  return {
+    accountEntries: accountsSlice.reducer(
+      initialAccountsState,
+      legacyAccountsSynced(accounts.map(({ entry }) => entry)),
+    ),
+    wallet: { accountNames: new Map(accounts.map(({ entry, name }) => [entry.legacyId, name])) },
+  };
+}
+
+const walletWithSender = walletWith({ entry: senderAccount, name: "Trading" });
 
 function renderRequest(state: Record<string, unknown> = emptyWallet) {
   const props = {
@@ -148,13 +162,28 @@ describe("IntentRequest (Native)", () => {
     getIntent.mockImplementation(() =>
       HttpResponse.json(
         mockAgentIntentRecord({
-          intent: mockEvmSendOperation({ sender: "0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF" }),
+          intent: mockEvmSendOperation({ sender: recipientAddress }),
         }),
       ),
     );
     renderRequest(walletWithSender);
 
-    expect(await screen.findByText("0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF")).toBeVisible();
+    expect(await screen.findByText(recipientAddress)).toBeVisible();
+  });
+
+  it("should name the recipient account when it is in the wallet, with its address below", async () => {
+    getIntent.mockImplementation(() =>
+      HttpResponse.json(mockAgentIntentRecord({ intent: mockEvmSendOperation() })),
+    );
+    renderRequest(
+      walletWith(
+        { entry: senderAccount, name: "Trading" },
+        { entry: recipientAccount, name: "Savings" },
+      ),
+    );
+
+    expect(await screen.findByText("To Savings")).toBeVisible();
+    expect(screen.getByText(recipientAddress)).toBeVisible();
   });
 
   it("should show the memo of a send", async () => {
