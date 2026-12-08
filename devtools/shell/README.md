@@ -6,7 +6,7 @@ It has no tool logic of its own.
 
 ## Responsibility
 
-- Render the navigation shell — **web** shows a header, a search field, category tabs and the tools as a list or a grid of tiles (the layout picked lasts for the app session, and search results are always a list), and an open tool takes the header's place; **native** uses a nested
+- Render the navigation shell — **web** shows a header, a search field, category tabs (a leading **Recent** tab, shown once a tool was opened, lists the last four tools opened; DevTools always opens on the list, on that tab, and so does the list after leaving a tool, falling back to the first category when nothing was opened yet) and the tools as a list or a grid of tiles (the layout picked lasts for the app session, and search results are always a list), and an open tool takes the header's place; **native** uses a nested
   react-navigation stack (`categories` → `tools` → `tool`)
 - Route to the active tool
 - Expose `<DevTools config={DevToolsConfig} />` as the single entry point for host apps
@@ -53,7 +53,7 @@ import {
 ```
 
 - `<DevTools config={DevToolsConfig} />` — root component. Each platform's `DevToolsProps` extends the shared `DevToolsBaseProps` (`config`, `footer`, `initialToolId`) with platform-only props: the web build adds `onClose?: () => void`; the native build (exported from `index.native.ts`) adds `screenOptions?: NativeStackNavigationOptions` for host header chrome. Shared, cross-platform code should type against `DevToolsBaseProps`.
-- `initialToolId?: ToolId` — opens DevTools directly on that tool. An id missing from `config`, or not targeting the platform, is ignored: native starts on the categories list and web on the tool list. Both builds read it on mount only, so a host that changes it remounts `<DevTools />` with a `key`. On web it wins over the last tool restored from storage and becomes the last tool used; its back button calls `onClose` when there is one, and returns to the tool list otherwise. On native, back leaves DevTools (see [Native embedding contract](#native-embedding-contract)).
+- `initialToolId?: ToolId` — opens DevTools directly on that tool. An id missing from `config`, or not targeting the platform, is ignored: native starts on the categories list and web on the tool list. Both builds read it on mount only, so a host that changes it remounts `<DevTools />` with a `key`. On web it is added to the recent tools, so the next DevTools opened without it starts on the tool list; its back button calls `onClose` when there is one, and returns to the tool list otherwise. On native, back leaves DevTools (see [Native embedding contract](#native-embedding-contract)).
 - `DevToolsProvider` — context provider that maps `id → config` for the rendered tools.
 - `useToolProps(id)` — returns the unknown-typed config the host passed for `id`, or `undefined`.
 - `DevToolsConfig` is re-exported from `@devtools/registry` for convenience.
