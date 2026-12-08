@@ -583,6 +583,31 @@ describe("getTransactionStatus", () => {
         expect(response).toMatchObject({ status: "finished", toAccountId: "to" });
       });
 
+      it("receives on the existing token account even when the token store fails", async () => {
+        mockedFindTokenById.mockRejectedValueOnce(new Error("token store unavailable"));
+        const tokenAccount = {
+          type: "TokenAccount",
+          id: usdcAccountId,
+          parentId: "to",
+          token: usdc,
+          swapHistory: [],
+          operations: [],
+          pendingOperations: [],
+        } as unknown as TokenAccount;
+
+        const response = await getTransactionStatus(
+          { swapId: "fusion-1" },
+          {
+            accounts: [
+              senderWithEntry({ tokenId: "usdc-token" }),
+              { ...makeAccount("to"), subAccounts: [tokenAccount] },
+            ],
+          },
+        );
+
+        expect(response).toMatchObject({ toAccountId: usdcAccountId, finalAmount: "19950000" });
+      });
+
       it("receives on the token account even before it exists, as the swap history list does", async () => {
         const response = await getTransactionStatus(
           { swapId: "fusion-1" },

@@ -55,6 +55,10 @@ async function getReceivingAccount(
   savedReceiver: AccountLike,
 ): Promise<AccountLike> {
   if (!entry.tokenId || savedReceiver.type !== "Account") return savedReceiver;
+  const existingTokenAccount = savedReceiver.subAccounts?.find(
+    subAccount => getAccountCurrency(subAccount).id === entry.tokenId,
+  );
+  if (existingTokenAccount) return existingTokenAccount;
   const token = await getCryptoAssetsStore()
     .findTokenById(entry.tokenId)
     .catch(() => undefined);
