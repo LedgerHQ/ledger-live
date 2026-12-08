@@ -105,7 +105,9 @@ function toFees(extrinsic: SignedExtrinsic): Fees {
     if (isNativeLocation(asset)) {
       return { fees: amount, feesPayer };
     }
-    // Asset Hub lets the signer pay fees in another asset, leaving the native balance untouched
+    // Asset Hub lets the signer pay fees in another asset, leaving the native balance untouched.
+    // That asset is not reported as feesAsset yet: the fee stays native, at 0, and the paid asset
+    // goes in details.
     return { fees: 0n, feesPayer, assetFees: { asset, amount } };
   }
 
