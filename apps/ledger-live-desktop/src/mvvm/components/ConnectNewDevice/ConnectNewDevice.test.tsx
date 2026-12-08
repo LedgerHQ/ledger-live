@@ -20,10 +20,12 @@ jest.mock("@shared/lottie/web", () => ({
   Lottie: ({ testID }: { testID?: string }) => <div data-testid={testID} />,
 }));
 
+const mockDmk = {};
+
 jest.mock("@ledgerhq/live-dmk-desktop", () => ({
   ...jest.requireActual("@ledgerhq/live-dmk-desktop"),
   connectNewDevice: jest.fn(),
-  useDeviceManagementKit: () => ({}),
+  useDeviceManagementKit: () => mockDmk,
 }));
 
 const device = {
