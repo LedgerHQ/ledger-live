@@ -32,7 +32,7 @@ jest.mock("@ledgerhq/live-common/wallet-api/react/useWalletAPIServer", () => ({
   }),
 }));
 
-jest.mock("@ledgerhq/live-common/wallet-api/useDappLogic", () => ({
+jest.mock("@ledgerhq/live-common/wallet-api/react/useDappLogic", () => ({
   useDappLogic: () => ({
     onDappMessage: mockOnDappMessage,
     noAccounts: mockNoAccounts,
