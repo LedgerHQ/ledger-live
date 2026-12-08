@@ -1052,48 +1052,53 @@ describe("account.getPublicKey handler", () => {
   });
   afterEach(() => cleanup());
 
-  it("fires the account.publicKeyUnavailable uiHook and still rejects when the key is unavailable", async () => {
+  it("fires the account.publicKeyUnavailable uiHook and still throws when the key is unavailable", () => {
     const account = createFixtureAccount("01");
     const uiPublicKeyUnavailable = jest.fn();
     const options = createDefaultOptions({
       accounts: [account],
       uiHook: { "account.publicKeyUnavailable": uiPublicKeyUnavailable },
     });
-    (accountGetPublicKeyLogic as jest.Mock).mockRejectedValueOnce(
-      new AccountPublicKeyUnavailable(),
-    );
+    (accountGetPublicKeyLogic as jest.Mock).mockImplementationOnce(() => {
+      throw new AccountPublicKeyUnavailable();
+    });
     (getAccountIdFromWalletAccountId as jest.Mock).mockReturnValueOnce(account.id);
 
     renderHook(() => useWalletAPIServer(options));
 
-    await expect(getHandler()({ accountId: "wallet-account-id" })).rejects.toBeInstanceOf(
+    expect(() => getHandler()({ accountId: "wallet-account-id" })).toThrow(
       AccountPublicKeyUnavailable,
     );
     expect(uiPublicKeyUnavailable).toHaveBeenCalledTimes(1);
     expect(uiPublicKeyUnavailable).toHaveBeenCalledWith({ account, parentAccount: undefined });
   });
 
-  it("fires the uiHook when a serialized error carries the name but lost its prototype", async () => {
+  it("fires the uiHook when a serialized error carries the name but lost its prototype", () => {
     const account = createFixtureAccount("01");
     const uiPublicKeyUnavailable = jest.fn();
     const options = createDefaultOptions({
       accounts: [account],
       uiHook: { "account.publicKeyUnavailable": uiPublicKeyUnavailable },
     });
-    (accountGetPublicKeyLogic as jest.Mock).mockRejectedValueOnce({
-      name: "AccountPublicKeyUnavailable",
+    const serializedError = { name: "AccountPublicKeyUnavailable" };
+    (accountGetPublicKeyLogic as jest.Mock).mockImplementationOnce(() => {
+      throw serializedError;
     });
     (getAccountIdFromWalletAccountId as jest.Mock).mockReturnValueOnce(account.id);
 
     renderHook(() => useWalletAPIServer(options));
 
-    await expect(getHandler()({ accountId: "wallet-account-id" })).rejects.toEqual({
-      name: "AccountPublicKeyUnavailable",
-    });
+    let caught: unknown;
+    try {
+      getHandler()({ accountId: "wallet-account-id" });
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toEqual(serializedError);
     expect(uiPublicKeyUnavailable).toHaveBeenCalledTimes(1);
   });
 
-  it("still rejects with the original error when the uiHook itself throws", async () => {
+  it("still throws the original error when the uiHook itself throws", () => {
     const account = createFixtureAccount("01");
     const uiPublicKeyUnavailable = jest.fn(() => {
       throw new Error("ui render failure");
@@ -1102,39 +1107,41 @@ describe("account.getPublicKey handler", () => {
       accounts: [account],
       uiHook: { "account.publicKeyUnavailable": uiPublicKeyUnavailable },
     });
-    (accountGetPublicKeyLogic as jest.Mock).mockRejectedValueOnce(
-      new AccountPublicKeyUnavailable(),
-    );
+    (accountGetPublicKeyLogic as jest.Mock).mockImplementationOnce(() => {
+      throw new AccountPublicKeyUnavailable();
+    });
     (getAccountIdFromWalletAccountId as jest.Mock).mockReturnValueOnce(account.id);
 
     renderHook(() => useWalletAPIServer(options));
 
-    await expect(getHandler()({ accountId: "wallet-account-id" })).rejects.toBeInstanceOf(
+    expect(() => getHandler()({ accountId: "wallet-account-id" })).toThrow(
       AccountPublicKeyUnavailable,
     );
     expect(uiPublicKeyUnavailable).toHaveBeenCalledTimes(1);
   });
 
-  it("does not fire the uiHook for unrelated errors but still rejects", async () => {
+  it("does not fire the uiHook for unrelated errors but still throws", () => {
     const uiPublicKeyUnavailable = jest.fn();
     const options = createDefaultOptions({
       uiHook: { "account.publicKeyUnavailable": uiPublicKeyUnavailable },
     });
-    (accountGetPublicKeyLogic as jest.Mock).mockRejectedValueOnce(new Error("account not found"));
+    (accountGetPublicKeyLogic as jest.Mock).mockImplementationOnce(() => {
+      throw new Error("account not found");
+    });
 
     renderHook(() => useWalletAPIServer(options));
 
-    await expect(getHandler()({ accountId: "x" })).rejects.toThrow("account not found");
+    expect(() => getHandler()({ accountId: "x" })).toThrow("account not found");
     expect(uiPublicKeyUnavailable).not.toHaveBeenCalled();
   });
 
-  it("resolves with the public key on success", async () => {
+  it("returns the public key on success", () => {
     const options = createDefaultOptions();
-    (accountGetPublicKeyLogic as jest.Mock).mockResolvedValueOnce("edpkTestKey");
+    (accountGetPublicKeyLogic as jest.Mock).mockReturnValueOnce("edpkTestKey");
 
     renderHook(() => useWalletAPIServer(options));
 
-    await expect(getHandler()({ accountId: "x" })).resolves.toBe("edpkTestKey");
+    expect(getHandler()({ accountId: "x" })).toBe("edpkTestKey");
   });
 });
 

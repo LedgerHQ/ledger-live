@@ -77,7 +77,7 @@ describe("cosmos raw signing through the wallet-api on the generic bridge", () =
     expect(signature).toMatch(/^[0-9a-f]{128}$/);
 
     setWalletApiIdForAccountId(account.id);
-    const publicKey = await accountGetPublicKeyLogic(
+    const publicKey = accountGetPublicKeyLogic(
       { ...context, accounts: [account] },
       getWalletApiIdFromAccountId(account.id),
     );

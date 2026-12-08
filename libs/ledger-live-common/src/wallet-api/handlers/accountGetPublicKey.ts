@@ -8,10 +8,10 @@ import type { HandlerDeps } from "./types";
 export function createAccountGetPublicKeyHandler(
   getDeps: () => HandlerDeps,
 ): WalletHandlers["account.getPublicKey"] {
-  return async ({ accountId }) => {
+  return ({ accountId }) => {
     const { manifest, accounts, tracking, uiAccountPublicKeyUnavailable } = getDeps();
     try {
-      return await accountGetPublicKeyLogic({ manifest, accounts, tracking }, accountId);
+      return accountGetPublicKeyLogic({ manifest, accounts, tracking }, accountId);
     } catch (error) {
       // Surface a native message, then let the RPC reject as before. Match by name (not just
       // instanceof, per createCustomErrorClass) so it holds even if the error loses its

@@ -72,14 +72,12 @@ describe("accountGetPublicKeyLogic", () => {
       accountId: "js:2:ethereum:0x012:",
       errorMessage: "account.getPublicKey not implemented",
     },
-  ])("returns an error when $desc", async ({ accountId, errorMessage }) => {
+  ])("throws an error when $desc", ({ accountId, errorMessage }) => {
     // Given
     mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(accountId);
 
     // When
-    await expect(async () => {
-      await accountGetPublicKeyLogic(context, walletAccountId);
-    }).rejects.toThrow(errorMessage);
+    expect(() => accountGetPublicKeyLogic(context, walletAccountId)).toThrow(errorMessage);
 
     // Then
     expect(mockAccountGetPublicKeyRequested).toHaveBeenCalledTimes(1);
@@ -87,12 +85,12 @@ describe("accountGetPublicKeyLogic", () => {
     expect(mockAccountGetPublicKeySuccess).toHaveBeenCalledTimes(0);
   });
 
-  it("returns the public key for a tezos account", async () => {
+  it("returns the public key for a tezos account", () => {
     // Given
     mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(tezosAccountId);
 
     // When
-    const result = await accountGetPublicKeyLogic(context, walletAccountId);
+    const result = accountGetPublicKeyLogic(context, walletAccountId);
 
     // Then
     expect(result).toEqual(tezosPublicKey);
@@ -101,7 +99,7 @@ describe("accountGetPublicKeyLogic", () => {
     expect(mockAccountGetPublicKeySuccess).toHaveBeenCalledTimes(1);
   });
 
-  it("returns the normalized base58 public key when xpub is a hex key", async () => {
+  it("returns the normalized base58 public key when xpub is a hex key", () => {
     // Given a device-output hex public key and a matching tz2 (secp256k1) address
     const tezosAccount = context.accounts.find(a => a.id === tezosAccountId);
     if (tezosAccount?.type === "Account") {
@@ -111,7 +109,7 @@ describe("accountGetPublicKeyLogic", () => {
     mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(tezosAccountId);
 
     // When
-    const result = await accountGetPublicKeyLogic(context, walletAccountId);
+    const result = accountGetPublicKeyLogic(context, walletAccountId);
 
     // Then it is normalized to base58
     expect(result).toEqual("sppk7but7h93Ws1XhAPvdBcttVmoBDGHxdpaU8dPy5549f3eLJFAjag");
@@ -119,14 +117,14 @@ describe("accountGetPublicKeyLogic", () => {
     expect(mockAccountGetPublicKeySuccess).toHaveBeenCalledTimes(1);
   });
 
-  it("returns the parent public key for a tezos token account", async () => {
+  it("returns the parent public key for a tezos token account", () => {
     // Given a token account whose parent is the tezos main account
     const tokenAccountId = "js:2:tezos:0x013:+token";
     context.accounts = [createTokenAccount(tokenAccountId, tezosAccountId), ...context.accounts];
     mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(tokenAccountId);
 
     // When
-    const result = await accountGetPublicKeyLogic(context, walletAccountId);
+    const result = accountGetPublicKeyLogic(context, walletAccountId);
 
     // Then
     expect(result).toEqual(tezosPublicKey);
@@ -141,24 +139,21 @@ describe("accountGetPublicKeyLogic", () => {
     },
     { desc: "xpub holds a malformed hex key", xpub: "00aabbccdd" },
     { desc: "xpub is empty", xpub: "" },
-  ])(
-    "rejects with AccountPublicKeyUnavailable (and tracks failure) when $desc",
-    async ({ xpub }) => {
-      // Given a tezos account whose xpub cannot be normalized to a base58 public key
-      const tezosAccount = context.accounts.find(a => a.id === tezosAccountId);
-      if (tezosAccount?.type === "Account") tezosAccount.xpub = xpub;
-      mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(tezosAccountId);
+  ])("throws AccountPublicKeyUnavailable (and tracks failure) when $desc", ({ xpub }) => {
+    // Given a tezos account whose xpub cannot be normalized to a base58 public key
+    const tezosAccount = context.accounts.find(a => a.id === tezosAccountId);
+    if (tezosAccount?.type === "Account") tezosAccount.xpub = xpub;
+    mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(tezosAccountId);
 
-      // When / Then
-      await expect(accountGetPublicKeyLogic(context, walletAccountId)).rejects.toThrow(
-        AccountPublicKeyUnavailable,
-      );
-      expect(mockAccountGetPublicKeyFail).toHaveBeenCalledTimes(1);
-      expect(mockAccountGetPublicKeySuccess).toHaveBeenCalledTimes(0);
-    },
-  );
+    // When / Then
+    expect(() => accountGetPublicKeyLogic(context, walletAccountId)).toThrow(
+      AccountPublicKeyUnavailable,
+    );
+    expect(mockAccountGetPublicKeyFail).toHaveBeenCalledTimes(1);
+    expect(mockAccountGetPublicKeySuccess).toHaveBeenCalledTimes(0);
+  });
 
-  it("rejects (and tracks failure) when a token account's parent is missing", async () => {
+  it("throws (and tracks failure) when a token account's parent is missing", () => {
     // Given a token account whose parent is not in the accounts list
     const tokenAccountId = "js:2:tezos:0xorphan:+token";
     context.accounts = [
@@ -167,10 +162,8 @@ describe("accountGetPublicKeyLogic", () => {
     ];
     mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(tokenAccountId);
 
-    // When / Then — getParentAccount throws; it must surface as a rejection, not a sync throw
-    await expect(accountGetPublicKeyLogic(context, walletAccountId)).rejects.toThrow(
-      "account not found",
-    );
+    // When / Then
+    expect(() => accountGetPublicKeyLogic(context, walletAccountId)).toThrow("account not found");
     expect(mockAccountGetPublicKeyFail).toHaveBeenCalledTimes(1);
     expect(mockAccountGetPublicKeySuccess).toHaveBeenCalledTimes(0);
   });
@@ -212,10 +205,10 @@ describe("accountGetPublicKeyLogic (cosmos)", () => {
     setCosmosPublicKey(cosmosPublicKey);
   });
 
-  it("returns the persisted public key for a cosmos account", async () => {
+  it("returns the persisted public key for a cosmos account", () => {
     mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(cosmosAccountId);
 
-    const result = await accountGetPublicKeyLogic(context, walletAccountId);
+    const result = accountGetPublicKeyLogic(context, walletAccountId);
 
     expect(result).toEqual(cosmosPublicKey);
     expect(mockAccountGetPublicKeyFail).toHaveBeenCalledTimes(0);
@@ -226,11 +219,11 @@ describe("accountGetPublicKeyLogic (cosmos)", () => {
     { desc: "the account address (no key persisted)", publicKey: cosmosAddress },
     { desc: "empty (account synced before publicKey was persisted)", publicKey: "" },
     { desc: "absent (publicKey field unset)", publicKey: undefined },
-  ])("rejects when the persisted public key is $desc", async ({ publicKey }) => {
+  ])("throws when the persisted public key is $desc", ({ publicKey }) => {
     setCosmosPublicKey(publicKey);
     mockedGetAccountIdFromWalletAccountId.mockReturnValueOnce(cosmosAccountId);
 
-    await expect(accountGetPublicKeyLogic(context, walletAccountId)).rejects.toThrow(
+    expect(() => accountGetPublicKeyLogic(context, walletAccountId)).toThrow(
       "account.getPublicKey not implemented",
     );
     expect(mockAccountGetPublicKeyFail).toHaveBeenCalledTimes(1);

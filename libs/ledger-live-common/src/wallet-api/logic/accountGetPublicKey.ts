@@ -22,10 +22,10 @@ const ACCOUNT_PUBLIC_KEY_RESOLVERS: Partial<Record<string, AccountPublicKeyResol
     account.xpub !== undefined && COMPRESSED_SECP256K1_HEX.test(account.xpub) ? account.xpub : null,
 };
 
-export const accountGetPublicKeyLogic = async (
+export const accountGetPublicKeyLogic = (
   { manifest, accounts, tracking }: WalletAPIContext,
   walletAccountId: string,
-): Promise<string> => {
+): string => {
   tracking.accountGetPublicKeyRequested(manifest);
 
   const accountId = getAccountIdFromWalletAccountId(walletAccountId);
