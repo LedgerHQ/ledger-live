@@ -36,12 +36,14 @@ describe("Privacy on mobile", () => {
     expect(screen.getByText("Privacy policy")).toBeVisible();
   });
 
-  it("opens the mobile privacy policy and sends the legacy row event", async () => {
+  it("opens the mobile privacy policy and sends its tracking plan button", async () => {
     const { user, openExternal } = renderPrivacy();
 
     await user.press(screen.getByText("Privacy policy"));
 
     expect(openExternal.mock.calls).toEqual([[PRIVACY_URLS.privacyPolicy.mobile]]);
-    expect(track).toHaveBeenCalledWith("PrivacyPolicyRow");
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", { button: "privacy policy", page: "Page Settings Privacy" }],
+    ]);
   });
 });

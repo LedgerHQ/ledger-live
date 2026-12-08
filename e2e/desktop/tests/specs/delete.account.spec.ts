@@ -26,7 +26,6 @@ for (const account of accounts) {
   test.describe("Delete account", () => {
     test.use({
       teamOwner: Team.WALLET_XP,
-      userdata: "skip-onboarding-with-last-seen-device",
       cliCommands: [liveDataCommand(account.account)],
       speculosApp: account.account.currency.speculosApp,
       speculosForSetupOnly: true,

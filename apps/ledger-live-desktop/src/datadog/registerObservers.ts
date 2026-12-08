@@ -2,11 +2,16 @@ import { setCoinModuleCallObserver } from "@features/platform-coin-observability
 import { log } from "@ledgerhq/logs";
 import { setTransactionObserver } from "@ledgerhq/transaction-observability";
 import { setOperationSink } from "@shared/observability-operations";
-import { coinModuleCallLogger, transactionBroadcastLogger } from "./logs";
+import {
+  coinModuleCallLogger,
+  transactionBroadcastLogger,
+  transactionSettlementLogger,
+} from "./logs";
 import { datadogOperationSink } from "./operationSink";
 
 /**
- * Forwards coin-module calls and bridge-seam broadcast outcomes to Datadog logs.
+ * Forwards coin-module calls, bridge-seam broadcast outcomes, and settlement outcomes to Datadog
+ * logs.
  *
  * Registered at module load, like the Segment transaction observer: both sources are global
  * registries, since the bridge and the coin-module are resolved outside React. The loggers stay
@@ -15,6 +20,7 @@ import { datadogOperationSink } from "./operationSink";
  */
 setCoinModuleCallObserver(coinModuleCallLogger);
 setTransactionObserver(transactionBroadcastLogger);
+setTransactionObserver(transactionSettlementLogger);
 setOperationSink(datadogOperationSink);
 
 // Every call, unsampled, in the local logs: printed with `VERBOSE=1` or `VERBOSE=coin-module-call`,
@@ -22,7 +28,7 @@ setOperationSink(datadogOperationSink);
 setCoinModuleCallObserver(event => {
   log("coin-module-call", `${event.family}/${event.method} ${event.status}`, {
     network: event.network,
-    durationMs: event.durationMs,
+    ...(event.durationMs !== undefined ? { durationMs: event.durationMs } : {}),
     ...(event.errorName ? { errorName: event.errorName, errorCategory: event.errorCategory } : {}),
   });
 });

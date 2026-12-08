@@ -71,12 +71,12 @@ const withTransactionsAlertsState =
         ...state.identities,
         userId,
       },
+      settingsNotifications: {
+        ...state.settingsNotifications,
+        transactionsAlertsCategory,
+      },
       settings: {
         ...state.settings,
-        notifications: {
-          ...state.settings.notifications,
-          transactionsAlertsCategory,
-        },
       },
     });
 

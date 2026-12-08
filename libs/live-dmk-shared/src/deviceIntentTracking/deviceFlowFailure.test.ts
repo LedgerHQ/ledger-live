@@ -1,3 +1,11 @@
+import {
+  ApduResponse,
+  DeviceDisconnectedWhileSendingError,
+  GlobalCommandErrorHandler,
+  SecureChannelError,
+  SecureChannelErrorType,
+  UnknownDeviceExchangeError,
+} from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import {
   ConnectDeviceUIStateTypes,
@@ -26,6 +34,8 @@ import {
   getDeviceflowCancelEventName,
   getEnsureAppReadyFailure,
   getErrorName,
+  getIntentErrorFailure,
+  getIntentflowCancelEventName,
   getInvalidOperationFailure,
   type DeviceFlowDevice,
 } from "./deviceFlowFailure";
@@ -377,6 +387,152 @@ describe("getEnsureAppReadyFailure", () => {
   });
 });
 
+describe("getEnsureAppReadyFailure subErrorCause", () => {
+  const secureChannelUrl = "wss://scriptrunner.api.live.ledger.com/update/listApps?targetId=1";
+  const statusWordResponse = (statusWord: number) =>
+    new ApduResponse({
+      statusCode: new Uint8Array([statusWord >> 8, statusWord & 0xff]),
+      data: new Uint8Array(),
+    });
+  const getCause = (error: unknown) =>
+    getEnsureAppReadyFailure({ type: FinalStateType.Error, error }, device)?.subErrorCause;
+
+  it.each<[string, unknown, string]>([
+    [
+      "a transport error during the exchange",
+      new SecureChannelError(
+        new DeviceDisconnectedWhileSendingError("disconnected"),
+        SecureChannelErrorType.Transport,
+      ),
+      "DeviceDisconnectedWhileSendingError",
+    ],
+    [
+      "a WebSocket error",
+      new SecureChannelError(
+        { url: secureChannelUrl, errorMessage: "any text" },
+        SecureChannelErrorType.WebSocketError,
+      ),
+      "WebSocketError",
+    ],
+    [
+      "an ERROR query from the HSM",
+      new SecureChannelError(
+        { url: secureChannelUrl, errorMessage: "any text" },
+        SecureChannelErrorType.ServerError,
+      ),
+      "ServerError",
+    ],
+    [
+      "invalid data from the server",
+      new SecureChannelError(
+        "Received invalid APDU data: zz",
+        SecureChannelErrorType.InvalidServerData,
+      ),
+      "InvalidServerData",
+    ],
+    [
+      "a cause DMK does not type",
+      new SecureChannelError({ url: secureChannelUrl, errorMessage: "any text" }),
+      "Unknown",
+    ],
+  ])(
+    "GIVEN a SecureChannelError from %s, WHEN getting its failure, THEN it should report the cause %p",
+    (_, error, cause) => {
+      // GIVEN / WHEN / THEN
+      expect(getCause(error)).toBe(cause);
+    },
+  );
+
+  it("GIVEN a SecureChannelError with server text, WHEN getting its failure, THEN it should not report the text or the URL", () => {
+    // GIVEN
+    const error = new SecureChannelError({
+      url: secureChannelUrl,
+      errorMessage: "App 'user-chosen name' not found",
+    });
+
+    // WHEN
+    const failure = getEnsureAppReadyFailure({ type: FinalStateType.Error, error }, device);
+
+    // THEN
+    expect(JSON.stringify(failure)).not.toContain("user-chosen name");
+    expect(JSON.stringify(failure)).not.toContain(secureChannelUrl);
+  });
+
+  it.each<[string, unknown, string]>([
+    [
+      "an UnknownDeviceExchangeError",
+      GlobalCommandErrorHandler.handle(statusWordResponse(0x6982)),
+      "6982",
+    ],
+    ["a DeviceInternalError", GlobalCommandErrorHandler.handle(statusWordResponse(0x6e00)), "6e00"],
+    ["a TransportStatusError", { name: "TransportStatusError", statusCode: 0x6985 }, "6985"],
+  ])(
+    "GIVEN %s, WHEN getting its failure, THEN it should report the status word %p",
+    (_, error, cause) => {
+      // GIVEN / WHEN / THEN
+      expect(getCause(error)).toBe(cause);
+    },
+  );
+
+  it.each<[string, unknown, string]>([
+    ["a DeviceExchangeError", { _tag: "GlobalCommandError", errorCode: "6e00" }, "6e00"],
+    [
+      "an UnknownDeviceExchangeError",
+      { _tag: "UnknownDeviceExchangeError", originalError: { errorCode: "6982" } },
+      "6982",
+    ],
+    [
+      "a SecureChannelError",
+      { _tag: "SecureChannelError", errorType: "ServerError" },
+      "ServerError",
+    ],
+  ])(
+    "GIVEN %s from another DMK copy, WHEN getting its failure, THEN it should report the cause %p",
+    (_, error, cause) => {
+      // GIVEN / WHEN / THEN
+      expect(getCause(error)).toBe(cause);
+    },
+  );
+
+  it("GIVEN a USB HID error with a native reason, WHEN getting its failure, THEN it should report the reason", () => {
+    // GIVEN
+    const error = { _tag: "HidTransportSendApduUnknownError", err: "DeviceBusy" };
+
+    // WHEN
+    const cause = getCause(error);
+
+    // THEN
+    expect(cause).toBe("DeviceBusy");
+  });
+
+  it.each<[string, unknown]>([
+    [
+      "an UnknownDeviceExchangeError without a status word",
+      new UnknownDeviceExchangeError(new Error("boom")),
+    ],
+    [
+      "a USB HID error with an unknown reason",
+      { _tag: "HidTransportSendApduUnknownError", err: "Device busy: id 42" },
+    ],
+    ["a TransportStatusError without a numeric status code", { name: "TransportStatusError" }],
+    [
+      "a SecureChannelError with an errorType DMK does not define",
+      { _tag: "SecureChannelError", errorType: "NotAnErrorType" },
+    ],
+  ])("GIVEN %s, WHEN getting its failure, THEN it should report the cause Unknown", (_, error) => {
+    // GIVEN / WHEN / THEN
+    expect(getCause(error)).toBe("Unknown");
+  });
+
+  it.each<[string, unknown]>([
+    ["an error with no nested cause", dmkError],
+    ["an error code outside a DMK device exchange error", { name: "AppError", errorCode: "text" }],
+  ])("GIVEN %s, WHEN getting its failure, THEN it should report no cause", (_, error) => {
+    // GIVEN / WHEN / THEN
+    expect(getCause(error)).toBeUndefined();
+  });
+});
+
 describe("executor failures", () => {
   it("should report a disconnection as a failure with the device", () => {
     expect(getDeviceDisconnectedFailure(device)).toEqual({
@@ -392,6 +548,54 @@ describe("executor failures", () => {
       countsAsFailure: true,
       subError: "Error",
     });
+  });
+
+  it("GIVEN a job that failed with a DMK error, WHEN getting its failure, THEN it should report the tag, the cause and the device", () => {
+    // GIVEN
+    const error = new SecureChannelError(
+      "Invalid bulk data received",
+      SecureChannelErrorType.InvalidServerData,
+    );
+
+    // WHEN
+    const failure = getIntentErrorFailure(error, device);
+
+    // THEN
+    expect(failure).toEqual({
+      failureType: DeviceFlowFailureType.IntentError,
+      countsAsFailure: true,
+      subError: "SecureChannelError",
+      subErrorCause: "InvalidServerData",
+      ...device,
+    });
+  });
+
+  it("GIVEN a job that failed with an error without a cause, WHEN getting its failure, THEN it should report no cause", () => {
+    // GIVEN / WHEN
+    const failure = getIntentErrorFailure(new Error("boom"), device);
+
+    // THEN
+    expect(failure).toEqual({
+      failureType: DeviceFlowFailureType.IntentError,
+      countsAsFailure: true,
+      subError: "Error",
+      subErrorCause: undefined,
+      ...device,
+    });
+  });
+});
+
+describe("getIntentflowCancelEventName", () => {
+  it("should name a failure after the app is ready deviceflow_intent_failed", () => {
+    expect(getIntentflowCancelEventName(getIntentErrorFailure(new Error("boom"), device))).toBe(
+      "deviceflow_intent_failed",
+    );
+  });
+
+  it("should name a failure that does not count deviceflow_intent_aborted", () => {
+    const failure = { ...getIntentErrorFailure(new Error("boom"), device), countsAsFailure: false };
+
+    expect(getIntentflowCancelEventName(failure)).toBe("deviceflow_intent_aborted");
   });
 });
 
@@ -431,6 +635,32 @@ describe("getDeviceFlowFailureProperties", () => {
     );
 
     expect(Object.keys(properties)).toEqual(["failureType", "subError"]);
+  });
+
+  it("GIVEN a failure with a cause, WHEN getting its properties, THEN it should send subErrorCause", () => {
+    // GIVEN
+    const failure = getEnsureAppReadyFailure(
+      {
+        type: FinalStateType.Error,
+        error: new SecureChannelError(
+          "Invalid bulk data received",
+          SecureChannelErrorType.InvalidServerData,
+        ),
+      },
+      device,
+    );
+
+    // WHEN
+    const properties = getDeviceFlowFailureProperties(failure);
+
+    // THEN
+    expect(properties).toEqual({
+      failureType: DeviceFlowFailureType.ConnectAppError,
+      subError: "SecureChannelError",
+      subErrorCause: "InvalidServerData",
+      modelId: DeviceModelId.stax,
+      transport: "usb",
+    });
   });
 
   it("should return no properties when no failure is displayed", () => {

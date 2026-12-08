@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated, { Easing, Keyframe, css, cubicBezier } from "react-native-reanimated";
 import { Text } from "@ledgerhq/lumen-ui-rnative";
+import { karaokeLineTestId } from "../karaokeTestIds";
 
 /** Figma "Karaoke telling" curve. */
 const karaokeEasing = cubicBezier(0.16, 1, 0.3, 1);
@@ -28,6 +29,7 @@ export function KaraokeLines({ phrases, activeIndex }: KaraokeLinesProps) {
         {phrases.slice(0, activeIndex + 1).map((phrase, index) => (
           <KaraokeLine
             key={`${index}-${phrase}`}
+            testID={karaokeLineTestId(index)}
             text={phrase}
             isActive={index === activeIndex}
             onLayout={index === activeIndex ? onActiveLayout : undefined}
@@ -39,14 +41,15 @@ export function KaraokeLines({ phrases, activeIndex }: KaraokeLinesProps) {
 }
 
 type KaraokeLineProps = Readonly<{
+  testID: string;
   text: string;
   isActive: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
 }>;
 
-function KaraokeLine({ text, isActive, onLayout }: KaraokeLineProps) {
+function KaraokeLine({ testID, text, isActive, onLayout }: KaraokeLineProps) {
   return (
-    <Animated.View entering={enterFromBelow} onLayout={onLayout}>
+    <Animated.View testID={testID} entering={enterFromBelow} onLayout={onLayout}>
       <Animated.View style={[styles.focus, isActive ? styles.active : styles.past]}>
         <Text typography={isActive ? "heading3SemiBold" : "heading3"} lx={{ color: "base" }}>
           {text}

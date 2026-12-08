@@ -230,7 +230,6 @@ export enum SettingsActionTypes {
   SETTINGS_SET_ANALYTICS = "SETTINGS_SET_ANALYTICS",
   SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS = "SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS",
   SETTINGS_SET_COUNTERVALUE = "SETTINGS_SET_COUNTERVALUE",
-  SETTINGS_SET_ORDER_ACCOUNTS = "SETTINGS_SET_ORDER_ACCOUNTS",
   SETTINGS_SET_PAIRS = "SETTINGS_SET_PAIRS",
   SETTINGS_SET_SELECTED_TIME_RANGE = "SETTINGS_SET_SELECTED_TIME_RANGE",
   SETTINGS_COMPLETE_ONBOARDING = "SETTINGS_COMPLETE_ONBOARDING",
@@ -253,7 +252,6 @@ export enum SettingsActionTypes {
   SETTINGS_SET_THEME = "SETTINGS_SET_THEME",
   SETTINGS_SET_OS_THEME = "SETTINGS_SET_OS_THEME",
   SETTINGS_SET_DISMISSED_DYNAMIC_CARDS = "SETTINGS_SET_DISMISSED_DYNAMIC_CARDS",
-  SETTINGS_SET_DISCREET_MODE = "SETTINGS_SET_DISCREET_MODE",
   SETTINGS_SET_LANGUAGE = "SETTINGS_SET_LANGUAGE",
   SETTINGS_SET_DATE_FORMAT = "SETTINGS_SET_DATE_FORMAT",
   LAST_SEEN_DEVICE_INFO = "LAST_SEEN_DEVICE_INFO",
@@ -266,7 +264,6 @@ export enum SettingsActionTypes {
   SET_SENSITIVE_ANALYTICS = "SET_SENSITIVE_ANALYTICS",
   SET_ONBOARDING_HAS_DEVICE = "SET_ONBOARDING_HAS_DEVICE",
   SET_IS_REBORN = "SET_IS_REBORN",
-  SET_NOTIFICATIONS = "SET_NOTIFICATIONS",
   SET_DEBUG_APP_LEVEL_DRAWER_OPENED = "SET_DEBUG_APP_LEVEL_DRAWER_OPENED",
   /* NB: Protect is the former codename for Ledger Recover */
   SET_HAS_BEEN_UPSOLD_PROTECT = "SET_HAS_BEEN_UPSOLD_PROTECT",
@@ -280,7 +277,6 @@ export enum SettingsActionTypes {
   SET_DISMISSED_CONTENT_CARD = "SET_DISMISSED_CONTENT_CARD",
   CLEAR_DISMISSED_CONTENT_CARDS = "CLEAR_DISMISSED_CONTENT_CARDS",
   SET_LEDGER_SYNC_ONBOARDING = "SET_LEDGER_SYNC_ONBOARDING",
-  SET_MEV_PROTECTION = "SET_MEV_PROTECTION",
 
   ADD_STARRED_MARKET_COINS = "ADD_STARRED_MARKET_COINS",
   REMOVE_STARRED_MARKET_COINS = "REMOVE_STARRED_MARKET_COINS",
@@ -306,7 +302,6 @@ export type SettingsSetAnalyticsPayload = SettingsState["analyticsEnabled"];
 export type SettingsSetPersonalizedRecommendationsPayload =
   SettingsState["personalizedRecommendationsEnabled"];
 export type SettingsSetCountervaluePayload = SettingsState["counterValue"];
-export type SettingsSetOrderAccountsPayload = SettingsState["orderAccounts"];
 export type SettingsSetPairsPayload = { pairs: Array<Pair> };
 export type SettingsSetSelectedTimeRangePayload = SettingsState["selectedTimeRange"];
 export type SettingsSetHasInstalledAnyAppPayload = SettingsState["hasInstalledAnyApp"];
@@ -323,11 +318,7 @@ export type SettingsDismissBannerPayload = string;
 export type SettingsSetThemePayload = SettingsState["theme"];
 export type SettingsSetOsThemePayload = SettingsState["osTheme"];
 export type SettingsSetDismissedDynamicCardsPayload = SettingsState["dismissedDynamicCards"];
-export type SettingsSetDiscreetModePayload = SettingsState["discreetMode"];
 export type SettingsSetLanguagePayload = SettingsState["language"];
-export type SettingsAcceptSwapProviderPayload = Unpacked<
-  SettingsState["swap"]["acceptedProviders"]
->;
 export type SettingsSetLastSeenCustomImagePayload = {
   imageSize: number;
   imageHash: string;
@@ -349,7 +340,6 @@ export type SettingsSetOnboardingTypePayload = SettingsState["onboardingType"];
 
 export type SettingsSetClosedWithdrawBannerPayload = boolean;
 
-export type SettingsSetNotificationsPayload = Partial<SettingsState["notifications"]>;
 export type SettingsSetDateFormatPayload = SettingsState["dateFormat"];
 export type SettingsDangerouslyOverrideStatePayload = State;
 export type DangerouslyOverrideStatePayload = Partial<State>;
@@ -382,7 +372,6 @@ export type SettingsSetHasSeenQ3WalletV4TourPayload = SettingsState["hasSeenQ3Wa
 export type SettingsSetDismissedContentCardsPayload = SettingsState["dismissedContentCards"];
 export type SettingsClearDismissedContentCardsPayload = string[];
 export type SettingsSetFromLedgerSyncOnboardingPayload = boolean;
-export type SettingsSetMevProtectionPayload = boolean;
 
 export type SettingsAddStarredMarketcoinsPayload = Unpacked<SettingsState["starredMarketCoins"]>;
 export type SettingsRemoveStarredMarketcoinsPayload = Unpacked<SettingsState["starredMarketCoins"]>;
@@ -397,7 +386,6 @@ export type SettingsPayload =
   | SettingsSetAnalyticsPayload
   | SettingsSetPersonalizedRecommendationsPayload
   | SettingsSetCountervaluePayload
-  | SettingsSetOrderAccountsPayload
   | SettingsSetPairsPayload
   | SettingsSetSelectedTimeRangePayload
   | SettingsSetHasInstalledAnyAppPayload
@@ -411,9 +399,7 @@ export type SettingsPayload =
   | SettingsDismissBannerPayload
   | SettingsSetThemePayload
   | SettingsSetOsThemePayload
-  | SettingsSetDiscreetModePayload
   | SettingsSetLanguagePayload
-  | SettingsAcceptSwapProviderPayload
   | SettingsLastSeenDevicePayload
   | SettingsLastSeenDeviceLanguagePayload
   | SettingsLastSeenDeviceInfoPayload
@@ -423,7 +409,6 @@ export type SettingsPayload =
   | SettingsSetSensitiveAnalyticsPayload
   | SettingsSetOnboardingHasDevicePayload
   | SettingsSetIsRebornPayload
-  | SettingsSetNotificationsPayload
   | SettingsDangerouslyOverrideStatePayload
   | DangerouslyOverrideStatePayload
   | SettingsCompleteOnboardingPayload
@@ -441,7 +426,6 @@ export type SettingsPayload =
   | SettingsSetDismissedContentCardsPayload
   | SettingsClearDismissedContentCardsPayload
   | SettingsSetFromLedgerSyncOnboardingPayload
-  | SettingsSetMevProtectionPayload
   | SettingsAddStarredMarketcoinsPayload
   | SettingsRemoveStarredMarketcoinsPayload
   | SettingsSetHasDismissedContactsFeatureIntroductionPayload

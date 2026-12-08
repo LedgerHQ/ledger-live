@@ -7,6 +7,7 @@ import type { XrpTokenAccount, XrpTokenResources } from "@ledgerhq/live-common/f
 const REMOVE_BLOCKER_KEYS = {
   pending: "xrp.removeToken.pending",
   frozen: "xrp.removeToken.frozen",
+  notAuthorized: "xrp.removeToken.notAuthorized",
 } as const;
 
 export const hasTokenStandardEnabled = (account: Account): boolean => {
@@ -20,23 +21,6 @@ export const getXrpResources = (
 
   return (account as XrpTokenAccount).xrpResources;
 };
-
-export const isFrozenToken = (
-  account: AccountLike,
-  parentAccount: Account | null | undefined,
-): boolean => {
-  if (!parentAccount || !hasTokenStandardEnabled(parentAccount)) return false;
-
-  return !!getXrpResources(account)?.isLocked;
-};
-
-export const getFrozenTokens = (
-  tokenAccounts: readonly TokenAccount[],
-  parentAccount: Account | null | undefined,
-) =>
-  tokenAccounts
-    .filter(tokenAccount => isFrozenToken(tokenAccount, parentAccount))
-    .map(tokenAccount => tokenAccount.token);
 
 export function getRemoveAvailability(account: TokenAccount, parentAccount: Account, t: TFunction) {
   const blocker = getRemoveBlocker(parentAccount, account);

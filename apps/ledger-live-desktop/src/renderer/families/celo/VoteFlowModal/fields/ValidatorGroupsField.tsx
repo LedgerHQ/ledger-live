@@ -11,6 +11,7 @@ import IconAngleDown from "~/renderer/icons/AngleDown";
 import ValidatorGroupRow from "../components/ValidatorGroupRow";
 import * as S from "./ValidatorGroupsField.styles";
 import { useValidatorGroups } from "@ledgerhq/live-common/families/celo/react";
+import { getCeloLedgerValidator } from "@ledgerhq/live-common/families/celo/logic";
 import {
   CeloValidatorGroup,
   CeloAccount,
@@ -34,6 +35,10 @@ const ValidatorGroupsField = ({
   const [showAll, setShowAll] = useState(true);
   const unit = useAccountUnit(account);
   const validatorGroups = useValidatorGroups(search);
+  const ledgerValidator = useMemo(
+    () => getCeloLedgerValidator(account.currency),
+    [account.currency],
+  );
   const onSearch = useCallback(
     (evt: React.ChangeEvent<HTMLInputElement>) => setSearch(evt.target.value),
     [setSearch],
@@ -60,6 +65,7 @@ const ValidatorGroupsField = ({
         key={validatorGroup.address}
         validatorGroup={validatorGroup}
         unit={unit}
+        ledgerValidator={ledgerValidator}
       ></ValidatorGroupRow>
     );
   };

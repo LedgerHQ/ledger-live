@@ -1,12 +1,12 @@
 # @devtools/shell
 
-The shell is the navigation and layout layer of the `devtools/` namespace. It owns the `<DevTools />` entry point that host apps embed, the sidebar, the tool routing, the Suspense boundary, and the React context that exposes per-tool props.
+The shell is the navigation and layout layer of the `devtools/` namespace. It owns the `<DevTools />` entry point that host apps embed, the tool list, the tool routing, the Suspense boundary, and the React context that exposes per-tool props.
 
 It has no tool logic of its own.
 
 ## Responsibility
 
-- Render the navigation shell — **web** uses a sidebar; **native** uses a nested
+- Render the navigation shell — **web** shows a header, a search field, category tabs (a leading **Recent** tab, shown once a tool was opened, lists the last four tools opened; DevTools always opens on the list, on that tab, and so does the list after leaving a tool, falling back to the first category when nothing was opened yet) and the tools as a list or a grid of tiles (the layout picked lasts for the app session, and search results are always a list), and an open tool takes the header's place; **native** uses a nested
   react-navigation stack (`categories` → `tools` → `tool`)
 - Route to the active tool
 - Expose `<DevTools config={DevToolsConfig} />` as the single entry point for host apps
@@ -30,6 +30,10 @@ host's header provides the exit affordance. The shell exposes no `onQuit`; the h
 wires quit into the header it passes via `screenOptions`, the same way
 `apps/ledger-live-mobile` owns the header's close button.
 
+When the host passes `initialToolId`, the stack starts on the `tool` screen alone.
+Back then has nothing to pop, so the host's header leaves DevTools and returns to
+the screen that opened it.
+
 This adds `@react-navigation/native`, `@react-navigation/native-stack` and
 `react-native-screens` as (optional, native-only) peer dependencies.
 
@@ -48,7 +52,8 @@ import {
 } from "@devtools/shell";
 ```
 
-- `<DevTools config={DevToolsConfig} />` — root component. Each platform's `DevToolsProps` extends the shared `DevToolsBaseProps` (`config`) with platform-only props: the web build adds `onClose?: () => void`; the native build (exported from `index.native.ts`) adds `screenOptions?: NativeStackNavigationOptions` for host header chrome. Shared, cross-platform code should type against `DevToolsBaseProps`.
+- `<DevTools config={DevToolsConfig} />` — root component. Each platform's `DevToolsProps` extends the shared `DevToolsBaseProps` (`config`, `footer`, `initialToolId`) with platform-only props: the web build adds `onClose?: () => void`; the native build (exported from `index.native.ts`) adds `screenOptions?: NativeStackNavigationOptions` for host header chrome. Shared, cross-platform code should type against `DevToolsBaseProps`.
+- `initialToolId?: ToolId` — opens DevTools directly on that tool. An id missing from `config`, or not targeting the platform, is ignored: native starts on the categories list and web on the tool list. Both builds read it on mount only, so a host that changes it remounts `<DevTools />` with a `key`. On web it is added to the recent tools, so the next DevTools opened without it starts on the tool list; its back button calls `onClose` when there is one, and returns to the tool list otherwise. On native, back leaves DevTools (see [Native embedding contract](#native-embedding-contract)).
 - `DevToolsProvider` — context provider that maps `id → config` for the rendered tools.
 - `useToolProps(id)` — returns the unknown-typed config the host passed for `id`, or `undefined`.
 - `DevToolsConfig` is re-exported from `@devtools/registry` for convenience.
@@ -63,6 +68,8 @@ Pass a `config` array (`{ id, config }` per enabled tool, in display order).
 import { DevTools } from "@devtools/shell";
 
 <DevTools config={[{ id: "feature-flags", config: featureFlagsProps }]} />;
+
+<DevTools config={config} initialToolId="feature-flags" key="feature-flags" />;
 ```
 
 ### Native
@@ -91,7 +98,7 @@ shell/
 │   │   └── screens/         # native route screens (categories, tools, tool)
 │   ├── components/          # Shell UI components (incl. Loading)
 │   ├── context/             # DevToolsProvider, useToolProps
-│   ├── hooks/               # Shell hooks (navigation, accordion, storage)
+│   ├── hooks/               # Shell hooks (navigation, storage)
 │   ├── utils/               # Pure helpers (platform filter)
 │   ├── categoryConfig.ts    # Category metadata
 │   ├── index.ts             # Web exports

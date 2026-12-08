@@ -98,7 +98,10 @@ export {
   getDeviceFlowFailureProperties,
   getDeviceflowCancelEventName,
   getEnsureAppReadyFailure,
+  getErrorCause,
   getErrorName,
+  getIntentErrorFailure,
+  getIntentflowCancelEventName,
   getInvalidOperationFailure,
 } from "./deviceIntentTracking/deviceFlowFailure";
 export type {
@@ -116,7 +119,7 @@ export { syncFirmwareDistributionSalt } from "./services/syncFirmwareDistributio
 export {
   LiveBlindSigningReporter,
   liveBlindSigningReporter,
-  buildDefaultHttpBlindSigningReporter,
+  buildDefaultHttpSignReporter,
 } from "./services/LiveBlindSigningReporter";
 export type { LiveBlindSigningContext } from "./services/LiveBlindSigningReporter";
 export { DmkCompatTransport } from "./transport/DmkCompatTransport";

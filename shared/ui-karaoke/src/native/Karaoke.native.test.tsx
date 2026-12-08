@@ -1,7 +1,7 @@
 import React from "react";
 import { AccessibilityInfo, Text } from "react-native";
 import { render, screen, userEvent } from "@testing-library/react-native";
-import { Karaoke, karaokeTestIds } from "./index";
+import { Karaoke, karaokeLineTestId, karaokeTestIds } from "./index";
 
 describe("Karaoke", () => {
   it("should replace the sequence with the final after the last tap", async () => {
@@ -25,6 +25,22 @@ describe("Karaoke", () => {
 
     expect(screen.getByText("Final screen")).toBeOnTheScreen();
     expect(screen.queryByText("Last.")).toBeNull();
+  });
+
+  it("should tag each shown phrase with its index", async () => {
+    const user = userEvent.setup();
+    render(
+      <Karaoke.Root phrases={["First.", "Last."]} tapLabel="Tap">
+        <Karaoke.Sequence />
+      </Karaoke.Root>,
+    );
+
+    expect(screen.getByTestId(karaokeLineTestId(0))).toHaveTextContent("First.");
+    expect(screen.queryByTestId(karaokeLineTestId(1))).toBeNull();
+
+    await user.press(screen.getByTestId(karaokeTestIds.advance));
+
+    expect(screen.getByTestId(karaokeLineTestId(1))).toHaveTextContent("Last.");
   });
 
   it("should report each tap with what now shows, the final last", async () => {

@@ -203,6 +203,13 @@ export const specs: Specs = {
     },
     dependencies: [],
   },
+  Hyperliquid: {
+    appQuery: {
+      model: getSpeculosModel(),
+      appName: "Hyperliquid",
+    },
+    dependencies: [{ name: "Ethereum" }],
+  },
   Ethereum_Classic: {
     currency: getCryptoCurrencyById("ethereum_classic"),
     appQuery: {
@@ -1204,6 +1211,7 @@ export const goToSettings = withDeviceController(({ getButtonsController }) => a
 
 export const providePublicKey = withDeviceController(({ getButtonsController }) => async () => {
   const buttons = getButtonsController();
+  await waitFor(DeviceLabels.PROVIDE_PUBLIC_KEY);
   await buttons.right();
 });
 
@@ -1697,4 +1705,9 @@ export const acceptBlindSigningWarning = withDeviceController(
     },
 );
 
-export { approveToken, approveContractTransaction, signTypedMessage } from "./families/evm";
+export {
+  approveToken,
+  approveContractTransaction,
+  signTypedMessage,
+  signHyperliquidMessage,
+} from "./families/evm";

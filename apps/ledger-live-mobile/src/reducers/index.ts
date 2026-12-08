@@ -49,6 +49,8 @@ import recoverState from "./recoverState";
 import liveAppModal from "./liveAppModal";
 import { identitiesSlice } from "@domain/entity-client-identity";
 import { predictionsSlice } from "@domain/entity-predictions";
+import settingsNotifications from "@domain/entity-settings-notifications";
+import settingsSecurity from "@domain/entity-settings-security";
 import { supportedFiatsSlice } from "@domain/entity-currency-fiat";
 import { payCardBalanceSlice } from "@features/flow-pay-balance/state";
 import { payCardFeatureTourSlice } from "@features/flow-pay-feature-tour/state";
@@ -60,6 +62,7 @@ import { mockServerOverlaySlice } from "@features/flow-device-mock-server/state"
 import { contactsSlice } from "@domain/entity-contact";
 import { accountDataSlice } from "@domain/entity-account-data";
 import { accountReceivesSlice } from "@domain/entity-account-receive";
+import { accountStakingSlice } from "@domain/entity-account-staking";
 import { accountStatusSlice } from "@domain/entity-account-status";
 import { accountBalancesSlice } from "@domain/entity-account-balance";
 import { accountOperationsSlice } from "@domain/entity-account-operation";
@@ -110,6 +113,8 @@ const appReducer = combineReducers({
   protect,
   ratings,
   settings,
+  settingsSecurity,
+  settingsNotifications,
   sendFlow,
   payCardBalance: payCardBalanceSlice.reducer,
   payCardFeatureTour: payCardFeatureTourSlice.reducer,
@@ -132,6 +137,7 @@ const appReducer = combineReducers({
   contacts: contactsSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
+  accountStaking: accountStakingSlice.reducer,
   accountStatus: accountStatusSlice.reducer,
   accountBalances: accountBalancesSlice.reducer,
   accountOperations: accountOperationsSlice.reducer,

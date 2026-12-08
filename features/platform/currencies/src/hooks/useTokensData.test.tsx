@@ -66,4 +66,13 @@ describe("useTokensData", () => {
     mockResult({ data: undefined });
     expect(renderHook(() => useTokensData({})).result.current.data).toBeUndefined();
   });
+
+  it("forwards the query options", () => {
+    mockResult({});
+    const params = { networkFamily: "ethereum" };
+
+    renderHook(() => useTokensData(params, { skip: true }));
+
+    expect(mockQuery).toHaveBeenLastCalledWith(params, { skip: true });
+  });
 });

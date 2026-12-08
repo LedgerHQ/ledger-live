@@ -1,11 +1,9 @@
 import { electionABI, lockedGoldABI } from "@celo/abis";
 import { createApi } from "@ledgerhq/coin-evm/api";
-import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
-import { getCoinConfig } from "../config";
+import type { EvmContext } from "@ledgerhq/coin-evm/config";
+import type { CeloCoinConfig, CeloContext } from "../config";
 import type { AssetInfo, Operation } from "@ledgerhq/coin-module-framework/api/index";
-import type { Context } from "@ledgerhq/coin-module-framework/config";
 
-type EvmContext = Context<EvmConfigInfo>;
 import { createSwapHistoryMap, mergeSubAccounts, getSyncHash } from "./syncHelpers";
 import { getNodeApi } from "@ledgerhq/coin-evm/network";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account";
@@ -14,15 +12,14 @@ import {
   emptyHistoryCache,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { makeSync, mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
+import { shouldRetainPendingOperation } from "@ledgerhq/ledger-wallet-framework/account/pending";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import { log } from "@ledgerhq/logs";
 
 import type {
   GetAccountShape,
   AccountShapeInfo,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
-import { getEnv } from "@ledgerhq/live-env";
 import type {
   AccountLike,
   Operation as OperationLive,
@@ -34,12 +31,14 @@ import BigNumber from "bignumber.js";
 import { getCeloClient } from "../network/client";
 import { getRegistryAddressFor } from "../network/registry";
 import { getAccountRegistrationStatus, getPendingWithdrawals, getVotes } from "../network/sdk";
+import { isTokensEnabled } from "../tuning";
 import { CeloAccount, CeloOperationExtra } from "../types/types";
 import { getTokenFromAsset } from "./getTokenFromAsset";
 
-const buildEvmContext = (currencyId: string): EvmContext => ({
-  config: () => Promise.resolve().then(() => getCoinConfig(currencyId).info),
-  logger: () => {},
+/** The coin-evm calls read the same config: a Celo node is an external EVM node. */
+const toEvmContext = (context: CeloContext, currencyId: string): EvmContext => ({
+  config: () => context.config(currencyId),
+  logger: context.logger,
 });
 
 const operationsTypes = [
@@ -158,6 +157,7 @@ const buildTokenFeeOperations = async (
     currency,
     accountId,
   }: { address: string; currency: CryptoCurrency; accountId: string },
+  logger: EvmContext["logger"],
 ): Promise<SyncedOperation[]> => {
   const sources = new Map<string, { item: Operation; feeAsset: string }>();
   for (const item of rawOperations) {
@@ -170,7 +170,7 @@ const buildTokenFeeOperations = async (
     [...sources].map(async ([hash, { item, feeAsset }]): Promise<SyncedOperation | undefined> => {
       const token = await getTokenFromAsset(currency, { type: "erc20", assetReference: feeAsset });
       if (!token) {
-        log("celo", "fee token not found, its fee is not recorded", { hash });
+        logger("celo", "fee token not found, its fee is not recorded", { hash });
         return undefined;
       }
       const tokenAccountId = encodeTokenAccountId(accountId, token);
@@ -205,9 +205,13 @@ const getOperationsList = async ({
   accountId,
   contracts,
   api,
+  celoConfig,
+  evmContext,
 }: {
   info: AccountShapeInfo<CeloAccount>;
   config: SyncConfig;
+  celoConfig: CeloCoinConfig;
+  evmContext: EvmContext;
   accountId: string;
   contracts: {
     locked: string;
@@ -218,15 +222,14 @@ const getOperationsList = async ({
   const { address, currency, initialAccount } = info;
   const blacklistedTokenIds = config.blacklistedTokenIds || [];
 
-  const syncHash = await getSyncHash(currency, blacklistedTokenIds);
+  const syncHash = await getSyncHash(celoConfig, currency, blacklistedTokenIds);
   const shouldSyncFromScratch =
     syncHash !== initialAccount?.syncHash || initialAccount === undefined;
   const latestSyncedHeight = shouldSyncFromScratch ? 0 : initialAccount.blockHeight;
-  const context = buildEvmContext(currency.id);
   const rawOperationsList: Operation[] =
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (
-      await (api as any).listOperations(context, address, {
+      await (api as any).listOperations(evmContext, address, {
         minHeight: Math.max(latestSyncedHeight - SAFE_REORG_THRESHOLD, 0),
       })
     ).items;
@@ -272,11 +275,12 @@ const getOperationsList = async ({
     }),
   );
 
-  const tokenFeeOperations = await buildTokenFeeOperations(rawOperationsList, operationsList, {
-    address,
-    currency,
-    accountId,
-  });
+  const tokenFeeOperations = await buildTokenFeeOperations(
+    rawOperationsList,
+    operationsList,
+    { address, currency, accountId },
+    evmContext.logger,
+  );
   return [...operationsList, ...tokenFeeOperations];
 };
 
@@ -285,11 +289,13 @@ const getSubAccounts = async ({
   blacklistedTokenIds = [],
   accountId,
   info,
+  evmContext,
 }: {
   list: SyncedOperation[];
   blacklistedTokenIds: string[];
   accountId: string;
   info: Parameters<GetAccountShape<CeloAccount>>[0];
+  evmContext: EvmContext;
 }) => {
   type TokenSchema = Required<(typeof list)[number]>;
 
@@ -329,9 +335,7 @@ const getSubAccounts = async ({
 
     return acc;
   }, tokensByKeys);
-  const evmCtx = buildEvmContext(info.currency.id);
-  const config = await evmCtx.config();
-  const nodeApi = getNodeApi(config, evmCtx.logger);
+  const nodeApi = getNodeApi(await evmContext.config(), evmContext.logger);
   // The FEES operations come after the transfers: newest first, as every history
   const tokensList = Object.values(tokensByKeys).map(item => ({
     ...item,
@@ -368,13 +372,19 @@ const keepStoredState = (rebuilt: TokenAccount, stored: TokenAccount[] = []): To
     : rebuilt;
 };
 
-export const getAccountShape: GetAccountShape<CeloAccount> = async (info, config) => {
+const getAccountShapeWith = async (
+  context: CeloContext,
+  info: AccountShapeInfo<CeloAccount>,
+  config: SyncConfig,
+): Promise<Partial<CeloAccount>> => {
   const { address, currency, initialAccount, derivationMode } = info;
   const oldOperations = initialAccount?.operations || [];
-  const client = getCeloClient();
+  const celoConfig = await context.config(currency.id);
+  const evmContext = toEvmContext(context, currency.id);
+  const client = getCeloClient(celoConfig);
   const [electionAddress, lockedGoldAddress] = await Promise.all([
-    getRegistryAddressFor("Election"),
-    getRegistryAddressFor("LockedGold"),
+    getRegistryAddressFor(celoConfig, "Election"),
+    getRegistryAddressFor(celoConfig, "LockedGold"),
   ]);
 
   const [maxNumGroupsVotedFor, lockedBalance, nonvotingLockedBalance] = await Promise.all([
@@ -405,27 +415,23 @@ export const getAccountShape: GetAccountShape<CeloAccount> = async (info, config
     derivationMode,
   });
 
-  const accountRegistrationStatus = await getAccountRegistrationStatus(address);
-  const pendingWithdrawals = accountRegistrationStatus ? await getPendingWithdrawals(address) : [];
-  const votes = accountRegistrationStatus ? await getVotes(address) : [];
+  const accountRegistrationStatus = await getAccountRegistrationStatus(celoConfig, address);
+  const pendingWithdrawals = accountRegistrationStatus
+    ? await getPendingWithdrawals(celoConfig, address)
+    : [];
+  const votes = accountRegistrationStatus ? await getVotes(celoConfig, address) : [];
 
   const lockedBalanceBN = new BigNumber(lockedBalance.toString());
   const nonvotingLockedBalanceBN = new BigNumber(nonvotingLockedBalance.toString());
 
-  const configEvm = {
-    ...getCoinConfig(currency.id).info,
-  } as const;
   const blacklistedTokenIds = config.blacklistedTokenIds || [];
-  const syncHash = await getSyncHash(currency, blacklistedTokenIds);
+  const syncHash = await getSyncHash(celoConfig, currency, blacklistedTokenIds);
 
-  const evmCtx = buildEvmContext(currency.id);
-  const nodeApi = getNodeApi(configEvm, evmCtx.logger);
+  const nodeApi = getNodeApi(celoConfig, evmContext.logger);
   const api = createApi();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const blockInfo = await (api as any).lastBlock(evmCtx);
+  const blockInfo = await (api as any).lastBlock(evmContext);
   const balance = await nodeApi.getCoinBalance(address);
-
-  const isTokensEnabled = getEnv("ENABLE_CELO_TOKENS");
 
   const operationsList = await getOperationsList({
     info,
@@ -433,6 +439,8 @@ export const getAccountShape: GetAccountShape<CeloAccount> = async (info, config
     accountId,
     contracts: { locked: lockedGoldAddress, election: electionAddress },
     api,
+    celoConfig,
+    evmContext,
   });
 
   const nativeOperations = operationsList.filter(({ isSubAccount }) => !isSubAccount);
@@ -442,12 +450,13 @@ export const getAccountShape: GetAccountShape<CeloAccount> = async (info, config
   const operations = mergeOps(shouldSyncFromScratch ? [] : oldOperations, nativeOperations);
 
   let subAccounts: TokenAccount[] = [];
-  if (isTokensEnabled) {
+  if (isTokensEnabled(celoConfig)) {
     const subAccountsList = await getSubAccounts({
       list: operationsList,
       blacklistedTokenIds,
       accountId,
       info,
+      evmContext,
     });
 
     const initialSubAccounts = initialAccount?.subAccounts?.filter(item => {
@@ -490,6 +499,11 @@ export const getAccountShape: GetAccountShape<CeloAccount> = async (info, config
   return shape;
 };
 
+export const makeGetAccountShape =
+  (context: CeloContext): GetAccountShape<CeloAccount> =>
+  (info, config) =>
+    getAccountShapeWith(context, info, config);
+
 /**
  * `makeSync` filters only the parent's pending ops, and against the pre-sync account. Filtering
  * against the synced one clears a confirmed op on the sync that brings it in, and token sends
@@ -514,7 +528,7 @@ export const postSync = (current: CeloAccount, synced: CeloAccount): CeloAccount
   const isPending = (owner: AccountLike, op: OperationLive) =>
     !owner.operations.some(o => o.hash === op.hash) &&
     !(latestNonce && op.transactionSequenceNumber?.lte(latestNonce)) &&
-    Date.now() - op.date.valueOf() < getEnv("OPERATION_OPTIMISTIC_RETENTION");
+    shouldRetainPendingOperation(synced, op);
 
   const latestPending = (sub: TokenAccount): OperationLive[] =>
     current.subAccounts?.find(s => s.id === sub.id)?.pendingOperations ?? sub.pendingOperations;
@@ -534,4 +548,5 @@ export const postSync = (current: CeloAccount, synced: CeloAccount): CeloAccount
 // `shouldMergeOps: false`: getAccountShape already merges with the stored operations, or drops
 // them when the sync hash changes. The outer mergeOps in makeSync would merge the stored ones back,
 // and `sameOp` ignores `extra`, so a rebuilt operation would keep its stored extra.
-export const sync = makeSync({ getAccountShape, postSync, shouldMergeOps: false });
+export const makeAccountSync = (context: CeloContext) =>
+  makeSync({ getAccountShape: makeGetAccountShape(context), postSync, shouldMergeOps: false });

@@ -24,7 +24,7 @@ const renderSummary = (
       account={ALEO_BONDED_CLAIMABLE_ACCOUNT}
       position={bondedUnbondingPosition(positionOverrides)}
     />,
-    { initialState: { settings: { discreetMode } } },
+    { initialState: { settings: {}, settingsSecurity: { hideBalance: discreetMode } } },
   );
 
 const cell = (testId: string) => within(screen.getByTestId(testId));

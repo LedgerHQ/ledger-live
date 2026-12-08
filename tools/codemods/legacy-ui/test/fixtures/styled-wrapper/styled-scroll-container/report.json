@@ -1,0 +1,12 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "ScrollContainer",
+      "prop": "*",
+      "line": 5,
+      "reason": "styled-wrapper",
+      "action": "kept"
+    }
+  ]
+}

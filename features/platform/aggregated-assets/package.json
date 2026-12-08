@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-aggregated-assets",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "private": true,
   "description": "App-facing assets-data runtime: hooks over the DADA API, cache selectors, asset discovery and currency selection",
   "main": "src/index.ts",
@@ -26,6 +26,7 @@
     "@domain/entity-interest-rate": "workspace:*",
     "@features/platform-env": "workspace:*",
     "@reduxjs/toolkit": "catalog:",
+    "@shared/api-services": "workspace:*",
     "lodash": "catalog:"
   },
   "peerDependencies": {

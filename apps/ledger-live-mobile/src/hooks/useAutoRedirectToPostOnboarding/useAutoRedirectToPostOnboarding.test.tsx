@@ -66,7 +66,7 @@ describe("useAutoRedirectToPostOnboarding", () => {
     expect(store.getState().postOnboarding.actionsToComplete).toContain(
       PostOnboardingActionId.recover,
     );
-    expect(navigateToPostOnboardingHub).toHaveBeenCalled();
+    expect(navigateToPostOnboardingHub).toHaveBeenCalledWith(false, { isAutomaticRedirect: true });
   });
 
   it("should drop a completed Recover action when Portfolio starts the hub", async () => {

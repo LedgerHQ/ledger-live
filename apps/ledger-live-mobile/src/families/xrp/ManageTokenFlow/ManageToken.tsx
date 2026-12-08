@@ -11,71 +11,42 @@ import {
   CardFooterActions,
   CardHeader,
   CardLeading,
-  DescriptionItem,
-  DescriptionItemLabel,
-  DescriptionItemLeading,
-  DescriptionItemTrailing,
-  DescriptionItemValue,
-  Skeleton,
+  Tag,
   Text,
 } from "@ledgerhq/lumen-ui-rnative";
 import CryptoIcon from "@ledgerhq/crypto-icons/native";
 import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
-import type { CryptoCurrency } from "@domain/entity-currency-crypto";
+import { getAddressExplorer, getDefaultExplorerView } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Account } from "@ledgerhq/types-live";
-import { shortAddressPreview } from "@ledgerhq/live-common/account/helpers";
 import { isMaxTrustLimit } from "@ledgerhq/live-common/families/xrp/logicPublic";
-import { type RemoveBlocker, getRemoveBlocker } from "@ledgerhq/live-common/families/xrp/tokens";
+import {
+  type RemoveBlocker,
+  getFrozenTokens,
+  getRemoveBlocker,
+  isFrozenToken,
+} from "@ledgerhq/live-common/families/xrp/tokens";
 import type { XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
+import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import { TrackScreen } from "@shared/analytics-react";
-import CounterValue from "~/components/CounterValue";
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
 import SafeAreaView from "~/components/SafeAreaView";
 import { useTranslation } from "~/context/Locale";
 import { InfoSheet } from "../components/InfoSheet";
-import { InfoTooltip } from "../components/InfoTooltip";
+import { FrozenTokensBanner } from "../components/FrozenTokensBanner";
+import { IssuerLink } from "../components/IssuerLink";
+import { DetailRow } from "../components/DetailRow";
+import { LockedAmount } from "../components/LockedAmount";
+import { ValueSkeleton } from "../components/ValueSkeleton";
+import { useIssuerFee } from "../components/useTokenNetworkData";
 import DeleteTokenSheets from "./DeleteTokenSheets";
-import {
-  type Props,
-  useIssuerFee,
-  useManageTokenViewModel,
-  useOwnerReserve,
-} from "./useManageTokenViewModel";
+import { type Props, useManageTokenViewModel } from "./useManageTokenViewModel";
 
 const BLOCKER_KEYS: Record<RemoveBlocker, string> = {
   pending: "xrp.manageAssets.removalPending",
   frozen: "xrp.manageAssets.frozen",
+  notAuthorized: "xrp.manageAssets.notAuthorized",
 };
-
-function Row(
-  props: Readonly<{
-    label: string;
-    children: React.ReactNode;
-    info?: string;
-  }>,
-) {
-  return (
-    <DescriptionItem size="sm">
-      <DescriptionItemLeading>
-        <DescriptionItemLabel>{props.label}</DescriptionItemLabel>
-        {props.info ? <InfoTooltip title={props.label} info={props.info} /> : null}
-      </DescriptionItemLeading>
-      <DescriptionItemTrailing>
-        <DescriptionItemValue>{props.children}</DescriptionItemValue>
-      </DescriptionItemTrailing>
-    </DescriptionItem>
-  );
-}
-
-function WithSeparator(props: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <>
-      {` · `}
-      {props.children}
-    </>
-  );
-}
 
 function TransferFee(props: Readonly<{ token: TokenCurrency }>) {
   const { t } = useTranslation();
@@ -89,43 +60,7 @@ function TransferFee(props: Readonly<{ token: TokenCurrency }>) {
     return issuerFee.value;
   }
 
-  return (
-    <Skeleton
-      testID="xrp-manage-asset-transfer-fee-loading"
-      lx={{ height: "s16", width: "s80", borderRadius: "full" }}
-    />
-  );
-}
-
-function LockedAmount(props: Readonly<{ currency: CryptoCurrency }>) {
-  const { t } = useTranslation();
-  const ownerReserve = useOwnerReserve(props.currency.id);
-
-  if (ownerReserve.isError) {
-    return t("xrp.manageAssets.lockedAmountUnavailable");
-  }
-
-  if (ownerReserve.value) {
-    return (
-      <>
-        <Text typography="body3" lx={{ color: "muted" }}>
-          <CurrencyUnitValue unit={props.currency.units[0]} value={ownerReserve.value} showCode />
-        </Text>
-        <CounterValue
-          currency={props.currency}
-          value={ownerReserve.value}
-          Wrapper={WithSeparator}
-        />
-      </>
-    );
-  }
-
-  return (
-    <Skeleton
-      testID="xrp-manage-asset-locked-amount-loading"
-      lx={{ height: "s16", width: "s80", borderRadius: "full" }}
-    />
-  );
+  return <ValueSkeleton testID="xrp-manage-asset-transfer-fee-loading" />;
 }
 
 // A disabled button takes no press: the trigger around it shows why it is disabled
@@ -187,6 +122,7 @@ function TokenCard(
 
   // A testnet has no network icon: badge it with its mainnet's
   const networkId = currency.isTestnetFor ?? currency.id;
+  const explorerUrl = getAddressExplorer(getDefaultExplorerView(currency), token.contractAddress);
 
   return (
     <Card type="info" testID={`xrp-manage-asset-${token.id}`}>
@@ -194,51 +130,85 @@ function TokenCard(
         <CardLeading>
           <CryptoIcon ledgerId={token.id} ticker={token.ticker} network={networkId} size={40} />
           <CardContent>
-            <CardContentTitle>{token.name}</CardContentTitle>
+            <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s8" }}>
+              <CardContentTitle>{token.name}</CardContentTitle>
+              {isFrozenToken(props.tokenAccount, props.account) ? (
+                <Tag
+                  appearance="gray"
+                  size="sm"
+                  label={t("xrp.manageAssets.frozenTag")}
+                  testID="xrp-manage-assets-frozen-tag"
+                />
+              ) : null}
+            </Box>
             <CardContentDescription>
-              {shortAddressPreview(props.account.freshAddress)}
+              <IssuerLink
+                label={formatAddress(token.contractAddress)}
+                explorerUrl={explorerUrl}
+                appearance="gray"
+                hasIcon
+                testID={`xrp-manage-asset-issuer-link-${token.id}`}
+              />
             </CardContentDescription>
           </CardContent>
         </CardLeading>
       </CardHeader>
-      <CardFooter>
+      <CardFooter lx={{ gap: "s10" }}>
         <Box lx={{ gap: "s12" }}>
-          <Row label={t("xrp.manageAssets.tokenType")} info={t("xrp.manageAssets.tokenTypeInfo")}>
+          <DetailRow
+            size="sm"
+            label={t("xrp.manageAssets.tokenType")}
+            info={t("xrp.manageAssets.tokenTypeInfo")}
+          >
             {isIou ? t("xrp.manageAssets.iou") : t("xrp.manageAssets.mpt")}
-          </Row>
-          <Row label={t("xrp.manageAssets.issuer")}>
-            {shortAddressPreview(token.contractAddress)}
-          </Row>
-          <Row
+          </DetailRow>
+          <DetailRow
+            size="sm"
             label={t("xrp.manageAssets.transferFee")}
             info={t("xrp.manageAssets.transferFeeInfo")}
           >
             <TransferFee token={token} />
-          </Row>
-          <Row label={t("xrp.manageAssets.lockedAmount")}>
-            <LockedAmount currency={currency} />
-          </Row>
+          </DetailRow>
+          <DetailRow
+            size="sm"
+            label={t("xrp.manageAssets.lockedAmount")}
+            info={t("xrp.manageAssets.lockedAmountInfo")}
+          >
+            <LockedAmount
+              currency={currency}
+              typography="body3"
+              loadingTestID="xrp-manage-asset-locked-amount-loading"
+            />
+          </DetailRow>
           {isIou && limit ? (
-            <Row label={t("xrp.tokenSettings.balanceLimit")}>
+            <DetailRow
+              size="sm"
+              label={t("xrp.tokenSettings.balanceLimit")}
+              info={t("xrp.manageAssets.balanceLimitInfo")}
+            >
               {isMaxTrustLimit(limit) ? (
                 t("xrp.tokenSettings.maximum")
               ) : (
                 <CurrencyUnitValue unit={token.units[0]} value={limit} showCode />
               )}
-            </Row>
+            </DetailRow>
           ) : null}
           {isIou ? (
-            <Row label={t("xrp.rippling.label")} info={t("xrp.manageAssets.ripplingInfo")}>
+            <DetailRow
+              size="sm"
+              label={t("xrp.rippling.label")}
+              info={t("xrp.manageAssets.ripplingInfo")}
+            >
               {xrpResources?.isRippling
                 ? t("xrp.rippling.activated")
                 : t("xrp.rippling.deactivated")}
-            </Row>
+            </DetailRow>
           ) : null}
         </Box>
         <CardFooterActions>
           {isIou ? (
             <Button
-              appearance="gray"
+              appearance="transparent"
               size="sm"
               lx={{ flex: 1 }}
               onPress={() => props.onEdit(props.tokenAccount)}
@@ -274,9 +244,7 @@ export default function ManageToken(props: Props) {
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
       <TrackScreen category="XrpManageTokenFlow" name="ManageToken" />
       <ScrollView contentContainerStyle={styles.list}>
-        <Text typography="heading3SemiBold" lx={{ color: "base" }}>
-          {t("xrp.manageAssets.title")}
-        </Text>
+        <FrozenTokensBanner tokens={getFrozenTokens(tokenAccounts, account)} />
         {tokenAccounts.length === 0 ? (
           <Text typography="body2" lx={{ color: "muted" }}>
             {t("xrp.manageAssets.empty")}

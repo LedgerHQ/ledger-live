@@ -38,7 +38,6 @@ test.describe("Swap - token approval", { lock: approvalLock.names }, () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: fromAccount.currency.speculosApp,
     ...approvalLock.fixtures,
 

@@ -33,6 +33,7 @@ module.exports = {
       moduleFileExtensions: ["native.tsx", "native.ts", "tsx", "ts", "js", "jsx", "json", "node"],
       moduleNameMapper: {
         "^react-native-keychain$": "<rootDir>/jest/react-native-keychain.stub.js",
+        "^expo-clipboard$": "<rootDir>/jest/expo-clipboard.stub.js",
       },
     },
   ],

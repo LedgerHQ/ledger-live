@@ -100,7 +100,8 @@ describe("useMarketPriceSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { counterValue: "USD", locale: "en-US", discreetMode: true },
+          settings: { counterValue: "USD", locale: "en-US" },
+          settingsSecurity: { hideBalance: true },
         },
       },
     );

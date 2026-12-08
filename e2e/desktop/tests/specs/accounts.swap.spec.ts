@@ -13,6 +13,7 @@ import {
 } from "tests/utils/swapUtils";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { getModularSelector } from "tests/utils/modularSelectorUtils";
+import { emptyAccountOnEachApp } from "tests/utils/cliFixtureUtils";
 import { liveDataWithAddressCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { Addresses } from "@ledgerhq/live-e2e-shared/enum/Addresses";
 import { DEVICE_TAGS, buildSwapTags } from "tests/utils/tagsUtils";
@@ -33,7 +34,6 @@ test.describe("Swap - default currency and rejection", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: app,
 
     cliCommandsOnApp: [
@@ -85,6 +85,7 @@ test.describe("Swap - default currency and rejection", () => {
 
       await performSwapUntilQuoteSelectionStep({ app, swap, minAmount });
       const provider = await app.swap.selectExchangeWithoutKyc();
+      await app.swap.checkQuoteCardCtaPresence(provider.uiName);
       await app.swap.clickExchangeButton(provider.name);
       await app.speculos.verifyAmountsAndRejectSwap(swap, minAmount);
       await app.swapDrawer.verifyExchangeErrorTextContent("Operation denied on device");
@@ -213,7 +214,6 @@ test.describe("Swap - account not present", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: account2.currency.speculosApp,
     cliCommandsOnApp: [
       [
@@ -246,7 +246,7 @@ test.describe("Swap - account not present", () => {
         await app.swap.selectToAccountCoinSelector();
         await selector.selectAsset(account2.currency);
         await selector.selectNetwork(account2.currency);
-        await selector.clickOnAddAndExistingAccount();
+        await selector.clickOnAddAnExistingAccount();
 
         await app.scanAccountsDrawer.selectFirstAccount();
         await app.scanAccountsDrawer.clickContinueButton();
@@ -275,7 +275,6 @@ test.describe("Swap - account not present", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: account1.currency.speculosApp,
     cliCommandsOnApp: [
       [
@@ -304,7 +303,7 @@ test.describe("Swap - account not present", () => {
       if (selector) {
         await selector.selectAsset(account1.currency);
         await selector.selectNetwork(account1.currency);
-        await selector.clickOnAddAndExistingAccount();
+        await selector.clickOnAddAnExistingAccount();
 
         await app.scanAccountsDrawer.selectFirstAccount();
         await app.scanAccountsDrawer.clickContinueButton();
@@ -337,7 +336,7 @@ test.describe("Swap - account not present", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "1AccountDOT",
+    cliCommandsOnApp: emptyAccountOnEachApp([Account.SOL_EMPTY]),
     speculosApp: account2.currency.speculosApp,
   });
 
@@ -358,7 +357,7 @@ test.describe("Swap - account not present", () => {
       if (selector) {
         await selector.selectAsset(account1.currency);
         await selector.selectNetwork(account1.currency);
-        await selector.clickOnAddAndExistingAccount();
+        await selector.clickOnAddAnExistingAccount();
 
         await app.scanAccountsDrawer.selectFirstAccount();
         await app.scanAccountsDrawer.clickContinueButton();
@@ -366,7 +365,7 @@ test.describe("Swap - account not present", () => {
         await app.swap.selectToAccountCoinSelector();
         await selector.selectAsset(account2.currency);
         await selector.selectNetwork(account2.currency);
-        await selector.clickOnAddAndExistingAccount();
+        await selector.clickOnAddAnExistingAccount();
 
         await app.scanAccountsDrawer.selectFirstAccount();
         await app.scanAccountsDrawer.clickContinueButton();

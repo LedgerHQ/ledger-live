@@ -1,10 +1,10 @@
 import React from "react";
+import { isFrozenToken } from "@ledgerhq/live-common/families/xrp/tokens";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import {
   ReceiveActionDefault,
   SendActionDefault,
 } from "~/renderer/screens/account/AccountActionsDefault";
-import { isFrozenToken } from "./utils";
 
 type Props = Readonly<{
   account: Account | TokenAccount;

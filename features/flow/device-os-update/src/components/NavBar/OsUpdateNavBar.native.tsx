@@ -1,9 +1,8 @@
-import React, { useCallback } from "react";
+import React from "react";
 import { IconButton, NavBar, NavBarTrailing } from "@ledgerhq/lumen-ui-rnative";
 import { Close } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useTranslation } from "@shared/i18n";
-import { useOsUpdateTracking } from "../../hooks/OsUpdateTrackingProvider";
-import { OsUpdateButton } from "../../analytics/analyticsTypes";
+import { useTrackedClose } from "../../hooks/useTrackedClose";
 
 type OsUpdateNavBarProps = Readonly<{
   onClose: () => void;
@@ -11,11 +10,7 @@ type OsUpdateNavBarProps = Readonly<{
 
 export function OsUpdateNavBar({ onClose }: OsUpdateNavBarProps) {
   const { t } = useTranslation();
-  const { trackClick } = useOsUpdateTracking();
-  const onPressClose = useCallback(() => {
-    trackClick(OsUpdateButton.CLOSE);
-    onClose();
-  }, [trackClick, onClose]);
+  const onPressClose = useTrackedClose(onClose);
 
   return (
     <NavBar density="compact" testID="os-update-nav-bar">

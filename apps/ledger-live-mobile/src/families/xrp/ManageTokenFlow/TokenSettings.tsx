@@ -1,37 +1,16 @@
 import React from "react";
 import { ScrollView } from "react-native";
-import {
-  Box,
-  Button,
-  ListItem,
-  ListItemContent,
-  ListItemLeading,
-  ListItemTitle,
-  ListItemTrailing,
-  Text,
-} from "@ledgerhq/lumen-ui-rnative";
-import { ChevronRight } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { Box, Button } from "@ledgerhq/lumen-ui-rnative";
 import { TrackScreen } from "@shared/analytics-react";
 import SafeAreaView from "~/components/SafeAreaView";
 import { useTranslation } from "~/context/Locale";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FullTextBanner } from "../components/FullTextBanner";
-import { InfoTooltip } from "../components/InfoTooltip";
+import { DetailRow } from "../components/DetailRow";
 import { RipplingSheet } from "../components/RipplingSheet";
 import SignTokenEditSheets from "./SignTokenEditSheets";
 import TokenAccountGate from "./TokenAccountGate";
 import { useTokenSettingsViewModel } from "./useTokenSettingsViewModel";
-
-function ValueTrailing({ value, testID }: Readonly<{ value: string; testID: string }>) {
-  return (
-    <ListItemTrailing lx={{ flexDirection: "row", alignItems: "center", gap: "s8" }}>
-      <Text typography="body2SemiBold" lx={{ color: "base" }} testID={testID}>
-        {value}
-      </Text>
-      <ChevronRight size={16} color="muted" />
-    </ListItemTrailing>
-  );
-}
 
 function TokenSettingsContent() {
   const { t } = useTranslation();
@@ -42,9 +21,6 @@ function TokenSettingsContent() {
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
       <TrackScreen category="XrpManageTokenFlow" name="TokenSettings" />
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, gap: 16 }}>
-        <Text typography="heading3SemiBold" lx={{ color: "base" }}>
-          {t("xrp.tokenSettings.editTitle")}
-        </Text>
         {viewModel.isCurrentLimitZero ? (
           <FullTextBanner
             appearance="warning"
@@ -52,28 +28,25 @@ function TokenSettingsContent() {
             testID="xrp-current-limit-zero-warning"
           />
         ) : null}
-        <Box>
-          <ListItem onPress={viewModel.onEditLimit} testID="xrp-settings-limit-row">
-            <ListItemLeading>
-              <ListItemContent>
-                <ListItemTitle lx={{ color: "muted" }}>
-                  {t("xrp.tokenSettings.balanceLimit")}
-                </ListItemTitle>
-              </ListItemContent>
-            </ListItemLeading>
-            <ValueTrailing value={viewModel.limitText} testID="xrp-settings-limit-value" />
-          </ListItem>
-          <ListItem onPress={viewModel.onOpenRipplingSheet} testID="xrp-settings-rippling-row">
-            <ListItemLeading>
-              <ListItemContent>
-                <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
-                  <ListItemTitle lx={{ color: "muted" }}>{ripplingLabel}</ListItemTitle>
-                  <InfoTooltip title={ripplingLabel} info={t("xrp.manageAssets.ripplingInfo")} />
-                </Box>
-              </ListItemContent>
-            </ListItemLeading>
-            <ValueTrailing value={viewModel.ripplingText} testID="xrp-settings-rippling-value" />
-          </ListItem>
+        <Box lx={{ gap: "s16" }}>
+          <DetailRow
+            label={t("xrp.tokenSettings.balanceLimit")}
+            info={t("xrp.tokenSettings.balanceLimitInfo")}
+            onPress={viewModel.onEditLimit}
+            testID="xrp-settings-limit-row"
+            valueTestID="xrp-settings-limit-value"
+          >
+            {viewModel.limitText}
+          </DetailRow>
+          <DetailRow
+            label={ripplingLabel}
+            info={t("xrp.manageAssets.ripplingInfo")}
+            onPress={viewModel.onOpenRipplingSheet}
+            testID="xrp-settings-rippling-row"
+            valueTestID="xrp-settings-rippling-value"
+          >
+            {viewModel.ripplingText}
+          </DetailRow>
         </Box>
         {viewModel.isRippling ? (
           <FullTextBanner

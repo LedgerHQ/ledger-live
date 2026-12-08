@@ -105,20 +105,16 @@ export type LiveAppManifestParams =
   | ParamsWithNetwork
   | Array<string>;
 
-export type LiveAppManifestParamsNetwork = {
-  currency: string;
-  chainID: number;
-  nodeURL?: string;
-};
+export type LiveAppManifestParamsNetwork = z.infer<typeof LiveAppManifestParamsNetworkSchema>;
+export type SolanaCluster = z.infer<typeof SolanaClusterSchema>;
+export type LiveAppManifestSolanaNetwork = z.infer<typeof LiveAppManifestSolanaNetworkSchema>;
 
-export type DappProviders = "evm";
+export type LiveAppManifestEvmDapp = z.infer<typeof LiveAppManifestEvmDappSchema>;
+export type LiveAppManifestSolanaDapp = z.infer<typeof LiveAppManifestSolanaDappSchema>;
+export type LiveAppManifestDapp = z.infer<typeof LiveAppManifestDappSchema>;
 
-export type LiveAppManifestDapp = {
-  provider: DappProviders;
-  networks: Array<LiveAppManifestParamsNetwork>;
-  nanoApp: string;
-  dependencies?: string[];
-};
+export type DappProviders = LiveAppManifestDapp["provider"];
+export type LiveAppManifestDappNetwork = LiveAppManifestDapp["networks"][number];
 
 export type LiveAppManifest = {
   id: string;
@@ -155,7 +151,7 @@ export type LiveAppManifest = {
   };
 };
 
-export const DappProvidersSchema = z.enum(["evm"]);
+export const DappProvidersSchema = z.enum(["evm", "solana"]);
 
 export const LiveAppManifestParamsNetworkSchema = z.object({
   currency: z.string().min(1),
@@ -163,12 +159,35 @@ export const LiveAppManifestParamsNetworkSchema = z.object({
   nodeURL: z.string().optional(),
 });
 
-export const LiveAppManifestDappSchema = z.object({
-  provider: DappProvidersSchema,
-  networks: z.array(LiveAppManifestParamsNetworkSchema),
+export const SolanaClusterSchema = z.enum(["mainnet-beta", "devnet", "testnet"]);
+
+export const LiveAppManifestSolanaNetworkSchema = z.object({
+  currency: z.string().min(1),
+  cluster: SolanaClusterSchema,
+  nodeURL: z.string().optional(),
+});
+
+const dappCommonShape = {
   nanoApp: z.string().min(1),
   dependencies: z.array(z.string()).optional(),
+};
+
+export const LiveAppManifestEvmDappSchema = z.object({
+  provider: z.literal(DappProvidersSchema.enum.evm),
+  networks: z.array(LiveAppManifestParamsNetworkSchema),
+  ...dappCommonShape,
 });
+
+export const LiveAppManifestSolanaDappSchema = z.object({
+  provider: z.literal(DappProvidersSchema.enum.solana),
+  networks: z.array(LiveAppManifestSolanaNetworkSchema),
+  ...dappCommonShape,
+});
+
+export const LiveAppManifestDappSchema = z.discriminatedUnion("provider", [
+  LiveAppManifestEvmDappSchema,
+  LiveAppManifestSolanaDappSchema,
+]);
 
 export const LiveAppManifestSchema = z.strictObject({
   id: z.string().trim().min(1),

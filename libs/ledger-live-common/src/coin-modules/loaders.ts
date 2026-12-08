@@ -1,6 +1,7 @@
 import { isGenericCoinFrameworkFamily } from "../bridge/generic-coin-framework/genericCoinFrameworkFamilies";
 import type { CoinModuleLoader, FamilySetup } from "./types";
 import { aleoLegacyAccountContext } from "../families/aleo/legacyAccountContext";
+import { hederaAccountKey } from "../families/hedera/accountKey";
 
 export const coinModuleLoaders: CoinModuleLoader[] = [
   {
@@ -14,7 +15,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadTransaction: () => import("@ledgerhq/coin-aleo/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-aleo/deviceTransactionConfig").then(m => m.default),
-    loadBridgeExtensions: () => import("../families/aleo/bridgeExtensions").then(m => m.default),
   },
   {
     family: "algorand",
@@ -86,7 +86,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
   },
   {
     family: "cardano",
-    supportedCoins: ["cardano"],
+    supportedCoins: ["cardano", "cardano_testnet"],
     accountDescriptorType: "utxo",
     loadSetup: () => import("../families/cardano/setup"),
     loadLocalApi: () =>
@@ -267,6 +267,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     family: "hedera",
     supportedCoins: ["hedera", "hedera_testnet"],
     accountDescriptorType: "address",
+    compositeAccountKey: hederaAccountKey,
     loadSetup: () => import("../families/hedera/setup"),
     loadAccountReceive: () => import("../families/hedera/accountReceive").then(m => m.default),
     loadAssetStatus: () => import("../families/hedera/assetStatus").then(m => m.default),
@@ -400,6 +401,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadBridgeApi: () => import("../families/solana/bridge/api").then(m => m.default),
     loadAccountRawAssign: () => import("../families/solana/accountRawAssign").then(m => m.default),
     loadBridgeExtensions: () => import("../families/solana/bridgeExtensions").then(m => m.default),
+    loadStakeDepositEstimate: () =>
+      import("../families/solana/estimateStakeDeposit").then(m => m.default),
   },
   {
     family: "stacks",
@@ -465,7 +468,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadLocalApi: () => import("../families/ton/coinModuleApi").then(m => m.createLocalTonApi),
     loadTransaction: () => import("@ledgerhq/coin-ton/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-ton/deviceTransactionConfig").then(m => m.default),
+      import("../families/ton/deviceTransactionConfig").then(m => m.default),
   },
   {
     family: "tron",
@@ -532,7 +535,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadTransaction: () => import("@ledgerhq/coin-zcash/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-zcash/deviceTransactionConfig").then(m => m.default),
-    loadBridgeExtensions: () => import("../families/zcash/bridgeExtensions").then(m => m.default),
     loadMockBridge: () => import("../families/zcash/bridge/mock").then(m => m.default),
   },
 ];

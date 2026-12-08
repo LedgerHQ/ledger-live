@@ -4,7 +4,7 @@ App-wide switches for developers, grouped in one DevTools page, on web and nativ
 
 | Host                  | Toggle                      | What it does                                                         |
 | --------------------- | --------------------------- | -------------------------------------------------------------------- |
-| Ledger Wallet Desktop | Hide pre-release overlay    | Hides the PRERELEASE watermark of nightly builds                     |
+| Ledger Wallet Desktop | Hide pre release overlays and developer shortcuts | Hides the PRERELEASE watermark of nightly builds and the purple developer shortcuts of the top bar |
 | Ledger Wallet Mobile  | Simulate an Apollo device   | The new Settings hide the rows Apollo always hides                    |
 
 To add a toggle, give the host one more entry in `toggles`; the tool doesn't change.

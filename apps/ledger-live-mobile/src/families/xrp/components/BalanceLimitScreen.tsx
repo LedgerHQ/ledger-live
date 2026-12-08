@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView } from "react-native";
 import type BigNumber from "bignumber.js";
+import type { Account } from "@ledgerhq/types-live";
 import { Box, Button, Text, TextInput } from "@ledgerhq/lumen-ui-rnative";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { TrackScreen } from "@shared/analytics-react";
@@ -9,6 +10,7 @@ import { useTranslation } from "~/context/Locale";
 import { useBalanceLimitViewModel } from "./useBalanceLimitViewModel";
 
 type Props = Readonly<{
+  account: Account;
   token: TokenCurrency;
   limit: string;
   balance?: BigNumber;
@@ -29,30 +31,32 @@ export default function BalanceLimitScreen({ trackCategory, ...input }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <Box lx={{ gap: "s8" }}>
-          <Text typography="heading3SemiBold" lx={{ color: "base" }}>
-            {balanceLimitLabel}
-          </Text>
-          <Text typography="body2" lx={{ color: "muted" }}>
-            {t("xrp.tokenSettings.balanceLimitDescription")}
-          </Text>
-        </Box>
-        <TextInput
-          label={balanceLimitLabel}
-          value={viewModel.inputText}
-          onChangeText={viewModel.onChangeLimitText}
-          hideClearButton
-          suffix={
-            viewModel.isMaximum ? undefined : (
+          <TextInput
+            label={balanceLimitLabel}
+            value={viewModel.limitText}
+            placeholder={viewModel.limitPlaceholder}
+            onChangeText={viewModel.onChangeLimitText}
+            suffix={
               <Text typography="body1" lx={{ color: "muted" }}>
                 {viewModel.token.ticker}
               </Text>
-            )
-          }
-          keyboardType="decimal-pad"
-          status={viewModel.errorText ? "error" : undefined}
-          helperText={viewModel.errorText}
-          testID="xrp-limit-input"
-        />
+            }
+            keyboardType="decimal-pad"
+            status={viewModel.errorText ? "error" : undefined}
+            helperText={viewModel.errorText}
+            testID="xrp-limit-input"
+          />
+          {viewModel.errorDescription ? (
+            <Text typography="body3" lx={{ color: "muted" }}>
+              {viewModel.errorDescription}
+            </Text>
+          ) : null}
+          {viewModel.warningText ? (
+            <Text typography="body3" lx={{ color: "warning" }}>
+              {viewModel.warningText}
+            </Text>
+          ) : null}
+        </Box>
         <Box lx={{ alignItems: "flex-start" }}>
           <Button
             appearance="gray"
@@ -70,6 +74,7 @@ export default function BalanceLimitScreen({ trackCategory, ...input }: Props) {
           appearance="base"
           size="lg"
           isFull
+          loading={viewModel.isConfirmLoading}
           disabled={viewModel.isConfirmDisabled}
           onPress={viewModel.onConfirm}
           testID="xrp-limit-confirm"

@@ -1,20 +1,18 @@
 import { filter, firstValueFrom } from "rxjs";
-import { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import {
   DmkSignerEth,
-  LegacySignerEth,
   type EvmAddress,
   type EvmSignature,
   type EvmSigner,
 } from "@ledgerhq/live-signer-evm";
 import Transport from "@ledgerhq/hw-transport";
-import { getEnv } from "@shared/env";
-import { ResolutionConfig, LoadConfig } from "@ledgerhq/hw-app-eth/services/types";
 import { Signature } from "ethers";
 import type { DomainServiceResolution } from "@ledgerhq/types-live";
 import resolver from "./getAddress";
 import { CreateSigner, executeWithSigner } from "../../bridge/setup";
 import type { CoinFrameworkSigner } from "../../bridge/generic-coin-framework/types";
+import { DmkTransportRequired } from "../../errors";
+import { isDmkTransport } from "../../hw/dmkUtils";
 
 export type Signer = {
   getAddress: (
@@ -26,23 +24,12 @@ export type Signer = {
   signTransaction: (path: string, tx: string, domain?: DomainServiceResolution) => Promise<string>;
 };
 
-const isDmkTransport = (
-  transport: Transport,
-): transport is Transport & { dmk: DeviceManagementKit; sessionId: string } => {
-  return (
-    "dmk" in transport &&
-    transport.dmk !== undefined &&
-    "sessionId" in transport &&
-    transport.sessionId !== undefined
-  );
-};
-
 const createLiveSigner: CreateSigner<EvmSigner> = (transport: Transport) => {
-  if (isDmkTransport(transport)) {
-    return new DmkSignerEth(transport.dmk, transport.sessionId);
+  if (!isDmkTransport(transport)) {
+    throw new DmkTransportRequired();
   }
 
-  return new LegacySignerEth(transport);
+  return new DmkSignerEth(transport.dmk, transport.sessionId);
 };
 
 export const createSigner: CreateSigner<Signer> = (transport: Transport) => {
@@ -60,24 +47,8 @@ export const createSigner: CreateSigner<Signer> = (transport: Transport) => {
         ? signer.getAddress(path, display)
         : signer.getAddress(path, display, boolChaincode, chainId);
     },
-    signTransaction: async (path, tx, domain) => {
-      // Configure type of resolutions necessary for the clear signing
-      const resolutionConfig: ResolutionConfig = {
-        externalPlugins: true,
-        erc20: true,
-        nft: false,
-        uniswapV3: true,
-        domains: domain && [domain],
-      };
-      const loadConfig: LoadConfig = {
-        calServiceURL: getEnv("CAL_SERVICE_URL"),
-        cryptoassetsBaseURL: getEnv("DYNAMIC_CAL_BASE_URL"),
-        nftExplorerBaseURL: getEnv("NFT_METADATA_SERVICE") + "/v1/ethereum",
-      };
-
-      signer.setLoadConfig(loadConfig);
-
-      const observable = signer.clearSignTransaction(path, tx.substring(2), resolutionConfig, true);
+    signTransaction: async (path, tx) => {
+      const observable = signer.signTransaction(path, tx.substring(2));
       const event = observable.pipe(
         filter((event): event is { type: "signer.evm.signed"; value: EvmSignature } => {
           return event.type === "signer.evm.signed";

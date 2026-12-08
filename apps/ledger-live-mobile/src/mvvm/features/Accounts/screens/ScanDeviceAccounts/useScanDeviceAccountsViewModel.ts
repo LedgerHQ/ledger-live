@@ -213,13 +213,11 @@ export default function useScanDeviceAccountsViewModel({
   const quitFlow = useCallback(() => {
     addAccountOperation.succeed({ outcome: "nothing_to_add" });
     navigation.navigate(NavigatorName.Accounts, {
-      screen: ScreenName.AccountsList,
+      screen: ScreenName.CryptoAddresses,
       params: {
         sourceScreenName: ScreenName.ScanDeviceAccounts,
-        showHeader: true,
-        canAddAccount: false,
-        isSyncEnabled: false,
-        specificAccounts: scannedAccounts,
+        accountIds: scannedAccounts.map(account => account.id),
+        hideAddAccount: true,
       },
     });
   }, [navigation, addAccountOperation, scannedAccounts]);

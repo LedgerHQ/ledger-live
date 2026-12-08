@@ -7,7 +7,8 @@ jest.mock("@shared/env", () => ({
   getEnv: jest.fn().mockReturnValue("https://dada.api.ledger.com/v1"),
 }));
 
-import { configureStore } from "@reduxjs/toolkit";
+import { configureStore, type SerializedError } from "@reduxjs/toolkit";
+import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import { AggregatedAssetIdSchema } from "@domain/entity-aggregated-asset";
 import { getEnv } from "@shared/env";
 import { assetsDataApi, buildAssetsQueryParams } from "./index";
@@ -15,7 +16,7 @@ import {
   fetchAllAssetCurrencyIdsByCategory,
   fetchAllAssetsByCategory,
 } from "./internals/accessors";
-import { getApiErrorStatus, isApiError, isNetworkError } from "./errors";
+import { classifyQueryError } from "@shared/api-services";
 import { AssetCategory } from "./types";
 import type { RawApiResponse } from "./schema";
 
@@ -335,7 +336,7 @@ describe("requests issued through the store", () => {
    * FETCH_ERROR with the status only inside a message string, so isNetworkError answered true for a
    * server error on some endpoints and false on others. These assert the shapes agree.
    */
-  type RunEndpoint = () => Promise<{ error?: unknown }>;
+  type RunEndpoint = () => Promise<{ error?: FetchBaseQueryError | SerializedError }>;
 
   const endpointCases: [string, RunEndpoint][] = [
     ["getAssetData", () => makeStore().dispatch(endpoints.getAssetData.initiate(storeArgs))],
@@ -358,7 +359,7 @@ describe("requests issued through the store", () => {
   ];
 
   describe.each(endpointCases)("%s", (_name, runEndpoint) => {
-    it("should classify an HTTP 500 as an api error carrying the numeric status", async () => {
+    it("should classify an HTTP 500 as an http error carrying the numeric status", async () => {
       const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(() =>
         Promise.resolve(
           new Response(JSON.stringify({ message: "server exploded" }), {
@@ -370,9 +371,7 @@ describe("requests issued through the store", () => {
 
       const { error } = await runEndpoint();
 
-      expect(isApiError(error)).toBe(true);
-      expect(getApiErrorStatus(error)).toBe(500);
-      expect(isNetworkError(error)).toBe(false);
+      expect(classifyQueryError(error)).toEqual({ kind: "http", status: 500 });
 
       fetchSpy.mockRestore();
     });
@@ -384,8 +383,7 @@ describe("requests issued through the store", () => {
 
       const { error } = await runEndpoint();
 
-      expect(isNetworkError(error)).toBe(true);
-      expect(isApiError(error)).toBe(false);
+      expect(classifyQueryError(error)).toMatchObject({ kind: "network" });
 
       fetchSpy.mockRestore();
     });

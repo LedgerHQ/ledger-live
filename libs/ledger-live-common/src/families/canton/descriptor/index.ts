@@ -7,5 +7,8 @@ export const descriptor: CoinDescriptor = {
       hasPresets: false,
       hasCustom: false,
     },
+    errors: {
+      userRefusedTransaction: "UserRefusedOnDevice",
+    },
   },
 };

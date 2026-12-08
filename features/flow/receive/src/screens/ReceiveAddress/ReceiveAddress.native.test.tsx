@@ -1,8 +1,9 @@
 import React, { type ComponentProps } from "react";
 import { render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
-import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
+import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
+import { track, trackPage } from "@shared/analytics";
 import {
   makeReceiveTestStore,
   testOpenExternal,
@@ -12,6 +13,8 @@ import {
 } from "../../__tests__/receiveTestStore";
 import { RECEIVE_URLS } from "../../urls";
 import { ReceiveAddress } from "./ReceiveAddress";
+
+jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 
 jest.mock("react-native", () => ({
   ...jest.requireActual("react-native"),
@@ -154,6 +157,25 @@ describe("ReceiveAddress (Native)", () => {
     expect(await screen.findByText("Copied")).toBeTruthy();
   });
 
+  it("puts Copy on the left of the actions, before Share and Verify", async () => {
+    renderScreen(jest.fn(), makeReceiveTestStore(), {
+      onCopyAddress: jest.fn(async () => true),
+      onShareAddress: jest.fn(),
+      VerifyAddressExecutor,
+    });
+
+    await screen.findByTestId("receive-address-verify-hint");
+    const tileOrder = screen
+      .getAllByTestId(/^receive-address-(share|copy|verify)$/, { includeHiddenElements: true })
+      .map(tile => tile.props.testID);
+
+    expect(tileOrder).toEqual([
+      "receive-address-copy",
+      "receive-address-share",
+      "receive-address-verify",
+    ]);
+  });
+
   it("copies from a press on the QR code, and replays its animation from the Copy button", async () => {
     const user = userEvent.setup();
     const onCopyAddress = jest.fn(async () => true);
@@ -166,6 +188,17 @@ describe("ReceiveAddress (Native)", () => {
     await user.press(screen.getByTestId("receive-address-copy"));
     expect(await screen.findByText("ripple:1")).toBeTruthy();
     expect(onCopyAddress).toHaveBeenCalledTimes(2);
+  });
+
+  it("copies from a press on the address text, and replays the QR animation", async () => {
+    const user = userEvent.setup();
+    const onCopyAddress = jest.fn(async () => true);
+    renderScreen(jest.fn(), makeReceiveTestStore(), { onCopyAddress });
+
+    await user.press(await screen.findByTestId("receive-address-text"));
+
+    expect(onCopyAddress).toHaveBeenCalledWith(testReceive.address);
+    expect(await screen.findByText("ripple:1")).toBeTruthy();
   });
 
   it("gives a soft haptic when Copy or the QR code is pressed, not on Share or Verify", async () => {
@@ -300,6 +333,67 @@ describe("ReceiveAddress (Native)", () => {
 
     await userEvent.setup().press(screen.getByText("Onboard account"));
     expect(onResolveGate).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks a token that needs activating from the gate to the address, tracking each step", async () => {
+    jest.clearAllMocks();
+    let isActivated = false;
+    const onResolveGate = jest.fn((refreshGate: () => void) => {
+      isActivated = true;
+      refreshGate();
+    });
+    const props = {
+      asset: "ethereum",
+      network: "ethereum",
+      flow: "receive",
+      source: "Account Page",
+    };
+    renderScreen(
+      jest.fn(),
+      makeReceiveTestStore({
+        assetStatus: async (_target, query) => ({
+          assetId: query!.assetId,
+          status: mockAssetStatus({ gate: isActivated ? null : { type: "activation" } }),
+        }),
+      }),
+      {
+        onResolveGate,
+        source: "Account Page",
+        getFamilyConfig: () => ({ activationMethod: "association" }),
+      },
+    );
+
+    expect(await screen.findByTestId("receive-address-gate-activation")).toBeTruthy();
+    expect(screen.getByText("Add ETH to your account first")).toBeTruthy();
+    expect(screen.queryByTestId("receive-address-summary")).toBeNull();
+    expect(trackPage).toHaveBeenCalledWith({
+      category: "Receive - Activation Required",
+      props: { ...props, page: "Receive - Activation Required" },
+    });
+    expect(trackPage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Receive - Confirmation" }),
+    );
+
+    await userEvent.setup().press(screen.getByText("Add ETH"));
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      ...props,
+      button: "activate asset",
+      page: "Receive - Activation Required",
+    });
+    expect(onResolveGate).toHaveBeenCalledTimes(1);
+
+    expect(await screen.findByTestId("receive-address-summary")).toBeTruthy();
+    expect(screen.queryByTestId("receive-address-gate-activation")).toBeNull();
+    expect(trackPage).toHaveBeenLastCalledWith({
+      category: "Receive - Confirmation",
+      props: expect.objectContaining({
+        ...props,
+        page: "Receive - Confirmation",
+        isTokenAssociationRequired: true,
+      }),
+    });
   });
 
   it("never shows an address on the sanctions list", async () => {

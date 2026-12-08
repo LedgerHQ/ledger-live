@@ -1,5 +1,6 @@
 import React from "react";
-import { Text } from "react-native";
+import BigNumber from "bignumber.js";
+import { Linking, Text } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { Account } from "@ledgerhq/types-live";
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
@@ -8,8 +9,9 @@ import {
   MAX_TRUST_LIMIT,
   getNetworkReservesForCurrency,
 } from "@ledgerhq/live-common/families/xrp/logicPublic";
+import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import { HttpResponse, delay, http, server } from "@tests/server";
-import { act, render, screen } from "@tests/test-renderer";
+import { act, render, screen, within } from "@tests/test-renderer";
 import { ScreenName } from "~/const";
 import ManageToken from "../ManageToken";
 import type { XrpManageTokenFlowParamList } from "../types";
@@ -19,6 +21,7 @@ import {
   XRP_IOU_TOKEN_ACCOUNT,
   XRP_MPT_TOKEN_ACCOUNT,
   XRP_REMOVED_TOKEN_ACCOUNT,
+  makeFrozenTokenAccount,
   overrideWithAccounts,
 } from "../../__mocks__/account.mock";
 import { xrpIouToken, xrpMptToken } from "../../__mocks__/currency.mock";
@@ -102,7 +105,30 @@ describe("XRP Manage assets", () => {
     expect(tokenName).toBeVisible();
     expect(screen.getByText("Trust Line")).toBeVisible();
     expect(screen.getByText("1,000 RLUSD")).toBeVisible();
-    expect(screen.getByText("Deactivated")).toBeVisible();
+    expect(screen.getByText("Disabled")).toBeVisible();
+  });
+
+  it("tells apart two tokens sharing a name by their issuer", async () => {
+    const otherTokenAccount = {
+      ...XRP_IOU_TOKEN_ACCOUNT,
+      id: `${XRP_IOU_TOKEN_ACCOUNT.id}-other-issuer`,
+      token: {
+        ...XRP_IOU_TOKEN_ACCOUNT.token,
+        id: `${XRP_IOU_TOKEN_ACCOUNT.token.id}-other-issuer`,
+        contractAddress: "rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe",
+      },
+    };
+
+    renderManageToken({
+      ...XRP_ACCOUNT,
+      subAccounts: [XRP_IOU_TOKEN_ACCOUNT, otherTokenAccount],
+    });
+
+    const otherCard = await screen.findByTestId(`xrp-manage-asset-${otherTokenAccount.token.id}`);
+    const card = screen.getByTestId(`xrp-manage-asset-${xrpIouToken.id}`);
+
+    expect(within(otherCard).getByText("rPT1...pAYe")).toBeVisible();
+    expect(within(card).getByText(formatAddress(xrpIouToken.contractAddress))).toBeVisible();
   });
 
   it("shows the issuer's transfer fee and the locked owner reserve", async () => {
@@ -112,7 +138,7 @@ describe("XRP Manage assets", () => {
     const transferFee = await screen.findByText("0.5%");
 
     expect(transferFee).toBeVisible();
-    expect(await screen.findByText(/0\.3 XRP/)).toBeVisible();
+    expect(await screen.findByText(/0\.300000 XRP/)).toBeVisible();
   });
 
   it("shows a skeleton until the transfer fee loads", async () => {
@@ -144,7 +170,7 @@ describe("XRP Manage assets", () => {
 
   it("shows an error instead of the last locked amount when a refetch fails", async () => {
     const { store } = renderManageToken(makeAccountWithIssuer("rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B"));
-    expect(await screen.findByText(/0\.3 XRP/)).toBeVisible();
+    expect(await screen.findByText(/0\.300000 XRP/)).toBeVisible();
 
     jest.mocked(getNetworkReservesForCurrency).mockRejectedValueOnce(new Error("timeout"));
     await act(async () => {
@@ -158,7 +184,7 @@ describe("XRP Manage assets", () => {
     const lockedAmount = await screen.findByText("Couldn't load");
 
     expect(lockedAmount).toBeVisible();
-    expect(screen.queryByText(/0\.3 XRP/)).toBeNull();
+    expect(screen.queryByText(/0\.300000 XRP/)).toBeNull();
   });
 
   it("shows an error for the transfer fee when it can't be fetched", async () => {
@@ -187,7 +213,19 @@ describe("XRP Manage assets", () => {
     const limit = await screen.findByText("Maximum");
 
     expect(limit).toBeVisible();
-    expect(screen.getByText("Activated")).toBeVisible();
+    expect(screen.getByText("Enabled")).toBeVisible();
+  });
+
+  it("opens the token issuer in the explorer", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const { user } = renderManageToken(XRP_ACCOUNT_WITH_TOKEN);
+
+    await user.press(await screen.findByTestId(`xrp-manage-asset-issuer-link-${xrpIouToken.id}`));
+
+    expect(openURL).toHaveBeenCalledTimes(1);
+    expect(openURL).toHaveBeenCalledWith(
+      `https://testnet.xrpl.org/accounts/${xrpIouToken.contractAddress}`,
+    );
   });
 
   it("shows Edit and Delete enabled on an IOU card", async () => {
@@ -197,6 +235,19 @@ describe("XRP Manage assets", () => {
 
     expect(editButton).toBeEnabled();
     expect(screen.getByTestId(DELETE_BUTTON)).toBeEnabled();
+  });
+
+  it("shows the XRP a removal unlocks on the confirmation", async () => {
+    const emptyTokenAccount = { ...XRP_IOU_TOKEN_ACCOUNT, balance: new BigNumber(0) };
+    const { user } = renderManageToken({ ...XRP_ACCOUNT, subAccounts: [emptyTokenAccount] });
+
+    await user.press(await screen.findByTestId(DELETE_BUTTON));
+
+    expect(
+      await screen.findByText(
+        "You will no longer be able to receive this asset. 0.3 XRP will be unlocked to your available balance.",
+      ),
+    ).toBeVisible();
   });
 
   it("opens Edit details for the token account on Edit", async () => {
@@ -215,12 +266,36 @@ describe("XRP Manage assets", () => {
   it("lists an MPT token with Delete only, without limit, rippling or Edit", async () => {
     renderManageToken({ ...XRP_ACCOUNT, subAccounts: [XRP_MPT_TOKEN_ACCOUNT] });
 
-    const tokenType = await screen.findByText("Multi-Purpose Token (MPT)");
+    const tokenType = await screen.findByText("Multi-Purpose Token");
 
     expect(tokenType).toBeVisible();
     expect(screen.queryByText("Rippling")).toBeNull();
     expect(screen.queryByTestId(`xrp-manage-asset-edit-${xrpMptToken.id}`)).toBeNull();
     expect(screen.getByTestId(`xrp-manage-asset-delete-${xrpMptToken.id}`)).toBeEnabled();
+  });
+
+  it("shows no frozen banner or tag when no token is frozen", async () => {
+    renderManageToken(XRP_ACCOUNT_WITH_TOKEN);
+
+    await screen.findByText("RLUSD");
+
+    expect(screen.queryByTestId("xrp-frozen-tokens-banner")).toBeNull();
+    expect(screen.queryByTestId("xrp-manage-assets-frozen-tag")).toBeNull();
+  });
+
+  it("names the frozen token in the banner, and tags its card only", async () => {
+    const frozenIou = makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT);
+    renderManageToken({ ...XRP_ACCOUNT, subAccounts: [frozenIou, XRP_MPT_TOKEN_ACCOUNT] });
+
+    const bannerTitle = await screen.findByText("RLUSD has been frozen");
+
+    expect(bannerTitle).toBeVisible();
+    expect(
+      within(screen.getByTestId(`xrp-manage-asset-${xrpIouToken.id}`)).getByText("Frozen"),
+    ).toBeVisible();
+    expect(
+      within(screen.getByTestId(`xrp-manage-asset-${xrpMptToken.id}`)).queryByText("Frozen"),
+    ).toBeNull();
   });
 
   it("leaves out a removed token and shows the empty state", async () => {

@@ -1,11 +1,9 @@
 import React from "react";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
-import {
-  HiddenSettingsProvider,
-  SettingsPortProvider,
-  type SettingsHomeSectionId,
-} from "@features/flow-settings";
+import { HiddenSettingsProvider, SettingsPortProvider } from "@features/flow-settings";
 import { SettingsScrollView } from "@features/flow-settings/native";
+import type { DebugSectionId } from "@features/flow-settings-debug";
+import { AssetManagement } from "@features/flow-settings-asset-management";
 import { General } from "@features/flow-settings-general/native";
 import { NotificationsSettings } from "@features/flow-settings-notifications";
 import { Privacy } from "@features/flow-settings-privacy";
@@ -22,11 +20,15 @@ import { useNotificationsSettingsAdapter } from "../sections/notifications";
 import { AboutSection } from "../sections/about/AboutSection";
 import { usePrivacySettingsAdapter } from "../sections/privacy";
 import { DebugSection } from "../sections/debug/DebugSection";
+import { DeveloperSection } from "../sections/developer/DeveloperSection";
 
 type SettingsSectionScreenProps = StackNavigatorProps<
   SettingsNavigatorStackParamList,
   ScreenName.SettingsSection
 >;
+
+type MobileSettingsSectionId =
+  SettingsNavigatorStackParamList[ScreenName.SettingsSection]["section"];
 
 function NotificationsSection() {
   const port = useNotificationsSettingsAdapter();
@@ -47,18 +49,32 @@ function PrivacySection() {
   );
 }
 
-function GatedDebugSection() {
+function GatedDebugSection({ debugSection }: Readonly<{ debugSection?: DebugSectionId }>) {
   const isDebugVisible = useIsDebugVisible();
-  return isDebugVisible ? <DebugSection /> : null;
+  return isDebugVisible ? <DebugSection debugSection={debugSection} /> : null;
 }
 
-function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId | "debug" }>) {
+function GatedDeveloperSection() {
+  const isDeveloperVisible = useIsDebugVisible();
+  return isDeveloperVisible ? <DeveloperSection /> : null;
+}
+
+function SectionContent({
+  section,
+  debugSection,
+}: Readonly<{ section: MobileSettingsSectionId; debugSection?: DebugSectionId }>) {
   switch (section) {
     case "general":
       return (
         <MobileSettingsPortProvider>
           <General testID="settings-general" />
           <LedgerSyncActivationDrawer />
+        </MobileSettingsPortProvider>
+      );
+    case "assetManagement":
+      return (
+        <MobileSettingsPortProvider>
+          <AssetManagement testID="settings-asset-management" />
         </MobileSettingsPortProvider>
       );
     case "security":
@@ -73,25 +89,34 @@ function SectionContent({ section }: Readonly<{ section: SettingsHomeSectionId |
       return <AboutSection />;
     case "privacy":
       return <PrivacySection />;
+    case "developer":
+      return <GatedDeveloperSection />;
     case "debug":
-      return <GatedDebugSection />;
+      return <GatedDebugSection debugSection={debugSection} />;
     default:
       return null;
   }
 }
 
 /** Shows the content of each section that has landed; the others stay empty. */
-export function SettingsSectionScreen({ route }: SettingsSectionScreenProps) {
-  const { section } = route.params;
+export function SettingsSectionContent({
+  section,
+  debugSection,
+}: Readonly<{ section: MobileSettingsSectionId; debugSection?: DebugSectionId }>) {
   const rowsToHide = useSectionRowsToHide();
 
   return (
     <HiddenSettingsProvider rowsToHide={rowsToHide}>
       <SettingsScrollView testID={`settings-section-${section}`}>
         <Box lx={{ paddingHorizontal: "s8" }}>
-          <SectionContent section={section} />
+          <SectionContent section={section} debugSection={debugSection} />
         </Box>
       </SettingsScrollView>
     </HiddenSettingsProvider>
   );
+}
+
+export function SettingsSectionScreen({ route }: SettingsSectionScreenProps) {
+  const { section, debugSection } = route.params;
+  return <SettingsSectionContent section={section} debugSection={debugSection} />;
 }

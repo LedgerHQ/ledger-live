@@ -76,7 +76,7 @@ const PurchaseDevice = () => {
   );
 
   return (
-    <SafeAreaView isFlex>
+    <SafeAreaView isFlex testID="purchase-device-screen">
       <WebViewScreen
         screenName={t("purchaseDevice.pageTitle")}
         uri={urlWithParam}

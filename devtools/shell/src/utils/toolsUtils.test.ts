@@ -1,5 +1,5 @@
 import { Category, ToolKind } from "@devtools/registry";
-import { filterToolsByQuery, findCategoryForToolId } from "../utils/toolsUtils";
+import { filterToolsByQuery } from "../utils/toolsUtils";
 import { makeTool } from "jest/fixtures";
 
 const categories = [
@@ -48,12 +48,6 @@ describe("filterToolsByQuery", () => {
     expect(result[0].tools.map(t => t.id)).toEqual(["feature-flags"]);
   });
 
-  it("filters tools by owner (case-insensitive)", () => {
-    const result = filterToolsByQuery(categories, "wallet-api");
-    expect(result).toHaveLength(1);
-    expect(result[0].tools.map(t => t.id)).toEqual(["network-inspector"]);
-  });
-
   it("matches a hyphenated label with spaced words", () => {
     const result = filterToolsByQuery(categories, "feature flags");
     expect(result[0].tools.map(t => t.id)).toEqual(["feature-flags"]);
@@ -84,20 +78,5 @@ describe("filterToolsByQuery", () => {
     const result = filterToolsByQuery(categories, "inspector");
     expect(result).toHaveLength(1);
     expect(result[0].category).toBe(Category.CONNECTIVITY);
-  });
-});
-
-describe("findCategoryForToolId", () => {
-  it("returns null when toolId is undefined", () => {
-    expect(findCategoryForToolId(categories, undefined)).toBeNull();
-  });
-
-  it("returns the correct category for a known tool id", () => {
-    expect(findCategoryForToolId(categories, "network-inspector")).toBe(Category.CONNECTIVITY);
-    expect(findCategoryForToolId(categories, "feature-flags")).toBe(Category.CONFIGURATION);
-  });
-
-  it("returns null for an unknown tool id", () => {
-    expect(findCategoryForToolId(categories, "does-not-exist")).toBeNull();
   });
 });

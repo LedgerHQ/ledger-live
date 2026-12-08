@@ -134,6 +134,7 @@ const mockManifest = {
   visibility: "complete" as Visibility,
   content: { shortDescription: { en: "test" }, description: { en: "test" } },
   dapp: {
+    provider: "evm" as const,
     nanoApp: "Ethereum",
     dependencies: [],
     networks: [{ currency: "ethereum", chainID: 1 }],

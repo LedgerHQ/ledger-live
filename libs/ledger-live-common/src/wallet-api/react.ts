@@ -22,20 +22,17 @@ import {
   currencyToWalletAPICurrency,
   getAccountIdFromWalletAccountId,
   setWalletApiIdForAccountId,
-  resolveWalletApiSpendableBalance,
   resolveWalletApiMaxSpendable,
 } from "./converters";
 import { selectMaxSpendableRows } from "@ledgerhq/ledger-wallet-framework/account/balances";
 import { toMaxSpendableFilters } from "./maxSpendableFilters";
 import { AccountPublicKeyUnavailable, SignPsbtAppNotAllowed } from "../errors";
-import { isBitcoinSignPsbtOptionsAllowed, isWalletAPISupportedCurrency } from "./helpers";
 import {
-  WalletAPICurrency,
-  AppManifest,
-  WalletAPIAccount,
-  WalletAPICustomHandlers,
-  DiscoverDB,
-} from "./types";
+  isAppVersionInRange,
+  isBitcoinSignPsbtOptionsAllowed,
+  isWalletAPISupportedCurrency,
+} from "./helpers";
+import { WalletAPICurrency, AppManifest, WalletAPICustomHandlers, DiscoverDB } from "./types";
 import { getMainAccount, getParentAccount } from "../account";
 import { listSupportedCurrencies } from "../currencies";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
@@ -142,6 +139,8 @@ export interface UiHook {
     transaction: string;
     broadcast?: boolean;
     options: Parameters<WalletHandlers["transaction.sign"]>[0]["options"];
+    /** Lets the Live App cancel the request through `custom.signature.cancel`. */
+    requestGroupId?: string;
     onSuccess: (signedOperation: SignedOperation) => void;
     onError: (error: Error) => void;
   }) => void;
@@ -267,6 +266,26 @@ export function useConfig({
     }),
     [appId, mevProtected, tracking, userId, wallet],
   );
+}
+
+type DeviceRequestParams = Parameters<WalletHandlers["device.select"]>[0];
+
+function getDeviceMismatchError(
+  modelId: NonNullable<AppResult["device"]>["modelId"],
+  appAndVersion: AppResult["appAndVersion"],
+  { appVersionRange, devices }: Pick<DeviceRequestParams, "appVersionRange" | "devices">,
+): Error | undefined {
+  if (devices && !devices.includes(modelId)) {
+    return new Error("Device not in the devices list");
+  }
+  if (
+    appVersionRange &&
+    appAndVersion &&
+    !isAppVersionInRange(appAndVersion.version, appVersionRange)
+  ) {
+    return new Error("App version doesn't satisfy the range");
+  }
+  return undefined;
 }
 
 function useDeviceTransport({ manifest, tracking }) {
@@ -601,7 +620,7 @@ export function useWalletAPIServer({
   }, [accountNames, manifest, server, tracking, dispatch, deactivatedCurrencyIds]);
 
   useEffect(() => {
-    server.setHandler("account.list", async ({ currencyIds }) => {
+    server.setHandler("account.list", ({ currencyIds }) => {
       // 1. Parse manifest currency patterns to determine what to include
       const manifestCurrencyIds = manifest.currencies === "*" ? ["**"] : manifest.currencies;
 
@@ -662,19 +681,9 @@ export function useWalletAPIServer({
         );
       });
 
-      const wapiAccounts = await Promise.all(
-        filteredAccounts.map(async (account): Promise<WalletAPIAccount> => {
-          const parentAccount = getParentAccount(account, accounts);
-          const spendableBalance = await resolveWalletApiSpendableBalance(account, parentAccount);
-
-          return {
-            ...accountToWalletAPIAccount(accountNames, account, parentAccount),
-            spendableBalance,
-          };
-        }),
+      return filteredAccounts.map(account =>
+        accountToWalletAPIAccount(accountNames, account, getParentAccount(account, accounts)),
       );
-
-      return wapiAccounts;
     });
   }, [accountNames, manifest, server, accounts]);
 
@@ -694,20 +703,12 @@ export function useWalletAPIServer({
               areCurrenciesFiltered,
               useCase,
               uiUseCase,
-              onSuccess: async (account: AccountLike, parentAccount: Account | undefined) => {
+              onSuccess: (account: AccountLike, parentAccount: Account | undefined) => {
                 if (done) return;
                 done = true;
                 try {
-                  const spendableBalance = await resolveWalletApiSpendableBalance(
-                    account,
-                    parentAccount,
-                  );
-
                   tracking.requestAccountSuccess(manifest);
-                  resolve({
-                    ...accountToWalletAPIAccount(accountNames, account, parentAccount),
-                    spendableBalance,
-                  });
+                  resolve(accountToWalletAPIAccount(accountNames, account, parentAccount));
                 } catch (error) {
                   tracking.requestAccountFail(manifest);
                   reject(error);
@@ -828,7 +829,7 @@ export function useWalletAPIServer({
   useEffect(() => {
     if (!uiTxSignRaw) return;
 
-    server.setHandler("bitcoin.signPsbt", async ({ accountId, psbt, broadcast, options }) => {
+    server.setHandler("bitcoin.signPsbt", async ({ accountId, psbt, broadcast, options, meta }) => {
       const signedOperation = await signRawTransactionLogic(
         { manifest, accounts, tracking },
         accountId,
@@ -852,6 +853,7 @@ export function useWalletAPIServer({
               transaction: tx,
               broadcast,
               options,
+              requestGroupId: getSignatureRequestGroupId(meta),
               onSuccess: signedOperation => {
                 if (done) return;
                 done = true;
@@ -986,7 +988,7 @@ export function useWalletAPIServer({
 
     server.setHandler(
       "transaction.signRaw",
-      async ({ accountId, transaction, broadcast, options }) => {
+      async ({ accountId, transaction, broadcast, options, meta }) => {
         let family: string | undefined;
         const signedOperation = await signRawTransactionLogic(
           { manifest, accounts, tracking },
@@ -1002,6 +1004,7 @@ export function useWalletAPIServer({
                 transaction: tx,
                 broadcast,
                 options,
+                requestGroupId: getSignatureRequestGroupId(meta),
                 onSuccess: signedOperation => {
                   if (done) return;
                   done = true;
@@ -1236,6 +1239,9 @@ export function useWalletAPIServer({
           if (device.ref.current) {
             return reject(new Error("Device already opened"));
           }
+          if (appVersionRange && !semver.validRange(appVersionRange)) {
+            return reject(new Error("Invalid appVersionRange"));
+          }
 
           tracking.deviceTransportRequested(manifest);
 
@@ -1245,24 +1251,21 @@ export function useWalletAPIServer({
             onSuccess: ({ device: deviceParam, appAndVersion }) => {
               if (done) return;
               done = true;
-              tracking.deviceTransportSuccess(manifest);
-
               if (!deviceParam) {
+                tracking.deviceTransportFail(manifest);
                 reject(new Error("No device"));
                 return;
               }
-              if (devices && !devices.includes(deviceParam.modelId)) {
-                reject(new Error("Device not in the devices list"));
+              const mismatch = getDeviceMismatchError(deviceParam.modelId, appAndVersion, {
+                appVersionRange,
+                devices,
+              });
+              if (mismatch) {
+                tracking.deviceTransportFail(manifest);
+                reject(mismatch);
                 return;
               }
-              if (
-                appVersionRange &&
-                appAndVersion &&
-                semver.satisfies(appAndVersion.version, appVersionRange)
-              ) {
-                reject(new Error("App version doesn't satisfies the range"));
-                return;
-              }
+              tracking.deviceTransportSuccess(manifest);
               // TODO handle appFirmwareRange & seeded params
               device.subscribe(deviceParam.deviceId);
               resolve("1");
@@ -1288,6 +1291,9 @@ export function useWalletAPIServer({
           if (device.ref.current) {
             return reject(new Error("Device already opened"));
           }
+          if (appVersionRange && !semver.validRange(appVersionRange)) {
+            return reject(new Error("Invalid appVersionRange"));
+          }
 
           tracking.deviceSelectRequested(manifest);
 
@@ -1297,24 +1303,21 @@ export function useWalletAPIServer({
             onSuccess: ({ device: deviceParam, appAndVersion }) => {
               if (done) return;
               done = true;
-              tracking.deviceSelectSuccess(manifest);
-
               if (!deviceParam) {
+                tracking.deviceSelectFail(manifest);
                 reject(new Error("No device"));
                 return;
               }
-              if (devices && !devices.includes(deviceParam.modelId)) {
-                reject(new Error("Device not in the devices list"));
+              const mismatch = getDeviceMismatchError(deviceParam.modelId, appAndVersion, {
+                appVersionRange,
+                devices,
+              });
+              if (mismatch) {
+                tracking.deviceSelectFail(manifest);
+                reject(mismatch);
                 return;
               }
-              if (
-                appVersionRange &&
-                appAndVersion &&
-                semver.satisfies(appAndVersion.version, appVersionRange)
-              ) {
-                reject(new Error("App version doesn't satisfies the range"));
-                return;
-              }
+              tracking.deviceSelectSuccess(manifest);
               resolve(deviceParam.deviceId);
             },
             onCancel: () => {

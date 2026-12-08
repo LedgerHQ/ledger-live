@@ -72,7 +72,8 @@ describe("useChartSectionViewModel", () => {
         }),
       {
         initialState: {
-          settings: { ...chartSectionInitialState.settings, discreetMode: true },
+          settings: { ...chartSectionInitialState.settings },
+          settingsSecurity: { hideBalance: true },
         },
       },
     );

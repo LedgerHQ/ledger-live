@@ -225,7 +225,7 @@ export function buildTransactionAbandonedEvent(
 }
 
 export type BuildTransactionFailureParams = {
-  stage: TransactionStage;
+  stage: TransactionStage.Sign | TransactionStage.Broadcast;
   error: unknown;
   /** Only available when signing succeeded (broadcast-stage failures). */
   signedOperation?: SignedOperation;

@@ -2,8 +2,10 @@ import React, { type ComponentProps } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
-import { mockAccountStatus } from "@domain/entity-account-status/schema.mock";
+import { setOperationSink } from "@shared/observability-operations";
+import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
+import { track, trackPage } from "@shared/analytics";
 import {
   makeReceiveTestStore,
   testOpenExternal,
@@ -14,6 +16,8 @@ import {
 import type { UseVerifyAddressExecutorViewModelParams } from "../../hooks/useVerifyAddressExecutorViewModel";
 import { RECEIVE_URLS } from "../../urls";
 import { ReceiveAddress } from "./ReceiveAddress";
+
+jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 
 const renderScreen = (
   onClose = jest.fn(),
@@ -40,11 +44,57 @@ const VerifyAddressExecutor = ({ selection, onExit }: UseVerifyAddressExecutorVi
 describe("ReceiveAddress (Web)", () => {
   it("opens as a dialog that closes from its header", async () => {
     const onClose = jest.fn();
-    renderScreen(onClose);
+    renderScreen(onClose, makeReceiveTestStore(), { source: "Account Page" });
 
     expect(screen.getByTestId("receive-address")).toBeVisible();
     await userEvent.setup().click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      button: "close",
+      page: "Receive - Confirmation",
+      flow: "receive",
+      asset: "ethereum",
+      network: "ethereum",
+      source: "Account Page",
+    });
+  });
+
+  it("sends the confirmation page once the address is shown, with its entry point", async () => {
+    renderScreen(jest.fn(), makeReceiveTestStore(), { source: "Account Page" });
+
+    await screen.findByTestId("receive-address-summary");
+    expect(trackPage).toHaveBeenCalledWith({
+      category: "Receive - Confirmation",
+      props: expect.objectContaining({ asset: "ethereum", source: "Account Page" }),
+    });
+  });
+
+  it("abandons the operation and starts a new one when the asset changes on the open dialog", async () => {
+    const sink = { isRecording: () => true, start: jest.fn(), succeed: jest.fn(), fail: jest.fn() };
+    setOperationSink(sink);
+    const props = { accountUUID: testAccountUUID, onClose: jest.fn() };
+    const { rerender } = render(
+      <ReceiveAddress {...props} assetId={CryptoOrTokenCurrencyIdSchema.parse("ethereum")} />,
+      { wrapper: receiveTestWrapper() },
+    );
+
+    rerender(
+      <ReceiveAddress {...props} assetId={CryptoOrTokenCurrencyIdSchema.parse("bitcoin")} />,
+    );
+
+    expect(sink.fail).toHaveBeenCalledWith(
+      "receive_address",
+      undefined,
+      "ABANDONED",
+      expect.objectContaining({ currency_id: "ethereum", trigger: "unmount" }),
+    );
+    expect(sink.start).toHaveBeenLastCalledWith(
+      "receive_address",
+      undefined,
+      expect.objectContaining({ currency_id: "bitcoin", attempt: 1 }),
+    );
+    await screen.findByTestId("receive-address-summary");
+    setOperationSink(null);
   });
 
   it("names the asset and its network in the header", () => {
@@ -116,6 +166,18 @@ describe("ReceiveAddress (Web)", () => {
     await userEvent.setup().click(await screen.findByTestId("receive-address-qr-code"));
 
     expect(onCopyAddress).toHaveBeenCalledWith(testReceive.address);
+  });
+
+  it("should copy the address from a click on the address text, with a pointer cursor", async () => {
+    const onCopyAddress = jest.fn(async () => true);
+    renderScreen(jest.fn(), makeReceiveTestStore(), { onCopyAddress });
+
+    const text = await screen.findByTestId("receive-address-text");
+    expect(text).toHaveClass("cursor-pointer", "active:opacity-70");
+    await userEvent.setup().click(text);
+
+    expect(onCopyAddress).toHaveBeenCalledWith(testReceive.address);
+    expect(screen.getByTestId("receive-address-copy")).toHaveTextContent("Copied");
   });
 
   it("should point at Verify until the hint is dismissed, then verify on the device", async () => {
@@ -287,6 +349,68 @@ describe("ReceiveAddress (Web)", () => {
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Onboard account" }));
     expect(onResolveGate).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks a token that needs activating from the gate to the address, tracking each step", async () => {
+    jest.clearAllMocks();
+    let isActivated = false;
+    const onResolveGate = jest.fn((refreshGate: () => void) => {
+      isActivated = true;
+      refreshGate();
+    });
+    const props = {
+      asset: "ethereum",
+      network: "ethereum",
+      flow: "receive",
+      source: "Account Page",
+    };
+    renderScreen(
+      jest.fn(),
+      makeReceiveTestStore({
+        assetStatus: async (_target, query) => ({
+          assetId: query!.assetId,
+          status: mockAssetStatus({ gate: isActivated ? null : { type: "activation" } }),
+        }),
+      }),
+      {
+        onResolveGate,
+        source: "Account Page",
+        getFamilyConfig: () => ({ activationMethod: "association" }),
+      },
+    );
+
+    expect(await screen.findByTestId("receive-address-gate-activation")).toHaveTextContent(
+      "Add ETH to your account first",
+    );
+    expect(screen.queryByTestId("receive-address-summary")).toBeNull();
+    expect(trackPage).toHaveBeenCalledWith({
+      category: "Receive - Activation Required",
+      props: { ...props, page: "Receive - Activation Required" },
+    });
+    expect(trackPage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Receive - Confirmation" }),
+    );
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add ETH" }));
+
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith("button_clicked", {
+      ...props,
+      button: "activate asset",
+      page: "Receive - Activation Required",
+    });
+    expect(onResolveGate).toHaveBeenCalledTimes(1);
+
+    expect(await screen.findByTestId("receive-address-summary")).toBeVisible();
+    expect(screen.queryByTestId("receive-address-gate-activation")).toBeNull();
+    expect(trackPage).toHaveBeenLastCalledWith({
+      category: "Receive - Confirmation",
+      props: expect.objectContaining({
+        ...props,
+        page: "Receive - Confirmation",
+        isTokenAssociationRequired: true,
+      }),
+    });
   });
 
   it("never shows an address on the sanctions list", async () => {

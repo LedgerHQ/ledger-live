@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-settings",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "New Settings of Ledger Wallet mobile and desktop (Settings 4.0)",
   "main": "src/index.ts",
@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@features/platform-feature-flags": "workspace:*",
+    "@shared/analytics": "workspace:*",
     "@shared/analytics-react": "workspace:*",
     "@shared/i18n": "workspace:*",
     "@shared/ui-info-state": "workspace:*",

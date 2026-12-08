@@ -21,10 +21,10 @@ describe("xrp AccountSubHeader", () => {
       />,
     );
 
-    expect(screen.getByText("Your RLUSD has been frozen")).toBeVisible();
+    expect(screen.getByText("RLUSD has been frozen")).toBeVisible();
     expect(
       screen.getByText(
-        "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
+        "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted.",
       ),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Learn more" })).toBeVisible();
@@ -47,6 +47,16 @@ describe("xrp AccountSubHeader", () => {
     render(<AccountSubHeader account={XRP_IOU_TOKEN_ACCOUNT} parentAccount={XRP_ACCOUNT} />);
 
     expect(screen.queryByTestId("xrp-frozen-tokens-banner")).not.toBeInTheDocument();
+  });
+
+  it("shows the frozen banner on the XRP account page when one of its tokens is frozen", () => {
+    const account = {
+      ...XRP_ACCOUNT,
+      subAccounts: [XRP_IOU_TOKEN_ACCOUNT, makeXrpTokenAccount({ isLocked: true })],
+    };
+    render(<AccountSubHeader account={account} parentAccount={null} />);
+
+    expect(screen.getByTestId("xrp-frozen-tokens-banner")).toBeVisible();
   });
 
   it("shows nothing on the XRP account page", () => {

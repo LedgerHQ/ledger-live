@@ -1,17 +1,21 @@
 import { test } from "tests/fixtures/common";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
-import { DEVICE_TAGS } from "tests/utils/tagsUtils";
+import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
+import { buildTags } from "tests/utils/tagsUtils";
 
 test.describe("Operations history", () => {
   test.use({
     teamOwner: Team.WALLET_XP,
-    userdata: "1AccountBTC1AccountETH",
+    cliCommands: [liveDataCommand(Account.ETH_1)],
+    speculosApp: Account.ETH_1.currency.speculosApp,
+    speculosForSetupOnly: true,
   });
 
   test(
     "Operations list entry points, layout, details drawer and CSV export",
     {
-      tag: [...DEVICE_TAGS],
+      tag: buildTags({ currencyId: Account.ETH_1.currency.id }),
       annotation: {
         type: "TMS",
         description: "B2CQA-5256, B2CQA-5266, B2CQA-5274, B2CQA-5276, B2CQA-5282, B2CQA-5331",

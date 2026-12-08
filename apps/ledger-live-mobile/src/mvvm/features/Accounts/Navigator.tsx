@@ -8,8 +8,6 @@ import { NavigatorName, ScreenName } from "~/const";
 import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
 import type { NetworkBasedAddAccountNavigator } from "LLM/features/Accounts/screens/AddAccount/types";
 import ScanDeviceAccounts from "LLM/features/Accounts/screens/ScanDeviceAccounts";
-import { AccountsListNavigator } from "./screens/AccountsList/types";
-import AccountsList from "LLM/features/Accounts/screens/AccountsList";
 import { NavigationHeaderBackButton } from "~/components/NavigationHeaderBackButton";
 import AddAccountsSuccess from "./screens/AddAccountSuccess";
 import AddAccountsWarning from "./screens/AddAccountWarning";
@@ -26,7 +24,6 @@ import {
 import useAnalytics from "LLM/hooks/useAnalytics";
 import { AddAccountsNavigatorParamList } from "~/components/RootNavigator/types/AddAccountsNavigator";
 import { AnalyticContexts } from "LLM/hooks/useAnalytics/enums";
-import AccountsListHeaderRight from "LLM/features/LedgerSyncEntryPoint/components/AccountsListHeaderRight";
 import TransparentHeaderNavigationOptions from "~/navigation/TransparentHeaderNavigationOptions";
 import { failOperation } from "@shared/observability-operations";
 import { ADD_ACCOUNT_OPERATION } from "./constants";
@@ -105,17 +102,6 @@ export default function Navigator() {
           headerLeft: () => <NavigationHeaderBackButton onPress={onBackScanDeviceAccounts} />,
         }}
       />
-      {/* Select Accounts */}
-
-      <Stack.Screen
-        name={ScreenName.AccountsList}
-        component={AccountsList}
-        options={{
-          headerTitle: "",
-          headerLeft: () => <NavigationHeaderBackButton onPress={onPressBack} />,
-          headerRight: () => <AccountsListHeaderRight />,
-        }}
-      />
       <Stack.Screen
         name={ScreenName.CantonOnboardAccount}
         component={CantonOnboardNavigator}
@@ -164,4 +150,4 @@ export default function Navigator() {
   );
 }
 
-const Stack = createNativeStackNavigator<NetworkBasedAddAccountNavigator & AccountsListNavigator>();
+const Stack = createNativeStackNavigator<NetworkBasedAddAccountNavigator>();

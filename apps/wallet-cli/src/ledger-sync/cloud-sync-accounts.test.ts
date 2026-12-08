@@ -582,7 +582,7 @@ describe("pullSyncedAccounts", () => {
     ]);
     expect(staging.created).toEqual([
       expect.objectContaining({
-        apiBaseUrl: "https://cloud-sync-backend.api.aws.stg.ldg-tech.com",
+        apiBaseUrl: "https://cloud-sync-backend.api.ledger-test.com",
       }),
     ]);
   });

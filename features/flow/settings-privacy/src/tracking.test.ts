@@ -15,102 +15,62 @@ const values = (overrides: Partial<PrivacySettingsValues> = {}): PrivacySettings
 describe("trackPrivacyToggle", () => {
   beforeEach(() => jest.mocked(track).mockClear());
 
-  it("sends the desktop analytics toggle events as mandatory", () => {
-    trackPrivacyToggle("appPerformance", true, "desktop");
-    trackPrivacyToggle("personalizedExperience", false, "desktop");
+  it("sends the tracking plan toggles, as mandatory", () => {
+    trackPrivacyToggle("bugReports", true);
+    trackPrivacyToggle("appPerformance", false);
+    trackPrivacyToggle("personalizedExperience", true);
 
     expect(jest.mocked(track).mock.calls).toEqual([
       [
         "toggle_clicked",
-        { toggle: "Analytics", enabled: true, page: "settings general" },
+        { toggle: "bug reports", enabled: true, page: "Page Settings Privacy" },
         { mandatory: true },
       ],
       [
         "toggle_clicked",
-        { toggle: "personalised recommendations", enabled: false, page: "settings general" },
+        { toggle: "app performance", enabled: false, page: "Page Settings Privacy" },
+        { mandatory: true },
+      ],
+      [
+        "toggle_clicked",
+        { toggle: "personalised recommendations", enabled: true, page: "Page Settings Privacy" },
         { mandatory: true },
       ],
     ]);
   });
 
-  it("sends the mobile analytics toggle events as mandatory", () => {
-    trackPrivacyToggle("appPerformance", false, "mobile");
-    trackPrivacyToggle("personalizedExperience", true, "mobile");
-
-    expect(jest.mocked(track).mock.calls).toEqual([
-      [
-        "toggle_clicked",
-        { toggle: "Analytics", enabled: false, page: "Page Settings General" },
-        { mandatory: true },
-      ],
-      [
-        "toggle_clicked",
-        { toggle: "Recommendations", enabled: true, page: "Page Settings General" },
-        { mandatory: true },
-      ],
-    ]);
-  });
-
-  it.each(["desktop", "mobile"] as const)(
-    "sends nothing for Bug reports and the shared Analytics toggle on %s",
-    platform => {
-      trackPrivacyToggle("bugReports", true, platform);
-      trackPrivacyToggle("analytics", true, platform);
-
-      expect(track).not.toHaveBeenCalled();
-    },
-  );
-});
-
-describe("trackPrivacyPolicyOpen", () => {
-  beforeEach(() => jest.mocked(track).mockClear());
-
-  it("sends the legacy row event on mobile", () => {
-    trackPrivacyPolicyOpen("mobile");
-
-    expect(jest.mocked(track).mock.calls).toEqual([["PrivacyPolicyRow"]]);
-  });
-
-  it("sends nothing on desktop, where the linking provider tracks the link", () => {
-    trackPrivacyPolicyOpen("desktop");
+  it("sends nothing for the shared Analytics toggle, which the tracking plan does not name", () => {
+    trackPrivacyToggle("analytics", true);
 
     expect(track).not.toHaveBeenCalled();
   });
 });
 
-describe("getPrivacyStateEvents", () => {
-  it("names the bug reports state on desktop when consents are separate", () => {
-    expect(getPrivacyStateEvents(values({ bugReports: false }), "desktop")).toEqual([
-      { id: "bugReports", event: "ReportBugsDisabled" },
+describe("trackPrivacyPolicyOpen", () => {
+  beforeEach(() => jest.mocked(track).mockClear());
+
+  it("sends the tracking plan button", () => {
+    trackPrivacyPolicyOpen();
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", { button: "privacy policy", page: "Page Settings Privacy" }],
     ]);
   });
+});
 
-  it("adds the mandatory Analytics state on desktop when one toggle holds both consents", () => {
-    expect(getPrivacyStateEvents(values({ separateAnalyticsConsents: false }), "desktop")).toEqual([
-      { id: "bugReports", event: "ReportBugsEnabled" },
+describe("getPrivacyStateEvents", () => {
+  it("names no state when the consents are separate", () => {
+    expect(getPrivacyStateEvents(values({ bugReports: false }))).toEqual([]);
+  });
+
+  it("names the mandatory Analytics state when one toggle holds both consents", () => {
+    expect(getPrivacyStateEvents(values({ separateAnalyticsConsents: false }))).toEqual([
       { id: "analytics", event: "AnalyticsEnabled", mandatory: true },
     ]);
     expect(
       getPrivacyStateEvents(
         values({ separateAnalyticsConsents: false, personalizedRecommendations: false }),
-        "desktop",
       ),
-    ).toContainEqual({ id: "analytics", event: "AnalyticsDisabled", mandatory: true });
-  });
-
-  it("names the bug reports and personalized recommendations states on mobile", () => {
-    expect(getPrivacyStateEvents(values(), "mobile")).toEqual([
-      { id: "bugReports", event: "EnableReportBug" },
-      { id: "personalizedExperience", event: "EnablePersonalizedRecommendations" },
-    ]);
-    expect(
-      getPrivacyStateEvents(
-        values({ bugReports: false, personalizedRecommendations: false }),
-        "mobile",
-      ),
-    ).toEqual([
-      { id: "bugReports", event: "DisableReportBug" },
-      { id: "personalizedExperience", event: "DisablePersonalizedRecommendations" },
-    ]);
+    ).toEqual([{ id: "analytics", event: "AnalyticsDisabled", mandatory: true }]);
   });
 });

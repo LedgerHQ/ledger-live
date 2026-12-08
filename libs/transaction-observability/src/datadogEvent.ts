@@ -1,9 +1,15 @@
 import { sanitizeErrorMessage } from "./errorMessage";
-import { TransactionStage, type LogEvent } from "./logEvent";
+import { TransactionStage, type LogEvent, type SettlementOutcome } from "./logEvent";
 
 export type DatadogBroadcastLog = {
   message: "tx_broadcast";
   status: "success" | "failure";
+  attributes: Record<string, unknown>;
+};
+
+export type DatadogSettlementLog = {
+  message: "tx_settlement";
+  status: SettlementOutcome;
   attributes: Record<string, unknown>;
 };
 
@@ -29,8 +35,8 @@ export function toDatadogBroadcastLog(event: LogEvent): DatadogBroadcastLog | nu
     family: event.family,
     currency_id: event.currencyId,
     token_id: event.tokenId,
-    pathway: event.pathway,
-    source_type: event.source?.type,
+    pathway: event.pathway.toLowerCase(),
+    source_type: event.source?.type.toLowerCase(),
     manifest_id: event.manifestId,
     is_testnet: event.isTestnet,
     is_send_max: event.isSendMax,
@@ -51,4 +57,33 @@ export function toDatadogBroadcastLog(event: LogEvent): DatadogBroadcastLog | nu
       error_category: event.errorCategory,
     },
   };
+}
+
+/**
+ * Maps a settlement {@link LogEvent} to a Datadog log, or `null` for any other stage.
+ *
+ * Everything sent is in an allow-list of attributes: no hash, account id or address.
+ */
+export function toDatadogSettlementLog(event: LogEvent): DatadogSettlementLog | null {
+  if (event.stage !== TransactionStage.Settlement) return null;
+
+  const timeToSettleMs = event.timeToSettleMs;
+  const hasValidTimeToSettle =
+    typeof timeToSettleMs === "number" && Number.isFinite(timeToSettleMs) && timeToSettleMs >= 0;
+
+  const attributes: Record<string, unknown> = {
+    outcome: event.status,
+    family: event.family,
+    currency_id: event.currencyId,
+    token_id: event.tokenId,
+    operation_type: event.operationType.toLowerCase(),
+    pathway: event.pathway.toLowerCase(),
+    source_type: event.source?.type.toLowerCase(),
+    manifest_id: event.manifestId,
+    is_testnet: event.isTestnet,
+    app_version: event.appVersion,
+    ...(hasValidTimeToSettle ? { time_to_settle_ms: timeToSettleMs } : {}),
+  };
+
+  return { message: "tx_settlement", status: event.status, attributes };
 }

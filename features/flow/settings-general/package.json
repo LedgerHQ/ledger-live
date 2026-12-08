@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-settings-general",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "General section of the new Settings of Ledger Wallet mobile and desktop (Settings 4.0)",
   "main": "src/index.ts",
@@ -29,6 +29,7 @@
     "@ledgerhq/lumen-ui-react": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
+    "@shared/analytics": "workspace:*",
     "@support/jest": "workspace:*",
     "@support/lint": "workspace:*",
     "@swc/core": "catalog:",
@@ -53,6 +54,7 @@
   },
   "dependencies": {
     "@features/flow-settings": "workspace:*",
+    "@shared/analytics-react": "workspace:*",
     "@shared/i18n": "workspace:*",
     "@shared/ui-queued-bottom-sheet": "workspace:*"
   },

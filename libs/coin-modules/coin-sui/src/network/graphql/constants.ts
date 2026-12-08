@@ -35,8 +35,11 @@ export const EVENTS_PAGE_SIZE = 50;
  */
 export const RATE_BATCH_CHUNK_SIZE = 15;
 
-/** Concurrent in-flight rate-chunk requests; bounded to avoid bursty fan-out under heavy validator sets. */
-export const RATE_CHUNK_CONCURRENCY = 4;
+// Aliases of `CHECKPOINT_DIGESTS_50`.
+export const CHECKPOINT_DIGEST_BATCH_SIZE = 50;
+
+// Request body cap of the Ledger GraphQL endpoint.
+export const MAX_REQUEST_BODY_BYTES = 5000;
 
 /**
  * Hard cap on `paginateWithCursorRecovery` page walks — at `STAKES_PAGE_SIZE=50`, 100 pages

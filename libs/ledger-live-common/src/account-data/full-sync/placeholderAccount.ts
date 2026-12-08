@@ -7,7 +7,7 @@ import {
   emptyHistoryCache,
   encodeAccountId,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
-import { fromDescriptorPath } from "@domain/entity-derivation";
+import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import {
   UnsupportedAddressFromKeyError,
   addressFromKey,
@@ -22,8 +22,16 @@ export async function placeholderAccount(
   descriptor: AccountDescriptor,
   context?: AccountContext,
 ): Promise<Account> {
-  const { currencyId, derivationMode, index, xpub, freshAddress, publicKey, customData } =
-    toLegacyAccount(descriptor, context);
+  const {
+    currencyId,
+    derivationMode,
+    index,
+    xpub,
+    freshAddress,
+    publicKey,
+    customData,
+    seedIdentifier,
+  } = toLegacyAccount(descriptor, context);
   const currency = getCryptoCurrencyById(currencyId);
   // A public-key family's sync reads its key from the account id (TON, ICP, Aptos, Stacks).
   const xpubOrAddress = xpub ?? publicKey ?? freshAddress ?? "";
@@ -56,7 +64,7 @@ export async function placeholderAccount(
       derivationMode,
       customData,
     }),
-    seedIdentifier: hints?.seedIdentifier ?? xpubOrAddress,
+    seedIdentifier: seedIdentifier ?? hints?.seedIdentifier ?? xpubOrAddress,
     derivationMode,
     index,
     xpub: resolvedXpub,

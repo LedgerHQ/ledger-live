@@ -30,10 +30,17 @@ import { lldRTKApiReducers, LLDRTKApiState } from "./rtkQueryApi";
 import { accountAliasSlice, type AccountAliasState } from "@domain/entity-account-alias";
 import { identitiesSlice, type IdentitiesState } from "@domain/entity-client-identity";
 import { predictionsSlice, type PredictionsState } from "@domain/entity-predictions";
+import settingsSecurity, {
+  settingsSecurityInitialState,
+  type SettingsSecurityState,
+} from "@domain/entity-settings-security";
+import { restoreDebugSettings } from "../actions/debugSettings";
 import { supportedFiatsSlice, type SupportedFiatsState } from "@domain/entity-currency-fiat";
 import { contactsSlice, type ContactsState } from "@domain/entity-contact";
+import { deviceOsUpdateSlice, type DeviceOsUpdateState } from "@domain/entity-device-os-update";
 import { accountDataSlice, type AccountDataState } from "@domain/entity-account-data";
 import { accountReceivesSlice, type AccountReceivesState } from "@domain/entity-account-receive";
+import { accountStakingSlice, type AccountStakingState } from "@domain/entity-account-staking";
 import { accountStatusSlice, type AccountStatusState } from "@domain/entity-account-status";
 import { accountBalancesSlice, type AccountBalancesState } from "@domain/entity-account-balance";
 import {
@@ -123,6 +130,7 @@ export type State = LLDRTKApiState & {
   postOnboarding: PostOnboardingState;
   predictions: PredictionsState;
   settings: SettingsState;
+  settingsSecurity: SettingsSecurityState;
   trustchain: TrustchainStore;
   UI: UIState;
   wallet: WalletState;
@@ -142,8 +150,10 @@ export type State = LLDRTKApiState & {
   knownDevices: KnownDevicesState;
   supportedFiats: SupportedFiatsState;
   contacts: ContactsState;
+  deviceOsUpdate: DeviceOsUpdateState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
+  accountStaking: AccountStakingState;
   accountStatus: AccountStatusState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;
@@ -176,6 +186,10 @@ const appReducer = combineReducers({
   modularDialog,
   sendFlow,
   settings,
+  settingsSecurity: (state: SettingsSecurityState | undefined, action: UnknownAction) =>
+    restoreDebugSettings.match(action)
+      ? settingsSecurityInitialState
+      : settingsSecurity(state, action),
   UI,
   onboarding,
   postOnboarding,
@@ -200,8 +214,10 @@ const appReducer = combineReducers({
   knownDevices,
   supportedFiats: supportedFiatsSlice.reducer,
   contacts: contactsSlice.reducer,
+  deviceOsUpdate: deviceOsUpdateSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
+  accountStaking: accountStakingSlice.reducer,
   accountStatus: accountStatusSlice.reducer,
   accountBalances: accountBalancesSlice.reducer,
   accountOperations: accountOperationsSlice.reducer,

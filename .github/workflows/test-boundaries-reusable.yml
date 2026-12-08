@@ -95,6 +95,11 @@ jobs:
       - name: Check i18n keys exist in the Desktop and Mobile catalogs
         run: pnpm exec nx run-many -t lint:i18n-keys -p enforce-i18n-keys
 
+      - name: Test the legacy UI codemod
+        # Guard until release and hotfix have tools/codemods/legacy-ui. Remove in LIVE-43235.
+        if: hashFiles('tools/codemods/legacy-ui/package.json') != ''
+        run: pnpm exec nx run-many -t test -p @tools/legacy-ui-codemod
+
       - name: Test the skills and docs check
         # Guard until release and hotfix have tools/skills-check/. Remove in LIVE-40621.
         if: hashFiles('tools/skills-check/check.ts') != ''
@@ -111,9 +116,14 @@ jobs:
         run: pnpm lint:coin-families-disables
 
       - name: Check coin-families exceptions
-        # Guard until release and hotfix have support/lint/src/check-coin-families-exceptions.js. Remove in LIVE-42515.
-        if: hashFiles('support/lint/src/check-coin-families-exceptions.js') != ''
         run: pnpm lint:coin-families-exceptions
+
+      - name: Check legacy-ui waivers
+        # Guard until release and hotfix have support/lint/src/check-legacy-ui-waivers.mts.
+        if: hashFiles('support/lint/src/check-legacy-ui-waivers.mts') != ''
+        env:
+          LEGACY_UI_WAIVERS_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: pnpm lint:legacy-ui-waivers
 
       # The knip steps skip older branches (e.g. release), which call this workflow from develop without the monorepo knip configs.
       - name: Knip (packages without platform configs)

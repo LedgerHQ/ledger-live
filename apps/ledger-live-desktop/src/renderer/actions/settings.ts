@@ -23,7 +23,6 @@ import {
   SET_HAS_DISMISSED_CONTACTS_FEATURE_INTRODUCTION,
   SET_PRODUCT_TOUR_COMPLETED,
   TOGGLE_MEMOTAG_INFO,
-  TOGGLE_MEV,
   UPDATE_ANONYMOUS_USER_NOTIFICATIONS,
 } from "./constants";
 export type SaveSettings = (a: Partial<Settings>) => {
@@ -42,10 +41,6 @@ export const setCountervalueFirst = (countervalueFirst: boolean) =>
   saveSettings({
     countervalueFirst,
   });
-export const setAccountsViewMode = (accountsViewMode: "list" | "card" | undefined) =>
-  saveSettings({
-    accountsViewMode,
-  });
 export const setSelectedTimeRange = (selectedTimeRange: PortfolioRange) =>
   saveSettings({
     selectedTimeRange,
@@ -53,10 +48,6 @@ export const setSelectedTimeRange = (selectedTimeRange: PortfolioRange) =>
 export const setDeveloperMode = (developerMode: boolean) =>
   saveSettings({
     developerMode,
-  });
-export const setDiscreetMode = (discreetMode: boolean) =>
-  saveSettings({
-    discreetMode,
   });
 export const setCrashReporting = (crashReporting: boolean) =>
   saveSettings({
@@ -74,10 +65,6 @@ export const setSharePersonalizedRecommendations = (sharePersonalizedRecommandat
 export const setAnalyticsConsentInfo = (info: Partial<AnalyticsConsentInfo>) =>
   saveAnalyticsConsentInfo(info);
 
-export const setAutoLockTimeout = (autoLockTimeout: number) =>
-  saveSettings({
-    autoLockTimeout,
-  });
 export const setHasInstalledApps = (hasInstalledApps: boolean) =>
   saveSettings({
     hasInstalledApps,
@@ -107,14 +94,9 @@ export const setEnablePlatformDevTools = (enablePlatformDevTools: boolean) =>
   saveSettings({
     enablePlatformDevTools,
   });
-export const setEnableLearnPageStagingUrl = (enableLearnPageStagingUrl: boolean) =>
-  saveSettings({
-    enableLearnPageStagingUrl,
-  });
 export const setCounterValue = (counterValue: string) =>
   saveSettings({
     counterValue,
-    pairExchanges: {},
   });
 export const setLanguage = (language?: Language | null) =>
   saveSettings({
@@ -356,10 +338,6 @@ export const setLastOnboardedDevice = (payload: Device | null) => ({
   type: "SET_LAST_ONBOARDED_DEVICE",
   payload,
 });
-export const setMevProtection = (payload: boolean) => ({
-  type: TOGGLE_MEV,
-  payload,
-});
 
 export const toggleShouldDisplayMemoTagInfo = (payload: boolean) => {
   return {
@@ -410,3 +388,9 @@ export const setHasClickedRecover = (hasClickedRecover: boolean) => ({
   type: "SET_HAS_CLICKED_RECOVER",
   payload: hasClickedRecover,
 });
+
+export {
+  setAutoLockTimeout,
+  setHideBalance as setDiscreetMode,
+  setMevProtection,
+} from "@domain/entity-settings-security";

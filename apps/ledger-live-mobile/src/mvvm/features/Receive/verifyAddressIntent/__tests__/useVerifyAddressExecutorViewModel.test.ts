@@ -10,7 +10,7 @@ import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
 import { createFixtureTokenAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import { NEVER } from "rxjs";
 import { AddressSchema } from "@domain/entity-network";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { useVerifyAddressExecutorViewModel } from "../useVerifyAddressExecutorViewModel";
 import { VERIFY_ACCOUNT, VERIFY_SELECTION, withVerifyAccount } from "./verifyAddress.fixture";
 
@@ -104,13 +104,17 @@ describe("useVerifyAddressExecutorViewModel", () => {
     expect(executor().intent.input.expectedAddress).toBe(shown.address);
   });
 
-  it("should verify a token address in its parent app, tracked with the token ticker", async () => {
+  it("should verify a token address in its parent app, tracked with the token's currency id", async () => {
     withTokenStore(id => Promise.resolve(id === USDT.id ? USDT : undefined));
 
     const { executor } = await renderReadyViewModel({ selection: TOKEN_SELECTION });
 
     expect(executor().deviceInitializationInput).toMatchObject({ appName: "Ethereum" });
-    expect(executor().analyticsProperties).toEqual({ asset: "USDT", network: "ethereum" });
+    expect(executor().analyticsProperties).toEqual({
+      asset: USDT.id,
+      network: "ethereum",
+      flow: "receive",
+    });
   });
 
   describe("device verification", () => {

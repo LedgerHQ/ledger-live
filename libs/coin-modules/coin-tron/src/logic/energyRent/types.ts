@@ -1,6 +1,7 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type { TronCoinConfig } from "../../config";
 import type {
+  TronifyEligibility,
   TronifyUnsignedTransaction,
   TronifySignedTransaction,
 } from "../../network/tronify/types";
@@ -10,6 +11,8 @@ export type EnergyProviderId = "tronify";
 
 /** Lifecycle status of an energy-rent order. */
 export type EnergyRentStatus = "pending" | "paid" | "delivered" | "failed" | "unknown";
+
+export type EnergyRentEligibility = TronifyEligibility;
 
 /** Inputs to request a quote / create an order, provider-agnostic. */
 export type EnergyRentRequest = {
@@ -97,6 +100,7 @@ export interface EnergyProvider {
     config: TronCoinConfig,
     order: EnergyRentOrderRef,
   ): Promise<EnergyRentStatus>;
+  checkEligibility(logger: Logger, config: TronCoinConfig): Promise<EnergyRentEligibility>;
 }
 
 /** Identifies an order to look up. The payer address is required to scope the provider query. */

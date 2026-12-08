@@ -1,14 +1,16 @@
 import { lastValueFrom, take, toArray } from "rxjs";
 import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { AccountCandidate } from "@domain/entity-derivation";
-import { discoverAccounts, type DiscoveredAccount, type DiscoverOptions } from "./discoverAccounts";
+import type { AccountCandidate } from "./candidate";
+import { discoverAccounts, type DiscoveredAccount } from "./discoverAccounts";
+import { discoverModes, type DiscoverModesOptions } from "./discoverAccounts.internals";
 import { UnknownDiscoveryCurrencyError } from "./errors";
 
 const unsupportedDerivation = () =>
   Object.assign(new Error("no such mode"), { name: "UnsupportedDerivation" });
 import type { DiscoveryHost } from "./host";
 
-const addressOf = ({ derivationMode, index }: AccountCandidate) => `0x${derivationMode}${index}`;
+const addressOf = ({ legacyDerivationMode, index }: AccountCandidate) =>
+  `0x${legacyDerivationMode}${index}`;
 
 const descriptorOf = (candidate: AccountCandidate): AccountDescriptor =>
   AccountDescriptorSchema.parse({
@@ -58,9 +60,9 @@ function gate() {
   return { held, release: () => resolveHeld?.() };
 }
 
-const scan = (host: DiscoveryHost, options: Partial<DiscoverOptions> = {}) =>
+const scan = (host: DiscoveryHost, options: Partial<DiscoverModesOptions> = {}) =>
   lastValueFrom(
-    discoverAccounts(host, { currencyId: "ethereum", derivationModes: [""], ...options }).pipe(
+    discoverModes(host, { currencyId: "ethereum", derivationModes: [""], ...options }).pipe(
       toArray(),
     ),
   );
@@ -88,7 +90,7 @@ describe("discoverAccounts", () => {
     const { host } = fakeHost({ used: [] });
     const [account] = await scan(host);
     expect(account.candidate).toMatchObject({
-      derivationMode: "",
+      legacyDerivationMode: "",
       index: 0,
       accountPath: "m/44h/60h/0h",
       addressPath: "m/44h/60h/0h/0/0",
@@ -140,7 +142,7 @@ describe("discoverAccounts", () => {
     const { host } = fakeHost({ used: ["0x0"], failStatus: { "0x1": new Error("down") } });
     const emitted: string[] = [];
     const failure = await new Promise(resolve =>
-      discoverAccounts(host, {
+      discoverModes(host, {
         currencyId: "ethereum",
         derivationModes: [""],
       }).subscribe({
@@ -172,7 +174,7 @@ describe("discoverAccounts", () => {
     const { host } = fakeHost({ used: ["0x0", "0x1", "0x2", "0xethM0"] });
     const endsAtTwo: DiscoveryHost = {
       derive: async (candidate, signal) =>
-        candidate.derivationMode === "" && candidate.index === 2
+        candidate.legacyDerivationMode === "" && candidate.index === 2
           ? null
           : host.derive(candidate, signal),
       readStatus: host.readStatus,
@@ -201,7 +203,7 @@ describe("discoverAccounts", () => {
     const { host, derived } = fakeHost({ used: ["0x0", "0xethM0"] });
     const endsAtOne: DiscoveryHost = {
       derive: async (candidate, signal) => {
-        if (candidate.derivationMode !== "") return host.derive(candidate, signal);
+        if (candidate.legacyDerivationMode !== "") return host.derive(candidate, signal);
         if (candidate.index === 1) return null;
         if (candidate.index > 1) return new Promise(() => undefined);
         return host.derive(candidate, signal);
@@ -226,7 +228,7 @@ describe("discoverAccounts", () => {
     };
     const emitted: string[] = [];
     const ended = new Promise(resolve =>
-      discoverAccounts(throwing, {
+      discoverModes(throwing, {
         currencyId: "ethereum",
         derivationModes: [""],
         keychainObservableRange: 1,
@@ -239,7 +241,7 @@ describe("discoverAccounts", () => {
   it("derives nothing more once a subscriber unsubscribes on an account", async () => {
     const { host, derived } = fakeHost({ used: ["0x0", "0x1"] });
     const [first] = await lastValueFrom(
-      discoverAccounts(host, { currencyId: "ethereum", derivationModes: [""] }).pipe(
+      discoverModes(host, { currencyId: "ethereum", derivationModes: [""] }).pipe(
         take(1),
         toArray(),
       ),
@@ -258,7 +260,7 @@ describe("discoverAccounts", () => {
       },
       readStatus: host.readStatus,
     };
-    const subscription = discoverAccounts(slowHost, {
+    const subscription = discoverModes(slowHost, {
       currencyId: "ethereum",
       derivationModes: [""],
     }).subscribe();
@@ -324,7 +326,7 @@ describe("discoverAccounts", () => {
       readStatus: host.readStatus,
     };
     const ended = jest.fn();
-    discoverAccounts(prefetching, {
+    discoverModes(prefetching, {
       currencyId: "ethereum",
       derivationModes: [""],
       keychainObservableRange: 1,

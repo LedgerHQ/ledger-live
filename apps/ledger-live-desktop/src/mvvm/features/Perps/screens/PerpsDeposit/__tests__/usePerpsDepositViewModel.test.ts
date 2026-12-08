@@ -15,13 +15,6 @@ import {
 } from "../usePerpsDepositViewModel";
 
 const mockOpenAssetAndAccount = jest.fn();
-jest.mock("@ledgerhq/live-common/wallet-api/Perps/deposit/useWalletApiSpendableBalance", () => ({
-  useWalletApiSpendableBalance: (account?: { spendableBalance: unknown }) => ({
-    balance: account?.spendableBalance,
-    isRefreshing: false,
-  }),
-}));
-
 jest.mock("LLD/features/ModularDialog/hooks/useOpenAssetAndAccount", () => ({
   useOpenAssetAndAccount: () => ({
     openAssetAndAccountPromise: (params: unknown) => mockOpenAssetAndAccount(params),
@@ -145,7 +138,8 @@ function renderViewModel(
     {
       initialState: {
         accounts,
-        settings: { discreetMode },
+        settings: {},
+        settingsSecurity: { hideBalance: discreetMode },
         featureFlags: {
           ...FEATURE_FLAGS_INITIAL_STATE,
           overrides: { ...FEATURE_FLAGS_INITIAL_STATE.overrides, ...flags },

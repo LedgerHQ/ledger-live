@@ -105,7 +105,10 @@ function adaptLegacyBridge(
 
 function getLegacyBridges(signer: TonSigner): Bridges {
   const signerContext: SignerContext<TonSigner> = (_deviceId, fn) => fn(signer);
-  const { currencyBridge, accountBridge } = createBridges(signerContext, () => scenarioCoinConfig);
+  const { currencyBridge, accountBridge } = createBridges(signerContext, {
+    config: async () => scenarioCoinConfig,
+    logger: () => {},
+  });
   return { currencyBridge, accountBridge: adaptLegacyBridge(accountBridge) };
 }
 

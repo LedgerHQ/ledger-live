@@ -111,6 +111,11 @@ export class MyLedgerPage extends AppPage {
     "custom-image-contrast-continue-button",
   );
   private readonly customImageFinishButton = this.page.getByTestId("custom-image-finish-button");
+  private readonly removeCustomImageButton = this.page.getByTestId("remove-custom-image-button");
+  private readonly customImageRemoved = this.page.getByTestId("device-custom-image-removed");
+  private readonly closeCustomImageRemovalButton = this.page.getByTestId(
+    "close-device-custom-image-removal-button",
+  );
 
   /**
    * `/manager` renders a DeviceAction that connects and runs `listApps` before the
@@ -413,8 +418,14 @@ export class MyLedgerPage extends AppPage {
   @step("Change the device language to $0")
   async changeDeviceLanguage(language: string) {
     await this.changeLanguageButton.click();
-    await expect(this.languageInstallation).toBeVisible();
     await this.languageOption(language).click();
+    await this.installDeviceLanguage();
+  }
+
+  /** Installs the language the open drawer names, whether picked in it or offered by a prompt. */
+  @step("Install the device language from the drawer")
+  async installDeviceLanguage() {
+    await expect(this.languageInstallation).toBeVisible();
     await this.installLanguageButton.click();
     await expect(this.languageInstalled).toBeVisible();
     await this.closeLanguageInstallationButton.click();
@@ -443,14 +454,26 @@ export class MyLedgerPage extends AppPage {
     await this.customImageFinishButton.click();
   }
 
+  /** Opening the removal drawer starts the device action, so there is no confirm click. */
+  @step("Remove the custom lock screen")
+  async removeCustomLockScreen() {
+    await this.openCustomLockScreen();
+    await this.removeCustomImageButton.click();
+  }
+
+  @step("Expect the custom lock screen to be removed")
+  async expectCustomLockScreenRemoved() {
+    await expect(this.customImageRemoved).toBeVisible();
+  }
+
+  @step("Close the custom lock screen removal")
+  async closeCustomLockScreenRemoval() {
+    await this.closeCustomImageRemovalButton.click();
+  }
+
   @step("Expect the custom lock screen action to read $0")
   async expectCustomLockScreenAction(label: string) {
-    await this.softExpect(
-      async soft => {
-        await soft(this.customImageButton).toContainText(label);
-      },
-      { timeout: TIMEOUT.large },
-    );
+    await expect(this.customImageButton).toContainText(label);
   }
 
   @step("Expect a firmware update to be offered")

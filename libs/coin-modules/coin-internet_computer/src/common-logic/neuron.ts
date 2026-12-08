@@ -8,9 +8,8 @@ import {
   MAX_HOT_KEYS_PER_NEURON,
   MAX_NEURON_AGE_FOR_AGE_BONUS,
   MAX_NEURON_ID,
-  MIN_NEURON_STAKE,
   NNS_CLEAR_FOLLOWING_AFTER_SECONDS,
-  NNS_MATURITY_MODULATION_WORST_CASE_FACTOR,
+  NNS_MATURITY_MODULATION_WORST_CASE_PERCENT,
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_MINIMUM_DISSOLVE_DELAY_TO_VOTE,
   NNS_START_REDUCING_VOTING_POWER_AFTER_SECONDS,
@@ -702,20 +701,21 @@ export const neuronVotingStake = (neuron: ICPNeuron): bigint =>
   neuronStake(neuron) + neuron.stakedMaturityE8sEquivalent;
 
 /** A split must leave at least the minimum stake on both resulting neurons, plus the fee. */
-export const minNeuronSplittable = (feeE8s: bigint): bigint =>
-  2n * BigInt(MIN_NEURON_STAKE) + feeE8s;
+export const minNeuronSplittable = (feeE8s: bigint, minStakeE8s: bigint): bigint =>
+  2n * minStakeE8s + feeE8s;
 
-export const neuronCanBeSplit = (neuron: ICPNeuron, feeE8s: bigint): boolean =>
-  neuronStake(neuron) >= minNeuronSplittable(feeE8s);
+export const neuronCanBeSplit = (neuron: ICPNeuron, feeE8s: bigint, minStakeE8s: bigint): boolean =>
+  neuronStake(neuron) >= minNeuronSplittable(feeE8s, minStakeE8s);
 
 /**
  * Bounds on the amount passed to `split`. The parent is debited the full amount and the child
  * receives it minus the fee, so the fee constrains the lower bound only.
  */
-export const minAllowedSplitAmount = (feeE8s: bigint): bigint => BigInt(MIN_NEURON_STAKE) + feeE8s;
+export const minAllowedSplitAmount = (feeE8s: bigint, minStakeE8s: bigint): bigint =>
+  minStakeE8s + feeE8s;
 
-export const maxAllowedSplitAmount = (neuron: ICPNeuron): bigint => {
-  const max = neuronStake(neuron) - BigInt(MIN_NEURON_STAKE);
+export const maxAllowedSplitAmount = (neuron: ICPNeuron, minStakeE8s: bigint): bigint => {
+  const max = neuronStake(neuron) - minStakeE8s;
   return max > 0n ? max : 0n;
 };
 
@@ -745,8 +745,8 @@ export const neuronCanAddHotKey = (neuron: ICPNeuron): boolean =>
  * the whole shortfall the cached stake shows: never less than the ledger accepts, sometimes more.
  * Reading the account's live balance would make it exact.
  */
-export const minTopUpAmount = (neuron: ICPNeuron): bigint => {
-  const missing = BigInt(MIN_NEURON_STAKE) - neuron.cachedNeuronStakeE8s;
+export const minTopUpAmount = (neuron: ICPNeuron, minStakeE8s: bigint): bigint => {
+  const missing = minStakeE8s - neuron.cachedNeuronStakeE8s;
   return missing > 0n ? missing : 0n;
 };
 
@@ -754,12 +754,16 @@ export const hasEnoughMaturityToStake = (neuron: ICPNeuron): boolean =>
   neuron.maturityE8sEquivalent > 0n;
 
 /** Selected maturity (percentage of the neuron's maturity) must survive worst-case modulation. */
-export const isEnoughMaturityToSpawn = (neuron: ICPNeuron, percentage: number): boolean => {
-  // Selected maturity stays in bigint (Nat64-safe); the worst-case threshold is a small integer.
+export const isEnoughMaturityToSpawn = (
+  neuron: ICPNeuron,
+  percentage: number,
+  minStakeE8s: bigint,
+): boolean => {
   const selected = (neuron.maturityE8sEquivalent * BigInt(percentage)) / 100n;
-  const minSelected = BigInt(
-    Math.ceil(MIN_NEURON_STAKE / NNS_MATURITY_MODULATION_WORST_CASE_FACTOR),
-  );
+  // ceil(minStake / 0.95) in bigint: the amount after worst-case modulation reaches the minimum.
+  const minSelected =
+    (minStakeE8s * 100n + NNS_MATURITY_MODULATION_WORST_CASE_PERCENT - 1n) /
+    NNS_MATURITY_MODULATION_WORST_CASE_PERCENT;
   return selected >= minSelected;
 };
 
@@ -781,6 +785,11 @@ export const neuronCanStakeMaturity = (neuron: ICPNeuron, nowSeconds?: number): 
 };
 
 /** A neuron that is itself spawning cannot spawn again (`governance.rs` `spawn_neuron`). */
-export const neuronCanSpawn = (neuron: ICPNeuron, percentage = 100, nowSeconds?: number): boolean =>
+export const neuronCanSpawn = (
+  neuron: ICPNeuron,
+  minStakeE8s: bigint,
+  percentage = 100,
+  nowSeconds?: number,
+): boolean =>
   neuronState(neuron, nowSeconds) !== NeuronState.Spawning &&
-  isEnoughMaturityToSpawn(neuron, percentage);
+  isEnoughMaturityToSpawn(neuron, percentage, minStakeE8s);

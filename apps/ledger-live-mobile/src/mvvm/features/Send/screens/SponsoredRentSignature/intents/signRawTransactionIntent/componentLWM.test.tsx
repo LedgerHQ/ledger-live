@@ -6,8 +6,6 @@ import { SignRawTransactionIntentComponentLWM } from "./componentLWM";
 
 const TERMS_URL = "https://provider.example/terms";
 const extraProps = {
-  strategyLabel: "Energy rental - Provider",
-  feeLabel: "Rental fee: 3.2 USDT",
   providerName: "Provider",
   termsUrl: TERMS_URL,
 };
@@ -17,7 +15,7 @@ describe("SignRawTransactionIntentComponentLWM", () => {
     jest.restoreAllMocks();
   });
 
-  it("names the provider and the rent while waiting on the device", () => {
+  it("asks for the approval on the device", () => {
     render(
       <SignRawTransactionIntentComponentLWM
         jobState={{ type: "device-signature-requested", deviceModelId: DeviceModelId.stax }}
@@ -28,8 +26,6 @@ describe("SignRawTransactionIntentComponentLWM", () => {
 
     expect(screen.getByTestId("send-sponsored-rent-signature-prompt")).toBeOnTheScreen();
     expect(screen.getByText("Approve network fees sponsoring")).toBeOnTheScreen();
-    expect(screen.getByText("Energy rental - Provider")).toBeOnTheScreen();
-    expect(screen.getByText("Rental fee: 3.2 USDT")).toBeOnTheScreen();
   });
 
   it("tells the user that signing accepts the provider's terms, and opens them", async () => {

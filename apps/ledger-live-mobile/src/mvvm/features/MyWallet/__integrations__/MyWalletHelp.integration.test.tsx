@@ -1,5 +1,5 @@
 import React from "react";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import { LinkingProvider } from "@shared/linking";
 import { render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { urls } from "~/utils/urls";
@@ -93,5 +93,41 @@ describe("My Wallet Help", () => {
     await user.press(await screen.findByTestId("settings-help-confirm-button"));
 
     await waitFor(() => expect(mockCleanCache).toHaveBeenCalledTimes(1));
+  });
+
+  it("keeps the My Wallet Help page and buttons while newSettings is off", async () => {
+    const { user } = renderHelp(withFlagOverrides({ newSettings: { enabled: false } }));
+
+    await user.press(screen.getByTestId("settings-help-clearCache"));
+    await user.press(await screen.findByTestId("settings-help-cancel-button"));
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "My Wallet", name: "Help" }),
+      expect.anything(),
+    );
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", { button: "ClearCache", page: "Help" }],
+    ]);
+  });
+
+  it("sends the Settings tracking plan events while newSettings is on", async () => {
+    const { user } = renderHelp(withFlagOverrides({ newSettings: { enabled: true } }));
+
+    await user.press(screen.getByTestId("settings-help-clearCache"));
+    await user.press(await screen.findByTestId("settings-help-confirm-button"));
+    await waitFor(() => expect(mockCleanCache).toHaveBeenCalledTimes(1));
+
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Settings", name: "Help" }),
+      expect.anything(),
+    );
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Modal", name: "Clear Cache" }),
+      expect.anything(),
+    );
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", { button: "clear cache", page: "Page Settings Help" }],
+      ["button_clicked", { button: "confirm clear cache", page: "Modal Clear Cache" }],
+    ]);
   });
 });

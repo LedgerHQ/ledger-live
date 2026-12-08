@@ -24,11 +24,7 @@ import { BridgeSession } from "./bridgeSession";
 import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
 import { useEffect, useState } from "react";
 import { WalletAPIServer } from "@ledgerhq/wallet-api-server";
-import {
-  getAccountIdFromWalletAccountId,
-  resolveWalletApiSpendableBalance,
-  resolveWalletApiMaxSpendable,
-} from "./converters";
+import { getAccountIdFromWalletAccountId, resolveWalletApiMaxSpendable } from "./converters";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import openTransportAsSubject from "../hw/openTransportAsSubject";
 import { useDispatch } from "react-redux";
@@ -72,7 +68,6 @@ jest.mock("./converters", () => ({
   ...jest.requireActual("./converters"),
   setWalletApiIdForAccountId: jest.fn(),
   getAccountIdFromWalletAccountId: jest.fn(),
-  resolveWalletApiSpendableBalance: jest.fn(),
   resolveWalletApiMaxSpendable: jest.fn(),
 }));
 
@@ -444,27 +439,22 @@ describe("account.list handler", () => {
     cleanup();
   });
 
-  it("resolves accounts with the spendableBalance from resolveWalletApiSpendableBalance", async () => {
-    const account = createFixtureAccount("01");
+  it("lists accounts with their own spendableBalance", async () => {
     const spendableBalance = new BigNumber(999);
+    const account = { ...createFixtureAccount("01"), spendableBalance };
     const options = createDefaultOptions({ accounts: [account] });
-
-    jest.mocked(resolveWalletApiSpendableBalance).mockResolvedValue(spendableBalance);
 
     renderHook(() => useWalletAPIServer(options));
     const result = await getHandler()({});
 
     expect(result).toEqual([expect.objectContaining({ spendableBalance })]);
-    expect(resolveWalletApiSpendableBalance).toHaveBeenCalledTimes(1);
-    expect(resolveWalletApiSpendableBalance).toHaveBeenCalledWith(account, account);
     expect(resolveWalletApiMaxSpendable).not.toHaveBeenCalled();
   });
 
   it("carries the per-pool balances next to the unchanged spendableBalance", async () => {
     const balances = [{ value: new BigNumber(5), pool: "transparent" }];
-    const account = { ...createFixtureAccount("01"), balances };
     const spendableBalance = new BigNumber(3);
-    jest.mocked(resolveWalletApiSpendableBalance).mockResolvedValue(spendableBalance);
+    const account = { ...createFixtureAccount("01"), balances, spendableBalance };
 
     renderHook(() => useWalletAPIServer(createDefaultOptions({ accounts: [account] })));
     const result = await getHandler()({});
@@ -474,7 +464,6 @@ describe("account.list handler", () => {
 
   it("leaves balances out for an account that has none", async () => {
     const account = createFixtureAccount("01");
-    jest.mocked(resolveWalletApiSpendableBalance).mockResolvedValue(new BigNumber(3));
 
     renderHook(() => useWalletAPIServer(createDefaultOptions({ accounts: [account] })));
     const result = await getHandler()({});
@@ -592,11 +581,9 @@ describe("account.request handler", () => {
     cleanup();
   });
 
-  it("resolves with the spendableBalance from resolveWalletApiSpendableBalance", async () => {
-    const account = createFixtureAccount("01");
+  it("resolves with the spendableBalance of the chosen account", async () => {
     const spendableBalance = new BigNumber(777);
-
-    jest.mocked(resolveWalletApiSpendableBalance).mockResolvedValue(spendableBalance);
+    const account = { ...createFixtureAccount("01"), spendableBalance };
     const uiAccountRequest = jest.fn(({ onSuccess }) => {
       onSuccess(account, undefined);
     });
@@ -610,16 +597,13 @@ describe("account.request handler", () => {
     const result = await getHandler()({});
 
     expect(result).toEqual(expect.objectContaining({ spendableBalance }));
-    expect(resolveWalletApiSpendableBalance).toHaveBeenCalledTimes(1);
-    expect(resolveWalletApiSpendableBalance).toHaveBeenCalledWith(account, undefined);
     expect(resolveWalletApiMaxSpendable).not.toHaveBeenCalled();
   });
 
   it("carries the per-pool balances next to the unchanged spendableBalance", async () => {
     const balances = [{ value: new BigNumber(5), pool: "transparent" }];
-    const account = { ...createFixtureAccount("01"), balances };
     const spendableBalance = new BigNumber(3);
-    jest.mocked(resolveWalletApiSpendableBalance).mockResolvedValue(spendableBalance);
+    const account = { ...createFixtureAccount("01"), balances, spendableBalance };
     const uiAccountRequest = jest.fn(({ onSuccess }) => {
       onSuccess(account, undefined);
     });
@@ -635,6 +619,74 @@ describe("account.request handler", () => {
     const result = await getHandler()({});
 
     expect(result).toEqual(expect.objectContaining({ balances, spendableBalance }));
+  });
+});
+
+describe.each([
+  {
+    method: "device.transport",
+    resolved: "1",
+    successEvent: "deviceTransportSuccess",
+    failEvent: "deviceTransportFail",
+  },
+  {
+    method: "device.select",
+    resolved: "device",
+    successEvent: "deviceSelectSuccess",
+    failEvent: "deviceSelectFail",
+  },
+] as const)("$method appVersionRange", ({ method, resolved, successEvent, failEvent }) => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest
+      .mocked(openTransportAsSubject)
+      .mockReturnValue({ subscribe: jest.fn(), complete: jest.fn() } as unknown as ReturnType<
+        typeof openTransportAsSubject
+      >);
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  const connectDevice = (appVersion: string, appVersionRange = ">=1.10.0") => {
+    const uiHook = jest.fn(({ onSuccess }) => {
+      onSuccess({
+        device: { deviceId: "device", modelId: "nanoX" },
+        appAndVersion: { name: "Ethereum", version: appVersion },
+      });
+    });
+    const options = createDefaultOptions({ uiHook: { [method]: uiHook } });
+    renderHook(() => useWalletAPIServer(options));
+    return {
+      uiHook,
+      tracking: options.tracking,
+      result: getRegisteredHandler(method)({ appName: "Ethereum", appVersionRange }),
+    };
+  };
+
+  it.each(["1.12.0", "1.12.0-rc.1", "1.12"])(
+    "should resolve when the app version %s satisfies the range",
+    async appVersion => {
+      const { result, tracking } = connectDevice(appVersion);
+      await expect(result).resolves.toBe(resolved);
+      expect(tracking[successEvent]).toHaveBeenCalledTimes(1);
+      expect(tracking[failEvent]).not.toHaveBeenCalled();
+    },
+  );
+
+  it("should reject without opening a transport when the app version does not satisfy the range", async () => {
+    const { result, tracking } = connectDevice("1.9.0");
+    await expect(result).rejects.toThrow("App version doesn't satisfy the range");
+    expect(openTransportAsSubject).not.toHaveBeenCalled();
+    expect(tracking[failEvent]).toHaveBeenCalledTimes(1);
+    expect(tracking[successEvent]).not.toHaveBeenCalled();
+  });
+
+  it("should reject an invalid range before prompting the user", async () => {
+    const { uiHook, result } = connectDevice("1.12.0", "not a range");
+    await expect(result).rejects.toThrow("Invalid appVersionRange");
+    expect(uiHook).not.toHaveBeenCalled();
   });
 });
 
@@ -736,6 +788,68 @@ describe("sign request group", () => {
     await waitFor(() => expect(uiMessageSign).toHaveBeenCalled());
     expect(uiMessageSign.mock.calls[0][0].requestGroupId).toBe(expected);
   });
+
+  it.each([
+    [{ requestGroupId: "wc-topic" }, "wc-topic"],
+    [undefined, undefined],
+  ])(
+    "hands the requestGroupId of meta %p to the transaction.signRaw UI flow",
+    async (meta, expected) => {
+      jest
+        .mocked(signRawTransactionLogic)
+        .mockImplementationOnce(jest.requireActual("./logic").signRawTransactionLogic);
+      const account = createFixtureAccount("01");
+      jest.mocked(getAccountIdFromWalletAccountId).mockReturnValue(account.id);
+      const uiTxSignRaw = jest.fn();
+      const options = createDefaultOptions({
+        accounts: [account],
+        uiHook: { "transaction.signRaw": uiTxSignRaw },
+      });
+      renderHook(() => useWalletAPIServer(options));
+
+      void Promise.resolve(
+        getRegisteredHandler("transaction.signRaw")({
+          accountId: "wallet-account-id",
+          transaction: "raw",
+          meta,
+        }),
+      ).catch(() => {});
+
+      await waitFor(() => expect(uiTxSignRaw).toHaveBeenCalled());
+      expect(uiTxSignRaw.mock.calls[0][0].requestGroupId).toBe(expected);
+    },
+  );
+
+  it.each([
+    [{ requestGroupId: "wc-topic" }, "wc-topic"],
+    [undefined, undefined],
+  ])(
+    "hands the requestGroupId of meta %p to the bitcoin.signPsbt UI flow",
+    async (meta, expected) => {
+      jest
+        .mocked(signRawTransactionLogic)
+        .mockImplementationOnce(jest.requireActual("./logic").signRawTransactionLogic);
+      const account = createFixtureAccount("01", CRYPTO_CURRENCIES_REGISTRY["bitcoin_testnet"]);
+      jest.mocked(getAccountIdFromWalletAccountId).mockReturnValue(account.id);
+      const uiTxSignRaw = jest.fn();
+      const options = createDefaultOptions({
+        accounts: [account],
+        uiHook: { "transaction.signRaw": uiTxSignRaw },
+      });
+      renderHook(() => useWalletAPIServer(options));
+
+      void Promise.resolve(
+        getRegisteredHandler("bitcoin.signPsbt")({
+          accountId: "wallet-account-id",
+          psbt: "cHNidP8",
+          meta,
+        }),
+      ).catch(() => {});
+
+      await waitFor(() => expect(uiTxSignRaw).toHaveBeenCalled());
+      expect(uiTxSignRaw.mock.calls[0][0].requestGroupId).toBe(expected);
+    },
+  );
 });
 
 describe("broadcast of a closed bridge session", () => {

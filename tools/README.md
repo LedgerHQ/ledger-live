@@ -5,6 +5,7 @@ Use this directory as a home for developer experience tooling that doesn't belon
 ## What it contains
 
 - CI actions
+- Codemods
 - GitHub bots
 - Nx plugins
 - Build utilities

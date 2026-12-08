@@ -29,7 +29,9 @@ import { getPayAttributes } from "./getPayAttributes";
 import { getSwapConsoleAbtestAttributes } from "./getSwapConsoleAbtestAttributes";
 import { getServicesEntryPointsAttributes } from "@features/flow-portfolio-services-entry-points";
 import { getAgentIntentAttributes } from "@features/flow-agent-intent-entry-points";
+import { getNewReceiveFlowAttributes } from "@features/flow-receive";
 import { isAccountDetailAnalyticsBannerEnabled } from "@features/flow-account-detail";
+import { deviceOnboardingTraits } from "@features/platform-device-onboarding-analytics";
 import type { AccountLike } from "@ledgerhq/types-live";
 import { idsToLanguage } from "@ledgerhq/types-live";
 import type { Feature, FeatureId, Features } from "@shared/feature-flags";
@@ -76,6 +78,7 @@ import { getRecoverV2Attribute } from "@ledgerhq/live-common/analytics/featureFl
 import { getRemoteABTestingAttributes } from "@ledgerhq/live-common/analytics/remoteABTesting/remoteABTestingAnalytics";
 import { scrubAccountId } from "../helpers/scrubAccountId";
 import { getContentAbTestTracking } from "@features/platform-content-ab-tests";
+import { getNewSettingsTrackingValue } from "@features/flow-settings";
 
 type ReduxStore = Redux.MiddlewareAPI<Redux.Dispatch<Redux.UnknownAction>, State>;
 
@@ -254,6 +257,7 @@ const getMandatoryProperties = (store: ReduxStore) => {
   const analyticsInfo = analyticsConsentInfoSelector(state);
   const language = languageSelector(state);
   const abTests = getContentAbTestTracking(language);
+  const newSettings = getNewSettingsTrackingValue(analyticsFeatureFlagMethod?.("newSettings"));
   return {
     devModeEnabled,
     optInAnalytics: analyticsEnabled,
@@ -262,6 +266,7 @@ const getMandatoryProperties = (store: ReduxStore) => {
     readOnlyMode,
     analyticsInfo,
     ab_tests: abTests,
+    newSettings,
   };
 };
 
@@ -288,9 +293,6 @@ const extraProperties = (store: ReduxStore) => {
   const hasCompletedOnboarding = hasCompletedOnboardingSelector(state);
 
   const ptxAttributes = getPtxAttributes();
-  const ldmkSolanaSigner = analyticsFeatureFlagMethod
-    ? analyticsFeatureFlagMethod("ldmkSolanaSigner")
-    : { enabled: false };
   const ldmkCosmosSigner = analyticsFeatureFlagMethod
     ? analyticsFeatureFlagMethod("ldmkCosmosSigner")
     : { enabled: false };
@@ -353,10 +355,10 @@ const extraProperties = (store: ReduxStore) => {
     analyticsFeatureFlagMethod?.("entryPointsServices"),
   );
   const agentIntent = getAgentIntentAttributes(analyticsFeatureFlagMethod?.("agentIntent"));
+  const newReceive = getNewReceiveFlowAttributes(analyticsFeatureFlagMethod?.("newReceiveFlow"));
   const accountDetailFeature = analyticsFeatureFlagMethod?.("accountDetail");
   const accountDetail = accountDetailFeature?.enabled ?? false;
   const accountDetailAnalyticsBanner = isAccountDetailAnalyticsBannerEnabled(accountDetailFeature);
-  const newSettings = analyticsFeatureFlagMethod?.("newSettings")?.enabled ?? false;
   const remoteABTestingAttributes = getRemoteABTestingAttributes(analyticsFeatureFlagMethod);
   const payAttributes = getPayAttributes(
     state,
@@ -401,7 +403,6 @@ const extraProperties = (store: ReduxStore) => {
       readOnlyMode,
       hasCompletedOnboarding,
     ),
-    isLDMKSolanaSignerEnabled: ldmkSolanaSigner?.enabled,
     isLDMKCosmosSignerEnabled: ldmkCosmosSigner?.enabled,
     isLDMKPolkadotSignerEnabled: ldmkPolkadotSigner?.enabled,
     isLDMKTronSignerEnabled: ldmkTronSigner?.enabled,
@@ -417,10 +418,11 @@ const extraProperties = (store: ReduxStore) => {
     lwdSwapConsoleAbtest,
     entryPointsServices,
     agentIntent,
+    newReceive,
     accountDetail,
     accountDetailAnalyticsBanner,
-    newSettings,
     ...remoteABTestingAttributes,
+    ...deviceOnboardingTraits(analyticsFeatureFlagMethod?.("deviceOnboarding")),
   };
 };
 

@@ -3,11 +3,15 @@ import { ScreenName } from "~/const";
 import { FilterByDeviceModelId } from "../../BleDevicePairingFlow/BleDevicesScanning";
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { SettingsHomeSectionId } from "@features/flow-settings";
+import type { DebugSectionId } from "@features/flow-settings-debug";
 import { LargeMoverLandingPageParams } from "./LandingPagesNavigator";
 
 export type SettingsNavigatorStackParamList = {
   [ScreenName.SettingsScreen]: undefined;
-  [ScreenName.SettingsSection]: { section: SettingsHomeSectionId | "debug" };
+  [ScreenName.SettingsSection]: {
+    section: SettingsHomeSectionId | "developer" | "debug";
+    debugSection?: DebugSectionId;
+  };
   [ScreenName.CountervalueSettings]: undefined;
   [ScreenName.GeneralSettings]: undefined;
   [ScreenName.AnalyticsPreferencesSettings]: { initialTogglesOff?: boolean } | undefined;
@@ -34,6 +38,8 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugNotificationsPromptQA]: undefined;
   [ScreenName.DebugFeatureFlags]: undefined;
   [ScreenName.DebugLargeScreenUpsell]: undefined;
+  [ScreenName.DebugCustomLockScreen]: undefined;
+  [ScreenName.DebugPostOnboarding]: undefined;
   [ScreenName.DebugInformation]: undefined;
   [ScreenName.DebugPerformance]: undefined;
   [ScreenName.DebugDebugging]: undefined;
@@ -82,9 +88,7 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugHttpTransport]: undefined;
   [ScreenName.DebugLogs]: undefined;
   [ScreenName.DebugLottie]: undefined;
-  [ScreenName.DebugWallet40]: undefined;
-  [ScreenName.DebugContacts]: undefined;
-  [ScreenName.DebugDevTools]: undefined;
+  [ScreenName.DebugDevTools]: { toolId?: string } | undefined;
   [ScreenName.DebugDeviceOnboarding]: undefined;
   [ScreenName.DebugPayContactSuccess]: { recipient?: "me" } | undefined;
   [ScreenName.DebugSendSuccess]: undefined;
@@ -94,7 +98,6 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugTermsOfUse]: undefined;
   [ScreenName.DebugVideos]: undefined;
   [ScreenName.DebugInstallSetOfApps]: undefined;
-  [ScreenName.BenchmarkQRStream]: undefined;
   [ScreenName.OnboardingLanguage]: undefined;
   [ScreenName.PostOnboardingDebugScreen]: undefined;
   [ScreenName.DebugSnackbars]: undefined;
@@ -108,8 +111,6 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugQueuedDrawerScreen1]: undefined;
   [ScreenName.DebugQueuedDrawerScreen2]: undefined;
   [ScreenName.LargeMoverLandingPage]: LargeMoverLandingPageParams;
-  [ScreenName.DebugSwipe]: undefined;
-  [ScreenName.DebugModularAssetDrawer]: undefined;
   [ScreenName.DebugTooltip]: undefined;
   [ScreenName.DebugProductTour]: undefined;
   [ScreenName.DebugQ2WalletV4Tour]: undefined;

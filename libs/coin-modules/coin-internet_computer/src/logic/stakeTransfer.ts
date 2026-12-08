@@ -9,12 +9,7 @@ import {
 } from "@ledgerhq/coin-module-framework/errors";
 import BigNumber from "bignumber.js";
 import { parseNeuronId } from "../common-logic/neuron";
-import {
-  E8S_PER_ICP,
-  MAINNET_GOVERNANCE_CANISTER_ID,
-  MAX_NAT64,
-  MIN_NEURON_STAKE,
-} from "../consts";
+import { E8S_PER_ICP, MAINNET_GOVERNANCE_CANISTER_ID, MAX_NAT64 } from "../consts";
 import {
   ICPCallUnconfirmed,
   ICPNodeRefused,
@@ -28,6 +23,7 @@ import {
   findNeuronIdBySubaccount,
   queryLedgerBalance,
 } from "../network/api";
+import { type BroadcastPolling, type IcpParams } from "../tuning";
 import { AccountIdentifier } from "./accountIdentifier";
 import {
   getNeuronStakeSubAccount,
@@ -88,6 +84,7 @@ export async function checkStakeAccount(
   host: string,
   controller: Principal,
   { nonce, neuronId, amount }: { nonce: bigint; neuronId?: string | undefined; amount: bigint },
+  minStake: bigint,
 ): Promise<Error | undefined> {
   let held: string | undefined;
   let balance: bigint;
@@ -114,7 +111,7 @@ export async function checkStakeAccount(
         : `The stake nonce names neuron ${held}, not ${neuronId}`,
     );
   }
-  const minimum = BigInt(MIN_NEURON_STAKE) - balance;
+  const minimum = minStake - balance;
   if (amount >= minimum) return undefined;
   return fieldError(
     "amount",
@@ -153,8 +150,8 @@ const targetOf = ({ type, valAddress }: IcpStakingIntent): string | undefined | 
   );
 };
 
-const amountError = (type: string, amount: bigint): Error | undefined => {
-  if (type === "create_neuron" && amount < BigInt(MIN_NEURON_STAKE)) {
+const amountError = (type: string, amount: bigint, minStake: bigint): Error | undefined => {
+  if (type === "create_neuron" && amount < minStake) {
     return new NotEnoughTransferAmount();
   }
   if (amount <= 0n) return new AmountRequired();
@@ -174,6 +171,7 @@ const amountError = (type: string, amount: bigint): Error | undefined => {
  */
 export function stakeTransferOf(
   intent: IcpStakingIntent,
+  minStake: bigint,
   amount: bigint = intent.amount,
 ): StakeTransfer | Error {
   if (intent.asset.type !== "native") {
@@ -209,7 +207,7 @@ export function stakeTransferOf(
     );
   }
 
-  const invalidAmount = amountError(intent.type, amount);
+  const invalidAmount = amountError(intent.type, amount, minStake);
   if (invalidAmount) return fieldError("amount", invalidAmount);
   return {
     recipient: recipient.toLowerCase(),
@@ -229,18 +227,20 @@ export function stakeTransferOf(
  */
 export function craftStakeTransfer(
   intent: IcpStakingIntent,
+  params: IcpParams,
   customFees?: FeeEstimation,
 ): CraftedTransaction {
-  const feeRefusal = unpayableFee(customFees);
+  const feeRefusal = unpayableFee(customFees, params.transferFee);
   if (feeRefusal) throw new Error(`[ICP](craftTransaction) ${feeRefusal}`);
   const senderPublicKey = senderPublicKeyOf(intent);
-  const transfer = stakeTransferOf(intent);
+  const transfer = stakeTransferOf(intent, params.minNeuronStake);
   if (transfer instanceof Error) throw transfer;
 
   const { recipient, amount, memo, nonce } = transfer;
   const { unsignedTransaction } = createUnsignedTransfer(
     { recipient, amount, memo },
     senderPublicKey,
+    params.transferFee,
   );
 
   return {
@@ -265,11 +265,13 @@ export function craftStakeTransfer(
  * @param host the node to reach, e.g. https://ic0.app
  * @param controller the principal text of the account that made the transfer
  * @param nonce the decimal stake nonce
+ * @param poll how often to read the claim's outcome from the node
  */
 export async function refreshNeuronStake(
   host: string,
   controller: string,
   nonce: string,
+  poll: BroadcastPolling,
 ): Promise<string> {
   const parsed = parseStakeNonce(nonce);
   if (parsed === undefined) {
@@ -278,7 +280,7 @@ export async function refreshNeuronStake(
   const principal = Principal.fromText(controller);
   let neuronId: bigint | undefined;
   try {
-    neuronId = await claimOrRefreshNeuronFromAccount(host, principal, parsed);
+    neuronId = await claimOrRefreshNeuronFromAccount(host, principal, parsed, poll);
   } catch (error) {
     if (error instanceof ICPStakeNotRefreshed || error instanceof ICPCallUnconfirmed) throw error;
     // The node turned the claim away: it never ran, so the stake stays unclaimed.

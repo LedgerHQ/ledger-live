@@ -27,7 +27,7 @@ export function DiscoveringState({ state }: Readonly<DiscoveringStateProps>): Re
   return (
     <div className="flex w-full flex-col gap-16">
       <TrackDIEScreen category={PAGE_CONNECT_DEVICE.Discovering} refreshSource />
-      <h3 className="heading-4-semi-bold text-left text-base">
+      <h3 className="heading-4-semi-bold text-start text-base">
         {t(
           hasAvailableDevice
             ? "deviceIntentExecutor.connectDevice.states.discovering.title"

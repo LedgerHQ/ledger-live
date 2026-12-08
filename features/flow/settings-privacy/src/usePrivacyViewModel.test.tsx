@@ -63,16 +63,20 @@ describe("usePrivacyViewModel", () => {
     expect(row("personalizedExperience")?.trailing).toMatchObject({ type: "toggle", value: false });
   });
 
-  it("changes bug reports without a toggle event", () => {
+  it("changes bug reports and sends its tracking plan toggle", () => {
     const { toggle, updates } = renderViewModel({ bugReports: true });
 
     toggle("bugReports", false);
 
     expect(updates).toEqual([{ key: "bugReports", value: false }]);
-    expect(track).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith(
+      "toggle_clicked",
+      { toggle: "bug reports", enabled: false, page: "Page Settings Privacy" },
+      { mandatory: true },
+    );
   });
 
-  it("changes app performance and tracks the desktop Analytics toggle", () => {
+  it("changes app performance and sends its tracking plan toggle", () => {
     const { toggle, updates } = renderViewModel();
 
     toggle("appPerformance", true);
@@ -80,12 +84,12 @@ describe("usePrivacyViewModel", () => {
     expect(updates).toEqual([{ key: "analytics", value: true }]);
     expect(track).toHaveBeenCalledWith(
       "toggle_clicked",
-      { toggle: "Analytics", enabled: true, page: "settings general" },
+      { toggle: "app performance", enabled: true, page: "Page Settings Privacy" },
       { mandatory: true },
     );
   });
 
-  it("changes personalized recommendations and tracks their desktop toggle", () => {
+  it("changes personalized recommendations and sends their tracking plan toggle", () => {
     const { toggle, updates } = renderViewModel();
 
     toggle("personalizedExperience", true);
@@ -93,7 +97,7 @@ describe("usePrivacyViewModel", () => {
     expect(updates).toEqual([{ key: "personalizedRecommendations", value: true }]);
     expect(track).toHaveBeenCalledWith(
       "toggle_clicked",
-      { toggle: "personalised recommendations", enabled: true, page: "settings general" },
+      { toggle: "personalised recommendations", enabled: true, page: "Page Settings Privacy" },
       { mandatory: true },
     );
   });
@@ -112,7 +116,7 @@ describe("usePrivacyViewModel", () => {
     expect(track).not.toHaveBeenCalled();
   });
 
-  it("opens the desktop privacy policy as an external link", () => {
+  it("opens the desktop privacy policy as an external link, and sends its tracking plan button", () => {
     const { row, openExternal } = renderViewModel();
 
     const trailing = row("privacyPolicy")?.trailing;
@@ -120,15 +124,22 @@ describe("usePrivacyViewModel", () => {
 
     expect(trailing?.type).toBe("externalLink");
     expect(openExternal.mock.calls).toEqual([[PRIVACY_URLS.privacyPolicy.desktop]]);
-    expect(track).not.toHaveBeenCalled();
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", { button: "privacy policy", page: "Page Settings Privacy" }],
+    ]);
   });
 
-  it("names the desktop state events", () => {
+  it("keeps the state event of the shared Analytics toggle only", () => {
     const { result } = renderViewModel({ bugReports: true, separateAnalyticsConsents: false });
 
     expect(result.current.stateEvents).toEqual([
-      { id: "bugReports", event: "ReportBugsEnabled" },
       { id: "analytics", event: "AnalyticsDisabled", mandatory: true },
     ]);
+  });
+
+  it("names no state event when the consents are separate", () => {
+    const { result } = renderViewModel();
+
+    expect(result.current.stateEvents).toEqual([]);
   });
 });

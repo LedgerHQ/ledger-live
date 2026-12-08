@@ -1035,6 +1035,59 @@ describe("buildTransactionJob", () => {
     });
   });
 
+  describe("output account derivation", () => {
+    const derivation = {
+      path: "32'/133'/3'",
+      seedFingerprint: new Uint8Array(32).fill(7),
+    };
+
+    it("keeps the output account derivation of Orchard and Ironwood actions", async () => {
+      const raw = makeRawPcztV6();
+      mockBuildIronwoodTransaction.mockResolvedValue({
+        pcztHex: "cafebeef",
+        feeZat: "15000",
+        anchorHeight: 3_000_000,
+        nActionsIronwood: 1,
+        nTransparentInputs: 0,
+        nTransparentOutputs: 0,
+      });
+      mockParsePczt.mockReturnValue({
+        ...raw,
+        orchardBundle: {
+          ...raw.orchardBundle,
+          actions: [{ ...raw.orchardBundle.actions[0], outputZip32Derivation: derivation }],
+        },
+        ironwoodBundle: {
+          ...raw.ironwoodBundle,
+          actions: [{ ...raw.ironwoodBundle.actions[0], outputZip32Derivation: derivation }],
+        },
+      });
+
+      const { pcztTransaction } = await buildIronwoodTransactionJob({
+        grpcUrl: "https://grpc.example.com",
+        ufvk: "uview1test",
+        seedFingerprint: "00".repeat(32),
+        accountIndex: 0,
+        feeZat: "15000",
+        spends: [],
+        transparentInputs: [],
+        outputs: [{ address: "u1recipient", valueZat: "50000", account: 3 }],
+      });
+
+      expect(pcztTransaction.orchardBundle?.actions[0].outputZip32Derivation).toEqual(derivation);
+      expect(pcztTransaction.ironwoodBundle?.actions[0].outputZip32Derivation).toEqual(derivation);
+    });
+
+    it("leaves actions without a declaration without one", async () => {
+      mockBuildTransaction.mockResolvedValue(nativeBuildResult);
+      mockParsePczt.mockReturnValue(makeRawPczt());
+
+      const { pcztTransaction } = await buildTransactionJob(buildArgs);
+
+      expect(pcztTransaction.orchardBundle?.actions[0].outputZip32Derivation).toBeUndefined();
+    });
+  });
+
   it("propagates errors from the native buildTransaction", async () => {
     mockBuildTransaction.mockRejectedValue(new Error("proving failed"));
     await expect(buildTransactionJob(buildArgs)).rejects.toThrow("proving failed");

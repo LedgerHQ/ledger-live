@@ -1,3 +1,4 @@
+import type { NotificationsSettings } from "~/reducers/types";
 import { TrackScreen } from "@shared/analytics-react";
 import { track } from "@shared/analytics";
 import React, { useCallback, useMemo } from "react";
@@ -11,7 +12,6 @@ import SettingsRow from "~/components/SettingsRow";
 import { trackWithRoute, updateIdentify } from "~/analytics";
 import { notificationsSelector, trackingEnabledSelector } from "~/reducers/settings";
 import { setNotifications } from "~/actions/settings";
-import type { State } from "~/reducers/types";
 import { useNotificationsData } from "LLM/features/NotificationsPrompt";
 import { useNotificationsPermission } from "LLM/hooks/useNotificationsPermission";
 import { updateUserPreferences } from "~/notifications/braze";
@@ -19,7 +19,7 @@ import { useFeature } from "@features/platform-feature-flags";
 import { AuthorizationStatus } from "@react-native-firebase/messaging";
 import { useRoute } from "@react-navigation/core";
 
-const notificationsMapping: Record<keyof State["settings"]["notifications"], string> = {
+const notificationsMapping: Record<keyof NotificationsSettings, string> = {
   areNotificationsAllowed: "allowed",
   announcementsCategory: "announcements",
   largeMoverCategory: "largeMover",
@@ -30,7 +30,7 @@ const notificationsMapping: Record<keyof State["settings"]["notifications"], str
 
 type NotificationRowProps = {
   disabled?: boolean;
-  notificationKey: keyof State["settings"]["notifications"];
+  notificationKey: keyof NotificationsSettings;
   label?: string;
 };
 

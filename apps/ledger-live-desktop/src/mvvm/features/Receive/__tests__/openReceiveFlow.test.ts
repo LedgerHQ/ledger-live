@@ -30,12 +30,12 @@ const usdcAccount = {
 const unknownAccount: Account = genAccount("unknown", { currency: ethereum });
 
 type Flags = Partial<{
-  newReceiveFlow: { enabled: boolean; params: { excludedFamilies: string[] } };
+  newReceiveFlow: { enabled: boolean; params: { excludedCurrencyIds: string[] } };
   noah: { enabled: boolean; params: { activeCurrencyIds: string[] } };
 }>;
 
 function makeState({
-  flags = { newReceiveFlow: { enabled: true, params: { excludedFamilies: [] } } },
+  flags = { newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } } },
   onboardingReceive = false,
 }: { flags?: Flags; onboardingReceive?: boolean } = {}) {
   return {
@@ -100,7 +100,7 @@ describe("openReceiveFlow", () => {
   describe("keeps the legacy modal", () => {
     it("when the flag is off", async () => {
       const state = makeState({
-        flags: { newReceiveFlow: { enabled: false, params: { excludedFamilies: [] } } },
+        flags: { newReceiveFlow: { enabled: false, params: { excludedCurrencyIds: [] } } },
       });
       const dispatch = await run(openReceiveFlow({ account: ethAccount, sourcePage: "x" }), state);
 
@@ -114,9 +114,9 @@ describe("openReceiveFlow", () => {
       expect(dispatch).toHaveBeenCalledWith(legacyModal({ account: unknownAccount }));
     });
 
-    it("when the family is excluded by the flag", async () => {
+    it("when the currency is excluded by the flag", async () => {
       const state = makeState({
-        flags: { newReceiveFlow: { enabled: true, params: { excludedFamilies: ["evm"] } } },
+        flags: { newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: ["ethereum"] } } },
       });
       const dispatch = await run(openReceiveFlow({ account: ethAccount }), state);
 
@@ -144,7 +144,7 @@ describe("openReceiveFlow", () => {
     it("for an asset with the Noah bank transfer option", async () => {
       const state = makeState({
         flags: {
-          newReceiveFlow: { enabled: true, params: { excludedFamilies: [] } },
+          newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
           noah: { enabled: true, params: { activeCurrencyIds: ["ethereum"] } },
         },
       });
@@ -165,7 +165,7 @@ describe("openReceiveFlow", () => {
     const noahState = () =>
       makeState({
         flags: {
-          newReceiveFlow: { enabled: true, params: { excludedFamilies: [] } },
+          newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
           noah: { enabled: true, params: { activeCurrencyIds: ["ethereum"] } },
         },
       });
@@ -237,7 +237,7 @@ describe("openReceiveFlow", () => {
 
     it("preselects the asset page account in the legacy modal when the flag is off", async () => {
       const state = makeState({
-        flags: { newReceiveFlow: { enabled: false, params: { excludedFamilies: [] } } },
+        flags: { newReceiveFlow: { enabled: false, params: { excludedCurrencyIds: [] } } },
       });
       const dispatch = await run(
         openReceiveFlow({ currencyIds: ["ethereum"], legacyAccount: { account: ethAccount } }),
@@ -273,7 +273,7 @@ describe("openReceiveFlow", () => {
     it("limits the asset dialog to the assets of an asset page without a Noah asset", async () => {
       const state = makeState({
         flags: {
-          newReceiveFlow: { enabled: true, params: { excludedFamilies: [] } },
+          newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
           noah: { enabled: true, params: { activeCurrencyIds: ["ethereum/erc20/usd__coin"] } },
         },
       });
@@ -288,7 +288,7 @@ describe("openReceiveFlow", () => {
     it("shows the options of an asset page with a Noah asset, whatever account it preselects", async () => {
       const state = makeState({
         flags: {
-          newReceiveFlow: { enabled: true, params: { excludedFamilies: [] } },
+          newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
           noah: { enabled: true, params: { activeCurrencyIds: ["ethereum/erc20/usd__coin"] } },
         },
       });
@@ -305,7 +305,7 @@ describe("openReceiveFlow", () => {
     it("keeps the legacy modal and its options on an asset page with a Noah asset", async () => {
       const state = makeState({
         flags: {
-          newReceiveFlow: { enabled: true, params: { excludedFamilies: [] } },
+          newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
           noah: { enabled: true, params: { activeCurrencyIds: ["ethereum/erc20/usd__coin"] } },
         },
       });

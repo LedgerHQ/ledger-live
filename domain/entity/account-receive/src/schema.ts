@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AccountUUIDSchema } from "@domain/entity-account";
 import { AddressSchema } from "@domain/entity-network";
-import { DerivationPathSchema } from "@domain/entity-derivation";
+import { DerivationPathSchema } from "@domain/entity-derivation-path";
 
 const addressVerification = <T extends string>(type: T) =>
   z.object({ type: z.literal(type), path: DerivationPathSchema, address: AddressSchema });

@@ -1,14 +1,16 @@
-import { type SuiCoinConfig, suiDefaults } from "../config";
+import { suiDefaults } from "../config";
+import { makeResolvedContext } from "../test/context";
 import { withGrpcApi } from "./sdk.grpc";
 
 // Live proof that the hand-built gRPC-web transport reaches the chain: the SDK never sees a
 // `baseUrl`, so a broken transport injection surfaces here rather than in mocked unit tests.
 describe("gRPC-web transport (live mainnet)", () => {
-  const config: SuiCoinConfig = {
+  const context = makeResolvedContext({
     ...suiDefaults.sui,
     status: { type: "active" },
     features: { transport: "grpc" },
-  };
+    ledgerClientVersion: "lld/2.124.0-dev",
+  });
 
   // Liveness is asserted through GetEpoch rather than the more obvious GetServiceInfo:
   // sui.coin.ledger.com intermittently answers GetServiceInfo with grpc-status 14
@@ -20,7 +22,7 @@ describe("gRPC-web transport (live mainnet)", () => {
   // the actual promise, and is what every gRPC arm should hand back to `withGrpcApi`.
   it("reaches mainnet through LedgerService", async () => {
     const epoch = await withGrpcApi(
-      config,
+      context,
       api => api.ledgerService.getEpoch({ readMask: { paths: ["epoch"] } }).response,
     );
 
@@ -28,7 +30,9 @@ describe("gRPC-web transport (live mainnet)", () => {
   });
 
   it("serves the Core API used by transaction building", async () => {
-    const { referenceGasPrice } = await withGrpcApi(config, api => api.core.getReferenceGasPrice());
+    const { referenceGasPrice } = await withGrpcApi(context, api =>
+      api.core.getReferenceGasPrice(),
+    );
 
     expect(BigInt(referenceGasPrice)).toBeGreaterThan(0n);
   });
@@ -39,7 +43,7 @@ describe("gRPC-web transport (live mainnet)", () => {
   it("reads a balance through StateService and returns a canonical coin type", async () => {
     const owner = "0x0000000000000000000000000000000000000000000000000000000000000000";
     const balance = await withGrpcApi(
-      config,
+      context,
       api => api.stateService.getBalance({ owner, coinType: "0x2::sui::SUI" }).response,
     );
 

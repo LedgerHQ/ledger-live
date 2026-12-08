@@ -23,6 +23,7 @@ import {
 } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { buildTags } from "tests/utils/tagsUtils";
 import type { Application } from "tests/page";
+import { NO_LAST_SEEN_DEVICE_SETTINGS } from "tests/utils/userdata";
 
 const EARN_LOCAL_MANIFEST: LiveAppManifest = earnLocalManifestJson as LiveAppManifest;
 
@@ -51,7 +52,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_3;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: FF_EARN_V2_DESKTOP_WITH_SIMULATOR,
     });
@@ -76,7 +77,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_2;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -108,7 +109,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_2;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -148,7 +149,7 @@ test.describe("Earn v2", () => {
   for (const { account, xrayTickets } of activePositionCurrencies) {
     test.describe("Hot start and position", () => {
       test.use({
-        userdata: "skip-onboarding",
+        settings: NO_LAST_SEEN_DEVICE_SETTINGS,
         speculosApp: account.currency.speculosApp,
         featureFlags: FF_EARN_V2_DESKTOP,
         cliCommands: [liveDataCommand(account)],
@@ -180,7 +181,6 @@ test.describe("Earn v2", () => {
     const xrayTicket = "B2CQA-4642";
 
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP_WITH_SIMULATOR,
@@ -224,7 +224,7 @@ test.describe("Earn v2", () => {
     const xrayTicket = "B2CQA-6136";
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP_WITH_SIMULATOR,
@@ -260,7 +260,7 @@ test.describe("Earn v2", () => {
     const account = Account.SOL_2;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: FF_EARN_V2_DESKTOP,
       cliCommands: [liveDataWithAddressCommand(account)],
@@ -286,7 +286,7 @@ test.describe("Earn v2", () => {
     const account = TokenAccount.ETH_USDT_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: { ...FF_EARN_V2_DESKTOP, ...FF_SWAP_TO_EARN_DISABLED },
       cliCommands: [liveDataWithAddressCommand(account)],
@@ -312,7 +312,7 @@ test.describe("Earn v2", () => {
     const account = TokenAccount.ETH_USDT_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: { ...FF_EARN_V2_DESKTOP, ...FF_SWAP_TO_EARN_ENABLED },
       cliCommands: [liveDataWithAddressCommand(account)],
@@ -341,7 +341,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -378,7 +378,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -426,7 +426,7 @@ test.describe("Earn v2", () => {
     const account = Account.ETH_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
       featureFlags: {
         ...FF_EARN_V2_DESKTOP,
@@ -468,7 +468,7 @@ test.describe("Earn v2", () => {
     const tokenAccount = TokenAccount.ETH_USDT_1;
 
     test.use({
-      userdata: "skip-onboarding",
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: parentAccount.currency.speculosApp,
       featureFlags: FF_EARN_V2_DESKTOP,
       cliCommands: [liveDataWithAddressCommand(parentAccount)],
@@ -497,7 +497,6 @@ test.describe("Earn v2", () => {
     const fundingAccount = TokenAccount.ETH_USDT_1;
 
     test.use({
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: emptyAccount.currency.speculosApp,
       featureFlags: {
         ...FF_STAKE_PROGRAMS_MODAL,
@@ -538,7 +537,6 @@ test.describe("Select a validator - deposit v2", () => {
 
   test.use({
     teamOwner: Team.EARN,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: account.currency.speculosApp,
     cliCommands: [liveDataCommand(account)],
     featureFlags: { ...FF_STAKE_PROGRAMS_MODAL, ...FF_SWAP_TO_EARN_ENABLED },
@@ -547,7 +545,7 @@ test.describe("Select a validator - deposit v2", () => {
   test(
     `[${account.currency.testLabel}] - Select validator in deposit v2`,
     {
-      tag: buildTags({ currencyId: account.currency.id, extraTags: ["@smoke"] }),
+      tag: buildTags({ currencyId: account.currency.id }),
       annotation: { type: "TMS", description: "B2CQA-3024" },
     },
     async ({ app }) => {

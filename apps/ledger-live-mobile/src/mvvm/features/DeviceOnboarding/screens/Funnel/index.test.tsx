@@ -2,9 +2,11 @@ import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { act, render, screen } from "@tests/test-renderer";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
-import type { DeviceOnboardingHost } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import { useDeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import { checksTestIds, funnelTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import {
+  type DeviceOnboardingHost,
+  useDeviceOnboardingSession,
+} from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
+import { checksTestIds, funnelTestIds } from "@features/flow-device-onboarding/testing";
 import { powerOnAfterUpdateDelayMs } from "LLM/features/DeviceOnboarding/utils/deviceOff";
 import { DeviceOnboardingFunnel } from "./index";
 
@@ -17,13 +19,13 @@ jest.mock("@react-navigation/native", () => ({
   useRoute: () => ({ params: { wasReadOnlyAtEntry: true } }),
 }));
 
-jest.mock("../../hooks/DeviceOnboardingProvider", () => ({
+jest.mock("LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider", () => ({
   useDeviceOnboardingSession: jest.fn(),
   useDeviceOnboardingHost: (_host: DeviceOnboardingHost) => undefined,
 }));
 
-jest.mock("../../hooks/useFirmwareUpdateHandover", () => ({
-  useFirmwareUpdateHandover: () => ({ close: jest.fn() }),
+jest.mock("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter", () => ({
+  useFirmwareUpdateHandoverAdapter: () => ({ close: jest.fn() }),
 }));
 
 jest.mock("~/components/QueuedDrawer", () => {

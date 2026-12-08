@@ -17,13 +17,6 @@ import {
 } from "@ledgerhq/live-common/wallet-api/Perps/deposit/request";
 
 const mockOpenDrawer = jest.fn();
-jest.mock("@ledgerhq/live-common/wallet-api/Perps/deposit/useWalletApiSpendableBalance", () => ({
-  useWalletApiSpendableBalance: (account?: { spendableBalance: unknown }) => ({
-    balance: account?.spendableBalance,
-    isRefreshing: false,
-  }),
-}));
-
 jest.mock("LLM/features/ModularDrawer", () => ({
   useModularDrawerController: () => ({ openDrawer: mockOpenDrawer }),
 }));
@@ -129,7 +122,7 @@ function renderViewModel(
     overrideInitialState: state => ({
       ...state,
       accounts: { ...state.accounts, active: accounts },
-      settings: { ...state.settings, discreetMode },
+      settingsSecurity: { ...state.settingsSecurity, hideBalance: discreetMode },
       featureFlags: {
         ...state.featureFlags,
         overrides: { ...state.featureFlags.overrides, ...flags },

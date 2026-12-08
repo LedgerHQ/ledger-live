@@ -3,19 +3,27 @@ import { hasKnownInstall, writeInstallMarker } from "./installMarker";
 
 jest.mock("LLM/storage", () => ({
   __esModule: true,
-  default: { get: jest.fn(), update: jest.fn() },
+  default: { get: jest.fn(), save: jest.fn() },
 }));
 
-const store = storage as unknown as { get: jest.Mock; update: jest.Mock };
+const store = storage as unknown as { get: jest.Mock; save: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
   store.get.mockResolvedValue(undefined);
-  store.update.mockResolvedValue(undefined);
+  store.save.mockResolvedValue(undefined);
 });
 
 describe("knowing whether the protection belongs to this install", () => {
   it("does once the marker has been written", async () => {
+    store.get.mockImplementation(async (key: string) =>
+      key === "liveapp:app%2Dlock:install" ? "installed" : undefined,
+    );
+
+    await expect(hasKnownInstall()).resolves.toBe(true);
+  });
+
+  it("does for a marker written before its storage key changed, even with onboarding unfinished", async () => {
     store.get.mockImplementation(async (key: string) =>
       key === "app-lock-install" ? "installed" : undefined,
     );
@@ -58,6 +66,6 @@ describe("knowing whether the protection belongs to this install", () => {
   it("writes a marker the next launch can read", async () => {
     await writeInstallMarker();
 
-    expect(store.update).toHaveBeenCalledWith("app-lock-install", "installed");
+    expect(store.save).toHaveBeenCalledWith("liveapp:app%2Dlock:install", "installed");
   });
 });

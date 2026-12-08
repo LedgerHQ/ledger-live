@@ -12,6 +12,7 @@ import LedgerSyncPage from "@e2e/page/settings/ledgerSync.page";
 import TrustchainPage from "@e2e/page/trustchain.page";
 import ManagerPage from "@e2e/page/manager/manager.page";
 import MarketPage from "@e2e/page/market/market.page";
+import PurchaseDevicePage from "@e2e/page/purchaseDevice/purchaseDevice.page";
 import DeviceOnboardingPage from "@e2e/page/onboarding/deviceOnboarding.page";
 import OnboardingStepsPage from "@e2e/page/onboarding/onboardingSteps.page";
 import PostOnboardingHubPage from "@e2e/page/postOnboarding/postOnboardingHub.page";
@@ -46,7 +47,6 @@ import TransferDrawer from "@e2e/page/drawer/transfer.drawer";
 import UndelegatePage from "@e2e/page/trade/undelegate.page";
 import WalletApiSignatureDrawer from "@e2e/page/drawer/walletApiSignature.drawer";
 import Wallet40DrawersPage from "@e2e/page/drawer/wallet40Drawers.drawer";
-import PayTabPage from "@e2e/page/paytab/paytab.page";
 
 import path from "path";
 import fs from "fs";
@@ -81,6 +81,7 @@ export class Application {
   private trustchainPageInstance = lazyInit(TrustchainPage);
   private managerPageInstance = lazyInit(ManagerPage);
   private marketPageInstance = lazyInit(MarketPage);
+  private purchaseDevicePageInstance = lazyInit(PurchaseDevicePage);
   private onboardingPageInstance = lazyInit(OnboardingStepsPage);
   private readonly deviceOnboardingPageInstance = lazyInit(DeviceOnboardingPage);
   private postOnboardingHubPageInstance = lazyInit(PostOnboardingHubPage);
@@ -115,7 +116,6 @@ export class Application {
   private readonly wallet40DrawersPageInstance = lazyInit(Wallet40DrawersPage);
   private readonly topBarSearchPageInstance = lazyInit(TopBarSearchPage);
   private undelegatePageInstance = lazyInit(UndelegatePage);
-  private readonly payTabPageInstance = lazyInit(PayTabPage);
 
   @Step("Account initialization")
   public async init(options: ApplicationOptions) {
@@ -183,6 +183,10 @@ export class Application {
 
   public get market() {
     return this.marketPageInstance();
+  }
+
+  public get purchaseDevice() {
+    return this.purchaseDevicePageInstance();
   }
 
   public get onboarding() {
@@ -319,9 +323,5 @@ export class Application {
 
   public get undelegate() {
     return this.undelegatePageInstance();
-  }
-
-  public get payTab() {
-    return this.payTabPageInstance();
   }
 }

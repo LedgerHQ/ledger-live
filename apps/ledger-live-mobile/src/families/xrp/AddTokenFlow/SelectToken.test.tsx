@@ -67,9 +67,14 @@ function mockTokens(overrides: Record<string, unknown> = {}) {
   } as unknown as ReturnType<typeof useTokensData>);
 }
 
-function renderScreen(account = XRP_ACCOUNT) {
+function renderScreen(account = XRP_ACCOUNT, hiddenTokenIds: string[] = []) {
   return render(<SelectToken navigation={navigation} route={route} />, {
-    overrideInitialState: overrideWithAccounts(account),
+    overrideInitialState: state => {
+      return {
+        ...overrideWithAccounts(account)(state),
+        settings: { ...state.settings, blacklistedTokenIds: hiddenTokenIds },
+      };
+    },
   });
 }
 
@@ -147,6 +152,13 @@ describe("XRP add token - select asset", () => {
     expect(screen.getByTestId(`xrp-token-row-${xrpMptToken.id}`)).toBeVisible();
   });
 
+  it("does not list a hidden token", () => {
+    renderScreen(XRP_ACCOUNT, [xrpIouToken.id]);
+
+    expect(screen.queryByTestId(`xrp-token-row-${xrpIouToken.id}`)).toBeNull();
+    expect(screen.getByTestId(`xrp-token-row-${xrpMptToken.id}`)).toBeVisible();
+  });
+
   it("finds a token by its name", async () => {
     const { user } = renderScreen();
 
@@ -180,7 +192,7 @@ describe("XRP add token - select asset", () => {
 
     expect(screen.getByText("No assets available")).toBeVisible();
     expect(
-      screen.getByText("There are no assets currently available to add to this account."),
+      screen.getByText("You've already added all assets available on XRPL for this account."),
     ).toBeVisible();
 
     await user.press(screen.getByText("Got it"));

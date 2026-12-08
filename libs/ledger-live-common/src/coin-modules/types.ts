@@ -19,11 +19,12 @@ import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountReceive } from "@domain/entity-account-receive";
 import type { AccountStatus, AssetStatus } from "@domain/entity-account-status";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { AccountCandidate } from "@domain/entity-derivation";
+import type { AccountCandidate } from "@features/platform-account-discovery";
 import type { AccountCompletionEvent } from "@features/platform-account-discovery/descriptor";
 import type { Transaction as WalletAPITransaction } from "@ledgerhq/wallet-api-core";
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 import type { CoinModuleImpl } from "@ledgerhq/coin-module-framework/api/index";
+import type BigNumber from "bignumber.js";
 import type Prando from "prando";
 import type { Observable } from "rxjs";
 import type Transport from "@ledgerhq/hw-transport";
@@ -173,10 +174,22 @@ export type ValidateAddressFn = (
   parameters: Partial<AddressValidationCurrencyParameters>,
 ) => Promise<boolean>;
 
+export type StakeDepositEstimate =
+  | Readonly<{ kind: "estimated"; maxAmount: BigNumber }>
+  | Readonly<{ kind: "unavailable"; reason: string }>;
+
 /** How a family keeps its account context in the legacy id's custom data (Aleo: the view key). */
 export type LegacyAccountContext = {
   toCustomData(context: AccountContext): string | undefined;
   fromCustomData(customData: string): AccountContext;
+};
+
+/** A family whose descriptor key holds the legacy account's address and its seed identifier (Hedera: the account id and the device public key). */
+export type CompositeAccountKey = {
+  /** `undefined` when the seed identifier is not what the key holds. */
+  keyOf(parts: { freshAddress: string; seedIdentifier?: string | undefined }): string | undefined;
+  /** `undefined` for a key this family does not write. */
+  partsOf(key: string): { freshAddress: string; seedIdentifier: string } | undefined;
 };
 
 export type CoinModuleLoader<
@@ -196,6 +209,8 @@ export type CoinModuleLoader<
   accountDescriptorType: AccountDescriptor["type"];
   /** Synchronous: for a family whose legacy id keeps its account context as custom data. */
   legacyAccountContext?: LegacyAccountContext;
+  /** Synchronous: for a family whose descriptor key holds more than the address. */
+  compositeAccountKey?: CompositeAccountKey;
   loadSetup: () => Promise<FamilySetup<T, A, U, O, R>>;
   /** Set when the family's setup has `completeAccountDescriptors`. */
   accountCompletion?: AccountCompletionMeta;
@@ -236,4 +251,5 @@ export type CoinModuleLoader<
   localApiServesAccountData?: boolean;
   /** Kept off `loadLocalApi` so the main coin-module api stays the generic `CoinModuleImpl` contract. */
   loadSponsoredApi?: () => Promise<(currencyId: string) => SponsoredCoinApi>;
+  loadStakeDepositEstimate?: () => Promise<(account: A) => Promise<StakeDepositEstimate>>;
 };

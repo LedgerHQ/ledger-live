@@ -13,6 +13,7 @@ type ViewModel = ReturnType<typeof useDeleteTokenViewModel>;
 const TRACK_NAMES: Record<ViewModel["infoStep"], string> = {
   blocked: "DeleteBlocked",
   confirm: "DeleteConfirm",
+  feeError: "DeleteFeeError",
   broadcasting: "DeleteBroadcasting",
   success: "DeleteSuccess",
   error: "DeleteError",
@@ -33,10 +34,6 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
         testID: "xrp-delete-token-blocked",
       };
     case "confirm": {
-      const confirmKey =
-        viewModel.token.tokenType === "iou"
-          ? "xrp.manageAssets.deleteConfirm.descriptionIou"
-          : "xrp.manageAssets.deleteConfirm.description";
       const statusError = viewModel.statusError;
       const values = statusError && { ...statusError, message: statusError.message };
       const titleKey = `errors.${statusError?.name}.title`;
@@ -46,7 +43,11 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
         preset: "info",
         testID: "xrp-delete-token-confirm",
         title: t("xrp.manageAssets.deleteConfirm.title", { ticker }),
-        description: t(confirmKey, { accountName: viewModel.accountName }),
+        description: viewModel.unlockedAmount
+          ? t("xrp.manageAssets.deleteConfirm.description", {
+              amount: viewModel.unlockedAmount,
+            })
+          : t("xrp.manageAssets.deleteConfirm.descriptionWithoutAmount"),
         banner: statusError && {
           appearance: "error",
           title: t(i18n.exists(titleKey) ? titleKey : "errors.generic.title", values),
@@ -62,6 +63,20 @@ function useInfoState(viewModel: ViewModel): InfoStateProps {
         },
       };
     }
+    case "feeError":
+      return {
+        preset: "error",
+        testID: "xrp-delete-token-fee-error",
+        title: t("xrp.manageAssets.deleteFeeError.title"),
+        description: t("xrp.manageAssets.deleteFeeError.description", {
+          minimumAmount: viewModel.feeMinimum,
+        }),
+        primaryCta: {
+          label: t("xrp.manageAssets.deleteFeeError.swap"),
+          onPress: viewModel.onSwap,
+          testID: "xrp-delete-token-swap",
+        },
+      };
     case "broadcasting":
       return makeBroadcastingInfoState(
         t("send.newSendFlow.processingTransaction"),

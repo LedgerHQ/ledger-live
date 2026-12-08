@@ -1,16 +1,12 @@
 import { StackActions, type NavigationProp, type ParamListBase } from "@react-navigation/native";
-import {
-  requiresLegacyFlow,
-  type DeviceOnboardingContext,
-  type DeviceOnboardingExitReason,
-} from "@features/platform-device-onboarding";
+import type { DeviceOnboardingExitReason } from "@features/platform-device-onboarding";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { isSyncOnboardingSupported } from "@ledgerhq/live-common/device/use-cases/screenSpecs";
 import { NavigatorName, ScreenName } from "~/const";
 import type { useDispatch } from "~/context/hooks";
 import type { SeededResult } from "@features/platform-device-onboarding-analytics";
 import { completeSeededOnboarding } from "../hooks/useCompleteSeededOnboarding";
-import { isCurrentSessionGenuine } from "./genuineSession";
+import type { ExitOutcome } from "@features/flow-device-onboarding";
 
 type ExitDeps = {
   dispatch: ReturnType<typeof useDispatch>;
@@ -62,44 +58,6 @@ function finishOrGoBack({
   }
   completeSeededOnboarding(dispatch, wasReadOnlyAtEntry, hasCompletedOnboarding);
   closeOnboarding(navigation);
-}
-
-function firmwareNeedsLegacyFlow(context: DeviceOnboardingContext): boolean {
-  return (
-    context.isOnboarded === true &&
-    (context.firmwareVersion === null ||
-      requiresLegacyFlow({
-        currentVersion: context.firmwareVersion,
-        deviceModelId: context.deviceModelId,
-        isOnboarded: true,
-      }))
-  );
-}
-
-/** How the funnel ends for each exit. `exitActions` and the tracking both read it. */
-export type ExitOutcome = "done" | "aborted" | "syncOffer" | "legacy";
-
-export function exitOutcome(
-  reason: DeviceOnboardingExitReason,
-  context: DeviceOnboardingContext,
-): ExitOutcome {
-  const genuine = isCurrentSessionGenuine(context);
-  switch (reason) {
-    case "completed":
-      return "done";
-    case "offerLedgerSync":
-      return "syncOffer";
-    case "resumeFirmwareUpdate":
-      return "aborted";
-    case "userQuit":
-      return genuine ? "done" : "aborted";
-    case "legacyFallback":
-      if (context.isOnboarded !== true) return "legacy";
-      // The host cannot run seeded checks: the old seeded checks take over, whatever the verdict.
-      if (context.onboardedOnEntry === true && !context.connectSeededDevice) return "legacy";
-      if (genuine) return "done";
-      return firmwareNeedsLegacyFlow(context) ? "legacy" : "aborted";
-  }
 }
 
 /** Back to the caller, or Portfolio on first launch. */

@@ -105,7 +105,7 @@ describe("usePayCardAssets", () => {
 
   it("hides formatted counter values in discreet mode", () => {
     const { result } = renderHook(() => usePayCardAssets(), {
-      initialState: { settings: { discreetMode: true } },
+      initialState: { settings: {}, settingsSecurity: { hideBalance: true } },
     });
 
     expect(result.current.formatCountervalue(1250)).toContain("***");

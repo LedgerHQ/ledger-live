@@ -1,7 +1,7 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { buildUsbCompatDeviceId, rnHidTransportIdentifier } from "@ledgerhq/live-dmk-mobile";
 import type { KnownDevice } from "@ledgerhq/live-dmk-shared";
-import { isRebootedDevice } from "./rebootedDevice";
+import { isRebootedDevice } from "@features/platform-device-onboarding";
 
 function toLiveDevice(known: KnownDevice): Device {
   const wired = known.transport === rnHidTransportIdentifier;

@@ -1,3 +1,9 @@
+import {
+  selectAutoLockTimeout,
+  selectHideBalance,
+  selectMevProtection,
+} from "@domain/entity-settings-security";
+import { restoreDebugSettings, forgetDebugDevices } from "../actions/debugSettings";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { getBrazeCampaignCutoff } from "@ledgerhq/live-common/braze/anonymousUsers";
 import {
@@ -40,7 +46,6 @@ import {
   SET_HAS_DISMISSED_CONTACTS_FEATURE_INTRODUCTION,
   SET_PRODUCT_TOUR_COMPLETED,
   TOGGLE_MEMOTAG_INFO,
-  TOGGLE_MEV,
   UPDATE_ANONYMOUS_USER_NOTIFICATIONS,
 } from "../actions/constants";
 import { OnboardingUseCase } from "../components/Onboarding/OnboardingUseCase";
@@ -73,13 +78,9 @@ export type SettingsState = {
   region: string | undefined | null;
   orderAccounts: string;
   countervalueFirst: boolean;
-  autoLockTimeout: number;
   selectedTimeRange: PortfolioRange;
   currenciesSettings: {
     [currencyId: string]: CurrencySettings;
-  };
-  pairExchanges: {
-    [pair: string]: string | undefined | null;
   };
   developerMode: boolean;
   shareAnalytics: boolean;
@@ -89,20 +90,16 @@ export type SettingsState = {
   lastUsedVersion: string;
   dismissedBanners: string[];
   accountsViewMode: "card" | "list";
-  showAccountsHelperBanner: boolean;
-  mevProtection: boolean;
   hideEmptyTokenAccounts: boolean;
   filterTokenOperationsZeroAmount: boolean;
   hideSmallValueTokenOperations: boolean;
   sidebarCollapsed: boolean;
-  discreetMode: boolean;
   blacklistedTokenIds: string[];
   deepLinkUrl: string | undefined | null;
   lastSeenCustomImage: {
     size: number;
     hash: string;
   };
-  firstTimeLend: boolean;
   showClearCacheBanner: boolean;
   // developer settings
   allowDebugApps: boolean;
@@ -112,7 +109,6 @@ export type SettingsState = {
   hideNightlyLayer: boolean;
   catalogProvider: string;
   USBTroubleshootingIndex?: number;
-  enableLearnPageStagingUrl?: boolean;
   swap: {
     hasAcceptedIPSharing: boolean;
     selectableCurrencies: string[];
@@ -172,10 +168,8 @@ export const INITIAL_STATE: SettingsState = {
   region: null,
   orderAccounts: "balance|desc",
   countervalueFirst: false,
-  autoLockTimeout: 10,
   selectedTimeRange: "day",
   currenciesSettings: {},
-  pairExchanges: {},
   developerMode: !!process.env.__DEV__,
   loaded: false,
   shareAnalytics: false,
@@ -189,16 +183,13 @@ export const INITIAL_STATE: SettingsState = {
   lastUsedVersion: __APP_VERSION__,
   dismissedBanners: [],
   accountsViewMode: "list",
-  showAccountsHelperBanner: true,
   hideEmptyTokenAccounts: getEnv("HIDE_EMPTY_TOKEN_ACCOUNTS"),
   filterTokenOperationsZeroAmount: getEnv("FILTER_ZERO_AMOUNT_ERC20_EVENTS"),
   hideSmallValueTokenOperations: false,
   sidebarCollapsed: false,
-  discreetMode: false,
   preferredDeviceModel: DeviceModelId.nanoS,
   hasInstalledApps: true,
   lastSeenDevice: null,
-  mevProtection: true,
   devicesModelList: [],
   lastSeenCustomImage: {
     size: 0,
@@ -207,7 +198,6 @@ export const INITIAL_STATE: SettingsState = {
   latestFirmware: null,
   blacklistedTokenIds: [],
   deepLinkUrl: null,
-  firstTimeLend: false,
   showClearCacheBanner: false,
   // developer settings
   allowDebugApps: false,
@@ -216,7 +206,6 @@ export const INITIAL_STATE: SettingsState = {
   enablePlatformDevTools: false,
   hideNightlyLayer: false,
   catalogProvider: "production",
-  enableLearnPageStagingUrl: false,
   USBTroubleshootingIndex: undefined,
   swap: {
     hasAcceptedIPSharing: false,
@@ -261,6 +250,8 @@ export const AFTER_ONBOARDING_STATE: SettingsState = {
 /* Handlers */
 
 type HandlersPayloads = {
+  [restoreDebugSettings.type]: undefined;
+  [forgetDebugDevices.type]: undefined;
   SAVE_SETTINGS: Partial<SettingsState>;
   /** Merges into `analyticsConsentInfo` and keeps `lastAnalyticsConsentDate` / `privacyPolicyVersion` in sync. */
   SAVE_ANALYTICS_CONSENT_INFO: Partial<AnalyticsConsentInfo>;
@@ -299,7 +290,6 @@ type HandlersPayloads = {
   SET_LAST_ONBOARDED_DEVICE: Device | null;
 
   [PURGE_EXPIRED_ANONYMOUS_USER_NOTIFICATIONS]: { now: Date };
-  [TOGGLE_MEV]: boolean;
   [TOGGLE_MEMOTAG_INFO]: boolean;
   [UPDATE_ANONYMOUS_USER_NOTIFICATIONS]: {
     notifications: Record<string, number>;
@@ -333,6 +323,13 @@ export function filterValidSettings(
 }
 
 const handlers: SettingsHandlers = {
+  [restoreDebugSettings.type]: state => ({ ...INITIAL_STATE, loaded: state.loaded }),
+  [forgetDebugDevices.type]: state => ({
+    ...state,
+    lastSeenDevice: null,
+    lastOnboardedDevice: null,
+    devicesModelList: [],
+  }),
   SAVE_SETTINGS: (state, { payload }) => {
     if (!payload) return state;
     const filteredPayload = filterValidSettings(payload);
@@ -516,10 +513,6 @@ const handlers: SettingsHandlers = {
       ? state
       : { ...state, anonymousUserNotifications: next };
   },
-  [TOGGLE_MEV]: (state: SettingsState, { payload }) => ({
-    ...state,
-    mevProtection: payload,
-  }),
   [TOGGLE_MEMOTAG_INFO]: (state: SettingsState, { payload }) => ({
     ...state,
     alwaysShowMemoTagInfo: payload,
@@ -650,7 +643,7 @@ export function getsupportedCountervalues(fiats: FiatCurrency[]): SupportedCount
 // TODO refactor selectors to *Selector naming convention
 
 export const settingsStoreSelector = (state: State): SettingsState => state.settings;
-export const discreetModeSelector = (state: State): boolean => state.settings.discreetMode === true;
+export const discreetModeSelector = (state: State): boolean => selectHideBalance(state);
 export const lastSeenCustomImageSelector = (state: State) => state.settings.lastSeenCustomImage;
 export const deepLinkUrlSelector = (state: State) => state.settings.deepLinkUrl;
 export const counterValueCurrencyLocalSelector = (state: SettingsState): Currency => {
@@ -778,7 +771,7 @@ export const preferredDeviceModelSelector = (state: State) => state.settings.pre
 export const sidebarCollapsedSelector = (state: State) => state.settings.sidebarCollapsed;
 export const accountsViewModeSelector = (state: State) => state.settings.accountsViewMode;
 export const crashReportingSelector = (state: State) => state.settings.crashReporting;
-export const autoLockTimeoutSelector = (state: State) => state.settings.autoLockTimeout;
+export const autoLockTimeoutSelector = (state: State) => selectAutoLockTimeout(state);
 export const shareAnalyticsSelector = (state: State) => state.settings.shareAnalytics;
 export const sharePersonalizedRecommendationsSelector = (state: State) =>
   state.settings.sharePersonalizedRecommandations;
@@ -819,8 +812,6 @@ export const enablePlatformDevToolsSelector = (state: State) =>
   state.settings.enablePlatformDevTools;
 export const hideNightlyLayerSelector = (state: State) => state.settings.hideNightlyLayer;
 export const catalogProviderSelector = (state: State) => state.settings.catalogProvider;
-export const enableLearnPageStagingUrlSelector = (state: State) =>
-  state.settings.enableLearnPageStagingUrl;
 export const blacklistedTokenIdsSelector = (state: State) => state.settings.blacklistedTokenIds;
 export const hasCompletedOnboardingSelector = (state: State) =>
   state.settings.hasCompletedOnboarding || getEnv("SKIP_ONBOARDING");
@@ -866,7 +857,7 @@ export const hasBeenRedirectedToPostOnboardingSelector = (state: State) =>
   state.settings.hasBeenRedirectedToPostOnboarding;
 export const lastOnboardedDeviceSelector = (state: State) => state.settings.lastOnboardedDevice;
 
-export const mevProtectionSelector = (state: State) => state.settings.mevProtection;
+export const mevProtectionSelector = (state: State) => selectMevProtection(state);
 export const alwaysShowMemoTagInfoSelector = (state: State) => state.settings.alwaysShowMemoTagInfo;
 export const anonymousUserNotificationsSelector = (state: State) =>
   state.settings.anonymousUserNotifications;
