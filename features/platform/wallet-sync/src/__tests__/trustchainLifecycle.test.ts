@@ -16,7 +16,7 @@ const oldTrustchain = { rootId: "old-root", walletSyncEncryptionKey: "old-key" }
 const newTrustchain = { rootId: "new-root", walletSyncEncryptionKey: "new-key" };
 const memberCredentials = { pubkey: "pub", privatekey: "priv" };
 
-/** Mimics trustchainSdk.withAuth, which hands a JWT to the callback, and its encryption. */
+/** Mimics trustchainSdk.withAuth, which hands a JWT to the callback. */
 function makeTrustchainSdk() {
   return {
     withAuth: jest.fn(

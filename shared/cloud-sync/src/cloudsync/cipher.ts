@@ -2,13 +2,13 @@ import Base64 from "base64-js";
 import pako from "pako";
 import type { CloudSyncKey } from "../cloud-sync-types";
 
-/** Encrypts a document to the Cloud Sync payload and back, with one stream's key. */
+/** What `CloudSyncSDK` uses to turn a document into its uploaded payload, and back. */
 export type Cipher<Data> = Readonly<{
   decrypt: (base64payload: string) => Promise<Data>;
   encrypt: (data: Data) => Promise<string>;
 }>;
 
-/** The cipher of `key`: JSON, gzip, then the key's encryption, then base64. */
+/** Builds the cipher of one stream from its key, for the SDK or a re-encryption on rotation. */
 export function makeCipher<Data>(key: CloudSyncKey): Cipher<Data> {
   return {
     decrypt: async (base64payload: string): Promise<Data> => {

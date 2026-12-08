@@ -7,10 +7,10 @@ export type V1Trustchain = Readonly<{
   applicationPath: string;
 }>;
 
-/** The v1 member keypair, which the v1 SDK authenticates with. */
+/** The keypair a v1 member authenticates with: `v1CloudSyncAuth` hands it to the v1 SDK. */
 export type V1MemberCredentials = Readonly<{ pubkey: string; privatekey: string }>;
 
-/** The part of the v1 trustchain SDK the legacy Cloud Sync callers use. */
+/** The part of the v1 SDK that `v1CloudSyncKey` and `v1CloudSyncAuth` call: pass the app's SDK. */
 export type V1TrustchainSdk = Readonly<{
   withAuth: <T>(
     trustchain: V1Trustchain,
@@ -35,7 +35,7 @@ export function v1CloudSyncKey(
   };
 }
 
-/** The Cloud Sync auth of a v1 member of `trustchain`. */
+/** Maps a v1 member of `trustchain` to a `CloudSyncAuth`, for any v1 caller of Cloud Sync. */
 export function v1CloudSyncAuth(
   trustchainSdk: V1TrustchainSdk,
   trustchain: V1Trustchain,

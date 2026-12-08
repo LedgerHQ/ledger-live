@@ -9,7 +9,7 @@ import {
 
 export const liveSlug = "live";
 
-/** The v1 lifecycle hook of the trustchain SDK, which re-encrypts the document on a rotation. */
+/** The hook the v1 SDK calls on a key rotation, to re-encrypt the document under the new key. */
 export type TrustchainLifecycle = {
   onTrustchainRotation: (
     trustchainSdk: V1TrustchainSdk,
