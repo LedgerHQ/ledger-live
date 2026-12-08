@@ -4,6 +4,7 @@ import { I18nTestProvider } from "@shared/i18n/testing";
 import { syncOfferTestIds } from "../../testIds";
 import type { SkipLedgerSyncSlotProps } from "../../model/ports";
 import { SyncOfferScreen } from "./SyncOffer";
+import type { SyncOfferPhase } from "./types";
 
 jest.mock("@shared/analytics-react", () => ({ TrackScreen: () => null }));
 
@@ -30,10 +31,11 @@ const copy = {
   },
 };
 
-function renderOffer() {
+function renderOffer(phase: SyncOfferPhase = "offer") {
   const onActivate = jest.fn();
   const onSkip = jest.fn();
   const onQuit = jest.fn();
+  const onContinue = jest.fn();
   let skipSlot: SkipLedgerSyncSlotProps | null = null;
   render(
     <I18nTestProvider resources={{ en: { translation: copy } }}>
@@ -41,6 +43,8 @@ function renderOffer() {
         onActivate={onActivate}
         onSkip={onSkip}
         onQuit={onQuit}
+        onContinue={onContinue}
+        phase={phase}
         renderSkipLedgerSync={props => {
           skipSlot = props;
           return null;
@@ -48,7 +52,7 @@ function renderOffer() {
       />
     </I18nTestProvider>,
   );
-  return { onActivate, onSkip, onQuit, getSkipSlot: () => skipSlot };
+  return { onActivate, onSkip, onQuit, onContinue, getSkipSlot: () => skipSlot };
 }
 
 describe("SyncOfferScreen (web)", () => {
@@ -88,5 +92,24 @@ describe("SyncOfferScreen (web)", () => {
     expect(getSkipSlot()?.isOpen).toBe(true);
     expect(onSkip).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
+  });
+  it("shows the synchronizing title with a close button only", () => {
+    const { onQuit } = renderOffer("synchronizing");
+
+    expect(screen.getByText("Synchronizing...")).toBeVisible();
+    expect(screen.queryByTestId(syncOfferTestIds.activate)).toBeNull();
+    expect(screen.queryByTestId(syncOfferTestIds.skip)).toBeNull();
+    expect(screen.queryByTestId(syncOfferTestIds.continue)).toBeNull();
+    fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+    expect(onQuit).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the success title and continues from the primary button", () => {
+    const { onContinue } = renderOffer("success");
+
+    expect(screen.getByText("Sync complete")).toBeVisible();
+    expect(screen.queryByTestId(syncOfferTestIds.activate)).toBeNull();
+    fireEvent.click(screen.getByTestId(syncOfferTestIds.continue));
+    expect(onContinue).toHaveBeenCalledTimes(1);
   });
 });
