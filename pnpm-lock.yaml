@@ -373,20 +373,20 @@ catalogs:
       specifier: 0.4.1
       version: 0.4.1
     '@ledgerhq/wallet-api-client':
-      specifier: 1.19.0
-      version: 1.19.0
+      specifier: 1.19.1
+      version: 1.19.1
     '@ledgerhq/wallet-api-client-react':
-      specifier: 1.4.39
-      version: 1.4.39
+      specifier: 1.4.40
+      version: 1.4.40
     '@ledgerhq/wallet-api-core':
-      specifier: 2.5.0
-      version: 2.5.0
+      specifier: 2.6.0
+      version: 2.6.0
     '@ledgerhq/wallet-api-server':
-      specifier: 3.8.0
-      version: 3.8.0
+      specifier: 3.8.1
+      version: 3.8.1
     '@ledgerhq/wallet-api-simulator':
-      specifier: 2.4.4
-      version: 2.4.4
+      specifier: 2.4.5
+      version: 2.4.5
     '@ledgerhq/zcash-utils':
       specifier: 2.11.0
       version: 2.11.0
@@ -16429,7 +16429,7 @@ importers:
         version: link:../../../domain/entity/earn-position
       '@ledgerhq/wallet-api-server':
         specifier: 'catalog:'
-        version: 3.8.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 3.8.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@shared/analytics':
         specifier: workspace:*
         version: link:../../../shared/analytics
@@ -18637,7 +18637,7 @@ importers:
         version: link:../device-intent
       '@ledgerhq/wallet-api-server':
         specifier: 'catalog:'
-        version: 3.8.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 3.8.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       ethers:
         specifier: 6.15.0
         version: 6.15.0(bufferutil@4.1.0)(utf-8-validate@6.0.6)
@@ -18780,7 +18780,7 @@ importers:
     dependencies:
       '@ledgerhq/wallet-api-server':
         specifier: 'catalog:'
-        version: 3.8.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 3.8.1(@ton/crypto@3.3.0)(encoding@0.1.13)
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
@@ -23125,10 +23125,10 @@ importers:
     dependencies:
       '@ledgerhq/wallet-api-client':
         specifier: 'catalog:'
-        version: 1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 1.19.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-core':
         specifier: 'catalog:'
-        version: 2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 2.6.0(@ton/crypto@3.3.0)(encoding@0.1.13)
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -23378,10 +23378,10 @@ importers:
     dependencies:
       '@ledgerhq/wallet-api-client':
         specifier: 'catalog:'
-        version: 1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 1.19.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-core':
         specifier: 'catalog:'
-        version: 2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 2.6.0(@ton/crypto@3.3.0)(encoding@0.1.13)
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -23421,10 +23421,10 @@ importers:
     dependencies:
       '@ledgerhq/wallet-api-client':
         specifier: 'catalog:'
-        version: 1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 1.19.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-core':
         specifier: 'catalog:'
-        version: 2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 2.6.0(@ton/crypto@3.3.0)(encoding@0.1.13)
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -23876,16 +23876,16 @@ importers:
         version: link:../transaction-observability
       '@ledgerhq/wallet-api-client':
         specifier: 'catalog:'
-        version: 1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 1.19.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-core':
         specifier: 'catalog:'
-        version: 2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 2.6.0(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-exchange-module':
         specifier: workspace:^
         version: link:../exchange-module
       '@ledgerhq/wallet-api-server':
         specifier: 'catalog:'
-        version: 3.8.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 3.8.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-btc':
         specifier: workspace:^
         version: link:../wallet-btc
@@ -29860,16 +29860,16 @@ importers:
         version: link:../../libs/ledger-live-common
       '@ledgerhq/wallet-api-client':
         specifier: 'catalog:'
-        version: 1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+        version: 1.19.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-client-react':
         specifier: 'catalog:'
-        version: 1.4.39(@ton/crypto@3.3.0)(encoding@0.1.13)(react@19.2.3)
+        version: 1.4.40(@ton/crypto@3.3.0)(encoding@0.1.13)(react@19.2.3)
       '@ledgerhq/wallet-api-deeplink-module':
         specifier: workspace:*
         version: link:../../libs/deeplink-module
       '@ledgerhq/wallet-api-simulator':
         specifier: 'catalog:'
-        version: 2.4.4(@ton/crypto@3.3.0)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
+        version: 2.4.5(@ton/crypto@3.3.0)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
       '@solana/web3.js':
         specifier: 'catalog:'
         version: 1.99.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
@@ -33458,22 +33458,22 @@ packages:
     peerDependencies:
       '@ledgerhq/device-management-kit': ^1.14.0
 
-  '@ledgerhq/wallet-api-client-react@1.4.39':
-    resolution: {integrity: sha512-CxjpRANvS1TK44U15zMRsXxuPW9ONuI1lP949ctpqBLYKjBEEjJ/FCrxfyaF+pACfu0p+u4UjUynA2kM9urO/A==}
+  '@ledgerhq/wallet-api-client-react@1.4.40':
+    resolution: {integrity: sha512-B6WHDOLam4IIkCFhD571zTYC2ziLIFauyDRvsEe0TuVifdSlPZ31IhT8bW7gVZagqG9sPAs6BoP/CsIc4f9wfg==}
     peerDependencies:
       react: 19.2.3
 
-  '@ledgerhq/wallet-api-client@1.19.0':
-    resolution: {integrity: sha512-B4anYDgQcFQe9FeeTV9WbNjUx5hkyFymxKDMfrZ3qFSsYZ9cyxlpa04G7st03PCT7ID6tqxlEGU9ge4cPvmlCA==}
+  '@ledgerhq/wallet-api-client@1.19.1':
+    resolution: {integrity: sha512-PFREhq62VCaWqKB+pUqXUOiqyDYhW9MsWiMs6GRhmTNN5AFF4GRy1bQc4sOcjFe1XYbVaFZJp1eIvaV/RkhplQ==}
 
-  '@ledgerhq/wallet-api-core@2.5.0':
-    resolution: {integrity: sha512-R6/WlXrpWRX2dBHqkrXSvaZeSuAP4pT9X0o7VDsRd3pan6fTLitC2cKDQ0cgSRSnY9P8sqHKeak9Y+JVILZ0Ig==}
+  '@ledgerhq/wallet-api-core@2.6.0':
+    resolution: {integrity: sha512-bkKz+o50HzHDxrmjgagUqM7ASGQ+9Y2/xn53PJ+ZEpm4MjZ/NrGYLa3XXHOfenaDYh3Ns/7vNBdg+jscIsFtZA==}
 
-  '@ledgerhq/wallet-api-server@3.8.0':
-    resolution: {integrity: sha512-w+GT04lGlFiM0cTUhdjOapfc5Ls5R/fie50aki4g9fMcSjAmTpdGIKtqnViCquarnviE77UeFXecQCtfAR1GjA==}
+  '@ledgerhq/wallet-api-server@3.8.1':
+    resolution: {integrity: sha512-B1sxC5BWsHgoF4goxJHzcPYtjvd5gikpcWSXyyI7xmv6fd1KOzHrZDjNRsAkcO/bZRY/n1XrHM9DSWQkJpT/MA==}
 
-  '@ledgerhq/wallet-api-simulator@2.4.4':
-    resolution: {integrity: sha512-QS+v7FBkR2ovXhObaWqf8oWh+jUHJ8I+PHUalrFGWVQxk+ob6+ALNFUTuLs2+8TxVLcuHDqEo3bjLJa0ud2U4Q==}
+  '@ledgerhq/wallet-api-simulator@2.4.5':
+    resolution: {integrity: sha512-TAPAo+ZOU4XHr6zvkbWWx0AkJtHwcdVg9TCtsY9tr8F9w7Id6+ynpN7P6sm5KCJnq1VeLLhqlzMmaSniDXwTTw==}
 
   '@ledgerhq/zcash-utils-darwin-arm64@2.11.0':
     resolution: {integrity: sha512-S7KqraydQxtL32YpV1TmA/++qbtuSnDOd4S0k8jCHtHtJIqOgu6Gds/GmQM6ntbkpMsion/mdg7PRO62EAFGKA==}
@@ -53196,24 +53196,24 @@ snapshots:
     dependencies:
       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
 
-  '@ledgerhq/wallet-api-client-react@1.4.39(@ton/crypto@3.3.0)(encoding@0.1.13)(react@19.2.3)':
+  '@ledgerhq/wallet-api-client-react@1.4.40(@ton/crypto@3.3.0)(encoding@0.1.13)(react@19.2.3)':
     dependencies:
-      '@ledgerhq/wallet-api-client': 1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+      '@ledgerhq/wallet-api-client': 1.19.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       react: 19.2.3
     transitivePeerDependencies:
       - '@ton/crypto'
       - encoding
 
-  '@ledgerhq/wallet-api-client@1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)':
+  '@ledgerhq/wallet-api-client@1.19.1(@ton/crypto@3.3.0)(encoding@0.1.13)':
     dependencies:
       '@ledgerhq/hw-transport': 6.37.1
-      '@ledgerhq/wallet-api-core': 2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+      '@ledgerhq/wallet-api-core': 2.6.0(@ton/crypto@3.3.0)(encoding@0.1.13)
       bignumber.js: 9.1.2
     transitivePeerDependencies:
       - '@ton/crypto'
       - encoding
 
-  '@ledgerhq/wallet-api-core@2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)':
+  '@ledgerhq/wallet-api-core@2.6.0(@ton/crypto@3.3.0)(encoding@0.1.13)':
     dependencies:
       '@stacks/transactions': 6.17.0(encoding@0.1.13)
       '@ton/core': 0.62.0(patch_hash=9329da4fb3122df62d833d0c4d847d33a35a9457ee48997870bc044fc80b7324)(@ton/crypto@3.3.0)
@@ -53223,21 +53223,21 @@ snapshots:
       - '@ton/crypto'
       - encoding
 
-  '@ledgerhq/wallet-api-server@3.8.0(@ton/crypto@3.3.0)(encoding@0.1.13)':
+  '@ledgerhq/wallet-api-server@3.8.1(@ton/crypto@3.3.0)(encoding@0.1.13)':
     dependencies:
-      '@ledgerhq/wallet-api-core': 2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+      '@ledgerhq/wallet-api-core': 2.6.0(@ton/crypto@3.3.0)(encoding@0.1.13)
       bignumber.js: 9.1.2
       picomatch: 4.0.7
     transitivePeerDependencies:
       - '@ton/crypto'
       - encoding
 
-  '@ledgerhq/wallet-api-simulator@2.4.4(@ton/crypto@3.3.0)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)':
+  '@ledgerhq/wallet-api-simulator@2.4.5(@ton/crypto@3.3.0)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)':
     dependencies:
       '@ledgerhq/hw-transport': 6.37.1
-      '@ledgerhq/wallet-api-client': 1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)
-      '@ledgerhq/wallet-api-core': 2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)
-      '@ledgerhq/wallet-api-server': 3.8.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+      '@ledgerhq/wallet-api-client': 1.19.1(@ton/crypto@3.3.0)(encoding@0.1.13)
+      '@ledgerhq/wallet-api-core': 2.6.0(@ton/crypto@3.3.0)(encoding@0.1.13)
+      '@ledgerhq/wallet-api-server': 3.8.1(@ton/crypto@3.3.0)(encoding@0.1.13)
       ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
       - '@ton/crypto'
