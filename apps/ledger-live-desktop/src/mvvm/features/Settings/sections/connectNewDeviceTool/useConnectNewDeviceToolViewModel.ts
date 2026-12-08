@@ -1,8 +1,10 @@
 import { useCallback, useState } from "react";
 import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
-import { getEnv } from "@shared/env";
 
-import { setMockServerTransportEnabled } from "~/renderer/mockServerTransport";
+import {
+  isMockServerTransportEnabled,
+  setMockServerTransportEnabled,
+} from "~/renderer/mockServerTransport";
 
 export type ConnectNewDeviceToolResult = {
   sessionId: string;
@@ -55,7 +57,7 @@ export function useConnectNewDeviceToolViewModel(): ConnectNewDeviceToolViewMode
 
   return {
     runId,
-    isMockServerEnabled: getEnv("MOCK_SERVER_TRANSPORT"),
+    isMockServerEnabled: isMockServerTransportEnabled(),
     result,
     events,
     start,
