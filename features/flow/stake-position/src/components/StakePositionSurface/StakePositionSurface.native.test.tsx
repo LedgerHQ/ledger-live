@@ -203,7 +203,9 @@ describe("StakePositionSurface (native)", () => {
 
   it("should not dismiss when the sheet reports its close from the cleanup of its own effect", () => {
     const realSheet = jest.mocked(QueuedBottomSheet).getMockImplementation();
-    jest.mocked(QueuedBottomSheet).mockImplementation(ClosingSheet as typeof QueuedBottomSheet);
+    jest
+      .mocked(QueuedBottomSheet)
+      .mockImplementation(ClosingSheet as unknown as typeof QueuedBottomSheet);
     try {
       const { onDismiss, setIsOpen } = renderSurface();
 
