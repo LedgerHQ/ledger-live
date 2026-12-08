@@ -6,7 +6,6 @@ import type {
   AppState,
   FwUpdateBackgroundEvent,
   BleState,
-  CurrencySettings,
   DeviceLike,
   NotificationsState,
   Pair,
@@ -222,7 +221,6 @@ export type RatingsPayload =
 
 export enum SettingsActionTypes {
   SETTINGS_IMPORT = "SETTINGS_IMPORT",
-  UPDATE_CURRENCY_SETTINGS = "UPDATE_CURRENCY_SETTINGS",
   SETTINGS_SET_PRIVACY = "SETTINGS_SET_PRIVACY",
   SETTINGS_SET_PRIVACY_BIOMETRICS = "SETTINGS_SET_PRIVACY_BIOMETRICS",
   SETTINGS_DISABLE_PRIVACY = "SETTINGS_DISABLE_PRIVACY",
@@ -230,7 +228,6 @@ export enum SettingsActionTypes {
   SETTINGS_SET_ANALYTICS = "SETTINGS_SET_ANALYTICS",
   SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS = "SETTINGS_SET_PERSONALIZED_RECOMMENDATIONS",
   SETTINGS_SET_COUNTERVALUE = "SETTINGS_SET_COUNTERVALUE",
-  SETTINGS_SET_ORDER_ACCOUNTS = "SETTINGS_SET_ORDER_ACCOUNTS",
   SETTINGS_SET_PAIRS = "SETTINGS_SET_PAIRS",
   SETTINGS_SET_SELECTED_TIME_RANGE = "SETTINGS_SET_SELECTED_TIME_RANGE",
   SETTINGS_COMPLETE_ONBOARDING = "SETTINGS_COMPLETE_ONBOARDING",
@@ -242,18 +239,12 @@ export enum SettingsActionTypes {
   SETTINGS_SET_HAS_INSTALLED_ANY_APP = "SETTINGS_SET_HAS_INSTALLED_ANY_APP",
   SETTINGS_SET_READONLY_MODE = "SETTINGS_SET_READONLY_MODE",
   SETTINGS_SWITCH_COUNTERVALUE_FIRST = "SETTINGS_SWITCH_COUNTERVALUE_FIRST",
-  SETTINGS_HIDE_EMPTY_TOKEN_ACCOUNTS = "SETTINGS_HIDE_EMPTY_TOKEN_ACCOUNTS",
   SETTINGS_SET_SIMULATE_APOLLO_DEVICE = "SETTINGS_SET_SIMULATE_APOLLO_DEVICE",
-  SETTINGS_FILTER_TOKEN_OPERATIONS_ZERO_AMOUNT = "SETTINGS_FILTER_TOKEN_OPERATIONS_ZERO_AMOUNT",
-  SETTINGS_HIDE_SMALL_VALUE_TOKEN_OPERATIONS = "SETTINGS_HIDE_SMALL_VALUE_TOKEN_OPERATIONS",
-  SHOW_TOKEN = "SHOW_TOKEN",
-  BLACKLIST_TOKEN = "BLACKLIST_TOKEN",
   SETTINGS_DISMISS_BANNER = "SETTINGS_DISMISS_BANNER",
   DANGEROUSLY_OVERRIDE_STATE = "DANGEROUSLY_OVERRIDE_STATE",
   SETTINGS_SET_THEME = "SETTINGS_SET_THEME",
   SETTINGS_SET_OS_THEME = "SETTINGS_SET_OS_THEME",
   SETTINGS_SET_DISMISSED_DYNAMIC_CARDS = "SETTINGS_SET_DISMISSED_DYNAMIC_CARDS",
-  SETTINGS_SET_DISCREET_MODE = "SETTINGS_SET_DISCREET_MODE",
   SETTINGS_SET_LANGUAGE = "SETTINGS_SET_LANGUAGE",
   SETTINGS_SET_DATE_FORMAT = "SETTINGS_SET_DATE_FORMAT",
   LAST_SEEN_DEVICE_INFO = "LAST_SEEN_DEVICE_INFO",
@@ -266,7 +257,6 @@ export enum SettingsActionTypes {
   SET_SENSITIVE_ANALYTICS = "SET_SENSITIVE_ANALYTICS",
   SET_ONBOARDING_HAS_DEVICE = "SET_ONBOARDING_HAS_DEVICE",
   SET_IS_REBORN = "SET_IS_REBORN",
-  SET_NOTIFICATIONS = "SET_NOTIFICATIONS",
   SET_DEBUG_APP_LEVEL_DRAWER_OPENED = "SET_DEBUG_APP_LEVEL_DRAWER_OPENED",
   /* NB: Protect is the former codename for Ledger Recover */
   SET_HAS_BEEN_UPSOLD_PROTECT = "SET_HAS_BEEN_UPSOLD_PROTECT",
@@ -280,7 +270,6 @@ export enum SettingsActionTypes {
   SET_DISMISSED_CONTENT_CARD = "SET_DISMISSED_CONTENT_CARD",
   CLEAR_DISMISSED_CONTENT_CARDS = "CLEAR_DISMISSED_CONTENT_CARDS",
   SET_LEDGER_SYNC_ONBOARDING = "SET_LEDGER_SYNC_ONBOARDING",
-  SET_MEV_PROTECTION = "SET_MEV_PROTECTION",
 
   ADD_STARRED_MARKET_COINS = "ADD_STARRED_MARKET_COINS",
   REMOVE_STARRED_MARKET_COINS = "REMOVE_STARRED_MARKET_COINS",
@@ -288,17 +277,12 @@ export enum SettingsActionTypes {
   SET_PRODUCT_TOUR_COMPLETED = "SET_PRODUCT_TOUR_COMPLETED",
   SET_HAS_SEEN_Q2_WALLET_V4_TOUR = "SET_HAS_SEEN_Q2_WALLET_V4_TOUR",
   SET_HAS_SEEN_Q3_WALLET_V4_TOUR = "SET_HAS_SEEN_Q3_WALLET_V4_TOUR",
-  SET_DO_NOT_ASK_AGAIN_SKIP_MEMO = "SET_DO_NOT_ASK_AGAIN_SKIP_MEMO",
   DEPRECATION_DO_NOT_REMIND = "DEPRECATION_DO_NOT_REMIND",
   SET_ANALYTICS_CONSENT_INFO = "SET_ANALYTICS_CONSENT_INFO",
   SET_HAS_CLICKED_RECOVER = "SET_HAS_CLICKED_RECOVER",
 }
 
 export type SettingsImportPayload = Partial<SettingsState> | null | undefined;
-export type SettingsUpdateCurrencyPayload = {
-  ticker: string;
-  patch: Partial<CurrencySettings>;
-};
 export type SettingsSetPrivacyPayload = Privacy;
 export type SettingsSetPrivacyBiometricsPayload = boolean;
 export type SettingsSetReportErrorsPayload = SettingsState["reportErrorsEnabled"];
@@ -306,24 +290,15 @@ export type SettingsSetAnalyticsPayload = SettingsState["analyticsEnabled"];
 export type SettingsSetPersonalizedRecommendationsPayload =
   SettingsState["personalizedRecommendationsEnabled"];
 export type SettingsSetCountervaluePayload = SettingsState["counterValue"];
-export type SettingsSetOrderAccountsPayload = SettingsState["orderAccounts"];
 export type SettingsSetPairsPayload = { pairs: Array<Pair> };
 export type SettingsSetSelectedTimeRangePayload = SettingsState["selectedTimeRange"];
 export type SettingsSetHasInstalledAnyAppPayload = SettingsState["hasInstalledAnyApp"];
 export type SettingsSetReadOnlyModePayload = SettingsState["readOnlyModeEnabled"];
-export type SettingsHideEmptyTokenAccountsPayload = SettingsState["hideEmptyTokenAccounts"];
 export type SettingsSetSimulateApolloDevicePayload = SettingsState["simulateApolloDevice"];
-export type SettingsFilterTokenOperationsZeroAmountPayload =
-  SettingsState["filterTokenOperationsZeroAmount"];
-export type SettingsHideSmallValueTokenOperationsPayload =
-  SettingsState["hideSmallValueTokenOperations"];
-export type SettingsShowTokenPayload = string;
-export type SettingsBlacklistTokenPayload = string;
 export type SettingsDismissBannerPayload = string;
 export type SettingsSetThemePayload = SettingsState["theme"];
 export type SettingsSetOsThemePayload = SettingsState["osTheme"];
 export type SettingsSetDismissedDynamicCardsPayload = SettingsState["dismissedDynamicCards"];
-export type SettingsSetDiscreetModePayload = SettingsState["discreetMode"];
 export type SettingsSetLanguagePayload = SettingsState["language"];
 export type SettingsSetLastSeenCustomImagePayload = {
   imageSize: number;
@@ -346,7 +321,6 @@ export type SettingsSetOnboardingTypePayload = SettingsState["onboardingType"];
 
 export type SettingsSetClosedWithdrawBannerPayload = boolean;
 
-export type SettingsSetNotificationsPayload = Partial<SettingsState["notifications"]>;
 export type SettingsSetDateFormatPayload = SettingsState["dateFormat"];
 export type SettingsDangerouslyOverrideStatePayload = State;
 export type DangerouslyOverrideStatePayload = Partial<State>;
@@ -372,14 +346,12 @@ export type SettingsSetMockServerSettingsPayload = SettingsState["mockServer"];
 export type SettingsSetAnalyticsConsentInfoPayload = SettingsState["analyticsConsentInfo"];
 export type SettingsSetHasDismissedContactsFeatureIntroductionPayload =
   SettingsState["hasDismissedContactsFeatureIntroduction"];
-export type SettingsSetDoNotAskAgainSkipMemoPayload = SettingsState["doNotAskAgainSkipMemo"];
 export type SettingsSetProductTourCompletedPayload = SettingsState["productTourCompleted"];
 export type SettingsSetHasSeenQ2WalletV4TourPayload = SettingsState["hasSeenQ2WalletV4Tour"];
 export type SettingsSetHasSeenQ3WalletV4TourPayload = SettingsState["hasSeenQ3WalletV4Tour"];
 export type SettingsSetDismissedContentCardsPayload = SettingsState["dismissedContentCards"];
 export type SettingsClearDismissedContentCardsPayload = string[];
 export type SettingsSetFromLedgerSyncOnboardingPayload = boolean;
-export type SettingsSetMevProtectionPayload = boolean;
 
 export type SettingsAddStarredMarketcoinsPayload = Unpacked<SettingsState["starredMarketCoins"]>;
 export type SettingsRemoveStarredMarketcoinsPayload = Unpacked<SettingsState["starredMarketCoins"]>;
@@ -387,28 +359,20 @@ export type SettingsSetHasClickedRecoverPayload = SettingsState["hasClickedRecov
 
 export type SettingsPayload =
   | SettingsImportPayload
-  | SettingsUpdateCurrencyPayload
   | SettingsSetPrivacyPayload
   | SettingsSetPrivacyBiometricsPayload
   | SettingsSetReportErrorsPayload
   | SettingsSetAnalyticsPayload
   | SettingsSetPersonalizedRecommendationsPayload
   | SettingsSetCountervaluePayload
-  | SettingsSetOrderAccountsPayload
   | SettingsSetPairsPayload
   | SettingsSetSelectedTimeRangePayload
   | SettingsSetHasInstalledAnyAppPayload
   | SettingsSetReadOnlyModePayload
-  | SettingsHideEmptyTokenAccountsPayload
   | SettingsSetSimulateApolloDevicePayload
-  | SettingsFilterTokenOperationsZeroAmountPayload
-  | SettingsHideSmallValueTokenOperationsPayload
-  | SettingsShowTokenPayload
-  | SettingsBlacklistTokenPayload
   | SettingsDismissBannerPayload
   | SettingsSetThemePayload
   | SettingsSetOsThemePayload
-  | SettingsSetDiscreetModePayload
   | SettingsSetLanguagePayload
   | SettingsLastSeenDevicePayload
   | SettingsLastSeenDeviceLanguagePayload
@@ -419,7 +383,6 @@ export type SettingsPayload =
   | SettingsSetSensitiveAnalyticsPayload
   | SettingsSetOnboardingHasDevicePayload
   | SettingsSetIsRebornPayload
-  | SettingsSetNotificationsPayload
   | SettingsDangerouslyOverrideStatePayload
   | DangerouslyOverrideStatePayload
   | SettingsCompleteOnboardingPayload
@@ -437,11 +400,9 @@ export type SettingsPayload =
   | SettingsSetDismissedContentCardsPayload
   | SettingsClearDismissedContentCardsPayload
   | SettingsSetFromLedgerSyncOnboardingPayload
-  | SettingsSetMevProtectionPayload
   | SettingsAddStarredMarketcoinsPayload
   | SettingsRemoveStarredMarketcoinsPayload
   | SettingsSetHasDismissedContactsFeatureIntroductionPayload
-  | SettingsSetDoNotAskAgainSkipMemoPayload
   | SettingsSetProductTourCompletedPayload
   | SettingsSetHasSeenQ2WalletV4TourPayload
   | SettingsSetHasSeenQ3WalletV4TourPayload

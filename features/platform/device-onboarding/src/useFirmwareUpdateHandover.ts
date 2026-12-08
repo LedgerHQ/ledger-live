@@ -24,7 +24,7 @@ export type UseFirmwareUpdateHandoverInput<TUpdate> = {
   latestFirmware: LatestFirmware<TUpdate>;
   openFirmwareUpdate: (update: TUpdate, handlers: FirmwareUpdateFlowHandlers) => void;
   send: (event: HostOnboardingEvent) => void;
-  onReconnectRequired: (result: { updated: boolean }) => void;
+  onReconnectRequired: (result: { updated?: boolean }) => void;
 };
 
 export function useFirmwareUpdateHandover<TUpdate>({
@@ -68,7 +68,7 @@ export function useFirmwareUpdateHandover<TUpdate>({
   );
 
   const returnFromUpdate = useCallback(
-    (rebooted: boolean, updated: boolean) => {
+    (rebooted: boolean, updated?: boolean) => {
       if (closedRef.current) return;
       if (!rebooted) {
         closeHandoverOnce("userClosed");
@@ -76,7 +76,7 @@ export function useFirmwareUpdateHandover<TUpdate>({
       }
       closedRef.current = true;
       awaitingReturnRef.current = false;
-      onReconnectRequiredRef.current({ updated });
+      onReconnectRequiredRef.current(updated === undefined ? {} : { updated });
     },
     [closeHandoverOnce],
   );
@@ -128,9 +128,13 @@ export function useFirmwareUpdateHandover<TUpdate>({
       return;
     }
 
-    if (latestFirmware.status === "unavailable") closeHandoverOnce("neverOpened");
+    if (latestFirmware.status === "unavailable") {
+      if (currentSessionIdRef.current === null) returnFromUpdate(true);
+      else closeHandoverOnce("neverOpened");
+    }
   }, [
     closeHandoverOnce,
+    returnFromUpdate,
     delegated,
     latestFirmware,
     openFirmwareUpdate,

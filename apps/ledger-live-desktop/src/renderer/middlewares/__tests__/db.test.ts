@@ -1,3 +1,11 @@
+import {
+  settingsAssetManagementInitialState,
+  type SettingsAssetManagementState,
+} from "@domain/entity-settings-asset-management";
+import {
+  settingsSecurityInitialState,
+  type SettingsSecurityState,
+} from "@domain/entity-settings-security";
 import type { Dispatch, MiddlewareAPI, UnknownAction } from "@reduxjs/toolkit";
 import { LARGE_SCREEN_UPSELL_MODAL } from "@features/flow-large-screen-upsell";
 import {
@@ -92,9 +100,19 @@ jest.mock("@ledgerhq/live-common/account/index", () => ({
 
 const mockedSetKey = jest.mocked(setKey);
 
+const savedSettingsOf = (state: FakeState) => ({
+  ...state.settings,
+  discreetMode: state.settingsSecurity.hideBalance,
+  mevProtection: state.settingsSecurity.mevProtection,
+  autoLockTimeout: state.settingsSecurity.autoLockTimeout,
+  ...state.settingsAssetManagement,
+});
+
 type FakeState = {
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: { loaded: boolean; starredMarketCoins: string[] };
+  settingsSecurity: SettingsSecurityState;
+  settingsAssetManagement: SettingsAssetManagementState;
   market: Record<string, unknown>;
   application: { isLocked: boolean };
   wallet: unknown;
@@ -133,6 +151,8 @@ type FakeState = {
 const baseState = (): FakeState => ({
   accountAnalyticsIntroduction: { hasDismissed: false, isEligible: null },
   settings: { loaded: true, starredMarketCoins: [] },
+  settingsSecurity: settingsSecurityInitialState,
+  settingsAssetManagement: settingsAssetManagementInitialState,
   market: { currentPage: 1 },
   application: { isLocked: false },
   wallet: {},
@@ -183,7 +203,7 @@ describe("DBMiddleware - MARKET branch", () => {
     runMiddleware([before, after], { type: "MARKET_ADD_STARRED_COINS", payload: "bitcoin" });
 
     expect(mockedSetKey).toHaveBeenCalledTimes(1);
-    expect(mockedSetKey).toHaveBeenCalledWith("app", "settings", after.settings);
+    expect(mockedSetKey).toHaveBeenCalledWith("app", "settings", savedSettingsOf(after));
     expect(mockedSetKey).not.toHaveBeenCalledWith("app", "market", expect.anything());
   });
 
@@ -213,7 +233,7 @@ describe("DBMiddleware - MARKET branch", () => {
 
     expect(mockedSetKey).toHaveBeenCalledTimes(2);
     expect(mockedSetKey).toHaveBeenNthCalledWith(1, "app", "market", after.market);
-    expect(mockedSetKey).toHaveBeenNthCalledWith(2, "app", "settings", after.settings);
+    expect(mockedSetKey).toHaveBeenNthCalledWith(2, "app", "settings", savedSettingsOf(after));
   });
 
   it("does not persist anything when neither slice changed", () => {

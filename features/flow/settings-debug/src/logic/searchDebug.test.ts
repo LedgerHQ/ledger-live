@@ -32,7 +32,6 @@ const englishTitles: Record<string, string> = {
   firmwareUpdate: "Firmware update",
   infoState: "Info state playground",
   mockAccounts: "Generate mock accounts",
-  productTour: "Product tour",
   startTour: "Product and release tours",
 };
 
@@ -81,7 +80,7 @@ describe("searchDebug", () => {
   });
 
   it("ranks the exact title before a longer prefix match", () => {
-    expect(searchEnglish("product tour")).toEqual(["entry:productTour", "entry:startTour"]);
+    expect(searchEnglish("product tour")).toEqual(["entry:startTour"]);
   });
 
   it("keeps fuzzy letters within one title word", () => {

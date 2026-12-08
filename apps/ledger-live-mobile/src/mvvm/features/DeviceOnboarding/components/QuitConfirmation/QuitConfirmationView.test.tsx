@@ -35,13 +35,13 @@ describe("QuitConfirmation", () => {
       <QuitConfirmation isOpen stepName="Introduction" onContinue={onContinue} onLeave={onLeave} />,
     );
 
-    expect(screen.getByText("Pause setup for now?")).toBeVisible();
+    expect(screen.getByText("Pause setup now?")).toBeVisible();
     expect(
       screen.getByText(
         "Any unsaved progress on this step will be lost.\nYou'll need to restart from Introduction next time.",
       ),
     ).toBeVisible();
-    expect(screen.getByText("Leave without saving")).toBeVisible();
+    expect(screen.getByText("Leave")).toBeVisible();
     expect(screen.getByText("Continue setup")).toBeVisible();
 
     await user.press(screen.getByTestId(quitConfirmationTestIds.continue));

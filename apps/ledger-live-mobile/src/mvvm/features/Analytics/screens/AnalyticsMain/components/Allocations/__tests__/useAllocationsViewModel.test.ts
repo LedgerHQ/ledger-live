@@ -126,8 +126,8 @@ describe("useAllocationsViewModel", () => {
     const { result } = renderHook(() => useAllocationsViewModel("Analytics", jest.fn()), {
       overrideInitialState: (state: State) => ({
         ...state,
-        settings: {
-          ...state.settings,
+        settingsAssetManagement: {
+          ...state.settingsAssetManagement,
           blacklistedTokenIds: [usdcToken.id],
         },
       }),

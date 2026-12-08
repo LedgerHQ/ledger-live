@@ -268,6 +268,30 @@ describe("listTransactionsByAddressGrpc", () => {
     expect(sent().startCheckpoint).toBe(42n);
     expect(sent()).not.toHaveProperty("endCheckpoint");
   });
+
+  it("raises HistoryPrunedError when the stream fails with a pruned-checkpoint error", async () => {
+    const rpcError = Object.assign(
+      new Error(
+        "requested%20data%20below%20earliest%20available;%20lowest%20available%20checkpoint%20is%20409604592",
+      ),
+      { name: "RpcError", code: "OUT_OF_RANGE" },
+    );
+    const listTransactions = jest.fn(() => ({
+      responses: {
+        [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(rpcError) }),
+      },
+    }));
+    const api = { ledgerService: { listTransactions } } as unknown as SuiGrpcClient;
+
+    await expect(
+      listTransactionsByAddressGrpc(api, { address: ADDRESS, limit: 10, order: "desc" }),
+    ).rejects.toMatchObject({
+      name: "HistoryPrunedError",
+      statusCode: 410,
+      code: "HISTORY_PRUNED",
+      details: { lowestAvailableHeight: 409604592 },
+    });
+  });
 });
 
 describe("listHistoryByAddressGrpc", () => {

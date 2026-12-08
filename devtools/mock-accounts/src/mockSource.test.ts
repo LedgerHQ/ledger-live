@@ -4,7 +4,7 @@ import type { BalanceHistoryRange } from "@domain/entity-account-balance-history
 import type { AccountOperation, AccountOperationsPage } from "@domain/entity-account-operation";
 import { FiatCurrencyTickerSchema, type FiatCurrencyTicker } from "@domain/entity-currency-fiat";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
-import { MockAssetStatusQueryError, MockCursorError } from "./errors";
+import { MockAssetGateQueryError, MockCursorError } from "./errors";
 import { mockDescriptors } from "./generate";
 import { mockSource } from "./mockSource";
 import { setOperationCount } from "./operationCounts";
@@ -447,30 +447,38 @@ describe("mockSource balanceHistory countervalues", () => {
   });
 });
 
-const readStatus = (descriptor: AccountDescriptor) => {
-  const read = mockSource.read?.accountStatus;
-  if (!read) throw new Error("no accountStatus reader");
+const readExistence = (descriptor: AccountDescriptor) => {
+  const read = mockSource.read?.accountExistence;
+  if (!read) throw new Error("no accountExistence reader");
   return read({ accountUUID: computeAccountUUID(descriptor), descriptor }, undefined);
 };
 
-describe("mockSource status", () => {
-  it("answers an account used once it has an operation, never gated", async () => {
+describe("mockSource existence and gates", () => {
+  it("answers an account used once it has an operation", async () => {
     for (const account of mockDescriptors("ethereum", 10, [])) {
       const hasOperations = (await allOperationsOf(account)).length > 0;
-      await expect(readStatus(account)).resolves.toEqual({ used: hasOperations, gate: null });
+      await expect(readExistence(account)).resolves.toEqual({ used: hasOperations });
     }
+  });
+
+  it("answers no gate for an account", async () => {
+    const [account] = mockDescriptors("ethereum", 1, []);
+    const read = mockSource.read?.accountGate;
+    if (!read) throw new Error("no accountGate reader");
+    const target = { accountUUID: computeAccountUUID(account), descriptor: account };
+    await expect(read(target, undefined)).resolves.toEqual({ gate: null });
   });
 
   it("answers no gate for an asset, and fails without one", async () => {
     const [account] = mockDescriptors("ethereum", 1, []);
-    const read = mockSource.read?.assetStatus;
-    if (!read) throw new Error("no assetStatus reader");
+    const read = mockSource.read?.assetGate;
+    if (!read) throw new Error("no assetGate reader");
     const target = { accountUUID: computeAccountUUID(account), descriptor: account };
     const assetId = CryptoOrTokenCurrencyIdSchema.parse("ethereum/erc20/usd__coin");
     await expect(read(target, { assetId })).resolves.toEqual({
       assetId,
-      status: { gate: null },
+      gate: null,
     });
-    await expect(read(target, undefined)).rejects.toThrow(MockAssetStatusQueryError);
+    await expect(read(target, undefined)).rejects.toThrow(MockAssetGateQueryError);
   });
 });

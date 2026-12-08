@@ -109,7 +109,7 @@ type FirmwareUpdateRequestInput = Readonly<{
   update: OfferedUpdate | null;
   onAcceptUpdate: () => void;
   /** Runs on every update tap, before the eligibility check. */
-  onUpdatePressed?: () => void;
+  onRequestUpdate?: () => void;
   /** Runs when the user closes the unsupported-update sheet, not when code hides it. */
   onUnsupportedClosePressed?: () => void;
   suspendSheets?: boolean;
@@ -124,7 +124,7 @@ type ChecksDrawerInput = ChecksErrorDrawersInput &
   Readonly<{
     update: OfferedUpdate | null;
     onAcceptUpdate: () => void;
-    onUpdatePressed?: () => void;
+    onRequestUpdate?: () => void;
     onUpdateSheetClosed?: () => void;
     updateAfterSetup?: boolean;
   }>;
@@ -234,7 +234,7 @@ export function useFirmwareUpdateRequest({
   device,
   update,
   onAcceptUpdate,
-  onUpdatePressed,
+  onRequestUpdate,
   onUnsupportedClosePressed,
   suspendSheets = false,
   updateAfterSetup = false,
@@ -253,7 +253,7 @@ export function useFirmwareUpdateRequest({
   return {
     requestUpdate: () => {
       if (!eligibility) return;
-      onUpdatePressed?.();
+      onRequestUpdate?.();
       if (eligibility.canUpdate) onAcceptUpdate();
       else setUnsupportedFor(updateKey);
     },
@@ -402,7 +402,7 @@ export function useChecksErrorDrawers({
 export function useChecksDrawers({
   update,
   onAcceptUpdate,
-  onUpdatePressed,
+  onRequestUpdate,
   onUpdateSheetClosed,
   updateAfterSetup = false,
   ...input
@@ -418,7 +418,7 @@ export function useChecksDrawers({
     device: input.device,
     update,
     onAcceptUpdate,
-    onUpdatePressed,
+    onRequestUpdate,
     onUnsupportedClosePressed: onUpdateSheetClosed,
     suspendSheets,
     updateAfterSetup,

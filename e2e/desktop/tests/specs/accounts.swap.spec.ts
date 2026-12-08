@@ -246,7 +246,7 @@ test.describe("Swap - account not present", () => {
         await app.swap.selectToAccountCoinSelector();
         await selector.selectAsset(account2.currency);
         await selector.selectNetwork(account2.currency);
-        await selector.clickOnAddAndExistingAccount();
+        await selector.clickOnAddAnExistingAccount();
 
         await app.scanAccountsDrawer.selectFirstAccount();
         await app.scanAccountsDrawer.clickContinueButton();
@@ -303,7 +303,7 @@ test.describe("Swap - account not present", () => {
       if (selector) {
         await selector.selectAsset(account1.currency);
         await selector.selectNetwork(account1.currency);
-        await selector.clickOnAddAndExistingAccount();
+        await selector.clickOnAddAnExistingAccount();
 
         await app.scanAccountsDrawer.selectFirstAccount();
         await app.scanAccountsDrawer.clickContinueButton();
@@ -357,7 +357,7 @@ test.describe("Swap - account not present", () => {
       if (selector) {
         await selector.selectAsset(account1.currency);
         await selector.selectNetwork(account1.currency);
-        await selector.clickOnAddAndExistingAccount();
+        await selector.clickOnAddAnExistingAccount();
 
         await app.scanAccountsDrawer.selectFirstAccount();
         await app.scanAccountsDrawer.clickContinueButton();
@@ -365,7 +365,7 @@ test.describe("Swap - account not present", () => {
         await app.swap.selectToAccountCoinSelector();
         await selector.selectAsset(account2.currency);
         await selector.selectNetwork(account2.currency);
-        await selector.clickOnAddAndExistingAccount();
+        await selector.clickOnAddAnExistingAccount();
 
         await app.scanAccountsDrawer.selectFirstAccount();
         await app.scanAccountsDrawer.clickContinueButton();

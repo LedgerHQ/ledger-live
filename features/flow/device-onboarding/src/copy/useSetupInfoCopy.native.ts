@@ -3,12 +3,7 @@ import { useTranslation } from "@shared/i18n";
 import type { SetupInfoCard } from "../types";
 import type { InfoSheetProps } from "../screens/Setup/components/SetupInfo/types";
 
-export type InfoSheetKind =
-  | "setupChoice"
-  | "pin"
-  | "recoveryPhrase"
-  | "restoreChoice"
-  | "recoveryKey";
+export type InfoSheetKind = "setupChoice" | "recoveryPhrase" | "restoreChoice" | "recoveryKey";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
@@ -39,16 +34,6 @@ function sheetText(t: Translate, sheet: InfoSheetKind, reportsRecoveryKey: boole
           },
         ],
         paragraphs: [],
-        linkLabel: faqLabel,
-      };
-    case "pin":
-      return {
-        title: t("deviceOnboarding.setup.info.pin.title"),
-        rows: [],
-        paragraphs: [
-          t("deviceOnboarding.setup.info.pin.description"),
-          t("deviceOnboarding.setup.info.pin.lostSigner"),
-        ],
         linkLabel: faqLabel,
       };
     case "recoveryPhrase":

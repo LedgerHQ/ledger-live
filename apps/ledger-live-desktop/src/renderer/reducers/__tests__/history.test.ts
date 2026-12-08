@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import BigNumber from "bignumber.js";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { initialState as countervaluesInitialState } from "@domain/entity-market-countervalues";
@@ -21,7 +22,7 @@ import type { State } from "../index";
 import type { CountervaluesStoreState } from "@features/platform-market-countervalues";
 
 const settingsUnreadBase = {
-  currenciesSettings: {},
+  ...settingsAssetManagementInitialState,
   filterTokenOperationsZeroAmount: false,
 };
 
@@ -39,7 +40,8 @@ function makeUnreadTestState(lastSeenDate: string | null, accounts: Account[]): 
   return {
     accounts,
     history: { lastSeenOperationDate: lastSeenDate },
-    settings: settingsUnreadBase,
+    settings: {},
+    settingsAssetManagement: settingsUnreadBase,
     featureFlags: FEATURE_FLAGS_INITIAL_STATE,
   } as unknown as State;
 }
@@ -94,6 +96,9 @@ function withDustPreferenceEnabled(state: State): State {
     ...state,
     settings: {
       ...state.settings,
+    },
+    settingsAssetManagement: {
+      ...state.settingsAssetManagement,
       hideSmallValueTokenOperations: true,
     },
   };

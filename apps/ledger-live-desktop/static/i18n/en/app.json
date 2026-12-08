@@ -3172,6 +3172,54 @@
     "switchButton": "Switch to {{language}}",
     "no": "I prefer not to"
   },
+  "deviceOnboarding": {
+    "checks": {
+      "close": "Close",
+      "synchronizing": {
+        "title": "Synchronizing..."
+      },
+      "idle": {
+        "title": "Ledger Genuine Check",
+        "description": "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+        "cta": "Start Genuine Check"
+      },
+      "checking": {
+        "title": "Ledger Genuine Check",
+        "description": "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
+        "cta": "Checking..."
+      },
+      "updating": {
+        "title": "Ledger OS update available",
+        "description": "Install the latest Ledger OS now, or skip it and finish checking your device.",
+        "installCta": "Install Ledger OS update",
+        "skipCta": "Skip Ledger OS update"
+      },
+      "succeeded": {
+        "title": "Ledger OS is authentic and up to date",
+        "genuineTitle": "Ledger OS is authentic but not up to date",
+        "cta": "Continue"
+      },
+      "network": {
+        "title": "Network error",
+        "description": "Check your internet connection. Contact Ledger Support if the problem continues."
+      }
+    },
+    "continueOnDevice": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure Screen."
+    },
+    "quitConfirmation": {
+      "steps": {
+        "intro": "Introduction",
+        "checks": "Genuine & OS check",
+        "name": "Device name",
+        "pin": "PIN",
+        "setupChoice": "Setup choice",
+        "security": "Security setup",
+        "restore": "Restore access"
+      }
+    }
+  },
   "deviceRename": {
     "title": "Rename {{ productName }}",
     "chooseName": "Choose a name",
@@ -3235,6 +3283,24 @@
     "amount": "Amount",
     "value": "Value",
     "header": "Account allocation ({{count}})"
+  },
+  "earlySecurityCheck": {
+    "genuineCheckErrorDrawer": {
+      "title": "Ledger Genuine Check error",
+      "description": "An error occurred while running the Ledger Genuine Check on {{productName}}.",
+      "retryCta": "Try again",
+      "cancelCta": "Cancel set up",
+      "notFoundEntity": {
+        "title": "Initiate Ledger Genuine Check again",
+        "description": "You must first disable \"My Ledger Provider\" setting. To disable it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then toggle off \"My Ledger provider\".",
+        "settingsCta": "Go to settings"
+      }
+    },
+    "genuineCheckNonGenuineDrawer": {
+      "title": "This {{ productName }} failed the Ledger Genuine Check",
+      "description": "This {{productName}} is not safe to use. Please contact Ledger Support.",
+      "supportCta": "Contact Ledger Support"
+    }
   },
   "elrond": {
     "guardedAccountWarning": "If you have a guardian set on your account, you won't be able to successfully send transactions via Ledger Wallet.",
@@ -4348,7 +4414,6 @@
   },
   "xrp": {
     "addToken": {
-      "title": "Add token",
       "selectAsset": "Select asset",
       "noAssets": "No assets available",
       "review": {
@@ -4372,37 +4437,17 @@
       },
       "steps": {
         "token": {
-          "title": "Token",
-          "selectLabel": "Choose a token",
           "empty": "You've already added all assets available on XRPL for this account.",
-          "loadError": "The token list couldn't load.",
-          "info": "Adding a token sends a transaction that pays a network fee and reserves XRP while you hold the token. It appears in your transaction history."
+          "loadError": "The token list couldn't load."
         },
         "settings": {
-          "title": "Settings",
-          "limit": "Trust limit",
-          "max": "Max",
-          "limitInfo": "The trust limit is the most {{token}} your account accepts to hold. Turn on Max to use the highest limit the XRPL allows.",
           "maximum": "Maximum"
         },
         "review": {
-          "title": "Review",
-          "token": "Token",
-          "issuer": "Issuer",
-          "issuerFee": "Issuer fee",
-          "issuerFeeTooltip": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred.",
-          "issuerFeeError": "Couldn't fetch issuer fee details.",
-          "notEnoughReserve": "You need at least {{minimumAmount}} available to add this token.",
-          "receive": "Receive"
-        },
-        "connectDevice": {
-          "title": "Device"
+          "issuerFeeTooltip": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred."
         },
         "confirmation": {
-          "title": "Confirmation",
           "success": {
-            "title": "Request to add {{token}} sent",
-            "text": "It applies once the network confirms the transaction.",
             "cta": "View details"
           },
           "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
@@ -4410,16 +4455,8 @@
       }
     },
     "tokenSettings": {
-      "title": "Token settings",
       "currentLimitZero": "Your limit is 0: you can't receive this token.",
-      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset.",
-      "steps": {
-        "confirmation": {
-          "success": {
-            "title": "Request to update {{token}} sent"
-          }
-        }
-      }
+      "limitBelowBalance": "Your balance ({{balance}}) is above this limit. You won't be able to receive more of this asset."
     },
     "manageAssets": {
       "cta": "Manage",
@@ -4471,37 +4508,10 @@
         "swap": "Go to swap"
       }
     },
-    "manageToken": {
-      "title": "Manage token",
-      "settings": {
-        "title": "Advanced settings",
-        "description": "Change the trust limit or rippling."
-      },
-      "remove": {
-        "description": "Close this trust line and get its XRP reserve back."
-      }
-    },
     "removeToken": {
-      "title": "Remove token",
       "pending": "Removal pending",
       "frozen": "This token is frozen",
-      "notAuthorized": "Your account isn't approved to send this token",
-      "steps": {
-        "review": {
-          "unlocked": "{{amount}} will be unlocked and available again.",
-          "info": "You won't be able to receive this token anymore. You can add it again later ({{amount}} will be locked again).",
-          "balanceLeft": "You still hold {{balance}}. Send your balance before removing this token.",
-          "send": "Send"
-        },
-        "connectDevice": {
-          "limitZero": "Your device will show a trust limit of 0. That's how the XRPL removes a token."
-        },
-        "confirmation": {
-          "success": {
-            "title": "Request to remove {{token}} sent"
-          }
-        }
-      }
+      "notAuthorized": "Your account isn't approved to send this token"
     },
     "tokenAccount": {
       "trustLimit": "Trust limit",
@@ -4516,8 +4526,7 @@
     "rippling": {
       "label": "Rippling",
       "on": "On",
-      "off": "Off",
-      "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
+      "off": "Off"
     },
     "send": {
       "issuerFee": "Issuer fee",
@@ -6274,6 +6283,7 @@
         "firmwareUpdate": "Firmware update",
         "installSetOfApps": "Install set of apps",
         "largeScreenUpsell": "Large-screen upsell",
+        "largeMover": "Large Mover",
         "customLockScreen": "Custom lock-screen",
         "postOnboarding": "Post-onboarding",
         "deviceSimulation": "Device simulation",
@@ -10624,12 +10634,15 @@
       "cta": "Discover"
     },
     "borrowEntry": {
-      "title": "Crypto loans",
+      "title": "Crypto Loan",
       "cardTitle": "Borrow stablecoins",
       "cardDescription": "Borrow at competitive rates",
       "cta": "Explore"
     },
     "noDeviceTitle": "Your secure crypto wallet"
+  },
+  "borrowAssetCta": {
+    "loanTitle": "Borrow {{ticker}}"
   },
   "servicesEntryPoints": {
     "perps": {
@@ -10637,7 +10650,7 @@
       "description": "Invest with leverage"
     },
     "borrow": {
-      "title": "Loans",
+      "title": "Crypto Loan",
       "description": "Borrow stablecoins"
     },
     "predictions": {
@@ -11425,7 +11438,7 @@
       "description": "Manage your Ledger device"
     },
     "contacts": {
-      "title": "Contacts",
+      "title": "Ledger Address Book",
       "description": "Manage your contacts"
     },
     "explore": "Explore all Ledger devices"
@@ -12364,6 +12377,73 @@
     "withdrawTitle": "Withdraw",
     "currencies": "{{sendTicker}} → {{receiveTicker}}",
     "returnToPerps": "Return to Perps"
+  },
+  "stakePosition": {
+    "details": {
+      "title": "Earning {{currencyName}}",
+      "totalRewards": "Total rewards",
+      "currentBalance": "Current balance",
+      "sectionTitle": "Details",
+      "initialDeposit": "Initial deposit",
+      "apy": "Current APY",
+      "apyBadge": "{{apy}} {{type}}",
+      "status": "Transaction status",
+      "account": "Address",
+      "validator": "Validator"
+    },
+    "status": {
+      "active": "Active",
+      "activating": "Activating",
+      "deactivating": "Deactivating",
+      "inactive": "Deactivated"
+    },
+    "actions": {
+      "earnMore": "Earn more",
+      "deactivate": "Deactivate",
+      "withdraw": "Withdraw"
+    },
+    "notice": {
+      "deactivating": "Deactivation in progress. You can withdraw your {{ticker}} once it is complete.",
+      "missingAuthority": "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
+      "updating": "This position is updating. Some details may be out of date."
+    },
+    "confirm": {
+      "deactivate": {
+        "title": "Deactivate your {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be deactivated. Once deactivated, you will be able to withdraw your funds. It may take a few days to complete deactivation.",
+        "cta": "Deactivate"
+      },
+      "withdraw": {
+        "title": "Withdraw {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be withdrawn to your {{account}} account. This may take a few minutes.",
+        "cta": "Withdraw all"
+      }
+    },
+    "result": {
+      "successTitle": "Transaction signed",
+      "deactivateDescription": "Deactivation can take a few days. You can withdraw your {{ticker}} once it is complete.",
+      "withdrawDescription": "You'll receive your {{ticker}} soon.",
+      "viewTransaction": "View transaction",
+      "failureTitle": "Transaction failed",
+      "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again.",
+      "retry": "Try again"
+    },
+    "unavailable": {
+      "loading": "Loading your position...",
+      "notFoundTitle": "Position not available",
+      "notFoundDescription": "We can't show this position yet. Recent changes can take a few minutes to appear.",
+      "errorTitle": "We couldn't load this position",
+      "errorDescription": "Check your connection and try again.",
+      "retry": "Try again",
+      "close": "Close"
+    },
+    "signature": {
+      "processingTitle": {
+        "deactivate": "Deactivate transaction in progress",
+        "withdraw": "Withdraw transaction in progress"
+      },
+      "processing": "This can take a few minutes."
+    }
   },
   "accountAnalytics": {
     "assets": "Asset filter",

@@ -1,6 +1,13 @@
 import { ZodType, z } from "zod";
-import { CloudSyncSDKInterface, MemberCredentials, Trustchain } from "@shared/cloud-sync";
+import type { CloudSyncSDKInterface } from "@shared/cloud-sync";
 import { CloudSyncDataManager } from "@shared/cloud-sync-module";
+import {
+  v1CloudSyncAuth,
+  v1CloudSyncKey,
+  type V1MemberCredentials,
+  type V1Trustchain,
+  type V1TrustchainSdk,
+} from "./legacy/v1CloudSyncAccess";
 
 export type WatchConfig = {
   notificationsEnabled?: boolean;
@@ -24,11 +31,12 @@ export type CreateWalletSyncWatchLoopParams<
   visualConfig?: VisualConfig;
   walletsync: CloudSyncDataManager<LocalState, Update, Schema>;
   walletSyncSdk: CloudSyncSDKInterface<DistantState>;
-  trustchain: Trustchain;
-  memberCredentials: MemberCredentials;
+  trustchainSdk: V1TrustchainSdk;
+  trustchain: V1Trustchain;
+  memberCredentials: V1MemberCredentials;
   setVisualPending?: (b: boolean) => void;
   onStartPolling?: () => void;
-  onTrustchainRefreshNeeded: (trustchain: Trustchain) => Promise<void>;
+  onTrustchainRefreshNeeded: (trustchain: V1Trustchain) => Promise<void>;
   onError?: (e: unknown) => void;
   getState: () => UserState;
   localStateSelector: (state: UserState) => LocalState;
@@ -41,6 +49,7 @@ export function createWalletSyncWatchLoop<UserState, LocalState, Update, Schema 
   visualConfig,
   walletsync,
   walletSyncSdk,
+  trustchainSdk,
   trustchain,
   memberCredentials,
   setVisualPending,
@@ -55,6 +64,8 @@ export function createWalletSyncWatchLoop<UserState, LocalState, Update, Schema 
   onUserRefreshIntent: () => void;
   unsubscribe: () => void;
 } {
+  const key = v1CloudSyncKey(trustchainSdk, trustchain);
+  const auth = v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials);
   const visualPendingTimeout = visualConfig?.visualPendingTimeout || 1000;
   let unsubscribed = false;
   let pending = false;
@@ -66,7 +77,7 @@ export function createWalletSyncWatchLoop<UserState, LocalState, Update, Schema 
       setVisualPending && setTimeout(() => setVisualPending(true), visualPendingTimeout);
     try {
       if (onStartPolling) onStartPolling();
-      await walletSyncSdk.pull(trustchain, memberCredentials);
+      await walletSyncSdk.pull(key, auth);
       if (unsubscribed) return;
       await localIncrementUpdate();
       if (unsubscribed) return;
@@ -76,7 +87,7 @@ export function createWalletSyncWatchLoop<UserState, LocalState, Update, Schema 
         latestDistantStateSelector(state),
       );
       if (diff.hasChanges) {
-        await walletSyncSdk.push(trustchain, memberCredentials, diff.nextState);
+        await walletSyncSdk.push(key, auth, diff.nextState);
       }
     } catch (e) {
       const eName = (e as { name?: string })?.name;
@@ -107,11 +118,9 @@ export function createWalletSyncWatchLoop<UserState, LocalState, Update, Schema 
 
   let notificationsSub: { unsubscribe: () => void } | null = null;
   if (notificationsEnabled) {
-    notificationsSub = walletSyncSdk
-      .listenNotifications(trustchain, memberCredentials)
-      .subscribe(() => {
-        loop();
-      });
+    notificationsSub = walletSyncSdk.listenNotifications(key, auth).subscribe(() => {
+      loop();
+    });
   }
 
   return {

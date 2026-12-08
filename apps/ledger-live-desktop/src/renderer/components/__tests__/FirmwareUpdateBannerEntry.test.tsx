@@ -19,12 +19,12 @@ describe("FirmwareUpdateBannerEntry", () => {
       ...overrides,
       ...withFlagOverrides({ lwdWallet40: { enabled: true } }),
       settings: {
-        discreetMode: false,
         devicesModelList: [],
         anonymousUserNotifications: {},
         latestFirmware: null as FirmwareUpdateContext | null,
         ...(overrides.settings as Record<string, unknown> | undefined),
       },
+      settingsSecurity: { hideBalance: false },
     });
 
     describe("when user is not on manager page", () => {
@@ -157,12 +157,12 @@ describe("FirmwareUpdateBannerEntry", () => {
       ...overrides,
       ...withFlagOverrides({ lwdWallet40: { enabled: false } }),
       settings: {
-        discreetMode: false,
         devicesModelList: [],
         anonymousUserNotifications: {},
         latestFirmware: null as FirmwareUpdateContext | null,
         ...(overrides.settings as Record<string, unknown> | undefined),
       },
+      settingsSecurity: { hideBalance: false },
     });
 
     it("renders nothing when latestFirmware is null and not in manager", () => {

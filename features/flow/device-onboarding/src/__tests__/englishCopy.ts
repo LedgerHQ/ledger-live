@@ -56,7 +56,59 @@ export const englishCopy = {
       description: "Follow the instructions displayed on your Secure Screen.",
       title: "Continue on your {{productName}}",
     },
+    syncOffer: {
+      activate: "Activate",
+      description:
+        "Keep your balance and portfolio in sync when switching phones or using a computer.",
+      learnMore: "Learn more",
+      skip: "Skip for now",
+      success: {
+        cta: "Continue",
+        title: "Sync complete",
+      },
+      title: "Sync your wallet",
+    },
+    recover: {
+      restore: {
+        cta: "Continue to Ledger Recover",
+        description:
+          "You’ll sign in with your Ledger Recover credentials to complete your restore.",
+        identity: "Ledger Recover will verify your identity to unlock your restore",
+        phrase:
+          "Once verified, your Secret Recovery Phrase will be securely restored to your device",
+        title: "Continuing with Ledger Recover",
+      },
+    },
     karaoke: {
+      recover: {
+        description:
+          "Physical recovery sheets get lost or damaged. Ledger Recover keeps an encrypted backup linked to your identity.",
+        encryptedBackup: "Especially an encrypted backup.",
+        price:
+          "Service provided by Coincover. First month free then $9.99/month. Cancel anytime. T&Cs apply.",
+        protect: "Start your free trial",
+        sheet: {
+          identity: {
+            description: "Your face and ID are the key to unlock a restore.",
+            title: "Protected by your identity",
+          },
+          legacy: {
+            description: "Restore your entire wallet with your ID and a Ledger device.",
+            title: "Recover anytime, anywhere",
+          },
+          remindLater: "Remind me later",
+          security: {
+            description: "Keys encrypted and split into three pieces securely stored.",
+            title: "Enhanced digital security",
+          },
+          start: "Get started now (~10min)",
+          title: "How does Ledger Recover work?",
+        },
+        skip: "Skip for now",
+        thereWhenYouNeedIt: "A backup that’s there when you need it.",
+        title: "Restore access to your wallet with Ledger Recover",
+        tooManyBackups: "There’s no such thing as too many backups.",
+      },
       intro: {
         cta: "Check your device",
         keysStayWithYou: "Your keys stay with you.",
@@ -124,20 +176,12 @@ export const englishCopy = {
       info: {
         cards: {
           setupChoice: "Set up or restore?",
-          pin: "Your Ledger signer’s PIN Code: Explained",
           recoveryPhrase: "What’s a Secret Recovery Phrase?",
           restoreChoice: "Choose a backup to restore from",
           recoveryKey: "What’s a Recovery Key?",
           restoreRecoveryKey: "What’s a Ledger Recovery Key?",
         },
         faq: "View complete FAQ",
-        pin: {
-          title: "Your Ledger signer’s PIN Code: Explained",
-          description:
-            "Your PIN code is the first layer of security on your Ledger signer. You can’t sign a transaction on a Ledger signer without it. You can’t even update the signer’s firmware.",
-          lostSigner:
-            "If you lose your Ledger signer, it’s stolen, or otherwise falls into the wrong hands, you don’t have to worry. Without your PIN code, nobody can access your signer. Moreover, if they try to guess your PIN code, your signer will factory reset after three incorrect attempts.",
-        },
         setupChoice: {
           title: "Set up or restore?",
           newDevice: {

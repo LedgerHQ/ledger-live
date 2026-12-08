@@ -38,6 +38,14 @@ import { getCurrencyConfiguration } from "../../config/index";
 import { getSyncSkipUnderPriority, useAccountSyncState, useBridgeSync } from "../../bridge/react";
 import { createTestStore, createWrapper } from "../../__tests__/test-helpers/testUtils";
 import { aleoApi } from "./state-manager/api";
+import {
+  setCoinObservabilityConfigReader,
+  toCoinObservabilityConfig,
+} from "@features/platform-coin-observability";
+import {
+  resetTransactionObservers,
+  setTransactionObserver,
+} from "@ledgerhq/transaction-observability";
 import { ALEO_ACCOUNT_1, makeAleoAccount } from "./__mocks__/account.mock";
 
 const mockCreateAction = jest.fn();
@@ -632,6 +640,57 @@ describe("useAleoPrivateSync", () => {
 
       expect(result.current.progress).toBe(100);
       expect(result.current.isSyncing).toBe(false);
+    });
+  });
+
+  describe("with coin observability on", () => {
+    afterEach(() => {
+      resetTransactionObservers();
+      setCoinObservabilityConfigReader(null);
+    });
+
+    it("reports a pending operation the private sync settled, once the store holds the update", async () => {
+      const account = makeAleoAccount();
+      const pending: Operation = {
+        id: "pending",
+        hash: "at1pending",
+        type: "OUT",
+        value: new BigNumber(1),
+        fee: new BigNumber(0),
+        senders: [],
+        recipients: [],
+        blockHash: null,
+        blockHeight: null,
+        accountId: account.id,
+        date: new Date(),
+        extra: {},
+      };
+      account.pendingOperations = [pending];
+      const settle = (acc: AleoAccount): AleoAccount => ({
+        ...acc,
+        pendingOperations: [],
+        operations: [{ ...pending, blockHeight: 100 }, ...acc.operations],
+      });
+      setCoinObservabilityConfigReader(() => toCoinObservabilityConfig({ enabled: true }));
+      const { result, store } = renderAleoPrivateSync(() => useTestAleoPrivateSync({ account }), {
+        initialState: { accounts: [account] },
+      });
+      const emitted: unknown[] = [];
+      setTransactionObserver(event =>
+        emitted.push({
+          status: event.status,
+          storedPending: store.getState().accounts[0].pendingOperations,
+        }),
+      );
+
+      await act(async () => {
+        result.current.start();
+      });
+      await act(async () => {
+        syncSubject.next(settle);
+      });
+
+      expect(emitted).toEqual([{ status: "settled_success", storedPending: [] }]);
     });
   });
 

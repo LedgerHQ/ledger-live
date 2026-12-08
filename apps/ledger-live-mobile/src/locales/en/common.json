@@ -385,6 +385,10 @@
       "title": "Already staking with {{bondedValidator}}. Unstake before changing validator.",
       "description": "Aleo allows one validator per account. Unstake from {{bondedValidator}} before staking elsewhere."
     },
+    "AleoAmountTooLargeForTransaction": {
+      "title": "Amount too large for one transaction",
+      "description": "Your private records can't cover this amount in a single transaction. Try a smaller amount."
+    },
     "AleoBondAmountTooLow": {
       "title": "You must stake at least {{minAmount}} at a time.",
       "description": "The minimum staking amount is {{minAmount}}."
@@ -393,6 +397,14 @@
       "title": "This validator is not accepting new delegators.",
       "description": "This validator is not accepting new delegators. Choose an open validator to continue."
     },
+    "AleoFeeRecordInsufficientBalance": {
+      "title": "No private record can cover the network fee.",
+      "description": "Select a different record for the transfer amount or top up your balance with additional funds."
+    },
+    "AleoFeeRecordRequired": {
+      "title": "Another private record is required to cover the network fee.",
+      "description": "Top up your balance if needed. One private record is used for the transfer amount, and you must have another record that can cover the network fee."
+    },
     "AleoNoClaimableUnbondedFunds": {
       "title": "No unbonded ALEO to claim yet",
       "description": "Unbonded ALEO becomes claimable once its unbonding period has elapsed. Come back once it has."
@@ -400,6 +412,10 @@
     "AleoStakeAmountTooLow": {
       "title": "Staking requires a total of at least {{minAmount}}.",
       "description": "You must have at least {{minAmount}} staked in total."
+    },
+    "AleoTwoRecordsRequired": {
+      "title": "Private send requires at least two records.",
+      "description": "You need one record for the transfer amount and another one to cover the network fee."
     },
     "AleoUnbondingValidator": {
       "title": "This validator is unbonding.",
@@ -1691,7 +1707,7 @@
     },
     "XrpTrustLimitTooHigh": {
       "title": "The limit is above the maximum",
-      "description": "Use Max to set the highest limit."
+      "description": "Tap Set to maximum to use the highest limit."
     },
     "XrpTrustSetUnchanged": {
       "title": "These settings are already in place",
@@ -2896,10 +2912,10 @@
       }
     },
     "quitConfirmation": {
-      "title": "Pause setup for now?",
+      "title": "Pause setup now?",
       "description": "Any unsaved progress on this step will be lost.",
       "restart": "You'll need to restart from {{step}} next time.",
-      "leave": "Leave without saving",
+      "leave": "Leave",
       "continue": "Continue setup",
       "steps": {
         "intro": "Introduction",
@@ -2962,18 +2978,12 @@
       "info": {
         "cards": {
           "setupChoice": "Set up or restore?",
-          "pin": "Your Ledger signer’s PIN Code: Explained",
           "recoveryPhrase": "What’s a Secret Recovery Phrase?",
           "restoreChoice": "Choose a backup to restore from",
           "recoveryKey": "What’s a Recovery Key?",
           "restoreRecoveryKey": "What’s a Ledger Recovery Key?"
         },
         "faq": "View complete FAQ",
-        "pin": {
-          "title": "Your Ledger signer’s PIN Code: Explained",
-          "description": "Your PIN code is the first layer of security on your Ledger signer. You can’t sign a transaction on a Ledger signer without it. You can’t even update the signer’s firmware.",
-          "lostSigner": "If you lose your Ledger signer, it’s stolen, or otherwise falls into the wrong hands, you don’t have to worry. Without your PIN code, nobody can access your signer. Moreover, if they try to guess your PIN code, your signer will factory reset after three incorrect attempts."
-        },
         "setupChoice": {
           "title": "Set up or restore?",
           "newDevice": {
@@ -4015,7 +4025,7 @@
       "description": "Trade with leverage"
     },
     "borrowEntry": {
-      "title": "Crypto loans",
+      "title": "Crypto Loan",
       "cardTitle": "Borrow stablecoins",
       "cardDescription": "Borrow at competitive rates",
       "cta": "Explore"
@@ -4085,7 +4095,7 @@
       "description": "Invest with leverage"
     },
     "borrow": {
-      "title": "Loans",
+      "title": "Crypto Loan",
       "description": "Borrow stablecoins"
     },
     "predictions": {
@@ -5293,6 +5303,115 @@
         "duration": "{{time}} ms",
         "event": "{{event}} (x{{count}})"
       },
+      "logs": {
+        "filterPlaceholder": "Filter the logs",
+        "empty": "No logs matching filter",
+        "export": "Export logs"
+      },
+      "network": {
+        "description": "This screen is testing we can access our explorers, websockets, status and apis"
+      },
+      "crashes": {
+        "jsCrash": "JS Crash",
+        "renderUnhandled": "Render unhandled error",
+        "renderHandled": "Render handled error component"
+      },
+      "cameraPermissions": {
+        "waiting": "waiting for permission (optimistic strategy)",
+        "notFocused": "screen not in focus, camera not mounted",
+        "optimistic": "Optimistic (wait the for first permission request to resolve before showing \"permission missing\" screen)",
+        "mount": "Mount a camera requiring component"
+      },
+      "storageMigration": {
+        "summary_one": "Storage type: {{storageType}} and {{count}} error",
+        "summary_other": "Storage type: {{storageType}} and {{count}} errors",
+        "migration": "Migration:",
+        "migrate": {
+          "helper": "Migrate data from AsyncStorage to MMKV",
+          "button": "Migrate"
+        },
+        "reset": {
+          "helper": "Reset the migration state. Use if you need to test or rerun auto-migration on next startup",
+          "button": "Reset"
+        },
+        "copy": {
+          "helper": "Copy key value pairs from storage to clipboard as JSON",
+          "button": "Copy"
+        },
+        "triggerError": {
+          "helper": "Trigger an error to test error handling",
+          "button": "Trigger an error"
+        }
+      },
+      "applicationState": {
+        "readInfo": "Read and modify the application state.",
+        "unsavedInfo": "Changes are not persisted until you confirm.",
+        "confirm": "Confirm",
+        "restore": "Restore",
+        "export": "Export state",
+        "debug": "Debug state",
+        "invalidValueWarning": "Setting an invalid value may corrupt your app state requiring a full app reinstall."
+      },
+      "swap": {
+        "disableProvider": "Disable {{provider}}"
+      },
+      "snackbars": {
+        "defaultText": "Example of a snackbar 🥨",
+        "inputLabel": "Text to display in the toast",
+        "pushIncrementedId": "Push a toast with an incremented id 🎲",
+        "pushSameId": "Push a toast with the same id 🍾"
+      },
+      "tooltip": {
+        "title": "Tooltip demo",
+        "label": "Tap for info",
+        "tooltip": "This is a tooltip example for testing."
+      },
+      "termsOfUse": {
+        "description": "To display again, just click on the reset button and return to the page",
+        "reset": "Reset"
+      },
+      "startTour": {
+        "productTour": {
+          "title": "Product Tour",
+          "description": "Test product tour drawer"
+        },
+        "q2Tour": {
+          "title": "Q2 Wallet V4 Tour (Images)",
+          "description": "Test image-based Q2 Wallet V4 tour drawer"
+        },
+        "q3Tour": {
+          "title": "Q3 Wallet V4 Tour",
+          "description": "Test image-based Q3 Wallet V4 tour drawer"
+        }
+      },
+      "transactionsAlerts": {
+        "info": "See your addresses that are registered in chainwatch",
+        "fetchError": "Unable to fetch Chainwatch accounts",
+        "featureFlagOn": "Feature Flag On",
+        "featureFlagOff": "Feature Flag Off",
+        "notificationsOn": "Transactions Alerts Notifications Settings On",
+        "notificationsOff": "Transactions Alerts Notifications Settings Off",
+        "chainwatchUrl": "Chainwatch url :",
+        "supportedChains": "Supported chains :",
+        "nothingRegistered": "Nothing registered"
+      },
+      "videos": {
+        "showing": "Showing '{{videoKey}}'",
+        "fullScreenHint": "Tap on the video to display it in full screen",
+        "videoKey": "Video key",
+        "resizeMode": "Resize mode",
+        "previous": "Previous video",
+        "next": "Next video"
+      },
+      "lottie": {
+        "showing": "Showing '{{animationKey}}'",
+        "deviceModel": "Device model",
+        "animationKey": "Animation key",
+        "light": "Light",
+        "dark": "Dark",
+        "previous": "Previous animation",
+        "next": "Next animation"
+      },
       "sections": {
         "devtools": "Devtools",
         "featuresAndFlows": "Features and flows",
@@ -5324,10 +5443,10 @@
         "firmwareUpdate": "Firmware update",
         "installSetOfApps": "Install set of apps",
         "largeScreenUpsell": "Large-screen upsell",
+        "largeMover": "Large Mover",
         "customLockScreen": "Custom lock-screen",
         "postOnboarding": "Post-onboarding",
         "deviceSimulation": "Device simulation",
-        "productTour": "Product tour",
         "contentCards": "Braze content cards",
         "genericAwarenessModal": "Generic awareness modal",
         "analyticsConsentQa": "Analytics consent QA",
@@ -6713,7 +6832,6 @@
     }
   },
   "addAccounts": {
-    "addNew": "Add new",
     "seeAllAccounts": "See all accounts",
     "addNewOrExisting": "Add new or existing account",
     "supportLinks": {
@@ -9207,7 +9325,7 @@
           "title": "Select asset",
           "noResults": "No asset found",
           "noAssetsTitle": "No assets available",
-          "noAssetsText": "There are no assets currently available to add to this account.",
+          "noAssetsText": "You've already added all assets available on XRPL for this account.",
           "gotIt": "Got it",
           "loadError": "The token list couldn't load."
         },
@@ -9245,7 +9363,6 @@
       "tokenTypeInfo": "The standard used to issue this asset on XRPL.",
       "iou": "Trust Line",
       "mpt": "Multi-Purpose Token",
-      "issuer": "Issuer",
       "transferFee": "Issuer fee",
       "transferFeeInfo": "A percentage fee set by the asset's issuer, charged in this asset each time it's transferred.",
       "transferFeeUnavailable": "Couldn't load",
@@ -9258,11 +9375,16 @@
       "delete": "Remove",
       "removalPending": "Removal pending",
       "frozen": "This token is frozen",
-      "notAuthorized": "Your account isn't approved to send this token",
+      "notAuthorized": "Your balance must be 0 to remove this asset, and your account isn't approved to send it.",
       "frozenTag": "Frozen",
       "deleteBlocked": {
         "title": "Unable to remove {{ticker}}",
         "description": "Your balance must be 0 to remove this asset. Send or swap your remaining {{ticker}} first."
+      },
+      "deleteFeeError": {
+        "title": "Insufficient balance",
+        "description": "You need at least {{minimumAmount}} to remove this asset.",
+        "swap": "Go to swap"
       },
       "deleteConfirm": {
         "title": "Remove {{ticker}}?",
@@ -9307,10 +9429,10 @@
       "warning": "Turning this on allows other users' payments to move your balance between tokens with the same currency code. Only turn it on if you know what you're doing."
     },
     "frozenBanner": {
-      "title_one": "Your {{tickers}} has been frozen",
-      "title_other": "Your {{tickers}} have been frozen",
-      "description_one": "The issuer has frozen this asset. You can't use it until the freeze is lifted.",
-      "description_other": "The issuers have frozen these assets. You can't use them until the freeze is lifted."
+      "title_one": "{{tickers}} has been frozen",
+      "title_other": "{{tickers}} have been frozen",
+      "description_one": "The issuer has frozen this asset. You can't use or transfer it until the freeze is lifted.",
+      "description_other": "The issuers have frozen these assets. You can't use or transfer them until the freeze is lifted."
     }
   },
   "stellar": {
@@ -12814,7 +12936,7 @@
       "description": "Don't lose access to your assets."
     },
     "contacts": {
-      "title": "Contacts",
+      "title": "Ledger Address Book",
       "description": "Manage your contacts."
     },
     "backupHub": {
@@ -13451,6 +13573,72 @@
         "cta": "Continue",
         "footer": "Crypto transaction services are provided by third-party provider MoonPay. Ledger provides no advice or recommendations."
       }
+    }
+  },
+  "stakePosition": {
+    "details": {
+      "title": "Earning {{currencyName}}",
+      "totalRewards": "Total rewards",
+      "currentBalance": "Current balance",
+      "sectionTitle": "Details",
+      "apy": "Current APY",
+      "apyBadge": "{{apy}} {{type}}",
+      "status": "Transaction status",
+      "account": "Address",
+      "validator": "Validator"
+    },
+    "status": {
+      "active": "Active",
+      "activating": "Activating",
+      "deactivating": "Deactivating",
+      "inactive": "Deactivated"
+    },
+    "actions": {
+      "earnMore": "Earn more",
+      "deactivate": "Deactivate",
+      "withdraw": "Withdraw"
+    },
+    "notice": {
+      "deactivating": "Deactivation in progress. You can withdraw your {{ticker}} once it is complete.",
+      "missingAuthority": "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
+      "updating": "This position is updating. Some details may be out of date."
+    },
+    "confirm": {
+      "deactivate": {
+        "title": "Deactivate your {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be deactivated. Once deactivated, you will be able to withdraw your funds. It may take a few days to complete deactivation.",
+        "cta": "Deactivate"
+      },
+      "withdraw": {
+        "title": "Withdraw your {{ticker}}",
+        "description": "Your {{amount}} in {{validator}} will be withdrawn to your {{account}} account. This may take a few minutes.",
+        "cta": "Withdraw all"
+      }
+    },
+    "result": {
+      "successTitle": "Transaction signed",
+      "deactivateDescription": "Deactivation can take a few days. You can withdraw your {{ticker}} once it is complete.",
+      "withdrawDescription": "You'll receive your {{ticker}} soon.",
+      "viewTransaction": "View transaction",
+      "failureTitle": "Transaction failed",
+      "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again.",
+      "retry": "Try again"
+    },
+    "unavailable": {
+      "loading": "Loading your position...",
+      "notFoundTitle": "Position not available",
+      "notFoundDescription": "We can't show this position yet. Recent changes can take a few minutes to appear.",
+      "errorTitle": "We couldn't load this position",
+      "errorDescription": "Check your connection and try again.",
+      "retry": "Try again",
+      "close": "Close"
+    },
+    "signature": {
+      "processingTitle": {
+        "deactivate": "Deactivate transaction in progress",
+        "withdraw": "Withdraw transaction in progress"
+      },
+      "processing": "This can take a few minutes."
     }
   }
 }

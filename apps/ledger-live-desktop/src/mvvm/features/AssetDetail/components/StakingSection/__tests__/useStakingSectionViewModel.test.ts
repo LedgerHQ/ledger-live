@@ -26,11 +26,13 @@ const btc = getCryptoCurrencyById("bitcoin");
 const tron = getCryptoCurrencyById("tron");
 
 const defaultSettingsState = {
-  settings: { counterValue: "USD", locale: "en-US", discreetMode: false },
+  settings: { counterValue: "USD", locale: "en-US" },
+  settingsSecurity: { hideBalance: false },
 };
 
 const discreetEnabledState = {
-  settings: { counterValue: "USD", locale: "en-US", discreetMode: true },
+  settings: { counterValue: "USD", locale: "en-US" },
+  settingsSecurity: { hideBalance: true },
 };
 
 describe("useStakingSectionViewModel", () => {

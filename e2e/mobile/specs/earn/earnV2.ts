@@ -7,6 +7,7 @@ import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import type { ApplicationOptions } from "@e2e/page/index";
 import type { PartialFeatures } from "@shared/feature-flags";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
+import { liveDataOnEachApp } from "@e2e/utils/seedAccounts";
 
 setEnv("DISABLE_TRANSACTION_BROADCAST", true);
 
@@ -95,7 +96,6 @@ export function runIceColdStartTest(options: EarnTestOptions) {
   describe("Earn v2", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: account.currency.speculosApp,
         featureFlags: EARN_V2_FLAGS,
       });
@@ -118,7 +118,6 @@ export function runColdStartTest(options: EarnDepositTestOptions) {
   describe("Earn v2", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: account.currency.speculosApp,
         featureFlags: { ...EARN_V2_FLAGS, ...swapToEarnFlags(depositScreen) },
         cliCommands: [liveDataCommand(account)],
@@ -150,7 +149,6 @@ export function runHotStartTest(options: EarnTestOptions) {
   describe("Earn v2", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: account.currency.speculosApp,
         featureFlags: EARN_V2_FLAGS,
         cliCommands: [liveDataCommand(account)],
@@ -181,7 +179,6 @@ export function runNativeStakingCTATest(options: EarnTestOptions) {
   describe("Earn v2", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: account.currency.speculosApp,
         featureFlags: EARN_V2_FLAGS,
         cliCommands: [liveDataWithAddressCommand(account)],
@@ -205,7 +202,6 @@ export function runScyStakingCTATest(options: EarnDepositTestOptions) {
   describe("Earn v2", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: account.currency.speculosApp,
         featureFlags: { ...EARN_V2_FLAGS, ...swapToEarnFlags(depositScreen) },
         cliCommands: [liveDataWithAddressCommand(account)],
@@ -248,7 +244,6 @@ export function runPartnerDappCTATest(options: PartnerDappCTATestOptions) {
   describe("Earn v2", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: account.currency.speculosApp,
         featureFlags,
         cliCommands: [liveDataWithAddressCommand(account)],
@@ -291,7 +286,6 @@ export function runPartnerDappPositionTest(options: PartnerDappPositionTestOptio
   describe("Earn v2", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: account.currency.speculosApp,
         featureFlags: EARN_V2_FLAGS,
         cliCommands: [liveDataWithAddressCommand(account)],
@@ -321,7 +315,6 @@ export function runPositionToWithdrawalTest(options: EarnTestOptions) {
   describe("Earn v2", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: account.currency.speculosApp,
         featureFlags: EARN_V2_FLAGS,
         cliCommands: [liveDataWithAddressCommand(account)],
@@ -352,7 +345,11 @@ export function runInlineAddAccountTest(options: EarnDepositTestOptions) {
   describe("Earn v2", () => {
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "swap-deeplinks",
+        cliCommandsOnApp: liveDataOnEachApp([
+          Account.BTC_NATIVE_SEGWIT_2,
+          Account.ETH_3,
+          Account.ETH_1,
+        ]),
         speculosApp: account.currency.speculosApp,
         featureFlags: { ...EARN_V2_FLAGS, ...swapToEarnFlags(depositScreen) },
       });
@@ -397,7 +394,6 @@ export function runSwapRedirectTest(options: SwapRedirectTestOptions) {
 
     beforeAll(async () => {
       await beforeAllFunction({
-        userdata: "skip-onboarding",
         speculosApp: earnAccount.currency.speculosApp,
         featureFlags: { ...EARN_V2_FLAGS, ...swapToEarnFlags("v2") },
         cliCommands: accountsToSeed.map(account => liveDataCommand(account)),

@@ -98,7 +98,6 @@ export type SettingsNavigatorStackParamList = {
   [ScreenName.DebugTermsOfUse]: undefined;
   [ScreenName.DebugVideos]: undefined;
   [ScreenName.DebugInstallSetOfApps]: undefined;
-  [ScreenName.BenchmarkQRStream]: undefined;
   [ScreenName.OnboardingLanguage]: undefined;
   [ScreenName.PostOnboardingDebugScreen]: undefined;
   [ScreenName.DebugSnackbars]: undefined;

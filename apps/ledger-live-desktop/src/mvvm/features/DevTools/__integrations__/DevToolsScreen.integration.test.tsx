@@ -1,11 +1,15 @@
 import React from "react";
-import { useLocation } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { render, screen } from "tests/testSetup";
 import DevToolsScreen from "../screens/DevToolsScreen";
 import { DESKTOP_DEBUG_SCREEN_ROUTES } from "../../Settings/sections/debugScreenRoutes";
 
 function CurrentSearch() {
   return <span data-testid="current-search">{useLocation().search}</span>;
+}
+
+function CurrentState() {
+  return <span data-testid="current-state">{JSON.stringify(useLocation().state)}</span>;
 }
 
 const mockNavigate = jest.fn();
@@ -53,7 +57,8 @@ jest.mock("@devtools/bindings", () => ({
   useAccountSourcePortfolioToolProps: () => ({ marker: "account-source-portfolio-props" }),
   useAccountNameToolProps: () => ({ marker: "account-name-props" }),
   useAccountReceiveToolProps: () => ({ marker: "account-receive-props" }),
-  useAccountStatusToolProps: () => ({ marker: "account-status-props" }),
+  useAccountExistenceToolProps: () => ({ marker: "account-existence-props" }),
+  useAccountGateToolProps: () => ({ marker: "account-gate-props" }),
   useMockAccountsToolProps: () => ({ marker: "mock-accounts-props" }),
   useAccountDetailToolProps: () => ({ marker: "account-detail-props" }),
   useReceiveToolProps: () => ({ marker: "receive-props" }),
@@ -145,7 +150,8 @@ describe("DevToolsScreen", () => {
           { id: "account-balance-history", config: { marker: "account-balance-history-props" } },
           { id: "account-name", config: { marker: "account-name-props" } },
           { id: "account-receive", config: { marker: "account-receive-props" } },
-          { id: "account-status", config: { marker: "account-status-props" } },
+          { id: "account-existence", config: { marker: "account-existence-props" } },
+          { id: "account-gate", config: { marker: "account-gate-props" } },
           { id: "account-portfolio", config: { marker: "account-portfolio-props" } },
           { id: "mock-accounts", config: { marker: "mock-accounts-props" } },
           { id: "account-detail", config: { marker: "account-detail-props" } },
@@ -195,16 +201,45 @@ describe("DevToolsScreen", () => {
     expect(devToolsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ initialToolId: "env" }));
   });
 
+  it("keeps the page it was opened from when it removes the tool from the address", async () => {
+    const openedFrom = { openedFrom: "/settings/debug/configuration" };
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: "/settings/debug/devTools", search: "?tool=env", state: openedFrom },
+        ]}
+      >
+        <DevToolsScreen onClose={jest.fn()} />
+        <CurrentSearch />
+        <CurrentState />
+      </MemoryRouter>,
+      { skipRouter: true },
+    );
+
+    expect(await screen.findByTestId("current-search")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("current-state")).toHaveTextContent(JSON.stringify(openedFrom));
+  });
+
   it("opens DevTools on its overview when the address names an unknown tool", () => {
     render(<DevToolsScreen />, { initialRoute: "/devtools?tool=unknown-tool" });
 
     expect(devToolsSpy).toHaveBeenCalledWith(expect.objectContaining({ initialToolId: undefined }));
   });
 
-  it("ignores the tool in the address when DevTools opens in its own window", () => {
-    render(<DevToolsScreen onClose={jest.fn()} />, { initialRoute: "/devtools?tool=env" });
+  it("ignores the tool in the address and drops the header when DevTools opens in its own window", () => {
+    render(<DevToolsScreen isInOwnWindow />, { initialRoute: "/devtools?tool=env" });
 
-    expect(devToolsSpy).toHaveBeenCalledWith(expect.objectContaining({ initialToolId: undefined }));
+    expect(devToolsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ initialToolId: undefined, onClose: undefined, hidesHeader: true }),
+    );
+  });
+
+  it("opens on the tool in the address when the Settings page gives its own close", () => {
+    render(<DevToolsScreen onClose={jest.fn()} />, {
+      initialRoute: "/settings/debug/devTools?tool=env",
+    });
+
+    expect(devToolsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ initialToolId: "env" }));
   });
 
   it("navigates back when DevTools requests close", async () => {

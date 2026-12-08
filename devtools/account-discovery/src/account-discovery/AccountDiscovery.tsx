@@ -7,7 +7,7 @@ const FIELD = "bg-base border border-base rounded px-8 py-4 body-3 text-base";
 const BUTTON = "px-12 py-4 rounded border border-base body-3 disabled:opacity-50";
 
 const rowName = (row: DiscoveredRow) =>
-  `${row.derivationMode === "" ? "default" : row.derivationMode} #${row.index}`;
+  `${row.legacyDerivationMode === "" ? "default" : row.legacyDerivationMode} #${row.index}`;
 
 const COMPLETION_TONE: Partial<Record<NonNullable<DiscoveredRow["completion"]>, string>> = {
   completed: "text-success",
@@ -36,8 +36,8 @@ function AccountDiscovery({
       <div className="px-16 py-8 border-b border-base flex-shrink-0 flex flex-col gap-8">
         <p className="body-3 text-muted">
           Each scan runs as a Device Intent: the executor connects the device and opens the currency
-          app. Accounts are derived one at a time; the next one is derived while a status loads only
-          when the gap limit guarantees the scan reaches it.
+          app. Accounts are derived one at a time; the next one is derived while an existence loads
+          only when the gap limit guarantees the scan reaches it.
         </p>
         <div className="flex items-center gap-12 flex-wrap">
           <select
@@ -114,7 +114,6 @@ function AccountDiscovery({
                       <span className={row.used ? "text-success" : "text-muted"}>
                         {row.used ? " used" : " new"}
                       </span>
-                      {row.gate ? <span className="text-warning"> · {row.gate}</span> : null}
                       {row.added ? <span className="text-muted"> · added</span> : null}
                       {label ? (
                         <span

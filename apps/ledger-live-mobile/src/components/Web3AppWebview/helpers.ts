@@ -2,17 +2,14 @@ import { track } from "@shared/analytics";
 import { AppManifest, WalletAPIServer } from "@ledgerhq/live-common/wallet-api/types";
 import { getClientHeaders, getInitialURL } from "@ledgerhq/live-common/wallet-api/helpers";
 import { isUrlAllowedByManifestDomains } from "@ledgerhq/live-common/wallet-api/manifestDomainUtils";
-import {
-  safeGetRefValue,
-  ExchangeType,
-  UiHook,
-  useConfig,
-  useDappSessionUiHook,
-  useWalletAPIServer,
-  SetCurrentAccountHistDb,
-  useCacheBustedLiveApps,
-  useDAppManifestCurrencyIds,
-} from "@ledgerhq/live-common/wallet-api/react";
+import { safeGetRefValue } from "@ledgerhq/live-common/wallet-api/react/safeGetRefValue";
+import { ExchangeType, type UiHook } from "@ledgerhq/live-common/wallet-api/handlers/types";
+import { SetCurrentAccountHistDb } from "@ledgerhq/live-common/wallet-api/react/types";
+import { useConfig } from "@ledgerhq/live-common/wallet-api/react/useConfig";
+import { useDappSessionUiHook } from "@ledgerhq/live-common/wallet-api/react/useDappSessionUiHook";
+import { useWalletAPIServer } from "@ledgerhq/live-common/wallet-api/react/useWalletAPIServer";
+import { useCacheBustedLiveApps } from "@ledgerhq/live-common/wallet-api/react/useCacheBustedLiveApps";
+import { useDAppManifestCurrencyIds } from "@ledgerhq/live-common/wallet-api/react/useDAppManifestCurrencyIds";
 import { useDrawerConfiguration } from "@ledgerhq/live-common/wallet-api/ModularDrawer/useDrawerConfiguration";
 import { useDappCurrentAccount, useDappLogic } from "@ledgerhq/live-common/wallet-api/useDappLogic";
 import type { AccountLike, Operation, Account } from "@ledgerhq/types-live";
@@ -41,7 +38,7 @@ import { WebviewAPI, WebviewProps, WebviewState } from "./types";
 import prepareSignTransaction from "./liveSDKLogic";
 import { closePlatformExchange } from "./closePlatformExchange";
 import { mevProtectionSelector, trackingEnabledSelector } from "../../reducers/settings";
-import storage from "LLM/storage";
+import { getStoreValue, setStoreValue } from "~/store";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { sendWalletAPIResponse } from "~/e2e/bridge/client";
 import Config from "react-native-config";
@@ -395,7 +392,9 @@ export const initialWebviewState: WebviewState = {
 };
 
 export function useWebviewState(
-  params: Pick<WebviewProps, "manifest" | "inputs"> & { manifestDomainCheckEnabled?: boolean },
+  params: Pick<WebviewProps, "manifest" | "inputs"> & {
+    manifestDomainCheckEnabled?: boolean;
+  },
   WebviewAPIRef: React.ForwardedRef<WebviewAPI>,
   onStateChange: WebviewProps["onStateChange"],
   serverRef?: React.RefObject<WalletAPIServer | undefined>,
@@ -804,12 +803,10 @@ export function useUiHook({
         });
       },
       "storage.get": async ({ key, storeId }): Promise<string> => {
-        const value = await storage.get(`${storeId}-${key}`);
+        const value = await getStoreValue(key, storeId);
         return typeof value === "string" ? value : "";
       },
-      "storage.set": ({ key, value, storeId }) => {
-        storage.save(`${storeId}-${key}`, value);
-      },
+      "storage.set": ({ key, value, storeId }) => setStoreValue(key, value, storeId),
       "transaction.sign": async ({
         account,
         parentAccount,
@@ -1066,5 +1063,10 @@ export function useSelectAccount({
     });
   }, [currencyIds, onSelectAccountSuccess, manifest.name]);
 
-  return { handleAddAccountPress, currentAccount, currencyIds, onSelectAccountSuccess };
+  return {
+    handleAddAccountPress,
+    currentAccount,
+    currencyIds,
+    onSelectAccountSuccess,
+  };
 }

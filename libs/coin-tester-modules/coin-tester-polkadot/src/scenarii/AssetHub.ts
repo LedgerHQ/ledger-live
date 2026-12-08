@@ -322,7 +322,7 @@ export const AssetHubScenario: Scenario<PolkadotTransaction, PolkadotAccount> = 
       name: "BASIC_SCENARIO_ACCOUNT",
     });
 
-    await sandbox.airdrop(polkadotScenarioAccountPair.address, ACCOUNT_DOT);
+    await sandbox.airdrop(polkadotScenarioAccountPair.address, String(ACCOUNT_DOT));
     await atlas.waitForBlock((await api.rpc.chain.getHeader()).number.toNumber());
 
     const account = makeAccount(polkadotScenarioAccountPair.address, assethub);

@@ -15,7 +15,8 @@ import {
   knownDevicesSelector,
   removeKnownDevices,
 } from "~/reducers/knownDevices";
-import { lastConnectedDeviceSelector, settingsStoreSelector } from "~/reducers/settings";
+import { lastConnectedDeviceSelector } from "~/reducers/settings";
+import { composeSavedSettings } from "LLM/features/Settings/persistence/savedSettingsSections";
 
 /** Ends with an app restart: the DMK only picks up the mock server transport at build time. */
 export function useApplyMockServerSessionChange(): (
@@ -42,7 +43,7 @@ export function useApplyMockServerSessionChange(): (
       store.dispatch(setMockServerSettings(settings));
 
       const nextState = store.getState();
-      await saveSettings(settingsStoreSelector(nextState));
+      await saveSettings(composeSavedSettings(nextState));
       await saveKnownDevices(knownDevicesExportSelector(nextState));
       // A field still focused at the restart blurs itself while the old app is torn down, which
       // crashes iOS: blur it now and restart once that blur went through.

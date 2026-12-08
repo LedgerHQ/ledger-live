@@ -36,13 +36,16 @@ export const DESKTOP_DEBUG_SCREEN_DRAWERS = {
 
 type DesktopDebugDrawerScreen = keyof typeof DESKTOP_DEBUG_SCREEN_DRAWERS;
 
-/** The tools that leave the Debug section; every other desktop tool is one of its pages or modals. */
+export const DESKTOP_DEVTOOLS_ADDRESS = "devTools";
+const DEVTOOLS_ROUTE = `/settings/${toDebugPath({ kind: "hub" })}/${DESKTOP_DEVTOOLS_ADDRESS}`;
+
+/** The tools opened by address: DevTools inside the Debug section, and the legacy Developer page. */
 export const DESKTOP_DEBUG_SCREEN_ROUTES = {
-  devTools: "/devtools",
-  featureFlags: "/devtools?tool=feature-flags",
-  appToggles: "/devtools?tool=app-toggles",
-  env: "/devtools?tool=env",
-  coinConfig: "/devtools?tool=coin-config",
+  devTools: DEVTOOLS_ROUTE,
+  featureFlags: `${DEVTOOLS_ROUTE}?tool=feature-flags`,
+  appToggles: `${DEVTOOLS_ROUTE}?tool=app-toggles`,
+  env: `${DEVTOOLS_ROUTE}?tool=env`,
+  coinConfig: `${DEVTOOLS_ROUTE}?tool=coin-config`,
   moreConfiguration: "/settings/developer",
 } as const satisfies Record<
   Exclude<

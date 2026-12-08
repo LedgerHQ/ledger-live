@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { act, renderHook } from "tests/testSetup";
 import { usePortfolioBalance } from "../usePortfolioBalance";
 import { BTC_ACCOUNT, ETH_ACCOUNT } from "LLD/features/__mocks__/accounts.mock";
@@ -120,6 +121,9 @@ describe("usePortfolioBalance", () => {
           accounts: [BTC_ACCOUNT, ETH_ACCOUNT],
           settings: {
             ...defaultInitialState.settings,
+          },
+          settingsAssetManagement: {
+            ...settingsAssetManagementInitialState,
             blacklistedTokenIds: [bitcoinCurrency.id],
           },
         },

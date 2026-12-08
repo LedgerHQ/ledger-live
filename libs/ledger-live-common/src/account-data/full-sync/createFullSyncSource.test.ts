@@ -100,23 +100,31 @@ describe("createFullSyncSource", () => {
     expect(syncLegacyAccount).toHaveBeenCalledTimes(1);
   });
 
-  it("reads the status of the synced account", async () => {
+  it("reads the existence of the synced account", async () => {
     const synced = { ...account, used: false, operationsCount: 0, balance: new BigNumber(0) };
     await expect(
-      source(account, account, { ...synced, subAccounts: [] }).read?.accountStatus?.(
+      source(account, account, { ...synced, subAccounts: [] }).read?.accountExistence?.(
         target,
         undefined,
       ),
-    ).resolves.toEqual({ used: false, gate: null });
+    ).resolves.toEqual({ used: false });
     expect(syncLegacyAccount).toHaveBeenCalledTimes(1);
     expect(syncDetached).not.toHaveBeenCalled();
   });
 
+  it("answers no gate for an account of a family without a gate rule, without syncing it", async () => {
+    await expect(source(account, account).read?.accountGate?.(target, undefined)).resolves.toEqual({
+      gate: null,
+    });
+    expect(syncLegacyAccount).not.toHaveBeenCalled();
+  });
+
   it("answers the native coin of the account without syncing it", async () => {
     const assetId = CryptoOrTokenCurrencyIdSchema.parse("ethereum");
-    await expect(
-      source(account, account).read?.assetStatus?.(target, { assetId }),
-    ).resolves.toEqual({ assetId, status: { gate: null } });
+    await expect(source(account, account).read?.assetGate?.(target, { assetId })).resolves.toEqual({
+      assetId,
+      gate: null,
+    });
     expect(syncLegacyAccount).not.toHaveBeenCalled();
   });
 
@@ -144,12 +152,12 @@ describe("createFullSyncSource", () => {
     );
   });
 
-  it("reads the status of an account the store does not hold from a sync kept out of the store", async () => {
+  it("reads the existence of an account the store does not hold from a sync kept out of the store", async () => {
     syncDetached.mockResolvedValueOnce({ ...account, used: true });
     const signal = new AbortController().signal;
     await expect(
-      source(undefined).read?.accountStatus?.({ ...target, signal }, undefined),
-    ).resolves.toEqual({ used: true, gate: null });
+      source(undefined).read?.accountExistence?.({ ...target, signal }, undefined),
+    ).resolves.toEqual({ used: true });
     expect(syncDetached).toHaveBeenCalledWith(
       descriptor,
       { prepareCurrency, blacklistedTokenIds: ["blacklisted"] },

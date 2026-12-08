@@ -1,3 +1,4 @@
+import { settingsSecurityInitialState } from "@domain/entity-settings-security";
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { getDeviceModel } from "@ledgerhq/devices";
@@ -25,6 +26,17 @@ const mockSetProvider = jest.fn();
 jest.mock("@ledgerhq/live-dmk-desktop", () => ({
   ...jest.requireActual<object>("@ledgerhq/live-dmk-desktop"),
   getDeviceManagementKit: () => ({ setProvider: mockSetProvider }),
+}));
+
+jest.mock("LLD/features/DevTools/screens/DevToolsScreen", () => ({
+  __esModule: true,
+  default: (props: { onClose: () => void }) => {
+    return (
+      <button type="button" onClick={props.onClose}>
+        DevTools screen
+      </button>
+    );
+  },
 }));
 
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
@@ -63,7 +75,6 @@ function renderDebug({
         }
       />
       <Route path="/onboarding" element={<Welcome />} />
-      <Route path="/devtools" element={<span>DevTools screen</span>} />
     </Routes>,
     {
       initialRoute: route,
@@ -166,13 +177,17 @@ describe("Debug hub with newSettings on", () => {
       .mockReturnValueOnce(true);
     try {
       const { user, store } = renderDebug({ route: "/settings/debug/debugging" });
-      store.dispatch(setDiscreetMode(!SETTINGS_INITIAL_STATE.discreetMode));
+      store.dispatch(setDiscreetMode(!settingsSecurityInitialState.hideBalance));
       const row = screen.getByText("Restore all settings to their default values");
       await user.click(row);
-      expect(store.getState().settings.discreetMode).toBe(!SETTINGS_INITIAL_STATE.discreetMode);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(
+        !settingsSecurityInitialState.hideBalance,
+      );
       expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/debugging");
       await user.click(row);
-      expect(store.getState().settings.discreetMode).toBe(SETTINGS_INITIAL_STATE.discreetMode);
+      expect(store.getState().settingsSecurity.hideBalance).toBe(
+        settingsSecurityInitialState.hideBalance,
+      );
       expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
       expect(screen.getByRole("button", { name: /get started/i })).toBeVisible();
     } finally {
@@ -365,12 +380,24 @@ describe("Debug hub with newSettings on", () => {
     },
   );
 
-  it("opens DevTools directly from the Devtools row", async () => {
+  it("opens DevTools inside the Debug section from the Devtools row", async () => {
     const { user } = renderDebug();
 
     await user.click(screen.getByTestId("settings-debug-section-devtools"));
 
-    expect(screen.getByText("DevTools screen")).toBeInTheDocument();
+    expect(await screen.findByText("DevTools screen")).toBeInTheDocument();
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/devTools");
+    expect(screen.getByTestId("settings-debug-devtools")).toBeInTheDocument();
+  });
+
+  it("goes back to Configuration when DevTools opened from its Feature flags row closes", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/configuration" });
+
+    await user.click(screen.getByTestId("settings-debug-entry-featureFlags"));
+    await user.click(await screen.findByText("DevTools screen"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/configuration");
+    expect(screen.getByTestId("settings-debug-entry-featureFlags")).toBeInTheDocument();
   });
 
   it("finds a tool from the search and keeps it usable", async () => {

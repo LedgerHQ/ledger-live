@@ -1,7 +1,9 @@
 import React from "react";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { ChecksScreenProps as FlowChecksScreenProps } from "@features/flow-device-onboarding";
-import { ChecksScreen as FlowChecksScreen } from "@features/flow-device-onboarding/native";
+import {
+  ChecksScreen as FlowChecksScreen,
+  type ChecksScreenProps as FlowChecksScreenProps,
+} from "@features/flow-device-onboarding";
 import { useExperimental } from "~/experimental";
 import { useOpenExperimentalSettings } from "LLM/features/DeviceOnboarding/hooks/useOpenExperimentalSettings";
 import { toOnboardingDevice } from "LLM/features/DeviceOnboarding/ports/onboardingDevice";

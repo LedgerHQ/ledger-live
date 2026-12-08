@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { from, switchMap } from "rxjs";
 import { useDispatch, useStore } from "LLD/hooks/redux";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
+import { applyAndObserveSettlements } from "@ledgerhq/live-common/account-data/full-sync/applyAndObserveSettlements";
 import { SYNC_TYPE_SHIELDED } from "@ledgerhq/types-live";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { accountSelector } from "~/renderer/reducers/accounts";
@@ -80,7 +81,9 @@ export function useZcashShieldedSync(account: ZcashAccount) {
       .pipe(switchMap(bridge => bridge.sync(accountForSync, syncConfig)))
       .subscribe({
         next(updater) {
-          dispatch(updateAccountWithUpdater(currentAccount.id, updater));
+          applyAndObserveSettlements(currentAccount.id, updater, (accountId, accountUpdater) =>
+            dispatch(updateAccountWithUpdater(accountId, accountUpdater)),
+          );
         },
         error(err) {
           console.warn("Zcash shielded sync error:", err);

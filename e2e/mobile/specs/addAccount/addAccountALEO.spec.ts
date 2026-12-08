@@ -10,7 +10,6 @@ const tags = ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@aleo", "@fam
 describeIfNanoSSupports(Currency.ALEO.id)("Add account", () => {
   beforeAll(async () => {
     await app.init({
-      userdata: "skip-onboarding",
       speculosApp: Currency.ALEO.speculosApp,
       featureFlags: {
         currencyAleo: { enabled: true },

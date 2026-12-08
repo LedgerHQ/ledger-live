@@ -1,3 +1,5 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
+import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
 import { renderHook, act } from "tests/testSetup";
 import type { AssetMarketData } from "@ledgerhq/asset-detail";
 import { format } from "@ledgerhq/live-common/market/utils/currencyFormatter";
@@ -41,15 +43,20 @@ function renderViewModel({
   distributionItem = buildDistributionItem({ currency: btc }),
   marketData = bitcoinMarket,
   settings = {},
+  settingsAssetManagement = {},
 }: {
   distributionItem?: DistributionItem;
   marketData?: AssetMarketData;
   settings?: Settings;
+  settingsAssetManagement?: Partial<SettingsAssetManagementState>;
 } = {}) {
   return renderHook(
     () => useOptionsMenuViewModel({ distributionItem, marketData, currency: btc }),
     {
-      initialState: { settings: { counterValue: "USD", starredMarketCoins: [], ...settings } },
+      initialState: {
+        settings: { counterValue: "USD", starredMarketCoins: [], ...settings },
+        settingsAssetManagement,
+      },
     },
   );
 }
@@ -161,7 +168,11 @@ describe("useOptionsMenuViewModel", () => {
 
   it("treats blacklisted currency as hidden from portfolio in the menu", () => {
     const { result } = renderViewModel({
-      settings: { blacklistedTokenIds: ["bitcoin"] },
+      settings: {},
+      settingsAssetManagement: {
+        ...settingsAssetManagementInitialState,
+        blacklistedTokenIds: ["bitcoin"],
+      },
     });
 
     expect(result.current.isHiddenFromPortfolio).toBe(true);

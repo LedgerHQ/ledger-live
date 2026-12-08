@@ -11,6 +11,8 @@ import { handlers as deeplinkHandlers } from "@ledgerhq/live-common/wallet-api/C
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
 import { useSelector } from "~/context/hooks";
+import { useStakeDepositEstimateHandlers } from "LLM/hooks/useStake/useStakeDepositEstimateHandlers";
+import { flattenAccountsSelector } from "~/reducers/accounts";
 import { useSettings } from "~/hooks";
 import { counterValueCurrencySelector, discreetModeSelector } from "~/reducers/settings";
 import { getCountryLocale } from "~/helpers/getStakeLabelLocaleBased";
@@ -41,6 +43,8 @@ const useLiveAppModalContentViewModel = (
   const { ticker: currencyTicker } = useSelector(counterValueCurrencySelector);
   const discreet = useSelector(discreetModeSelector);
   const countryLocale = getCountryLocale();
+  const accounts = useSelector(flattenAccountsSelector);
+  const stakeDepositEstimateHandlers = useStakeDepositEstimateHandlers(accounts);
 
   const manifest = useLiveAppManifest(manifestId);
   const { state: remoteLiveAppState } = useRemoteLiveAppContext();
@@ -117,8 +121,9 @@ const useLiveAppModalContentViewModel = (
           },
         },
       }),
+      ...stakeDepositEstimateHandlers,
     };
-  }, []);
+  }, [stakeDepositEstimateHandlers]);
 
   const inputs = useMemo<Record<string, string | undefined>>(
     () => ({

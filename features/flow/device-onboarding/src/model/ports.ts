@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { DeviceActionModelId } from "@features/platform-device-action-content";
-import type { OnboardingDevice } from "../types";
+import type { TrackingProps } from "@features/platform-device-onboarding-analytics";
+import type { OnboardingDevice, QuitConfirmationModel } from "../types";
 
 export type CounterfeitWarningSlotProps = Readonly<{
   isOpen: boolean;
@@ -29,6 +30,24 @@ export type UnsupportedUpdateSlotProps = Readonly<{
   onClosePressed?: () => void;
 }>;
 
+export type SkipLedgerSyncSlotProps = Readonly<{
+  isOpen: boolean;
+  onClose: () => void;
+  /** The user closed it (header or backdrop), not code. */
+  onClosePressed: () => void;
+  onActivate: () => void;
+  onSkip: () => void;
+  /** Set in a tracked funnel: the drawer then sends its pages with these. */
+  trackingProps?: TrackingProps;
+}>;
+
+export type UnlockSheetSlotProps = Readonly<{
+  deviceModelId: DeviceModelId;
+  deviceName: string;
+}>;
+
+export type PowerOnSheetSlotProps = UnlockSheetSlotProps & Readonly<{ onQuit: () => void }>;
+
 export type OnboardingDeviceModel = Readonly<{
   productName: string;
   /** Selects the device animation; null when the model has none. */
@@ -48,4 +67,15 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
   renderFirmwareUpdateAvailable: (props: FirmwareUpdateAvailableSlotProps) => ReactNode;
   renderUnsupportedUpdate: (props: UnsupportedUpdateSlotProps) => ReactNode;
+  /** The legacy Ledger Sync activation also uses this drawer, so it stays in the app. */
+  renderSkipLedgerSync: (props: SkipLedgerSyncSlotProps) => ReactNode;
+  /** The app's experimental header already takes the top inset of the screens. */
+  hasExperimentalHeader: boolean;
+  onOpenExperimentalSettings: () => void;
+  /** The `lwmOnboardingCounterfeitWarning` flag: legacy Nanos then see a warning first. */
+  counterfeitWarningEnabled: boolean;
+  /** Sheets that the funnel shows over any screen, built from app device states. */
+  renderDeviceUnlockSheet: (props: UnlockSheetSlotProps) => ReactNode;
+  renderPowerOnSheet: (props: PowerOnSheetSlotProps) => ReactNode;
+  renderQuitConfirmation: (props: QuitConfirmationModel) => ReactNode;
 }>;

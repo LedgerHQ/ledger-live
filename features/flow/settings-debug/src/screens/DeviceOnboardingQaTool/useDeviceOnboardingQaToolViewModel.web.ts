@@ -26,7 +26,7 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
   onBack,
   testID,
 }: DeviceOnboardingQaToolProps<TDevice>): DeviceOnboardingQaToolViewProps {
-  const { dmk, connector, createPorts, initialMachineInputs, isReadOnly } = port;
+  const { dmk, connector, createPorts, initialMachineInputs, isReadOnly, useRunHost } = port;
   const labels = useDeviceOnboardingQaToolLabels();
   const [machineInputs, setMachineInputs] = useState<MachineInputs>(initialMachineInputs);
   const [applyExits, setApplyExits] = useState(false);
@@ -39,13 +39,15 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     setWasReadOnlyAtEntry(null);
   }, []);
 
-  const { connect, reset, status, error, actorRef, send, sendableEvents } = useDeviceOnboardingRun({
+  const run = useDeviceOnboardingRun({
     dmk,
     connector,
     createPorts,
     leaveOnboarding,
     flags: machineInputs,
   });
+  useRunHost(run);
+  const { connect, reset, status, error, actorRef, send, sendableEvents } = run;
 
   const canContinue = sendableEvents.some(sendable => sendable.event.type === "CONTINUE");
 

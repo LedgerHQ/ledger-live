@@ -142,9 +142,9 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
 
     it.each([
       ["Install Ledger OS update", "onInstallUpdate"],
-      ["Continue", "onUpdatePressed"],
+      ["Continue", "onRequestUpdate"],
       ["Skip Ledger OS update", "onDeclineUpdate"],
-      ["close", "onClosePressed"],
+      ["close", "onCloseScreen"],
     ] as const)("should send %s when the user presses it", (button, press) => {
       const checks = renderUpdateOffer();
       checks[press]?.();
@@ -165,7 +165,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       );
 
       const { result } = renderFunnel();
-      act(() => checksOf(result.current).onUpdatePressed?.());
+      act(() => checksOf(result.current).onRequestUpdate?.());
       const exit = recorded.host?.onLeave?.("offerLedgerSync", seededMachineContext());
 
       expect(send).not.toHaveBeenCalled();
