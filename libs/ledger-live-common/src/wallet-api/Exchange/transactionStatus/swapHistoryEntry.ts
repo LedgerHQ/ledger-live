@@ -11,7 +11,7 @@ export type HeldSwapEntry = {
   receiver: AccountLike;
 };
 
-// Skips an entry whose receiving account is gone, as the swap history list does.
+// Skips an entry whose sending or receiving account is gone, as the swap history list does.
 export function findSwapHistoryEntry(
   accounts: AccountLike[],
   swapId: string,
@@ -19,8 +19,9 @@ export function findSwapHistoryEntry(
   for (const account of accounts) {
     const entry = account.swapHistory?.find(e => e.swapId === swapId);
     if (!entry) continue;
+    const hasSender = !entry.fromAccountId || accounts.some(({ id }) => id === entry.fromAccountId);
     const receiver = accounts.find(({ id }) => id === entry.receiverAccountId);
-    return receiver ? { entry, holder: account, receiver } : undefined;
+    return hasSender && receiver ? { entry, holder: account, receiver } : undefined;
   }
   return undefined;
 }

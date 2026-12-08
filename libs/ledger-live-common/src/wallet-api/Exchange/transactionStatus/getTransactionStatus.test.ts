@@ -465,6 +465,15 @@ describe("getTransactionStatus", () => {
         receivedAmount: "190000",
       });
     });
+
+    it("ignores it when its HyperCore sender is gone", async () => {
+      const response = await getTransactionStatus(
+        { swapId: "withdraw-1" },
+        { accounts: [receiverWithEntry()] },
+      );
+
+      expect(response).toEqual({ swapId: "withdraw-1", providerRequired: true });
+    });
   });
 
   describe("a swap whose provider sends the transaction (1inch Fusion), before it is synced", () => {
