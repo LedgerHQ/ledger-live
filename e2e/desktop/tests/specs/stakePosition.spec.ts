@@ -39,7 +39,7 @@ test.describe("Stake position", () => {
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
         const earnBackend = await mockEarnPositions(app, position);
-        await openAccountPage(app, account, earnBackend);
+        await openAccountPage({ app, account, mocks: earnBackend });
         await app.account.openStakePositionDetails(position);
         await app.stakePositionDialog.expectDetailsVisible(earnBackend.figures);
       },
@@ -51,7 +51,7 @@ test.describe("Stake position", () => {
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
         const earnBackend = await mockEarnPositions(app, position);
-        await openAccountPage(app, account, earnBackend);
+        await openAccountPage({ app, account, mocks: earnBackend });
         await app.account.openStakePositionDetails(position);
         await app.stakePositionDialog.clickDeactivate();
         await app.stakePositionDialog.confirmDeactivation();
@@ -65,7 +65,7 @@ test.describe("Stake position", () => {
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
         const earnBackend = await mockEarnPositionsFailure(app, position);
-        await openAccountPage(app, account, earnBackend);
+        await openAccountPage({ app, account, mocks: earnBackend });
         await app.account.openStakePositionDetails(position);
         await app.stakePositionDialog.expectErrorState();
         earnBackend.recover();
@@ -84,7 +84,7 @@ test.describe("Stake position", () => {
       async ({ app }) => {
         const position = await readActiveSolanaStakePosition(app, account);
         const earnBackend = await mockEarnPositions(app, position);
-        await openAccountPage(app, account, earnBackend);
+        await openAccountPage({ app, account, mocks: earnBackend });
         await app.account.openStakePositionDetails(position);
         await app.stakePositionDialog.expectDetailsVisible(earnBackend.figures);
       },

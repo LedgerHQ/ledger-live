@@ -79,16 +79,18 @@ export async function readActiveSolanaStakePosition(
   };
 }
 
+type OpenAccountPageOptions = {
+  app: Application;
+  account: Account;
+  mocks: { validatorsSummary: ValidatorsSummaryMock };
+};
+
 /**
  * Opens the page of the account from the accounts list, after the mocks of the test are registered, and
  * returns once the app has read the validators summary from its mock: a summary read before the route
  * existed would be cached with the live rate, and the check that the dialog ignores it would mean nothing.
  */
-export async function openAccountPage(
-  app: Application,
-  account: Account,
-  mocks: { validatorsSummary: ValidatorsSummaryMock },
-) {
+export async function openAccountPage({ app, account, mocks }: OpenAccountPageOptions) {
   await app.accounts.navigateToAccountByName(account.accountName);
   await mocks.validatorsSummary.expectServed();
 }
