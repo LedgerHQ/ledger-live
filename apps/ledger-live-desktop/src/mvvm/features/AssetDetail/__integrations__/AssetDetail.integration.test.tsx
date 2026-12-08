@@ -1250,7 +1250,7 @@ describe("AssetDetail integration", () => {
       });
 
       const cta = await screen.findByTestId(BORROW_CTA);
-      expect(within(cta).getByText("Crypto loans")).toBeVisible();
+      expect(within(cta).getByText("Crypto Loan")).toBeVisible();
       expect(within(cta).getByText("Borrow stablecoins")).toBeVisible();
       expect(within(cta).getByText("Borrow at competitive rates")).toBeVisible();
       expect(within(cta).getByRole("button", { name: /Explore/ })).toBeVisible();
