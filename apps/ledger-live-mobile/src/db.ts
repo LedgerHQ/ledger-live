@@ -360,7 +360,8 @@ const reconcileBalances = (
  * The balances are reconciled only when the save changed them. A record that does not say so, or
  * that names another revision of the entry, is one whose write failed after the entry's. A pending
  * operation the merged operations confirm is dropped, after handing its recipients and private
- * metadata to the operation that confirms it.
+ * metadata to the operation that confirms it. One that a confirmed operation replaced, by spending
+ * the same inputs under another hash, or that expired is dropped too.
  */
 const withPrivateAccountData = (
   data: AccountRaw,
@@ -372,8 +373,9 @@ const withPrivateAccountData = (
   }
   const savedOperations = data.operations ?? [];
   const savedPendingOperations = data.pendingOperations ?? [];
+  const family = findCryptoCurrencyById(data.currencyId)?.family;
   const mergedOperations = withoutReplacedOperations(
-    findCryptoCurrencyById(data.currencyId)?.family,
+    family,
     savedOperations.length > 0
       ? mergeOperations(privateData.operations, savedOperations)
       : privateData.operations,
@@ -385,8 +387,14 @@ const withPrivateAccountData = (
   );
   const operations = withPendingMetadata(mergedOperations, mergedPendingOperations);
   const confirmedHashes = new Set(operations.map(({ hash }) => hash));
-  const pendingOperations = mergedPendingOperations.filter(
+  const unconfirmedPendingOperations = mergedPendingOperations.filter(
     ({ hash }) => !confirmedHashes.has(hash),
+  );
+  const retainedPendingOperations = new Set(
+    withoutReplacedOperations(family, [...operations, ...unconfirmedPendingOperations]),
+  );
+  const pendingOperations = unconfirmedPendingOperations.filter(operation =>
+    retainedPendingOperations.has(operation),
   );
   return {
     ...data,

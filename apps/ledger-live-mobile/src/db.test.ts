@@ -1119,6 +1119,63 @@ describe("account private info", () => {
     },
   );
 
+  describe("with a stored pending send", () => {
+    const pendingSend = (id: string, overrides: Record<string, unknown> = {}) => ({
+      id,
+      hash: `hash-${id}`,
+      type: "OUT",
+      value: "1",
+      date: "2026-11-30T10:30:00.000Z",
+      extra: { inputs: [`utxo-${id}`] },
+      ...overrides,
+    });
+    const seedPending = (stored: unknown[]) =>
+      saveAccounts({
+        active: [
+          {
+            data: {
+              ...makeAccount("acc-1"),
+              pendingOperations: stored,
+            } as unknown as AccountRaw,
+            version: 1,
+          },
+        ],
+      });
+
+    it("drops it when a confirmed transaction spending the same inputs replaced it", async () => {
+      const replaced = pendingSend("A", { extra: { inputs: ["shared"] } });
+      const unrelated = pendingSend("X");
+      const replacement = pendingSend("B", {
+        blockHeight: BLOCK_HEIGHT + 1,
+        extra: { inputs: ["shared"] },
+        date: "2026-11-30T10:40:00.000Z",
+      });
+      await seedPending([replaced, unrelated]);
+
+      await saveWhileUnavailable({
+        operations: [replacement],
+        pendingOperations: [],
+      } as unknown as Partial<AccountRaw>);
+
+      const { data } = (await getAccounts()).active[0];
+      expect(data.operations.map(({ id }) => id)).toEqual(["op-1", "B"]);
+      expect(data.pendingOperations.map(({ id }) => id)).toEqual(["X"]);
+    });
+
+    it("drops it when it is older than the expiry", async () => {
+      const expired = pendingSend("A", { date: "2026-11-30T08:00:00.000Z" });
+      const unrelated = pendingSend("X");
+      await seedPending([expired, unrelated]);
+
+      await saveWhileUnavailable({
+        operations: [pendingSend("Y", { type: "IN", extra: {} })],
+      } as unknown as Partial<AccountRaw>);
+
+      const { data } = (await getAccounts()).active[0];
+      expect(data.pendingOperations.map(({ id }) => id)).toEqual(["X"]);
+    });
+  });
+
   it("leaves an incoming operation alone when a pending send shares its hash", async () => {
     await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] });
     jest.spyOn(accountPrivateInfoStore, "isAvailable").mockResolvedValue(false);
