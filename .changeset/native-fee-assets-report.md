@@ -4,4 +4,4 @@
 "@ledgerhq/coin-sui": minor
 ---
 
-Add fee asset metadata to Hoodies operations
+Report the native fee asset on operations and block transactions
