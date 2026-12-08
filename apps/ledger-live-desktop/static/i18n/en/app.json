@@ -10588,6 +10588,9 @@
     },
     "noDeviceTitle": "Your secure crypto wallet"
   },
+  "borrowAssetCta": {
+    "loanTitle": "Borrow {{ticker}}"
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
