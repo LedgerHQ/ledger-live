@@ -8,7 +8,7 @@ import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
 import Dashboard from "~/renderer/screens/manager/Dashboard";
 import type { useFirmwareRecoveryViewModel } from "./useFirmwareRecoveryViewModel";
 
-type Props = ReturnType<typeof useFirmwareRecoveryViewModel>;
+type Props = Readonly<ReturnType<typeof useFirmwareRecoveryViewModel>>;
 
 const NO_APPS_TO_RESTORE: string[] = [];
 const NO_REFRESH = () => undefined;
