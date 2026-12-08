@@ -5,4 +5,4 @@
 "@ledgerhq/coin-near": minor
 ---
 
-Report the native fee asset on operations and block transactions
+Report the native fee asset of each fee
