@@ -1,3 +1,5 @@
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import { CloudSyncSDK } from "@shared/cloud-sync";
 import { v1CloudSyncAuth, v1CloudSyncKey, type V1TrustchainSdk } from "../legacy/v1CloudSyncAccess";
 
@@ -54,45 +56,60 @@ function makeTrustchainSdk() {
   return { spies, trustchainSdk: spies as unknown as V1TrustchainSdk };
 }
 
+type RecordedRequest = Readonly<{
+  method: string;
+  url: string;
+  authorization: string | null;
+  contentType: string | null;
+  body: string | null;
+}>;
+
+const requests: RecordedRequest[] = [];
+let stored: { payload: string; version: number } | null = null;
+
+async function record(request: Request): Promise<void> {
+  requests.push({
+    method: request.method,
+    url: request.url,
+    authorization: request.headers.get("authorization"),
+    contentType: request.headers.get("content-type"),
+    body: request.method === "POST" ? await request.clone().text() : null,
+  });
+}
+
+const server = setupServer(
+  http.get(`${BASE}/atomic/v1/:slug`, async ({ request }) => {
+    await record(request);
+    if (!stored) return HttpResponse.json({ status: "no-data" });
+    return HttpResponse.json({
+      status: "out-of-sync",
+      ...stored,
+      date: "2026-12-01T00:00:00.000Z",
+    });
+  }),
+  http.post(`${BASE}/atomic/v1/:slug`, async ({ request }) => {
+    await record(request);
+    const { payload } = (await request.clone().json()) as { payload: string };
+    stored = { payload, version: Number(new URL(request.url).searchParams.get("version")) };
+    return HttpResponse.json({ status: "updated" });
+  }),
+  http.delete(`${BASE}/atomic/v1/:slug`, async ({ request }) => {
+    await record(request);
+    stored = null;
+    return new HttpResponse(null, { status: 204 });
+  }),
+);
+
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterAll(() => server.close());
+beforeEach(() => {
+  requests.length = 0;
+  stored = null;
+});
+
 describe("the v1 Cloud Sync key and auth", () => {
-  const realFetch = globalThis.fetch;
-  let requests: Record<string, unknown>[];
-
-  beforeEach(() => {
-    requests = [];
-    let stored: { payload: string; version: number } | null = null;
-    globalThis.fetch = jest.fn(async (input: string | URL | Request, init: RequestInit = {}) => {
-      const url = String(input);
-      const headers = new Headers(init.headers);
-      const method = init.method ?? "GET";
-      const body = typeof init.body === "string" ? init.body : null;
-      requests.push({
-        method,
-        url,
-        authorization: headers.get("authorization"),
-        contentType: headers.get("content-type"),
-        body,
-      });
-      if (method === "POST" && body) {
-        const version = Number(new URL(url).searchParams.get("version"));
-        stored = { payload: (JSON.parse(body) as { payload: string }).payload, version };
-        return Response.json({ status: "updated" });
-      }
-      if (method === "DELETE") return new Response(null, { status: 204 });
-      return Response.json(
-        stored
-          ? { status: "out-of-sync", ...stored, date: "2026-12-01T00:00:00.000Z" }
-          : { status: "no-data" },
-      );
-    }) as typeof fetch;
-  });
-
-  afterEach(() => {
-    globalThis.fetch = realFetch;
-  });
-
   it("makes Cloud Sync send the same requests as the v1 trustchain and SDK did", async () => {
-    const { spies, trustchainSdk } = makeTrustchainSdk();
+    const { trustchainSdk } = makeTrustchainSdk();
     const key = v1CloudSyncKey(trustchainSdk, trustchain);
     const auth = v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials);
     let version = 0;
