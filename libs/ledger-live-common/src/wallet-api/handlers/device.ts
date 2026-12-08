@@ -5,6 +5,7 @@ import { isAppVersionInRange } from "../helpers";
 import type { HandlerDeps } from "./types";
 
 type DeviceRequestParams = Parameters<WalletHandlers["device.select"]>[0];
+type DeviceSessionHandlerDeps = Pick<HandlerDeps, "device" | "tracking" | "manifest">;
 
 function getDeviceMismatchError(
   modelId: NonNullable<AppResult["device"]>["modelId"],
@@ -134,7 +135,7 @@ export function createDeviceSelectHandler(
 }
 
 export function createDeviceOpenHandler(
-  getDeps: () => Pick<HandlerDeps, "device" | "tracking" | "manifest">,
+  getDeps: () => DeviceSessionHandlerDeps,
 ): WalletHandlers["device.open"] {
   return params => {
     const { device, tracking, manifest } = getDeps();
@@ -151,7 +152,7 @@ export function createDeviceOpenHandler(
 }
 
 export function createDeviceExchangeHandler(
-  getDeps: () => Pick<HandlerDeps, "device" | "tracking" | "manifest">,
+  getDeps: () => DeviceSessionHandlerDeps,
 ): WalletHandlers["device.exchange"] {
   return async params => {
     const { device, tracking, manifest } = getDeps();
@@ -174,7 +175,7 @@ export function createDeviceExchangeHandler(
 }
 
 export function createDeviceCloseHandler(
-  getDeps: () => Pick<HandlerDeps, "device" | "tracking" | "manifest">,
+  getDeps: () => DeviceSessionHandlerDeps,
 ): WalletHandlers["device.close"] {
   return ({ transportId }) => {
     const { device, tracking, manifest } = getDeps();
