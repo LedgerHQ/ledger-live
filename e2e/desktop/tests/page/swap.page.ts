@@ -21,6 +21,21 @@ import type { NumberSeparators } from "@ledgerhq/live-e2e-shared/data/numberForm
 const APPROVAL_PROCESSING_TIMEOUT = TIMEOUT.xxxxlarge;
 type SwapSurface = "full" | "embedded";
 
+type SelectAssetOptions = {
+  currency: string;
+  networkName?: string;
+};
+
+type SpecificQuoteCardProviderNameOptions = {
+  prefix: string;
+  provider: string;
+};
+
+type ProviderContainerInfoSelectorOptions = {
+  provider: string;
+  suffix: string;
+};
+
 type WaitForSelectorPopulatedOptions = {
   webview: Page;
   testId: string;
@@ -91,12 +106,16 @@ export class SwapPage extends WebViewAppPage {
   private readonly toAccountAccountNameTag = "to-account-account-name-tag";
   private readonly toAccountAmountInput = "to-account-amount-input";
   private readonly fromAccountAmountInactive = "from-account-amount-inactive";
-  private specificQuoteCardProviderName = (prefix: string, provider: string) =>
-    `[data-testid^='${prefix}${provider.toLowerCase()}']`;
+  private specificQuoteCardProviderName = (options: SpecificQuoteCardProviderNameOptions) => {
+    const { prefix, provider } = options;
+    return `[data-testid^='${prefix}${provider.toLowerCase()}']`;
+  };
   private providerContainerSelector = (provider: string) =>
     `[data-testid^="quote-container-${provider}"]`;
-  private providerContainerInfoSelector = (provider: string, suffix: string) =>
-    `${this.providerContainerSelector(provider)}[data-testid$="${suffix}"]`;
+  private providerContainerInfoSelector = (options: ProviderContainerInfoSelectorOptions) => {
+    const { provider, suffix } = options;
+    return `${this.providerContainerSelector(provider)}[data-testid$="${suffix}"]`;
+  };
   private bestValueInfoIcon = "best-value-info-icon";
   private swapMaxToggle = "from-account-max-toggle";
   private readonly fromAccountBalance = "from-account-balance";
@@ -226,11 +245,15 @@ export class SwapPage extends WebViewAppPage {
     const webview = await this.getWebView();
     const provider = SwapProvider.getNameByUiName(providerUiName);
     const amount = await webview
-      .locator(this.providerContainerInfoSelector(provider, SwapPage.AMOUNT_LABEL_SUFFIX))
+      .locator(
+        this.providerContainerInfoSelector({ provider, suffix: SwapPage.AMOUNT_LABEL_SUFFIX }),
+      )
       .first()
       .textContent();
     const fiatAmount = await webview
-      .locator(this.providerContainerInfoSelector(provider, SwapPage.FIAT_AMOUNT_LABEL_SUFFIX))
+      .locator(
+        this.providerContainerInfoSelector({ provider, suffix: SwapPage.FIAT_AMOUNT_LABEL_SUFFIX }),
+      )
       .first()
       .textContent();
     return { amount, fiatAmount };
@@ -290,30 +313,40 @@ export class SwapPage extends WebViewAppPage {
     const provider = SwapProvider.getNameByUiName(providerList[0]);
 
     await webview
-      .locator(this.providerContainerInfoSelector(provider, SwapPage.AMOUNT_LABEL_SUFFIX))
+      .locator(
+        this.providerContainerInfoSelector({ provider, suffix: SwapPage.AMOUNT_LABEL_SUFFIX }),
+      )
       .first()
       .click();
     await expect(
-      webview.locator(this.providerContainerInfoSelector(provider, SwapPage.AMOUNT_LABEL_SUFFIX)),
+      webview.locator(
+        this.providerContainerInfoSelector({ provider, suffix: SwapPage.AMOUNT_LABEL_SUFFIX }),
+      ),
     ).toBeVisible();
     await expect(
       webview.locator(
-        this.providerContainerInfoSelector(provider, SwapPage.FIAT_AMOUNT_LABEL_SUFFIX),
+        this.providerContainerInfoSelector({ provider, suffix: SwapPage.FIAT_AMOUNT_LABEL_SUFFIX }),
       ),
     ).toBeVisible();
     const extraFeesContainer = webview.locator(
-      this.providerContainerInfoSelector(provider, SwapPage.EXTRA_FEES_CONTAINER_SUFFIX),
+      this.providerContainerInfoSelector({
+        provider,
+        suffix: SwapPage.EXTRA_FEES_CONTAINER_SUFFIX,
+      }),
     );
     await this.softExpect(async soft => {
       await soft(
         webview.locator(
-          this.providerContainerInfoSelector(provider, SwapPage.NETWORK_FEES_HEADING_SUFFIX),
+          this.providerContainerInfoSelector({
+            provider,
+            suffix: SwapPage.NETWORK_FEES_HEADING_SUFFIX,
+          }),
         ),
       ).toBeVisible();
       await soft(extraFeesContainer.getByText(/Floating rate|Fixed rate/)).toBeVisible();
       await soft(
         webview.locator(
-          this.providerContainerInfoSelector(provider, SwapPage.RATE_INFO_ICON_SUFFIX),
+          this.providerContainerInfoSelector({ provider, suffix: SwapPage.RATE_INFO_ICON_SUFFIX }),
         ),
       ).toBeVisible();
       await soft(extraFeesContainer.getByText(ticker)).toBeVisible();
@@ -339,7 +372,7 @@ export class SwapPage extends WebViewAppPage {
     if (providersList.includes(provider.uiName)) {
       const prefix = SwapPage.QUOTE_CARD_PROVIDER_NAME_PREFIX;
       const providerLocator = webview
-        .locator(this.specificQuoteCardProviderName(prefix, provider.name))
+        .locator(this.specificQuoteCardProviderName({ prefix, provider: provider.name }))
         .first();
 
       await providerLocator.click();
@@ -380,7 +413,7 @@ export class SwapPage extends WebViewAppPage {
 
     const prefix = SwapPage.QUOTE_CARD_PROVIDER_NAME_PREFIX;
     await webview
-      .locator(this.specificQuoteCardProviderName(prefix, provider.name))
+      .locator(this.specificQuoteCardProviderName({ prefix, provider: provider.name }))
       .first()
       .click();
     return provider;
@@ -406,7 +439,7 @@ export class SwapPage extends WebViewAppPage {
 
     for (const { providerName, provider } of providers) {
       const providerLocator = webview
-        .locator(this.specificQuoteCardProviderName(prefix, provider.name))
+        .locator(this.specificQuoteCardProviderName({ prefix, provider: provider.name }))
         .first();
 
       if (await providerLocator.isVisible()) {
@@ -633,19 +666,20 @@ export class SwapPage extends WebViewAppPage {
   async selectAssetTo(currency: string) {
     const webview = await this.getWebView();
     await webview.getByTestId(this.toAccountCoinSelector).click();
-    await this.chooseAssetDrawer.chooseFromAsset(currency);
+    await this.chooseAssetDrawer.chooseFromAsset({ assetName: currency });
   }
 
   @step("Select currency to swap from: $0")
   async selectAssetFrom(currency: string) {
     const webview = await this.getWebView();
     await webview.getByTestId(this.fromAccountCoinSelector).click();
-    await this.chooseAssetDrawer.chooseFromAsset(currency);
+    await this.chooseAssetDrawer.chooseFromAsset({ assetName: currency });
   }
 
-  @step("Choose from asset $0")
-  async selectAsset(currency: string, networkName?: string) {
-    await this.chooseAssetDrawer.chooseFromAsset(currency, networkName);
+  @step("Choose from asset $0.currency")
+  async selectAsset(options: SelectAssetOptions) {
+    const { currency, networkName } = options;
+    await this.chooseAssetDrawer.chooseFromAsset({ assetName: currency, networkName });
   }
 
   @step("Select to account coin selector")

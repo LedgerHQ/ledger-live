@@ -123,7 +123,7 @@ for (const asset of assets) {
         await app.buyAndSell.verifyFiatAssetSelector(fiat.currencyTicker);
         await app.buyAndSell.verifyBuyInfoBox();
         await app.buyAndSell.verifyProviderInfoIsNotVisible();
-        await app.buyAndSell.setAmountToPay(amount, operation);
+        await app.buyAndSell.setAmountToPay({ amount, operation });
         const provider = await app.buyAndSell.selectRotatingProvider(operation);
         await app.buyAndSell.selectQuote();
         await app.buyAndSell.verifyProviderUrl({
@@ -194,7 +194,7 @@ for (const sellAsset of sellAssets) {
         await app.buyAndSell.verifyProviderInfoIsNotVisible();
         await app.buyAndSell.changeRegionAndCurrency(fiat);
         const amount = await getMinimumSellAmount(crypto.currency.id);
-        const actualAmount = await app.buyAndSell.setAmountToPay(amount, operation);
+        const actualAmount = await app.buyAndSell.setAmountToPay({ amount, operation });
         const buySell = { ...sellAsset.buySell, amount: actualAmount };
         const provider = await app.buyAndSell.selectRotatingProvider(operation);
         await app.buyAndSell.selectQuote();

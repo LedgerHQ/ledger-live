@@ -37,10 +37,10 @@ export class AddAccountModal extends Modal {
       await this.selectSubAccountByScrolling(SubAccount);
       await this.dropdownOptions
         .locator(
-          this.optionWithTextAndFollowingText(
-            SubAccount.currency.ticker?.toUpperCase(),
-            SubAccount.currency.speculosApp.name,
-          ),
+          this.optionWithTextAndFollowingText({
+            text: SubAccount.currency.ticker?.toUpperCase(),
+            followingText: SubAccount.currency.speculosApp.name,
+          }),
         )
         .click();
     }
@@ -85,10 +85,10 @@ export class AddAccountModal extends Modal {
       await this.selectAccountByScrolling(currency);
       await this.dropdownOptions
         .locator(
-          this.optionWithTextAndFollowingText(
-            currency.ticker?.toUpperCase(),
-            currency.speculosApp.name,
-          ),
+          this.optionWithTextAndFollowingText({
+            text: currency.ticker?.toUpperCase(),
+            followingText: currency.speculosApp.name,
+          }),
         )
         .click();
     }

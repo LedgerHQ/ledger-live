@@ -255,10 +255,10 @@ test.describe(
         await app.newSendFlow.fillEip1559CustomFees(EIP1559_CUSTOM_FEES);
         await app.newSendFlow.confirmCustomFees();
         await app.newSendFlow.expectCustomFeesApplied();
-        await app.newSendFlow.expectNetworkFee(
-          EIP1559_CUSTOM_FEES.expectedNetworkFee,
-          tx.accountToDebit.currency.ticker,
-        );
+        await app.newSendFlow.expectNetworkFee({
+          fee: EIP1559_CUSTOM_FEES.expectedNetworkFee,
+          ticker: tx.accountToDebit.currency.ticker,
+        });
         await app.newSendFlow.clickReview();
         await app.newSendFlow.waitForSignature();
         await app.speculos.signSendTransaction(tx);

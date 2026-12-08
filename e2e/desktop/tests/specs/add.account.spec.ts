@@ -114,7 +114,10 @@ for (const currency of currencies) {
         await app.mainNavigation.openTargetFromMainNavigation("accounts");
         await app.accounts.navigateToAccountByName(firstAccountName);
         const operationStatus = await app.account.expectFundedAccountDetails(firstAccountName);
-        await app.operationDrawer.expectDrawerInfos(firstAccountName, operationStatus);
+        await app.operationDrawer.expectDrawerInfos({
+          accountName: firstAccountName,
+          status: operationStatus,
+        });
         await app.operationDrawer.closeDrawer();
         await app.account.expectAddressIndex(0);
         await app.account.expectShowMoreButton();
@@ -175,7 +178,10 @@ test.describe("Add account", ownedBy(Team.BST, { folder: TestFolder.ACCOUNTS }),
       await app.mainNavigation.openTargetFromMainNavigation("accounts");
       await app.accounts.navigateToAccountByName(firstAccountName);
       const operationStatus = await app.account.expectFundedAccountDetails(firstAccountName);
-      await app.operationDrawer.expectDrawerInfos(firstAccountName, operationStatus);
+      await app.operationDrawer.expectDrawerInfos({
+        accountName: firstAccountName,
+        status: operationStatus,
+      });
       await app.operationDrawer.closeDrawer();
       await app.account.expectAddressIndex(0);
       await app.account.expectShowMoreButton();

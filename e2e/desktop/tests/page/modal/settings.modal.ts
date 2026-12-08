@@ -5,6 +5,11 @@ import { FileUtils } from "tests/utils/fileUtils";
 import { waitForIdentitiesRegenerated } from "tests/utils/userdata";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
+type ExpectIdentitiesRegeneratedOptions = {
+  userdataFile: string;
+  previousUserId: string;
+};
+
 export class SettingsModal extends Modal {
   readonly warningMessage = this.page.getByTestId("warning-message");
   readonly confirmButton = this.page.getByTestId("modal-confirm-button");
@@ -26,7 +31,8 @@ export class SettingsModal extends Modal {
   }
 
   @step("Verify identities are regenerated after Reset app")
-  async expectIdentitiesRegenerated(userdataFile: string, previousUserId: string) {
+  async expectIdentitiesRegenerated(options: ExpectIdentitiesRegeneratedOptions) {
+    const { userdataFile, previousUserId } = options;
     await waitForIdentitiesRegenerated({ userdataFile, previousUserId });
   }
 

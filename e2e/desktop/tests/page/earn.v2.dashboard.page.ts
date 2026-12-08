@@ -6,6 +6,11 @@ import { getModularSelector } from "tests/utils/modularSelectorUtils";
 import type { Application } from "tests/page/index";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
+type VerifySwapToEarnDescriptionOptions = {
+  fromTicker: string;
+  toTicker: string;
+};
+
 export class EarnV2Page extends EarnBasePage {
   private readonly maxPotentialRewards = "max-potential-rewards";
   private readonly walletHeaderAmount = "wallet-header-amount";
@@ -210,8 +215,9 @@ export class EarnV2Page extends EarnBasePage {
     await app.modularDialog.selectAccount(account);
   }
 
-  @step("Verify swap-to-earn copy from $0 to $1")
-  async verifySwapToEarnDescription(fromTicker: string, toTicker: string) {
+  @step("Verify swap-to-earn copy from $0.fromTicker to $0.toTicker")
+  async verifySwapToEarnDescription(options: VerifySwapToEarnDescriptionOptions) {
+    const { fromTicker, toTicker } = options;
     const webview = await this.getWebView();
     const description = webview.getByTestId(this.swapDescription);
     await expect(description).toBeVisible();

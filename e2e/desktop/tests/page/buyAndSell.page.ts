@@ -20,6 +20,11 @@ interface ProviderConfig {
   parseAddress?: (value: string) => string;
 }
 
+type SetAmountToPayOptions = {
+  amount: string;
+  operation: string;
+};
+
 type VerifyProviderUrlOptions = {
   provider: BuySellProvider;
   buySell: BuySell;
@@ -125,7 +130,10 @@ export class BuyAndSellPage extends WebViewAppPage {
     if (await this.isCorrectAssetAlreadySelected(account)) return;
     await this.clickElement(this.cryptoCurrencySelector);
     await this.selectAssetInDrawer(account);
-    await this.verifyElementText(this.cryptoCurrencySelector, account.currency.ticker);
+    await this.verifyElementText({
+      testId: this.cryptoCurrencySelector,
+      expected: account.currency.ticker,
+    });
   }
 
   /**
@@ -205,7 +213,7 @@ export class BuyAndSellPage extends WebViewAppPage {
 
   private async selectAssetInLegacyDrawer(account: AccountType) {
     const networkName = account.parentAccount?.currency.name;
-    await this.chooseAssetDrawer.chooseFromAsset(account.currency.name, networkName);
+    await this.chooseAssetDrawer.chooseFromAsset({ assetName: account.currency.name, networkName });
     await this.chooseAssetDrawer.selectAccountByName(account);
   }
 
@@ -215,22 +223,25 @@ export class BuyAndSellPage extends WebViewAppPage {
     await this.setRegion(fiat.locale);
     await this.setCurrency(fiat.currencyTicker);
     await this.clickElement(this.saveRegionFiatOptionsSelector);
-    await this.verifyElementText(this.fiatOptionSelector, fiat.currencyTicker);
+    await this.verifyElementText({
+      testId: this.fiatOptionSelector,
+      expected: fiat.currencyTicker,
+    });
   }
 
   @step("Select region $0")
   async setRegion(locale: string) {
     await this.clickElement(this.countryDrawer);
-    await this.setValue(this.countryDrawerSearchInput, locale.slice(3, 5));
+    await this.setValue({ testId: this.countryDrawerSearchInput, value: locale.slice(3, 5) });
     await this.clickElement(this.countryListSelector(locale));
   }
 
   @step("Select currency $0")
   async setCurrency(currencyTicker: string) {
     await this.clickElement(this.fiatDrawer);
-    await this.setValue(this.fiatDrawerInput, currencyTicker);
+    await this.setValue({ testId: this.fiatDrawerInput, value: currencyTicker });
     await this.clickElement(this.currencyListSelector(currencyTicker));
-    await this.verifyElementText(this.fiatDrawer, currencyTicker);
+    await this.verifyElementText({ testId: this.fiatDrawer, expected: currencyTicker });
   }
 
   @step("Expect asset selected to be displayed")
@@ -312,9 +323,10 @@ export class BuyAndSellPage extends WebViewAppPage {
   }
 
   // Falls back to the max sellable balance if the requested amount exceeds it.
-  @step("Enter amount to pay $0")
-  async setAmountToPay(amount: string, operation: string): Promise<string> {
-    await this.setValue(this.amountInputSection, amount);
+  @step("Enter amount to pay $0.amount")
+  async setAmountToPay(options: SetAmountToPayOptions): Promise<string> {
+    const { amount, operation } = options;
+    await this.setValue({ testId: this.amountInputSection, value: amount });
 
     const formCta = (await this.getWebView()).getByTestId(this.formCta);
     await this.softExpect(
@@ -360,7 +372,10 @@ export class BuyAndSellPage extends WebViewAppPage {
   async selectProviderQuote(operation: string, provider: BuySellProvider) {
     await this.expandQuotesIfCollapsed();
     await this.clickElement(this.provider(provider.name));
-    await this.verifyElementText(this.formCta, `${operation} with ${provider.uiName}`);
+    await this.verifyElementText({
+      testId: this.formCta,
+      expected: `${operation} with ${provider.uiName}`,
+    });
   }
 
   @step("Get available providers")

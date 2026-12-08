@@ -248,7 +248,7 @@ export class BorrowPage extends WebViewAppPage {
 
   @step("Type loan amount")
   async typeLoanAmount(digits: string) {
-    await this.setValue(this.loanAmountInput, digits);
+    await this.setValue({ testId: this.loanAmountInput, value: digits });
   }
 
   @step("Click Continue")

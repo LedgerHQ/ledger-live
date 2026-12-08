@@ -174,7 +174,7 @@ test.describe("Earn v2", () => {
           await app.earnV2Dashboard.verifyPositionRowPresent(account.currency.ticker);
           await app.earnV2Dashboard.verifyRewardsSummaryBoxes();
           await app.earnV2Dashboard.clickPositionRow(account.currency.ticker);
-          await app.account.waitForAccountHeaderName(account.accountName);
+          await app.account.waitForAccountHeaderName({ headerName: account.accountName });
         },
       );
     });
@@ -529,10 +529,10 @@ test.describe("Earn v2", () => {
         await app.account.startStakingFlowFromMainStakeButton({ asset: emptyAccount.currency });
         await app.earnV2Dashboard.verifyV2DepositFlowVisible();
         await app.earnV2Dashboard.selectAnotherFundingAccount(app, fundingAccount);
-        await app.earnV2Dashboard.verifySwapToEarnDescription(
-          fundingAccount.currency.ticker,
-          emptyAccount.currency.ticker,
-        );
+        await app.earnV2Dashboard.verifySwapToEarnDescription({
+          fromTicker: fundingAccount.currency.ticker,
+          toTicker: emptyAccount.currency.ticker,
+        });
         await app.earnV2Dashboard.selectAmountPreset("50");
         await app.earnV2Dashboard.continueToSwap();
         await app.swap.checkAssetFromContains(fundingAccount.currency.ticker);

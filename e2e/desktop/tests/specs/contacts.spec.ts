@@ -104,7 +104,10 @@ test.describe("Contacts", () => {
       await app.contacts.addContact(CONTACT_NAME);
 
       await app.contacts.expectSavedContactDisplayed(CONTACT_NAME);
-      await app.contacts.expectSavedContactAddressCount(CONTACT_NAME, NO_ADDRESS_LABEL);
+      await app.contacts.expectSavedContactAddressCount({
+        name: CONTACT_NAME,
+        expectedLabel: NO_ADDRESS_LABEL,
+      });
 
       const contactId = await app.contacts.getSavedContactId(CONTACT_NAME);
 
@@ -116,7 +119,7 @@ test.describe("Contacts", () => {
       await app.contacts.detail.expectName(RENAMED_CONTACT_NAME);
 
       await app.contacts.expectScreenVisible();
-      await app.contacts.expectSavedContactRowName(contactId, RENAMED_CONTACT_NAME);
+      await app.contacts.expectSavedContactRowName({ contactId, name: RENAMED_CONTACT_NAME });
 
       await app.contacts.deleteContact(contactId);
 
@@ -225,8 +228,14 @@ test.describe("Contacts - with addresses", () => {
         await app.contacts.detail.enterAddress(data);
         await app.speculos.confirmContactAction();
         await app.contacts.detail.expectDeviceIntentFinished();
-        await app.contacts.detail.expectAddressSaved(data.savedValue, data.networkId);
-        await app.contacts.detail.expectAddressLabel(data.savedValue, data.addressLabel);
+        await app.contacts.detail.expectAddressSaved({
+          address: data.savedValue,
+          networkId: data.networkId,
+        });
+        await app.contacts.detail.expectAddressLabel({
+          address: data.savedValue,
+          expectedLabel: data.addressLabel,
+        });
         await app.contacts.detail.expectAddressCount(addressCountLabel(index + 1));
       }
 
@@ -235,10 +244,10 @@ test.describe("Contacts - with addresses", () => {
       const addressToDelete = ETHEREUM_ADDRESS_DATASET[1];
       await app.contacts.detail.deleteAddress(addressToDelete.savedValue);
       await app.contacts.detail.expectAddressCount(addressCountLabel(1));
-      await app.contacts.detail.expectAddressSaved(
-        ETHEREUM_ADDRESS_DATASET[0].savedValue,
-        ETHEREUM_ADDRESS_DATASET[0].networkId,
-      );
+      await app.contacts.detail.expectAddressSaved({
+        address: ETHEREUM_ADDRESS_DATASET[0].savedValue,
+        networkId: ETHEREUM_ADDRESS_DATASET[0].networkId,
+      });
 
       await app.contacts.deleteContact(contactId);
       await app.contacts.expectScreenVisible();

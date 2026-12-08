@@ -1,6 +1,11 @@
 import { step } from "tests/misc/reporters/step";
 import { Modal } from "tests/component/modal.component";
 
+type EnablePasswordOptions = {
+  newPassword: string;
+  confirmPassword: string;
+};
+
 export class PasswordlockModal extends Modal {
   private readonly switchButton = this.page.getByTestId("settings-password-lock-switch");
   private readonly newPasswordInput = this.page.getByTestId("new-password-input");
@@ -13,7 +18,8 @@ export class PasswordlockModal extends Modal {
   }
 
   @step("Enter password")
-  async enablePassword(newPassword: string, confirmPassword: string) {
+  async enablePassword(options: EnablePasswordOptions) {
+    const { newPassword, confirmPassword } = options;
     await this.newPasswordInput.fill(newPassword);
     await this.confirmPasswordInput.fill(confirmPassword);
     await this.saveButton.click();

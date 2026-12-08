@@ -4,6 +4,11 @@ import { softExpect } from "tests/utils/softExpect";
 
 import type { SoftExpectMatcher, SoftExpectOptions } from "tests/utils/softExpect";
 
+type OptionWithTextAndFollowingTextOptions = {
+  text: string;
+  followingText: string;
+};
+
 export abstract class PageHolder {
   constructor(
     protected page: Page,
@@ -27,12 +32,14 @@ export abstract class Component extends PageHolder {
   protected dropdownOptionsList = this.page.getByTestId("select-options-list");
   protected optionWithText = (text: string) =>
     this.page.locator(`//*[contains(text(),"${text}")]`).first();
-  protected optionWithTextAndFollowingText = (text: string, followingText: string) =>
-    this.page
+  protected optionWithTextAndFollowingText = (options: OptionWithTextAndFollowingTextOptions) => {
+    const { text, followingText } = options;
+    return this.page
       .locator(
         `//*[contains(text(),"${text}")]/following::span[contains(text(),"${followingText}")]`,
       )
       .first();
+  };
   protected loadingSpinner = this.page.getByTestId("loading-spinner");
   protected toaster = this.page.getByTestId("toaster");
   protected transactionSentText = "Transaction sent !";

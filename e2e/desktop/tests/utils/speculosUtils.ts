@@ -74,7 +74,13 @@ export async function cleanSpeculos(speculos: SpeculosDevice): Promise<boolean> 
   return released;
 }
 
-function restoreProcessEnv(name: string, value: string | undefined) {
+type RestoreProcessEnvOptions = {
+  name: string;
+  value: string | undefined;
+};
+
+function restoreProcessEnv(options: RestoreProcessEnvOptions) {
+  const { name, value } = options;
   if (value === undefined) {
     delete process.env[name];
   } else {
@@ -103,9 +109,9 @@ export async function withTemporarySpeculos<T>(
     await cleanSpeculos(speculos).catch(error =>
       console.warn(`Could not release temporary Speculos ${speculos.id}: ${sanitizeError(error)}`),
     );
-    restoreProcessEnv("SPECULOS_ADDRESS", previousAddress);
-    restoreProcessEnv("SPECULOS_SESSION_TOKEN", previousSessionToken);
-    restoreProcessEnv("SPECULOS_API_PORT", previousPort);
+    restoreProcessEnv({ name: "SPECULOS_ADDRESS", value: previousAddress });
+    restoreProcessEnv({ name: "SPECULOS_SESSION_TOKEN", value: previousSessionToken });
+    restoreProcessEnv({ name: "SPECULOS_API_PORT", value: previousPort });
     setEnv("SPECULOS_API_PORT", Number(previousPort) || 0);
   }
 }
