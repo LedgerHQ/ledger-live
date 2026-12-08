@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigation } from "@react-navigation/native";
 import { Devices } from "@ledgerhq/lumen-ui-rnative/symbols";
-import { SettingsRow } from "@features/flow-settings/native";
+import { SettingsRow } from "@features/flow-settings";
 import { ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
 import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";

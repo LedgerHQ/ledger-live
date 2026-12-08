@@ -1,6 +1,7 @@
 import React from "react";
 import { Eye, Nano } from "@ledgerhq/lumen-ui-rnative/symbols";
-import { SettingsRow, SettingsScrollView } from "@features/flow-settings/native";
+import { SettingsRow } from "@features/flow-settings";
+import { SettingsScrollView } from "@features/flow-settings/native";
 import type { OsUpdatesDebugHubViewModel } from "./useOsUpdatesDebugHubViewModel";
 
 export function OsUpdatesDebugHubView({
