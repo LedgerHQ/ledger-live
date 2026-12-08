@@ -18,7 +18,7 @@ jobs:
       tests_type: "Android Only"
       test_filter: swapETH
       wdio_instances: "2"
-      avd_cores: "2"
+      avd_cores: "4"
       force_rebuild: true
       disable_nx_cache: true
     secrets: inherit

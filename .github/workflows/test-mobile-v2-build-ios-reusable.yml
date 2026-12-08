@@ -110,7 +110,7 @@ permissions:
 
 env:
   IOS_NATIVE_PATH: apps/ledger-live-mobile/ios/build/${{ inputs.production_firebase == true && 'e2e-prerelease' || 'e2e' }}/Build/Products/Release-iphonesimulator
-  IOS_BUILD_TARGET: ${{ inputs.production_firebase == true && 'e2e-v2:build:ios:prerelease' || 'e2e-v2:build:ios' }}
+  IOS_BUILD_TARGET: ${{ inputs.production_firebase == true && 'e2e-v2:build:ios-prerelease' || 'e2e-v2:build:ios' }}
   cache-bucket: ll-nx-cache
 
 jobs:

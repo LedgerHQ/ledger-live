@@ -100,7 +100,7 @@ env:
   cache-bucket: ll-nx-cache
   ANDROID_APK_PATH: apps/ledger-live-mobile/android/app/build/outputs/apk/e2e${{ inputs.production_firebase == true && 'PreRelease' || '' }}/app-x86_64-e2e${{ inputs.production_firebase == true && 'PreRelease' || '' }}.apk
   ANDROID_JSBUNDLE_PATH: apps/ledger-live-mobile/main.jsbundle
-  ANDROID_BUILD_TARGET: ${{ inputs.production_firebase == true && 'e2e-v2:build:android:prerelease' || 'e2e-v2:build:android' }}
+  ANDROID_BUILD_TARGET: ${{ inputs.production_firebase == true && 'e2e-v2:build:android-prerelease' || 'e2e-v2:build:android' }}
 
 jobs:
   check-cache:
