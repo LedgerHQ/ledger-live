@@ -39,7 +39,11 @@ export class DeviceManagementKitTransport extends Transport {
       next: (state: { deviceStatus: DeviceStatus }) => {
         if (state.deviceStatus === DeviceStatus.NOT_CONNECTED) {
           tracer.trace("[listenToDisconnect] Device disconnected, closing transport");
-          activeDeviceSessionSubject.next(null);
+          // Only unpublish this transport: a late NOT_CONNECTED from a previous
+          // session must not clear a newer transport published in the meantime.
+          if (activeDeviceSessionSubject.value?.transport === this) {
+            activeDeviceSessionSubject.next(null);
+          }
           this.emit("disconnect");
         }
       },

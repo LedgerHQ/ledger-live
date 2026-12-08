@@ -35,6 +35,9 @@ function cloneStyleNode(node: Node, target: Document): Node | null {
 }
 
 function mirrorStyles(source: Document, target: Document) {
+  const base = target.createElement("base");
+  base.href = source.baseURI;
+  target.head.appendChild(base);
   const append = (node: Node) => {
     const clone = cloneStyleNode(node, target);
     if (clone) target.head.appendChild(clone);

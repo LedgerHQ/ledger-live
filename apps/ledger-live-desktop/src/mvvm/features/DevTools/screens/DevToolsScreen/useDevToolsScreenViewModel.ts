@@ -67,7 +67,12 @@ const getLiveConfigValue = (key: string): unknown => LiveConfig.getValueByKey(ke
 const getLiveConfigDefaultValue = (key: string): unknown => LiveConfig.getDefaultValueByKey(key);
 const LIVE_APP_STORE: LiveAppStore = { get: getStoreValue, set: setStoreValue };
 
-export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
+type DevToolsScreenInput = Readonly<{ onCloseOverride?: () => void; isInOwnWindow: boolean }>;
+
+export function useDevToolsScreenViewModel({
+  onCloseOverride,
+  isInOwnWindow,
+}: DevToolsScreenInput) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const dispatch = useDispatch();
@@ -254,8 +259,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
     ],
   );
 
-  const isRoute = onCloseOverride === undefined;
-  const requestedToolId = isRoute ? searchParams.get("tool") : null;
+  const requestedToolId = isInOwnWindow ? null : searchParams.get("tool");
   const [initialToolId, setInitialToolId] = useState(
     () => config.find(tool => tool.id === requestedToolId)?.id,
   );
@@ -273,7 +277,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
   }, [config, requestedToolId, setSearchParams]);
 
   const navigateBack = useCallback(() => navigate(-1), [navigate]);
-  const onClose = onCloseOverride ?? navigateBack;
+  const onClose = isInOwnWindow ? undefined : (onCloseOverride ?? navigateBack);
 
   return {
     config,

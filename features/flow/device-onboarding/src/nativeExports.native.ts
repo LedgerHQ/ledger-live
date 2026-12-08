@@ -8,7 +8,6 @@ export * from "./screens/UnseededIntro/UnseededIntro";
 export * from "./screens/UnseededSuccess/UnseededSuccess";
 export * from "./screens/Setup/Setup";
 export * from "./components/ChecksDrawers/ChecksDrawers";
-export * from "./screens/Checks/Checks";
 export * from "./screens/Checks/checksAnimations";
 export * from "./screens/RecoverNewSeed/RecoverNewSeed";
 export * from "./screens/RecoverRestore/RecoverRestore";

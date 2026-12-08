@@ -201,10 +201,12 @@ describe("DevToolsScreen", () => {
     expect(devToolsSpy).toHaveBeenCalledWith(expect.objectContaining({ initialToolId: undefined }));
   });
 
-  it("ignores the tool in the address when DevTools opens in its own window", () => {
-    render(<DevToolsScreen onClose={jest.fn()} />, { initialRoute: "/devtools?tool=env" });
+  it("ignores the tool in the address and drops the header when DevTools opens in its own window", () => {
+    render(<DevToolsScreen isInOwnWindow />, { initialRoute: "/devtools?tool=env" });
 
-    expect(devToolsSpy).toHaveBeenCalledWith(expect.objectContaining({ initialToolId: undefined }));
+    expect(devToolsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ initialToolId: undefined, onClose: undefined, hidesHeader: true }),
+    );
   });
 
   it("navigates back when DevTools requests close", async () => {
