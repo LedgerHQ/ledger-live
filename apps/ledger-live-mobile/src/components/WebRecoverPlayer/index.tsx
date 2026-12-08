@@ -121,6 +121,7 @@ const WebRecoverPlayer = ({ manifest, inputs }: Props) => {
         inputs={inputs}
         onStateChange={handleWebviewStateChange}
         allowsBackForwardNavigationGestures={false}
+        hideKeyboardAccessoryView
         customHandlers={customDeeplinkHandlers}
       />
       {isLoaded ? null : (
