@@ -44,6 +44,12 @@ describe("DevTools (web)", () => {
     expect(screen.getByTestId("devtools-header")).toHaveTextContent("(2)");
   });
 
+  it("drops the header above the tool list when the host hides it", () => {
+    render(<DevTools config={config} hidesHeader />);
+    expect(screen.queryByRole("heading", { name: "DevTools" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tool A/ })).toBeInTheDocument();
+  });
+
   it("lists the tools of the category picked in the segmented control", async () => {
     const user = userEvent.setup();
     render(<DevTools config={twoCategoriesConfig} />);

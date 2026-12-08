@@ -5,6 +5,7 @@ import { type DevToolsBaseProps } from "./DevTools.types";
 
 export interface DevToolsProps extends DevToolsBaseProps {
   onClose?: () => void;
+  hidesHeader?: boolean;
 }
 
 function DevToolsView({
@@ -22,15 +23,15 @@ function DevToolsView({
   onSelectTool,
   toolBack,
   onClose,
+  hidesHeader,
   footer,
-}: DevToolsViewProps & Pick<DevToolsProps, "onClose">) {
+}: DevToolsViewProps & Pick<DevToolsProps, "onClose" | "hidesHeader">) {
   return (
     <div data-testid="devtools" className="flex h-full min-h-0 flex-col gap-8 bg-canvas text-base">
-      {activeTool ? (
+      {activeTool && (
         <ToolHeader tool={activeTool} onBack={toolBack.onBack} backLabel={toolBack.label} />
-      ) : (
-        <DevToolsHeader onBack={onClose} toolCount={toolCount} />
       )}
+      {!activeTool && !hidesHeader && <DevToolsHeader onBack={onClose} toolCount={toolCount} />}
 
       <section
         data-testid="devtools-content"
@@ -65,12 +66,19 @@ function DevToolsView({
   );
 }
 
-export const DevTools = ({ config = [], onClose, footer, initialToolId }: DevToolsProps) => {
+export const DevTools = ({
+  config = [],
+  onClose,
+  hidesHeader,
+  footer,
+  initialToolId,
+}: DevToolsProps) => {
   return (
     <DevToolsProvider value={config}>
       <DevToolsView
         {...useDevToolsViewModel({ config, footer, initialToolId, onClose })}
         onClose={onClose}
+        hidesHeader={hidesHeader}
       />
     </DevToolsProvider>
   );
