@@ -1,7 +1,7 @@
 import React from "react";
 import { act, render } from "@testing-library/react";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
-import type { UiHook } from "@ledgerhq/live-common/wallet-api/react";
+import type { UiHook } from "@ledgerhq/live-common/wallet-api/handlers/types";
 import { app } from "~/renderer/bridge";
 import { WalletAPIWebview } from "./WalletAPIWebview";
 import { useWebviewState } from "./helpers";
@@ -16,16 +16,17 @@ const mockSession = { send: jest.fn(), receive: jest.fn(), deliver: jest.fn() };
 const mockAccept = jest.fn();
 let mockOnBridgeMessage: ((message: WebviewBridgeMessage) => void) | undefined;
 
-jest.mock("@ledgerhq/live-common/wallet-api/react", () => ({
-  ...jest.requireActual("@ledgerhq/live-common/wallet-api/react"),
+jest.mock("@ledgerhq/live-common/wallet-api/react/useConfig", () => ({
   useConfig: jest.fn(() => ({})),
+}));
+
+jest.mock("@ledgerhq/live-common/wallet-api/react/useWalletAPIServer", () => ({
   useWalletAPIServer: jest.fn(({ uiHook }: { uiHook: Partial<UiHook> }) => {
     mockUiHook = uiHook;
     return {
       widgetLoaded: true,
       onLoad: mockOnLoad,
       onReload: jest.fn(),
-      onMessage: jest.fn(),
       server: undefined,
     };
   }),
