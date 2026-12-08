@@ -10,6 +10,9 @@ import { isHardTimeout, waitHardTimeout, withHardTimeout } from "./hardTimeout";
 const scriptText = (value: unknown): string =>
   String(value != null && typeof value === "object" && "result" in value ? value.result : value);
 
+/** On Android a tap waits for the app to go idle, and a tap that opens a device flow keeps it busy. */
+const TAP_HARD_TIMEOUT = TIMEOUT.xlarge;
+
 /**
  * An element inside a webview (Live App), declared once with its match strategy.
  * Every action waits up to `timeout` (default 60s) for the element, then acts.
@@ -111,7 +114,7 @@ export class WebHandle implements ElementHandle {
   /** Waits for the element, then taps it. */
   async tap(timeout = TIMEOUT.xxlarge): Promise<void> {
     await this.waitVisible(timeout);
-    await withHardTimeout(this.raw.tap(), TIMEOUT.medium);
+    await withHardTimeout(this.raw.tap(), TAP_HARD_TIMEOUT);
   }
 
   /** Waits until the element is enabled, scrolls it into view, then taps it, e.g. a Live App button below the fold. */
