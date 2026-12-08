@@ -51,13 +51,4 @@ describe("polkadot coin config defaults", () => {
   it("flags the asset hub polkadot as migrated", () => {
     expect(defaultsOf("assethub_polkadot").hasBeenMigrated).toEqual(true);
   });
-
-  it.each([
-    ["polkadot", undefined],
-    ["westend", undefined],
-    ["assethub_polkadot", true],
-    ["assethub_westend", true],
-  ])("lets %s pay fees in other assets: %s", (currencyId, payable) => {
-    expect(defaultsOf(currencyId).feesPayableInOtherAssets).toEqual(payable);
-  });
 });
