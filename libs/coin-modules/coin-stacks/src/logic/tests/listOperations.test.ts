@@ -239,6 +239,7 @@ describe("listOperations", () => {
 
     expect(items[0].value).toBe(1000n);
     expect(items[0].tx.fees).toBe(180n);
+    expect(items[0].tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("carries the transaction nonce as the operation sequence", async () => {
@@ -295,6 +296,7 @@ describe("listOperations", () => {
 
       expect(items[0]).toMatchObject({ type: "OUT", value: 1000n });
       expect(items[0].tx.fees).toBe(0n);
+      expect(items[0].tx.feesAsset).toEqual({ type: "native" });
     });
 
     it("on a failed native STX transfer", async () => {
@@ -578,6 +580,7 @@ describe("listOperations", () => {
       recipients: [RECIPIENT],
       value: 2500n,
       asset: { type: "token", assetReference: "sp_contract.token-x::token-x" },
+      tx: { feesAsset: { type: "native" } },
     });
   });
 

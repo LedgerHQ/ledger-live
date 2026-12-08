@@ -58,7 +58,13 @@ describe("listPendingOperations", () => {
         recipients: [OTHER],
         value: 10000n,
         asset: { type: "native" },
-        tx: { hash: sent.hash, fees: 500n, feesPayer: ME, date: new Date(SEEN_AT) },
+        tx: {
+          hash: sent.hash,
+          fees: 500n,
+          feesAsset: { type: "native" },
+          feesPayer: ME,
+          date: new Date(SEEN_AT),
+        },
       },
     ]);
     expect(operations[0].tx).not.toHaveProperty("block");
