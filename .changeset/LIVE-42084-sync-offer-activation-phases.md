@@ -1,5 +1,6 @@
 ---
+"ledger-live-desktop": minor
 "@features/flow-device-onboarding": minor
 ---
 
-Add the synchronizing and success phases to the web Ledger Sync screen of the device onboarding funnel
+Add the synchronizing and success phases to the Ledger Sync screen of the desktop device onboarding funnel
