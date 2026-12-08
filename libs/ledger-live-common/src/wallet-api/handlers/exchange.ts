@@ -9,7 +9,7 @@ import type { HandlerDeps } from "./types";
 import { promisifyUiHandler } from "./promisifyUiHandler";
 
 export function createExchangeStartHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "uiExchangeStart" | "manifest" | "accounts" | "tracking">,
 ): WalletHandlers["exchange.start"] {
   return ({ exchangeType }) => {
     const { uiExchangeStart, manifest, accounts, tracking } = getDeps();
@@ -29,7 +29,7 @@ export function createExchangeStartHandler(
 }
 
 export function createExchangeCompleteHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "uiExchangeComplete" | "manifest" | "accounts" | "tracking">,
 ): WalletHandlers["exchange.complete"] {
   return params => {
     const { uiExchangeComplete, manifest, accounts, tracking } = getDeps();

@@ -4,7 +4,7 @@ import { accountToWalletAPIAccount } from "../converters";
 import type { HandlerDeps } from "./types";
 
 export function createAccountRequestHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "uiAccountRequest" | "tracking" | "manifest" | "accountNames">,
 ): WalletHandlers["account.request"] {
   return async ({
     currencyIds,

@@ -2,7 +2,9 @@ import { accountToWalletAPIAccount } from "../converters";
 import { getParentAccount } from "../../account";
 import type { HandlerDeps } from "./types";
 
-export function createAccountListHandler(getDeps: () => HandlerDeps) {
+export function createAccountListHandler(
+  getDeps: () => Pick<HandlerDeps, "accountNames" | "manifest" | "accounts">,
+) {
   return ({ currencyIds }: { currencyIds?: string[] }) => {
     const { accountNames, manifest, accounts } = getDeps();
 

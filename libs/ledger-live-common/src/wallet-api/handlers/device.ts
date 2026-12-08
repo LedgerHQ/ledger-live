@@ -25,7 +25,7 @@ function getDeviceMismatchError(
 }
 
 export function createDeviceTransportHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "uiDeviceTransport" | "device" | "tracking" | "manifest">,
 ): WalletHandlers["device.transport"] {
   return ({ appName, appVersionRange, devices }) =>
     new Promise((resolve, reject) => {
@@ -80,7 +80,7 @@ export function createDeviceTransportHandler(
 }
 
 export function createDeviceSelectHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "uiDeviceSelect" | "device" | "tracking" | "manifest">,
 ): WalletHandlers["device.select"] {
   return ({ appName, appVersionRange, devices }) =>
     new Promise((resolve, reject) => {
@@ -133,7 +133,9 @@ export function createDeviceSelectHandler(
     });
 }
 
-export function createDeviceOpenHandler(getDeps: () => HandlerDeps): WalletHandlers["device.open"] {
+export function createDeviceOpenHandler(
+  getDeps: () => Pick<HandlerDeps, "device" | "tracking" | "manifest">,
+): WalletHandlers["device.open"] {
   return params => {
     const { device, tracking, manifest } = getDeps();
 
@@ -149,23 +151,30 @@ export function createDeviceOpenHandler(getDeps: () => HandlerDeps): WalletHandl
 }
 
 export function createDeviceExchangeHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "device" | "tracking" | "manifest">,
 ): WalletHandlers["device.exchange"] {
-  return params => {
+  return async params => {
     const { device, tracking, manifest } = getDeps();
 
     if (!device.ref.current) {
-      return Promise.reject(new Error("No device opened"));
+      throw new Error("No device opened");
     }
 
     tracking.deviceExchangeRequested(manifest);
 
-    return device.exchange(params);
+    try {
+      const data = await device.exchange(params);
+      tracking.deviceExchangeSuccess(manifest);
+      return data;
+    } catch (error) {
+      tracking.deviceExchangeFail(manifest);
+      throw error;
+    }
   };
 }
 
 export function createDeviceCloseHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<HandlerDeps, "device" | "tracking" | "manifest">,
 ): WalletHandlers["device.close"] {
   return ({ transportId }) => {
     const { device, tracking, manifest } = getDeps();
