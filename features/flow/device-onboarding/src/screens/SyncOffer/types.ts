@@ -25,10 +25,12 @@ type SyncOfferSynchronizingViewProps = Readonly<{
   onQuit: () => void;
 }>;
 
-type SyncOfferPromptViewProps = Readonly<{
+export type SyncOfferPromptViewProps = Readonly<{
   phase: "offer";
   showGlow: boolean;
   screenTracking: ScreenTracking | null;
+  /** Changes each time the skip confirmation is dismissed, so a view can send the offer page again. */
+  screenTrackingRevision: number;
   title: string;
   description: string;
   learnMoreLabel: string;
@@ -62,3 +64,13 @@ export type SyncOfferScreenProps = Readonly<{
   /** Set in a tracked funnel, seeded or unseeded. */
   funnelProps?: FunnelProps | null;
 }>;
+
+/** What the ViewModel needs: the screen props and the slot that renders the skip confirmation. */
+export type SyncOfferViewModelInput = SyncOfferScreenProps &
+  Readonly<{ renderSkipLedgerSync: (props: SkipLedgerSyncSlotProps) => ReactNode }>;
+
+/** What the web screen takes: the offer only, since the activation phases come with the activation. */
+export type SyncOfferWebScreenProps = Readonly<
+  Pick<SyncOfferScreenProps, "onActivate" | "onSkip" | "onQuit" | "funnelProps"> &
+    Pick<SyncOfferViewModelInput, "renderSkipLedgerSync">
+>;

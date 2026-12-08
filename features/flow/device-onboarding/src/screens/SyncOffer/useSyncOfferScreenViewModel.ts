@@ -8,10 +8,17 @@ import {
   type OnboardingButton,
   type OnboardingPage,
 } from "@features/platform-device-onboarding-analytics";
-import { useDeviceOnboardingFlowPorts } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import { useSyncOfferCopy } from "../../copy/useSyncOfferCopy";
-import type { SyncOfferScreenProps, SyncOfferViewProps } from "./types";
+import type {
+  SyncOfferPromptViewProps,
+  SyncOfferViewModelInput,
+  SyncOfferViewProps,
+} from "./types";
 
+export function useSyncOfferScreenViewModel(
+  input: SyncOfferViewModelInput & Readonly<{ phase: "offer" }>,
+): SyncOfferPromptViewProps;
+export function useSyncOfferScreenViewModel(input: SyncOfferViewModelInput): SyncOfferViewProps;
 export function useSyncOfferScreenViewModel({
   onActivate,
   onSkip,
@@ -22,11 +29,16 @@ export function useSyncOfferScreenViewModel({
   showGlow = false,
   hasExperimentalHeader = false,
   funnelProps,
-}: SyncOfferScreenProps): SyncOfferViewProps {
+  renderSkipLedgerSync,
+}: SyncOfferViewModelInput): SyncOfferViewProps {
   const copy = useSyncOfferCopy();
-  const { renderSkipLedgerSync } = useDeviceOnboardingFlowPorts();
   const [isSkipDrawerOpen, setIsSkipDrawerOpen] = useState(false);
+  const [dismissCount, setDismissCount] = useState(0);
   const closeSkipDrawer = () => setIsSkipDrawerOpen(false);
+  const dismissSkipDrawer = () => {
+    closeSkipDrawer();
+    setDismissCount(count => count + 1);
+  };
   const trackingProps = funnelProps ?? undefined;
   const screenTracking = (category: OnboardingPage): ScreenTracking | null =>
     trackingProps ? { category, ...trackingProps } : null;
@@ -70,6 +82,7 @@ export function useSyncOfferScreenViewModel({
     phase,
     showGlow,
     screenTracking: screenTracking(onboardingPages.ledgerSync),
+    screenTrackingRevision: dismissCount,
     title: copy.offer.title,
     description: copy.offer.description,
     learnMoreLabel: copy.offer.learnMoreLabel,
@@ -94,7 +107,7 @@ export function useSyncOfferScreenViewModel({
     skipDrawer: {
       trackingProps,
       isOpen: isSkipDrawerOpen,
-      onClose: closeSkipDrawer,
+      onClose: dismissSkipDrawer,
       onClosePressed: () => trackClick(onboardingButtons.close),
       onSkip: () => {
         trackClick(onboardingButtons.yesSkip);

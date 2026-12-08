@@ -49,7 +49,14 @@ function renderScreen(
     onContinue: jest.fn(),
   };
   const view = renderHook(
-    () => useSyncOfferScreenViewModel({ ...actions, phase, showGlow, funnelProps }),
+    () =>
+      useSyncOfferScreenViewModel({
+        ...actions,
+        phase,
+        showGlow,
+        funnelProps,
+        renderSkipLedgerSync: ports.renderSkipLedgerSync,
+      }),
     { wrapper: Providers },
   );
   return { ...view, ...actions };
