@@ -14,6 +14,7 @@ import storage from "LLM/storage";
 import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
 import { STORAGE_TYPE } from "LLM/storage/constants";
 import { accountPrivateInfoStore } from "@features/platform-account-private-info";
+import { withoutReplacedOperations } from "@ledgerhq/coin-zcash/logic/replacedOperations";
 import type { User } from "./types/store";
 import type {
   MarketListConfigState,
@@ -267,6 +268,20 @@ const withStoredPrivateExtra = (saved: OperationRaw, stored: OperationRaw): Oper
 };
 
 /**
+ * The record's copy of a matched operation, with the private metadata its stored copy has and it
+ * lacks: a transparent sync without the encrypted store recreates a confirmed shielding send from
+ * public data only, losing its private extra and listing the transparent change address instead of
+ * its shielded recipient.
+ */
+const withStoredPrivateMetadata = (saved: OperationRaw, stored: OperationRaw): OperationRaw => {
+  const withExtra = withStoredPrivateExtra(saved, stored);
+  if (withExtra === saved || saved.type.endsWith("IN") || !stored.recipients?.length) {
+    return withExtra;
+  }
+  return { ...withExtra, recipients: stored.recipients };
+};
+
+/**
  * Both lists, the record's copy of an operation winning but for the private metadata it lacks,
  * newest first.
  */
@@ -275,7 +290,7 @@ const mergeOperations = (stored: OperationRawList, saved: OperationRawList): Ope
   const savedIds = new Set(saved.map(({ id }) => id));
   const reconciledSaved = saved.map(operation => {
     const storedOperation = storedById.get(operation.id);
-    return storedOperation ? withStoredPrivateExtra(operation, storedOperation) : operation;
+    return storedOperation ? withStoredPrivateMetadata(operation, storedOperation) : operation;
   });
   return [...reconciledSaved, ...stored.filter(({ id }) => !savedIds.has(id))].sort((a, b) =>
     b.date.localeCompare(a.date),
@@ -339,6 +354,8 @@ const reconcileBalances = (
  * height included, unless the record says it holds newer public state: it was saved while the store
  * could not be opened, such as after a transparent sync or send made meanwhile, and against this
  * very entry. That public state is merged with the stored private data rather than replaced by it.
+ * The merged operations get the filtering a sync applies: a transaction a confirmed one replaced
+ * and an unconfirmed one that expired are dropped, and the operation count follows.
  * The balances are reconciled only when the save changed them. A record that does not say so, or
  * that names another revision of the entry, is one whose write failed after the entry's. A pending
  * operation the merged operations confirm is dropped, after handing its recipients and private
@@ -354,10 +371,11 @@ const withPrivateAccountData = (
   }
   const savedOperations = data.operations ?? [];
   const savedPendingOperations = data.pendingOperations ?? [];
-  const mergedOperations =
+  const mergedOperations = withoutReplacedOperations(
     savedOperations.length > 0
       ? mergeOperations(privateData.operations, savedOperations)
-      : privateData.operations;
+      : privateData.operations,
+  );
   const addedOperations = mergedOperations.length - privateData.operations.length;
   const mergedPendingOperations = mergeOperations(
     privateData.pendingOperations,
@@ -373,9 +391,11 @@ const withPrivateAccountData = (
     ...privateData,
     operations,
     pendingOperations,
-    ...(addedOperations > 0 && {
-      operationsCount:
+    ...(addedOperations !== 0 && {
+      operationsCount: Math.max(
+        0,
         (privateData.operationsCount ?? privateData.operations.length) + addedOperations,
+      ),
     }),
     ...(publicState.balances && {
       blockHeight: Math.max(data.blockHeight, privateData.blockHeight),

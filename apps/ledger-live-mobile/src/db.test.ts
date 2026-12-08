@@ -191,13 +191,33 @@ describe("account private info", () => {
     ...balances,
     blockHeight: BLOCK_HEIGHT,
   });
+  /** Within two hours of the oldest fixture date: an unconfirmed operation is dropped after that. */
+  const NOW = new Date("2026-11-30T11:00:00.000Z");
+  const clockOnlyDate = [
+    "hrtime",
+    "nextTick",
+    "performance",
+    "queueMicrotask",
+    "requestAnimationFrame",
+    "cancelAnimationFrame",
+    "requestIdleCallback",
+    "cancelIdleCallback",
+    "setImmediate",
+    "clearImmediate",
+    "setInterval",
+    "clearInterval",
+    "setTimeout",
+    "clearTimeout",
+  ] as const;
   beforeEach(async () => {
+    jest.useFakeTimers({ now: NOW, doNotFake: [...clockOnlyDate] });
     await storage.delete(await storage.keys());
     await wipePrivateStore();
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
   it("keeps private info out of plain storage", async () => {
@@ -827,6 +847,138 @@ describe("account private info", () => {
       expect(data.operations).toEqual([
         { ...recreated, extra: { inputs: ["new"], memo: MEMO, zcashPrivate: true } },
       ]);
+    });
+
+    it("preserves the shielded recipient of an already-confirmed shielding send without overwriting public updates", async () => {
+      const confirmedShieldingSend = {
+        id: "op-shield-out",
+        hash: "tx-shield-out",
+        type: "OUT",
+        value: "5",
+        date: "2026-12-02T10:00:00.000Z",
+        recipients: [ENTERED_RECIPIENT],
+        extra: { memo: MEMO, zcashPrivate: true, inputs: ["old"] },
+      };
+      const publicSend = {
+        id: "op-public-out",
+        hash: "tx-public-out",
+        type: "OUT",
+        value: "3",
+        date: "2026-12-01T10:00:00.000Z",
+        recipients: ["t1old-recipient"],
+        extra: { inputs: ["public-old"] },
+      };
+      await saveAccounts({
+        active: [
+          {
+            data: {
+              ...makeAccount("acc-1"),
+              operations: [confirmedShieldingSend, publicSend],
+              pendingOperations: [],
+            } as AccountRaw,
+            version: 1,
+          },
+        ],
+      });
+      const recreatedShieldingSend = {
+        ...confirmedShieldingSend,
+        value: "6",
+        recipients: ["t1transparent-change"],
+        extra: { inputs: ["new"] },
+      };
+      const updatedPublicSend = {
+        ...publicSend,
+        recipients: ["t1updated-recipient"],
+        extra: { inputs: ["public-new"] },
+      };
+
+      await saveWhileUnavailable({
+        operations: [recreatedShieldingSend, updatedPublicSend],
+        pendingOperations: [],
+      } as unknown as Partial<AccountRaw>);
+
+      const { data } = (await getAccounts()).active[0];
+      expect(data.operations).toEqual([
+        {
+          ...recreatedShieldingSend,
+          recipients: [ENTERED_RECIPIENT],
+          extra: { inputs: ["new"], memo: MEMO, zcashPrivate: true },
+        },
+        updatedPublicSend,
+      ]);
+    });
+
+    describe("with a stored operation a synced one replaced or that expired", () => {
+      const transparentOperation = (id: string, overrides: Record<string, unknown> = {}) => ({
+        id,
+        hash: `hash-${id}`,
+        type: "OUT",
+        value: "1",
+        date: "2026-11-30T10:30:00.000Z",
+        extra: { inputs: [`utxo-${id}`] },
+        ...overrides,
+      });
+      const seed = (stored: unknown[], operationsCount: number) =>
+        saveAccounts({
+          active: [
+            {
+              data: {
+                ...makeAccount("acc-1"),
+                operations: stored,
+                operationsCount,
+              } as unknown as AccountRaw,
+              version: 1,
+            },
+          ],
+        });
+
+      it("drops a stored transaction that a confirmed one replaced, and counts it out", async () => {
+        const replaced = transparentOperation("A", { extra: { inputs: ["shared"] } });
+        const unrelated = transparentOperation("X", { date: "2026-11-30T10:10:00.000Z" });
+        const replacement = transparentOperation("B", {
+          blockHeight: BLOCK_HEIGHT + 1,
+          extra: { inputs: ["shared"] },
+          date: "2026-11-30T10:40:00.000Z",
+        });
+        const received = transparentOperation("Y", { type: "IN", extra: {} });
+        await seed([replaced, unrelated], 2);
+
+        await saveWhileUnavailable({
+          operations: [replacement, received],
+        } as unknown as Partial<AccountRaw>);
+
+        const { data } = (await getAccounts()).active[0];
+        expect(data.operations.map(({ id }) => id)).toEqual(["B", "Y", "X"]);
+        expect(data.operationsCount).toBe(3);
+      });
+
+      it("keeps the operation count when the replacement stands for the stored transaction", async () => {
+        const replaced = transparentOperation("A", { extra: { inputs: ["shared"] } });
+        const replacement = transparentOperation("B", {
+          blockHeight: BLOCK_HEIGHT + 1,
+          extra: { inputs: ["shared"] },
+        });
+        await seed([replaced], 1);
+
+        await saveWhileUnavailable({ operations: [replacement] } as unknown as Partial<AccountRaw>);
+
+        const { data } = (await getAccounts()).active[0];
+        expect(data.operations.map(({ id }) => id)).toEqual(["B"]);
+        expect(data.operationsCount).toBe(1);
+      });
+
+      it("drops a stored unconfirmed operation older than the expiry, and counts it out", async () => {
+        const expired = transparentOperation("A", { date: "2026-11-30T08:00:00.000Z" });
+        const unrelated = transparentOperation("X");
+        const received = transparentOperation("Y", { type: "IN", extra: {} });
+        await seed([expired, unrelated], 2);
+
+        await saveWhileUnavailable({ operations: [received] } as unknown as Partial<AccountRaw>);
+
+        const { data } = (await getAccounts()).active[0];
+        expect(data.operations.map(({ id }) => id)).toEqual(["Y", "X"]);
+        expect(data.operationsCount).toBe(2);
+      });
     });
 
     it("keeps the public state through a later save that did not change it", async () => {
