@@ -48,12 +48,17 @@ describe("handleEthSendTransaction", () => {
     expect(postMessage).not.toHaveBeenCalled();
   });
 
-  it("responds with InvalidParams when params or from is missing", async () => {
+  it.each([
+    ["params is missing", undefined],
+    ["from is missing", [{ to: "0xTO" }]],
+    ["from is not a string", [{ from: 123, to: "0xTO" }]],
+  ])("responds with InvalidParams when %s", async (_, params) => {
     const postMessage = jest.fn();
 
     await handleEthSendTransaction(buildContext(postMessage), {
       jsonrpc: "2.0",
       method: "eth_sendTransaction",
+      params,
       id: 10,
     });
 

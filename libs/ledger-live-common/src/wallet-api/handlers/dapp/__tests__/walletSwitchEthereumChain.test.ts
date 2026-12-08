@@ -29,12 +29,16 @@ function switchTo(chainId: string, id = 1): JsonRpcRequestMessage {
 describe("handleWalletSwitchEthereumChain", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("rejects missing params with InvalidParams", async () => {
+  it.each([
+    ["missing params", undefined],
+    ["a non-string chainId", [{ chainId: 1 }]],
+  ])("rejects %s with InvalidParams", async (_, params) => {
     const postMessage = jest.fn();
 
     await handleWalletSwitchEthereumChain(buildContext(postMessage), {
       jsonrpc: "2.0",
       method: "wallet_switchEthereumChain",
+      params,
       id: 7,
     });
 
