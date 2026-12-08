@@ -8260,6 +8260,9 @@ importers:
       '@domain/entity-derivation-mode':
         specifier: workspace:*
         version: link:../derivation-mode
+      '@domain/entity-network':
+        specifier: workspace:*
+        version: link:../network
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
