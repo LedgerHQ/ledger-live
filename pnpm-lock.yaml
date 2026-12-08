@@ -229,8 +229,8 @@ catalogs:
       specifier: 30.5.2
       version: 30.5.2
     '@ledgerhq/auth':
-      specifier: 0.2.0
-      version: 0.2.0
+      specifier: 0.3.0
+      version: 0.3.0
     '@ledgerhq/coin-evm':
       specifier: 19.3.7
       version: 19.3.7
@@ -325,14 +325,14 @@ catalogs:
       specifier: 2.1.1
       version: 2.1.1
     '@ledgerhq/hw-ledger-key-ring-protocol':
-      specifier: 1.1.0
-      version: 1.1.0
+      specifier: 1.2.0
+      version: 1.2.0
     '@ledgerhq/hw-transport-mocker':
-      specifier: 6.36.0
-      version: 6.36.0
+      specifier: 6.36.1
+      version: 6.36.1
     '@ledgerhq/ledger-key-ring-protocol':
-      specifier: 1.2.2
-      version: 1.2.2
+      specifier: 1.3.0
+      version: 1.3.0
     '@ledgerhq/live-config':
       specifier: 3.10.0
       version: 3.10.0
@@ -850,8 +850,8 @@ overrides:
   stellar-base>sodium-native: ^3.2.1
   ed25519-hd-key>bip39: 3.1.2
   near-hd-key>bip39: 3.1.2
-  '@ledgerhq/devices': 8.19.0
-  '@ledgerhq/hw-transport': 6.37.0
+  '@ledgerhq/devices': 8.19.1
+  '@ledgerhq/hw-transport': 6.37.1
   '@ledgerhq/context-module': 2.11.0
   lodash: 4.18.1
   tslib: 2.6.2
@@ -1525,7 +1525,7 @@ importers:
         version: link:../../libs/asset-detail
       '@ledgerhq/auth':
         specifier: 'catalog:'
-        version: 0.2.0
+        version: 0.3.0
       '@ledgerhq/coin-bitcoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-bitcoin
@@ -1575,8 +1575,8 @@ importers:
         specifier: 'catalog:'
         version: 1.3.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/domain-service':
         specifier: 'catalog:'
         version: 1.10.1(debug@4.4.3)(react@19.2.3)
@@ -1585,13 +1585,13 @@ importers:
         version: link:../../libs/ethereum-provider
       '@ledgerhq/hw-ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.1.0(@typescript/typescript6@6.0.2)
+        version: 1.2.0(@typescript/typescript6@6.0.2)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.2(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.3.0(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../libs/ledger-wallet-framework
@@ -1931,7 +1931,7 @@ importers:
         version: 30.5.2
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/live-cli':
         specifier: workspace:^
         version: link:../cli/dist
@@ -2553,7 +2553,7 @@ importers:
         version: 5.2.9(0f0b957c98f4317f07b57ce28913bae8)
       '@ledgerhq/auth':
         specifier: 'catalog:'
-        version: 0.2.0
+        version: 0.3.0
       '@ledgerhq/coin-bitcoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-bitcoin
@@ -2600,8 +2600,8 @@ importers:
         specifier: 'catalog:'
         version: 1.1.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(rxjs@7.8.2)
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/domain-service':
         specifier: 'catalog:'
         version: 1.10.1(debug@4.4.3)(react@19.2.3)
@@ -2610,10 +2610,10 @@ importers:
         version: link:../../libs/ethereum-provider
       '@ledgerhq/hw-ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.1.0(@typescript/typescript6@6.0.2)
+        version: 1.2.0(@typescript/typescript6@6.0.2)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/hw-transport-http':
         specifier: workspace:^
         version: link:../../libs/hw-transport-http
@@ -2622,7 +2622,7 @@ importers:
         version: link:../../libs/ui/packages/icons
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.2(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.3.0(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../libs/ledger-wallet-framework
@@ -3403,7 +3403,7 @@ importers:
         version: 0.4.0
       '@ledgerhq/auth':
         specifier: 'catalog:'
-        version: 0.2.0
+        version: 0.3.0
       '@ledgerhq/coin-bitcoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-bitcoin
@@ -3430,13 +3430,13 @@ importers:
         version: link:../../libs/ledgerjs/packages/hw-app-exchange
       '@ledgerhq/hw-ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.1.0(@typescript/typescript6@6.0.2)
+        version: 1.2.0(@typescript/typescript6@6.0.2)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.2(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.3.0(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../libs/ledger-wallet-framework
@@ -3661,10 +3661,10 @@ importers:
         version: link:../../libs/ledgerjs/packages/hw-app-eth
       '@ledgerhq/hw-ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.1.0(@typescript/typescript6@6.0.2)
+        version: 1.2.0(@typescript/typescript6@6.0.2)
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.2(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.3.0(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../libs/ledger-wallet-framework
@@ -5078,7 +5078,7 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.2(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.3.0(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -10148,14 +10148,14 @@ importers:
         specifier: 30.5.1
         version: 30.5.1
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.2(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.3.0(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/live-cli':
         specifier: workspace:^
         version: link:../../apps/cli/dist
@@ -18261,7 +18261,7 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.2(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.3.0(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -19679,8 +19679,8 @@ importers:
         specifier: workspace:^
         version: link:../../disable-network-setup
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -20674,8 +20674,8 @@ importers:
         specifier: 'catalog:'
         version: 13.6.0
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
@@ -20920,8 +20920,8 @@ importers:
         specifier: 1.0.9
         version: 1.0.9(@typescript/typescript6@6.0.2)(graphql@16.14.2)
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/disable-network-setup':
         specifier: workspace:^
         version: link:../../disable-network-setup
@@ -21217,8 +21217,8 @@ importers:
         specifier: 'catalog:'
         version: 0.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/hw-app-btc':
         specifier: workspace:^
         version: link:../../ledgerjs/packages/hw-app-btc
@@ -22973,11 +22973,11 @@ importers:
   libs/device-core:
     dependencies:
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/live-network':
         specifier: 'catalog:'
         version: 3.4.1(axios@1.21.1(debug@4.4.3))
@@ -23269,8 +23269,8 @@ importers:
   libs/hw-transport-http:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -23546,8 +23546,8 @@ importers:
         specifier: 'catalog:'
         version: 1.19.1(@ledgerhq/context-module@2.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/domain-service':
         specifier: 'catalog:'
         version: 1.10.1(debug@4.4.3)(react@19.2.3)
@@ -23609,11 +23609,11 @@ importers:
         specifier: workspace:^
         version: link:../ledgerjs/packages/hw-bolos
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-cal-service':
         specifier: workspace:^
         version: link:../ledger-services/cal
@@ -24116,11 +24116,11 @@ importers:
         specifier: 'catalog:'
         version: 13.6.0
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/live-config':
         specifier: 'catalog:'
         version: 3.10.0
@@ -24262,8 +24262,8 @@ importers:
   libs/ledgerjs/packages/hw-app-algorand:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
@@ -24279,7 +24279,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24320,8 +24320,8 @@ importers:
   libs/ledgerjs/packages/hw-app-aptos:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -24331,7 +24331,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24369,8 +24369,8 @@ importers:
   libs/ledgerjs/packages/hw-app-btc:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -24404,7 +24404,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24451,8 +24451,8 @@ importers:
   libs/ledgerjs/packages/hw-app-canton:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
@@ -24462,7 +24462,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24515,8 +24515,8 @@ importers:
         specifier: workspace:^
         version: link:../hw-app-eth
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
@@ -24526,7 +24526,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24564,15 +24564,15 @@ importers:
   libs/ledgerjs/packages/hw-app-cosmos:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24628,11 +24628,11 @@ importers:
         specifier: 'catalog:'
         version: 2.1.1(debug@4.4.3)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -24707,8 +24707,8 @@ importers:
         specifier: 'catalog:'
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -24724,7 +24724,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24774,15 +24774,15 @@ importers:
   libs/ledgerjs/packages/hw-app-hedera:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24820,15 +24820,15 @@ importers:
   libs/ledgerjs/packages/hw-app-icon:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24869,8 +24869,8 @@ importers:
   libs/ledgerjs/packages/hw-app-kaspa:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -24880,7 +24880,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24918,8 +24918,8 @@ importers:
   libs/ledgerjs/packages/hw-app-multiversx:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@multiversx/sdk-core':
         specifier: ^13.7.0
         version: 13.17.1(bignumber.js@9.1.2)(debug@4.4.3)(protobufjs@8.6.6)
@@ -24938,7 +24938,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -24976,15 +24976,15 @@ importers:
   libs/ledgerjs/packages/hw-app-near:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       near-api-js:
         specifier: ^7.3.1
         version: 7.3.1
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -25025,8 +25025,8 @@ importers:
   libs/ledgerjs/packages/hw-app-polkadot:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@zondax/ledger-substrate':
         specifier: ^0.44.2
         version: 0.44.2(debug@4.4.3)
@@ -25036,7 +25036,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -25077,15 +25077,15 @@ importers:
   libs/ledgerjs/packages/hw-app-solana:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -25129,15 +25129,15 @@ importers:
   libs/ledgerjs/packages/hw-app-str:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -25175,8 +25175,8 @@ importers:
   libs/ledgerjs/packages/hw-app-sui:
     dependencies:
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@mysten/ledgerjs-hw-app-sui':
         specifier: ^0.9.1
         version: 0.9.1
@@ -25189,7 +25189,7 @@ importers:
         version: link:../hw-bolos
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-cal-service':
         specifier: workspace:^
         version: link:../../../ledger-services/cal
@@ -25230,8 +25230,8 @@ importers:
   libs/ledgerjs/packages/hw-app-tezos:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
@@ -25244,7 +25244,7 @@ importers:
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -25285,12 +25285,12 @@ importers:
   libs/ledgerjs/packages/hw-app-trx:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -25331,11 +25331,11 @@ importers:
   libs/ledgerjs/packages/hw-app-vet:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -25380,15 +25380,15 @@ importers:
   libs/ledgerjs/packages/hw-app-xrp:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       bip32-path:
         specifier: 0.4.2
         version: 0.4.2
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -25429,12 +25429,12 @@ importers:
   libs/ledgerjs/packages/hw-bolos:
     dependencies:
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
     devDependencies:
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/ledger-libs':
         specifier: workspace:*
         version: link:../..
@@ -25484,8 +25484,8 @@ importers:
         specifier: 'catalog:'
         version: 1.2.5(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/live-dmk-shared':
         specifier: workspace:^
         version: link:../live-dmk-shared
@@ -25581,11 +25581,11 @@ importers:
         specifier: 'catalog:'
         version: 1.3.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/live-dmk-shared':
         specifier: workspace:^
         version: link:../live-dmk-shared
@@ -25684,8 +25684,8 @@ importers:
         specifier: 'catalog:'
         version: 1.3.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -25781,8 +25781,8 @@ importers:
         specifier: 'catalog:'
         version: 1.3.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/logs':
         specifier: 'catalog:'
         version: 6.20.0
@@ -25869,11 +25869,11 @@ importers:
         specifier: 'catalog:'
         version: 1.5.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/ledger-key-ring-protocol':
         specifier: 'catalog:'
-        version: 1.2.2(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+        version: 1.3.0(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../ledger-wallet-framework
@@ -26064,8 +26064,8 @@ importers:
         specifier: 'catalog:'
         version: 0.4.1(@ledgerhq/context-module@2.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
@@ -26113,14 +26113,14 @@ importers:
         specifier: workspace:^
         version: link:../coin-modules/coin-canton
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/hw-app-canton':
         specifier: workspace:^
         version: link:../ledgerjs/packages/hw-app-canton
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       semver:
         specifier: 'catalog:'
         version: 7.8.5
@@ -26177,8 +26177,8 @@ importers:
         specifier: workspace:^
         version: link:../ledgerjs/packages/hw-app-eth
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
@@ -26235,8 +26235,8 @@ importers:
         specifier: 'catalog:'
         version: 0.5.1(@ledgerhq/context-module@2.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
@@ -26287,8 +26287,8 @@ importers:
         specifier: workspace:^
         version: link:../ledgerjs/packages/hw-app-cosmos
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@zondax/ledger-cosmos-js':
         specifier: 4.2.0
         version: 4.2.0
@@ -26348,8 +26348,8 @@ importers:
         specifier: 'catalog:'
         version: 1.19.1(@ledgerhq/context-module@2.11.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/live-dmk-shared':
         specifier: workspace:^
         version: link:../live-dmk-shared
@@ -26409,11 +26409,11 @@ importers:
         specifier: 'catalog:'
         version: 1.2.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
@@ -26522,8 +26522,8 @@ importers:
         specifier: workspace:^
         version: link:../ledgerjs/packages/hw-app-polkadot
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
@@ -26583,8 +26583,8 @@ importers:
         specifier: 'catalog:'
         version: 1.17.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/live-env':
         specifier: 'catalog:'
         version: 4.2.0
@@ -26647,8 +26647,8 @@ importers:
         specifier: workspace:^
         version: link:../ledgerjs/packages/hw-app-trx
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/live-dmk-shared':
         specifier: workspace:^
         version: link:../live-dmk-shared
@@ -26705,8 +26705,8 @@ importers:
         specifier: workspace:^
         version: link:../ledgerjs/packages/hw-app-xrp
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/live-env':
         specifier: 'catalog:'
         version: 4.2.0
@@ -26838,7 +26838,7 @@ importers:
         version: link:../../domain/entity/account
       '@ledgerhq/hw-transport-mocker':
         specifier: 'catalog:'
-        version: 6.36.0
+        version: 6.36.1
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../support/test-quarantine
@@ -26882,8 +26882,8 @@ importers:
   libs/speculos-transport:
     dependencies:
       '@ledgerhq/devices':
-        specifier: 8.19.0
-        version: 8.19.0
+        specifier: 8.19.1
+        version: 8.19.1
       '@ledgerhq/live-dmk-speculos':
         specifier: workspace:*
         version: link:../live-dmk-speculos
@@ -29671,8 +29671,8 @@ importers:
         specifier: workspace:*
         version: link:../../libs/ledgerjs/packages/hw-app-eth
       '@ledgerhq/hw-transport':
-        specifier: 6.37.0
-        version: 6.37.0
+        specifier: 6.37.1
+        version: 6.37.1
       '@ledgerhq/live-common':
         specifier: workspace:*
         version: link:../../libs/ledger-live-common
@@ -32957,8 +32957,8 @@ packages:
     resolution: {integrity: sha512-NKgHA4wD4eVekOluVFjb1IDnDZAbjcOaizZEF3F3LTUyiKLduxJ4c+0LJ4EKYd+S38siDz6/eg2wlaRhaxeQ+Q==}
     engines: {node: '>=24.0.0'}
 
-  '@ledgerhq/auth@0.2.0':
-    resolution: {integrity: sha512-pssQw/bF03oHiTtANtI4VMA/dScNTR3NlR5bvPidG+LI96EQluz1eAlBiiaN5O3IZWWlye5hBo0l3J9DUIazKA==}
+  '@ledgerhq/auth@0.3.0':
+    resolution: {integrity: sha512-+kEXuzuUtkvxClXNKROgoo+ZzaRY498gaBsH3EOHJSO7mWTAqHENFS8X7Vy9fNvvKRHYlGj5iI/N/w8+uURY9Q==}
 
   '@ledgerhq/coin-evm@19.3.7':
     resolution: {integrity: sha512-LBqKzPTv5FjN9UTApoOy3X8BN+WBqkwBj7IUajrx7Y2M7fe9AKTIGNf5Z1bcYonmI2I//XAzQOxi1ZEjg4wyTw==}
@@ -33143,8 +33143,8 @@ packages:
       '@ledgerhq/device-management-kit': ^1.14.0
       rxjs: 7.8.2
 
-  '@ledgerhq/devices@8.19.0':
-    resolution: {integrity: sha512-tj5vHCXUXNd+4yePFd0+rwi39TaLDgBKxH0g5v+S0oDWk0UmaPolOVmQpy4Gt+DFTIG6Kx9AKEBaKYsreaVQKQ==}
+  '@ledgerhq/devices@8.19.1':
+    resolution: {integrity: sha512-GFkYlErTND7GKp+R07NB/oZoHxNX+Ug3Yfa+Fs3LEazgEETFcUbvhb4WrinvS0tV9totU+46fs2mkYt6bJ7Lxw==}
 
   '@ledgerhq/dmk-ledger-wallet@0.10.0':
     resolution: {integrity: sha512-3TpQs8aJSLH8HkcMCm0S4tY56EO181RW6sJO94UnaZlVqO2iSsvOZaXn8fjmda6FNLJ0EEgANZprPuujZPnhNQ==}
@@ -33163,17 +33163,17 @@ packages:
   '@ledgerhq/evm-tools@2.1.1':
     resolution: {integrity: sha512-lJyCQHEs/2szQwBZyFQ7NQetSAYWqV23gmN/SvnR8zAGGV5fHfbqw+Q9bamBAYLeXxJATq08AIV+PlDLLn5LFw==}
 
-  '@ledgerhq/hw-ledger-key-ring-protocol@1.1.0':
-    resolution: {integrity: sha512-u9ZDxrAxsLNK0gMDc1kUVbpJYabiEOtgppxLUPNt5Gw3/gfGK6u0k2cXJQAafoInok9wwTHNJpqsj5m4GsM2Fg==}
+  '@ledgerhq/hw-ledger-key-ring-protocol@1.2.0':
+    resolution: {integrity: sha512-hHGvtiS8ChZwbXMpjMsEUQN/u2p4ojW44Xc4pD5RyayMXKCnrSAtYa3Ct1pstyL1rDro/J789I4ZSW/a4Jwu1A==}
 
-  '@ledgerhq/hw-transport-mocker@6.36.0':
-    resolution: {integrity: sha512-6it3BgpTCYE/T5fMyKvCmgm8xP08N1KchtUmd9urTTj4NwRZh4hG95o7rOGrXj3Nim8d9qo0Rwh5Br1YITEsPg==}
+  '@ledgerhq/hw-transport-mocker@6.36.1':
+    resolution: {integrity: sha512-ff6NH8lgjUJP2raIZKT3li/CzahB+chu578FazJs3TARQfKYwabildPzSi0XbtnXC/n1X61jCnFZLUa8G46WGg==}
 
-  '@ledgerhq/hw-transport@6.37.0':
-    resolution: {integrity: sha512-J5es/iRPEl24dT4XU9w2EQu5Z0fwkoQbLY2a0T7Pm3wq9aLiYkD02ALj1R+yqMUZgI8LQb+77GvPj557n0i0NQ==}
+  '@ledgerhq/hw-transport@6.37.1':
+    resolution: {integrity: sha512-f54NqeYLhRxcaGXmxu0uRpdZ5tcRywuVl85AU5v2Z0fhllio4n0K1zID4AMk68PSiYBKd1o9zEDuj8XzWFYpxg==}
 
-  '@ledgerhq/ledger-key-ring-protocol@1.2.2':
-    resolution: {integrity: sha512-Nc6kynxWQZATu+PD/2Q013rdOFEV98MAxp99lHa2s4bqyQovrSEetduLRv0Jk5eMrUimvKXQlFEKJdSZ2jtGAw==}
+  '@ledgerhq/ledger-key-ring-protocol@1.3.0':
+    resolution: {integrity: sha512-teUxLFe2V8+ZPsS81fQV2kOi7l716AdUud3ZRwFQcuvbRTjhBFszYiYro5SWQPRNQAq6R//HETmbPMWBiq5odw==}
 
   '@ledgerhq/live-app-sdk@0.8.2':
     resolution: {integrity: sha512-yD+L02pAwTfjeSyixWkfqlh6Xg3yAGFnFitrcHk2WWUtKg1TVmNpWNHLS22LKYYWJ7Lflj/pLLQ0nKm1OsJB9g==}
@@ -46037,6 +46037,11 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
+    engines: {node: '>=10'}
+    hasBin: true
+
   send@0.19.0:
     resolution: {integrity: sha512-dW41u5VfLXu8SJh5bwRmyYUbAoSB3c9uQh6L8h/KtsFREPWpbX1lrljJo186Jc4nmci/sGUZ9a0a0J2zgfq2hw==}
     engines: {node: '>= 0.8.0'}
@@ -50099,7 +50104,7 @@ snapshots:
 
   '@cardano-foundation/ledgerjs-hw-app-cardano@8.0.0':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       base-x: 5.0.1
       bech32: 2.0.0
 
@@ -52500,7 +52505,7 @@ snapshots:
       '@noble/hashes': 2.4.0
       bs58: 6.0.0
 
-  '@ledgerhq/auth@0.2.0':
+  '@ledgerhq/auth@0.3.0':
     dependencies:
       jwt-decode: 4.0.0
       zod: 4.6.7
@@ -52819,9 +52824,9 @@ snapshots:
       rxjs: 7.8.2
       uuid: 11.0.3
 
-  '@ledgerhq/devices@8.19.0':
+  '@ledgerhq/devices@8.19.1':
     dependencies:
-      semver: 7.8.5
+      semver: 7.8.6
 
   '@ledgerhq/dmk-ledger-wallet@0.10.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))':
     dependencies:
@@ -52854,9 +52859,9 @@ snapshots:
     transitivePeerDependencies:
       - debug
 
-  '@ledgerhq/hw-ledger-key-ring-protocol@1.1.0(@typescript/typescript6@6.0.2)':
+  '@ledgerhq/hw-ledger-key-ring-protocol@1.2.0(@typescript/typescript6@6.0.2)':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@noble/ciphers': 2.4.0
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
@@ -52864,24 +52869,24 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@ledgerhq/hw-transport-mocker@6.36.0':
+  '@ledgerhq/hw-transport-mocker@6.36.1':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@ledgerhq/logs': 6.20.0
       events: 3.3.0
       rxjs: 7.8.2
 
-  '@ledgerhq/hw-transport@6.37.0':
+  '@ledgerhq/hw-transport@6.37.1':
     dependencies:
-      '@ledgerhq/devices': 8.19.0
+      '@ledgerhq/devices': 8.19.1
       '@ledgerhq/logs': 6.20.0
       events: 3.3.0
 
-  '@ledgerhq/ledger-key-ring-protocol@1.2.2(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
+  '@ledgerhq/ledger-key-ring-protocol@1.3.0(@typescript/typescript6@6.0.2)(axios@1.21.1(debug@4.4.3))(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@ledgerhq/auth': 0.2.0
-      '@ledgerhq/hw-ledger-key-ring-protocol': 1.1.0(@typescript/typescript6@6.0.2)
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/auth': 0.3.0
+      '@ledgerhq/hw-ledger-key-ring-protocol': 1.2.0(@typescript/typescript6@6.0.2)
+      '@ledgerhq/hw-transport': 6.37.1
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
       '@ledgerhq/logs': 6.20.0
       base64-js: 1.5.1
@@ -53019,7 +53024,7 @@ snapshots:
 
   '@ledgerhq/wallet-api-client@1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@ledgerhq/wallet-api-core': 2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)
       bignumber.js: 9.1.2
     transitivePeerDependencies:
@@ -53047,7 +53052,7 @@ snapshots:
 
   '@ledgerhq/wallet-api-simulator@2.4.4(@ton/crypto@3.3.0)(bufferutil@4.1.0)(encoding@0.1.13)(utf-8-validate@6.0.6)':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@ledgerhq/wallet-api-client': 1.19.0(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-core': 2.5.0(@ton/crypto@3.3.0)(encoding@0.1.13)
       '@ledgerhq/wallet-api-server': 3.8.0(@ton/crypto@3.3.0)(encoding@0.1.13)
@@ -53237,9 +53242,9 @@ snapshots:
 
   '@mysten/ledgerjs-hw-app-sui@0.9.1':
     dependencies:
-      '@ledgerhq/devices': 8.19.0
+      '@ledgerhq/devices': 8.19.1
       '@ledgerhq/hw-bolos': link:libs/ledgerjs/packages/hw-bolos
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@ledgerhq/ledger-cal-service': link:libs/ledger-services/cal
       fast-sha256: 1.3.0
       semver: 7.8.5
@@ -57934,7 +57939,7 @@ snapshots:
 
   '@taquito/ledger-signer@23.0.1(encoding@0.1.13)':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@stablelib/blake2b': 1.0.1
       '@taquito/core': 23.1.0
       '@taquito/taquito': 23.0.1(encoding@0.1.13)
@@ -58059,7 +58064,7 @@ snapshots:
 
   '@ton-community/ton-ledger@7.3.0(@ton/core@0.62.0(patch_hash=9329da4fb3122df62d833d0c4d847d33a35a9457ee48997870bc044fc80b7324)(@ton/crypto@3.3.0))':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@ton/core': 0.62.0(patch_hash=9329da4fb3122df62d833d0c4d847d33a35a9457ee48997870bc044fc80b7324)(@ton/crypto@3.3.0)
       '@ton/crypto': 3.3.0
       teslabot: 1.5.0
@@ -59242,7 +59247,7 @@ snapshots:
   '@zondax/ledger-casper@2.6.1':
     dependencies:
       '@babel/runtime': 7.29.7
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@types/ledgerhq__hw-transport': 4.21.8
 
   '@zondax/ledger-cosmos-js@4.2.0':
@@ -59263,11 +59268,11 @@ snapshots:
 
   '@zondax/ledger-js@0.8.2':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
 
   '@zondax/ledger-js@1.3.1':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
 
   '@zondax/ledger-js@2.1.0': {}
 
@@ -59278,7 +59283,7 @@ snapshots:
   '@zondax/ledger-stacks@1.0.4(encoding@0.1.13)':
     dependencies:
       '@babel/runtime': 7.29.7
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@stacks/transactions': 4.3.8(encoding@0.1.13)
       varuint-bitcoin: 1.1.2
     transitivePeerDependencies:
@@ -59286,7 +59291,7 @@ snapshots:
 
   '@zondax/ledger-substrate@0.44.2(debug@4.4.3)':
     dependencies:
-      '@ledgerhq/hw-transport': 6.37.0
+      '@ledgerhq/hw-transport': 6.37.1
       '@zondax/ledger-js': 0.8.2
       axios: 1.21.1(debug@4.4.3)
     transitivePeerDependencies:
@@ -67859,6 +67864,8 @@ snapshots:
   semver@7.7.4: {}
 
   semver@7.8.5: {}
+
+  semver@7.8.6: {}
 
   send@0.19.0:
     dependencies:
