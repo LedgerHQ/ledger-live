@@ -3,11 +3,17 @@ import { getCryptoCurrencyById, listCryptoCurrencies } from "@domain/entity-curr
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { getAllDerivationModes } from "@ledgerhq/ledger-wallet-framework/derivation";
 import {
+  v1CloudSyncAuth,
+  v1CloudSyncKey,
+  type V1MemberCredentials,
+  type V1Trustchain,
+  type V1TrustchainSdk,
+} from "@features/platform-wallet-sync/legacy";
+import {
   CloudSyncSDK,
+  type CloudSyncAuth,
+  type CloudSyncKey,
   type UpdateEvent,
-  type Trustchain,
-  type MemberCredentials,
-  type TrustchainSDK,
 } from "@shared/cloud-sync";
 import { errMessage } from "../shared/error-message";
 import type { AgentIntentEnvironment } from "@ledgerhq/agent-intent-sdk";
@@ -41,7 +47,7 @@ type CloudSyncSdkOptions = ConstructorParameters<typeof CloudSyncSDK<Record<stri
 
 /** The part of `CloudSyncSDK` a pull needs; injectable so the pull logic is testable offline. */
 export type CreateCloudSyncSdk = (options: CloudSyncSdkOptions) => {
-  pull: (trustchain: Trustchain, memberCredentials: MemberCredentials) => Promise<unknown>;
+  pull: (key: CloudSyncKey, auth: CloudSyncAuth) => Promise<unknown>;
 };
 
 const createCloudSyncSdk: CreateCloudSyncSdk = options => new CloudSyncSDK(options);
@@ -72,9 +78,9 @@ function toPullResult(
  * `mergeSyncedAccounts` below, so one corrupt remote entry is isolated instead of failing the pull.
  */
 export async function pullSyncedAccounts(
-  trustchain: Trustchain,
-  memberCredentials: MemberCredentials,
-  trustchainSdk: TrustchainSDK,
+  trustchain: V1Trustchain,
+  memberCredentials: V1MemberCredentials,
+  trustchainSdk: V1TrustchainSdk,
   environment: AgentIntentEnvironment,
   getCurrentVersion: () => number | undefined,
   createSdk: CreateCloudSyncSdk = createCloudSyncSdk,
@@ -89,12 +95,14 @@ export async function pullSyncedAccounts(
   const sdk = createSdk({
     apiBaseUrl: CLOUD_SYNC_API_URLS[environment],
     slug: LIVE_SLUG,
-    trustchainSdk,
     getCurrentVersion,
     saveNewUpdate,
   });
   try {
-    await sdk.pull(trustchain, memberCredentials);
+    await sdk.pull(
+      v1CloudSyncKey(trustchainSdk, trustchain),
+      v1CloudSyncAuth(trustchainSdk, trustchain, memberCredentials),
+    );
   } catch (e) {
     // CloudSyncSDK.pull() (shared/cloud-sync/src/cloudsync/sdk.ts) deliberately throws
     // TrustchainOutdated right after recording a remote deletion; any other failure re-throws.

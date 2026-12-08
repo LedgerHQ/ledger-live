@@ -3398,6 +3398,9 @@ importers:
       '@features/platform-device-intent':
         specifier: workspace:^
         version: link:../../features/platform/device-intent
+      '@features/platform-wallet-sync':
+        specifier: workspace:^
+        version: link:../../features/platform/wallet-sync
       '@ledgerhq/agent-intent-sdk':
         specifier: 0.4.0
         version: 0.4.0
@@ -5139,6 +5142,9 @@ importers:
 
   devtools/cloud-sync:
     dependencies:
+      '@features/platform-wallet-sync':
+        specifier: workspace:^
+        version: link:../../features/platform/wallet-sync
       '@shared/cloud-sync':
         specifier: workspace:^
         version: link:../../shared/cloud-sync
@@ -18670,6 +18676,9 @@ importers:
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      msw:
+        specifier: 'catalog:'
+        version: 2.7.3(@types/node@24.12.4)(@typescript/typescript6@6.0.2)
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0
