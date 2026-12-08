@@ -1,7 +1,8 @@
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { Currency } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
-import { getFixtureAccountId, getFixtureTokenAccountId } from "@e2e/utils/fixtureAccounts";
+import { getLoadedAccountId, getLoadedTokenAccountId } from "@e2e/utils/loadedAccounts";
+import { WALLET_WITH_MANY_STABLECOINS } from "@e2e/utils/seedAccounts";
 
 const TAGS = ["@NanoSP", "@LNS", "@NanoX", "@Stax", "@Flex", "@NanoGen5"];
 
@@ -15,25 +16,13 @@ const DAI_ASSET_NAME = Currency.POL_DAI.aggregatedName!;
 const USDT_MARKET_ID = Currency.ETH_USDT.market!.id;
 const USDT_MARKET_NAME = Currency.ETH_USDT.market!.name;
 
-const WALLET_40_STABLECOINS_FIXTURE = "wallet40-many-stablecoins";
-// CAL token id of the aggregated Polygon DAI holding in the fixture.
+// CAL token id of the aggregated Polygon DAI holding.
 const POLYGON_DAI_TOKEN_ID = "polygon/erc20/(pos)_dai_stablecoin";
 
-// Read from the loaded userdata fixture so the ids always match the app's real
-// account ids, without hardcoding seed-derived addresses.
-const ETHEREUM_ACCOUNT_ID = getFixtureAccountId({
-  fixture: WALLET_40_STABLECOINS_FIXTURE,
-  currencyId: Currency.ETH.id,
-});
-const POLYGON_ACCOUNT_ID = getFixtureAccountId({
-  fixture: WALLET_40_STABLECOINS_FIXTURE,
-  currencyId: Currency.POL.id,
-});
-const POLYGON_DAI_ACCOUNT_ID = getFixtureTokenAccountId({
-  fixture: WALLET_40_STABLECOINS_FIXTURE,
-  parentCurrencyId: Currency.POL.id,
-  tokenId: POLYGON_DAI_TOKEN_ID,
-});
+const ethereumAccountId = () => getLoadedAccountId(Currency.ETH.id);
+const polygonAccountId = () => getLoadedAccountId(Currency.POL.id);
+const polygonDaiAccountId = () =>
+  getLoadedTokenAccountId({ parentCurrencyId: Currency.POL.id, tokenId: POLYGON_DAI_TOKEN_ID });
 
 // lazyOnboarding is forced off: leaving it on opened onboarding modals at startup that
 // broke this flow.
@@ -105,7 +94,7 @@ setTeamOwner(Team.WALLET_XP);
 describe("Asset aggregation", () => {
   beforeAll(async () => {
     await app.init({
-      userdata: WALLET_40_STABLECOINS_FIXTURE,
+      ...WALLET_WITH_MANY_STABLECOINS,
       featureFlags: ASSET_AGGREGATION_FEATURE_FLAGS,
     });
     await app.mainNavigation.waitForWallet40Ready();
@@ -127,18 +116,18 @@ describe("Asset aggregation", () => {
     await app.assetDetail.expectAssetDetailPageForTicker(DAI_TICKER);
     await app.assetDetail.expectHoldingAddressDetails([
       {
-        accountId: POLYGON_ACCOUNT_ID,
+        accountId: polygonAccountId(),
         name: "Polygon 1",
-        addressFragment: getAddressPrefix(POLYGON_ACCOUNT_ID),
+        addressFragment: getAddressPrefix(polygonAccountId()),
       },
       {
-        accountId: ETHEREUM_ACCOUNT_ID,
+        accountId: ethereumAccountId(),
         name: "Ethereum 1",
-        addressFragment: getAddressPrefix(ETHEREUM_ACCOUNT_ID),
+        addressFragment: getAddressPrefix(ethereumAccountId()),
       },
     ]);
     await app.assetDetail.expectHoldingAddressBalancesSumToTotal(
-      [POLYGON_ACCOUNT_ID, ETHEREUM_ACCOUNT_ID],
+      [polygonAccountId(), ethereumAccountId()],
       DAI_TICKER,
     );
   });
@@ -165,19 +154,19 @@ describe("Asset aggregation", () => {
   $TmsLink("B2CQA-5535");
   it(`[${Currency.POL_DAI.testLabel}] - Opening a holding address shows the address detail page`, async () => {
     await ensureDaiAssetDetail();
-    await app.assetDetail.openHoldingAddress(POLYGON_ACCOUNT_ID);
+    await app.assetDetail.openHoldingAddress(polygonAccountId());
 
     await app.account.waitAndVerifyTokenAccountName({
       tokenName: POLYGON_DAI_ASSET_NAME,
       parentAccountName: POLYGON_ACCOUNT_NAME,
     });
     await app.account.expectAccountAddressLabel({
-      accountId: POLYGON_DAI_ACCOUNT_ID,
-      address: getAddressFromAccountId(POLYGON_DAI_ACCOUNT_ID),
+      accountId: polygonDaiAccountId(),
+      address: getAddressFromAccountId(polygonDaiAccountId()),
     });
-    await app.account.expectAccountBalanceVisible(POLYGON_DAI_ACCOUNT_ID);
+    await app.account.expectAccountBalanceVisible(polygonDaiAccountId());
     await app.account.expectReceiveAndSendActionsVisible();
-    await app.account.expectOperationHistoryVisible(POLYGON_DAI_ACCOUNT_ID);
+    await app.account.expectOperationHistoryVisible(polygonDaiAccountId());
   });
 
   $TmsLink("B2CQA-5532");

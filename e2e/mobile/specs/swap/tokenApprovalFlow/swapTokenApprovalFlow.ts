@@ -34,7 +34,6 @@ export function runSwapTokenApprovalFlow(options: RunSwapTokenApprovalFlowOption
     beforeAll(async () => {
       await app.speculos.setExchangeDependencies(fromAccount, toAccount);
       await beforeAllFunctionSwap({
-        userdata: "skip-onboarding",
         speculosApp: fromAccount.currency.speculosApp,
         cliCommandsOnApp: [
           {

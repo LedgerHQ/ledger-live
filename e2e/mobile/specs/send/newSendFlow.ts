@@ -11,7 +11,7 @@ export const beforeAllTokenFunction = async (
 ) => {
   await app.init({
     speculosApp: transaction.accountToDebit.currency.speculosApp,
-    ...(options?.userdata !== undefined ? { userdata: options.userdata } : {}),
+    settings: options?.settings,
     featureFlags: {
       ...options?.featureFlags,
     },

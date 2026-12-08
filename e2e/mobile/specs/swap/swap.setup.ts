@@ -11,6 +11,8 @@ export type SwapAccountsTestOptions = TestMetaOptions & {
 export async function beforeAllFunctionSwap(options: ApplicationOptions) {
   await app.init({
     userdata: options.userdata,
+    appState: options.appState,
+    settings: options.settings,
     speculosApp: options.speculosApp,
     featureFlags: {
       ptxSwapLiveAppMobile: {
