@@ -1,3 +1,4 @@
+import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import BigNumber from "bignumber.js";
 import { createMockPolkadotContext } from "../test/config.fixture";
 import type { PolkadotAccount, PolkadotResources, Transaction } from "../types";
@@ -41,6 +42,7 @@ const apiStubs = [
 const HOLDER_ADDRESS = "12YA86tRQhHgwU3SSj56aesUKB7GKvdnZTTTXRop4vd3YgDV";
 const OTHER_ADDRESS = "15oodc5d8DWJodZhTD6qsxxSQRYWhdkWCrwqNHajDirXRrAD";
 const VALIDATOR_ADDRESS = "13jAJfhpFkRZj1TSSdFopaiFeKnof2q7g4GNdcxcg8Lvx6QN";
+const WESTEND_ADDRESS = "5CWxM4P2jSh17EBBscV9XNmxynnEsAP4B5qSYTBNiU8XD7XZ";
 const FEES = new BigNumber(158612606);
 const MINIMUM_BOND = new BigNumber(10_000_000_000);
 const FEES_SAFETY_BUFFER = new BigNumber(1_000_000_000);
@@ -187,6 +189,26 @@ describe("getTransactionStatus", () => {
       const status = await statusOf(
         buildAccount(),
         buildTransaction({ recipient: "ewrererewrew" }),
+      );
+
+      expect(status.errors).toEqual({ recipient: "InvalidAddress" });
+    });
+
+    it.each(["westend", "assethub_westend"])(
+      "accepts a Westend prefix 42 recipient on %s",
+      async currencyId => {
+        const account = { ...buildAccount(), currency: getCryptoCurrencyById(currencyId) };
+
+        const status = await statusOf(account, buildTransaction({ recipient: WESTEND_ADDRESS }));
+
+        expect(status.errors).toEqual({});
+      },
+    );
+
+    it("rejects a Westend prefix 42 recipient on polkadot", async () => {
+      const status = await statusOf(
+        buildAccount(),
+        buildTransaction({ recipient: WESTEND_ADDRESS }),
       );
 
       expect(status.errors).toEqual({ recipient: "InvalidAddress" });
@@ -340,6 +362,20 @@ describe("getTransactionStatus", () => {
       );
 
       expect(status.errors).toEqual({ recipient: "InvalidAddress" });
+    });
+
+    it("accepts a Westend prefix 42 controller on the first bond on assethub_westend", async () => {
+      const account = {
+        ...buildAccount(),
+        currency: getCryptoCurrencyById("assethub_westend"),
+      };
+
+      const status = await statusOf(
+        account,
+        buildTransaction({ mode: "bond", recipient: WESTEND_ADDRESS }),
+      );
+
+      expect(status.errors.recipient).toBeUndefined();
     });
 
     it("rejects a recipient that is already a controller on the first bond", async () => {
