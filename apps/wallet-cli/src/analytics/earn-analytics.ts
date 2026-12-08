@@ -2,6 +2,18 @@ import { track } from "@shared/analytics";
 
 const EARN = "Earn";
 
+const NUMBER = String.raw`\d+(?:\.\d+)?`;
+// At most 12 characters, so no address fits.
+const TICKER = String.raw`[A-Za-z][\w.-]{0,11}`;
+const EXPONENT_NUMBER = String.raw`[+-]?${NUMBER}[eE][+-]?\d+`;
+const TRACKABLE_AMOUNT = new RegExp(
+  `^(?!${EXPONENT_NUMBER}$)(?:${NUMBER}\\s*${TICKER}|${TICKER}\\s+${NUMBER}|${NUMBER})$`,
+);
+
+function trackableAmount(amount: string | undefined): string | undefined {
+  return amount !== undefined && TRACKABLE_AMOUNT.test(amount.trim()) ? amount : undefined;
+}
+
 // Only an EVM vault id comes from Ledger's vault allowlist; a Solana `--product` is not checked.
 export function allowlistedVaultId(result: {
   family: string;
@@ -50,7 +62,7 @@ export function trackEarnDepositStarted(p: {
     page: EARN,
     family: p.family,
     network: p.network,
-    amount: p.amount,
+    amount: trackableAmount(p.amount),
     dryRun: p.dryRun,
   });
 }
@@ -106,7 +118,7 @@ export function trackEarnWithdrawStarted(p: {
     family: p.family,
     network: p.network,
     hasStakeAccount: p.hasStakeAccount,
-    amount: p.amount,
+    amount: trackableAmount(p.amount),
     finalize: p.finalize,
     dryRun: p.dryRun,
   });

@@ -310,6 +310,32 @@ describe("earn deposit analytics", () => {
     expect(JSON.stringify(trackCalls).toLowerCase()).not.toContain(MOCK_ETH_ADDRESS.toLowerCase());
   });
 
+  it("keeps a wallet address passed as --amount out of every event when the deposit rejects it", async () => {
+    const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
+    cleanup = fixture.cleanup;
+
+    const { exitCode } = await runCli(
+      [
+        "earn",
+        "deposit",
+        "--account",
+        "ethereum-1",
+        "--product",
+        VAULT.id,
+        "--amount",
+        MOCK_ETH_ADDRESS,
+        "--dry-run",
+        "--output",
+        "json",
+      ],
+      { WALLET_CLI_MOCK_PORT: String(server.port), ...DMK_ENV, ...fixture.env },
+    );
+
+    expect(exitCode).not.toBe(0);
+    expect(trackCalls.map(call => call.event)).toContain("earndeposit_started");
+    expect(JSON.stringify(trackCalls).toLowerCase()).not.toContain(MOCK_ETH_ADDRESS.toLowerCase());
+  });
+
   it("sends the allowlisted vault id only once the deposit goes through", async () => {
     const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
     cleanup = fixture.cleanup;
@@ -320,6 +346,7 @@ describe("earn deposit analytics", () => {
     const started = trackCalls.find(call => call.event === "earndeposit_started");
     const completed = trackCalls.find(call => call.event === "earndeposit_completed");
     expect(started?.properties).not.toHaveProperty("product");
+    expect(started?.properties).toMatchObject({ amount: "100 USDC" });
     expect(completed?.properties).toMatchObject({ product: VAULT.id });
   });
 });
