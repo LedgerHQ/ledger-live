@@ -37,10 +37,11 @@ export function useFunnelLeave({
 
   const leave = useCallback(() => {
     allowLeave.current = true;
-    trackAbort();
+    if (onboarding.state === "done") trackDone();
+    else trackAbort();
     onboarding.reset();
     navigation.goBack();
-  }, [navigation, onboarding, trackAbort]);
+  }, [navigation, onboarding, trackAbort, trackDone]);
 
   const leaveFinishedSetup = useCallback(() => {
     allowLeave.current = true;

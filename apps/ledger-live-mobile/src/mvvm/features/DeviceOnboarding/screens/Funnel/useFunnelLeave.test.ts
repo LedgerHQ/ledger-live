@@ -10,19 +10,22 @@ jest.mock("LLM/features/DeviceOnboarding/utils/exitActions", () => ({
 
 function renderLeave(state: string) {
   const trackDone = jest.fn();
+  const trackAbort = jest.fn();
   const navigation = {
     addListener: jest.fn(() => jest.fn()),
+    goBack: jest.fn(),
   } as unknown as NavigationProp<ParamListBase>;
   const onboarding = {
     state,
     status: "idle",
     send: jest.fn(),
+    reset: jest.fn(),
   } as unknown as DeviceOnboardingSession;
   const { result } = renderHook(() =>
     useFunnelLeave({
       navigation,
       onboarding,
-      trackAbort: jest.fn(),
+      trackAbort,
       trackDone,
       confirmsQuit: true,
       unseeded: true,
@@ -31,7 +34,7 @@ function renderLeave(state: string) {
       closeFirmwareHandover: jest.fn(),
     }),
   );
-  return { result, trackDone };
+  return { result, trackDone, trackAbort };
 }
 
 describe("useFunnelLeave", () => {
@@ -49,5 +52,19 @@ describe("useFunnelLeave", () => {
     act(() => result.current.leaveWithoutSaving());
     expect(trackDone).toHaveBeenCalledTimes(1);
     expect(resetToPortfolio).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts leaving a finished new-seed setup as done, not aborted", () => {
+    const { result, trackDone, trackAbort } = renderLeave("done");
+    act(() => result.current.quitOrLeave());
+    expect(trackDone).toHaveBeenCalledTimes(1);
+    expect(trackAbort).not.toHaveBeenCalled();
+  });
+
+  it("counts leaving an unfinished setup as aborted", () => {
+    const { result, trackDone, trackAbort } = renderLeave("checks.checksIdle");
+    act(() => result.current.quitOrLeave());
+    expect(trackAbort).toHaveBeenCalledTimes(1);
+    expect(trackDone).not.toHaveBeenCalled();
   });
 });
