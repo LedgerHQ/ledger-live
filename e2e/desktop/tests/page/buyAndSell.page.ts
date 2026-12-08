@@ -424,7 +424,7 @@ export class BuyAndSellPage extends WebViewAppPage {
 
     const addresses = await getAccountAddressesFromAppJson(userdataDestinationPath);
     this.verifyQueryParams({ url, config, buySell });
-    await this.verifyDestinationAddress({ url, config, buySell, addresses });
+    this.verifyDestinationAddress({ url, config, buySell, addresses });
   }
 
   private verifyProviderInUrl(url: URL, provider: BuySellProvider) {
@@ -495,7 +495,7 @@ export class BuyAndSellPage extends WebViewAppPage {
     );
   }
 
-  private async verifyDestinationAddress(options: VerifyDestinationAddressOptions) {
+  private verifyDestinationAddress(options: VerifyDestinationAddressOptions) {
     const { url, config, buySell, addresses } = options;
     const normalizedAddresses = addresses.map(a => a.toLowerCase());
 

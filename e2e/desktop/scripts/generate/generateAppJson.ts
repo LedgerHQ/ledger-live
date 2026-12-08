@@ -106,10 +106,9 @@ async function generateAppJson({ coin, outputDir, base }: GeneratorArgs): Promis
   const groups = groupAccountsByCoin(coin);
   if (groups.size === 0) throw new Error("no matching coin found");
 
-  const results: string[] = [];
-  for (const [coinId, group] of groups) {
-    results.push(await generateCoin({ coinId, group, outDir, baseAppJson }));
-  }
+  const results = await Array.fromAsync(groups, ([coinId, group]) =>
+    generateCoin({ coinId, group, outDir, baseAppJson }),
+  );
   return results.join("\n");
 }
 

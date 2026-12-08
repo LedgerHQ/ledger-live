@@ -22,7 +22,7 @@ type LaunchSpeculosOptions = {
 
 export async function launchSpeculos(options: LaunchSpeculosOptions): Promise<SpeculosDevice> {
   const { appName, previousDevice } = options;
-  const testTitle = options.testTitle?.replace(/ /g, "_");
+  const testTitle = options.testTitle?.replaceAll(" ", "_");
 
   if (previousDevice) {
     await cleanSpeculos(previousDevice);

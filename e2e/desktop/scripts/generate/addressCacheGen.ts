@@ -109,10 +109,9 @@ export async function generateAddressCache(opts: {
   const outPath = path.join(outDir, opts.outFile);
   const cache: AddressCacheFile = { version: 1, addresses: {} };
 
-  const results: string[] = [];
-  for (const [coinId, group] of groups) {
-    results.push(await generateCoin({ coinId, group, cache }));
-  }
+  const results = await Array.fromAsync(groups, ([coinId, group]) =>
+    generateCoin({ coinId, group, cache }),
+  );
 
   fs.writeFileSync(outPath, JSON.stringify(cache), "utf-8");
   results.push(`-> ${outPath}`);
