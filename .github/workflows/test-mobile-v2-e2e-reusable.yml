@@ -316,15 +316,15 @@ jobs:
             ANDROID_FULL_HASH=$(E2E_ANDROID_ABI=x86_64 node tools/nx/task-hash.mjs live-mobile e2e-v2:build "$ANDROID_CONFIG" | awk -F= '{print $2}')
             IOS_FULL_HASH=$(node tools/nx/task-hash.mjs live-mobile e2e-v2:build "$IOS_CONFIG" | awk -F= '{print $2}')
             {
-              echo "android_app_key=mobile-v2-android-full-${BUILD_VARIANT}-${ANDROID_FULL_HASH}"
-              echo "ios_app_key=mobile-v2-ios-full-${BUILD_VARIANT}-${IOS_FULL_HASH}"
+              echo "android_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-android-full-${BUILD_VARIANT}-${ANDROID_FULL_HASH}"
+              echo "ios_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-ios-full-${BUILD_VARIANT}-${IOS_FULL_HASH}"
             } >> "$GITHUB_OUTPUT"
           else
             {
-              echo "android_app_key=mobile-v2-android-native-${BUILD_VARIANT}-${NATIVE_FP_ANDROID}-${ENV_HASH}"
-              echo "android_js_key=mobile-v2-android-js-${BUILD_VARIANT}-${JS_HASH_ANDROID}"
-              echo "ios_app_key=mobile-v2-ios-native-${BUILD_VARIANT}-${NATIVE_FP_IOS}-${ENV_HASH}"
-              echo "ios_js_key=mobile-v2-ios-js-${BUILD_VARIANT}-${JS_HASH_IOS}"
+              echo "android_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-android-native-${BUILD_VARIANT}-${NATIVE_FP_ANDROID}-${ENV_HASH}"
+              echo "android_js_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-android-js-${BUILD_VARIANT}-${JS_HASH_ANDROID}"
+              echo "ios_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-ios-native-${BUILD_VARIANT}-${NATIVE_FP_IOS}-${ENV_HASH}"
+              echo "ios_js_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-ios-js-${BUILD_VARIANT}-${JS_HASH_IOS}"
             } >> "$GITHUB_OUTPUT"
           fi
 
@@ -414,12 +414,6 @@ jobs:
     runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
     timeout-minutes: 60
     steps:
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
-        with:
-          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID_PROD }}:role/${{ secrets.AWS_CACHE_ROLE_NAME }}
-          aws-region: ${{ secrets.AWS_CACHE_REGION }}
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
@@ -540,6 +534,7 @@ jobs:
           PRODUCTION: ${{ inputs.production_firebase }}
           SEED: ${{ secrets.SEED_QAA_B2C }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
+          REMOTE_SPECULOS: "true"
         run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:android -- --spec $SHARD_TEST_FILES
 
   test-ios:
@@ -556,12 +551,6 @@ jobs:
     runs-on: ["${{ inputs.macos_runner_label || 'general-pool' }}", macOS, ARM64]
     timeout-minutes: 60
     steps:
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
-        with:
-          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID_PROD }}:role/${{ secrets.AWS_CACHE_ROLE_NAME }}
-          aws-region: ${{ secrets.AWS_CACHE_REGION }}
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
@@ -642,4 +631,5 @@ jobs:
           PRODUCTION: ${{ inputs.production_firebase }}
           SEED: ${{ secrets.SEED_QAA_B2C }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
+          REMOTE_SPECULOS: "true"
         run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:ios -- --spec $SHARD_TEST_FILES
