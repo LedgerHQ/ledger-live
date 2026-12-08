@@ -96,6 +96,7 @@ const convertToCoreOperation = (operation: PolkadotOperation): Operation => {
     tx: {
       hash,
       fees: BigInt(fee.toFixed()),
+      feesAsset: { type: "native" },
       ...(signedExtrinsic && senders[0] ? { feesPayer: senders[0] } : {}),
       block: {
         height: blockHeight ?? 0,
