@@ -2,6 +2,14 @@ import { track } from "@shared/analytics";
 
 const EARN = "Earn";
 
+// Only an EVM vault id comes from Ledger's vault allowlist; a Solana `--product` is not checked.
+export function allowlistedVaultId(result: {
+  family: string;
+  product?: string;
+}): string | undefined {
+  return result.family === "evm" ? result.product : undefined;
+}
+
 export function trackEarnYieldsRequested(p: { network: string }): void {
   track("earnyields_requested", {
     page: EARN,
@@ -35,7 +43,6 @@ export function trackEarnPositionsReturned(p: { network: string; positionsCount:
 export function trackEarnDepositStarted(p: {
   family: string;
   network: string;
-  product: string;
   amount: string;
   dryRun: boolean;
 }): void {
@@ -43,7 +50,6 @@ export function trackEarnDepositStarted(p: {
     page: EARN,
     family: p.family,
     network: p.network,
-    product: p.product,
     amount: p.amount,
     dryRun: p.dryRun,
   });
@@ -52,6 +58,7 @@ export function trackEarnDepositStarted(p: {
 export function trackEarnDepositCompleted(p: {
   family: string;
   network: string;
+  product?: string;
   amount: string;
   status: string;
   transactionsCount: number;
@@ -60,6 +67,7 @@ export function trackEarnDepositCompleted(p: {
     page: EARN,
     family: p.family,
     network: p.network,
+    product: p.product,
     amount: p.amount,
     status: p.status,
     transactionsCount: p.transactionsCount,
@@ -85,7 +93,6 @@ export function trackEarnDepositFailed(p: { errorCode: string; errorMessage: str
 export function trackEarnWithdrawStarted(p: {
   family: string;
   network: string;
-  product?: string;
   // A Solana stake account is a user-specific base58 public key tied to the wallet. wallet-cli
   // deliberately anonymizes analytics (fixed user id, `ip: 0.0.0.0`) and never lets raw addresses
   // leave the machine, so we only track *whether* a stake account was targeted, not its value.
@@ -98,7 +105,6 @@ export function trackEarnWithdrawStarted(p: {
     page: EARN,
     family: p.family,
     network: p.network,
-    product: p.product,
     hasStakeAccount: p.hasStakeAccount,
     amount: p.amount,
     finalize: p.finalize,
@@ -109,6 +115,7 @@ export function trackEarnWithdrawStarted(p: {
 export function trackEarnWithdrawCompleted(p: {
   family: string;
   network: string;
+  product?: string;
   status: string;
   transactionsCount: number;
 }): void {
@@ -116,6 +123,7 @@ export function trackEarnWithdrawCompleted(p: {
     page: EARN,
     family: p.family,
     network: p.network,
+    product: p.product,
     status: p.status,
     transactionsCount: p.transactionsCount,
   });

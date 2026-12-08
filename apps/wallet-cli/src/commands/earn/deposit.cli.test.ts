@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "bun:test";
+import { describe, it, expect, beforeAll, afterAll, afterEach, spyOn } from "bun:test";
+import * as analytics from "@shared/analytics";
 import { MockServer } from "../../testing/mock-server";
 import type { Route } from "../../testing/mock-server";
 import { runCli } from "../../testing/cli-runner";
@@ -254,5 +255,71 @@ describe("earn deposit: dispatch + guard errors", () => {
     });
 
     expect(exitCode).toBe(1);
+  });
+});
+
+describe("earn deposit analytics", () => {
+  const server = new MockServer(DEPOSIT_ROUTES);
+  const trackCalls: { event: string; properties?: unknown }[] = [];
+  let trackSpy: ReturnType<typeof spyOn> | undefined;
+  let cleanup: (() => void) | undefined;
+  beforeAll(() => {
+    server.start();
+    trackSpy = spyOn(analytics, "track").mockImplementation((event, properties) => {
+      trackCalls.push({ event, properties });
+      return Promise.resolve();
+    });
+  });
+  afterAll(() => {
+    trackSpy?.mockRestore();
+    server.stop();
+  });
+  afterEach(() => {
+    trackCalls.length = 0;
+    cleanup?.();
+    cleanup = undefined;
+  });
+
+  function depositDryRun(product: string, env: Record<string, string>) {
+    return runCli(
+      [
+        "earn",
+        "deposit",
+        "--account",
+        "ethereum-1",
+        "--product",
+        product,
+        "--amount",
+        "100 USDC",
+        "--dry-run",
+        "--output",
+        "json",
+      ],
+      { WALLET_CLI_MOCK_PORT: String(server.port), ...DMK_ENV, ...env },
+    );
+  }
+
+  it("keeps a wallet address passed as --product out of every event when the vault check rejects it", async () => {
+    const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
+    cleanup = fixture.cleanup;
+
+    const { exitCode } = await depositDryRun(MOCK_ETH_ADDRESS, fixture.env);
+
+    expect(exitCode).not.toBe(0);
+    expect(trackCalls.map(call => call.event)).toContain("earndeposit_started");
+    expect(JSON.stringify(trackCalls).toLowerCase()).not.toContain(MOCK_ETH_ADDRESS.toLowerCase());
+  });
+
+  it("sends the allowlisted vault id only once the deposit goes through", async () => {
+    const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
+    cleanup = fixture.cleanup;
+
+    const { exitCode, stderr } = await depositDryRun(VAULT.id, fixture.env);
+
+    expect(exitCode, `stderr: ${stderr}`).toBe(0);
+    const started = trackCalls.find(call => call.event === "earndeposit_started");
+    const completed = trackCalls.find(call => call.event === "earndeposit_completed");
+    expect(started?.properties).not.toHaveProperty("product");
+    expect(completed?.properties).toMatchObject({ product: VAULT.id });
   });
 });
