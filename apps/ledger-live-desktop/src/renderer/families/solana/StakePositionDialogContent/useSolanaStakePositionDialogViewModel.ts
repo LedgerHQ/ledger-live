@@ -168,7 +168,9 @@ function contentOf(step: StakePositionStep, inputs: ContentInputs): DialogConten
       return positionContentOf(inputs);
     case "confirm": {
       const details = positionContentOf(inputs);
-      if (details.view !== "details" || !position) return details;
+      // While the backend is awaited for a transaction that may have landed, the details keep the
+      // exit disabled: a retry must not reach another signature around that gate.
+      if (details.view !== "details" || !position || details.data.isPolling) return details;
       return {
         view: "transaction",
         exit: {

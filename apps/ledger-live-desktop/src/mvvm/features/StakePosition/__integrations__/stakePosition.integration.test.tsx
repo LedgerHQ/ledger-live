@@ -18,6 +18,7 @@ import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import {
   BridgeSyncContext,
   BridgeSyncStateContext,
+  getSyncSkipUnderPriority,
 } from "@ledgerhq/live-common/bridge/react/index";
 import type { BridgeSyncState, SyncState } from "@ledgerhq/live-common/bridge/react/types";
 import type { SolanaAccount, Transaction } from "@ledgerhq/live-common/families/solana/types";
@@ -1371,6 +1372,14 @@ describe("Stake position dialog", () => {
     it("should sync the account, but not read the backend again, when a signed transaction fails to broadcast", async () => {
       jest.spyOn(logger, "critical").mockImplementation(() => undefined);
       mockBroadcast.mockRejectedValueOnce(new Error("The network refused the transaction"));
+      // The broadcast screen is still mounted when the sync is asked: the scheduler drops it
+      // when it is under the priority that screen asks to skip.
+      const asked: { priority: number; floor: number }[] = [];
+      sync.mockImplementation((action: { type: string; priority: number }) => {
+        if (action.type === "SYNC_ONE_ACCOUNT") {
+          asked.push({ priority: action.priority, floor: getSyncSkipUnderPriority() });
+        }
+      });
       const refused = setup();
 
       void refused.open();
@@ -1382,10 +1391,13 @@ describe("Stake position dialog", () => {
       expect(sync).toHaveBeenCalledWith({
         type: "SYNC_ONE_ACCOUNT",
         accountId: refused.account.id,
-        priority: 10,
+        priority: 100,
         reason: "stake-position-exit-failed",
       });
       expect(stakesRequests).toHaveLength(readsBeforeSigning);
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.every(({ priority, floor }) => priority >= floor)).toBe(true);
+      sync.mockReset();
     });
 
     it("should hold another exit until the sync that follows a failed broadcast is over", async () => {
@@ -1423,6 +1435,24 @@ describe("Stake position dialog", () => {
       await screen.findByTestId("stake-position-failure");
 
       await waitFor(() => expect(freshStakesRequests().length).toBeGreaterThan(0));
+    });
+
+    it("should keep the exit disabled on retry while the backend is awaited for a confirmation that timed out", async () => {
+      jest.spyOn(logger, "critical").mockImplementation(() => undefined);
+      mockBroadcast.mockRejectedValueOnce(
+        Object.assign(new Error("Confirmation timeout"), { name: "SolanaTxConfirmationTimeout" }),
+      );
+      const { open, user } = setup();
+
+      void open();
+      await findDetails();
+      await signOnDevice(user);
+      const failure = await screen.findByTestId("stake-position-failure");
+      await user.click(within(failure).getByRole("button", { name: "Try again" }));
+
+      const details = await findDetails();
+      expect(within(details).getByRole("button", { name: "Deactivate" })).toBeDisabled();
+      expect(screen.queryByRole("dialog", { name: "Deactivate your SOL" })).not.toBeInTheDocument();
     });
 
     describe("when the wallet locks while the signed transaction is broadcast", () => {

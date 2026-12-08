@@ -75,6 +75,9 @@ function buildExitTransaction(
   return bridge.updateTransaction(bridge.createTransaction(account), exit);
 }
 
+/** The signing and broadcast screens skip the syncs under this priority: the reconciliation uses it. */
+const SYNC_SKIP_PRIORITY = 100;
+
 const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
 /** The network may have taken the transaction, whose confirmation just did not come in time. */
@@ -174,11 +177,12 @@ export function ExitTransactionStep({
         const failure = toError(error);
         // A rejected broadcast can still have landed. The account is synced, and the dialog waits
         // for it before it prepares another exit; a timeout is awaited on the backend as well, as
-        // a transaction the position may still show.
+        // a transaction the position may still show. The broadcast screen is still mounted and
+        // skips the syncs under its own priority: this one must pass it.
         sync({
           type: "SYNC_ONE_ACCOUNT",
           accountId,
-          priority: 10,
+          priority: SYNC_SKIP_PRIORITY,
           reason: "stake-position-exit-failed",
         });
         if (isConfirmationTimeout(failure)) markTransacted({ ownerAddress, positionId, action });
@@ -203,7 +207,7 @@ export function ExitTransactionStep({
   if (stage === "broadcasting") {
     return (
       <DialogBody>
-        <SyncSkipUnderPriority priority={100} />
+        <SyncSkipUnderPriority priority={SYNC_SKIP_PRIORITY} />
         <StakePositionProcessing action={action} testID="stake-position-broadcasting" />
       </DialogBody>
     );
@@ -227,7 +231,7 @@ export function ExitTransactionStep({
       />
       {isSigning && transaction ? (
         <>
-          <SyncSkipUnderPriority priority={100} />
+          <SyncSkipUnderPriority priority={SYNC_SKIP_PRIORITY} />
           <StakePositionSignature
             account={account}
             transaction={transaction}
