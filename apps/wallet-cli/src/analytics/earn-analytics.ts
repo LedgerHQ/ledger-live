@@ -2,10 +2,10 @@ import { track } from "@shared/analytics";
 
 const EARN = "Earn";
 
-// Tickers stop at 12 characters, so no address fits any of these.
-const NUMBER_THEN_TICKER = /^\d+(?:\.\d+)?\s*[A-Za-z][\w.-]{0,11}$/;
-const TICKER_THEN_NUMBER = /^[A-Za-z][\w.-]{0,11}\s+\d+(?:\.\d+)?$/;
-const BARE_NUMBER = /^\d+(?:\.\d+)?$/;
+// No address contains whitespace or fits a 20-digit number or a 12-character ticker.
+const NUMBER_THEN_TICKER = /^\d{1,20}(?:\.\d{1,18})?\s+[A-Za-z][\w.-]{0,11}$/;
+const TICKER_THEN_NUMBER = /^[A-Za-z][\w.-]{0,11}\s+\d{1,20}(?:\.\d{1,18})?$/;
+const BARE_NUMBER = /^\d{1,20}(?:\.\d{1,18})?$/;
 const EXPONENT_NUMBER = /^[+-]?\d+(?:\.\d+)?[eE][+-]?\d+$/;
 
 function trackableAmount(amount: string | undefined): string | undefined {
