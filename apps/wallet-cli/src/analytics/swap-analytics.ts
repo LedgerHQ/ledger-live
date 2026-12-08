@@ -56,8 +56,8 @@ export function trackSwapSimulated(p: {
 
 export function trackSwapFailed(p: {
   flowId: string;
-  fromCurrency: string;
-  toCurrency: string;
+  fromCurrency?: string;
+  toCurrency?: string;
   errorCode: string;
 }): void {
   track("swap_failed", {
