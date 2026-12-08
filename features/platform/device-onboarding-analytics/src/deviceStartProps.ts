@@ -23,20 +23,35 @@ export type FirmwareOffer = Readonly<{
 /** The firmware the device runs and the one it is offered. A value that is not known is left out. */
 export function firmwareOfferProps(offer: FirmwareOffer): DeviceStartProps {
   return onlyKnown({
-    onboardingDeviceVersion: offer.currentVersion,
+    deviceVersion: offer.currentVersion,
     available_firmware_version: offer.availableVersion,
     mcu_update_required: yesNoOrNull(offer.mcuUpdateRequired),
   });
 }
 
+type DmkModelId = `${DeviceOnboardingContext["deviceModelId"]}`;
+
+/** The app-wide `modelId` uses the Ledger Wallet model names, not the DMK ones. */
+const walletModelIds: Record<DmkModelId, string> = {
+  nanoS: "nanoS",
+  nanoSP: "nanoSP",
+  nanoX: "nanoX",
+  stax: "stax",
+  flex: "europa",
+  apexp: "apex",
+};
+
 export function contextFirmwareOfferProps(context: DeviceOnboardingContext): DeviceStartProps {
   const firmware = context.firmware;
   const offered = firmware?.kind === "offered" ? firmware.update : null;
-  return firmwareOfferProps({
-    currentVersion: context.firmwareVersion,
-    availableVersion: offered?.finalFirmware.version ?? null,
-    mcuUpdateRequired: offered?.mcuUpdateRequired,
-  });
+  return {
+    ...onlyKnown({ modelId: walletModelIds[context.deviceModelId] }),
+    ...firmwareOfferProps({
+      currentVersion: context.firmwareVersion,
+      availableVersion: offered?.finalFirmware.version ?? null,
+      mcuUpdateRequired: offered?.mcuUpdateRequired,
+    }),
+  };
 }
 
 /** What the machine knows of the device when the onboarding starts. A value it does not know yet is left out. */

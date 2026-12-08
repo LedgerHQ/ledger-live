@@ -72,7 +72,7 @@ describe("toSeededResult", () => {
     expect(toSeededResult(context({}), false)).toEqual({
       deviceType: "stax",
       ledgerSyncEligible: true,
-      device: { onboarded_on_entry: "yes" },
+      device: { modelId: "stax", onboarded_on_entry: "yes" },
       firmwareUpdateAvailability: "unknown",
       firmwareUpdateStarted: false,
       firmwareUpdateDone: false,
@@ -126,14 +126,14 @@ describe("events", () => {
     trackSeededStarted({
       deviceType: DeviceModelId.STAX,
       ledgerSyncEligible: true,
-      device: { onboardingDeviceVersion: "1.4.0", is_onboarded: "yes" },
+      device: { deviceVersion: "1.4.0", is_onboarded: "yes" },
     });
 
     expect(track).toHaveBeenCalledWith("onboarding_started", {
       source: "Pairing",
       ...shared,
       ledger_sync_eligibility: "yes",
-      onboardingDeviceVersion: "1.4.0",
+      deviceVersion: "1.4.0",
       is_onboarded: "yes",
     });
   });
@@ -154,7 +154,7 @@ describe("events", () => {
 
   it("should read the device properties from the machine context", () => {
     expect(toSeededResult(context({ firmwareVersion: "1.4.0" }), false)).toMatchObject({
-      device: { onboardingDeviceVersion: "1.4.0", onboarded_on_entry: "yes" },
+      device: { deviceVersion: "1.4.0", onboarded_on_entry: "yes" },
     });
   });
 
