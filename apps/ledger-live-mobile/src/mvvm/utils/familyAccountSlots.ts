@@ -24,7 +24,7 @@ export type WithoutReplacedOperations = <
     hash: string;
     date: string | number | Date;
     blockHeight?: number | null | undefined;
-    extra?: { inputs?: string[] | undefined } | undefined;
+    extra?: unknown;
   },
 >(
   operations: T[],

@@ -876,7 +876,7 @@ describe("account private info", () => {
               ...makeAccount("acc-1"),
               operations: [confirmedShieldingSend, publicSend],
               pendingOperations: [],
-            } as AccountRaw,
+            } as unknown as AccountRaw,
             version: 1,
           },
         ],
