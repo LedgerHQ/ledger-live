@@ -10,7 +10,7 @@ import type {
   RegisterExternalAddressJobState,
 } from "@features/platform-contacts/device/intents";
 import { registerExternalAddressIntentLWMDefinition } from "LLM/features/Contacts/deviceIntents/registerExternalAddressIntent/intentLWMDefinition";
-import { Text, Flex, Button } from "@ledgerhq/native-ui";
+import { Box, Text, Button } from "@ledgerhq/lumen-ui-rnative";
 import { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
 
 const DEFAULT_CONNECTION_PARAMS: DeviceConnectionParams = {
@@ -88,35 +88,50 @@ export default function DebugDeviceIntentExecutorContactsValidation() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Flex p={3} backgroundColor="primary.c10" borderRadius={8} mb={4}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{
+          padding: "s12",
+          backgroundColor: "activeSubtle",
+          borderRadius: "md",
+          marginBottom: "s16",
+        }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Contacts DIE Validation
         </Text>
-        <Text variant="small" color="neutral.c70">
+        <Text typography="body3" lx={{ color: "muted" }}>
           Runs the Contacts register-external-address intent with deterministic development input.
         </Text>
-      </Flex>
+      </Box>
 
-      <Flex p={3} backgroundColor="neutral.c20" borderRadius={8} mb={4}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{ padding: "s12", backgroundColor: "surface", borderRadius: "md", marginBottom: "s16" }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Intent state
         </Text>
         <StateRow label="Executor" value={executorState?.type ?? "-"} />
         <StateRow label="Job state" value={latestJobState ? JSON.stringify(latestJobState) : "-"} />
         <StateRow label="Job completed" value={jobCompleted ? "YES" : "no"} />
         <StateRow label="Job error" value={formatError(jobError)} />
-      </Flex>
+      </Box>
 
-      <Flex p={3} backgroundColor="neutral.c20" borderRadius={8} mb={4}>
-        <Text variant="subtitle" mb={2}>
+      <Box
+        lx={{ padding: "s12", backgroundColor: "surface", borderRadius: "md", marginBottom: "s16" }}
+      >
+        <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
           Intent input
         </Text>
-        <Text variant="small" fontFamily="monospace" color="neutral.c70">
+        <Text typography="body3" style={{ fontFamily: "monospace" }} lx={{ color: "muted" }}>
           {JSON.stringify(CONTACTS_VALIDATION_INPUT, null, 2)}
         </Text>
-      </Flex>
+      </Box>
 
-      <Button type={enabled ? "error" : "main"} mb={4} onPress={enabled ? stop : start}>
+      <Button
+        appearance={enabled ? "red" : "base"}
+        onPress={enabled ? stop : start}
+        lx={{ marginBottom: "s16" }}
+      >
         {enabled ? "Stop Contacts validation" : "Start Contacts validation"}
       </Button>
 
@@ -127,14 +142,18 @@ export default function DebugDeviceIntentExecutorContactsValidation() {
 
 function StateRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
-    <Flex flexDirection="row" justifyContent="space-between" mb={1}>
-      <Text variant="small" color="neutral.c70">
+    <Box lx={{ flexDirection: "row", justifyContent: "space-between", marginBottom: "s4" }}>
+      <Text typography="body3" lx={{ color: "muted" }}>
         {label}
       </Text>
-      <Text variant="small" fontWeight="semiBold" flexShrink={1} textAlign="right">
+      <Text
+        typography="body3"
+        style={{ fontWeight: "600", textAlign: "right" }}
+        lx={{ color: "base", flexShrink: 1 }}
+      >
         {value}
       </Text>
-    </Flex>
+    </Box>
   );
 }
 

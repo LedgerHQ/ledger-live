@@ -5,8 +5,14 @@ import {
   type DeviceConnectionParams,
   type ExecutorState,
 } from "@features/platform-device-intent";
-import { Text, Flex, Button, SelectableList } from "@ledgerhq/native-ui";
-import { BottomSheetHeader, BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
+import {
+  BottomSheetHeader,
+  BottomSheetScrollView,
+  Box,
+  Button,
+  Pressable,
+  Text,
+} from "@ledgerhq/lumen-ui-rnative";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
 import { initializationEchoIntentLWMDefinition } from "./intents/initializationEchoIntent/intentLWMDefinition";
@@ -101,77 +107,104 @@ export default function DebugDeviceIntentExecutorInitialization() {
   return (
     <>
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        <Flex p={3} backgroundColor="primary.c10" borderRadius={8} mb={4}>
-          <Text variant="subtitle" mb={2}>
+        <Box
+          lx={{
+            padding: "s12",
+            backgroundColor: "activeSubtle",
+            borderRadius: "md",
+            marginBottom: "s16",
+          }}
+        >
+          <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
             DIE Initialization Playground
           </Text>
-          <Text variant="small" color="neutral.c70" mb={2}>
+          <Text typography="body3" lx={{ color: "muted", marginBottom: "s8" }}>
             This playground runs the real Device Intent Executor initializer (connect → open app →
             optional derivation → optional deprecation checks), and then runs a single
             &quot;echo&quot; intent that simply prints the device context the job received once
             initialization succeeded.
           </Text>
-          <Text variant="small" color="neutral.c70">
-            Each scenario defines two things: an <Text fontWeight="semiBold">input</Text> (which app
-            to open, derivation path, deprecation flow, expected account…) and optionally an{" "}
-            <Text fontWeight="semiBold">injected initializer configuration</Text> (e.g. a forced
-            minimum app version, or a custom device deprecation config) used to exercise edge cases
-            without touching the real backend.
+          <Text typography="body3" lx={{ color: "muted" }}>
+            Each scenario defines two things: an <Text style={{ fontWeight: "600" }}>input</Text>{" "}
+            (which app to open, derivation path, deprecation flow, expected account…) and optionally
+            an <Text style={{ fontWeight: "600" }}>injected initializer configuration</Text> (e.g. a
+            forced minimum app version, or a custom device deprecation config) used to exercise edge
+            cases without touching the real backend.
           </Text>
-        </Flex>
+        </Box>
 
-        <Flex p={3} backgroundColor="neutral.c20" borderRadius={8} mb={4}>
-          <Flex
-            flexDirection="row"
-            justifyContent="space-between"
-            alignItems="center"
-            mb={2}
-            columnGap={3}
+        <Box
+          lx={{
+            padding: "s12",
+            backgroundColor: "surface",
+            borderRadius: "md",
+            marginBottom: "s16",
+          }}
+        >
+          <Box
+            lx={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: "s8",
+              gap: "s0",
+            }}
           >
-            <Text variant="subtitle" flexShrink={1}>
+            <Text typography="body1" lx={{ color: "base", flexShrink: 1 }}>
               Selected Scenario
             </Text>
-            <Button type="shade" size="small" onPress={openPicker} disabled={enabled}>
+            <Button appearance="gray" size="sm" onPress={openPicker} disabled={enabled}>
               Change
             </Button>
-          </Flex>
-          <Text variant="body" mb={1}>
+          </Box>
+          <Text typography="body2" lx={{ color: "base", marginBottom: "s4" }}>
             {selectedScenario.title}
           </Text>
-          <Text variant="small" color="neutral.c70" mb={2}>
+          <Text typography="body3" lx={{ color: "muted", marginBottom: "s8" }}>
             {selectedScenario.description}
           </Text>
           <SummaryBox label="Input" value={selectedScenario.inputSummary} />
           <SummaryBox
             label="Initializer config"
             value={selectedScenario.initializerConfigSummary}
-            mt={2}
+            spaced
           />
-          <Flex mt={3}>
+          <Box lx={{ marginTop: "s12" }}>
             <StateRow label="Executor" value={executorState?.type ?? "-"} />
             <StateRow label="Job completed" value={jobCompleted ? "YES" : "no"} />
             <StateRow label="Job error" value={formatError(jobError)} />
-          </Flex>
-          <Text variant="small" color="neutral.c70" mt={3} mb={1}>
+          </Box>
+          <Text typography="body3" lx={{ color: "muted", marginTop: "s12", marginBottom: "s4" }}>
             Raw initialization input
           </Text>
-          <Text variant="small" fontFamily="monospace" color="neutral.c70">
+          <Text typography="body3" style={{ fontFamily: "monospace" }} lx={{ color: "muted" }}>
             {JSON.stringify(selectedScenario.input, null, 2)}
           </Text>
-        </Flex>
+        </Box>
 
         {latestJobState ? (
-          <Flex p={3} backgroundColor="neutral.c20" borderRadius={8} mb={4}>
-            <Text variant="subtitle" mb={2}>
+          <Box
+            lx={{
+              padding: "s12",
+              backgroundColor: "surface",
+              borderRadius: "md",
+              marginBottom: "s16",
+            }}
+          >
+            <Text typography="body1" lx={{ color: "base", marginBottom: "s8" }}>
               Latest Echo Job State
             </Text>
-            <Text variant="small" fontFamily="monospace" color="neutral.c70">
+            <Text typography="body3" style={{ fontFamily: "monospace" }} lx={{ color: "muted" }}>
               {JSON.stringify(latestJobState, null, 2)}
             </Text>
-          </Flex>
+          </Box>
         ) : null}
 
-        <Button type={enabled ? "error" : "main"} mb={4} onPress={enabled ? stop : start}>
+        <Button
+          appearance={enabled ? "red" : "base"}
+          onPress={enabled ? stop : start}
+          lx={{ marginBottom: "s16" }}
+        >
           {enabled ? "Stop Initialization" : "Start Initialization"}
         </Button>
 
@@ -186,26 +219,41 @@ export default function DebugDeviceIntentExecutorInitialization() {
       >
         <BottomSheetHeader title="Choose a scenario" spacing density="expanded" />
         <BottomSheetScrollView contentContainerStyle={styles.pickerContent}>
-          <SelectableList currentValue={selectedScenario.id} onChange={selectScenario}>
+          <>
             {INITIALIZATION_SCENARIOS.map(scenario => (
-              <SelectableList.Element key={scenario.id} value={scenario.id} disabled={enabled}>
-                <Flex flex={1}>
-                  <Text variant="body" fontWeight="semiBold" mb={1}>
+              <Pressable
+                key={scenario.id}
+                onPress={() => selectScenario(scenario.id)}
+                disabled={enabled}
+                accessibilityState={{ selected: scenario.id === selectedScenario.id }}
+                lx={{
+                  padding: "s12",
+                  marginBottom: "s8",
+                  borderRadius: "md",
+                  backgroundColor: scenario.id === selectedScenario.id ? "activeSubtle" : "surface",
+                }}
+              >
+                <Box lx={{ flex: 1 }}>
+                  <Text
+                    typography="body2"
+                    style={{ fontWeight: "600" }}
+                    lx={{ color: "base", marginBottom: "s4" }}
+                  >
                     {scenario.title}
                   </Text>
-                  <Text variant="small" color="neutral.c70" mb={2}>
+                  <Text typography="body3" lx={{ color: "muted", marginBottom: "s8" }}>
                     {scenario.description}
                   </Text>
                   <SummaryBox label="Input" value={scenario.inputSummary} />
                   <SummaryBox
                     label="Initializer config"
                     value={scenario.initializerConfigSummary}
-                    mt={2}
+                    spaced
                   />
-                </Flex>
-              </SelectableList.Element>
+                </Box>
+              </Pressable>
             ))}
-          </SelectableList>
+          </>
         </BottomSheetScrollView>
       </QueuedBottomSheet>
     </>
@@ -214,27 +262,46 @@ export default function DebugDeviceIntentExecutorInitialization() {
 
 function StateRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
-    <Flex flexDirection="row" justifyContent="space-between" mb={1}>
-      <Text variant="small" color="neutral.c70">
+    <Box lx={{ flexDirection: "row", justifyContent: "space-between", marginBottom: "s4" }}>
+      <Text typography="body3" lx={{ color: "muted" }}>
         {label}
       </Text>
-      <Text variant="small" fontWeight="semiBold" flexShrink={1} textAlign="right">
+      <Text
+        typography="body3"
+        style={{ fontWeight: "600", textAlign: "right" }}
+        lx={{ color: "base", flexShrink: 1 }}
+      >
         {value}
       </Text>
-    </Flex>
+    </Box>
   );
 }
 
-function SummaryBox({ label, value, mt }: Readonly<{ label: string; value: string; mt?: number }>) {
+function SummaryBox({
+  label,
+  value,
+  spaced,
+}: Readonly<{ label: string; value: string; spaced?: boolean }>) {
   return (
-    <Flex p={2} backgroundColor="neutral.c30" borderRadius={4} mt={mt}>
-      <Text variant="tiny" color="neutral.c80" mb={1} fontWeight="semiBold">
+    <Box
+      lx={{
+        padding: "s8",
+        backgroundColor: "muted",
+        borderRadius: "sm",
+        marginTop: spaced ? "s8" : "s0",
+      }}
+    >
+      <Text
+        typography="body4"
+        style={{ fontWeight: "600" }}
+        lx={{ color: "muted", marginBottom: "s4" }}
+      >
         {label}
       </Text>
-      <Text variant="small" color="neutral.c100">
+      <Text typography="body3" lx={{ color: "base" }}>
         {value}
       </Text>
-    </Flex>
+    </Box>
   );
 }
 

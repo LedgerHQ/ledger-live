@@ -1,7 +1,6 @@
 import React from "react";
-import { BottomSheetHeader } from "@ledgerhq/lumen-ui-rnative";
+import { BottomSheetHeader, Box, Text } from "@ledgerhq/lumen-ui-rnative";
 import { OverrideDeviceIntentExecutorHeader } from "@ledgerhq/live-dmk-shared/react";
-import { Text, Flex } from "@ledgerhq/native-ui";
 import type {
   GetEthAddressDMKSignerDemoIntentExtraProps,
   GetEthAddressDMKSignerDemoIntentJobState,
@@ -19,37 +18,42 @@ export function GetEthAddressDMKSignerDemoIntentComponentLWM({
       <OverrideDeviceIntentExecutorHeader>
         <BottomSheetHeader title="DMK signer address intent" density="compact" />
       </OverrideDeviceIntentExecutorHeader>
-      <Flex p={4}>
+      <Box lx={{ padding: "s16" }}>
         {jobState?.type === "deriving" ? (
           <>
-            <Text variant="h5" mb={4}>
+            <Text typography="heading4" lx={{ color: "base", marginBottom: "s16" }}>
               Deriving ETH address (DMK Signer)…
             </Text>
-            <Text variant="small" color="neutral.c70" mb={2}>
+            <Text typography="body3" lx={{ color: "muted", marginBottom: "s8" }}>
               Status: {jobState.daStatus}
             </Text>
             {jobState.userInteraction && (
-              <Text variant="small" color="neutral.c70" mb={1}>
+              <Text typography="body3" lx={{ color: "muted", marginBottom: "s4" }}>
                 User interaction: {jobState.userInteraction}
               </Text>
             )}
           </>
         ) : jobState?.type === "derived" ? (
           <>
-            <Text variant="body" color="success.c60" mb={2}>
+            <Text typography="body2" lx={{ color: "success", marginBottom: "s8" }}>
               ETH address derived (DMK Signer)
             </Text>
-            <Text variant="small" fontFamily="monospace" color="neutral.c70" numberOfLines={2}>
+            <Text
+              typography="body3"
+              numberOfLines={2}
+              style={{ fontFamily: "monospace" }}
+              lx={{ color: "muted" }}
+            >
               {jobState.address}
             </Text>
           </>
         ) : jobState?.type === "failed" ? (
-          <Text variant="body" color="error.c60">
+          <Text typography="body2" lx={{ color: "error" }}>
             Failed (DMK Signer):{" "}
             {jobState.error instanceof Error ? jobState.error.message : String(jobState.error)}
           </Text>
         ) : null}
-      </Flex>
+      </Box>
     </>
   );
 }

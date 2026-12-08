@@ -99,7 +99,7 @@ describe("DeviceSimulationDevToolContent", () => {
     });
 
     const switches = screen.getAllByRole("switch");
-    fireEvent(switches[0], "valueChange", true);
+    fireEvent.press(switches[0]);
 
     expect(store.getState().settings.knownDeviceModelIds.nanoS).toBe(true);
     expect(screen.getByTestId("device-simulation-current-history")).toHaveTextContent(
@@ -123,7 +123,7 @@ describe("DeviceSimulationDevToolContent", () => {
     );
 
     const switches = screen.getAllByRole("switch");
-    fireEvent(switches[0], "valueChange", false);
+    fireEvent.press(switches[0]);
 
     expect(store.getState().settings.knownDeviceModelIds.nanoS).toBe(false);
     expect(store.getState().settings.knownDeviceModelIds.nanoX).toBe(true);

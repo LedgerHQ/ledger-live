@@ -1,7 +1,6 @@
 import React from "react";
-import { BottomSheetHeader } from "@ledgerhq/lumen-ui-rnative";
+import { BottomSheetHeader, Box, Text } from "@ledgerhq/lumen-ui-rnative";
 import { OverrideDeviceIntentExecutorHeader } from "@ledgerhq/live-dmk-shared/react";
-import { Text, Flex } from "@ledgerhq/native-ui";
 import type {
   GetAddressLegacyWithDeviceDemoIntentExtraProps,
   GetAddressLegacyWithDeviceDemoIntentJobState,
@@ -19,27 +18,36 @@ export function GetAddressLegacyWithDeviceDemoIntentComponentLWM({
       <OverrideDeviceIntentExecutorHeader>
         <BottomSheetHeader title="Legacy address intent" density="compact" />
       </OverrideDeviceIntentExecutorHeader>
-      <Flex p={4}>
+      <Box lx={{ padding: "s16" }}>
         {jobState?.type === "gotTransport" ? (
-          <Text variant="h5">Got transport (legacy withDevice)</Text>
+          <Text typography="heading4" lx={{ color: "base" }}>
+            Got transport (legacy withDevice)
+          </Text>
         ) : jobState?.type === "deriving" ? (
-          <Text variant="h5">Deriving address (legacy withDevice)…</Text>
+          <Text typography="heading4" lx={{ color: "base" }}>
+            Deriving address (legacy withDevice)…
+          </Text>
         ) : jobState?.type === "completed" ? (
           <>
-            <Text variant="body" color="success.c60" mb={2}>
+            <Text typography="body2" lx={{ color: "success", marginBottom: "s8" }}>
               Address derived (legacy withDevice)
             </Text>
-            <Text variant="small" fontFamily="monospace" color="neutral.c70" numberOfLines={2}>
+            <Text
+              typography="body3"
+              numberOfLines={2}
+              style={{ fontFamily: "monospace" }}
+              lx={{ color: "muted" }}
+            >
               {jobState.address}
             </Text>
           </>
         ) : jobState?.type === "failed" ? (
-          <Text variant="body" color="error.c60">
+          <Text typography="body2" lx={{ color: "error" }}>
             Failed (legacy withDevice):{" "}
             {jobState.error instanceof Error ? jobState.error.message : String(jobState.error)}
           </Text>
         ) : null}
-      </Flex>
+      </Box>
     </>
   );
 }

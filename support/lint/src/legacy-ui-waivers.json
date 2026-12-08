@@ -1554,7 +1554,6 @@
     "apps/ledger-live-mobile/src/mvvm/components/ProviderInterstitial/index.tsx",
     "apps/ledger-live-mobile/src/mvvm/components/QueuedDrawer/DebugAppLevelDrawer.tsx",
     "apps/ledger-live-mobile/src/mvvm/components/QueuedDrawer/Header.tsx",
-    "apps/ledger-live-mobile/src/mvvm/components/QueuedDrawer/TestScreens.tsx",
     "apps/ledger-live-mobile/src/mvvm/components/QueuedDrawer/index.tsx",
     "apps/ledger-live-mobile/src/mvvm/components/ShareButton/index.tsx",
     "apps/ledger-live-mobile/src/mvvm/components/Slides/ProgressIndicator.tsx",
