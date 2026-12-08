@@ -92,4 +92,28 @@ describe("createMessageSignHandler", () => {
     await expect(handler(baseParams)).rejects.toBeInstanceOf(UserRefusedOnDevice);
     expect(deps.tracking.signMessageFail).toHaveBeenCalledTimes(1);
   });
+
+  it("forwards options.path to signMessageLogic", async () => {
+    const uiMessageSign = jest.fn().mockImplementation(({ onSuccess }) => {
+      onSuccess("0xdeadbeef");
+    });
+    const deps = makeHandlerDeps({ uiMessageSign });
+    mockedSignMessageLogic.mockImplementation((_ctx, _accountId, _message, uiNavigation) =>
+      uiNavigation(account, anyMessage),
+    );
+
+    const handler = createMessageSignHandler(getDepsFrom(deps));
+    await handler({
+      ...baseParams,
+      options: { path: "m/84'/0'/0'/0/5" },
+    });
+
+    expect(mockedSignMessageLogic).toHaveBeenCalledWith(
+      expect.anything(),
+      baseParams.accountId,
+      baseParams.message.toString("hex"),
+      expect.any(Function),
+      "m/84'/0'/0'/0/5",
+    );
+  });
 });

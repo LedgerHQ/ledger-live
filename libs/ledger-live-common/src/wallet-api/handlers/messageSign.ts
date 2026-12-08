@@ -43,6 +43,7 @@ export function createMessageSignHandler(
               : Buffer.from(signature),
           cancelError: () => new UserRefusedOnDevice(),
         }),
+      options?.path,
     );
   };
 }
