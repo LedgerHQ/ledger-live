@@ -26,8 +26,8 @@ export function ConnectNewDeviceToolView({
       <section className="flex w-full items-center justify-between gap-16 rounded-lg bg-surface p-16">
         <span className="body-1-semi-bold text-base">Mock server (reloads the app)</span>
         <Switch
-          checked={isMockServerEnabled}
-          onCheckedChange={setMockServerEnabled}
+          selected={isMockServerEnabled}
+          onChange={setMockServerEnabled}
           data-testid="connect-new-device-tool-mock-server"
         />
       </section>
