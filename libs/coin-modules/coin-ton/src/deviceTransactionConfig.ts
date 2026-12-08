@@ -5,81 +5,85 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { CommonDeviceTransactionField as DeviceTransactionField } from "@ledgerhq/ledger-wallet-framework/transaction/common";
 import type { Account, AccountLike } from "@ledgerhq/types-live";
-import { toNano } from "@ton/core";
+import { fromNano } from "@ton/core";
 import BigNumber from "bignumber.js";
-import { TOKEN_TRANSFER_MAX_FEE } from "./constants";
+import type { TonContext } from "./config";
+import { getJettonTransferMaxFee } from "./tuning";
 import type { Transaction, TransactionStatus } from "./types";
 
-async function getDeviceTransactionConfig(input: {
+type DeviceTransactionConfigInput = {
   account: AccountLike;
   parentAccount: Account | null | undefined;
   transaction: Transaction;
   status: TransactionStatus;
-}): Promise<Array<DeviceTransactionField>> {
-  const fields: Array<DeviceTransactionField> = [];
-  const tokenTransfer = Boolean(input.account && isTokenAccount(input.account));
+};
 
-  fields.push({
-    type: "address",
-    label: "To",
-    address: input.transaction.recipient,
-  });
+export const makeGetDeviceTransactionConfig =
+  (context: TonContext) =>
+  async (input: DeviceTransactionConfigInput): Promise<Array<DeviceTransactionField>> => {
+    const fields: Array<DeviceTransactionField> = [];
 
-  if (tokenTransfer) {
     fields.push({
-      type: "text",
-      label: "Jetton amount",
-      value: formatCurrencyUnit(
-        getAccountCurrency(input.account).units[0],
-        input.transaction.amount,
-        {
-          showCode: true,
-          disableRounding: true,
-        },
-      ),
+      type: "address",
+      label: "To",
+      address: input.transaction.recipient,
     });
-    fields.push({
-      type: "text",
-      label: "Amount",
-      value: input.parentAccount
-        ? formatCurrencyUnit(
-            getAccountCurrency(input.parentAccount).units[0],
-            BigNumber(toNano(TOKEN_TRANSFER_MAX_FEE).toString()),
-            {
-              showCode: true,
-              disableRounding: true,
-            },
-          )
-        : TOKEN_TRANSFER_MAX_FEE,
-    });
-  } else {
-    if (input.transaction.useAllAmount) {
+
+    if (isTokenAccount(input.account)) {
+      const currencyId = input.parentAccount?.currency.id ?? input.account.token.parentCurrencyId;
+      const maxFee = getJettonTransferMaxFee(await context.config(currencyId));
+      fields.push({
+        type: "text",
+        label: "Jetton amount",
+        value: formatCurrencyUnit(
+          getAccountCurrency(input.account).units[0],
+          input.transaction.amount,
+          {
+            showCode: true,
+            disableRounding: true,
+          },
+        ),
+      });
       fields.push({
         type: "text",
         label: "Amount",
-        value: "ALL YOUR TONs",
+        value: input.parentAccount
+          ? formatCurrencyUnit(
+              getAccountCurrency(input.parentAccount).units[0],
+              BigNumber(maxFee.toString()),
+              {
+                showCode: true,
+                disableRounding: true,
+              },
+            )
+          : fromNano(maxFee),
       });
     } else {
+      if (input.transaction.useAllAmount) {
+        fields.push({
+          type: "text",
+          label: "Amount",
+          value: "ALL YOUR TONs",
+        });
+      } else {
+        fields.push({
+          type: "amount",
+          label: "Amount",
+        });
+      }
       fields.push({
-        type: "amount",
-        label: "Amount",
+        type: "fees",
+        label: "Fee",
       });
     }
-    fields.push({
-      type: "fees",
-      label: "Fee",
-    });
-  }
 
-  if (!input.transaction.comment.isEncrypted && input.transaction.comment.text) {
-    fields.push({
-      type: "text",
-      label: "Comment",
-      value: input.transaction.comment.text,
-    });
-  }
+    if (!input.transaction.comment.isEncrypted && input.transaction.comment.text) {
+      fields.push({
+        type: "text",
+        label: "Comment",
+        value: input.transaction.comment.text,
+      });
+    }
 
-  return fields;
-}
-
-export default getDeviceTransactionConfig;
+    return fields;
+  };

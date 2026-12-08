@@ -37,11 +37,11 @@ const PostOnboardingActionView = memo(function PostOnboardingActionView({
     >
       <ListItemLeading className="gap-0">
         {completed ? (
-          <div className="flex pr-12 shrink-0 items-center justify-center">
+          <div className="flex pe-12 shrink-0 items-center justify-center">
             <CheckmarkCircleFill size={24} className="text-success" />
           </div>
         ) : (
-          <div className="flex pr-12 shrink-0 items-center justify-center text-base">
+          <div className="flex pe-12 shrink-0 items-center justify-center text-base">
             <LumenIcon size={INCOMPLETE_LUMEN_ICON_PX} />
           </div>
         )}

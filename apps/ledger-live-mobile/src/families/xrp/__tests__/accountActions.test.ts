@@ -6,6 +6,7 @@ import {
   XRP_ACCOUNT_WITH_TOKEN,
   XRP_IOU_TOKEN_ACCOUNT,
   XRP_MPT_TOKEN_ACCOUNT,
+  makeFrozenTokenAccount,
 } from "../__mocks__/account.mock";
 
 jest.mock("@ledgerhq/live-common/families/xrp/config", () => {
@@ -51,5 +52,37 @@ describe("xrp accountActions.getMainActions", () => {
 
   it("shows nothing on a token account", () => {
     expect(accountActions.getMainActions({ account: XRP_IOU_TOKEN_ACCOUNT })).toEqual([]);
+  });
+});
+
+describe("xrp accountActions send and receive", () => {
+  const frozenIou = makeFrozenTokenAccount(XRP_IOU_TOKEN_ACCOUNT);
+
+  beforeEach(() => {
+    getEnabledStandardsMock.mockReturnValue(["iou", "mpt"]);
+  });
+
+  it("disables Send and Receive on a frozen token", () => {
+    const props = { account: frozenIou, parentAccount: XRP_ACCOUNT };
+
+    expect(accountActions.getExtraSendActionParams(props)).toEqual({ disabled: true });
+    expect(accountActions.getExtraReceiveActionParams(props)).toEqual({ disabled: true });
+  });
+
+  it("clears the insufficient-balance modal on a frozen token", () => {
+    const params = accountActions.getExtraSendActionParams({
+      account: frozenIou,
+      parentAccount: XRP_ACCOUNT,
+    });
+
+    expect(params).toHaveProperty("modalOnDisabledClick", undefined);
+  });
+
+  it("leaves Send and Receive as they are on an unfrozen token or the XRP account", () => {
+    const tokenProps = { account: XRP_IOU_TOKEN_ACCOUNT, parentAccount: XRP_ACCOUNT };
+
+    expect(accountActions.getExtraSendActionParams(tokenProps)).toEqual({});
+    expect(accountActions.getExtraReceiveActionParams(tokenProps)).toEqual({});
+    expect(accountActions.getExtraSendActionParams({ account: XRP_ACCOUNT })).toEqual({});
   });
 });

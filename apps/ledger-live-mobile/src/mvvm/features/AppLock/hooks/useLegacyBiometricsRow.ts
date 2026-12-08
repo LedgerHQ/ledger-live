@@ -8,13 +8,14 @@ import { useDispatch, useSelector } from "~/context/hooks";
 import { useTranslation } from "~/context/Locale";
 import { isLockedSelector } from "~/reducers/auth";
 import { privacySelector } from "~/reducers/settings";
+import type { AppLockRowOptions } from "../types";
 
 /**
  * The biometrics switch of the legacy App lock: it shows the choice at once, asks the device to
  * confirm it, and only then stores it. Shared by the legacy Settings row and the new Security
- * section, so both behave the same.
+ * section, so both behave the same. The new section sends its own press event (`tracksPress: false`).
  */
-export function useLegacyBiometricsRow() {
+export function useLegacyBiometricsRow({ tracksPress = true }: AppLockRowOptions = {}) {
   const { t } = useTranslation();
 
   const dispatch = useDispatch();
@@ -28,17 +29,19 @@ export function useLegacyBiometricsRow() {
 
   const onValueChange = useCallback(
     (biometricsEnabled: boolean) => {
-      track("toggle_clicked", {
-        toggle: "biometrics",
-        page: ScreenName.GeneralSettings,
-        enabled: !!privacy?.biometricsEnabled,
-      });
+      if (tracksPress) {
+        track("toggle_clicked", {
+          toggle: "biometrics",
+          page: ScreenName.GeneralSettings,
+          enabled: !!privacy?.biometricsEnabled,
+        });
+      }
 
       if (validationPending) return;
       setValidationPending(true);
       setBiometricsEnabled(biometricsEnabled);
     },
-    [privacy?.biometricsEnabled, validationPending],
+    [privacy?.biometricsEnabled, validationPending, tracksPress],
   );
 
   const onSuccess = useCallback(() => {

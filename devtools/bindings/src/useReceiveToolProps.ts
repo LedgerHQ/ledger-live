@@ -59,7 +59,7 @@ function openDeeplinkSafely(open: () => unknown) {
   }
 }
 
-const NO_FAMILIES: readonly string[] = [];
+const NO_CURRENCY_IDS: readonly string[] = [];
 
 /** Stable openers that call the host's latest ones, so the host need not memoize its trigger. */
 function useLatestTrigger(trigger: ReceiveToolTrigger): ReceiveToolTrigger {
@@ -128,7 +128,7 @@ export function useReceiveToolProps(trigger: ReceiveToolTrigger): ReceiveToolPro
   const openers = useLatestTrigger(trigger);
 
   const enabled = !!flag?.enabled;
-  const excludedFamilies = flag?.params?.excludedFamilies ?? NO_FAMILIES;
+  const excludedCurrencyIds = flag?.params?.excludedCurrencyIds ?? NO_CURRENCY_IDS;
   const hasSeenVerifyHint = useSelector(selectHasSeenReceiveVerifyHint);
 
   const setHasSeenVerifyHint = useCallback(
@@ -142,18 +142,21 @@ export function useReceiveToolProps(trigger: ReceiveToolTrigger): ReceiveToolPro
       dispatch(
         setOverride({
           key: "newReceiveFlow",
-          value: { enabled: nextEnabled, params: { excludedFamilies: [...excludedFamilies] } },
+          value: {
+            enabled: nextEnabled,
+            params: { excludedCurrencyIds: [...excludedCurrencyIds] },
+          },
         }),
       ),
-    [dispatch, excludedFamilies],
+    [dispatch, excludedCurrencyIds],
   );
 
-  const setExcludedFamilies = useCallback(
-    (families: readonly string[]) =>
+  const setExcludedCurrencyIds = useCallback(
+    (currencyIds: readonly string[]) =>
       dispatch(
         setOverride({
           key: "newReceiveFlow",
-          value: { enabled, params: { excludedFamilies: [...families] } },
+          value: { enabled, params: { excludedCurrencyIds: [...currencyIds] } },
         }),
       ),
     [dispatch, enabled],
@@ -161,15 +164,15 @@ export function useReceiveToolProps(trigger: ReceiveToolTrigger): ReceiveToolPro
 
   return useMemo(
     () => ({
-      flag: { enabled, excludedFamilies, setEnabled, setExcludedFamilies },
+      flag: { enabled, excludedCurrencyIds, setEnabled, setExcludedCurrencyIds },
       trigger: { ...openers, assets },
       verifyHint: { hasSeen: hasSeenVerifyHint, setHasSeen: setHasSeenVerifyHint },
     }),
     [
       enabled,
-      excludedFamilies,
+      excludedCurrencyIds,
       setEnabled,
-      setExcludedFamilies,
+      setExcludedCurrencyIds,
       openers,
       assets,
       hasSeenVerifyHint,

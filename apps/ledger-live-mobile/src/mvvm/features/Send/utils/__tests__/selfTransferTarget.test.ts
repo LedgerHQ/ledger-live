@@ -3,6 +3,7 @@ import type { Account } from "@ledgerhq/types-live";
 import {
   applyRecipientSelfTransferState,
   getAccountSelfTransferTarget,
+  matchSelfTransferTarget,
 } from "../selfTransferTarget";
 
 jest.mock("@ledgerhq/live-common/bridge/descriptor/send/features", () => ({
@@ -147,5 +148,22 @@ describe("applyRecipientSelfTransferState", () => {
     });
 
     expect(result).toBe(transaction);
+  });
+});
+
+describe("matchSelfTransferTarget", () => {
+  const target = {
+    address: "aleo1self",
+    translationKey: "recipient.selfTransfer.toPrivate",
+    isDestinationPublic: false,
+  };
+
+  it("returns the target for its address, whatever the case", () => {
+    expect(matchSelfTransferTarget(target, "ALEO1SELF")).toBe(target);
+  });
+
+  it("returns null for another address or without a target", () => {
+    expect(matchSelfTransferTarget(target, "aleo1someoneelse")).toBeNull();
+    expect(matchSelfTransferTarget(null, "aleo1self")).toBeNull();
   });
 });

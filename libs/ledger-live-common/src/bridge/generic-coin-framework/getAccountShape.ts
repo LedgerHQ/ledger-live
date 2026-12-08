@@ -33,6 +33,8 @@ import {
   extractBalance,
   type FeesPayerRule,
   isFeePaidByAccount,
+  isIncomingCoreOp,
+  isNftCoreOp,
   isSameAddress,
   optionalNumeric,
   sumBalance,
@@ -72,22 +74,6 @@ import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/error
 import { CurrencyRegionRestrictedError } from "../../errors";
 import { isRegionRestrictedFailure } from "./regionRestriction";
 
-function isNftCoreOp(operation: Operation): boolean {
-  return (
-    typeof operation.details?.ledgerOpType === "string" &&
-    ["NFT_IN", "NFT_OUT"].includes(operation.details?.ledgerOpType)
-  );
-}
-
-function isIncomingCoreOp(operation: Operation): boolean {
-  const type =
-    typeof operation.details?.ledgerOpType === "string"
-      ? operation.details.ledgerOpType
-      : operation.type;
-
-  return type === "IN";
-}
-
 function isInternalLiveOp(operation: OperationCommon): boolean {
   return !!operation.extra?.internal;
 }
@@ -110,8 +96,12 @@ function hasDeactivatingStake(balance: Balance): balance is Balance & {
   return state === "deactivating" || state === "withdrawable" || state === "inactive";
 }
 
-function delegatedAmountForStakingResources(b: Balance): bigint {
-  return b.stake?.amount ?? 0n;
+function delegatedAmountForStakingResources(
+  b: Balance,
+  getDelegatedAmount?: (stake: Stake) => bigint,
+): bigint {
+  if (!b.stake) return 0n;
+  return getDelegatedAmount?.(b.stake) ?? b.stake.amount;
 }
 
 function deriveDelegationStatus(
@@ -1374,11 +1364,11 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       const deactivatingStakes = balanceRes.filter(hasDeactivatingStake);
 
       const delegatedBalance = activeStakes.reduce(
-        (acc, b) => acc + delegatedAmountForStakingResources(b),
+        (acc, b) => acc + delegatedAmountForStakingResources(b, bridgeApi.getDelegatedAmount),
         0n,
       );
       const unbondingBalance = deactivatingStakes.reduce(
-        (acc, b) => acc + delegatedAmountForStakingResources(b),
+        (acc, b) => acc + delegatedAmountForStakingResources(b, bridgeApi.getDelegatedAmount),
         0n,
       );
       const pendingRewardsBalance = activeStakes.reduce(
@@ -1387,7 +1377,10 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       );
 
       const delegations: StakingDelegation[] = activeStakes.map(b => {
-        const delegated: bigint = delegatedAmountForStakingResources(b);
+        const delegated: bigint = delegatedAmountForStakingResources(
+          b,
+          bridgeApi.getDelegatedAmount,
+        );
         const rewarded: bigint = b.stake.amountRewarded ?? 0n;
         const validatorId = b.stake.details?.validatorId;
         const validatorName = b.stake.details?.validatorName;
@@ -1405,7 +1398,10 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
         };
       });
       const unbondings: StakingUnbonding[] = deactivatingStakes.map(b => {
-        const delegated: bigint = delegatedAmountForStakingResources(b);
+        const delegated: bigint = delegatedAmountForStakingResources(
+          b,
+          bridgeApi.getDelegatedAmount,
+        );
         const validatorId = b.stake.details?.validatorId;
         const validatorName = b.stake.details?.validatorName;
         const withdrawId = b.stake.details?.withdrawId;
@@ -1577,6 +1573,11 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
           // size, without which a single response can do the same on its own.
           maxOperations,
           pageSize,
+          loadEventContext: async () => {
+            const { fromOperationExtraRaw: reviveFamilyExtra } =
+              await getAccountRawAssignHooks(network);
+            return { chain: a4Network, reviveFamilyExtra, feesPayerRule };
+          },
         });
         newOps = a4Result.operations as OperationCommon[];
         newOpsBounded = a4Result.bounded;

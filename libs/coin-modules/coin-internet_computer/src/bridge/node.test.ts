@@ -4,7 +4,8 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { firstValueFrom, toArray } from "rxjs";
-import { type IcpContext, type IcpCurrencyConfig, internet_computerDefaults } from "../config";
+import { type IcpCurrencyConfig, internet_computerDefaults } from "../config";
+import { createMockContext } from "../fixtures/config";
 import { deriveAddressFromPubkey } from "../logic/crypto";
 import { getCanisterIdlFunc, indexIdlFactory, ledgerIdlFactory } from "../network/candid";
 import type { TransactionWithId } from "../network/idl/index.types";
@@ -25,13 +26,8 @@ const localConfig = {
   status: { type: "active" },
   name: "Internet Computer",
   unit: { name: "ICP", code: "ICP", magnitude: 8 },
-  node: { url: LOCAL_NODE },
+  gateway: { url: LOCAL_NODE },
 } satisfies IcpCurrencyConfig;
-
-const contextWith = (config: () => IcpCurrencyConfig): IcpContext => ({
-  config: async () => config(),
-  logger: () => {},
-});
 
 // Synced up to the tip already: a sync reads the tip, the balance and the newest page of history.
 const account = {
@@ -119,11 +115,11 @@ describe("createBridges node", () => {
   it("syncs each bridge pair against its own node", async () => {
     const local = createBridges(
       signerContext,
-      contextWith(() => localConfig),
+      createMockContext(() => localConfig),
     );
     const mainnet = createBridges(
       signerContext,
-      contextWith(() => internet_computerDefaults.internet_computer),
+      createMockContext(() => internet_computerDefaults.internet_computer),
     );
 
     await sync(local);
@@ -141,7 +137,7 @@ describe("createBridges node", () => {
     let reads = 0;
     const bridges = createBridges(
       signerContext,
-      contextWith(() => ({ ...localConfig, node: { url: urls[reads++] } })),
+      createMockContext(() => ({ ...localConfig, gateway: { url: urls[reads++] } })),
     );
 
     await sync(bridges);
@@ -166,7 +162,7 @@ describe("createBridges node", () => {
     );
     const { currencyBridge } = createBridges(
       device as never,
-      contextWith(() => localConfig),
+      createMockContext(() => localConfig),
     );
 
     const event = await firstValueFrom(
@@ -184,7 +180,7 @@ describe("createBridges node", () => {
   it("fails the sync when the config cannot be read", async () => {
     const broken = createBridges(
       signerContext,
-      contextWith(() => {
+      createMockContext(() => {
         throw new Error("no coin config");
       }),
     );
@@ -197,7 +193,7 @@ describe("createBridges node", () => {
 describe("account history", () => {
   const bridges = createBridges(
     signerContext,
-    contextWith(() => localConfig),
+    createMockContext(() => localConfig),
   );
 
   const received: TransactionWithId = {

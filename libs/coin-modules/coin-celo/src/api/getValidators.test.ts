@@ -2,6 +2,7 @@ jest.mock("../network/hubble", () => ({ getValidatorGroups: jest.fn() }));
 
 import BigNumber from "bignumber.js";
 import { getValidatorGroups } from "../network/hubble";
+import { celoCoinConfig } from "../fixtures/config";
 import { getValidators } from "./getValidators";
 
 const GROUP = "0x4444444444444444444444444444444444444444";
@@ -14,8 +15,9 @@ describe("getValidators", () => {
       { address: GROUP, name: "Group A", votes: new BigNumber("1500000000000000000000") },
     ]);
 
-    const page = await getValidators();
+    const page = await getValidators(celoCoinConfig);
 
+    expect(getValidatorGroups).toHaveBeenCalledWith(celoCoinConfig);
     expect(page.items).toHaveLength(1);
     expect(page.items[0].address).toBe(GROUP);
     expect(page.items[0].name).toBe("Group A");
@@ -26,7 +28,7 @@ describe("getValidators", () => {
   it("returns an empty page when there are no eligible groups", async () => {
     (getValidatorGroups as jest.Mock).mockResolvedValue([]);
 
-    const page = await getValidators();
+    const page = await getValidators(celoCoinConfig);
 
     expect(page.items).toEqual([]);
     expect(page.next).toBeUndefined();

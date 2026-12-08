@@ -1,0 +1,78 @@
+import React, { useMemo } from "react";
+import { Platform } from "react-native";
+import { getDeviceModel } from "@ledgerhq/devices";
+import type { DeviceModelInfo } from "@ledgerhq/types-live";
+import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
+import { toDeviceActionModelId } from "@features/platform-device-action-content";
+import type {
+  CounterfeitWarningSlotProps,
+  DeviceOnboardingFlowPorts,
+  FirmwareUpdateAvailableSlotProps,
+  OnboardingDevice,
+  UnsupportedUpdateSlotProps,
+} from "@features/flow-device-onboarding";
+import CounterfeitWarningDrawer from "LLM/features/Onboarding/components/CounterfeitWarningDrawer";
+import FirmwareUpdateAvailableDrawer from "LLM/components/FirmwareUpdateAvailableDrawer";
+import UnsupportedUpdateDrawer from "LLM/components/UnsupportedUpdateDrawer";
+import {
+  isBleUpdateSupported,
+  isNewFirmwareUpdateUxSupported,
+} from "LLM/features/FirmwareUpdate/utils/isFirmwareUpdateSupported";
+import { urls } from "~/utils/urls";
+import { toLiveDevice } from "./onboardingDevice";
+
+function getOnboardingDeviceModel(modelId: OnboardingDevice["modelId"]) {
+  const walletModelId = dmkToLedgerDeviceIdMap[modelId];
+  return {
+    productName: getDeviceModel(walletModelId).productName,
+    actionModelId: toDeviceActionModelId(walletModelId),
+  };
+}
+
+function getContactSupportUrl(locale: string): string {
+  const table = urls.contactSupportWebview;
+  return locale in table ? table[locale as keyof typeof table] : table.en;
+}
+
+function withFirmware(device: OnboardingDevice, version: string) {
+  const liveDevice = toLiveDevice(device);
+  const info = {
+    modelId: liveDevice.modelId,
+    deviceInfo: { version },
+    apps: [],
+  } as unknown as DeviceModelInfo;
+  return [liveDevice, info] as const;
+}
+
+function renderCounterfeitWarning({ deviceModelId, ...props }: CounterfeitWarningSlotProps) {
+  return (
+    <CounterfeitWarningDrawer {...props} deviceModelId={dmkToLedgerDeviceIdMap[deviceModelId]} />
+  );
+}
+
+function renderFirmwareUpdateAvailable(props: FirmwareUpdateAvailableSlotProps) {
+  return <FirmwareUpdateAvailableDrawer {...props} />;
+}
+
+function renderUnsupportedUpdate(props: UnsupportedUpdateSlotProps) {
+  return <UnsupportedUpdateDrawer {...props} />;
+}
+
+/** Mobile implementation of the device onboarding flow ports. */
+export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts {
+  return useMemo(
+    () => ({
+      getDeviceModel: getOnboardingDeviceModel,
+      getContactSupportUrl,
+      isBleUpdateSupported: (device, version) =>
+        isBleUpdateSupported(...withFirmware(device, version)),
+      isNewFirmwareUpdateUxSupported: (device, version) =>
+        isNewFirmwareUpdateUxSupported(...withFirmware(device, version)),
+      isAndroid: Platform.OS === "android",
+      renderCounterfeitWarning,
+      renderFirmwareUpdateAvailable,
+      renderUnsupportedUpdate,
+    }),
+    [],
+  );
+}

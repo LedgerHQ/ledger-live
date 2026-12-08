@@ -47,7 +47,7 @@ export function ServiceStatusPanel({ serviceStatus }: ServiceStatusPanelProps) {
   return (
     <QueuedBottomSheet
       isRequestingToBeOpened
-      onClose={serviceStatus.onContinue}
+      onClose={serviceStatus.onDismiss}
       enableDynamicSizing
       contentHasBottomSpace
       maxDynamicContentSize={maxDynamicContentSize}

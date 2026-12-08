@@ -19,7 +19,10 @@ function DevToolsView({
   footer,
 }: DevToolsViewProps & { onClose?: () => void }) {
   return (
-    <div data-testid="devtools" className="flex flex-col h-full bg-canvas text-base">
+    <div
+      data-testid="devtools"
+      className="flex flex-col h-full bg-canvas text-base [&_*]:scrollbar-custom"
+    >
       <div className="flex items-center gap-8 px-16 py-6 bg-warning-transparent text-warning body-3 border-b border-muted shrink-0">
         <span className="w-6 h-6 rounded-full bg-warning-strong shrink-0" />
         Internal tools. Changes here affect only this install.
@@ -58,10 +61,13 @@ function DevToolsView({
   );
 }
 
-export const DevTools = ({ config = [], onClose, footer }: DevToolsProps) => {
+export const DevTools = ({ config = [], onClose, footer, initialToolId }: DevToolsProps) => {
   return (
     <DevToolsProvider value={config}>
-      <DevToolsView {...useDevToolsViewModel({ config, footer })} onClose={onClose} />
+      <DevToolsView
+        {...useDevToolsViewModel({ config, footer, initialToolId })}
+        onClose={onClose}
+      />
     </DevToolsProvider>
   );
 };

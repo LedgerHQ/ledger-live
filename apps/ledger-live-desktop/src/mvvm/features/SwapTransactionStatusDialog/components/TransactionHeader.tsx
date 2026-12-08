@@ -79,12 +79,12 @@ export function TransactionHeader({
     <div className="flex flex-col items-center">
       <div className="relative mb-24" style={{ height: 56, width: 80 }}>
         {sendCurrency ? (
-          <div className="absolute left-0 top-0">
+          <div className="absolute start-0 top-0">
             <HeaderCurrencyIcon currency={sendCurrency} size={48} />
           </div>
         ) : null}
         {receiveCurrency ? (
-          <div className="absolute right-0 top-16">
+          <div className="absolute end-0 top-16">
             <HeaderCurrencyIcon currency={receiveCurrency} size={48} />
           </div>
         ) : null}

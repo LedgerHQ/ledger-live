@@ -12,4 +12,5 @@ export type AssetTableItem = {
   readonly marketPrice?: number;
   readonly marketId?: string;
   readonly trend?: number | null;
+  readonly tag?: string;
 };

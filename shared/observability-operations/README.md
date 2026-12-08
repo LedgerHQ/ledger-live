@@ -54,6 +54,21 @@ failOperation("checkout", "ERROR", { attributes: toErrorAttributes(error) });
 `isOperationActive(name, { operationKey, expectedId })` tells whether an operation is active, and
 `getOperationId(name, operationKey)` gives the id of the active one, or `null`.
 
+## Attributes
+
+Flows share one vocabulary, so the same query works across operations. Reuse these keys before
+adding one:
+
+| Key | Value |
+| --- | --- |
+| `currency_id` | The currency or token id. |
+| `network_id` | The network id, once known. |
+| `source` | The entry point, only where the entry already knows it. |
+| `outcome` | An expected dead end that succeeds (`unsupported`, `onboarding_required`), or a named failure (`mismatch`). |
+| `attempt` | The attempt number from 1, set by `useOperationStatus`. |
+| `trigger` | Why `useOperation` abandoned the operation (`unmount`, `identity_change`). |
+| `error_*` | The `toErrorAttributes` fields. |
+
 ## Sink registration (apps only)
 
 ```ts

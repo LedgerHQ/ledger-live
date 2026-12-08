@@ -27,10 +27,8 @@ function serveFeedFile(
   onServe?: (file: string) => void,
   downloadSpeed?: number,
 ) {
-  const file = path.join(
-    feedDir,
-    path.basename(new URL(request.url ?? "/", "http://feed").pathname),
-  );
+  const feedPath = new URL(request.url ?? "/", "http://feed").pathname.slice(1);
+  const file = path.join(feedDir, feedPath);
   const stats = fs.statSync(file, { throwIfNoEntry: false });
   console.log(`${request.method} ${request.url} ${stats?.isFile() ? 200 : 404}`);
   if (!stats?.isFile()) {

@@ -20,6 +20,21 @@ describe("useModularDialogAnalytics", () => {
     expect(track).toHaveBeenCalledWith(eventName, { ...params, ...madState });
   });
 
+  it("tracks the receive flow as `receive`", () => {
+    const { result } = renderHook(() => useModularDialogAnalytics(), {
+      initialState: { modularDialog: { flow: "receive_flow", source: "testSource" } },
+    });
+    const params = { asset: "assettest", page: "pagetest" };
+
+    result.current.trackModularDialogEvent(EVENTS_NAME.ASSET_CLICKED, params);
+
+    expect(track).toHaveBeenCalledWith(EVENTS_NAME.ASSET_CLICKED, {
+      ...params,
+      flow: "receive",
+      source: "testSource",
+    });
+  });
+
   it("formats and tracks asset configuration when formatAssetConfig is true", () => {
     const { result } = renderHook(() => useModularDialogAnalytics());
 

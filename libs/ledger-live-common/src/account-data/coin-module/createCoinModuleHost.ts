@@ -6,6 +6,9 @@ import type {
   CoinModuleHost,
 } from "@features/platform-account-source-coin-module";
 import { getCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
+import type { AccountDescriptor } from "@domain/entity-account-descriptor";
+import { AccountReceiveSchema, type AccountReceive } from "@domain/entity-account-receive";
+import { currencyIdFromNetwork } from "@domain/entity-network";
 import {
   isNotSupportedStub,
   withDefaults,
@@ -25,7 +28,24 @@ import {
   loadLocalApiForFamily,
   localApiServesAccountData,
 } from "../../coin-modules/registry";
-import { addressFromKey } from "../../account/accountDescriptor";
+import { addressFromKey, keyIsReceiveAddress } from "../../account/accountDescriptor";
+import { withMemo } from "../../account/receiveMemo";
+
+function receiveFromDescriptor(descriptor: AccountDescriptor): AccountReceive {
+  if (!keyIsReceiveAddress(descriptor)) {
+    throw new AccountDataNotServedError(
+      `The ${descriptor.network} account descriptor key is not its receive address`,
+    );
+  }
+  const { key, path, network } = descriptor;
+  return withMemo(
+    getCryptoCurrencyById(currencyIdFromNetwork(network)),
+    AccountReceiveSchema.parse({
+      address: key,
+      verification: { type: "address", path, address: key },
+    }),
+  );
+}
 
 // A currency with no configuration (MultiversX is configured as `multiversx`, not `elrond`) is left to the next source.
 function configurationOf(currencyId: string): Promise<CurrencyConfig> {
@@ -124,6 +144,14 @@ export function createCoinModuleHost({
       }
     },
     addressOf: addressFromKey,
+    isReceiveFromDescriptor(descriptor) {
+      try {
+        return keyIsReceiveAddress(descriptor);
+      } catch {
+        return false;
+      }
+    },
+    receiveFromDescriptor,
     async getApi(currencyId) {
       const currency = getCryptoCurrencyById(currencyId);
       const { createLocalApi, bridgeApi } = await loadApis(currency);
@@ -186,6 +214,21 @@ export function createCoinModuleHost({
             limit: Math.min(limit, pageSize),
           }),
         getTokenId: tokenIdOf(bridgeApi),
+      };
+    },
+    async getStakingApi(currencyId) {
+      const currency = getCryptoCurrencyById(currencyId);
+      const { createLocalApi, bridgeApi } = await loadApis(currency);
+      // Families whose bridge enriches staking (e.g. Cosmos redelegations) or passes known validators (NEAR) stay on FullSync.
+      if (bridgeApi.enrichStakingResources || bridgeApi.getKnownValidatorIds) return undefined;
+      const localApi = createLocalApi(currency.id);
+      if (!localApi?.getStakes || isNotSupportedStub(localApi.getStakes)) {
+        return undefined;
+      }
+      const api = withLogging(withDefaults(localApi));
+      const context = contextOf(currency.id);
+      return {
+        getStakes: (subject, options) => api.getStakes(context, subject, options),
       };
     },
   };

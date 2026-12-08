@@ -16,7 +16,6 @@ const xrayTicket = "B2CQA-6606";
 const owner = ownedBy(coinTeamOwner(account.currency.id), { folder: TestFolder.RECEIVE });
 test.describe("Receive private address", owner, () => {
   test.use({
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: account.currency.speculosApp,
     cliCommands: [
       liveDataCommand(account, {

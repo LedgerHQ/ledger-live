@@ -8,7 +8,7 @@ Account Detail hero (balance, quick actions and empty state), shared by Ledger W
 
 This package is currently a skeleton: it exposes a dual-platform public API (web via
 [`src/index.ts`](src/index.ts), native via [`src/index.native.ts`](src/index.native.ts)) with no
-exports yet. Add them under `src/` and export them through [`src/exports.ts`](src/exports.ts).
+exports yet. Add them under `src/` and export them from both entries.
 
 ## Actions and tracking
 

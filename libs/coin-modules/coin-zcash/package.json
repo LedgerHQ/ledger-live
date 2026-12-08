@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-zcash",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "Ledger Zcash Coin integration (standalone coin-module)",
   "keywords": [
     "Ledger",
@@ -112,11 +112,11 @@
   },
   "dependencies": {
     "@ledgerhq/coin-module-framework": "catalog:",
+    "@ledgerhq/device-signer-kit-zcash": "catalog:",
     "@ledgerhq/devices": "catalog:",
     "@ledgerhq/hw-app-btc": "workspace:^",
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
     "@ledgerhq/live-env": "catalog:",
-    "@ledgerhq/live-signer-zcash": "workspace:^",
     "@ledgerhq/logs": "catalog:",
     "@ledgerhq/types-live": "workspace:^",
     "@ledgerhq/wallet-btc": "workspace:^",

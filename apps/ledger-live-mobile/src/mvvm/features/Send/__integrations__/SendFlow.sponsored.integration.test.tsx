@@ -223,6 +223,7 @@ function makeSeam(payer: Account): SponsoredCoinApi {
       value: USDT_RENT_PAYMENT.amount,
       originalValue: 30_000_000n,
     }),
+    checkEligibility: jest.fn().mockResolvedValue("allowed"),
     buildEnergyRentRequest: jest.fn().mockResolvedValue({
       payerAddress: payer.freshAddress,
       receiverAddress: payer.freshAddress,
@@ -397,7 +398,7 @@ describe("Sponsored send flow integration tests", () => {
 
     await reviewHalfTheBalance(user);
     await screen.findByTestId("device-intent-executor-rent");
-    expect(executor("rent").intentComponentExtraProps).toMatchObject({
+    expect(executor("rent").intentComponentExtraProps).toEqual({
       providerName: "Tronify",
       termsUrl: "https://tronify.example/terms",
     });

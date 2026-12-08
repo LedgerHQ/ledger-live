@@ -12,6 +12,7 @@ import { craftTransaction } from "../logic/craftTransaction";
 import { createFrameworkSigner } from "../signer/frameworkSigner";
 import { pinConfig, type CantonContext } from "../config";
 import { CantonMemo, CantonSigner, Transaction } from "../types";
+import { toUserRefusedOnDevice } from "./deviceErrors";
 
 // A native transfer carrying an admin stays token-shaped, so the gateway still receives that admin.
 function toTransferIntent(
@@ -174,6 +175,10 @@ export const buildSignOperation =
             },
           });
         } catch (e) {
+          const refused = toUserRefusedOnDevice(e);
+          if (refused) {
+            throw refused;
+          }
           if (e instanceof Error && !(e instanceof CantonInvalidConfigError)) {
             const errorMessage =
               (e as Error & { data?: { resultMessage?: string } })?.data?.resultMessage ||

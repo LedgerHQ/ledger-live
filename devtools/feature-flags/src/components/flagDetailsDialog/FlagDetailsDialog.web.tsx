@@ -8,9 +8,11 @@ import {
   Switch,
   Button,
 } from "@ledgerhq/lumen-ui-react";
+import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import type { FeatureId, Features } from "@shared/feature-flags";
 import type { FlagDisplayState } from "../../types";
 import { FlagJsonEditor } from "../flagJsonEditor/flagJsonEditor";
+import { listFlagParams } from "../flagParamsList/flagParams";
 import { useJsonEditor } from "../../hooks";
 
 export interface FlagDetailsDialogProps {
@@ -78,6 +80,7 @@ export function FlagDetailsDialog({
             diffJson={diffJson}
             diffBaseline={diffBaseline}
             setDiffBaseline={setDiffBaseline}
+            params={listFlagParams(display.resolved, FEATURE_FLAGS_DEFAULTS[display.id])}
           />
         </DialogBody>
         <DialogFooter className="flex justify-between items-center bg-canvas-sheet">

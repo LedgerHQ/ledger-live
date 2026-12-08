@@ -5,7 +5,8 @@
 
 Headless device onboarding shared by Ledger Wallet Desktop and Ledger Wallet Mobile. It drives a
 device from the moment the app has a DMK session on it to the moment the app knows what to open
-next, and contains no React, screens, navigation or transport of its own.
+next, and contains no screens, navigation or transport of its own. Its React hooks only call what
+the host provides.
 
 Design and rationale live in the [technical plan](https://ledgerhq.atlassian.net/wiki/spaces/Engagement/pages/7354843176/1+Device+onboarding+shared+logic).
 
@@ -67,11 +68,22 @@ same session id.
 The app also sends what only it can see: `LOCKED`, `UNLOCKED` and `TRANSPORT_LOST` from
 `sessionListener`, and `FIRMWARE_UPDATE_FLOW_CLOSED` when its firmware update flow returns on a
 session that can still be read. `FIRMWARE_UPDATE_RECONNECT_REQUIRED` means that flow returned after
-the device rebooted: the machine waits, and the host opens the next session.
+the device rebooted, or after the connection dropped: the machine waits, and the host opens the next
+session.
 
 `FIRMWARE_UPDATE_RECONNECT_REQUIRED` and `FIRMWARE_UPDATE_FLOW_CLOSED` set
 `context.returningFromFirmwareUpdate`, and entering `awaitingStart` or `checks` clears it. While it is set, the waiting states between the update and the checks are not a new
 screen, so a screen can keep showing the checks.
+
+`FIRMWARE_UPDATE_FLOW_CLOSED` carries a `reason`: `userClosed` when the user left the update flow
+after it opened without updating, `neverOpened` when it never opened (no update to show, or the user
+went back first). Of the two, only `userClosed` sets
+`context.skipNeedsConfirmation`, so the next update offer asks the user to confirm the skip. It stays
+set until the update is answered (accepted, declined, skipped or found up to date), however many
+locks or session changes come in between. A screen reads the flag, and keeps no counter of its own.
+`FIRMWARE_UPDATE_RECONNECT_REQUIRED` takes an optional `updated`. When the user left the update flow
+after the connection dropped, the host sends `updated: false`, and the machine sets
+`skipNeedsConfirmation` the same way. `updated: true` or no value leaves it as it is.
 
 ### The session
 
@@ -81,7 +93,7 @@ screen, so a screen can keep showing the checks.
 |---|---|
 | `SESSION_READY` | When the new session is open. It leaves `awaitingSession` and `awaitingSessionAfterFirmwareUpdate`. Watch the session after sending it on the post-update wait: a lock reported before the transition would be ignored. |
 | `SESSION_CHANGED` | When the app moves to a new session in the middle of a run. |
-| `FIRMWARE_UPDATE_FLOW_CLOSED` | When the firmware update returns on a session that can still be read. |
+| `FIRMWARE_UPDATE_FLOW_CLOSED` | When the firmware update returns on a session that can still be read, with the `reason` it closed. |
 
 The app sends these events without the id. `stampSession(event, currentSessionId)` adds it,
 because only the app knows the live session.
@@ -98,6 +110,33 @@ Two rules for the app:
 A new session starts the checks over (firmware answer, genuine failure, paused checks), because they
 belong to the old session. A genuine result is kept only for the session it was made on. A firmware
 update reboots onto a new session and drops that result, so the genuine check runs again.
+
+### Hosting a run
+
+`useDeviceOnboardingRun` keeps the run for a host: it adopts a connection, listens to the
+session, reconnects after a firmware update, releases the session and drops it when the transport
+goes away. It imports no transport, no navigation and no `live-dmk-*`. The host provides:
+
+| Input | What the host gives |
+|---|---|
+| `connector` | `connect({ pairedDeviceId, expectedDevice })` returns a stream of `connected` (with a `DeviceOnboardingConnection`) or `failed` (a reason and an optional `retry`). The hook reuses a `retry` only when the next `connect` asks for the same target, and otherwise starts a new connection. The connector decides what to connect: the paired device, a known device, a discovery pick, a mock server. `expectedDevice` is set while the device reboots after an OS update. |
+| `createPorts(connection)` | The `DeviceOnboardingPorts` for that connection |
+| `leaveOnboarding(reason, context)` | The host's exit action. `isExitDeferredToHost` says when the exit is left to the host, as after an unseeded setup |
+| `flags` | `offerSync`, `connectSeededDevice` and `connectUnseededDevice`: the machine input flags, read by the host from its feature flag |
+
+The hook is generic over the host's device type, which only needs the fields of `OnboardingDevice`.
+`isRebootedDevice` says whether a connection is the same device after an OS update. Its BLE name
+rule (an old "Ledger … 1A2B" matches the new "1A2B") mirrors `matchDeviceByName` in `live-dmk-mobile`,
+which this package cannot import: change both together.
+
+`useFirmwareUpdateHandover` hands the update over to the host's own update flow. The host gives it
+`latestFirmware` (`pending`, `available` with the update, or `unavailable`), `hasDevice` once it
+knows the device, and `openFirmwareUpdate(update, handlers)`. It calls
+`handlers.onLeaveUpdateFlow({ updated })` when the user leaves the flow, and `handlers.onRefocus()`
+when the screen that opened it gets the focus back. The hook sends `FIRMWARE_UPDATE_FLOW_CLOSED` (`userClosed` once the
+update flow opened, `neverOpened` before that, or when `latestFirmware` is `unavailable`) or asks for
+a reconnection with `onReconnectRequired({ updated })`. It keeps no count of the returns: the
+machine holds `skipNeedsConfirmation`.
 
 ### The exit
 
@@ -134,6 +173,13 @@ The session stays open after the exit, so the app can keep using it.
   (`reportsSetupDone`): the machine's rule to leave the setup, shared with the apps' analytics
 - `internals/` — what only the package uses: the machine's actions, `isTouchscreen` and
   `firmwareSettled`. The barrel never re-exports it
+- `useDeviceOnboardingActor` — runs the machine in React: the snapshot, `send`, the exit, and the
+  start, discard and reset of a run. The run hook below builds on it
+- `useDeviceOnboardingRun` — the host's run around that actor (connection, session listener,
+  reconnection after an OS update), `useFirmwareUpdateHandover`, `runTypes.ts` (the connector and
+  connection types: `DeviceOnboardingConnector`, `DeviceOnboardingConnection`, `OnboardingDevice`,
+  `OnboardingRun`), `rebootedDevice.ts` (`isRebootedDevice`) and `exitStatus.ts`
+  (`isExitDeferredToHost`)
 - `host/` — what the apps and the devtool use around the machine: the session events
   (`stampSession`), the deprecated flat context, the devtool payloads, the event log and the next
   states
@@ -151,10 +197,22 @@ The session stays open after the exit, so the app can keep using it.
 
 ## Usage context
 
-Consumed by `apps/ledger-live-desktop`, `apps/ledger-live-mobile`, `@devtools/device-onboarding`, and `@devtools/bindings`.
+Consumed by `apps/ledger-live-mobile`, `apps/ledger-live-desktop`, `@features/flow-device-onboarding`,
+`@features/platform-device-onboarding-analytics`, `@devtools/device-onboarding`, and `@devtools/bindings`.
 The apps open the session, send its events, give `leaveOnboarding` and render the screens. The package
-imports neither app, nor `live-dmk-desktop`, `live-dmk-mobile`, or
-any legacy onboarding flow.
+imports neither app, nor `live-dmk-desktop`, `live-dmk-mobile`, or any legacy onboarding flow.
+
+How each host wires it:
+
+- **Mobile** (`LLM/features/DeviceOnboarding`): `hooks/useDeviceOnboarding.ts` calls
+  `useDeviceOnboardingRun` with a connector (`utils/deviceConnector.ts`, on `connectDevice` of
+  `live-dmk-mobile`), a ports factory (`utils/ports.ts`, BLE and HID transports), `useLeaveOnboarding`
+  as the exit action and the `deviceOnboarding` flag. `hooks/useFirmwareUpdateHandoverAdapter.ts` adapts
+  `useFirmwareUpdateHandover` to `useGetLatestAvailableFirmware`, the `FirmwareUpdate` screen and
+  `useFocusEffect`. `DeviceOnboardingProvider` shares the session with the screens, and the funnel
+  reads the machine through the helpers of this package (`asChecksState`, `isFirmwareUpdateDelegated`).
+- **Desktop**: only the devtool host (`DevTools/DeviceOnboarding`) drives the machine. It keeps its
+  own `useDeviceOnboarding` and `useFirmwareUpdateHandover`, which do not use the run hooks yet.
 
 ## Validation
 

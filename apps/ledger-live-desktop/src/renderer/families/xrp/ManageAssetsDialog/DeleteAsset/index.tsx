@@ -2,12 +2,14 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import type { XrpTokenAccount } from "@ledgerhq/live-common/families/xrp/types";
 import type { Account } from "@ledgerhq/types-live";
+import { TrackScreen } from "@shared/analytics-react";
 import { InfoState } from "@shared/ui-info-state";
 import TranslatedError from "~/renderer/components/TranslatedError";
-import { useMaybeAccountName } from "~/renderer/reducers/wallet";
 import { SignatureSteps } from "../../components/Signature";
 import { StepScreen } from "../../components/StepScreen";
 import { useDeleteAssetViewModel } from "./useDeleteAssetViewModel";
+
+const DELETE_TRACK_NAMES = { success: "DeleteSuccess", error: "DeleteError" };
 
 type Props = Readonly<{
   account: Account;
@@ -23,6 +25,7 @@ export function DeleteAsset({ account, tokenAccount, onBack, onClose }: Props) {
   if (tokenAccount.balance.gt(0)) {
     return (
       <StepScreen onClose={onClose}>
+        <TrackScreen category="XrpManageTokenFlow" name="DeleteBlocked" />
         <InfoState
           preset="error"
           size="hug"
@@ -35,12 +38,18 @@ export function DeleteAsset({ account, tokenAccount, onBack, onClose }: Props) {
     );
   }
 
-  return <DeleteEmptyAsset account={account} tokenAccount={tokenAccount} onClose={onClose} />;
+  return (
+    <DeleteEmptyAsset
+      account={account}
+      tokenAccount={tokenAccount}
+      onBack={onBack}
+      onClose={onClose}
+    />
+  );
 }
 
-function DeleteEmptyAsset({ account, tokenAccount, onClose }: Omit<Props, "onBack">) {
+function DeleteEmptyAsset({ account, tokenAccount, onBack, onClose }: Props) {
   const { t } = useTranslation();
-  const accountName = useMaybeAccountName(account) ?? account.currency.name;
   const viewModel = useDeleteAssetViewModel(account, tokenAccount, onClose);
   const { signature, error } = viewModel;
   const { ticker } = tokenAccount.token;
@@ -53,6 +62,8 @@ function DeleteEmptyAsset({ account, tokenAccount, onClose }: Omit<Props, "onBac
         successDescription={t("xrp.manageAssets.deleteSuccess.description")}
         hideViewDetails
         errorTitle={t("xrp.manageAssets.deleteError.title")}
+        trackCategory="XrpManageTokenFlow"
+        trackNames={DELETE_TRACK_NAMES}
         onClose={onClose}
       />
     );
@@ -60,7 +71,8 @@ function DeleteEmptyAsset({ account, tokenAccount, onClose }: Omit<Props, "onBac
 
   if (viewModel.isFeeErrorShown) {
     return (
-      <StepScreen onClose={onClose}>
+      <StepScreen onBack={onBack} onClose={onClose}>
+        <TrackScreen category="XrpManageTokenFlow" name="DeleteFeeError" />
         <InfoState
           preset="error"
           size="hug"
@@ -80,13 +92,20 @@ function DeleteEmptyAsset({ account, tokenAccount, onClose }: Omit<Props, "onBac
   }
 
   return (
-    <StepScreen onClose={onClose}>
+    <StepScreen onBack={onBack} onClose={onClose}>
+      <TrackScreen category="XrpManageTokenFlow" name="DeleteConfirm" />
       <InfoState
         preset="info"
         size="hug"
         testID="xrp-delete-asset-confirm"
         title={t("xrp.manageAssets.deleteConfirm.title", { ticker })}
-        description={t("xrp.manageAssets.deleteConfirm.description", { accountName })}
+        description={
+          viewModel.unlockedAmount
+            ? t("xrp.manageAssets.deleteConfirm.description", {
+                amount: viewModel.unlockedAmount,
+              })
+            : t("xrp.manageAssets.deleteConfirm.descriptionWithoutAmount")
+        }
         banner={
           error
             ? {

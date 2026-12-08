@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { AccountLike } from "@ledgerhq/types-live";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { createIntent, type ExecutorState } from "@features/platform-device-intent";
-import { getMainAccount } from "@ledgerhq/live-common/account/index";
+import { getAccountCurrency, getMainAccount } from "@ledgerhq/live-common/account/index";
+import { getSendUiConfig } from "@ledgerhq/live-common/flows/send/uiConfig";
+import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { FlowName } from "@ledgerhq/live-common/device-action/utils";
 import { dependenciesToAppRequests } from "@ledgerhq/live-common/hw/actions/app";
@@ -14,6 +17,10 @@ import {
 import { signTransactionIntentPlatformDefinition } from "./intentDefinition";
 import type { WalletApiDeviceIntentSignRequest } from "./types";
 import { getSignatureSourceFlow } from "../../utils/getSignatureSourceFlow";
+import { useDeviceIntentFeeSelectionEnabled } from "../../hooks/useDeviceIntentSignEnabled";
+import type { FeeSelectionStepProps } from "../FeeSelectionStep";
+
+type SignatureStep = "fees" | "device";
 
 type Props = {
   request: WalletApiDeviceIntentSignRequest;
@@ -28,13 +35,48 @@ const RETRY_STARTED_STATE_TYPES = new Set<ExecutorState["type"]>([
   "executingIntent",
 ]);
 
+// Cosmos, XRP and Polkadot have editable fees but no fee choice in Send
+function hasFeeChoices(currency: CryptoOrTokenCurrency): boolean {
+  const { hasFeePresets, hasCustomFees } = getSendUiConfig(currency);
+  return hasFeePresets || hasCustomFees;
+}
+
+function accountHasFeeChoices(account: AccountLike): boolean {
+  try {
+    return hasFeeChoices(getAccountCurrency(account));
+  } catch {
+    return false;
+  }
+}
+
 function normalizeError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
 export function useTransactionSignatureDrawerViewModel({ request, onClose }: Props) {
-  const { account, parentAccount, transaction, appName, dependencies, onSuccess, onError } =
-    request;
+  const {
+    account,
+    parentAccount,
+    transaction,
+    canEditFees,
+    hasFeesProvided,
+    appName,
+    dependencies,
+    manifestId,
+    manifestName,
+    onSuccess,
+    onError,
+  } = request;
+  const sourceFlow = getSignatureSourceFlow(manifestId);
+
+  const isFeeSelectionEnabled = useDeviceIntentFeeSelectionEnabled(manifestId);
+  const [hasFeeStep] = useState(
+    () => isFeeSelectionEnabled && canEditFees && accountHasFeeChoices(account),
+  );
+  const [step, setStep] = useState<SignatureStep>(hasFeeStep ? "fees" : "device");
+  const stepRef = useRef(step);
+  const [isFeeSheetMounted, setIsFeeSheetMounted] = useState(hasFeeStep);
+  const [isFeeBridgeLoaded, setIsFeeBridgeLoaded] = useState(false);
 
   const [deviceInitializationInput, setDeviceInitializationInput] =
     useState<InitializationInput | null>(null);
@@ -54,7 +96,7 @@ export function useTransactionSignatureDrawerViewModel({ request, onClose }: Pro
     let cancelled = false;
     isSettledRef.current = false;
     lastJobErrorRef.current = null;
-    setPreparedTransaction(null);
+    if (!hasFeeStep) setPreparedTransaction(null);
     setDeviceInitializationInput(null);
 
     // Resolve the main account inside the async chain (rather than in render) so an
@@ -63,9 +105,13 @@ export function useTransactionSignatureDrawerViewModel({ request, onClose }: Pro
     const prepare = async () => {
       const mainAccount = getMainAccount(account, parentAccount ?? undefined);
       const [prepared, input] = await Promise.all([
-        getAccountBridge(mainAccount).then(bridge =>
-          bridge.prepareTransaction(mainAccount, transaction),
-        ),
+        getAccountBridge(mainAccount).then(bridge => {
+          if (hasFeeStep) {
+            if (!cancelled) setIsFeeBridgeLoaded(true);
+            return null;
+          }
+          return bridge.prepareTransaction(mainAccount, transaction);
+        }),
         buildDeviceInitializationInput({
           appRequest: {
             account: mainAccount,
@@ -82,7 +128,7 @@ export function useTransactionSignatureDrawerViewModel({ request, onClose }: Pro
     prepare()
       .then(({ prepared, input }) => {
         if (cancelled) return;
-        setPreparedTransaction(prepared);
+        if (prepared) setPreparedTransaction(prepared);
         setDeviceInitializationInput(input);
       })
       .catch(error => {
@@ -95,7 +141,17 @@ export function useTransactionSignatureDrawerViewModel({ request, onClose }: Pro
     return () => {
       cancelled = true;
     };
-  }, [account, parentAccount, tokenCurrency, transaction, appName, dependencies, onError, onClose]);
+  }, [
+    account,
+    parentAccount,
+    tokenCurrency,
+    transaction,
+    appName,
+    dependencies,
+    hasFeeStep,
+    onError,
+    onClose,
+  ]);
 
   const signatureIntent = useMemo(
     () =>
@@ -144,8 +200,57 @@ export function useTransactionSignatureDrawerViewModel({ request, onClose }: Pro
     onClose();
   }, [onError, onClose]);
 
+  const onFeesConfirmed = useCallback((feeTransaction: Transaction) => {
+    stepRef.current = "device";
+    setPreparedTransaction(feeTransaction);
+    setStep("device");
+  }, []);
+
+  const onFeeStepRejected = useCallback(() => {
+    if (stepRef.current !== "fees") return;
+    onUserCancel();
+  }, [onUserCancel]);
+
+  const onFeeSheetHidden = useCallback(() => setIsFeeSheetMounted(false), []);
+
+  const feeStep = useMemo<FeeSelectionStepProps | null>(
+    () =>
+      isFeeSheetMounted && isFeeBridgeLoaded
+        ? {
+            account,
+            parentAccount,
+            transaction,
+            hasFeesProvided,
+            manifestId,
+            manifestName,
+            sourceFlow,
+            isOpen: step === "fees",
+            onConfirm: onFeesConfirmed,
+            onReject: onFeeStepRejected,
+            onHidden: onFeeSheetHidden,
+          }
+        : null,
+    [
+      account,
+      hasFeesProvided,
+      isFeeBridgeLoaded,
+      isFeeSheetMounted,
+      manifestId,
+      manifestName,
+      onFeeSheetHidden,
+      onFeeStepRejected,
+      onFeesConfirmed,
+      parentAccount,
+      sourceFlow,
+      step,
+      transaction,
+    ],
+  );
+
   return {
-    sourceFlow: getSignatureSourceFlow(request.manifestId),
+    sourceFlow,
+    feeStep,
+    isDeviceStep: step === "device",
     deviceInitializationInput,
     signatureIntent,
     onIntentJobStateChanged,

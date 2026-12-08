@@ -7,6 +7,7 @@ import { AssetDetailPage } from "tests/page/assetDetail.page";
 import { AssetPage } from "tests/page/asset.page";
 import { BorrowPage } from "tests/page/borrow.page";
 import { PerpsPage } from "tests/page/perps.page";
+import { PerpsOrderPage } from "tests/page/perps.order.page";
 import { PerpsDepositDialog } from "tests/page/dialog/perps.deposit.dialog";
 import { PerpsWithdrawDialog } from "tests/page/dialog/perps.withdraw.dialog";
 import { PerpsTransactionSignedDialog } from "tests/page/dialog/perps.transaction.signed.dialog";
@@ -54,7 +55,6 @@ import { NewSendModal } from "tests/page/modal/new.send.modal";
 import { PrivateBalanceModal } from "tests/page/modal/private.balance.modal";
 import { HistoryPage } from "tests/page/history.page";
 import { MainNavigationPage } from "tests/page/mainNavigation.page";
-import { PayTabPage } from "tests/page/payTab.page";
 import { SwapTransactionStatusDialog } from "tests/page/dialog/swap.transaction.status.dialog";
 import { TezosStakeModal } from "tests/page/modal/tezos.stake.modal";
 import { TezosEarningChoiceModal } from "tests/page/modal/tezos.earning.choice.modal";
@@ -105,6 +105,7 @@ export class Application extends PageHolder {
   public password = new PasswordlockModal(this.page);
   public myLedger = new MyLedgerPage(this.page);
   public perps = new PerpsPage(this.page, this.electronApp);
+  public perpsOrder = new PerpsOrderPage(this.page, this.electronApp);
   public perpsDepositDialog = new PerpsDepositDialog(this.page);
   public perpsWithdrawDialog = new PerpsWithdrawDialog(this.page);
   public perpsTransactionSignedDialog = new PerpsTransactionSignedDialog(this.page);
@@ -147,7 +148,6 @@ export class Application extends PageHolder {
   }
   public history = new HistoryPage(this.page);
   public mainNavigation = new MainNavigationPage(this.page);
-  public payTab = new PayTabPage(this.page);
   public tezosStake = new TezosStakeModal(this.page);
   public tezosEarningChoice = new TezosEarningChoiceModal(this.page);
   public tezosUnstake = new TezosUnstakeModal(this.page);

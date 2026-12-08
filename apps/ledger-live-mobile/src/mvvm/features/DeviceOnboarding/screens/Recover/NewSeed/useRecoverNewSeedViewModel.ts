@@ -12,7 +12,7 @@ import {
   type OnboardingButton,
   type OnboardingPage,
 } from "@features/platform-device-onboarding-analytics";
-import type { UnseededFunnel } from "LLM/features/DeviceOnboarding/analytics/useUnseededFunnelTracking";
+import type { UnseededFunnel } from "@features/flow-device-onboarding";
 import { useTranslation } from "~/context/Locale";
 
 export type RecoverNewSeedScreenProps = Readonly<{

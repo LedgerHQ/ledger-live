@@ -1,8 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { receiveTestWrapper, testOpenExternal } from "../../__tests__/receiveTestStore";
-import { RECEIVE_URLS } from "../../urls";
+import { receiveTestWrapper } from "../../__tests__/receiveTestStore";
 import { NetworkHelpDescription, NetworkHelpPanel } from ".";
 
 describe("NetworkHelp (Web)", () => {
@@ -13,18 +12,23 @@ describe("NetworkHelp (Web)", () => {
     });
 
     expect(screen.getByTestId("receive-network-help-description")).toHaveTextContent(
-      "Select the same network you're using to send your USDC. Learn more",
+      "Select the same network USDC will be sent on. Learn more",
     );
     await userEvent.setup().click(screen.getByRole("button", { name: "Learn more" }));
     expect(onLearnMore).toHaveBeenCalledTimes(1);
   });
 
-  it("should explain the network choice, and open its FAQ article", async () => {
-    render(<NetworkHelpPanel />, { wrapper: receiveTestWrapper() });
+  it("should explain why the network must match the sender's, for the asset", () => {
+    render(<NetworkHelpPanel currencyName="USD Coin" />, { wrapper: receiveTestWrapper() });
 
-    expect(screen.getByText(/you'll be asked to choose a network/)).toBeVisible();
-    expect(screen.getByText(/sending a small test amount first/)).toBeVisible();
-    await userEvent.setup().click(screen.getByRole("button", { name: "visit our FAQ page" }));
-    expect(testOpenExternal).toHaveBeenCalledWith(RECEIVE_URLS.receiveFromExchange);
+    expect(
+      screen.getByText(
+        "USD Coin exists on several networks, and they aren't interchangeable. Select the same network USD Coin will be sent on. Choosing the wrong network may result in a permanent loss of funds.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText("If you're unsure, consider sending a small test amount first."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: /FAQ/ })).not.toBeInTheDocument();
   });
 });

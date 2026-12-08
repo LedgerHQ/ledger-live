@@ -11,13 +11,14 @@ import { Secp256k1KeyIdentity } from "@icp-sdk/core/identity/secp256k1";
 import { Principal } from "@icp-sdk/core/principal";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import type { IcpContext } from "../config";
+import { MAINNET_GOVERNANCE_CANISTER_ID } from "../consts";
+import { GATEWAY_URL, createMockContext } from "../fixtures/config";
 import {
-  ICP_NETWORK_URL,
-  MAINNET_GOVERNANCE_CANISTER_ID,
-  MIN_NEURON_STAKE,
-  TRANSFER_FEE,
-} from "../consts";
+  DEFAULT_BROADCAST_RETRIES,
+  DEFAULT_BROADCAST_RETRY_DELAY_MS,
+  DEFAULT_MIN_NEURON_STAKE,
+  DEFAULT_TRANSFER_FEE,
+} from "../tuning";
 import { ICPStakeNotRefreshed } from "../errors";
 import { getNeuronStakeSubAccountIdentifier } from "../logic/buildNeuronTransaction";
 import { deriveAddressFromPubkey } from "../logic/crypto";
@@ -45,7 +46,7 @@ jest.mock("../network/agent", () => ({
 
 const mockCertificate = jest.mocked(Certificate.create);
 
-const context = { config: async () => ({}) } as unknown as IcpContext;
+const context = createMockContext();
 const transferFunc = getCanisterIdlFunc(ledgerIdlFactory, "transfer");
 const claimFunc = getCanisterIdlFunc(governanceIdlFactory, "claim_or_refresh_neuron_from_account");
 const listNeuronsFunc = getCanisterIdlFunc(governanceIdlFactory, "list_neurons");
@@ -56,7 +57,7 @@ const CONTROLLER = identity.getPrincipal();
 const SENDER = deriveAddressFromPubkey(PUBKEY);
 const NONCE = 42n;
 const STAKE_ACCOUNT = getNeuronStakeSubAccountIdentifier(CONTROLLER, NONCE);
-const STAKE = BigInt(MIN_NEURON_STAKE);
+const STAKE = BigInt(DEFAULT_MIN_NEURON_STAKE);
 const NOW = 1_750_760_220_000;
 
 type Content = Record<string, unknown> & {
@@ -182,7 +183,7 @@ describe("a stake transfer through the API", () => {
     const balances = [{ value: 10n * STAKE, asset: { type: "native" as const } }];
     expect((await api.validateIntent(context, input, balances, {})).errors).toEqual({});
     const fees = await api.estimateFees(context, input);
-    expect(fees).toEqual({ value: TRANSFER_FEE });
+    expect(fees).toEqual({ value: BigInt(DEFAULT_TRANSFER_FEE) });
     const { transaction } = await api.craftTransaction(context, input, { customFees: fees });
     return api.combine(context, transaction, [await sign(transaction)], { pubkey: PUBKEY });
   };
@@ -216,7 +217,7 @@ describe("a stake transfer through the API", () => {
         from: SENDER,
         to: STAKE_ACCOUNT,
         amount: STAKE,
-        fee: TRANSFER_FEE,
+        fee: BigInt(DEFAULT_TRANSFER_FEE),
         memo,
         created_at_time: BigInt(NOW) * 1_000_000n,
       }),
@@ -263,7 +264,10 @@ describe("a stake transfer through the API", () => {
     mockCertificate.mockResolvedValueOnce(claimed({ NeuronId: { id: 123n } }));
 
     await expect(
-      refreshNeuronStake(ICP_NETWORK_URL, CONTROLLER.toText(), error.stakeNonce),
+      refreshNeuronStake(GATEWAY_URL, CONTROLLER.toText(), error.stakeNonce, {
+        retries: DEFAULT_BROADCAST_RETRIES,
+        retryDelayMs: DEFAULT_BROADCAST_RETRY_DELAY_MS,
+      }),
     ).resolves.toBe("123");
     expect(calls).toHaveLength(1);
     expect(decodeCanisterIdlArgs(claimFunc, calls[0].content.arg)).toEqual([

@@ -1,5 +1,21 @@
 # @features/flow-app-protection-prompt
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [[`9a56695`](https://github.com/LedgerHQ/ledger-live/commit/9a56695a39b505b710ac081dbe33b14807e33f72), [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd), [`cf65630`](https://github.com/LedgerHQ/ledger-live/commit/cf65630b99b102028ac216cc29e49587e32bc967)]:
+  - @shared/ui-info-state@0.10.0
+  - @shared/ui-queued-bottom-sheet@0.9.0
+
+## 0.2.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`9a56695`](https://github.com/LedgerHQ/ledger-live/commit/9a56695a39b505b710ac081dbe33b14807e33f72), [`acf3c7e`](https://github.com/LedgerHQ/ledger-live/commit/acf3c7e2e5bfa2fd9474df8a0d68a3fb2bd5f8cd), [`cf65630`](https://github.com/LedgerHQ/ledger-live/commit/cf65630b99b102028ac216cc29e49587e32bc967)]:
+  - @shared/ui-info-state@0.10.0-next.0
+  - @shared/ui-queued-bottom-sheet@0.9.0-next.0
+
 ## 0.2.1
 
 ### Patch Changes

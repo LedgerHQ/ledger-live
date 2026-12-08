@@ -98,7 +98,6 @@ const DEFAULT_COUNTERVALUE_TICKER = "USD";
 
 export const INITIAL_STATE: SettingsState = {
   counterValue: DEFAULT_COUNTERVALUE_TICKER,
-  counterValueExchange: null,
   privacy: null,
   reportErrorsEnabled: true,
   analyticsEnabled: false,
@@ -114,7 +113,6 @@ export const INITIAL_STATE: SettingsState = {
   // readOnlyModeEnabled: !Config.DISABLE_READ_ONLY,
   readOnlyModeEnabled: true,
   hasOrderedNano: false,
-  countervalueFirst: true,
   graphCountervalueFirst: true,
   hideEmptyTokenAccounts: false,
   simulateApolloDevice: false,
@@ -122,7 +120,6 @@ export const INITIAL_STATE: SettingsState = {
   hideSmallValueTokenOperations: false,
   blacklistedTokenIds: [],
   dismissedBanners: [],
-  hasAvailableUpdate: false,
   theme: "dark",
   osTheme: undefined,
   customLockScreenType: null,
@@ -135,11 +132,6 @@ export const INITIAL_STATE: SettingsState = {
   language: getDefaultLanguageLocale(),
   languageIsSetByUser: false,
   locale: getDefaultLocale(),
-  swap: {
-    hasAcceptedIPSharing: false,
-    acceptedProviders: [],
-    selectableCurrencies: [],
-  },
   seenDevices: [],
   knownDeviceModelIds: {
     blue: false,
@@ -162,7 +154,6 @@ export const INITIAL_STATE: SettingsState = {
     totalMarketCap: true,
     topGainersLosers: true,
   },
-  neverClickedOnAllowNotificationsButton: true,
   debugAppLevelDrawerOpened: false,
   dateFormat: "default",
   hasBeenUpsoldProtect: true, // will be set to false at the end of an onboarding, not false by default to avoid upsell for existing users
@@ -302,7 +293,6 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
   [SettingsActionTypes.SETTINGS_SET_COUNTERVALUE]: (state, action) => ({
     ...state,
     counterValue: (action as Action<SettingsSetCountervaluePayload>).payload,
-    counterValueExchange: null, // also reset the exchange
   }),
 
   [SettingsActionTypes.SETTINGS_SET_ORDER_ACCOUNTS]: (state, action) => ({
@@ -890,7 +880,6 @@ export const hideSmallValueTokenOperationsEffectiveSelector = (state: State) =>
   hideSmallValueTokenOperationsFeatureEnabledSelector(state) &&
   hideSmallValueTokenOperationsEnabledSelector(state);
 export const dismissedBannersSelector = (state: State) => state.settings.dismissedBanners;
-export const hasAvailableUpdateSelector = (state: State) => state.settings.hasAvailableUpdate;
 export const dismissedDynamicCardsSelector = (state: State) => state.settings.dismissedDynamicCards;
 export const discreetModeSelector = (state: State): boolean => state.settings.discreetMode === true;
 

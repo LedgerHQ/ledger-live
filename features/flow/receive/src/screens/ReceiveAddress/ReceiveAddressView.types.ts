@@ -55,6 +55,7 @@ export type ReceiveNoticeView = Readonly<{
   id: ReceiveNoticeKind;
   tone: ReceiveNoticeTone;
   text: string;
+  action?: ReceiveAddressAction;
   learnMore?: ReceiveAddressAction;
 }>;
 
@@ -65,6 +66,8 @@ export type ReceiveServiceStatusView = Readonly<{
   description?: readonly ReceiveIncidentTextPartView[];
   continueLabel: string;
   onContinue: () => void;
+  /** Leaving the warning another way (backdrop, swipe, close): no Continue event. */
+  onDismiss: () => void;
 }>;
 
 export type ReceiveHelpCardView = Readonly<{ title: string; onPress: () => void }>;

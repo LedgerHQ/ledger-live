@@ -6,6 +6,7 @@ import { useReceiveAddressCopy } from "../../copy/useReceiveAddressCopy";
 import { toReceiveAddressOptions } from "../../logic/toReceiveAddressOptions";
 import { RECEIVE_URLS } from "../../urls";
 import { useReceiveAddressMemo } from "./useReceiveAddressMemo";
+import { createReceiveTracking } from "../../tracking";
 
 jest.mock("@shared/analytics", () => ({ track: jest.fn(), trackPage: jest.fn() }));
 
@@ -31,6 +32,7 @@ function setup(selected = withTag) {
         selected,
         copy: useReceiveAddressCopy({ assetTicker: "XRP", networkName: "XRP Ledger" }),
         onOpenUrl,
+        tracking: createReceiveTracking({ asset: "ripple", network: "ripple" }),
       }),
     { wrapper: receiveTestWrapper() },
   );
@@ -52,9 +54,10 @@ describe("useReceiveAddressMemo", () => {
       "button_clicked",
       expect.objectContaining({ button: "memo tag info", flow: "receive" }),
     );
-    expect(trackPage).toHaveBeenCalledWith(
-      expect.objectContaining({ category: "Receive - Need Memo" }),
-    );
+    expect(trackPage).toHaveBeenCalledWith({
+      category: "Receive - Need Memo",
+      props: { page: "Receive - Need Memo", flow: "receive", asset: "ripple", network: "ripple" },
+    });
   });
 
   it("offers no memo card for an address without memo", () => {
@@ -74,5 +77,23 @@ describe("useReceiveAddressMemo", () => {
     expect(onOpenUrl).toHaveBeenCalledWith(RECEIVE_URLS.memoTag);
     act(() => result.current.memoPanel?.onClose());
     expect(result.current.memoPanel).toBeUndefined();
+    expect(track).toHaveBeenLastCalledWith(
+      "button_clicked",
+      expect.objectContaining({ button: "close", page: "Receive - Need Memo" }),
+    );
+  });
+
+  it("tracks the panel's close once, when the sheet reports it again", () => {
+    const { result } = setup();
+    act(() => result.current.memoCard?.onPress());
+    const onClose = result.current.memoPanel?.onClose;
+    jest.mocked(track).mockClear();
+
+    act(() => {
+      onClose?.();
+      onClose?.();
+    });
+
+    expect(track).toHaveBeenCalledTimes(1);
   });
 });

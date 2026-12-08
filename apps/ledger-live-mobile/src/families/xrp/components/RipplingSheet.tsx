@@ -8,6 +8,7 @@ import {
   ListItemTitle,
   ListItemTrailing,
 } from "@ledgerhq/lumen-ui-rnative";
+import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
 import { Check } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { QueuedBottomSheet, useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
 import { useTranslation } from "~/context/Locale";
@@ -51,9 +52,13 @@ function RipplingOption(option: OptionProps) {
 function SheetContent({ isRippling, onSelect }: Omit<Props, "isOpen" | "onClose">) {
   const { t } = useTranslation();
   const bottomInset = useBottomSheetBottomInset();
+  const styles = useStyleSheet(
+    theme => ({ content: { paddingBottom: theme.spacings.s16 + bottomInset } }),
+    [bottomInset],
+  );
 
   return (
-    <BottomSheetView style={{ paddingBottom: bottomInset }}>
+    <BottomSheetView style={styles.content}>
       <BottomSheetHeader />
       <RipplingOption
         label={t("xrp.rippling.deactivated")}
@@ -77,6 +82,7 @@ export function RipplingSheet({ isOpen, onClose, ...contentProps }: Props) {
       isRequestingToBeOpened={isOpen}
       onClose={onClose}
       enableDynamicSizing
+      contentHasBottomSpace
       testID="xrp-rippling-sheet"
     >
       <SheetContent {...contentProps} />

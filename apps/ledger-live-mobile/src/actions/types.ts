@@ -325,9 +325,6 @@ export type SettingsSetOsThemePayload = SettingsState["osTheme"];
 export type SettingsSetDismissedDynamicCardsPayload = SettingsState["dismissedDynamicCards"];
 export type SettingsSetDiscreetModePayload = SettingsState["discreetMode"];
 export type SettingsSetLanguagePayload = SettingsState["language"];
-export type SettingsAcceptSwapProviderPayload = Unpacked<
-  SettingsState["swap"]["acceptedProviders"]
->;
 export type SettingsSetLastSeenCustomImagePayload = {
   imageSize: number;
   imageHash: string;
@@ -413,7 +410,6 @@ export type SettingsPayload =
   | SettingsSetOsThemePayload
   | SettingsSetDiscreetModePayload
   | SettingsSetLanguagePayload
-  | SettingsAcceptSwapProviderPayload
   | SettingsLastSeenDevicePayload
   | SettingsLastSeenDeviceLanguagePayload
   | SettingsLastSeenDeviceInfoPayload

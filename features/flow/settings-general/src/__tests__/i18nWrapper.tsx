@@ -26,8 +26,6 @@ const resources = {
           region: {
             title: "Region",
             description: "Select the format of dates, times and numbers",
-            dialogTitle: "Select your region",
-            dialogDescription: "Choose region to update formats of dates, time and currencies",
           },
           dateFormat: {
             title: "Date format",

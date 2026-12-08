@@ -18,7 +18,7 @@ import {
   attachMergedFeatureFlags,
   attachSpeculinhoLogs,
 } from "tests/utils/allureUtils";
-import { isLastRetry, isPaytabTest } from "tests/utils/testInfoUtils";
+import { isLastRetry } from "tests/utils/testInfoUtils";
 import { PageLogCollector } from "tests/utils/pageLogCollector";
 import { randomUUID } from "crypto";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
@@ -43,12 +43,11 @@ import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { unregisterAllTransportModules } from "@ledgerhq/live-common/hw/index";
 import { getMergedFeatureFlags } from "tests/utils/featureFlagUtils";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
-import {
-  CARD_SESSION_BOOTSTRAP_ENV,
-  resolveCardSessionBootstrap,
-} from "@ledgerhq/baanx-test-client";
+import { BASE_USERDATA } from "tests/fixtures/baseUserdata";
 
 export type { CliCommand };
+
+const SIGNED_IN_CARD_SESSION_ENV = "CARD_SESSION_BOOTSTRAP";
 
 /** Mutable Speculos handle: {@link current} is always the latest device for teardown and env. */
 type SpeculosFixtureHandle = {
@@ -64,7 +63,12 @@ type TestFixtures = {
   lang: string;
   theme: "light" | "dark" | "no-preference" | undefined;
   speculosApp: AppInfos;
+  /** Starts from an empty app.json instead of {@link BASE_USERDATA}. */
+  freshInstall: boolean;
+  /** A file of tests/userdata, merged over the base. */
   userdata?: string;
+  /** Slices of `data` merged over the base and the userdata file; `settings` still wins. */
+  appState?: Record<string, unknown>;
   settings: Record<string, unknown>;
   userdataDestinationPath: string;
   userdataOriginalFile?: string;
@@ -111,7 +115,9 @@ export const test = base.extend<TestFixtures>({
   env: undefined,
   lang: "en-US",
   theme: "dark",
+  freshInstall: false,
   userdata: undefined,
+  appState: undefined,
   settings: { shareAnalytics: false, hasSeenAnalyticsOptInPrompt: true },
   featureFlags: undefined,
   simulateCamera: undefined,
@@ -171,21 +177,33 @@ export const test = base.extend<TestFixtures>({
   },
 
   userdataDestinationPath: async (
-    { userdataOriginalFile, settings, localManifestOverride, coinConfigOverrides },
+    {
+      freshInstall,
+      userdataOriginalFile,
+      appState,
+      settings,
+      localManifestOverride,
+      coinConfigOverrides,
+    },
     use,
   ) => {
     const userdataDestinationPath = path.join(__dirname, "../artifacts/userdata", randomUUID());
     // create userdata path
     await mkdir(userdataDestinationPath, { recursive: true });
 
+    const baseUserData = freshInstall ? {} : cloneDeep(BASE_USERDATA);
     const fileUserData = userdataOriginalFile
       ? await readFile(userdataOriginalFile, { encoding: "utf-8" }).then(JSON.parse)
       : {};
 
-    const perTestSettings = cloneDeep(settings);
-    const userData = merge({ data: { settings: perTestSettings } }, fileUserData);
+    const userData = merge(
+      baseUserData,
+      fileUserData,
+      { data: cloneDeep(appState) },
+      { data: { settings: cloneDeep(settings) } },
+    );
     if (process.env.DEV_TOOLS) {
-      // Applied after the userdata file, which usually pins `developerMode: false`.
+      // Applied after the base, which pins `developerMode: false`.
       merge(userData, {
         data: { settings: { developerMode: true, enablePlatformDevTools: true } },
       });
@@ -308,15 +326,7 @@ export const test = base.extend<TestFixtures>({
       },
       env,
     );
-    delete env[CARD_SESSION_BOOTSTRAP_ENV];
-
-    if (isPaytabTest(testInfo)) {
-      const { BAANX_TEST_API_URL, BAANX_TEST_CLIENT_KEY } = process.env;
-      env["CARD_BAANX_API_URL"] = BAANX_TEST_API_URL || "https://dev.api.baanx.com";
-      env["CARD_BAANX_CLIENT_KEY"] =
-        BAANX_TEST_CLIENT_KEY || "dc16bbda-eb1b-487c-be60-1a90ca7c9dd6";
-      env[CARD_SESSION_BOOTSTRAP_ENV] = await resolveCardSessionBootstrap();
-    }
+    delete env[SIGNED_IN_CARD_SESSION_ENV];
 
     // launch app
     const windowSize = { width: 1024, height: 768 };

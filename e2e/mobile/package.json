@@ -1,6 +1,6 @@
 {
   "name": "ledger-live-mobile-e2e-tests",
-  "version": "0.48.0",
+  "version": "0.49.0",
   "private": true,
   "scripts": {
     "lint": "oxlint .",
@@ -45,7 +45,6 @@
     "@ledgerhq/live-common": "workspace:^",
     "@ledgerhq/live-dmk-speculos": "workspace:^",
     "@ledgerhq/live-e2e-shared": "workspace:^",
-    "@ledgerhq/baanx-test-client": "workspace:^",
     "@shared/cloud-sync": "workspace:^",
     "@features/platform-wallet-sync": "workspace:^",
     "@ledgerhq/live-wallet": "workspace:^",

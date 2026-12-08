@@ -22,3 +22,10 @@ test("every rules.js constant the package-public-api skill cites exists", () => 
     assert.ok(skill.includes(`\`${name}\``), `${name} is marked but not cited`);
   }
 });
+
+test("every BARREL_LOCATION code is cited in the package-public-api skill", () => {
+  const skill = fs.readFileSync(SKILL, "utf8");
+  for (const code of Object.keys(rules.BARREL_LOCATION)) {
+    assert.ok(skill.includes(`\`${code}\``), `${code} is not cited`);
+  }
+});

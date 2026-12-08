@@ -1,95 +1,85 @@
 import React, { useMemo } from "react";
 import { Platform } from "react-native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useTheme } from "@react-navigation/native";
-import { NavigationHeaderBackButton } from "~/components/NavigationHeaderBackButton";
-import { NavigationHeaderCloseButtonAdvanced } from "~/components/NavigationHeaderCloseButton";
+import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
+import { BottomSheetModalProvider } from "@ledgerhq/lumen-ui-rnative";
+import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
+import {
+  createLumenNativeStackNavigator,
+  getStackNavigationConfigV4,
+} from "LLM/components/Navigation";
 import { ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
-import { bridgeSuspenseScreenLayout, getStackNavigatorConfig } from "~/navigation/navigatorConfig";
-import ConnectDevice from "~/screens/ConnectDevice";
-import SelectDevice from "~/screens/SelectDevice";
+import { bridgeSuspenseScreenLayout } from "~/navigation/navigatorConfig";
+import BalanceLimit from "./BalanceLimit";
+import Confirmation from "./Confirmation";
 import Review from "./Review";
 import SelectToken from "./SelectToken";
-import Settings from "./Settings";
-import ValidationError from "./ValidationError";
-import ValidationSuccess from "./ValidationSuccess";
 import type { XrpAddTokenFlowParamList } from "./types";
 
-const Stack = createNativeStackNavigator<XrpAddTokenFlowParamList>();
+const Stack = createLumenNativeStackNavigator<XrpAddTokenFlowParamList>();
 
-const options = {
+const options: NativeStackNavigationOptions = {
   headerShown: false,
+  presentation: "transparentModal",
+  animation: "fade",
+  contentStyle: { backgroundColor: "transparent" },
 };
-
-const renderBackButton = () => <NavigationHeaderBackButton />;
-const renderCloseButton = () => <NavigationHeaderCloseButtonAdvanced />;
 
 function AddTokenFlow() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const stackNavigationConfig = useMemo(() => getStackNavigatorConfig(colors, true), [colors]);
+  const { theme } = useTheme();
+  const stackNavigationConfig = useMemo(() => getStackNavigationConfigV4(theme), [theme]);
 
   return (
-    <Stack.Navigator
-      screenOptions={{
-        ...stackNavigationConfig,
-        gestureEnabled: Platform.OS === "ios",
-      }}
-      screenLayout={bridgeSuspenseScreenLayout}
-    >
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenSelectToken}
-        component={SelectToken}
-        options={{
-          headerShown: false,
-          gestureEnabled: false,
-          animation: "fade",
+    // A transparent modal needs its own sheet host: sheets from the root one ignore touches on iOS
+    <BottomSheetModalProvider>
+      <Stack.Navigator
+        screenOptions={{
+          ...stackNavigationConfig,
+          gestureEnabled: Platform.OS === "ios",
         }}
-      />
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenSettings}
-        component={Settings}
-        options={{
-          headerLeft: renderBackButton,
-          headerTitle: t("xrp.addToken.steps.settings.title"),
-          headerRight: renderCloseButton,
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenReview}
-        component={Review}
-        options={{
-          headerLeft: renderBackButton,
-          headerTitle: t("xrp.addToken.steps.review.title"),
-          headerRight: renderCloseButton,
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenSelectDevice}
-        component={SelectDevice}
-        options={{ headerTitle: t("xrp.addToken.steps.selectDevice.title") }}
-      />
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenConnectDevice}
-        component={ConnectDevice}
-        options={{
-          headerLeft: undefined,
-          gestureEnabled: false,
-          headerTitle: t("xrp.addToken.steps.connectDevice.title"),
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenValidationError}
-        component={ValidationError}
-        options={{ headerShown: false, gestureEnabled: false }}
-      />
-      <Stack.Screen
-        name={ScreenName.XrpAddTokenValidationSuccess}
-        component={ValidationSuccess}
-        options={{ headerShown: false, gestureEnabled: false }}
-      />
-    </Stack.Navigator>
+        screenLayout={bridgeSuspenseScreenLayout}
+      >
+        <Stack.Screen
+          name={ScreenName.XrpAddTokenSelectToken}
+          component={SelectToken}
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+          }}
+        />
+        <Stack.Screen
+          name={ScreenName.XrpAddTokenReview}
+          component={Review}
+          options={{
+            title: t("xrp.addToken.steps.review.title"),
+            lumenNavBar: { density: "expanded" },
+          }}
+        />
+        <Stack.Screen
+          name={ScreenName.XrpAddTokenBalanceLimit}
+          component={BalanceLimit}
+          options={{
+            title: t("xrp.tokenSettings.balanceLimit"),
+            lumenNavBar: {
+              density: "expanded",
+              description: t("xrp.tokenSettings.balanceLimitDescription"),
+            },
+          }}
+        />
+        <Stack.Screen
+          name={ScreenName.XrpAddTokenConfirmation}
+          component={Confirmation}
+          options={{
+            headerShown: false,
+            gestureEnabled: false,
+            animation: "fade",
+          }}
+        />
+      </Stack.Navigator>
+    </BottomSheetModalProvider>
   );
 }
 

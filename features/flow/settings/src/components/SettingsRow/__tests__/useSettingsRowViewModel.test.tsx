@@ -32,6 +32,12 @@ describe("useSettingsRowViewModel", () => {
     expect(viewModel).not.toHaveProperty("settingId");
   });
 
+  it("passes the tag of the row to the view", () => {
+    const tag = { label: "Destructive", appearance: "warning" } as const;
+
+    expect(renderViewModel({ title: "Mock accounts", tag })?.tag).toEqual(tag);
+  });
+
   it("opens the row target on press for a chevron", () => {
     const onSelect = jest.fn();
     const viewModel = renderViewModel({
@@ -66,6 +72,28 @@ describe("useSettingsRowViewModel", () => {
     });
 
     expect(viewModel?.onPress).toBeUndefined();
+  });
+
+  it("flips the toggle of an enabled toggle row", () => {
+    const onToggle = jest.fn();
+    const viewModel = renderViewModel({
+      title: "Hide balance",
+      trailing: { type: "toggle", value: false, onToggle },
+    });
+
+    viewModel?.onTogglePress?.();
+
+    expect(onToggle).toHaveBeenCalledWith(true);
+  });
+
+  it("does not flip the toggle of a disabled row", () => {
+    const viewModel = renderViewModel({
+      title: "Hide balance",
+      disabled: true,
+      trailing: { type: "toggle", value: true, onToggle: jest.fn() },
+    });
+
+    expect(viewModel?.onTogglePress).toBeUndefined();
   });
 
   it("derives the toggle test id from the row test id", () => {

@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-signer-evm",
-  "version": "0.24.8",
+  "version": "0.25.0",
   "private": true,
   "description": "Ledger Hardware Wallet Ethereum Application API",
   "keywords": [
@@ -25,9 +25,7 @@
     "@ledgerhq/live-env": "catalog:",
     "@ledgerhq/device-signer-kit-ethereum": "catalog:",
     "@ledgerhq/device-management-kit": "catalog:",
-    "@ledgerhq/hw-app-eth": "workspace:^",
     "@ledgerhq/hw-transport": "catalog:",
-    "@ledgerhq/ledger-wallet-framework": "workspace:^",
     "@ledgerhq/live-dmk-shared": "workspace:^",
     "rxjs": "catalog:"
   },

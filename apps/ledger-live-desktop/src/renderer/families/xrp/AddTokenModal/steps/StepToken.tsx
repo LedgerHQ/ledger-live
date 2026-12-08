@@ -7,6 +7,7 @@ import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { useTokenOptions } from "@ledgerhq/live-common/families/xrp/react";
 import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import { TrackScreen } from "@shared/analytics-react";
+import { useSelector } from "LLD/hooks/redux";
 import Alert from "~/renderer/components/Alert";
 import Box from "~/renderer/components/Box";
 import Button from "~/renderer/components/Button";
@@ -15,6 +16,7 @@ import ErrorBanner from "~/renderer/components/ErrorBanner";
 import FirstLetterIcon from "~/renderer/components/FirstLetterIcon";
 import Select from "~/renderer/components/Select";
 import Text from "~/renderer/components/Text";
+import { blacklistedTokenIdsSelector } from "~/renderer/reducers/settings";
 import type { StepProps } from "../types";
 
 function renderToken({ data: token }: { data: TokenCurrency }) {
@@ -60,8 +62,11 @@ export default function StepToken({
   t,
 }: StepProps) {
   invariant(account, "xrp: account required");
+
+  const hiddenTokenIds = useSelector(blacklistedTokenIdsSelector);
   const { options, isLoading, isError, loadNext, retry } = useTokenOptions(
     getMainAccount(account, parentAccount),
+    hiddenTokenIds,
   );
 
   return (

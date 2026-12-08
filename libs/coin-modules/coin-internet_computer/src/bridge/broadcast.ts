@@ -1,4 +1,3 @@
-import { log } from "@ledgerhq/logs";
 import { AccountBridge } from "@ledgerhq/types-live";
 import invariant from "invariant";
 import {
@@ -20,7 +19,9 @@ import {
   ICPNodeRefused,
   ICPStakeNotRefreshed,
 } from "../errors";
+import type { IcpContext } from "../config";
 import { derivePrincipalFromPubkey } from "../logic/crypto";
+import { type BroadcastPolling, getBroadcastPolling, getGatewayUrl } from "../tuning";
 import { TRANSFER_TYPES, Transaction } from "../types";
 
 // The transfers that create/refresh a neuron (i.e. every transfer except a plain send); each carries
@@ -112,12 +113,18 @@ const claimSettledTransfer = async (
   host: string,
   xpub: string | undefined,
   stakeNonce: string | undefined,
+  poll: BroadcastPolling,
 ): Promise<bigint> => {
   try {
     invariant(xpub, "[ICP](broadcast) Account xpub is required to claim the neuron");
     invariant(stakeNonce, "[ICP](broadcast) Stake nonce is required to claim the neuron");
     const controller = derivePrincipalFromPubkey(xpub);
-    const neuronId = await claimOrRefreshNeuronFromAccount(host, controller, BigInt(stakeNonce));
+    const neuronId = await claimOrRefreshNeuronFromAccount(
+      host,
+      controller,
+      BigInt(stakeNonce),
+      poll,
+    );
     // The transfer settled but the claim couldn't be confirmed: don't report the composite staking
     // op as successful. The transfer is in history and the nonce is recoverable, so the neuron can
     // be claimed/refreshed later (idempotent) — but this attempt is unconfirmed, not done.
@@ -129,13 +136,14 @@ const claimSettledTransfer = async (
   }
 };
 
-/** The account bridge's broadcast, reaching the node `resolveHost` names; it is resolved once per call. */
+/** The account bridge's broadcast, reaching the gateway and polling as the context's config says; it is read once per call. */
 export const buildBroadcast =
-  (resolveHost: () => Promise<string>): AccountBridge<Transaction>["broadcast"] =>
+  (context: IcpContext): AccountBridge<Transaction>["broadcast"] =>
   async ({ account, signedOperation: { operation, rawData } }) => {
-    log("debug", "[broadcast] Internet Computer transaction broadcast initiated");
     invariant(operation.extra, "[ICP](broadcast) Missing operation extra");
-    const host = await resolveHost();
+    const config = await context.config();
+    const host = getGatewayUrl(config);
+    const poll = getBroadcastPolling(config);
 
     // Ledger-canister transfer (plain send, neuron creation, neuron top-up).
     if (isTransferRawData(rawData)) {
@@ -143,7 +151,7 @@ export const buildBroadcast =
 
       // Creation and top-up complete by claiming/refreshing the neuron from the settled transfer.
       if (NEURON_TRANSFER_TYPES.has(rawData.methodName)) {
-        const neuronId = await claimSettledTransfer(host, account.xpub, rawData.stakeNonce);
+        const neuronId = await claimSettledTransfer(host, account.xpub, rawData.stakeNonce, poll);
         if (rawData.methodName === "create_neuron") {
           return {
             ...operation,
@@ -162,6 +170,7 @@ export const buildBroadcast =
       Buffer.from(rawData.encodedSignedReadStateBlob, "hex"),
       MAINNET_GOVERNANCE_CANISTER_ID,
       rawData.requestId,
+      poll,
     );
 
     if (rawData.methodName === "list_neurons") {

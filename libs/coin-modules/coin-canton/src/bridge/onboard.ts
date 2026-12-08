@@ -1,5 +1,5 @@
-import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { LockedDeviceError } from "../errors";
+import { toUserRefusedOnDevice } from "./deviceErrors";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
@@ -261,14 +261,13 @@ export const buildAuthorizePreapproval =
  * Check if an error is a LockedDeviceError or UserRefusedOnDevice and create user-friendly error messages
  */
 const handleDeviceErrors = (error: unknown): Error | null => {
+  const refused = toUserRefusedOnDevice(error);
+  if (refused) {
+    return refused;
+  }
   const err = error as { name?: string; statusCode?: number } | null | undefined;
-  if (err?.name === "TransportStatusError") {
-    if (err.statusCode === 0x6985) {
-      return new UserRefusedOnDevice("errors.UserRefusedOnDevice.description");
-    }
-    if (err.statusCode === 0x5515) {
-      return new LockedDeviceError("errors.LockedDeviceError.description");
-    }
+  if (err?.name === "TransportStatusError" && err.statusCode === 0x5515) {
+    return new LockedDeviceError("errors.LockedDeviceError.description");
   }
 
   return null;

@@ -5,11 +5,17 @@ import { setupServer } from "msw/node";
 import { TON_API_MOCKED, createMockTonContext } from "../../test/context";
 import {
   NOT_MASTER,
+  NOT_MASTER_RAW,
   OWNER,
+  OWNER_JETTON_WALLET,
   OWNER_JETTON_WALLET_RAW,
   OWNER_RAW,
+  PEER,
   PEER_JETTON_WALLET_RAW,
   PEER_RAW,
+  abortedSendRetryTx,
+  abortedSendTx,
+  bouncedDeliveryTrace,
   excessRefundTx,
   jettonIn,
   jettonInTrace,
@@ -17,16 +23,32 @@ import {
   jettonOut,
   jettonOutTrace,
   jettonSendTx,
+  rejectedReceiptTrace,
+  rejectedSendTrace,
+  runningSendTrace,
+  skippedSendTx,
+  undeliveredTrace,
 } from "../../test/history.fixtures";
 import { listOperations } from "../listOperations";
 
 const bounceable = (raw: string) =>
   Address.parse(raw).toString({ urlSafe: true, bounceable: true });
 
+const OWNER_NOT_WALLET = {
+  address: OWNER_JETTON_WALLET_RAW,
+  balance: "35000000000",
+  owner: OWNER_RAW,
+  jetton: NOT_MASTER_RAW,
+  last_transaction_lt: "48954545000001",
+  code_hash: "",
+  data_hash: "",
+};
+
 type Served = {
   transactions?: unknown[];
   transfers?: unknown[];
   traces?: unknown[];
+  wallets?: unknown[];
   block?: { seqno: number; gen_utime: string };
   last?: { seqno: number; gen_utime: string };
 };
@@ -36,7 +58,14 @@ describe("listOperations", () => {
   const context = createMockTonContext();
   let requests: Record<string, URLSearchParams[]>;
 
-  const serve = ({ transactions = [], transfers = [], traces = [], block, last }: Served) => {
+  const serve = ({
+    transactions = [],
+    transfers = [],
+    traces = [],
+    wallets = [],
+    block,
+    last,
+  }: Served) => {
     const record = (path: string, request: Request) => {
       requests[path] = [...(requests[path] ?? []), new URL(request.url).searchParams];
     };
@@ -55,6 +84,10 @@ describe("listOperations", () => {
         return HttpResponse.json({
           traces: traces.filter(trace => ids.includes((trace as { trace_id: string }).trace_id)),
         });
+      }),
+      http.get(`${TON_API_MOCKED}/jetton/wallets`, ({ request }) => {
+        record("wallets", request);
+        return HttpResponse.json({ jetton_wallets: wallets });
       }),
       http.get(`${TON_API_MOCKED}/blocks`, ({ request }) => {
         record("blocks", request);
@@ -93,7 +126,7 @@ describe("listOperations", () => {
   });
 
   it("reports a native send under the hash of the signed message, its fee counting the forward fee", async () => {
-    serve({ transactions: [jettonSendTx] });
+    serve({ transactions: [jettonSendTx], traces: [jettonOutTrace] });
 
     const { items } = await listOperations(context, OWNER, { minHeight: 0 });
 
@@ -178,7 +211,7 @@ describe("listOperations", () => {
         },
       ],
     };
-    serve({ transactions: [commented] });
+    serve({ transactions: [commented], traces: [jettonOutTrace] });
 
     const { items } = await listOperations(context, OWNER, { minHeight: 0 });
 
@@ -239,16 +272,71 @@ describe("listOperations", () => {
     ]);
   });
 
-  it("marks a transaction whose compute phase failed", async () => {
-    const failed = {
-      ...jettonSendTx,
-      description: { aborted: true, compute_ph: { success: false, exit_code: 33 } },
-    };
-    serve({ transactions: [failed] });
+  it("reports a receipt credited by an aborted transaction as received", async () => {
+    serve({ transactions: [jettonNotifyTx] });
 
     const { items } = await listOperations(context, OWNER, { minHeight: 0 });
 
-    expect(items[0].tx.failed).toBe(true);
+    expect(items).toEqual([
+      expect.objectContaining({
+        type: "IN",
+        value: 1n,
+        tx: expect.objectContaining({ failed: false }),
+      }),
+    ]);
+  });
+
+  it.each([
+    ["a jetton send whose message skipped without aborting", skippedSendTx, OWNER_JETTON_WALLET],
+    ["a non-bounceable send max whose message failed and aborted", abortedSendTx, PEER],
+  ])(
+    "reports %s as a failed fee-only operation, under the signed message hash",
+    async (_, tx, recipient) => {
+      serve({ transactions: [tx] });
+
+      const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+
+      expect(items).toEqual([
+        {
+          id: `${tx.in_msg.hash}-FEES`,
+          type: "FEES",
+          senders: [OWNER],
+          recipients: [recipient],
+          value: 0n,
+          asset: { type: "native" },
+          details: {
+            familyExtra: {
+              comment: { isEncrypted: false, text: "" },
+              lt: tx.lt,
+              explorerHash: tx.hash,
+            },
+          },
+          tx: {
+            hash: tx.in_msg.hash,
+            block: { height: tx.mc_block_seqno, hash: "", time: new Date(tx.now * 1000) },
+            fees: BigInt(tx.total_fees),
+            date: new Date(tx.now * 1000),
+            failed: true,
+          },
+        },
+      ]);
+    },
+  );
+
+  it("reports one failed operation per signed message, from its newest attempt, charged the fees of all", async () => {
+    serve({ transactions: [abortedSendRetryTx, abortedSendTx] });
+
+    const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+
+    expect(items).toEqual([
+      expect.objectContaining({
+        id: `${abortedSendTx.in_msg.hash}-FEES`,
+        tx: expect.objectContaining({
+          fees: 2600565n + 2600777n,
+          block: expect.objectContaining({ height: abortedSendRetryTx.mc_block_seqno }),
+        }),
+      }),
+    ]);
   });
 
   it("reports a sent jetton under the signed message hash, on the block that moved it", async () => {
@@ -320,12 +408,165 @@ describe("listOperations", () => {
     expect(items[0].tx.hash).toBe(jettonOut.transaction_hash);
   });
 
-  it("marks an aborted jetton transfer as failed", async () => {
-    serve({ transfers: [{ ...jettonIn, transaction_aborted: true }], traces: [jettonInTrace] });
+  it.each(["restored", "lost"] as const)(
+    "reports a send whose delivery was rejected as failed, with the amount it attempted (bounce %s)",
+    async restoration => {
+      serve({ transfers: [jettonOut], traces: [bouncedDeliveryTrace(restoration)] });
+
+      const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+
+      expect(items).toEqual([
+        expect.objectContaining({
+          type: "OUT",
+          value: 5000000000n,
+          tx: expect.objectContaining({ failed: true }),
+        }),
+      ]);
+    },
+  );
+
+  it("reports a receipt the owner's jetton wallet rejected as failed, with the amount it attempted", async () => {
+    serve({ transfers: [jettonIn], traces: [rejectedReceiptTrace] });
 
     const { items } = await listOperations(context, OWNER, { minHeight: 0 });
 
-    expect(items[0].tx.failed).toBe(true);
+    expect(items).toEqual([
+      expect.objectContaining({
+        type: "IN",
+        value: 40000000000n,
+        tx: expect.objectContaining({ failed: true }),
+      }),
+    ]);
+  });
+
+  it("refuses a sent jetton whose delivery the trace has yet to run", async () => {
+    serve({ transfers: [jettonOut], traces: [undeliveredTrace(true)] });
+
+    await expect(listOperations(context, OWNER, { minHeight: 0 })).rejects.toThrow(
+      `TON trace ${jettonOut.trace_id} has yet to deliver the jetton transfer`,
+    );
+  });
+
+  it("reports a send its own jetton wallet rejected as a failed jetton send, with the amount it attempted", async () => {
+    serve({
+      transactions: [jettonSendTx],
+      traces: [rejectedSendTrace],
+      wallets: [OWNER_NOT_WALLET],
+    });
+
+    const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+
+    expect(items.filter(op => op.asset.type === "jetton")).toEqual([
+      {
+        id: `${jettonOut.transaction_hash}-OUT`,
+        type: "OUT",
+        senders: [OWNER],
+        recipients: [bounceable(PEER_RAW)],
+        value: 5000000000n,
+        asset: { type: "jetton", assetReference: NOT_MASTER, assetOwner: OWNER },
+        details: {
+          memo: "Sending NOT",
+          familyExtra: {
+            comment: { isEncrypted: false, text: "Sending NOT" },
+            lt: jettonOut.transaction_lt,
+            explorerHash: jettonOut.transaction_hash,
+          },
+        },
+        tx: {
+          hash: jettonSendTx.in_msg.hash,
+          block: { height: 40170315, hash: "", time: new Date(1725542832000) },
+          fees: 0n,
+          date: new Date(1725542832000),
+          failed: true,
+        },
+      },
+    ]);
+    expect(requests.wallets.map(params => params.get("owner_address"))).toEqual([
+      Address.parse(OWNER).toRawString(),
+    ]);
+  });
+
+  it("reports no jetton send for a rejected transfer to a jetton wallet the owner does not hold", async () => {
+    serve({ transactions: [jettonSendTx], traces: [rejectedSendTrace], wallets: [] });
+
+    const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+
+    expect(items.map(op => op.asset.type)).toEqual(["native"]);
+  });
+
+  it("refuses a send whose jetton wallet the trace has yet to run", async () => {
+    serve({ transactions: [jettonSendTx], traces: [runningSendTrace] });
+
+    await expect(listOperations(context, OWNER, { minHeight: 0 })).rejects.toThrow(
+      `TON trace ${jettonSendTx.trace_id} has yet to run the jetton transfer of ${jettonSendTx.hash}`,
+    );
+  });
+
+  it("refuses a jetton send whose trace is not indexed", async () => {
+    serve({ transactions: [{ ...jettonSendTx, trace_id: null }] });
+
+    await expect(listOperations(context, OWNER, { minHeight: 0 })).rejects.toThrow(
+      `TON trace of transaction ${jettonSendTx.hash} is not indexed`,
+    );
+  });
+
+  it("lists a send whose jetton transfer order holds no body without waiting for its trace", async () => {
+    const [order] = jettonSendTx.out_msgs;
+    serve({
+      transactions: [
+        {
+          ...jettonSendTx,
+          trace_id: null,
+          out_msgs: [{ ...order, message_content: { ...order.message_content, body: "" } }],
+        },
+      ],
+    });
+
+    const { items } = await listOperations(context, OWNER, { minHeight: 0 });
+
+    expect(items.map(op => op.asset.type)).toEqual(["native"]);
+    expect(requests.traces).toBeUndefined();
+  });
+
+  it("keeps a rejected jetton send on the page of the transaction that ordered it", async () => {
+    const refunds = Array.from({ length: 19 }, (_, i) => ({
+      ...excessRefundTx,
+      hash: `refund-${i}`,
+      now: jettonSendTx.now + 8,
+      in_msg: { ...excessRefundTx.in_msg, hash: `refund-message-${i}` },
+    }));
+    serve({ transactions: [...refunds, jettonSendTx] });
+
+    const first = await listOperations(context, OWNER, { minHeight: 0, limit: 20 });
+
+    server.resetHandlers();
+    serve({
+      transactions: [jettonSendTx],
+      traces: [rejectedSendTrace],
+      wallets: [OWNER_NOT_WALLET],
+    });
+
+    const second = await listOperations(context, OWNER, {
+      minHeight: 0,
+      limit: 20,
+      cursor: first.next,
+    });
+
+    expect(second.items.map(op => [op.asset.type, op.tx.failed])).toContainEqual(["jetton", true]);
+    const oldestOfFirst = Math.min(...first.items.map(op => op.tx.date.getTime()));
+    const newestOfSecond = Math.max(...second.items.map(op => op.tx.date.getTime()));
+    expect(newestOfSecond).toBeLessThanOrEqual(oldestOfFirst);
+  });
+
+  it("asks once for the trace a send shares with its listed transfer, and for no jetton wallet", async () => {
+    serve({ transactions: [jettonSendTx], transfers: [jettonOut], traces: [jettonOutTrace] });
+
+    await listOperations(context, OWNER, { minHeight: 0 });
+
+    expect(requests.traces.map(params => params.getAll("trace_id"))).toEqual([
+      [jettonOut.trace_id],
+    ]);
+    expect(requests.wallets).toBeUndefined();
   });
 
   it("refuses a jetton transfer whose trace is not indexed", async () => {

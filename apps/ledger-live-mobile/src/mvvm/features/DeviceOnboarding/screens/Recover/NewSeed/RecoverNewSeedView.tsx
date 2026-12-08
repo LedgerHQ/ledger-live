@@ -19,7 +19,7 @@ import { IdCard, ShieldCheck, Wallet } from "@ledgerhq/lumen-ui-rnative/symbols"
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { Karaoke } from "@shared/ui-karaoke/native";
 import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
-import { recoverNewSeedTestIds } from "LLM/features/DeviceOnboarding/testIds";
+import { recoverNewSeedTestIds } from "@features/flow-device-onboarding/testing";
 import recoverShieldDark from "LLM/features/DeviceOnboarding/Debug/assets/recoverShieldDark.webp";
 import recoverShieldLight from "LLM/features/DeviceOnboarding/Debug/assets/recoverShieldLight.webp";
 import type { RecoverNewSeedViewProps, RecoverSheetPoint } from "./useRecoverNewSeedViewModel";
@@ -159,7 +159,10 @@ function DetailSheet({
       contentHasBottomSpace
       testID={recoverNewSeedTestIds.sheet}
     >
-      <BottomSheetView style={{ paddingBottom: bottom + 16 }}>
+      <BottomSheetView
+        testID={recoverNewSeedTestIds.sheetContent}
+        style={{ paddingBottom: bottom + 16 }}
+      >
         <BottomSheetHeader />
         <Box lx={{ gap: "s24", paddingHorizontal: "s16" }}>
           <Text typography="heading3SemiBold" lx={{ color: "base" }}>

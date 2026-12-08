@@ -5,9 +5,9 @@ import { ScreenName } from "~/const";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import Settings from "~/screens/Settings";
+import { SettingsLedgerSyncBanner } from "../components/SettingsLedgerSyncBanner";
 import { useSettingsDevTools } from "../hooks/useSettingsDevTools";
 import { useSettingsRowsToHide } from "../hooks/useSettingsRowsToHide";
-import { useSwitchToLegacySettings } from "../hooks/useSwitchToLegacySettings";
 
 type SettingsHomeScreenProps = StackNavigatorProps<
   SettingsNavigatorStackParamList,
@@ -22,7 +22,6 @@ export function SettingsHomeScreen({ navigation, route }: SettingsHomeScreenProp
     [navigation],
   );
   const devTools = useSettingsDevTools(navigation);
-  const onSwitchToLegacySettings = useSwitchToLegacySettings();
 
   return (
     <SettingsHomeGate
@@ -30,7 +29,7 @@ export function SettingsHomeScreen({ navigation, route }: SettingsHomeScreenProp
       legacySettings={<Settings navigation={navigation} route={route} />}
       rowsToHide={rowsToHide}
       devTools={devTools}
-      onSwitchToLegacySettings={onSwitchToLegacySettings}
+      banner={<SettingsLedgerSyncBanner />}
       testID="settings-home"
     />
   );

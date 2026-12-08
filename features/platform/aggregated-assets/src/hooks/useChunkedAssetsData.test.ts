@@ -124,45 +124,30 @@ describe("useChunkedAssetsData", () => {
   });
 
   describe("error reporting", () => {
-    it("exposes both the raw error and a parsed errorInfo", () => {
+    it("exposes both the raw error and its classification", () => {
       const error = { status: 500, data: "boom" };
       mockResult({ error, isError: true });
 
       const { result } = renderHook(() => useChunkedAssetsData(baseParams));
 
       expect(result.current.error).toBe(error);
-      expect(result.current.errorInfo).toEqual({
-        hasError: true,
-        isNetworkError: false,
-        isApiError: true,
-        apiStatus: 500,
-      });
+      expect(result.current.queryError).toEqual({ kind: "http", status: 500 });
     });
 
-    it("classifies a fetch failure as a network error with no status", () => {
+    it("classifies a fetch failure as a network error", () => {
       mockResult({ error: { status: "FETCH_ERROR", error: "offline" }, isError: true });
 
       const { result } = renderHook(() => useChunkedAssetsData(baseParams));
 
-      expect(result.current.errorInfo).toEqual({
-        hasError: true,
-        isNetworkError: true,
-        isApiError: false,
-        apiStatus: undefined,
-      });
+      expect(result.current.queryError).toEqual({ kind: "network", status: "FETCH_ERROR" });
     });
 
-    it("still produces an errorInfo when there is no error", () => {
+    it("has no queryError when there is no error", () => {
       mockResult({ isSuccess: true });
 
       const { result } = renderHook(() => useChunkedAssetsData(baseParams));
 
-      expect(result.current.errorInfo).toEqual({
-        hasError: false,
-        isNetworkError: false,
-        isApiError: false,
-        apiStatus: undefined,
-      });
+      expect(result.current.queryError).toBeUndefined();
     });
   });
 

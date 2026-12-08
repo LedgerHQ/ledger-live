@@ -38,7 +38,7 @@ jobs:
       CI_OS: ubuntu-22.04
     steps:
       - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
 
@@ -111,9 +111,14 @@ jobs:
         run: pnpm lint:coin-families-disables
 
       - name: Check coin-families exceptions
-        # Guard until release and hotfix have support/lint/src/check-coin-families-exceptions.js. Remove in LIVE-42515.
-        if: hashFiles('support/lint/src/check-coin-families-exceptions.js') != ''
         run: pnpm lint:coin-families-exceptions
+
+      - name: Check legacy-ui waivers
+        # Guard until release and hotfix have support/lint/src/check-legacy-ui-waivers.mts.
+        if: hashFiles('support/lint/src/check-legacy-ui-waivers.mts') != ''
+        env:
+          LEGACY_UI_WAIVERS_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: pnpm lint:legacy-ui-waivers
 
       # The knip steps skip older branches (e.g. release), which call this workflow from develop without the monorepo knip configs.
       - name: Knip (packages without platform configs)

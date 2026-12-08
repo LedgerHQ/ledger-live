@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DeviceConnectionParams } from "@features/platform-device-intent";
 import type {
   VerifyAddressIntent,
   VerifyAddressIntentResult,
 } from "@features/platform-intent-verify-address";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { AccountNotFound } from "../errors";
 import { prepareVerifyAddress, type PreparedVerifyAddress } from "../logic/prepareVerifyAddress";
 import type {
   VerifyAddressAccount,
@@ -15,6 +16,7 @@ import type {
   VerifyAddressTracking,
 } from "../types";
 import { useVerifyAddressSession } from "./useVerifyAddressSession";
+import { RECEIVE_FLOW } from "../tracking";
 
 export type UseVerifyAddressExecutorViewModelParams = Readonly<{
   selection: VerifyAddressSelection;
@@ -27,10 +29,10 @@ export type UseVerifyAddressExecutorViewModelParams = Readonly<{
 export type VerifyAddressExecutorViewModel<InitInput> = Readonly<{
   deviceConnectionParams: DeviceConnectionParams;
   deviceInitializationInput: InitInput;
-  intent: VerifyAddressIntent<undefined, VerifyAddressIntentResult>;
-  intentComponentExtraProps: undefined;
-  analyticsProperties: VerifyAddressTracking;
-  onIntentJobError: () => void;
+  intent: VerifyAddressIntent<VerifyAddressTracking, VerifyAddressIntentResult>;
+  intentComponentExtraProps: VerifyAddressTracking;
+  analyticsProperties: VerifyAddressTracking & Readonly<{ flow: typeof RECEIVE_FLOW }>;
+  onIntentJobError: (error: unknown) => void;
   onUserCancel: (failure: VerifyAddressDeviceFlowFailure | null) => void;
 }>;
 
@@ -52,6 +54,8 @@ export function useVerifyAddressExecutorViewModel<
   const portsRef = useRef(ports);
   const { exitEarly, onAttemptStart, onAddressDisplayed, onResult, onJobError, onUserCancel } =
     useVerifyAddressSession({
+      assetId: selection.assetId,
+      source: selection.source,
       tracking: prepared?.tracking,
       onExit,
     });
@@ -64,7 +68,7 @@ export function useVerifyAddressExecutorViewModel<
     const currentPorts = portsRef.current;
     const account = currentPorts.getAccount(selection.accountUUID);
     if (!account) {
-      exitEarly("failed");
+      exitEarly("failed", undefined, new AccountNotFound());
       return;
     }
 
@@ -78,11 +82,11 @@ export function useVerifyAddressExecutorViewModel<
     ).then(
       preparation => {
         if (unmounted) return;
-        if (preparation.type === "exit") exitEarly(preparation.outcome, preparation.tracking);
-        else setPrepared(preparation.prepared);
+        if (preparation.type === "ready") setPrepared(preparation.prepared);
+        else exitEarly(preparation.outcome, preparation.tracking, preparation.error);
       },
-      () => {
-        if (!unmounted) exitEarly("failed");
+      error => {
+        if (!unmounted) exitEarly("failed", undefined, error);
       },
     );
     return () => {
@@ -97,14 +101,22 @@ export function useVerifyAddressExecutorViewModel<
     onResult,
   ]);
 
-  if (!prepared) return null;
+  const preparedTracking = prepared?.tracking;
+  // The executor reconnects to the device when these change: kept as long as the tracking is.
+  const analyticsProperties = useMemo(
+    (): VerifyAddressExecutorViewModel<InitInput>["analyticsProperties"] | undefined =>
+      preparedTracking && { ...preparedTracking, flow: RECEIVE_FLOW },
+    [preparedTracking],
+  );
+
+  if (!prepared || !analyticsProperties) return null;
 
   return {
     deviceConnectionParams: prepared.deviceConnectionParams,
     deviceInitializationInput: prepared.deviceInitializationInput,
     intent: prepared.intent,
-    intentComponentExtraProps: undefined,
-    analyticsProperties: prepared.tracking,
+    intentComponentExtraProps: prepared.tracking,
+    analyticsProperties,
     onIntentJobError: onJobError,
     onUserCancel,
   };
