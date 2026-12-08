@@ -60,6 +60,7 @@
     "@features/platform-device-onboarding": "workspace:*",
     "@shared/clipboard": "workspace:*",
     "@shared/i18n": "workspace:*",
+    "@shared/ui-info-state": "workspace:*",
     "@shared/ui-queued-bottom-sheet": "workspace:*",
     "lodash": "catalog:"
   },

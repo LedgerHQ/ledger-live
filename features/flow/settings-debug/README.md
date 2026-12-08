@@ -119,6 +119,11 @@ Features and flows tools, mobile only (from `./native`), take what the app owns 
 - `LottieTool`: `deviceModels`, `getAnimationKeys(modelId)` and `renderAnimation({ modelId, animationKey, theme })`. The app owns the Lottie player and the animation files.
 
 
+`InfoStateTool` (Features and flows, both platforms) is the playground of the shared `InfoState` layout:
+the preset, size, which parts show (title, description, banner, CTAs) and long copy, then a preview and
+a tone cycle. It needs no port: the preview opens in a dialog on desktop and a bottom sheet on mobile,
+and the app only mounts it. The legacy Developer page and the old mobile screen render this one.
+
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
 to preview the production graphics for the selected device.
@@ -146,6 +151,7 @@ store. The sheet stays open, both actions disabled, until it settles.
 | ------------------------------------------------------------ | ------------------------------------ |
 | `DebugHub`, `DebugSectionMenu`                               | The hub and one category             |
 | `PostOnboardingTool`                                         | The post-onboarding tool             |
+| `InfoStateTool`, `InfoStateToolProps`                        | The InfoState playground             |
 | `RemoveAllAccountsRow`, `RemoveAllAccountsRowProps`          | The "Remove all accounts" row        |
 | `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
 | `MockAccountsToolPort`, `MockAccountsRequest`                | What the mock accounts tool needs    |
