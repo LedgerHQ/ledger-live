@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from "bun:test";
 import { WalletCliDeviceError } from "../device/wallet-cli-device-error";
-import { redactUserInput, trackErrorInfo, withTracking } from "./tracking";
+import { InvalidAmountError } from "../wallet/intents/parse-amount";
+import { redactUserInput, trackErrorInfo, withTracking, type TrackErrorInfo } from "./tracking";
 
 const EVM_ADDRESS = "0x1111111111111111111111111111111111111111";
 // A representative Solana base58 public key (32 bytes -> 44 base58 chars).
@@ -9,6 +10,15 @@ const SOLANA_ADDRESS = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
 function rejection(): WalletCliDeviceError {
   return new WalletCliDeviceError({ code: "rejected", context: "sign" });
 }
+
+describe("trackErrorInfo for an invalid amount", () => {
+  it("sends only the invalid_amount code, without the message that echoes the input", () => {
+    const error = new InvalidAmountError(
+      'Invalid amount "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq".',
+    );
+    expect(trackErrorInfo(error)).toEqual({ errorCode: "invalid_amount" });
+  });
+});
 
 describe("redactUserInput", () => {
   it("strips EVM addresses so they never reach analytics", () => {
@@ -108,7 +118,7 @@ describe("withTracking", () => {
   });
 
   it("fires onFailed for a non-rejection error, then rethrows", async () => {
-    const failed: Array<{ errorCode: string; errorMessage: string }> = [];
+    const failed: TrackErrorInfo[] = [];
     const promise = withTracking(
       {
         onRejected: () => failed.push({ errorCode: "should-not-happen", errorMessage: "" }),

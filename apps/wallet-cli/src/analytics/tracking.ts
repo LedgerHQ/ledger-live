@@ -7,6 +7,7 @@
  */
 
 import { WalletCliDeviceError } from "../device/wallet-cli-device-error";
+import { InvalidAmountError } from "../wallet/intents/parse-amount";
 
 // Every address format runs 20+ letters and digits, and no word in an error message does.
 const ADDRESS_LIKE_RUN = /[A-Za-z0-9]{20,}/g;
@@ -17,13 +18,14 @@ export function redactUserInput(message: string): string {
   return message.replace(QUOTED_VALUE, '"<value>"').replace(ADDRESS_LIKE_RUN, "<address>");
 }
 
-export type TrackErrorInfo = { errorCode: string; errorMessage: string };
+export type TrackErrorInfo = { errorCode: string; errorMessage?: string };
 
 /**
  * Classify a thrown value into an analytics-safe payload: a stable `errorCode` (device state code /
  * error name / "unknown") and an `errorMessage` without user input or addresses.
  */
 export function trackErrorInfo(err: unknown): TrackErrorInfo {
+  if (err instanceof InvalidAmountError) return { errorCode: "invalid_amount" };
   let errorCode: string;
   if (err instanceof WalletCliDeviceError) {
     errorCode = err.state.code;

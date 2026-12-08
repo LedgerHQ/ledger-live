@@ -280,7 +280,7 @@ describe("earn deposit analytics", () => {
     cleanup = undefined;
   });
 
-  function depositDryRun(product: string, env: Record<string, string>) {
+  function depositDryRun(product: string, env: Record<string, string>, amount = "100 USDC") {
     return runCli(
       [
         "earn",
@@ -290,7 +290,7 @@ describe("earn deposit analytics", () => {
         "--product",
         product,
         "--amount",
-        "100 USDC",
+        amount,
         "--dry-run",
         "--output",
         "json",
@@ -347,6 +347,19 @@ describe("earn deposit analytics", () => {
       expect(JSON.stringify(trackCalls).toLowerCase()).not.toContain(address.toLowerCase());
     },
   );
+
+  it("sends only a stable code for an invalid amount and keeps the detailed error in the CLI", async () => {
+    const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);
+    cleanup = fixture.cleanup;
+    const bech32Address = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
+
+    const { exitCode, stdout } = await depositDryRun(VAULT.id, fixture.env, bech32Address);
+
+    expect(exitCode).not.toBe(0);
+    expect(stdout).toContain(`Invalid amount \\"${bech32Address}\\"`);
+    const failed = trackCalls.find(call => call.event === "earndeposit_failed");
+    expect(failed?.properties).toEqual({ page: "Earn", errorCode: "invalid_amount" });
+  });
 
   it("sends the allowlisted vault id only once the deposit goes through", async () => {
     const fixture = makeSessionDir([{ label: "ethereum-1", descriptor: MOCK_ETH_DESCRIPTOR }]);

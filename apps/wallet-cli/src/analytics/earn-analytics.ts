@@ -97,11 +97,11 @@ export function trackEarnDepositRejected(p: { network: string; device?: string }
   });
 }
 
-export function trackEarnDepositFailed(p: { errorCode: string; errorMessage: string }): void {
+export function trackEarnDepositFailed(p: { errorCode: string; errorMessage?: string }): void {
   track("earndeposit_failed", {
     page: EARN,
     errorCode: p.errorCode,
-    errorMessage: p.errorMessage,
+    ...(p.errorMessage === undefined ? {} : { errorMessage: p.errorMessage }),
   });
 }
 
@@ -152,10 +152,10 @@ export function trackEarnWithdrawRejected(p: { network: string; device?: string 
   });
 }
 
-export function trackEarnWithdrawFailed(p: { errorCode: string; errorMessage: string }): void {
+export function trackEarnWithdrawFailed(p: { errorCode: string; errorMessage?: string }): void {
   track("earnwithdraw_failed", {
     page: EARN,
     errorCode: p.errorCode,
-    errorMessage: p.errorMessage,
+    ...(p.errorMessage === undefined ? {} : { errorMessage: p.errorMessage }),
   });
 }
