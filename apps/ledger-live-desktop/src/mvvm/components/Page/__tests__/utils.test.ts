@@ -16,14 +16,6 @@ describe("Page utils", () => {
       expect(isFullscreenOverlayRoute("/perps/market")).toBe(true);
     });
 
-    it("returns true for the Setup screen preview route", () => {
-      expect(isFullscreenOverlayRoute("/settings/debug/deviceOnboarding/setup-preview")).toBe(true);
-    });
-
-    it("returns false for the debug tool route the preview is opened from", () => {
-      expect(isFullscreenOverlayRoute("/settings/debug/deviceOnboarding")).toBe(false);
-    });
-
     it("returns false for standard app routes", () => {
       expect(isFullscreenOverlayRoute("/")).toBe(false);
       expect(isFullscreenOverlayRoute("/accounts")).toBe(false);

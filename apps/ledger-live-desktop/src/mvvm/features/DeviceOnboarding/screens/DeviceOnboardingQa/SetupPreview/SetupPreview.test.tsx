@@ -1,37 +1,14 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { I18nTestProvider } from "@shared/i18n/testing";
-import { LinkingProvider } from "@shared/linking";
+import { fireEvent, render, screen, within } from "tests/testSetup";
 import { SetupPreview } from "./SetupPreview";
 
 jest.mock("@shared/lottie/web", () => ({
   Lottie: () => <div data-testid="lottie" />,
 }));
 
-const COPY = {
-  en: {
-    translation: {
-      deviceOnboarding: {
-        checks: { close: "Close", idle: { cta: "Start Genuine Check" } },
-        setup: {
-          title: "Continue on your Ledger device",
-          checks: { title: "Genuine & OS check", description: "Verifying your device" },
-          pin: { title: "PIN creation", description: "It prevents unwanted access" },
-        },
-      },
-    },
-  },
-};
-
 function renderPreview() {
   const onClose = jest.fn();
-  render(
-    <I18nTestProvider resources={COPY}>
-      <LinkingProvider config={{ openExternal: jest.fn() }}>
-        <SetupPreview onClose={onClose} />
-      </LinkingProvider>
-    </I18nTestProvider>,
-  );
+  render(<SetupPreview onClose={onClose} />);
   return { onClose };
 }
 
@@ -48,7 +25,10 @@ describe("SetupPreview", () => {
   it("should leave the preview from its Close button and from the screen's close button", () => {
     const { onClose } = renderPreview();
 
-    fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+    const preview = screen.getByRole("dialog", { name: "Setup screen preview" });
+    const controls = within(preview).getByRole("complementary");
+
+    fireEvent.click(within(controls).getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByTestId("device-onboarding-setup-close"));
 
     expect(onClose).toHaveBeenCalledTimes(2);

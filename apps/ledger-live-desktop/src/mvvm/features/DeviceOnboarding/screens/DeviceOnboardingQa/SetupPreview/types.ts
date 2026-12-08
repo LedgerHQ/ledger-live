@@ -3,6 +3,7 @@ import type { SetupScreenProps } from "@features/flow-device-onboarding";
 
 export type SetupPreviewProps = Readonly<{
   onClose: () => void;
+  onCloseAutoFocus?: () => void;
 }>;
 
 export type SetupPreviewOption<TValue extends string> = Readonly<{ value: TValue; label: string }>;
@@ -15,5 +16,4 @@ export type SetupPreviewViewProps = Readonly<{
   machineState: string;
   onMachineStateChange: (machineState: string) => void;
   setup: SetupScreenProps | null;
-  onClose: () => void;
 }>;

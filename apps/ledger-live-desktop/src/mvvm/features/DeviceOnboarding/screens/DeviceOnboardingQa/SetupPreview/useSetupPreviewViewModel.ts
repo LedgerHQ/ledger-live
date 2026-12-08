@@ -42,6 +42,5 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     setup: stage
       ? { device, stage, checks: null, onQuit: onClose, onOpenExperimentalSettings: () => {} }
       : null,
-    onClose,
   };
 }

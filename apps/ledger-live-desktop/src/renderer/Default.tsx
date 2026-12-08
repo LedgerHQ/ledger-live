@@ -25,10 +25,6 @@ import DebugFirmwareUpdater from "~/renderer/components/debug/DebugFirmwareUpdat
 import Page from "LLD/components/Page";
 import NightlyLayer from "LLD/components/NightlyLayer";
 import { isFullscreenOverlayRoute, isWallet40Page } from "LLD/components/Page/utils";
-import {
-  DEVICE_ONBOARDING_SETUP_PREVIEW_ROUTE_PATH,
-  SetupPreviewRoute,
-} from "LLD/features/DeviceOnboarding";
 import { useIsAccountDetailPage } from "LLD/features/AccountDetail/hooks/useIsAccountDetailPage";
 import { useIsNewSettingsPage } from "LLD/features/Settings/hooks/useIsNewSettingsPage";
 import { useNewSettingsIdentify } from "LLD/features/Settings/hooks/useNewSettingsIdentify";
@@ -209,10 +205,6 @@ function MainAppContent() {
       <Routes>
         <Route path="/recover/:appId" element={<RecoverPlayerWithFeatureToggle />} />
         <Route path="/perps/*" element={withFullscreenSuspense(Perps)({})} />
-        <Route
-          path={DEVICE_ONBOARDING_SETUP_PREVIEW_ROUTE_PATH}
-          element={withFullscreenSuspense(SetupPreviewRoute)({})}
-        />
       </Routes>
       {!hideMainShell && (
         <>
