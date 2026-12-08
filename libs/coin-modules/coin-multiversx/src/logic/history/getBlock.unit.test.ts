@@ -191,6 +191,7 @@ describe("getBlock", () => {
     const block = await blockOf(transaction({ relayer: RELAYER }));
 
     expect(block.transactions[0].feesPayer).toBe(RELAYER);
+    expect(block.transactions[0].feesAsset).toEqual(NATIVE);
   });
 
   it("credits a protocol reward to its receiver, without fees or fee payer", async () => {

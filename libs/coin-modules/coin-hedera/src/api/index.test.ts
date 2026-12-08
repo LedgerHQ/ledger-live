@@ -574,6 +574,7 @@ describe("createApi", () => {
         assetReference: mockTokenOperation.contract,
         assetOwner: mockAddress,
       });
+      expect(result.items[0].tx.feesAsset).toEqual({ type: "native" });
     });
 
     it("nests pagingToken under details.familyExtra instead of leaving it flat", async () => {

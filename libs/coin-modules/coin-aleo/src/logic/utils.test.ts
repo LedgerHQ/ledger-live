@@ -535,6 +535,7 @@ describe("toPublicOperation", () => {
     });
 
     expect(result.asset).toEqual({ type: "arc20", assetReference: "custom.aleo" });
+    expect(result.tx.feesAsset).toEqual({ type: "native" });
     expect(result.type).toBe("IN");
   });
 
@@ -556,6 +557,7 @@ describe("toPublicOperation", () => {
     expect(result.recipients).toEqual([rawTx.recipient_address]);
     expect(result.value).toBe(BigInt(rawTx.amount));
     expect(result.asset).toEqual({ type: "native" });
+    expect(result.tx.feesAsset).toEqual({ type: "native" });
     expect(result.tx.hash).toBe(rawTx.transaction_id);
     expect(result.tx.block.height).toBe(rawTx.block_number);
     expect(result.tx.failed).toBe(false);
@@ -1026,6 +1028,7 @@ describe("toPrivateOperation", () => {
     });
 
     expect(result.tx.fees).toBe(2318n);
+    expect(result.tx.feesAsset).toEqual({ type: "native" });
     expect(result.tx.feesPayer).toBe(testnetAddress);
   });
 });
