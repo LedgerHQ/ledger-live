@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { StakePositionBusy } from "./errors";
 import {
+  getLastStakePositionRequestId,
   getReleasedStakePositionRequestId,
   getStakePositionRequest,
   releaseStakePositionRequest,
@@ -93,14 +94,43 @@ function dismissOwnRequestOf(owner: symbol) {
   }
 }
 
+/** The caller of a request: its end (a closed bridge session) withdraws a request not yet signed. */
+export type StakePositionRequestOptions = Readonly<{ signal?: AbortSignal }>;
+
+function requestUntil(
+  input: StakePositionRequestInput & Readonly<{ origin: StakePositionOrigin }>,
+  owner: symbol,
+  signal: AbortSignal | undefined,
+): Promise<StakePositionOpenResult> {
+  if (signal?.aborted) return Promise.resolve({ action: null });
+
+  const lastId = getLastStakePositionRequestId();
+  const result = requestStakePosition(input, owner);
+  const id = getLastStakePositionRequestId();
+  if (signal === undefined || id === lastId) return result;
+
+  // A request that is signed, or signed and broadcast, is not withdrawn: dismissing ignores it.
+  const onAbort = () => dismissStakePosition(id);
+  const stopListening = () => signal.removeEventListener("abort", onAbort);
+  signal.addEventListener("abort", onAbort);
+  result.then(stopListening, stopListening);
+  return result;
+}
+
 export function useStakePositionRequester(
   origin: StakePositionOrigin,
-): (input: StakePositionRequestInput) => Promise<StakePositionOpenResult> {
+): (
+  input: StakePositionRequestInput,
+  options?: StakePositionRequestOptions,
+) => Promise<StakePositionOpenResult> {
   const [owner] = useState(() => Symbol("stake position requester"));
 
   useEffect(() => () => dismissOwnRequestOf(owner), [owner]);
 
-  return useCallback(input => requestStakePosition({ ...input, origin }, owner), [origin, owner]);
+  return useCallback(
+    (input, options) => requestUntil({ ...input, origin }, owner, options?.signal),
+    [origin, owner],
+  );
 }
 
 function ignoreBusy(error: unknown) {

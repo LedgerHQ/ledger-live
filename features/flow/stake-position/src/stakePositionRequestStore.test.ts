@@ -39,6 +39,15 @@ function open(origin: StakePositionOrigin = "earn", owner = Symbol("requester"))
   return { id, promise, onResult, onError };
 }
 
+function openUntil(signal: AbortSignal) {
+  const { result } = renderHook(() => useStakePositionRequester("earn"));
+  let answer: Promise<unknown> = Promise.resolve();
+  act(() => {
+    answer = result.current(INPUT, { signal });
+  });
+  return { answer, id: getStakePositionRequest()?.shown.id ?? -1 };
+}
+
 describe("stakePositionRequestStore", () => {
   afterEach(() => {
     const request = getStakePositionRequest();
@@ -668,6 +677,65 @@ describe("stakePositionRequestStore", () => {
 
       act(() => dismissStakePosition(request.id));
       expect(result.current).toBe(false);
+    });
+  });
+
+  describe("a request bound to a signal", () => {
+    it("should withdraw an unsigned request when the signal aborts", async () => {
+      const controller = new AbortController();
+      const { answer } = openUntil(controller.signal);
+
+      act(() => controller.abort());
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(getStakePositionRequest()).toBeNull();
+    });
+
+    it("should withdraw a request waiting for the device when the signal aborts", async () => {
+      const controller = new AbortController();
+      const { answer, id } = openUntil(controller.signal);
+      act(() => startSigningStakePosition(id));
+
+      act(() => controller.abort());
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(getStakePositionRequest()).toBeNull();
+    });
+
+    it("should keep a signed request, which goes on to be broadcast, when the signal aborts", async () => {
+      const controller = new AbortController();
+      const { answer, id } = openUntil(controller.signal);
+      act(() => {
+        commitStakePosition(id);
+      });
+
+      act(() => controller.abort());
+      expect(phaseOf()).toBe("committed");
+      act(() => settleStakePosition(id, "deactivate"));
+
+      await expect(answer).resolves.toEqual({ action: "deactivate" });
+    });
+
+    it("should open nothing for a signal that already aborted", async () => {
+      const controller = new AbortController();
+      controller.abort();
+
+      const { answer } = openUntil(controller.signal);
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(getStakePositionRequest()).toBeNull();
+    });
+
+    it("should not withdraw a later request when a settled one's signal aborts", async () => {
+      const controller = new AbortController();
+      const first = openUntil(controller.signal);
+      act(() => dismissStakePosition(first.id));
+      await first.answer;
+      const next = open();
+
+      act(() => controller.abort());
+
+      expect(getStakePositionRequest()?.shown.id).toBe(next.id);
     });
   });
 });

@@ -73,6 +73,12 @@ export class BridgeSession implements Transport {
   onMessage: Transport["onMessage"] = undefined;
 
   private readonly closedSignal = createClosedSignal();
+  private readonly abortController = new AbortController();
+
+  /** Aborts once the session is closed: for the work of a request that is not a promise to reject. */
+  get signal(): AbortSignal {
+    return this.abortController.signal;
+  }
 
   /** Rejects once the session is closed. */
   readonly closed: Promise<never> = this.closedSignal.promise;
@@ -207,6 +213,7 @@ export class BridgeSession implements Transport {
     this.closeListeners.forEach(reject => reject(error));
     this.closeListeners.clear();
     this.closedSignal.reject(error);
+    this.abortController.abort(error);
   }
 }
 

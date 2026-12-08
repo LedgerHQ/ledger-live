@@ -23,6 +23,8 @@ const BUSY_PHASES: ReadonlySet<StakePositionPhase> = new Set(["signing", "commit
 
 export const getStakePositionRequest = () => currentRequest;
 
+export const getLastStakePositionRequestId = () => lastRequestId;
+
 export const getReleasedStakePositionRequestId = () => releasedRequestId;
 
 function notifyListeners() {
