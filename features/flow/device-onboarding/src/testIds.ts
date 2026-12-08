@@ -34,6 +34,7 @@ export const unseededSuccessKaraokeTestIds = {
 
 export const quitConfirmationTestIds = {
   sheet: "device-onboarding-quit-confirmation",
+  sheetContent: "device-onboarding-quit-confirmation-content",
   continue: "device-onboarding-quit-confirmation-continue",
   leave: "device-onboarding-quit-confirmation-leave",
 } as const;

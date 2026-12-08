@@ -490,7 +490,7 @@ export function runUnseededQuitSetupTest(options: TestMetaOptions) {
     const mockServer = setupUnseededFunnel();
     tagFunnelScenario(tmsLinks, tags);
 
-    it("Stays in the setup when asked, then leaves it to the starting options", async () => {
+    it("Stays in the setup when asked, then leaves it to the portfolio", async () => {
       await startUnseededSetup();
       await createPin(mockServer());
       await app.deviceOnboarding.setup.quit();
@@ -501,7 +501,7 @@ export function runUnseededQuitSetupTest(options: TestMetaOptions) {
       await app.deviceOnboarding.setup.quit();
       await app.deviceOnboarding.quitConfirmationDrawer.leave();
       await app.deviceOnboarding.setup.expectClosed();
-      await app.onboarding.expectStartingOptionsVisible();
+      await app.portfolio.expectReadOnlyPortfolioVisible();
     });
   });
 }

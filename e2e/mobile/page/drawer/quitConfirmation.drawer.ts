@@ -6,17 +6,18 @@ import { TIMEOUT } from "@e2e/utils/timeouts";
 /** The bottom sheet that asks to confirm leaving the device onboarding. */
 export default class QuitConfirmationDrawer {
   private readonly sheet = byId("device-onboarding-quit-confirmation");
+  private readonly content = byId("device-onboarding-quit-confirmation-content");
   private readonly continueButton = byId("device-onboarding-quit-confirmation-continue");
   private readonly leaveButton = byId("device-onboarding-quit-confirmation-leave");
 
   @Step("Expect the quit confirmation")
   async expectVisible() {
-    await this.leaveButton.waitFullyVisible(TIMEOUT.xlarge);
+    await this.content.waitFullyVisible(TIMEOUT.xlarge);
   }
 
   @Step("Stay in the setup from the quit confirmation")
   async stay() {
-    await this.continueButton.waitFullyVisible();
+    await this.content.waitFullyVisible();
     await waitForIosTransitionEnd();
     await this.continueButton.tap();
   }
@@ -28,7 +29,7 @@ export default class QuitConfirmationDrawer {
 
   @Step("Leave from the quit confirmation")
   async leave() {
-    await this.leaveButton.waitFullyVisible();
+    await this.content.waitFullyVisible();
     await waitForIosTransitionEnd();
     await this.leaveButton.tap();
   }
