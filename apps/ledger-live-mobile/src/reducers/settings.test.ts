@@ -491,7 +491,7 @@ describe("filterValidSettings", () => {
       theme: "dark",
       language: "fr",
       locale: "fr-FR",
-      hideEmptyTokenAccounts: true,
+      hasSeenQ2WalletV4Tour: true,
       productTourCompleted: true,
     };
 
@@ -502,7 +502,7 @@ describe("filterValidSettings", () => {
     expect(filtered.theme).toBe("dark");
     expect(filtered.language).toBe("fr");
     expect(filtered.locale).toBe("fr-FR");
-    expect(filtered.hideEmptyTokenAccounts).toBe(true);
+    expect(filtered.hasSeenQ2WalletV4Tour).toBe(true);
   });
 
   it("should filter out unknown/obsolete fields like nftCollectionsStatusByNetwork", () => {
@@ -650,7 +650,7 @@ describe("SETTINGS_IMPORT action", () => {
     expect(newState.counterValue).toBe("CHF");
     expect(newState.language).toBe("de");
     expect(newState.locale).toBe("de-DE");
-    expect(newState.hideEmptyTokenAccounts).toBe(false);
+    expect(newState.hasSeenQ2WalletV4Tour).toBe(false);
     expect("oldField" in newState).toBe(false);
   });
 

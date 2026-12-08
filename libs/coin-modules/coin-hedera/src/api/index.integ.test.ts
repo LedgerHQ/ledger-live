@@ -474,6 +474,7 @@ describe("createApi", () => {
         hash: multiTransferTxHash,
         failed: false,
         fees: 1176695n,
+        feesAsset: { type: "native" },
         feesPayer: "0.0.8835924",
         operations: [
           {

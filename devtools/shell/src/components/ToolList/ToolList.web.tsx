@@ -1,10 +1,11 @@
-import type { Category, Tool, ToolId } from "@devtools/registry";
+import type { Tool, ToolId } from "@devtools/registry";
 import type { ToolLayout } from "../../hooks/useSessionToolLayout";
 import { ToolRowItem } from "../ToolRowItem/ToolRowItem";
 import { ToolTiles } from "../ToolTiles/ToolTiles";
+import type { ToolTab } from "../../utils/toolTabs";
 
 type ToolListProps = Readonly<{
-  groups: Array<{ category: Category; tools: Tool[] }>;
+  groups: Array<{ category: ToolTab; tools: Tool[] }>;
   layout: ToolLayout;
   isSearchActive: boolean;
   query: string;
@@ -33,7 +34,11 @@ export function ToolList({ groups, layout, isSearchActive, query, onSelectTool }
             <ul className="flex flex-col list-none">
               {tools.map(tool => (
                 <li key={tool.id}>
-                  <ToolRowItem tool={tool} onSelect={() => onSelectTool(tool.id)} />
+                  <ToolRowItem
+                    tool={tool}
+                    showDescription={isSearchActive}
+                    onSelect={() => onSelectTool(tool.id)}
+                  />
                 </li>
               ))}
             </ul>

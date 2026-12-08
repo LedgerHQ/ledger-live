@@ -21,6 +21,10 @@ import {
 } from "~/renderer/reducers/settings";
 import { walletSyncDrawerVisibilitySelector } from "~/renderer/reducers/walletSync";
 import {
+  restoreSettingsAssetManagement,
+  type SettingsAssetManagementState,
+} from "@domain/entity-settings-asset-management";
+import {
   restoreSettingsSecurity,
   type SettingsSecurityState,
 } from "@domain/entity-settings-security";
@@ -29,11 +33,13 @@ import { useDesktopSettingsPort } from "./useDesktopSettingsPort";
 function renderPort(
   settings: Parameters<typeof saveSettings>[0] = {},
   security: Partial<SettingsSecurityState> = {},
+  assetManagement: Partial<SettingsAssetManagementState> = {},
 ) {
   const hook = renderHook(() => useDesktopSettingsPort());
   act(() => {
     hook.store.dispatch(saveSettings(settings));
     hook.store.dispatch(restoreSettingsSecurity(security));
+    hook.store.dispatch(restoreSettingsAssetManagement(assetManagement));
   });
   return hook;
 }
@@ -342,10 +348,11 @@ describe("useDesktopSettingsPort, Security section", () => {
     expect(hasPasswordSelector(store.getState())).toBe(true);
   });
   it("reads the Asset management toggles from the legacy store", () => {
-    const { result } = renderPort({
-      hideEmptyTokenAccounts: true,
-      filterTokenOperationsZeroAmount: false,
-    });
+    const { result } = renderPort(
+      {},
+      {},
+      { hideEmptyTokenAccounts: true, filterTokenOperationsZeroAmount: false },
+    );
 
     expect(result.current.values).toMatchObject({
       hideEmptyTokenAccounts: true,
@@ -354,11 +361,11 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("stores each Asset management toggle and nothing else", () => {
-    const { result, store } = renderPort({
-      hideEmptyTokenAccounts: false,
-      filterTokenOperationsZeroAmount: false,
-      theme: "dark",
-    });
+    const { result, store } = renderPort(
+      { theme: "dark" },
+      {},
+      { hideEmptyTokenAccounts: false, filterTokenOperationsZeroAmount: false },
+    );
 
     act(() => {
       result.current.setValue({ key: "hideEmptyTokenAccounts", value: true });

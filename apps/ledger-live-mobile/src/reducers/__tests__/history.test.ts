@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { FEATURE_FLAGS_INITIAL_STATE } from "@shared/feature-flags";
 import BigNumber from "bignumber.js";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -41,6 +42,9 @@ function makeState(lastSeenDate: string | null, accounts: Account[]): State {
     history: { lastSeenOperationDate: lastSeenDate },
     settings: {
       ...SETTINGS_INITIAL_STATE,
+    },
+    settingsAssetManagement: {
+      ...settingsAssetManagementInitialState,
       filterTokenOperationsZeroAmount: false,
     },
     featureFlags: FEATURE_FLAGS_INITIAL_STATE,
@@ -110,8 +114,8 @@ function createAccountWithUnreadZeroValueNativeOperation(type: Operation["type"]
 function withDustPreferenceEnabled(state: State): State {
   return {
     ...state,
-    settings: {
-      ...state.settings,
+    settingsAssetManagement: {
+      ...state.settingsAssetManagement,
       hideSmallValueTokenOperations: true,
     },
   };

@@ -10,7 +10,7 @@ import { ExchangeSwap } from "@ledgerhq/live-common/exchange/swap/types";
 import { Exchange } from "@ledgerhq/live-common/exchange/types";
 import { Transaction } from "@ledgerhq/live-common/generated/types";
 import { useBroadcast } from "@ledgerhq/live-common/hooks/useBroadcast";
-import { ExchangeType } from "@ledgerhq/live-common/wallet-api/react";
+import { ExchangeType } from "@ledgerhq/live-common/wallet-api/handlers/types";
 import { getEnv } from "@shared/env";
 import { CryptoOrTokenCurrency, Currency } from "@domain/entity-currency";
 import { TokenCurrency } from "@domain/entity-currency-token";
@@ -123,9 +123,11 @@ const Root = styled.div`
 const Body = ({
   data,
   onClose,
+  tryStartBroadcast,
 }: {
   data: Data;
   onClose?: (options?: CloseExchangeCompleteOptions) => void | undefined;
+  tryStartBroadcast?: () => boolean;
 }) => {
   const dispatch = useDispatch();
   const {
@@ -147,7 +149,11 @@ const Body = ({
   const toCurrency = "toCurrency" in exchange ? exchange.toCurrency : undefined;
 
   const broadcastRef = useRef(false);
+  const isMountedRef = useRef(true);
   const redirectToHistory = useRedirectToSwapHistory();
+  const closeIfMounted = useCallback(() => {
+    if (isMountedRef.current) onClose?.();
+  }, [onClose]);
   const onViewDetails = useCallback(
     (id: string) => {
       onClose?.({ shouldRestoreFocusOnClose: false });
@@ -335,7 +341,7 @@ const Body = ({
           const error = new DisabledTransactionBroadcastError();
           setError(error);
           onCancel(error);
-          return onClose?.();
+          return closeIfMounted();
         } else {
           return handleTransactionResult(result, operation);
         }
@@ -349,7 +355,7 @@ const Body = ({
       } else {
         // old platform exchange flow
         onResult(operation);
-        onClose?.();
+        closeIfMounted();
       }
     },
     // Disabling exhaustive-deps because adding handleSellTransaction and handleSwapTransaction would make it change on every render
@@ -366,7 +372,7 @@ const Body = ({
       provider,
       onResult,
       onCancel,
-      onClose,
+      closeIfMounted,
     ],
   );
 
@@ -377,12 +383,33 @@ const Body = ({
   }, [onCancel, error]);
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (broadcastRef.current || !signedOperation) return;
     // Guard must be set synchronously before the async call to prevent
     // a second broadcast if deps change while the first is still in progress.
     broadcastRef.current = true;
-    broadcast(signedOperation).then(onBroadcastSuccess, setError);
-  }, [signedOperation, broadcast, onBroadcastSuccess, setError]);
+    broadcast(signedOperation).then(onBroadcastSuccess, (broadcastError: Error) => {
+      if (isMountedRef.current) {
+        setError(broadcastError);
+      } else {
+        onCancel(broadcastError);
+      }
+    });
+  }, [signedOperation, broadcast, onBroadcastSuccess, onCancel]);
+
+  const handleOperationSigned = useCallback(
+    (operation: SignedOperation) => {
+      if (tryStartBroadcast && !tryStartBroadcast()) return;
+      setSignedOperation(operation);
+    },
+    [tryStartBroadcast],
+  );
 
   const isRetryPending = !!error && getIsSwapRetryPending({ willRetryOnSignatureError }, error);
 
@@ -396,7 +423,7 @@ const Body = ({
         request={{ ...exchangeParams }}
         result={result}
         onError={setError}
-        onOperationSigned={setSignedOperation}
+        onOperationSigned={handleOperationSigned}
         onTransactionComplete={setTransaction}
         onViewDetails={onViewDetails}
       />

@@ -3,24 +3,15 @@ import {
   type ChecksTracking,
   type UnseededFunnel,
   phaseOf,
-  toChecksError,
-  toChecksHandlers,
+  toChecksScreenProps,
   toDeviceUnlockSheetProps,
-  toFirmwareUpdate,
   showsUnseededSuccess,
   awaitingSessionAfterFirmwareUpdateState,
   type QuitConfirmationModel,
 } from "@features/flow-device-onboarding";
-import {
-  isFirmwareCheckFailed,
-  isFirmwareUpdateDelegated,
-  SeedPath,
-} from "@features/platform-device-onboarding";
+import { isFirmwareUpdateDelegated, SeedPath } from "@features/platform-device-onboarding";
 import { type ChecksScreenProps } from "LLM/features/DeviceOnboarding/screens/Checks";
-import {
-  onboardingButtons,
-  type DeviceVersions,
-} from "@features/platform-device-onboarding-analytics";
+import type { DeviceVersions } from "@features/platform-device-onboarding-analytics";
 import { type UnseededFunnelModel } from "./useUnseededFunnelViewModel";
 import { type DeviceOnboardingFunnelModel } from "./funnelModel";
 
@@ -240,7 +231,6 @@ export function checksScreen(actions: ScreenActions): DeviceOnboardingFunnelMode
       quitConfirmation: actions.quitConfirmation,
     };
   }
-  const { tracking } = actions;
   return {
     status: "checks",
     quitConfirmation: actions.quitConfirmation,
@@ -249,42 +239,21 @@ export function checksScreen(actions: ScreenActions): DeviceOnboardingFunnelMode
     reconnectSheet: null,
     checks: {
       device,
-      suspendSheets: actions.suspendSheets,
-      updateAfterSetup: actions.updateAfterSetup,
-      state: screenState,
-      error: toChecksError(actions.state, actions.genuineFailureKind),
-      update:
-        actions.phase === "checks"
-          ? toFirmwareUpdate(actions.firmwareVersion, actions.availableFirmwareVersion)
-          : null,
-      firmwareUpToDate: actions.firmwareUpToDate,
-      ...toChecksHandlers({
+      ...toChecksScreenProps({
         machineState: actions.state,
+        screenState,
+        genuineFailureKind: actions.genuineFailureKind,
+        inChecksPhase: actions.phase === "checks",
+        firmwareVersion: actions.firmwareVersion,
+        availableFirmwareVersion: actions.availableFirmwareVersion,
+        firmwareUpToDate: actions.firmwareUpToDate,
+        suspendSheets: actions.suspendSheets,
+        updateAfterSetup: actions.updateAfterSetup,
+        tracking: actions.tracking,
         send: actions.send,
-        beforeStart: () => tracking.trackClick(onboardingButtons.initiateGenuineCheck),
-        beforeDeclineUpdate: () => tracking.trackClick(onboardingButtons.skipUpdate),
+        onUpdateAccepted: actions.markUpdateAccepted,
+        onQuit: checksQuit(actions),
       }),
-      onSkipFirmwareCheck:
-        actions.updateAfterSetup && isFirmwareCheckFailed(actions.state)
-          ? () => actions.send({ type: "SKIP" })
-          : undefined,
-      onUpdatePressed: () => {
-        tracking.trackClick(onboardingButtons.continue);
-        actions.markUpdateAccepted();
-      },
-      onInstallUpdate: () => tracking.trackClick(onboardingButtons.installUpdate),
-      onUpdateSheetClosed: () => tracking.trackClick(onboardingButtons.close),
-      screensFor: tracking.screensFor,
-      funnelProps: tracking.funnelProps,
-      onContinue:
-        actions.state === "checks.checksSucceeded"
-          ? () => {
-              tracking.trackClick(onboardingButtons.continue);
-              actions.send({ type: "CONTINUE" });
-            }
-          : undefined,
-      onQuit: checksQuit(actions),
-      onClosePressed: () => tracking.trackClick(onboardingButtons.close),
     },
   };
 }

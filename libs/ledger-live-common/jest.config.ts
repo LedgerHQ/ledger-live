@@ -10,6 +10,7 @@ const testPathIgnorePatterns = [
   "cli/",
   "src/__tests__/(test-helpers/|handlers/|server\\.ts)",
   "src/portfolio/__tests__/currencies\\.ts$",
+  "__tests__/testHelpers\\.ts$",
 ];
 
 // Dependencies shipped as ESM that jest has to transform. Matched against pnpm's store directory

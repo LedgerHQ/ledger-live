@@ -196,6 +196,7 @@ for (const { fromAccount, toAccount, xrayTicket } of swapMax) {
         },
       },
       async ({ app }) => {
+        await app.layout.waitForSyncButtonToBeEnabled({ slowSync: true });
         await app.swap.goAndWaitForSwapToBeReady(() =>
           app.mainNavigation.openTargetFromMainNavigation("swap"),
         );

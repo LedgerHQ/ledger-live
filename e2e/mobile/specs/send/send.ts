@@ -17,7 +17,7 @@ import { describeIfNanoSSupports, describeIfNotNanoS } from "@e2e/helpers/common
 
 export type SendTestOptions = {
   featureFlags?: InitOptions["featureFlags"];
-  userdata?: InitOptions["userdata"];
+  settings?: InitOptions["settings"];
   liveDataOptions?: LiveDataCommandOptions;
   /**
    * Set it when the debited account is shared with the other mobile platform: the send then runs
@@ -34,7 +34,7 @@ export const beforeAllFunction = async (
 ) => {
   await app.init({
     speculosApp: transaction.accountToDebit.currency.speculosApp,
-    ...(options?.userdata !== undefined ? { userdata: options.userdata } : {}),
+    settings: options?.settings,
     featureFlags: {
       ...options?.featureFlags,
     },

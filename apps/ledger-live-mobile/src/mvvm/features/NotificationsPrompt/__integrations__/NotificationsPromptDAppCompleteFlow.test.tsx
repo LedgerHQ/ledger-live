@@ -69,8 +69,8 @@ const broadcastOperation: Operation = {
 
 let callTransactionBroadcast: (() => void) | undefined;
 // Capture WalletAPI transaction.broadcast so the test can trigger dApp completion directly.
-jest.mock("@ledgerhq/live-common/wallet-api/react", () => {
-  const actual = jest.requireActual("@ledgerhq/live-common/wallet-api/react");
+jest.mock("@ledgerhq/live-common/wallet-api/react/useWalletAPIServer", () => {
+  const actual = jest.requireActual("@ledgerhq/live-common/wallet-api/react/useWalletAPIServer");
 
   return {
     ...actual,
@@ -85,7 +85,10 @@ jest.mock("@ledgerhq/live-common/wallet-api/react", () => {
           );
 
         return {
+          widgetLoaded: false,
           onMessage: jest.fn(),
+          onLoad: jest.fn(),
+          onReload: jest.fn(),
           onLoadError: jest.fn(),
           server: undefined,
         };
@@ -193,13 +196,13 @@ describe("NotificationsPrompt dApp complete flow", () => {
           ...state.notifications,
           permissionStatus: AuthorizationStatus.NOT_DETERMINED,
         },
+        settingsNotifications: {
+          ...state.settingsNotifications,
+          areNotificationsAllowed: true,
+        },
         settings: {
           ...state.settings,
           readOnlyModeEnabled: false,
-          notifications: {
-            ...state.settings.notifications,
-            areNotificationsAllowed: true,
-          },
         },
       })),
     });

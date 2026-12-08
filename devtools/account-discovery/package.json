@@ -20,7 +20,6 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
-    "@domain/entity-account-status": "workspace:*",
     "@domain/entity-currency-crypto": "workspace:*"
   },
   "peerDependencies": {

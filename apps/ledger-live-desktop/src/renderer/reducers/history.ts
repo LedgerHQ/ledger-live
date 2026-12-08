@@ -1,3 +1,4 @@
+import { selectCurrenciesSettings } from "@domain/entity-settings-asset-management";
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { createSelector } from "reselect";
 import { selectDustFilteringEnabled } from "@features/platform-feature-flags";
@@ -107,7 +108,7 @@ export const historyDustFilterLocaleSelector = (state: State) =>
   historyDustFilteringFeatureEnabledSelector(state) ? localeSelector(state) : undefined;
 
 const historyUnreadOperationsOptionsSelector = createSelector(
-  (state: State) => state.settings.currenciesSettings,
+  (state: State) => selectCurrenciesSettings(state),
   filterTokenOperationsZeroAmountSelector,
   historyDustFilterOptionsSelector,
   (state: State) => selectFeature(state, "addressPoisoningOperationsFilter"),

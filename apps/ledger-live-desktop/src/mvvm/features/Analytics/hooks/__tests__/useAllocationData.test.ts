@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, act } from "tests/testSetup";
 import { useNavigate } from "react-router";
 import { INITIAL_STATE } from "~/renderer/reducers/settings";
@@ -107,7 +108,11 @@ describe("useAllocationData", () => {
   it("should filter out blacklisted tokens", () => {
     const { result } = renderHook(() => useAllocationData(), {
       initialState: {
-        settings: { ...INITIAL_STATE, blacklistedTokenIds: ["ethereum"] },
+        settings: { ...INITIAL_STATE },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          blacklistedTokenIds: ["ethereum"],
+        },
       },
     });
 
@@ -118,7 +123,11 @@ describe("useAllocationData", () => {
   it("should pass hideEmptyTokenAccount setting to useDistribution", () => {
     renderHook(() => useAllocationData(), {
       initialState: {
-        settings: { ...INITIAL_STATE, hideEmptyTokenAccounts: true },
+        settings: { ...INITIAL_STATE },
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          hideEmptyTokenAccounts: true,
+        },
       },
     });
 

@@ -2,6 +2,14 @@ import { useMemo } from "react";
 import { Alert } from "react-native";
 import { useDispatch } from "~/context/hooks";
 import {
+  restoreSettingsAssetManagement,
+  settingsAssetManagementInitialState,
+} from "@domain/entity-settings-asset-management";
+import {
+  setNotifications,
+  settingsNotificationsInitialState,
+} from "@domain/entity-settings-notifications";
+import {
   restoreSettingsSecurity,
   settingsSecurityInitialState,
 } from "@domain/entity-settings-security";
@@ -29,6 +37,8 @@ export function useMobileDebugResetActions() {
         confirmDestructiveOperation(() => {
           dispatch(dangerouslyOverrideState({ settings }));
           dispatch(restoreSettingsSecurity(settingsSecurityInitialState));
+          dispatch(setNotifications(settingsNotificationsInitialState));
+          dispatch(restoreSettingsAssetManagement(settingsAssetManagementInitialState));
         }),
       forgetDevices: () => confirmDestructiveOperation(() => dispatch(forgetAllKnownDevices())),
     }),

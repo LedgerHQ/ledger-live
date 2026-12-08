@@ -6,17 +6,13 @@ import { track } from "@shared/analytics";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 import { useSelector } from "~/context/hooks";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
-import type {
-  BaseComposite,
-  StackNavigatorNavigation,
-  StackNavigatorProps,
-} from "~/components/RootNavigator/types/helpers";
-import { ScreenName } from "~/const";
+import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
+import { NavigatorName, ScreenName } from "~/const";
 import { blacklistedTokenIdsSelector } from "~/reducers/settings";
-import type { XrpAddTokenFlowParamList } from "./types";
 
-export type Props = BaseComposite<
-  StackNavigatorProps<XrpAddTokenFlowParamList, ScreenName.XrpAddTokenSelectToken>
+export type Props = StackNavigatorProps<
+  BaseNavigatorStackParamList,
+  ScreenName.XrpAddTokenSelectToken
 >;
 
 function isMatchingSearch(token: TokenCurrency, search: string) {
@@ -47,6 +43,8 @@ export function useSelectTokenViewModel({ navigation, route }: Props) {
   const hiddenTokenIds = useSelector(blacklistedTokenIdsSelector);
   const { options, isLoading, isError, loadNext, retry } = useTokenOptions(account, hiddenTokenIds);
   const [search, setSearch] = useState("");
+  // The sheet reports a close when its route goes away: it must not pop the screen opened in its place
+  const isClosingRef = useRef(false);
 
   const idsSharingNameAndTicker = useMemo(() => getIdsSharingNameAndTicker(options), [options]);
 
@@ -68,16 +66,19 @@ export function useSelectTokenViewModel({ navigation, route }: Props) {
         asset: token.ticker,
         token_type: token.tokenType,
       });
-      navigation.navigate(ScreenName.XrpAddTokenReview, { token, accountId: account.id });
+      isClosingRef.current = true;
+      navigation.replace(NavigatorName.XrpAddTokenFlow, {
+        screen: ScreenName.XrpAddTokenReview,
+        params: { token, accountId: account.id },
+      });
     },
     [account.currency.ticker, account.currency.id, account.id, navigation],
   );
 
-  const isClosingRef = useRef(false);
   const onClose = useCallback(() => {
     if (isClosingRef.current) return;
     isClosingRef.current = true;
-    navigation.getParent<StackNavigatorNavigation<BaseNavigatorStackParamList>>().pop();
+    navigation.pop();
   }, [navigation]);
 
   const isListLoaded = !isLoading && !isError;

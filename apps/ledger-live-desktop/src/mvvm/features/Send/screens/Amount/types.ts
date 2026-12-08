@@ -58,6 +58,8 @@ type FeesProps = Readonly<{
   }>;
   sponsoredNudge: SponsoredFeeNudgeProps;
   sponsoredFee: SponsoredFeeDisplay | null;
+  /** The Tronify eligibility check is out: the fees row shows a spinner. */
+  feesPending: boolean;
 }>;
 
 type QuickActionsProps = Readonly<{

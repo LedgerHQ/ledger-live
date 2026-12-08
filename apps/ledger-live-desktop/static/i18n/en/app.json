@@ -3173,6 +3173,58 @@
     "no": "I prefer not to"
   },
   "deviceOnboarding": {
+    "checks": {
+      "close": "Close",
+      "synchronizing": {
+        "title": "Synchronizing..."
+      },
+      "idle": {
+        "title": "Ledger Genuine Check",
+        "description": "This cryptographic check verifies the authenticity of Ledger OS™ installed on this device.",
+        "cta": "Start Genuine Check"
+      },
+      "checking": {
+        "title": "Ledger Genuine Check",
+        "description": "This is a cryptographic test that confirms the Ledger OS installed on this device is authentic.",
+        "cta": "Checking..."
+      },
+      "updating": {
+        "title": "Ledger OS update available",
+        "description": "Install the latest Ledger OS now, or skip it and finish checking your device.",
+        "installCta": "Install Ledger OS update",
+        "skipCta": "Skip Ledger OS update"
+      },
+      "succeeded": {
+        "title": "Ledger OS is authentic and up to date",
+        "genuineTitle": "Ledger OS is authentic but not up to date",
+        "cta": "Continue"
+      },
+      "network": {
+        "title": "Network error",
+        "description": "Check your internet connection. Contact Ledger Support if the problem continues."
+      }
+    },
+    "continueOnDevice": {
+      "title": "Continue on your {{productName}}",
+      "description": "Follow the instructions displayed on your Secure Screen."
+    },
+    "syncOffer": {
+      "title": "Sync your wallet",
+      "description": "Keep your balance and portfolio in sync when switching phones or using a computer.",
+      "learnMore": "Learn more",
+      "activate": "Activate",
+      "skip": "Skip for now",
+      "success": {
+        "title": "Sync complete",
+        "cta": "Continue"
+      }
+    },
+    "skipLedgerSync": {
+      "title": "Skip enabling sync?",
+      "description": "If you skip, you'll have to manually re-add all your crypto accounts if you ever switch to a new phone or computer. You can always enable it later from your Ledger Wallet settings.",
+      "confirm": "Yes, skip",
+      "goBack": "No, go back"
+    },
     "quitConfirmation": {
       "steps": {
         "intro": "Introduction",
@@ -3248,6 +3300,24 @@
     "amount": "Amount",
     "value": "Value",
     "header": "Account allocation ({{count}})"
+  },
+  "earlySecurityCheck": {
+    "genuineCheckErrorDrawer": {
+      "title": "Ledger Genuine Check error",
+      "description": "An error occurred while running the Ledger Genuine Check on {{productName}}.",
+      "retryCta": "Try again",
+      "cancelCta": "Cancel set up",
+      "notFoundEntity": {
+        "title": "Initiate Ledger Genuine Check again",
+        "description": "You must first disable \"My Ledger Provider\" setting. To disable it, open Ledger Wallet \"Settings\", select \"Experimental features\", and then toggle off \"My Ledger provider\".",
+        "settingsCta": "Go to settings"
+      }
+    },
+    "genuineCheckNonGenuineDrawer": {
+      "title": "This {{ productName }} failed the Ledger Genuine Check",
+      "description": "This {{productName}} is not safe to use. Please contact Ledger Support.",
+      "supportCta": "Contact Ledger Support"
+    }
   },
   "elrond": {
     "guardedAccountWarning": "If you have a guardian set on your account, you won't be able to successfully send transactions via Ledger Wallet.",
@@ -10588,6 +10658,9 @@
     },
     "noDeviceTitle": "Your secure crypto wallet"
   },
+  "borrowAssetCta": {
+    "loanTitle": "Borrow {{ticker}}"
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
@@ -11382,7 +11455,7 @@
       "description": "Manage your Ledger device"
     },
     "contacts": {
-      "title": "Contacts",
+      "title": "Ledger Address Book",
       "description": "Manage your contacts"
     },
     "explore": "Explore all Ledger devices"

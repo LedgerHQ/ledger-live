@@ -5,10 +5,8 @@ import { useSelector, useDispatch } from "~/context/hooks";
 import type { PortfolioRange } from "@ledgerhq/types-live";
 import { selectedTimeRangeSelector } from "../reducers/settings";
 import {
-  SettingsBlacklistTokenPayload,
   DangerouslyOverrideStatePayload,
   SettingsDismissBannerPayload,
-  SettingsHideEmptyTokenAccountsPayload,
   SettingsSetSimulateApolloDevicePayload,
   SettingsImportPayload,
   SettingsSetHasInstalledAnyAppPayload,
@@ -21,7 +19,6 @@ import {
   SettingsSetHasOrderedNanoPayload,
   SettingsSetLanguagePayload,
   SettingsSetLastConnectedDevicePayload,
-  SettingsSetNotificationsPayload,
   SettingsSetOsThemePayload,
   SettingsSetPrivacyBiometricsPayload,
   SettingsSetPrivacyPayload,
@@ -30,13 +27,9 @@ import {
   SettingsSetSelectedTimeRangePayload,
   SettingsSetSensitiveAnalyticsPayload,
   SettingsSetThemePayload,
-  SettingsShowTokenPayload,
-  SettingsUpdateCurrencyPayload,
   SettingsActionTypes,
   SettingsSetDismissedDynamicCardsPayload,
   SettingsSetDebugAppLevelDrawerOpenedPayload,
-  SettingsFilterTokenOperationsZeroAmountPayload,
-  SettingsHideSmallValueTokenOperationsPayload,
   SettingsLastSeenDeviceLanguagePayload,
   SettingsCompleteOnboardingPayload,
   SettingsSetDateFormatPayload,
@@ -60,7 +53,6 @@ import {
   SettingsIsOnboardingFlowReceiveSuccessPayload,
   SettingsIsPostOnboardingFlowPayload,
   SettingsSetHasDismissedContactsFeatureIntroductionPayload,
-  SettingsSetDoNotAskAgainSkipMemoPayload,
   SettingsSetProductTourCompletedPayload,
   SettingsSetHasSeenQ2WalletV4TourPayload,
   SettingsSetHasSeenQ3WalletV4TourPayload,
@@ -99,9 +91,6 @@ export const setReadOnlyMode = createAction<SettingsSetReadOnlyModePayload>(
 export const setSelectedTimeRange = createAction<SettingsSetSelectedTimeRangePayload>(
   SettingsActionTypes.SETTINGS_SET_SELECTED_TIME_RANGE,
 );
-export const updateCurrencySettings = createAction<SettingsUpdateCurrencyPayload>(
-  SettingsActionTypes.UPDATE_CURRENCY_SETTINGS,
-);
 export const completeCustomImageFlow = createAction(
   SettingsActionTypes.SETTINGS_COMPLETE_CUSTOM_IMAGE_FLOW,
 );
@@ -131,24 +120,9 @@ export const setHasInstalledAnyApp = createAction<SettingsSetHasInstalledAnyAppP
 export const switchCountervalueFirst = createAction(
   SettingsActionTypes.SETTINGS_SWITCH_COUNTERVALUE_FIRST,
 );
-export const setHideEmptyTokenAccounts = createAction<SettingsHideEmptyTokenAccountsPayload>(
-  SettingsActionTypes.SETTINGS_HIDE_EMPTY_TOKEN_ACCOUNTS,
-);
 export const setSimulateApolloDevice = createAction<SettingsSetSimulateApolloDevicePayload>(
   SettingsActionTypes.SETTINGS_SET_SIMULATE_APOLLO_DEVICE,
 );
-export const setFilterTokenOperationsZeroAmount =
-  createAction<SettingsFilterTokenOperationsZeroAmountPayload>(
-    SettingsActionTypes.SETTINGS_FILTER_TOKEN_OPERATIONS_ZERO_AMOUNT,
-  );
-export const setHideSmallValueTokenOperations =
-  createAction<SettingsHideSmallValueTokenOperationsPayload>(
-    SettingsActionTypes.SETTINGS_HIDE_SMALL_VALUE_TOKEN_OPERATIONS,
-  );
-export const blacklistToken = createAction<SettingsBlacklistTokenPayload>(
-  SettingsActionTypes.BLACKLIST_TOKEN,
-);
-export const showToken = createAction<SettingsShowTokenPayload>(SettingsActionTypes.SHOW_TOKEN);
 
 export const dismissBanner = createAction<SettingsDismissBannerPayload>(
   SettingsActionTypes.SETTINGS_DISMISS_BANNER,
@@ -203,9 +177,7 @@ export const setIsReborn = createAction<SettingsSetIsRebornPayload>(
 export const setOnboardingType = createAction<SettingsSetOnboardingTypePayload>(
   SettingsActionTypes.SET_ONBOARDING_TYPE,
 );
-export const setNotifications = createAction<SettingsSetNotificationsPayload>(
-  SettingsActionTypes.SET_NOTIFICATIONS,
-);
+export { setNotifications } from "@domain/entity-settings-notifications";
 
 export const setCloseWithdrawBanner = createAction<SettingsSetClosedWithdrawBannerPayload>(
   SettingsActionTypes.SET_CLOSED_WITHDRAW_BANNER,
@@ -279,9 +251,15 @@ export const setHasDismissedContactsFeatureIntroduction =
     SettingsActionTypes.SET_HAS_DISMISSED_CONTACTS_FEATURE_INTRODUCTION,
   );
 
-export const setDoNotAskAgainSkipMemo = createAction<SettingsSetDoNotAskAgainSkipMemoPayload>(
-  SettingsActionTypes.SET_DO_NOT_ASK_AGAIN_SKIP_MEMO,
-);
+export {
+  blacklistToken,
+  setDoNotAskAgainSkipMemo,
+  setFilterTokenOperationsZeroAmount,
+  setHideEmptyTokenAccounts,
+  setHideSmallValueTokenOperations,
+  showToken,
+  updateCurrencySettings,
+} from "@domain/entity-settings-asset-management";
 
 export const setProductTourCompleted = createAction<SettingsSetProductTourCompletedPayload>(
   SettingsActionTypes.SET_PRODUCT_TOUR_COMPLETED,

@@ -1,4 +1,9 @@
 import { useCallback } from "react";
+import {
+  setFilterTokenOperationsZeroAmount,
+  setHideEmptyTokenAccounts,
+  setHideSmallValueTokenOperations,
+} from "@domain/entity-settings-asset-management";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import type { AppDispatch } from "~/state-manager/configureStore";
 import { useTranslation } from "react-i18next";
@@ -14,7 +19,6 @@ import {
   filterTokenOperationsZeroAmountSelector,
   selectedTimeRangeSelector,
   SettingsState,
-  CurrencySettings,
 } from "~/renderer/reducers/settings";
 import { useRefreshAccountsOrdering } from "~/renderer/actions/general";
 import { Language, Locale } from "~/config/languages";
@@ -121,11 +125,7 @@ export function useHideEmptyTokenAccounts(): [boolean, (hideEmptyTokenAccounts: 
   const setter = useCallback(
     (hideEmptyTokenAccounts: boolean) => {
       if (setEnvOnAllThreads("HIDE_EMPTY_TOKEN_ACCOUNTS", hideEmptyTokenAccounts)) {
-        dispatch(
-          saveSettings({
-            hideEmptyTokenAccounts,
-          }),
-        );
+        dispatch(setHideEmptyTokenAccounts(hideEmptyTokenAccounts));
         refreshAccountsOrdering();
       }
     },
@@ -142,11 +142,7 @@ export function useFilterTokenOperationsZeroAmount(): [
   const setter = useCallback(
     (filterTokenOperationsZeroAmount: boolean) => {
       if (setEnvOnAllThreads("FILTER_ZERO_AMOUNT_ERC20_EVENTS", filterTokenOperationsZeroAmount)) {
-        dispatch(
-          saveSettings({
-            filterTokenOperationsZeroAmount,
-          }),
-        );
+        dispatch(setFilterTokenOperationsZeroAmount(filterTokenOperationsZeroAmount));
       }
     },
     [dispatch],
@@ -161,11 +157,7 @@ export function useHideSmallValueTokenOperations(): [
   const value = useSelector(hideSmallValueTokenOperationsSelector);
   const setter = useCallback(
     (hideSmallValueTokenOperations: boolean) => {
-      dispatch(
-        saveSettings({
-          hideSmallValueTokenOperations,
-        }),
-      );
+      dispatch(setHideSmallValueTokenOperations(hideSmallValueTokenOperations));
     },
     [dispatch],
   );
@@ -208,10 +200,6 @@ export const setSidebarCollapsed = (sidebarCollapsed: boolean) =>
   saveSettings({
     sidebarCollapsed,
   });
-export const blacklistToken = (tokenId: string) => ({
-  type: "BLACKLIST_TOKEN",
-  payload: tokenId,
-});
 
 export const deprecateWarningReminder = (coinName: string) => ({
   type: "DEPRECATION_DO_NOT_REMIND",
@@ -234,10 +222,6 @@ export const clearLastSeenCustomImage = () => ({
     imageSize: 0,
     imageHash: "",
   },
-});
-export const showToken = (tokenId: string) => ({
-  type: "SHOW_TOKEN",
-  payload: tokenId,
 });
 
 type FetchSettings = (a: SettingsState) => (a: AppDispatch) => void;
@@ -301,11 +285,6 @@ export const removeDismissedContentCards = (payload: { ids: string[] }) => ({
 
 export const clearDismissedContentCards = (payload: { now: Date }) => ({
   type: "CLEAR_DISMISSED_CONTENT_CARDS",
-  payload,
-});
-
-export const setCurrencySettings = (payload: { key: string; value: CurrencySettings }) => ({
-  type: "SET_CURRENCY_SETTINGS",
   payload,
 });
 
@@ -394,3 +373,8 @@ export {
   setHideBalance as setDiscreetMode,
   setMevProtection,
 } from "@domain/entity-settings-security";
+export {
+  blacklistToken,
+  setCurrencySettings,
+  showToken,
+} from "@domain/entity-settings-asset-management";

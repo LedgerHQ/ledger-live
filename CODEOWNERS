@@ -178,6 +178,12 @@ features/platform/intent-scan-accounts/                  @ledgerhq/wallet-xp
 features/platform/intent-verify-address/                 @ledgerhq/wallet-xp
 features/platform/intent-wallet-sync/                    @ledgerhq/wallet-xp
 
+# Wallet: Ledger Sync key ring
+domain/entity/key-ring/                                  @ledgerhq/platform
+features/platform/key-ring/                              @ledgerhq/platform
+shared/key-store/                                        @ledgerhq/platform
+features/platform/ledger-sync/                           @ledgerhq/platform
+
 # Wallet — App lock
 features/platform/app-lock/                              @ledgerhq/wallet-xp
 features/flow/app-unlock/                                @ledgerhq/wallet-xp
@@ -284,7 +290,8 @@ libs/types-live/src/postOnboarding.ts  @ledgerhq/engagement
 features/flow/large-screen-upsell/                       @ledgerhq/engagement
 domain/entity/analytics-consent/                         @ledgerhq/engagement
 domain/entity/settings-asset-management/                   @ledgerhq/wallet-xp
-domain/entity/settings-notifications/                      @ledgerhq/wallet-xp
+domain/entity/settings-notifications/                      @ledgerhq/engagement
+domain/entity/settings-privacy/                            @ledgerhq/wallet-xp
 domain/entity/settings-security/                           @ledgerhq/wallet-xp
 features/flow/analytics-consent/                         @ledgerhq/engagement
 features/flow/lazy-onboarding-banner/                    @ledgerhq/engagement
@@ -783,6 +790,7 @@ mise.toml                                             @ledgerhq/platform
 # Monitoring
 apps/ledger-live-desktop/src/datadog/                 @ledgerhq/platform
 features/platform/observability-redaction/            @ledgerhq/platform
+features/platform/settings-privacy/                        @ledgerhq/wallet-xp
 /features/platform/account-data/                         @ledgerhq/platform
 /features/platform/account-discovery/                    @ledgerhq/platform
 /features/platform/app-update/                           @ledgerhq/platform
@@ -804,7 +812,8 @@ features/platform/observability-redaction/            @ledgerhq/platform
 /domain/entity/account-descriptor/                       @ledgerhq/platform
 /domain/entity/account-name/                             @ledgerhq/platform
 /domain/entity/account-receive/                          @ledgerhq/platform
-/domain/entity/account-status/                           @ledgerhq/platform
+/domain/entity/account-existence/                        @ledgerhq/platform
+/domain/entity/account-gate/                             @ledgerhq/platform
 /domain/entity/client-identity/                          @ledgerhq/platform
 /domain/entity/currency/                                 @ledgerhq/platform
 /domain/entity/currency-fiat/                            @ledgerhq/platform

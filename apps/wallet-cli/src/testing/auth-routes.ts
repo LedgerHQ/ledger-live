@@ -60,7 +60,7 @@ export function makeAuthRoutes({
   ];
 }
 
-function makeJwt(payload: Record<string, unknown>): string {
+export function makeJwt(payload: Record<string, unknown>): string {
   const prefix = Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString("base64url");
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${prefix}.${body}.signature`;

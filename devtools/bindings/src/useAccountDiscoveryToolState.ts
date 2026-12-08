@@ -27,7 +27,7 @@ import {
   isSettled,
   mergeCompletionStates,
   splitSelection,
-  statusThroughRouter,
+  existenceThroughRouter,
   type AccountCompletionEvent,
   type CompleteAccounts,
   type CompletionStates,
@@ -148,17 +148,16 @@ type CompletionRun = { readonly status: CompletionRunStatus; readonly error?: st
 const IDLE: ScanState = {
   status: "idle",
   rows: [],
-  counters: { derivations: 0, statusReads: 0 },
+  counters: { derivations: 0, existenceReads: 0 },
 };
 
 const NO_COMPLETION: CompletionRun = { status: "idle" };
 
-const toRow = ({ descriptor, candidate, status }: DiscoveredAccount, foundAtMs: number) => ({
+const toRow = ({ descriptor, candidate, existence }: DiscoveredAccount, foundAtMs: number) => ({
   key: accountDescriptorKey(descriptor),
   legacyDerivationMode: candidate.legacyDerivationMode,
   index: candidate.index,
-  used: status.used,
-  gate: status.gate?.type,
+  used: existence.used,
   descriptor: serializeAccountDescriptor(descriptor),
   foundAtMs,
 });
@@ -199,9 +198,9 @@ function countingHost(
       count("derivations");
       return host.derive(candidate, signal);
     },
-    readStatus: (descriptor, signal) => {
-      count("statusReads");
-      return host.readStatus(descriptor, signal);
+    readExistence: (descriptor, signal) => {
+      count("existenceReads");
+      return host.readExistence(descriptor, signal);
     },
   };
 }
@@ -308,8 +307,8 @@ export function useAccountDiscoveryToolState({
 
   const onScan = useCallback(
     (currencyId: CryptoCurrencyId) => {
-      const readStatus = dispatch((_dispatch, _getState, extra) =>
-        statusThroughRouter(getAccountDataRuntime(extra).router),
+      const readExistence = dispatch((_dispatch, _getState, extra) =>
+        existenceThroughRouter(getAccountDataRuntime(extra).router),
       );
       const options = { ...scanRules?.(), currencyId };
       const isCurrent = () => runRef.current?.intent === intent;
@@ -318,7 +317,7 @@ export function useAccountDiscoveryToolState({
         startScan: connection => {
           if (isCurrent()) apply({ type: "attempt" });
           return discoverAccounts(
-            countingHost({ derive: createDerive(connection), readStatus }, counter => {
+            countingHost({ derive: createDerive(connection), readExistence }, counter => {
               if (isCurrent()) apply({ type: "count", counter });
             }),
             options,

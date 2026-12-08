@@ -6,7 +6,7 @@ run-name: >
 # per group, so a newer broadcast run replaces the one already waiting. Other runs never wait.
 concurrency:
   group: >-
-    ${{ (inputs.enable_broadcast || github.event.schedule == '0 1 * * 1') && 'desktop-e2e-broadcast' || format('desktop-e2e-{0}-{1}', github.run_id, inputs.speculos_device || 'nanoSP') }}
+    ${{ (inputs.enable_broadcast || github.event.schedule == '0 3 * * 1') && 'desktop-e2e-broadcast' || format('desktop-e2e-{0}-{1}', github.run_id, inputs.speculos_device || 'nanoSP') }}
   cancel-in-progress: false
 
 on:
@@ -17,9 +17,9 @@ on:
     # The device rotates per weekday (see WEEKDAY_DEVICE in prepare-devices).
     # The cron expression below is matched verbatim in the concurrency group and the
     # E2E_BROADCAST_ENABLED env — keep all three in sync.
-    - cron: "0 1 * * 1"
-    - cron: "0 1 * * 2,3"
-    - cron: "0 1 * * 4,5"
+    - cron: "0 3 * * 1"
+    - cron: "0 3 * * 2,3"
+    - cron: "0 3 * * 4,5"
   workflow_dispatch:
     inputs:
       ref:
@@ -202,11 +202,11 @@ permissions:
   contents: read
 
 env:
-  E2E_DESKTOP_FEATURE_FLAGS: ${{ inputs.feature_flags || github.event.schedule == '0 1 * * 2,3' && 'account-detail' || 'defaults' }}
+  E2E_DESKTOP_FEATURE_FLAGS: ${{ inputs.feature_flags || github.event.schedule == '0 3 * * 2,3' && 'account-detail' || 'defaults' }}
   E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json || '' }}
   SPECULOS_APP_PROVIDER: ${{ inputs.app_provider || '1' }}
   # Broadcast on explicit request, or on the Monday nightly (see the schedule above).
-  E2E_BROADCAST_ENABLED: ${{ inputs.enable_broadcast || github.event.schedule == '0 1 * * 1' }}
+  E2E_BROADCAST_ENABLED: ${{ inputs.enable_broadcast || github.event.schedule == '0 3 * * 1' }}
   # Playwright workers per Linux shard, one per CPU of its 8-CPU runner. Pods report the host
   # CPU count, so set workers explicitly rather than as a percentage. The shard sizing reads it too.
   E2E_WORKERS: 8
@@ -513,9 +513,10 @@ jobs:
         uses: tespkg/actions-cache/restore@570a8ae32f67c95bcaca3f8cc88702cd318291e9 # v1.10.0
         with:
           path: e2e/userdata/generated
-          key: develop/e2e-userdata-desktop-${{ steps.userdata-meta.outputs.date }}
+          key: develop/e2e-userdata-${{ steps.userdata-meta.outputs.date }}
+          # Also matches the legacy per-app keys (e2e-userdata-desktop-/-mobile-) until they expire.
           restore-keys: |
-            develop/e2e-userdata-desktop-
+            develop/e2e-userdata-
           accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
           secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
           sessionToken: ${{ env.AWS_SESSION_TOKEN }}
@@ -756,9 +757,10 @@ jobs:
         uses: tespkg/actions-cache/restore@570a8ae32f67c95bcaca3f8cc88702cd318291e9 # v1.10.0
         with:
           path: e2e/userdata/generated
-          key: develop/e2e-userdata-desktop-${{ steps.userdata-meta.outputs.date }}
+          key: develop/e2e-userdata-${{ steps.userdata-meta.outputs.date }}
+          # Also matches the legacy per-app keys (e2e-userdata-desktop-/-mobile-) until they expire.
           restore-keys: |
-            develop/e2e-userdata-desktop-
+            develop/e2e-userdata-
           accessKey: ${{ env.AWS_ACCESS_KEY_ID }}
           secretKey: ${{ env.AWS_SECRET_ACCESS_KEY }}
           sessionToken: ${{ env.AWS_SESSION_TOKEN }}

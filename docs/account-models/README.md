@@ -57,7 +57,8 @@ This list is not complete: more entities are needed before no screen reads `Acco
 | `operations` | [`@domain/entity-account-operation`](../../domain/entity/account-operation) | merged: pages, `filterAsset`, `countervalue` |
 | `balanceHistory` | [`@domain/entity-account-balance-history`](../../domain/entity/account-balance-history) | merged; valued in a fiat in [#24309](https://github.com/LedgerHQ/ledger-live/pull/24309) |
 | `receive` | [`@domain/entity-account-receive`](../../domain/entity/account-receive) | address and device verification in [#24674](https://github.com/LedgerHQ/ledger-live/pull/24674); discovery [LIVE-40837](https://ledgerhq.atlassian.net/browse/LIVE-40837) |
-| `accountStatus`, `assetStatus` | [`@domain/entity-account-status`](../../domain/entity/account-status) | entity merged, full-sync source in [#24867](https://github.com/LedgerHQ/ledger-live/pull/24867): ever used, the account gate, and per asset its activation gate, blocking receive or send; not addresses, balances, staking nor memos. Discovery reads `used` of accounts the store does not hold ([LIVE-40835](https://ledgerhq.atlassian.net/browse/LIVE-40835)) |
+| `accountExistence` | [`@domain/entity-account-existence`](../../domain/entity/account-existence) | ever used (needs a sync): read by discovery for accounts the store does not hold ([LIVE-40835](https://ledgerhq.atlassian.net/browse/LIVE-40835)) and by families that ask, such as the Tron inactive-account notice |
+| `accountGate`, `assetGate` | [`@domain/entity-account-gate`](../../domain/entity/account-gate) | the account onboarding and the asset activation gates, blocking receive or send; cheap, `null` on every family without a gate rule; not addresses, balances, staking nor memos |
 | `send` capability, not a kind | none yet | discovery [LIVE-40836](https://ledgerhq.atlassian.net/browse/LIVE-40836) |
 | staking, locked balances, family kinds | none yet | to explore |
 

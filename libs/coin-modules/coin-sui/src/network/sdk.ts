@@ -81,6 +81,7 @@ import {
   withGrpcApi,
   withoutBuildSimulation,
 } from "./sdk.grpc";
+import { rethrowHistoryPruned } from "./historyPruned";
 import type {
   MinimalCheckpoint,
   SuiBalanceChange,
@@ -772,6 +773,7 @@ export function transactionToCoinFrameworkOperation(
       date: getOperationDate(transaction),
       hash,
       fees: BigInt(getOperationFee(transaction).toString()),
+      feesAsset: { type: "native" },
       ...(feesPayer ? { feesPayer } : {}),
       block: {
         height: blockHeight,
@@ -839,6 +841,7 @@ export function toBlockTransaction(transaction: SuiTransactionResponse): BlockTr
     failed: transaction.effects.status.status !== "success",
     operations: changes.flatMap(change => toBlockOperation(transaction, change, operationFee)),
     fees: BigInt(operationFee.toString()),
+    feesAsset: { type: "native" },
     ...(feesPayer ? { feesPayer } : {}),
   };
 }
@@ -1212,7 +1215,7 @@ export const getListOperations = async (
             })
           : undefined;
       return { items, next };
-    });
+    }).catch(rethrowHistoryPruned);
   }
 
   return withGrpcApi(context, async api => {
@@ -1341,7 +1344,7 @@ export const getBlockInfo = async (context: SuiResolvedContext, id: string): Pro
   }
   return withTransport(context, {
     graphql: async api => {
-      const cp = await getBlockInfoFieldsGraphQL(api, Number(id));
+      const cp = await getBlockInfoFieldsGraphQL(api, Number(id)).catch(rethrowHistoryPruned);
       if (!cp) throw new Error(`GraphQL Checkpoint not found: ${id}`);
       return toBlockInfo(cp);
     },
@@ -1367,7 +1370,7 @@ export const getBlock = async (context: SuiResolvedContext, id: string): Promise
   }
   return withTransport(context, {
     graphql: async api => {
-      const block = await getBlockGraphQL(api, Number(id));
+      const block = await getBlockGraphQL(api, Number(id)).catch(rethrowHistoryPruned);
       if (!block) throw new Error(`GraphQL Block not found: ${id}`);
       return {
         info: toBlockInfo(block.info),

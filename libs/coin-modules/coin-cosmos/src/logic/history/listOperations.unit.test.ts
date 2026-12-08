@@ -203,6 +203,7 @@ describe("logic/history/listOperations", () => {
     expect(op.tx.hash).toBe("HASH1");
     expect(op.tx.block.height).toBe(100);
     expect(op.tx.fees).toBe(500n);
+    expect(op.tx.feesAsset).toEqual({ type: "native" });
     expect(op.tx.feesPayer).toBe(ADDR);
     expect(op.tx.failed).toBe(false);
     expect(op.tx.date).toBeInstanceOf(Date);

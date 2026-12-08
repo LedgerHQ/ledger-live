@@ -1674,7 +1674,6 @@
     "apps/ledger-live-mobile/src/mvvm/features/Onboarding/screens/SyncOnboardingCompanion/components/SeedCompanionStep/index.tsx",
     "apps/ledger-live-mobile/src/mvvm/features/Onboarding/screens/SyncOnboardingCompanion/components/TwoStepSyncOnboardingCompanion/index.tsx",
     "apps/ledger-live-mobile/src/mvvm/features/Onboarding/screens/SyncOnboardingCompanion/hooks/useCompanionSteps.tsx",
-    "apps/ledger-live-mobile/src/mvvm/features/OsUpdate/Debug/OsUpdatesDebugHub/OsUpdatesDebugHubView.tsx",
     "apps/ledger-live-mobile/src/mvvm/features/Perps/__integrations__/perpsMigration.integration.test.tsx",
     "apps/ledger-live-mobile/src/mvvm/features/Perps/screens/PerpsLiveApp/usePerpsLiveAppViewModel.ts",
     "apps/ledger-live-mobile/src/mvvm/features/Portfolio/screens/Portfolio/index.tsx",

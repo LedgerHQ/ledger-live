@@ -19,7 +19,6 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
   describeIfNanoSSupports(currency.id)("Add account", () => {
     beforeAll(async () => {
       await app.init({
-        userdata: "skip-onboarding",
         speculosApp: currency.speculosApp,
         featureFlags: CURRENCY_FEATURE_FLAGS.get(currency.id),
       });

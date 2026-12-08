@@ -9,12 +9,14 @@ import type {
 import { getEnv } from "@shared/env";
 import {
   TransactionDataSource,
+  TransactionPathway,
   TransactionStage,
   type CommonLogEvent,
   type FailureLogEvent,
   type IntentLogEvent,
+  type SettlementLogEvent,
+  type SettlementOutcome,
   type SuccessLogEvent,
-  type TransactionPathway,
 } from "./logEvent";
 import type { EarnTransactionType } from "./earnTransactionType";
 import { deriveFromOperationType } from "./operationType";
@@ -198,6 +200,43 @@ function contractFromOperation(attribution: Attribution, operation: Operation): 
 
 export function buildTransactionSuccessEvent(common: CommonLogEvent): SuccessLogEvent {
   return { status: "success", stage: TransactionStage.Broadcast, ...common };
+}
+
+const appSessionStartedAt = Date.now();
+
+/**
+ * Outcome of a pending operation a sync has settled. A sync knows neither the route nor the
+ * originating app, so the pathway is unknown and no manifest or source is set. The time to
+ * settle is only measured for an operation signed in this app session.
+ */
+export function buildTransactionSettlementEvent({
+  account,
+  mainAccount,
+  operation,
+  outcome,
+  now = Date.now(),
+  sessionStartedAt = appSessionStartedAt,
+}: {
+  account: AccountLike;
+  mainAccount: Account;
+  operation: Operation;
+  outcome: SettlementOutcome;
+  now?: number;
+  sessionStartedAt?: number;
+}): SettlementLogEvent {
+  const signedAt = operation.date.valueOf();
+  return {
+    status: outcome,
+    stage: TransactionStage.Settlement,
+    appVersion: getEnv("LEDGER_CLIENT_VERSION"),
+    pathway: TransactionPathway.Unknown,
+    currencyId: mainAccount.currency.id,
+    family: mainAccount.currency.family,
+    ...(account.type === "TokenAccount" ? { tokenId: account.token.id } : {}),
+    operationType: operation.type,
+    isTestnet: Boolean(mainAccount.currency.isTestnetFor),
+    ...(signedAt >= sessionStartedAt ? { timeToSettleMs: Math.max(0, now - signedAt) } : {}),
+  };
 }
 
 export function buildTransactionIntentEvent(common: CommonLogEvent): IntentLogEvent {

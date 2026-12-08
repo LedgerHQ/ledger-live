@@ -12936,7 +12936,7 @@
       "description": "Don't lose access to your assets."
     },
     "contacts": {
-      "title": "Contacts",
+      "title": "Ledger Address Book",
       "description": "Manage your contacts."
     },
     "backupHub": {

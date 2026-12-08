@@ -1,13 +1,14 @@
 import { SearchInput, SegmentedControl, SegmentedControlButton } from "@ledgerhq/lumen-ui-react";
 import { Grid, MenuBurger } from "@ledgerhq/lumen-ui-react/symbols";
-import type { Category } from "@devtools/registry";
-import { CATEGORY_ICONS } from "../../categoryConfig";
+import { TAB_ICONS } from "../../categoryConfig";
 import { isToolLayout, type ToolLayout } from "../../hooks/useSessionToolLayout";
+import type { ToolTab } from "../../utils/toolTabs";
 
 type ToolFiltersProps = Readonly<{
-  categories: readonly Category[];
-  selectedCategory: Category | null;
-  onSelectCategory: (category: Category) => void;
+  tabs: readonly ToolTab[];
+  toolCount: number;
+  selectedTab: ToolTab | null;
+  onSelectTab: (tab: ToolTab) => void;
   layout: ToolLayout;
   onLayoutChange: (layout: ToolLayout) => void;
   isSearchActive: boolean;
@@ -16,9 +17,10 @@ type ToolFiltersProps = Readonly<{
 }>;
 
 export function ToolFilters({
-  categories,
-  selectedCategory,
-  onSelectCategory,
+  tabs,
+  toolCount,
+  selectedTab,
+  onSelectTab,
   layout,
   onLayoutChange,
   isSearchActive,
@@ -32,7 +34,7 @@ export function ToolFilters({
           <SearchInput
             value={query}
             onChange={event => onQueryChange(event.target.value)}
-            placeholder="Search tools"
+            placeholder={`Search ${toolCount} tools`}
             data-testid="devtools-search"
           />
         </div>
@@ -53,16 +55,16 @@ export function ToolFilters({
           </SegmentedControlButton>
         </SegmentedControl>
       </div>
-      {!isSearchActive && selectedCategory && (
+      {!isSearchActive && selectedTab && (
         <SegmentedControl
           data-testid="devtools-categories"
-          selectedValue={selectedCategory}
-          onSelectedChange={onSelectCategory}
+          selectedValue={selectedTab}
+          onSelectedChange={onSelectTab}
           tabLayout="fit"
         >
-          {categories.map(category => (
-            <SegmentedControlButton key={category} value={category} icon={CATEGORY_ICONS[category]}>
-              {category}
+          {tabs.map(tab => (
+            <SegmentedControlButton key={tab} value={tab} icon={TAB_ICONS[tab]}>
+              {tab}
             </SegmentedControlButton>
           ))}
         </SegmentedControl>

@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, act, waitFor, withFlagOverrides } from "tests/testSetup";
 import { useNavigate, useLocation } from "react-router";
 import { useHistoryViewModel } from "../useHistoryViewModel";
@@ -114,7 +115,11 @@ describe("useHistoryViewModel navigateBack", () => {
   it("should track the target dust filter state when toggling dust filtering", () => {
     const { result, store } = renderHook(() => useHistoryViewModel(), {
       initialState: {
-        settings: { hideSmallValueTokenOperations: false },
+        settings: {},
+        settingsAssetManagement: {
+          ...settingsAssetManagementInitialState,
+          hideSmallValueTokenOperations: false,
+        },
         ...withFlagOverrides({ lwdDustFiltering: { enabled: true } }),
       },
     });
@@ -123,7 +128,7 @@ describe("useHistoryViewModel navigateBack", () => {
       result.current.onToggleHideSmallValueTokenOperations();
     });
 
-    expect(store.getState().settings.hideSmallValueTokenOperations).toBe(true);
+    expect(store.getState().settingsAssetManagement.hideSmallValueTokenOperations).toBe(true);
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "dust_filter",
       enabled: true,
@@ -133,7 +138,7 @@ describe("useHistoryViewModel navigateBack", () => {
       result.current.onToggleHideSmallValueTokenOperations();
     });
 
-    expect(store.getState().settings.hideSmallValueTokenOperations).toBe(false);
+    expect(store.getState().settingsAssetManagement.hideSmallValueTokenOperations).toBe(false);
     expect(track).toHaveBeenLastCalledWith("button_clicked", {
       button: "dust_filter",
       enabled: false,

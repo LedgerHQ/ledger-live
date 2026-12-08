@@ -13,8 +13,9 @@ import { toAccountBalances } from "./balance";
 import { toAccountBalanceHistory } from "./balanceHistory";
 import { toAccountOperations } from "./operations";
 import { toAccountStaking } from "./staking";
-import { toAccountStatus } from "./accountStatus";
-import { toAssetStatus } from "./assetStatus";
+import { toAccountExistence } from "./accountExistence";
+import { toAccountGate } from "./accountGate";
+import { toAssetGate } from "./assetGate";
 import { syncDetached } from "./syncDetached";
 import { isFullSyncSupported } from "./supports";
 import { syncLegacyAccount, type SyncLegacyAccountOptions } from "./syncLegacyAccount";
@@ -37,7 +38,7 @@ export type FullSyncSource = AccountDataSource & {
 const notFound = (accountUUID: AccountUUID) =>
   new FullSyncAccountNotFoundError(`No legacy account in the store for ${accountUUID}`);
 
-/** Every kind from one `AccountBridge.sync()`, the one the background sync runs: the legacy path. `accountStatus` also answers for accounts the store does not hold (discovery candidates). */
+/** Every kind from one `AccountBridge.sync()`, the one the background sync runs: the legacy path. `accountExistence` and `accountGate` also answer for accounts the store does not hold (discovery candidates). */
 export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
   const sync = async ({ accountUUID }: AccountTarget): Promise<Account> => {
     const account = host.findAccount(accountUUID);
@@ -83,8 +84,9 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
       balanceHistory: (target, query) =>
         sync(target).then(account => toAccountBalanceHistory(account, query)),
       receive: target => sync(target).then(toAccountReceive),
-      accountStatus: target => syncHeldOrDetached(target).then(toAccountStatus),
-      assetStatus: (target, query) => toAssetStatus(target, query, sync),
+      accountExistence: target => syncHeldOrDetached(target).then(toAccountExistence),
+      accountGate: target => toAccountGate(target, syncHeldOrDetached),
+      assetGate: (target, query) => toAssetGate(target, query, sync),
       staking: target => sync(target).then(toAccountStaking),
     },
     sync,

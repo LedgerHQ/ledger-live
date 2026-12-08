@@ -22,10 +22,7 @@ export function navigateToAddToken(
   token?: TokenCurrency,
 ) {
   if (!token) {
-    navigation.navigate(NavigatorName.XrpAddTokenFlow, {
-      screen: ScreenName.XrpAddTokenSelectToken,
-      params: { accountId },
-    });
+    navigation.navigate(ScreenName.XrpAddTokenSelectToken, { accountId });
     return;
   }
 

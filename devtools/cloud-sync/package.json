@@ -28,6 +28,7 @@
     "lint": "oxlint src"
   },
   "dependencies": {
+    "@features/platform-wallet-sync": "workspace:^",
     "@shared/cloud-sync": "workspace:^"
   },
   "devDependencies": {

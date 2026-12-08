@@ -5,14 +5,15 @@ import { type DevToolsBaseProps } from "./DevTools.types";
 
 export interface DevToolsProps extends DevToolsBaseProps {
   onClose?: () => void;
+  hidesHeader?: boolean;
 }
 
 function DevToolsView({
-  categories,
+  tabs,
   toolCount,
   activeTool,
-  selectedCategory,
-  onSelectCategory,
+  selectedTab,
+  onSelectTab,
   layout,
   onLayoutChange,
   query,
@@ -22,15 +23,15 @@ function DevToolsView({
   onSelectTool,
   toolBack,
   onClose,
+  hidesHeader,
   footer,
-}: DevToolsViewProps & Pick<DevToolsProps, "onClose">) {
+}: DevToolsViewProps & Pick<DevToolsProps, "onClose" | "hidesHeader">) {
   return (
     <div data-testid="devtools" className="flex h-full min-h-0 flex-col gap-8 bg-canvas text-base">
-      {activeTool ? (
+      {activeTool && (
         <ToolHeader tool={activeTool} onBack={toolBack.onBack} backLabel={toolBack.label} />
-      ) : (
-        <DevToolsHeader onBack={onClose} toolCount={toolCount} />
       )}
+      {!activeTool && !hidesHeader && <DevToolsHeader onBack={onClose} />}
 
       <section
         data-testid="devtools-content"
@@ -41,9 +42,10 @@ function DevToolsView({
         ) : (
           <>
             <ToolFilters
-              categories={categories.map(({ category }) => category)}
-              selectedCategory={selectedCategory}
-              onSelectCategory={onSelectCategory}
+              tabs={tabs}
+              toolCount={toolCount}
+              selectedTab={selectedTab}
+              onSelectTab={onSelectTab}
               layout={layout}
               onLayoutChange={onLayoutChange}
               isSearchActive={isSearchActive}
@@ -65,12 +67,19 @@ function DevToolsView({
   );
 }
 
-export const DevTools = ({ config = [], onClose, footer, initialToolId }: DevToolsProps) => {
+export const DevTools = ({
+  config = [],
+  onClose,
+  hidesHeader,
+  footer,
+  initialToolId,
+}: DevToolsProps) => {
   return (
     <DevToolsProvider value={config}>
       <DevToolsView
         {...useDevToolsViewModel({ config, footer, initialToolId, onClose })}
         onClose={onClose}
+        hidesHeader={hidesHeader}
       />
     </DevToolsProvider>
   );

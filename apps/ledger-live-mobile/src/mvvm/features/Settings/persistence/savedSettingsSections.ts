@@ -1,5 +1,17 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import {
+  restoreSettingsAssetManagement,
+  SETTINGS_ASSET_MANAGEMENT_SAVED_KEYS,
+  settingsAssetManagementFromSaved,
+  settingsAssetManagementToSaved,
+} from "@domain/entity-settings-asset-management";
+import {
+  SETTINGS_NOTIFICATIONS_SAVED_KEY,
+  setNotifications,
+  settingsNotificationsFromSaved,
+  settingsNotificationsToSaved,
+} from "@domain/entity-settings-notifications";
+import {
   restoreSettingsSecurity,
   settingsSecurityFromSaved,
   settingsSecuritySavedKeys,
@@ -43,7 +55,25 @@ const securitySection = savedSettingsSection({
   restore: saved => restoreSettingsSecurity(settingsSecurityFromSaved(saved)),
 });
 
-export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [securitySection];
+const notificationsSection = savedSettingsSection({
+  keys: [SETTINGS_NOTIFICATIONS_SAVED_KEY],
+  selectSlice: state => state.settingsNotifications,
+  toSaved: settingsNotificationsToSaved,
+  restore: saved => setNotifications(settingsNotificationsFromSaved(saved)),
+});
+
+const assetManagementSection = savedSettingsSection({
+  keys: SETTINGS_ASSET_MANAGEMENT_SAVED_KEYS,
+  selectSlice: state => state.settingsAssetManagement,
+  toSaved: settingsAssetManagementToSaved,
+  restore: saved => restoreSettingsAssetManagement(settingsAssetManagementFromSaved(saved)),
+});
+
+export const SAVED_SETTINGS_SECTIONS: readonly SavedSettingsSection[] = [
+  securitySection,
+  notificationsSection,
+  assetManagementSection,
+];
 
 /** Gives each section the values of a state tree, for the tools that override the whole state. */
 export function restoreSectionsFromState(

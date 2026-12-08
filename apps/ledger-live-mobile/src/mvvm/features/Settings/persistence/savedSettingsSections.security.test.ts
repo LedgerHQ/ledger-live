@@ -4,11 +4,11 @@ import settingsSecurity, {
   setHideBalance,
   setMevProtection,
 } from "@domain/entity-settings-security";
-import type { State } from "~/reducers/types";
+import { savedSectionsState } from "./savedSectionsState";
 import { composeSavedSettings, splitSavedSettings } from "./savedSettingsSections";
 
 const stateOf = (security = settingsSecurityInitialState) =>
-  ({ settings: { theme: "dark" }, settingsSecurity: security }) as unknown as State;
+  savedSectionsState({ settingsSecurity: security });
 
 describe("security section of the saved settings", () => {
   it("saves the security values next to the legacy settings under their legacy keys", () => {

@@ -9,6 +9,7 @@ import { accountRedaction } from "./accountRedaction";
 
 type Props = Readonly<{
   onClose?: () => void;
+  isInOwnWindow?: boolean;
 }>;
 
 export default function DevToolsScreen(props: Props) {
@@ -19,7 +20,7 @@ export default function DevToolsScreen(props: Props) {
   );
 }
 
-function DevToolsScreenContent({ onClose: onCloseOverride }: Props) {
+function DevToolsScreenContent({ onClose: onCloseOverride, isInOwnWindow = false }: Props) {
   const {
     config,
     initialToolId,
@@ -33,7 +34,7 @@ function DevToolsScreenContent({ onClose: onCloseOverride }: Props) {
     accountDiscoveryRun,
     onAccountDiscoveryRunCancelled,
     onAccountDiscoveryRunFailed,
-  } = useDevToolsScreenViewModel(onCloseOverride);
+  } = useDevToolsScreenViewModel({ onCloseOverride, isInOwnWindow });
 
   return (
     <div
@@ -45,6 +46,7 @@ function DevToolsScreenContent({ onClose: onCloseOverride }: Props) {
         config={config}
         initialToolId={initialToolId}
         onClose={onClose}
+        hidesHeader={isInOwnWindow}
         footer={
           <TransportPanel transport={transport} hubUrl={hubUrl} setHubUrl={setHubUrl} role={role} />
         }
