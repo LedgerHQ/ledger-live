@@ -37,8 +37,10 @@ export class SegmentTracking extends PageHolder {
 
   @step("Expect no event tracked with a user id during the observation window")
   async expectNoEventTrackedWithUserId() {
-    await expect(async () => {
-      expect(this.hasAcceptedEventWithUserId()).toBe(true);
-    }).not.toPass({ timeout: TIMEOUT.small });
+    await new Promise(resolve => setTimeout(resolve, TIMEOUT.small));
+    expect(
+      this.hasAcceptedEventWithUserId(),
+      `${SEGMENT_TRACK_URL} accepted an event carrying a userId`,
+    ).toBe(false);
   }
 }
