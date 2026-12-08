@@ -76,6 +76,7 @@ export function openDevToolsWindow() {
     display: "flex",
     flexDirection: "column",
   });
+  popup.document.body.className = "bg-canvas";
   const stopMirroring = mirrorStyles(document, popup.document);
 
   const closePopup = () => popup.close();

@@ -6765,6 +6765,9 @@ importers:
       '@types/react':
         specifier: 19.2.17
         version: 19.2.17
+      '@types/react-dom':
+        specifier: 19.2.7
+        version: 19.2.7(@types/react@19.2.17)
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
