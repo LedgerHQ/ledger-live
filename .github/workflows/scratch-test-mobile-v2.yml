@@ -1,0 +1,24 @@
+name: "Scratch - Mobile V2 E2E (do not merge)"
+
+on:
+  push:
+    branches: [feature/QAA-1883_test]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/test-mobile-v2-e2e-reusable.yml
+    with:
+      build_mode: split
+      tests_type: "Android Only"
+      test_filter: swapETH
+      wdio_instances: "2"
+      avd_cores: "2"
+      force_rebuild: true
+      disable_nx_cache: true
+    secrets: inherit
