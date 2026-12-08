@@ -2,6 +2,15 @@
 
 How to finish a release when `release-final.yml` (called by `release-prepare` and `release-prepare-hotfix`) fails partway.
 
+## The prepare commit fails with a 502 or 504
+
+`release-prepare` and `release-prepare-hotfix` commit through the GitHub API, which can answer `502` or `504` after it has already created the commit.
+
+Check whether the commit landed: `gh api 'repos/LedgerHQ/ledger-live/commits?sha=<ref>&per_page=5' --jq '.[].commit.message'` (`<ref>` is `release`, or `hotfix`) lists `chore(release): :rocket: prepare release [skip ci]` or `chore(hotfix): :fire: hotfix release [skip ci]`. Then use **Re-run failed jobs** on the run.
+
+- Landed: the re-run skips `exit prerelease mode`, commits nothing and carries on with the merge into `main`.
+- Not landed: the re-run prepares the release from scratch.
+
 ## Find out what is done
 
 The failed run's summary and the Slack alert list each stage: npm publish, tags push, desktop, mobile. A ✅ stage is done, a ❌ stage failed and a ⏭️ stage did not run.
