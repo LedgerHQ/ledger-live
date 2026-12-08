@@ -3,7 +3,12 @@ import { useSelector } from "react-redux";
 import { useGetAgentIntentQuery } from "@domain/api-agent-intent";
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import { useTranslation } from "@shared/i18n";
-import { formatIntentAddress, summarizeIntent } from "@features/platform-agent-intent";
+import {
+  formatIntentAddress,
+  summarizeIntent,
+  useUsdValueOf,
+  type AssetAmount,
+} from "@features/platform-agent-intent";
 import { swapProviderDisplay } from "./providers";
 import { selectWalletAccountName, type WalletAccountState } from "./walletAccountName";
 import type {
@@ -13,6 +18,17 @@ import type {
 } from "./IntentRequest.types";
 
 type WalletAccountNames = Readonly<{ sender?: string; recipient?: string }>;
+type UsdValueOf = (asset: AssetAmount) => string | undefined;
+
+const NO_ASSETS: readonly AssetAmount[] = [];
+
+function pricedAssets(record: AgentIntentRecord | undefined): readonly AssetAmount[] {
+  if (!record) return NO_ASSETS;
+  const summary = summarizeIntent(record);
+  if (summary.kind === "send") return [summary.asset];
+  if (summary.kind === "swap") return [summary.from, summary.to];
+  return NO_ASSETS;
+}
 
 function useWalletAccountName(network: string | undefined, address: string | undefined) {
   return useSelector((state: WalletAccountState) =>
@@ -22,7 +38,11 @@ function useWalletAccountName(network: string | undefined, address: string | und
   );
 }
 
-function toRequest(record: AgentIntentRecord, accountNames: WalletAccountNames): RequestData {
+function toRequest(
+  record: AgentIntentRecord,
+  accountNames: WalletAccountNames,
+  usdValueOf: UsdValueOf,
+): RequestData {
   const summary = summarizeIntent(record);
   const { intent } = record;
   if (summary.kind === "send" && intent.type === "send") {
@@ -31,6 +51,7 @@ function toRequest(record: AgentIntentRecord, accountNames: WalletAccountNames):
       send: {
         ...summary.asset,
         account: accountNames.sender ?? formatIntentAddress(intent.sender, intent.network),
+        usdValue: usdValueOf(summary.asset),
       },
       recipient: formatIntentAddress(intent.recipient, intent.network),
       recipientAccount: accountNames.recipient,
@@ -42,8 +63,16 @@ function toRequest(record: AgentIntentRecord, accountNames: WalletAccountNames):
     const account = accountNames.sender ?? formatIntentAddress(intent.sender, intent.network);
     return {
       kind: "swap",
-      send: { ...summary.from, account },
-      receive: { ...summary.to, account },
+      send: {
+        ...summary.from,
+        account,
+        usdValue: usdValueOf(summary.from),
+      },
+      receive: {
+        ...summary.to,
+        account,
+        usdValue: usdValueOf(summary.to),
+      },
       provider: swapProviderDisplay(intent.provider),
       description: intent.description,
     };
@@ -56,6 +85,7 @@ export function useIntentRequestViewModel({
   onTitleChange,
   onReview,
   onReject,
+  trackUsdRates,
 }: IntentRequestProps): IntentRequestViewProps {
   const { t } = useTranslation();
   const { data, isLoading, isFetching, refetch } = useGetAgentIntentQuery(intentId);
@@ -67,6 +97,7 @@ export function useIntentRequestViewModel({
     transfer?.network,
     transfer?.type === "send" ? transfer.recipient : undefined,
   );
+  const usdValueOf = useUsdValueOf(pricedAssets(data), trackUsdRates);
 
   useEffect(() => {
     if (intentType === "swap") onTitleChange(t("agentIntent.request.swapTitle"));
@@ -77,7 +108,11 @@ export function useIntentRequestViewModel({
   if (!data) return { status: "error", onRetry: refetch };
   return {
     status: "ready",
-    request: toRequest(data, { sender: senderAccountName, recipient: recipientAccountName }),
+    request: toRequest(
+      data,
+      { sender: senderAccountName, recipient: recipientAccountName },
+      usdValueOf,
+    ),
     onReview,
     onReject,
   };

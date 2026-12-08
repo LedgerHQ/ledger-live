@@ -15,6 +15,11 @@ import {
 } from "@domain/entity-account";
 import { mockAccountEntry } from "@domain/entity-account/schema.mock";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
+import { TokenCurrencySchema } from "@domain/entity-currency-token";
+import { buildMultiCV, type BuildCVInput } from "@domain/entity-market-countervalues/mock";
 import {
   mockAgentIntentRecord,
   mockEvmSendOperation,
@@ -22,7 +27,48 @@ import {
   mockSwapOperation,
 } from "@domain/entity-agent-intent/schema.mock";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
+import { useCurrenciesByIds } from "@features/platform-currencies";
 import { IntentRequest } from "./IntentRequest";
+
+jest.mock("@features/platform-currencies", () => ({
+  ...jest.requireActual("@features/platform-currencies"),
+  useCurrenciesByIds: jest.fn(),
+}));
+
+const USD = getFiatCurrencyByTicker("USD");
+const ETHEREUM = getCryptoCurrencyById("ethereum");
+const USDC = TokenCurrencySchema.parse({
+  type: "TokenCurrency",
+  id: "ethereum/erc20/usd__coin",
+  parentCurrencyId: "ethereum",
+  contractAddress: "0xA0b86991c6218b36c1D19D4a2e9Eb0cE3606eB48",
+  tokenType: "erc20",
+  name: "USD Coin",
+  ticker: "USDC",
+  units: [{ name: "USD Coin", code: "USDC", magnitude: 6 }],
+});
+const KNOWN_CURRENCIES = new Map<string, CryptoOrTokenCurrency>([
+  [ETHEREUM.id, ETHEREUM],
+  [USDC.id, USDC],
+]);
+const resolvedCurrencies = new Map<string, ReadonlyMap<string, CryptoOrTokenCurrency>>();
+
+function resolveCurrencies(ids: readonly string[]) {
+  const key = JSON.stringify(ids);
+  const resolved =
+    resolvedCurrencies.get(key) ??
+    new Map(ids.flatMap(id => (KNOWN_CURRENCIES.has(id) ? [[id, KNOWN_CURRENCIES.get(id)!]] : [])));
+  resolvedCurrencies.set(key, resolved);
+  return resolved;
+}
+
+function usdRates(...rates: [CryptoOrTokenCurrency, number][]) {
+  const inputs: BuildCVInput[] = rates.map(([from, latest]) => ({
+    pair: { from, to: USD },
+    latest,
+  }));
+  return { rates: buildMultiCV(inputs) };
+}
 
 const swap = mockAgentIntentRecord({
   intent: mockSwapOperation({
@@ -67,6 +113,7 @@ function renderRequest(state: Record<string, unknown> = emptyWallet) {
     onTitleChange: jest.fn(),
     onReview: jest.fn(),
     onReject: jest.fn(),
+    trackUsdRates: jest.fn(),
   };
   renderWithProviders(<IntentRequest {...props} />, { state });
   return props;
@@ -74,6 +121,7 @@ function renderRequest(state: Record<string, unknown> = emptyWallet) {
 
 describe("IntentRequest (Native)", () => {
   beforeEach(() => {
+    jest.mocked(useCurrenciesByIds).mockImplementation(resolveCurrencies);
     getIntent.mockReset().mockImplementation(() => HttpResponse.json(swap));
     server.use(http.get(AGENT_INTENT_URL, getIntent));
   });
@@ -184,6 +232,49 @@ describe("IntentRequest (Native)", () => {
 
     expect(await screen.findByText("To Savings")).toBeVisible();
     expect(screen.getByText(recipientAddress)).toBeVisible();
+  });
+
+  it("should show what a send is worth in USD", async () => {
+    getIntent.mockImplementation(() =>
+      HttpResponse.json(
+        mockAgentIntentRecord({ intent: mockEvmSendOperation({ amount: "100000000000000" }) }),
+      ),
+    );
+    renderRequest({ ...emptyWallet, countervalues: usdRates([ETHEREUM, 3000]) });
+
+    expect(await screen.findByText("0.0001 ETH")).toBeVisible();
+    expect(screen.getByText("$0.30")).toBeVisible();
+  });
+
+  it("should show what both sides of a swap are worth in USD", async () => {
+    renderRequest({ ...emptyWallet, countervalues: usdRates([ETHEREUM, 3000], [USDC, 1]) });
+
+    expect(await screen.findByText("$3,000.00")).toBeVisible();
+    expect(screen.getByText("$1,643.31")).toBeVisible();
+  });
+
+  it("should show a tiny USD value as less than a cent", async () => {
+    getIntent.mockImplementation(() =>
+      HttpResponse.json(
+        mockAgentIntentRecord({ intent: mockEvmSendOperation({ amount: "1000000000" }) }),
+      ),
+    );
+    renderRequest({ ...emptyWallet, countervalues: usdRates([ETHEREUM, 3000]) });
+
+    expect(await screen.findByText("< $0.01")).toBeVisible();
+  });
+
+  it("should show no USD value while the rate is unknown", async () => {
+    renderRequest();
+
+    expect(await screen.findByText("1 ETH")).toBeVisible();
+    expect(screen.queryByText(/\$/)).toBeNull();
+  });
+
+  it("should ask the app to track the USD rates of the assets", async () => {
+    const { trackUsdRates } = renderRequest();
+
+    await waitFor(() => expect(trackUsdRates).toHaveBeenCalledWith([ETHEREUM, USDC]));
   });
 
   it("should show the memo of a send", async () => {

@@ -30,6 +30,12 @@
   },
   "devDependencies": {
     "@domain/entity-account-descriptor": "workspace:*",
+    "@domain/entity-currency": "workspace:*",
+    "@domain/entity-currency-crypto": "workspace:*",
+    "@domain/entity-currency-fiat": "workspace:*",
+    "@domain/entity-currency-token": "workspace:*",
+    "@domain/entity-market-countervalues": "workspace:*",
+    "@features/platform-currencies": "workspace:*",
     "@ledgerhq/lumen-design-core": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",

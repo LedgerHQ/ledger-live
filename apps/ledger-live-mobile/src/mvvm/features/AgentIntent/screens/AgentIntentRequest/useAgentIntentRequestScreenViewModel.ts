@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { IntentRequestProps } from "@features/flow-agent-intent-review";
 import { ScreenName } from "~/const";
 import type { AgentIntentNavigatorParamList } from "../../types";
+import { useTrackUsdRates } from "../../hooks/useTrackUsdRates";
 
 const doNothing = () => undefined;
 
@@ -12,6 +13,7 @@ type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.Ag
 export function useAgentIntentRequestScreenViewModel(): IntentRequestProps {
   const navigation = useNavigation<Props["navigation"]>();
   const { params } = useRoute<Props["route"]>();
+  const trackUsdRates = useTrackUsdRates();
 
   const onTitleChange = useCallback(
     (title: string) => navigation.setOptions({ title }),
@@ -23,5 +25,6 @@ export function useAgentIntentRequestScreenViewModel(): IntentRequestProps {
     onTitleChange,
     onReview: doNothing,
     onReject: doNothing,
+    trackUsdRates,
   };
 }
