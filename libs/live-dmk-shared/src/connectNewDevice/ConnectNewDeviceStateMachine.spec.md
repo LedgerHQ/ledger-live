@@ -14,6 +14,7 @@ stateDiagram-v2
   Discovering --> Discovering: DevicesDiscovered
   Discovering --> Discovering: device not found delay elapsed
   Discovering --> Connecting: UserTapsDevice
+  Discovering --> Connecting: DevicesDiscovered, auto-connect with one available device
   Discovering --> DiscoveryError: DiscoveryError
 
   DiscoveryError --> Discovering: Ignore, skipping failed transport
@@ -64,6 +65,13 @@ stateDiagram-v2
   found delay (`DEFAULT_DEVICE_NOT_FOUND_DELAY`, 5 s). When the delay elapses,
   `Discovering` is emitted again with `showDeviceNotFound: true`. Leaving
   `Discovering` cancels the delay.
+- With `autoConnect: true`, each entry into `Discovering` waits for the first
+  discovery result that has an available device, after `filterListedDevices`.
+  With exactly one, the machine selects it and goes to `Connecting` without
+  emitting it in `Discovering`. With more, it emits the list, and the user
+  selects. A later result does not auto-connect, until the next entry into
+  `Discovering`. An entry back from a connection error does not auto-connect:
+  the user selects the device. `autoConnect` defaults to `false`.
 - Discovery errors stop discovery. `retry` is only set when the error has a
   resolution that is not `"none"`. Ignoring a discovery error starts discovery
   again without the transports that the discovery service ignored and without
