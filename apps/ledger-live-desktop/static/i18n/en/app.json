@@ -6380,6 +6380,14 @@
         "open": "Open",
         "modal": {
           "title": "Generate Local Braze Card",
+          "tabs": {
+            "inspect": "Inspect",
+            "notification": "Notification card",
+            "action": "Action card",
+            "portfolio": "Portfolio card",
+            "bottomPortfolio": "Bottom portfolio card",
+            "carousel": "Small card carousel"
+          },
           "add": "Add",
           "dismiss": "Dismiss all cards",
           "inspect": {
