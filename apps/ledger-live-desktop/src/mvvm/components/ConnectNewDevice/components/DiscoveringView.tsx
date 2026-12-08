@@ -3,6 +3,7 @@ import { Button } from "@ledgerhq/lumen-ui-react";
 import type { SelectableDevice } from "@ledgerhq/live-dmk-shared";
 import { useTranslation } from "react-i18next";
 
+import type { AnimationTheme } from "../animations";
 import { DeviceCard } from "./DeviceCard";
 import { StateLayout } from "./StateLayout";
 
@@ -10,18 +11,21 @@ type DiscoveringViewProps = {
   devices: Array<SelectableDevice>;
   showDeviceNotFound: boolean;
   onDeviceNotFound?: () => void;
+  theme: AnimationTheme;
 };
 
 export function DiscoveringView({
   devices,
   showDeviceNotFound,
   onDeviceNotFound,
+  theme,
 }: Readonly<DiscoveringViewProps>): React.ReactNode {
   const { t } = useTranslation();
 
   return (
     <StateLayout
       animation="usb"
+      theme={theme}
       loopAnimation
       title={t("connectNewDevice.discovering.title")}
       description={t("connectNewDevice.discovering.description")}

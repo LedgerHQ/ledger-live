@@ -12,7 +12,7 @@ jest.mock("@shared/lottie/web", () => ({
 describe("ConnectingView", () => {
   it("GIVEN a connection in progress WHEN rendering THEN it shows the loading animation and the title", () => {
     // WHEN
-    render(<ConnectingView />);
+    render(<ConnectingView theme="dark" />);
 
     // THEN
     expect(screen.getByTestId("connect-new-device-animation-loading")).toBeInTheDocument();
@@ -23,7 +23,7 @@ describe("ConnectingView", () => {
 describe("ConnectedView", () => {
   it("GIVEN a connected Stax WHEN rendering THEN it shows the success animation and the product name", () => {
     // WHEN
-    render(<ConnectedView deviceModelId={DeviceModelId.stax} />);
+    render(<ConnectedView theme="dark" deviceModelId={DeviceModelId.stax} />);
 
     // THEN
     expect(screen.getByTestId("connect-new-device-animation-success")).toBeInTheDocument();

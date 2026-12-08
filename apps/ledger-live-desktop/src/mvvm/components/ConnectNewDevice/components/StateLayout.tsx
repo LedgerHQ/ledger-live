@@ -1,10 +1,11 @@
 import React from "react";
 
-import type { StateAnimation } from "../animations";
+import type { AnimationTheme, StateAnimation } from "../animations";
 import { SpotAnimation } from "./SpotAnimation";
 
 type StateLayoutProps = {
   animation: StateAnimation;
+  theme: AnimationTheme;
   loopAnimation: boolean;
   title: string;
   description?: string;
@@ -17,6 +18,7 @@ type StateLayoutProps = {
 
 export function StateLayout({
   animation,
+  theme,
   loopAnimation,
   title,
   description,
@@ -30,7 +32,7 @@ export function StateLayout({
       data-testid={testID}
     >
       <div className="flex w-full flex-1 flex-col items-center justify-center gap-24">
-        <SpotAnimation animation={animation} loop={loopAnimation} />
+        <SpotAnimation animation={animation} theme={theme} loop={loopAnimation} />
         <div className="flex w-full flex-col items-center gap-8 text-center">
           <h2 className="heading-3-semi-bold text-base">{title}</h2>
           {description ? <p className="body-1 text-muted">{description}</p> : null}
