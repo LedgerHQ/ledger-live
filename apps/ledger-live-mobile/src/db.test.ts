@@ -177,6 +177,7 @@ describe("account private info", () => {
   const makeAccount = (id: string, withPrivateInfo = true) =>
     ({
       id,
+      currencyId: "zcash",
       blockHeight: BLOCK_HEIGHT,
       ...(withPrivateInfo
         ? { privateInfo, operations, pendingOperations, ...balances }

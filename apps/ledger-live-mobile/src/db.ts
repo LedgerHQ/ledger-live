@@ -14,7 +14,8 @@ import storage from "LLM/storage";
 import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
 import { STORAGE_TYPE } from "LLM/storage/constants";
 import { accountPrivateInfoStore } from "@features/platform-account-private-info";
-import { withoutReplacedOperations } from "@ledgerhq/coin-zcash/logic/replacedOperations";
+import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { withoutReplacedOperations } from "LLM/utils/familyAccountSlots";
 import type { User } from "./types/store";
 import type {
   MarketListConfigState,
@@ -372,6 +373,7 @@ const withPrivateAccountData = (
   const savedOperations = data.operations ?? [];
   const savedPendingOperations = data.pendingOperations ?? [];
   const mergedOperations = withoutReplacedOperations(
+    findCryptoCurrencyById(data.currencyId)?.family,
     savedOperations.length > 0
       ? mergeOperations(privateData.operations, savedOperations)
       : privateData.operations,
