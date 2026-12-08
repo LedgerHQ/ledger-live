@@ -12,7 +12,10 @@ import type { HandlerDeps } from "./types";
 import { promisifyUiHandler } from "./promisifyUiHandler";
 
 export function createBitcoinSignPsbtHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<
+    HandlerDeps,
+    "uiTxSignRaw" | "uiTxBroadcast" | "bridgeSession" | "manifest" | "accounts" | "tracking"
+  >,
 ): WalletHandlers["bitcoin.signPsbt"] {
   return async ({ accountId, psbt, broadcast, options, meta }) => {
     const { uiTxSignRaw, uiTxBroadcast, bridgeSession, manifest, accounts, tracking } = getDeps();

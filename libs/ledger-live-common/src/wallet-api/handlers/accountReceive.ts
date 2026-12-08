@@ -4,7 +4,10 @@ import type { HandlerDeps } from "./types";
 import { promisifyUiHandler } from "./promisifyUiHandler";
 
 export function createAccountReceiveHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<
+    HandlerDeps,
+    "uiAccountReceive" | "accountNames" | "manifest" | "accounts" | "tracking"
+  >,
 ): WalletHandlers["account.receive"] {
   return ({ accountId, tokenCurrency }) => {
     const { uiAccountReceive, accountNames, manifest, accounts, tracking } = getDeps();

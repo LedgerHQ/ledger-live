@@ -7,8 +7,10 @@ import {
 } from "../logic/bitcoin";
 import type { HandlerDeps } from "./types";
 
+type BitcoinHandlerDeps = Pick<HandlerDeps, "manifest" | "accounts" | "tracking">;
+
 export function createBitcoinGetAddressHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => BitcoinHandlerDeps,
 ): WalletHandlers["bitcoin.getAddress"] {
   return ({ accountId, derivationPath }) => {
     const { manifest, accounts, tracking } = getDeps();
@@ -21,7 +23,7 @@ export function createBitcoinGetAddressHandler(
 }
 
 export function createBitcoinGetAddressesHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => BitcoinHandlerDeps,
 ): WalletHandlers["bitcoin.getAddresses"] {
   return ({ accountId, intentions }) => {
     const { manifest, accounts, tracking } = getDeps();
@@ -34,7 +36,7 @@ export function createBitcoinGetAddressesHandler(
 }
 
 export function createBitcoinGetPublicKeyHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => BitcoinHandlerDeps,
 ): WalletHandlers["bitcoin.getPublicKey"] {
   return ({ accountId, derivationPath }) => {
     const { manifest, accounts, tracking } = getDeps();
@@ -47,7 +49,7 @@ export function createBitcoinGetPublicKeyHandler(
 }
 
 export function createBitcoinGetXPubHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => BitcoinHandlerDeps,
 ): WalletHandlers["bitcoin.getXPub"] {
   return ({ accountId }) => {
     const { manifest, accounts, tracking } = getDeps();

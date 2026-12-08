@@ -10,7 +10,10 @@ import type { HandlerDeps } from "./types";
 import { promisifyUiHandler } from "./promisifyUiHandler";
 
 export function createTransactionSignAndBroadcastHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<
+    HandlerDeps,
+    "uiTxSign" | "uiTxBroadcast" | "bridgeSession" | "manifest" | "accounts" | "tracking" | "config"
+  >,
 ): WalletHandlers["transaction.signAndBroadcast"] {
   return async ({ accountId, tokenCurrency, transaction, options, meta }) => {
     const { uiTxSign, uiTxBroadcast, bridgeSession, manifest, accounts, tracking, config } =

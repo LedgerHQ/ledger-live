@@ -263,7 +263,7 @@ describe("device.exchange handler", () => {
     await expect(handler({ apduHex: "00" } as never)).rejects.toThrow("No device opened");
   });
 
-  it("delegates to device.exchange when a device is opened", async () => {
+  it("delegates to device.exchange and tracks success when a device is opened", async () => {
     const device = makeDevice({ ref: { current: {} } as RefObject<AnyEvent> });
     const deps = makeHandlerDeps({ device });
     const handler = createDeviceExchangeHandler(getDepsFrom(deps));
@@ -271,6 +271,21 @@ describe("device.exchange handler", () => {
     await expect(handler(params)).resolves.toBe("exchanged");
     expect(device.exchange).toHaveBeenCalledWith(params);
     expect(deps.tracking.deviceExchangeRequested).toHaveBeenCalledWith(deps.manifest);
+    expect(deps.tracking.deviceExchangeSuccess).toHaveBeenCalledWith(deps.manifest);
+    expect(deps.tracking.deviceExchangeFail).not.toHaveBeenCalled();
+  });
+
+  it("tracks failure and rethrows when device.exchange rejects", async () => {
+    const device = makeDevice({
+      ref: { current: {} } as RefObject<AnyEvent>,
+      exchange: jest.fn(() => Promise.reject(new Error("boom"))),
+    });
+    const deps = makeHandlerDeps({ device });
+    const handler = createDeviceExchangeHandler(getDepsFrom(deps));
+    await expect(handler({ apduHex: "00" } as never)).rejects.toThrow("boom");
+    expect(deps.tracking.deviceExchangeRequested).toHaveBeenCalledWith(deps.manifest);
+    expect(deps.tracking.deviceExchangeFail).toHaveBeenCalledWith(deps.manifest);
+    expect(deps.tracking.deviceExchangeSuccess).not.toHaveBeenCalled();
   });
 });
 

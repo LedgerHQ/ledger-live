@@ -7,7 +7,10 @@ import type { HandlerDeps } from "./types";
 import { promisifyUiHandler } from "./promisifyUiHandler";
 
 export function createMessageSignHandler(
-  getDeps: () => HandlerDeps,
+  getDeps: () => Pick<
+    HandlerDeps,
+    "uiMessageSign" | "bridgeSession" | "manifest" | "accounts" | "tracking"
+  >,
 ): WalletHandlers["message.sign"] {
   return ({ accountId, message, options, meta }) => {
     const { uiMessageSign, bridgeSession, manifest, accounts, tracking } = getDeps();

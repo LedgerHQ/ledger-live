@@ -225,8 +225,22 @@ describe("useWalletAPIServer", () => {
   });
 
   describe("server side-effect syncing", () => {
-    it("registers the full set of handlers", () => {
-      const options = createDefaultOptions();
+    it("registers the full set of handlers when all uiHook callbacks are provided", () => {
+      const options = createDefaultOptions({
+        uiHook: {
+          "account.request": jest.fn(),
+          "account.receive": jest.fn(),
+          "message.sign": jest.fn(),
+          "storage.get": jest.fn(),
+          "storage.set": jest.fn(),
+          "transaction.sign": jest.fn(),
+          "transaction.signRaw": jest.fn(),
+          "device.transport": jest.fn(),
+          "device.select": jest.fn(),
+          "exchange.start": jest.fn(),
+          "exchange.complete": jest.fn(),
+        },
+      });
       renderHook(() => useWalletAPIServer(options));
 
       const registered = mockSetHandler.mock.calls.map(([name]) => name);
@@ -375,15 +389,36 @@ describe("useWalletAPIServer", () => {
       await expect(close({ transportId: "transport-1" })).resolves.toBe("transport-1");
       expect(mockTransportSubject.complete).toHaveBeenCalled();
     });
+    it("clears the transport ref when the transport subject errors so a new device can open", () => {
+      const options = createDefaultOptions();
+      renderHook(() => useWalletAPIServer(options));
+
+      let transportObserver: { complete?: () => void; error?: (err: unknown) => void } | undefined;
+      mockTransportSubject.subscribe.mockImplementationOnce(observer => {
+        transportObserver = observer;
+      });
+
+      const open = getHandler("device.open");
+      expect(open({ deviceId: "device-1" })).toBe("1");
+
+      transportObserver?.error?.(new Error("usb disconnect"));
+
+      expect(open({ deviceId: "device-2" })).toBe("1");
+    });
   });
 
   describe("uiHook wiring", () => {
-    it("registers account.request even when the uiHook callback is missing", () => {
+    it("omits UI-backed handlers when their uiHook callbacks are missing", () => {
       const options = createDefaultOptions({ uiHook: {} });
       renderHook(() => useWalletAPIServer(options));
 
       const registered = mockSetHandler.mock.calls.map(([name]) => name);
-      expect(registered).toContain("account.request");
+      expect(registered).not.toContain("account.request");
+      expect(registered).not.toContain("message.sign");
+      expect(registered).not.toContain("transaction.sign");
+      expect(registered).not.toContain("device.transport");
+      expect(registered).toContain("account.list");
+      expect(registered).toContain("currency.list");
     });
 
     it("registers handlers when uiHook callbacks are provided", () => {
@@ -398,6 +433,70 @@ describe("useWalletAPIServer", () => {
       const registered = mockSetHandler.mock.calls.map(([name]) => name);
       expect(registered).toContain("account.request");
       expect(registered).toContain("message.sign");
+    });
+  });
+
+  describe("ref-backed deps freshness and callback stability", () => {
+    it("reads updated accounts without re-registering handlers on rerender", () => {
+      const initialOptions = createDefaultOptions();
+      const { rerender } = renderHook(
+        (props: useWalletAPIServerOptions) => useWalletAPIServer(props),
+        { initialProps: initialOptions },
+      );
+
+      const initialRegistrations = mockSetHandler.mock.calls.length;
+      const accountListHandler = mockSetHandler.mock.calls.find(
+        ([name]) => name === "account.list",
+      )?.[1];
+      expect(accountListHandler({})).toHaveLength(2);
+
+      const nextAccounts = [createFixtureAccount("01")];
+      rerender(
+        createDefaultOptions({
+          bridgeSession: initialOptions.bridgeSession,
+          accounts: nextAccounts,
+        }),
+      );
+
+      expect(mockSetHandler.mock.calls.length).toBe(initialRegistrations);
+      expect(accountListHandler({})).toHaveLength(1);
+    });
+
+    it("keeps onLoad, onReload and onLoadError referentially stable while reading latest props", () => {
+      const initialOptions = createDefaultOptions();
+      const { result, rerender } = renderHook(
+        (props: useWalletAPIServerOptions) => useWalletAPIServer(props),
+        { initialProps: initialOptions },
+      );
+
+      const { onLoad, onReload, onLoadError } = result.current;
+
+      const updatedTracking = createMockTracking();
+      const updatedManifest = { ...initialOptions.manifest, name: "Updated App" };
+      const updatedReload = jest.fn();
+
+      rerender(
+        createDefaultOptions({
+          bridgeSession: initialOptions.bridgeSession,
+          tracking: updatedTracking,
+          manifest: updatedManifest,
+          webviewHook: { reload: updatedReload },
+        }),
+      );
+
+      expect(result.current.onLoad).toBe(onLoad);
+      expect(result.current.onReload).toBe(onReload);
+      expect(result.current.onLoadError).toBe(onLoadError);
+
+      act(() => result.current.onLoad());
+      expect(updatedTracking.loadSuccess).toHaveBeenCalledWith(updatedManifest);
+
+      act(() => result.current.onReload());
+      expect(updatedTracking.reload).toHaveBeenCalledWith(updatedManifest);
+      expect(updatedReload).toHaveBeenCalledTimes(1);
+
+      act(() => result.current.onLoadError());
+      expect(updatedTracking.loadFail).toHaveBeenCalledWith(updatedManifest);
     });
   });
 });

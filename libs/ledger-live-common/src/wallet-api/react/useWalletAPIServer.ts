@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { useMemo, useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { useDispatch } from "react-redux";
 import { WalletAPIServer } from "@ledgerhq/wallet-api-server";
 import type { ServerConfig, WalletHandlers } from "@ledgerhq/wallet-api-server";
@@ -67,7 +67,7 @@ function useSessionUiFlow<P extends object, R>(
   return useMemo(() => open && bindUiFlowToSession(session, open), [session, open]);
 }
 
-function useDeviceTransport(handlerDepsRef: React.RefObject<HandlerDeps | null>): DeviceTransport {
+function useDeviceTransport(): DeviceTransport {
   const transportRef = useRef<Subject<BidirectionalEvent> | undefined>(undefined);
 
   const subscribe = useCallback((deviceId: string) => {
@@ -77,6 +77,9 @@ function useDeviceTransport(handlerDepsRef: React.RefObject<HandlerDeps | null>)
       complete: () => {
         transportRef.current = undefined;
       },
+      error: () => {
+        transportRef.current = undefined;
+      },
     });
   }, []);
 
@@ -84,45 +87,30 @@ function useDeviceTransport(handlerDepsRef: React.RefObject<HandlerDeps | null>)
     transportRef.current?.complete();
   }, []);
 
-  const exchange = useCallback<WalletHandlers["device.exchange"]>(
-    ({ apduHex }) => {
-      const subject$ = transportRef.current;
-      const { manifest, tracking } = handlerDepsRef.current!;
+  const exchange = useCallback<WalletHandlers["device.exchange"]>(({ apduHex }) => {
+    const subject$ = transportRef.current;
 
-      return new Promise((resolve, reject) => {
-        if (!subject$) {
-          reject(new Error("No device transport"));
-          return;
-        }
+    return new Promise((resolve, reject) => {
+      if (!subject$) {
+        reject(new Error("No device transport"));
+        return;
+      }
 
-        subject$.pipe(first(e => e.type === "device-response" || e.type === "error")).subscribe({
-          next: e => {
-            if (e.type === "device-response") {
-              tracking.deviceExchangeSuccess(manifest);
-              resolve(e.data);
-              return;
-            }
-            if (e.type === "error") {
-              tracking.deviceExchangeFail(manifest);
-              reject(e.error || new Error("deviceExchange: unknown error"));
-            }
-          },
-          error: error => {
-            tracking.deviceExchangeFail(manifest);
-            reject(error);
-          },
-        });
-
-        subject$.next({ type: "input-frame", apduHex });
+      subject$.pipe(first(e => e.type === "device-response" || e.type === "error")).subscribe({
+        next: e => {
+          if (e.type === "device-response") {
+            resolve(e.data);
+            return;
+          }
+          if (e.type === "error") {
+            reject(e.error || new Error("deviceExchange: unknown error"));
+          }
+        },
+        error: reject,
       });
-    },
-    [handlerDepsRef],
-  );
 
-  useEffect(() => {
-    return () => {
-      transportRef.current?.complete();
-    };
+      subject$.next({ type: "input-frame", apduHex });
+    });
   }, []);
 
   return useMemo(
@@ -197,12 +185,9 @@ export function useWalletAPIServer({
     [bridgeSession],
   );
 
-  // --- Ref-based handler deps ---
-  const handlerDepsRef = useRef<HandlerDeps | null>(null);
-  const device = useDeviceTransport(handlerDepsRef);
+  const device = useDeviceTransport();
 
-  // Sync ref on every render so handlers always read latest values
-  handlerDepsRef.current = {
+  const deps: HandlerDeps = {
     accountNames,
     bridgeSession,
     manifest,
@@ -228,11 +213,13 @@ export function useWalletAPIServer({
     device,
   };
 
-  // --- Server config / permission syncing (true side effects) ---
+  const handlerDepsRef = useRef<HandlerDeps>(deps);
+  useLayoutEffect(() => {
+    handlerDepsRef.current = deps;
+  });
+
   useEffect(() => {
-    if (mergedCustomHandlers) {
-      server.setCustomHandlers(mergedCustomHandlers);
-    }
+    server.setCustomHandlers(mergedCustomHandlers);
   }, [mergedCustomHandlers, server]);
 
   useEffect(() => {
@@ -244,7 +231,7 @@ export function useWalletAPIServer({
   }, [permission, server]);
 
   useEffect(() => {
-    tracking.load(handlerDepsRef.current!.manifest);
+    tracking.load(handlerDepsRef.current.manifest);
   }, [tracking, manifest.id]);
 
   // A device opened by the previous origin is not handed over to the next one. `close` is stable:
@@ -252,26 +239,59 @@ export function useWalletAPIServer({
   const { close: closeDevice } = device;
   useEffect(() => () => closeDevice(), [closeDevice, server]);
 
-  // --- Register all handlers once per server ---
+  const hasUiAccountRequest = Boolean(uiAccountRequest);
+  const hasUiAccountReceive = Boolean(uiAccountReceive);
+  const hasUiMessageSign = Boolean(uiMessageSign);
+  const hasUiStorageGet = Boolean(uiStorageGet);
+  const hasUiStorageSet = Boolean(uiStorageSet);
+  const hasUiTxSign = Boolean(uiTxSign);
+  const hasUiTxSignRaw = Boolean(uiTxSignRaw);
+  const hasUiDeviceTransport = Boolean(uiDeviceTransport);
+  const hasUiDeviceSelect = Boolean(uiDeviceSelect);
+  const hasUiExchangeStart = Boolean(uiExchangeStart);
+  const hasUiExchangeComplete = Boolean(uiExchangeComplete);
+
   useEffect(() => {
-    const getDeps = () => handlerDepsRef.current!;
+    const getDeps = () => handlerDepsRef.current;
 
     server.setHandler("currency.list", createCurrencyListHandler(getDeps));
     server.setHandler("account.list", createAccountListHandler(getDeps));
-    server.setHandler("account.request", createAccountRequestHandler(getDeps));
-    server.setHandler("account.receive", createAccountReceiveHandler(getDeps));
-    server.setHandler("message.sign", createMessageSignHandler(getDeps));
-    server.setHandler("storage.get", createStorageGetHandler(getDeps));
-    server.setHandler("storage.set", createStorageSetHandler(getDeps));
-    server.setHandler("bitcoin.signPsbt", createBitcoinSignPsbtHandler(getDeps));
-    server.setHandler("transaction.sign", createTransactionSignHandler(getDeps));
-    server.setHandler("transaction.signRaw", createTransactionSignRawHandler(getDeps));
-    server.setHandler(
-      "transaction.signAndBroadcast",
-      createTransactionSignAndBroadcastHandler(getDeps),
-    );
-    server.setHandler("device.transport", createDeviceTransportHandler(getDeps));
-    server.setHandler("device.select", createDeviceSelectHandler(getDeps));
+    if (hasUiAccountRequest) {
+      server.setHandler("account.request", createAccountRequestHandler(getDeps));
+    }
+    if (hasUiAccountReceive) {
+      server.setHandler("account.receive", createAccountReceiveHandler(getDeps));
+    }
+    if (hasUiMessageSign) {
+      server.setHandler("message.sign", createMessageSignHandler(getDeps));
+    }
+    if (hasUiStorageGet) {
+      server.setHandler("storage.get", createStorageGetHandler(getDeps));
+    }
+    if (hasUiStorageSet) {
+      server.setHandler("storage.set", createStorageSetHandler(getDeps));
+    }
+    if (hasUiTxSignRaw) {
+      server.setHandler("bitcoin.signPsbt", createBitcoinSignPsbtHandler(getDeps));
+    }
+    if (hasUiTxSign) {
+      server.setHandler("transaction.sign", createTransactionSignHandler(getDeps));
+    }
+    if (hasUiTxSignRaw) {
+      server.setHandler("transaction.signRaw", createTransactionSignRawHandler(getDeps));
+    }
+    if (hasUiTxSign) {
+      server.setHandler(
+        "transaction.signAndBroadcast",
+        createTransactionSignAndBroadcastHandler(getDeps),
+      );
+    }
+    if (hasUiDeviceTransport) {
+      server.setHandler("device.transport", createDeviceTransportHandler(getDeps));
+    }
+    if (hasUiDeviceSelect) {
+      server.setHandler("device.select", createDeviceSelectHandler(getDeps));
+    }
     server.setHandler("device.open", createDeviceOpenHandler(getDeps));
     server.setHandler("device.exchange", createDeviceExchangeHandler(getDeps));
     server.setHandler("device.close", createDeviceCloseHandler(getDeps));
@@ -281,9 +301,26 @@ export function useWalletAPIServer({
     server.setHandler("account.getMaxSpendable", createAccountGetMaxSpendableHandler(getDeps));
     server.setHandler("account.getPublicKey", createAccountGetPublicKeyHandler(getDeps));
     server.setHandler("bitcoin.getXPub", createBitcoinGetXPubHandler(getDeps));
-    server.setHandler("exchange.start", createExchangeStartHandler(getDeps));
-    server.setHandler("exchange.complete", createExchangeCompleteHandler(getDeps));
-  }, [server]);
+    if (hasUiExchangeStart) {
+      server.setHandler("exchange.start", createExchangeStartHandler(getDeps));
+    }
+    if (hasUiExchangeComplete) {
+      server.setHandler("exchange.complete", createExchangeCompleteHandler(getDeps));
+    }
+  }, [
+    server,
+    hasUiAccountRequest,
+    hasUiAccountReceive,
+    hasUiMessageSign,
+    hasUiStorageGet,
+    hasUiStorageSet,
+    hasUiTxSign,
+    hasUiTxSignRaw,
+    hasUiDeviceTransport,
+    hasUiDeviceSelect,
+    hasUiExchangeStart,
+    hasUiExchangeComplete,
+  ]);
 
   // The session receives messages once every handler above is registered, and once the hooks the
   // host calls after this one (e.g. `useDappLogic` and its websocket) have run their effects for
@@ -298,22 +335,21 @@ export function useWalletAPIServer({
     };
   }, [bridgeSession, server]);
 
-  // --- Callbacks (read from ref for stability) ---
   const onLoad = useCallback(() => {
-    const { tracking: t, manifest: m } = handlerDepsRef.current!;
+    const { tracking: t, manifest: m } = handlerDepsRef.current;
     t.loadSuccess(m);
     setWidgetLoaded(true);
   }, []);
 
   const onReload = useCallback(() => {
-    const { tracking: t, manifest: m, webviewReload } = handlerDepsRef.current!;
+    const { tracking: t, manifest: m, webviewReload } = handlerDepsRef.current;
     t.reload(m);
     setWidgetLoaded(false);
     webviewReload();
   }, []);
 
   const onLoadError = useCallback(() => {
-    const { tracking: t, manifest: m } = handlerDepsRef.current!;
+    const { tracking: t, manifest: m } = handlerDepsRef.current;
     t.loadFail(m);
   }, []);
 

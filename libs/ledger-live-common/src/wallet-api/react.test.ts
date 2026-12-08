@@ -424,12 +424,12 @@ describe("useWalletAPIServer", () => {
     expect(registeredHandlers).toContain("account.request");
   });
 
-  it("should still register account.request handler when uiHook callback is missing (guards at call time)", () => {
+  it("should not register account.request handler when uiHook callback is missing", () => {
     const options = createDefaultOptions({ uiHook: {} });
     renderHook(() => useWalletAPIServer(options));
 
     const registeredHandlers = mockSetHandler.mock.calls.map(([name]) => name);
-    expect(registeredHandlers).toContain("account.request");
+    expect(registeredHandlers).not.toContain("account.request");
   });
 });
 
