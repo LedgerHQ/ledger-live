@@ -24,6 +24,10 @@ inputs:
     description: "Only load the AVD configuration into the job environment; create nothing"
     required: false
     default: "false"
+  avd_cores:
+    description: "Override AVD_CORES from avd.env; empty uses avd.env default"
+    required: false
+    default: ""
 outputs:
   cache_key:
     description: "R2 key of this AVD configuration"
@@ -36,6 +40,8 @@ runs:
     - name: Load AVD configuration
       id: config
       shell: bash
+      env:
+        AVD_CORES_OVERRIDE: ${{ inputs.avd_cores }}
       run: | # zizmor: ignore[github-env]
         "${GITHUB_ACTION_PATH}/avd-config.sh" | tee -a "$GITHUB_ENV" >> "$GITHUB_OUTPUT"
 

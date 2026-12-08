@@ -80,6 +80,7 @@ const e2eBuildScripts = JSON.stringify(
     .flatMap(name => [`pre${name}`, name, `post${name}`])
     .map(name => [name, scripts[name] ?? null]),
 );
+const e2eBuildTarget = JSON.stringify(require("./project.json").targets?.["e2e:build"] ?? null);
 
 // Fingerprint hashes a workspace native module's whole dir for each platform: leave out the other platform's sources.
 const NATIVE_PERFORMANCE = "../../shared/native-performance";
@@ -122,6 +123,12 @@ module.exports = {
       type: "contents",
       id: "e2eBuildScripts",
       contents: e2eBuildScripts,
+      reasons: ["e2eNativeBuild"],
+    },
+    {
+      type: "contents",
+      id: "e2eBuildTarget",
+      contents: e2eBuildTarget,
       reasons: ["e2eNativeBuild"],
     },
   ],
