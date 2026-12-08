@@ -139,11 +139,16 @@ export function main() {
     console.log(shardFiles.join(" "));
   } else if (args.length <= 2) {
     const [testFilter, testRootDir] = args;
+    const rootDir = testRootDir || baseDir;
+    const isV2 = path.basename(rootDir) === "mobile-v2";
 
-    const files = findTestFiles(testRootDir || baseDir);
+    const files = findTestFiles(rootDir);
     const filteredFiles = filterTestFiles(files, testFilter || "");
+    const outputFiles = isV2
+      ? filteredFiles.map(file => path.relative(rootDir, file))
+      : filteredFiles;
 
-    console.log(filteredFiles.join(" "));
+    console.log(outputFiles.join(" "));
   } else {
     console.error(
       "[shard-tests] Invalid arguments.\n" +

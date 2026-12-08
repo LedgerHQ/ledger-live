@@ -37,6 +37,7 @@ const IMPORT_SOURCE = /(?:from|import)\s*["']([^"']+)["']/g;
 
 const IMPORT_ALIASES = [
   ["@e2e/", "e2e/mobile/"],
+  ["@e2e-mobile/", "e2e/mobile-v2/"],
   ["tests/", "e2e/desktop/tests/"],
 ];
 
