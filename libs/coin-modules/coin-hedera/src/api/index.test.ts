@@ -549,6 +549,7 @@ describe("createApi", () => {
           tx: expect.objectContaining({
             hash: mockOperation.hash,
             fees: BigInt(mockOperation.fee.toString()),
+            feesAsset: { type: "native" },
             feesPayer: mockFeesPayer,
             failed: false,
           }),
@@ -573,6 +574,7 @@ describe("createApi", () => {
         assetReference: mockTokenOperation.contract,
         assetOwner: mockAddress,
       });
+      expect(result.items[0].tx.feesAsset).toEqual({ type: "native" });
     });
 
     it("nests pagingToken under details.familyExtra instead of leaving it flat", async () => {

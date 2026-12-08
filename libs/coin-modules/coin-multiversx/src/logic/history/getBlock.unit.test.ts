@@ -73,6 +73,7 @@ describe("getBlock", () => {
           { type: "transfer", address: BOB, peer: ALICE, asset: NATIVE, amount: 1000n },
         ],
         fees: 50000000000000n,
+        feesAsset: NATIVE,
         feesPayer: ALICE,
       },
     ]);
@@ -190,6 +191,7 @@ describe("getBlock", () => {
     const block = await blockOf(transaction({ relayer: RELAYER }));
 
     expect(block.transactions[0].feesPayer).toBe(RELAYER);
+    expect(block.transactions[0].feesAsset).toEqual(NATIVE);
   });
 
   it("credits a protocol reward to its receiver, without fees or fee payer", async () => {
@@ -203,6 +205,7 @@ describe("getBlock", () => {
         failed: false,
         operations: [{ type: "transfer", address: BOB, asset: NATIVE, amount: 528n }],
         fees: 0n,
+        feesAsset: NATIVE,
       },
     ]);
   });
@@ -220,7 +223,14 @@ describe("getBlock", () => {
       );
 
       expect(block.transactions).toEqual([
-        { hash: "TX", failed: true, operations: [], fees: 966010000000000n, feesPayer: ALICE },
+        {
+          hash: "TX",
+          failed: true,
+          operations: [],
+          fees: 966010000000000n,
+          feesAsset: NATIVE,
+          feesPayer: ALICE,
+        },
       ]);
     },
   );
