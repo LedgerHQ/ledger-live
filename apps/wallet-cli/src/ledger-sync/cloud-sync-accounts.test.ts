@@ -1,5 +1,5 @@
 import "../live-common-setup";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { Session } from "../session/session-store";
 import type {
   V1MemberCredentials,
@@ -451,18 +451,16 @@ describe("pullSyncedAccounts", () => {
   /** A fake CloudSyncSDK whose pull() replays `events` through saveNewUpdate, then optionally throws. */
   function fakeSdk(events: unknown[], thenThrow?: Error) {
     const created: SdkOptions[] = [];
-    const pulls: { key: CloudSyncKey; auth: CloudSyncAuth }[] = [];
+    const pull = mock(async (_key: CloudSyncKey, _auth: CloudSyncAuth) => {
+      const { saveNewUpdate } = created[created.length - 1];
+      for (const event of events) await saveNewUpdate(event as never);
+      if (thenThrow) throw thenThrow;
+    });
     const createSdk: CreateCloudSyncSdk = options => {
       created.push(options);
-      return {
-        pull: async (key, auth) => {
-          pulls.push({ key, auth });
-          for (const event of events) await options.saveNewUpdate(event as never);
-          if (thenThrow) throw thenThrow;
-        },
-      };
+      return { pull };
     };
-    return { created, pulls, createSdk };
+    return { created, pull, createSdk };
   }
 
   it("reports up-to-date when the pull delivers no update", async () => {
@@ -627,7 +625,7 @@ describe("pullSyncedAccounts", () => {
       decryptUserData: async (_trustchain: V1Trustchain, data: Uint8Array) =>
         data.slice().reverse(),
     };
-    const { pulls, createSdk } = fakeSdk([]);
+    const { pull, createSdk } = fakeSdk([]);
 
     await pullSyncedAccounts(
       trustchain,
@@ -638,7 +636,7 @@ describe("pullSyncedAccounts", () => {
       createSdk,
     );
 
-    const [{ key, auth }] = pulls;
+    const [[key, auth]] = pull.mock.calls;
     expect(key.rootId).toBe("root-abc");
     expect(key.path).toBe("m/0'/16'/0'");
     expect(await key.encrypt(bytes)).toEqual(new Uint8Array([3, 2, 1]));
