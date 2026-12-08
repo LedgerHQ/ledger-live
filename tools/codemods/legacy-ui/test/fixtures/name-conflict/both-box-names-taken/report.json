@@ -1,0 +1,26 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "Box",
+      "prop": "*",
+      "line": 4,
+      "reason": "non-jsx-reference",
+      "action": "kept"
+    },
+    {
+      "component": "Flex",
+      "prop": "*",
+      "line": 7,
+      "reason": "name-conflict",
+      "action": "kept"
+    },
+    {
+      "component": "Box",
+      "prop": "bg",
+      "line": 8,
+      "reason": "color",
+      "action": "kept"
+    }
+  ]
+}

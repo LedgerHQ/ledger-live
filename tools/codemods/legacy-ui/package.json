@@ -15,7 +15,9 @@
           "{workspaceRoot}/libs/ui/packages/native/src/styles/theme.ts",
           {
             "externalDependencies": [
-              "typescript"
+              "typescript",
+              "@ledgerhq/lumen-design-core",
+              "@ledgerhq/lumen-ui-rnative"
             ]
           }
         ]

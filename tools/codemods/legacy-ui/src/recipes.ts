@@ -1,6 +1,7 @@
 import type ts from "typescript";
 import type { Edit } from "./edits.ts";
 import type { ImportPlan, NativeUiImports, Reference } from "./imports.ts";
+import { boxFlexRecipe } from "./recipes/boxFlex.ts";
 import { scrollContainerRecipe } from "./recipes/scrollContainer.ts";
 import type { FileReport, LeftInPlaceEntry, RecipeId } from "./types.ts";
 
@@ -21,4 +22,5 @@ export type Recipe = {
 
 export const RECIPES: Readonly<Record<RecipeId, Recipe>> = {
   "scroll-container": scrollContainerRecipe,
+  "box-flex": boxFlexRecipe,
 };

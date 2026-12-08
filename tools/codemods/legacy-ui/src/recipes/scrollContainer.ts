@@ -13,7 +13,9 @@ import {
 import type { Recipe, RecipeContext } from "../recipes.ts";
 import { isColorProp, isSpaceProp, resolveSpace, rowOf } from "../rows.ts";
 import { REANIMATED } from "../imports.ts";
+import { leftInPlaceEntry } from "../reasons.ts";
 import type { LeftInPlaceEntry, LeftInPlaceReason, RowId } from "../types.ts";
+import { clashesWithSeen, nonElementReason, objectAttributeText } from "./shared.ts";
 
 const COMPONENT = "ScrollContainer";
 const ROWS: readonly RowId[] = ["scroll-container", "rn-passthrough"];
@@ -25,24 +27,9 @@ const KEPT_COMPONENTS: Readonly<Record<string, LeftInPlaceReason>> = {
 type StyleEntry = readonly [string, number | string];
 
 function styleText(entries: readonly StyleEntry[]): string {
-  const body = entries.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ");
-  return `style={{ ${body} }}`;
-}
-
-// styled-components lets a later shorthand override an earlier side; a React Native style object does not.
-function clashesWithSeen(key: string, seen: ReadonlySet<string>): boolean {
-  if (seen.has(key)) return true;
-  if (key !== "margin" && key !== "padding") return false;
-  return [...seen].some(seenKey => seenKey.startsWith(key));
-}
-
-function isStyledCall(identifier: ts.Identifier): boolean {
-  const parent = identifier.parent;
-  return (
-    ts.isCallExpression(parent) &&
-    parent.arguments.some(argument => argument === identifier) &&
-    ts.isIdentifier(parent.expression) &&
-    parent.expression.text === "styled"
+  return objectAttributeText(
+    "style",
+    entries.map(([key, value]) => [key, JSON.stringify(value)]),
   );
 }
 
@@ -64,8 +51,7 @@ function convertScrollContainers(context: RecipeContext): void {
     component: string,
     prop: string,
     reason: LeftInPlaceReason,
-    action: LeftInPlaceEntry["action"] = "kept",
-  ): LeftInPlaceEntry => ({ component, prop, line: lineOf(sourceFile, node), reason, action });
+  ): LeftInPlaceEntry => leftInPlaceEntry(sourceFile, node, component, prop, reason);
 
   for (const binding of keptBindings) {
     for (const reference of references.get(binding.local) ?? []) {
@@ -73,7 +59,7 @@ function convertScrollContainers(context: RecipeContext): void {
         const reason = KEPT_COMPONENTS[binding.component];
         context.leftInPlace.push(report(reference.element, binding.component, "*", reason));
       } else {
-        const reason = isStyledCall(reference.node) ? "styled-wrapper" : "non-jsx-reference";
+        const reason = nonElementReason(reference.node);
         context.leftInPlace.push(report(reference.node, binding.component, "*", reason));
       }
     }
@@ -84,7 +70,7 @@ function convertScrollContainers(context: RecipeContext): void {
       if (reference.kind === "element") {
         convertElement(reference.element, binding);
       } else {
-        const reason = isStyledCall(reference.node) ? "styled-wrapper" : "non-jsx-reference";
+        const reason = nonElementReason(reference.node);
         context.leftInPlace.push(report(reference.node, COMPONENT, "*", reason));
       }
     }
@@ -116,7 +102,7 @@ function convertScrollContainers(context: RecipeContext): void {
         styles.push(...resolution.styles);
         spaceAttributes.push(attribute);
         if (resolution.reason) {
-          moved.push(report(attribute, COMPONENT, name, resolution.reason, "moved-to-style"));
+          moved.push(report(attribute, COMPONENT, name, resolution.reason));
         }
       } else if (isColorProp(name)) {
         kept.push(report(attribute, COMPONENT, name, "color"));
