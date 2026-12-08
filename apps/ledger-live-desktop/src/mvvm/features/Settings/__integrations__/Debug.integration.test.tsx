@@ -28,6 +28,17 @@ jest.mock("@ledgerhq/live-dmk-desktop", () => ({
   getDeviceManagementKit: () => ({ setProvider: mockSetProvider }),
 }));
 
+jest.mock("LLD/features/DevTools/screens/DevToolsScreen", () => ({
+  __esModule: true,
+  default: (props: { onClose: () => void }) => {
+    return (
+      <button type="button" onClick={props.onClose}>
+        DevTools screen
+      </button>
+    );
+  },
+}));
+
 const mockCopyToClipboard = jest.mocked(copyToClipboard);
 
 type RenderDebugOptions = Readonly<{
@@ -64,7 +75,6 @@ function renderDebug({
         }
       />
       <Route path="/onboarding" element={<Welcome />} />
-      <Route path="/devtools" element={<span>DevTools screen</span>} />
     </Routes>,
     {
       initialRoute: route,
@@ -370,12 +380,24 @@ describe("Debug hub with newSettings on", () => {
     },
   );
 
-  it("opens DevTools directly from the Devtools row", async () => {
+  it("opens DevTools inside the Debug section from the Devtools row", async () => {
     const { user } = renderDebug();
 
     await user.click(screen.getByTestId("settings-debug-section-devtools"));
 
-    expect(screen.getByText("DevTools screen")).toBeInTheDocument();
+    expect(await screen.findByText("DevTools screen")).toBeInTheDocument();
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/devTools");
+    expect(screen.getByTestId("settings-debug-devtools")).toBeInTheDocument();
+  });
+
+  it("goes back to Configuration when DevTools opened from its Feature flags row closes", async () => {
+    const { user } = renderDebug({ route: "/settings/debug/configuration" });
+
+    await user.click(screen.getByTestId("settings-debug-entry-featureFlags"));
+    await user.click(await screen.findByText("DevTools screen"));
+
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/settings/debug/configuration");
+    expect(screen.getByTestId("settings-debug-entry-featureFlags")).toBeInTheDocument();
   });
 
   it("finds a tool from the search and keeps it usable", async () => {

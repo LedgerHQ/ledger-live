@@ -1,11 +1,15 @@
 import React from "react";
-import { useLocation } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { render, screen } from "tests/testSetup";
 import DevToolsScreen from "../screens/DevToolsScreen";
 import { DESKTOP_DEBUG_SCREEN_ROUTES } from "../../Settings/sections/debugScreenRoutes";
 
 function CurrentSearch() {
   return <span data-testid="current-search">{useLocation().search}</span>;
+}
+
+function CurrentState() {
+  return <span data-testid="current-state">{JSON.stringify(useLocation().state)}</span>;
 }
 
 const mockNavigate = jest.fn();
@@ -195,6 +199,25 @@ describe("DevToolsScreen", () => {
     expect(devToolsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ initialToolId: "env" }));
   });
 
+  it("keeps the page it was opened from when it removes the tool from the address", async () => {
+    const openedFrom = { openedFrom: "/settings/debug/configuration" };
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: "/settings/debug/devTools", search: "?tool=env", state: openedFrom },
+        ]}
+      >
+        <DevToolsScreen onClose={jest.fn()} />
+        <CurrentSearch />
+        <CurrentState />
+      </MemoryRouter>,
+      { skipRouter: true },
+    );
+
+    expect(await screen.findByTestId("current-search")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("current-state")).toHaveTextContent(JSON.stringify(openedFrom));
+  });
+
   it("opens DevTools on its overview when the address names an unknown tool", () => {
     render(<DevToolsScreen />, { initialRoute: "/devtools?tool=unknown-tool" });
 
@@ -207,6 +230,14 @@ describe("DevToolsScreen", () => {
     expect(devToolsSpy).toHaveBeenCalledWith(
       expect.objectContaining({ initialToolId: undefined, onClose: undefined, hidesHeader: true }),
     );
+  });
+
+  it("opens on the tool in the address when the Settings page gives its own close", () => {
+    render(<DevToolsScreen onClose={jest.fn()} />, {
+      initialRoute: "/settings/debug/devTools?tool=env",
+    });
+
+    expect(devToolsSpy).toHaveBeenLastCalledWith(expect.objectContaining({ initialToolId: "env" }));
   });
 
   it("navigates back when DevTools requests close", async () => {
