@@ -373,7 +373,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
       suspendSheets,
       unseededFunnel,
       deviceType: device?.modelId ?? null,
-      deviceVersion: onboarding.snapshot?.context.firmwareVersionOnEntry ?? null,
+      deviceVersions: onboarding.snapshot?.context ?? {},
       showsDetail: showsRecoverDetail,
       onSkip: skipRecover,
       onRemindLater: remindRecoverLater,

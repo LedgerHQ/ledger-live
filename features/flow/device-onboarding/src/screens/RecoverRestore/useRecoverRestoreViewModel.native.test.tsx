@@ -15,7 +15,7 @@ function Providers({ children }: Readonly<{ children: ReactNode }>) {
   return <TestProviders resources={{ en: { translation: englishCopy } }}>{children}</TestProviders>;
 }
 
-const device = { deviceType: "stax", deviceVersion: "1.8.0" };
+const device = { deviceType: "stax", deviceVersions: { firmwareVersion: "1.8.0" } };
 
 describe("useRecoverRestoreViewModel", () => {
   beforeEach(() => {
@@ -74,5 +74,26 @@ describe("useRecoverRestoreViewModel", () => {
       onboardingDeviceVersion: "1.8.0",
     });
     expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it("should send the firmware on entry and the updated one after an OS update", () => {
+    const deviceVersions = { firmwareVersionOnEntry: "1.6.1", firmwareVersion: "1.8.0" };
+    const { result } = renderHook(
+      () =>
+        useRecoverRestoreViewModel({
+          deviceType: "stax",
+          deviceVersions,
+          onClose: jest.fn(),
+          onContinue: jest.fn(),
+        }),
+      { wrapper: Providers },
+    );
+
+    act(() => result.current.onContinue());
+
+    expect(track).toHaveBeenCalledWith(
+      "button_clicked",
+      expect.objectContaining({ onboardingDeviceVersion: "1.6.1", updatedDeviceVersion: "1.8.0" }),
+    );
   });
 });

@@ -100,7 +100,7 @@ describe("FlowScreen", () => {
       status: "recoverRestore",
       recoverRestore: {
         deviceType: "stax",
-        deviceVersion: "1.8.0",
+        deviceVersions: { firmwareVersion: "1.8.0" },
         onClose: jest.fn(),
         onContinue: jest.fn(),
       },
@@ -117,7 +117,7 @@ describe("FlowScreen", () => {
       status: "recoverRestore",
       recoverRestore: {
         deviceType: "stax",
-        deviceVersion: "1.8.0",
+        deviceVersions: { firmwareVersion: "1.8.0" },
         onClose: jest.fn(),
         onContinue: jest.fn(),
       },

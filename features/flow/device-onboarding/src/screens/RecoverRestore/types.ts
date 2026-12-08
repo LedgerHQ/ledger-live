@@ -1,6 +1,8 @@
+import type { DeviceVersions } from "@features/platform-device-onboarding-analytics";
+
 export type RecoverRestoreScreenProps = Readonly<{
   deviceType: string | null;
-  deviceVersion: string | null;
+  deviceVersions: DeviceVersions;
   /** The app's experimental header already takes the top inset. */
   hasExperimentalHeader?: boolean;
   onClose: () => void;
@@ -23,5 +25,5 @@ export type RecoverRestoreViewProps = Readonly<{
   onClose: () => void;
   onContinue: () => void;
   deviceType: string | null;
-  deviceVersion: string | null;
+  deviceVersions: DeviceVersions;
 }>;
