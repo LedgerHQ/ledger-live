@@ -294,37 +294,29 @@ jobs:
         shell: bash
         env:
           BUILD_MODE: ${{ steps.resolve.outputs.build_mode }}
-          BUILD_VARIANT: ${{ inputs.production_firebase == true && 'prerelease' || 'e2e' }}
+          ENV_FILE: ${{ inputs.production_firebase == true && '.env.e2e.prerelease' || '.env.e2e' }}
+          ANDROID_BUILD_VARIANT: ${{ inputs.production_firebase == true && 'android-prerelease' || 'android' }}
+          IOS_BUILD_VARIANT: ${{ inputs.production_firebase == true && 'ios-prerelease' || 'ios' }}
           JS_HASH_IOS: ${{ steps.hashes.outputs.js_bundle_hash_ios }}
           JS_HASH_ANDROID: ${{ steps.hashes.outputs.js_bundle_hash_android }}
           NATIVE_FP_IOS: ${{ steps.hashes.outputs.native_fingerprint_ios }}
           NATIVE_FP_ANDROID: ${{ steps.hashes.outputs.native_fingerprint_android }}
         run: |
-          ENV_FILE="apps/ledger-live-mobile/.env.e2e"
-          if [ "$BUILD_VARIANT" = "prerelease" ] && [ -f "apps/ledger-live-mobile/.env.e2e.prerelease" ]; then
-            ENV_FILE="apps/ledger-live-mobile/.env.e2e.prerelease"
-          fi
-          ENV_HASH=$(sha256sum "$ENV_FILE" | cut -c1-12)
+          ENV_HASH=$(sha256sum "apps/ledger-live-mobile/$ENV_FILE" | cut -c1-12)
 
           if [ "$BUILD_MODE" = "full" ]; then
-            ANDROID_CONFIG="android"
-            IOS_CONFIG="ios"
-            if [ "$BUILD_VARIANT" = "prerelease" ]; then
-              ANDROID_CONFIG="android-prerelease"
-              IOS_CONFIG="ios-prerelease"
-            fi
-            ANDROID_FULL_HASH=$(E2E_ANDROID_ABI=x86_64 node tools/nx/task-hash.mjs live-mobile e2e-v2:build "$ANDROID_CONFIG" | awk -F= '{print $2}')
-            IOS_FULL_HASH=$(node tools/nx/task-hash.mjs live-mobile e2e-v2:build "$IOS_CONFIG" | awk -F= '{print $2}')
+            ANDROID_FULL_HASH=$(E2E_ANDROID_ABI=x86_64 node tools/nx/task-hash.mjs live-mobile e2e-v2:build "$ANDROID_BUILD_VARIANT" | awk -F= '{print $2}')
+            IOS_FULL_HASH=$(node tools/nx/task-hash.mjs live-mobile e2e-v2:build "$IOS_BUILD_VARIANT" | awk -F= '{print $2}')
             {
-              echo "android_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-android-full-${BUILD_VARIANT}-${ANDROID_FULL_HASH}"
-              echo "ios_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-ios-full-${BUILD_VARIANT}-${IOS_FULL_HASH}"
+              echo "android_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${ANDROID_BUILD_VARIANT}-full-${ANDROID_FULL_HASH}"
+              echo "ios_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${IOS_BUILD_VARIANT}-full-${IOS_FULL_HASH}"
             } >> "$GITHUB_OUTPUT"
           else
             {
-              echo "android_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-android-native-${BUILD_VARIANT}-${NATIVE_FP_ANDROID}-${ENV_HASH}"
-              echo "android_js_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-android-js-${BUILD_VARIANT}-${JS_HASH_ANDROID}"
-              echo "ios_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-ios-native-${BUILD_VARIANT}-${NATIVE_FP_IOS}-${ENV_HASH}"
-              echo "ios_js_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-ios-js-${BUILD_VARIANT}-${JS_HASH_IOS}"
+              echo "android_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${ANDROID_BUILD_VARIANT}-native-${NATIVE_FP_ANDROID}-${ENV_HASH}"
+              echo "android_js_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${ANDROID_BUILD_VARIANT}-js-${JS_HASH_ANDROID}"
+              echo "ios_app_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${IOS_BUILD_VARIANT}-native-${NATIVE_FP_IOS}-${ENV_HASH}"
+              echo "ios_js_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${IOS_BUILD_VARIANT}-js-${JS_HASH_IOS}"
             } >> "$GITHUB_OUTPUT"
           fi
 

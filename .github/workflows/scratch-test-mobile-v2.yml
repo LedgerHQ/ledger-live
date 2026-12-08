@@ -16,7 +16,7 @@ jobs:
     with:
       build_mode: full
       tests_type: "Android Only"
-      test_filter: swapETH
+      test_filter: wapETH_ETH_USDT.spec.ts
       wdio_instances: "3"
       avd_cores: "2"
       force_rebuild: false
