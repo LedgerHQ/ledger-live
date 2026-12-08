@@ -11,17 +11,16 @@ const LNS_UNSUPPORTED_CURRENCY_IDS = new Set([
 ]);
 
 /**
- * Currencies whose Receive flow shows the device-deprecation warning on Nano S before the address
- * is verified. The rule is remote config (`config_nanoapp_<app>.deviceDeprecated`, flow "receive"),
- * so keep this list in sync with Firebase: Receive tests skip LNS and an LNS test continues past
- * that warning.
+ * Currencies whose Receive flow stops on the device-deprecation error screen on Nano S.
+ * The rule is remote config (`config_nanoapp_<app>.deviceDeprecated`, flow "receive"), so keep
+ * this list in sync with Firebase: Receive tests skip LNS and an LNS test expects that screen.
  */
-const LNS_RECEIVE_DEPRECATED_CURRENCY_IDS = new Set([Currency.ZEC.id]);
+const LNS_RECEIVE_BLOCKED_CURRENCY_IDS = new Set([Currency.ZEC.id]);
 
 export function isCurrencyUnsupportedOnLNS(currencyId: string): boolean {
   return LNS_UNSUPPORTED_CURRENCY_IDS.has(currencyId);
 }
 
-export function isReceiveDeprecatedOnLNS(currencyId: string): boolean {
-  return LNS_RECEIVE_DEPRECATED_CURRENCY_IDS.has(currencyId);
+export function isReceiveBlockedOnLNS(currencyId: string): boolean {
+  return LNS_RECEIVE_BLOCKED_CURRENCY_IDS.has(currencyId);
 }

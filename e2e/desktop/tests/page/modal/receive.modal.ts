@@ -100,19 +100,14 @@ export class ReceiveModal extends Modal {
     );
   }
 
-  @step("Verify device deprecation warning screen for $0")
-  async expectDeviceDeprecationWarning(deviceName: string) {
+  @step("Verify device deprecation error screen for $0")
+  async expectDeviceDeprecationError(deviceName: string) {
     await expect(this.deviceDeprecationTitle).toBeVisible();
     await this.softExpect(async soft => {
-      await soft(this.deviceDeprecationTitle).toContainText(
-        `support on ${deviceName}™ via Ledger Wallet™ will end`,
+      await soft(this.deviceDeprecationTitle).toHaveText(
+        `${deviceName}™ does not support this feature`,
       );
-      await soft(this.deviceDeprecationContinueButton).toBeVisible();
+      await soft(this.deviceDeprecationContinueButton).toHaveCount(0);
     });
-  }
-
-  @step("Continue past the device deprecation warning")
-  async continueDeviceDeprecationWarning() {
-    await this.deviceDeprecationContinueButton.click();
   }
 }

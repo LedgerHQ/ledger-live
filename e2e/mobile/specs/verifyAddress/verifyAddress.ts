@@ -7,7 +7,7 @@ import {
   describeIfNotNanoS,
   legacyReceiveDescribe,
 } from "@e2e/helpers/commonHelpers";
-import { isReceiveDeprecatedOnLNS } from "@ledgerhq/live-e2e-shared/nanoSSupport";
+import { isReceiveBlockedOnLNS } from "@ledgerhq/live-e2e-shared/nanoSSupport";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
 
 const LNS_DEPRECATION_WARNING_TITLE = "support on Ledger Nano S™ via Ledger Wallet™ will end";
@@ -30,7 +30,7 @@ async function verifyAddressOnNewReceiveFlow(account: AccountType) {
 
 export function runVerifyAddressTest(options: VerifyAddressTestOptions) {
   const { account, tmsLinks, tags, legacyReceiveOnly } = options;
-  const describeOnDevice = isReceiveDeprecatedOnLNS(account.currency.id)
+  const describeOnDevice = isReceiveBlockedOnLNS(account.currency.id)
     ? describeIfNotNanoS
     : describe;
   const describeVerify = legacyReceiveOnly

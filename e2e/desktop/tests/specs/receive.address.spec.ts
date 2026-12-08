@@ -12,7 +12,7 @@ import {
   addEmptyAccountCommand,
   liveDataCommand,
 } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
-import { isReceiveDeprecatedOnLNS } from "@ledgerhq/live-e2e-shared/nanoSSupport";
+import { isReceiveBlockedOnLNS } from "@ledgerhq/live-e2e-shared/nanoSSupport";
 import { getSpeculosModel } from "@ledgerhq/live-e2e-shared/speculosAppVersion";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { buildTags } from "tests/utils/tagsUtils";
@@ -60,12 +60,12 @@ async function verifySendCurrencyTokensWarning(app: Application, account: Accoun
 }
 
 for (const receive of nativeAccounts) {
-  const receiveDeprecatedOnLNS = isReceiveDeprecatedOnLNS(receive.account.currency.id);
+  const receiveBlockedOnLNS = isReceiveBlockedOnLNS(receive.account.currency.id);
   const owner = ownedBy(coinTeamOwner(receive.account.currency.id), { folder: TestFolder.RECEIVE });
   test.describe("Receive", owner, () => {
     test.skip(
-      receiveDeprecatedOnLNS && getSpeculosModel() === DeviceModelId.nanoS,
-      "Receive shows the deprecation warning on Nano S",
+      receiveBlockedOnLNS && getSpeculosModel() === DeviceModelId.nanoS,
+      "Receive is blocked on Nano S",
     );
     test.use({
       speculosApp: receive.account.currency.speculosApp,
@@ -77,7 +77,7 @@ for (const receive of nativeAccounts) {
       {
         tag: buildTags({
           currencyId: receive.account.currency.id,
-          skipLNS: receiveDeprecatedOnLNS,
+          skipLNS: receiveBlockedOnLNS,
           extraTags: receive.account === Account.ETH_1 ? ["@smoke"] : [],
         }),
         annotation: {
@@ -119,7 +119,7 @@ test.describe("Receive", zecOwner, () => {
   });
 
   test(
-    `[${account.currency.testLabel}] - Verify address - deprecation warning on Nano S`,
+    `[${account.currency.testLabel}] - Verify address - blocked on Nano S`,
     {
       tag: buildTags({ currencyId: account.currency.id, onlyLNS: true }),
       annotation: {
@@ -137,12 +137,7 @@ test.describe("Receive", zecOwner, () => {
       await app.account.expectAccountVisibility(account.accountName);
       await app.account.clickReceive();
       await app.receive.continue();
-      await app.receive.expectDeviceDeprecationWarning("Ledger Nano S");
-      await app.receive.continueDeviceDeprecationWarning();
-      const displayedAddress = await app.receive.getAddressDisplayed();
-      await app.receive.expectValidReceiveAddress(displayedAddress);
-      await app.speculos.expectValidAddressDevice(account, displayedAddress);
-      await app.receive.expectApproveLabel();
+      await app.receive.expectDeviceDeprecationError("Ledger Nano S");
     },
   );
 });
