@@ -1,4 +1,4 @@
-import { InvalidTransactionError } from "@ledgerhq/ledger-wallet-framework/errors";
+import { InvalidTransactionError } from "@ledgerhq/coin-module-framework/errors";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import {
   BlockhashWithExpiryBlockHeight,

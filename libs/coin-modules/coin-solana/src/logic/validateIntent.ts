@@ -16,7 +16,7 @@ import {
   InvalidAddressBecauseDestinationIsAlsoSource,
   NotEnoughBalance,
   RecipientRequired,
-} from "@ledgerhq/ledger-wallet-framework/errors";
+} from "@ledgerhq/coin-module-framework/errors";
 import { formatAPIValue, formatAPIValueWithCode, solanaUnit } from "../common";
 import {
   isEd25519Address,
