@@ -20,7 +20,8 @@ import {
 } from "@features/flow-stake-position";
 import type { StakePositionSignatureProps } from "LLM/features/StakePosition/signature";
 import { updateAccountWithUpdater } from "~/actions/accounts";
-import { useDispatch, useSelector } from "~/context/hooks";
+import { useDispatch, useSelector, useStore } from "~/context/hooks";
+import { accountsSelector } from "~/reducers/accounts";
 import { broadcastLogger } from "~/datadog";
 import logger from "~/logger";
 import { mevProtectionSelector } from "~/reducers/settings";
@@ -52,6 +53,8 @@ export type ExitTransactionProps = Readonly<{
   onSigned: () => void;
   onBroadcasted: (operation: Operation) => void;
   onFailed: (error: Error) => void;
+  /** The network refused the signed transaction, or did not confirm it: it may still have landed. */
+  onBroadcastRejected: () => void;
 }>;
 
 function buildExitTransaction(
@@ -91,8 +94,10 @@ export function useExitTransactionViewModel({
   onSigned,
   onBroadcasted,
   onFailed,
+  onBroadcastRejected,
 }: ExitTransactionProps) {
   const dispatch = useDispatch();
+  const store = useStore();
   const mevProtected = useSelector(mevProtectionSelector);
   const markTransacted = useMarkStakePositionTransacted();
   const sync = useBridgeSync();
@@ -168,6 +173,10 @@ export function useExitTransactionViewModel({
 
   const handleSigned = useCallback(
     (signedOperation: SignedOperation) => {
+      // The account may have left the wallet in the instant the signature arrives, before the
+      // sheet has rendered it: read the store, not the props. The request opens again once the
+      // sheet sees it, and nothing is sent.
+      if (!accountsSelector(store.getState()).some(({ id }) => id === accountId)) return;
       // The request may have been dismissed while the signature was in flight: it then sends nothing.
       if (!commitStakePosition(requestId)) return;
       onSigned();
@@ -183,6 +192,7 @@ export function useExitTransactionViewModel({
           priority: SYNC_SKIP_PRIORITY,
           reason: "stake-position-exit-failed",
         });
+        onBroadcastRejected();
         if (isConfirmationTimeout(failure)) markTransacted({ ownerAddress, positionId, action });
         handleFailed(failure);
       });
@@ -194,10 +204,12 @@ export function useExitTransactionViewModel({
       handleBroadcasted,
       handleFailed,
       markTransacted,
+      onBroadcastRejected,
       onSigned,
       ownerAddress,
       positionId,
       requestId,
+      store,
       sync,
     ],
   );

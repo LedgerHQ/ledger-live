@@ -1407,6 +1407,24 @@ describe("StakePosition", () => {
       expect(screen.queryByTestId("stake-position-success")).toBeNull();
     });
 
+    it("should broadcast nothing when the account leaves the wallet in the instant the signature arrives", async () => {
+      const account = solanaAccount();
+      const { open, store, user } = setup({ account });
+      void open();
+      await findDetails();
+      await user.press(await goToConfirmation(user, "Deactivate"));
+      await screen.findByRole("button", { name: "Sign on device" });
+      const lateSignature = screen.getByTestId("device-step-late-signature");
+
+      act(() => {
+        store.dispatch(deleteAccount(account));
+        fireEvent.press(lateSignature);
+      });
+
+      expect(mockBroadcast).not.toHaveBeenCalled();
+      expect(await screen.findByText("Position not available")).toBeVisible();
+    });
+
     it("should keep broadcasting a signed exit when the Earn player unmounts during the broadcast", async () => {
       const broadcast = createDeferred<Operation>();
       mockBroadcast.mockReturnValueOnce(broadcast.promise);
@@ -1851,7 +1869,7 @@ describe("StakePosition", () => {
     it("should hold another exit until the sync that follows a failed broadcast is over", async () => {
       suiteSpies.push(jest.spyOn(logger, "critical").mockImplementation(() => undefined));
       mockBroadcast.mockRejectedValueOnce(new Error("The network refused the transaction"));
-      const { account, open, user } = setup();
+      const { account, open, updateAccount, user } = setup();
       void open();
       await findDetails();
       await signOnDevice(user);
@@ -1867,7 +1885,27 @@ describe("StakePosition", () => {
       await user.press(screen.getByRole("button", { name: "Deactivate" }));
       expect(screen.queryByTestId("device-step")).toBeNull();
 
+      // A sync that is over has synced the account.
       setSyncState({ [account.id]: { pending: false, error: null } });
+      await updateAccount(current => ({ ...current, lastSyncDate: new Date() }));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Deactivate" })).toBeEnabled());
+    });
+
+    it("should hold another exit after a failed broadcast while the sync is queued and not yet pending", async () => {
+      suiteSpies.push(jest.spyOn(logger, "critical").mockImplementation(() => undefined));
+      mockBroadcast.mockRejectedValueOnce(new Error("The network refused the transaction"));
+      // The sync is asked, but the bridge keeps it queued: the account never shows as pending.
+      const { open, updateAccount, user } = setup();
+      void open();
+      await findDetails();
+      await signOnDevice(user);
+      await screen.findByTestId("stake-position-failure");
+
+      await user.press(screen.getByRole("button", { name: "Try again" }));
+
+      expect(await screen.findByText("Deactivate your SOL")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
+      await updateAccount(current => ({ ...current, lastSyncDate: new Date() }));
       await waitFor(() => expect(screen.getByRole("button", { name: "Deactivate" })).toBeEnabled());
     });
 

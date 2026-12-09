@@ -45,6 +45,7 @@ import { getCountryLocale } from "~/helpers/getStakeLabelLocaleBased";
 import { useMaybeAccountName } from "~/reducers/wallet";
 import type { ExitTransactionProps, ExitTransactionStage, PreparedExit } from "./ExitTransaction";
 import { toStakePositionSnapshot } from "./solanaStakePosition";
+import { useExitReconciliation } from "./useExitReconciliation";
 import { useStakePositionFormatter } from "./useStakePositionFormatter";
 
 /** The exit as the user confirmed it: the device signs this one whatever the account becomes. */
@@ -359,10 +360,13 @@ export function useSolanaStakePositionSheetViewModel({
   isAccountRemoved,
   request,
   phase,
-  isSyncing,
+  isSyncing: isAccountSyncing,
   onEarnMore,
 }: StakePositionSheetProps): SolanaStakePositionSheetViewModel {
   const account = requestAccount as SolanaAccount;
+  const { isReconciling, startReconciliation } = useExitReconciliation(account);
+  // A failed broadcast may have landed: the account is awaited from then, queued or syncing.
+  const isSyncing = isAccountSyncing || isReconciling;
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [step, dispatchStep] = useStakePositionSteps();
   const [exitToSign, setExitToSign] = useState<ExitToSign | null>(null);
@@ -547,6 +551,7 @@ export function useSolanaStakePositionSheetViewModel({
       onSigned: markSigned,
       onBroadcasted: markBroadcasted,
       onFailed: markFailed,
+      onBroadcastRejected: startReconciliation,
     },
   };
 }
