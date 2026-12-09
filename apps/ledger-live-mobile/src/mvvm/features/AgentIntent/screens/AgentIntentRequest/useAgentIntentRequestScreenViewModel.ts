@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { Linking } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useGetAgentIntentQuery, useRejectAgentIntentMutation } from "@domain/api-agent-intent";
@@ -69,6 +70,9 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     (title: string) => navigation.setOptions({ title }),
     [navigation],
   );
+  const onOpenUrl = useCallback((url: string) => {
+    void Linking.openURL(url);
+  }, []);
 
   const onReview = useCallback(() => {
     if (!signableTarget) return;
@@ -137,7 +141,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   }, [navigation]);
 
   return {
-    request: { intentId, onTitleChange, onReview, onReject, trackUsdRates },
+    request: { intentId, onTitleChange, onReview, onReject, onOpenUrl, trackUsdRates },
     tracking,
     signDrawer,
     onSignOpened,
