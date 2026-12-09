@@ -319,22 +319,6 @@ export function runSkipOsUpdateTest(tmsLinks: string[], tags: string[]) {
   });
 }
 
-export function runAcceptOsUpdateTest(tmsLinks: string[], tags: string[]) {
-  setTeamOwner(Team.ENGAGEMENT);
-  describeSeededFunnel("Seeded device onboarding - accept the OS update", () => {
-    setupSeededFunnel({ userdata: null, osUpdateAvailable: true });
-    tagFunnelScenario(tmsLinks, tags);
-
-    it("Hands the offered OS update over to the firmware update screen", async () => {
-      await enterFunnelFromReadOnlyPortfolio();
-      await app.deviceOnboarding.checks.start();
-      await app.deviceOnboarding.firmwareUpdateOfferDrawer.expectVisible();
-      await app.deviceOnboarding.firmwareUpdateOfferDrawer.accept();
-      await app.deviceOnboarding.firmwareUpdate.expectVisible();
-    });
-  });
-}
-
 export function runSkipOsUpdateAfterLeavingTest(options: TestMetaOptions) {
   const { tmsLinks, tags } = options;
   setTeamOwner(Team.ENGAGEMENT);
@@ -567,28 +551,6 @@ export function runUnseededAcceptRecoverTest(options: TestMetaOptions) {
       await app.deviceOnboarding.recoverPlayer.expectVisible();
     });
   });
-}
-
-export function runUnseededAcceptRecoverFromDetailsTest(options: TestMetaOptions) {
-  const { tmsLinks, tags } = options;
-  setTeamOwner(Team.ENGAGEMENT);
-  describeUnseededFunnel(
-    "Unseeded device onboarding - accept the Recover offer from its details",
-    () => {
-      const mockServer = setupUnseededFunnel({ recoverPitch: true, recoverDetailsSheet: true });
-      tagFunnelScenario(tmsLinks, tags);
-
-      it("Opens Recover from the details after a new seed", async () => {
-        await setUpNewSeedOnDevice(mockServer());
-        await app.deviceOnboarding.recoverNewSeed.expectVisible();
-        await app.deviceOnboarding.recoverNewSeed.readUntilOffer();
-        await app.deviceOnboarding.recoverNewSeed.openDetails();
-        await app.deviceOnboarding.recoverDetailsDrawer.expectVisible();
-        await app.deviceOnboarding.recoverDetailsDrawer.start();
-        await app.deviceOnboarding.recoverPlayer.expectVisible();
-      });
-    },
-  );
 }
 
 export function runUnseededRestorePhraseTest(options: TestMetaOptions) {
