@@ -4,7 +4,11 @@ import { z } from "zod";
 import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { makeCipher } from "@shared/cloud-sync";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
-import type { KeyRingRotationHandler, KeyRingStream } from "@features/platform-key-ring";
+import {
+  KeyRingOutdatedError,
+  type KeyRingRotationHandler,
+  type KeyRingStream,
+} from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { createKeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
 import { makeLocalIncrementalUpdate, makeSaveNewUpdate } from "../incrementalUpdates";
@@ -192,6 +196,98 @@ describe("createKeyRingWatchLoop", () => {
 
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({ name: "CloudSyncHttpError" }));
     expect(onRefreshNeeded).not.toHaveBeenCalled();
+  });
+});
+
+async function waitFor(assertion: () => void, timeoutMs = 1000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      assertion();
+      return;
+    } catch (error) {
+      if (Date.now() > deadline) throw error;
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+  }
+}
+
+describe("createKeyRingWatchLoop errors outside the sync", () => {
+  type Observer = { error: (error: unknown) => void };
+
+  function startLoop(overrides: {
+    pull: () => Promise<void>;
+    onRefreshNeeded?: () => Promise<void>;
+    notifications?: boolean;
+  }) {
+    const onError = jest.fn();
+    let observer: Observer | undefined;
+    const cloudSync = {
+      pull: overrides.pull,
+      push: jest.fn(),
+      destroy: jest.fn(),
+      listenNotifications: () => ({
+        subscribe: (next: Observer) => {
+          observer = next;
+          return { unsubscribe: jest.fn() };
+        },
+      }),
+    };
+    const handle = createKeyRingWatchLoop({
+      walletsync,
+      cloudSync: cloudSync as never,
+      stream: fakeStream(),
+      watchConfig: { initialTimeout: 1, notificationsEnabled: overrides.notifications },
+      getState: () => ({ value: "x" }),
+      localStateSelector: s => s,
+      latestDistantStateSelector: () => null,
+      localIncrementUpdate: async () => undefined,
+      onRefreshNeeded: overrides.onRefreshNeeded ?? (async () => undefined),
+      onError,
+    });
+    return { handle, onError, notify: (error: unknown) => observer?.error(error) };
+  }
+
+  it("reports a refresh that fails instead of leaving it unhandled", async () => {
+    const refreshError = new Error("backend down");
+    const { handle, onError } = startLoop({
+      pull: async () => {
+        throw new KeyRingOutdatedError();
+      },
+      onRefreshNeeded: async () => {
+        throw refreshError;
+      },
+    });
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(refreshError));
+    handle.unsubscribe();
+  });
+
+  it("reports a notification stream error", async () => {
+    const { handle, onError, notify } = startLoop({
+      pull: async () => undefined,
+      notifications: true,
+    });
+    const socketError = new Error("socket closed");
+
+    notify(socketError);
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(socketError));
+    handle.unsubscribe();
+  });
+
+  it("asks for a refresh on a notification stream error that says the key is outdated", async () => {
+    const onRefreshNeeded = jest.fn(async () => undefined);
+    const { handle, notify } = startLoop({
+      pull: async () => undefined,
+      notifications: true,
+      onRefreshNeeded,
+    });
+
+    notify(new KeyRingOutdatedError());
+
+    await waitFor(() => expect(onRefreshNeeded).toHaveBeenCalledTimes(1));
+    handle.unsubscribe();
   });
 });
 

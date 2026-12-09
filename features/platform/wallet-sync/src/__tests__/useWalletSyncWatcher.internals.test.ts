@@ -52,6 +52,18 @@ describe("toWalletSyncError", () => {
     expect(toWalletSyncError(error)).toBe(error);
   });
 
+  it("keeps the category of a serialized key ring error", () => {
+    const error = toWalletSyncError({ name: "KeyRingNotAllowedError", message: "denied" });
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).toBe("denied");
+    expect(shouldResetOnError(error)).toBe(true);
+  });
+
+  it("keeps the message of a serialized error of another kind", () => {
+    expect(toWalletSyncError({ message: "boom" }).message).toBe("boom");
+  });
+
   it.each([
     ["a string", "boom", "boom"],
     ["null", null, "null"],

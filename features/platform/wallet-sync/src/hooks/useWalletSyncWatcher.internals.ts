@@ -2,6 +2,7 @@ import { walletSyncUpdate } from "@domain/entity-wallet-sync";
 import {
   classifyKeyRingError,
   resetKeyRingState,
+  toKeyRingError,
   type KeyRingClient,
   type KeyRingDispatch,
   type KeyRingSession,
@@ -20,9 +21,16 @@ export function resetLedgerSyncState(dispatch: KeyRingDispatch): void {
   dispatch(walletSyncUpdate({ data: null, version: 0 }));
 }
 
-/** The error a cycle reports, whatever was thrown. */
+/** The error a cycle reports, whatever was thrown: a serialized key ring error keeps its category. */
 export function toWalletSyncError(thrown: unknown): Error {
-  return thrown instanceof Error ? thrown : new Error(String(thrown));
+  if (thrown instanceof Error) return thrown;
+  const keyRingError = toKeyRingError(thrown);
+  if (keyRingError) return keyRingError;
+  const message =
+    typeof thrown === "object" && thrown !== null && "message" in thrown
+      ? String(thrown.message)
+      : String(thrown);
+  return new Error(message, { cause: thrown });
 }
 
 /** The stream to watch, or null while the flag is off or the session is not a member. */

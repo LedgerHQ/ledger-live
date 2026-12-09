@@ -147,9 +147,20 @@ export async function routeCycleError<
 ): Promise<void> {
   const category = classifyKeyRingError(error);
   if (category === "member-removed" || category === "outdated") {
-    await context.params.onRefreshNeeded();
+    try {
+      await context.params.onRefreshNeeded();
+    } catch (refreshError) {
+      reportCycleError(context, refreshError);
+    }
     return;
   }
+  reportCycleError(context, error);
+}
+
+function reportCycleError<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
+  context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
+  error: unknown,
+): void {
   if (context.unsubscribed) return;
   const { onError } = context.params;
   if (onError) onError(error);

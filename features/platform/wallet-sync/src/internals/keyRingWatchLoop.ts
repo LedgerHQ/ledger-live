@@ -3,6 +3,7 @@ import type { KeyRingWatchLoopHandle } from "../cloudSync/keyRingWatchConfig";
 import {
   createWatchLoopContext,
   debounceUserIntent,
+  routeCycleError,
   runCycle,
   schedulePoll,
   stopLoop,
@@ -29,8 +30,13 @@ export function createKeyRingWatchLoop<
   const context = createWatchLoopContext(params);
   schedulePoll(context, context.initialTimeout);
   const notificationsSub = context.notificationsEnabled
-    ? params.cloudSync.listenNotifications(params.stream).subscribe(() => {
-        void runCycle(context);
+    ? params.cloudSync.listenNotifications(params.stream).subscribe({
+        next: () => {
+          void runCycle(context);
+        },
+        error: (error: unknown) => {
+          void routeCycleError(context, error);
+        },
       })
     : null;
 
