@@ -86,7 +86,8 @@ export function selectDebugKeyRingMemberKey(
 
 /**
  * The protocol SDK the debug tools drive, exactly as the protocol defines it. It exposes the v1 SDK
- * type: the one exception to hiding the library, kept until the v2 adapter replaces the v1 SDK.
+ * type, one of the three recorded exceptions to hiding the library (see the package README), kept
+ * until the v2 adapter replaces the v1 SDK.
  */
 export type KeyRingDebugSdk = ReturnType<typeof getSdk>;
 
