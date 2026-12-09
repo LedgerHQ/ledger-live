@@ -7,6 +7,13 @@ import {
   selectHideSmallValueTokenOperations,
   type SettingsAssetManagementState,
 } from "@domain/entity-settings-asset-management";
+import {
+  selectLanguage,
+  selectLocale,
+  selectRegion,
+  settingsLanguageInitialState,
+  type SettingsLanguageState,
+} from "@features/platform-settings-language";
 import { selectTheme } from "@features/platform-settings-theme";
 import {
   selectAnalytics,
@@ -84,10 +91,6 @@ export type SettingsState = {
   lastSeenDevice: DeviceModelInfo | undefined | null;
   devicesModelList: DeviceModelId[];
   latestFirmware: FirmwareUpdateContext | null;
-  language: Language | undefined | null;
-  locale: Locale | undefined | null;
-  /** DEPRECATED, use field `locale` instead */
-  region: string | undefined | null;
   orderAccounts: string;
   countervalueFirst: boolean;
   selectedTimeRange: PortfolioRange;
@@ -156,13 +159,17 @@ export const getInitialLanguageAndLocale = (): { language: Language; locale: Loc
   return { language: DEFAULT_LANGUAGE.id, locale: DEFAULT_LANGUAGE.locales.default };
 };
 
+/** The state the language slice starts with: the system language and locale, as before the move. */
+export const initialSettingsLanguageState = (): SettingsLanguageState => ({
+  ...settingsLanguageInitialState,
+  ...getInitialLanguageAndLocale(),
+});
+
 const DEFAULT_COUNTERVALUE_TICKER = "USD";
 
 export const INITIAL_STATE: SettingsState = {
   hasCompletedOnboarding: false,
   counterValue: DEFAULT_COUNTERVALUE_TICKER,
-  ...getInitialLanguageAndLocale(),
-  region: null,
   orderAccounts: "balance|desc",
   countervalueFirst: false,
   selectedTimeRange: "day",
@@ -613,11 +620,8 @@ export const userThemeSelector = (state: State): "dark" | "light" | null => {
 
 /** Use this for translations */
 export const languageSelector = (state: State): Language => {
-  const { language } = state.settings;
-  if (language && LanguageIds.includes(language)) {
-    return language;
-  }
-  return getInitialLanguageAndLocale().language;
+  const language = selectLanguage(state);
+  return LanguageIds.find(id => id === language) ?? getInitialLanguageAndLocale().language;
 };
 
 const localeFallbackToLanguageSelector = (
@@ -625,7 +629,9 @@ const localeFallbackToLanguageSelector = (
 ): {
   locale: string;
 } => {
-  const { language, locale, region } = state.settings;
+  const language = selectLanguage(state);
+  const locale = selectLocale(state);
+  const region = selectRegion(state);
   const localeWithoutOFAC = locale && toAllowedRegionLocale(locale);
   if (!localeWithoutOFAC && language) {
     /*

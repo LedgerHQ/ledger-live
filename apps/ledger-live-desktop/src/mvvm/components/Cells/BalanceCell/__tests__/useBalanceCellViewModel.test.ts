@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { renderHook } from "tests/testSetup";
 import { useBalanceCellViewModel } from "../useBalanceCellViewModel";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -21,7 +22,11 @@ describe("useBalanceCellViewModel", () => {
 
   it("should return formatted balance", () => {
     const { result } = renderHook(() => useBalanceCellViewModel(mockCurrency, 150000000), {
-      initialState: { settings: { locale: "en-US" }, settingsSecurity: { hideBalance: false } },
+      initialState: {
+        settings: {},
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        settingsSecurity: { hideBalance: false },
+      },
     });
 
     expect(result.current.formattedBalance).toBe("1.5 BTC");
@@ -29,7 +34,11 @@ describe("useBalanceCellViewModel", () => {
 
   it("should call formatCurrencyUnit with locale and discreet mode", () => {
     renderHook(() => useBalanceCellViewModel(mockCurrency, 150000000), {
-      initialState: { settings: { locale: "en-US" }, settingsSecurity: { hideBalance: false } },
+      initialState: {
+        settings: {},
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        settingsSecurity: { hideBalance: false },
+      },
     });
 
     expect(mockedFormatCurrencyUnit).toHaveBeenCalledWith(
@@ -43,7 +52,11 @@ describe("useBalanceCellViewModel", () => {
     mockedFormatCurrencyUnit.mockReturnValue("***");
 
     const { result } = renderHook(() => useBalanceCellViewModel(mockCurrency, 150000000), {
-      initialState: { settings: { locale: "fr-FR" }, settingsSecurity: { hideBalance: true } },
+      initialState: {
+        settings: {},
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "fr-FR" },
+        settingsSecurity: { hideBalance: true },
+      },
     });
 
     expect(mockedFormatCurrencyUnit).toHaveBeenCalledWith(
@@ -56,7 +69,11 @@ describe("useBalanceCellViewModel", () => {
 
   it("should forward alwaysShowSign option", () => {
     renderHook(() => useBalanceCellViewModel(mockCurrency, 150000000, { alwaysShowSign: true }), {
-      initialState: { settings: { locale: "en-US" }, settingsSecurity: { hideBalance: false } },
+      initialState: {
+        settings: {},
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        settingsSecurity: { hideBalance: false },
+      },
     });
 
     expect(mockedFormatCurrencyUnit).toHaveBeenCalledWith(
@@ -69,7 +86,11 @@ describe("useBalanceCellViewModel", () => {
   it("should accept BigNumber balance", () => {
     const bn = new BigNumber(150000000);
     renderHook(() => useBalanceCellViewModel(mockCurrency, bn), {
-      initialState: { settings: { locale: "en-US" }, settingsSecurity: { hideBalance: false } },
+      initialState: {
+        settings: {},
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
+        settingsSecurity: { hideBalance: false },
+      },
     });
 
     expect(mockedFormatCurrencyUnit).toHaveBeenCalledWith(

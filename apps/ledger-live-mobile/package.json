@@ -214,6 +214,7 @@
     "@features/platform-pay-analytics": "workspace:^",
     "@features/platform-predictions": "workspace:^",
     "@features/platform-quick-actions": "workspace:^",
+    "@features/platform-settings-language": "workspace:^",
     "@features/platform-settings-privacy": "workspace:^",
     "@features/platform-settings-theme": "workspace:^",
     "@features/platform-style": "workspace:^",

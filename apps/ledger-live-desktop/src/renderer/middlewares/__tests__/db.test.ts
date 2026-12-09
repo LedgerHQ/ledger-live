@@ -3,6 +3,10 @@ import {
   type SettingsAssetManagementState,
 } from "@domain/entity-settings-asset-management";
 import {
+  settingsLanguageInitialState,
+  type SettingsLanguageState,
+} from "@features/platform-settings-language";
+import {
   settingsPrivacyInitialState,
   type SettingsPrivacyState,
 } from "@features/platform-settings-privacy";
@@ -115,6 +119,9 @@ const savedSettingsOf = (state: FakeState) => ({
   mevProtection: state.settingsSecurity.mevProtection,
   autoLockTimeout: state.settingsSecurity.autoLockTimeout,
   ...state.settingsAssetManagement,
+  language: state.settingsLanguage.language,
+  locale: state.settingsLanguage.locale,
+  region: state.settingsLanguage.region,
   shareAnalytics: false,
   sharePersonalizedRecommandations: false,
   crashReporting: true,
@@ -126,6 +133,7 @@ const savedSettingsOf = (state: FakeState) => ({
 type FakeState = {
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   settings: { loaded: boolean; starredMarketCoins: string[] };
+  settingsLanguage: SettingsLanguageState;
   settingsPrivacy: SettingsPrivacyState;
   settingsTheme: SettingsThemeState;
   settingsSecurity: SettingsSecurityState;
@@ -168,6 +176,7 @@ type FakeState = {
 const baseState = (): FakeState => ({
   accountAnalyticsIntroduction: { hasDismissed: false, isEligible: null },
   settings: { loaded: true, starredMarketCoins: [] },
+  settingsLanguage: settingsLanguageInitialState,
   settingsPrivacy: settingsPrivacyInitialState,
   settingsTheme: settingsThemeInitialState,
   settingsSecurity: settingsSecurityInitialState,

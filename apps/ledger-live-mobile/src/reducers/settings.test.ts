@@ -447,8 +447,7 @@ describe("filterValidSettings", () => {
   it("should keep valid settings fields", () => {
     const importedSettings: Partial<SettingsState> = {
       counterValue: "EUR",
-      language: "fr",
-      locale: "fr-FR",
+      dateFormat: "dd/MM/yyyy",
       hasSeenQ2WalletV4Tour: true,
       productTourCompleted: true,
     };
@@ -457,8 +456,7 @@ describe("filterValidSettings", () => {
 
     expect(filtered).toEqual(importedSettings);
     expect(filtered.counterValue).toBe("EUR");
-    expect(filtered.language).toBe("fr");
-    expect(filtered.locale).toBe("fr-FR");
+    expect(filtered.dateFormat).toBe("dd/MM/yyyy");
     expect(filtered.hasSeenQ2WalletV4Tour).toBe(true);
   });
 
@@ -493,13 +491,13 @@ describe("filterValidSettings", () => {
       counterValue: "GBP",
       obsoleteField1: "value1",
       obsoleteField2: { nested: "value" },
-      language: "en",
+      dateFormat: "yyyy-MM-dd",
     };
 
     const filtered = filterValidSettings(importedSettings as Partial<SettingsState>);
 
     expect(filtered.counterValue).toBe("GBP");
-    expect(filtered.language).toBe("en");
+    expect(filtered.dateFormat).toBe("yyyy-MM-dd");
     expect("obsoleteField1" in filtered).toBe(false);
     expect("obsoleteField2" in filtered).toBe(false);
   });
@@ -545,8 +543,7 @@ describe("SETTINGS_IMPORT action", () => {
     const initialState = SETTINGS_INITIAL_STATE;
     const importedSettings = {
       counterValue: "CHF",
-      language: "de",
-      locale: "de-DE",
+      dateFormat: "dd.MM.yyyy",
       oldField: "removed",
       hideEmptyTokenAccounts: false,
     };
@@ -555,8 +552,7 @@ describe("SETTINGS_IMPORT action", () => {
     const newState = reducer(initialState, action);
 
     expect(newState.counterValue).toBe("CHF");
-    expect(newState.language).toBe("de");
-    expect(newState.locale).toBe("de-DE");
+    expect(newState.dateFormat).toBe("dd.MM.yyyy");
     expect(newState.hasSeenQ2WalletV4Tour).toBe(false);
     expect("oldField" in newState).toBe(false);
   });
@@ -564,7 +560,7 @@ describe("SETTINGS_IMPORT action", () => {
   it.each([null, undefined])(
     "should import nothing when the payload is %p (fresh install)",
     payload => {
-      const currentState: SettingsState = { ...SETTINGS_INITIAL_STATE, language: "fr" };
+      const currentState: SettingsState = { ...SETTINGS_INITIAL_STATE, dateFormat: "dd/MM/yyyy" };
 
       const newState = reducer(currentState, importSettings(payload));
 

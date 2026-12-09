@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, act, waitFor, withFlagOverrides } from "tests/testSetup";
 import { useNavigate, useLocation } from "react-router";
@@ -75,7 +76,8 @@ describe("useHistoryViewModel navigateBack", () => {
   it("should format the dust filter threshold in USD without a reference conversion", () => {
     const { result } = renderHook(() => useHistoryViewModel(), {
       initialState: {
-        settings: { counterValue: "USD", locale: "en-US" },
+        settings: { counterValue: "USD" },
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         ...withFlagOverrides({ lwdDustFiltering: { enabled: true } }),
       },
     });
@@ -86,7 +88,8 @@ describe("useHistoryViewModel navigateBack", () => {
   it("should request USD countervalue tracking when the dust filter option is shown for a non-USD countervalue", async () => {
     const { store } = renderHook(() => useHistoryViewModel(), {
       initialState: {
-        settings: { counterValue: "EUR", locale: "en-US" },
+        settings: { counterValue: "EUR" },
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         ...withFlagOverrides({ lwdDustFiltering: { enabled: true } }),
       },
     });
@@ -104,7 +107,8 @@ describe("useHistoryViewModel navigateBack", () => {
   it("should not request USD countervalue tracking when the dust filter option is hidden", () => {
     const { store } = renderHook(() => useHistoryViewModel(), {
       initialState: {
-        settings: { counterValue: "EUR", locale: "en-US" },
+        settings: { counterValue: "EUR" },
+        settingsLanguage: { ...settingsLanguageInitialState, locale: "en-US" },
         ...withFlagOverrides({ lwdDustFiltering: { enabled: false } }),
       },
     });

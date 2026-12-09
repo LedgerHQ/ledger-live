@@ -1,3 +1,4 @@
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { act, renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { useMarketData } from "@ledgerhq/live-common/market/hooks/useMarketDataProvider";
 import {
@@ -58,7 +59,8 @@ function expectMarketDataLastCalledWith(
 const withCounterValue = (ticker: string) => ({
   overrideInitialState: (state: State) => ({
     ...state,
-    settings: { ...state.settings, counterValue: ticker, language: "en" },
+    settings: { ...state.settings, counterValue: ticker },
+    settingsLanguage: { ...settingsLanguageInitialState, language: "en" },
   }),
 });
 
