@@ -1,4 +1,5 @@
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { Permissions } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
 import type { KeyRingTreeRecord } from "@domain/entity-key-ring";
 import {
@@ -124,7 +125,7 @@ describe("removeMemberIntentJob", () => {
       "session-1",
       TRUSTCHAIN,
       MEMBER_CREDENTIALS,
-      LISTED_MEMBER,
+      { ...MEMBER, permissions: Permissions.OWNER },
       expect.any(Object),
     );
     expect(reportedTrees(onResult)).toEqual([ROTATED_TRUSTCHAIN]);
