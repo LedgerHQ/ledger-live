@@ -3,7 +3,7 @@ import {
   createKeyRingIdentityProvider,
   type KeyRingRuntime,
 } from "@features/platform-key-ring/store";
-import { createAuthMiddleware } from "@shared/auth";
+import { createAuthMiddleware, withAuthTimeout, withChallengeTimeout } from "@shared/auth";
 import { selectFeature } from "@shared/feature-flags";
 import { createPkcePairWithExpoCrypto } from "~/helpers/pkce";
 import type { State } from "~/reducers/types";
@@ -24,7 +24,8 @@ export function createMobileAuthMiddleware(
       new AuthSDK(
         { clientId: keycloakClientId, keycloakBaseUrl, keycloakRealm, disablePkce: true },
         {
-          provider: createKeyRingIdentityProvider(keyRingRuntime),
+          provider: withAuthTimeout(() => createKeyRingIdentityProvider(keyRingRuntime)),
+          fetch: withChallengeTimeout((input, init) => globalThis.fetch(input, init)),
           createPkcePair: createPkcePairWithExpoCrypto,
         },
       ),
