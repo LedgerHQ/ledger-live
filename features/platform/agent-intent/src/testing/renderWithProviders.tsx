@@ -6,6 +6,7 @@ import {
   mockAgentIntentApiExtraArgument,
   mockAgentIntentAuthMiddleware,
 } from "@domain/api-agent-intent/mock/agent-intent-api";
+import { countervaluesReducer } from "@features/platform-market-countervalues";
 import { agentIntentApi } from "@shared/api-services";
 import { I18nTestProvider } from "@shared/i18n/testing";
 
@@ -30,6 +31,24 @@ const RESOURCES = {
           unreadable_one: "{{count}} agent could not be displayed.",
           unreadable_other: "{{count}} agents could not be displayed.",
         },
+        detail: {
+          agentId: "ID: {{id}}",
+          loadFailed: "We could not load this agent.",
+          approvalRate: "Approval rate",
+          approvalRateValue: "{{percent}}%",
+          approvalRateUndecided: "—",
+          acceptanceBar: "{{approved}} accepted, {{rejected}} rejected",
+          about: "About this agent",
+          activeSince: "Active since {{date}}",
+          proposals: "Pending intents",
+          viewHistory: "View history",
+          noProposals: "No pending proposals",
+          unavailableProposals_one: "{{count}} proposal could not be displayed.",
+          unavailableProposals_other: "{{count}} proposals could not be displayed.",
+          moreProposals: "Show more",
+          moreProposalsFailed: "Could not load more proposals.",
+        },
+        intent: { send: "Send {{ticker}}", swap: "Swap {{from}} / {{to}}", agent: "Agent" },
       },
     },
   },
@@ -41,18 +60,31 @@ afterEach(() => {
   for (const store of stores.splice(0)) store.dispatch(agentIntentApi.util.resetApiState());
 });
 
-function makeStore() {
+type AppState = Record<string, unknown>;
+
+function makeStore(state: AppState = {}) {
+  const staticReducers = Object.fromEntries(
+    Object.entries(state).map(([key, value]) => [key, () => value]),
+  );
   return configureStore({
-    reducer: { [agentIntentApi.reducerPath]: agentIntentApi.reducer },
+    reducer: {
+      countervalues: countervaluesReducer,
+      ...staticReducers,
+      [agentIntentApi.reducerPath]: agentIntentApi.reducer,
+    },
     middleware: getDefaultMiddleware =>
-      getDefaultMiddleware({ thunk: { extraArgument: mockAgentIntentApiExtraArgument() } })
+      getDefaultMiddleware({
+        serializableCheck: false,
+        immutableCheck: false,
+        thunk: { extraArgument: mockAgentIntentApiExtraArgument() },
+      })
         .concat(mockAgentIntentAuthMiddleware())
         .concat(agentIntentApi.middleware),
   });
 }
 
-export function renderWithProviders(ui: ReactElement) {
-  const store = makeStore();
+export function renderWithProviders(ui: ReactElement, { state }: { state?: AppState } = {}) {
+  const store = makeStore(state);
   stores.push(store);
   function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
     return (

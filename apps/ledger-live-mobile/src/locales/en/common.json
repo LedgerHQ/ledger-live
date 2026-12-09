@@ -12591,6 +12591,28 @@
       "agentSubtitle": "{{source}} · Active since {{date}}",
       "unreadable_one": "{{count}} agent could not be displayed.",
       "unreadable_other": "{{count}} agents could not be displayed."
+    },
+    "detail": {
+      "agentId": "ID: {{id}}",
+      "loadFailed": "We could not load this agent. Check your connection and try again.",
+      "approvalRate": "Approval rate",
+      "approvalRateValue": "{{percent}}%",
+      "approvalRateUndecided": "—",
+      "acceptanceBar": "{{approved}} accepted, {{rejected}} rejected",
+      "about": "About this agent",
+      "activeSince": "Active since {{date}}",
+      "proposals": "Pending intents",
+      "viewHistory": "View history",
+      "noProposals": "No pending proposals",
+      "unavailableProposals_one": "{{count}} proposal could not be displayed.",
+      "unavailableProposals_other": "{{count}} proposals could not be displayed.",
+      "moreProposals": "Show more",
+      "moreProposalsFailed": "Could not load more proposals."
+    },
+    "intent": {
+      "send": "Send {{ticker}}",
+      "swap": "Swap {{from}} / {{to}}",
+      "agent": "Agent"
     }
   },
   "payTab": {
