@@ -1,32 +1,30 @@
-import { act, renderHook } from "@tests/test-renderer";
-import type { DeviceConnectRequest } from "../components/DeviceConnectDrawer/types";
-import { useWalletApiDeviceConnectQueue } from "./useWalletApiDeviceConnectQueue";
+import { act, renderHook } from "@testing-library/react";
+import { useDeviceConnectQueue } from "./useDeviceConnectQueue";
 
-const firstRequest = {
+type TestRequest = {
+  appName: string;
+  manifestId: string;
+};
+
+const firstRequest: TestRequest = {
   appName: "Ethereum",
   manifestId: "first",
-  manifestName: "First",
-  onSuccess: jest.fn(),
-  onCancel: jest.fn(),
-} as DeviceConnectRequest;
+};
 
-const secondRequest = {
+const secondRequest: TestRequest = {
   appName: "Bitcoin",
   manifestId: "second",
-  manifestName: "Second",
-  onSuccess: jest.fn(),
-  onCancel: jest.fn(),
-} as DeviceConnectRequest;
+};
 
-describe("useWalletApiDeviceConnectQueue", () => {
+describe("useDeviceConnectQueue", () => {
   it("returns null when no request is queued", () => {
-    const { result } = renderHook(() => useWalletApiDeviceConnectQueue());
+    const { result } = renderHook(() => useDeviceConnectQueue<TestRequest>());
 
     expect(result.current.currentDeviceConnect).toBeNull();
   });
 
   it("keeps the current request mounted in closing state until dismissed, then advances FIFO", () => {
-    const { result } = renderHook(() => useWalletApiDeviceConnectQueue());
+    const { result } = renderHook(() => useDeviceConnectQueue<TestRequest>());
 
     act(() => {
       result.current.enqueueDeviceConnect(firstRequest);
@@ -50,7 +48,7 @@ describe("useWalletApiDeviceConnectQueue", () => {
   });
 
   it("assigns a unique id to each enqueued request", () => {
-    const { result } = renderHook(() => useWalletApiDeviceConnectQueue());
+    const { result } = renderHook(() => useDeviceConnectQueue<TestRequest>());
 
     act(() => {
       result.current.enqueueDeviceConnect(firstRequest);
@@ -64,7 +62,7 @@ describe("useWalletApiDeviceConnectQueue", () => {
   });
 
   it("does not drop the next request when an already dismissed callback runs again", () => {
-    const { result } = renderHook(() => useWalletApiDeviceConnectQueue());
+    const { result } = renderHook(() => useDeviceConnectQueue<TestRequest>());
 
     act(() => {
       result.current.enqueueDeviceConnect(firstRequest);
@@ -79,7 +77,7 @@ describe("useWalletApiDeviceConnectQueue", () => {
   });
 
   it("drops all pending requests when cleared", () => {
-    const { result } = renderHook(() => useWalletApiDeviceConnectQueue());
+    const { result } = renderHook(() => useDeviceConnectQueue<TestRequest>());
 
     act(() => {
       result.current.enqueueDeviceConnect(firstRequest);

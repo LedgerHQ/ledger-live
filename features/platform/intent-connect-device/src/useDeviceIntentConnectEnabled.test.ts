@@ -1,4 +1,4 @@
-import { renderHook } from "@tests/test-renderer";
+import { renderHook } from "@testing-library/react";
 import { useFeature } from "@features/platform-feature-flags";
 import { useDeviceIntentConnectEnabled } from "./useDeviceIntentConnectEnabled";
 

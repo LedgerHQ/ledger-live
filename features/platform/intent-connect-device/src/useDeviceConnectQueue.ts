@@ -1,17 +1,16 @@
 import { useCallback, useRef, useState } from "react";
-import type { DeviceConnectRequest } from "../components/DeviceConnectDrawer/types";
 
-export type WalletApiDeviceConnectQueueItem = Readonly<{
+export type DeviceConnectQueueItem<TRequest> = Readonly<{
   id: number;
-  request: DeviceConnectRequest;
+  request: TRequest;
   isClosing: boolean;
 }>;
 
-export function useWalletApiDeviceConnectQueue() {
+export function useDeviceConnectQueue<TRequest>() {
   const nextIdRef = useRef(0);
-  const [queue, setQueue] = useState<readonly WalletApiDeviceConnectQueueItem[]>([]);
+  const [queue, setQueue] = useState<readonly DeviceConnectQueueItem<TRequest>[]>([]);
 
-  const enqueueDeviceConnect = useCallback((request: DeviceConnectRequest) => {
+  const enqueueDeviceConnect = useCallback((request: TRequest) => {
     const id = nextIdRef.current++;
     setQueue(items => [...items, { id, request, isClosing: false }]);
   }, []);

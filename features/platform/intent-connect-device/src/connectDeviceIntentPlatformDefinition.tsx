@@ -1,8 +1,11 @@
-import { ConnectDeviceIntentComponent } from "./componentLWM";
 import { connectDeviceIntentDefinition } from "./intentDefinition";
 import type { ConnectDeviceIntentPlatformDefinition } from "./types";
 
-export const connectDeviceIntentLWMDefinition: ConnectDeviceIntentPlatformDefinition = {
+export function ConnectDeviceIntentComponent() {
+  return null;
+}
+
+export const connectDeviceIntentPlatformDefinition: ConnectDeviceIntentPlatformDefinition = {
   ...connectDeviceIntentDefinition,
   component: ConnectDeviceIntentComponent,
 };

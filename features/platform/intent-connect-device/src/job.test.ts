@@ -2,17 +2,15 @@ import type {
   DeviceConnectionResult,
   DeviceExtractedContext,
 } from "@features/platform-device-intent";
-import { DeviceModelId as DMKDeviceModelId } from "@ledgerhq/device-management-kit";
-import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
-import { DeviceModelId } from "@ledgerhq/types-devices";
+import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { connectDeviceIntentJob } from "./job";
-import type { ConnectDeviceIntentJobState } from "./types";
+import type { ConnectDeviceIntentJobState, ConnectDeviceIntentResult } from "./types";
 
 const deviceConnectionResult: DeviceConnectionResult = {
   dmk: null as unknown as DeviceConnectionResult["dmk"],
   sessionId: "session-1",
   connectedDevice: {
-    modelId: DMKDeviceModelId.NANO_X,
+    modelId: DeviceModelId.NANO_X,
   } as DeviceConnectionResult["connectedDevice"],
   compatDeviceId: "device-1",
   compatDeviceName: "Device 1",
@@ -26,11 +24,11 @@ const deviceExtractedContext: DeviceExtractedContext = {
   currentAppVersion: "1.10.0",
 };
 
-const expectedResult: AppResult = {
+const expectedResult: ConnectDeviceIntentResult = {
   device: {
     deviceId: "device-1",
     deviceName: "Device 1",
-    modelId: DeviceModelId.nanoX,
+    modelId: DeviceModelId.NANO_X,
     wired: true,
   },
   appAndVersion: {
@@ -41,7 +39,7 @@ const expectedResult: AppResult = {
 };
 
 describe("connectDeviceIntentJob", () => {
-  it("emits connected state, invokes onResult with mapped AppResult, and completes immediately", () => {
+  it("emits connected state, invokes onResult with ConnectDeviceIntentResult, and completes immediately", () => {
     const onResult = jest.fn();
     const states: ConnectDeviceIntentJobState[] = [];
     let completed = false;

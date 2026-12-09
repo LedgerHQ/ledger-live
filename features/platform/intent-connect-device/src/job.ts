@@ -1,19 +1,17 @@
 import type { Job } from "@features/platform-device-intent";
-import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
-import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { of, tap } from "rxjs";
-import type { ConnectDeviceIntentJobState } from "./types";
+import type { ConnectDeviceIntentJobState, ConnectDeviceIntentResult } from "./types";
 
-export const connectDeviceIntentJob: Job<ConnectDeviceIntentJobState, undefined, AppResult> = ({
-  deviceConnectionResult,
-  deviceExtractedContext,
-  onResult,
-}) => {
-  const result: AppResult = {
+export const connectDeviceIntentJob: Job<
+  ConnectDeviceIntentJobState,
+  undefined,
+  ConnectDeviceIntentResult
+> = ({ deviceConnectionResult, deviceExtractedContext, onResult }) => {
+  const result: ConnectDeviceIntentResult = {
     device: {
       deviceId: deviceConnectionResult.compatDeviceId,
       deviceName: deviceConnectionResult.compatDeviceName,
-      modelId: dmkToLedgerDeviceIdMap[deviceConnectionResult.connectedDevice.modelId],
+      modelId: deviceConnectionResult.connectedDevice.modelId,
       wired: deviceConnectionResult.compatDeviceWired,
     },
     appAndVersion: {

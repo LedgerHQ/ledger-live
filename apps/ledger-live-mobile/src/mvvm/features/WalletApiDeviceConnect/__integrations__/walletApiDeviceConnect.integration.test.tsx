@@ -1,6 +1,7 @@
 import React from "react";
+import type { ConnectDeviceIntentResult } from "@features/platform-intent-connect-device";
 import { DeviceModelId as DMKDeviceModelId } from "@ledgerhq/device-management-kit";
-import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
+import { DeviceModelId } from "@ledgerhq/types-devices";
 import { act, render, waitFor } from "@tests/test-renderer";
 import { DeviceConnectDrawer, type DeviceConnectRequest } from "../components/DeviceConnectDrawer";
 
@@ -11,7 +12,7 @@ type ExecutorProps = {
   analyticsProperties?: Record<string, unknown>;
   deviceConnectionParams: { acceptedDeviceModelIds: DMKDeviceModelId[] };
   deviceInitializationInput: unknown;
-  intent: { onResult?: (result: AppResult) => void };
+  intent: { onResult?: (result: ConnectDeviceIntentResult) => void };
   onIntentJobComplete: () => void;
   onUserCancel: () => void;
 };
@@ -42,11 +43,11 @@ jest.mock("@features/platform-device-intent", () => ({
   })),
 }));
 
-const mockAppResult = {
+const mockIntentResult: ConnectDeviceIntentResult = {
   device: {
     deviceId: "device-1",
     deviceName: "Ledger Stax",
-    modelId: "stax",
+    modelId: DMKDeviceModelId.STAX,
     wired: false,
   },
   appAndVersion: {
@@ -54,7 +55,7 @@ const mockAppResult = {
     version: "1.4.0",
     flags: 0,
   },
-} as unknown as AppResult;
+};
 
 describe("WalletApiDeviceConnect integration", () => {
   beforeEach(() => {
@@ -93,12 +94,24 @@ describe("WalletApiDeviceConnect integration", () => {
     });
 
     act(() => {
-      mockExecutorProps?.intent.onResult?.(mockAppResult);
+      mockExecutorProps?.intent.onResult?.(mockIntentResult);
       mockExecutorProps?.onIntentJobComplete();
     });
 
     expect(onSuccess).toHaveBeenCalledTimes(1);
-    expect(onSuccess).toHaveBeenCalledWith(mockAppResult);
+    expect(onSuccess).toHaveBeenCalledWith({
+      device: {
+        deviceId: "device-1",
+        deviceName: "Ledger Stax",
+        modelId: DeviceModelId.stax,
+        wired: false,
+      },
+      appAndVersion: {
+        name: "BOLOS",
+        version: "1.4.0",
+        flags: 0,
+      },
+    });
     expect(onCancel).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onDismissed).not.toHaveBeenCalled();

@@ -73,11 +73,11 @@ import type { WalletApiDeviceIntentSignMessageRequest } from "LLM/features/Walle
 import type { WalletApiDeviceIntentSignRawRequest } from "LLM/features/WalletApiSignature/components/RawTransactionSignatureDrawer";
 import { useDeviceIntentSignEnabled } from "LLM/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
 import { useWalletApiSignatureQueue } from "LLM/features/WalletApiSignature/hooks/useWalletApiSignatureQueue";
+import type { DeviceConnectRequest } from "LLM/features/WalletApiDeviceConnect";
 import {
+  useDeviceConnectQueue,
   useDeviceIntentConnectEnabled,
-  useWalletApiDeviceConnectQueue,
-  type DeviceConnectRequest,
-} from "LLM/features/WalletApiDeviceConnect";
+} from "@features/platform-intent-connect-device/react";
 import { handlers as signatureCancelHandlers } from "@features/platform-wallet-api-signature-cancel";
 import { AccountPublicKeyUnavailable } from "@ledgerhq/live-common/errors";
 import type { BridgeSession } from "@ledgerhq/live-common/wallet-api/bridgeSession";
@@ -187,7 +187,7 @@ export function useWebView(
     closeCurrentDeviceConnect,
     dismissCurrentDeviceConnect,
     clearDeviceConnectRequests,
-  } = useWalletApiDeviceConnectQueue();
+  } = useDeviceConnectQueue<DeviceConnectRequest>();
   // Read by the UI flows that prepare asynchronously, to not open once their session is closed.
   const bridgeSessionRef = useRef<BridgeSession | undefined>(undefined);
   const uiHook = useUiHook({
