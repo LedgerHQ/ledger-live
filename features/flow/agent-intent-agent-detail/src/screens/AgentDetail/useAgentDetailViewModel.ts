@@ -26,6 +26,7 @@ export function useAgentDetailViewModel({
   onTitleChange,
   onOpenIntent,
   onViewHistory,
+  onRemove,
   trackUsdRates,
 }: AgentDetailProps): AgentDetailViewProps {
   const profileQuery = useGetAgentProfileQuery(agentPubkey);
@@ -92,5 +93,6 @@ export function useAgentDetailViewModel({
       : undefined,
     onOpenIntent,
     onViewHistory,
+    onRemove,
   };
 }
