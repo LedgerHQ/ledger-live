@@ -166,6 +166,7 @@ features/platform/quick-actions/                         @ledgerhq/wallet-xp
 features/flow/receive/                                   @ledgerhq/wallet-xp
 
 # Wallet — Portfolio
+features/flow/perps-asset-entry-points/                  @ledgerhq/wallet-xp
 features/flow/portfolio-services-entry-points/           @ledgerhq/wallet-xp
 features/platform/assets-table/                          @ledgerhq/wallet-xp
 
