@@ -19,12 +19,22 @@ import {
   completeJob,
   createDeviceCallbacks,
   createLedgerSyncJob,
+  createLedgerSyncRunContext,
   deliverLateResult,
   failJob,
   handleCallError,
+  isCurrentRun,
+  settleResult,
+  startRun,
   tryCreateSessionClient,
 } from "./createLedgerSyncJob";
-import { createDeferred, failedState, namedError, recordJob } from "./ledgerSyncJobTestKit";
+import {
+  createDeferred,
+  expectState,
+  failedState,
+  namedError,
+  recordJob,
+} from "./ledgerSyncJobTestKit";
 
 const CONNECTION = {
   dmk: {} as never,
@@ -255,6 +265,193 @@ describe("handleCallError", () => {
     expect(subscriber.next).toHaveBeenCalledWith(failedState("not-allowed", error));
     expect(subscriber.complete).toHaveBeenCalledTimes(1);
     expect(subscriber.error).not.toHaveBeenCalled();
+  });
+});
+
+function runContext(
+  subscriber: Subscriber<LedgerSyncJobState>,
+  onResult: (result: string) => void = jest.fn(),
+  resultOrder: LedgerSyncResultOrder = createLedgerSyncResultOrder(),
+) {
+  return createLedgerSyncRunContext(
+    subscriber,
+    CLIENT,
+    { client: CLIENT, resultOrder },
+    onResult,
+    CONNECTION,
+  );
+}
+
+describe("createLedgerSyncRunContext", () => {
+  it("should hold what the runs share, with no run started yet", () => {
+    const subscriber = fakeSubscriber().asSubscriber;
+    const onResult = jest.fn();
+    const resultOrder = createLedgerSyncResultOrder();
+
+    expect(runContext(subscriber, onResult, resultOrder)).toEqual({
+      subscriber,
+      client: CLIENT,
+      input: { client: CLIENT, resultOrder },
+      onResult,
+      connection: CONNECTION,
+      latestRunToken: 0,
+    });
+  });
+});
+
+describe("isCurrentRun", () => {
+  it("should be true for the latest run token while the job is watched", () => {
+    const context = runContext(fakeSubscriber().asSubscriber);
+    context.latestRunToken = 2;
+
+    expect(isCurrentRun(context, 2)).toBe(true);
+  });
+
+  it("should be false for an older run token", () => {
+    const context = runContext(fakeSubscriber().asSubscriber);
+    context.latestRunToken = 2;
+
+    expect(isCurrentRun(context, 1)).toBe(false);
+  });
+
+  it("should be false once the subscriber closed", () => {
+    const { asSubscriber } = fakeSubscriber();
+    const context = runContext(asSubscriber);
+    context.latestRunToken = 1;
+    asSubscriber.unsubscribe();
+
+    expect(isCurrentRun(context, 1)).toBe(false);
+  });
+});
+
+describe("startRun", () => {
+  it("should take a ticket, emit pending and settle the result of the call", async () => {
+    const subscriber = fakeSubscriber();
+    const onResult = jest.fn();
+    const resultOrder = createLedgerSyncResultOrder();
+    const take = jest.spyOn(resultOrder, "take");
+    const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
+
+    startRun(context, () => Promise.resolve("result"));
+    await flushPromises();
+
+    expect(context.latestRunToken).toBe(1);
+    expect(take).toHaveBeenCalledTimes(1);
+    expect(subscriber.next.mock.calls).toEqual([[PENDING], [COMPLETED]]);
+    expect(onResult).toHaveBeenCalledWith("result");
+  });
+
+  it("should start a new run, with a newer token, when the user retries after a refusal", async () => {
+    const subscriber = fakeSubscriber();
+    const call = jest
+      .fn<Promise<string>, []>()
+      .mockRejectedValueOnce(namedError("UserRefusedOnDevice"))
+      .mockResolvedValueOnce("retried result");
+    const onResult = jest.fn();
+    const context = runContext(subscriber.asSubscriber, onResult);
+
+    startRun(context, call);
+    await flushPromises();
+    const rejected = expectState(subscriber.next.mock.calls.at(-1)?.[0], "device-rejected");
+    rejected.retry();
+    await flushPromises();
+
+    expect(context.latestRunToken).toBe(2);
+    expect(call).toHaveBeenCalledTimes(2);
+    expect(onResult).toHaveBeenCalledWith("retried result");
+    expect(subscriber.next).toHaveBeenLastCalledWith(COMPLETED);
+  });
+
+  it("should not retry once a newer run started", async () => {
+    const subscriber = fakeSubscriber();
+    const call = jest
+      .fn<Promise<string>, []>()
+      .mockRejectedValueOnce(namedError("UserRefusedOnDevice"))
+      .mockReturnValue(new Promise(() => {}));
+    const context = runContext(subscriber.asSubscriber);
+
+    startRun(context, call);
+    await flushPromises();
+    const rejected = expectState(subscriber.next.mock.calls.at(-1)?.[0], "device-rejected");
+    rejected.retry();
+    rejected.retry();
+
+    expect(call).toHaveBeenCalledTimes(2);
+  });
+
+  it("should fail the job when the call fails", async () => {
+    const subscriber = fakeSubscriber();
+    const error = new TrustchainNotAllowed();
+
+    startRun(runContext(subscriber.asSubscriber), () => Promise.reject(error));
+    await flushPromises();
+
+    expect(subscriber.next).toHaveBeenLastCalledWith(failedState("not-allowed", error));
+    expect(subscriber.complete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("settleResult", () => {
+  it("should complete the job with the result of the latest run, and mark it delivered", () => {
+    const subscriber = fakeSubscriber();
+    const onResult = jest.fn();
+    const resultOrder = createLedgerSyncResultOrder();
+    const markDelivered = jest.spyOn(resultOrder, "markDelivered");
+    const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
+    context.latestRunToken = 3;
+
+    settleResult(context, 7, 3, "result");
+
+    expect(onResult).toHaveBeenCalledWith("result");
+    expect(markDelivered).toHaveBeenCalledWith(7);
+    expect(subscriber.next).toHaveBeenCalledWith(COMPLETED);
+    expect(subscriber.complete).toHaveBeenCalledTimes(1);
+  });
+
+  it("should drop the result of a run a newer one replaced", () => {
+    const subscriber = fakeSubscriber();
+    const onResult = jest.fn();
+    const resultOrder = createLedgerSyncResultOrder();
+    const markDelivered = jest.spyOn(resultOrder, "markDelivered");
+    const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
+    context.latestRunToken = 3;
+
+    settleResult(context, 7, 2, "result");
+
+    expect(onResult).not.toHaveBeenCalled();
+    expect(markDelivered).not.toHaveBeenCalled();
+    expect(subscriber.next).not.toHaveBeenCalled();
+  });
+
+  it("should deliver the result once unsubscribed, without emitting a state", () => {
+    const subscriber = fakeSubscriber();
+    const onResult = jest.fn();
+    const resultOrder = createLedgerSyncResultOrder();
+    const markDelivered = jest.spyOn(resultOrder, "markDelivered");
+    const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
+    context.latestRunToken = 1;
+    subscriber.asSubscriber.unsubscribe();
+
+    settleResult(context, 1, 1, "late result");
+
+    expect(onResult).toHaveBeenCalledWith("late result");
+    expect(markDelivered).toHaveBeenCalledWith(1);
+    expect(subscriber.next).not.toHaveBeenCalled();
+  });
+
+  it("should drop the late result once a newer ticket was delivered", () => {
+    const subscriber = fakeSubscriber();
+    const onResult = jest.fn();
+    const resultOrder = createLedgerSyncResultOrder();
+    const older = resultOrder.take();
+    resultOrder.markDelivered(resultOrder.take());
+    const context = runContext(subscriber.asSubscriber, onResult, resultOrder);
+    context.latestRunToken = 1;
+    subscriber.asSubscriber.unsubscribe();
+
+    settleResult(context, older, 1, "late result");
+
+    expect(onResult).not.toHaveBeenCalled();
   });
 });
 

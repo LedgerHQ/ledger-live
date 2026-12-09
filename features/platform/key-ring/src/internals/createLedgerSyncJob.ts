@@ -110,55 +110,102 @@ export function handleCallError(
   failJob(subscriber, error);
 }
 
+/** The state of one job subscription: what its runs share, and the token of the latest run. */
+export type LedgerSyncRunContext<Input extends LedgerSyncJobInput, Result> = {
+  readonly subscriber: JobSubscriber;
+  readonly client: KeyRingClient;
+  readonly input: Input;
+  readonly onResult: (result: Result) => void;
+  readonly connection: DeviceConnectionResult;
+  /** The token of the latest run: an older run no longer reports anything. */
+  latestRunToken: number;
+};
+
+/** The context of one job subscription, before its first run. */
+export function createLedgerSyncRunContext<Input extends LedgerSyncJobInput, Result>(
+  subscriber: JobSubscriber,
+  client: KeyRingClient,
+  input: Input,
+  onResult: (result: Result) => void,
+  connection: DeviceConnectionResult,
+): LedgerSyncRunContext<Input, Result> {
+  return { subscriber, client, input, onResult, connection, latestRunToken: 0 };
+}
+
+/** True while the run of `token` is the latest one and the executor still watches the job. */
+export function isCurrentRun(
+  context: LedgerSyncRunContext<LedgerSyncJobInput, never>,
+  token: number,
+): boolean {
+  return !context.subscriber.closed && token === context.latestRunToken;
+}
+
+/** Starts a run: takes its ticket, emits `pending`, then settles the device call. */
+export function startRun<Input extends LedgerSyncJobInput, Result>(
+  context: LedgerSyncRunContext<Input, Result>,
+  call: LedgerSyncDeviceCall<Input, Result>,
+): void {
+  const { subscriber, client, input, connection } = context;
+  const token = ++context.latestRunToken;
+  const ticket = input.resultOrder.take();
+  const callbacks = createDeviceCallbacks(subscriber, connection, () =>
+    isCurrentRun(context, token),
+  );
+  const retry = () => {
+    if (isCurrentRun(context, token)) startRun(context, call);
+  };
+
+  subscriber.next(PENDING);
+  (async () => call({ client, input, callbacks }))().then(
+    result => settleResult(context, ticket, token, result),
+    (error: unknown) => {
+      if (isCurrentRun(context, token)) handleCallError(subscriber, error, retry);
+    },
+  );
+}
+
+/**
+ * Settles the result of the run of `token`: dropped when a newer run started, completes the job
+ * while it is watched, and reaches `onResult` as a late result unless a newer result was delivered.
+ */
+export function settleResult<Input extends LedgerSyncJobInput, Result>(
+  context: LedgerSyncRunContext<Input, Result>,
+  ticket: number,
+  token: number,
+  result: Result,
+): void {
+  if (token !== context.latestRunToken) return;
+  const { subscriber, input, onResult } = context;
+  if (subscriber.closed) {
+    if (input.resultOrder.isStale(ticket)) return;
+    input.resultOrder.markDelivered(ticket);
+    deliverLateResult(onResult, result);
+    return;
+  }
+  input.resultOrder.markDelivered(ticket);
+  completeJob(subscriber, onResult, result);
+}
+
 /**
  * The DIE job of one Ledger Sync device call. Builds the client once per run, so a retry after a
- * refusal reuses it and its access token.
+ * refusal reuses it and its access token. The body only wires: the run steps are the functions
+ * above.
  */
 export function createLedgerSyncJob<Input extends LedgerSyncJobInput, Result>(
   call: LedgerSyncDeviceCall<Input, Result>,
 ): Job<LedgerSyncJobState, Input, Result> {
   return ({ deviceConnectionResult, input, onResult }) =>
     new Observable<LedgerSyncJobState>(subscriber => {
-      const created = tryCreateSessionClient(input.client, deviceConnectionResult, subscriber);
-      if (!created) return;
-      const client: KeyRingClient = created;
-
-      let runToken = 0;
-
-      function run() {
-        const token = ++runToken;
-        const ticket = input.resultOrder.take();
-        function isLatestRun() {
-          return token === runToken;
-        }
-        function isCurrentRun() {
-          return !subscriber.closed && isLatestRun();
-        }
-        function retry() {
-          if (isCurrentRun()) run();
-        }
-        const callbacks = createDeviceCallbacks(subscriber, deviceConnectionResult, isCurrentRun);
-
-        subscriber.next(PENDING);
-        (async () => call({ client, input, callbacks }))().then(
-          result => {
-            if (!isLatestRun()) return;
-            if (subscriber.closed) {
-              if (input.resultOrder.isStale(ticket)) return;
-              input.resultOrder.markDelivered(ticket);
-              deliverLateResult(onResult, result);
-              return;
-            }
-            input.resultOrder.markDelivered(ticket);
-            completeJob(subscriber, onResult, result);
-          },
-          (error: unknown) => {
-            if (isCurrentRun()) handleCallError(subscriber, error, retry);
-          },
-        );
-      }
-
-      run();
+      const client = tryCreateSessionClient(input.client, deviceConnectionResult, subscriber);
+      if (!client) return;
+      const context = createLedgerSyncRunContext(
+        subscriber,
+        client,
+        input,
+        onResult,
+        deviceConnectionResult,
+      );
+      startRun(context, call);
     });
 }
 
