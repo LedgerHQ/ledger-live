@@ -198,6 +198,9 @@ describe("box-flex transform", () => {
     ["alignItems={1}", "alignItems"],
     ['alignItems={["center"]}', "alignItems"],
     ["alignItems={{ base: 1 }}", "alignItems"],
+    ["alignItems={['center'] as const}", "alignItems"],
+    ["alignItems={cond ? ['center'] : 'center'}", "alignItems"],
+    ["alignItems={responsive}", "alignItems"],
     ["alignItems", "alignItems"],
   ])("leaves %s in place", (attributes, prop) => {
     const { code, report } = run(component(attributes));
@@ -207,12 +210,23 @@ describe("box-flex transform", () => {
     ]);
   });
 
-  it("accepts a numeric literal for flex, zIndex and opacity and an expression for an enum key", () => {
+  it("converts a nested Flex inside a layout value that is left in place without overlapping edits", () => {
+    const { code, report } = run(component("alignItems={alignmentOf(<Flex />)}"));
+    expect(code).toContain("alignItems={alignmentOf(<Box />)}");
+    expect(report.leftInPlace.map(entry => [entry.prop, entry.reason])).toEqual([
+      ["alignItems", "unlisted-prop"],
+    ]);
+    expect(syntaxErrors(code)).toEqual([]);
+  });
+
+  it("accepts a numeric literal for flex, zIndex and opacity and a conditional of string literals for an enum key", () => {
     const { code } = run(
-      component("flex={2} zIndex={-1} opacity={0.5} alignSelf={align} position={`absolute`}"),
+      component(
+        "flex={2} zIndex={-1} opacity={0.5} alignSelf={wide ? 'center' : 'flex-start' as const} position={`absolute`}",
+      ),
     );
     expect(code).toContain(
-      "lx={{ flex: 2, zIndex: -1, opacity: 0.5, alignSelf: align, position: `absolute` }}",
+      "lx={{ flex: 2, zIndex: -1, opacity: 0.5, alignSelf: wide ? 'center' : 'flex-start' as const, position: `absolute` }}",
     );
   });
 

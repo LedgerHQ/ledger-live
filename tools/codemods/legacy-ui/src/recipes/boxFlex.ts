@@ -64,22 +64,49 @@ function numericLayoutText(name: string, attribute: ts.JsxAttribute): string | u
   return name === "flex" && value <= 0 ? undefined : String(value);
 }
 
-// Arrays and objects are responsive values for styled-system, which `lx` does not read.
+// A responsive value (array or object) is read by styled-system, not by `lx`. Without types, only a
+// string literal, or a conditional whose branches are string literals, is known not to be one.
 function enumLayoutText(attribute: ts.JsxAttribute, sourceFile: ts.SourceFile): string | undefined {
   const initializer = attribute.initializer;
   if (!initializer) return undefined;
   if (ts.isStringLiteral(initializer)) return JSON.stringify(initializer.text);
   if (!ts.isJsxExpression(initializer) || !initializer.expression) return undefined;
-  if (ts.isArrayLiteralExpression(unwrapped(initializer.expression))) return undefined;
-  if (ts.isObjectLiteralExpression(unwrapped(initializer.expression))) return undefined;
-  return typeof literalValue(attribute) === "number"
-    ? undefined
-    : initializer.expression.getText(sourceFile);
+  const expression = initializer.expression;
+  if (!isStringValued(expression) || containsJsx(expression)) return undefined;
+  return expression.getText(sourceFile);
+}
+
+function isStringValued(expression: ts.Expression): boolean {
+  const node = unwrapped(expression);
+  if (ts.isStringLiteralLike(node)) return true;
+  return (
+    ts.isConditionalExpression(node) &&
+    isStringValued(node.whenTrue) &&
+    isStringValued(node.whenFalse)
+  );
+}
+
+// An edit inside the attribute would overlap the replacement of the whole attribute.
+function containsJsx(node: ts.Node): boolean {
+  return (
+    ts.isJsxElement(node) ||
+    ts.isJsxSelfClosingElement(node) ||
+    ts.isJsxFragment(node) ||
+    ts.forEachChild(node, containsJsx) === true
+  );
 }
 
 function unwrapped(expression: ts.Expression): ts.Expression {
   let current = expression;
-  while (ts.isParenthesizedExpression(current)) current = current.expression;
+  while (
+    ts.isParenthesizedExpression(current) ||
+    ts.isAsExpression(current) ||
+    ts.isSatisfiesExpression(current) ||
+    ts.isNonNullExpression(current) ||
+    ts.isTypeAssertionExpression(current)
+  ) {
+    current = current.expression;
+  }
   return current;
 }
 
