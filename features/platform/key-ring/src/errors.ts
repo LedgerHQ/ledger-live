@@ -191,6 +191,7 @@ function messageOf(error: unknown): string | undefined {
 }
 
 function elapsedMsOf(error: unknown): number | undefined {
-  const time = (error as { time?: unknown } | null)?.time;
+  const { elapsedMs, time } = (error ?? {}) as { elapsedMs?: unknown; time?: unknown };
+  if (typeof elapsedMs === "number") return elapsedMs;
   return typeof time === "number" ? time : undefined;
 }

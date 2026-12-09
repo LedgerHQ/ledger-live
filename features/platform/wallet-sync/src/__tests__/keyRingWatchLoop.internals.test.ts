@@ -151,6 +151,26 @@ describe("runCycle", () => {
     expect(params.onError).not.toHaveBeenCalled();
   });
 
+  it("leaves the visual pending state alone once the loop stopped during the pull", async () => {
+    jest.useFakeTimers();
+    try {
+      const pull = deferred();
+      const setVisualPending = jest.fn();
+      const { context, cloudSync } = setup({ setVisualPending });
+      cloudSync.pull.mockReturnValue(pull.promise);
+
+      const cycle = runCycle(context);
+      stopLoop(context);
+      jest.advanceTimersByTime(context.visualPendingTimeout + 1);
+      pull.finish();
+      await cycle;
+
+      expect(setVisualPending).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("calls onStartPolling at the start of the cycle", async () => {
     const onStartPolling = jest.fn();
     const { context, cloudSync } = setup({ onStartPolling });

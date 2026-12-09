@@ -126,6 +126,16 @@ describe("toKeyRingError keeps what the apps read", () => {
     expect(mapped).toBeInstanceOf(KeyRingPairingClosedError);
     expect(mapped).toMatchObject({ elapsedMs: 31_000, category: "pairing-closed" });
   });
+
+  it("keeps the duration of a serialized pairing closed error", () => {
+    const first = toKeyRingError(new QRCodeWSClosed("closed", { time: 31_000 }));
+    const serialized = { name: first?.name, message: first?.message, elapsedMs: 31_000 };
+
+    expect(toKeyRingError(serialized)).toMatchObject({
+      elapsedMs: 31_000,
+      category: "pairing-closed",
+    });
+  });
 });
 
 describe("keyRingErrorForDisplay", () => {

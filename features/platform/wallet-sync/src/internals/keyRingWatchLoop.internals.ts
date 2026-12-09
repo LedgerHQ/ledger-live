@@ -90,7 +90,10 @@ export async function runCycle<UserState, LocalState, Update, Schema extends Zod
   context.pending = true;
   const { setVisualPending } = context.params;
   const visualTimeout =
-    setVisualPending && setTimeout(() => setVisualPending(true), context.visualPendingTimeout);
+    setVisualPending &&
+    setTimeout(() => {
+      if (!context.unsubscribed) setVisualPending(true);
+    }, context.visualPendingTimeout);
   try {
     await syncOnce(context);
   } catch (error) {
@@ -98,7 +101,7 @@ export async function runCycle<UserState, LocalState, Update, Schema extends Zod
   } finally {
     context.pending = false;
     if (visualTimeout) clearTimeout(visualTimeout);
-    if (setVisualPending) setVisualPending(false);
+    if (setVisualPending && !context.unsubscribed) setVisualPending(false);
   }
 }
 
