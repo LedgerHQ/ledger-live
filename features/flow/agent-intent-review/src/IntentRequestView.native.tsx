@@ -1,15 +1,19 @@
 import React from "react";
 import { ScrollView, View } from "react-native";
 import CryptoIcon from "@ledgerhq/crypto-icons/native";
-import { Banner, Box, Button, Tag, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Banner, Box, Button, Spot, Tag, Text, type SpotProps } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import {
   ArrowDown,
+  Check,
+  Clock,
   ExternalLink,
   LedgerLogo,
   SparksFill,
+  WarningFill,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
 import type { AgentIntentRecordStatus } from "@domain/entity-agent-intent";
+import type { AllowanceResetStepState } from "@features/platform-agent-intent/swap";
 import { useTranslation } from "@shared/i18n";
 import {
   ErrorState,
@@ -20,6 +24,7 @@ import {
 import { ProviderMark } from "./ProviderMark/ProviderMark";
 import { displayAmount } from "@features/platform-agent-intent";
 import type {
+  AllowanceResetStep,
   DisplayedValue,
   IntentRequestViewProps,
   RequestActions,
@@ -96,6 +101,46 @@ function QuoteUpdateNotice({ update }: Readonly<{ update: SwapQuoteUpdate }>) {
               change: signedPercent(update.changePercent),
             })}
       </Text>
+    </Box>
+  );
+}
+
+const ALLOWANCE_RESET_MARKER: Record<
+  AllowanceResetStepState,
+  Pick<SpotProps, "icon" | "appearance">
+> = {
+  current: { icon: Clock, appearance: "muted" },
+  unconfirmed: { icon: WarningFill, appearance: "warning" },
+  done: { icon: Check, appearance: "success" },
+};
+
+function AllowanceResetNotice({ step }: Readonly<{ step: AllowanceResetStep }>) {
+  const { t } = useTranslation();
+  return (
+    <Box
+      lx={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: "s12",
+        padding: "s16",
+        borderRadius: "lg",
+        backgroundColor: "muted",
+      }}
+      testID="agent-intent-request-allowance-reset"
+    >
+      <Spot
+        {...ALLOWANCE_RESET_MARKER[step.state]}
+        size={32}
+        accessibilityLabel={t(`agentIntent.swap.allowanceReset.state.${step.state}`)}
+      />
+      <Box lx={{ flex: 1, gap: "s4" }}>
+        <Text typography="body2SemiBold" lx={{ color: "base" }}>
+          {t("agentIntent.swap.allowanceReset.title", { ticker: step.ticker })}
+        </Text>
+        <Text typography="body2" lx={{ color: "muted" }}>
+          {t("agentIntent.swap.allowanceReset.description", { ticker: step.ticker })}
+        </Text>
+      </Box>
     </Box>
   );
 }
@@ -302,6 +347,7 @@ function SwapDetails({ request }: Readonly<{ request: SwapRequest }>) {
         {request.estimatedFee ? <EstimatedFee fee={request.estimatedFee} /> : null}
       </Box>
       {request.quoteUpdate ? <QuoteUpdateNotice update={request.quoteUpdate} /> : null}
+      {request.allowanceReset ? <AllowanceResetNotice step={request.allowanceReset} /> : null}
     </>
   );
 }

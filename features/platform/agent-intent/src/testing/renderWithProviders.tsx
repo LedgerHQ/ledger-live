@@ -102,6 +102,15 @@ const RESOURCES = {
             sold_token_unavailable: "The details of the token to approve couldn't be loaded.",
             allowance_left: "Reset your {{ticker}} allowance to 0 first, then come back.",
           },
+          allowanceReset: {
+            title: "Reset {{ticker}} approval",
+            description: "{{ticker}} must be reset to 0 before a new amount can be approved.",
+            state: {
+              current: "Step in progress",
+              unconfirmed: "Step not confirmed",
+              done: "Step completed",
+            },
+          },
           retryDescription:
             "This is usually temporary. Try again in a moment, or reject this swap.",
           tryAgain: "Try again",
