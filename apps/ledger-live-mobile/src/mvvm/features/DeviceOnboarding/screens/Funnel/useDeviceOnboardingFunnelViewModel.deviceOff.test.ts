@@ -41,7 +41,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
         useSession.mockReturnValue(
           session({
             state: "awaitingSession",
-            status: "connecting",
+            status: "running",
             connect,
             error,
             ...afterSwitchOff,

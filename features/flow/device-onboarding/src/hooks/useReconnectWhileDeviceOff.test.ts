@@ -45,6 +45,18 @@ describe("useReconnectWhileDeviceOff", () => {
     expect(connect).toHaveBeenCalledTimes(3);
   });
 
+  it("should not start a connection on going off while another one is pending", () => {
+    const { connect, update } = renderReconnect({ connectionPending: true });
+
+    expect(connect).not.toHaveBeenCalled();
+    act(() => jest.advanceTimersByTime(reconnectRetryDelayMs * 2));
+    expect(connect).not.toHaveBeenCalled();
+
+    update({ connectionPending: false });
+    act(() => jest.advanceTimersByTime(reconnectRetryDelayMs));
+    expect(connect).toHaveBeenCalledTimes(1);
+  });
+
   it("should only connect to the expected device it was given", () => {
     const { connect } = renderReconnect();
 

@@ -3,7 +3,7 @@ import { Linking } from "react-native";
 import { TestProviders } from "../../__tests__/TestProviders";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { ReconnectSheet } from "./ReconnectSheet";
-import type { ReconnectSheetProps } from "./types";
+import type { ReconnectSheetProps } from "./ReconnectSheet.types";
 import { reconnectSheetTestIds } from "../../testIds";
 
 const COPY = {

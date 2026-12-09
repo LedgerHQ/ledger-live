@@ -1,5 +1,5 @@
 import type { UnlockSheetSlotProps, PowerOnSheetSlotProps } from "../../model/ports";
-import type { ReconnectSheetProps } from "../../components/ReconnectSheet/types";
+import type { ReconnectSheetProps } from "../../components/ReconnectSheet/ReconnectSheet.types";
 import type { QuitConfirmationModel } from "../../types";
 import type { ChecksScreenProps } from "../Checks/types";
 import type { RecoverNewSeedScreenProps } from "../RecoverNewSeed/types";

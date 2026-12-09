@@ -6,6 +6,8 @@ export type ReconnectSheetProps = Readonly<{
   suspendSheets: boolean;
   /** Replaces the default close, which only hides the sheet until the next connection state. */
   onQuit?: () => void;
+  /** Overrides the default external help link (e.g. Desktop routes to `/USBTroubleshooting`). */
+  onGetHelp?: () => void;
 }>;
 
 export type ReconnectSheetViewProps = Readonly<{

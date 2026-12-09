@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { InfoState } from "@shared/ui-info-state";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { reconnectSheetTestIds } from "../../testIds";
-import type { ReconnectSheetViewProps } from "./types";
+import type { ReconnectSheetViewProps } from "./ReconnectSheet.types";
 
 function ReconnectingSpinner({
   size,

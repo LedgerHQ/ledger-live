@@ -206,7 +206,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
     useSession.mockReturnValue({
       ...heldBackUpdateSession("awaitingSession", true),
-      status: "connecting",
+      status: "running",
       connect,
     });
     rerender(undefined);
@@ -616,7 +616,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       useSession.mockReturnValue(
         session({
           state: "awaitingSession",
-          status: "connecting",
+          status: "running",
           error,
           connect,
           context: returningContext,
