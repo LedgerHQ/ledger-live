@@ -1,6 +1,6 @@
 import React from "react";
 import { ScrollView } from "react-native";
-import { Banner, Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Banner, Box, Button, ProgressBar, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
 import {
   AgentAvatar,
@@ -13,76 +13,40 @@ import type { AgentDetailViewProps, MoreProposals } from "./AgentDetail.types";
 
 type ReadyProps = Extract<AgentDetailViewProps, { status: "ready" }>;
 
-function InfoTile({
-  label,
-  value,
-  leading,
-}: Readonly<{ label: string; value: string; leading?: React.ReactNode }>) {
+function ApprovalRate({ stats }: Readonly<{ stats: ReadyProps["stats"] }>) {
+  const { t } = useTranslation();
+  const isUndecided = stats.acceptedPercent === undefined;
   return (
     <Box
-      lx={{ flex: 1, gap: "s4", padding: "s12", borderRadius: "lg", backgroundColor: "surface" }}
+      lx={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: "s12",
+        paddingHorizontal: "s8",
+        paddingVertical: "s4",
+        borderRadius: "full",
+        backgroundColor: "mutedTransparent",
+      }}
+      testID="agent-intent-approval-rate"
     >
-      <Text typography="body3" lx={{ color: "muted" }}>
-        {label}
+      <Text typography="body2" lx={{ color: "muted" }}>
+        {t("agentIntent.detail.approvalRate")}
       </Text>
       <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
-        {leading}
-        <Text typography="body2SemiBold" lx={{ flex: 1, color: "base" }}>
-          {value}
+        <Text typography="body2" lx={{ color: isUndecided ? "muted" : "success" }}>
+          {isUndecided
+            ? t("agentIntent.detail.approvalRateUndecided")
+            : t("agentIntent.detail.approvalRateValue", { percent: stats.acceptedPercent })}
         </Text>
-      </Box>
-    </Box>
-  );
-}
-
-function AcceptanceCard({ stats }: Readonly<{ stats: ReadyProps["stats"] }>) {
-  const { t } = useTranslation();
-  return (
-    <Box
-      lx={{ gap: "s12", padding: "s16", borderRadius: "lg", backgroundColor: "surface" }}
-      testID="agent-intent-acceptance"
-    >
-      <Text typography="body2SemiBold" lx={{ color: "base" }}>
-        {stats.acceptedPercent === undefined
-          ? t("agentIntent.detail.statsUndecided", { total: stats.total })
-          : t("agentIntent.detail.stats", { total: stats.total, percent: stats.acceptedPercent })}
-      </Text>
-      <Box
-        lx={{ flexDirection: "row", gap: "s8" }}
-        accessible
-        accessibilityLabel={t("agentIntent.detail.acceptanceBar", {
-          approved: stats.approved,
-          rejected: stats.rejected,
-        })}
-      >
-        {stats.approved > 0 ? (
-          <Box
-            testID="agent-intent-acceptance-approved"
-            lx={{
-              flex: stats.approved,
-              height: "s8",
-              borderRadius: "xs",
-              backgroundColor: "successStrong",
-            }}
-          />
-        ) : null}
-        {stats.rejected > 0 ? (
-          <Box
-            testID="agent-intent-acceptance-rejected"
-            lx={{
-              flex: stats.rejected,
-              height: "s8",
-              borderRadius: "xs",
-              backgroundColor: "errorStrong",
-            }}
-          />
-        ) : null}
-        {stats.acceptedPercent === undefined ? (
-          <Box
-            testID="agent-intent-acceptance-undecided"
-            lx={{ flex: 1, height: "s8", borderRadius: "xs", backgroundColor: "mutedStrong" }}
-          />
-        ) : null}
+        <ProgressBar
+          value={stats.acceptedPercent ?? 0}
+          appearance="success"
+          accessibilityLabel={t("agentIntent.detail.acceptanceBar", {
+            approved: stats.approved,
+            rejected: stats.rejected,
+          })}
+          lx={{ width: "s64" }}
+        />
       </Box>
     </Box>
   );
@@ -113,7 +77,7 @@ function ReadyDetail({
   name,
   avatar,
   agentId,
-  verifiedSince,
+  activeSince,
   source,
   description,
   stats,
@@ -121,52 +85,56 @@ function ReadyDetail({
   unavailableProposalCount,
   moreProposals,
   onOpenIntent,
-  onEditDescription,
+  onViewHistory,
 }: ReadyProps) {
   const { t } = useTranslation();
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 24 }}>
-      <Box lx={{ alignItems: "center" }}>
-        <AgentAvatar avatar={avatar} size={128} />
-      </Box>
-      <Box lx={{ gap: "s16" }}>
-        <Box lx={{ flexDirection: "row", gap: "s8" }}>
-          <InfoTile label={t("agentIntent.detail.agentId")} value={agentId} />
-          {verifiedSince ? (
-            <InfoTile label={t("agentIntent.detail.verifiedSince")} value={verifiedSince} />
-          ) : null}
-          {source ? (
-            <InfoTile
-              label={t("agentIntent.detail.source")}
-              value={source.label}
-              leading={<AgentSourceLogo source={source.id} size={16} />}
-            />
-          ) : null}
-        </Box>
-        {stats.total > 0 ? <AcceptanceCard stats={stats} /> : null}
-        <Box
-          lx={{ gap: "s12", padding: "s16", borderRadius: "lg", backgroundColor: "muted" }}
-          testID="agent-intent-about"
-        >
-          <Text typography="body2SemiBold" lx={{ color: "base" }}>
-            {t("agentIntent.detail.about")}
-          </Text>
-          {description ? (
-            <Text typography="body3" lx={{ color: "muted" }}>
-              {description}
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 32 }}>
+      <Box lx={{ alignItems: "center", gap: "s16" }}>
+        <AgentAvatar avatar={avatar} size={96} />
+        <Box lx={{ alignItems: "center", gap: "s16", paddingVertical: "s12" }}>
+          <Box lx={{ alignItems: "center", gap: "s4" }}>
+            {source ? (
+              <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
+                <AgentSourceLogo source={source.id} size={20} />
+                <Text typography="body2SemiBold" lx={{ color: "base" }}>
+                  {source.label}
+                </Text>
+              </Box>
+            ) : null}
+            <Text typography="body2" lx={{ color: "base", textAlign: "center" }}>
+              {t("agentIntent.detail.agentId", { id: agentId })}
             </Text>
-          ) : null}
-          <Box lx={{ alignItems: "flex-start" }}>
-            <Button appearance="transparent" size="md" onPress={onEditDescription}>
-              {t("agentIntent.detail.editDescription")}
-            </Button>
           </Box>
+          {stats.total > 0 ? <ApprovalRate stats={stats} /> : null}
         </Box>
       </Box>
-      <Box lx={{ gap: "s16" }}>
+      <Box lx={{ gap: "s12" }} testID="agent-intent-about">
         <Text typography="heading5SemiBold" lx={{ color: "base" }}>
-          {t("agentIntent.detail.proposals")}
+          {t("agentIntent.detail.about")}
         </Text>
+        {description ? (
+          <Text typography="body2" lx={{ color: "muted" }}>
+            {description}
+          </Text>
+        ) : null}
+        {activeSince ? (
+          <Text typography="body2" lx={{ color: "muted" }}>
+            {t("agentIntent.detail.activeSince", { date: activeSince })}
+          </Text>
+        ) : null}
+      </Box>
+      <Box lx={{ gap: "s16" }}>
+        <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s16" }}>
+          <Text typography="heading5SemiBold" lx={{ flex: 1, color: "base" }}>
+            {t("agentIntent.detail.proposals")}
+          </Text>
+          {onViewHistory ? (
+            <Button appearance="gray" size="sm" onPress={onViewHistory}>
+              {t("agentIntent.detail.viewHistory")}
+            </Button>
+          ) : null}
+        </Box>
         {unavailableProposalCount > 0 ? (
           <Banner
             appearance="warning"

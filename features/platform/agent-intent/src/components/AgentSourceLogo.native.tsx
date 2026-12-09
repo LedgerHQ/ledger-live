@@ -8,7 +8,7 @@ import { AGENT_SOURCE_LOGOS } from "./agentSourceLogos";
 
 const APP_ICON_RADIUS = 4;
 
-type AgentSourceLogoProps = Readonly<{ source: string; size: 16 }>;
+type AgentSourceLogoProps = Readonly<{ source: string; size: 16 | 20 }>;
 
 export function AgentSourceLogo({ source, size }: AgentSourceLogoProps) {
   const { theme } = useTheme();
