@@ -210,6 +210,27 @@ describe("box-flex transform", () => {
     ]);
   });
 
+  it("leaves an expression that would move before a retained prop with a side effect", () => {
+    const attributes =
+      "alignItems={flag ? 'center' : 'flex-start'} testID={(flag = false, 'row')} " +
+      "justifyContent={flag ? 'center' : 'flex-end'}";
+    const { code, report } = run(component(attributes));
+    expect(code).toBe(component(attributes));
+    expect(report.leftInPlace.map(entry => [entry.prop, entry.reason])).toEqual([
+      ["justifyContent", "unlisted-prop"],
+    ]);
+  });
+
+  it("converts expressions around retained props that cannot have a side effect", () => {
+    const { report } = run(
+      component(
+        "alignItems={flag ? 'center' : 'flex-start'} testID={id} " +
+          "justifyContent={flag ? 'center' : 'flex-end'}",
+      ),
+    );
+    expect(report.converted).toHaveLength(1);
+  });
+
   it("converts a nested Flex inside a layout value that is left in place without overlapping edits", () => {
     const { code, report } = run(component("alignItems={alignmentOf(<Flex />)}"));
     expect(code).toContain("alignItems={alignmentOf(<Box />)}");

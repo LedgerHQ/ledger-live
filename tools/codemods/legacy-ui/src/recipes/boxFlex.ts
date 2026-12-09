@@ -273,6 +273,10 @@ function convertBoxes(context: RecipeContext): void {
       }
     }
 
+    for (const attribute of reorderedExpressions(element, analysis)) {
+      analysis.kept.push(report(attribute, component, attributeName(attribute), "unlisted-prop"));
+    }
+
     if (hasStyle) {
       for (const attribute of [...analysis.lxAttributes, ...analysis.styleAttributes]) {
         const name = attributeName(attribute);
@@ -310,6 +314,39 @@ function convertBoxes(context: RecipeContext): void {
         : { ...removalRange(sourceFile, attribute), text: "" },
     );
   }
+}
+
+// `lx` holds every layout value, so an expression moves up to the first converted attribute and
+// would be evaluated before the retained props that sit between them.
+function reorderedExpressions(element: JsxElementNode, analysis: Analysis): ts.JsxAttribute[] {
+  const [first, ...later] = analysis.lxAttributes;
+  if (!first) return [];
+  const moved = new Set<ts.Node>([...analysis.lxAttributes, ...analysis.styleAttributes]);
+  const retained = attributesOf(element).filter(attribute => !moved.has(attribute));
+  return later.filter(
+    attribute =>
+      literalValue(attribute) === undefined &&
+      retained.some(
+        other =>
+          other.getStart() > first.getStart() &&
+          other.getStart() < attribute.getStart() &&
+          !isSideEffectFree(other),
+      ),
+  );
+}
+
+function isSideEffectFree(attribute: ts.JsxAttributeLike): boolean {
+  if (!ts.isJsxAttribute(attribute) || !attribute.initializer) return true;
+  const initializer = attribute.initializer;
+  if (ts.isStringLiteral(initializer)) return true;
+  if (!ts.isJsxExpression(initializer) || !initializer.expression) return true;
+  const expression = unwrapped(initializer.expression);
+  return (
+    literalValue(attribute) !== undefined ||
+    ts.isIdentifier(expression) ||
+    ts.isArrowFunction(expression) ||
+    ts.isFunctionExpression(expression)
+  );
 }
 
 function firstRow(rows: ReadonlySet<RowId>): RowId {
