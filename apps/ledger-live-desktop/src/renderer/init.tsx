@@ -20,7 +20,8 @@ import { restorePayCardLoginIntro } from "@features/flow-pay-card-auth/state";
 import { restorePayCardOnboardingWidget } from "@features/flow-pay-card-widget/state";
 import i18n from "~/renderer/i18n/init";
 import { setVisualZoomLevelLimits } from "~/renderer/webFrame";
-import { db, deeplink } from "~/renderer/bridge";
+import { db, deeplink, system } from "~/renderer/bridge";
+import { setExplorerStatusTransport } from "@ledgerhq/live-common/network/explorerStatusTransport";
 import { startDomainCheckViolationReporting } from "~/renderer/components/Web3AppWebview/domainCheckReport";
 import each from "lodash/each";
 import { reload, getKey, flushPendingWrites } from "~/renderer/storage";
@@ -198,6 +199,7 @@ async function init() {
   // point analytics at the Redux slice. The middleware (wired at store creation) drives the
   // remote-flags fetch; boot waits on `selectRemoteFlagsReady` below.
   installLiveConfigProvider();
+  setExplorerStatusTransport(url => system.fetchExplorerStatus(url));
   setAnalyticsFeatureFlagMethod(
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     ((key: FeatureId) => selectFeature(store.getState(), key) ?? null) as Parameters<

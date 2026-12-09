@@ -24,6 +24,7 @@ import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
 import { getCurrencyConfiguration } from "../../../config";
 import { buildContext } from "../../../bridge/generic-coin-framework/api/context";
 import { getStakingContract } from "../staking/logic";
+import { probeExplorerReadiness } from "../explorerProbe";
 
 export async function getTokenFromAsset(
   currency: CryptoCurrency,
@@ -169,14 +170,18 @@ export async function refreshOperations(
   return refreshedOperationsOrNull.filter((op): op is LiveOperation => !!op);
 }
 
+const CURRENCIES_WITH_READINESS: string[] = ["sei_evm", "adi"];
+
 /**
  * A Sei account can only transact (swap included) once its EVM (0x) address is
- * associated on-chain with its Cosmos (sei1) address.
+ * associated on-chain with its Cosmos (sei1) address. ADI's readiness is regional and the same
+ * for every address.
  */
 export async function getAccountReadiness(
   currency: CryptoCurrency,
   address: string,
 ): Promise<AccountReadiness> {
+  if (currency.id === "adi") return probeExplorerReadiness(currency);
   const config = getCurrencyConfiguration<EvmConfigInfo>(currency.id);
   const unassociated = await isSeiAccountUnassociated(config, address);
   return unassociated ? { ready: false, reason: "activationRequired" } : { ready: true };
@@ -251,8 +256,8 @@ export default function evmBridge(currency: CryptoCurrency): BridgeApi {
         ? (stake.amountDeposited ?? stake.amount)
         : stake.amount,
     ...(getStakingContract(currency.id) ? { stakingSupported: true } : {}),
-    // Only Sei has an activation concept; elsewhere readiness stays undefined (= ready).
-    ...(currency.id === "sei_evm" ? { getAccountReadiness } : {}),
+    // Sei (activation) and ADI (region) have a readiness; elsewhere it stays undefined (= ready).
+    ...(CURRENCIES_WITH_READINESS.includes(currency.id) ? { getAccountReadiness } : {}),
     // Config comes from `getCurrencyConfiguration` (the live-common config source), available at
     // bridge-assembly time. Only expose refreshOperations
     // for explorer-less chains (e.g. core) — explorer-backed chains rely on the explorer's results.

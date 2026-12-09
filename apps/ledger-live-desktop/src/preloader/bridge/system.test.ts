@@ -21,6 +21,16 @@ describe("preload system bridge", () => {
     expect(ipcRenderer.invoke).toHaveBeenCalledWith(CHANNELS.clipboardMatchesText, "0xabc");
   });
 
+  it("should ask main for the explorer status of a url", async () => {
+    jest.mocked(ipcRenderer.invoke).mockResolvedValue(403);
+
+    await expect(system.fetchExplorerStatus("https://explorer.test/api")).resolves.toBe(403);
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith(
+      CHANNELS.explorerStatus,
+      "https://explorer.test/api",
+    );
+  });
+
   it("should set the zoom limits on the web frame", () => {
     system.setVisualZoomLevelLimits(1, 3);
 
