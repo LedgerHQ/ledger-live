@@ -63,6 +63,12 @@ const SyncOnboardingScreen: React.FC<SyncOnboardingScreenProps> = ({
   const [lastSeenDevice, setLastSeenDevice] = useState<Device | null>(device ?? null);
   // Tracks the connected device's identity across renders. See DONJON-1409.
   const previousDeviceIdRef = useRef<string | null>(device?.deviceId ?? null);
+  // The OS update reboots the device, which reconnects under a new id: the flow must not be reset.
+  const isOsUpdateRunningRef = useRef(false);
+  const latestDeviceRef = useRef(device);
+  useEffect(() => {
+    latestDeviceRef.current = device;
+  }, [device]);
 
   // Only the device that passed the genuine check may run the companion. See DONJON-1409.
   const [verifiedDeviceId, setVerifiedDeviceId] = useState<string | null>(null);
@@ -127,8 +133,21 @@ const SyncOnboardingScreen: React.FC<SyncOnboardingScreenProps> = ({
     setMustRecoverIfBootloader(true);
   }, [resetPollingStates]);
 
+  const resetForNewDevice = useCallback(() => {
+    // Device identity changed since the last render. See DONJON-1409.
+    log("SyncOnboarding", "Device identity changed, resetting onboarding state");
+    notifyOnboardingEarlyCheckShouldReset();
+    setVerifiedDeviceId(null);
+    setIsInitialRunOfSecurityChecks(true);
+    setDeviceDetectedOnboarded(false);
+    setFwUpdateInterrupted(null);
+    setAppsToRestoreAfterFwUpdate([]);
+    setIsRestoringAppsAfterFwUpdate(false);
+    setToggleOnboardingEarlyCheckType(null);
+  }, [notifyOnboardingEarlyCheckShouldReset]);
+
   useEffect(() => {
-    if (!device) return;
+    if (!device || isOsUpdateRunningRef.current) return;
 
     const previousDeviceId = previousDeviceIdRef.current;
     const deviceChanged = previousDeviceId !== null && previousDeviceId !== device.deviceId;
@@ -136,19 +155,27 @@ const SyncOnboardingScreen: React.FC<SyncOnboardingScreenProps> = ({
 
     setLastSeenDevice(device);
 
-    if (deviceChanged) {
-      // Device identity changed since the last render. See DONJON-1409.
-      log("SyncOnboarding", "Device identity changed, resetting onboarding state");
-      notifyOnboardingEarlyCheckShouldReset();
-      setVerifiedDeviceId(null);
-      setIsInitialRunOfSecurityChecks(true);
-      setDeviceDetectedOnboarded(false);
-      setFwUpdateInterrupted(null);
-      setAppsToRestoreAfterFwUpdate([]);
-      setIsRestoringAppsAfterFwUpdate(false);
-      setToggleOnboardingEarlyCheckType(null);
-    }
-  }, [device, notifyOnboardingEarlyCheckShouldReset]);
+    if (deviceChanged) resetForNewDevice();
+  }, [device, resetForNewDevice]);
+
+  // Reads the latest device through a ref: the update flow calls this long after it was opened.
+  const handleOsUpdateRunningChange = useCallback(
+    (running: boolean, completed = false) => {
+      isOsUpdateRunningRef.current = running;
+      const reconnectedDevice = latestDeviceRef.current;
+      if (running || !reconnectedDevice) return;
+
+      const previousDeviceId = previousDeviceIdRef.current;
+      previousDeviceIdRef.current = reconnectedDevice.deviceId;
+      setLastSeenDevice(reconnectedDevice);
+      if (reconnectedDevice.deviceId === previousDeviceId) return;
+
+      // Leaving without updating may follow a device swap: the onboarding starts over. Either way the
+      // new id stays unverified until the checks restarted after the flow pass on it.
+      if (!completed) resetForNewDevice();
+    },
+    [resetForNewDevice],
+  );
 
   const restartChecksAfterUpdate = useCallback(() => {
     setIsInitialRunOfSecurityChecks(false);
@@ -400,6 +427,7 @@ const SyncOnboardingScreen: React.FC<SyncOnboardingScreenProps> = ({
         onGenuineCheckPassed={setVerifiedDeviceId}
         restartChecksAfterUpdate={restartChecksAfterUpdate}
         onFirmwareUpdateClose={handleFirmwareUpdateClose}
+        onOsUpdateRunningChange={handleOsUpdateRunningChange}
         isInitialRunOfSecurityChecks={isInitialRunOfSecurityChecks}
         setFwUpdateInterrupted={setFwUpdateInterrupted}
         fwUpdateInterrupted={fwUpdateInterrupted}

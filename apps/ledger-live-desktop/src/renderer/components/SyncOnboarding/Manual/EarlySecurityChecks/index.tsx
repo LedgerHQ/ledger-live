@@ -29,7 +29,11 @@ import { useNetworkState } from "@shared/network-status";
 import { urls } from "~/config/urls";
 import { normalizeGenuineCheckError } from "./normalizeGenuineCheckError";
 import { useConnectManagerAction } from "~/renderer/hooks/useConnectAppAction";
-import { useDispatch } from "LLD/hooks/redux";
+import { useDispatch, useSelector } from "LLD/hooks/redux";
+import { useFeature } from "@features/platform-feature-flags";
+import { selectHasOsUpdates } from "@domain/entity-device-os-update";
+import OnboardingOsUpdate from "LLD/features/OsUpdate/screens/OnboardingOsUpdate";
+import { useResolveOsUpdates } from "LLD/features/OsUpdate/hooks/useResolveOsUpdates";
 import { setLastSeenDeviceInfo } from "~/renderer/actions/settings";
 import { getFirmwareUpdateAppsToReinstall } from "./getFirmwareUpdateAppsToReinstall";
 import {
@@ -60,6 +64,8 @@ export type Props = {
   setFwUpdateInterrupted: (finalFirmware: FinalFirmware) => void;
   isDeviceConnected: boolean;
   onFirmwareUpdateClose: (appsToRestore: readonly string[]) => void;
+  /** The new OS update flow reboots the device, which reconnects under a new id. */
+  onOsUpdateRunningChange: (running: boolean, completed?: boolean) => void;
 };
 
 const commonDrawerProps = {
@@ -85,6 +91,7 @@ const EarlySecurityChecks = ({
   fwUpdateInterrupted,
   isDeviceConnected,
   onFirmwareUpdateClose,
+  onOsUpdateRunningChange,
 }: Props) => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -139,6 +146,17 @@ const EarlySecurityChecks = ({
     deviceName: device.deviceName ?? null,
   });
 
+  const isOsUpdatesFeatureEnabled = useFeature("ldmkOsUpdates")?.enabled ?? false;
+  const isOsUpdatesEnabled = isOsUpdatesFeatureEnabled && deviceInfo != null;
+  const isResolvingOsUpdates = useResolveOsUpdates({
+    enabled: isOsUpdatesEnabled,
+    ready: status === "available-firmware",
+    device,
+    deviceInfo,
+  });
+  const hasOsUpdates = useSelector(selectHasOsUpdates);
+  const shouldUseOsUpdatesFlow = isOsUpdatesEnabled && hasOsUpdates;
+
   const [completionLoading, setCompletionLoading] = useState(false);
   const [shouldListInstalledApps, setShouldListInstalledApps] = useState(false);
 
@@ -186,6 +204,38 @@ const EarlySecurityChecks = ({
   const setFirmwareUpdateCompleted = useCallback((completed: boolean) => {
     firmwareUpdateCompletedRef.current = completed;
   }, []);
+
+  const openOsUpdateDrawer = useCallback(() => {
+    if (!latestFirmware) return;
+
+    const leaveOsUpdate = (completed: boolean) => {
+      onOsUpdateRunningChange(false, completed);
+      closeFwUpdateDrawer();
+      setFwUpdateInterrupted(latestFirmware.final);
+      if (completed) firmwareUpdateCompletedRef.current = true;
+      restartChecksAfterUpdate();
+    };
+
+    onOsUpdateRunningChange(true);
+
+    setDrawer(
+      OnboardingOsUpdate,
+      { device, onLeave: leaveOsUpdate, onDismiss: () => onOsUpdateRunningChange(false) },
+      {
+        preventBackdropClick: true,
+        forceDisableFocusTrap: true,
+        withPaddingTop: false,
+        onRequestClose: undefined,
+      },
+    );
+  }, [
+    closeFwUpdateDrawer,
+    device,
+    latestFirmware,
+    onOsUpdateRunningChange,
+    restartChecksAfterUpdate,
+    setFwUpdateInterrupted,
+  ]);
 
   const openFirmwareUpdateDrawer = useCallback(
     (installed: readonly InstalledItem[]) => {
@@ -284,6 +334,11 @@ const EarlySecurityChecks = ({
   );
 
   const startFirmwareUpdate = useCallback(() => {
+    if (shouldUseOsUpdatesFlow) {
+      openOsUpdateDrawer();
+      return;
+    }
+
     const installedAppsResolution = resolveInstalledAppsForFirmwareUpdate(
       installedAppsRef.current,
       listedAppsResult?.installed,
@@ -295,7 +350,13 @@ const EarlySecurityChecks = ({
     }
 
     setShouldListInstalledApps(true);
-  }, [deviceInfo, listedAppsResult?.installed, openFirmwareUpdateDrawer]);
+  }, [
+    deviceInfo,
+    listedAppsResult?.installed,
+    openFirmwareUpdateDrawer,
+    openOsUpdateDrawer,
+    shouldUseOsUpdatesFlow,
+  ]);
 
   useEffect(() => {
     const listingEffect = resolveListedAppsListingEffect(
@@ -538,8 +599,7 @@ const EarlySecurityChecks = ({
           startFirmwareUpdate();
         }}
         isPreparingFirmwareUpdate={
-          shouldListInstalledApps &&
-          isListingInstalledApps &&
+          (isResolvingOsUpdates || (shouldListInstalledApps && isListingInstalledApps)) &&
           firmwareUpdateStatus === SoftwareCheckStatus.updateAvailable
         }
         onClickSkipUpdate={() => {
