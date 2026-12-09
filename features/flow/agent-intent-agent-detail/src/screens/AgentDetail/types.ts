@@ -7,6 +7,7 @@ export type AgentDetailProps = Readonly<{
   onTitleChange: (title: string) => void;
   onOpenIntent: (intentId: AgentIntentId) => void;
   onViewHistory?: () => void;
+  onRemove?: () => void;
   trackUsdRates: TrackUsdRates;
 }>;
 
@@ -33,4 +34,5 @@ export type AgentDetailViewProps =
       moreProposals: MoreProposals | undefined;
       onOpenIntent: (intentId: AgentIntentId) => void;
       onViewHistory?: () => void;
+      onRemove?: () => void;
     }>;
