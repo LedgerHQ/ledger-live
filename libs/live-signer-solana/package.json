@@ -25,6 +25,7 @@
     "@ledgerhq/context-module": "catalog:",
     "@ledgerhq/device-management-kit": "catalog:",
     "@ledgerhq/device-signer-kit-solana": "catalog:",
+    "@ledgerhq/devices": "catalog:",
     "@ledgerhq/live-env": "catalog:",
     "@ledgerhq/hw-transport": "catalog:",
     "bs58": "catalog:",

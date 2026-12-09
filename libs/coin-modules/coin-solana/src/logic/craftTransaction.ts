@@ -39,7 +39,6 @@ import {
   getStakeAccountAddressWithSeed,
   getStakeAccountMinimumBalanceForRentExemption,
 } from "../network/chain/web3";
-import { UserInputType } from "../signer";
 import { withdrawableFromStake } from "../logic";
 import { getStakeAccounts } from "../network/chain/stake-activation/rpc";
 import { createStakeAccountSeed } from "../stakeAccountSeed";
@@ -56,6 +55,7 @@ import type {
   SolanaTokenProgram,
   SolanaTransactionIntentData,
 } from "../types";
+import { UserInputType } from "../types";
 import {
   assertUnreachable,
   DUMMY_SIGNATURE,

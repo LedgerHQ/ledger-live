@@ -2,10 +2,18 @@ import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { Account, AnyMessage, TypedEvmMessage } from "@ledgerhq/types-live";
 import { LockedDeviceError, UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import bs58 from "bs58";
-import type { SolanaContext } from "../../config";
-import { TEST_CONFIG } from "../../test/coinConfig";
-import { signMessage } from "../../hw-signMessage";
-import { PubKeyDisplayMode, SolanaSigner } from "../../signer";
+import type { SolanaCoinConfig, SolanaContext } from "@ledgerhq/coin-solana/config";
+import { PubKeyDisplayMode, type SolanaSigner } from "@ledgerhq/live-signer-solana/types";
+import { signMessage } from "./signMessage";
+
+const TEST_CONFIG: SolanaCoinConfig = {
+  status: { type: "active" },
+  name: "Solana",
+  unit: { name: "SOL", code: "SOL", magnitude: 9 },
+  token2022Enabled: false,
+  legacyOCMSMaxVersion: "1.0.0",
+  rpcUrl: "https://solana.test.invalid",
+};
 
 const contextOf = (): SolanaContext => ({
   config: async () => ({ ...TEST_CONFIG, legacyOCMSMaxVersion: "1.8.0" }),

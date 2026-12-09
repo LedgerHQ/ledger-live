@@ -55,7 +55,6 @@ import {
 } from "../errors";
 import type { TokenAccountInfo } from "../network/chain/account/token";
 import type { MemoTransferExt } from "../network/chain/account/tokenExtensions";
-import { UserInputType } from "../signer";
 import {
   getMaybeMintAccount,
   getMaybeTokenAccount,
@@ -74,6 +73,7 @@ import type {
   TokenRecipientDescriptor,
   TransferFeeCalculated,
 } from "../types";
+import { UserInputType } from "../types";
 import type { ChainAPI } from "../network";
 import type { SolanaCoinConfig } from "../config";
 
