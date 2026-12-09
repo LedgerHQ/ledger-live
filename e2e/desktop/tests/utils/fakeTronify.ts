@@ -11,12 +11,12 @@ import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
 const FAKE_TIMEOUT_MS = TIMEOUT.xlarge;
 
-/** Checks on the local fake standing in for Tronify and TronGrid: what the app sent it. */
 type ExpectUsdtTransferBroadcastOptions = {
   recipient: string | undefined;
   amount: string;
 };
 
+/** Checks on the local fake standing in for Tronify and TronGrid: what the app sent it. */
 export class FakeTronifyChecks {
   constructor(private readonly fake: FakeTronify) {}
 

@@ -32,16 +32,16 @@ const BORROW_TEST_TIMEOUT_MS = 480_000;
 // This file runs in default mode, so Playwright holds the loan lock for the whole file.
 const loanLock = exclusiveLockFor({ broadcastAccounts: [openLoanAccount] });
 
-/**
- * Holds the loan account from `prepare` until the loan is reset after the tests, so no other CI
- * machine changes the loan in between. The tests therefore take no exclusive lock of their own.
- */
 type HoldLoanAccountOptions = {
   flowName: string;
   prepare: () => Promise<void>;
   prepareTimeoutMs?: number;
 };
 
+/**
+ * Holds the loan account from `prepare` until the loan is reset after the tests, so no other CI
+ * machine changes the loan in between. The tests therefore take no exclusive lock of their own.
+ */
 const holdLoanAccount = (options: HoldLoanAccountOptions) => {
   const { flowName, prepare, prepareTimeoutMs = BORROW_HOOK_TIMEOUT_MS } = options;
   let lease: Lease | undefined;
