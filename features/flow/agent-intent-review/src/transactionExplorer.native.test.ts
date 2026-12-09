@@ -37,6 +37,12 @@ describe("transactionExplorerUrl", () => {
     );
   });
 
+  it("should link the transaction id given before the request knows it", () => {
+    const record = mockAgentIntentRecord({ intent: mockSwapOperation() });
+
+    expect(transactionExplorerUrl(record, EVM_HASH)).toBe(`https://etherscan.io/tx/${EVM_HASH}`);
+  });
+
   it("should not link a transaction on a network the app does not know", () => {
     const record = mockAgentIntentRecord({
       intent: mockEvmSendOperation({ network: "unknown_chain" }),

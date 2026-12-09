@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Linking } from "react-native";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -13,6 +13,7 @@ import {
   trackSignCancelled,
   trackSignDeviceFailed,
   trackSignResult,
+  transactionExplorerUrl,
   type AgentIntentReviewTracking,
   type DeviceErrorSource,
   type IntentRequestProps,
@@ -41,6 +42,7 @@ export type AgentIntentRequestScreenViewModel = Readonly<{
   request: IntentRequestProps;
   tracking: AgentIntentReviewTracking | undefined;
   signDrawer: SignDrawer | null;
+  onSignOpenExplorer: (() => void) | undefined;
   onSignOpened: () => void;
   onSignFinish: (result: AgentIntentSignIntentResult) => void;
   onSignInitializationFailed: () => void;
@@ -63,6 +65,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
   const signableTarget = isActionable && operation ? target : undefined;
 
   const [signDrawer, setSignDrawer] = useState<SignDrawer | null>(null);
+  const [submittedTransactionId, setSubmittedTransactionId] = useState<string>();
   const isSubmittedRef = useRef(false);
   const isSigningRef = useRef(false);
 
@@ -119,10 +122,18 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
       if (tracking) trackSignResult(tracking.properties.intent, result);
       if (result.type !== "submitted") return;
       isSubmittedRef.current = true;
-      const isBroadcastFailed = result.outcome === "failed";
-      if (!isBroadcastFailed) closeSignDrawer();
+      setSubmittedTransactionId(result.transactionId);
     },
-    [closeSignDrawer, tracking],
+    [tracking],
+  );
+
+  const submittedExplorerUrl =
+    record && submittedTransactionId
+      ? transactionExplorerUrl(record, submittedTransactionId)
+      : undefined;
+  const onSignOpenExplorer = useMemo(
+    () => (submittedExplorerUrl ? () => onOpenUrl(submittedExplorerUrl) : undefined),
+    [submittedExplorerUrl, onOpenUrl],
   );
 
   const onSignOpened = useCallback(() => {
@@ -144,6 +155,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     request: { intentId, onTitleChange, onReview, onReject, onOpenUrl, trackUsdRates },
     tracking,
     signDrawer,
+    onSignOpenExplorer,
     onSignOpened,
     onSignFinish,
     onSignInitializationFailed,

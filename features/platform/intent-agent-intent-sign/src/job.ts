@@ -180,7 +180,7 @@ export const agentIntentSignIntentJob: Job<
     };
 
     const followSubmission = async () => {
-      emit({ type: "submitted", outcome: "pending" });
+      emit({ type: "broadcasting" });
       finish(await followBroadcast());
     };
 
