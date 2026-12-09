@@ -10757,7 +10757,6 @@
           "1D": "1 day",
           "7D": "1 week",
           "30D": "1 month",
-          "6M": "6 months",
           "1Y": "1 year"
         }
       },
@@ -11878,6 +11877,7 @@
         "1m": "1 month",
         "6m": "6 months",
         "1y": "1 year",
+        "5y": "5 years",
         "all": "All time"
       },
       "range": {
@@ -11886,6 +11886,7 @@
         "1m": "1M",
         "6m": "6M",
         "1y": "1Y",
+        "5y": "5Y",
         "all": "ALL"
       },
       "chart": {

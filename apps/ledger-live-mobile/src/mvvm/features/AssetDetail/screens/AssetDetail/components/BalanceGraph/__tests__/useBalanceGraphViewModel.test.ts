@@ -69,6 +69,7 @@ const CHART_DATA_BY_RANGE: Record<RangeKey, Array<[number, number]>> = {
     [Date.UTC(2024, 0, 2, 11, 0), 210],
   ],
   "1m": [[Date.UTC(2024, 0, 2, 10, 0), 300]],
+  "6m": [[Date.UTC(2024, 0, 2, 10, 0), 350]],
   // Days apart so the 1y resampler (3-day target) keeps every point.
   "1y": [
     [Date.UTC(2024, 0, 2, 10, 0), 400],
@@ -76,6 +77,7 @@ const CHART_DATA_BY_RANGE: Record<RangeKey, Array<[number, number]>> = {
     [Date.UTC(2024, 0, 10, 10, 0), 420],
     [Date.UTC(2024, 0, 14, 10, 0), 430],
   ],
+  "5y": [[Date.UTC(2024, 0, 2, 10, 0), 450]],
   all: [
     [Date.UTC(2024, 0, 2, 10, 0), 100],
     [Date.UTC(2024, 0, 2, 11, 0), 220],
@@ -181,6 +183,9 @@ describe("useBalanceGraphViewModel", () => {
 
       act(() => result.current.onRangeChange("1w"));
       expect(result.current.priceChangePercentage).toBe(-5.12);
+
+      act(() => result.current.onRangeChange("6m"));
+      expect(result.current.priceChangePercentage).toBe(42);
 
       act(() => result.current.onRangeChange("1y"));
       expect(result.current.priceChangePercentage).toBe(150.0);
@@ -409,7 +414,7 @@ describe("useBalanceGraphViewModel", () => {
       const { result } = renderVM();
 
       const values = result.current.ranges.map(r => r.value);
-      expect(values).toEqual(["1d", "1w", "1m", "1y", "all"]);
+      expect(values).toEqual(["1d", "1w", "1m", "6m", "1y", "5y", "all"]);
     });
 
     it("exposes a runtime guard that accepts only known range keys", () => {

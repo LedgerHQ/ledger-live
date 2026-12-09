@@ -398,7 +398,7 @@ export type MarketState = {
 // === ASSET LIST CONFIG STATE (V4) ===
 
 export type MarketListSorting = "marketCap" | "volume" | "gainers" | "losers";
-export type MarketListFilterTimeframe = "1D" | "7D" | "30D" | "6M" | "1Y";
+export type MarketListFilterTimeframe = "1D" | "7D" | "30D" | "1Y";
 export type { MarketListCategory };
 
 export type MarketListConfigState = {
