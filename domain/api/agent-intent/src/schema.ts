@@ -33,6 +33,18 @@ export const AgentIntentStatsArgsSchema = z
   .object({ agentPubkey: AgentPubkeyArgSchema.optional() })
   .optional();
 
+export const AgentIntentSwapCraftParametersSchema = z.object({
+  recipient: z.string().regex(/^0x[0-9a-fA-F]{40}$/, "Expected a 0x-prefixed EVM address"),
+  data: z.string().regex(/^0x(?:[0-9a-fA-F]{2})+$/, "Expected 0x-prefixed hex calldata"),
+  amount: z.bigint().nonnegative(),
+  gasLimit: z.int().positive(),
+});
+
+export const AgentIntentCraftArgsSchema = z.object({
+  intentId: AgentIntentIdArgSchema,
+  swap: AgentIntentSwapCraftParametersSchema.optional(),
+});
+
 export const AgentIntentSignatureSubmissionSchema = z.object({
   intentId: AgentIntentIdArgSchema,
   signature: alreadyParsed(AgentIntentSignatureSchema),
