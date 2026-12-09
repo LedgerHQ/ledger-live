@@ -79,6 +79,24 @@ describe("linkingOptions agent intent", () => {
     ]);
     expect(agentIntentRoute?.state?.routes.at(-1)?.params).toEqual({ intentId });
   });
+
+  it("should open the enrollment review with the link's fields above the Agent Intent list", () => {
+    const state = getStateFromPath(
+      "agent-intent/agents/new?v=2&name=Portfolio%20Bot&expiresAt=2030-01-01T00%3A00%3A00.000Z",
+      config,
+    );
+
+    const agentIntentRoute = state?.routes[0]?.state?.routes.at(-1);
+    expect(agentIntentRoute?.state?.routes.map(route => route.name)).toEqual([
+      ScreenName.AgentIntent,
+      ScreenName.AgentIntentEnrollment,
+    ]);
+    expect(agentIntentRoute?.state?.routes.at(-1)?.params).toEqual({
+      v: "2",
+      name: "Portfolio Bot",
+      expiresAt: "2030-01-01T00:00:00.000Z",
+    });
+  });
 });
 
 describe("getOnboardingLinkingOptions", () => {

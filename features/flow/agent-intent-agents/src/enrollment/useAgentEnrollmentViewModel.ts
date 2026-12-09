@@ -1,0 +1,194 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
+import { type AgentProfileRecord, AgentPubkeySchema } from "@domain/entity-agent-intent";
+import {
+  type AgentAvatar,
+  agentSourceLabel,
+  formatAgentIconRef,
+  formatAgentId,
+  parseAgentIconRef,
+  pickAgentAvatar,
+} from "@features/platform-agent-intent";
+import type {
+  AgentEnrollmentProps,
+  AgentEnrollmentSteps,
+  AgentEnrollmentViewProps,
+  AgentLinkRequest,
+  EnrollmentDelivery,
+  EnrollmentProblem,
+  EnrollmentStep,
+} from "./AgentEnrollment.types";
+
+type KnownAgents = Readonly<{ avatar: AgentAvatar; alreadyAdded: boolean }>;
+
+const isSameAgent = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+function readKnownAgents(
+  request: AgentLinkRequest,
+  profiles: readonly AgentProfileRecord[],
+): KnownAgents {
+  const others = profiles.filter(({ agentPubkey }) => !isSameAgent(agentPubkey, request.publicKey));
+  const taken = others.flatMap(({ profile }) => parseAgentIconRef(profile.iconRef) ?? []);
+  return {
+    avatar: pickAgentAvatar(taken),
+    alreadyAdded: !request.recovery && others.length < profiles.length,
+  };
+}
+
+const hasExpired = (request: AgentLinkRequest) => Date.parse(request.expiresAt) <= Date.now();
+
+function deviceStepProblem(error: unknown): EnrollmentProblem {
+  const name = error instanceof Error ? error.name : "";
+  if (name === "UserRefusedOnDevice") return { kind: "declined" };
+  if (name === "AgentRequestExpiredError") return { kind: "failed", reason: "expired" };
+  if (name === "AgentRecoveryTrustchainMismatchError") {
+    return { kind: "failed", reason: "otherTrustchain" };
+  }
+  return { kind: "failed", reason: "unknown" };
+}
+
+export function useAgentEnrollmentViewModel({
+  search,
+  port,
+  onDone,
+  onOpenAgent,
+}: AgentEnrollmentProps): AgentEnrollmentViewProps {
+  const validation = useMemo(() => port.validateLink(search), [port, search]);
+  const request = validation.status === "valid" ? validation.request : undefined;
+  const { data, isLoading, isFetching, refetch } = useGetAgentProfilesQuery(undefined, {
+    skip: !request,
+  });
+  const profilesSettled = !isLoading && !(isFetching && !data);
+  const [knownAgents, setKnownAgents] = useState<KnownAgents>();
+  const [step, setStep] = useState<EnrollmentStep>("review");
+  const [problem, setProblem] = useState<EnrollmentProblem>();
+  const [delivery, setDelivery] = useState<EnrollmentDelivery>();
+  const steps = useRef<AgentEnrollmentSteps | undefined>(undefined);
+  const mounted = useRef(true);
+
+  if (request && !knownAgents && profilesSettled) {
+    setKnownAgents(readKnownAgents(request, data?.profiles ?? []));
+  }
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      steps.current?.close();
+    };
+  }, []);
+
+  const stepsFor = useCallback(
+    (enrollmentRequest: AgentLinkRequest) => {
+      steps.current ??= port.startEnrollment?.(enrollmentRequest);
+      return steps.current;
+    },
+    [port],
+  );
+
+  const deliver = useCallback(async () => {
+    const enrollment = request && steps.current;
+    if (!enrollment) return;
+    if (hasExpired(request)) {
+      setDelivery("expired");
+      return;
+    }
+    setDelivery("delivering");
+    try {
+      await enrollment.deliver();
+    } catch {
+      if (mounted.current) setDelivery(hasExpired(request) ? "expired" : "failed");
+      return;
+    }
+    if (!mounted.current) return;
+    setDelivery("delivered");
+    void refetch();
+  }, [refetch, request]);
+
+  const approve = useCallback(async () => {
+    const enrollment = request && stepsFor(request);
+    if (!enrollment) return;
+    setProblem(undefined);
+    setStep("connecting");
+    try {
+      await enrollment.connect();
+    } catch {
+      if (!mounted.current) return;
+      setStep("review");
+      setProblem({ kind: "unreachable" });
+      return;
+    }
+    if (!mounted.current) return;
+    setStep("device");
+    try {
+      await enrollment.runDeviceSteps();
+    } catch (error) {
+      if (!mounted.current) return;
+      setStep("review");
+      setProblem(deviceStepProblem(error));
+      return;
+    }
+    try {
+      await enrollment.saveProfile(
+        knownAgents ? { iconRef: formatAgentIconRef(knownAgents.avatar) } : undefined,
+      );
+    } catch {
+      if (!mounted.current) return;
+      setStep("review");
+      setProblem({ kind: "profile" });
+      return;
+    }
+    if (!mounted.current) return;
+    setStep("review");
+    await deliver();
+  }, [deliver, knownAgents, request, stepsFor]);
+
+  const reject = useCallback(async () => {
+    const enrollment = request && stepsFor(request);
+    if (enrollment) {
+      setStep("rejecting");
+      await enrollment.reject().catch(() => undefined);
+    }
+    if (mounted.current) onDone();
+  }, [onDone, request, stepsFor]);
+
+  if (validation.status === "invalid") {
+    return { status: "invalid", message: validation.message, onDone };
+  }
+  if (!knownAgents) return { status: "loading" };
+
+  const { publicKey, name, description, source } = validation.request;
+  const agentPubkey = AgentPubkeySchema.safeParse(publicKey);
+  const openAgent = () => (agentPubkey.success ? onOpenAgent(agentPubkey.data, name) : onDone());
+  const recovery = validation.request.recovery === true;
+  if (delivery) {
+    return {
+      status: "delivery",
+      delivery,
+      recovery,
+      onRetry: () => void deliver(),
+      onOpenAgent: openAgent,
+    };
+  }
+  if (knownAgents.alreadyAdded) {
+    return { status: "alreadyAdded", name, onOpenAgent: openAgent };
+  }
+  return {
+    status: "review",
+    agent: {
+      name,
+      description,
+      agentId: formatAgentId(publicKey),
+      sourceLabel: agentSourceLabel(source),
+      source,
+      avatar: knownAgents.avatar,
+    },
+    recovery,
+    step,
+    problem,
+    canApprove: port.startEnrollment !== undefined,
+    onApprove: () => void approve(),
+    onReject: () => void reject(),
+    onContinue: () => void deliver(),
+  };
+}

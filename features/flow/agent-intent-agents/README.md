@@ -16,3 +16,18 @@ The Agent Intent agents list of Ledger Wallet Mobile, with its empty state. It r
 ```
 
 The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for `agentAppUrl`.
+
+`AddAgent` shows the same prompt behind the list's "+" button.
+
+`AgentEnrollment` reviews the agent of an enrollment or recovery link, then runs its steps one by one: reach the agent, approve on the device, save its profile and deliver the result:
+
+```tsx
+<AgentEnrollment
+  search={linkQuery}
+  port={{ validateLink, startEnrollment }}
+  onDone={backToAgents}
+  onOpenAgent={openAgent}
+/>
+```
+
+The steps follow `createAgentEnrollment` of `@features/platform-agent-intent`, with `runDeviceSteps` and `reject` already bound to the device session and the agent's access by the app. Without `startEnrollment` the approval stays disabled. `previewAgentLink` reads a link without checking its signature: only for display until `validateAgentLink` is available.
