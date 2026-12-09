@@ -22,7 +22,7 @@ const APPROVAL_PROCESSING_TIMEOUT = TIMEOUT.xxxxlarge;
 type SwapSurface = "full" | "embedded";
 
 type SelectAssetOptions = {
-  currency: string;
+  assetName: string;
   networkName?: string;
 };
 
@@ -684,10 +684,10 @@ export class SwapPage extends WebViewAppPage {
     await this.chooseAssetDrawer.chooseFromAsset({ assetName: currency });
   }
 
-  @step("Choose from asset $0.currency")
+  @step("Choose from asset $0.assetName")
   async selectAsset(options: SelectAssetOptions) {
-    const { currency, networkName } = options;
-    await this.chooseAssetDrawer.chooseFromAsset({ assetName: currency, networkName });
+    const { assetName, networkName } = options;
+    await this.chooseAssetDrawer.chooseFromAsset({ assetName, networkName });
   }
 
   @step("Select to account coin selector")

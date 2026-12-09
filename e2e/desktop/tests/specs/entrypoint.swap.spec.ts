@@ -217,7 +217,7 @@ for (const { fromAccount, toAccount, xrayTicket } of swapMax) {
           await selector.selectAccountByName(toAccount);
         } else {
           const networkName = fromAccount.parentAccount?.currency.name;
-          await app.swap.selectAsset({ currency: fromAccount.currency.name, networkName });
+          await app.swap.selectAsset({ assetName: fromAccount.currency.name, networkName });
           await app.swapDrawer.selectAccountByName(fromAccount);
           await app.swap.selectAssetTo(toAccount.currency.name);
           await app.swapDrawer.selectAccountByName(toAccount);
