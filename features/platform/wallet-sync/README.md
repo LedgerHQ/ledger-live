@@ -12,7 +12,6 @@ Wires together `@shared/cloud-sync` (network), `@shared/cloud-sync-module` (aggr
 - `useWalletSyncWatcher` / `useKeyRingCloudSync`: the watch loop and the Cloud Sync client both apps share, on the `KeyRingClient` of `@features/platform-key-ring`; app-only pieces (data manager composition, bridge cache, save dispatches, logger) come in as ports
 - `createKeyRingCloudSync`: Cloud Sync on a key ring stream: the key ring authenticates and encrypts, this package never sees a key
 - `createRotationReencryption`: moves the Cloud Sync data to the new key on a key rotation; `registerRotationReencryption(client, config)` registers it on the key ring lifecycle once, at the composition root
-- `fetchCloudSyncServiceStatus(cloudSyncApiBaseUrl)`: the status of the Cloud Sync backend, as `StatusAPIResponse` of `@shared/cloud-sync`, so `@features/platform-ledger-sync` never imports `@shared/cloud-sync`
 - `makeSaveNewUpdate` / `makeLocalIncrementalUpdate`: helpers for processing incoming sync events and dispatching Redux actions
 - `liveSlug`: the Cloud Sync name of the Ledger Wallet document; web-tools and the e2e CLI read it from `@features/platform-wallet-sync/slug`, which loads nothing else
 - `createWalletSyncWatchLoop` / `trustchainLifecycle`: the v1 versions, unchanged, also exported by the main entry until the v1 callers are gone
