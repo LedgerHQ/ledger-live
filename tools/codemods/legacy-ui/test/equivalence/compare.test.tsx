@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { Flex } from "@ledgerhq/native-ui";
+import { Text } from "react-native";
 import { compareTrees } from "../../harness/compare.ts";
 import { renderHostNodes } from "../../harness/render.tsx";
 
@@ -79,5 +80,35 @@ describe("compareTrees", () => {
     const before = renderHostNodes(<Flex flex={2} />);
     const after = renderHostNodes(<Box lx={{ flex: 2 }} />);
     expect(compareTrees(before, after)).toEqual([]);
+  });
+
+  it("reports a testID missing on one side as one difference", () => {
+    const before = renderHostNodes(<Box testID="card" />);
+    const after = renderHostNodes(<Box />);
+    expect(compareTrees(before, after)).toEqual([
+      { kind: "prop", node: 0, key: "testID", before: "card", after: undefined },
+    ]);
+  });
+
+  it("reports a different accessibilityLabel as one difference", () => {
+    const before = renderHostNodes(<Box accessibilityLabel="open" />);
+    const after = renderHostNodes(<Box accessibilityLabel="close" />);
+    expect(compareTrees(before, after)).toEqual([
+      { kind: "prop", node: 0, key: "accessibilityLabel", before: "open", after: "close" },
+    ]);
+  });
+
+  it("matches function props by type only", () => {
+    const before = renderHostNodes(<Box onLayout={() => undefined} />);
+    const after = renderHostNodes(<Box onLayout={() => 1} />);
+    expect(compareTrees(before, after)).toEqual([]);
+  });
+
+  it("reports a different text child as one difference", () => {
+    const before = renderHostNodes(<Text>buy</Text>);
+    const after = renderHostNodes(<Text>sell</Text>);
+    expect(compareTrees(before, after)).toEqual([
+      { kind: "text", node: 0, key: "0", before: "buy", after: "sell" },
+    ]);
   });
 });

@@ -7,16 +7,23 @@ import {
 } from "react-test-renderer";
 import { AppThemeProviders } from "./AppThemeProviders.tsx";
 
-/** A host node and where it sits: the child indexes from the root, such as `0.1.0`. */
-export type HostNode = ReactTestRendererJSON & { readonly path: string };
+/** A host node and where it sits: the child indexes from the root, such as `0.1.0`. `texts` holds its string children by child index. */
+export type HostNode = ReactTestRendererJSON & {
+  readonly path: string;
+  readonly texts: Readonly<Record<string, string>>;
+};
 
 function hostNodesOf(node: ReactTestRendererJSON, path: string): readonly HostNode[] {
-  const children = (node.children ?? []).filter(
-    (child): child is ReactTestRendererJSON => typeof child !== "string",
-  );
+  const children = node.children ?? [];
+  const texts: Record<string, string> = {};
+  children.forEach((child, index) => {
+    if (typeof child === "string") texts[index] = child;
+  });
   return [
-    { ...node, path },
-    ...children.flatMap((child, index) => hostNodesOf(child, `${path}.${index}`)),
+    { ...node, path, texts },
+    ...children.flatMap((child, index) =>
+      typeof child === "string" ? [] : hostNodesOf(child, `${path}.${index}`),
+    ),
   ];
 }
 
