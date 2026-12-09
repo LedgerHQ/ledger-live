@@ -520,6 +520,8 @@ apps/ledger-live-mobile/src/mvvm/components/ConnectNewDevice/       @ledgerhq/li
 apps/ledger-live-mobile/src/mvvm/components/ConnectKnownOrNewDevice/ @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/components/DeviceActionContent/   @ledgerhq/live-devices
 apps/ledger-live-desktop/src/mvvm/components/DeviceIntentExecutor/ @ledgerhq/live-devices
+apps/ledger-live-desktop/src/mvvm/components/DeviceConnection/     @ledgerhq/live-devices
+apps/ledger-live-desktop/src/mvvm/components/ConnectNewDevice/     @ledgerhq/live-devices
 apps/ledger-live-desktop/src/mvvm/components/DeviceActionContent/  @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/Contacts/deviceIntents/  @ledgerhq/live-devices
 apps/ledger-live-desktop/src/mvvm/features/Contacts/deviceIntents/ @ledgerhq/live-devices
