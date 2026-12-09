@@ -25,7 +25,13 @@ import { isStakingApp, stakingMethodOf } from "./stakingApps";
 import { inputCurrencyOf, outputCurrencyOf, stakingMethodOfContract } from "./stakingContracts";
 import { isContractFamily, readAction } from "./resolveAction";
 import { recallSignContext } from "./signContext";
-import { classifyTransactionError, ErrorCategory, toError, unwrapRpcError } from "./errorCategory";
+import {
+  classifyTransactionError,
+  ErrorCategory,
+  toError,
+  unwrapRpcError,
+  withReadableName,
+} from "./errorCategory";
 
 type Attribution = {
   /** The signing account — read for the token id/ticker. */
@@ -274,14 +280,14 @@ export function buildTransactionFailureEvent(
   common: CommonLogEvent,
   { stage, error, signedOperation }: BuildTransactionFailureParams,
 ): FailureLogEvent {
-  // Unwrapped once, here, so both the category and the reported `error.name` describe the
-  // real cause rather than an RPC envelope.
-  const err = toError(unwrapRpcError(error));
+  // Unwrapped and renamed once, here, so the category and the reported `error.name` describe
+  // the real cause with a readable name, not an RPC envelope or a minified class name.
+  const err = withReadableName(toError(unwrapRpcError(error)));
   return {
     status: "failure",
     stage,
     error: err,
-    errorCategory: classifyTransactionError(err),
+    errorCategory: classifyTransactionError(err, stage),
     ...(signedOperation
       ? {
           txPayload: {

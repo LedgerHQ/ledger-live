@@ -119,8 +119,11 @@ function failureClass(event: Extract<LogEvent, { status: "failure" }>): TxLifecy
       return "user_cancel";
     case ErrorCategory.DeviceDisconnected:
     case ErrorCategory.DeviceWrongAccount:
+    case ErrorCategory.DeviceSettingRequired:
+    case ErrorCategory.DeviceAppError:
       return "device_error";
     case ErrorCategory.Blockchain:
+    case ErrorCategory.LedgerBackend:
     case ErrorCategory.GasInsufficientBalance:
     case ErrorCategory.GasFeeTooLow:
     case ErrorCategory.Partner:
