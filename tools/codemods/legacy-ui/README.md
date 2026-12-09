@@ -59,8 +59,8 @@ A test that mocks `@ledgerhq/native-ui` with its own `Flex` or `Box` stops mocki
 - `src/tokens.ts`: the native-ui index to Lumen token tables (spacing, offsets, which are the spacing table, and radius). Each entry records the native-ui index, the px, the Lumen token and the sources of both. `test/tokens.test.ts` walks every table against `src/scales.ts` and the installed Lumen, and fails on an entry without its sources.
 - `src/reasons.ts`: the one table pairing each reason with its action (`moved-to-style` for `off-scale`, `percent`, `auto`, `kept` otherwise). Recipes pass only the reason.
 - `src/rows.ts`: the props each row covers and the space, offset and radius resolution.
-- `src/recipes/`: one file per recipe. A new recipe adds its id to `RecipeId`, its rows to `RowId` and an entry to `RECIPES` in `src/recipes.ts`, naming the components it handles and the rows it accepts (`rowOf(prop, rows)`); it asks `plan.bindDefault(module, name)` or `plan.bindNamed({ module, imported, locals, releasing })` for the imports it needs. `transform` does not change. `transform` reports the props type imports once per file.
-- `test/fixtures/<row-or-reason>/<case>/{input,expected}.tsx` and `report.json`: one case per row and per reason. Each `.tsx` is a self-contained module that exports `Fixture`. A case may add `recipes.json`, a JSON array of recipe ids to run (default `["scroll-container"]`); the `box-flex` cases all carry `["box-flex"]`. `test/helpers/cases.ts` reads it. The `box-flex` fixtures import `@ledgerhq/lumen-ui-rnative` but only as text, nothing resolves it.
+- `src/recipes/`: one file per recipe. A new recipe adds its id to `RecipeId`, its rows to `RowId` (and a suite for each to `test/equivalence/rows.test.tsx`, which fails to typecheck without it) and an entry to `RECIPES` in `src/recipes.ts`, naming the components it handles and the rows it accepts (`rowOf(prop, rows)`); it asks `plan.bindDefault(module, name)` or `plan.bindNamed({ module, imported, locals, releasing })` for the imports it needs. `transform` does not change. `transform` reports the props type imports once per file.
+- `test/fixtures/<row-or-reason>/<case>/{input,expected}.tsx` and `report.json`: one case per row and per reason. Each `.tsx` is a self-contained module that exports `Fixture`. A case may add `recipes.json`, a JSON array of recipe ids to run (default `["scroll-container"]`); the `box-flex` cases all carry `["box-flex"]`. `test/helpers/cases.ts` reads it. The node suite reads the fixtures as text. The equivalence suite loads them as modules, so the `box-flex` fixtures resolve `@ledgerhq/lumen-ui-rnative` there.
 
 ## Where the Lumen values come from
 
@@ -73,7 +73,45 @@ A test that mocks `@ledgerhq/native-ui` with its own `Flex` or `Box` stops mocki
 
 - **TypeScript only, no build step.** The engine, the CLI and the config files are `.ts` and run by Node through its native type stripping: relative imports carry the `.ts` extension and only erasable syntax is allowed (`erasableSyntaxOnly`). The one exception is the test files, which Jest compiles with `@swc/jest`.
 - **`typescript` must be the JS API build.** The engine calls the compiler API, so the catalog alias `typescript` (`@typescript/typescript6`) is required. `@typescript/native` (TypeScript 7) has no JS API and cannot replace it.
-- **Standalone Jest.** `jest.config.ts` is a plain Node-environment config that does not use `@support/jest`.
+- **Standalone Jest, two suites.** `jest.config.ts` is a plain Node-environment config. `jest.equivalence.config.ts` is a React Native config on `@react-native/jest-preset`. Neither uses `@support/jest`: its core and features-flow presets stub React Native and Lumen RN, and the devtools preset does not fit `tools/`, its mocks not being exported.
+
+## Equivalence harness
+
+The harness proves on rendered output that a converted element looks the same. It renders `input.tsx` (native-ui, styled-components native) and `expected.tsx` (Lumen RN) of each fixture, walks the two host trees side by side and compares the flattened React Native style of every host node.
+
+```sh
+pnpm exec jest -c jest.equivalence.config.ts
+```
+
+- `harness/AppThemeProviders.tsx` renders under the app's theme inputs: the styled `ThemeProvider` with native-ui `defaultTheme` and `palettes.light`, then the Lumen `ThemeProvider` with `ledgerLiveThemes`. Re-check it when `apps/ledger-live-mobile/src/StyleProvider.tsx`, `apps/ledger-live-mobile/src/colors` or `features/platform/style/src/components/StyleProvider.native.tsx` changes. The app's own colour table is app code and is left out, so a native-ui style that reads a colour is not covered.
+- `test/equivalence/rows.test.tsx`: one suite per `RowId`, running the fixtures whose `report.json` converts that row. `test/equivalence/tables.test.tsx`: one case per entry of the spacing, offset and radius tables, rendered with native-ui and with the `lx` that `resolveToken` returns, plus the values moved to `style`. `scrollContainer.test.tsx` renders `ScrollContainer` against `Animated.ScrollView` with reanimated. A Lumen bump or a theme change that moves a token fails these.
+- `test/equivalence/canary.test.tsx` fails when the Lumen side keeps an `lx` prop instead of a resolved `style`, which is what a stubbed Lumen would do.
+- `test/equivalence/lxRawNumber.test.tsx` compiles `harness/compileFixtures` with `tsc` and expects exactly one `TS2322`, a raw number in `lx`. The token control compiles.
+
+### What is compared
+
+Both sides go through `harness/normalize.ts` before they are compared:
+
+- Shorthands are expanded on both sides: `margin`, `padding`, their `Horizontal` and `Vertical` forms, and `borderRadius` (native-ui sends the four corners, Lumen one value).
+- React Native defaults are dropped: `display: "flex"`, `flexDirection: "column"`, `flexShrink: 0`, and `undefined` values.
+- A positive `flex` is the same on both sides. native-ui sends layout through CSS text, so `flex={n}` becomes `flexGrow: n, flexShrink: 1, flexBasis: 0`, while React Native's `flex: n` is one value. Both are normalized to `flexGrow: n, flexBasis: 0`: with a zero basis the `flexShrink` has no effect, so the layout is the same. A `flex` of 0 or below is not normalized and stays a real difference; the engine leaves it in place.
+
+A row or a table entry that is not identical is reported as `PLAN MISMATCH` with the entry. The fix is in the engine or in the plan, never in the harness.
+
+### `rowGap` and `columnGap`
+
+native-ui does not put `rowGap` and `columnGap` in the style. They reach the host `View` as top-level props, and `test/equivalence/gap.test.tsx` shows `rowGap: 4, columnGap: 8` there and not in the flattened style. A top-level `rowGap` does reach Yoga:
+
+- `Libraries/NativeComponent/BaseViewConfig.ios.js` and `BaseViewConfig.android.js` of React Native 0.86 list `rowGap`, `columnGap` and `gap` among the top-level valid attributes of a view, next to `flex` and `paddingTop`.
+- `ReactCommon/react/renderer/components/view/YogaStylableProps.cpp` reads the raw props `rowGap`, `columnGap` and `gap` into the Yoga style (`REBUILD_FIELD_YG_GUTTER`).
+
+The value is in pixels, with no scale: `rowGap={4}` is 4px, where `mt={4}` is 12px. A conversion maps `rowGap={4}` to `s4`, not to the token of index 4. The test compares the flattened style merged with the host's top-level gap props against `lx={{ rowGap: "s4", columnGap: "s8" }}`, and checks the token of the same index differs. The engine keeps `gap-unverified`: the harness settles how native-ui applies the gaps, a recipe row for them is a separate change.
+
+### Setup
+
+- `babel.config.cjs` and the `transformIgnorePatterns` and `moduleNameMapper` of `jest.equivalence.config.ts` follow `apps/ledger-live-mobile`. The mocks in `__mocks__` are copies of the ones in `support/jest/devtools/mocks/` and of the app's worklets mock; update them when a Lumen bump adds a native peer.
+- native-ui is consumed from source, so `@ledgerhq/icons-ui` must be built (`pnpm build:libs`, or the `^build` of Nx). It is a new dependency of the tool, removed with the legacy library in phase T11.
+- `tsconfig.equivalence.json` maps `@ledgerhq/native-ui` to `harness/types/*.d.ts` so `tsc` does not typecheck native-ui source under this package's options. The harness uses native-ui through those loose types; Lumen RN is fully typed.
 
 ## Test
 
@@ -81,4 +119,4 @@ A test that mocks `@ledgerhq/native-ui` with its own `Flex` or `Box` stops mocki
 pnpm exec nx run @tools/legacy-ui-codemod:test
 ```
 
-CI runs it on every pull request in the Monorepo Checks job.
+It runs the node suite, then the equivalence suite. CI runs it on every pull request in the Monorepo Checks job.
