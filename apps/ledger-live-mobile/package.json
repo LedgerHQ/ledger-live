@@ -141,6 +141,7 @@
     "@features/flow-agent-intent-entry-points": "workspace:^",
     "@features/flow-agent-intent-agent-detail": "workspace:*",
     "@features/flow-agent-intent-agents": "workspace:*",
+    "@features/flow-agent-intent-review": "workspace:*",
     "@features/flow-analytics-consent": "workspace:*",
     "@features/flow-app-availability": "workspace:*",
     "@features/flow-app-longer-password": "workspace:*",

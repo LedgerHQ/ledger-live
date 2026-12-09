@@ -12613,6 +12613,21 @@
       "send": "Send {{ticker}}",
       "swap": "Swap {{from}} / {{to}}",
       "agent": "Agent"
+    },
+    "request": {
+      "swapTitle": "Swap request",
+      "sendTitle": "Send request",
+      "loadFailed": "We could not load this request. Check your connection and try again.",
+      "send": "Send",
+      "receive": "Receive",
+      "provider": "with {{provider}}",
+      "recipient": "To {{address}}",
+      "recipientAccount": "To {{account}}",
+      "memo": "Memo: {{memo}}",
+      "writtenByAgent": "Written by the agent",
+      "review": "Review",
+      "reject": "Reject",
+      "unsupported": "This request type is not supported yet."
     }
   },
   "payTab": {
