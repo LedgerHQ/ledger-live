@@ -5,10 +5,14 @@ import { getAllTransactionsByKeys } from "./fetchTransactions";
 jest.mock("@ledgerhq/live-network/network");
 const mockNetwork = jest.mocked(network);
 
-function page(hashes: string[], limit: number | string, blockHeight = 0) {
+function page(hashes: string[], limit: unknown, blockHeight = 0) {
   return {
     data: { transactions: hashes.map(hash => ({ hash })), limit, blockHeight },
   } as never;
+}
+
+function pageWithoutLimit(hashes: string[], blockHeight = 0) {
+  return { data: { transactions: hashes.map(hash => ({ hash })), blockHeight } } as never;
 }
 
 describe("getAllTransactionsByKeys", () => {
@@ -32,41 +36,65 @@ describe("getAllTransactionsByKeys", () => {
     expect(mockNetwork.mock.calls[1][0]).toMatchObject({ data: { pageNo: 2 } });
   });
 
-  it("stops immediately when the API advertises no limit (avoids an unbounded loop)", async () => {
-    mockNetwork.mockResolvedValueOnce(page(["a"], 0, 3));
+  it("ends on an empty page that advertises a valid limit", async () => {
+    mockNetwork.mockResolvedValueOnce(page(["a", "b"], 2, 1)).mockResolvedValueOnce(page([], 2, 2));
 
     const res = await getAllTransactionsByKeys(config, ["k"], 0);
 
-    expect(res.transactions).toHaveLength(1);
-    expect(res.blockHeight).toBe(3);
-    expect(mockNetwork).toHaveBeenCalledTimes(1);
+    expect(res).toEqual({ transactions: [{ hash: "a" }, { hash: "b" }], blockHeight: 2 });
+    expect(mockNetwork).toHaveBeenCalledTimes(2);
   });
 
-  it("stops when the response omits limit entirely (untyped response, avoids unbounded loop)", async () => {
-    mockNetwork.mockResolvedValueOnce({
-      data: { transactions: [{ hash: "a" }], blockHeight: 3 },
-    } as never);
+  it("returns no transactions after one request when the first page is empty", async () => {
+    mockNetwork.mockResolvedValueOnce(page([], 50, 3));
 
     const res = await getAllTransactionsByKeys(config, ["k"], 0);
 
-    expect(res.transactions).toHaveLength(1);
+    expect(res).toEqual({ transactions: [], blockHeight: 3 });
     expect(mockNetwork).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    { label: "negative", limit: -1 },
-    { label: "non-numeric string", limit: "NaN" },
-  ])(
-    "stops after one page when limit is non-positive or non-numeric ($label)",
-    async ({ limit }) => {
-      mockNetwork.mockResolvedValueOnce(page(["a"], limit, 3));
+    { label: "zero", limit: 0, shown: "0" },
+    { label: "negative", limit: -1, shown: "-1" },
+    { label: "fractional", limit: 1.5, shown: "1.5" },
+    { label: "infinite", limit: Infinity, shown: "Infinity" },
+    { label: "non-numeric string", limit: "NaN", shown: '"NaN"' },
+    { label: "fractional string", limit: "1.5", shown: '"1.5"' },
+    { label: "empty string", limit: "", shown: '""' },
+    { label: "boolean", limit: true, shown: "true" },
+    { label: "array", limit: [50], shown: "[50]" },
+    { label: "null", limit: null, shown: "null" },
+  ])("rejects a page whose limit is invalid ($label)", async ({ limit, shown }) => {
+    mockNetwork.mockResolvedValueOnce(page(["a"], limit, 3));
 
-      const res = await getAllTransactionsByKeys(config, ["k"], 0);
+    await expect(getAllTransactionsByKeys(config, ["k"], 0)).rejects.toThrow(
+      `Cardano transaction page 1 has an invalid limit: ${shown}`,
+    );
+    expect(mockNetwork).toHaveBeenCalledTimes(1);
+  });
 
-      expect(res.transactions).toHaveLength(1);
-      expect(mockNetwork).toHaveBeenCalledTimes(1);
-    },
-  );
+  it.each([
+    { label: "with transactions", hashes: ["a"] },
+    { label: "empty", hashes: [] },
+  ])("rejects a page that omits limit ($label)", async ({ hashes }) => {
+    mockNetwork.mockResolvedValueOnce(pageWithoutLimit(hashes, 3));
+
+    await expect(getAllTransactionsByKeys(config, ["k"], 0)).rejects.toThrow(
+      "Cardano transaction page 1 has an invalid limit: undefined",
+    );
+  });
+
+  it("rejects the walk, not a partial history, when a later page omits limit", async () => {
+    mockNetwork
+      .mockResolvedValueOnce(page(["a", "b"], 2, 1))
+      .mockResolvedValueOnce(pageWithoutLimit([], 2));
+
+    await expect(getAllTransactionsByKeys(config, ["k"], 0)).rejects.toThrow(
+      "Cardano transaction page 2 has an invalid limit",
+    );
+    expect(mockNetwork).toHaveBeenCalledTimes(2);
+  });
 
   it("coerces a numeric-string limit and keeps paginating until a short page", async () => {
     mockNetwork

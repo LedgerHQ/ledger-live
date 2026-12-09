@@ -15,7 +15,11 @@ import { BitcoinAccount } from "@ledgerhq/coin-bitcoin/types";
 import { PolkadotAccount } from "@ledgerhq/coin-polkadot/types/index";
 import type { TezosAccount } from "../families/tezos/types";
 import type { TronAccount } from "../families/tron/types";
-import { CardanoAccount, PaymentChain } from "@ledgerhq/coin-cardano/types";
+import {
+  CARDANO_UTXO_MODEL_VERSION,
+  CardanoAccount,
+  PaymentChain,
+} from "@ledgerhq/coin-cardano/types";
 import { types } from "@stricahq/typhonjs";
 import { SolanaAccount } from "@ledgerhq/coin-solana/types";
 
@@ -201,6 +205,7 @@ export function genAccountLegacy(id: number | string, opts: GenAccountOptions = 
               minFeeRefScriptCostPerByte: "",
               languageView: {} as types.LanguageView,
             },
+            utxoModelVersion: CARDANO_UTXO_MODEL_VERSION,
           };
           break;
         default: {

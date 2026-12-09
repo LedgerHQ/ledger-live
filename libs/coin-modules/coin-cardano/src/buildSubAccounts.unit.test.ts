@@ -5,6 +5,7 @@ import {
   CryptoCurrencyIdSchema,
 } from "@ledgerhq/ledger-wallet-framework/types";
 
+import type { Account } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 
 import { APITransaction } from "./api/api-types";
@@ -266,6 +267,35 @@ describe("buildSubAccounts", () => {
 
     expect(subAccounts[0].operations).toEqual([
       expect.objectContaining({ hash: "tx1", type: "OUT", value: new BigNumber(10), hasFailed }),
+    ]);
+  });
+
+  it("refreshes the balance of an existing token account that gets no new operation", async () => {
+    const existing = await buildSubAccounts({
+      initialAccount: undefined,
+      parentAccountId: "parent-account-id",
+      parentCurrency,
+      newTransactions: [makeTxWithToken({ hash: "tx1", amount: "10", direction: "IN" })],
+      tokens: [{ policyId: POLICY_ID, assetName: ASSET_NAME, amount: new BigNumber(10) }],
+      accountCredentialsMap,
+    });
+
+    const subAccounts = await buildSubAccounts({
+      initialAccount: { subAccounts: existing } as Account,
+      parentAccountId: "parent-account-id",
+      parentCurrency,
+      newTransactions: [],
+      tokens: [],
+      accountCredentialsMap,
+    });
+
+    expect(subAccounts).toEqual([
+      expect.objectContaining({
+        id: existing[0].id,
+        balance: new BigNumber(0),
+        spendableBalance: new BigNumber(0),
+        operations: existing[0].operations,
+      }),
     ]);
   });
 

@@ -26,6 +26,7 @@ describe("Cardano endpoints", () => {
     mockNetwork.mockResolvedValue({
       data: {
         transactions: [],
+        limit: 50,
         blockHeight: 0,
         pools: [],
         transaction: { hash: "hash" },

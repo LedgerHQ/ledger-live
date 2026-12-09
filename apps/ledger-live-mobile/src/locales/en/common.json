@@ -1536,6 +1536,10 @@
       "title": "Cardano invalid protocol parameters",
       "description": "ADA transactions are temporarily unavailable. Please resync your account and try again or contact Support if you need assistance."
     },
+    "CardanoSyncRequired": {
+      "title": "Account sync required",
+      "description": "Your ADA account needs to finish syncing before you can send or stake. Please resync your account and try again."
+    },
     "StacksMemoTooLong": {
       "title": "Memo length is too long"
     },
