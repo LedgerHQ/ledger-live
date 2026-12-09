@@ -982,6 +982,127 @@ describe("account private info", () => {
       ]);
     });
 
+    it("reconciles a stored shielded send with a same-hash transparent OUT without duplicating it or inflating operationsCount", async () => {
+      const storedShieldedSend = {
+        id: "acc-1-tx-cross-SHIELDED_TX_IRONWOOD_OUT",
+        hash: "tx-cross",
+        type: "SHIELDED_TX_IRONWOOD_OUT",
+        value: "5",
+        date: "2026-12-02T10:00:00.000Z",
+        recipients: [ENTERED_RECIPIENT],
+        extra: {
+          memo: MEMO,
+          zcashPrivate: true,
+          zcashShielded: true,
+          shieldedNullifiers: ["nullifier-1"],
+        },
+      };
+      await saveAccounts({
+        active: [
+          {
+            data: {
+              ...makeAccount("acc-1"),
+              operations: [storedShieldedSend],
+              pendingOperations: [],
+              operationsCount: 1,
+            } as unknown as AccountRaw,
+            version: 1,
+          },
+        ],
+      });
+      const syncedTransparentOut = {
+        id: "acc-1-tx-cross-OUT",
+        hash: "tx-cross",
+        type: "OUT",
+        value: "5",
+        date: "2026-12-02T10:00:00.000Z",
+        recipients: ["t1transparent-change"],
+        extra: { inputs: ["utxo-1"] },
+      };
+
+      await saveWhileUnavailable({
+        operations: [syncedTransparentOut],
+        pendingOperations: [],
+      } as unknown as Partial<AccountRaw>);
+
+      const { data } = (await getAccounts()).active[0];
+      expect(data.operations).toEqual([
+        {
+          ...syncedTransparentOut,
+          recipients: [ENTERED_RECIPIENT],
+          extra: {
+            inputs: ["utxo-1"],
+            memo: MEMO,
+            zcashPrivate: true,
+            zcashShielded: true,
+            shieldedNullifiers: ["nullifier-1"],
+          },
+        },
+      ]);
+      expect(data.operationsCount).toBe(1);
+    });
+
+    it("keeps both legs of opposite-direction self-transfers and leaves private metadata on the shielded leg", async () => {
+      const deshieldedOut = {
+        id: "acc-1-tx-deshield-SHIELDED_TX_IRONWOOD_OUT",
+        hash: "tx-deshield",
+        type: "SHIELDED_TX_IRONWOOD_OUT",
+        value: "5",
+        date: "2026-12-02T10:00:00.000Z",
+        recipients: ["t1self"],
+        extra: { memo: MEMO, zcashPrivate: true },
+      };
+      const shieldedIn = {
+        id: "acc-1-tx-shield-SHIELDED_TX_IRONWOOD_IN",
+        hash: "tx-shield",
+        type: "SHIELDED_TX_IRONWOOD_IN",
+        value: "3",
+        date: "2026-12-01T10:00:00.000Z",
+        recipients: ["u1self"],
+        extra: { memo: "shield to self" },
+      };
+      await saveAccounts({
+        active: [
+          {
+            data: {
+              ...makeAccount("acc-1"),
+              operations: [deshieldedOut, shieldedIn],
+              pendingOperations: [],
+              operationsCount: 2,
+            } as unknown as AccountRaw,
+            version: 1,
+          },
+        ],
+      });
+      const deshieldedIn = {
+        id: "acc-1-tx-deshield-IN",
+        hash: "tx-deshield",
+        type: "IN",
+        value: "5",
+        date: "2026-12-02T10:00:01.000Z",
+        recipients: ["t1self"],
+        extra: {},
+      };
+      const shieldedOut = {
+        id: "acc-1-tx-shield-OUT",
+        hash: "tx-shield",
+        type: "OUT",
+        value: "3",
+        date: "2026-12-01T10:00:01.000Z",
+        recipients: ["t1change"],
+        extra: { inputs: ["utxo-1"] },
+      };
+
+      await saveWhileUnavailable({
+        operations: [deshieldedIn, shieldedOut],
+        pendingOperations: [],
+      } as unknown as Partial<AccountRaw>);
+
+      const { data } = (await getAccounts()).active[0];
+      expect(data.operations).toEqual([deshieldedIn, deshieldedOut, shieldedOut, shieldedIn]);
+      expect(data.operationsCount).toBe(4);
+    });
+
     describe("with a stored operation a synced one replaced or that expired", () => {
       const transparentOperation = (id: string, overrides: Record<string, unknown> = {}) => ({
         id,

@@ -2,6 +2,7 @@ import type { Account, AccountLike } from "@ledgerhq/types-live";
 import perFamilyGetAssetTagI18nKey from "~/generated/getAssetTagI18nKey";
 import perFamilyIsTransferDisabled from "~/generated/isTransferDisabled";
 import perFamilyWithoutReplacedOperations from "~/generated/withoutReplacedOperations";
+import perFamilyReconcileOperations from "~/generated/reconcileOperations";
 import perFamilyPrivateOperationExtraKeys from "~/generated/privateOperationExtraKeys";
 
 /** An account the family blocks from sending, such as a frozen XRPL token */
@@ -33,6 +34,18 @@ export type WithoutReplacedOperations = <
 
 /** The keys of an operation's extra that hold private data, kept with the account's private info */
 export type PrivateOperationExtraKeys = readonly string[];
+
+/** Reconciles same-hash, same-direction cross-pool operations when merging outside a sync */
+export type ReconcileOperations = <
+  T extends {
+    hash: string;
+    type: string;
+    recipients?: string[];
+    extra?: unknown;
+  },
+>(
+  operations: T[],
+) => T[];
 
 function getAccountFamily(
   account: AccountLike,
@@ -75,6 +88,20 @@ export const withoutReplacedOperations = <
 ): T[] => {
   if (!family || !hasWithoutReplacedOperations(family)) return operations;
   return perFamilyWithoutReplacedOperations[family](operations);
+};
+
+function hasReconcileOperations(
+  family: string,
+): family is keyof typeof perFamilyReconcileOperations {
+  return Object.hasOwn(perFamilyReconcileOperations, family);
+}
+
+export const reconcileOperations = <T extends Parameters<ReconcileOperations>[0][number]>(
+  family: string | undefined,
+  operations: T[],
+): T[] => {
+  if (!family || !hasReconcileOperations(family)) return operations;
+  return perFamilyReconcileOperations[family](operations);
 };
 
 function hasPrivateOperationExtraKeys(

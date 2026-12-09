@@ -1,11 +1,4 @@
-import type { ZcashOperationExtra } from "@ledgerhq/coin-zcash/types";
+import { ZCASH_PRIVATE_OPERATION_EXTRA_KEYS } from "@ledgerhq/coin-zcash/logic/reconcileOperations";
 import type { PrivateOperationExtraKeys } from "LLM/utils/familyAccountSlots";
 
-const zcashPrivateOperationExtraKeys = [
-  "memo",
-  "zcashPrivate",
-  "zcashShielded",
-  "shieldedNullifiers",
-] as const satisfies ReadonlyArray<keyof ZcashOperationExtra>;
-
-export default zcashPrivateOperationExtraKeys satisfies PrivateOperationExtraKeys;
+export default ZCASH_PRIVATE_OPERATION_EXTRA_KEYS satisfies PrivateOperationExtraKeys;

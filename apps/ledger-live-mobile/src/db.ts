@@ -17,6 +17,7 @@ import { accountPrivateInfoStore } from "@features/platform-account-private-info
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
   privateOperationExtraKeys,
+  reconcileOperations,
   withoutReplacedOperations,
   type PrivateOperationExtraKeys,
 } from "LLM/utils/familyAccountSlots";
@@ -398,14 +399,16 @@ const withPrivateAccountData = (
   const mergedOperations = withoutReplacedOperations(
     family,
     savedOperations.length > 0
-      ? mergeOperations(privateData.operations, savedOperations, privateExtraKeys)
+      ? reconcileOperations(
+          family,
+          mergeOperations(privateData.operations, savedOperations, privateExtraKeys),
+        )
       : privateData.operations,
   );
   const addedOperations = mergedOperations.length - privateData.operations.length;
-  const mergedPendingOperations = mergeOperations(
-    privateData.pendingOperations,
-    savedPendingOperations,
-    privateExtraKeys,
+  const mergedPendingOperations = reconcileOperations(
+    family,
+    mergeOperations(privateData.pendingOperations, savedPendingOperations, privateExtraKeys),
   );
   const operations = withPendingMetadata(
     mergedOperations,
@@ -849,7 +852,7 @@ async function unsafeSaveAccounts(
         log("db", "could not save account private info, those accounts keep their last record", {
           error: String(error),
         });
-        return false;
+        throw error;
       },
     ));
   const unsavedKeys = new Set(
