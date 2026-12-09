@@ -1,5 +1,14 @@
 import React, { useMemo, useCallback } from "react";
-import { Flex, SearchInput, Text, SelectInput } from "@ledgerhq/react-ui";
+import {
+  MediaButton,
+  SearchInput,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemText,
+  SelectList,
+  SelectTrigger,
+} from "@ledgerhq/lumen-ui-react";
 import { Search as SearchType } from "../../hooks";
 import { Categories } from "@ledgerhq/live-common/wallet-api/react/types";
 import { useTranslation } from "react-i18next";
@@ -15,46 +24,58 @@ export function Search({ categories, search }: Props) {
   const options = useMemo(
     () =>
       categories.categories.map((value: string) => ({
-        value: value,
+        value,
         label:
           value === "all" ? t("platform.catalog.filter.all").toUpperCase() : value.toUpperCase(),
       })),
     [categories.categories, t],
   );
 
-  const defaultOption = useMemo(
-    () => options.find(opt => opt.value === categories.selected) || options[0],
-    [categories.selected, options],
-  );
+  const selectedLabel = options.find(opt => opt.value === categories.selected)?.label;
 
-  const onChange = useCallback(
-    ({ value }: (typeof options)[number]) => {
-      categories.setSelected(value);
+  const onValueChange = useCallback(
+    (selected: string | null) => {
+      if (selected != null) categories.setSelected(selected);
     },
     [categories],
   );
 
   return (
-    <Flex marginY={4}>
-      <SearchInput
-        placeholder={t("common.search")}
-        value={search.input}
-        onChange={search.onChange}
-      />
-      <Flex alignItems="center" justifyContent="flex-end" flex={1}>
-        <Text paddingX={2} color="opacityDefault.c50" fontSize={13}>
-          {t("platform.catalog.filter.categories")}
-        </Text>
-
-        <SelectInput
-          isDisabled={!!search.input.length}
-          options={options}
-          defaultValue={defaultOption}
-          // @ts-expect-error another SelectInput hell
-          onChange={onChange}
-          styles={{ container: baseStyles => ({ ...baseStyles, width: 240 }) }}
+    <div className="my-16 flex items-center gap-16">
+      <div className="w-full max-w-[400px] min-w-0">
+        <SearchInput
+          placeholder={t("common.search")}
+          value={search.input}
+          onChange={e => search.onChange(e.target.value)}
         />
-      </Flex>
-    </Flex>
+      </div>
+      <div className="flex flex-1 items-center justify-end gap-8">
+        <span className="body-3 text-muted">{t("platform.catalog.filter.categories")}</span>
+        <Select
+          items={options}
+          value={categories.selected}
+          onValueChange={onValueChange}
+          disabled={!!search.input.length}
+        >
+          <SelectTrigger
+            render={() => (
+              <MediaButton appearance="no-background" size="sm" disabled={!!search.input.length}>
+                {selectedLabel}
+              </MediaButton>
+            )}
+          />
+          <SelectContent className="min-w-176 bg-muted">
+            <SelectList
+              className="scrollbar-custom [scrollbar-gutter:auto]"
+              renderItem={item => (
+                <SelectItem key={item.value} value={item.value}>
+                  <SelectItemText>{item.label}</SelectItemText>
+                </SelectItem>
+              )}
+            />
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
   );
 }

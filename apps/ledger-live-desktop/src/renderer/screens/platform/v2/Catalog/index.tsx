@@ -1,6 +1,5 @@
 import React from "react";
 import { TrackScreen } from "@shared/analytics-react";
-import { Flex } from "@ledgerhq/react-ui";
 import { RecentlyUsed } from "./RecentlyUsed";
 import { Browse } from "./Browse";
 import { useTranslation } from "react-i18next";
@@ -32,7 +31,7 @@ export function Catalog() {
   } = useCatalog(recentlyUsedDB, deeplinkInitialCategory);
 
   return (
-    <Flex flexDirection="column" paddingBottom={100}>
+    <div className="flex flex-col pb-32">
       <TrackScreen category="Platform" name="Catalog" />
 
       <div className="pb-24">
@@ -46,6 +45,6 @@ export function Catalog() {
       ) : null}
 
       <Browse categories={categories} search={searchInput} disclaimer={disclaimer} />
-    </Flex>
+    </div>
   );
 }
