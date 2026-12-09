@@ -85,6 +85,7 @@ const RESOURCES = {
           writtenByAgent: "Written by the agent",
           review: "Review",
           reject: "Reject",
+          viewInExplorer: "View in explorer",
           unsupported: "This request type is not supported yet.",
         },
       },

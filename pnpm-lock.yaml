@@ -11585,6 +11585,9 @@ importers:
       '@domain/entity-agent-intent':
         specifier: workspace:*
         version: link:../../../domain/entity/agent-intent
+      '@domain/entity-currency-crypto':
+        specifier: workspace:*
+        version: link:../../../domain/entity/currency-crypto
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../../domain/entity/network
@@ -11610,9 +11613,6 @@ importers:
       '@domain/entity-currency':
         specifier: workspace:*
         version: link:../../../domain/entity/currency
-      '@domain/entity-currency-crypto':
-        specifier: workspace:*
-        version: link:../../../domain/entity/currency-crypto
       '@domain/entity-currency-fiat':
         specifier: workspace:*
         version: link:../../../domain/entity/currency-fiat
