@@ -29,7 +29,8 @@ export function PendingOperation({ route, navigation }: PendingOperationParamLis
   const { colors } = useTheme();
   const dispatch = useDispatch();
   const { swapId, provider, toCurrency, fromCurrency } = route.params.swapOperation;
-  const { isEmbeddedSwap, sponsored } = route.params;
+  const { isEmbeddedSwap, sponsored, sourceCurrencyCategory, targetCurrencyCategory } =
+    route.params;
   const syncAccounts = useSyncAllAccounts();
   const supportsSwapTabRoute = hasSwapTabRoute(navigation.getState());
   const { notifyFlowCompleted } = useNotificationsPrompt();
@@ -110,6 +111,8 @@ export function PendingOperation({ route, navigation }: PendingOperationParamLis
         sourceCurrency={fromCurrency?.id}
         isEmbeddedSwap={isEmbeddedSwap !== undefined ? String(isEmbeddedSwap) : undefined}
         sponsored={sponsored !== undefined ? String(sponsored) : undefined}
+        sourceCurrencyCategory={sourceCurrencyCategory}
+        targetCurrencyCategory={targetCurrencyCategory}
         avoidDuplicates={true}
       />
       <View style={styles.wrapper}>

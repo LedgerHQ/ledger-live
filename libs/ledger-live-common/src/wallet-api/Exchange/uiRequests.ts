@@ -20,6 +20,8 @@ export type CompleteExchangeUiRequest = {
   sponsored?: boolean;
   isEmbeddedSwap?: boolean;
   swapEntryPoint?: string;
+  sourceCurrencyCategory?: string[];
+  targetCurrencyCategory?: string[];
 };
 
 type FundStartParamsUiRequest = {

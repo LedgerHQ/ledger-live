@@ -52,6 +52,8 @@ export type Data = {
   sponsored?: boolean;
   isEmbeddedSwap?: boolean;
   swapEntryPoint?: string;
+  sourceCurrencyCategory?: string[];
+  targetCurrencyCategory?: string[];
   willRetryOnSignatureError?: boolean;
 };
 
@@ -64,6 +66,8 @@ type ResultsState = {
   isEmbeddedSwap?: boolean;
   swapEntryPoint?: string;
   sponsored?: boolean;
+  sourceCurrencyCategory?: string[];
+  targetCurrencyCategory?: string[];
 };
 
 export type CloseExchangeCompleteOptions = Readonly<{
@@ -137,6 +141,8 @@ const Body = ({
     payoutAddress,
     isEmbeddedSwap,
     swapEntryPoint,
+    sourceCurrencyCategory,
+    targetCurrencyCategory,
     willRetryOnSignatureError,
     ...exchangeParams
   } = data;
@@ -281,6 +287,8 @@ const Body = ({
           isEmbeddedSwap,
           swapEntryPoint,
           sponsored,
+          sourceCurrencyCategory,
+          targetCurrencyCategory,
         }
       : {
           provider,
