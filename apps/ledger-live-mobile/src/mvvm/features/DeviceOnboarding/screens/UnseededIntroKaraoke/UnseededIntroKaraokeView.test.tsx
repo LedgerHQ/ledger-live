@@ -1,4 +1,5 @@
 import React from "react";
+import en from "~/locales/en/common.json";
 import { track } from "@shared/analytics";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { render, screen, withFlagOverrides } from "@tests/test-renderer";
@@ -15,12 +16,8 @@ function Intro(props: UnseededIntroKaraokeScreenProps) {
   );
 }
 
-const introPhrases = [
-  "Your Ledger device is connected.",
-  "Now, let’s make it yours.",
-  "First, a quick Genuine Check.",
-  "It cryptographically verifies your Ledger OS™ authenticity.",
-];
+const { intro } = en.deviceOnboarding.karaoke;
+const introPhrases = [intro.takeControl, intro.keysStayWithYou, intro.nothingMoves, intro.setUp];
 
 function renderIntro({
   deviceModelId = DeviceModelId.stax,
@@ -62,7 +59,7 @@ describe("UnseededIntroKaraokeScreen", () => {
     expect(screen.queryByText("Tap to continue")).toBeNull();
     expect(onFinish).not.toHaveBeenCalled();
 
-    await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
+    await user.press(screen.getByRole("button", { name: intro.cta }));
 
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
@@ -92,7 +89,7 @@ describe("UnseededIntroKaraokeScreen", () => {
       });
 
       await tapToLastPhrase(user);
-      await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
+      await user.press(screen.getByRole("button", { name: intro.cta }));
 
       expect(await screen.findByText("Before you start")).toBeVisible();
       expect(onFinish).not.toHaveBeenCalled();
@@ -109,7 +106,7 @@ describe("UnseededIntroKaraokeScreen", () => {
       });
 
       await tapToLastPhrase(user);
-      await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
+      await user.press(screen.getByRole("button", { name: intro.cta }));
 
       expect(onFinish).toHaveBeenCalledTimes(1);
       expect(screen.queryByText("Before you start")).toBeNull();
@@ -119,7 +116,7 @@ describe("UnseededIntroKaraokeScreen", () => {
       const { user, onFinish } = renderIntro({ deviceModelId: DeviceModelId.nanoX });
 
       await tapToLastPhrase(user);
-      await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
+      await user.press(screen.getByRole("button", { name: intro.cta }));
 
       expect(onFinish).toHaveBeenCalledTimes(1);
     });
@@ -130,7 +127,7 @@ describe("UnseededIntroKaraokeScreen", () => {
         warningEnabled: true,
       });
       await tapToLastPhrase(user);
-      await user.press(screen.getByRole("button", { name: "Start Genuine Check" }));
+      await user.press(screen.getByRole("button", { name: intro.cta }));
       expect(await screen.findByText("Before you start")).toBeVisible();
       jest.mocked(track).mockClear();
 

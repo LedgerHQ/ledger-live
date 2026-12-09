@@ -2,8 +2,11 @@ import React from "react";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { karaokeTestIds } from "@shared/ui-karaoke/native";
 import { TestProviders } from "../../__tests__/TestProviders";
+import { englishCopy } from "../../__tests__/englishCopy";
 import { karaokeCopy } from "../../__tests__/karaokeCopy";
 import { SuccessScreen } from "./Success";
+
+const { success } = englishCopy.deviceOnboarding.karaoke;
 
 describe("SuccessScreen", () => {
   it("should finish once, after the last phrase", async () => {
@@ -15,12 +18,12 @@ describe("SuccessScreen", () => {
       </TestProviders>,
     );
 
-    expect(screen.getByText("Your device is ready.")).toBeOnTheScreen();
+    expect(screen.getByText(success.ready)).toBeOnTheScreen();
     expect(onFinish).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId(karaokeTestIds.advance));
 
-    expect(screen.getByText("Your wallet is ready.")).toBeOnTheScreen();
+    expect(screen.getByText(success.walletReady)).toBeOnTheScreen();
     expect(onFinish).not.toHaveBeenCalled();
 
     await user.press(screen.getByTestId(karaokeTestIds.advance));

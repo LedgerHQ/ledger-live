@@ -31,6 +31,7 @@ const nanoX: OnboardingDevice = {
   wired: false,
 };
 
+const { setup } = englishCopy.deviceOnboarding;
 const ports = createFakePorts();
 
 function Providers({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -103,8 +104,8 @@ describe("SetupView", () => {
     renderSetup();
 
     expect(screen.getByText("Continue on your Ledger device")).toBeVisible();
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(screen.getByText("Verifying your device…")).toBeVisible();
+    expect(screen.getByText(setup.checks.title)).toBeVisible();
+    expect(screen.getByText(setup.checks.description)).toBeVisible();
     expect(screen.getByTestId(setupTestIds.stageLoading)).toBeVisible();
   });
 
@@ -132,7 +133,7 @@ describe("SetupView", () => {
     renderSetup({ checks: { state: "awaitingAllow" } });
 
     expect(screen.queryByTestId(setupTestIds.allowSheet)).toBeNull();
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
+    expect(screen.getByText(setup.checks.title)).toBeVisible();
     expect(screen.getByTestId(setupTestIds.stageLoading)).toBeVisible();
   });
 
@@ -179,7 +180,7 @@ describe("SetupView", () => {
       checks: { error: { kind: "notGenuine" } },
     });
 
-    expect(screen.getByText("Ledger Genuine Check")).toBeVisible();
+    expect(screen.getByText(setup.checks.title)).toBeVisible();
     expect(screen.getByText("This Ledger Stax failed the Ledger Genuine Check")).toBeVisible();
 
     await user.press(screen.getByTestId(`${setupTestIds.notGenuineSheet}-dismiss`));
@@ -302,7 +303,7 @@ describe("SetupView", () => {
 
     expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
 
-    await user.press(screen.getByText("Start Genuine Check"));
+    await user.press(screen.getByText(englishCopy.deviceOnboarding.checks.idle.cta));
 
     expect(onStart).toHaveBeenCalledTimes(1);
   });
@@ -328,7 +329,7 @@ describe("SetupView", () => {
   it("should mark the genuine check stage as done once the checks succeed", () => {
     renderSetup({ stage: { index: 0, total: 5, kind: "checks", indicator: "success" } });
 
-    expect(screen.getByText("Ledger OS checked and up to date")).toBeVisible();
+    expect(screen.getByText(setup.checks.successDescription)).toBeVisible();
     expect(screen.getByTestId(setupTestIds.stageSuccess)).toBeVisible();
     expect(screen.queryByTestId(setupTestIds.stageLoading)).toBeNull();
   });
@@ -339,8 +340,8 @@ describe("SetupView", () => {
       firmwareDeclined: true,
     });
 
-    expect(screen.getByText("Ledger OS checked but not up to date")).toBeVisible();
-    expect(screen.queryByText("Ledger OS checked and up to date")).toBeNull();
+    expect(screen.getByText(setup.checks.notUpToDateDescription)).toBeVisible();
+    expect(screen.queryByText(setup.checks.successDescription)).toBeNull();
   });
 
   it("should name the device model in the device name stage", () => {
