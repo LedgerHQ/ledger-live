@@ -3,22 +3,22 @@ import { getConnectDeviceSubError, type DiscoveryErrorUIState } from "@ledgerhq/
 import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared/react";
 import { BaseDiscoveryErrorTypes, type DiscoveryError } from "@ledgerhq/live-dmk-desktop";
 
-import { DiscoveryErrorState as DiscoveryErrorContent } from "LLD/components/DeviceConnection";
-import { TrackDIEScreen } from "../../components/TrackDIEScreen";
+import { DiscoveryErrorState as DiscoveryErrorContent } from "./DiscoveryErrorState";
+import { TrackDIEScreen } from "LLD/components/DeviceIntentExecutor/components/TrackDIEScreen";
 import {
   CONNECT_DEVICE_BUTTON,
   getTrackingTransport,
   PAGE_CONNECT_DEVICE,
   trackConnectDeviceButtonClicked,
-} from "../../utils/trackDeviceIntent";
+} from "LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent";
 
-type DiscoveryErrorStateProps = {
+type TrackedDiscoveryErrorStateProps = {
   state: DiscoveryErrorUIState<DiscoveryError>;
 };
 
-export function DiscoveryErrorState({
+export function TrackedDiscoveryErrorState({
   state,
-}: Readonly<DiscoveryErrorStateProps>): React.ReactNode {
+}: Readonly<TrackedDiscoveryErrorStateProps>): React.ReactNode {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
   const trackingTransport = getTrackingTransport(state.error.transportId);
 

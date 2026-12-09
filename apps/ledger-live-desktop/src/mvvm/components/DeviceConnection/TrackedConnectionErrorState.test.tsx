@@ -12,17 +12,20 @@ import {
   CONNECT_DEVICE_BUTTON,
   PAGE_CONNECT_DEVICE,
   trackConnectDeviceButtonClicked,
-} from "../../utils/trackDeviceIntent";
-import { DeviceIntentTrackingTestWrapper, makeKnownDevice } from "../testUtils";
-import { ConnectionErrorState } from "./ConnectionErrorState";
+} from "LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent";
+import {
+  DeviceIntentTrackingTestWrapper,
+  makeKnownDevice,
+} from "LLD/components/DeviceIntentExecutor/Connection/testUtils";
+import { TrackedConnectionErrorState } from "./TrackedConnectionErrorState";
 
 jest.mock("@shared/analytics-react", () => ({
   ...jest.requireActual("@shared/analytics-react"),
   TrackScreen: jest.fn(() => null),
 }));
 
-jest.mock("../../utils/trackDeviceIntent", () => ({
-  ...jest.requireActual("../../utils/trackDeviceIntent"),
+jest.mock("LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent", () => ({
+  ...jest.requireActual("LLD/components/DeviceIntentExecutor/utils/trackDeviceIntent"),
   trackConnectDeviceButtonClicked: jest.fn(),
 }));
 
@@ -33,7 +36,7 @@ type ConnectionErrorUIState = Extract<
 
 function renderState(state: Partial<ConnectionErrorUIState> = {}, isNewDevice?: boolean) {
   return render(
-    <ConnectionErrorState
+    <TrackedConnectionErrorState
       isNewDevice={isNewDevice}
       state={
         {
@@ -50,7 +53,7 @@ function renderState(state: Partial<ConnectionErrorUIState> = {}, isNewDevice?: 
   );
 }
 
-describe("ConnectionErrorState (DIE)", () => {
+describe("TrackedConnectionErrorState", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
