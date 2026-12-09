@@ -1,5 +1,35 @@
 # @ledgerhq/live-dmk-mobile
 
+## 0.38.0
+
+### Minor Changes
+
+- [#25989](https://github.com/LedgerHQ/ledger-live/pull/25989) [`a78c559`](https://github.com/LedgerHQ/ledger-live/commit/a78c559bae126a05a97dcd4448c225af78f59c4b) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Remove unused dependencies: live-common from live-dmk-desktop, @shared/env from live-dmk-mobile, ledger-wallet-framework from live-signer-evm and live-signer-solana, and types-live from live-signer-solana dev dependencies
+
+- [#25982](https://github.com/LedgerHQ/ledger-live/pull/25982) [`6415acf`](https://github.com/LedgerHQ/ledger-live/commit/6415acf22e5a107d801592f77c160d7bec636295) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Remove unused device code: getBitcoinLikeInfo, openApp, uninstallLanguage, uninstallAllApps, the deviceSDK genuine check, useDeviceHasUpdatesAvailable, the reinstall configuration consent command and getActiveConnectedDevice
+
+- [#25653](https://github.com/LedgerHQ/ledger-live/pull/25653) [`f0ac595`](https://github.com/LedgerHQ/ledger-live/commit/f0ac595bd86ece1a5104372f38358b2317ca19d2) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Keep the USB sync onboarding polling when the device still processes a previous APDU, instead of showing "Couldn't connect"
+
+### Patch Changes
+
+- Updated dependencies [[`bdbf0de`](https://github.com/LedgerHQ/ledger-live/commit/bdbf0decf78d271088d4edcbe95d496357953c4a), [`faecc2b`](https://github.com/LedgerHQ/ledger-live/commit/faecc2b525ad688b5b812c776c53d6cc442b3b26), [`961f487`](https://github.com/LedgerHQ/ledger-live/commit/961f487e48d1f6b3b7bb5a64715fd823204cf791)]:
+  - @ledgerhq/live-dmk-shared@0.43.0
+
+## 0.38.0-next.0
+
+### Minor Changes
+
+- [#25989](https://github.com/LedgerHQ/ledger-live/pull/25989) [`a78c559`](https://github.com/LedgerHQ/ledger-live/commit/a78c559bae126a05a97dcd4448c225af78f59c4b) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Remove unused dependencies: live-common from live-dmk-desktop, @shared/env from live-dmk-mobile, ledger-wallet-framework from live-signer-evm and live-signer-solana, and types-live from live-signer-solana dev dependencies
+
+- [#25982](https://github.com/LedgerHQ/ledger-live/pull/25982) [`6415acf`](https://github.com/LedgerHQ/ledger-live/commit/6415acf22e5a107d801592f77c160d7bec636295) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Remove unused device code: getBitcoinLikeInfo, openApp, uninstallLanguage, uninstallAllApps, the deviceSDK genuine check, useDeviceHasUpdatesAvailable, the reinstall configuration consent command and getActiveConnectedDevice
+
+- [#25653](https://github.com/LedgerHQ/ledger-live/pull/25653) [`f0ac595`](https://github.com/LedgerHQ/ledger-live/commit/f0ac595bd86ece1a5104372f38358b2317ca19d2) Thanks [@OlivierFreyssinet](https://github.com/OlivierFreyssinet)! - Keep the USB sync onboarding polling when the device still processes a previous APDU, instead of showing "Couldn't connect"
+
+### Patch Changes
+
+- Updated dependencies [[`bdbf0de`](https://github.com/LedgerHQ/ledger-live/commit/bdbf0decf78d271088d4edcbe95d496357953c4a), [`faecc2b`](https://github.com/LedgerHQ/ledger-live/commit/faecc2b525ad688b5b812c776c53d6cc442b3b26), [`961f487`](https://github.com/LedgerHQ/ledger-live/commit/961f487e48d1f6b3b7bb5a64715fd823204cf791)]:
+  - @ledgerhq/live-dmk-shared@0.43.0-next.0
+
 ## 0.37.0
 
 ### Minor Changes
@@ -295,19 +325,5 @@
   - @shared/env@0.8.0-next.0
   - @ledgerhq/types-devices@7.1.0-next.0
   - @ledgerhq/live-dmk-shared@0.33.0-next.0
-
-## 0.29.8
-
-### Patch Changes
-
-- Updated dependencies [[`da3d09d`](https://github.com/LedgerHQ/ledger-live/commit/da3d09d75d7dcae659611cd371c48d75c03f7ae4)]:
-  - @shared/env@0.7.0
-
-## 0.29.8-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`da3d09d`](https://github.com/LedgerHQ/ledger-live/commit/da3d09d75d7dcae659611cd371c48d75c03f7ae4)]:
-  - @shared/env@0.7.0-next.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

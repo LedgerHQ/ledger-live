@@ -77,7 +77,8 @@ variable by the app: `extendedAccountSearch` (`SCAN_FOR_INVALID_PATHS`, hidden w
 on mobile), `forceProvider` (`FORCE_PROVIDER`, a stepper; the app also sets the provider of the
 Device Management Kit), `eip1559MinimumFeesGate` (`EIP1559_MINIMUM_FEES_GATE`, shown as a
 "Deactivate" switch), `eip1559PriorityFeeLowerGate` (`EIP1559_PRIORITY_FEE_LOWER_GATE`, a ratio the
-row steps as a percentage) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
+row steps as a percentage), `eip1559BaseFeeMultiplier` (`EIP1559_BASE_FEE_MULTIPLIER`, a
+stepper from 0 to 10 by 0.1) and `networkLogs` (`ENABLE_NETWORK_LOGS`).
 
 `values.jsThreadMonitor` is the JS thread monitor toggle of Performance. The app shows or hides the
 JS thread stall overlay. The row is hidden when the app leaves it undefined, as desktop does.
@@ -102,6 +103,26 @@ testers, which stay in the apps until the flag reaches 100%. Its `PostOnboarding
   provide them; only mobile has a local Recover state.
 
 The tool has no header: the navigation header shows its title on mobile, `DebugToolPage` on desktop.
+
+Features and flows tools, mobile only (from `./native`), take what the app owns through their props:
+
+- `SwapTool`: `disabledProviders` and `onDisabledProvidersChange(providers)`. The app stores them in its swap config.
+- `SnackbarsTool`: `pushToast({ id, title })`. The app turns it into a success toast of its store.
+- `TooltipTool`: `renderTooltipLabel({ label, tooltip })`. The app renders its own tooltip label, the component under test.
+- `TermsOfUseTool`: `onReset()`, run when the tool opens and on Reset, and `termsOfUseUpdate`, the app's update modal.
+- `StartTourTool`: `onOpenProductTour()`, `onOpenQ2Tour()` and `onOpenQ3Tour()`. The app navigates to the tour debug screens.
+
+- `TransactionsAlertsTool`: the two flags, `chainwatchBaseUrl` and `fetchChains()`. The app asks Chainwatch with the redacted user id, which never reaches the package.
+
+- `VideosTool`: `videoKeys` and `renderVideo({ videoKey, resizeMode })`. The app owns the video player and the video files.
+
+- `LottieTool`: `deviceModels`, `getAnimationKeys(modelId)` and `renderAnimation({ modelId, animationKey, theme })`. The app owns the Lottie player and the animation files.
+
+
+`InfoStateTool` (Features and flows, both platforms) is the playground of the shared `InfoState` layout:
+the preset, size, which parts show (title, description, banner, CTAs) and long copy, then a preview and
+a tone cycle. It needs no port: the preview opens in a dialog on desktop and a bottom sheet on mobile,
+and the app only mounts it. The legacy Developer page and the old mobile screen render this one.
 
 `CustomLockScreenTool` shares one device picker between the tester and graphical assets.
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
@@ -130,6 +151,7 @@ store. The sheet stays open, both actions disabled, until it settles.
 | ------------------------------------------------------------ | ------------------------------------ |
 | `DebugHub`, `DebugSectionMenu`                               | The hub and one category             |
 | `PostOnboardingTool`                                         | The post-onboarding tool             |
+| `InfoStateTool`, `InfoStateToolProps`                        | The InfoState playground             |
 | `RemoveAllAccountsRow`, `RemoveAllAccountsRowProps`          | The "Remove all accounts" row        |
 | `DebugPort`, `DebugNavigationPort`, `PostOnboardingToolPort` | What the app provides (types)        |
 | `MockAccountsToolPort`, `MockAccountsRequest`                | What the mock accounts tool needs    |
@@ -140,6 +162,19 @@ store. The sheet stays open, both actions disabled, until it settles.
 
 `MockAccountsTool` is the mock accounts tool above, with its `MockAccountsToolProps` (`port`,
 `onBack`).
+
+`DeviceOnboardingQaTool` is the device onboarding QA panel: the switches that feed the onboarding
+machine, the Connect button, the last exit and the funnel slot. It runs `useDeviceOnboardingRun`
+from `@features/platform-device-onboarding`. Its props are `port`, `renderFunnel(funnel)` (the app
+mounts the funnel, `funnel` being a `DeviceOnboardingQaFunnelProps`) and the optional `onBack` and
+`testID`. Its `DeviceOnboardingQaToolPort`, generic over the device type:
+
+- `dmk`, `connector`, `createPorts`: the Device Management Kit, the device connector and the ports
+  factory the run needs. The app owns them because they depend on its device stack.
+- `initialMachineInputs`: the starting state of the three machine switches.
+- `isReadOnly`: whether no device was onboarded yet, reported to the funnel at entry.
+- `useRunHost(run)`: a stable hook the tool calls on every render with the `OnboardingRun`, for what the
+  app does around the run, such as handing an OS update to its own drawer.
 
 `AppJsonImporter` is the "Load app.json" row. The desktop app passes it as a child of the Mock accounts
 `DebugSectionMenu`, which shows the children of a section after its catalog rows, in the same

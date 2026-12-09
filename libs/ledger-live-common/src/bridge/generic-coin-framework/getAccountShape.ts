@@ -39,6 +39,7 @@ import {
   optionalNumeric,
   sumBalance,
   toAccountPoolRows,
+  withDistinctOperationIds,
 } from "./utils";
 import {
   buildSubOperationIndex,
@@ -96,8 +97,12 @@ function hasDeactivatingStake(balance: Balance): balance is Balance & {
   return state === "deactivating" || state === "withdrawable" || state === "inactive";
 }
 
-function delegatedAmountForStakingResources(b: Balance): bigint {
-  return b.stake?.amount ?? 0n;
+function delegatedAmountForStakingResources(
+  b: Balance,
+  getDelegatedAmount?: (stake: Stake) => bigint,
+): bigint {
+  if (!b.stake) return 0n;
+  return getDelegatedAmount?.(b.stake) ?? b.stake.amount;
 }
 
 function deriveDelegationStatus(
@@ -1360,11 +1365,11 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       const deactivatingStakes = balanceRes.filter(hasDeactivatingStake);
 
       const delegatedBalance = activeStakes.reduce(
-        (acc, b) => acc + delegatedAmountForStakingResources(b),
+        (acc, b) => acc + delegatedAmountForStakingResources(b, bridgeApi.getDelegatedAmount),
         0n,
       );
       const unbondingBalance = deactivatingStakes.reduce(
-        (acc, b) => acc + delegatedAmountForStakingResources(b),
+        (acc, b) => acc + delegatedAmountForStakingResources(b, bridgeApi.getDelegatedAmount),
         0n,
       );
       const pendingRewardsBalance = activeStakes.reduce(
@@ -1373,7 +1378,10 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       );
 
       const delegations: StakingDelegation[] = activeStakes.map(b => {
-        const delegated: bigint = delegatedAmountForStakingResources(b);
+        const delegated: bigint = delegatedAmountForStakingResources(
+          b,
+          bridgeApi.getDelegatedAmount,
+        );
         const rewarded: bigint = b.stake.amountRewarded ?? 0n;
         const validatorId = b.stake.details?.validatorId;
         const validatorName = b.stake.details?.validatorName;
@@ -1391,7 +1399,10 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
         };
       });
       const unbondings: StakingUnbonding[] = deactivatingStakes.map(b => {
-        const delegated: bigint = delegatedAmountForStakingResources(b);
+        const delegated: bigint = delegatedAmountForStakingResources(
+          b,
+          bridgeApi.getDelegatedAmount,
+        );
         const validatorId = b.stake.details?.validatorId;
         const validatorName = b.stake.details?.validatorName;
         const withdrawId = b.stake.details?.withdrawId;
@@ -1646,12 +1657,14 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       ...tokenFeeOperations.map(({ operation }) => operation),
     ];
 
-    const newInternalOperations: OperationCommon[] = [];
+    const internalOperations: OperationCommon[] = [];
     const newNonInternalOperations: OperationCommon[] = [];
     for (const op of newOps) {
-      if (isInternalLiveOp(op)) newInternalOperations.push(op);
+      if (isInternalLiveOp(op)) internalOperations.push(op);
       else newNonInternalOperations.push(op);
     }
+    // A transaction can move value to the account several times (two internal transfers in).
+    const newInternalOperations = withDistinctOperationIds(internalOperations);
 
     // The balance read ran before the walk, so it only looked for tokens up to that moment. A
     // token first received in between reaches `newAssetOperations` with no balance entry:

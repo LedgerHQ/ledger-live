@@ -40,11 +40,13 @@ export function startSigningStakePosition(id: number): void {
   setStakePositionRequest({ ...request, phase: "signing" });
 }
 
-export function commitStakePosition(id: number): void {
+/** Whether the request could still take its signature: only then may the transaction go out. */
+export function commitStakePosition(id: number): boolean {
   const request = findRequest(id);
-  if (request === null || !isBeforeSignature(request.phase)) return;
+  if (request === null || !isBeforeSignature(request.phase)) return false;
 
   setStakePositionRequest({ ...request, phase: "committed" });
+  return true;
 }
 
 export function reopenStakePosition(id: number): void {

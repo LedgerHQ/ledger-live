@@ -23,7 +23,6 @@ import {
   mapRejectedJettonSendToOps,
   mapTxToOps,
 } from "../../bridge/bridgeHelpers/txn";
-import { setCoinConfig } from "../../config";
 import { TON_API_MOCKED, createMockTonContext, mockTonConfig } from "../../test/context";
 import {
   NOT_MASTER_RAW,
@@ -98,7 +97,7 @@ const OWNER_NOT_WALLET = {
 };
 
 const legacyJettonOps = async (transactions: unknown[], transfers: unknown[]) => {
-  const { deliveryFailed, rejectedSends } = await jettonOutcomeReader()(
+  const { deliveryFailed, rejectedSends } = await jettonOutcomeReader(() => {})(mockTonConfig)(
     OWNER,
     transactions.map(asTx),
     transfers.map(asRow),
@@ -164,7 +163,6 @@ describe("listOperations parity with the legacy bridge", () => {
     );
 
   beforeAll(() => {
-    setCoinConfig(() => mockTonConfig);
     setCryptoAssetsStore({
       findTokenById: async () => undefined,
       findTokenByAddressInCurrency: async () => NOT_TOKEN,

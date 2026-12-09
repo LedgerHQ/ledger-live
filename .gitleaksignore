@@ -36,3 +36,7 @@ apps/ledger-live-mobile/android/app/src/e2e/google-services.json:gcp-api-key:59
 apps/ledger-live-mobile/android/app/src/e2e/google-services.json:gcp-api-key:95
 apps/ledger-live-mobile/android/app/src/e2e/google-services.json:gcp-api-key:131
 apps/ledger-live-mobile/android/app/src/e2ePreRelease/google-services.json:gcp-api-key:23
+
+# EIP-1559 env key name in the settings-debug env rows — not a secret.
+features/flow/settings-debug/src/hooks/useEnvDebugRows.ts:generic-api-key:40
+features/flow/settings-debug/src/hooks/useEnvDebugRows.test.tsx:generic-api-key:105

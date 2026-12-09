@@ -7,16 +7,17 @@ import {
 } from "@features/flow-settings-asset-management";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { setCurrencySettings } from "~/renderer/actions/settings";
+import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
 import type { State } from "~/renderer/reducers";
 import { cryptoCurrenciesSelector } from "~/renderer/reducers/accounts";
 import {
   currencySettingsDefaults,
   currencySettingsLocaleSelector,
   type CurrencySettings,
-  type SettingsState,
 } from "~/renderer/reducers/settings";
 
-const settingsSelector = (state: State): SettingsState => state.settings;
+const settingsSelector = (state: State): SettingsAssetManagementState =>
+  state.settingsAssetManagement;
 
 /**
  * The crypto assets of the user's accounts with their settings from the legacy store. Changes are

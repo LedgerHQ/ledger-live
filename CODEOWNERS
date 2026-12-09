@@ -173,9 +173,15 @@ features/flow/agent-intent-entry-points/                 @ledgerhq/wallet-xp
 
 # Wallet — Intents
 features/platform/device-intent-session/                 @ledgerhq/wallet-xp
+features/platform/intent-complete-accounts/              @ledgerhq/wallet-xp
 features/platform/intent-scan-accounts/                  @ledgerhq/wallet-xp
 features/platform/intent-verify-address/                 @ledgerhq/wallet-xp
 features/platform/intent-wallet-sync/                    @ledgerhq/wallet-xp
+
+# Wallet: Ledger Sync key ring
+domain/entity/key-ring/                                  @ledgerhq/platform
+features/platform/key-ring/                              @ledgerhq/platform
+features/platform/ledger-sync/                           @ledgerhq/platform
 
 # Wallet — App lock
 features/platform/app-lock/                              @ledgerhq/wallet-xp
@@ -249,6 +255,7 @@ libs/ledger-live-common/src/walletConnect/                          @ledgerhq/co
 libs/ledger-services/                                               @ledgerhq/coin-integration
 features/platform/coin-observability/                               @ledgerhq/coin-integration
 features/platform/account-source-coin-module/                       @ledgerhq/coin-integration
+features/platform/account-private-info/                             @ledgerhq/coin-integration
 libs/ledger-live-common/src/account-data/coin-module/               @ledgerhq/coin-integration
 apps/ledger-live-desktop/src/mvvm/features/Send/                    @ledgerhq/coin-integration
 apps/ledger-live-desktop/src/renderer/components/Transaction*/      @ledgerhq/coin-integration
@@ -281,6 +288,10 @@ domain/api/currency-token/src/                           @ledgerhq/coin-integrat
 libs/types-live/src/postOnboarding.ts  @ledgerhq/engagement
 features/flow/large-screen-upsell/                       @ledgerhq/engagement
 domain/entity/analytics-consent/                         @ledgerhq/engagement
+domain/entity/settings-asset-management/                   @ledgerhq/wallet-xp
+domain/entity/settings-notifications/                      @ledgerhq/engagement
+domain/entity/settings-privacy/                            @ledgerhq/wallet-xp
+domain/entity/settings-security/                           @ledgerhq/wallet-xp
 features/flow/analytics-consent/                         @ledgerhq/engagement
 features/flow/lazy-onboarding-banner/                    @ledgerhq/engagement
 features/flow/device-onboarding/                         @ledgerhq/engagement
@@ -388,6 +399,9 @@ features/platform/card/                                                  @ledger
 features/platform/intent-hyperliquid-sign/                               @ledgerhq/ptx
 libs/live-signer-hyperliquid/                                            @ledgerhq/ptx
 features/platform/predictions/                                           @ledgerhq/ptx
+features/platform/borrow/                                                @ledgerhq/ptx
+features/flow/borrow-asset-cta/                                          @ledgerhq/ptx
+features/platform/wallet-api-operation-details/                          @ledgerhq/ptx
 domain/entity/predictions/                                               @ledgerhq/ptx
 devtools/predictions/                                                    @ledgerhq/ptx
 domain/api/card-management/                                              @ledgerhq/ptx
@@ -432,9 +446,11 @@ apps/ledger-live-desktop/src/mvvm/features/PtxInfoDialog/                       
 apps/ledger-live-desktop/src/mvvm/features/ActionConfirmationDialog/                     @ledgerhq/ptx
 apps/ledger-live-desktop/src/mvvm/features/LiveAppModal/                                 @ledgerhq/ptx
 apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/                  @ledgerhq/ptx
+apps/ledger-live-desktop/src/mvvm/features/StakePosition/                                @ledgerhq/ptx
 apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/                         @ledgerhq/ptx
 apps/ledger-live-mobile/src/mvvm/features/LiveAppModal/                                  @ledgerhq/ptx
 apps/ledger-live-mobile/src/mvvm/features/Borrow/                                       @ledgerhq/ptx
+apps/ledger-live-mobile/src/mvvm/features/StakePosition/                                 @ledgerhq/ptx
 apps/ledger-live-mobile/src/mvvm/features/WalletAssets/views/BorrowSection/             @ledgerhq/ptx
 apps/ledger-live-desktop/src/mvvm/features/Borrow/							            @ledgerhq/ptx
 apps/ledger-live-desktop/src/mvvm/features/Portfolio/components/BorrowEntryPoint/       @ledgerhq/ptx
@@ -450,6 +466,17 @@ apps/ledger-live-mobile/src/mvvm/utils/__tests__/getSwapTermsCopy.test.ts       
 # wallet-cli
 apps/wallet-cli/                                                              @ledgerhq/agentic-core
 apps/wallet-cli/src/commands/swap/                                            @ledgerhq/ptx @ledgerhq/agentic-core
+
+# Agent Intent
+domain/api/agent-intent/                                                      @ledgerhq/agentic-core
+domain/entity/agent-intent/                                                   @ledgerhq/agentic-core
+domain/entity/agent-intent-identity/                                          @ledgerhq/agentic-core
+features/flow/agent-intent-agent-detail/                                      @ledgerhq/agentic-core
+features/flow/agent-intent-agents/                                            @ledgerhq/agentic-core
+features/flow/agent-intent-review/                                            @ledgerhq/agentic-core
+features/platform/intent-agent-intent-sign/                                   @ledgerhq/agentic-core
+features/platform/agent-intent/                                               @ledgerhq/agentic-core
+/shared/api-services/src/services/agent-intent/                               @ledgerhq/agentic-core
 
 # Wallet API team > coin-integration
 **/PlatformAppProviderWrapper.tsx                        @ledgerhq/coin-integration
@@ -484,7 +511,6 @@ apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/discover.han
 libs/ledger-live-common/src/customImage/                            @ledgerhq/live-devices
 **/components/CustomImage																		 	 		 @ledgerhq/live-devices
 **/screens/CustomImage 																				 		 @ledgerhq/live-devices
-**/SyncOnboarding/**                                               @ledgerhq/live-devices
 **/OnboardingAppInstall/**																				 @ledgerhq/live-devices
 **/UpdateFirmwareModal/**																					 @ledgerhq/live-devices
 apps/**/components/DeviceAction/                                   @ledgerhq/live-devices
@@ -631,6 +657,7 @@ apps/ledger-live-mobile/src/notifications/                                      
 apps/ledger-live-mobile/src/analytics/                                                         @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Onboarding/                                                @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/PostOnboarding/                                            @ledgerhq/engagement
+apps/ledger-live-mobile/src/screens/SyncOnboarding/                                            @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Settings/Debug/AnalyticsConsentQA/                         @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Settings/Debug/ContentCards/                               @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Settings/Notifications                                     @ledgerhq/engagement
@@ -762,6 +789,7 @@ mise.toml                                             @ledgerhq/platform
 # Monitoring
 apps/ledger-live-desktop/src/datadog/                 @ledgerhq/platform
 features/platform/observability-redaction/            @ledgerhq/platform
+features/platform/settings-privacy/                        @ledgerhq/wallet-xp
 /features/platform/account-data/                         @ledgerhq/platform
 /features/platform/account-discovery/                    @ledgerhq/platform
 /features/platform/app-update/                           @ledgerhq/platform
@@ -783,12 +811,14 @@ features/platform/observability-redaction/            @ledgerhq/platform
 /domain/entity/account-descriptor/                       @ledgerhq/platform
 /domain/entity/account-name/                             @ledgerhq/platform
 /domain/entity/account-receive/                          @ledgerhq/platform
-/domain/entity/account-status/                           @ledgerhq/platform
+/domain/entity/account-existence/                        @ledgerhq/platform
+/domain/entity/account-gate/                             @ledgerhq/platform
 /domain/entity/client-identity/                          @ledgerhq/platform
 /domain/entity/currency/                                 @ledgerhq/platform
 /domain/entity/currency-fiat/                            @ledgerhq/platform
 /domain/entity/currency-unit/                            @ledgerhq/platform
-/domain/entity/derivation/                               @ledgerhq/platform
+/domain/entity/derivation-mode/                          @ledgerhq/platform
+/domain/entity/derivation-path/                          @ledgerhq/platform
 /domain/entity/market-countervalues/                     @ledgerhq/platform
 /domain/entity/network/                                  @ledgerhq/platform
 /domain/entity/wallet-sync/                              @ledgerhq/platform

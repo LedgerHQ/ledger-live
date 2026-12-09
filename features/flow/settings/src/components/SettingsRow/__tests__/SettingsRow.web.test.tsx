@@ -107,6 +107,22 @@ describe("SettingsRow", () => {
     expect(screen.getByTestId("row-toggle")).toHaveAttribute("aria-label", "Hide balance");
   });
 
+  it("leaves the toggle to its switch on desktop", async () => {
+    const user = userEvent.setup();
+    const onToggle = jest.fn();
+    render(
+      <SettingsRow
+        title="Hide balance"
+        trailing={{ type: "toggle", value: false, onToggle }}
+        testID="row"
+      />,
+    );
+
+    await user.click(screen.getByText("Hide balance"));
+
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
   it("shows a value", () => {
     render(<SettingsRow title="Version" trailing={{ type: "value", text: "2.140.0" }} />);
 

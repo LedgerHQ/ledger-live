@@ -1,3 +1,7 @@
+import {
+  setFilterTokenOperationsZeroAmount,
+  setHideEmptyTokenAccounts,
+} from "@domain/entity-settings-asset-management";
 import React from "react";
 import { Route, Routes } from "react-router";
 import { act, render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
@@ -6,7 +10,7 @@ import { CryptoCurrencyIdSchema, getCryptoCurrencyById } from "@domain/entity-cu
 import { type TokenCurrency, TokenCurrencyIdSchema } from "@domain/entity-currency-token";
 import { track, trackPage } from "@shared/analytics";
 import { SettingsRoute } from "LLD/features/Settings";
-import { blacklistToken, saveSettings, setCurrencySettings } from "~/renderer/actions/settings";
+import { blacklistToken, setCurrencySettings } from "~/renderer/actions/settings";
 import {
   blacklistedTokenIdsSelector,
   currencySettingsLocaleSelector,
@@ -221,9 +225,8 @@ describe("Settings Asset management section", () => {
     const { store } = renderAssetManagement();
 
     act(() => {
-      store.dispatch(
-        saveSettings({ hideEmptyTokenAccounts: true, filterTokenOperationsZeroAmount: false }),
-      );
+      store.dispatch(setHideEmptyTokenAccounts(true));
+      store.dispatch(setFilterTokenOperationsZeroAmount(false));
     });
 
     expect(screen.getByTestId("setting-hideEmptyTokenAccounts-toggle")).toBeChecked();
@@ -305,7 +308,7 @@ describe("Settings Asset management section", () => {
 
     it("saves the confirmations and the unit of the picked asset in the app store", async () => {
       const { user, store } = renderAssetManagement();
-      const { confirmationsNb } = bitcoinSettings(store.getState().settings);
+      const { confirmationsNb } = bitcoinSettings(store.getState().settingsAssetManagement);
       const otherUnit = BITCOIN.units[1];
 
       await pick(user, "Crypto assets", /Bitcoin/);
@@ -314,7 +317,7 @@ describe("Settings Asset management section", () => {
       );
       await pick(user, "Unit", new RegExp(`^${otherUnit.code}$`));
 
-      expect(bitcoinSettings(store.getState().settings)).toEqual({
+      expect(bitcoinSettings(store.getState().settingsAssetManagement)).toEqual({
         confirmationsNb: confirmationsNb + 1,
         unit: otherUnit,
       });

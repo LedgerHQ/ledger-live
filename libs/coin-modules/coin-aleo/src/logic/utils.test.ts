@@ -139,6 +139,8 @@ import {
   getSigningRecordCount,
   sumPrivateRecords,
   getMaxPrivateRecordsForAccount,
+  getUnspentPrivateRecords,
+  getRecordLimitedAmount,
   getStrategyConfig,
   isAleoAccount,
   isAleoTransaction,
@@ -533,6 +535,7 @@ describe("toPublicOperation", () => {
     });
 
     expect(result.asset).toEqual({ type: "arc20", assetReference: "custom.aleo" });
+    expect(result.tx.feesAsset).toEqual({ type: "native" });
     expect(result.type).toBe("IN");
   });
 
@@ -554,6 +557,7 @@ describe("toPublicOperation", () => {
     expect(result.recipients).toEqual([rawTx.recipient_address]);
     expect(result.value).toBe(BigInt(rawTx.amount));
     expect(result.asset).toEqual({ type: "native" });
+    expect(result.tx.feesAsset).toEqual({ type: "native" });
     expect(result.tx.hash).toBe(rawTx.transaction_id);
     expect(result.tx.block.height).toBe(rawTx.block_number);
     expect(result.tx.failed).toBe(false);
@@ -1024,6 +1028,7 @@ describe("toPrivateOperation", () => {
     });
 
     expect(result.tx.fees).toBe(2318n);
+    expect(result.tx.feesAsset).toEqual({ type: "native" });
     expect(result.tx.feesPayer).toBe(testnetAddress);
   });
 });
@@ -1054,6 +1059,7 @@ describe("toPrivateFeeOperation", () => {
       details: { functionId: "fee_private", transactionType: "private", ledgerOpType: "FEES" },
       tx: {
         fees: 2318n,
+        feesAsset: { type: "native" },
         feesPayer: testnetAddress,
         hash: "at1join",
         date: new Date(1704067200 * 1000),
@@ -3533,6 +3539,62 @@ describe("getMaxPrivateRecordsForAccount", () => {
 
   it("returns 13 for an Aleo token account", () => {
     expect(getMaxPrivateRecordsForAccount(getMockedTokenAccount())).toBe(13);
+  });
+});
+
+describe("getUnspentPrivateRecords", () => {
+  it("reads the records of a native Aleo account from its resources", () => {
+    const account = getMockedAccount({
+      aleoResources: { ...mockAleoResources, unspentPrivateRecords: [mockUnspentRecord1] },
+    });
+
+    expect(getUnspentPrivateRecords(account)).toEqual([mockUnspentRecord1]);
+  });
+
+  it("reads the records of a token account from the account itself", () => {
+    const tokenAccount = getMockedTokenAccount(undefined, {
+      unspentPrivateRecords: [mockUnspentTokenRecord1],
+    });
+
+    expect(getUnspentPrivateRecords(tokenAccount)).toEqual([mockUnspentTokenRecord1]);
+  });
+
+  it("returns no records when the account has none synced", () => {
+    expect(getUnspentPrivateRecords(getMockedTokenAccount())).toEqual([]);
+  });
+});
+
+function makeRecords(microcredits: string[]) {
+  return microcredits.map(value => ({ ...mockUnspentRecord1, microcredits: value }));
+}
+
+function makeAccount(microcredits: string[]) {
+  return getMockedAccount({
+    aleoResources: { ...mockAleoResources, unspentPrivateRecords: makeRecords(microcredits) },
+  });
+}
+
+describe("getRecordLimitedAmount", () => {
+  it("returns null when one transaction can use every record", () => {
+    expect(getRecordLimitedAmount(makeAccount(Array(14).fill("100")))).toBeNull();
+  });
+
+  it("does not count zero-value records against the limit", () => {
+    expect(getRecordLimitedAmount(makeAccount([...Array(14).fill("100"), "0"]))).toBeNull();
+  });
+
+  it("returns the sum of the largest records one transaction can use", () => {
+    const amount = getRecordLimitedAmount(makeAccount([...Array(14).fill("100"), "50"]));
+
+    expect(amount?.toFixed()).toBe("1400");
+  });
+
+  it("applies the token limit to a token account", () => {
+    const tokenAccount = getMockedTokenAccount(undefined, {
+      unspentPrivateRecords: makeRecords(Array(14).fill("100")),
+    });
+
+    expect(getRecordLimitedAmount(tokenAccount)?.toFixed()).toBe("1300");
   });
 });
 

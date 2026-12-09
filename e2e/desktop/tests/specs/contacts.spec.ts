@@ -67,7 +67,6 @@ function setupSeed() {
 function contactsTestOptions(seedCommands: CliCommand[] = []) {
   return {
     teamOwner: Team.WALLET_XP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: AppInfos.LS,
     settings: { hasDismissedContactsFeatureIntroduction: true },
     cliCommands: [

@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-bitcoin",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Ledger Bitcoin Coin integration",
   "keywords": [
     "Ledger",

@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/ledger-cal-service",
-  "version": "1.20.0",
+  "version": "1.20.1",
   "private": true,
   "description": "Ledger CAL service client",
   "keywords": [

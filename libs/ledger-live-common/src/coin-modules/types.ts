@@ -17,13 +17,15 @@ import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountContext } from "@domain/entity-account-context";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountReceive } from "@domain/entity-account-receive";
-import type { AccountStatus, AssetStatus } from "@domain/entity-account-status";
+import type { AccountExistence } from "@domain/entity-account-existence";
+import type { AccountGate, AssetGate } from "@domain/entity-account-gate";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { AccountCandidate } from "@domain/entity-derivation";
+import type { AccountCandidate } from "@features/platform-account-discovery";
 import type { AccountCompletionEvent } from "@features/platform-account-discovery/descriptor";
 import type { Transaction as WalletAPITransaction } from "@ledgerhq/wallet-api-core";
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 import type { CoinModuleImpl } from "@ledgerhq/coin-module-framework/api/index";
+import type BigNumber from "bignumber.js";
 import type Prando from "prando";
 import type { Observable } from "rxjs";
 import type Transport from "@ledgerhq/hw-transport";
@@ -173,6 +175,10 @@ export type ValidateAddressFn = (
   parameters: Partial<AddressValidationCurrencyParameters>,
 ) => Promise<boolean>;
 
+export type StakeDepositEstimate =
+  | Readonly<{ kind: "estimated"; maxAmount: BigNumber }>
+  | Readonly<{ kind: "unavailable"; reason: string }>;
+
 /** How a family keeps its account context in the legacy id's custom data (Aleo: the view key). */
 export type LegacyAccountContext = {
   toCustomData(context: AccountContext): string | undefined;
@@ -224,10 +230,12 @@ export type CoinModuleLoader<
   loadAddressFromKey?: () => Promise<(publicKey: string) => string>;
   /** Where an account receives, when not on the `freshAddress` the device shows. */
   loadAccountReceive?: () => Promise<(account: A) => AccountReceive>;
-  /** Whether the account was ever used and what it must do before it transacts, where `defaultAccountStatus` is wrong. */
-  loadAccountStatus?: () => Promise<(account: A) => AccountStatus>;
+  /** Whether the account was ever used, where `defaultAccountExistence` is wrong. */
+  loadAccountExistence?: () => Promise<(account: A) => AccountExistence>;
+  /** What the account must do on chain before it transacts, whatever the asset; no gate, and no sync, when absent. */
+  loadAccountGate?: () => Promise<(account: A) => AccountGate | null>;
   /** Whether the account must activate a token of its network before holding it; no gate when absent. */
-  loadAssetStatus?: () => Promise<(account: A, token: TokenCurrency) => AssetStatus>;
+  loadAssetGate?: () => Promise<(account: A, token: TokenCurrency) => AssetGate | null>;
   /**
    * Both generics are `any`: the registry is heterogeneous and cannot name one memo / `TxData`
    * instantiation for every family. Pinning `TxDataType` (its default is `TxDataNotSupported`) would
@@ -246,4 +254,5 @@ export type CoinModuleLoader<
   localApiServesAccountData?: boolean;
   /** Kept off `loadLocalApi` so the main coin-module api stays the generic `CoinModuleImpl` contract. */
   loadSponsoredApi?: () => Promise<(currencyId: string) => SponsoredCoinApi>;
+  loadStakeDepositEstimate?: () => Promise<(account: A) => Promise<StakeDepositEstimate>>;
 };

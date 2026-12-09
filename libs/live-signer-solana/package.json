@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-signer-solana",
-  "version": "0.23.3",
+  "version": "0.24.0",
   "private": true,
   "description": "Ledger Hardware Wallet Solana Application API",
   "keywords": [
@@ -23,18 +23,12 @@
   "dependencies": {
     "@ledgerhq/coin-solana": "workspace:^",
     "@ledgerhq/context-module": "catalog:",
-    "@ledgerhq/devices": "catalog:",
     "@ledgerhq/device-management-kit": "catalog:",
     "@ledgerhq/device-signer-kit-solana": "catalog:",
     "@ledgerhq/live-env": "catalog:",
-    "@ledgerhq/hw-app-solana": "workspace:^",
-    "@ledgerhq/hw-bolos": "workspace:^",
     "@ledgerhq/hw-transport": "catalog:",
-    "@ledgerhq/ledger-cal-service": "workspace:^",
-    "@ledgerhq/ledger-trust-service": "workspace:^",
     "bs58": "catalog:",
-    "rxjs": "catalog:",
-    "semver": "catalog:"
+    "rxjs": "catalog:"
   },
   "scripts": {
     "lint": "oxlint ./src",
@@ -49,7 +43,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@types/semver": "catalog:",
     "jest": "catalog:",
     "rimraf": "4.4.1",
     "@typescript/native": "catalog:",
@@ -58,7 +51,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./errors": "./src/errors.ts",
     "./*": "./src/*.ts",
     "./package.json": "./package.json"
   }

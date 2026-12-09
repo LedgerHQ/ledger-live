@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-signer-canton",
-  "version": "0.9.30",
+  "version": "0.9.31",
   "private": true,
   "description": "Ledger Hardware Wallet Canton Application API",
   "keywords": [

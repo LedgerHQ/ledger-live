@@ -6,13 +6,16 @@ import { filterTokenOptions } from "./tokens";
 // The CAL groups ripple, ripple_testnet and ripple_devnet under one network family
 const CAL_NETWORK_FAMILY = "ripple";
 
-export function useTokenOptions(account: Account) {
+export function useTokenOptions(account: Account, hiddenTokenIds: readonly string[]) {
   const { data, isLoading, isError, loadNext, refetch } = useTokensData({
     networkFamily: CAL_NETWORK_FAMILY,
   });
   const tokens = data?.tokens;
 
-  const options = useMemo(() => filterTokenOptions(tokens ?? [], account), [tokens, account]);
+  const options = useMemo(
+    () => filterTokenOptions(tokens ?? [], account, hiddenTokenIds),
+    [tokens, account, hiddenTokenIds],
+  );
 
   const isSearchingNextPage = options.length === 0 && !!loadNext && !isError;
 

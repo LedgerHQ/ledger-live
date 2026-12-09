@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-settings-debug",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Debug section of the new Settings of Ledger Wallet mobile and desktop (Settings 4.0)",
   "main": "src/index.ts",
@@ -40,6 +40,7 @@
     "@testing-library/react-native": "catalog:",
     "@testing-library/user-event": "catalog:",
     "@types/jest": "catalog:",
+    "@types/lodash": "catalog:",
     "@types/react": "catalog:",
     "@typescript/native": "catalog:",
     "jest": "catalog:",
@@ -49,14 +50,19 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-native": "catalog:",
+    "react-native-safe-area-context": "catalog:",
     "react-test-renderer": "catalog:",
     "typescript": "catalog:"
   },
   "dependencies": {
     "@domain/entity-client-identity": "workspace:*",
     "@features/flow-settings": "workspace:*",
+    "@features/platform-device-onboarding": "workspace:*",
     "@shared/clipboard": "workspace:*",
-    "@shared/i18n": "workspace:*"
+    "@shared/i18n": "workspace:*",
+    "@shared/ui-info-state": "workspace:*",
+    "@shared/ui-queued-bottom-sheet": "workspace:*",
+    "lodash": "catalog:"
   },
   "peerDependencies": {
     "@ledgerhq/crypto-icons": "catalog:",
@@ -64,7 +70,8 @@
     "@ledgerhq/lumen-ui-react": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "react": "catalog:",
-    "react-native": "catalog:"
+    "react-native": "catalog:",
+    "react-native-safe-area-context": "catalog:"
   },
   "peerDependenciesMeta": {
     "@ledgerhq/crypto-icons": {
@@ -80,6 +87,9 @@
       "optional": true
     },
     "@ledgerhq/lumen-design-core": {
+      "optional": true
+    },
+    "react-native-safe-area-context": {
       "optional": true
     }
   }

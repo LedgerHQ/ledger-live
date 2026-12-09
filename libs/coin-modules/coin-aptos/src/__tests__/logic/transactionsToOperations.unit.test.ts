@@ -153,7 +153,28 @@ describe("transactionsToOperations", () => {
     for (const address of [MULTISIG, RECIPIENT]) {
       const [op] = transactionsToOperations(address, [tx]);
       expect(op.tx.feesPayer).toBe(normalizeAddress(OWNER));
+      expect(op.tx.feesAsset).toEqual({ type: "native" });
     }
+  });
+
+  it("reports the fee of a token transfer in APT", () => {
+    const TOKEN = "0x42::token::Token";
+    const aptTransfer = multisigTransfer(multisigPayload(transferPayload));
+    const [coinStore] = aptTransfer.changes as unknown as [{ data: object }];
+    const tokenTransfer = {
+      ...aptTransfer,
+      changes: [
+        {
+          ...coinStore,
+          data: { ...coinStore.data, type: `0x1::coin::CoinStore<${TOKEN}>` },
+        },
+      ],
+    } as unknown as AptosTransaction;
+
+    const [op] = transactionsToOperations(RECIPIENT, [tokenTransfer]);
+
+    expect(op.asset).toEqual({ type: "coin", assetReference: TOKEN });
+    expect(op.tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("names the sponsor as the fees payer of a sponsored transaction", () => {
@@ -166,6 +187,7 @@ describe("transactionsToOperations", () => {
     const [op] = transactionsToOperations(RECIPIENT, [sponsoredTx]);
 
     expect(op.tx.feesPayer).toBe(normalizeAddress(SPONSOR));
+    expect(op.tx.feesAsset).toEqual({ type: "native" });
   });
 
   it("lists a multisig APT transfer as received from the multisig account", () => {

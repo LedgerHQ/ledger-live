@@ -1,4 +1,5 @@
 import React from "react";
+import { Text } from "react-native";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -27,6 +28,7 @@ import {
   mockTransactionStatus,
 } from "../../__mocks__/bridge.mock";
 import { xrpIouToken, xrpMptToken } from "../../__mocks__/currency.mock";
+import { getNavBarTitles } from "../../__tests__/testUtils";
 
 type ExecutorProps = {
   sourceFlow: string;
@@ -138,11 +140,16 @@ type BroadcastedOperation = Awaited<ReturnType<typeof mockAccountBridge.broadcas
 
 const mockSync = jest.fn();
 
+function AccountScreen() {
+  return <Text>XRP account screen</Text>;
+}
+
 function ManageTokenFlowHarness() {
   return (
     <BridgeSyncContext.Provider value={mockSync}>
       <LocaleProvider>
         <OuterStack.Navigator screenOptions={{ headerShown: false }}>
+          <OuterStack.Screen name={ScreenName.Account} component={AccountScreen} />
           <OuterStack.Screen name={NavigatorName.XrpManageTokenFlow} component={component} />
         </OuterStack.Navigator>
       </LocaleProvider>
@@ -159,8 +166,9 @@ function makeAccountWithToken(overrides: Partial<XrpTokenAccount>): Account {
 function renderManageAssets(account: Account, language = "en") {
   return render(<ManageTokenFlowHarness />, {
     navigationInitialState: {
-      index: 0,
+      index: 1,
       routes: [
+        { name: ScreenName.Account },
         {
           name: NavigatorName.XrpManageTokenFlow,
           state: {
@@ -186,10 +194,6 @@ async function renderEditDetails(overrides: Partial<XrpTokenAccount> = {}, langu
   await screen.findByTestId("xrp-settings-continue");
 
   return view;
-}
-
-function getNavBarTitles() {
-  return screen.getAllByTestId("navigation-header-title").map(title => title.props.children);
 }
 
 function getContinueButton() {
@@ -474,9 +478,10 @@ describe("XRP edit token flow (integration)", () => {
 
     it("shows a bridge failure and keeps Continue disabled", async () => {
       const { user } = await renderEditDetails();
-      mockAccountBridge.getTransactionStatus.mockRejectedValue(new Error("rpc down"));
-
       await replaceLimit(user, "2000");
+
+      mockAccountBridge.getTransactionStatus.mockRejectedValue(new Error("rpc down"));
+      await chooseRippling(user, "activated");
 
       const failureMessage = await screen.findByText("rpc down");
 
@@ -569,12 +574,17 @@ describe("XRP edit token flow (integration)", () => {
   });
 
   describe("Balance limit", () => {
-    it("prefills the current limit and shows the ticker beside it", async () => {
+    it("prefills the current limit with a clear button, and shows the ticker once cleared", async () => {
       const { user } = await renderEditDetails();
 
       await openBalanceLimit(user);
 
       expect(getLimitInput()).toHaveDisplayValue("1000");
+      expect(screen.queryByText("RLUSD")).toBeNull();
+
+      await user.press(screen.getByLabelText("Clear input"));
+
+      expect(getLimitInput()).toHaveDisplayValue("");
       expect(screen.getByText("RLUSD")).toBeVisible();
     });
 
@@ -584,6 +594,7 @@ describe("XRP edit token flow (integration)", () => {
       await openBalanceLimit(view.user);
 
       expect(getNavBarTitles()).toContain("Balance limit");
+
       expect(
         screen.getByText("Select the maximum amount of this asset your account can hold."),
       ).toBeVisible();
@@ -702,6 +713,7 @@ describe("XRP edit token flow (integration)", () => {
     it("shows the limit-zero message and disables Confirm for a limit of 0", async () => {
       const { user } = await renderEditDetails();
       await openBalanceLimit(user);
+      mockTransactionStatus(mockAccountBridge, { amount: makeNamedError("XrpTrustLimitZero") });
 
       await user.clear(getLimitInput());
       await user.type(getLimitInput(), "0");
@@ -715,6 +727,7 @@ describe("XRP edit token flow (integration)", () => {
     it("explains a limit of 0 under the field", async () => {
       const { user } = await renderEditDetails();
       await openBalanceLimit(user);
+      mockTransactionStatus(mockAccountBridge, { amount: makeNamedError("XrpTrustLimitZero") });
 
       await user.clear(getLimitInput());
       await user.type(getLimitInput(), "0");
@@ -767,7 +780,8 @@ describe("XRP edit token flow (integration)", () => {
 
       await user.press(screen.getByTestId("xrp-limit-set-maximum"));
 
-      expect(getLimitInput()).toHaveDisplayValue("Maximum");
+      expect(getLimitInput()).toHaveDisplayValue("");
+      expect(screen.getByPlaceholderText("Maximum")).toBe(getLimitInput());
 
       await user.press(screen.getByTestId("xrp-limit-confirm"));
 
@@ -792,22 +806,10 @@ describe("XRP edit token flow (integration)", () => {
       await openBalanceLimit(user);
       await user.press(screen.getByTestId("xrp-limit-set-maximum"));
 
-      fireEvent.changeText(getLimitInput(), "5");
+      await act(async () => fireEvent.changeText(getLimitInput(), "5"));
 
       expect(getLimitInput()).toHaveDisplayValue("5");
-      expect(screen.getByTestId("xrp-limit-confirm")).toBeEnabled();
-    });
-
-    it("leaves an empty field when the label of the maximum is partly deleted", async () => {
-      const { user } = await renderEditDetails();
-      await openBalanceLimit(user);
-      await user.press(screen.getByTestId("xrp-limit-set-maximum"));
-
-      fireEvent.changeText(getLimitInput(), "Maximu");
-
-      expect(getLimitInput()).toHaveDisplayValue("");
-      expect(screen.getByTestId("xrp-limit-confirm")).toBeDisabled();
-      expect(screen.getByTestId("xrp-limit-set-maximum")).toBeEnabled();
+      await waitFor(() => expect(screen.getByTestId("xrp-limit-confirm")).toBeEnabled());
     });
   });
 
@@ -864,7 +866,7 @@ describe("XRP edit token flow (integration)", () => {
       expect(signedTransaction.amount.toFixed()).toBe("1000");
     });
 
-    it("returns to the Manage assets list from the success screen", async () => {
+    it("closes Manage assets from the success screen", async () => {
       const { user } = await renderEditDetails();
       await replaceLimit(user, "2000");
       await signFromEditDetails(user);
@@ -872,10 +874,10 @@ describe("XRP edit token flow (integration)", () => {
 
       await user.press(screen.getByText("Got it"));
 
-      await waitFor(() => expect(screen.queryByTestId("xrp-settings-continue")).toBeNull());
-      const editButton = await screen.findByTestId(EDIT_BUTTON);
+      const accountScreen = await screen.findByText("XRP account screen");
 
-      expect(editButton).toBeVisible();
+      expect(accountScreen).toBeVisible();
+      expect(screen.queryByTestId(EDIT_BUTTON)).toBeNull();
     });
 
     it("syncs the account once the edit is broadcast, not before", async () => {

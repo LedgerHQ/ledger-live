@@ -86,6 +86,7 @@ describe("useDebugSectionMenuViewModel", () => {
       "forceProvider",
       "eip1559MinimumFeesGate",
       "eip1559PriorityFeeLowerGate",
+      "eip1559BaseFeeMultiplier",
       "networkLogs",
       "moreConfiguration",
     ]);

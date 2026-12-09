@@ -1,12 +1,6 @@
 import { globalTeardown } from "detox/runners/jest";
 import { promises as fs } from "fs";
-import {
-  close as closeBridge,
-  getEnvs,
-  getFlags,
-  loadConfig,
-  setFeatureFlags,
-} from "@e2e/bridge/server";
+import { close as closeBridge, getEnvs, getFlags, setFeatureFlags } from "@e2e/bridge/server";
 import { formatEnvData, formatFlagsData } from "@ledgerhq/live-e2e-shared";
 import { launchApp } from "@e2e/helpers/commonHelpers";
 import { getMergedFeatureFlags } from "@e2e/utils/featureFlagUtils";
@@ -20,6 +14,7 @@ import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { withTimeout } from "@e2e/utils/withTimeout";
 import { TIMEOUT } from "@e2e/utils/timeouts";
 import { releaseTrackedSpeculos } from "@e2e/utils/speculosSweep";
+import { loadUserdata } from "@e2e/utils/userdata";
 
 /** Default Detox teardown, guarded against proper-lockfile CI hangs. */
 const GLOBAL_TEARDOWN_TIMEOUT = 60_000;
@@ -52,9 +47,9 @@ export default async () => {
   if (process.env.CI && process.env.SHARD_INDEX === "1") {
     try {
       await initDetox();
-      await launchApp({ newInstance: true });
+      await launchApp({ newInstance: true, delete: true });
       await setFeatureFlags(getMergedFeatureFlags());
-      await loadConfig("1AccountBTC1AccountETHReadOnlyFalse", true);
+      await loadUserdata({ userdata: "speculos-x-other-account" });
       await byId("topbar-discover").waitVisible(GLOBAL_TEARDOWN_APP_READY_TIMEOUT);
     } catch (err) {
       log.warn("Error starting the app in CI global teardown:", sanitizeError(err));

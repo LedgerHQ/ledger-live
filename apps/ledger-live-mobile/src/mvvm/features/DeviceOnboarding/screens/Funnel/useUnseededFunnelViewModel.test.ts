@@ -1,11 +1,8 @@
+import { useRestoreDismissal } from "@features/flow-device-onboarding";
 import { act, renderHook } from "@tests/test-renderer";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import {
-  useRestoreDismissal,
-  useUnseededFunnelViewModel,
-  type UnseededFunnelInput,
-} from "./useUnseededFunnelViewModel";
+import { useUnseededFunnelViewModel, type UnseededFunnelInput } from "./useUnseededFunnelViewModel";
 
 const device = {
   deviceId: "device-id",

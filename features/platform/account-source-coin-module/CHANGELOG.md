@@ -1,5 +1,51 @@
 # @features/platform-account-source-coin-module
 
+## 0.6.0
+
+### Minor Changes
+
+- [#25744](https://github.com/LedgerHQ/ledger-live/pull/25744) [`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Replace AccountOperation.blockHeight with inline confirmed boolean
+
+- [#25746](https://github.com/LedgerHQ/ledger-live/pull/25746) [`49fb6e1`](https://github.com/LedgerHQ/ledger-live/commit/49fb6e192d8d11340fa4a992c3d1c7b8021fa514) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Read staking kind directly from CoinModuleApi.getStakes in CoinModuleSource
+
+- [#26044](https://github.com/LedgerHQ/ledger-live/pull/26044) [`ebd48d6`](https://github.com/LedgerHQ/ledger-live/commit/ebd48d6cf0a351d7d80c665942611f45f3caafbb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Serve the receive address from the account descriptor, without a full sync, where its key is the receive address
+
+### Patch Changes
+
+- Updated dependencies [[`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac), [`b34078b`](https://github.com/LedgerHQ/ledger-live/commit/b34078b612dd1ee3798c1022131122d48a245dd3), [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c)]:
+  - @domain/entity-account-operation@0.5.0
+  - @domain/entity-account-balance@0.5.0
+  - @domain/entity-account-staking@0.2.0
+  - @domain/entity-account-descriptor@0.9.0
+  - @domain/api-account-data@0.8.0
+  - @domain/entity-account-receive@0.2.1
+  - @domain/entity-account-status@0.2.1
+  - @domain/entity-network@0.2.1
+  - @domain/entity-account-data@0.7.1
+
+## 0.6.0-next.0
+
+### Minor Changes
+
+- [#25744](https://github.com/LedgerHQ/ledger-live/pull/25744) [`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Replace AccountOperation.blockHeight with inline confirmed boolean
+
+- [#25746](https://github.com/LedgerHQ/ledger-live/pull/25746) [`49fb6e1`](https://github.com/LedgerHQ/ledger-live/commit/49fb6e192d8d11340fa4a992c3d1c7b8021fa514) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Read staking kind directly from CoinModuleApi.getStakes in CoinModuleSource
+
+- [#26044](https://github.com/LedgerHQ/ledger-live/pull/26044) [`ebd48d6`](https://github.com/LedgerHQ/ledger-live/commit/ebd48d6cf0a351d7d80c665942611f45f3caafbb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Serve the receive address from the account descriptor, without a full sync, where its key is the receive address
+
+### Patch Changes
+
+- Updated dependencies [[`157e1e9`](https://github.com/LedgerHQ/ledger-live/commit/157e1e9970d46284f1e7cfe9a8d3a2e76666f0ac), [`b34078b`](https://github.com/LedgerHQ/ledger-live/commit/b34078b612dd1ee3798c1022131122d48a245dd3), [`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c)]:
+  - @domain/entity-account-operation@0.5.0-next.0
+  - @domain/entity-account-balance@0.5.0-next.0
+  - @domain/entity-account-staking@0.2.0-next.0
+  - @domain/entity-account-descriptor@0.9.0-next.0
+  - @domain/api-account-data@0.8.0-next.0
+  - @domain/entity-account-receive@0.2.1-next.0
+  - @domain/entity-account-status@0.2.1-next.0
+  - @domain/entity-network@0.2.1-next.0
+  - @domain/entity-account-data@0.7.1-next.0
+
 ## 0.5.0
 
 ### Minor Changes

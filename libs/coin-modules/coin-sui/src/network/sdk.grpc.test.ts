@@ -194,6 +194,24 @@ describe("getCheckpointGrpc", () => {
     await expect(getCheckpointGrpc(api, "1")).rejects.toThrow(/Checkpoint not found/);
   });
 
+  it("raises HistoryPrunedError with lowestAvailableHeight when the node reports pruned history", async () => {
+    const rpcError = Object.assign(
+      new Error(
+        "requested%20data%20below%20earliest%20available;%20lowest%20available%20checkpoint%20is%20409604524",
+      ),
+      { name: "RpcError", code: "OUT_OF_RANGE" },
+    );
+    const getCheckpoint = jest.fn().mockReturnValue({ response: Promise.reject(rpcError) });
+    const api = { ledgerService: { getCheckpoint } } as unknown as SuiGrpcClient;
+
+    await expect(getCheckpointGrpc(api, "1")).rejects.toMatchObject({
+      name: "HistoryPrunedError",
+      statusCode: 410,
+      code: "HISTORY_PRUNED",
+      details: { lowestAvailableHeight: 409604524 },
+    });
+  });
+
   // Every caller masks in `digest` and `summary.timestamp`, so an absent one is a malformed response.
   // Coercing it would report a block with an empty hash or a 1970 timestamp, as the GraphQL arm would.
   it.each([

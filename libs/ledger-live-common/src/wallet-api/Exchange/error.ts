@@ -74,6 +74,13 @@ export function createTronifyUnavailable(): ExchangeErrorData {
   };
 }
 
+export function createTronifyBlocked(): ExchangeErrorData {
+  return {
+    code: "TRONIFY_BLOCKED",
+    message: "tronify energy rental is not available to this user",
+  };
+}
+
 export function createTronifyUnsupportedTransfer(reason: string): ExchangeErrorData {
   return {
     code: "TRONIFY_UNSUPPORTED_TRANSFER",

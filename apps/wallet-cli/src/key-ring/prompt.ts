@@ -1,5 +1,6 @@
 import { openSync } from "node:fs";
 import { ReadStream } from "node:tty";
+import { CliProcessExitError } from "../cli-process-exit-error";
 
 /**
  * Where a password came from, so `ring destroy` can tell a deliberate empty skip (typed at the tty)
@@ -28,7 +29,7 @@ function readRawHidden(stream: NodeJS.ReadStream, onClose: () => void): Promise<
         } else if (ch === "") {
           // Ctrl-C
           teardown();
-          reject(new Error("Cancelled"));
+          reject(new CliProcessExitError(130));
           return;
         } else if (ch === "" || ch === "\b") {
           // DEL / Backspace

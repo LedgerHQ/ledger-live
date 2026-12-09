@@ -161,8 +161,8 @@ function createAccountWithNativeOutgoingDustOperations(): Account {
 
 const initialStateWithFilterEnabled = (state: State): State => ({
   ...state,
-  settings: {
-    ...state.settings,
+  settingsAssetManagement: {
+    ...state.settingsAssetManagement,
     filterTokenOperationsZeroAmount: true,
   },
   featureFlags: {
@@ -179,8 +179,8 @@ const initialStateWithFilterEnabled = (state: State): State => ({
 
 const initialStateWithFilterEnabledButNoEvmFamily = (state: State): State => ({
   ...state,
-  settings: {
-    ...state.settings,
+  settingsAssetManagement: {
+    ...state.settingsAssetManagement,
     filterTokenOperationsZeroAmount: true,
   },
   featureFlags: {
@@ -197,8 +197,8 @@ const initialStateWithFilterEnabledButNoEvmFamily = (state: State): State => ({
 
 const initialStateWithDustPreferenceEnabled = (state: State): State => ({
   ...state,
-  settings: {
-    ...state.settings,
+  settingsAssetManagement: {
+    ...state.settingsAssetManagement,
     filterTokenOperationsZeroAmount: false,
     hideSmallValueTokenOperations: true,
   },

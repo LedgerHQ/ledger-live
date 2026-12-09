@@ -49,6 +49,7 @@ describe("toOperations", () => {
       tx: {
         block: { height: 42, hash: "", time: new Date(1750760223449) },
         fees: 10_000n,
+        feesAsset: { type: "native" },
         feesPayer: ME,
         date: new Date(1750760223449),
         failed: false,
@@ -160,6 +161,10 @@ describe("listOperations", () => {
 
     expect(mockFetchTxnsPage).toHaveBeenCalledWith(LOCAL_NODE, ME, undefined, 100);
     expect(page.items.map(op => op.tx.block.height)).toEqual([30, 20]);
+    expect(page.items.map(op => [op.type, op.tx.feesAsset])).toEqual([
+      ["IN", { type: "native" }],
+      ["OUT", { type: "native" }],
+    ]);
     expect(page.next).toBe("20");
   });
 

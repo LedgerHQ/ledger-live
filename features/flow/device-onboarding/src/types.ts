@@ -1,3 +1,4 @@
+import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { ScreenTracking } from "@features/platform-device-onboarding-analytics";
 
 export type TrackedScreen = Readonly<{ key: string; tracking: ScreenTracking }>;
@@ -20,8 +21,21 @@ export type UpdateStep =
 
 export type SetupInfoCard =
   | "setupChoice"
-  | "pin"
   | "recoveryPhrase"
   | "restoreChoice"
   | "recoveryKey"
   | "restoreRecoveryKey";
+
+export type OnboardingDevice = Readonly<{
+  id: string;
+  name: string | null;
+  modelId: DeviceModelId;
+  wired: boolean;
+}>;
+
+export type QuitConfirmationModel = {
+  isOpen: boolean;
+  stepName: string;
+  onContinue: () => void;
+  onLeave: () => void;
+};

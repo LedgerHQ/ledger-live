@@ -222,7 +222,19 @@ export const FF_NEW_SEND_FLOW_ENABLED = {
   },
 } satisfies PartialFeatures;
 
-const FF_NEW_RECEIVE_FLOW = {
+// Zcash is outside the production rollout above, so its shielded send flow needs its own preset.
+export const FF_NEW_SEND_FLOW_ZCASH_SHIELDED_ENABLED = {
+  newSendFlow: {
+    enabled: true,
+    params: {
+      families: [...FF_NEW_SEND_FLOW_ENABLED.newSendFlow.params.families, "zcash"],
+      excludedCurrencyIds: ["dash"],
+    },
+  },
+  zcashShielded: { enabled: true },
+} satisfies PartialFeatures;
+
+export const FF_NEW_RECEIVE_FLOW = {
   newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } },
 } satisfies PartialFeatures;
 

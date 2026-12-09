@@ -62,8 +62,9 @@ import {
   trackingEnabledSelector,
   hideEmptyTokenAccountsSelector,
   filterTokenOperationsZeroAmountSelector,
-  migrateLegacyCryptoCounterValue,
 } from "~/renderer/reducers/settings";
+import { upgradeSavedSettings } from "LLD/features/Settings/persistence/savedSettingsUpgrades";
+import { splitSavedSettings } from "LLD/features/Settings/persistence/savedSettingsSections";
 import { liveBlindSigningReporter, syncFirmwareDistributionSalt } from "@ledgerhq/live-dmk-shared";
 import { evmAddressBookProvider } from "@ledgerhq/live-signer-evm";
 import { tronAddressBookProvider } from "@ledgerhq/live-signer-tron";
@@ -279,25 +280,8 @@ async function init() {
   evmAddressBookProvider.setSource(() => toEvmAddressBook(selectContacts(store.getState())));
   tronAddressBookProvider.setSource(() => toTronAddressBook(selectContacts(store.getState())));
 
-  const settingsToLoad = { ...initialSettings };
-
-  // Legacy crypto counter-values were persisted as ticker (BTC/ETH); migrate them to Ledger ids.
-  if (typeof settingsToLoad.counterValue === "string") {
-    settingsToLoad.counterValue = migrateLegacyCryptoCounterValue(settingsToLoad.counterValue);
-  }
-
-  // supportedCounterValues is now derived at runtime from @domain/entity-currency-fiat — strip stale persisted copy.
-  delete (settingsToLoad as Record<string, unknown>).supportedCounterValues;
-
-  // sentryLogs was renamed to crashReporting (LIVE-34932); migrate persisted value to avoid silent opt-in reset.
-  const legacySettings = settingsToLoad as Record<string, unknown>;
-  if (legacySettings.sentryLogs !== undefined && legacySettings.crashReporting === undefined) {
-    settingsToLoad.crashReporting = Boolean(legacySettings.sentryLogs);
-    delete legacySettings.sentryLogs;
-  }
-
-  // The sidebar collapse is session-only: drop the persisted value so it always starts fully open.
-  delete (settingsToLoad as Record<string, unknown>).sidebarCollapsed;
+  const upgradedSettings = upgradeSavedSettings(initialSettings);
+  const { legacy: settingsToLoad, sectionActions } = splitSavedSettings(upgradedSettings);
 
   if (deepLinkUrl) {
     settingsToLoad.deepLinkUrl = deepLinkUrl;
@@ -318,6 +302,7 @@ async function init() {
   }
 
   fetchSettings(settingsToLoad)(store.dispatch);
+  sectionActions.forEach(action => store.dispatch(action));
   startAnalytics(store);
   const state = store.getState();
   const language = languageSelector(state);

@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
 import { setOperationSink } from "@shared/observability-operations";
-import { mockAccountStatus, mockAssetStatus } from "@domain/entity-account-status/schema.mock";
+import { mockAccountGate, mockAssetGate } from "@domain/entity-account-gate/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { track, trackPage } from "@shared/analytics";
 import {
@@ -336,7 +336,7 @@ describe("ReceiveAddress (Web)", () => {
     renderScreen(
       jest.fn(),
       makeReceiveTestStore({
-        accountStatus: async () => mockAccountStatus({ gate: { type: "onboarding" } }),
+        accountGate: async () => mockAccountGate({ gate: { type: "onboarding" } }),
       }),
       { onResolveGate },
     );
@@ -367,9 +367,9 @@ describe("ReceiveAddress (Web)", () => {
     renderScreen(
       jest.fn(),
       makeReceiveTestStore({
-        assetStatus: async (_target, query) => ({
+        assetGate: async (_target, query) => ({
           assetId: query!.assetId,
-          status: mockAssetStatus({ gate: isActivated ? null : { type: "activation" } }),
+          ...mockAssetGate({ gate: isActivated ? null : { type: "activation" } }),
         }),
       }),
       {

@@ -21,6 +21,7 @@ import { DeviceModelId } from "@ledgerhq/types-devices";
 import { addKnownBleDevice } from "~/actions/ble";
 import { addKnownDevice, mapBleDeviceToKnownDevice } from "~/reducers/knownDevices";
 import SettingsNavigator from "~/components/RootNavigator/SettingsNavigator";
+import { StickyHeader } from "LLM/features/LandingPages/screens/LargeMoverLandingPage/components/StickyHeader";
 import { hasCompletedOnboardingSelector, readOnlyModeEnabledSelector } from "~/reducers/settings";
 
 jest.mock("@react-native-firebase/app", () => ({
@@ -31,6 +32,28 @@ jest.mock("LLM/features/DevTools/screens/DevToolsScreen", () => ({
   __esModule: true,
   default: MockDevToolsScreen,
 }));
+
+jest.mock("LLM/features/LandingPages/screens/LargeMoverLandingPage", () => ({
+  __esModule: true,
+  LargeMoverLandingPage: MockLargeMoverLandingPage,
+}));
+
+function MockLargeMoverLandingPage({
+  route,
+  preferDismiss,
+}: {
+  route: { params?: { ledgerIds?: string; initialRange?: string } };
+  preferDismiss?: boolean;
+}) {
+  return (
+    <>
+      <StickyHeader preferDismiss={preferDismiss} />
+      <Text testID="large-mover-landing-page">
+        {`${route.params?.initialRange}:${route.params?.ledgerIds}`}
+      </Text>
+    </>
+  );
+}
 
 function MockDevToolsScreen({ route }: { route: { params?: { toolId?: string } } }) {
   return <Text testID="devtools-screen">{route.params?.toolId}</Text>;
@@ -86,6 +109,7 @@ afterEach(() => {
   setEnv("FORCE_PROVIDER", 1);
   setEnv("EIP1559_MINIMUM_FEES_GATE", true);
   setEnv("EIP1559_PRIORITY_FEE_LOWER_GATE", 0.85);
+  setEnv("EIP1559_BASE_FEE_MULTIPLIER", 1.6);
   setEnv("ENABLE_NETWORK_LOGS", false);
 });
 
@@ -353,10 +377,30 @@ describe("Settings Debug section", () => {
     expect(getEnv("EIP1559_PRIORITY_FEE_LOWER_GATE")).toBe(0.84);
   });
 
+  it("steps the base fee multiplier up by 0.1", async () => {
+    const { user } = await openDebugSection("configuration");
+
+    await user.press(screen.getByTestId("settings-debug-eip1559-base-fee-multiplier-increment"));
+
+    expect(getEnv("EIP1559_BASE_FEE_MULTIPLIER")).toBe(1.7);
+  });
+
   it("lists Install set of apps in Features and flows", async () => {
     await openDebugSection("featuresAndFlows");
 
     expect(screen.getByText("Install set of apps")).toBeVisible();
+  });
+
+  it("opens the Large Mover landing page with the debug currencies, and closes it back to the menu", async () => {
+    const { user } = await openDebugSection("featuresAndFlows");
+
+    await user.press(screen.getByText("Large Mover"));
+
+    const page = await screen.findByTestId("large-mover-landing-page");
+    expect(page).toHaveTextContent(/^day:bitcoin,ethereum,solana/);
+
+    await user.press(screen.getByTestId("NavigationHeaderCloseButton"));
+    expect(await screen.findByTestId("settings-debug-featuresAndFlows")).toBeVisible();
   });
 
   it("shows the JS thread monitor in Performance, off by default", async () => {

@@ -252,6 +252,12 @@ async function craftCreateStakeAccountFromIntent(
     seed,
   });
   const stakeAccRentExemptAmount = await getStakeAccountMinimumBalanceForRentExemption(api);
+  const lamportsToSend = intent.useAllAmount
+    ? intent.amount
+    : intent.amount + BigInt(stakeAccRentExemptAmount);
+  if (lamportsToSend > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error("Amount exceeds safe integer range");
+  }
   const delegationAmount = intent.useAllAmount
     ? Math.max(0, Number(intent.amount) - stakeAccRentExemptAmount)
     : Number(intent.amount);

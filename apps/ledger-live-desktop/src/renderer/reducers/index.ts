@@ -30,12 +30,26 @@ import { lldRTKApiReducers, LLDRTKApiState } from "./rtkQueryApi";
 import { accountAliasSlice, type AccountAliasState } from "@domain/entity-account-alias";
 import { identitiesSlice, type IdentitiesState } from "@domain/entity-client-identity";
 import { predictionsSlice, type PredictionsState } from "@domain/entity-predictions";
+import settingsAssetManagement, {
+  settingsAssetManagementInitialState,
+  type SettingsAssetManagementState,
+} from "@domain/entity-settings-asset-management";
+import settingsSecurity, {
+  settingsSecurityInitialState,
+  type SettingsSecurityState,
+} from "@domain/entity-settings-security";
+import { restoreDebugSettings } from "../actions/debugSettings";
 import { supportedFiatsSlice, type SupportedFiatsState } from "@domain/entity-currency-fiat";
 import { contactsSlice, type ContactsState } from "@domain/entity-contact";
+import { deviceOsUpdateSlice, type DeviceOsUpdateState } from "@domain/entity-device-os-update";
 import { accountDataSlice, type AccountDataState } from "@domain/entity-account-data";
 import { accountReceivesSlice, type AccountReceivesState } from "@domain/entity-account-receive";
 import { accountStakingSlice, type AccountStakingState } from "@domain/entity-account-staking";
-import { accountStatusSlice, type AccountStatusState } from "@domain/entity-account-status";
+import {
+  accountExistenceSlice,
+  type AccountExistenceState,
+} from "@domain/entity-account-existence";
+import { accountGateSlice, type AccountGateState } from "@domain/entity-account-gate";
 import { accountBalancesSlice, type AccountBalancesState } from "@domain/entity-account-balance";
 import {
   accountOperationsSlice,
@@ -124,6 +138,8 @@ export type State = LLDRTKApiState & {
   postOnboarding: PostOnboardingState;
   predictions: PredictionsState;
   settings: SettingsState;
+  settingsAssetManagement: SettingsAssetManagementState;
+  settingsSecurity: SettingsSecurityState;
   trustchain: TrustchainStore;
   UI: UIState;
   wallet: WalletState;
@@ -143,10 +159,12 @@ export type State = LLDRTKApiState & {
   knownDevices: KnownDevicesState;
   supportedFiats: SupportedFiatsState;
   contacts: ContactsState;
+  deviceOsUpdate: DeviceOsUpdateState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
   accountStaking: AccountStakingState;
-  accountStatus: AccountStatusState;
+  accountExistence: AccountExistenceState;
+  accountGate: AccountGateState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;
   accountBalanceHistories: AccountBalanceHistoriesState;
@@ -178,6 +196,17 @@ const appReducer = combineReducers({
   modularDialog,
   sendFlow,
   settings,
+  settingsAssetManagement: (
+    state: SettingsAssetManagementState | undefined,
+    action: UnknownAction,
+  ) =>
+    restoreDebugSettings.match(action)
+      ? settingsAssetManagementInitialState
+      : settingsAssetManagement(state, action),
+  settingsSecurity: (state: SettingsSecurityState | undefined, action: UnknownAction) =>
+    restoreDebugSettings.match(action)
+      ? settingsSecurityInitialState
+      : settingsSecurity(state, action),
   UI,
   onboarding,
   postOnboarding,
@@ -202,10 +231,12 @@ const appReducer = combineReducers({
   knownDevices,
   supportedFiats: supportedFiatsSlice.reducer,
   contacts: contactsSlice.reducer,
+  deviceOsUpdate: deviceOsUpdateSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
   accountStaking: accountStakingSlice.reducer,
-  accountStatus: accountStatusSlice.reducer,
+  accountExistence: accountExistenceSlice.reducer,
+  accountGate: accountGateSlice.reducer,
   accountBalances: accountBalancesSlice.reducer,
   accountOperations: accountOperationsSlice.reducer,
   accountBalanceHistories: accountBalanceHistoriesSlice.reducer,

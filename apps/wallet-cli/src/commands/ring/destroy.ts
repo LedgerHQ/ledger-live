@@ -79,7 +79,8 @@ async function resolveDestroyWrappingKey(session: Session): Promise<WrappingKeyR
   try {
     ({ value: password, source } = await promptHidden("Password (Enter to skip remote destroy): "));
   } catch (e) {
-    // Ctrl-C, or non-TTY without WALLET_PASS: no password read at all — not a deliberate skip,
+    if (e instanceof CliProcessExitError) throw e;
+    // Non-TTY without WALLET_PASS: no password read at all — not a deliberate skip,
     // so abort rather than orphan the ring with a local-only wipe.
     return { early: { status: "abort", message: errMessage(e) } };
   }

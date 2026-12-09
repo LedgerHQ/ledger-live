@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-account-name",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": true,
   "description": "AccountName entity: naming utilities, account-names store, and wallet-sync module",
   "main": "src/index.ts",
@@ -22,7 +22,8 @@
   "dependencies": {
     "@domain/entity-account": "workspace:^",
     "@domain/entity-currency-crypto": "workspace:^",
-    "@domain/entity-derivation": "workspace:^",
+    "@domain/entity-derivation-mode": "workspace:^",
+    "@domain/entity-derivation-path": "workspace:^",
     "@reduxjs/toolkit": "catalog:",
     "@shared/cloud-sync-module": "workspace:^",
     "immer": "^11.0.0",

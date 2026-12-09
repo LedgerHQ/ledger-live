@@ -36,6 +36,12 @@
     "ticket": "LIVE-40903"
   },
   {
+    "path": "libs/live-signer-evm/",
+    "reason": "EVM DMK signer adapter until coin signers move out of libs with the coin family contract",
+    "target": "@features/platform-coin-modules",
+    "ticket": "LIVE-40903"
+  },
+  {
     "path": "libs/ledger-live-common/src/families/",
     "reason": "Coin families stay in live-common until each one moves out",
     "target": "@features/platform-coin-family-*",
@@ -54,10 +60,22 @@
     "ticket": "LIVE-40907"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/StakePosition/",
+    "reason": "Desktop host wiring of the stake position flow (Wallet API request, device signing, account sync) until it moves out of the app",
+    "target": "features/flow/stake-position",
+    "ticket": "LIVE-38742"
+  },
+  {
     "path": "apps/ledger-live-mobile/src/mvvm/features/Send/",
     "reason": "Mobile send view-models until @features/flow-send replaces them",
     "target": "@features/flow-send",
     "ticket": "LIVE-40907"
+  },
+  {
+    "path": "apps/ledger-live-mobile/src/mvvm/features/StakePosition/",
+    "reason": "Mobile host wiring of the stake position flow (Wallet API request, device signing, account sync) until it moves out of the app",
+    "target": "features/flow/stake-position",
+    "ticket": "LIVE-38742"
   },
   {
     "path": "libs/ledger-wallet-framework/",
@@ -78,16 +96,34 @@
     "ticket": "LIVE-40925"
   },
   {
+    "path": "libs/ledger-live-common/src/wallet-api/StakeDeposit/",
+    "reason": "Stake deposit estimate Wallet API call until the feature platform serves the custom handlers",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-38740"
+  },
+  {
     "path": "libs/ledger-live-common/src/wallet-api/converters.ts",
     "reason": "Wallet API server core until it moves to the feature platform",
     "target": "@features/platform-wallet-api-server",
     "ticket": "LIVE-40913"
   },
   {
-    "path": "libs/ledger-live-common/src/wallet-api/react.ts",
-    "reason": "Wallet API React hooks until react.ts is split into logic, handlers and react layers",
+    "path": "libs/ledger-live-common/src/wallet-api/logic/",
+    "reason": "Wallet API business logic until it moves to the feature platform",
     "target": "@features/platform-wallet-api-server",
-    "ticket": "LIVE-40913"
+    "ticket": "LIVE-41356"
+  },
+  {
+    "path": "libs/ledger-live-common/src/wallet-api/handlers/",
+    "reason": "Wallet API handler factories until they move to the feature platform",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-41356"
+  },
+  {
+    "path": "libs/ledger-live-common/src/wallet-api/react/",
+    "reason": "Wallet API React hooks until they move to the feature platform",
+    "target": "@features/platform-wallet-api-server",
+    "ticket": "LIVE-41356"
   },
   {
     "path": "apps/ledger-live-mobile/src/mvvm/features/WalletApiExchange/",
@@ -258,6 +294,12 @@
     "ticket": "LIVE-42447"
   },
   {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/DeviceOnboarding/",
+    "reason": "Desktop device onboarding host adapter (USB connector, ports) and the adapter of the developer QA tool. The tool itself lives in @features/flow-settings-debug. They stay in the app because the flow packages import no libs/",
+    "target": "@features/flow-device-onboarding",
+    "ticket": "LIVE-42669"
+  },
+  {
     "path": "apps/ledger-live-desktop/src/mvvm/features/Perps/",
     "reason": "Desktop perps views until the perps deposit flow and handlers are defined once for both apps",
     "target": "@features/flow-perps-deposit",
@@ -316,5 +358,17 @@
     "reason": "Mobile adapters of the Debug hub ports and the map of each tool to a route, until the Settings flow provides them",
     "target": "features/flow/settings-debug",
     "ticket": "LIVE-42774"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/mvvm/features/Borrow/",
+    "reason": "Desktop host wiring of the Borrow live app (asset page entry, session and webview inputs) until it moves out of the app",
+    "target": "features/flow/borrow-asset-cta",
+    "ticket": "LIVE-41047"
+  },
+  {
+    "path": "apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/borrow.handler.ts",
+    "reason": "Deep link routing stays in the app until a deep link layer exists in the new architecture",
+    "target": "features/platform/borrow",
+    "ticket": "LIVE-41047"
   }
 ]

@@ -23,9 +23,8 @@ const BLOCKED_ROW_CLASS = /cursor-not-allowed/;
 
 export class NewSendModal extends Modal {
   readonly dialog = this.page.getByRole("dialog");
-  private readonly backButton = this.dialog
-    .getByTestId("send-dialog-header")
-    .getByRole("button", { name: "Go back" });
+  private readonly header = this.dialog.getByTestId("send-dialog-header");
+  private readonly backButton = this.header.getByRole("button", { name: "Go back" });
 
   readonly recipientInput = this.dialog.getByTestId("send-recipient-input");
   readonly matchedAddressButtons = this.dialog
@@ -143,6 +142,9 @@ export class NewSendModal extends Modal {
   private readonly balanceTypeOption = (optionId: string) =>
     this.dialog.getByTestId(`balance-type-${optionId}`);
 
+  private readonly balanceTypeScreen = this.dialog.getByTestId("balance-type-screen");
+  private readonly privateBalanceZero = this.dialog.getByTestId("balance-type-private-zero");
+
   private async readAmount(): Promise<string> {
     return (await this.amountInput.inputValue()).replaceAll(/\s/g, "");
   }
@@ -167,6 +169,30 @@ export class NewSendModal extends Modal {
   @step("Select balance type: $0")
   async selectBalanceType(optionId: "public" | "private") {
     await this.balanceTypeOption(optionId).click();
+  }
+
+  @step("Verify the balance-type step offers the public and private balances")
+  async expectBalanceTypeOptions() {
+    await expect(this.balanceTypeScreen).toBeVisible();
+    await expect(this.balanceTypeOption("public")).toBeVisible();
+    await expect(this.balanceTypeOption("private")).toBeVisible();
+  }
+
+  @step("Verify the header names the $1 balance of $0")
+  async expectSelectedBalanceType(accountName: string, optionId: "public" | "private") {
+    const poolLabel = optionId === "public" ? "Public balance" : "Private balance";
+    await expect(this.header).toContainText(`${accountName} (${poolLabel})`);
+  }
+
+  @step("Verify the recipient step is shown")
+  async expectRecipientStepVisible() {
+    await expect(this.recipientInput).toBeVisible();
+  }
+
+  @step("Verify the private balance holds spendable funds")
+  async expectPrivateBalanceFunded() {
+    await expect(this.balanceTypeOption("private")).toBeVisible();
+    await expect(this.privateBalanceZero).toBeHidden();
   }
 
   @step("Type address in search input: $0")

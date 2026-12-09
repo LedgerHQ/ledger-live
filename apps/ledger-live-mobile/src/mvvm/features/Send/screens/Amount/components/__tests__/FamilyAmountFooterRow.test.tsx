@@ -81,7 +81,7 @@ describe("FamilyAmountFooterRow", () => {
       />,
     );
 
-    expect(screen.getByText("Issuer fee")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Issuer fee" })).toBeVisible();
     expect(screen.getByTestId("xrp-send-issuer-fee-value")).toHaveTextContent("2 RLUSD");
   });
 });

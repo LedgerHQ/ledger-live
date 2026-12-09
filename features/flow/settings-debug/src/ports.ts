@@ -34,6 +34,8 @@ export type SettingsDebugValues = Readonly<{
   eip1559MinimumFeesGate: boolean;
   /** `EIP1559_PRIORITY_FEE_LOWER_GATE`, a ratio of the estimated priority fee, between 0 and 1. */
   eip1559PriorityFeeLowerGate: number;
+  /** `EIP1559_BASE_FEE_MULTIPLIER`, applied to the base fee of `maxFeePerGas`, between 0 and 10. */
+  eip1559BaseFeeMultiplier: number;
   /** `ENABLE_NETWORK_LOGS`. */
   networkLogs: boolean;
 }>;
@@ -48,6 +50,7 @@ export type SettingsDebugUpdate = UpdateOf<{
   forceProvider: number;
   eip1559MinimumFeesGate: boolean;
   eip1559PriorityFeeLowerGate: number;
+  eip1559BaseFeeMultiplier: number;
   networkLogs: boolean;
 }>;
 

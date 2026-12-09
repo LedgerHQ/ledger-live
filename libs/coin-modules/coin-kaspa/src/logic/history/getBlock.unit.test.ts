@@ -115,6 +115,7 @@ describe("getBlock", () => {
     expect(tx0.hash).toBe("abc");
     expect(tx0.failed).toBe(false);
     expect(tx0.fees).toBe(0n);
+    expect(tx0.feesAsset).toEqual({ type: "native" });
     expect(tx0.operations).toEqual([
       { type: "transfer", address: ADDR, asset: { type: "native" }, amount: 254705948n },
     ]);

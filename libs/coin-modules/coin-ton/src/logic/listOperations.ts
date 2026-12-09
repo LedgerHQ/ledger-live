@@ -5,7 +5,7 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import { BlockNotFoundError, InvalidParameterError } from "@ledgerhq/coin-module-framework/errors";
 import { Address } from "@ton/core";
-import type { TonConfig, TonContext } from "../config";
+import type { TonCoinConfig, TonContext } from "../config";
 import {
   fetchJettonTransfers,
   fetchJettonWallets,
@@ -112,7 +112,7 @@ type HistorySlice = {
 };
 
 async function fetchHistory(
-  config: TonConfig,
+  config: TonCoinConfig,
   owner: Address,
   window: TonHistoryWindow,
 ): Promise<HistorySlice> {
@@ -128,7 +128,7 @@ async function fetchHistory(
 }
 
 async function readPage(
-  config: TonConfig,
+  config: TonCoinConfig,
   owner: Address,
   order: HistoryOrder,
   window: TonHistoryWindow,
@@ -152,7 +152,7 @@ async function readPage(
 }
 
 async function readSecond(
-  config: TonConfig,
+  config: TonCoinConfig,
   owner: Address,
   order: HistoryOrder,
   utime: number,
@@ -171,14 +171,14 @@ async function readSecond(
   return { ...second, next: order === "desc" ? utime - 1 : utime + 1 };
 }
 
-async function windowStart(config: TonConfig, minHeight: number): Promise<number> {
+async function windowStart(config: TonCoinConfig, minHeight: number): Promise<number> {
   const block =
     (await fetchMasterchainBlock(config, minHeight)) ?? (await tipBelow(config, minHeight));
   return Math.max(0, Number(block.gen_utime) - COMMIT_LAG_MARGIN_SECONDS);
 }
 
 // `minHeight` is one past the tip whenever the newest stored operation sits in the tip block.
-async function tipBelow(config: TonConfig, minHeight: number): Promise<TonMasterchainBlock> {
+async function tipBelow(config: TonCoinConfig, minHeight: number): Promise<TonMasterchainBlock> {
   const { last } = await fetchMasterchainInfo(config);
   if (last.seqno < minHeight) return last;
   const block = await fetchMasterchainBlock(config, minHeight);
@@ -234,6 +234,7 @@ function nativeOperations(
       hash,
       block: { height, hash: "", time: date },
       fees: BigInt(tx.total_fees) + (type === "OUT" ? forwardFees(tx) : 0n),
+      feesAsset: { type: "native" },
       date,
       failed: type === "FEES",
     },
@@ -329,6 +330,7 @@ function jettonOperations(
       hash,
       block: { height, hash: "", time: date },
       fees: 0n,
+      feesAsset: { type: "native" },
       date,
       failed,
     },
@@ -368,7 +370,7 @@ function ownerMessageHashOf(trace: TonTrace, txHash: string, owner: Address): st
  * pairs with the owner names the token.
  */
 async function rejectedJettonOperations(
-  config: TonConfig,
+  config: TonCoinConfig,
   orders: TransferOrder[],
   traces: Map<string, TonTrace>,
   owner: Address,
@@ -420,6 +422,7 @@ function rejectedJettonOperation(
       hash: tx.in_msg?.hash ?? tx.hash,
       block: { height, hash: "", time: date },
       fees: 0n,
+      feesAsset: { type: "native" },
       date,
       failed: true,
     },

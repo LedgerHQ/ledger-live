@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-account-add",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "One add step that stores the accounts discovery found",
   "main": "src/index.ts",

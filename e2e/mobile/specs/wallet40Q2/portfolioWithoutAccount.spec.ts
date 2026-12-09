@@ -9,7 +9,7 @@ const testConfig = {
 setTeamOwner(Team.WALLET_XP);
 describe("Portfolio without account", () => {
   beforeAll(async () => {
-    await app.init({ userdata: "skip-onboarding" });
+    await app.init({});
     await app.mainNavigation.waitForWallet40Ready();
   });
 

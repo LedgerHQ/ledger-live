@@ -6,7 +6,7 @@ import {
   hasDismissedContactsFeatureIntroductionSelector,
 } from "~/renderer/reducers/settings";
 import { setHasDismissedContactsFeatureIntroduction } from "~/renderer/actions/settings";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol/index";
 import {
   setTrustchain,
@@ -34,7 +34,8 @@ import {
   useAppConfigToolProps,
   useAccountNameToolProps,
   useAccountReceiveToolProps,
-  useAccountStatusToolProps,
+  useAccountExistenceToolProps,
+  useAccountGateToolProps,
   useMockAccountsToolProps,
   useAccountDetailToolProps,
   useReceiveToolProps,
@@ -67,9 +68,15 @@ const getLiveConfigValue = (key: string): unknown => LiveConfig.getValueByKey(ke
 const getLiveConfigDefaultValue = (key: string): unknown => LiveConfig.getDefaultValueByKey(key);
 const LIVE_APP_STORE: LiveAppStore = { get: getStoreValue, set: setStoreValue };
 
-export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
+type DevToolsScreenInput = Readonly<{ onCloseOverride?: () => void; isInOwnWindow: boolean }>;
+
+export function useDevToolsScreenViewModel({
+  onCloseOverride,
+  isInOwnWindow,
+}: DevToolsScreenInput) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { state: locationState } = useLocation();
   const dispatch = useDispatch();
   const featureFlagsToolProps = useFeatureFlagsToolProps();
   const payCardToolProps = usePayCardToolProps();
@@ -154,7 +161,8 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
   const legacyAccounts = useSelector(accountsSelector);
   const accountNameToolProps = useAccountNameToolProps(legacyAccounts);
   const accountReceiveToolProps = useAccountReceiveToolProps();
-  const accountStatusToolProps = useAccountStatusToolProps();
+  const accountExistenceToolProps = useAccountExistenceToolProps();
+  const accountGateToolProps = useAccountGateToolProps();
   const mockAccountsToolProps = useMockAccountsToolProps(accountDataRecorder);
   const accountDetailToolProps = useAccountDetailToolProps();
   const receiveToolProps = useReceiveToolProps(useReceiveDevToolTrigger());
@@ -207,7 +215,8 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       { id: "account-balance-history", config: accountBalanceHistoryToolProps },
       { id: "account-name", config: accountNameToolProps },
       { id: "account-receive", config: accountReceiveToolProps },
-      { id: "account-status", config: accountStatusToolProps },
+      { id: "account-existence", config: accountExistenceToolProps },
+      { id: "account-gate", config: accountGateToolProps },
       { id: "account-portfolio", config: accountPortfolioToolProps },
       { id: "mock-accounts", config: mockAccountsToolProps },
       { id: "account-detail", config: accountDetailToolProps },
@@ -239,7 +248,8 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
       accountSourcePortfolioToolProps,
       accountNameToolProps,
       accountReceiveToolProps,
-      accountStatusToolProps,
+      accountExistenceToolProps,
+      accountGateToolProps,
       mockAccountsToolProps,
       accountDetailToolProps,
       receiveToolProps,
@@ -254,8 +264,7 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
     ],
   );
 
-  const isRoute = onCloseOverride === undefined;
-  const requestedToolId = isRoute ? searchParams.get("tool") : null;
+  const requestedToolId = isInOwnWindow ? null : searchParams.get("tool");
   const [initialToolId, setInitialToolId] = useState(
     () => config.find(tool => tool.id === requestedToolId)?.id,
   );
@@ -268,12 +277,12 @@ export function useDevToolsScreenViewModel(onCloseOverride?: () => void) {
         params.delete("tool");
         return params;
       },
-      { replace: true },
+      { replace: true, state: locationState },
     );
-  }, [config, requestedToolId, setSearchParams]);
+  }, [config, requestedToolId, setSearchParams, locationState]);
 
   const navigateBack = useCallback(() => navigate(-1), [navigate]);
-  const onClose = onCloseOverride ?? navigateBack;
+  const onClose = isInOwnWindow ? undefined : (onCloseOverride ?? navigateBack);
 
   return {
     config,

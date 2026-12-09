@@ -1,5 +1,29 @@
 # @ledgerhq/coin-solana
 
+## 4.0.0
+
+### Major Changes
+
+- [#25903](https://github.com/LedgerHQ/ledger-live/pull/25903) [`0de8d5e`](https://github.com/LedgerHQ/ledger-live/commit/0de8d5e68f3a917a0a788a1186f8c9627c840268) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Remove the unused NFT resolvers and NFT network API
+
+### Patch Changes
+
+- Updated dependencies [[`f1b932e`](https://github.com/LedgerHQ/ledger-live/commit/f1b932e384ba25b89d38cffd0ce892f471cd9598), [`c7e2a80`](https://github.com/LedgerHQ/ledger-live/commit/c7e2a802baa52ec9c1690feb93e5509cb558d5bd), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`1a83531`](https://github.com/LedgerHQ/ledger-live/commit/1a835316792bd5b68bed6fddd4ac2f933ff56bdb), [`472ef37`](https://github.com/LedgerHQ/ledger-live/commit/472ef3774e950329b7c7b240ccb5406af5add0a9), [`1455846`](https://github.com/LedgerHQ/ledger-live/commit/1455846d5ab1c28e8d6c03cc2ee22717c25e957f), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93), [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48)]:
+  - @ledgerhq/ledger-wallet-framework@4.0.0
+  - @ledgerhq/types-live@7.0.0
+
+## 4.0.0-next.0
+
+### Major Changes
+
+- [#25903](https://github.com/LedgerHQ/ledger-live/pull/25903) [`0de8d5e`](https://github.com/LedgerHQ/ledger-live/commit/0de8d5e68f3a917a0a788a1186f8c9627c840268) Thanks [@francois-guerin-ledger](https://github.com/francois-guerin-ledger)! - Remove the unused NFT resolvers and NFT network API
+
+### Patch Changes
+
+- Updated dependencies [[`f1b932e`](https://github.com/LedgerHQ/ledger-live/commit/f1b932e384ba25b89d38cffd0ce892f471cd9598), [`c7e2a80`](https://github.com/LedgerHQ/ledger-live/commit/c7e2a802baa52ec9c1690feb93e5509cb558d5bd), [`5582f6c`](https://github.com/LedgerHQ/ledger-live/commit/5582f6c15e08b77b539eef0ac6ed065fadfa5f9c), [`1a83531`](https://github.com/LedgerHQ/ledger-live/commit/1a835316792bd5b68bed6fddd4ac2f933ff56bdb), [`472ef37`](https://github.com/LedgerHQ/ledger-live/commit/472ef3774e950329b7c7b240ccb5406af5add0a9), [`1455846`](https://github.com/LedgerHQ/ledger-live/commit/1455846d5ab1c28e8d6c03cc2ee22717c25e957f), [`ce46fe6`](https://github.com/LedgerHQ/ledger-live/commit/ce46fe6a6e9bd34cc3a0640963c25cd2cd2dfc93), [`688af58`](https://github.com/LedgerHQ/ledger-live/commit/688af589ee2bbef39b3e5bb1181480d2ceccbf48)]:
+  - @ledgerhq/ledger-wallet-framework@4.0.0-next.0
+  - @ledgerhq/types-live@7.0.0-next.0
+
 ## 3.2.0
 
 ### Minor Changes
@@ -440,50 +464,5 @@
 - Updated dependencies [[`2d869a5`](https://github.com/LedgerHQ/ledger-live/commit/2d869a596a4562a00003de01cc657d7277dc6b7c), [`f1d8aac`](https://github.com/LedgerHQ/ledger-live/commit/f1d8aac1c7c0bc0be9beb1508c1a9ef3cf7affae), [`381bd0b`](https://github.com/LedgerHQ/ledger-live/commit/381bd0befb6a09f20f13f65c233f0e1479e7051d), [`a025d7a`](https://github.com/LedgerHQ/ledger-live/commit/a025d7a872b7b1e4681d16b2bfb54f8949bf6626), [`a896fca`](https://github.com/LedgerHQ/ledger-live/commit/a896fca1974a46f10e915d1212e0947e2d808ad5), [`8c486aa`](https://github.com/LedgerHQ/ledger-live/commit/8c486aabe3dbd100b21e43d3f344fda5142858ed), [`88bae04`](https://github.com/LedgerHQ/ledger-live/commit/88bae04e2f7e7a3de8d55c340fe32b48e37bd78d)]:
   - @ledgerhq/types-live@6.126.0
   - @ledgerhq/ledger-wallet-framework@3.6.0
-
-## 2.3.0-next.0
-
-### Minor Changes
-
-- [#21953](https://github.com/LedgerHQ/ledger-live/pull/21953) [`381bd0b`](https://github.com/LedgerHQ/ledger-live/commit/381bd0befb6a09f20f13f65c233f0e1479e7051d) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Consume `@ledgerhq/live-config`, `@ledgerhq/live-env`, `@ledgerhq/live-currency-format`,
-  `@ledgerhq/domain-service` and `@ledgerhq/evm-tools` from npm instead of the workspace — they
-  now live in the `ts-libs` repository. No API change.
-
-### Patch Changes
-
-- Updated dependencies [[`2d869a5`](https://github.com/LedgerHQ/ledger-live/commit/2d869a596a4562a00003de01cc657d7277dc6b7c), [`f1d8aac`](https://github.com/LedgerHQ/ledger-live/commit/f1d8aac1c7c0bc0be9beb1508c1a9ef3cf7affae), [`381bd0b`](https://github.com/LedgerHQ/ledger-live/commit/381bd0befb6a09f20f13f65c233f0e1479e7051d), [`a025d7a`](https://github.com/LedgerHQ/ledger-live/commit/a025d7a872b7b1e4681d16b2bfb54f8949bf6626), [`a896fca`](https://github.com/LedgerHQ/ledger-live/commit/a896fca1974a46f10e915d1212e0947e2d808ad5), [`8c486aa`](https://github.com/LedgerHQ/ledger-live/commit/8c486aabe3dbd100b21e43d3f344fda5142858ed), [`88bae04`](https://github.com/LedgerHQ/ledger-live/commit/88bae04e2f7e7a3de8d55c340fe32b48e37bd78d)]:
-  - @ledgerhq/types-live@6.126.0-next.0
-  - @ledgerhq/ledger-wallet-framework@3.6.0-next.0
-
-## 2.2.0
-
-### Minor Changes
-
-- [#22343](https://github.com/LedgerHQ/ledger-live/pull/22343) [`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Drop the `documentation` doc-gen CLI: remove the `doc` script and `documentation` devDependency, and the related `micromark` patch in `.pnpmfile.cjs`
-
-- [#21836](https://github.com/LedgerHQ/ledger-live/pull/21836) [`31208bf`](https://github.com/LedgerHQ/ledger-live/commit/31208bfbd73f45dbdd817802e6468211cba77de6) Thanks [@YazhuEth](https://github.com/YazhuEth)! - Preparation for running Solana on the generic coin framework, with no effect on the app yet: the family is still served by its legacy bridge.
-
-  The coin module's read path now reports what an account actually holds. A balance lists the associated SPL and Token-2022 account of every mint held rather than the native one alone, a staking position carries the stake account it belongs to and its locked reserve, an operation list follows each token account's own signatures instead of only the owner's, operations come back newest-first whichever account they were found through, a token operation names only the counterparties of its own mint — so each leg of a swap no longer shows the other's — and a new `buildTokenAccountShapes` reports a token account's frozen state and its Token-2022 extensions — reading the epoch at most once per call, and never without a transfer-fee extension.
-
-- [#21838](https://github.com/LedgerHQ/ledger-live/pull/21838) [`c55b967`](https://github.com/LedgerHQ/ledger-live/commit/c55b967ed644a1639fb385281b75923532f7f0b7) Thanks [@YazhuEth](https://github.com/YazhuEth)! - Preparation for running Solana on the generic coin framework, with no effect on the app yet: the family is still served by its legacy bridge.
-
-  The coin module validates an intent the way the legacy bridge validated a transaction, so the send and staking screens will refuse what the chain would refuse: a recipient that is not funded or sits off the ed25519 curve, a frozen or non-existent token account, a recipient that is the sender's own associated token account, an amount that leaves too little for the rent or for a later unstake, a memo that is too long, and a stake account in a state the requested command cannot act on. Opening a recipient's associated token account is reported as a warning with its rent, rather than rejected.
-
-  Restored alongside, each a check the legacy bridge had: a stake split requires an amount, an approval or a revocation is refused against a frozen or uninitialized token account, a Token-2022 transfer fee counts against the token balance rather than only the recipient's share, a token authority command is paid from the actually spendable balance rather than one that still counts the rent and the unstake reserve, a recipient whose derived token account address holds lamports without being a token account is refused instead of reaching the chain, opening a token account that already exists is refused rather than built on a non-idempotent instruction, approving or revoking against an account that does not exist is refused, an approval whose delegate is the sender's own token account is refused, and staking the maximum when nothing would be left reports an insufficient balance.
-
-- [#21837](https://github.com/LedgerHQ/ledger-live/pull/21837) [`8dead4f`](https://github.com/LedgerHQ/ledger-live/commit/8dead4fcb776189c366401305586323ee9df0525) Thanks [@YazhuEth](https://github.com/YazhuEth)! - Preparation for running Solana on the generic coin framework, with no effect on the app yet: the family is still served by its legacy bridge.
-
-  The coin module can now craft and price every command the family exposes — a stake creation, delegation, deactivation and withdrawal, a token account opening, an approval and a revocation, and a transaction a partner already built — and charges each its true cost, including an associated token account's rent and the reserve a new stake account must keep to be unstaked later. Token-2022 transfer fees are computed in both directions, so sending a maximum amount no longer overshoots.
-
-  A stake split and a token account opening are now priced on their own dummy transaction rather than on an unrelated one, and a fee estimate is measured on the token program the crafted transaction will actually use — read off the mint, as crafting reads it. Opening an associated token account for a Token-2022 mint declares that program, so the address the account is created at matches the one it was derived from.
-
-  One change reaches the legacy send flow, which shares `broadcast`: a transaction the cluster did not confirm in time now surfaces as a named timeout error rather than a bare one, and a failed simulation is logged before it is thrown.
-
-### Patch Changes
-
-- Updated dependencies [[`387619d`](https://github.com/LedgerHQ/ledger-live/commit/387619d7be17b3d7cd86031430769c6bb6638a68), [`a62ad28`](https://github.com/LedgerHQ/ledger-live/commit/a62ad28e4900a887567fb61fb8f197af4fa5a23b), [`5d2f40f`](https://github.com/LedgerHQ/ledger-live/commit/5d2f40f470f859960e43a2a08755a962796f6beb), [`d59d123`](https://github.com/LedgerHQ/ledger-live/commit/d59d123a2ba037b44507b1f5424e31f05309ec26), [`40251b4`](https://github.com/LedgerHQ/ledger-live/commit/40251b41a62b2381c5c79410073a5f0b3c1fe629), [`e2134f5`](https://github.com/LedgerHQ/ledger-live/commit/e2134f5cffe4669ff5896e2b52904fe22218461b)]:
-  - @ledgerhq/ledger-wallet-framework@3.5.0
-  - @ledgerhq/types-live@6.125.0
-  - @ledgerhq/live-env@4.1.0
 
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

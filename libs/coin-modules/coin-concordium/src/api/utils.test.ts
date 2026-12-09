@@ -119,7 +119,7 @@ describe("mapRawOperationToApiOperation", () => {
       value: BigInt(0),
       senders: [ADDRESS],
       recipients: [],
-      tx: { fees: BigInt(500), feesPayer: ADDRESS },
+      tx: { fees: BigInt(500), feesAsset: { type: "native" }, feesPayer: ADDRESS },
     });
   });
 
@@ -174,6 +174,7 @@ describe("mapRawOperationToApiOperation", () => {
         assetOwner: ADDRESS,
       });
       expect(result.value).toBe(BigInt(3000000));
+      expect(result.tx.feesAsset).toEqual({ type: "native" });
     });
 
     it("attributes the token to the account being listed, not to the counterparty", () => {

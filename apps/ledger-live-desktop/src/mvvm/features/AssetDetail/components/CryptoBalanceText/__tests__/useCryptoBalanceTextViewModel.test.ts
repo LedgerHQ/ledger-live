@@ -12,7 +12,8 @@ jest.mock("@ledgerhq/live-common/currencies/index", () => ({
 const mockedFormatCurrencyUnitFragment = jest.mocked(formatCurrencyUnitFragment);
 
 const initialState = {
-  settings: { locale: "en-US", discreetMode: false },
+  settings: { locale: "en-US" },
+  settingsSecurity: { hideBalance: false },
 };
 
 describe("useCryptoBalanceTextViewModel", () => {
@@ -103,7 +104,7 @@ describe("useCryptoBalanceTextViewModel", () => {
     renderHook(
       () => useCryptoBalanceTextViewModel({ amount: 0, cryptoUnit: BTC_ACCOUNT.currency.units[0] }),
       {
-        initialState: { settings: { locale: "fr-FR", discreetMode: true } },
+        initialState: { settings: { locale: "fr-FR" }, settingsSecurity: { hideBalance: true } },
       },
     );
 

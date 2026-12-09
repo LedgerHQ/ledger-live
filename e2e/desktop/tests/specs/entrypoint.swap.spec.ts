@@ -35,7 +35,6 @@ test.describe("Swap - entry points", () => {
 
   test.use({
     teamOwner: Team.SWAP,
-    userdata: "skip-onboarding-with-last-seen-device",
     speculosApp: app,
 
     cliCommandsOnApp: [
@@ -170,7 +169,6 @@ for (const { fromAccount, toAccount, xrayTicket } of swapMax) {
 
     test.use({
       teamOwner: Team.SWAP,
-      userdata: "skip-onboarding-with-last-seen-device",
       speculosApp: app,
 
       cliCommandsOnApp: [
@@ -198,6 +196,7 @@ for (const { fromAccount, toAccount, xrayTicket } of swapMax) {
         },
       },
       async ({ app }) => {
+        await app.layout.waitForSyncButtonToBeEnabled({ slowSync: true });
         await app.swap.goAndWaitForSwapToBeReady(() =>
           app.mainNavigation.openTargetFromMainNavigation("swap"),
         );

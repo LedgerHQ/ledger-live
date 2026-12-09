@@ -130,18 +130,4 @@
 - Updated dependencies []:
   - @ledgerhq/hw-transport@6.35.3-next.0
 
-## 6.30.2
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport@6.35.2
-
-## 6.30.2-next.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @ledgerhq/hw-transport@6.35.2-next.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

@@ -45,6 +45,38 @@ const resources = {
             description: "Enable for more reliable transactions on Ethereum.",
             learnMore: "Learn more",
           },
+          passwordDialog: {
+            inputLabel: "Enter password",
+            reveal: "Show password",
+            hide: "Hide password",
+            current: {
+              title: "Change password",
+              description: "Enter your current password.",
+              submit: "Continue",
+            },
+            set: {
+              title: "Enter password",
+              description:
+                "Data on your phone will be encrypted. If you lose this password, you'll need to restore your wallet.",
+              submit: "Continue",
+            },
+            confirm: {
+              title: "Confirm password",
+              description:
+                "Data on your phone will be encrypted. If you lose this password, you'll need to restore your wallet.",
+              submit: "Confirm",
+            },
+            remove: {
+              title: "Deactivate password",
+              description: "Enter your password to deactivate it.",
+              submit: "Continue",
+            },
+            errors: {
+              mismatch: "Passwords don't match",
+              incorrectPassword: "Incorrect password",
+              failed: "Something went wrong. Please try again.",
+            },
+          },
         },
       },
     },

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from "react";
+import React, { lazy, Suspense, useCallback, useMemo } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { userIdSelector } from "@domain/entity-client-identity";
@@ -26,11 +26,14 @@ import { importAppJsonFile } from "~/renderer/screens/settings/sections/Develope
 import { restoreDebugSettings, forgetDebugDevices } from "~/renderer/actions/debugSettings";
 import { DESKTOP_DEBUG_PAGES, isDesktopDebugPage } from "./debugPages";
 import {
+  DESKTOP_DEVTOOLS_ADDRESS,
   getDesktopDebugDrawer,
   getDesktopDebugModal,
   getDesktopDebugRoute,
 } from "./debugScreenRoutes";
 import { useDesktopRecoverDeeplinks } from "./useDesktopRecoverDeeplinks";
+
+const DevToolsScreen = lazy(() => import("LLD/features/DevTools/screens/DevToolsScreen"));
 
 /** The Debug section's port on desktop: the user id from the store, the debug env toggles and the Recover deeplinks environment. */
 function useDesktopDebugSettingsPort(): SettingsDebugPort {
@@ -43,6 +46,7 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
   const forceProvider = useEnv("FORCE_PROVIDER");
   const eip1559MinimumFeesGate = useEnv("EIP1559_MINIMUM_FEES_GATE");
   const eip1559PriorityFeeLowerGate = useEnv("EIP1559_PRIORITY_FEE_LOWER_GATE");
+  const eip1559BaseFeeMultiplier = useEnv("EIP1559_BASE_FEE_MULTIPLIER");
   const networkLogs = useEnv("ENABLE_NETWORK_LOGS");
   const { recoverDeeplinks, setProdDeeplinks } = useDesktopRecoverDeeplinks();
   const values = useMemo(
@@ -56,6 +60,7 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,
+      eip1559BaseFeeMultiplier,
       networkLogs,
     }),
     [
@@ -68,6 +73,7 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
       forceProvider,
       eip1559MinimumFeesGate,
       eip1559PriorityFeeLowerGate,
+      eip1559BaseFeeMultiplier,
       networkLogs,
     ],
   );
@@ -98,6 +104,9 @@ function useDesktopDebugSettingsPort(): SettingsDebugPort {
           return;
         case "eip1559PriorityFeeLowerGate":
           setEnvOnAllThreads("EIP1559_PRIORITY_FEE_LOWER_GATE", update.value);
+          return;
+        case "eip1559BaseFeeMultiplier":
+          setEnvOnAllThreads("EIP1559_BASE_FEE_MULTIPLIER", update.value);
           return;
         case "networkLogs":
           setEnvOnAllThreads("ENABLE_NETWORK_LOGS", update.value);
@@ -165,13 +174,24 @@ function useDesktopDebugNavigation(isOnToolPage: boolean): DebugNavigationPort {
   }, [navigate, dispatch, pathname, state, isOnToolPage]);
 }
 
+function useCloseDevTools(navigation: DebugNavigationPort) {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  return useCallback(() => {
+    if (openedFrom(state) === undefined) navigation.open({ kind: "hub" });
+    else navigate(-1);
+  }, [navigate, navigation, state]);
+}
+
 /** The Debug section of the new Settings on desktop, shown in developer mode behind newSettings. */
 export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
   const [, address = ""] = subPath.split("/");
   const page = isDesktopDebugPage(address) ? address : undefined;
+  const isDevTools = address === DESKTOP_DEVTOOLS_ADDRESS;
   const settings = useDesktopDebugSettingsPort();
-  const navigation = useDesktopDebugNavigation(page !== undefined);
+  const navigation = useDesktopDebugNavigation(page !== undefined || isDevTools);
   const port = useMemo(() => ({ settings, navigation }), [settings, navigation]);
+  const closeDevTools = useCloseDevTools(navigation);
   const dispatch = useDispatch();
   const { t } = useTranslation();
   const importAppJson = useCallback(
@@ -179,6 +199,20 @@ export function DesktopDebugSection({ subPath }: DesktopDebugSectionProps) {
     [dispatch, t],
   );
   const removeAllAccounts = useCallback(() => dispatch(initAccounts([])), [dispatch]);
+
+  if (isDevTools) {
+    return (
+      <div
+        data-scrollable-menu
+        className="flex min-h-0 flex-1 flex-col pb-32"
+        data-testid="settings-debug-devtools"
+      >
+        <Suspense fallback={null}>
+          <DevToolsScreen onClose={closeDevTools} />
+        </Suspense>
+      </div>
+    );
+  }
 
   if (page) {
     return (

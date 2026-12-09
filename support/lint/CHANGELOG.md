@@ -1,5 +1,21 @@
 # @support/lint
 
+## 0.4.0
+
+### Minor Changes
+
+- [#25652](https://github.com/LedgerHQ/ledger-live/pull/25652) [`3e6f123`](https://github.com/LedgerHQ/ledger-live/commit/3e6f1232fae1076b89219072d01d8c01eb739d36) Thanks [@ysitbon](https://github.com/ysitbon)! - Add the `legacy-ui` oxlint plugin, exported as `@support/lint/legacy-ui`, with a waiver list of the app files that still import a legacy UI module
+
+- [#25747](https://github.com/LedgerHQ/ledger-live/pull/25747) [`3711735`](https://github.com/LedgerHQ/ledger-live/commit/3711735b596df4e8ffe79417f352621aaa679fc0) Thanks [@ysitbon](https://github.com/ysitbon)! - Lint the Desktop `src/mvvm` folder with the Lumen web rules: logical spacing, position, border and text-align classes, and no class that Tailwind does not generate
+
+## 0.4.0-next.0
+
+### Minor Changes
+
+- [#25652](https://github.com/LedgerHQ/ledger-live/pull/25652) [`3e6f123`](https://github.com/LedgerHQ/ledger-live/commit/3e6f1232fae1076b89219072d01d8c01eb739d36) Thanks [@ysitbon](https://github.com/ysitbon)! - Add the `legacy-ui` oxlint plugin, exported as `@support/lint/legacy-ui`, with a waiver list of the app files that still import a legacy UI module
+
+- [#25747](https://github.com/LedgerHQ/ledger-live/pull/25747) [`3711735`](https://github.com/LedgerHQ/ledger-live/commit/3711735b596df4e8ffe79417f352621aaa679fc0) Thanks [@ysitbon](https://github.com/ysitbon)! - Lint the Desktop `src/mvvm` folder with the Lumen web rules: logical spacing, position, border and text-align classes, and no class that Tailwind does not generate
+
 ## 0.3.0
 
 ### Minor Changes

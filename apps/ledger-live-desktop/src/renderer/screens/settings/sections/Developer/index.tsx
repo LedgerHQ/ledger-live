@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { InfoStateTool } from "@features/flow-settings-debug";
 import { Routes, Route } from "react-router";
 import { useSelector } from "LLD/hooks/redux";
 import { userIdSelector } from "@domain/entity-client-identity";
@@ -39,11 +40,12 @@ import GenericAwarenessModalDevTool from "./GenericAwarenessModalDevTool";
 import GenericAwarenessModalDevScreen from "./GenericAwarenessModalDevTool/screens/GenericAwarenessModalDevScreen";
 import OpenDevToolsRow from "./OpenDevToolsRow";
 import InfoStateDevTool from "./InfoStateDevTool";
-import InfoStateDevScreen from "./InfoStateDevTool/screens/InfoStateDevScreen";
 import DeviceActionContentDevTool from "./DeviceActionContentDevTool";
 import DeviceActionContentDevScreen from "./DeviceActionContentDevTool/screens/DeviceActionContentDevScreen";
 import DeviceIntentExecutorDevTool from "./DeviceIntentExecutorDevTool";
 import DeviceIntentExecutorDevScreen from "./DeviceIntentExecutorDevTool/screens/DeviceIntentExecutorDevScreen";
+import DeviceOnboardingQaDevTool from "./DeviceOnboardingQaDevTool";
+import { LegacyDeviceOnboardingQaRoute } from "LLD/features/DeviceOnboarding";
 import DeviceSimulationDevTool from "./DeviceSimulationDevTool";
 import LargeScreenUpsellDevTool from "./LargeScreenUpsellDevTool";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
@@ -157,6 +159,7 @@ const Default = () => {
       <InfoStateDevTool />
       <DeviceActionContentDevTool />
       <DeviceIntentExecutorDevTool />
+      <DeviceOnboardingQaDevTool />
       <MockAccountGeneratorSection />
       <AppJsonImporter />
     </Body>
@@ -197,7 +200,7 @@ const SectionDeveloper = () => (
         path="info-state-qa"
         element={
           <DeveloperQaScreen title="InfoState playground" testId="info-state-dev-screen">
-            <InfoStateDevScreen />
+            <InfoStateTool />
           </DeveloperQaScreen>
         }
       />
@@ -223,6 +226,7 @@ const SectionDeveloper = () => (
           </DeveloperQaScreen>
         }
       />
+      <Route path="device-onboarding-qa" element={<LegacyDeviceOnboardingQaRoute />} />
       <Route path="*" element={<Default />} />
     </Routes>
   </>

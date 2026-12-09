@@ -1,5 +1,27 @@
 # @domain/entity-account-receive
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [[`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account-descriptor@0.9.0
+  - @domain/entity-derivation@0.4.0
+  - @domain/entity-account@0.6.0
+  - @domain/entity-network@0.2.1
+  - @domain/entity-account-data@0.7.1
+
+## 0.2.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`70848c8`](https://github.com/LedgerHQ/ledger-live/commit/70848c8490dd8499962c7ee78607242c16713e2c), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-account-descriptor@0.9.0-next.0
+  - @domain/entity-derivation@0.4.0-next.0
+  - @domain/entity-account@0.6.0-next.0
+  - @domain/entity-network@0.2.1-next.0
+  - @domain/entity-account-data@0.7.1-next.0
+
 ## 0.2.0
 
 ### Minor Changes

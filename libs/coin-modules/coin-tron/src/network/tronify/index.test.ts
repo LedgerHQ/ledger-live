@@ -2,7 +2,13 @@ import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import network from "@ledgerhq/live-network";
 import type { TronCoinConfig } from "../../config";
 import { EnergyRentProviderNotConfigured } from "../../types/errors";
-import { addTronRentRecord, myPayOrder, queryPreorderInfo, uploadHash } from "./index";
+import {
+  addTronRentRecord,
+  checkEligibility,
+  myPayOrder,
+  queryPreorderInfo,
+  uploadHash,
+} from "./index";
 import type { TronifyEnergyOrderParams } from "./types";
 
 jest.mock("@ledgerhq/live-network", () => ({ __esModule: true, default: jest.fn() }));
@@ -42,6 +48,7 @@ describe("tronify network client", () => {
 
   beforeEach(() => {
     mockedNetwork.mockReset();
+    jest.mocked(mockLogger).mockClear();
     config = buildConfig({ url: TRONIFY_URL, sourceFlag: SOURCE_FLAG });
   });
 
@@ -153,6 +160,206 @@ describe("tronify network client", () => {
       const body = mockedNetwork.mock.calls[0][0].data as Record<string, unknown>;
       expect(body).toEqual({ orderId: "order-1", fromHash: "abc", signedData });
       expect(body).not.toHaveProperty("sourceFlag");
+    });
+  });
+
+  describe("checkEligibility", () => {
+    const ELIGIBILITY_TIMEOUT_MS = 5_000;
+
+    it("resolves to allowed when Tronify does not block the user", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }) as never);
+
+      await expect(checkEligibility(mockLogger, config)).resolves.toBe("allowed");
+    });
+
+    it("resolves to blocked when Tronify blocks the user", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: true }) as never);
+
+      await expect(checkEligibility(mockLogger, config)).resolves.toBe("blocked");
+    });
+
+    it("POSTs under the Tronify API with an explicit timeout and no TRON address", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }) as never);
+
+      await checkEligibility(mockLogger, config);
+
+      const request = mockedNetwork.mock.calls[0][0];
+      expect(request).toMatchObject({
+        method: "POST",
+        url: expect.stringMatching(new RegExp(`^${TRONIFY_URL}/api/tronRent/`)),
+        timeout: ELIGIBILITY_TIMEOUT_MS,
+      });
+      expect(request.data).toEqual({ sourceFlag: SOURCE_FLAG });
+    });
+
+    it("throws TronifyApiError carrying resCode on a non-100 response", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }, 500, "internal") as never);
+
+      await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
+        name: "TronifyApiError",
+        resCode: 500,
+      });
+    });
+
+    it("never resolves to allowed on a non-100 response, even when the data says allowed", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }, 132, "error") as never);
+
+      await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
+        name: "TronifyApiError",
+        resCode: 132,
+      });
+    });
+
+    it("keeps the raw resMsg out of the log and the error on a non-100 response", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ blocked: false }, 132, "Country FR") as never);
+
+      const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ name: "TronifyApiError", resCode: 132 });
+      expect((error as Error).message).not.toContain("Country FR");
+      expect(JSON.stringify((mockLogger as jest.Mock).mock.calls)).not.toContain("Country FR");
+      expect(mockLogger).toHaveBeenCalledWith("tronify-error", expect.any(String), {
+        endpoint: "checkEligibility",
+        resCode: 132,
+      });
+    });
+
+    it.each([["Country FR"], [["Country FR"]], [{ city: "Country FR" }], [null], ["132"]])(
+      "drops a non-numeric resCode (%j) from the error and the log",
+      async resCode => {
+        mockedNetwork.mockResolvedValueOnce(
+          envelope({ blocked: false }, resCode as never, "Country FR") as never,
+        );
+
+        const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
+
+        expect(error).toMatchObject({ name: "TronifyApiError" });
+        expect((error as { resCode?: unknown }).resCode).toBeUndefined();
+        expect(JSON.stringify(error)).not.toContain("Country FR");
+        expect((error as Error).message).not.toContain("Country FR");
+        expect(JSON.stringify((mockLogger as jest.Mock).mock.calls)).not.toContain("Country FR");
+        expect(JSON.stringify((mockLogger as jest.Mock).mock.calls)).not.toContain("132");
+      },
+    );
+
+    it("rejects on a transport error without echoing the original message", async () => {
+      mockedNetwork.mockRejectedValueOnce(new Error("Network Error: Country FR"));
+
+      const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({ name: "TronifyApiError", rule: "eligibilityTransport" });
+      expect((error as Error).message).not.toContain("Country FR");
+      expect((error as Error).cause).toBeUndefined();
+    });
+
+    it("keeps only a numeric status and an errno-style code from a transport error", async () => {
+      mockedNetwork.mockRejectedValueOnce(
+        Object.assign(new Error("Country FR"), {
+          status: 503,
+          code: "ECONNRESET",
+          msg: "Country FR",
+        }),
+      );
+
+      const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
+
+      expect(error).toMatchObject({
+        rule: "eligibilityTransport",
+        status: 503,
+        code: "ECONNRESET",
+      });
+      expect(JSON.stringify(error)).not.toContain("Country FR");
+    });
+
+    it.each([
+      { status: "503", code: "Country FR" },
+      { status: undefined, code: 7 },
+    ])("drops a status or code that is not a number or an errno name (%o)", async fields => {
+      mockedNetwork.mockRejectedValueOnce(Object.assign(new Error("boom"), fields));
+
+      const error = await checkEligibility(mockLogger, config).catch((e: unknown) => e);
+
+      expect(error).not.toHaveProperty("status");
+      expect(error).not.toHaveProperty("code");
+    });
+
+    describe("overall deadline (headers and body)", () => {
+      beforeEach(() => jest.useFakeTimers());
+      afterEach(() => jest.useRealTimers());
+
+      it("rejects when the answer never completes, as a server trickling its body does", async () => {
+        mockedNetwork.mockImplementationOnce(() => new Promise(() => {}));
+
+        const error = checkEligibility(mockLogger, config).catch((e: unknown) => e);
+        await jest.advanceTimersByTimeAsync(ELIGIBILITY_TIMEOUT_MS);
+
+        expect(await error).toMatchObject({ name: "TronifyApiError", rule: "eligibilityDeadline" });
+        expect(jest.getTimerCount()).toBe(0);
+      });
+
+      it("never resolves to allowed when the answer lands after the deadline", async () => {
+        mockedNetwork.mockImplementationOnce(
+          () =>
+            new Promise(resolve =>
+              setTimeout(
+                () => resolve(envelope({ blocked: false }) as never),
+                ELIGIBILITY_TIMEOUT_MS + 1,
+              ),
+            ),
+        );
+
+        const error = checkEligibility(mockLogger, config).catch((e: unknown) => e);
+        await jest.advanceTimersByTimeAsync(ELIGIBILITY_TIMEOUT_MS + 1);
+
+        expect(await error).toMatchObject({ name: "TronifyApiError", rule: "eligibilityDeadline" });
+      });
+
+      it("still resolves to allowed when the answer lands before the deadline", async () => {
+        mockedNetwork.mockImplementationOnce(
+          () =>
+            new Promise(resolve =>
+              setTimeout(
+                () => resolve(envelope({ blocked: false }) as never),
+                ELIGIBILITY_TIMEOUT_MS - 1,
+              ),
+            ),
+        );
+
+        const answer = checkEligibility(mockLogger, config);
+        await jest.advanceTimersByTimeAsync(ELIGIBILITY_TIMEOUT_MS);
+
+        await expect(answer).resolves.toBe("allowed");
+        expect(jest.getTimerCount()).toBe(0);
+      });
+    });
+
+    it.each([[undefined], [null], [{}], [{ blocked: "no" }], [{ blocked: 0 }]])(
+      "rejects an answer it cannot read as allowed or blocked (%o)",
+      async data => {
+        mockedNetwork.mockResolvedValueOnce(envelope(data) as never);
+
+        await expect(checkEligibility(mockLogger, config)).rejects.toMatchObject({
+          name: "TronifyApiError",
+          rule: "eligibilityAnswer",
+        });
+      },
+    );
+
+    it("rejects with EnergyRentProviderNotConfigured without calling the network", async () => {
+      config = buildConfig(undefined);
+
+      await expect(checkEligibility(mockLogger, config)).rejects.toBeInstanceOf(
+        EnergyRentProviderNotConfigured,
+      );
+      expect(mockedNetwork).not.toHaveBeenCalled();
+    });
+
+    it("leaves the timeout off the other Tronify calls", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope({ payCoinCode: "USDT" }) as never);
+
+      await queryPreorderInfo(mockLogger, config, orderParams);
+
+      expect(mockedNetwork.mock.calls[0][0]).not.toHaveProperty("timeout");
     });
   });
 

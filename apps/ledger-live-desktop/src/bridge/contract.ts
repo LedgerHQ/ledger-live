@@ -3,8 +3,8 @@
 import type { DomainCheckViolation } from "@ledgerhq/live-common/wallet-api/manifestDomainReport";
 
 /** Bump on every shape change of `LedgerBridge` or `Bootstrap` respectively. */
-export const BRIDGE_VERSION = 9;
-export const BOOTSTRAP_VERSION = 3;
+export const BRIDGE_VERSION = 11;
+export const BOOTSTRAP_VERSION = 4;
 
 export type Serializable =
   | null
@@ -30,7 +30,8 @@ export type Bootstrap = {
   };
   appDirname: string;
   distributionChannel: "mac-app-store" | "windows-store" | "direct";
-  store: Record<string, unknown>;
+  /** Live App storage, in its own file: the legacy one may hold values another store wrote. */
+  liveAppStore: Record<string, unknown>;
 };
 
 export type DbBridge = {
@@ -119,6 +120,8 @@ export type PowerBridge = {
 export type StoreBridge = {
   set(key: string, value: unknown): Promise<void>;
   clear(): Promise<void>;
+  /** Deletes Live App storage written before keys were namespaced: it is never read. */
+  clearLegacy(): Promise<void>;
 };
 
 /** Its own group, so the lint guardrail matching on a `shell` object still sees the facade. */
@@ -131,6 +134,7 @@ export type SystemBridge = {
   clipboardMatchesText(expected: string): Promise<boolean | null>;
   setVisualZoomLevelLimits(minimum: number, maximum: number): void;
   getResourceUsage(): Electron.ResourceUsage | undefined;
+  setWindowBackgroundColor(color: string): void;
 };
 
 export type ZcashBridge = {
@@ -166,6 +170,7 @@ export const CHANNELS = {
   bootstrap: "bootstrap",
   storeSet: "lld-store:set",
   storeClear: "lld-store:clear",
+  storeClearLegacy: "lld-store:clear-legacy",
   getKey: "getKey",
   setKey: "setKey",
   hasEncryptionKey: "hasEncryptionKey",
@@ -195,8 +200,8 @@ export const CHANNELS = {
   cardSessionBootstrap: "card-session:bootstrap",
   // Live App <webview> guest -> main, then main -> the guest's embedder.
   webviewBridgeMessage: "webview-bridge:message",
+  setBackgroundColor: "set-background-color",
   // Sent by the preload itself, outside the bridge.
   reloadRenderer: "reloadRenderer",
-  setBackgroundColor: "set-background-color",
   readyToShow: "ready-to-show",
 } as const;

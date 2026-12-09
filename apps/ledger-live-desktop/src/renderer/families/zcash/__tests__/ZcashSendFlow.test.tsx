@@ -1,3 +1,4 @@
+import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import BigNumber from "bignumber.js";
 import React from "react";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -98,8 +99,8 @@ describe("Zcash shielded send flow", () => {
         settings: {
           counterValue: "USD",
           counterValueExchange: "BINANCE",
-          currenciesSettings: {},
         },
+        settingsAssetManagement: { ...settingsAssetManagementInitialState, currenciesSettings: {} },
         ...withFlagOverrides({ zcashShielded: { enabled: shieldedEnabled } }),
       },
     });

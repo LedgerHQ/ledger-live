@@ -68,13 +68,14 @@ describe("Security", () => {
     );
   });
 
-  it("asks the app to change the password from the Change button", async () => {
+  it("opens Change password from the Change button, without asking the app", async () => {
     const user = userEvent.setup();
     const { requestAppLock } = renderSecurity({ passwordSet: true });
 
     await user.click(screen.getByRole("button", { name: "Change" }));
 
-    expect(requestAppLock.mock.calls).toEqual([["change"]]);
+    expect(screen.getByText("Enter your current password.")).toBeVisible();
+    expect(requestAppLock).not.toHaveBeenCalled();
   });
 
   it("opens the MEV protection page from Learn more", async () => {

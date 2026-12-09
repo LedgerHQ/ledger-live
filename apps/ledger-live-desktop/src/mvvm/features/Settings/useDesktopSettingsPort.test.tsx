@@ -6,6 +6,8 @@ import {
   setDiscreetMode,
   setMevProtection,
 } from "~/renderer/actions/settings";
+import { db } from "~/renderer/bridge";
+import { hasPasswordSelector } from "~/renderer/reducers/application";
 import { isModalOpened } from "~/renderer/reducers/modals";
 import {
   autoLockTimeoutSelector,
@@ -18,12 +20,26 @@ import {
   sharePersonalizedRecommendationsSelector,
 } from "~/renderer/reducers/settings";
 import { walletSyncDrawerVisibilitySelector } from "~/renderer/reducers/walletSync";
+import {
+  restoreSettingsAssetManagement,
+  type SettingsAssetManagementState,
+} from "@domain/entity-settings-asset-management";
+import {
+  restoreSettingsSecurity,
+  type SettingsSecurityState,
+} from "@domain/entity-settings-security";
 import { useDesktopSettingsPort } from "./useDesktopSettingsPort";
 
-function renderPort(settings: Parameters<typeof saveSettings>[0] = {}) {
+function renderPort(
+  settings: Parameters<typeof saveSettings>[0] = {},
+  security: Partial<SettingsSecurityState> = {},
+  assetManagement: Partial<SettingsAssetManagementState> = {},
+) {
   const hook = renderHook(() => useDesktopSettingsPort());
   act(() => {
     hook.store.dispatch(saveSettings(settings));
+    hook.store.dispatch(restoreSettingsSecurity(security));
+    hook.store.dispatch(restoreSettingsAssetManagement(assetManagement));
   });
   return hook;
 }
@@ -150,11 +166,10 @@ describe("useDesktopSettingsPort", () => {
 
 describe("useDesktopSettingsPort, Security section", () => {
   it("reads the Security values from the legacy store", () => {
-    const { result } = renderPort({
-      discreetMode: true,
-      mevProtection: false,
-      autoLockTimeout: 30,
-    });
+    const { result } = renderPort(
+      {},
+      { hideBalance: true, mevProtection: false, autoLockTimeout: 30 },
+    );
 
     expect(result.current.values).toMatchObject({
       hideBalance: true,
@@ -178,13 +193,13 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("keeps the General values next to the Security ones", () => {
-    const { result } = renderPort({ theme: "dark", discreetMode: true });
+    const { result } = renderPort({ theme: "dark" }, { hideBalance: true });
 
     expect(result.current.values).toMatchObject({ theme: "dark", hideBalance: true });
   });
 
   it("stores a hide balance change as the legacy discreet mode", () => {
-    const { result, store } = renderPort({ discreetMode: false });
+    const { result, store } = renderPort({}, { hideBalance: false });
 
     act(() => {
       result.current.setValue({ key: "hideBalance", value: true });
@@ -194,7 +209,7 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("stores a MEV protection change like the legacy toggle", () => {
-    const { result, store } = renderPort({ mevProtection: true });
+    const { result, store } = renderPort({}, { mevProtection: true });
 
     act(() => {
       result.current.setValue({ key: "mevProtection", value: false });
@@ -204,7 +219,7 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("stores an auto-lock timeout change", () => {
-    const { result, store } = renderPort({ autoLockTimeout: 10 });
+    const { result, store } = renderPort({}, { autoLockTimeout: 10 });
 
     act(() => {
       result.current.setValue({ key: "autoLockTimeout", value: -1 });
@@ -224,7 +239,7 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("shows a change made elsewhere in the app, as the legacy screens make it", () => {
-    const { result, store } = renderPort({ discreetMode: false, mevProtection: true });
+    const { result, store } = renderPort({}, { hideBalance: false, mevProtection: true });
 
     act(() => {
       store.dispatch(setDiscreetMode(true));
@@ -252,11 +267,92 @@ describe("useDesktopSettingsPort, Security section", () => {
 
     expect(isModalOpened(store.getState(), modal)).toBe(true);
   });
-  it("reads the Asset management toggles from the legacy store", () => {
-    const { result } = renderPort({
-      hideEmptyTokenAccounts: true,
-      filterTokenOperationsZeroAmount: false,
+
+  it("sets the encryption key, then marks the password as set", async () => {
+    const { result, store } = renderPort();
+
+    await act(() => result.current.setPassword("secret"));
+
+    expect(jest.mocked(db.setEncryptionKey).mock.calls).toEqual([["secret", undefined]]);
+    expect(hasPasswordSelector(store.getState())).toBe(true);
+  });
+
+  it("leaves the password unset when the encryption key cannot be set", async () => {
+    const { result, store } = renderPort();
+    jest.mocked(db.setEncryptionKey).mockRejectedValueOnce(new Error("DBWrongPassword"));
+
+    await act(async () => {
+      await expect(result.current.setPassword("secret")).rejects.toThrow("DBWrongPassword");
     });
+
+    expect(hasPasswordSelector(store.getState())).toBe(false);
+  });
+
+  it("keeps the password when the one typed is incorrect", async () => {
+    const { result, store } = renderPort();
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(false);
+
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current.removePassword("wrong");
+    });
+
+    expect(outcome).toBe("incorrectPassword");
+    expect(jest.mocked(db.isEncryptionKeyCorrect).mock.calls).toEqual([["wrong"]]);
+    expect(db.removeEncryptionKey).not.toHaveBeenCalled();
+    expect(hasPasswordSelector(store.getState())).toBe(true);
+  });
+
+  it("removes the encryption key with the password typed, then marks the password as unset", async () => {
+    const { result, store } = renderPort();
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(true);
+
+    let outcome: string | undefined;
+    await act(async () => {
+      outcome = await result.current.removePassword("secret");
+    });
+
+    expect(outcome).toBe("removed");
+    expect(jest.mocked(db.removeEncryptionKey).mock.calls).toEqual([["secret"]]);
+    expect(hasPasswordSelector(store.getState())).toBe(false);
+  });
+
+  it("checks the password typed against the encryption key", async () => {
+    const { result } = renderPort();
+    jest.mocked(db.isEncryptionKeyCorrect).mockResolvedValueOnce(false);
+
+    let isCorrect: boolean | undefined;
+    await act(async () => {
+      isCorrect = await result.current.isPasswordCorrect("wrong");
+    });
+
+    expect(isCorrect).toBe(false);
+    expect(jest.mocked(db.isEncryptionKeyCorrect).mock.calls).toEqual([["wrong"]]);
+  });
+
+  it("replaces the encryption key with the new password, and keeps the password set", async () => {
+    const { result, store } = renderPort();
+    act(() => {
+      store.dispatch(setHasPassword(true));
+    });
+
+    await act(() => result.current.changePassword("old", "new"));
+
+    expect(jest.mocked(db.setEncryptionKey).mock.calls).toEqual([["new", "old"]]);
+    expect(hasPasswordSelector(store.getState())).toBe(true);
+  });
+  it("reads the Asset management toggles from the legacy store", () => {
+    const { result } = renderPort(
+      {},
+      {},
+      { hideEmptyTokenAccounts: true, filterTokenOperationsZeroAmount: false },
+    );
 
     expect(result.current.values).toMatchObject({
       hideEmptyTokenAccounts: true,
@@ -265,11 +361,11 @@ describe("useDesktopSettingsPort, Security section", () => {
   });
 
   it("stores each Asset management toggle and nothing else", () => {
-    const { result, store } = renderPort({
-      hideEmptyTokenAccounts: false,
-      filterTokenOperationsZeroAmount: false,
-      theme: "dark",
-    });
+    const { result, store } = renderPort(
+      { theme: "dark" },
+      {},
+      { hideEmptyTokenAccounts: false, filterTokenOperationsZeroAmount: false },
+    );
 
     act(() => {
       result.current.setValue({ key: "hideEmptyTokenAccounts", value: true });
@@ -333,7 +429,7 @@ describe("useDesktopSettingsPort, Privacy section", () => {
   });
 
   it("does not touch the Security settings when a consent changes", () => {
-    const { result, store } = renderPort({ discreetMode: false });
+    const { result, store } = renderPort({}, { hideBalance: false });
 
     act(() => {
       result.current.setValue({ key: "bugReports", value: false });

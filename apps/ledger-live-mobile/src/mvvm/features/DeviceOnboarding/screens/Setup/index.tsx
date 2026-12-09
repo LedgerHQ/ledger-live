@@ -1,8 +1,7 @@
-import React from "react";
-import type { SetupScreenProps } from "./types";
-import { SetupView } from "./SetupView";
-import { useSetupScreenViewModel } from "./useSetupScreenViewModel";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import type { SetupScreenProps as FlowSetupScreenProps } from "@features/flow-device-onboarding";
 
-export function SetupScreen(props: Readonly<SetupScreenProps>) {
-  return <SetupView {...useSetupScreenViewModel(props)} />;
-}
+export type SetupScreenProps = Omit<
+  FlowSetupScreenProps,
+  "device" | "hasExperimentalHeader" | "onOpenExperimentalSettings"
+> & { device: Device };

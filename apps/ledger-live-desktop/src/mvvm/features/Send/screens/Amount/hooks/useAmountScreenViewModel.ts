@@ -72,6 +72,7 @@ export function useAmountScreenViewModel({
     feeTokenAccount,
     sponsoredUnaffordable,
     rentArriving,
+    eligibilityPending,
   } = useSponsoredSend();
   const sponsoredSelected = selectedFeeOptionId === sponsoredFeeOptionId;
 
@@ -337,6 +338,7 @@ export function useAmountScreenViewModel({
       ...networkFees.feeSelector,
       options: trackedFeeSelectorOptions,
     },
+    feesPending: eligibilityPending,
     sponsoredNudge,
     sponsoredFee,
   };

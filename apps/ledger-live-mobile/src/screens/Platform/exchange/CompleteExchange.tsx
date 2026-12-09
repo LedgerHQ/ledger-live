@@ -6,7 +6,7 @@ import { TokenCurrency } from "@domain/entity-currency-token";
 import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { addSellOperation } from "@ledgerhq/live-common/exchange/sell/sellOperations";
 import { useBroadcast } from "@ledgerhq/live-common/hooks/useBroadcast";
-import { ExchangeType } from "@ledgerhq/live-common/wallet-api/react";
+import { ExchangeType } from "@ledgerhq/live-common/wallet-api/handlers/types";
 import { updateAccountWithUpdater } from "~/actions/accounts";
 import { broadcastLogger } from "~/datadog";
 import DeviceActionModal from "~/components/DeviceActionModal";

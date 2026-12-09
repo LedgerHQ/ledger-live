@@ -223,6 +223,8 @@ function makeSeam(payer: Account): SponsoredCoinApi {
       value: USDT_RENT_PAYMENT.amount,
       originalValue: 30_000_000n,
     }),
+    checkEligibility: jest.fn().mockResolvedValue("allowed"),
+    paysFeeIn: jest.fn().mockReturnValue(true),
     buildEnergyRentRequest: jest.fn().mockResolvedValue({
       payerAddress: payer.freshAddress,
       receiverAddress: payer.freshAddress,

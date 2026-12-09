@@ -40,7 +40,6 @@ export function useToolsScreenViewModel({
         title: tool.label,
         logo: toolIcon(tool.id, category),
         kind: tool.kind,
-        owner: tool.owner,
         onPress: () => navigation.push("tool", { toolId: tool.id }),
       })),
     [tools, navigation, category],

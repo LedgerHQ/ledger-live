@@ -1,5 +1,35 @@
 # @domain/entity-account-name
 
+## 0.6.0
+
+### Minor Changes
+
+- [#25808](https://github.com/LedgerHQ/ledger-live/pull/25808) [`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Name the XRP currency "XRP" again, keeping "XRPL" in its default account names ("XRPL 1")
+
+- [#25772](https://github.com/LedgerHQ/ledger-live/pull/25772) [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Derive legacy derivation mode and index from descriptor path, select derivation mode and display name by AccountUUID
+
+### Patch Changes
+
+- Updated dependencies [[`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-currency-crypto@0.22.0
+  - @domain/entity-derivation@0.4.0
+  - @domain/entity-account@0.6.0
+
+## 0.6.0-next.0
+
+### Minor Changes
+
+- [#25808](https://github.com/LedgerHQ/ledger-live/pull/25808) [`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Name the XRP currency "XRP" again, keeping "XRPL" in its default account names ("XRPL 1")
+
+- [#25772](https://github.com/LedgerHQ/ledger-live/pull/25772) [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Derive legacy derivation mode and index from descriptor path, select derivation mode and display name by AccountUUID
+
+### Patch Changes
+
+- Updated dependencies [[`ce86058`](https://github.com/LedgerHQ/ledger-live/commit/ce860582a8d75b901a1957d54a3db0c6efde3e06), [`d46cd80`](https://github.com/LedgerHQ/ledger-live/commit/d46cd80da82beec09a1cf5a6820a338a05903345)]:
+  - @domain/entity-currency-crypto@0.22.0-next.0
+  - @domain/entity-derivation@0.4.0-next.0
+  - @domain/entity-account@0.6.0-next.0
+
 ## 0.5.1
 
 ### Patch Changes
@@ -236,24 +266,4 @@
 - Updated dependencies [[`43bf6d8`](https://github.com/LedgerHQ/ledger-live/commit/43bf6d8f6600f70b7c2a85615660e7e150e798bf)]:
   - @shared/cloud-sync-module@0.2.0-next.0
 
-## 0.1.0
-
-### Minor Changes
-
-- [#20362](https://github.com/LedgerHQ/ledger-live/pull/20362) [`bf20a35`](https://github.com/LedgerHQ/ledger-live/commit/bf20a3538b12b1e38a3f049add2c1a84f4e3a129) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Add `describeCloudSyncModuleContract` shared Jest contract helper and apply it to accountNamesSyncModule and recentAddressesSyncModule
-
-### Patch Changes
-
-- Updated dependencies [[`bf20a35`](https://github.com/LedgerHQ/ledger-live/commit/bf20a3538b12b1e38a3f049add2c1a84f4e3a129)]:
-  - @shared/cloud-sync-module@0.1.0
-
-## 0.1.0-next.0
-
-### Minor Changes
-
-- [#20362](https://github.com/LedgerHQ/ledger-live/pull/20362) [`bf20a35`](https://github.com/LedgerHQ/ledger-live/commit/bf20a3538b12b1e38a3f049add2c1a84f4e3a129) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Add `describeCloudSyncModuleContract` shared Jest contract helper and apply it to accountNamesSyncModule and recentAddressesSyncModule
-
-### Patch Changes
-
-- Updated dependencies [[`bf20a35`](https://github.com/LedgerHQ/ledger-live/commit/bf20a3538b12b1e38a3f049add2c1a84f4e3a129)]:
-  - @shared/cloud-sync-module@0.1.0-next.0
+<!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

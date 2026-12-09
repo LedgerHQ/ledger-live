@@ -72,6 +72,17 @@ describe("getConfirmationsNbForCurrency", () => {
     ).toBe(7);
   });
 
+  it("falls back to the default when the saved settings only hold a unit", () => {
+    const fromDefaults = getConfirmationsNbForCurrency({}, bitcoinCurrency);
+
+    expect(
+      getConfirmationsNbForCurrency(
+        { [bitcoinCurrency.ticker]: { unit: bitcoinCurrency.units[0] } },
+        bitcoinCurrency,
+      ),
+    ).toBe(fromDefaults);
+  });
+
   it("falls back to currency defaults when settings are missing", () => {
     const n = getConfirmationsNbForCurrency({}, bitcoinCurrency);
     expect(typeof n).toBe("number");

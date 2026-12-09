@@ -1,4 +1,9 @@
 import { useCallback } from "react";
+import {
+  setFilterTokenOperationsZeroAmount,
+  setHideEmptyTokenAccounts,
+  setHideSmallValueTokenOperations,
+} from "@domain/entity-settings-asset-management";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import type { AppDispatch } from "~/state-manager/configureStore";
 import { useTranslation } from "react-i18next";
@@ -14,7 +19,6 @@ import {
   filterTokenOperationsZeroAmountSelector,
   selectedTimeRangeSelector,
   SettingsState,
-  CurrencySettings,
 } from "~/renderer/reducers/settings";
 import { useRefreshAccountsOrdering } from "~/renderer/actions/general";
 import { Language, Locale } from "~/config/languages";
@@ -23,7 +27,6 @@ import {
   SET_HAS_DISMISSED_CONTACTS_FEATURE_INTRODUCTION,
   SET_PRODUCT_TOUR_COMPLETED,
   TOGGLE_MEMOTAG_INFO,
-  TOGGLE_MEV,
   UPDATE_ANONYMOUS_USER_NOTIFICATIONS,
 } from "./constants";
 export type SaveSettings = (a: Partial<Settings>) => {
@@ -50,10 +53,6 @@ export const setDeveloperMode = (developerMode: boolean) =>
   saveSettings({
     developerMode,
   });
-export const setDiscreetMode = (discreetMode: boolean) =>
-  saveSettings({
-    discreetMode,
-  });
 export const setCrashReporting = (crashReporting: boolean) =>
   saveSettings({
     crashReporting,
@@ -70,10 +69,6 @@ export const setSharePersonalizedRecommendations = (sharePersonalizedRecommandat
 export const setAnalyticsConsentInfo = (info: Partial<AnalyticsConsentInfo>) =>
   saveAnalyticsConsentInfo(info);
 
-export const setAutoLockTimeout = (autoLockTimeout: number) =>
-  saveSettings({
-    autoLockTimeout,
-  });
 export const setHasInstalledApps = (hasInstalledApps: boolean) =>
   saveSettings({
     hasInstalledApps,
@@ -130,11 +125,7 @@ export function useHideEmptyTokenAccounts(): [boolean, (hideEmptyTokenAccounts: 
   const setter = useCallback(
     (hideEmptyTokenAccounts: boolean) => {
       if (setEnvOnAllThreads("HIDE_EMPTY_TOKEN_ACCOUNTS", hideEmptyTokenAccounts)) {
-        dispatch(
-          saveSettings({
-            hideEmptyTokenAccounts,
-          }),
-        );
+        dispatch(setHideEmptyTokenAccounts(hideEmptyTokenAccounts));
         refreshAccountsOrdering();
       }
     },
@@ -151,11 +142,7 @@ export function useFilterTokenOperationsZeroAmount(): [
   const setter = useCallback(
     (filterTokenOperationsZeroAmount: boolean) => {
       if (setEnvOnAllThreads("FILTER_ZERO_AMOUNT_ERC20_EVENTS", filterTokenOperationsZeroAmount)) {
-        dispatch(
-          saveSettings({
-            filterTokenOperationsZeroAmount,
-          }),
-        );
+        dispatch(setFilterTokenOperationsZeroAmount(filterTokenOperationsZeroAmount));
       }
     },
     [dispatch],
@@ -170,11 +157,7 @@ export function useHideSmallValueTokenOperations(): [
   const value = useSelector(hideSmallValueTokenOperationsSelector);
   const setter = useCallback(
     (hideSmallValueTokenOperations: boolean) => {
-      dispatch(
-        saveSettings({
-          hideSmallValueTokenOperations,
-        }),
-      );
+      dispatch(setHideSmallValueTokenOperations(hideSmallValueTokenOperations));
     },
     [dispatch],
   );
@@ -217,10 +200,6 @@ export const setSidebarCollapsed = (sidebarCollapsed: boolean) =>
   saveSettings({
     sidebarCollapsed,
   });
-export const blacklistToken = (tokenId: string) => ({
-  type: "BLACKLIST_TOKEN",
-  payload: tokenId,
-});
 
 export const deprecateWarningReminder = (coinName: string) => ({
   type: "DEPRECATION_DO_NOT_REMIND",
@@ -243,10 +222,6 @@ export const clearLastSeenCustomImage = () => ({
     imageSize: 0,
     imageHash: "",
   },
-});
-export const showToken = (tokenId: string) => ({
-  type: "SHOW_TOKEN",
-  payload: tokenId,
 });
 
 type FetchSettings = (a: SettingsState) => (a: AppDispatch) => void;
@@ -313,11 +288,6 @@ export const clearDismissedContentCards = (payload: { now: Date }) => ({
   payload,
 });
 
-export const setCurrencySettings = (payload: { key: string; value: CurrencySettings }) => ({
-  type: "SET_CURRENCY_SETTINGS",
-  payload,
-});
-
 export const addStarredMarketCoins = (payload: string) => ({
   type: "MARKET_ADD_STARRED_COINS",
   payload,
@@ -345,10 +315,6 @@ export const setHasRedirectedToPostOnboarding = (payload: boolean) => ({
 
 export const setLastOnboardedDevice = (payload: Device | null) => ({
   type: "SET_LAST_ONBOARDED_DEVICE",
-  payload,
-});
-export const setMevProtection = (payload: boolean) => ({
-  type: TOGGLE_MEV,
   payload,
 });
 
@@ -401,3 +367,14 @@ export const setHasClickedRecover = (hasClickedRecover: boolean) => ({
   type: "SET_HAS_CLICKED_RECOVER",
   payload: hasClickedRecover,
 });
+
+export {
+  setAutoLockTimeout,
+  setHideBalance as setDiscreetMode,
+  setMevProtection,
+} from "@domain/entity-settings-security";
+export {
+  blacklistToken,
+  setCurrencySettings,
+  showToken,
+} from "@domain/entity-settings-asset-management";

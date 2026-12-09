@@ -90,6 +90,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
   const waitingAfterUpdateRef = useRef(false);
   const liveDeviceRef = useRef(liveDevice);
   const expectedDeviceRef = useRef<TDevice | null>(null);
+  const acceptedIdentityRef = useRef<{ deviceId: string; deviceModelId: string } | null>(null);
   const releasedSessionRef = useRef<string | null>(null);
   const releaseRef = useRef<Promise<void>>(Promise.resolve());
   const connectRef = useRef<() => void>(() => undefined);
@@ -226,6 +227,10 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
           }
           waitingAfterUpdateRef.current = false;
           expectedDeviceRef.current = null;
+          acceptedIdentityRef.current = {
+            deviceId: incomingDevice.deviceId,
+            deviceModelId: String(session.deviceModelId),
+          };
           startSessionListener(connection, nextPorts.currentSessionId());
           setSessionReady(true);
           setStatus("running");
@@ -233,15 +238,29 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
         }
 
         if (actorRef.current) {
-          // The machine takes the new session first: a locked device reports LOCKED as soon as
-          // it is watched, and unlock polling must start on this session, not the lost one.
-          send({ type: "SESSION_CHANGED" });
-          startSessionListener(connection, nextPorts.currentSessionId());
-          setSessionReady(true);
-          setStatus("running");
-          return;
+          const accepted = acceptedIdentityRef.current;
+          const sameLedger =
+            accepted !== null &&
+            accepted.deviceId === incomingDevice.deviceId &&
+            accepted.deviceModelId === String(session.deviceModelId);
+          if (sameLedger) {
+            // The machine takes the new session first: a locked device reports LOCKED as soon as
+            // it is watched, and unlock polling must start on this session, not the lost one.
+            send({ type: "SESSION_CHANGED" });
+            startSessionListener(connection, nextPorts.currentSessionId());
+            setSessionReady(true);
+            setStatus("running");
+            return;
+          }
+          sessionActorRef.current?.stop();
+          sessionActorRef.current = null;
+          discardActor();
         }
 
+        acceptedIdentityRef.current = {
+          deviceId: incomingDevice.deviceId,
+          deviceModelId: String(session.deviceModelId),
+        };
         startActor(
           {
             dmk: connection.dmk,
@@ -268,6 +287,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
       actorRef,
       connectUnseededDevice,
       connectSeededDevice,
+      discardActor,
       offerSync,
       portsRef,
       send,
@@ -345,6 +365,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
     retryRef.current = null;
     waitingAfterUpdateRef.current = false;
     expectedDeviceRef.current = null;
+    acceptedIdentityRef.current = null;
     setStatus("idle");
     setDevice(null);
     setLiveDevice(null);
@@ -363,6 +384,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
     retryRef.current = null;
     waitingAfterUpdateRef.current = false;
     expectedDeviceRef.current = null;
+    acceptedIdentityRef.current = null;
     setStatus("idle");
     setDevice(null);
     setLiveDevice(null);
@@ -370,7 +392,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
   }, [portsRef, resetActor]);
 
   const reconnectAfterUpdate = useCallback(
-    (result?: { updated: boolean }) => {
+    (result?: { updated?: boolean }) => {
       const actor = actorRef.current;
       if (!actor?.getSnapshot().can({ type: "FIRMWARE_UPDATE_RECONNECT_REQUIRED" })) return;
       waitingAfterUpdateRef.current = true;

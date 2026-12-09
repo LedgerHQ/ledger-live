@@ -28,6 +28,7 @@ import {
   type PerpsDepositReview,
 } from "@ledgerhq/live-e2e-shared/speculos";
 import { signTronRentPayment } from "@ledgerhq/live-e2e-shared/families/tronSponsored";
+import { sendZcashShielded } from "@ledgerhq/live-e2e-shared/families/bitcoin";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Transaction } from "@ledgerhq/live-e2e-shared/models/Transaction";
@@ -80,6 +81,11 @@ export class SpeculosPage extends AppPage {
   @step("Sign Send Transaction")
   async signSendTransaction(tx: Transaction) {
     await signSendTransaction(tx);
+  }
+
+  @step("Sign Zcash shielded Send Transaction")
+  async signZcashShieldedSend(tx: Transaction, recipientAddress: string) {
+    await sendZcashShielded(tx, recipientAddress);
   }
 
   @step("Wait for the device to show the transaction review")

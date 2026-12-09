@@ -64,16 +64,22 @@ describe("HelpPage", () => {
       "Clear cache",
       "View user data",
       "Repair your Ledger device",
+      "Device setup",
       "Reset Ledger Wallet",
     ]) {
       expect(within(more).getByText(title)).toBeVisible();
     }
   });
 
-  it("leaves device setup out, as My Wallet already offers it", () => {
+  it("titles each group in its own section", () => {
     renderHelpPage();
 
-    expect(screen.queryByTestId("settings-help-launchOnboarding")).toBeNull();
+    expect(
+      within(screen.getByTestId("settings-help-group-supportAndLearning")).getByText(
+        "Support and learning",
+      ),
+    ).toBeVisible();
+    expect(within(screen.getByTestId("settings-help-group-more")).getByText("More")).toBeVisible();
   });
 
   it("opens the support page from the support row", async () => {
@@ -102,6 +108,15 @@ describe("HelpPage", () => {
     await user.click(screen.getByTestId("settings-help-viewUserData-button"));
 
     expect(port.viewUserData).toHaveBeenCalledTimes(1);
+  });
+
+  it("launches the onboarding from its button", async () => {
+    const user = userEvent.setup();
+    const { port } = renderHelpPage();
+
+    await user.click(screen.getByTestId("settings-help-launchOnboarding-button"));
+
+    expect(port.launchOnboarding).toHaveBeenCalledTimes(1);
   });
 
   it("renders the app slots in the rows of save logs and repair", () => {
@@ -184,6 +199,15 @@ describe("HelpPage", () => {
     expect(mockTrack.mock.calls).toEqual([
       ["button_clicked", { button, page: "Page Settings Help" }],
     ]);
+  });
+
+  it("keeps the launch onboarding event, which the tracking plan does not replace", async () => {
+    const user = userEvent.setup();
+    renderHelpPage();
+
+    await user.click(screen.getByTestId("settings-help-launchOnboarding-button"));
+
+    expect(mockTrack.mock.calls).toEqual([["Launch Onboarding from Settings"]]);
   });
 
   it.each([

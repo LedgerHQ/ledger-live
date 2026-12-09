@@ -3,13 +3,15 @@ import {
   AccountDataNotServedError,
   type AccountDataReader,
   type AccountDataSource,
+  type AccountTarget,
 } from "@domain/api-account-data";
 import { AccountDataSourceIdSchema, type AccountDataKind } from "@domain/entity-account-data";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { AccountStatus } from "@domain/entity-account-status";
+import type { AccountExistence } from "@domain/entity-account-existence";
+import type { AccountGateResult } from "@domain/entity-account-gate";
 import { currencyIdFromNetwork } from "@domain/entity-network";
 import type { Stake } from "@ledgerhq/coin-module-framework/api/types";
-import type { CoinModuleHost } from "./host";
+import type { CoinModuleAccountStatus, CoinModuleHost } from "./host";
 import { toAccountBalances } from "./internals/toAccountBalances";
 import { readOperationsPage } from "./internals/readOperationsPage";
 import { toAccountStaking } from "./internals/toAccountStaking";
@@ -22,17 +24,27 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
   const subjectOf = async ({ type, network, key }: AccountDescriptor) =>
     type === "utxo" || !host.addressOf ? key : host.addressOf(currencyIdFromNetwork(network), key);
 
-  const supports = ({ type, network }: AccountDescriptor, kind: AccountDataKind) => {
+  const supports = (descriptor: AccountDescriptor, kind: AccountDataKind) => {
     try {
-      const currencyId = currencyIdFromNetwork(network);
+      const currencyId = currencyIdFromNetwork(descriptor.network);
       return (
         host.isCurrencySupported(currencyId) &&
-        (type !== "utxo" || host.readsXpub?.(currencyId) === true) &&
-        (kind !== "operations" || host.paginatesOperations?.(currencyId) === true)
+        (descriptor.type !== "utxo" || host.readsXpub?.(currencyId) === true) &&
+        (kind !== "operations" || host.paginatesOperations?.(currencyId) === true) &&
+        (kind !== "receive" || host.isReceiveFromDescriptor?.(descriptor) === true)
       );
     } catch {
       return false;
     }
+  };
+
+  const readReceive: AccountDataReader<"receive"> = async ({ descriptor }) => {
+    if (!host.receiveFromDescriptor || !supports(descriptor, "receive")) {
+      throw new AccountDataNotServedError(
+        `No receive from the ${descriptor.network} account descriptor`,
+      );
+    }
+    return host.receiveFromDescriptor(descriptor);
   };
 
   const readBalance: AccountDataReader<"balance"> = async ({ descriptor }) => {
@@ -65,22 +77,38 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
     });
   };
 
-  const readAccountStatus: AccountDataReader<"accountStatus"> = async ({
-    descriptor,
-    signal,
-  }): Promise<AccountStatus> => {
+  const readAccountStatus = async (
+    { descriptor, signal }: AccountTarget,
+    missing: string,
+  ): Promise<CoinModuleAccountStatus> => {
     const currencyId = currencyIdFromNetwork(descriptor.network);
     const api = await host.getAccountStatusApi?.(currencyId);
     if (signal?.aborted) throw abortReason(signal);
     if (!api) {
-      throw new AccountDataNotServedError(`No account status in the ${currencyId} coin module`);
+      throw new AccountDataNotServedError(`No ${missing} in the ${currencyId} coin module`);
     }
-    const { activated, used } = await api.getAccountStatus(descriptor.key, signal);
+    const status = await api.getAccountStatus(descriptor.key, signal);
     if (signal?.aborted) throw abortReason(signal);
+    return status;
+  };
+
+  const readAccountExistence: AccountDataReader<"accountExistence"> = async (
+    target,
+  ): Promise<AccountExistence> => {
+    const { used } = await readAccountStatus(target, "account existence");
     if (used === undefined) {
-      throw new AccountDataNotServedError(`No used flag in the ${currencyId} account status`);
+      throw new AccountDataNotServedError(
+        `No used flag in the ${currencyIdFromNetwork(target.descriptor.network)} account status`,
+      );
     }
-    return { used, gate: activated === false ? { type: "onboarding" } : null };
+    return { used };
+  };
+
+  const readAccountGate: AccountDataReader<"accountGate"> = async (
+    target,
+  ): Promise<AccountGateResult> => {
+    const { activated } = await readAccountStatus(target, "account gate");
+    return { gate: activated === false ? { type: "onboarding" } : null };
   };
 
   const readStaking: AccountDataReader<"staking"> = async ({ descriptor, signal }) => {
@@ -123,8 +151,10 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
     read: {
       balance: readBalance,
       operations: readOperations,
-      accountStatus: readAccountStatus,
+      accountExistence: readAccountExistence,
+      accountGate: readAccountGate,
       staking: readStaking,
+      receive: readReceive,
     },
   };
 }

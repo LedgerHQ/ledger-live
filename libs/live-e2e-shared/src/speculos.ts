@@ -1211,6 +1211,7 @@ export const goToSettings = withDeviceController(({ getButtonsController }) => a
 
 export const providePublicKey = withDeviceController(({ getButtonsController }) => async () => {
   const buttons = getButtonsController();
+  await waitFor(DeviceLabels.PROVIDE_PUBLIC_KEY);
   await buttons.right();
 });
 
