@@ -151,6 +151,7 @@
     "@features/flow-pay-contact": "workspace:^",
     "@features/flow-pay-deposit": "workspace:^",
     "@features/flow-pay-feature-tour": "workspace:^",
+    "@features/flow-perps-asset-entry-points": "workspace:^",
     "@features/flow-portfolio-services-entry-points": "workspace:^",
     "@features/flow-predictions": "workspace:^",
     "@features/flow-receive": "workspace:^",

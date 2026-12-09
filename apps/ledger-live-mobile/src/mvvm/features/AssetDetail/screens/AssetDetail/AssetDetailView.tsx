@@ -18,12 +18,14 @@ import { FallbackBanner } from "./components/FallbackBanner";
 import { StockDisclaimerBanner } from "./components/StockDisclaimerBanner";
 import { HiddenAssetBanner } from "./components/HiddenAssetBanner";
 import { MarketData } from "./components/MarketData";
+import { AssetDetailPerpsCta } from "./components/AssetDetailPerpsCta";
 import { CTAS_HEIGHT } from "./utils/constants";
 import { AssetCoinOptionsSheetView } from "./components/CoinOptions/AssetCoinOptionsSheetView";
 import type { AssetCoinOptionsViewModel } from "./components/CoinOptions/useAssetCoinOptionsViewModel";
 
 type Props = Readonly<{
   currency: AssetDetailCurrencyProps;
+  header: Readonly<{ ledgerId?: string }>;
   distributionItem: DistributionItem | undefined;
   marketApiId?: string;
   knownLedgerIds?: readonly string[];
@@ -42,6 +44,7 @@ type Props = Readonly<{
 
 export function AssetDetailView({
   currency,
+  header,
   distributionItem,
   marketApiId,
   knownLedgerIds,
@@ -90,6 +93,7 @@ export function AssetDetailView({
             ledgerIds={ledgerIds}
           />
           <AssetDetailBorrowCta distributionItem={distributionItem} trackingPage="Asset Detail" />
+          <AssetDetailPerpsCta currencyId={header.ledgerId} trackingPage="Asset" />
           <StockDisclaimerBanner show={showStockDisclaimerBanner} />
           <Addresses
             currency={currency}

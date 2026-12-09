@@ -4096,6 +4096,15 @@
   "borrowAssetCta": {
     "loanTitle": "Borrow {{ticker}}"
   },
+  "perpsAssetEntryPoints": {
+    "title": "Perpetuals",
+    "leverageUpTo": "Up to x{{leverage}}",
+    "banner": {
+      "title": "Trade with leverage",
+      "description": "Go long, go short with up to {{leverage}}x",
+      "cta": "Trade"
+    }
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
