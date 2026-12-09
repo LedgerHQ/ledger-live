@@ -7,13 +7,17 @@ import {
 } from "react-test-renderer";
 import { AppThemeProviders } from "./AppThemeProviders.tsx";
 
-export type HostNode = ReactTestRendererJSON;
+/** A host node and where it sits: the child indexes from the root, such as `0.1.0`. */
+export type HostNode = ReactTestRendererJSON & { readonly path: string };
 
-function hostNodesOf(node: HostNode): readonly HostNode[] {
+function hostNodesOf(node: ReactTestRendererJSON, path: string): readonly HostNode[] {
   const children = (node.children ?? []).filter(
-    (child): child is HostNode => typeof child !== "string",
+    (child): child is ReactTestRendererJSON => typeof child !== "string",
   );
-  return [node, ...children.flatMap(hostNodesOf)];
+  return [
+    { ...node, path },
+    ...children.flatMap((child, index) => hostNodesOf(child, `${path}.${index}`)),
+  ];
 }
 
 export function renderHostNodes(element: ReactElement): readonly HostNode[] {
@@ -22,5 +26,7 @@ export function renderHostNodes(element: ReactElement): readonly HostNode[] {
     renderer = create(<AppThemeProviders>{element}</AppThemeProviders>);
   });
   const tree = renderer?.toJSON() ?? [];
-  return (Array.isArray(tree) ? tree : [tree]).flatMap(hostNodesOf);
+  return (Array.isArray(tree) ? tree : [tree]).flatMap((root, index) =>
+    hostNodesOf(root, String(index)),
+  );
 }
