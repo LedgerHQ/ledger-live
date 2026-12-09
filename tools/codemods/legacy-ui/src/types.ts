@@ -1,6 +1,12 @@
-export type RecipeId = "scroll-container";
+export type RecipeId = "scroll-container" | "box-flex";
 
-export type RowId = "scroll-container" | "rn-passthrough";
+export type RowId =
+  | "scroll-container"
+  | "rn-passthrough"
+  | "layout-passthrough"
+  | "spacing-scale"
+  | "offset-scale"
+  | "radius-scale";
 
 export type LeftInPlaceReason =
   | "spread"

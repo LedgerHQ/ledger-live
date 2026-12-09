@@ -1,0 +1,12 @@
+{
+  "converted": [],
+  "leftInPlace": [
+    {
+      "component": "Box",
+      "prop": "...",
+      "line": 7,
+      "reason": "spread",
+      "action": "kept"
+    }
+  ]
+}

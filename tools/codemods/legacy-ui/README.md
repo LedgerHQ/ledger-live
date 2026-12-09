@@ -27,6 +27,20 @@ Recipes:
 | Recipe | Does |
 | --- | --- |
 | `scroll-container` | native-ui `ScrollContainer` to reanimated `Animated.ScrollView`, space props moved to `style` |
+| `box-flex` | native-ui `Box` and `Flex` to Lumen `Box` (`@ledgerhq/lumen-ui-rnative`), layout, spacing, offset and radius props moved to `lx` as tokens |
+
+`box-flex` converts an element only when every prop has a row:
+
+- `layout-passthrough`: `alignItems`, `flexDirection`, `justifyContent`, `alignSelf`, `position` and `overflow` take a string literal, or a conditional whose branches are string literals (a type assertion around either is allowed). An identifier, a call or an array stays in place: without types it may hold a responsive value, which `lx` does not read, and a JSX element inside the value would overlap the edit; `flex`, `zIndex` and `opacity` take a numeric literal only (native-ui reads them as CSS text, so `opacity="0.5"` and `flex={0}` do not render the same through `lx`), and `flex` must be above 0.
+- `spacing-scale`, `offset-scale`, `radius-scale`: an integer literal on the native-ui scale becomes a Lumen token (`mt={3}` to `marginTop: "s8"`, a negative margin to `"-s8"`, `borderRadius={2}` to `"sm"`). `mx`, `my`, `px` and `py` become two longhand keys, so the style object keeps the keys native-ui writes.
+- `rn-passthrough` and a few View props (`key`, `ref`, `onTouchEnd`): kept as they are. `style` is kept too, but an element with `style` and any system prop is left whole (`style-and-system-prop`): `style` wins over system props in native-ui and `lx` wins over `style` in Lumen.
+- A literal off the scale (`mt={15}`, index 14, a negative padding or offset, `borderRadius={5}`), a `%` and `auto` move to `style` with the value native-ui renders. In `lx`, the scaled keys (margins, paddings, offsets, `borderRadius`) take tokens only; `flex`, `zIndex` and `opacity` take numeric literals.
+- `rowGap` and `columnGap` stay in place (`gap-unverified`) until the equivalence harness settles how native-ui applies them. Colors, `width`, `height` and every other prop stay in place too.
+- `Flex` and `Box` both become the Lumen `Box`. It is imported as `Box`, or as `LumenBox` when another `Box` is still declared in the file; when both names are taken the elements are left in place with `name-conflict`.
+
+Each converted element is one entry of `report.converted`. Its `row` is the first of `layout-passthrough`, `spacing-scale`, `offset-scale`, `radius-scale`, `rn-passthrough` that the element used; a tag-only rename is `rn-passthrough`.
+
+A test that mocks `@ledgerhq/native-ui` with its own `Flex` or `Box` stops mocking a component once the recipe moves it to Lumen. The codemod does not see the mock: list those tests (`jest.mock("@ledgerhq/native-ui"`) and check them per pull request.
 
 `ScrollListContainer` is never converted: it builds `data` and `renderItem` from its `children`, so renaming it would render an empty list. It is reported as `children-as-items`.
 
@@ -42,9 +56,18 @@ Recipes:
 ## Layout
 
 - `src/scales.ts`: native-ui's index to px scales (`space`, `radii`) and their source. `test/scales.test.ts` fails when `libs/ui/packages/native/src/styles/theme.ts` changes.
-- `src/rows.ts`: the props each row covers (`scroll-container`, `rn-passthrough`) and the space prop resolution.
-- `src/recipes/`: one file per recipe. A new recipe adds its id to `RecipeId`, its rows to `RowId` and an entry to `RECIPES` in `src/recipes.ts`, naming the components it handles and the rows it accepts (`rowOf(prop, rows)`); it asks `plan.bindDefault(module, name)` for the imports it needs. `transform` does not change. `transform` reports the props type imports once per file.
-- `test/fixtures/<row-or-reason>/<case>/{input,expected}.tsx` and `report.json`: one case per row and per reason. Each `.tsx` is a self-contained module that exports `Fixture`.
+- `src/tokens.ts`: the native-ui index to Lumen token tables (spacing, offsets, which are the spacing table, and radius). Each entry records the native-ui index, the px, the Lumen token and the sources of both. `test/tokens.test.ts` walks every table against `src/scales.ts` and the installed Lumen, and fails on an entry without its sources.
+- `src/reasons.ts`: the one table pairing each reason with its action (`moved-to-style` for `off-scale`, `percent`, `auto`, `kept` otherwise). Recipes pass only the reason.
+- `src/rows.ts`: the props each row covers and the space, offset and radius resolution.
+- `src/recipes/`: one file per recipe. A new recipe adds its id to `RecipeId`, its rows to `RowId` and an entry to `RECIPES` in `src/recipes.ts`, naming the components it handles and the rows it accepts (`rowOf(prop, rows)`); it asks `plan.bindDefault(module, name)` or `plan.bindNamed({ module, imported, locals, releasing })` for the imports it needs. `transform` does not change. `transform` reports the props type imports once per file.
+- `test/fixtures/<row-or-reason>/<case>/{input,expected}.tsx` and `report.json`: one case per row and per reason. Each `.tsx` is a self-contained module that exports `Fixture`. A case may add `recipes.json`, a JSON array of recipe ids to run (default `["scroll-container"]`); the `box-flex` cases all carry `["box-flex"]`. `test/helpers/cases.ts` reads it. The `box-flex` fixtures import `@ledgerhq/lumen-ui-rnative` but only as text, nothing resolves it.
+
+## Where the Lumen values come from
+
+`test/tokens.test.ts` checks the token tables against the installed Lumen, with a plain Node process (`test/helpers/lumen.ts`) because Jest cannot load an ES module of `node_modules`:
+
+- Spacings and border radii: `ledgerLiveThemes.light.spacings` and `ledgerLiveThemes.light.borderRadius` from the public entry of `@ledgerhq/lumen-design-core`, a devDependency of the tool.
+- Negative margin tokens (`-s8`): `test/lumenNegativeTokens.ts` is type-checked by `tsc -p tsconfig.lumen.json` (Bundler resolution, which the Lumen declarations need) against `LumenStyleSheetTheme["spacings"]` from `@ledgerhq/lumen-ui-rnative/styles`, a devDependency of the tool. A negated spacing token that Lumen drops fails `pnpm typecheck`.
 
 ## Constraints
 

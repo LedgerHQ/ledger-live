@@ -15,7 +15,9 @@
           "{workspaceRoot}/libs/ui/packages/native/src/styles/theme.ts",
           {
             "externalDependencies": [
-              "typescript"
+              "typescript",
+              "@ledgerhq/lumen-design-core",
+              "@ledgerhq/lumen-ui-rnative"
             ]
           }
         ]
@@ -25,7 +27,7 @@
   "scripts": {
     "codemod": "node src/cli.ts",
     "test": "jest",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.lumen.json",
     "lint": "oxlint src test/*.test.ts",
     "format": "oxfmt src test jest.config.ts",
     "format:check": "oxfmt src test jest.config.ts --check"
@@ -35,6 +37,8 @@
   },
   "devDependencies": {
     "@jest/globals": "catalog:",
+    "@ledgerhq/lumen-design-core": "catalog:",
+    "@ledgerhq/lumen-ui-rnative": "catalog:",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/node": "catalog:",

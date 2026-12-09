@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { casesOf } from "./helpers/cases.ts";
+import type { RecipeId } from "../src/types.ts";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../..");
 const FIXTURES = path.join(import.meta.dirname, "fixtures");
@@ -128,18 +130,61 @@ describe("codemod CLI", () => {
     expect(summaryOf(result.stdout)).toContain("1 files scanned");
   });
 
-  it("applies the expected output with --write", () => {
-    const result = codemod(["--recipe", "scroll-container", "--write", workDir]);
+  it.each<RecipeId>(["scroll-container", "box-flex"])(
+    "applies the expected output of %s with --write",
+    recipe => {
+      const cases = casesOf(recipe);
+      const target = path.join(workDir, `write-${recipe}`);
+      for (const { label } of cases) {
+        fs.mkdirSync(path.join(target, label), { recursive: true });
+        fs.copyFileSync(
+          path.join(FIXTURES, label, "input.tsx"),
+          path.join(target, label, "input.tsx"),
+        );
+      }
+      const result = codemod(["--recipe", recipe, "--write", target]);
+
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain("Written:");
+      for (const { label } of cases) {
+        const expected = fs.readFileSync(path.join(FIXTURES, label, "expected.tsx"), "utf8");
+        expect(fs.readFileSync(path.join(target, label, "input.tsx"), "utf8")).toBe(expected);
+      }
+    },
+  );
+
+  it("counts the box-flex elements it would leave in place by reason", () => {
+    const target = copyCases(
+      "off-scale/margin-padding-offset-radius",
+      "color/flex-color-prop",
+      "gap-unverified/row-and-column-gap",
+      "spacing-scale/negative-margin",
+    );
+    const before = contentsOf(target);
+    const result = codemod(["--recipe", "box-flex", target]);
 
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain("Written:");
-    for (const file of listFiles(workDir, "input.tsx")) {
-      const expected = fs.readFileSync(
-        path.join(FIXTURES, path.dirname(file), "expected.tsx"),
-        "utf8",
-      );
-      expect(fs.readFileSync(path.join(workDir, file), "utf8")).toBe(expected);
-    }
+    expect(result.stdout).toContain("  5  Flex  bg  color  kept");
+    expect(summaryOf(result.stdout)).toBe(
+      "Dry run: 4 files scanned, 2 would change, 4 elements converted\n" +
+        "Left in place: 7\n" +
+        "  color: 1\n" +
+        "  gap-unverified: 2\n" +
+        "  off-scale: 4\n",
+    );
+    expect(contentsOf(target)).toEqual(before);
+  });
+
+  it("runs both recipes in one dry run", () => {
+    const target = copyCases("off-scale/number-outside-scale", "spacing-scale/negative-margin");
+    const result = codemod(["--recipe", "scroll-container", "--recipe", "box-flex", target]);
+
+    expect(result.status).toBe(0);
+    expect(summaryOf(result.stdout)).toBe(
+      "Dry run: 2 files scanned, 2 would change, 2 elements converted\n" +
+        "Left in place: 2\n" +
+        "  off-scale: 2\n",
+    );
   });
 
   it("refuses to run without a recipe", () => {

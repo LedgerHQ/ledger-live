@@ -1,0 +1,17 @@
+{
+  "converted": [
+    {
+      "row": "spacing-scale",
+      "line": 6
+    }
+  ],
+  "leftInPlace": [
+    {
+      "component": "FlexBoxProps",
+      "prop": "*",
+      "line": 3,
+      "reason": "props-type-import",
+      "action": "kept"
+    }
+  ]
+}
