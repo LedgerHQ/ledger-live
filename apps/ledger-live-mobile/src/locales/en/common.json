@@ -12621,6 +12621,15 @@
         "allowance_unknown": "The quote doesn't say how much {{ticker}} allowance is left, so the approval can't be sent from here. Try again later, or reject this swap.",
         "allowance_left": "Reset your {{ticker}} allowance to 0 first, then come back."
       },
+      "allowanceReset": {
+        "title": "Reset {{ticker}} approval",
+        "description": "{{ticker}} must be reset to 0 before a new amount can be approved.",
+        "state": {
+          "current": "Step in progress",
+          "unconfirmed": "Step not confirmed",
+          "done": "Step completed"
+        }
+      },
       "approval": {
         "offer": {
           "title": "Token approval required before this swap",

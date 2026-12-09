@@ -41,6 +41,7 @@ import {
   type WalletAccountState,
 } from "./walletAccountName";
 import type {
+  AllowanceResetStep,
   DisplayedValue,
   IntentRequestProps,
   IntentRequestViewProps,
@@ -69,6 +70,7 @@ type SwapReview = Readonly<{
   refreshedToAmount?: string;
   quoteUpdate?: SwapQuoteUpdate;
   block?: SwapBlock;
+  allowanceReset?: AllowanceResetStep;
   isReviewDisabled: boolean;
   isReviewLoading: boolean;
 }>;
@@ -145,6 +147,7 @@ function reviewSwap(
     refreshedToAmount: answered?.toAmount,
     quoteUpdate: swapQuoteUpdate(proposedToAmount, answered?.toAmount),
     block: swapBlock(live, pageBlock),
+    allowanceReset: live?.allowanceReset,
     isReviewDisabled: pageBlock !== undefined || (live !== undefined && !answered),
     isReviewLoading: live?.status === "pending" && pageBlock === undefined,
   };
@@ -309,6 +312,7 @@ function toRequest(
         refreshed: displayAmount(to),
       },
       block: swapReview.block,
+      allowanceReset: swapReview.allowanceReset,
       description: intent.description,
     };
   }
