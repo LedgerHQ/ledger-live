@@ -1586,22 +1586,26 @@ describe("account private info", () => {
   it("saves no record of an account whose private info cannot be written", async () => {
     jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
 
-    await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] });
+    await expect(
+      saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 1 }] }),
+    ).rejects.toThrow("unavailable");
 
     expect(await storage.get("accounts.active.acc-1")).toBeFalsy();
     expect(await plainStorageDump()).not.toContain("uview");
   });
 
-  it("saves the other accounts when the private store cannot be written", async () => {
+  it("saves the other accounts, then reports the failure, when the private store cannot be written", async () => {
     const bitcoinAccount = { id: "btc-1", currencyId: "bitcoin", balance: "3" } as AccountRaw;
     jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
 
-    await saveAccounts({
-      active: [
-        { data: makeAccount("acc-1"), version: 1 },
-        { data: bitcoinAccount, version: 1 },
-      ],
-    });
+    await expect(
+      saveAccounts({
+        active: [
+          { data: makeAccount("acc-1"), version: 1 },
+          { data: bitcoinAccount, version: 1 },
+        ],
+      }),
+    ).rejects.toThrow("unavailable");
 
     expect(await storage.get("accounts.active.btc-1")).toEqual({
       data: bitcoinAccount,
@@ -1615,7 +1619,9 @@ describe("account private info", () => {
     const recordBefore = await storage.get("accounts.active.acc-1");
     jest.spyOn(accountPrivateInfoStore, "set").mockRejectedValueOnce(new Error("unavailable"));
 
-    await saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 2 }] });
+    await expect(
+      saveAccounts({ active: [{ data: makeAccount("acc-1"), version: 2 }] }),
+    ).rejects.toThrow("unavailable");
 
     expect(await storage.get("accounts.active.acc-1")).toEqual(recordBefore);
     expect((await getAccounts()).active[0].data).toEqual(makeAccount("acc-1"));

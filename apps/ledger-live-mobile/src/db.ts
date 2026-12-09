@@ -844,17 +844,21 @@ async function unsafeSaveAccounts(
   );
 
   // Written before the records: on failure, its accounts keep their last record and the others save.
-  const privateInfoSaved =
-    privateInfoToSet.length === 0 ||
-    (await accountPrivateInfoStore.set(privateInfoToSet).then(
-      () => true,
-      error => {
-        log("db", "could not save account private info, those accounts keep their last record", {
-          error: String(error),
-        });
-        throw error;
-      },
-    ));
+  const privateInfoWrite: { saved: true } | { saved: false; error: unknown } =
+    privateInfoToSet.length === 0
+      ? { saved: true }
+      : await accountPrivateInfoStore.set(privateInfoToSet).then(
+          () => ({ saved: true as const }),
+          error => {
+            log(
+              "db",
+              "could not save account private info, those accounts keep their last record",
+              { error: String(error) },
+            );
+            return { saved: false as const, error };
+          },
+        );
+  const privateInfoSaved = privateInfoWrite.saved;
   const unsavedKeys = new Set(
     privateInfoSaved ? [] : privateInfoToSet.map(([id]) => formatAccountDBKey(id)),
   );
@@ -897,6 +901,10 @@ async function unsafeSaveAccounts(
       " accounts" +
       (deletedKeys.length ? " and deleted " + deletedKeys.length : ""),
   );
+
+  if (!privateInfoWrite.saved) {
+    throw privateInfoWrite.error;
+  }
 }
 
 async function removeStoredPrivateInfo(accountIds: string[]): Promise<void> {
