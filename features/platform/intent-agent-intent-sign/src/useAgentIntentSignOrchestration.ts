@@ -6,6 +6,7 @@ import {
   readAgentIntentFailure,
   useCraftAgentIntentMutation,
   useSubmitAgentIntentSignatureMutation,
+  type AgentIntentSwapCraftParameters,
 } from "@domain/api-agent-intent";
 import type { AgentIntentId } from "@domain/entity-agent-intent";
 import { createIntent } from "@features/platform-device-intent";
@@ -27,6 +28,7 @@ export type UseAgentIntentSignOrchestrationParams<
   intentId: AgentIntentId;
   derivationPath: string;
   signer: AgentIntentTransactionSigner;
+  prepareSwap?: (signal: AbortSignal) => Promise<AgentIntentSwapCraftParameters>;
   platformDefinition: AgentIntentSignIntentPlatformDefinition<ExtraProps>;
   buildDeviceInitializationInput: () => Promise<InitInput>;
   onFinish: (result: AgentIntentSignIntentResult) => void;
@@ -61,13 +63,19 @@ function unwrapUntilAborted<T>(request: AbortableRequest<T>, signal: AbortSignal
   return request.unwrap();
 }
 
-function useAgentIntentSignRequests(intentId: AgentIntentId): AgentIntentSignRequests {
+function useAgentIntentSignRequests(
+  intentId: AgentIntentId,
+  prepareSwap: UseAgentIntentSignOrchestrationParams<unknown>["prepareSwap"],
+): AgentIntentSignRequests {
   const [craft] = useCraftAgentIntentMutation();
   const [submit] = useSubmitAgentIntentSignatureMutation();
   const [readIntent] = agentIntentReviewerApi.useLazyGetAgentIntentQuery();
 
   return {
-    craft: signal => unwrapUntilAborted(craft(intentId), signal).catch(toRequestError),
+    craft: async signal => {
+      const swap = await prepareSwap?.(signal);
+      return unwrapUntilAborted(craft({ intentId, swap }), signal).catch(toRequestError);
+    },
     submit: (signature, revision, signal) =>
       unwrapUntilAborted(submit({ intentId, signature, revision }), signal).catch(toRequestError),
     readStatus: signal =>
@@ -85,6 +93,7 @@ export function useAgentIntentSignOrchestration<
   intentId,
   derivationPath,
   signer,
+  prepareSwap,
   platformDefinition,
   buildDeviceInitializationInput,
   onFinish,
@@ -95,7 +104,7 @@ export function useAgentIntentSignOrchestration<
   ExtraProps,
   CancelReason
 >): AgentIntentSignOrchestration<InitInput, ExtraProps, CancelReason> {
-  const requests = useAgentIntentSignRequests(intentId);
+  const requests = useAgentIntentSignRequests(intentId, prepareSwap);
   const [deviceInitializationInput, setDeviceInitializationInput] = useState<InitInput | null>(
     null,
   );

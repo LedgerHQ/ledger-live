@@ -12,15 +12,16 @@ The Agent Intent BFF endpoints Ledger Wallet calls to review an agent's intents,
 | `useGetAgentIntentsInfiniteQuery` | `GET v1/intents`, page by page |
 | `useGetAgentIntentQuery` | `GET v1/intents/{id}` |
 | `useGetAgentIntentStatsQuery` | `GET v1/intents/stats` |
-| `useCraftAgentIntentMutation` | `POST v1/intents/{id}/craft`, send intents only |
+| `useCraftAgentIntentMutation` | `POST v1/intents/{id}/craft` |
 | `useSubmitAgentIntentSignatureMutation` | `POST v1/intents/{id}/signature` |
 | `useRejectAgentIntentMutation` | `POST v1/intents/{id}/reject` |
 | `useGetAgentProfilesQuery` | `GET v1/agent-profiles` |
 | `useGetAgentProfileQuery` | `GET v1/agent-profiles/{agentPubkey}` |
 | `useCreateAgentProfileMutation`, `useUpdateAgentProfileMutation`, `useDeleteAgentProfileMutation` | `POST`, `PATCH`, `DELETE v1/agent-profiles/{agentPubkey}` |
 
-A swap intent needs craft parameters that `craftAgentIntent` doesn't send: swaps are out of this
-release, and the BFF answers 400 `invalid_craft_parameters`.
+A send crafts with no body. A swap passes `swap`: the router, calldata, native value and gas limit
+from the Swap API, which the BFF crafts as they are. `amount` is a `bigint` sent as a decimal
+string, since wei go past what a JSON number holds exactly.
 
 ## Lists and counts
 
