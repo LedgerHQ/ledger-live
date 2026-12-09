@@ -1,9 +1,6 @@
-import React, { useCallback } from "react";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import React from "react";
 import { PerpsAssetCta } from "@features/flow-perps-asset-entry-points";
-import { NavigatorName, ScreenName } from "~/const";
-import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
+import { useAssetDetailPerpsCtaViewModel } from "./useAssetDetailPerpsCtaViewModel";
 
 type AssetDetailPerpsCtaProps = Readonly<{
   currencyId: string | undefined;
@@ -11,13 +8,7 @@ type AssetDetailPerpsCtaProps = Readonly<{
 }>;
 
 export function AssetDetailPerpsCta({ currencyId, trackingPage }: AssetDetailPerpsCtaProps) {
-  const navigation = useNavigation<NativeStackNavigationProp<BaseNavigatorStackParamList>>();
-  const onOpenPerps = useCallback(
-    function onOpenPerps() {
-      navigation.navigate(NavigatorName.Perps, { screen: ScreenName.PerpsTab });
-    },
-    [navigation],
-  );
+  const { onOpenPerps } = useAssetDetailPerpsCtaViewModel();
 
   return <PerpsAssetCta currencyId={currencyId} page={trackingPage} onOpenPerps={onOpenPerps} />;
 }
