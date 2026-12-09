@@ -7,6 +7,7 @@ import earnBg from "~/renderer/images/backgrounds/earn.webp";
 export const PAGE_BACKGROUNDS: Record<string, string> = {
   "/": homeBg,
   "/earn": earnBg,
+  "/platform": homeBg,
   "/card-new-wallet": cardBg,
   "/paytab": cardBg,
   "/swap": swapBg,

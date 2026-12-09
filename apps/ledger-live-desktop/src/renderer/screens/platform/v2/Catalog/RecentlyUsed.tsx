@@ -1,10 +1,11 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Flex, Text } from "@ledgerhq/react-ui";
+import { Button } from "@ledgerhq/lumen-ui-react";
+import { Clock } from "@ledgerhq/lumen-ui-react/symbols";
 import { RecentlyUsed as RecentlyUsedType } from "@ledgerhq/live-common/wallet-api/react/types";
+import { HorizontalScroll } from "LLD/components/HorizontalScroll";
 import { SectionHeader } from "./SectionHeader";
 import { MinimumCard } from "./Card";
-import styled from "styled-components";
 import { Disclaimer } from "../hooks";
 
 export function RecentlyUsed({
@@ -17,48 +18,30 @@ export function RecentlyUsed({
   const { t } = useTranslation();
 
   return (
-    <Flex flexDirection="column" marginBottom={4}>
-      <SectionHeader iconLeft="Clock" renderRight={() => <ClearAll onClick={recentlyUsed.clear} />}>
+    <div className="mb-16 flex flex-col">
+      <SectionHeader icon={Clock} renderRight={() => <ClearAll onClick={recentlyUsed.clear} />}>
         {t("platform.catalog.section.recentlyUsed")}
       </SectionHeader>
 
-      <Scroll>
-        {recentlyUsed.data.map(m => (
-          <Flex key={m.id} margin={2}>
-            <MinimumCard manifest={m} onClick={disclaimer.onSelect} />
-          </Flex>
-        ))}
-      </Scroll>
-    </Flex>
+      <HorizontalScroll>
+        <div className="flex w-max items-stretch gap-8 p-2">
+          {recentlyUsed.data.map(m => (
+            <div key={m.id} className="w-[275px] shrink-0">
+              <MinimumCard manifest={m} onClick={disclaimer.onSelect} />
+            </div>
+          ))}
+        </div>
+      </HorizontalScroll>
+    </div>
   );
 }
-
-const Scroll = styled(Flex).attrs({
-  flexDirection: "row",
-  overflowX: "scroll",
-  overflowY: "hidden",
-})`
-  > * {
-    flex-shrink: 0;
-  }
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
 
 function ClearAll({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
 
   return (
-    <ClearAllContainer onClick={onClick} padding={2}>
-      <Text color="primary.c80" fontSize={14}>
-        {t("common.clearAll")}
-      </Text>
-    </ClearAllContainer>
+    <Button appearance="no-background" size="sm" onClick={onClick} className="text-interactive">
+      {t("common.clearAll")}
+    </Button>
   );
 }
-
-const ClearAllContainer = styled(Flex).attrs({ padding: 2 })`
-  cursor: pointer;
-`;
