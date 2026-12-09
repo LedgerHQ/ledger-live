@@ -12,7 +12,9 @@ jest.mock("~/renderer/components/DeviceAction", () => ({
 
 jest.mock("~/renderer/screens/manager/Dashboard", () => ({
   __esModule: true,
-  default: () => <div data-testid="dashboard" />,
+  default: ({ forceLegacyFirmwareUpdate }: { forceLegacyFirmwareUpdate?: boolean }) => (
+    <div data-testid="dashboard" data-legacy-updater={String(!!forceLegacyFirmwareUpdate)} />
+  ),
 }));
 
 const recovery = { device: { deviceId: "" }, deviceInfo: { isOSU: true } } as unknown as Result;
@@ -40,6 +42,12 @@ describe("FirmwareRecoveryView", () => {
     renderView();
 
     expect(screen.getByTestId("dashboard")).toBeInTheDocument();
+  });
+
+  it("keeps the legacy updater, which resumes an OSU device without Manager state", () => {
+    renderView();
+
+    expect(screen.getByTestId("dashboard")).toHaveAttribute("data-legacy-updater", "true");
   });
 
   it("offers to retry or go back when the firmware lookup failed", async () => {

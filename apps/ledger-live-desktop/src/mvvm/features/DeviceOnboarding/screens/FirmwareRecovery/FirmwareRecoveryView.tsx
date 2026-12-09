@@ -55,6 +55,7 @@ export function FirmwareRecoveryView({
         onReset={onRecoveryEnd}
         onUpdateCancelled={onRecoveryEnd}
         shouldReloadManagerOnUpdateRefused={false}
+        forceLegacyFirmwareUpdate
         onFirmwareError={onFirmwareError}
         appsToRestore={NO_APPS_TO_RESTORE}
         onRefreshDeviceInfo={NO_REFRESH}
