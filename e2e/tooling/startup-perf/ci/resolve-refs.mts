@@ -265,6 +265,21 @@ export function productionOf(
   };
 }
 
+class ProductionNeeded extends Error {}
+
+/** Whether the run measures against production: A is it, or the accounts snapshot is its. */
+export function needsProduction(inputs: PlanInputs, lsRemote: LsRemote): boolean {
+  try {
+    planBuilds(inputs, lsRemote, () => {
+      throw new ProductionNeeded();
+    });
+    return false;
+  } catch (error) {
+    if (error instanceof ProductionNeeded) return true;
+    throw error;
+  }
+}
+
 /** A `GET` of a URL outside GitHub, as JSON. */
 export type FetchJson = (url: string) => Promise<unknown>;
 
@@ -625,14 +640,19 @@ async function main(): Promise<void> {
   const repository = env.REPO_URL ?? "";
   const lsRemote: LsRemote = (options, patterns) =>
     toolOutput("git", ["ls-remote", ...options, repository, ...patterns]);
-  const appStore = await appStoreRelease(fetchJson, lsRemote).catch((error: Error) => error);
   // PRODUCTION_FILE holds the previous nightly's production, restored from the Actions cache.
   const productionFile = env.PRODUCTION_FILE ?? "";
-  const previous = productionFile ? fileText(productionFile) : "";
-  const plan = planBuilds(inputs, lsRemote, productionOf(appStore, previous, lsRemote));
+  let appStoreTag = "";
+  let findProduction: ProductionOf | undefined;
+  if (needsProduction(inputs, lsRemote)) {
+    const appStore = await appStoreRelease(fetchJson, lsRemote).catch((error: Error) => error);
+    if (typeof appStore === "string") appStoreTag = appStore;
+    const previous = productionFile ? fileText(productionFile) : "";
+    findProduction = productionOf(appStore, previous, lsRemote);
+  }
+  const plan = planBuilds(inputs, lsRemote, findProduction);
   await checkReleaseTags(plan, gitHubGet(env));
   plan.warnings.forEach(warning => console.log(`::warning::${warning}`));
-  const appStoreTag = typeof appStore === "string" ? appStore : "";
   if (appStoreTag && productionFile) writeFileSync(productionFile, `${appStoreTag}\n`);
   const outputs = `${outputsOf(plan)}app_store_release=${appStoreTag}\n`;
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, outputs);

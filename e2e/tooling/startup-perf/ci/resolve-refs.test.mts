@@ -13,6 +13,7 @@ import {
   isRateLimited,
   latestProdTag,
   type LsRemote,
+  needsProduction,
   NIGHTLY,
   NIGHTLY_CRON,
   outputsOf,
@@ -381,6 +382,20 @@ describe("planBuilds", () => {
     const unused = (): Production => assert.fail("looked up");
     const plan = planBuilds(INPUTS, fakeLsRemote(), unused);
     assert.deepEqual([plan.production, plan.warnings], [undefined, []]);
+  });
+
+  it("tells, before any lookup, which runs measure against production", () => {
+    const needs = (inputs: Partial<PlanInputs>) =>
+      needsProduction({ ...INPUTS, ...inputs }, ANCHORED);
+    assert.equal(needs({ ...NIGHTLY }), true);
+    assert.equal(needs({ ...NIGHTLY, refA: "live-mobile@4.27.0" }), false);
+    assert.equal(needs({ ...NIGHTLY, scenarios: "no-accounts" }), true);
+    assert.equal(needs({ ...ANCHOR }), false);
+    assert.equal(needs({}), false);
+    assert.equal(needs({ refA: "release" }), true);
+    assert.equal(needs({ refA: "release", scenarios: "no-accounts" }), false);
+    assert.equal(needs({ preset: "aa-noise", refA: "" }), true);
+    assert.throws(() => needs({ preset: "unknown" }), /unknown preset/);
   });
 
   it("gives each build matrix entry its commit, and B of known-regression its regression", () => {
