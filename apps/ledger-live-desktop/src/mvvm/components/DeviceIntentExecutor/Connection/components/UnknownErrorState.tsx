@@ -1,9 +1,8 @@
 import React from "react";
-import { useTranslation } from "react-i18next";
 import { ConnectDeviceUIStateTypes, type ConnectDeviceUIState } from "@ledgerhq/live-dmk-desktop";
 import { getErrorName } from "@ledgerhq/live-dmk-shared";
 
-import { InfoState } from "@shared/ui-info-state";
+import { UnknownErrorState as UnknownErrorContent } from "LLD/components/DeviceConnection";
 import { TrackDIEScreen } from "../../components/TrackDIEScreen";
 import { PAGE_CONNECT_DEVICE } from "../../utils/trackDeviceIntent";
 
@@ -12,8 +11,6 @@ type UnknownErrorStateProps = {
 };
 
 export function UnknownErrorState({ state }: Readonly<UnknownErrorStateProps>): React.ReactNode {
-  const { t } = useTranslation();
-
   return (
     <>
       <TrackDIEScreen
@@ -21,13 +18,7 @@ export function UnknownErrorState({ state }: Readonly<UnknownErrorStateProps>): 
         subError={getErrorName(state.error)}
         refreshSource
       />
-      <InfoState
-        preset="error"
-        size="hug"
-        title={t("deviceIntentExecutor.errors.intentError.title")}
-        description={t("deviceIntentExecutor.errors.intentError.description")}
-        testID="device-intent-executor-connect-device-unknown-error"
-      />
+      <UnknownErrorContent />
     </>
   );
 }
