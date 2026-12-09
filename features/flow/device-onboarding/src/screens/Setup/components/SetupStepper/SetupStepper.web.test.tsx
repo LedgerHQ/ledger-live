@@ -62,8 +62,8 @@ describe("SetupStepper", () => {
   it("should show a spinner and no check mark while the checks run", () => {
     const stepper = renderStepper();
 
-    expect(stepper.getByText("Genuine & OS check")).toBeVisible();
-    expect(stepper.getByText("Verifying your device")).toBeVisible();
+    expect(stepper.getByText("Ledger Genuine Check")).toBeVisible();
+    expect(stepper.getByText("Verifying your device…")).toBeVisible();
     expect(screen.getByTestId(setupStepperTestIds.stageLoading)).toBeVisible();
     expect(screen.queryByTestId(setupStepperTestIds.stageSuccess)).toBeNull();
   });
@@ -71,7 +71,7 @@ describe("SetupStepper", () => {
   it("should show a check mark and no spinner once the checks are done", () => {
     const stepper = renderStepper({ stage: stage({ indicator: "success" }) });
 
-    expect(stepper.getByText("Your device is genuine and safe to use")).toBeVisible();
+    expect(stepper.getByText("Ledger OS checked and up to date")).toBeVisible();
     expect(screen.getByTestId(setupStepperTestIds.stageSuccess)).toBeVisible();
     expect(screen.queryByTestId(setupStepperTestIds.stageLoading)).toBeNull();
   });
@@ -138,6 +138,6 @@ describe("SetupStepper", () => {
       firmwareDeclined: true,
     });
 
-    expect(stepper.getByText("Your device is not up-to-date")).toBeVisible();
+    expect(stepper.getByText("Ledger OS checked but not up to date")).toBeVisible();
   });
 });
