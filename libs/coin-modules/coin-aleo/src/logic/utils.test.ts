@@ -11,6 +11,7 @@ import {
   MIN_BOND_AMOUNT_MICROCREDITS,
   MIN_DELEGATOR_STAKE_MICROCREDITS,
   PROGRAM_ID,
+  SPLIT_FEE_MICROCREDITS,
   TRANSACTION_TYPE,
 } from "../constants";
 import {
@@ -930,6 +931,24 @@ describe("getFees", () => {
 
     expect(getFees({ ...feeArgs, details })).toEqual({ fees: 0n });
   });
+
+  it.each([
+    [false, { fees: SPLIT_FEE_MICROCREDITS }],
+    [true, { fees: SPLIT_FEE_MICROCREDITS, feesPayer: testnetAddress }],
+  ])(
+    "should charge a split its fixed burn, the account paying when it owns its records (%s)",
+    (hasOwnedFeeRecord, expected) => {
+      const { fee: _, ...base } = getMockedTransactionDetails("at1split");
+      const [transition] = base.execution.transitions;
+
+      const details = {
+        ...base,
+        execution: { transitions: [{ ...transition, function: "split" }] },
+      };
+
+      expect(getFees({ ...feeArgs, details, hasOwnedFeeRecord })).toEqual(expected);
+    },
+  );
 
   it.each<[string, AleoTransition]>([
     ["an unknown fee function", { ...feePublic, function: "fee_other" }],

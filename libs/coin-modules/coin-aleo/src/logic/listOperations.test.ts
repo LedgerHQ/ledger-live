@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import { TRANSACTION_TYPE } from "../constants";
+import { SPLIT_FEE_MICROCREDITS, TRANSACTION_TYPE } from "../constants";
 import { getMockedConfig } from "../__tests__/fixtures/config.fixture";
 import {
   getMockedBondTransition,
@@ -97,7 +97,7 @@ describe("listOperations", () => {
 
     expect(items).toEqual([
       expect.objectContaining({
-        id: "at1multi",
+        id: "at1multi-NONE",
         details: expect.objectContaining({ functionId: "transfer_public" }),
       }),
     ]);
@@ -114,7 +114,7 @@ describe("listOperations", () => {
 
     const { items } = await run({ minHeight: 0 });
 
-    expect(items.map(op => op.id)).toEqual(["at1below"]);
+    expect(items.map(op => op.id)).toEqual(["at1below-NONE"]);
   });
 
   it("should return an empty page when the scanner reports no covered height", async () => {
@@ -192,7 +192,7 @@ describe("listOperations", () => {
 
     const { items, next } = await run({ minHeight: 400 });
 
-    expect(items.map(op => op.id)).toEqual(["at1in"]);
+    expect(items.map(op => op.id)).toEqual(["at1in-NONE"]);
     expect(next).toBeUndefined();
   });
 
@@ -246,7 +246,7 @@ describe("listOperations", () => {
     expect(mockedFetchAllOwnedRecords).toHaveBeenCalledWith(
       expect.objectContaining({ programs: [], functions: [] }),
     );
-    expect(items).toEqual([expect.objectContaining({ id: "at1batched" })]);
+    expect(items).toEqual([expect.objectContaining({ id: "at1batched-IN" })]);
   });
 
   it("should bound the record fetch by the page's block window", async () => {
@@ -293,7 +293,9 @@ describe("listOperations", () => {
 
     const { items } = await run({ minHeight: 0 });
 
-    expect(items).toEqual([expect.objectContaining({ id: "at1private", type: "IN", value: 42n })]);
+    expect(items).toEqual([
+      expect.objectContaining({ id: "at1private-IN", type: "IN", value: 42n }),
+    ]);
   });
 
   it("should drop records outside the page's block window", async () => {
@@ -339,19 +341,109 @@ describe("listOperations", () => {
     );
   });
 
-  it("should keep the lowest addressed transition when a transaction has several", async () => {
+  it("should emit one operation for a transaction whose transitions are all unaddressed", async () => {
+    mockedFetchTransitionPage.mockResolvedValue({
+      transitions: ["au1a", "au1b"].map(transition_id => {
+        return getMockedPublicTransaction({
+          transaction_id: "at1stake",
+          transition_id,
+          block_number: 500,
+          function_id: TRANSACTION_TYPE.BOND_PUBLIC,
+          sender_address: "",
+          recipient_address: "",
+          amount: 0,
+        });
+      }),
+      next: null,
+    });
+
+    const { items } = await run({ minHeight: 0 });
+
+    expect(items).toEqual([expect.objectContaining({ id: "at1stake-BOND", type: "BOND" })]);
+  });
+
+  it("should emit every addressed transition of a wrap, one per asset", async () => {
+    const wrappedCredits = "aleo1wrappedcredits";
+
     mockedFetchTransitionPage.mockResolvedValue({
       transitions: [
         getMockedPublicTransaction({
-          transaction_id: "at1multi",
-          transition_id: "au1second",
+          transaction_id: "at1wrap",
+          transition_id: "au1c",
           block_number: 500,
-          function_id: "transfer_public_second",
+          program_id: "wrapped_credits.aleo",
+          function_id: "deposit_credits_public_signer",
+          sender_address: "",
+          recipient_address: "",
         }),
         getMockedPublicTransaction({
-          transaction_id: "at1multi",
-          transition_id: "au1first",
+          transaction_id: "at1wrap",
+          transition_id: "au1b",
           block_number: 500,
+          function_id: "transfer_public_as_signer",
+          sender_address: address,
+          recipient_address: wrappedCredits,
+          amount: 1,
+        }),
+        getMockedPublicTransaction({
+          transaction_id: "at1wrap",
+          transition_id: "au1a",
+          block_number: 500,
+          program_id: "token_registry.aleo",
+          function_id: "mint_public",
+          sender_address: wrappedCredits,
+          recipient_address: address,
+          amount: 1,
+        }),
+      ],
+      next: null,
+    });
+
+    const { items } = await run({ minHeight: 0 });
+
+    expect(mockedGetTransactionById).toHaveBeenCalledTimes(1);
+    expect(items).toEqual([
+      expect.objectContaining({
+        id: "at1wrap-IN",
+        type: "IN",
+        asset: expect.objectContaining({ type: "unknown" }),
+      }),
+      expect.objectContaining({
+        id: "at1wrap-OUT",
+        type: "OUT",
+        value: 1n,
+        asset: { type: "native" },
+      }),
+    ]);
+  });
+
+  it("should number a repeated operation type within one transaction", async () => {
+    mockedFetchTransitionPage.mockResolvedValue({
+      transitions: ["au1a", "au1b"].map(transition_id => {
+        return getMockedPublicTransaction({
+          transaction_id: "at1double",
+          transition_id,
+          block_number: 500,
+          sender_address: "aleo1payer",
+          recipient_address: address,
+        });
+      }),
+      next: null,
+    });
+
+    const { items } = await run({ minHeight: 0 });
+
+    expect(items.map(op => op.id)).toEqual(["at1double-IN", "at1double-IN-1"]);
+  });
+
+  it("should give a self-send its OUT and IN legs", async () => {
+    mockedFetchTransitionPage.mockResolvedValue({
+      transitions: [
+        getMockedPublicTransaction({
+          transaction_id: "at1self",
+          block_number: 500,
+          sender_address: address,
+          recipient_address: address,
         }),
       ],
       next: null,
@@ -361,12 +453,77 @@ describe("listOperations", () => {
 
     expect(items).toEqual([
       expect.objectContaining({
-        details: expect.objectContaining({ functionId: "transfer_public" }),
+        id: "at1self-OUT",
+        type: "OUT",
+        details: expect.objectContaining({ ledgerOpType: "OUT" }),
+      }),
+      expect.objectContaining({
+        id: "at1self-IN",
+        type: "IN",
+        details: expect.objectContaining({ ledgerOpType: "IN" }),
       }),
     ]);
   });
 
-  it("should emit one operation for a self-transfer owning both output and change record", async () => {
+  it.each([
+    { functionId: "transfer_public_to_private", outType: "public", inType: "private" },
+    { functionId: "transfer_private_to_public", outType: "private", inType: "public" },
+    { functionId: "transfer_private_to_public_2", outType: "private", inType: "public" },
+  ])(
+    "should type each leg of a $functionId to oneself by the side it moves",
+    async ({ functionId, outType, inType }) => {
+      const isShield = functionId.startsWith("transfer_public");
+      mockedFetchTransitionPage.mockResolvedValue({
+        transitions: [
+          getMockedPublicTransaction({
+            transaction_id: "at1convert",
+            block_number: 500,
+            function_id: functionId,
+            sender_address: isShield ? address : "",
+            recipient_address: isShield ? "" : address,
+          }),
+        ],
+        next: null,
+      });
+      mockedFetchAllOwnedRecords.mockResolvedValue([
+        getMockedRecord({ transaction_id: "at1convert", block_height: 500 }),
+      ]);
+
+      const { items } = await run({ minHeight: 0 });
+
+      expect(items).toEqual([
+        expect.objectContaining({
+          type: "OUT",
+          details: expect.objectContaining({ transactionType: outType }),
+        }),
+        expect.objectContaining({
+          type: "IN",
+          details: expect.objectContaining({ transactionType: inType }),
+        }),
+      ]);
+    },
+  );
+
+  it("should keep a failed self-send as one row", async () => {
+    mockedFetchTransitionPage.mockResolvedValue({
+      transitions: [
+        getMockedPublicTransaction({
+          transaction_id: "at1self",
+          block_number: 500,
+          sender_address: address,
+          recipient_address: address,
+          transaction_status: "Rejected",
+        }),
+      ],
+      next: null,
+    });
+
+    const { items } = await run({ minHeight: 0 });
+
+    expect(items).toEqual([expect.objectContaining({ id: "at1self-OUT", type: "OUT" })]);
+  });
+
+  it("should emit one pair of legs for a self-transfer owning both output and change record", async () => {
     const output = getMockedRecord({
       transaction_id: "at1self",
       block_height: 500,
@@ -397,7 +554,10 @@ describe("listOperations", () => {
     expect(mockedEnrichPrivateRecords).toHaveBeenCalledWith(
       expect.objectContaining({ records: [output] }),
     );
-    expect(items).toEqual([expect.objectContaining({ id: "at1self", value: 7n })]);
+    expect(items).toEqual([
+      expect.objectContaining({ id: "at1self-OUT", type: "OUT", value: 7n }),
+      expect.objectContaining({ id: "at1self-IN", type: "IN", value: 7n }),
+    ]);
   });
 
   it("should read a third-party shield recipient back from the transition inputs", async () => {
@@ -441,6 +601,33 @@ describe("listOperations", () => {
 
     expect(mockedGetTransactionById).toHaveBeenCalledTimes(1);
     expect(items).toEqual([expect.objectContaining({ recipients: [recipient] })]);
+  });
+
+  it("should read each shield recipient back when one transaction shields to two", async () => {
+    const otherRecipient = "aleo1otherrecipient";
+    mockedFetchTransitionPage.mockResolvedValue({
+      transitions: ["au1a", "au1b"].map(transitionId =>
+        getMockedPublicTransaction({
+          transaction_id: "at1shields",
+          transition_id: transitionId,
+          block_number: 500,
+          function_id: "transfer_public_to_private",
+          sender_address: address,
+          recipient_address: "",
+        }),
+      ),
+      next: null,
+    });
+    mockedResolveTransferArguments
+      .mockResolvedValueOnce({ recipient, amount: "42u64" })
+      .mockResolvedValueOnce({ recipient: otherRecipient, amount: "7u64" });
+
+    const { items } = await run({ minHeight: 0 });
+
+    expect(items).toEqual([
+      expect.objectContaining({ recipients: [recipient] }),
+      expect.objectContaining({ recipients: [otherRecipient] }),
+    ]);
   });
 
   it("should return no recipient when the transition inputs cannot be read", async () => {
@@ -493,7 +680,7 @@ describe("listOperations", () => {
 
     const { items } = await run({ minHeight: 0 });
 
-    expect(items.map(op => op.id)).toEqual(["at1high", "at1low"]);
+    expect(items.map(op => op.id)).toEqual(["at1high-NONE", "at1low-NONE"]);
   });
 
   describe("hidden addresses", () => {
@@ -516,7 +703,7 @@ describe("listOperations", () => {
 
       expect(items).toEqual([
         expect.objectContaining({
-          id: "at1unshield",
+          id: "at1unshield-IN",
           type: "IN",
           senders: [],
           recipients: [address],
@@ -573,7 +760,7 @@ describe("listOperations", () => {
       expect(mockedGetTransactionById).toHaveBeenCalledTimes(2);
       expect(mockedGetTransactionById).toHaveBeenCalledWith(config, "at1a");
       expect(mockedGetTransactionById).toHaveBeenCalledWith(config, "at1b");
-      expect(items.map(op => op.tx.feesPayer)).toEqual([address, address, address]);
+      expect(items.map(op => op.tx.feesPayer)).toEqual([address, address, address, address]);
     });
 
     it("should set feesPayer on a public row whose fee_private record the account owns", async () => {
@@ -621,7 +808,7 @@ describe("listOperations", () => {
 
       expect(items).toEqual([
         expect.objectContaining({
-          id: "at1private",
+          id: "at1private-OUT",
           tx: expect.objectContaining({ feesPayer: address }),
         }),
       ]);
@@ -669,7 +856,7 @@ describe("listOperations", () => {
       expect(mockedGetTransactionById).toHaveBeenCalledWith(config, "at1join");
       expect(items).toEqual([
         expect.objectContaining({
-          id: "at1join",
+          id: "at1join-FEES",
           type: "FEES",
           value: 0n,
           tx: expect.objectContaining({
@@ -679,6 +866,61 @@ describe("listOperations", () => {
           }),
         }),
       ]);
+    });
+
+    it("should emit a FEES operation of the split burn for a split record", async () => {
+      mockedGetTransactionById.mockImplementation(async (_, id) => {
+        const { fee: _fee, ...details } = getMockedTransactionDetails(id);
+        const [transition] = details.execution.transitions;
+
+        return { ...details, execution: { transitions: [{ ...transition, function: "split" }] } };
+      });
+
+      mockedFetchAllOwnedRecords.mockResolvedValue([
+        getMockedRecord({
+          transaction_id: "at1split",
+          block_height: 500,
+          function_name: "split",
+          output_index: 0,
+        }),
+        getMockedRecord({
+          transaction_id: "at1split",
+          block_height: 500,
+          function_name: "split",
+          output_index: 1,
+        }),
+      ]);
+
+      const { items } = await run({ minHeight: 0 });
+
+      expect(items).toEqual([
+        expect.objectContaining({
+          id: "at1split-FEES",
+          type: "FEES",
+          value: 0n,
+          tx: expect.objectContaining({
+            fees: SPLIT_FEE_MICROCREDITS,
+            feesPayer: address,
+            failed: false,
+          }),
+        }),
+      ]);
+    });
+
+    it("should not book a split of a token program as a fee", async () => {
+      mockedFetchAllOwnedRecords.mockResolvedValue([
+        getMockedRecord({
+          transaction_id: "at1split",
+          block_height: 500,
+          function_name: "split",
+          program_name: "token_registry.aleo",
+        }),
+      ]);
+
+      const { items } = await run({ minHeight: 0 });
+
+      expect(mockedGetTransactionById).not.toHaveBeenCalled();
+      expect(items).toEqual([]);
     });
 
     it("should emit a failed FEES operation for a rejected private call", async () => {
@@ -700,7 +942,7 @@ describe("listOperations", () => {
 
       expect(items).toEqual([
         expect.objectContaining({
-          id: "at1rejected",
+          id: "at1rejected-FEES",
           type: "FEES",
           tx: expect.objectContaining({ fees: mockedFeePrivateBase, failed: true }),
         }),
@@ -730,16 +972,7 @@ describe("listOperations", () => {
     });
   });
 
-  describe("enableStaking gating", () => {
-    const runWithStaking = () =>
-      listOperations({
-        config: { ...config, enableStaking: true },
-        address,
-        options: { minHeight: 0, order: "desc" },
-        provableId,
-        viewKey,
-      });
-
+  describe("staking operations", () => {
     beforeEach(() => {
       mockedFetchTransitionPage.mockResolvedValue({
         transitions: [
@@ -751,19 +984,67 @@ describe("listOperations", () => {
             recipient_address: "",
             amount: 0,
           }),
+          getMockedPublicTransaction({
+            transaction_id: "at1unbond",
+            block_number: 590,
+            function_id: TRANSACTION_TYPE.UNBOND_PUBLIC,
+            sender_address: "",
+            recipient_address: "",
+            amount: 0,
+          }),
+          getMockedPublicTransaction({
+            transaction_id: "at1claim",
+            block_number: 580,
+            function_id: TRANSACTION_TYPE.CLAIM_UNBOND_PUBLIC,
+            sender_address: "",
+            recipient_address: "",
+            amount: 0,
+          }),
           getMockedPublicTransaction({ transaction_id: "at1transfer", block_number: 500 }),
         ],
         next: null,
       });
     });
 
-    it("should omit staking operations while staking is disabled", async () => {
-      const { items } = await run({ minHeight: 0 });
+    it.each([false, true])(
+      "should emit staking operations with their fees when enableStaking is %s",
+      async enableStaking => {
+        const { items } = await listOperations({
+          config: { ...config, enableStaking },
+          address,
+          options: { minHeight: 0, order: "desc" },
+          provableId,
+          viewKey,
+        });
 
-      expect(items.map(op => op.id)).toEqual(["at1transfer"]);
-    });
+        expect(items).toEqual([
+          expect.objectContaining({
+            id: "at1bond-BOND",
+            type: "BOND",
+            value: mockedFeePublicBase,
+          }),
+          expect.objectContaining({
+            id: "at1unbond-UNBOND",
+            type: "UNBOND",
+            value: mockedFeePublicBase,
+          }),
+          expect.objectContaining({
+            id: "at1claim-WITHDRAW_UNBONDED",
+            type: "WITHDRAW_UNBONDED",
+            value: mockedFeePublicBase,
+          }),
+          expect.objectContaining({ id: "at1transfer-NONE" }),
+        ]);
+      },
+    );
 
-    it("should not turn a hidden staking call paid with fee_private into a FEES operation", async () => {
+    it("should emit a staking call paid with fee_private as a staking operation, not a FEES one", async () => {
+      mockedGetTransactionById.mockImplementation(async (_, id) => {
+        return getMockedTransactionDetails(id, {
+          fee: id === "at1bond" ? { transition: getMockedFeePrivateTransition() } : readableFee,
+        });
+      });
+
       mockedFetchAllOwnedRecords.mockResolvedValue([
         getMockedRecord({
           transaction_id: "at1bond",
@@ -774,16 +1055,12 @@ describe("listOperations", () => {
 
       const { items } = await run({ minHeight: 0 });
 
-      expect(mockedGetTransactionById).not.toHaveBeenCalledWith(config, "at1bond");
-      expect(items.map(op => op.id)).toEqual(["at1transfer"]);
-    });
-
-    it("should emit staking operations once staking is enabled", async () => {
-      const { items } = await runWithStaking();
-
-      expect(items).toEqual([
-        expect.objectContaining({ id: "at1bond", type: "BOND" }),
-        expect.objectContaining({ id: "at1transfer" }),
+      expect(items.filter(op => op.id === "at1bond-BOND")).toEqual([
+        expect.objectContaining({
+          type: "BOND",
+          value: mockedFeePrivateBase,
+          tx: expect.objectContaining({ feesPayer: address, fees: mockedFeePrivateBase }),
+        }),
       ]);
     });
 
@@ -795,19 +1072,17 @@ describe("listOperations", () => {
         }),
       );
 
-      const { items } = await runWithStaking();
+      const { items } = await run({ minHeight: 0 });
 
-      expect(items).toEqual([
+      expect(items.find(op => op.id === "at1bond-BOND")).toEqual(
         expect.objectContaining({
-          id: "at1bond",
           value: mockedFeePublicBase,
           details: expect.objectContaining({
             stake: { address: testnetBondedValidator, amount: testnetBondedMicrocredits },
           }),
           tx: expect.objectContaining({ feesPayer: address, fees: mockedFeePublicBase }),
         }),
-        expect.objectContaining({ id: "at1transfer" }),
-      ]);
+      );
     });
   });
 });
