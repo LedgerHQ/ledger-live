@@ -140,6 +140,27 @@ describe("device.transport handler", () => {
     captured.onCancel();
     await expect(promise).resolves.toBe("1");
   });
+
+  it("forwards allowManager to uiDeviceTransport", async () => {
+    const device = makeDevice();
+    let captured: any;
+    const uiDeviceTransport = jest.fn(params => {
+      captured = params;
+    });
+    const handler = createDeviceTransportHandler(
+      getDepsFrom(makeHandlerDeps({ device, uiDeviceTransport })),
+    );
+
+    const promise = handler({ allowManager: true } as never);
+    expect(captured.allowManager).toBe(true);
+    captured.onSuccess({
+      device: { deviceId: "dev-1", modelId: "nanoX" },
+      appAndVersion: { name: "BOLOS", version: "2.2.3", flags: Buffer.from([0]) },
+    });
+
+    await expect(promise).resolves.toBe("1");
+    expect(device.subscribe).toHaveBeenCalledWith("dev-1");
+  });
 });
 
 describe("device.select handler", () => {
@@ -235,6 +256,26 @@ describe("device.select handler", () => {
     captured.onCancel();
     await expect(promise).rejects.toThrow("User cancelled");
     expect(deps.tracking.deviceSelectFail).toHaveBeenCalledWith(deps.manifest);
+  });
+
+  it("forwards allowManager to uiDeviceSelect", async () => {
+    const device = makeDevice();
+    let captured: any;
+    const uiDeviceSelect = jest.fn(params => {
+      captured = params;
+    });
+    const handler = createDeviceSelectHandler(
+      getDepsFrom(makeHandlerDeps({ device, uiDeviceSelect })),
+    );
+
+    const promise = handler({ allowManager: true } as never);
+    expect(captured.allowManager).toBe(true);
+    captured.onSuccess({
+      device: { deviceId: "dev-1", modelId: "nanoX" },
+      appAndVersion: { name: "BOLOS", version: "2.2.3", flags: Buffer.from([0]) },
+    });
+
+    await expect(promise).resolves.toBe("dev-1");
   });
 });
 

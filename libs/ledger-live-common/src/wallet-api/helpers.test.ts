@@ -1,9 +1,13 @@
+import type { DeviceInfo } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import type { Result as ManagerResult } from "../hw/actions/manager";
 import {
+  bolosAppAndVersionFromDeviceInfo,
   getInitialURL,
   isAppAllowedInPlaceOfAccountApp,
   isAppVersionInRange,
   isBitcoinSignPsbtOptionsAllowed,
+  managerResultToAppResult,
   resolveInitialURL,
 } from "./helpers";
 
@@ -710,6 +714,37 @@ describe("wallet-api helpers", () => {
       ["not a version", ">=1.10.0", false],
     ])("should tell whether %s is in %s (%s)", (version, range, expected) => {
       expect(isAppVersionInRange(version, range)).toBe(expected);
+    });
+  });
+
+  describe("bolosAppAndVersionFromDeviceInfo", () => {
+    it("should synthesize a BOLOS AppAndVersion from the device info", () => {
+      const seFlags = Buffer.from([42]);
+      const deviceInfo = { version: "2.2.3", seFlags } as unknown as DeviceInfo;
+
+      expect(bolosAppAndVersionFromDeviceInfo(deviceInfo)).toEqual({
+        name: "BOLOS",
+        version: "2.2.3",
+        flags: seFlags,
+      });
+    });
+  });
+
+  describe("managerResultToAppResult", () => {
+    it("should map the device through and synthesize the BOLOS appAndVersion", () => {
+      const device = { deviceId: "device-1", modelId: "nanoX" };
+      const seFlags = Buffer.from([7]);
+      const deviceInfo = { version: "1.4.0", seFlags } as unknown as DeviceInfo;
+      const result = {
+        device,
+        deviceInfo,
+        result: null,
+      } as unknown as ManagerResult;
+
+      expect(managerResultToAppResult(result)).toEqual({
+        device,
+        appAndVersion: { name: "BOLOS", version: "1.4.0", flags: seFlags },
+      });
     });
   });
 });
