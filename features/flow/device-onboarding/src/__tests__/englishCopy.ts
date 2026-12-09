@@ -110,11 +110,11 @@ export const englishCopy = {
         tooManyBackups: "There’s no such thing as too many backups.",
       },
       intro: {
-        cta: "Check your device",
-        keysStayWithYou: "Your keys stay with you.",
-        nothingMoves: "Nothing moves without your say.",
-        setUp: "Let’s set it up.",
-        takeControl: "You’re about to take control.",
+        cta: "Start Genuine Check",
+        keysStayWithYou: "Now, let’s make it yours.",
+        nothingMoves: "First, a quick Genuine Check.",
+        setUp: "It cryptographically verifies your Ledger OS™ authenticity.",
+        takeControl: "Your Ledger device is connected.",
       },
       success: {
         allSet: "You’re in control.",
@@ -139,15 +139,15 @@ export const englishCopy = {
     setup: {
       title: "Continue on your Ledger device",
       checks: {
-        title: "Genuine & OS check",
-        description: "Verifying your device",
-        successDescription: "Your device is genuine and safe to use",
-        notUpToDateDescription: "Your device is not up-to-date",
+        title: "Ledger Genuine Check",
+        description: "Verifying your device…",
+        successDescription: "Ledger OS checked and up to date",
+        notUpToDateDescription: "Ledger OS checked but not up to date",
       },
       genuine: {
         title: "Ledger Genuine Check",
-        description: "Confirming Ledger OS is safe to use.",
-        successDescription: "Ledger OS is genuine and safe to use.",
+        description: "Verifying your device…",
+        successDescription: "Ledger OS checked.",
       },
       osCheck: {
         title: "Ledger OS version check",

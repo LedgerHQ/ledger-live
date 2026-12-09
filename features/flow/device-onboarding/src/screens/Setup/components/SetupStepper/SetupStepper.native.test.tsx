@@ -10,13 +10,14 @@ import { useSetupStepperViewModel } from "./useSetupStepperViewModel";
 const COPY = {
   en: {
     translation: {
-      "deviceOnboarding.setup.checks.title": "Genuine & OS check",
-      "deviceOnboarding.setup.checks.description": "Verifying your device",
-      "deviceOnboarding.setup.checks.successDescription": "Your device is genuine and safe to use",
-      "deviceOnboarding.setup.checks.notUpToDateDescription": "Your device is not up-to-date",
+      "deviceOnboarding.setup.checks.title": "Ledger Genuine Check",
+      "deviceOnboarding.setup.checks.description": "Verifying your device…",
+      "deviceOnboarding.setup.checks.successDescription": "Ledger OS checked and up to date",
+      "deviceOnboarding.setup.checks.notUpToDateDescription":
+        "Ledger OS checked but not up to date",
       "deviceOnboarding.setup.genuine.title": "Ledger Genuine Check",
-      "deviceOnboarding.setup.genuine.description": "Confirming Ledger OS is safe to use.",
-      "deviceOnboarding.setup.genuine.successDescription": "Ledger OS is genuine and safe to use.",
+      "deviceOnboarding.setup.genuine.description": "Verifying your device…",
+      "deviceOnboarding.setup.genuine.successDescription": "Ledger OS checked.",
       "deviceOnboarding.setup.osCheck.title": "Ledger OS version check",
       "deviceOnboarding.setup.osCheck.description": "Checking...",
       "deviceOnboarding.setup.naming.title": "Device name",
@@ -93,14 +94,14 @@ describe("SetupStepper", () => {
     const stepper = renderStepper({ stage: stage({ kind: "genuine" }) });
 
     expect(stepper.getByText("Ledger Genuine Check")).toBeVisible();
-    expect(stepper.getByText("Confirming Ledger OS is safe to use.")).toBeVisible();
+    expect(stepper.getByText("Verifying your device…")).toBeVisible();
     expect(screen.getByTestId(setupStepperTestIds.stageLoading)).toBeVisible();
   });
 
   it("should confirm a passed genuine check", () => {
     const stepper = renderStepper({ stage: stage({ kind: "genuine", indicator: "success" }) });
 
-    expect(stepper.getByText("Ledger OS is genuine and safe to use.")).toBeVisible();
+    expect(stepper.getByText("Ledger OS checked.")).toBeVisible();
     expect(screen.getByTestId(setupStepperTestIds.stageSuccess)).toBeVisible();
   });
 
@@ -118,7 +119,7 @@ describe("SetupStepper", () => {
     });
 
     expect(stepper.queryByText("Checking...")).toBeNull();
-    expect(stepper.queryByText("Your device is not up-to-date")).toBeNull();
+    expect(stepper.queryByText("Ledger OS checked but not up to date")).toBeNull();
   });
 
   it("should end the OS version check as not up to date when the update was skipped", () => {
@@ -127,7 +128,7 @@ describe("SetupStepper", () => {
       firmwareDeclined: true,
     });
 
-    expect(stepper.getByText("Your device is not up-to-date")).toBeVisible();
+    expect(stepper.getByText("Ledger OS checked but not up to date")).toBeVisible();
   });
 
   it("should show no progress while the checks wait for the user", () => {
