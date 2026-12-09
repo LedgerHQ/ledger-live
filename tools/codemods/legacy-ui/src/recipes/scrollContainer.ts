@@ -13,6 +13,7 @@ import {
 import type { Recipe, RecipeContext } from "../recipes.ts";
 import { isColorProp, isSpaceProp, resolveSpace, rowOf } from "../rows.ts";
 import { REANIMATED } from "../imports.ts";
+import { leftInPlaceEntry } from "../reasons.ts";
 import type { LeftInPlaceEntry, LeftInPlaceReason, RowId } from "../types.ts";
 
 const COMPONENT = "ScrollContainer";
@@ -64,8 +65,7 @@ function convertScrollContainers(context: RecipeContext): void {
     component: string,
     prop: string,
     reason: LeftInPlaceReason,
-    action: LeftInPlaceEntry["action"] = "kept",
-  ): LeftInPlaceEntry => ({ component, prop, line: lineOf(sourceFile, node), reason, action });
+  ): LeftInPlaceEntry => leftInPlaceEntry(sourceFile, node, component, prop, reason);
 
   for (const binding of keptBindings) {
     for (const reference of references.get(binding.local) ?? []) {
@@ -116,7 +116,7 @@ function convertScrollContainers(context: RecipeContext): void {
         styles.push(...resolution.styles);
         spaceAttributes.push(attribute);
         if (resolution.reason) {
-          moved.push(report(attribute, COMPONENT, name, resolution.reason, "moved-to-style"));
+          moved.push(report(attribute, COMPONENT, name, resolution.reason));
         }
       } else if (isColorProp(name)) {
         kept.push(report(attribute, COMPONENT, name, "color"));

@@ -1,6 +1,7 @@
 import ts from "typescript";
 import type { Edit } from "./edits.ts";
-import { lineOf, type JsxElementNode } from "./jsx.ts";
+import type { JsxElementNode } from "./jsx.ts";
+import { leftInPlaceEntry } from "./reasons.ts";
 import { endOfLineComments, wholeLineRange, type Range } from "./lines.ts";
 import type { LeftInPlaceEntry } from "./types.ts";
 
@@ -188,13 +189,9 @@ export function excludeShadowedElements(
     const bindingReferences = remaining.get(binding.local) ?? [];
     for (const reference of bindingReferences) {
       if (reference.kind !== "element") continue;
-      conflicts.push({
-        component: binding.component,
-        prop: "*",
-        line: lineOf(sourceFile, reference.element),
-        reason: "name-conflict",
-        action: "kept",
-      });
+      conflicts.push(
+        leftInPlaceEntry(sourceFile, reference.element, binding.component, "*", "name-conflict"),
+      );
     }
     remaining.set(
       binding.local,
