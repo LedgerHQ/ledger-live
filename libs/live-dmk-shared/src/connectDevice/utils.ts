@@ -1,5 +1,7 @@
+import type { ConnectedDevice } from "@ledgerhq/device-management-kit";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 
+import { dmkToLedgerDeviceIdMap } from "../config/dmkToLedgerDeviceIdMap";
 import {
   ConnectDeviceStateMachineEventTypes,
   type ConnectDeviceStateMachineEvent,
@@ -19,6 +21,20 @@ export const filterKnownDevicesByAcceptedModels = (
 
   const acceptedModels = new Set(acceptedDeviceModelIds);
   return knownDevices.filter(knownDevice => acceptedModels.has(knownDevice.deviceModelId));
+};
+
+export const filterConnectedDevicesByAcceptedModels = (
+  connectedDevices: Array<ConnectedDevice>,
+  acceptedDeviceModelIds: Array<DeviceModelId> = [],
+): Array<ConnectedDevice> => {
+  if (acceptedDeviceModelIds.length === 0) {
+    return connectedDevices;
+  }
+
+  const acceptedModels = new Set(acceptedDeviceModelIds);
+  return connectedDevices.filter(connectedDevice =>
+    acceptedModels.has(dmkToLedgerDeviceIdMap[connectedDevice.modelId]),
+  );
 };
 
 export const isSameKnownDevice = (deviceA: KnownDevice, deviceB: KnownDevice): boolean =>

@@ -358,6 +358,7 @@ describe("useUiHook - transaction.sign device-intent branching", () => {
           requestDeviceIntentSign: mockRequestDeviceIntentSign,
           requestDeviceIntentSignMessage: jest.fn(),
           requestDeviceIntentSignRaw: jest.fn(),
+          enqueueDeviceConnect: jest.fn(),
         }),
       {
         overrideInitialState: withFlagOverrides({
@@ -458,6 +459,7 @@ describe("useUiHook - transaction.signRaw device-intent branching", () => {
           requestDeviceIntentSign: jest.fn(),
           requestDeviceIntentSignMessage: jest.fn(),
           requestDeviceIntentSignRaw: mockRequestDeviceIntentSignRaw,
+          enqueueDeviceConnect: jest.fn(),
         }),
       {
         overrideInitialState: withFlagOverrides({
@@ -539,6 +541,7 @@ describe("useUiHook - message.sign device-intent branching", () => {
           requestDeviceIntentSign: jest.fn(),
           requestDeviceIntentSignMessage: mockRequestDeviceIntentSignMessage,
           requestDeviceIntentSignRaw: jest.fn(),
+          enqueueDeviceConnect: jest.fn(),
         }),
       {
         overrideInitialState: withFlagOverrides({
@@ -605,6 +608,7 @@ describe("useUiHook - account.request cancel navigation", () => {
         requestDeviceIntentSign: jest.fn(),
         requestDeviceIntentSignMessage: jest.fn(),
         requestDeviceIntentSignRaw: jest.fn(),
+        enqueueDeviceConnect: jest.fn(),
         ...opts,
       }),
     );
@@ -657,6 +661,7 @@ describe("useUiHook - account.request of a closed session", () => {
         requestDeviceIntentSign: jest.fn(),
         requestDeviceIntentSignMessage: jest.fn(),
         requestDeviceIntentSignRaw: jest.fn(),
+        enqueueDeviceConnect: jest.fn(),
         onAccountRequestCancel,
         onAccountRequestSuccess,
       }),
@@ -734,6 +739,7 @@ describe("useUiHook - exchange device of a bridge session", () => {
         requestDeviceIntentSign: jest.fn(),
         requestDeviceIntentSignMessage: jest.fn(),
         requestDeviceIntentSignRaw: jest.fn(),
+        enqueueDeviceConnect: jest.fn(),
       }),
     );
     return { result, bridgeSessionRef };
@@ -910,6 +916,7 @@ describe("useUiHook - transaction.broadcast", () => {
           requestDeviceIntentSign: jest.fn(),
           requestDeviceIntentSignMessage: jest.fn(),
           requestDeviceIntentSignRaw: jest.fn(),
+          enqueueDeviceConnect: jest.fn(),
           onTransactionBroadcast,
         }),
       {
@@ -950,3 +957,95 @@ describe("useUiHook - transaction.broadcast", () => {
     expect(onTransactionBroadcast).toHaveBeenCalledTimes(1);
   });
 });
+
+describe.each(["device.transport", "device.select"] as const)(
+  "useUiHook - %s device-intent branching",
+  method => {
+    const mockEnqueueDeviceConnect = jest.fn();
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+    });
+
+    function invokeDeviceConnect(
+      deviceIntentConnectFlag: DeviceIntentSignFlagOverride,
+      params?: { appName?: string; devices?: ("stax" | "europa")[] },
+    ) {
+      const onSuccess = jest.fn();
+      const onCancel = jest.fn();
+      const canStart = jest.fn(() => true);
+      const { result } = renderHook(
+        () =>
+          useUiHook({
+            manifest: mockManifest,
+            requestDeviceIntentSign: jest.fn(),
+            requestDeviceIntentSignMessage: jest.fn(),
+            requestDeviceIntentSignRaw: jest.fn(),
+            enqueueDeviceConnect: mockEnqueueDeviceConnect,
+          }),
+        {
+          overrideInitialState: withFlagOverrides({
+            llmWalletApiDeviceIntentConnect: deviceIntentConnectFlag,
+          }),
+        },
+      );
+      result.current[method]!({
+        appName: params?.appName ?? "Ethereum",
+        devices: params?.devices,
+        canStart,
+        onSuccess,
+        onCancel,
+      });
+      return { canStart, onSuccess, onCancel };
+    }
+
+    it("navigates to DeviceConnect screen when the flag is disabled", () => {
+      const { onSuccess, onCancel } = invokeDeviceConnect(
+        { enabled: false },
+        { devices: ["stax"] },
+      );
+
+      expect(mockNavigate).toHaveBeenCalledWith(ScreenName.DeviceConnect, {
+        appName: "Ethereum",
+        allowNonOnboardedDevice: true,
+        onSuccess,
+        onClose: onCancel,
+      });
+      expect(mockEnqueueDeviceConnect).not.toHaveBeenCalled();
+    });
+
+    it("enqueues the device-intent connect drawer when enabled and manifest is allowlisted", () => {
+      const { canStart, onSuccess, onCancel } = invokeDeviceConnect(
+        { enabled: true, params: { enabledManifestIds: ["test-app"] } },
+        { devices: ["stax", "europa"] },
+      );
+
+      expect(mockEnqueueDeviceConnect).toHaveBeenCalledWith({
+        appName: "Ethereum",
+        devices: ["stax", "europa"],
+        allowNonOnboardedDevice: true,
+        manifestId: mockManifest.id,
+        manifestName: mockManifest.name,
+        canStart,
+        onSuccess,
+        onCancel,
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("navigates to DeviceConnect screen when enabled but manifest is not allowlisted", () => {
+      const { onSuccess, onCancel } = invokeDeviceConnect(
+        { enabled: true, params: { enabledManifestIds: ["other-app"] } },
+        { devices: ["stax"] },
+      );
+
+      expect(mockNavigate).toHaveBeenCalledWith(ScreenName.DeviceConnect, {
+        appName: "Ethereum",
+        allowNonOnboardedDevice: true,
+        onSuccess,
+        onClose: onCancel,
+      });
+      expect(mockEnqueueDeviceConnect).not.toHaveBeenCalled();
+    });
+  },
+);

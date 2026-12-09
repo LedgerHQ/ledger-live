@@ -76,6 +76,27 @@ describe("device.transport handler", () => {
     await expect(promise).rejects.toThrow("No device");
   });
 
+  it("forwards devices to uiDeviceTransport", async () => {
+    const device = makeDevice();
+    let captured: any;
+    const uiDeviceTransport = jest.fn(params => {
+      captured = params;
+    });
+    const handler = createDeviceTransportHandler(
+      getDepsFrom(makeHandlerDeps({ device, uiDeviceTransport })),
+    );
+
+    const promise = handler({ appName: "Bitcoin", devices: ["nanoX", "stax"] } as never);
+    expect(uiDeviceTransport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appName: "Bitcoin",
+        devices: ["nanoX", "stax"],
+      }),
+    );
+    captured.onSuccess(okResult);
+    await expect(promise).resolves.toBe("1");
+  });
+
   it("rejects when the device model is not in the allowed devices list", async () => {
     const device = makeDevice();
     let captured: any;
@@ -140,6 +161,58 @@ describe("device.transport handler", () => {
     captured.onCancel();
     await expect(promise).resolves.toBe("1");
   });
+
+  it("rejects a queued second request if a transport was opened before it completes", async () => {
+    const ref = { current: undefined as AnyEvent };
+    const subscribe = jest.fn(() => {
+      ref.current = {} as AnyEvent;
+    });
+    const device = makeDevice({ ref: ref as RefObject<AnyEvent>, subscribe });
+    const capturedCalls: any[] = [];
+    const uiDeviceTransport = jest.fn(params => {
+      capturedCalls.push(params);
+    });
+    const deps = makeHandlerDeps({ device, uiDeviceTransport });
+    const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+    const firstPromise = handler({ appName: "Bitcoin" } as never);
+    const secondPromise = handler({ appName: "Ethereum" } as never);
+
+    capturedCalls[0].onSuccess(okResult);
+    await expect(firstPromise).resolves.toBe("1");
+
+    capturedCalls[1].onSuccess(okResult);
+    await expect(secondPromise).rejects.toThrow("Device already opened");
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    expect(deps.tracking.deviceTransportSuccess).toHaveBeenCalledTimes(1);
+    expect(deps.tracking.deviceTransportFail).toHaveBeenCalledWith(deps.manifest);
+  });
+
+  it("rejects a queued request via canStart before mounting UI if a transport is already opened", async () => {
+    const ref = { current: undefined as AnyEvent };
+    const subscribe = jest.fn(() => {
+      ref.current = {} as AnyEvent;
+    });
+    const device = makeDevice({ ref: ref as RefObject<AnyEvent>, subscribe });
+    const capturedCalls: any[] = [];
+    const uiDeviceTransport = jest.fn(params => {
+      capturedCalls.push(params);
+    });
+    const deps = makeHandlerDeps({ device, uiDeviceTransport });
+    const handler = createDeviceTransportHandler(getDepsFrom(deps));
+
+    const firstPromise = handler({ appName: "Bitcoin" } as never);
+    const secondPromise = handler({ appName: "Ethereum" } as never);
+
+    expect(capturedCalls[0].canStart()).toBe(true);
+    capturedCalls[0].onSuccess(okResult);
+    await expect(firstPromise).resolves.toBe("1");
+
+    expect(capturedCalls[1].canStart()).toBe(false);
+    await expect(secondPromise).rejects.toThrow("Device already opened");
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    expect(deps.tracking.deviceTransportFail).toHaveBeenCalledWith(deps.manifest);
+  });
 });
 
 describe("device.select handler", () => {
@@ -183,6 +256,25 @@ describe("device.select handler", () => {
     const promise = handler({ appName: "Bitcoin" } as never);
     captured.onSuccess({ device: undefined, appAndVersion: undefined });
     await expect(promise).rejects.toThrow("No device");
+  });
+
+  it("forwards devices to uiDeviceSelect", async () => {
+    const device = makeDevice();
+    let captured: any;
+    const uiDeviceSelect = jest.fn(params => (captured = params));
+    const handler = createDeviceSelectHandler(
+      getDepsFrom(makeHandlerDeps({ device, uiDeviceSelect })),
+    );
+
+    const promise = handler({ appName: "Bitcoin", devices: ["nanoX", "stax"] } as never);
+    expect(uiDeviceSelect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appName: "Bitcoin",
+        devices: ["nanoX", "stax"],
+      }),
+    );
+    captured.onSuccess(okResult);
+    await expect(promise).resolves.toBe("dev-1");
   });
 
   it("rejects when device model not in the devices list", async () => {
@@ -234,6 +326,39 @@ describe("device.select handler", () => {
     const promise = handler({ appName: "Bitcoin" } as never);
     captured.onCancel();
     await expect(promise).rejects.toThrow("User cancelled");
+    expect(deps.tracking.deviceSelectFail).toHaveBeenCalledWith(deps.manifest);
+  });
+
+  it("rejects a queued select request via canStart if a transport was opened before activation", async () => {
+    const ref = { current: undefined as AnyEvent };
+    const device = makeDevice({ ref: ref as RefObject<AnyEvent> });
+    let captured: any;
+    const uiDeviceSelect = jest.fn(params => (captured = params));
+    const deps = makeHandlerDeps({ device, uiDeviceSelect });
+    const handler = createDeviceSelectHandler(getDepsFrom(deps));
+
+    const promise = handler({ appName: "Ethereum" } as never);
+    expect(captured.canStart()).toBe(true);
+
+    ref.current = {} as AnyEvent;
+    expect(captured.canStart()).toBe(false);
+    await expect(promise).rejects.toThrow("Device already opened");
+    expect(deps.tracking.deviceSelectFail).toHaveBeenCalledWith(deps.manifest);
+  });
+
+  it("rejects a select request onSuccess if a transport was opened while UI was active", async () => {
+    const ref = { current: undefined as AnyEvent };
+    const device = makeDevice({ ref: ref as RefObject<AnyEvent> });
+    let captured: any;
+    const uiDeviceSelect = jest.fn(params => (captured = params));
+    const deps = makeHandlerDeps({ device, uiDeviceSelect });
+    const handler = createDeviceSelectHandler(getDepsFrom(deps));
+
+    const promise = handler({ appName: "Ethereum" } as never);
+    ref.current = {} as AnyEvent;
+    captured.onSuccess(okResult);
+
+    await expect(promise).rejects.toThrow("Device already opened");
     expect(deps.tracking.deviceSelectFail).toHaveBeenCalledWith(deps.manifest);
   });
 });

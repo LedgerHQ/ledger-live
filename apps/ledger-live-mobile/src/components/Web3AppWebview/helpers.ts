@@ -73,6 +73,11 @@ import type { WalletApiDeviceIntentSignMessageRequest } from "LLM/features/Walle
 import type { WalletApiDeviceIntentSignRawRequest } from "LLM/features/WalletApiSignature/components/RawTransactionSignatureDrawer";
 import { useDeviceIntentSignEnabled } from "LLM/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
 import { useWalletApiSignatureQueue } from "LLM/features/WalletApiSignature/hooks/useWalletApiSignatureQueue";
+import type { DeviceConnectRequest } from "LLM/features/WalletApiDeviceConnect";
+import {
+  useDeviceConnectQueue,
+  useDeviceIntentConnectEnabled,
+} from "@features/platform-intent-connect-device/react";
 import { handlers as signatureCancelHandlers } from "@features/platform-wallet-api-signature-cancel";
 import { AccountPublicKeyUnavailable } from "@ledgerhq/live-common/errors";
 import type { BridgeSession } from "@ledgerhq/live-common/wallet-api/bridgeSession";
@@ -83,6 +88,8 @@ import {
   shouldStartLoadWithManifestDomains,
 } from "./manifestDomainGuard";
 import { acceptWebviewMessage, useBridgeAllowedDomains, useWebviewBridgeSession } from "./bridge";
+const canActivateDeviceConnect = (request: DeviceConnectRequest) => request.canStart?.() ?? true;
+
 export function useWebView(
   {
     manifest,
@@ -176,6 +183,15 @@ export function useWebView(
   const [publicKeyUnavailableError, setPublicKeyUnavailableError] = useState<Error | null>(null);
   const clearPublicKeyUnavailableError = useCallback(() => setPublicKeyUnavailableError(null), []);
 
+  const {
+    currentDeviceConnect,
+    enqueueDeviceConnect,
+    closeCurrentDeviceConnect,
+    dismissCurrentDeviceConnect,
+    clearDeviceConnectRequests,
+  } = useDeviceConnectQueue<DeviceConnectRequest>({
+    canActivate: canActivateDeviceConnect,
+  });
   // Read by the UI flows that prepare asynchronously, to not open once their session is closed.
   const bridgeSessionRef = useRef<BridgeSession | undefined>(undefined);
   const uiHook = useUiHook({
@@ -185,6 +201,7 @@ export function useWebView(
     requestDeviceIntentSign: enqueueTransactionSignature,
     requestDeviceIntentSignRaw: enqueueRawTransactionSignature,
     requestDeviceIntentSignMessage: enqueueMessageSignature,
+    enqueueDeviceConnect,
     onPublicKeyUnavailable: setPublicKeyUnavailableError,
     onAccountRequestCancel,
     onAccountRequestSuccess,
@@ -214,11 +231,12 @@ export function useWebView(
     useModularDrawerController();
   const closeLiveAppDrawers = useCallback(() => {
     clearSignatures();
+    clearDeviceConnectRequests();
     setPublicKeyUnavailableError(null);
     if (isModularDrawerOpen) {
       closeModularDrawer();
     }
-  }, [clearSignatures, closeModularDrawer, isModularDrawerOpen]);
+  }, [clearDeviceConnectRequests, clearSignatures, closeModularDrawer, isModularDrawerOpen]);
 
   const bridge = useWebviewBridgeSession(webviewRef, mainFrameUrl, closeLiveAppDrawers);
   useLayoutEffect(() => {
@@ -378,6 +396,9 @@ export function useWebView(
     isLoadingAccounts,
     currentSignature,
     closeCurrentSignature,
+    currentDeviceConnect,
+    closeCurrentDeviceConnect,
+    dismissCurrentDeviceConnect,
     publicKeyUnavailableError,
     clearPublicKeyUnavailableError,
   };
@@ -661,6 +682,7 @@ export interface Props {
    * to the SignMessage stack.
    */
   requestDeviceIntentSignMessage: (request: WalletApiDeviceIntentSignMessageRequest) => void;
+  enqueueDeviceConnect: (request: DeviceConnectRequest) => void;
   onAccountRequestCancel?: () => void;
   onAccountRequestSuccess?: () => void;
   /** Session of the Wallet API server the UI flows are opened for */
@@ -675,6 +697,7 @@ export function useUiHook({
   requestDeviceIntentSign,
   requestDeviceIntentSignRaw,
   requestDeviceIntentSignMessage,
+  enqueueDeviceConnect,
   onAccountRequestCancel,
   onAccountRequestSuccess,
 }: Props): UiHook {
@@ -688,6 +711,7 @@ export function useUiHook({
   const { createDrawerConfiguration } = useDrawerConfiguration();
   const { openDrawer: openModularDrawer } = useModularDrawerController();
   const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest.id);
+  const deviceIntentConnectEnabled = useDeviceIntentConnectEnabled(manifest.id);
 
   const source = getTrackingRouteLiveAppSource();
 
@@ -917,7 +941,21 @@ export function useUiHook({
         );
         onTransactionBroadcast?.();
       },
-      "device.transport": ({ appName, onSuccess, onCancel }) => {
+      "device.transport": ({ appName, devices, canStart, onSuccess, onCancel }) => {
+        if (deviceIntentConnectEnabled) {
+          enqueueDeviceConnect({
+            appName,
+            devices,
+            allowNonOnboardedDevice: true,
+            manifestId: manifest.id,
+            manifestName: manifest.name,
+            canStart,
+            onSuccess,
+            onCancel,
+          });
+          return;
+        }
+
         navigation.navigate(ScreenName.DeviceConnect, {
           appName,
           allowNonOnboardedDevice: true,
@@ -925,7 +963,21 @@ export function useUiHook({
           onClose: onCancel,
         });
       },
-      "device.select": ({ appName, onSuccess, onCancel }) => {
+      "device.select": ({ appName, devices, canStart, onSuccess, onCancel }) => {
+        if (deviceIntentConnectEnabled) {
+          enqueueDeviceConnect({
+            appName,
+            devices,
+            allowNonOnboardedDevice: true,
+            manifestId: manifest.id,
+            manifestName: manifest.name,
+            canStart,
+            onSuccess,
+            onCancel,
+          });
+          return;
+        }
+
         navigation.navigate(ScreenName.DeviceConnect, {
           appName,
           allowNonOnboardedDevice: true,
@@ -1002,9 +1054,11 @@ export function useUiHook({
       dispatch,
       onTransactionBroadcast,
       deviceIntentSignEnabled,
+      deviceIntentConnectEnabled,
       requestDeviceIntentSign,
       requestDeviceIntentSignRaw,
       requestDeviceIntentSignMessage,
+      enqueueDeviceConnect,
       manifest.id,
       manifest.name,
       onAccountRequestCancel,

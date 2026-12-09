@@ -11,6 +11,7 @@ import MessageSignatureDrawer from "LLM/features/WalletApiSignature/components/M
 import RawTransactionSignatureDrawer from "LLM/features/WalletApiSignature/components/RawTransactionSignatureDrawer";
 import ExchangeDeviceDrawer from "LLM/features/WalletApiExchange/components/ExchangeDeviceDrawer";
 import { useDeviceIntentExchangeEnabled } from "LLM/features/WalletApiExchange/hooks/useDeviceIntentExchangeEnabled";
+import { DeviceConnectDrawer } from "LLM/features/WalletApiDeviceConnect";
 import { INTERNAL_APP_IDS, WC_ID } from "@ledgerhq/live-common/wallet-api/constants";
 import { useInternalAppIds } from "@ledgerhq/live-common/hooks/useInternalAppIds";
 import { useFeature } from "@features/platform-feature-flags";
@@ -60,6 +61,9 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
       isLoadingAccounts,
       currentSignature,
       closeCurrentSignature,
+      currentDeviceConnect,
+      closeCurrentDeviceConnect,
+      dismissCurrentDeviceConnect,
       publicKeyUnavailableError,
       clearPublicKeyUnavailableError,
     } = useWebView(
@@ -176,6 +180,15 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
             key={currentSignature.id}
             request={currentSignature.request}
             onClose={closeCurrentSignature}
+          />
+        )}
+        {currentDeviceConnect && (
+          <DeviceConnectDrawer
+            key={currentDeviceConnect.id}
+            request={currentDeviceConnect.request}
+            isOpen={!currentDeviceConnect.isClosing}
+            onClose={closeCurrentDeviceConnect}
+            onDismissed={dismissCurrentDeviceConnect}
           />
         )}
         {deviceIntentExchangeEnabled && <ExchangeDeviceDrawer manifestId={manifest.id} />}
