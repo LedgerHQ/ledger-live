@@ -186,7 +186,7 @@ describe("OpenAppWithDependenciesDeviceAction", () => {
       new Promise<void>((resolve, reject) => {
         setupGetDeviceMetadataMock(DEVICE_METADATA);
         setupInstallOrUpdateAppsMock(INSTALL_RESULT, INSTALL_INTERMEDIATE_VALUE);
-        setupGetDeviceStatusMock(DEVICE_STATUS_ETHEREUM);
+        setupGetDeviceStatusMock(DEVICE_STATUS_BOLOS);
         const deviceAction = new ConnectAppDeviceAction({
           input: {
             application: { name: "BOLOS" },
@@ -232,7 +232,7 @@ describe("OpenAppWithDependenciesDeviceAction", () => {
             output: expect.objectContaining({
               deviceMetadata: DEVICE_METADATA,
               installResult: INSTALL_RESULT,
-              currentApp: CURRENT_APP,
+              currentApp: { name: "BOLOS", version: "0.0.0" },
             }),
             status: DeviceActionStatus.Completed,
           },
@@ -664,7 +664,7 @@ describe("OpenAppWithDependenciesDeviceAction", () => {
     it("Get device metadata error", () =>
       new Promise<void>((resolve, reject) => {
         setupGetDeviceMetadataMock(DEVICE_METADATA, true);
-        setupGetDeviceStatusMock(DEVICE_STATUS_ETHEREUM);
+        setupGetDeviceStatusMock(DEVICE_STATUS_BOLOS);
         const deviceAction = new ConnectAppDeviceAction({
           input: {
             application: { name: "BOLOS" },
@@ -709,7 +709,7 @@ describe("OpenAppWithDependenciesDeviceAction", () => {
     it("Install apps error", () =>
       new Promise<void>((resolve, reject) => {
         setupGetDeviceMetadataMock(DEVICE_METADATA);
-        setupGetDeviceStatusMock(DEVICE_STATUS_ETHEREUM);
+        setupGetDeviceStatusMock(DEVICE_STATUS_BOLOS);
         setupInstallOrUpdateAppsMock(INSTALL_RESULT, INSTALL_INTERMEDIATE_VALUE, true);
 
         const deviceAction = new ConnectAppDeviceAction({
