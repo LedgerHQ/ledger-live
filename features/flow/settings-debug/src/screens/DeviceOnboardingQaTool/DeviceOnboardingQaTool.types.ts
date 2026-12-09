@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type {
   DeviceOnboardingExitReason,
+  DeviceOnboardingLeave,
   DeviceOnboardingStatus,
   OnboardingDevice,
   OnboardingRun,
@@ -17,6 +18,12 @@ export type QaExit = Readonly<{
   sessionId: string;
 }>;
 
+/** What the funnel host reads from the run: the machine, the device it watches, and how to drive it. */
+export type DeviceOnboardingQaFunnelRun = Pick<
+  OnboardingRun<OnboardingDevice>,
+  "state" | "context" | "snapshot" | "liveDevice" | "status" | "error" | "send" | "connect"
+>;
+
 /** What the funnel slot of the tool receives while a run is open. */
 export type DeviceOnboardingQaFunnelProps = Readonly<{
   wasReadOnlyAtEntry: boolean;
@@ -26,9 +33,21 @@ export type DeviceOnboardingQaFunnelProps = Readonly<{
   /** Why the last connection attempt failed, while the run is idle after a failure. */
   error: string | null;
   canContinue: boolean;
+  run: DeviceOnboardingQaFunnelRun;
   onContinue: () => void;
   onRetry: () => void;
   onClose: () => void;
+}>;
+
+export type DeviceOnboardingQaExitHandlerInput<
+  TDevice extends OnboardingDevice = OnboardingDevice,
+> = Readonly<{
+  applyExits: boolean;
+  wasReadOnlyAtEntry: boolean;
+  /** The Ledger the run connected to, so an exit saves that one and not the selected device. */
+  runDevice: TDevice | null;
+  /** Reports every exit to the QA panel, applied or not. */
+  onExit: DeviceOnboardingLeave;
 }>;
 
 /** What the app provides to the device onboarding QA tool, desktop only. */
@@ -41,6 +60,8 @@ export type DeviceOnboardingQaToolPort<TDevice extends OnboardingDevice = Onboar
     isReadOnly: boolean;
     /** A stable hook the tool calls every render with the run, for what the app does around it. */
     useRunHost: (run: OnboardingRun<TDevice>) => void;
+    /** A stable hook the tool calls once per render: what the app does when the funnel exits. */
+    useExitHandler: (input: DeviceOnboardingQaExitHandlerInput<TDevice>) => DeviceOnboardingLeave;
   }>;
 
 export type DeviceOnboardingQaToolProps<TDevice extends OnboardingDevice = OnboardingDevice> =
