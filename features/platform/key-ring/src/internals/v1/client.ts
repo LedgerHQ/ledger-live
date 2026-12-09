@@ -26,6 +26,7 @@ import type {
   KeyRingHostPairingOptions,
   KeyRingJoinPairingOptions,
   KeyRingLifecycle,
+  KeyRingMemberId,
   KeyRingRemoveMemberOptions,
   KeyRingSession,
 } from "../../types";
@@ -72,7 +73,7 @@ export type V1ClientSetup = Readonly<{
   mock: boolean;
   apiBaseUrl: string;
   /** Generates a member key, as the app's runtime does. */
-  generateMemberKey: () => Promise<KeyRingMemberKeyRecord> | KeyRingMemberKeyRecord;
+  generateMemberKey: () => KeyRingMemberKeyRecord;
   deviceBridge: V1DeviceBridge;
   lifecycleHub: LifecycleHub;
   /**
@@ -80,7 +81,7 @@ export type V1ClientSetup = Readonly<{
    * when it removes it: shared by every client of the session, so a `forDeviceSession` client
    * removes what the app client listed. Kept out of the public type.
    */
-  listedMembers: Map<string, TrustchainMember>;
+  listedMembers: Map<KeyRingMemberId, TrustchainMember>;
   createSdk: (deviceAccess: WithDevice) => TrustchainSDK;
 }>;
 
@@ -114,7 +115,7 @@ class V1KeyRingClient implements KeyRingClient {
         // The mock SDK only accepts the mock keys it generates itself.
         this.#setup.mock
           ? await this.#sdk.initMemberCredentials()
-          : await this.#setup.generateMemberKey(),
+          : this.#setup.generateMemberKey(),
       ),
     );
   }
@@ -160,7 +161,7 @@ class V1KeyRingClient implements KeyRingClient {
       const listed = await this.#sdk.getMembers(tree, memberKey);
       const members = listed.map(member => KeyRingMemberSchema.parse(member));
       this.#setup.listedMembers.clear();
-      for (const member of listed) this.#setup.listedMembers.set(member.id, member);
+      listed.forEach((raw, index) => this.#setup.listedMembers.set(members[index].id, raw));
       return members;
     });
   }

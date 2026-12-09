@@ -82,21 +82,20 @@ export type KeyRingDeviceSession = Pick<DeviceConnectionResult, "dmk" | "session
 export type KeyRingAction = Readonly<{ type: string; payload: unknown }>;
 
 /**
- * A key ring state change that needs the key store, such as generating a member key. Dispatch
- * it with the app's dispatch, on a store whose thunk `extraArgument` holds `keyRingRuntimeExtra`;
- * the returned promise settles once the state is stored.
+ * A key ring state change that needs the runtime, such as generating a member key. Dispatch it
+ * with the app's dispatch, on a store whose thunk `extraArgument` holds `keyRingRuntimeExtra`; the
+ * state is stored once the dispatch returns.
  */
 export type KeyRingThunk = (
   dispatch: (action: KeyRingAction) => unknown,
   getState: () => unknown,
   extra: unknown,
-) => Promise<void>;
+) => void;
 
 /**
  * Where this instance keeps its member key, and how the key ring state changes with it: what the
  * key ring thunks, the identity provider and the client share. Opaque: build it once per store
- * with `keyRingRuntimeExtra`. The v1 runtime keeps the key in the `trustchain` slice; a secure key
- * storage replaces it without changing its callers.
+ * with `keyRingRuntimeExtra`. The member key lives in the `trustchain` slice.
  */
 export type KeyRingRuntime = Readonly<{ kind: "KeyRingRuntime" }>;
 

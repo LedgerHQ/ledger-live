@@ -53,14 +53,14 @@ Subpaths:
 
 - Key material never leaves this package. The member key and the Ledger Sync key sit in the
   `trustchain` slice of `@domain/entity-key-ring` (v1 storage), read only here through
-  `selectKeyRingSecrets` and the v1 key store. Results that change the key tree are opaque values
-  the app stores with `commitKeyRingTree`.
+  `selectKeyRingSecrets`. Results that change the key tree are opaque values the app stores with
+  `commitKeyRingTree`.
 - Every operation fails with `KeyRingError`s that keep the protocol message. Callers branch on
   `classifyKeyRingError`; error screens show `keyRingErrorForDisplay(error)`, which keeps the
   existing translations (both apps translate key ring errors by their v1 names).
 - The member key is generated and read by the key ring runtime of the store, so the thunks, the
-  identity provider and the client reach it through that runtime. The v1 runtime keeps the key in the
-  slice and answers at once, so a boot import or a reset still stores the new key within its dispatch.
+  identity provider and the client reach it through that runtime. The runtime keeps the key in the
+  `trustchain` slice, so a boot import or a reset stores the new key within its dispatch.
   `internals/v1/memberKey.ts` generates it the way v1 always did.
 - One exception, v1 only: the v1 SDK signs with the raw member key, so the v1 identity provider and
   the SDK calls of the v1 client read it from the slice, inside `internals/v1` only.

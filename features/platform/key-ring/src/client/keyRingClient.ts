@@ -52,8 +52,8 @@ export type KeyRingClientConfig = Readonly<{
   /** How the protocol adapter reaches devices. */
   deviceBridge: KeyRingDeviceBridge;
   /**
-   * The runtime of the app store's thunk `extraArgument`: its key store generates member
-   * keys.
+   * The runtime of the app store's thunk `extraArgument`: it generates member keys, which live
+   * in the `trustchain` slice.
    */
   runtime: KeyRingRuntime;
 }>;

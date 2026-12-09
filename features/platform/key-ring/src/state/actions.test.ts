@@ -64,7 +64,7 @@ function v1Reducer(
 function dispatchedState(thunk: KeyRingThunk): KeyRingState {
   const dispatched: KeyRingAction[] = [];
   const extra = keyRingRuntimeExtra({ getState: () => ({ trustchain: keyRingInitialState }) });
-  void thunk(action => dispatched.push(action), jest.fn(), extra);
+  thunk(action => dispatched.push(action), jest.fn(), extra);
   expect(dispatched).toHaveLength(1);
   return keyRingReducer(undefined, dispatched[0] as never);
 }
@@ -171,13 +171,12 @@ describe("the key ring thunks on the v1 runtime", () => {
     const notifiedStates: string[] = [];
     store.subscribe(() => notifiedStates.push(JSON.stringify(store.getState().trustchain)));
 
-    const stored = store.dispatch(thunk());
+    store.dispatch(thunk());
 
     expect(notifiedStates).toHaveLength(1);
     const { memberCredentials } = store.getState().trustchain;
     expect(KeyRingMemberKeyRecordSchema.safeParse(memberCredentials).success).toBe(true);
     expect(notifiedStates[0]).toBe(JSON.stringify(store.getState().trustchain));
-    return expect(stored).resolves.toBeUndefined();
   });
 
   it.each([
