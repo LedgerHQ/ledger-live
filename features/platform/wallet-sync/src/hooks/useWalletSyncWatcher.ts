@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ZodType, z } from "zod";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import {
@@ -77,10 +77,13 @@ export function useWalletSyncWatcher<
   const [visualPending, setVisualPending] = useState(true);
   const [walletSyncError, setWalletSyncError] = useState<Error | null>(null);
   const onUserRefreshRef = useRef<() => void>(noop);
-  const onUserRefresh = useCallback(() => onUserRefreshRef.current(), []);
   const state = useMemo(
-    () => ({ visualPending, walletSyncError, onUserRefresh }),
-    [visualPending, walletSyncError, onUserRefresh],
+    () => ({
+      visualPending,
+      walletSyncError,
+      onUserRefresh: onUserRefreshRef.current,
+    }),
+    [visualPending, walletSyncError],
   );
 
   useEffect(() => {

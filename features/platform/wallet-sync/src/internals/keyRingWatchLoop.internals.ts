@@ -90,10 +90,7 @@ export async function runCycle<UserState, LocalState, Update, Schema extends Zod
   context.pending = true;
   const { setVisualPending } = context.params;
   const visualTimeout =
-    setVisualPending &&
-    setTimeout(() => {
-      if (!context.unsubscribed) setVisualPending(true);
-    }, context.visualPendingTimeout);
+    setVisualPending && setTimeout(() => setVisualPending(true), context.visualPendingTimeout);
   try {
     await syncOnce(context);
   } catch (error) {
@@ -101,7 +98,7 @@ export async function runCycle<UserState, LocalState, Update, Schema extends Zod
   } finally {
     context.pending = false;
     if (visualTimeout) clearTimeout(visualTimeout);
-    if (setVisualPending && !context.unsubscribed) setVisualPending(false);
+    if (setVisualPending) setVisualPending(false);
   }
 }
 
@@ -150,20 +147,9 @@ export async function routeCycleError<
 ): Promise<void> {
   const category = classifyKeyRingError(error);
   if (category === "member-removed" || category === "outdated") {
-    try {
-      await context.params.onRefreshNeeded();
-    } catch (refreshError) {
-      reportCycleError(context, refreshError);
-    }
+    await context.params.onRefreshNeeded();
     return;
   }
-  reportCycleError(context, error);
-}
-
-function reportCycleError<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
-  context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
-  error: unknown,
-): void {
   if (context.unsubscribed) return;
   const { onError } = context.params;
   if (onError) onError(error);

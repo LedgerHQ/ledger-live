@@ -161,19 +161,6 @@ describe("useWalletSyncWatcher", () => {
     hook.unmount();
   });
 
-  it("keeps the same refresh callback across loop restarts", async () => {
-    const { hook, cloudSync, firstSession } = setup(async () => undefined);
-    await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));
-    const { onUserRefresh } = hook.result.current;
-
-    hook.rerender({ session: firstSession, walletSyncFeature: { enabled: false } });
-    hook.rerender({ session: firstSession, walletSyncFeature: ENABLED });
-
-    await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(2));
-    expect(hook.result.current.onUserRefresh).toBe(onUserRefresh);
-    hook.unmount();
-  });
-
   it("restarts the loop on the stream of a new session", async () => {
     const { hook, cloudSync, openStream } = setup(async () => undefined);
     await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));

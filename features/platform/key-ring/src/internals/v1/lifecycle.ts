@@ -8,27 +8,19 @@ export function v1Lifecycle(lifecycleHub: LifecycleHub): TrustchainLifecycle {
   return {
     async onTrustchainRotation(sdk, oldTrustchain, memberCredentials) {
       // Sequential on purpose: handlers run in registration order.
-      const afterRotation = await lifecycleHub
-        .rotationHandlers()
-        .reduce<Promise<Array<(next: KeyRingStream) => Promise<void>>>>(
-          async (previous, handler) => {
-            const collected = await previous;
-            collected.push(
-              await handler(
-                v1Stream(sdk, oldTrustchain, streamRefOf(oldTrustchain), memberCredentials),
-              ),
-            );
-            return collected;
-          },
-          Promise.resolve([]),
+      const afterRotation: Array<(next: KeyRingStream) => Promise<void>> = [];
+      for (const handler of lifecycleHub.rotationHandlers()) {
+        afterRotation.push(
+          await handler(
+            v1Stream(sdk, oldTrustchain, streamRefOf(oldTrustchain), memberCredentials),
+          ),
         );
+      }
       return async newTrustchain => {
         const newRef = streamRefOf(newTrustchain);
-        await afterRotation.reduce(
-          (previous, after) =>
-            previous.then(() => after(v1Stream(sdk, newTrustchain, newRef, memberCredentials))),
-          Promise.resolve(),
-        );
+        for (const after of afterRotation) {
+          await after(v1Stream(sdk, newTrustchain, newRef, memberCredentials));
+        }
         lifecycleHub.emit({ type: "key-rotated", tree: newRef });
       };
     },
