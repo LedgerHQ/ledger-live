@@ -1,12 +1,19 @@
 import React from "react";
+import type { AgentIntentSwapOperation } from "@domain/entity-agent-intent";
+import { mockSwapOperation } from "@domain/entity-agent-intent/schema.mock";
 import type { Account } from "@ledgerhq/types-live";
 import { useGetAgentIntentQuery } from "@domain/api-agent-intent";
 import type { AgentIntentSignIntentJobState } from "@features/platform-intent-agent-intent-sign";
 import { useAgentIntentSignOrchestration } from "@features/platform-intent-agent-intent-sign/react";
+import {
+  buildDeviceInitializationInput,
+  type DeviceIntentExecutor,
+} from "LLM/components/DeviceIntentExecutor";
+import { FlowName } from "@ledgerhq/live-common/device-action/utils";
 import { act, fireEvent, render, screen } from "@tests/test-renderer";
-import type { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
 import { agentIntents } from "~/mocks/agentIntent/data";
 import { AgentIntentSignDrawer } from ".";
+import { useAgentIntentSwapPreparation } from "./useAgentIntentSwapPreparation";
 
 type ExecutorProps = React.ComponentProps<typeof DeviceIntentExecutor>;
 
@@ -28,6 +35,7 @@ jest.mock("LLM/components/DeviceIntentExecutor", () => ({
 jest.mock("../../deviceIntents/agentIntentSign/intentLWMDefinition", () => ({
   agentIntentSignIntentLWMDefinition: {},
 }));
+jest.mock("./useAgentIntentSwapPreparation", () => ({ useAgentIntentSwapPreparation: jest.fn() }));
 
 const [intent] = agentIntents;
 const TARGET = {
@@ -35,6 +43,10 @@ const TARGET = {
   derivationPath: "44'/60'/0'/0/0",
   signer: { family: "evm", signTransaction: jest.fn() },
 } as const;
+
+function orchestrationParams() {
+  return jest.mocked(useAgentIntentSignOrchestration).mock.lastCall![0];
+}
 
 const onIntentJobComplete = jest.fn();
 const onUserCancel = jest.fn();
@@ -47,6 +59,8 @@ function mockInitializationInput(deviceInitializationInput: unknown) {
     onUserCancel,
   } as unknown as ReturnType<typeof useAgentIntentSignOrchestration>);
 }
+
+const prepareSwap = jest.fn();
 
 function executor(): ExecutorProps {
   if (!mockExecutorProps) throw new Error("The device intent executor is not rendered");
@@ -65,15 +79,20 @@ beforeEach(() => {
   onIntentJobComplete.mockClear();
   onUserCancel.mockClear();
   jest
+    .mocked(useAgentIntentSwapPreparation)
+    .mockImplementation(swap => (swap ? prepareSwap : undefined));
+  jest.mocked(buildDeviceInitializationInput).mockClear();
+  jest
     .mocked(useGetAgentIntentQuery)
     .mockReturnValue({ data: undefined } as unknown as ReturnType<typeof useGetAgentIntentQuery>);
 });
 
-function renderDrawer(onOpened: () => void) {
+function renderDrawer(onOpened: () => void, swap?: AgentIntentSwapOperation) {
   const drawer = (
     <AgentIntentSignDrawer
       intentId={intent.id}
       target={TARGET}
+      swap={swap}
       isOpen
       onOpened={onOpened}
       onFinish={jest.fn()}
@@ -103,6 +122,46 @@ describe("AgentIntentSignDrawer", () => {
     renderDrawer(onOpened);
 
     expect(onOpened).not.toHaveBeenCalled();
+  });
+
+  it("should sign a send in the coin app, with no swap to prepare", async () => {
+    mockInitializationInput(null);
+
+    renderDrawer(jest.fn());
+    await orchestrationParams().buildDeviceInitializationInput();
+
+    expect(orchestrationParams().prepareSwap).toBeUndefined();
+    expect(buildDeviceInitializationInput).toHaveBeenCalledWith({
+      appRequest: { account: TARGET.account },
+      flow: FlowName.send,
+    });
+  });
+
+  it("should prepare a swap and sign it with its provider's plugin next to the coin app", async () => {
+    mockInitializationInput(null);
+    const swap = mockSwapOperation({ provider: "velora" });
+
+    renderDrawer(jest.fn(), swap);
+    await orchestrationParams().buildDeviceInitializationInput();
+
+    expect(useAgentIntentSwapPreparation).toHaveBeenLastCalledWith(swap, TARGET.account);
+    expect(orchestrationParams().prepareSwap).toBe(prepareSwap);
+    expect(buildDeviceInitializationInput).toHaveBeenCalledWith({
+      appRequest: { account: TARGET.account, dependencies: [{ appName: "Velora" }] },
+      flow: FlowName.swap,
+    });
+  });
+
+  it("should sign a swap with no plugin in the coin app alone", async () => {
+    mockInitializationInput(null);
+
+    renderDrawer(jest.fn(), mockSwapOperation({ provider: "lifi" }));
+    await orchestrationParams().buildDeviceInitializationInput();
+
+    expect(buildDeviceInitializationInput).toHaveBeenCalledWith({
+      appRequest: { account: TARGET.account },
+      flow: FlowName.swap,
+    });
   });
 
   it("should keep the sent transaction and stop the device executor once signing is over", () => {
