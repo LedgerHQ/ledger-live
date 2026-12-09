@@ -1,4 +1,4 @@
-import { Account, AccountLike, getCurrencyForAccount, TokenAccount } from "@ledgerhq/types-live";
+import { AccountLike, getCurrencyForAccount, TokenAccount } from "@ledgerhq/types-live";
 import {
   getWalletAPITransactionSignFlowInfos,
   getAccountIdFromWalletAccountId,
@@ -90,18 +90,15 @@ export async function completeExchangeLogic(
 
   const fromParentAccount = getParentAccount(fromAccount, accounts);
   const currency = tokenCurrency ? await getCryptoAssetsStore().findTokenById(tokenCurrency) : null;
-  // `toAccount` is `AccountLike | undefined`; this call mirrors the prior (implicitly-typed)
-  // behaviour where makeEmptyTokenAccount was only reached on the swap-to-token path.
-  const newTokenAccount = currency
-    ? makeEmptyTokenAccount(toAccount as Account, currency)
-    : undefined;
   const toParentAccount = toAccount ? getParentAccount(toAccount, accounts) : undefined;
+  const newTokenAccount =
+    currency && toParentAccount ? makeEmptyTokenAccount(toParentAccount, currency) : undefined;
   const exchange = {
     fromAccount,
     fromParentAccount: fromAccount === fromParentAccount ? undefined : fromParentAccount,
     fromCurrency: getCurrencyForAccount(fromAccount),
     toAccount: newTokenAccount ?? toAccount,
-    toParentAccount: newTokenAccount ? toAccount : toParentAccount,
+    toParentAccount,
     toCurrency: toAccount ? getToCurrency(toAccount, newTokenAccount) : undefined,
   };
 
